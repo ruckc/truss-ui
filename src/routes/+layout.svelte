@@ -1,8 +1,8 @@
 <script lang="ts">
-	import '$lib/styles/index.css';
+	import '#lib/styles/index.css';
 	import '../../packages/charts/src/lib/charts.css';
 	import { page } from '$app/state';
-	import { Toaster } from '$lib';
+	import { Toaster } from '#lib';
 
 	let { children } = $props();
 </script>

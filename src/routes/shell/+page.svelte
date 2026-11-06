@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Shell, Navbar, Sidebar, Button, Breadcrumbs, Card, Tabs, Callout, Badge, Tooltip, Avatar } from '$lib';
+	import { Shell, Navbar, Sidebar, Button, Breadcrumbs, Card, Tabs, Callout, Badge, Tooltip, Avatar } from '#lib';
 
 	let collapsed = $state(false);
 	let asideOpen = $state(true);

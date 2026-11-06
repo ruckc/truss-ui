@@ -3,8 +3,8 @@
 		Button, ButtonGroup, SegmentedControl, Tooltip, Menu, MenuButton, ContextMenu, Alert, Callout, Card, Section, Tag, TagInput,
 		Spinner, ProgressBar, Skeleton, Breadcrumbs, Divider, Drawer, EmptyState, FormGroup, Input, Avatar, AvatarGroup,
 		Tree, Stepper, EditableText, FileUpload, Timeline, ColorPicker, toasts
-	} from '$lib';
-	import type { MenuEntry, TreeNode, UploadItem } from '$lib';
+	} from '#lib';
+	import type { MenuEntry, TreeNode, UploadItem } from '#lib';
 
 	const menu: MenuEntry[] = [
 		{ heading: 'File' },

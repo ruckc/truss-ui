@@ -1,4 +1,35 @@
+import adapter from '@sveltejs/adapter-static';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
-export default defineConfig({ plugins: [sveltekit()] });
+const abs = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+export default defineConfig({
+	resolve: {
+		// Workspace packages resolve to their source while developing the demo app (mirrored in tsconfig `paths`).
+		alias: [
+			{ find: /^@ruckc\/truss-ui$/, replacement: abs('./src/lib/index.ts') },
+			{ find: /^@ruckc\/truss-ui\/(.*)$/, replacement: abs('./src/lib') + '/$1' },
+			{ find: /^@ruckc\/truss-chart$/, replacement: abs('./packages/charts/src/lib/index.ts') },
+			{ find: /^@ruckc\/truss-graph$/, replacement: abs('./packages/graph/src/lib/index.ts') },
+			{ find: /^@ruckc\/truss-ol$/, replacement: abs('./packages/map/src/lib/index.ts') }
+		]
+	},
+	plugins: [
+		sveltekit({
+			preprocess: vitePreprocess(),
+			// The docs/demo site is fully prerendered for GitHub Pages (served from the truss.ruck.io custom domain, so no `paths.base`).
+			// `strict: false` lets the test-only /__harness route stay un-prerendered.
+			adapter: adapter({
+				pages: 'build',
+				assets: 'build',
+				fallback: undefined,
+				precompress: false,
+				strict: false
+			}),
+			prerender: { handleHttpError: 'fail', handleMissingId: 'fail' }
+		})
+	]
+});

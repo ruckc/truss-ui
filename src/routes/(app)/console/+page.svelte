@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Button, SplitButton, Input, Select, Badge, DataTable, Dialog, Icon, toasts } from '$lib';
-	import type { Column, IconName } from '$lib';
+	import { Button, SplitButton, Input, Select, Badge, DataTable, Dialog, Icon, toasts } from '#lib';
+	import type { Column, IconName } from '#lib';
 
 	type Status = 'running' | 'queued' | 'failed' | 'done';
 	type Job = { id: string; name: string; owner: string; env: string; status: Status; duration: number; kids?: Job[] };

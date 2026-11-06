@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Tabs, Accordion, SplitPane, DataTable, Badge, Button } from '$lib';
-	import type { Column } from '$lib';
+	import { Tabs, Accordion, SplitPane, DataTable, Badge, Button } from '#lib';
+	import type { Column } from '#lib';
 
 	type Row = { id: string; host: string; region: string; state: 'up' | 'down' | 'drain'; cpu: number; kids?: Row[] };
 	const rows: Row[] = Array.from({ length: 24 }, (_, i) => ({

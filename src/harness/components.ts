@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import * as K from '$lib';
+import * as K from '#lib';
 import { LineChart, BarChart, DonutChart, Histogram, Sparkline } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
 import { Map as OLMap } from '@ruckc/truss-ol';

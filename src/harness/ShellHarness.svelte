@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Shell, Navbar, Sidebar, Button } from '$lib';
+	import { Shell, Navbar, Sidebar, Button } from '#lib';
 
 	let {
 		header = true,
