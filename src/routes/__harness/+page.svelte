@@ -3,10 +3,10 @@
 	import { builders } from '../../harness/components';
 	import { hs } from '../../harness/state.svelte';
 	import { audit } from '../../harness/audit';
-	import * as date from '$lib/date';
-	import * as time from '$lib/time';
-	import * as duration from '$lib/duration';
-	import * as color from '$lib/color';
+	import * as date from '#lib/date.js';
+	import * as time from '#lib/time.js';
+	import * as duration from '#lib/duration.js';
+	import * as color from '#lib/color.js';
 	import * as routing from '../../../packages/graph/src/lib/routing';
 	import * as graphLayout from '../../../packages/graph/src/lib/layout';
 

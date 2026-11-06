@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Input, Textarea, NumberInput, Select, Combobox, MultiSelect, DatePicker, DateRangePicker, TimePicker, DateTimePicker, DateTimeRangePicker, TimeRangePicker, DurationInput, Slider, Checkbox, Switch, RadioGroup } from '$lib';
-	import type { DateRange, Option } from '$lib';
+	import { Input, Textarea, NumberInput, Select, Combobox, MultiSelect, DatePicker, DateRangePicker, TimePicker, DateTimePicker, DateTimeRangePicker, TimeRangePicker, DurationInput, Slider, Checkbox, Switch, RadioGroup } from '#lib';
+	import type { DateRange, Option } from '#lib';
 
 	const people: Option[] = ['Ada Lovelace', 'Alan Turing', 'Grace Hopper', 'Linus Torvalds', 'Margaret Hamilton', 'Dennis Ritchie', 'Barbara Liskov', 'Ken Thompson']
 		.map((n) => ({ value: n.toLowerCase().replace(/ /g, '-'), label: n, description: 'Engineer' }));

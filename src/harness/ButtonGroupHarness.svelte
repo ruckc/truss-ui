@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, ButtonGroup } from '$lib';
+	import { Button, ButtonGroup } from '#lib';
 	import { fn } from './kit';
 
 	let { vertical = false, fill = false, count = 2, variant = 'outlined' }: { vertical?: boolean; fill?: boolean; count?: number; variant?: 'filled' | 'outlined' } = $props();

@@ -2,7 +2,7 @@
 	import {
 		InputGroup, InputAddon, Input, NumberInput, Select, Combobox, MultiSelect, TagInput, Textarea, DatePicker, DateRangePicker, TimePicker,
 		DateTimePicker, DurationInput, ColorPicker, SegmentedControl, Button, SplitButton, MenuButton
-	} from '$lib';
+	} from '#lib';
 
 	let {
 		kind = 'input-button', label, hint, error, size = 'md', vertical = false, disabled = false

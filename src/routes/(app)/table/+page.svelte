@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { DataTable, Badge, Callout } from '$lib';
-	import type { Column, ColumnFilters, SortState } from '$lib';
+	import { DataTable, Badge, Callout } from '#lib';
+	import type { Column, ColumnFilters, SortState } from '#lib';
 
 	type Row = { id: number; name: string; team: string; status: 'ok' | 'warn' | 'fail'; latency: number };
 	const teams = ['platform', 'data', 'ml', 'infra', 'search', 'billing'];

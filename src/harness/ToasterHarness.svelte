@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Toaster, toasts } from '$lib';
+	import { Toaster, toasts } from '#lib';
 
 	let { intent = 'primary', timeout = 0, count = 1 }: { intent?: 'primary' | 'success' | 'warning' | 'danger'; timeout?: number; count?: number } = $props();
 
