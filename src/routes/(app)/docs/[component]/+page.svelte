@@ -7,7 +7,6 @@
 	const c = $derived(data.c);
 	const importLine = $derived(`import { ${c.name === 'Map' ? 'Map as OLMap' : c.name} } from '${c.package}';`);
 	const needsCss = $derived(c.package === '@ruckc/truss-chart');
-	const repo = 'https://github.com/ruckc/truss-ui/blob/main/';
 </script>
 
 <svelte:head><title>{c.name} · Truss UI</title><meta name="description" content={c.summary} /></svelte:head>
@@ -15,7 +14,7 @@
 <p class="crumbs"><a href="/docs/">Components</a> / {c.category}</p>
 <h1>{c.name}</h1>
 <p class="lede">{c.summary}</p>
-<p class="chips"><Tag intent="primary" size="sm">{c.package}</Tag> <Tag size="sm">{c.category}</Tag> <a href={repo + c.source}>View source</a></p>
+<p class="chips"><Tag intent="primary" size="sm">{c.package}</Tag> <Tag size="sm">{c.category}</Tag></p>
 
 <h2>Import</h2>
 <pre><code>{importLine}{needsCss ? `\nimport '${c.package}/charts.css'; // series palette` : ''}</code></pre>

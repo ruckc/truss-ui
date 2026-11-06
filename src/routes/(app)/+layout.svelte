@@ -44,7 +44,6 @@
 				<a class="brand" href="/">◆ Truss UI</a>
 			{/snippet}
 			{#snippet end()}
-				<Button variant="minimal" intent="neutral" href="https://github.com/ruckc/truss-ui" aria-label="GitHub repository" icon="info" />
 				<Tooltip text={api.theme === 'dark' ? 'Switch to light' : 'Switch to dark'}>
 					<Button variant="minimal" intent="neutral" icon="cog" aria-label="Toggle theme" onclick={api.toggleTheme} />
 				</Tooltip>
