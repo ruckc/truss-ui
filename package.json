@@ -56,6 +56,9 @@
 		"./tokens.css": "./dist/styles/tokens.css",
 		"./fonts.css": "./dist/styles/fonts.css"
 	},
+	"engines": {
+		"node": ">=22.17"
+	},
 	"peerDependencies": {
 		"svelte": "^5.20.0"
 	},
@@ -75,7 +78,7 @@
 		"packages/*"
 	],
 	"imports": {
-		"#lib": "./src/lib/index.js",
+		"#lib": "./src/lib/index.ts",
 		"#lib/*": "./src/lib/*"
 	}
 }

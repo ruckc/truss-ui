@@ -11,6 +11,8 @@ export default defineConfig({
 		// Workspace packages resolve to their source while developing the demo app (mirrored in tsconfig `paths`).
 		alias: [
 			{ find: /^@ruckc\/truss-ui$/, replacement: abs('./src/lib/index.ts') },
+			{ find: /^@ruckc\/truss-ui\/styles\.css$/, replacement: abs('./src/lib/styles/index.css') },
+			{ find: /^@ruckc\/truss-ui\/(tokens|fonts)\.css$/, replacement: abs('./src/lib/styles') + '/$1.css' },
 			{ find: /^@ruckc\/truss-ui\/(.*)$/, replacement: abs('./src/lib') + '/$1' },
 			{ find: /^@ruckc\/truss-chart$/, replacement: abs('./packages/charts/src/lib/index.ts') },
 			{ find: /^@ruckc\/truss-graph$/, replacement: abs('./packages/graph/src/lib/index.ts') },
