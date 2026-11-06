@@ -10,7 +10,10 @@ function safe(v: unknown): unknown {
 class HarnessState {
 	vals = $state<Record<string, any>>({});
 	events: { name: string; args: unknown[] }[] = [];
+	/** Bumped on every reset so writes from a previous mount can be ignored. */
+	gen = 0;
 	reset() {
+		this.gen++;
 		this.vals = {};
 		this.events = [];
 	}

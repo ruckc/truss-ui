@@ -17,11 +17,13 @@ export const fn = (name: string) => (...args: unknown[]) => hs.event(name, args)
 /** Wire a `$bindable` prop to harness state; tests read it back through `__h.state()`. */
 export function bind<T extends Record<string, any>>(props: T, key: string, init: unknown): T {
 	hs.vals[key] = init;
+	const gen = hs.gen;
 	Object.defineProperty(props, key, {
 		enumerable: true,
 		configurable: true,
 		get: () => hs.vals[key],
-		set: (v) => { hs.vals[key] = v; }
+		// a component that was unmounted can still emit late events (e.g. <dialog> `close`): ignore them
+		set: (v) => { if (hs.gen === gen) hs.vals[key] = v; }
 	});
 	return props;
 }

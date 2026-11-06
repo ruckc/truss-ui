@@ -334,7 +334,8 @@ if (wanted('Spinner'))
 				await expect(sp).toHaveCount(1);
 				await expect(sp).toHaveAttribute('data-intent', c.intent as string);
 				const svg = sp.locator('svg');
-				expect(Math.round((await svg.boundingBox())!.width)).toBe(c.size);
+				expect(Number(await svg.getAttribute('width'))).toBe(c.size); // not boundingBox(): it spins, so the rotated box varies with the animation phase
+				expect(await svg.evaluate((e) => (e as unknown as SVGSVGElement).clientWidth)).toBe(c.size); // layout size is unaffected by transforms
 				if (c.value === 'none') { await expect(sp).not.toHaveAttribute('aria-valuenow', /.*/); await expect(svg).toHaveAttribute('data-spin', 'true'); }
 				else { await expect(sp).toHaveAttribute('aria-valuenow', String(c.value)); await expect(svg).toHaveAttribute('data-spin', 'false'); }
 			});
