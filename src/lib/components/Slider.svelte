@@ -1,0 +1,121 @@
+<script lang="ts">
+	let {
+		value = $bindable(0),
+		min = 0,
+		max = 100,
+		step = 1,
+		label,
+		ariaLabel,
+		format = (n: number) => String(n),
+		marks = false,
+		disabled = false
+	}: {
+		/** A number for a single thumb, or [low, high] for a range. */
+		value?: number | [number, number];
+		min?: number;
+		max?: number;
+		step?: number;
+		label?: string;
+		ariaLabel?: string;
+		format?: (n: number) => string;
+		/** Show a tick per step (when there are ≤ 50). */
+		marks?: boolean;
+		disabled?: boolean;
+	} = $props();
+
+	const id = $props.id();
+	const isRange = $derived(Array.isArray(value));
+	const vals = $derived<number[]>(Array.isArray(value) ? value : [value]);
+	let track: HTMLDivElement;
+	let thumbs = $state<HTMLElement[]>([]);
+	let active = $state<number | null>(null);
+	let dragging = $state(false);
+
+	const pct = (v: number) => ((v - min) / (max - min || 1)) * 100;
+	const decimals = $derived(String(step).split('.')[1]?.length ?? 0);
+	const snap = (v: number) => Number(Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min)).toFixed(decimals));
+	const ticks = $derived(marks && (max - min) / step <= 50 ? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step) : []);
+
+	function setThumb(i: number, raw: number) {
+		const v = snap(raw);
+		if (Array.isArray(value)) {
+			const [a, b] = value;
+			value = i === 0 ? [Math.min(v, b), b] : [a, Math.max(v, a)];
+		} else value = v;
+	}
+	const fromX = (x: number) => {
+		const r = track.getBoundingClientRect();
+		return min + Math.min(1, Math.max(0, (x - r.left) / r.width)) * (max - min);
+	};
+	function down(e: PointerEvent) {
+		if (disabled) return;
+		const v = fromX(e.clientX);
+		let i = 0;
+		if (vals.length > 1) i = vals[0] === vals[1] ? (v < vals[0] ? 0 : 1) : Math.abs(v - vals[0]) <= Math.abs(v - vals[1]) ? 0 : 1;
+		active = i; dragging = true;
+		setThumb(i, v);
+		track.setPointerCapture(e.pointerId);
+		thumbs[i]?.focus();
+	}
+	const move = (e: PointerEvent) => dragging && active != null && setThumb(active, fromX(e.clientX));
+	const up = () => (dragging = false);
+
+	function key(e: KeyboardEvent, i: number) {
+		const big = Math.max(step, (max - min) / 10);
+		const d: Record<string, number> = { ArrowRight: step, ArrowUp: step, ArrowLeft: -step, ArrowDown: -step, PageUp: big, PageDown: -big };
+		if (e.key in d) setThumb(i, vals[i] + d[e.key]);
+		else if (e.key === 'Home') setThumb(i, min);
+		else if (e.key === 'End') setThumb(i, max);
+		else return;
+		e.preventDefault();
+	}
+	const from = $derived(vals.length > 1 ? pct(vals[0]) : 0);
+	const to = $derived(pct(vals.at(-1)!));
+</script>
+
+<div class="sl" data-disabled={disabled}>
+	{#if label}
+		<div class="head">
+			<span class="tr-label" id="{id}-label">{label}</span>
+			<span class="val">{vals.map(format).join(' – ')}</span>
+		</div>
+	{/if}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="track" bind:this={track} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
+		<div class="rail"></div>
+		<div class="fill" style:left="{from}%" style:width="{to - from}%"></div>
+		{#each ticks as t}<span class="tick" style:left="{pct(t)}%"></span>{/each}
+		{#each vals as v, i}
+			<div
+				class="thumb" role="slider" tabindex={disabled ? -1 : 0} bind:this={thumbs[i]}
+				style:left="{pct(v)}%" data-active={dragging && active === i}
+				aria-valuemin={isRange ? (i === 0 ? min : vals[0]) : min} aria-valuemax={isRange ? (i === 0 ? vals[1] : max) : max}
+				aria-valuenow={v} aria-valuetext={format(v)} aria-disabled={disabled}
+				aria-label={isRange ? `${label ?? ariaLabel ?? 'Range'} ${i === 0 ? 'minimum' : 'maximum'}` : (label ? undefined : ariaLabel)}
+				aria-labelledby={!isRange && label ? `${id}-label` : undefined}
+				onkeydown={(e) => !disabled && key(e, i)}
+			>
+				<span class="bubble">{format(v)}</span>
+			</div>
+		{/each}
+	</div>
+</div>
+
+<style>
+	.sl { padding: 2px 8px; }
+	.sl[data-disabled='true'] { opacity: 0.5; }
+	.head { display: flex; justify-content: space-between; margin: 0 -8px 4px; }
+	.head .tr-label { margin: 0; }
+	.val { font: 600 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-primary); }
+	.track { position: relative; height: 24px; cursor: pointer; touch-action: none; }
+	.sl[data-disabled='true'] .track { cursor: not-allowed; }
+	.rail, .fill { position: absolute; top: 10px; height: 4px; border-radius: 2px; }
+	.rail { left: 0; right: 0; background: var(--tr-surface-container-highest); box-shadow: inset 0 0 0 1px var(--tr-outline-variant); }
+	.fill { background: var(--tr-primary); }
+	.tick { position: absolute; top: 6px; width: 1px; height: 12px; background: var(--tr-outline-variant); transform: translateX(-0.5px); }
+	.thumb { position: absolute; top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--tr-primary); border: 2px solid var(--tr-surface); box-shadow: var(--tr-elevation-1), 0 0 0 1px var(--tr-primary); outline: none; transition: box-shadow var(--tr-dur) var(--tr-ease), transform var(--tr-dur-fast) var(--tr-ease); }
+	.thumb:hover { transform: scale(1.1); }
+	.thumb:focus-visible { box-shadow: var(--tr-elevation-1), 0 0 0 1px var(--tr-primary), var(--tr-focus-ring); }
+	.bubble { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%) scale(0.9); padding: 2px 8px; border-radius: var(--tr-radius-pill); background: var(--tr-on-surface); color: var(--tr-surface); font: 600 var(--tr-text-xs) var(--tr-font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--tr-dur-fast) var(--tr-ease), transform var(--tr-dur-fast) var(--tr-ease); }
+	.thumb:focus-visible .bubble, .thumb[data-active='true'] .bubble { opacity: 1; transform: translateX(-50%) scale(1); }
+</style>

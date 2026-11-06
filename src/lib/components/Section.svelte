@@ -1,0 +1,56 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import Icon from '../icons/Icon.svelte';
+	import type { IconName } from '../icons/paths.js';
+
+	let {
+		title,
+		subtitle,
+		icon,
+		collapsible = false,
+		open = $bindable(true),
+		actions,
+		children
+	}: {
+		title: string;
+		subtitle?: string;
+		icon?: IconName;
+		collapsible?: boolean;
+		open?: boolean;
+		/** Right-aligned header controls. */
+		actions?: Snippet;
+		children: Snippet;
+	} = $props();
+	const id = $props.id();
+</script>
+
+<section class="sec" aria-labelledby="{id}-t">
+	<header>
+		{#if collapsible}
+			<button type="button" class="tog" aria-expanded={open} aria-controls="{id}-b" onclick={() => (open = !open)}>
+				<Icon name="chevron-right" />
+				<span class="tx"><span class="t" id="{id}-t">{title}</span>{#if subtitle}<span class="s">{subtitle}</span>{/if}</span>
+			</button>
+		{:else}
+			{#if icon}<Icon name={icon} size={20} />{/if}
+			<span class="tx"><span class="t" id="{id}-t">{title}</span>{#if subtitle}<span class="s">{subtitle}</span>{/if}</span>
+		{/if}
+		{#if actions}<div class="act">{@render actions()}</div>{/if}
+	</header>
+	{#if open}<div class="body" id="{id}-b">{@render children()}</div>{/if}
+</section>
+
+<style>
+	.sec { background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-1); overflow: hidden; }
+	header { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px 0 12px; background: var(--tr-surface-container); }
+	.sec:has(.body) header { border-bottom: 1px solid var(--tr-outline-variant); }
+	.tog { display: flex; align-items: center; gap: 8px; flex: 1; min-height: 40px; margin-left: -4px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+	.tog:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
+	.tog :global(svg) { transition: transform var(--tr-dur) var(--tr-ease); }
+	.tog[aria-expanded='true'] :global(svg) { transform: rotate(90deg); }
+	.tx { display: flex; flex-direction: column; flex: 1; line-height: 1.25; }
+	.t { font-weight: 700; }
+	.s { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
+	.act { display: flex; gap: 4px; margin-left: auto; }
+	.body { padding: 16px; }
+</style>

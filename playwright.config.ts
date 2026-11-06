@@ -1,0 +1,43 @@
+import { defineConfig } from '@playwright/test';
+import { existsSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+/** Prefer an explicit browser; otherwise the newest Chromium already in the Playwright cache. */
+function chromium(): string | undefined {
+	if (process.env.PW_CHROMIUM) return process.env.PW_CHROMIUM;
+	const root = join(homedir(), '.cache/ms-playwright');
+	if (!existsSync(root)) return undefined;
+	const dirs = readdirSync(root)
+		.filter((d) => /^chromium-\d+$/.test(d))
+		.sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
+	for (const d of dirs) {
+		const p = join(root, d, 'chrome-linux64', 'chrome');
+		if (existsSync(p)) return p;
+	}
+	return undefined;
+}
+
+const PORT = Number(process.env.PW_PORT ?? 5199);
+
+export default defineConfig({
+	testDir: 'tests',
+	timeout: 45_000,
+	expect: { timeout: 5_000 },
+	fullyParallel: true,
+	workers: Number(process.env.PW_WORKERS ?? 4),
+	reporter: process.env.CI ? [['dot'], ['html', { open: 'never' }]] : [['list']],
+	use: {
+		baseURL: `http://localhost:${PORT}`,
+		viewport: { width: 1100, height: 900 },
+		launchOptions: { executablePath: chromium(), args: ['--no-sandbox'] },
+		trace: 'off',
+		screenshot: 'off'
+	},
+	webServer: {
+		command: `npx vite dev --port ${PORT} --strictPort`,
+		url: `http://localhost:${PORT}/__harness`,
+		reuseExistingServer: true,
+		timeout: 120_000
+	}
+});

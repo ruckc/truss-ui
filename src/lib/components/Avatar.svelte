@@ -1,0 +1,32 @@
+<script lang="ts">
+	let {
+		name,
+		src,
+		size = 'md',
+		status
+	}: { name: string; src?: string; size?: 'sm' | 'md' | 'lg'; status?: 'success' | 'warning' | 'danger' | 'neutral' } = $props();
+
+	const initials = $derived(name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join(''));
+	const hue = $derived([...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 5);
+	let broken = $state(false);
+</script>
+
+<span class="av" data-size={size} data-hue={hue} role="img" aria-label={name} title={name}>
+	{#if src && !broken}<img {src} alt="" onerror={() => (broken = true)} />{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
+	{#if status}<span class="st" data-status={status}></span>{/if}
+</span>
+
+<style>
+	.av { --cc: var(--tr-primary-container); --on: var(--tr-on-primary-container); position: relative; display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--cc); color: var(--on); font: 700 var(--tr-text-sm) var(--tr-font-sans); }
+	.av[data-size='sm'] { width: 24px; height: 24px; font-size: var(--tr-text-xs); }
+	.av[data-size='lg'] { width: 40px; height: 40px; font-size: var(--tr-text-md); }
+	.av[data-hue='1'] { --cc: var(--tr-success-container); --on: var(--tr-on-success-container); }
+	.av[data-hue='2'] { --cc: var(--tr-warning-container); --on: var(--tr-on-warning-container); }
+	.av[data-hue='3'] { --cc: var(--tr-danger-container); --on: var(--tr-on-danger-container); }
+	.av[data-hue='4'] { --cc: var(--tr-surface-container-highest); --on: var(--tr-on-surface); }
+	img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+	.st { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--tr-surface); background: var(--tr-outline); }
+	.st[data-status='success'] { background: var(--tr-success); }
+	.st[data-status='warning'] { background: var(--tr-warning); }
+	.st[data-status='danger'] { background: var(--tr-danger); }
+</style>

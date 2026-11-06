@@ -1,0 +1,103 @@
+import type { Spec } from './combos';
+
+const B = [false, true] as const;
+const intents5 = ['primary', 'neutral', 'success', 'warning', 'danger'] as const;
+const intents4 = ['primary', 'success', 'warning', 'danger'] as const;
+const sizes3 = ['sm', 'md', 'lg'] as const;
+const sizes2 = ['sm', 'md'] as const;
+/** `'none'` stands for “prop not set”. */
+const N = 'none';
+
+/**
+ * Every optional feature of every component, with the values it takes.
+ * Small spaces are enumerated in full; large ones are covered pairwise (see combos.ts).
+ * Builders in components.ts translate these symbolic values into real props.
+ */
+export const specs: Record<string, Spec> = {
+	// ───────────── actions
+	Button: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: intents5, size: sizes3, icon: B, rightIcon: B, loading: B, disabled: B, href: B, label: B }, mode: 'full' },
+	ButtonGroup: { options: { vertical: B, fill: B, count: [1, 2, 3], variant: ['filled', 'outlined'] }, mode: 'full' },
+	SegmentedControl: { options: { size: sizes2, fill: B, icons: B, labels: B, value: [N, 'b'], disabledOption: B }, where: (c) => !!(c.icons || c.labels), mode: 'full' },
+	SplitButton: { options: { variant: ['filled', 'tonal', 'outlined'], intent: intents5, size: sizes3, icon: B, disabledItem: B }, mode: 'full' },
+	MenuButton: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: ['neutral', 'primary', 'danger'], size: sizes3, iconOnly: B, align: ['start', 'end'], icon: B }, mode: 'full' },
+	Menu: { options: { icons: B, shortcuts: B, nested: B, checked: B, disabled: B, danger: B, dividers: B, headings: B }, mode: 'full' },
+	ContextMenu: { options: { nested: B, icons: B, disabled: B }, mode: 'full' },
+
+	// ───────────── text & numbers
+	Input: { options: { label: B, hint: B, error: B, icon: B, right: B, size: sizes3, disabled: B, placeholder: B, value: ['', 'abc'] }, mode: 'full' },
+	Textarea: { options: { label: B, hint: B, error: B, autosize: B, rows: [2, 5], disabled: B, value: ['', 'one\ntwo'] }, mode: 'full' },
+	NumberInput: { options: { label: B, hint: B, error: B, min: [N, 0], max: [N, 10], step: [1, 0.5], disabled: B, placeholder: B, value: [null, 5] }, mode: 'full' },
+	EditableText: { options: { multiline: B, selectAll: B, disabled: B, placeholder: B, value: ['', 'hello world'] }, mode: 'full' },
+	InputGroup: { options: { kind: ['input-button', 'addon-input-addon', 'select-input', 'number-select', 'combobox-button', 'multiselect-button', 'taginput-button', 'date-time', 'daterange-button', 'time-time', 'datetime', 'duration-menu', 'color-input', 'split-input', 'segmented-input', 'textarea-button', 'buttons'], label: B, hint: B, error: B, size: sizes3, vertical: B, disabled: B }, mode: 'full' },
+	FormGroup: { options: { labelFor: B, helper: B, error: B, required: B, inline: B }, mode: 'full' },
+
+	// ───────────── choice
+	Select: { options: { label: B, searchable: B, disabled: B, error: B, size: sizes3, value: [N, 'a'], placeholder: B, many: B }, mode: 'full' },
+	Combobox: { options: { label: B, allowCustom: B, disabled: B, error: B, async: B, value: [N, 'a'], placeholder: B }, mode: 'full' },
+	MultiSelect: { options: { label: B, allowCreate: B, disabled: B, error: B, async: B, value: [[], ['a', 'b']], placeholder: B }, mode: 'full' },
+	TagInput: { options: { label: B, semicolon: B, allowDuplicates: B, validate: B, disabled: B, error: B, value: [[], ['x']] }, mode: 'full' },
+	Checkbox: { options: { checked: B, indeterminate: B, disabled: B, hint: B, children: B }, mode: 'full' },
+	Switch: { options: { checked: B, disabled: B, children: B }, mode: 'full' },
+	RadioGroup: { options: { label: B, orientation: ['vertical', 'horizontal'], disabled: B, optionDisabled: B, value: [N, 'b'] }, mode: 'full' },
+	Slider: { options: { range: B, marks: B, disabled: B, label: B, step: [1, 5, 0.5], format: B, bounds: ['0-100', '-50-50'] }, mode: 'full' },
+	ColorPicker: { options: { label: B, alpha: B, disabled: B, error: B, swatches: B, value: ['#1f5fbf', '#e87ba4cc'] }, mode: 'full' },
+
+	// ───────────── date & time
+	Calendar: { options: { mode: ['single', 'range'], min: B, max: B, weekStart: [0, 1, 6], disabledDate: B, locale: ['en-US', 'de-DE'], value: [N, 'set'] }, mode: 'full' },
+	DatePicker: { options: { label: B, min: B, max: B, disabled: B, error: B, weekStart: [0, 1], value: [N, '2026-03-15'], placeholder: B }, mode: 'full' },
+	DateRangePicker: { options: { label: B, min: B, max: B, presets: B, disabled: B, error: B, value: [{}, { start: '2026-03-10', end: '2026-03-20' }] }, mode: 'full' },
+	TimePicker: { options: { label: B, hour12: B, step: [1, 5, 15], disabled: B, error: B, placeholder: B, value: [N, '14:30'] }, mode: 'full' },
+	DateTimePicker: { options: { label: B, min: B, max: B, hour12: B, step: [5, 15], disabled: B, error: B, value: [N, '2026-03-15T14:30'] }, mode: 'full' },
+	DateTimeRangePicker: { options: { label: B, min: B, max: B, presets: B, hour12: B, step: [5, 15], disabled: B, error: B, value: [{}, { start: '2026-03-10T09:00', end: '2026-03-12T17:30' }] }, mode: 'full' },
+	TimeRangePicker: { options: { label: B, hour12: B, allowOvernight: B, step: [5, 30], disabled: B, error: B, value: [{}, { start: '09:00', end: '17:00' }, { start: '22:00', end: '06:00' }] }, mode: 'full' },
+	DurationInput: { options: { label: B, units: ['dhm', 'hm', 'ms', 'dhms'], min: [0, 60], max: [N, 86400], presets: B, disabled: B, error: B, placeholder: B, value: [null, 5400] }, mode: 'full' },
+	FileUpload: { options: { accept: [N, '.csv'], multiple: B, maxSize: [N, 1000], maxFiles: [N, 2], upload: B, hint: B, disabled: B }, mode: 'full' },
+
+	// ───────────── layout
+	Card: { options: { padding: ['none', 'sm', 'md'], elevation: [0, 1, 2, 3], kind: ['static', 'link', 'button'], header: B, footer: B, children: B }, where: (c) => c.kind === 'static' || !!(c.header || c.footer || c.children), mode: 'full' },
+	Section: { options: { collapsible: B, open: B, subtitle: B, icon: B, actions: B }, mode: 'full' },
+	Accordion: { options: { multiple: B, open: [[], ['a'], ['a', 'b']], disabledItem: B }, mode: 'full' },
+	SplitPane: { options: { orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'full' },
+	Divider: { options: { vertical: B, label: B }, mode: 'full' },
+	Dialog: { options: { size: sizes3, footer: B, alert: B }, mode: 'full' },
+	Alert: { options: { intent: ['primary', 'warning', 'danger'], cancelLabel: B, confirmLabel: B }, mode: 'full' },
+	Drawer: { options: { position: ['left', 'right', 'bottom'], size: sizes3, footer: B }, mode: 'full' },
+	Tooltip: { options: { placement: ['top', 'bottom', 'left', 'right'], delay: [0, 200] }, mode: 'full' },
+	Tabs: { options: { variant: ['line', 'pill'], count: [2, 4], disabledTab: B, icons: B, value: [N, 'b'] }, mode: 'full' },
+	Stepper: { options: { orientation: ['horizontal', 'vertical'], clickable: B, current: [0, 1, 3], descriptions: B, optional: B, error: B, panel: B }, mode: 'full' },
+	Tree: { options: { checkable: B, lazy: B, expanded: [[], ['a']], selected: [N, 'a1'], icons: B, disabledNode: B }, mode: 'full' },
+	Breadcrumbs: { options: { count: [1, 3, 7], max: [3, 5], hrefs: B, handlers: B }, mode: 'full' },
+	Navbar: { options: { start: B, center: B, end: B, sticky: B }, mode: 'full' },
+	Sidebar: { options: { collapsed: B, active: [N, 'b'], headings: B, children: B, badges: B, hrefs: B }, mode: 'full' },
+	Shell: { options: { header: B, sidebar: B, aside: B, footer: B, sidebarCollapsed: B, asideOpen: B, theme: ['system', 'light', 'dark'], narrow: B }, mode: 'pairwise' },
+
+	// ───────────── data & feedback
+	DataTable: {
+		options: { pagination: B, virtual: B, selectable: B, columnMenu: B, filterable: [false, 'row', 'menu', 'both'], remote: B, tree: B, toolbar: B, cell: B, infinite: B, rows: [0, 7, 60], pageSize: [5, 10] },
+		where: (c) => !(c.virtual && c.pagination) && !(c.infinite && c.pagination) && !(c.rows === 0 && (c.tree || c.infinite)),
+		mode: 'pairwise'
+	},
+	Timeline: { options: { kinds: B, icons: B, descriptions: B, body: B, count: [0, 1, 5] }, mode: 'full' },
+	Tag: { options: { intent: ['neutral', ...intents4], variant: ['tonal', 'outlined'], size: sizes2, icon: B, removable: B, clickable: B }, mode: 'full' },
+	Badge: { options: { intent: ['neutral', 'primary', 'success', 'warning', 'danger'], dot: B }, mode: 'full' },
+	Avatar: { options: { size: sizes3, src: ['none', 'broken', 'inline'], status: [N, 'success', 'warning', 'danger'], name: ['Ada Lovelace', 'X', 'Ünïcode Ñame'] }, mode: 'full' },
+	AvatarGroup: { options: { max: [2, 4], size: sizes3, count: [1, 3, 8] }, mode: 'full' },
+	Callout: { options: { intent: ['primary', 'success', 'warning', 'danger', 'neutral'], title: B, icon: B, onclose: B, actions: B, children: B }, mode: 'full' },
+	Spinner: { options: { size: [16, 24, 40], value: [N, 0, 50, 100], intent: ['primary', 'success', 'warning', 'danger', 'neutral'] }, mode: 'full' },
+	ProgressBar: { options: { value: [N, 0, 50, 100], intent: ['primary', 'success', 'warning', 'danger', 'neutral'], label: B, showValue: B, size: sizes2 }, mode: 'full' },
+	Skeleton: { options: { variant: ['text', 'rect', 'circle'], lines: [1, 3], width: B, height: B }, mode: 'full' },
+	EmptyState: { options: { icon: [N, 'search'], intent: ['neutral', 'danger'], description: B, actions: B }, mode: 'full' },
+	Toaster: { options: { intent: ['primary', ...intents4.slice(1)], timeout: [0, 5000], count: [1, 3] }, mode: 'full' },
+
+	// ───────────── visualisation
+	LineChart: { options: { area: B, zeroBaseline: B, directLabels: B, series: [1, 3, 8], nulls: B, dates: B, title: B, subtitle: B }, mode: 'full' },
+	BarChart: { options: { stacked: [false, true, 'percent'], horizontal: B, showValues: B, series: [1, 3, 8], negatives: B, cats: [1, 5, 12], title: B }, mode: 'full' },
+	DonutChart: { options: { slices: [1, 3, 8, 12], centerLabel: B, format: B, title: B, size: [160, 220] }, mode: 'full' },
+	Histogram: { options: { bins: ['auto', 5, 30], domain: B, data: ['few', 'many', 'empty'], title: B, range: B }, mode: 'full' },
+	Sparkline: { options: { values: ['flat', 'trend', 'nulls', 'single'], width: [60, 120], height: [20, 28] }, mode: 'full' },
+	Graph: {
+		options: { edgeType: ['bezier', 'straight', 'step', 'smoothstep', 'avoid'], direction: ['LR', 'TB'], minimap: B, minimapPosition: ['bottom-right', 'bottom-left'], connectable: B, editable: B, nodeTypes: B, node: B, body: B, edgeLabel: B, ports: B, animated: B },
+		mode: 'pairwise'
+	},
+	Map: { options: { basemap: ['none'], markers: B, geojson: B, popup: B, toolbar: B, selected: [N, 'a'], fitOnLoad: B }, mode: 'full' }
+};

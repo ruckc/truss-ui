@@ -1,0 +1,5354 @@
+[
+	{
+		"name": "Icon",
+		"package": "@ruckc/truss-ui",
+		"category": "Foundations",
+		"summary": "The built-in geometric 16/20px line icon set.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "name",
+				"type": "IconName",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Display name (used for initials and the accessible name)."
+			},
+			{
+				"name": "size",
+				"type": "16 | 20",
+				"required": false,
+				"default": "16",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			}
+		],
+		"source": "src/lib/icons/Icon.svelte"
+	},
+	{
+		"name": "Button",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.",
+		"notes": "",
+		"extends": [
+			"HTMLButtonAttributes"
+		],
+		"props": [
+			{
+				"name": "variant",
+				"type": "'filled' | 'tonal' | 'outlined' | 'minimal'",
+				"required": false,
+				"default": "'filled'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visual style of the control."
+			},
+			{
+				"name": "intent",
+				"type": "'primary' | 'neutral' | 'success' | 'warning' | 'danger'",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "icon",
+				"type": "IconName",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "rightIcon",
+				"type": "IconName",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon shown after the label."
+			},
+			{
+				"name": "loading",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a spinner and blocks interaction."
+			},
+			{
+				"name": "href",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Renders the element as a link to this URL."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Button.svelte"
+	},
+	{
+		"name": "ButtonGroup",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "Joins buttons into one segmented bar, horizontal or vertical.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "vertical",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stack vertically instead of horizontally."
+			},
+			{
+				"name": "fill",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stretch to fill the available width."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/ButtonGroup.svelte"
+	},
+	{
+		"name": "ContextMenu",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "A menu opened by right-click, long-press or Shift+F10 on any content.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "MenuEntry[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Context menu'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			}
+		],
+		"source": "src/lib/components/ContextMenu.svelte"
+	},
+	{
+		"name": "Menu",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "A keyboard-navigable menu with icons, shortcuts, checkable items, dividers, headings and nested submenus.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "MenuEntry[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Menu'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "autofocus",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Focus the first item on mount (set when opened from a trigger)."
+			},
+			{
+				"name": "onclose",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called after an item is chosen, so the owner can close the surface."
+			},
+			{
+				"name": "onback",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Submenus: called on ArrowLeft to return focus to the parent."
+			}
+		],
+		"source": "src/lib/components/Menu.svelte"
+	},
+	{
+		"name": "MenuButton",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "A button that opens a menu (with nested submenus) and returns focus when it closes.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "icon",
+				"type": "IconName",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "items",
+				"type": "MenuEntry[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "variant",
+				"type": "'filled' | 'tonal' | 'outlined' | 'minimal'",
+				"required": false,
+				"default": "'outlined'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visual style of the control."
+			},
+			{
+				"name": "intent",
+				"type": "'primary' | 'neutral' | 'success' | 'warning' | 'danger'",
+				"required": false,
+				"default": "'neutral'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "align",
+				"type": "'start' | 'end'",
+				"required": false,
+				"default": "'start'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Alignment (`start` or `end`)."
+			},
+			{
+				"name": "iconOnly",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show only the icon (label becomes the accessible name)."
+			}
+		],
+		"source": "src/lib/components/MenuButton.svelte"
+	},
+	{
+		"name": "SegmentedControl",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "A compact single-choice switch (radiogroup) with arrow-key navigation.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "options",
+				"type": "{ value: string; label?: string; ariaLabel?: string; icon?: IconName; disabled?: boolean }[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name for icon-only options (defaults to the value)."
+			},
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "fill",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stretch to fill the available width."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Options'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			}
+		],
+		"source": "src/lib/components/SegmentedControl.svelte"
+	},
+	{
+		"name": "SplitButton",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "A primary action with a dropdown of related actions, Blueprint-style.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "icon",
+				"type": "IconName",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "items",
+				"type": "MenuItem[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "onclick",
+				"type": "(e: MouseEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the control is clicked."
+			},
+			{
+				"name": "variant",
+				"type": "'filled' | 'tonal' | 'outlined'",
+				"required": false,
+				"default": "'outlined'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visual style of the control."
+			},
+			{
+				"name": "intent",
+				"type": "'primary' | 'neutral' | 'success' | 'warning' | 'danger'",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			}
+		],
+		"source": "src/lib/components/SplitButton.svelte"
+	},
+	{
+		"name": "EditableText",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "Inline click-to-edit text, single or multi-line.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"default": "'Click to edit'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "multiline",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Enter inserts a newline; Ctrl/⌘+Enter commits."
+			},
+			{
+				"name": "selectAll",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Select the whole text when editing starts."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Edit text'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the edit control."
+			},
+			{
+				"name": "onconfirm",
+				"type": "(value: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the user confirms."
+			}
+		],
+		"source": "src/lib/components/EditableText.svelte"
+	},
+	{
+		"name": "FormGroup",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "Label, helper text, error and required marker around any control; stacked or inline.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "labelFor",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `id` of the control this label describes."
+			},
+			{
+				"name": "helper",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control (replaced by `error` when present)."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "required",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Marks the field as required with an asterisk."
+			},
+			{
+				"name": "inline",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Place the label beside the control instead of above it."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/FormGroup.svelte"
+	},
+	{
+		"name": "Input",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "A 32px text field with label, hint, error, icon and trailing slots.",
+		"notes": "",
+		"extends": [
+			"HTMLInputAttributes"
+		],
+		"props": [
+			{
+				"name": "value",
+				"type": "string | number | null",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "icon",
+				"type": "IconName",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "right",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content shown at the end of the field, as a Svelte snippet."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			}
+		],
+		"source": "src/lib/components/Input.svelte"
+	},
+	{
+		"name": "InputAddon",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "Static text or an icon attached to an input inside an InputGroup (e.g. https://, $, .com).",
+		"notes": "Static text or an icon attached to an input inside an <InputGroup>, e.g. `https://`, `$`, `.com`, `USD`.",
+		"extends": [],
+		"props": [
+			{
+				"name": "icon",
+				"type": "IconName",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/InputAddon.svelte"
+	},
+	{
+		"name": "InputGroup",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "Joins inputs, selects, pickers and buttons into one seamless control with shared borders and corners.",
+		"notes": "Joins controls into one seamless unit: shared 1px borders, corner radii only on the outer ends, focus raised above neighbours. Put almost any input inside — Input, NumberInput, Select, Combobox, MultiSelect, TagInput, Textarea, DatePicker, TimePicker, DateRangePicker, DateTimePicker, DurationInput, ColorPicker, SegmentedControl, Button, SplitButton, MenuButton — plus <InputAddon> for static text or icons. Give the *group* the label/hint/error, not the individual controls (their own labels would break the alignment). Inputs share the free space; give a child a fixed width by wrapping it, e.g. `<div style=\"width: 120px\">`.",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Sets the height of every default-sized control inside."
+			},
+			{
+				"name": "vertical",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stack the controls instead of lining them up."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables every control inside."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/InputGroup.svelte"
+	},
+	{
+		"name": "NumberInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "A numeric field with steppers, min/max clamping and arrow-key stepping.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "number | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "min",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum allowed value."
+			},
+			{
+				"name": "max",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number to show before collapsing the rest."
+			},
+			{
+				"name": "step",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Increment between values."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			}
+		],
+		"source": "src/lib/components/NumberInput.svelte"
+	},
+	{
+		"name": "Textarea",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "A multi-line field that can auto-grow with its content.",
+		"notes": "",
+		"extends": [
+			"HTMLTextareaAttributes"
+		],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "autosize",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Grow the field to fit its content instead of scrolling."
+			}
+		],
+		"source": "src/lib/components/Textarea.svelte"
+	},
+	{
+		"name": "Checkbox",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A checkbox with indeterminate state and an optional hint.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "checked",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is checked. Bind it with `bind:checked`."
+			},
+			{
+				"name": "indeterminate",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows the mixed state (neither checked nor unchecked)."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "onchange",
+				"type": "(e: Event & { currentTarget: HTMLInputElement }) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the value changes."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "aria-label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name."
+			},
+			{
+				"name": "tabindex",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Tab order override."
+			}
+		],
+		"source": "src/lib/components/Checkbox.svelte"
+	},
+	{
+		"name": "ColorPicker",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "Saturation/brightness square, hue and opacity rails, hex entry, swatches and an eyedropper.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"default": "'#1f5fbf'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "#rrggbb, or #rrggbbaa when `alpha` is on and opacity < 1."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "alpha",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Offer an opacity control; the value gains an alpha channel (`#rrggbbaa`) when opacity < 1."
+			},
+			{
+				"name": "swatches",
+				"type": "string[]",
+				"required": false,
+				"default": "['#1f5fbf', '#2a78d6', '#1baf7a', '#008300', '#eda100', '#eb6834', '#e34948', '#e87ba4', '#6250d6', '#1a1c22', '#7a7f8e', '#ffffff']",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Preset colours to offer."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			}
+		],
+		"source": "src/lib/components/ColorPicker.svelte"
+	},
+	{
+		"name": "Combobox",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "Autocomplete input: local or async (debounced, abortable) suggestions, optional free text.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "options",
+				"type": "Option[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The choices to offer."
+			},
+			{
+				"name": "loadOptions",
+				"type": "(query: string, signal: AbortSignal) => Promise<Option[]>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Async source (server search). Receives the query and an AbortSignal for stale requests."
+			},
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"default": "'Type to search…'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "allowCustom",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accept free text as the value when nothing is picked."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "debounce",
+				"type": "number",
+				"required": false,
+				"default": "200",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Milliseconds to wait after typing before querying `loadOptions`."
+			}
+		],
+		"source": "src/lib/components/Combobox.svelte"
+	},
+	{
+		"name": "MultiSelect",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "Tags with autocomplete, async options and on-the-fly creation.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "options",
+				"type": "Option[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The choices to offer."
+			},
+			{
+				"name": "loadOptions",
+				"type": "(query: string, signal: AbortSignal) => Promise<Option[]>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Async source of options: receives the query and an `AbortSignal`, returns the matching options."
+			},
+			{
+				"name": "value",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"default": "'Add…'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "allowCreate",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Offer `Create \"text\"`; Enter or comma commits free text as a new tag."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "debounce",
+				"type": "number",
+				"required": false,
+				"default": "200",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Milliseconds to wait after typing before querying `loadOptions`."
+			}
+		],
+		"source": "src/lib/components/MultiSelect.svelte"
+	},
+	{
+		"name": "RadioGroup",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A group of radio buttons, vertical or horizontal.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "options",
+				"type": "{ value: string; label: string; disabled?: boolean }[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The choices to offer."
+			},
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "orientation",
+				"type": "'vertical' | 'horizontal'",
+				"required": false,
+				"default": "'vertical'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Layout direction."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			}
+		],
+		"source": "src/lib/components/RadioGroup.svelte"
+	},
+	{
+		"name": "Select",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A dropdown with a filterable listbox. No native <select>.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "options",
+				"type": "Option[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The choices to offer."
+			},
+			{
+				"name": "value",
+				"type": "V",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"default": "'Select…'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "searchable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a filter box inside the dropdown."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			}
+		],
+		"source": "src/lib/components/Select.svelte"
+	},
+	{
+		"name": "Slider",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "Single-value or dual-thumb range slider with steps, tick marks and keyboard control.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "number | [number, number]",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "A number for a single thumb, or [low, high] for a range."
+			},
+			{
+				"name": "min",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum allowed value."
+			},
+			{
+				"name": "max",
+				"type": "number",
+				"required": false,
+				"default": "100",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number to show before collapsing the rest."
+			},
+			{
+				"name": "step",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Increment between values."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name, for use when there is no visible `label`."
+			},
+			{
+				"name": "format",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "(n: number) => String(n)",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats a number for display."
+			},
+			{
+				"name": "marks",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a tick per step (when there are ≤ 50)."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			}
+		],
+		"source": "src/lib/components/Slider.svelte"
+	},
+	{
+		"name": "Switch",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "An on/off toggle (role=switch).",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "checked",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is checked. Bind it with `bind:checked`."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "aria-label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name."
+			}
+		],
+		"source": "src/lib/components/Switch.svelte"
+	},
+	{
+		"name": "TagInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "Free-form tags: Enter, comma or paste; validation and duplicate control.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"default": "'Add a tag…'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "separators",
+				"type": "string[]",
+				"required": false,
+				"default": "[',', 'Enter']",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keys (or typed characters) that commit the current text. Pasted text is also split on commas/newlines."
+			},
+			{
+				"name": "allowDuplicates",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Permit the same tag more than once."
+			},
+			{
+				"name": "validate",
+				"type": "(tag: string) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Return an error string to reject a tag."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			}
+		],
+		"source": "src/lib/components/TagInput.svelte"
+	},
+	{
+		"name": "Calendar",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "A month grid for a single date or a range, with bounds, disabled dates and full keyboard navigation.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "mode",
+				"type": "'single' | 'range'",
+				"required": false,
+				"default": "'single'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`single` picks one date; `range` picks a start and end."
+			},
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "range",
+				"type": "DateRange",
+				"required": false,
+				"default": "{}",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The selected range `{ start, end }` (or a `[low, high]` pair for histograms). Bind it with `bind:range`."
+			},
+			{
+				"name": "min",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum allowed value."
+			},
+			{
+				"name": "max",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number to show before collapsing the rest."
+			},
+			{
+				"name": "weekStart",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "0 = Sunday … 6 = Saturday"
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "BCP-47 locale used for month and weekday names."
+			},
+			{
+				"name": "disabledDate",
+				"type": "(iso: string) => boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Return true for dates that cannot be chosen."
+			},
+			{
+				"name": "onpick",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Fires when a selection is complete (single pick, or range end chosen)."
+			},
+			{
+				"name": "onrange",
+				"type": "(r: DateRange) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with every range change (including the in-progress first click), for controlled use."
+			}
+		],
+		"source": "src/lib/components/Calendar.svelte"
+	},
+	{
+		"name": "DatePicker",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "A text field with a calendar popover. Accepts typed ISO and US dates.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name, for use when there is no visible `label`."
+			},
+			{
+				"name": "min",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum allowed value."
+			},
+			{
+				"name": "max",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number to show before collapsing the rest."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"default": "'YYYY-MM-DD'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "weekStart",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "First day of the week: 0 = Sunday … 6 = Saturday."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "BCP-47 locale used for month and weekday names."
+			}
+		],
+		"source": "src/lib/components/DatePicker.svelte"
+	},
+	{
+		"name": "DateRangePicker",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "Start and end dates in one control, with presets and a range calendar.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "DateRange",
+				"required": false,
+				"default": "{}",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "min",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum allowed value."
+			},
+			{
+				"name": "max",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number to show before collapsing the rest."
+			},
+			{
+				"name": "presets",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Offer quick-pick ranges."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "weekStart",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "First day of the week: 0 = Sunday … 6 = Saturday."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "BCP-47 locale used for month and weekday names."
+			}
+		],
+		"source": "src/lib/components/DateRangePicker.svelte"
+	},
+	{
+		"name": "DateTimePicker",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "A date and a time bound to one YYYY-MM-DDTHH:MM value.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Local date-time \"YYYY-MM-DDTHH:MM\"."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabelPrefix",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name prefix for the inner date/time fields (defaults to `label`)."
+			},
+			{
+				"name": "min",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Date bounds \"YYYY-MM-DD\"."
+			},
+			{
+				"name": "max",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number to show before collapsing the rest."
+			},
+			{
+				"name": "hour12",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Use a 12-hour clock with AM/PM."
+			},
+			{
+				"name": "step",
+				"type": "number",
+				"required": false,
+				"default": "5",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Increment between values."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "weekStart",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "First day of the week: 0 = Sunday … 6 = Saturday."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "BCP-47 locale used for month and weekday names."
+			}
+		],
+		"source": "src/lib/components/DateTimePicker.svelte"
+	},
+	{
+		"name": "DateTimeRangePicker",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "A date-time range chosen in a single popover: presets, range calendar, two time lists and Apply/Cancel.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "{ start?: string; end?: string }",
+				"required": false,
+				"default": "{}",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Local date-times \"YYYY-MM-DDTHH:MM\"."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "min",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Date bounds \"YYYY-MM-DD\"."
+			},
+			{
+				"name": "max",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number to show before collapsing the rest."
+			},
+			{
+				"name": "presets",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Quick ranges (last hour, today, last 7 days…) in the popover."
+			},
+			{
+				"name": "hour12",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Use a 12-hour clock with AM/PM."
+			},
+			{
+				"name": "step",
+				"type": "number",
+				"required": false,
+				"default": "5",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Increment between values."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "weekStart",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "First day of the week: 0 = Sunday … 6 = Saturday."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "BCP-47 locale used for month and weekday names."
+			}
+		],
+		"source": "src/lib/components/DateTimeRangePicker.svelte"
+	},
+	{
+		"name": "DurationInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "Durations as text (1h 30m, 1:30, PT1H30M) or a stepper popover with presets.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "number | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Seconds."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "units",
+				"type": "DurationUnit[]",
+				"required": false,
+				"default": "['d', 'h', 'm']",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Enabled units, any of d/h/m/s. A bare number is read in the smallest one."
+			},
+			{
+				"name": "min",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum allowed value."
+			},
+			{
+				"name": "max",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number to show before collapsing the rest."
+			},
+			{
+				"name": "presets",
+				"type": "number[]",
+				"required": false,
+				"default": "[900, 1800, 3600, 4 * 3600, 86400]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Offer quick-pick ranges."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			}
+		],
+		"source": "src/lib/components/DurationInput.svelte"
+	},
+	{
+		"name": "TimePicker",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "Typed time entry (2:30 pm, 1430) plus hour/minute columns; 24h or 12h.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "24h \"HH:MM\""
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name, for use when there is no visible `label`."
+			},
+			{
+				"name": "hour12",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Use a 12-hour clock with AM/PM."
+			},
+			{
+				"name": "step",
+				"type": "number",
+				"required": false,
+				"default": "5",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minute increment shown in the list (typed entry accepts any minute)."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			}
+		],
+		"source": "src/lib/components/TimePicker.svelte"
+	},
+	{
+		"name": "TimeRangePicker",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "Start and end times, with overnight-range handling.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "{ start?: string; end?: string }",
+				"required": false,
+				"default": "{}",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "24h \"HH:MM\" strings."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "hour12",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Use a 12-hour clock with AM/PM."
+			},
+			{
+				"name": "step",
+				"type": "number",
+				"required": false,
+				"default": "5",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Increment between values."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "allowOvernight",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Permit end earlier than start (spans midnight)."
+			}
+		],
+		"source": "src/lib/components/TimeRangePicker.svelte"
+	},
+	{
+		"name": "FileUpload",
+		"package": "@ruckc/truss-ui",
+		"category": "Files",
+		"summary": "Drag-and-drop zone with validation, per-file progress, cancel and retry.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "files",
+				"type": "UploadItem[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The files added so far, with status and progress. Bind it with `bind:files`."
+			},
+			{
+				"name": "accept",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "e.g. \".csv,image/*,application/pdf\""
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allow more than one."
+			},
+			{
+				"name": "maxSize",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Bytes."
+			},
+			{
+				"name": "maxFiles",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number of files accepted."
+			},
+			{
+				"name": "upload",
+				"type": "(file: File, onProgress: (pct: number) => void, signal: AbortSignal) => Promise<void>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Your uploader. Report progress 0–100; throw to mark the file failed. Omit to just collect files."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Upload files'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			}
+		],
+		"source": "src/lib/components/FileUpload.svelte"
+	},
+	{
+		"name": "Accordion",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "Stacked collapsible panels, single or multiple open.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "{ id: string; title: string; disabled?: boolean }[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "open",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ids of expanded items."
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allow more than one."
+			},
+			{
+				"name": "body",
+				"type": "Snippet<[id: string]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Body content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Accordion.svelte"
+	},
+	{
+		"name": "Card",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A surface with optional header and footer; can be a link or a button.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "padding",
+				"type": "'none' | 'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Inner spacing preset."
+			},
+			{
+				"name": "elevation",
+				"type": "0 | 1 | 2 | 3",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shadow depth, 0–3."
+			},
+			{
+				"name": "href",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Makes the card a link."
+			},
+			{
+				"name": "onclick",
+				"type": "(e: MouseEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Makes the card a button."
+			},
+			{
+				"name": "header",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Header content, as a Svelte snippet."
+			},
+			{
+				"name": "footer",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Footer content, as a Svelte snippet."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Card.svelte"
+	},
+	{
+		"name": "Divider",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A horizontal or vertical rule, optionally labelled.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "vertical",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stack vertically instead of horizontally."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Divider.svelte"
+	},
+	{
+		"name": "Navbar",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A top bar with start, centre and end regions.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "start",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Start of the range."
+			},
+			{
+				"name": "center",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Map centre as `[lon, lat]`. Bind it to track panning."
+			},
+			{
+				"name": "end",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "End of the range."
+			},
+			{
+				"name": "sticky",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stay pinned to the top while scrolling."
+			}
+		],
+		"source": "src/lib/components/Navbar.svelte"
+	},
+	{
+		"name": "Section",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A card with a titled header, actions, and optional collapsing.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the title."
+			},
+			{
+				"name": "icon",
+				"type": "IconName",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "collapsible",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Let the header collapse and expand the body."
+			},
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is open. Bind it with `bind:open`."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Right-aligned header controls."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Section.svelte"
+	},
+	{
+		"name": "Shell",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "The application frame: header, collapsible sidebar, resizable aside and status bar, responsive down to a drawer.",
+		"notes": "Narrow viewport: the sidebar lives in a drawer.",
+		"extends": [],
+		"props": [
+			{
+				"name": "header",
+				"type": "Snippet<[api: ShellApi]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Top bar; usually a `<Navbar>`."
+			},
+			{
+				"name": "sidebar",
+				"type": "Snippet<[api: ShellApi & { collapsed: boolean }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer."
+			},
+			{
+				"name": "aside",
+				"type": "Snippet<[api: ShellApi]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Right inspector panel. Resizable by its left edge."
+			},
+			{
+				"name": "footer",
+				"type": "Snippet<[api: ShellApi]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Status bar."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "sidebarCollapsed",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the sidebar shows icons only. Bind it with `bind:sidebarCollapsed`."
+			},
+			{
+				"name": "sidebarOpen",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Drawer state on narrow screens."
+			},
+			{
+				"name": "asideOpen",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the right-hand panel is shown. Bind it with `bind:asideOpen`."
+			},
+			{
+				"name": "asideWidth",
+				"type": "number",
+				"required": false,
+				"default": "320",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "px"
+			},
+			{
+				"name": "theme",
+				"type": "'system' | 'light' | 'dark'",
+				"required": false,
+				"default": "'system'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "'system' follows the OS; otherwise forces data-theme on <html>."
+			},
+			{
+				"name": "breakpoint",
+				"type": "number",
+				"required": false,
+				"default": "840",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "px below which the sidebar becomes a drawer."
+			},
+			{
+				"name": "navLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Navigation'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the navigation drawer."
+			},
+			{
+				"name": "asideLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Details'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the aside panel."
+			}
+		],
+		"source": "src/lib/components/Shell.svelte"
+	},
+	{
+		"name": "Sidebar",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "Vertical navigation with headings, groups, badges and an icon-only collapsed mode.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "Entry[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "active",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The active item. Bind it with `bind:active`."
+			},
+			{
+				"name": "collapsed",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is collapsed to its compact form. Bind it with `bind:collapsed`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			}
+		],
+		"source": "src/lib/components/Sidebar.svelte"
+	},
+	{
+		"name": "SplitPane",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "Two resizable panes by drag or keyboard; nests without double borders.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "orientation",
+				"type": "'horizontal' | 'vertical'",
+				"required": false,
+				"default": "'horizontal'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "horizontal = side by side (vertical divider); vertical = stacked."
+			},
+			{
+				"name": "size",
+				"type": "number",
+				"required": false,
+				"default": "50",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Size of the first pane as a percentage (0–100)."
+			},
+			{
+				"name": "minFirst",
+				"type": "number",
+				"required": false,
+				"default": "120",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum size of the first pane, in pixels."
+			},
+			{
+				"name": "minSecond",
+				"type": "number",
+				"required": false,
+				"default": "120",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum size of the second pane, in pixels."
+			},
+			{
+				"name": "defaultSize",
+				"type": "number",
+				"required": false,
+				"default": "50",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Size restored by double-click or Enter on the divider (percent)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Resize panes'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "first",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content of the first pane, as a Svelte snippet."
+			},
+			{
+				"name": "second",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content of the second pane, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/SplitPane.svelte"
+	},
+	{
+		"name": "Breadcrumbs",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "A trail that collapses its middle into a menu when long.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "Crumb[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "max",
+				"type": "number",
+				"required": false,
+				"default": "4",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Collapse the middle into a “…” menu beyond this many."
+			}
+		],
+		"source": "src/lib/components/Breadcrumbs.svelte"
+	},
+	{
+		"name": "Stepper",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "A multi-step progress indicator, horizontal or vertical.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "steps",
+				"type": "Step[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The steps: `{ id, label, description?, optional?, error? }[]`."
+			},
+			{
+				"name": "current",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Zero-based active step."
+			},
+			{
+				"name": "orientation",
+				"type": "'horizontal' | 'vertical'",
+				"required": false,
+				"default": "'horizontal'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Layout direction."
+			},
+			{
+				"name": "clickable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allow jumping back to completed steps."
+			},
+			{
+				"name": "panel",
+				"type": "Snippet<[index: number, api: { next: () => void; prev: () => void; first: boolean; last: boolean }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content for the active step, with navigation helpers."
+			}
+		],
+		"source": "src/lib/components/Stepper.svelte"
+	},
+	{
+		"name": "Tabs",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "Line or pill tabs with arrow-key activation and lazy panels.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "tabs",
+				"type": "{ id: string; label: string; icon?: IconName; disabled?: boolean }[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The tabs: `{ id, label, icon?, disabled? }[]`."
+			},
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "panel",
+				"type": "Snippet<[id: string]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Rendered for the active tab only (lazy)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Sections'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "variant",
+				"type": "'line' | 'pill'",
+				"required": false,
+				"default": "'line'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visual style of the control."
+			}
+		],
+		"source": "src/lib/components/Tabs.svelte"
+	},
+	{
+		"name": "Tree",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "A keyboard-complete tree with tri-state checkboxes and lazy-loaded children.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "nodes",
+				"type": "TreeNode[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The graph nodes. Bind it to keep positions in sync after dragging."
+			},
+			{
+				"name": "expanded",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ids of the expanded items. Bind it with `bind:expanded`."
+			},
+			{
+				"name": "selected",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The selected item. Bind it with `bind:selected`."
+			},
+			{
+				"name": "checkable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Tri-state checkboxes. `checked` holds leaf ids."
+			},
+			{
+				"name": "checked",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is checked. Bind it with `bind:checked`."
+			},
+			{
+				"name": "loadChildren",
+				"type": "(node: TreeNode) => Promise<TreeNode[]>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lazy children for nodes with `hasChildren`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Tree'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "onselect",
+				"type": "(node: TreeNode) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when an item is chosen."
+			}
+		],
+		"source": "src/lib/components/Tree.svelte"
+	},
+	{
+		"name": "Alert",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A confirmation dialog (role=alertdialog) with intent and Cancel/Confirm.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is open. Bind it with `bind:open`."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "intent",
+				"type": "'primary' | 'warning' | 'danger'",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "confirmLabel",
+				"type": "string",
+				"required": false,
+				"default": "'OK'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label of the confirm button."
+			},
+			{
+				"name": "cancelLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Omit for a single-button acknowledgement."
+			},
+			{
+				"name": "onconfirm",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the user confirms."
+			},
+			{
+				"name": "oncancel",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the user cancels."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Alert.svelte"
+	},
+	{
+		"name": "Dialog",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A modal dialog on the native <dialog> element with header/body/footer divisions.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is open. Bind it with `bind:open`."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "alert",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Use role=alertdialog (confirmations that need a response)."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "footer",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Footer content, as a Svelte snippet."
+			},
+			{
+				"name": "onclose",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when it is dismissed."
+			}
+		],
+		"source": "src/lib/components/Dialog.svelte"
+	},
+	{
+		"name": "Drawer",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A modal panel sliding from the left, right or bottom.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is open. Bind it with `bind:open`."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "position",
+				"type": "'left' | 'right' | 'bottom'",
+				"required": false,
+				"default": "'right'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which edge it attaches to."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "footer",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Footer content, as a Svelte snippet."
+			},
+			{
+				"name": "onclose",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when it is dismissed."
+			}
+		],
+		"source": "src/lib/components/Drawer.svelte"
+	},
+	{
+		"name": "Popover",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.",
+		"notes": "Anchored surface. By default place it inside a `position: relative` wrapper (`.tr-anchor`); it anchors to its parent, flips above when there is no room below, and closes on outside press or Escape. With `fixed` + `anchor` it positions against the viewport instead, so it can escape clipping/scrolling ancestors (tables, panels) — render it anywhere.",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is open. Bind it with `bind:open`."
+			},
+			{
+				"name": "onclose",
+				"type": "(refocus: boolean) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "`refocus` is true when closed by Escape, so the owner can return focus to its trigger."
+			},
+			{
+				"name": "align",
+				"type": "'start' | 'end'",
+				"required": false,
+				"default": "'start'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Alignment (`start` or `end`)."
+			},
+			{
+				"name": "fixed",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport-fixed positioning against `anchor`."
+			},
+			{
+				"name": "anchor",
+				"type": "HTMLElement | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The element to position against (with `fixed`)."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Popover.svelte"
+	},
+	{
+		"name": "Tooltip",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A hover and focus hint that flips to stay on screen.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "text",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The tooltip text."
+			},
+			{
+				"name": "placement",
+				"type": "'top' | 'bottom' | 'left' | 'right'",
+				"required": false,
+				"default": "'top'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Preferred side; flips automatically when there is no room."
+			},
+			{
+				"name": "delay",
+				"type": "number",
+				"required": false,
+				"default": "350",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "ms before showing on hover (focus shows immediately)."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Tooltip.svelte"
+	},
+	{
+		"name": "Avatar",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "An image or initials with a stable colour and optional status dot.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "name",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Display name (used for initials and the accessible name)."
+			},
+			{
+				"name": "src",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Image URL. Falls back to initials if it fails to load."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "status",
+				"type": "'success' | 'warning' | 'danger' | 'neutral'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Presence dot: `success`, `warning`, `danger` or `neutral`."
+			}
+		],
+		"source": "src/lib/components/Avatar.svelte"
+	},
+	{
+		"name": "AvatarGroup",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "Overlapping avatars with a +N overflow.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "people",
+				"type": "{ name: string; src?: string }[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The people to show: `{ name, src? }[]`."
+			},
+			{
+				"name": "max",
+				"type": "number",
+				"required": false,
+				"default": "4",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum number to show before collapsing the rest."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			}
+		],
+		"source": "src/lib/components/AvatarGroup.svelte"
+	},
+	{
+		"name": "Badge",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A small status pill with an intent colour.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "intent",
+				"type": "'neutral' | 'primary' | 'success' | 'warning' | 'danger'",
+				"required": false,
+				"default": "'neutral'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "dot",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the leading status dot."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Badge.svelte"
+	},
+	{
+		"name": "DataTable",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "columns",
+				"type": "Column<T>[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Column definitions: key, header, width, sortable, resizable, filter…"
+			},
+			{
+				"name": "rows",
+				"type": "T[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The data rows."
+			},
+			{
+				"name": "rowKey",
+				"type": "(row: T) => string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Returns a unique, stable id for a row."
+			},
+			{
+				"name": "getChildren",
+				"type": "(row: T) => T[] | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Provide to render a tree-grid; first column gets indentation + expander."
+			},
+			{
+				"name": "cell",
+				"type": "Snippet<[row: T, column: Column<T>]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom cell renderer, e.g. status badges. Fall back to the raw value."
+			},
+			{
+				"name": "selected",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Active (highlighted) row id."
+			},
+			{
+				"name": "selectable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show checkbox column; `checked` holds the checked row ids."
+			},
+			{
+				"name": "checked",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is checked. Bind it with `bind:checked`."
+			},
+			{
+				"name": "columnMenu",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a column visibility menu."
+			},
+			{
+				"name": "toolbar",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Extra controls, as a Svelte snippet."
+			},
+			{
+				"name": "caption",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible caption (visually hidden)."
+			},
+			{
+				"name": "maxHeight",
+				"type": "string",
+				"required": false,
+				"default": "'420px'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Maximum height of the scrolling area (any CSS length)."
+			},
+			{
+				"name": "pagination",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Page the rows with a floating pager. Turn off for one continuous (optionally virtual) list."
+			},
+			{
+				"name": "pageSize",
+				"type": "number",
+				"required": false,
+				"default": "10",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Rows per page (when paginated)."
+			},
+			{
+				"name": "virtual",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Render only the rows in view (fixed `rowHeight`). Needs a bounded `maxHeight`. Use with `pagination={false}`."
+			},
+			{
+				"name": "rowHeight",
+				"type": "number",
+				"required": false,
+				"default": "32",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "px; every row is exactly this tall when `virtual`."
+			},
+			{
+				"name": "overscan",
+				"type": "number",
+				"required": false,
+				"default": "6",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra rows rendered above/below the viewport."
+			},
+			{
+				"name": "hasMore",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Infinite scroll: more rows exist beyond `rows`."
+			},
+			{
+				"name": "loading",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Infinite scroll: a fetch is in flight (shows a spinner row)."
+			},
+			{
+				"name": "loadThreshold",
+				"type": "number",
+				"required": false,
+				"default": "8",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Request more when within this many rows of the bottom."
+			},
+			{
+				"name": "onloadmore",
+				"type": "() => void | Promise<void>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called near the end of the list. Append to `rows` (or flip `hasMore` off); it is not called again until `rows.length` changes."
+			},
+			{
+				"name": "filterable",
+				"type": "boolean | 'row' | 'menu' | 'both'",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a filter row; columns opt in with `filter`. Column filtering UI (columns opt in with `filter`): `'row'` (or `true`) adds a filter row under the header; `'menu'` has no row — filters live in each column heading's menu (funnel button, right-click, or Shift+F10); `'both'` offers both. `false` turns filtering off."
+			},
+			{
+				"name": "filters",
+				"type": "ColumnFilters",
+				"required": false,
+				"default": "{}",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Active filters by column key: text → string, select → string[], number → { min, max }."
+			},
+			{
+				"name": "sort",
+				"type": "SortState",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Current sort `{ key, dir }` or null. Bind it with `bind:sort`."
+			},
+			{
+				"name": "remote",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Your data source filters and sorts: the table only reports `filters`/`sort` (bind them) and shows `rows` as-is."
+			},
+			{
+				"name": "filterDelay",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "ms to debounce typed filters (default 120 client, 300 remote)."
+			},
+			{
+				"name": "empty",
+				"type": "string",
+				"required": false,
+				"default": "'No matching rows'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text shown when there are no rows to display."
+			}
+		],
+		"source": "src/lib/components/DataTable.svelte"
+	},
+	{
+		"name": "Tag",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A removable or clickable chip.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "intent",
+				"type": "'neutral' | 'primary' | 'success' | 'warning' | 'danger'",
+				"required": false,
+				"default": "'neutral'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "variant",
+				"type": "'tonal' | 'outlined'",
+				"required": false,
+				"default": "'tonal'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visual style of the control."
+			},
+			{
+				"name": "icon",
+				"type": "IconName",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "onremove",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Shows a remove button."
+			},
+			{
+				"name": "onclick",
+				"type": "(e: MouseEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Makes the whole tag a button."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Tag.svelte"
+	},
+	{
+		"name": "Timeline",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A vertical sequence of timestamped events.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "Item[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "body",
+				"type": "Snippet<[item: Item]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom body under each title."
+			}
+		],
+		"source": "src/lib/components/Timeline.svelte"
+	},
+	{
+		"name": "Callout",
+		"package": "@ruckc/truss-ui",
+		"category": "Feedback",
+		"summary": "An inline banner with intent, title, actions and dismiss.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "intent",
+				"type": "'primary' | 'success' | 'warning' | 'danger' | 'neutral'",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "icon",
+				"type": "IconName",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "onclose",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Shows a dismiss button."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Action buttons, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Callout.svelte"
+	},
+	{
+		"name": "EmptyState",
+		"package": "@ruckc/truss-ui",
+		"category": "Feedback",
+		"summary": "A friendly “nothing here” with icon and actions.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "description",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Supporting text."
+			},
+			{
+				"name": "icon",
+				"type": "IconName",
+				"required": false,
+				"default": "'search'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "intent",
+				"type": "'neutral' | 'danger'",
+				"required": false,
+				"default": "'neutral'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Action buttons, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/EmptyState.svelte"
+	},
+	{
+		"name": "ProgressBar",
+		"package": "@ruckc/truss-ui",
+		"category": "Feedback",
+		"summary": "A linear progress bar, determinate or indeterminate.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "intent",
+				"type": "'primary' | 'success' | 'warning' | 'danger' | 'neutral'",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "showValue",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the numeric value."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			}
+		],
+		"source": "src/lib/components/ProgressBar.svelte"
+	},
+	{
+		"name": "Skeleton",
+		"package": "@ruckc/truss-ui",
+		"category": "Feedback",
+		"summary": "Shimmering placeholders for text, blocks and avatars.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "variant",
+				"type": "'text' | 'rect' | 'circle'",
+				"required": false,
+				"default": "'text'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visual style of the control."
+			},
+			{
+				"name": "lines",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Number of text lines to draw."
+			},
+			{
+				"name": "width",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Width in pixels (or any CSS length)."
+			},
+			{
+				"name": "height",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height in pixels (or any CSS length)."
+			}
+		],
+		"source": "src/lib/components/Skeleton.svelte"
+	},
+	{
+		"name": "Spinner",
+		"package": "@ruckc/truss-ui",
+		"category": "Feedback",
+		"summary": "Indeterminate or determinate circular progress.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "size",
+				"type": "number",
+				"required": false,
+				"default": "24",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "value",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "0–100 for determinate; omit to spin."
+			},
+			{
+				"name": "intent",
+				"type": "'primary' | 'success' | 'warning' | 'danger' | 'neutral'",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Loading'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			}
+		],
+		"source": "src/lib/components/Spinner.svelte"
+	},
+	{
+		"name": "Toaster",
+		"package": "@ruckc/truss-ui",
+		"category": "Feedback",
+		"summary": "Renders the toast queue. Mount once; call toasts.success()/warning()/danger() anywhere.",
+		"notes": "",
+		"extends": [],
+		"props": [],
+		"source": "src/lib/components/Toaster.svelte"
+	},
+	{
+		"name": "BarChart",
+		"package": "@ruckc/truss-chart",
+		"category": "Charts",
+		"summary": "Grouped, stacked and 100% stacked bars, horizontal or vertical, with negatives and value labels.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "categories",
+				"type": "string[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Category labels along the category axis."
+			},
+			{
+				"name": "series",
+				"type": "Series[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Up to 8 series (fixed-order palette). Negative values are allowed everywhere, including stacked bars."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the title."
+			},
+			{
+				"name": "height",
+				"type": "number",
+				"required": false,
+				"default": "240",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Plot height in px (horizontal charts grow to fit their categories)."
+			},
+			{
+				"name": "stacked",
+				"type": "boolean | 'percent'",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`true` stacks values (positives up/right of zero, negatives down/left); `'percent'` normalises each category to 100%."
+			},
+			{
+				"name": "horizontal",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Bars run left→right with categories down the side — better for long labels and many categories."
+			},
+			{
+				"name": "showValues",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label the end of each bar (the stack total when stacked)."
+			},
+			{
+				"name": "yFormat",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "fmtValue",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats value-axis numbers and tooltip values."
+			}
+		],
+		"source": "packages/charts/src/lib/BarChart.svelte"
+	},
+	{
+		"name": "DonutChart",
+		"package": "@ruckc/truss-chart",
+		"category": "Charts",
+		"summary": "A donut with legend toggles and an “Other” fold-in past 8 slices.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "slices",
+				"type": "{ name: string; value: number }[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The slices: `{ name, value }[]`."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the title."
+			},
+			{
+				"name": "size",
+				"type": "number",
+				"required": false,
+				"default": "200",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "format",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "fmtValue",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats a number for display."
+			},
+			{
+				"name": "centerLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Total'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Caption under the total in the centre."
+			}
+		],
+		"source": "packages/charts/src/lib/DonutChart.svelte"
+	},
+	{
+		"name": "Histogram",
+		"package": "@ruckc/truss-chart",
+		"category": "Charts",
+		"summary": "Binned distributions with drag-to-brush range selection.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "values",
+				"type": "number[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The numbers to plot."
+			},
+			{
+				"name": "bins",
+				"type": "number | 'auto'",
+				"required": false,
+				"default": "'auto'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Approximate bin count, or 'auto' (Sturges). Edges snap to nice numbers."
+			},
+			{
+				"name": "domain",
+				"type": "[number, number]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fixed `[min, max]` for the value axis (defaults to the data extent)."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the title."
+			},
+			{
+				"name": "height",
+				"type": "number",
+				"required": false,
+				"default": "240",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height in pixels (or any CSS length)."
+			},
+			{
+				"name": "color",
+				"type": "string",
+				"required": false,
+				"default": "seriesColor(0)",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Series colour (a CSS colour or `var(--trc-sN)` token)."
+			},
+			{
+				"name": "xFormat",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "fmtValue",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats x-axis numbers."
+			},
+			{
+				"name": "range",
+				"type": "[number, number] | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Brushed selection [from, to] on the value axis (snaps to bin edges). Drag to select, click to clear."
+			},
+			{
+				"name": "onbrush",
+				"type": "(range: [number, number] | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the brushed range changes."
+			}
+		],
+		"source": "packages/charts/src/lib/Histogram.svelte"
+	},
+	{
+		"name": "LineChart",
+		"package": "@ruckc/truss-chart",
+		"category": "Charts",
+		"summary": "Line and area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "x",
+				"type": "(number | Date)[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shared x positions: numbers or Dates."
+			},
+			{
+				"name": "series",
+				"type": "Series[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Max 8 (fixed-order palette, never cycled). Fold extras into \"Other\" upstream."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the title."
+			},
+			{
+				"name": "height",
+				"type": "number",
+				"required": false,
+				"default": "240",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height in pixels (or any CSS length)."
+			},
+			{
+				"name": "area",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fill the area under each line."
+			},
+			{
+				"name": "zeroBaseline",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Force the value axis to include zero."
+			},
+			{
+				"name": "directLabels",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name labels at line ends when ≤ 4 series."
+			},
+			{
+				"name": "yFormat",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "fmtValue",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats value-axis numbers and tooltip values."
+			}
+		],
+		"source": "packages/charts/src/lib/LineChart.svelte"
+	},
+	{
+		"name": "Sparkline",
+		"package": "@ruckc/truss-chart",
+		"category": "Charts",
+		"summary": "A tiny inline trend line.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "values",
+				"type": "(number | null)[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The numbers to plot."
+			},
+			{
+				"name": "width",
+				"type": "number",
+				"required": false,
+				"default": "120",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Width in pixels (or any CSS length)."
+			},
+			{
+				"name": "height",
+				"type": "number",
+				"required": false,
+				"default": "28",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height in pixels (or any CSS length)."
+			},
+			{
+				"name": "color",
+				"type": "string",
+				"required": false,
+				"default": "seriesColor(0)",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Series colour (a CSS colour or `var(--trc-sN)` token)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Trend'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			}
+		],
+		"source": "packages/charts/src/lib/Sparkline.svelte"
+	},
+	{
+		"name": "Graph",
+		"package": "@ruckc/truss-graph",
+		"category": "Graph",
+		"summary": "A node/edge editor: pan, zoom, drag, connect ports, minimap, custom node components and five edge routers.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "nodes",
+				"type": "GraphNode[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The graph nodes. Bind it to keep positions in sync after dragging."
+			},
+			{
+				"name": "edges",
+				"type": "GraphEdge[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The graph edges."
+			},
+			{
+				"name": "selected",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Selected node ids."
+			},
+			{
+				"name": "selectedEdge",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Id of the selected edge. Bind it with `bind:selectedEdge`."
+			},
+			{
+				"name": "height",
+				"type": "number | string",
+				"required": false,
+				"default": "480",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height in pixels (or any CSS length)."
+			},
+			{
+				"name": "edgeType",
+				"type": "EdgeType",
+				"required": false,
+				"default": "'bezier'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Default routing for every edge (an edge's own `type` wins): bezier, straight, step, smoothstep, or avoid (steers around nodes)."
+			},
+			{
+				"name": "direction",
+				"type": "'LR' | 'TB'",
+				"required": false,
+				"default": "'LR'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which sides the default ports use, and the direction of auto layout."
+			},
+			{
+				"name": "connectable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Drag from an output port to an input port to create edges."
+			},
+			{
+				"name": "editable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allow moving and deleting."
+			},
+			{
+				"name": "fitOnMount",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fit the whole graph into view when it first appears."
+			},
+			{
+				"name": "minimap",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Overview panel showing every node and the current viewport; click or drag it to pan."
+			},
+			{
+				"name": "minimapPosition",
+				"type": "'bottom-right' | 'bottom-left'",
+				"required": false,
+				"default": "'bottom-right'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Corner for the minimap."
+			},
+			{
+				"name": "nodeTypes",
+				"type": "Record<string, NodeRenderer>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Custom node components by `node.type`. Each is a snippet receiving `{ node, selected, dragging, update }` and draws the whole node."
+			},
+			{
+				"name": "node",
+				"type": "NodeRenderer",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Custom component for every node that has no matching `nodeTypes` entry."
+			},
+			{
+				"name": "body",
+				"type": "Snippet<[node: GraphNode]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content inside the default card, under the title."
+			},
+			{
+				"name": "edgeLabel",
+				"type": "Snippet<[edge: GraphEdge]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom component rendered at the middle of each edge (replaces `edge.label`)."
+			},
+			{
+				"name": "isValidConnection",
+				"type": "(from: { node: string; port: string }, to: { node: string; port: string }) => boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Return false to reject a connection."
+			},
+			{
+				"name": "onconnect",
+				"type": "(edge: GraphEdge) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new edge after the user connects two ports."
+			},
+			{
+				"name": "onchange",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the value changes."
+			}
+		],
+		"source": "packages/graph/src/lib/Graph.svelte"
+	},
+	{
+		"name": "Map",
+		"package": "@ruckc/truss-ol",
+		"category": "Maps",
+		"summary": "An OpenLayers map styled by the design tokens: markers, GeoJSON, popups, themed controls and dark-mode tiles.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "center",
+				"type": "[number, number]",
+				"required": false,
+				"default": "[0, 20]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "[lon, lat]"
+			},
+			{
+				"name": "zoom",
+				"type": "number",
+				"required": false,
+				"default": "2",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Map zoom level. Bind it to track zooming."
+			},
+			{
+				"name": "basemap",
+				"type": "Basemap",
+				"required": false,
+				"default": "'osm'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Tile source: `osm`, `none` (a themed graticule that works offline) or a custom XYZ URL."
+			},
+			{
+				"name": "markers",
+				"type": "MapMarker[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Points to show on the map."
+			},
+			{
+				"name": "geojson",
+				"type": "object",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "GeoJSON FeatureCollection/Feature. Optional `properties.kind` picks the intent color."
+			},
+			{
+				"name": "selected",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Selected marker id."
+			},
+			{
+				"name": "height",
+				"type": "number | string",
+				"required": false,
+				"default": "420",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height in pixels (or any CSS length)."
+			},
+			{
+				"name": "fitOnLoad",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fit the view to markers/features on first load."
+			},
+			{
+				"name": "popup",
+				"type": "Snippet<[marker: MapMarker]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom popup body for the selected marker."
+			},
+			{
+				"name": "toolbar",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Extra controls appended to the toolbar."
+			},
+			{
+				"name": "onselect",
+				"type": "(s: MapSelection | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when an item is chosen."
+			}
+		],
+		"source": "packages/map/src/lib/Map.svelte"
+	}
+]

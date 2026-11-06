@@ -1,0 +1,59 @@
+export const MAX_SERIES = 8;
+/** Color follows the entity (its index in the full series list), never its rank among visible ones. */
+export const seriesColor = (i: number) => `var(--trc-s${(i % MAX_SERIES) + 1})`;
+
+export const linear = (d0: number, d1: number, r0: number, r1: number) => (v: number) =>
+	r0 + ((v - d0) / (d1 - d0 || 1)) * (r1 - r0);
+
+export function niceTicks(min: number, max: number, count = 5) {
+	if (min === max) { min -= 1; max += 1; }
+	const raw = (max - min) / count;
+	const mag = 10 ** Math.floor(Math.log10(raw));
+	const n = raw / mag;
+	const step = (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
+	const lo = Math.floor(min / step) * step;
+	const hi = Math.ceil(max / step) * step;
+	const dec = Math.max(0, -Math.floor(Math.log10(step)) + 1);
+	const ticks: number[] = [];
+	for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Number(v.toFixed(dec)));
+	return { ticks, min: lo, max: hi };
+}
+
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+const full = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+export const fmtAxis = (n: number) => compact.format(n);
+export const fmtValue = (n: number) => full.format(n);
+
+export function fmtX(v: number, span: number, isDate: boolean) {
+	if (!isDate) return fmtValue(v);
+	const d = new Date(v);
+	const day = 864e5;
+	if (span <= 2 * day) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+	if (span <= 365 * day) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+	return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}
+
+/** Spread label y-positions so they are at least `gap` apart, preserving order. */
+export function spreadLabels(ys: number[], gap: number, lo: number, hi: number) {
+	const idx = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]);
+	const out = [...ys];
+	for (let k = 0; k < idx.length; k++) {
+		const i = idx[k];
+		out[i] = Math.max(k ? out[idx[k - 1]] + gap : lo, out[i]);
+	}
+	for (let k = idx.length - 1; k >= 0; k--) {
+		const i = idx[k];
+		out[i] = Math.min(k < idx.length - 1 ? out[idx[k + 1]] - gap : hi, out[i]);
+	}
+	return out;
+}
+
+/** Bar with a rounded data-end, square against the baseline. `y0` is the baseline, `y1` the data end. */
+export function barPath(x: number, y0: number, y1: number, w: number, r: number, round = true) {
+	const top = Math.min(y0, y1), h = Math.abs(y1 - y0);
+	if (h < 0.5) return '';
+	const rr = round ? Math.min(r, w / 2, h) : 0;
+	return y1 < y0
+		? `M${x},${y0}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + w - rr}Q${x + w},${top} ${x + w},${top + rr}V${y0}Z`
+		: `M${x},${y0}V${top + h - rr}Q${x},${top + h} ${x + rr},${top + h}H${x + w - rr}Q${x + w},${top + h} ${x + w},${top + h - rr}V${y0}Z`;
+}

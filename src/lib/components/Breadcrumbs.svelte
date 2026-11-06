@@ -1,0 +1,38 @@
+<script lang="ts">
+	import Icon from '../icons/Icon.svelte';
+	import MenuButton from './MenuButton.svelte';
+	import type { MenuEntry } from '../types.js';
+
+	type Crumb = { label: string; href?: string; onclick?: () => void };
+	let { items, max = 4 }: { items: Crumb[]; /** Collapse the middle into a “…” menu beyond this many. */ max?: number } = $props();
+
+	const collapsed = $derived(items.length > max);
+	const head = $derived(collapsed ? items.slice(0, 1) : items.slice(0, -1));
+	const hidden = $derived(collapsed ? items.slice(1, items.length - (max - 2)) : []);
+	const tail = $derived(collapsed ? items.slice(items.length - (max - 2), -1) : []);
+	const last = $derived(items.at(-1));
+	const menu = $derived<MenuEntry[]>(hidden.map((c) => ({ label: c.label, onselect: () => (c.href ? (location.href = c.href) : c.onclick?.()) })));
+</script>
+
+{#snippet crumb(c: Crumb)}
+	{#if c.href}<a href={c.href}>{c.label}</a>{:else if c.onclick}<button type="button" onclick={c.onclick}>{c.label}</button>{:else}<span>{c.label}</span>{/if}
+{/snippet}
+
+<nav aria-label="Breadcrumb">
+	<ol>
+		{#each head as c}<li>{@render crumb(c)}<Icon name="chevron-right" /></li>{/each}
+		{#if collapsed}<li><MenuButton label="Show hidden path" items={menu} variant="minimal" size="sm" iconOnly /><Icon name="chevron-right" /></li>{/if}
+		{#each tail as c}<li>{@render crumb(c)}<Icon name="chevron-right" /></li>{/each}
+		{#if last}<li aria-current="page"><span class="cur">{last.label}</span></li>{/if}
+	</ol>
+</nav>
+
+<style>
+	ol { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--tr-text-md); }
+	li { display: inline-flex; align-items: center; gap: 2px; color: var(--tr-on-surface-variant); }
+	a, button:not(.x) { padding: 2px 6px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); font: inherit; text-decoration: none; cursor: pointer; }
+	a:hover, li > button:hover { background: var(--tr-surface-container-high); color: var(--tr-primary); }
+	a:focus-visible, li > button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	span:not(.cur) { padding: 2px 6px; }
+	.cur { padding: 2px 6px; color: var(--tr-on-surface); font-weight: 700; }
+</style>

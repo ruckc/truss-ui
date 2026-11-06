@@ -1,0 +1,19 @@
+/*
+ * Categorical series palette (8 slots, fixed order — never cycled).
+ * Validated adjacent-pair CVD / normal-vision separation in both modes.
+ * Chart chrome reuses truss tokens, so it themes with the rest of the app.
+ */
+:root {
+	--trc-s1: #2a78d6; --trc-s2: #eb6834; --trc-s3: #1baf7a; --trc-s4: #eda100;
+	--trc-s5: #e87ba4; --trc-s6: #008300; --trc-s7: #6250d6; --trc-s8: #e34948;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--trc-s1: #3987e5; --trc-s2: #d95926; --trc-s3: #199e70; --trc-s4: #c98500;
+		--trc-s5: #d55181; --trc-s6: #008300; --trc-s7: #9085e9; --trc-s8: #e66767;
+	}
+}
+:root[data-theme='dark'] {
+	--trc-s1: #3987e5; --trc-s2: #d95926; --trc-s3: #199e70; --trc-s4: #c98500;
+	--trc-s5: #d55181; --trc-s6: #008300; --trc-s7: #9085e9; --trc-s8: #e66767;
+}

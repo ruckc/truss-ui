@@ -1,0 +1,84 @@
+<script lang="ts">
+	import Icon from '../icons/Icon.svelte';
+	import Tooltip from './Tooltip.svelte';
+	import Badge from './Badge.svelte';
+	import type { IconName } from '../icons/paths.js';
+
+	type Entry =
+		| { heading: string }
+		| { id: string; label: string; icon?: IconName; href?: string; badge?: string | number; children?: { id: string; label: string; href?: string }[] };
+
+	let {
+		items,
+		active = $bindable(),
+		collapsed = $bindable(false),
+		label = 'Primary'
+	}: { items: Entry[]; active?: string; collapsed?: boolean; label?: string } = $props();
+
+	let expanded = $state<string[]>([]);
+	const toggle = (id: string) => (expanded = expanded.includes(id) ? expanded.filter((x) => x !== id) : [...expanded, id]);
+	const holdsActive = (e: Entry) => 'children' in e && !!e.children?.some((c) => c.id === active);
+</script>
+
+<nav class="sb" aria-label={label} data-collapsed={collapsed}>
+	<ul>
+		{#each items as e, i}
+			{#if 'heading' in e}
+				<li class="head" role="presentation">{#if !collapsed}{e.heading}{:else}<span class="rule"></span>{/if}</li>
+			{:else}
+				{@const open = expanded.includes(e.id) || holdsActive(e)}
+				<li>
+					{#snippet row()}
+						<!-- svelte-ignore a11y_no_static_element_interactions -->
+						<svelte:element
+							this={e.href && !e.children ? 'a' : 'button'} class="item"
+							href={e.href && !e.children ? e.href : undefined} type={e.href && !e.children ? undefined : 'button'}
+							aria-current={active === e.id ? 'page' : undefined} aria-expanded={e.children ? open : undefined} aria-label={collapsed ? e.label : undefined}
+							onclick={() => (e.children ? toggle(e.id) : (active = e.id))}
+						>
+							{#if e.icon}<Icon name={e.icon} size={20} />{/if}
+							{#if !collapsed}
+								<span class="lbl">{e.label}</span>
+								{#if e.badge != null}<Badge dot={false} intent="primary">{String(e.badge)}</Badge>{/if}
+								{#if e.children}<Icon name={open ? 'chevron-down' : 'chevron-right'} />{/if}
+							{/if}
+						</svelte:element>
+					{/snippet}
+					{#if collapsed}<Tooltip text={e.label} placement="right">{@render row()}</Tooltip>{:else}{@render row()}{/if}
+					{#if e.children && open && !collapsed}
+						<ul class="sub">
+							{#each e.children as c}
+								<!-- svelte-ignore a11y_no_static_element_interactions -->
+								<li><svelte:element this={c.href ? 'a' : 'button'} class="item child" href={c.href} type={c.href ? undefined : 'button'} aria-current={active === c.id ? 'page' : undefined} onclick={() => (active = c.id)}><span class="lbl">{c.label}</span></svelte:element></li>
+							{/each}
+						</ul>
+					{/if}
+				</li>
+			{/if}
+		{/each}
+	</ul>
+	<button type="button" class="collapse" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onclick={() => (collapsed = !collapsed)}>
+		<Icon name={collapsed ? 'chevrons-right' : 'chevrons-left'} />{#if !collapsed}<span>Collapse</span>{/if}
+	</button>
+</nav>
+
+<style>
+	.sb { display: flex; flex-direction: column; width: 232px; height: 100%; padding: 8px; background: var(--tr-surface-container-low); border-right: 1px solid var(--tr-outline-variant); transition: width var(--tr-dur) var(--tr-ease); overflow: hidden; }
+	.sb[data-collapsed='true'] { width: 56px; }
+	ul { margin: 0; padding: 0; list-style: none; }
+	.sb > ul { flex: 1; overflow-y: auto; }
+	.head { padding: 12px 10px 4px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
+	.rule { display: block; height: 1px; background: var(--tr-outline-variant); margin: 4px 4px; }
+	.item { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: var(--tr-radius-pill); background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-md) var(--tr-font-sans); text-decoration: none; text-align: left; cursor: pointer; }
+	.sb[data-collapsed='true'] .item { justify-content: center; padding: 0; width: 40px; }
+	.sb[data-collapsed='true'] li { display: flex; justify-content: center; }
+	.item:hover { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
+	.item[aria-current='page'] { background: var(--tr-primary-container); color: var(--tr-on-primary-container); font-weight: 700; }
+	.item:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	.lbl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.sub { margin: 2px 0 2px 20px; padding-left: 8px; border-left: 1px solid var(--tr-outline-variant); }
+	.child { height: 30px; font-size: var(--tr-text-sm); }
+	.collapse { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 0; border-top: 1px solid var(--tr-outline-variant); border-radius: 0; background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-sm) var(--tr-font-sans); cursor: pointer; }
+	.collapse:hover { color: var(--tr-on-surface); }
+	.collapse:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
+</style>

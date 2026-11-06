@@ -1,0 +1,71 @@
+.tr-root,
+body {
+	font-family: var(--tr-font-sans);
+	font-size: var(--tr-text-md);
+	line-height: 1.4;
+	color: var(--tr-on-surface);
+	background: var(--tr-surface);
+	-webkit-font-smoothing: antialiased;
+}
+body { margin: 0; }
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+.tr-label {
+	display: block;
+	margin-bottom: 4px;
+	font-size: var(--tr-text-sm);
+	font-weight: 600;
+	color: var(--tr-on-surface-variant);
+}
+.tr-hint {
+	margin-top: 4px;
+	font-size: var(--tr-text-sm);
+	color: var(--tr-on-surface-variant);
+}
+.tr-hint[data-error='true'] {
+	color: var(--tr-danger);
+}
+.tr-visually-hidden {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+	* {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}
+
+/* ---- Shared field primitives (used by pickers, comboboxes, etc.) ---- */
+.tr-field { position: relative; }
+.tr-anchor { position: relative; }
+.tr-control {
+	--ring: var(--tr-primary);
+	display: flex; align-items: center; gap: 6px;
+	min-height: var(--tr-control-h); padding: 0 10px;
+	background: var(--tr-surface-container-low);
+	border: 1px solid var(--tr-outline-variant);
+	border-radius: var(--tr-radius-sm);
+	color: var(--tr-on-surface-variant);
+	transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease);
+}
+.tr-control[data-trail='true'] { padding-right: 3px; }
+.tr-control:hover:not([data-disabled='true']) { background: var(--tr-surface-container); border-color: var(--tr-outline); }
+.tr-control:focus-within { background: var(--tr-surface-container); border-color: var(--ring); box-shadow: inset 0 -2px 0 var(--ring), var(--tr-focus-ring); }
+.tr-control[data-invalid='true'] { --ring: var(--tr-danger); border-color: var(--tr-danger); }
+.tr-control[data-invalid='true']:focus-within { box-shadow: inset 0 -2px 0 var(--ring), 0 0 0 3px color-mix(in srgb, var(--tr-danger) 30%, transparent); }
+.tr-control[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+.tr-bare {
+	flex: 1; min-width: 0; height: calc(var(--tr-control-h) - 2px); padding: 0; border: 0; outline: 0;
+	background: none; color: var(--tr-on-surface); font: inherit;
+}
+.tr-bare::placeholder { color: var(--tr-placeholder); opacity: 1; }
+/* trailing icon buttons never exceed the field's inner height, whatever --tr-control-h is in effect */
+.tr-control .tr-btn.tr-btn[data-size='sm'] { height: min(var(--tr-control-h-sm), calc(var(--tr-control-h) - 2px)); min-width: min(var(--tr-control-h-sm), calc(var(--tr-control-h) - 2px)); }

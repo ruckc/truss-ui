@@ -1,0 +1,25 @@
+/** Reactive scratch state the harness exposes to tests: bound values and fired callbacks. */
+function safe(v: unknown): unknown {
+	try {
+		return JSON.parse(JSON.stringify(v, (_, x) => (x instanceof Event ? `[${x.type} event]` : x instanceof Node ? `[${x.nodeName}]` : typeof x === 'function' ? '[fn]' : x)));
+	} catch {
+		return String(v);
+	}
+}
+
+class HarnessState {
+	vals = $state<Record<string, any>>({});
+	events: { name: string; args: unknown[] }[] = [];
+	reset() {
+		this.vals = {};
+		this.events = [];
+	}
+	event(name: string, args: unknown[]) {
+		this.events.push({ name, args: args.map(safe) });
+	}
+	snapshot() {
+		return { vals: $state.snapshot(this.vals), events: this.events };
+	}
+}
+
+export const hs = new HarnessState();

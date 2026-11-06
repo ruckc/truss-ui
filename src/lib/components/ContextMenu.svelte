@@ -1,0 +1,51 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import Menu from './Menu.svelte';
+	import type { MenuEntry } from '../types.js';
+
+	let { items, children, label = 'Context menu' }: { items: MenuEntry[]; children: Snippet; label?: string } = $props();
+
+	let at = $state<{ x: number; y: number } | null>(null);
+	let box = $state<HTMLDivElement>();
+	let host: HTMLDivElement;
+	let opener: HTMLElement | null = null;
+
+	function openAt(x: number, y: number) { opener = document.activeElement as HTMLElement | null; at = { x, y }; }
+	function onContext(e: MouseEvent) { e.preventDefault(); openAt(e.clientX, e.clientY); }
+	function onKey(e: KeyboardEvent) {
+		if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+			e.preventDefault();
+			const r = ((e.target as HTMLElement | null) ?? host).getBoundingClientRect();
+			openAt(r.left + 16, r.top + 16);
+		}
+	}
+	function close() { at = null; opener?.focus(); }
+
+	// Keep the menu inside the viewport once measured
+	$effect(() => {
+		if (!at || !box) return;
+		const r = box.getBoundingClientRect();
+		if (r.right > innerWidth - 4) box.style.left = `${Math.max(4, innerWidth - r.width - 4)}px`;
+		if (r.bottom > innerHeight - 4) box.style.top = `${Math.max(4, innerHeight - r.height - 4)}px`;
+	});
+</script>
+
+<svelte:window
+	onpointerdown={(e) => at && !box?.contains(e.target as Node) && (at = null)}
+	onkeydown={(e) => e.key === 'Escape' && at && close()}
+	onblur={() => (at = null)}
+	onscroll={() => (at = null)}
+/>
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="cm" bind:this={host} tabindex="-1" role="presentation" oncontextmenu={onContext} onkeydown={onKey}>{@render children()}</div>
+{#if at}
+	<div class="pop" bind:this={box} style:left="{at.x}px" style:top="{at.y}px">
+		<Menu {items} {label} autofocus onclose={close} />
+	</div>
+{/if}
+
+<style>
+	.cm { display: contents; }
+	.pop { position: fixed; z-index: 300; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-3); }
+</style>

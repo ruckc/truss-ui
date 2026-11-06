@@ -1,0 +1,37 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import Icon from '../icons/Icon.svelte';
+
+	let {
+		checked = $bindable(false),
+		indeterminate = false,
+		disabled = false,
+		hint,
+		onchange,
+		children,
+		...rest
+	}: { checked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; children?: Snippet; 'aria-label'?: string; tabindex?: number } = $props();
+
+	let el: HTMLInputElement;
+	$effect(() => { if (el) el.indeterminate = indeterminate; });
+</script>
+
+<label class="cb" data-disabled={disabled}>
+	<input bind:this={el} type="checkbox" class="tr-visually-hidden" bind:checked {disabled} {onchange} {...rest} />
+	<span class="box" data-on={checked || indeterminate}>
+		{#if indeterminate}<Icon name="minus" />{:else if checked}<Icon name="tick" />{/if}
+	</span>
+	{#if children}<span class="text">{@render children()}{#if hint}<small>{hint}</small>{/if}</span>{/if}
+</label>
+
+<style>
+	.cb { display: inline-flex; align-items: flex-start; gap: 8px; min-height: 24px; cursor: pointer; }
+	.cb[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+	.box { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 3px; border: 1px solid var(--tr-outline); border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-low); color: var(--tr-on-primary); transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease); }
+	.box :global(svg) { width: 14px; height: 14px; }
+	.cb:hover .box { background: var(--tr-surface-container-high); }
+	.box[data-on='true'] { background: var(--tr-primary); border-color: var(--tr-primary); }
+	input:focus-visible + .box { box-shadow: var(--tr-focus-ring); }
+	.text { display: flex; flex-direction: column; padding-top: 3px; }
+	small { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
+</style>

@@ -1,0 +1,164 @@
+<script lang="ts">
+	import ChartFrame from './ChartFrame.svelte';
+	import Tooltip from './Tooltip.svelte';
+	import { barPath, fmtAxis, fmtValue, linear, niceTicks, seriesColor } from './util.js';
+
+	let {
+		values,
+		bins = 'auto',
+		domain,
+		title,
+		subtitle,
+		height = 240,
+		color = seriesColor(0),
+		xFormat = fmtValue,
+		range = $bindable(null),
+		onbrush
+	}: {
+		values: number[];
+		/** Approximate bin count, or 'auto' (Sturges). Edges snap to nice numbers. */
+		bins?: number | 'auto';
+		domain?: [number, number];
+		title?: string;
+		subtitle?: string;
+		height?: number;
+		color?: string;
+		xFormat?: (n: number) => string;
+		/** Brushed selection [from, to] on the value axis (snaps to bin edges). Drag to select, click to clear. */
+		range?: [number, number] | null;
+		onbrush?: (range: [number, number] | null) => void;
+	} = $props();
+
+	let hover = $state<number | null>(null);
+	let drag = $state<{ a: number; b: number } | null>(null);
+
+	const clean = $derived(values.filter((v) => Number.isFinite(v)));
+	const want = $derived(bins === 'auto' ? Math.min(60, Math.max(5, Math.ceil(Math.log2(Math.max(clean.length, 1)) + 1))) : bins);
+	const ext = $derived<[number, number]>(domain ?? [Math.min(...clean, 0), Math.max(...clean, 1)]);
+	const grid = $derived(niceTicks(ext[0], ext[1], want));
+	const edges = $derived(grid.ticks);
+	const nb = $derived(Math.max(1, edges.length - 1));
+	const step = $derived((grid.max - grid.min) / nb);
+	const counts = $derived.by(() => {
+		const c = new Array(nb).fill(0);
+		for (const v of clean) {
+			if (v < grid.min || v > grid.max) continue;
+			c[Math.min(nb - 1, Math.floor((v - grid.min) / step))]++;
+		}
+		return c as number[];
+	});
+	const yScale = $derived(niceTicks(0, Math.max(...counts, 1), 5));
+	const total = $derived(counts.reduce((a, b) => a + b, 0));
+
+	const inRange = (i: number) => !range || (edges[i + 1] > range[0] && edges[i] < range[1]);
+	const sel = $derived(drag ? ([Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)] as [number, number]) : range);
+
+	function set(r: [number, number] | null) {
+		range = r;
+		onbrush?.(r);
+	}
+	const snapLo = (v: number) => grid.min + Math.floor((v - grid.min) / step + 1e-9) * step;
+	const snapHi = (v: number) => grid.min + Math.ceil((v - grid.min) / step - 1e-9) * step;
+</script>
+
+<ChartFrame {title} {subtitle}>
+	{#snippet plot(w)}
+		{@const m = { top: 12, right: 12, bottom: 28, left: 46 }}
+		{@const X = linear(grid.min, grid.max, m.left, w - m.right)}
+		{@const Y = linear(yScale.min, yScale.max, height - m.bottom, m.top)}
+		{@const bw = Math.max(2, (X(grid.min + step) - X(grid.min)) - 2)}
+		{@const toVal = (px: number) => grid.min + ((px - m.left) / (w - m.left - m.right)) * (grid.max - grid.min)}
+		{@const xt = edges.length > 12 ? edges.filter((_, i) => i % Math.ceil(edges.length / 8) === 0) : edges}
+
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+		<svg
+			width={w} {height} role="group" tabindex="0"
+			aria-label="{title ?? 'Histogram'}. Arrow keys move between bins, Enter selects a bin, Escape clears the selection."
+			onpointerleave={() => (hover = null)}
+			onblur={() => (hover = null)}
+			onkeydown={(e) => {
+				if (e.key === 'ArrowRight') hover = Math.min(nb - 1, (hover ?? -1) + 1);
+				else if (e.key === 'ArrowLeft') hover = Math.max(0, (hover ?? nb) - 1);
+				else if (e.key === 'Enter' && hover != null) set(e.shiftKey && range ? [Math.min(range[0], edges[hover]), Math.max(range[1], edges[hover + 1])] : [edges[hover], edges[hover + 1]]);
+				else if (e.key === 'Escape') set(null);
+				else return;
+				e.preventDefault();
+			}}
+		>
+			{#each yScale.ticks as t}
+				<line class="grid" x1={m.left} x2={w - m.right} y1={Y(t)} y2={Y(t)} />
+				<text class="tick" x={m.left - 8} y={Y(t)} text-anchor="end" dominant-baseline="middle">{fmtAxis(t)}</text>
+			{/each}
+			{#each xt as e}
+				<text class="tick" x={X(e)} y={height - 8} text-anchor="middle">{xFormat(e)}</text>
+			{/each}
+
+			{#each counts as c, i}
+				<path class="bar" d={barPath(X(edges[i]) + 1, Y(0), Y(c), bw, 4)} fill={color} data-dim={!!sel && !(edges[i + 1] > sel[0] && edges[i] < sel[1])} data-hover={hover === i} />
+			{/each}
+
+			{#if sel}
+				<rect class="brush" x={X(sel[0])} y={m.top} width={Math.max(0, X(sel[1]) - X(sel[0]))} height={height - m.top - m.bottom} />
+				<line class="edge" x1={X(sel[0])} x2={X(sel[0])} y1={m.top} y2={height - m.bottom} />
+				<line class="edge" x1={X(sel[1])} x2={X(sel[1])} y1={m.top} y2={height - m.bottom} />
+			{/if}
+
+			<!-- hit layer: hover for tooltip, drag to brush -->
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<rect
+				class="hit" x={m.left} y={m.top} width={w - m.left - m.right} height={height - m.top - m.bottom}
+				onpointermove={(e) => {
+					const px = e.clientX - e.currentTarget.getBoundingClientRect().left + m.left;
+					hover = Math.min(nb - 1, Math.max(0, Math.floor((toVal(px) - grid.min) / step)));
+					if (drag) drag = { ...drag, b: Math.min(grid.max, Math.max(grid.min, toVal(px))) };
+				}}
+				onpointerdown={(e) => {
+					e.currentTarget.setPointerCapture(e.pointerId);
+					const v = toVal(e.clientX - e.currentTarget.getBoundingClientRect().left + m.left);
+					drag = { a: v, b: v };
+				}}
+				onpointerup={() => {
+					if (!drag) return;
+					const lo = Math.min(drag.a, drag.b), hi = Math.max(drag.a, drag.b);
+					set(Math.abs(X(hi) - X(lo)) < 4 ? null : [snapLo(lo), snapHi(hi)]);
+					drag = null;
+				}}
+			/>
+		</svg>
+
+		{#if hover != null && !drag}
+			<Tooltip x={X(edges[hover] + step / 2)} y={Y(counts[hover]) - 4} width={w}>
+				<div class="head">{xFormat(edges[hover])} – {xFormat(edges[hover + 1])}</div>
+				<div class="row"><b>{counts[hover]}</b><span class="name">{total ? Math.round((counts[hover] / total) * 100) : 0}% of {total}</span></div>
+			</Tooltip>
+		{/if}
+	{/snippet}
+
+	{#snippet table()}
+		<table>
+			<thead><tr><th>Range</th><th>Count</th><th>Share</th></tr></thead>
+			<tbody>
+				{#each counts as c, i}
+					<tr><td>{xFormat(edges[i])} – {xFormat(edges[i + 1])}</td><td>{c}</td><td>{total ? Math.round((c / total) * 100) : 0}%</td></tr>
+				{/each}
+			</tbody>
+		</table>
+	{/snippet}
+</ChartFrame>
+
+<style>
+	svg { display: block; outline: none; overflow: visible; }
+	svg:focus-visible { border-radius: var(--tr-radius-sm); box-shadow: var(--tr-focus-ring); }
+	.grid { stroke: var(--tr-outline-variant); stroke-opacity: 0.6; }
+	.tick { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
+	.bar { transition: opacity var(--tr-dur-fast) var(--tr-ease), filter var(--tr-dur-fast) var(--tr-ease); }
+	.bar[data-hover='true'] { filter: brightness(1.12) saturate(1.1); }
+	.bar[data-dim='true'] { opacity: 0.3; }
+	.brush { fill: var(--tr-primary); fill-opacity: 0.1; pointer-events: none; }
+	.edge { stroke: var(--tr-primary); stroke-width: 1.5; pointer-events: none; }
+	.hit { fill: transparent; cursor: crosshair; touch-action: none; }
+	.head { color: var(--tr-on-surface-variant); margin-bottom: 4px; }
+	.row { display: flex; align-items: baseline; gap: 8px; }
+	.row b { color: var(--tr-on-surface); font-variant-numeric: tabular-nums; }
+	.name { color: var(--tr-on-surface-variant); }
+</style>

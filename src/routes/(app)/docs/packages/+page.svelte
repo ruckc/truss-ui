@@ -1,0 +1,54 @@
+<svelte:head><title>Packages · Truss UI</title></svelte:head>
+
+<h1>Packages</h1>
+<p class="lede">Truss UI is a small family of npm packages. They share one set of design tokens, so charts, graphs and maps retheme with the rest of your app.</p>
+
+<table class="api">
+	<thead><tr><th>Package</th><th>What it is</th><th>Dependencies</th></tr></thead>
+	<tbody>
+		<tr><td><code>@ruckc/truss-ui</code></td><td>The core: tokens, fonts, icons and ~60 components.</td><td>peer: <code>svelte</code></td></tr>
+		<tr><td><code>@ruckc/truss-chart</code></td><td>Line, bar, donut, histogram and sparkline charts in plain SVG.</td><td>peer: <code>svelte</code></td></tr>
+		<tr><td><code>@ruckc/truss-graph</code></td><td>A node/edge editor with custom node components and five edge routers.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
+		<tr><td><code>@ruckc/truss-ol</code></td><td>An OpenLayers map styled by the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>ol</code></td></tr>
+	</tbody>
+</table>
+
+<h2>Charts · <code>@ruckc/truss-chart</code></h2>
+<p>Import the palette once, then use the components. Charts are responsive (they fill their container's width), keyboard-readable, and every one has a <strong>Table</strong> toggle showing the underlying values.</p>
+<pre><code>import '@ruckc/truss-chart/charts.css';
+import &#123; LineChart, BarChart, DonutChart, Histogram, Sparkline &#125; from '@ruckc/truss-chart';</code></pre>
+<pre><code>&lt;LineChart title="Traffic" &#123;x&#125; series=&#123;[&#123; name: 'Requests', values &#125;]&#125; /&gt;
+&lt;BarChart categories=&#123;['Q1','Q2']&#125; &#123;series&#125; stacked="percent" horizontal showValues /&gt;
+&lt;Histogram values=&#123;latencies&#125; bins=&#123;30&#125; bind:range /&gt;</code></pre>
+<ul>
+	<li>Up to eight series, in a fixed colour order that never cycles. Past eight, fold the tail into “Other”.</li>
+	<li>One value axis only: never dual-axis. Two measures of different scale belong in two charts.</li>
+	<li>Lines are 2px, marks are thin, gridlines recede, and adjacent fills are separated by a 2px gap.</li>
+</ul>
+
+<h2>Graph · <code>@ruckc/truss-graph</code></h2>
+<pre><code>import &#123; Graph, autoLayout, routeEdge &#125; from '@ruckc/truss-graph';</code></pre>
+<pre><code>&lt;Graph bind:nodes bind:edges edgeType="avoid" minimap nodeTypes=&#123;&#123; decision &#125;&#125; &#123;edgeLabel&#125; /&gt;</code></pre>
+<h3>Custom node components</h3>
+<p>Register a snippet per <code>node.type</code>. It receives <code>&#123; node, selected, dragging, update &#125;</code> and draws the whole node. Mark interactive regions with the <code>nodrag</code> class so dragging a slider or input inside a node doesn't drag the node.</p>
+<h3>Ports</h3>
+<p>Nodes get an input on one side and an output on the other by default. Declare <code>ports: [&#123; id, side, kind, label &#125;]</code> for any number of named ports on any side; edges pick them with <code>fromPort</code> / <code>toPort</code>.</p>
+<h3>Edge routing</h3>
+<table class="api">
+	<thead><tr><th><code>edgeType</code></th><th>Behaviour</th></tr></thead>
+	<tbody>
+		<tr><td>bezier</td><td>A smooth curve leaving and entering each port perpendicular to its side.</td></tr>
+		<tr><td>straight</td><td>A direct line.</td></tr>
+		<tr><td>step</td><td>Orthogonal segments with sharp corners.</td></tr>
+		<tr><td>smoothstep</td><td>Orthogonal segments with rounded corners.</td></tr>
+		<tr><td>avoid</td><td>Orthogonal routing that steers around other nodes (A* over a visibility grid, penalising bends), falling back to <code>step</code> if boxed in.</td></tr>
+	</tbody>
+</table>
+<p>Set it for the whole graph with <code>edgeType</code>, or per edge with <code>edge.type</code>.</p>
+
+<h2>Map · <code>@ruckc/truss-ol</code></h2>
+<p>OpenLayers is a peer dependency, so you control its version, and it is loaded lazily in the browser.</p>
+<pre><code>npm install @ruckc/truss-ol ol</code></pre>
+<pre><code>import &#123; Map &#125; from '@ruckc/truss-ol';
+&lt;Map &#123;markers&#125; &#123;geojson&#125; basemap="none" bind:selected bind:center bind:zoom height=&#123;420&#125; /&gt;</code></pre>
+<p>Marker, line and polygon colours are read from the tokens at runtime and re-read when the theme changes. The <code>none</code> basemap draws a themed graticule and works offline; <code>osm</code> and custom XYZ tile URLs are dimmed and tinted in dark mode.</p>

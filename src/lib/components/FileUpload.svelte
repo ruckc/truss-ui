@@ -1,0 +1,143 @@
+<script lang="ts">
+	import Button from './Button.svelte';
+	import Icon from '../icons/Icon.svelte';
+	import ProgressBar from './ProgressBar.svelte';
+	import type { UploadItem } from '../types.js';
+
+	let {
+		files = $bindable([]),
+		accept,
+		multiple = true,
+		maxSize,
+		maxFiles,
+		upload,
+		label = 'Upload files',
+		hint,
+		disabled = false
+	}: {
+		files?: UploadItem[];
+		/** e.g. ".csv,image/*,application/pdf" */
+		accept?: string;
+		multiple?: boolean;
+		/** Bytes. */
+		maxSize?: number;
+		maxFiles?: number;
+		/** Your uploader. Report progress 0–100; throw to mark the file failed. Omit to just collect files. */
+		upload?: (file: File, onProgress: (pct: number) => void, signal: AbortSignal) => Promise<void>;
+		label?: string;
+		hint?: string;
+		disabled?: boolean;
+	} = $props();
+
+	let input: HTMLInputElement;
+	let over = $state(false);
+	let depth = 0;
+	const ctrls = new Map<string, AbortController>();
+
+	const fmt = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+	function accepted(f: File) {
+		if (!accept) return true;
+		return accept.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean).some((a) =>
+			a.startsWith('.') ? f.name.toLowerCase().endsWith(a) : a.endsWith('/*') ? f.type.toLowerCase().startsWith(a.slice(0, -1)) : f.type.toLowerCase() === a);
+	}
+	const patch = (id: string, p: Partial<UploadItem>) => (files = files.map((x) => (x.id === id ? { ...x, ...p } : x)));
+
+	async function run(it: UploadItem) {
+		if (!upload) return;
+		const c = new AbortController();
+		ctrls.set(it.id, c);
+		patch(it.id, { status: 'uploading', progress: 0, error: undefined });
+		try {
+			await upload(it.file, (pct) => patch(it.id, { progress: Math.min(100, Math.max(0, pct)) }), c.signal);
+			patch(it.id, { status: 'done', progress: 100 });
+		} catch (e) {
+			if (!c.signal.aborted) patch(it.id, { status: 'error', error: e instanceof Error ? e.message : 'Upload failed' });
+		} finally { ctrls.delete(it.id); }
+	}
+	function add(list: FileList | File[]) {
+		let incoming = [...list];
+		if (!multiple) { files = []; incoming = incoming.slice(0, 1); }
+		const fresh: UploadItem[] = incoming.map((file) => {
+			const id = crypto.randomUUID();
+			let error: string | undefined;
+			if (!accepted(file)) error = 'File type not allowed';
+			else if (maxSize != null && file.size > maxSize) error = `Larger than ${fmt(maxSize)}`;
+			else if (maxFiles != null && files.filter((f) => f.status !== 'error').length + incoming.indexOf(file) >= maxFiles) error = `Limit of ${maxFiles} files`;
+			return { id, file, status: error ? 'error' : 'ready', progress: 0, error };
+		});
+		files = [...files, ...fresh];
+		fresh.filter((f) => f.status === 'ready').forEach(run);
+	}
+	function remove(it: UploadItem) {
+		ctrls.get(it.id)?.abort();
+		files = files.filter((f) => f.id !== it.id);
+	}
+	function drop(e: DragEvent) {
+		e.preventDefault();
+		over = false; depth = 0;
+		if (!disabled && e.dataTransfer?.files.length) add(e.dataTransfer.files);
+	}
+</script>
+
+<div class="fu">
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div
+		class="zone" role="button" tabindex={disabled ? -1 : 0} aria-label={label} aria-disabled={disabled} data-over={over}
+		onclick={() => !disabled && input.click()}
+		onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && !disabled && (e.preventDefault(), input.click())}
+		ondragenter={(e) => { e.preventDefault(); depth++; over = true; }}
+		ondragover={(e) => e.preventDefault()}
+		ondragleave={() => { if (--depth <= 0) { over = false; depth = 0; } }}
+		ondrop={drop}
+	>
+		<span class="ic"><Icon name="upload" size={20} /></span>
+		<div><strong>Drop files here</strong> or <span class="link">browse</span></div>
+		{#if hint || accept || maxSize}
+			<div class="hint">{hint ?? [accept && `Accepted: ${accept}`, maxSize != null && `Max ${fmt(maxSize)}`].filter(Boolean).join(' · ')}</div>
+		{/if}
+		<input bind:this={input} type="file" class="tr-visually-hidden" {accept} {multiple} {disabled} tabindex="-1" aria-hidden="true"
+			onchange={(e) => { if (e.currentTarget.files) add(e.currentTarget.files); e.currentTarget.value = ''; }} />
+	</div>
+
+	{#if files.length}
+		<ul class="list" aria-label="Files">
+			{#each files as it (it.id)}
+				<li data-status={it.status}>
+					<span class="fi"><Icon name={it.status === 'done' ? 'success' : it.status === 'error' ? 'error' : 'file'} /></span>
+					<div class="meta">
+						<div class="name"><span>{it.file.name}</span><span class="size">{fmt(it.file.size)}</span></div>
+						{#if it.status === 'uploading'}<ProgressBar value={it.progress} size="sm" />
+						{:else if it.status === 'error'}<div class="err">{it.error}</div>{/if}
+					</div>
+					{#if it.status === 'error' && upload && accepted(it.file) && !it.error?.startsWith('Larger') && !it.error?.startsWith('Limit')}
+						<Button size="sm" variant="minimal" icon="refresh" aria-label="Retry {it.file.name}" onclick={() => run(it)} />
+					{/if}
+					<Button size="sm" variant="minimal" intent="neutral" icon={it.status === 'uploading' ? 'cross' : 'trash'} aria-label="{it.status === 'uploading' ? 'Cancel' : 'Remove'} {it.file.name}" onclick={() => remove(it)} />
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</div>
+
+<style>
+	.zone { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; text-align: center; color: var(--tr-on-surface-variant); background: var(--tr-surface-container-low); border: 1.5px dashed var(--tr-outline); border-radius: var(--tr-radius-md); cursor: pointer; transition: background-color var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease); }
+	.zone:hover:not([aria-disabled='true']) { background: var(--tr-surface-container); }
+	.zone[data-over='true'] { border-color: var(--tr-primary); background: color-mix(in srgb, var(--tr-primary-container) 55%, transparent); border-style: solid; }
+	.zone:focus-visible { outline: none; border-color: var(--tr-primary); box-shadow: var(--tr-focus-ring); }
+	.zone[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+	strong { color: var(--tr-on-surface); }
+	.link { color: var(--tr-primary); font-weight: 600; text-decoration: underline; }
+	.ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--tr-primary-container); color: var(--tr-on-primary-container); }
+	.hint { font-size: var(--tr-text-sm); }
+	.list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+	li { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 10px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+	li[data-status='error'] { border-color: var(--tr-danger); }
+	.fi { color: var(--tr-on-surface-variant); }
+	li[data-status='done'] .fi { color: var(--tr-success); }
+	li[data-status='error'] .fi { color: var(--tr-danger); }
+	.meta { flex: 1; min-width: 0; }
+	.name { display: flex; gap: 8px; justify-content: space-between; }
+	.name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+	.size { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; flex: none; }
+	.err { color: var(--tr-danger); font-size: var(--tr-text-sm); }
+</style>

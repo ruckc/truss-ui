@@ -1,0 +1,98 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { DataTable, Badge, Callout } from '$lib';
+	import type { Column, ColumnFilters, SortState } from '$lib';
+
+	type Row = { id: number; name: string; team: string; status: 'ok' | 'warn' | 'fail'; latency: number };
+	const teams = ['platform', 'data', 'ml', 'infra', 'search', 'billing'];
+	const gen = (i: number): Row => ({
+		id: i + 1, name: `service-${String((i * 7919) % 100000).padStart(5, '0')}`, team: teams[(i * 31) % teams.length],
+		status: (['ok', 'ok', 'ok', 'warn', 'fail'] as const)[(i * 13) % 5], latency: 20 + ((i * 2654435761) % 900)
+	});
+	const columns: Column<Row>[] = [
+		{ key: 'id', header: '#', width: 90, align: 'end', sortable: true, filter: 'number' },
+		{ key: 'name', header: 'Service', width: 200, sortable: true, filter: 'text' },
+		{ key: 'team', header: 'Team', width: 130, sortable: true, filter: 'select' },
+		{ key: 'status', header: 'Status', width: 130, sortable: true, filter: 'select', filterOptions: ['ok', 'warn', 'fail'] },
+		{ key: 'latency', header: 'Latency (ms)', width: 150, align: 'end', sortable: true, filter: 'number' }
+	];
+	const tone = { ok: 'success', warn: 'warning', fail: 'danger' } as const;
+
+	// ---- 1) Remote: a pretend server with 50,000 rows, latency, filtering, sorting
+	const SERVER = Array.from({ length: 50000 }, (_, i) => gen(i));
+	const BATCH = 200;
+	function serverQuery(f: ColumnFilters, s: SortState): Row[] {
+		let out = SERVER;
+		for (const [k, v] of Object.entries(f)) {
+			if (v == null || v === '' || (Array.isArray(v) && !v.length)) continue;
+			out = out.filter((r) => {
+				const raw = (r as Record<string, unknown>)[k];
+				if (Array.isArray(v)) return v.includes(String(raw));
+				if (typeof v === 'object') return (v.min == null || Number(raw) >= v.min) && (v.max == null || Number(raw) <= v.max);
+				return String(raw).toLowerCase().includes(String(v).toLowerCase());
+			});
+		}
+		if (s) out = [...out].sort((a, b) => ((a as any)[s.key] > (b as any)[s.key] ? s.dir : (a as any)[s.key] < (b as any)[s.key] ? -s.dir : 0));
+		return out;
+	}
+	let remoteFilters = $state<ColumnFilters>({});
+	let remoteSort = $state<SortState>(null);
+	let remoteRows = $state<Row[]>([]);
+	let remoteTotal = $state(0);
+	let remoteLoading = $state(false);
+	let token = 0;
+	async function fetchMore(reset = false) {
+		const t = ++token;
+		remoteLoading = true;
+		const all = serverQuery($state.snapshot(remoteFilters) as ColumnFilters, $state.snapshot(remoteSort) as SortState);
+		await new Promise((r) => setTimeout(r, 350));
+		if (t !== token) return; // a newer query superseded this one
+		remoteTotal = all.length;
+		remoteRows = reset ? all.slice(0, BATCH) : [...remoteRows, ...all.slice(remoteRows.length, remoteRows.length + BATCH)];
+		remoteLoading = false;
+	}
+	$effect(() => { remoteFilters; remoteSort; untrack(() => { remoteRows = []; fetchMore(true); }); });
+	const remoteHasMore = $derived(remoteRows.length < remoteTotal);
+
+	// ---- 2) Local virtual: 20,000 rows in memory
+	const local = Array.from({ length: 20000 }, (_, i) => gen(i + 100000));
+	let localFilters = $state<ColumnFilters>({});
+
+	// ---- 3) Paginated with filters
+	const small = Array.from({ length: 64 }, (_, i) => gen(i + 5));
+	let selected = $state<string>();
+</script>
+
+<div class="pg">
+	<header><h1>Data table modes</h1></header>
+
+	<h2>Virtual + infinite scroll · remote filtering &amp; sorting</h2>
+	<Callout intent="primary">A simulated server holds 50,000 rows. Rows arrive {BATCH} at a time as you near the bottom; filters and sorting are sent to the “server” (bind <code>filters</code> / <code>sort</code> with <code>remote</code>). Only the rows in view are in the DOM.</Callout>
+	<div class="gap"></div>
+	<DataTable
+		caption="Services (remote)" {columns} rows={remoteRows} rowKey={(r) => String(r.id)} pagination={false} virtual remote filterable selectable columnMenu
+		bind:filters={remoteFilters} bind:sort={remoteSort} loading={remoteLoading} hasMore={remoteHasMore} onloadmore={() => fetchMore()} maxHeight="420px"
+	>
+		{#snippet toolbar()}<span class="meta">{remoteTotal.toLocaleString()} match · {remoteRows.length.toLocaleString()} loaded</span>{/snippet}
+		{#snippet cell(row, col)}{#if col.key === 'status'}<Badge intent={tone[row.status]}>{row.status}</Badge>{:else}{row[col.key]}{/if}{/snippet}
+	</DataTable>
+
+	<h2>Virtual · 20,000 rows in memory · client-side column filters</h2>
+	<DataTable caption="Services (local)" {columns} rows={local} rowKey={(r) => String(r.id)} pagination={false} virtual filterable bind:filters={localFilters} bind:selected maxHeight="340px">
+		{#snippet cell(row, col)}{#if col.key === 'status'}<Badge intent={tone[row.status]}>{row.status}</Badge>{:else}{row[col.key]}{/if}{/snippet}
+	</DataTable>
+
+	<h2>Paginated · column filters</h2>
+	<DataTable caption="Services (paged)" {columns} rows={small} rowKey={(r) => String(r.id)} filterable pageSize={8} maxHeight="400px">
+		{#snippet cell(row, col)}{#if col.key === 'status'}<Badge intent={tone[row.status]}>{row.status}</Badge>{:else}{row[col.key]}{/if}{/snippet}
+	</DataTable>
+</div>
+
+<style>
+	.pg { max-width: 1000px; margin: 0 auto; padding: 24px 16px 80px; }
+	h1 { font-size: var(--tr-text-xl); }
+	h2 { font-size: var(--tr-text-sm); text-transform: uppercase; letter-spacing: 0.06em; color: var(--tr-on-surface-variant); margin: 32px 0 10px; }
+	.gap { height: 10px; }
+	.meta { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
+	code { font: var(--tr-text-sm) var(--tr-font-mono); }
+</style>

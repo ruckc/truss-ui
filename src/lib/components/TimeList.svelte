@@ -1,0 +1,76 @@
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import { pad } from '../date.js';
+	import { splitTime } from '../time.js';
+
+	/** Inline hour / minute (/ AM-PM) columns. Used inside popovers by the time pickers. */
+	let {
+		value = $bindable(),
+		hour12 = false,
+		step = 5,
+		label = 'Time'
+	}: {
+		/** 24h "HH:MM" */
+		value?: string;
+		hour12?: boolean;
+		step?: number;
+		label?: string;
+	} = $props();
+
+	let root: HTMLDivElement;
+	const cur = $derived(splitTime(value));
+	const hours = $derived(hour12 ? Array.from({ length: 12 }, (_, i) => i + 1) : Array.from({ length: 24 }, (_, i) => i));
+	const minutes = $derived(Array.from({ length: Math.ceil(60 / step) }, (_, i) => i * step));
+	const shownHour = $derived(hour12 ? cur.h % 12 || 12 : cur.h);
+	const pm = $derived(cur.h >= 12);
+
+	const set = (h24: number, m: number) => (value = `${pad(h24)}:${pad(m)}`);
+	const pickHour = (h: number) => set(hour12 ? (h % 12) + (pm ? 12 : 0) : h, cur.m);
+	const pickMinute = (m: number) => set(cur.h, m);
+	const pickPeriod = (isPm: boolean) => set((cur.h % 12) + (isPm ? 12 : 0), cur.m);
+
+	function colKey(e: KeyboardEvent) {
+		const btns = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button')];
+		const i = btns.indexOf(document.activeElement as HTMLElement);
+		const to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? btns.length - 1 : -1;
+		if (to < 0) return;
+		e.preventDefault();
+		btns[Math.max(0, Math.min(btns.length - 1, to))].focus();
+	}
+	function reveal() {
+		root?.querySelectorAll<HTMLElement>('.col').forEach((col) => {
+			const sel = col.querySelector<HTMLElement>('[aria-selected="true"]');
+			if (sel) col.scrollTop = sel.offsetTop - col.clientHeight / 2 + sel.offsetHeight / 2;
+		});
+	}
+	onMount(() => { tick().then(reveal); });
+</script>
+
+<div class="cols" bind:this={root} role="group" aria-label={label}>
+	<div class="col" role="listbox" aria-label="{label} hours" tabindex="-1" onkeydown={colKey}>
+		{#each hours as h}
+			<button type="button" role="option" aria-selected={!!value && h === shownHour} onclick={() => pickHour(h)}>{pad(h)}</button>
+		{/each}
+	</div>
+	<div class="col" role="listbox" aria-label="{label} minutes" tabindex="-1" onkeydown={colKey}>
+		{#each minutes as m}
+			<button type="button" role="option" aria-selected={!!value && m === cur.m} onclick={() => pickMinute(m)}>{pad(m)}</button>
+		{/each}
+	</div>
+	{#if hour12}
+		<div class="col short" role="listbox" aria-label="{label} AM or PM" tabindex="-1" onkeydown={colKey}>
+			<button type="button" role="option" aria-selected={!!value && !pm} onclick={() => pickPeriod(false)}>AM</button>
+			<button type="button" role="option" aria-selected={!!value && pm} onclick={() => pickPeriod(true)}>PM</button>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.cols { display: flex; gap: 4px; }
+	.col { position: relative; display: flex; flex-direction: column; gap: 1px; width: 52px; height: 168px; overflow-y: auto; padding: 2px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); }
+	.col.short { height: auto; align-self: flex-start; }
+	.col button { flex: none; height: 26px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+	.col button:hover { background: var(--tr-surface-container-highest); }
+	.col button[aria-selected='true'] { background: var(--tr-primary); color: var(--tr-on-primary); font-weight: 700; }
+	.col button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+</style>

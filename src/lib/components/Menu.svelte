@@ -1,0 +1,95 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import Icon from '../icons/Icon.svelte';
+	import Menu from './Menu.svelte';
+	import type { MenuEntry, MenuItem } from '../types.js';
+
+	let {
+		items,
+		label = 'Menu',
+		autofocus = false,
+		onclose,
+		onback
+	}: {
+		items: MenuEntry[];
+		label?: string;
+		/** Focus the first item on mount (set when opened from a trigger). */
+		autofocus?: boolean;
+		/** Called after an item is chosen, so the owner can close the surface. */
+		onclose?: () => void;
+		/** Submenus: called on ArrowLeft to return focus to the parent. */
+		onback?: () => void;
+	} = $props();
+
+	let root: HTMLUListElement;
+	let openSub = $state<number | null>(null);
+
+	const buttons = () => (root ? [...root.querySelectorAll<HTMLButtonElement>(':scope > li > button:not(:disabled)')] : []);
+	$effect(() => { if (autofocus) tick().then(() => buttons()[0]?.focus()); });
+
+	const isItem = (e: MenuEntry): e is MenuItem => 'label' in e;
+
+	async function openSubmenu(i: number, focus: boolean) {
+		openSub = i;
+		if (focus) { await tick(); root?.querySelector<HTMLButtonElement>(`:scope > li:nth-child(${i + 1}) .sub [role^='menuitem']:not(:disabled)`)?.focus(); }
+	}
+	function choose(it: MenuItem, i: number) {
+		if (it.items) return openSubmenu(i, true);
+		it.onselect?.();
+		onclose?.();
+	}
+	function onKey(e: KeyboardEvent) {
+		const els = buttons();
+		const cur = document.activeElement as HTMLButtonElement;
+		const i = els.indexOf(cur);
+		if (i < 0) return; // key came from a nested submenu
+		const idx = Number(cur.dataset.i);
+		const to = e.key === 'ArrowDown' ? (i + 1) % els.length : e.key === 'ArrowUp' ? (i - 1 + els.length) % els.length : e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : -1;
+		if (to >= 0) { e.preventDefault(); openSub = null; els[to].focus(); }
+		else if (e.key === 'ArrowRight' && (items[idx] as MenuItem)?.items) { e.preventDefault(); openSubmenu(idx, true); }
+		else if (e.key === 'ArrowLeft' && onback) { e.preventDefault(); onback(); }
+	}
+</script>
+
+<ul class="menu" role="menu" aria-label={label} bind:this={root} onkeydown={onKey}>
+	{#each items as it, i}
+		{#if 'divider' in it}
+			<li role="separator" class="sep"></li>
+		{:else if 'heading' in it}
+			<li role="presentation" class="heading">{it.heading}</li>
+		{:else if isItem(it)}
+			<li role="none" onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
+				<button
+					type="button" data-i={i} role={it.checked != null ? 'menuitemcheckbox' : 'menuitem'} aria-checked={it.checked}
+					aria-haspopup={it.items ? 'menu' : undefined} aria-expanded={it.items ? openSub === i : undefined}
+					disabled={it.disabled} data-danger={it.danger} onclick={() => choose(it, i)}
+				>
+					<span class="lead">{#if it.checked}<Icon name="tick" />{:else if it.icon}<Icon name={it.icon} />{/if}</span>
+					<span class="lbl">{it.label}</span>
+					{#if it.shortcut}<kbd>{it.shortcut}</kbd>{/if}
+					{#if it.items}<Icon name="chevron-right" />{/if}
+				</button>
+				{#if it.items && openSub === i}
+					<div class="sub">
+						<Menu items={it.items} label={it.label} {onclose} onback={() => { openSub = null; root?.querySelector<HTMLButtonElement>(`[data-i="${i}"]`)?.focus(); }} />
+					</div>
+				{/if}
+			</li>
+		{/if}
+	{/each}
+</ul>
+
+<style>
+	.menu { margin: 0; padding: 4px; list-style: none; min-width: 180px; }
+	li { position: relative; }
+	button { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
+	button:hover:not(:disabled), button:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
+	button:disabled { opacity: 0.45; cursor: not-allowed; }
+	button[data-danger='true'] { color: var(--tr-danger); }
+	.lead { display: inline-flex; width: 16px; flex: none; }
+	.lbl { flex: 1; }
+	kbd { font: var(--tr-text-xs) var(--tr-font-mono); color: var(--tr-on-surface-variant); }
+	.sep { height: 1px; margin: 4px 0; background: var(--tr-outline-variant); }
+	.heading { padding: 6px 8px 2px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
+	.sub { position: absolute; top: -5px; left: calc(100% + 2px); z-index: 60; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); }
+</style>

@@ -1,0 +1,226 @@
+import type { Component } from 'svelte';
+import * as K from '$lib';
+import { LineChart, BarChart, DonutChart, Histogram, Sparkline } from '@ruckc/truss-chart';
+import { Graph } from '@ruckc/truss-graph';
+import { Map as OLMap } from '@ruckc/truss-ol';
+import ButtonGroupHarness from './ButtonGroupHarness.svelte';
+import ShellHarness from './ShellHarness.svelte';
+import ToasterHarness from './ToasterHarness.svelte';
+import InputGroupHarness from './InputGroupHarness.svelte';
+import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
+
+type Combo = Record<string, any>;
+export type Builder = { component: Component<any>; props: (c: Combo) => Record<string, any>; /** ms to wait after mounting (async widgets). */ settle?: number };
+
+// ───────────── shared sample data
+const people = [
+	{ value: 'a', label: 'Alpha', description: 'First' },
+	{ value: 'b', label: 'Bravo', icon: 'info' },
+	{ value: 'c', label: 'Charlie', disabled: true },
+	{ value: 'd', label: 'Delta' }
+];
+const manyOptions = Array.from({ length: 30 }, (_, i) => ({ value: i === 0 ? 'a' : `o${i}`, label: `Option ${i}` }));
+const load = async (q: string) => { await sleep(15); return people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
+const upload = async (_f: File, progress: (n: number) => void) => { for (const p of [25, 60, 100]) { await sleep(10); progress(p); } };
+
+const menuItems = (c: Combo) => {
+	const items: any[] = [];
+	if (c.headings) items.push({ heading: 'File' });
+	items.push({ label: 'New', icon: c.icons ? 'plus' : undefined, shortcut: c.shortcuts ? '⌘N' : undefined, onselect: fn('new') });
+	if (c.checked) items.push({ label: 'Auto-save', checked: true, onselect: fn('autosave') });
+	if (c.dividers) items.push({ divider: true });
+	if (c.nested) items.push({ label: 'Open recent', icon: c.icons ? 'folder' : undefined, items: [{ label: 'a.csv', onselect: fn('a.csv') }, { label: 'More', items: [{ label: 'deep', onselect: fn('deep') }] }] });
+	items.push({ label: 'Delete', danger: !!c.danger, disabled: !!c.disabled, icon: c.icons ? 'trash' : undefined, onselect: fn('delete') });
+	return items;
+};
+
+const xs = (n: number, dates = false) => Array.from({ length: n }, (_, i) => (dates ? new Date(Date.UTC(2026, 0, 1 + i)) : i));
+const seriesN = (n: number, len: number, o: { nulls?: boolean; negatives?: boolean } = {}) =>
+	Array.from({ length: n }, (_, i) => ({
+		name: `S${i + 1}`,
+		values: Array.from({ length: len }, (_, k) => {
+			if (o.nulls && i === 0 && k === 3) return null;
+			const v = Math.round(50 + 30 * Math.sin(k / 2 + i) + i * 10);
+			return o.negatives && (k + i) % 3 === 0 ? -v : v;
+		})
+	}));
+const lorem = Array.from({ length: 200 }, (_, i) => ((i * 7919) % 1000) / 10);
+
+// ───────────── generic pieces for composite components
+const treeNodes = (c: Combo) => [
+	{ id: 'a', label: 'Alpha', icon: c.icons ? 'home' : undefined, children: [{ id: 'a1', label: 'Alpha 1' }, { id: 'a2', label: 'Alpha 2', disabled: !!c.disabledNode }] },
+	{ id: 'b', label: 'Bravo', hasChildren: !!c.lazy },
+	{ id: 'c', label: 'Charlie' }
+];
+
+const columns = (c: Combo) => [
+	{ key: 'id', header: '#', width: 70, align: 'end', sortable: true, filter: c.filterable ? 'number' : undefined },
+	{ key: 'name', header: 'Name', width: 160, sortable: true, filter: c.filterable ? 'text' : undefined },
+	{ key: 'team', header: 'Team', width: 120, sortable: true, filter: c.filterable ? 'select' : undefined },
+	{ key: 'score', header: 'Score', width: 100, align: 'end' }
+];
+const makeRows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `row-${i + 1}`, team: ['red', 'green', 'blue'][i % 3], score: (i * 37) % 100, kids: i % 5 === 0 ? [{ id: 1000 + i, name: `kid-of-${i + 1}`, team: 'green', score: 1 }] : undefined }));
+
+export const builders: Record<string, Builder> = {
+	// ───────────── actions
+	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: c.icon ? 'plus' : undefined, rightIcon: c.rightIcon ? 'chevron-down' : undefined, loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, 'aria-label': c.label ? undefined : 'Action', children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
+	ButtonGroup: { component: ButtonGroupHarness, props: (c) => ({ vertical: c.vertical, fill: c.fill, count: c.count, variant: c.variant }) },
+	SegmentedControl: {
+		component: K.SegmentedControl,
+		props: (c) => bind({ size: c.size, fill: c.fill, label: 'View', options: [{ value: 'a', label: c.labels ? 'Alpha' : undefined, icon: c.icons ? 'menu' : undefined }, { value: 'b', label: c.labels ? 'Bravo' : undefined, icon: c.icons ? 'filter' : undefined }, { value: 'c', label: c.labels ? 'Charlie' : undefined, icon: c.icons ? 'cog' : undefined, disabled: !!c.disabledOption }].map((o) => clean({ ...o })) }, 'value', opt(c.value))
+	},
+	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: c.icon ? 'refresh' : undefined, onclick: fn('click'), items: [{ label: 'With debug', onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
+	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, align: c.align, icon: c.icon ? 'cog' : undefined, items: menuItems({ icons: true, nested: true }) }) },
+	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
+	ContextMenu: { component: K.ContextMenu, props: (c) => ({ items: menuItems({ nested: c.nested, icons: c.icons, disabled: c.disabled }), children: html('<div data-testid="ctx-target" tabindex="0" style="padding:30px;border:1px dashed gray">Right-click me</div>') }) },
+
+	Icon: { component: K.Icon, props: (c) => clean({ name: c.name, size: c.size, title: c.title ? 'Icon title' : undefined }) },
+
+	// ───────────── text & numbers
+	Input: { component: K.Input, props: (c) => bind(clean({ label: c.label ? 'Name' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Bad value' : undefined, icon: c.icon ? 'search' : undefined, right: c.right ? html('<span data-testid="right-slot">R</span>') : undefined, size: c.size, disabled: c.disabled, placeholder: c.placeholder ? 'Type…' : undefined, 'aria-label': c.label ? undefined : 'Field' }), 'value', c.value) },
+	Textarea: { component: K.Textarea, props: (c) => bind(clean({ label: c.label ? 'Notes' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Bad' : undefined, autosize: c.autosize, rows: c.rows, disabled: c.disabled, 'aria-label': c.label ? undefined : 'Notes' }), 'value', c.value) },
+	NumberInput: { component: K.NumberInput, props: (c) => bind(clean({ label: c.label ? 'Count' : undefined, ariaLabel: c.label ? undefined : 'Count', hint: c.hint ? 'Hint' : undefined, error: c.error ? 'Bad' : undefined, min: opt(c.min), max: opt(c.max), step: c.step, disabled: c.disabled, placeholder: c.placeholder ? '0' : undefined }), 'value', c.value) },
+	EditableText: { component: K.EditableText, props: (c) => bind({ multiline: c.multiline, selectAll: c.selectAll, disabled: c.disabled, placeholder: c.placeholder ? 'Click to edit' : '', label: 'Title', onconfirm: fn('confirm') }, 'value', c.value) },
+	InputGroup: { component: InputGroupHarness, props: (c) => clean({ kind: c.kind, label: c.label ? 'Connection' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Something is wrong' : undefined, size: c.size, vertical: c.vertical, disabled: c.disabled }), settle: 20 },
+	FormGroup: { component: K.FormGroup, props: (c) => clean({ label: 'Email', labelFor: c.labelFor ? 'fg-ctl' : undefined, helper: c.helper ? 'We never share it' : undefined, error: c.error ? 'Required' : undefined, required: c.required, inline: c.inline, children: html('<input id="fg-ctl" aria-label="Email control" />') }) },
+
+	// ───────────── choice
+	Select: { component: K.Select, props: (c) => bind(clean({ options: c.many ? manyOptions : people, label: c.label ? 'Pick' : undefined, ariaLabel: c.label ? undefined : 'Pick', searchable: c.searchable, disabled: c.disabled, error: c.error ? 'Required' : undefined, size: c.size, placeholder: c.placeholder ? 'Choose one…' : undefined }), 'value', opt(c.value)) },
+	Combobox: { component: K.Combobox, props: (c) => bind(clean({ ...(c.async ? { loadOptions: load } : { options: people }), label: c.label ? 'Person' : undefined, ariaLabel: c.label ? undefined : 'Person', allowCustom: c.allowCustom, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Search…' : undefined, debounce: 10 }), 'value', opt(c.value)), settle: 30 },
+	MultiSelect: { component: K.MultiSelect, props: (c) => bind(clean({ ...(c.async ? { loadOptions: load } : { options: people }), label: c.label ? 'Tags' : undefined, ariaLabel: c.label ? undefined : 'Tags', allowCreate: c.allowCreate, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Add…' : undefined, debounce: 10 }), 'value', c.value) },
+	TagInput: { component: K.TagInput, props: (c) => bind(clean({ label: c.label ? 'Labels' : undefined, ariaLabel: c.label ? undefined : 'Labels', separators: c.semicolon ? [';', 'Enter'] : undefined, allowDuplicates: c.allowDuplicates, validate: c.validate ? (t: string) => (t.length > 5 ? 'Too long' : undefined) : undefined, disabled: c.disabled, error: c.error ? 'Required' : undefined }), 'value', c.value) },
+	Checkbox: { component: K.Checkbox, props: (c) => bind(clean({ indeterminate: c.indeterminate, disabled: c.disabled, hint: c.hint ? 'Some hint' : undefined, children: c.children ? text('Accept') : undefined, 'aria-label': c.children ? undefined : 'Accept' }), 'checked', c.checked) },
+	Switch: { component: K.Switch, props: (c) => bind(clean({ disabled: c.disabled, children: c.children ? text('Notifications') : undefined, 'aria-label': c.children ? undefined : 'Notifications' }), 'checked', c.checked) },
+	RadioGroup: { component: K.RadioGroup, props: (c) => bind(clean({ label: c.label ? 'Size' : undefined, orientation: c.orientation, disabled: c.disabled, options: [{ value: 'a', label: 'Small' }, { value: 'b', label: 'Medium' }, { value: 'c', label: 'Large', disabled: !!c.optionDisabled }] }), 'value', opt(c.value)) },
+	Slider: {
+		component: K.Slider,
+		props: (c) => {
+			const [min, max] = c.bounds === '-50-50' ? [-50, 50] : [0, 100];
+			return bind(clean({ min, max, step: c.step, marks: c.marks, disabled: c.disabled, label: c.label ? 'Level' : undefined, ariaLabel: c.label ? undefined : 'Level', format: c.format ? (n: number) => `${n}%` : undefined }), 'value', c.range ? [min + (max - min) * 0.2, min + (max - min) * 0.7] : min + (max - min) * 0.4);
+		}
+	},
+	ColorPicker: { component: K.ColorPicker, props: (c) => bind(clean({ label: c.label ? 'Color' : undefined, ariaLabel: c.label ? undefined : 'Color', alpha: c.alpha, disabled: c.disabled, error: c.error ? 'Bad' : undefined, swatches: c.swatches ? undefined : [] }), 'value', c.value) },
+
+	// ───────────── date & time
+	Calendar: {
+		component: K.Calendar,
+		props: (c) => {
+			const base = clean({ mode: c.mode, min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, weekStart: c.weekStart, locale: c.locale, disabledDate: c.disabledDate ? (iso: string) => iso.endsWith('-13') : undefined, onpick: fn('pick') });
+			return c.mode === 'range' ? bind(base, 'range', c.value === 'set' ? { start: '2026-03-10', end: '2026-03-14' } : {}) : bind(base, 'value', c.value === 'set' ? '2026-03-15' : undefined);
+		}
+	},
+	DatePicker: { component: K.DatePicker, props: (c) => bind(clean({ label: c.label ? 'Due' : undefined, ariaLabel: c.label ? undefined : 'Due date', min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, disabled: c.disabled, error: c.error ? 'Bad' : undefined, weekStart: c.weekStart, placeholder: c.placeholder ? 'pick a date' : undefined }), 'value', opt(c.value)) },
+	DateRangePicker: { component: K.DateRangePicker, props: (c) => bind(clean({ label: c.label ? 'Period' : undefined, min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, presets: c.presets, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
+	TimePicker: { component: K.TimePicker, props: (c) => bind(clean({ label: c.label ? 'At' : undefined, ariaLabel: c.label ? undefined : 'Time', hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined, placeholder: c.placeholder ? 'time' : undefined }), 'value', opt(c.value)) },
+	DateTimePicker: { component: K.DateTimePicker, props: (c) => bind(clean({ label: c.label ? 'Deploy at' : undefined, ariaLabelPrefix: c.label ? undefined : 'Deploy at', min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', opt(c.value)) },
+	DateTimeRangePicker: { component: K.DateTimeRangePicker, props: (c) => bind(clean({ label: c.label ? 'Window' : undefined, min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, presets: c.presets, hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
+	TimeRangePicker: { component: K.TimeRangePicker, props: (c) => bind(clean({ label: c.label ? 'Hours' : undefined, hour12: c.hour12, allowOvernight: c.allowOvernight, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
+	DurationInput: { component: K.DurationInput, props: (c) => bind(clean({ label: c.label ? 'Timeout' : undefined, ariaLabel: c.label ? undefined : 'Timeout', units: [...(c.units as string)], min: c.min, max: opt(c.max), presets: c.presets ? undefined : [], placeholder: c.placeholder ? 'e.g. 1h' : undefined, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
+	FileUpload: { component: K.FileUpload, props: (c) => bind(clean({ accept: opt(c.accept), multiple: c.multiple, maxSize: opt(c.maxSize), maxFiles: opt(c.maxFiles), upload: c.upload ? upload : undefined, hint: c.hint ? 'Drop CSVs' : undefined, disabled: c.disabled }), 'files', []) },
+
+	// ───────────── layout
+	Card: {
+		component: K.Card,
+		props: (c) => clean({ padding: c.padding, elevation: c.elevation, href: c.kind === 'link' ? '#card' : undefined, onclick: c.kind === 'button' ? fn('click') : undefined, header: c.header ? html('<span>Header</span>') : undefined, footer: c.footer ? html('<span>Footer</span>') : undefined, children: c.children ? html('<span>Body</span>') : undefined })
+	},
+	Section: { component: K.Section, props: (c) => bind(clean({ title: 'Details', subtitle: c.subtitle ? 'More info' : undefined, icon: c.icon ? 'info' : undefined, collapsible: c.collapsible, actions: c.actions ? html('<button type="button" aria-label="Add">+</button>') : undefined, children: html('<p data-testid="section-body">Body</p>') }), 'open', c.open) },
+	Accordion: { component: K.Accordion, props: (c) => bind({ items: [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Bravo', disabled: !!c.disabledItem }, { id: 'c', title: 'Charlie' }], multiple: c.multiple, body: rich((id) => `<p data-testid="body-${id}">Body ${id}</p>`) }, 'open', c.open) },
+	SplitPane: {
+		component: K.SplitPane,
+		props: (c) => bind(clean({ orientation: c.orientation, minFirst: c.minFirst, minSecond: 0, defaultSize: c.defaultSize, first: html('<div data-testid="first">First</div>'), second: c.nested ? html('<div data-testid="second">Second</div>') : html('<div data-testid="second">Second</div>') }), 'size', c.size)
+	},
+	Divider: { component: K.Divider, props: (c) => clean({ vertical: c.vertical, children: c.label ? text('or') : undefined }) },
+	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
+	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
+	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
+	Tooltip: { component: K.Tooltip, props: (c) => ({ text: 'Helpful tip', placement: c.placement, delay: c.delay, children: html('<button type="button" data-testid="tip-target">Hover me</button>') }) },
+	Tabs: { component: K.Tabs, props: (c) => bind(clean({ tabs: ['a', 'b', 'c', 'd'].slice(0, c.count).map((id, i) => ({ id, label: `Tab ${id.toUpperCase()}`, icon: c.icons ? 'info' : undefined, disabled: !!c.disabledTab && i === 1 })), variant: c.variant, panel: rich((id) => `<p data-testid="panel-${id}">Panel ${id}</p>`) }), 'value', opt(c.value)) },
+	Stepper: { component: K.Stepper, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, panel: c.panel ? rich((i) => `<p data-testid="step-panel">Step ${i + 1}</p>`) : undefined }), 'current', c.current) },
+	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
+	Breadcrumbs: {
+		component: K.Breadcrumbs,
+		props: (c) => ({ max: c.max, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
+	},
+	Navbar: { component: K.Navbar, props: (c) => clean({ sticky: c.sticky, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
+	Sidebar: {
+		component: K.Sidebar,
+		props: (c) => bind(bind({ items: [...(c.headings ? [{ heading: 'Main' }] : []), { id: 'a', label: 'Alpha', icon: 'home', href: c.hrefs ? '#a' : undefined, badge: c.badges ? 3 : undefined }, { id: 'b', label: 'Bravo', icon: 'file', href: c.hrefs ? '#b' : undefined }, ...(c.children ? [{ id: 'g', label: 'Group', icon: 'folder', children: [{ id: 'g1', label: 'Child 1' }, { id: 'g2', label: 'Child 2' }] }] : [])] }, 'active', opt(c.active)), 'collapsed', c.collapsed)
+	},
+	Shell: { component: ShellHarness, props: (c) => ({ ...c }), settle: 50 },
+
+	// ───────────── data & feedback
+	DataTable: {
+		component: K.DataTable,
+		props: (c) => {
+			const rows = makeRows(c.rows);
+			return bind(bind(bind(bind(clean({
+				caption: 'Table', columns: columns(c), rows, rowKey: (r: any) => String(r.id), maxHeight: '320px',
+				pagination: c.pagination, pageSize: c.pageSize, virtual: c.virtual, rowHeight: 32,
+				selectable: c.selectable, columnMenu: c.columnMenu, filterable: c.filterable, remote: c.remote,
+				getChildren: c.tree ? (r: any) => r.kids : undefined,
+				toolbar: c.toolbar ? html('<span data-testid="toolbar">Toolbar</span>') : undefined,
+				cell: c.cell ? rich((row, col) => (col.key === 'team' ? `<b data-testid="cell-team">${row.team}</b>` : `<span>${row[col.key]}</span>`)) : undefined,
+				hasMore: !!c.infinite, onloadmore: c.infinite ? fn('loadmore') : undefined
+			}), 'filters', {}), 'sort', null), 'checked', []), 'selected', undefined);
+		}
+	},
+	Timeline: { component: K.Timeline, props: (c) => clean({ items: Array.from({ length: c.count }, (_, i) => ({ id: `t${i}`, time: `0${i}:00`, title: `Event ${i + 1}`, kind: c.kinds ? (['primary', 'success', 'warning', 'danger', 'neutral'] as const)[i % 5] : undefined, icon: c.icons ? 'tick' : undefined, description: c.descriptions ? 'Details here' : undefined })), body: c.body ? rich((it) => `<em data-testid="tl-body">${it.id}</em>`) : undefined }) },
+	Tag: { component: K.Tag, props: (c) => clean({ intent: c.intent, variant: c.variant, size: c.size, icon: c.icon ? 'info' : undefined, onremove: c.removable ? fn('remove') : undefined, onclick: c.clickable ? fn('click') : undefined, children: text('Label') }) },
+	Badge: { component: K.Badge, props: (c) => ({ intent: c.intent, dot: c.dot, children: text('Status') }) },
+	Avatar: { component: K.Avatar, props: (c) => clean({ name: c.name, size: c.size, status: opt(c.status), src: c.src === 'broken' ? 'http://127.0.0.1:1/none.png' : c.src === 'inline' ? 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' : undefined }) },
+	AvatarGroup: { component: K.AvatarGroup, props: (c) => ({ max: c.max, size: c.size, people: Array.from({ length: c.count }, (_, i) => ({ name: `Person ${i + 1}` })) }) },
+	Callout: { component: K.Callout, props: (c) => clean({ intent: c.intent, title: c.title ? 'Heads up' : undefined, icon: c.icon ? 'cog' : undefined, onclose: c.onclose ? fn('close') : undefined, actions: c.actions ? html('<button type="button">Act</button>') : undefined, children: c.children ? text('Body text') : undefined }) },
+	Spinner: { component: K.Spinner, props: (c) => clean({ size: c.size, value: opt(c.value), intent: c.intent }) },
+	ProgressBar: { component: K.ProgressBar, props: (c) => clean({ value: opt(c.value), intent: c.intent, label: c.label ? 'Uploading' : undefined, showValue: c.showValue, size: c.size }) },
+	Skeleton: { component: K.Skeleton, props: (c) => clean({ variant: c.variant, lines: c.lines, width: c.width ? 120 : undefined, height: c.height ? 24 : undefined }) },
+	EmptyState: { component: K.EmptyState, props: (c) => clean({ title: 'Nothing here', icon: opt(c.icon), intent: c.intent, description: c.description ? 'Try something else.' : undefined, actions: c.actions ? html('<button type="button">Create</button>') : undefined }) },
+	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count }), settle: 30 },
+
+	// ───────────── visualisation
+	LineChart: { component: LineChart, props: (c) => clean({ x: xs(10, c.dates), series: seriesN(c.series, 10, { nulls: c.nulls }), area: c.area, zeroBaseline: c.zeroBaseline, directLabels: c.directLabels, title: c.title ? 'Traffic' : undefined, subtitle: c.subtitle ? 'Daily' : undefined }) },
+	BarChart: { component: BarChart, props: (c) => clean({ categories: Array.from({ length: c.cats }, (_, i) => `Cat ${i + 1}`), series: seriesN(c.series, c.cats, { negatives: c.negatives }), stacked: c.stacked, horizontal: c.horizontal, showValues: c.showValues, title: c.title ? 'Revenue' : undefined }) },
+	DonutChart: { component: DonutChart, props: (c) => clean({ slices: Array.from({ length: c.slices }, (_, i) => ({ name: `Slice ${i + 1}`, value: 10 + i * 7 })), centerLabel: c.centerLabel ? 'Total' : undefined, format: c.format ? (n: number) => `${n} u` : undefined, title: c.title ? 'Share' : undefined, size: c.size }) },
+	Histogram: { component: Histogram, props: (c) => bind(clean({ values: c.data === 'empty' ? [] : c.data === 'few' ? [1, 2, 2, 3, 5, 8, 9] : lorem, bins: c.bins, domain: c.domain ? [0, 100] : undefined, title: c.title ? 'Latency' : undefined }), 'range', c.range ? [20, 60] : null) },
+	Sparkline: { component: Sparkline, props: (c) => ({ values: ({ flat: [5, 5, 5, 5], trend: [1, 3, 2, 5, 8], nulls: [1, null, 3, null, 2], single: [4] } as Record<string, (number | null)[]>)[c.values], width: c.width, height: c.height }) },
+	Graph: {
+		component: Graph,
+		props: (c) => {
+			const tb = c.direction === 'TB';
+			const at = (x: number, y: number) => (tb ? { x: y * 1.4, y: x * 0.7 } : { x, y });
+			const custom = c.nodeTypes ? 'custom' : undefined;
+			const nodes: any[] = [
+				{ id: 'a', label: 'Alpha', ...at(0, 0), kind: 'primary', input: false },
+				{ id: 'b', label: 'Bravo', type: custom, ...at(260, 0), ...(c.ports ? { ports: [{ id: 'in', side: tb ? 'top' : 'left', kind: 'in' }, { id: 'yes', side: tb ? 'bottom' : 'right', kind: 'out', label: 'yes' }, { id: 'no', side: 'bottom', kind: 'out', label: 'no' }] } : {}) },
+				{ id: 'c', label: 'Charlie', ...at(260, 130), kind: 'warning' },
+				{ id: 'd', label: 'Delta', ...at(520, 60), kind: 'success', output: false }
+			];
+			const edges: any[] = [
+				{ id: 'e1', from: 'a', to: 'b', animated: !!c.animated, label: 'one' },
+				{ id: 'e2', from: 'a', to: 'c' },
+				{ id: 'e3', from: 'b', to: 'd', ...(c.ports ? { fromPort: 'yes' } : {}) },
+				{ id: 'e4', from: 'c', to: 'd', label: 'four' }
+			];
+			const p: Record<string, any> = clean({
+				edgeType: c.edgeType, direction: c.direction, minimap: c.minimap, minimapPosition: c.minimapPosition, connectable: c.connectable, editable: c.editable, height: 420,
+				nodeTypes: c.nodeTypes ? { custom: rich((ctx) => `<div data-testid="custom-node" style="padding:8px;border:1px solid gray;background:white;width:100%;height:100%;box-sizing:border-box">custom ${ctx.node.label}</div>`) } : undefined,
+				node: c.node ? rich((ctx) => `<div data-testid="default-custom" style="padding:8px">⬡ ${ctx.node.label}</div>`) : undefined,
+				body: c.body ? rich((n) => `<small data-testid="body-extra">${n.id}</small>`) : undefined,
+				edgeLabel: c.edgeLabel ? rich((e) => (e.label ? `<span data-testid="edge-label">${e.label}</span>` : '<span></span>')) : undefined
+			});
+			bind(p, 'nodes', nodes); bind(p, 'edges', edges); bind(p, 'selected', []); bind(p, 'selectedEdge', undefined);
+			return p;
+		},
+		settle: 60
+	},
+	Map: {
+		component: OLMap,
+		props: (c) => bind(bind(clean({
+			basemap: c.basemap, height: 320, fitOnLoad: c.fitOnLoad,
+			markers: c.markers ? [{ id: 'a', lon: -122.4, lat: 37.8, label: 'SF', description: 'West', kind: 'success' }, { id: 'b', lon: 2.35, lat: 48.85, label: 'Paris', kind: 'warning' }] : [],
+			geojson: c.geojson ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: 'Line', kind: 'primary' }, geometry: { type: 'LineString', coordinates: [[-10, 10], [20, 40]] } }, { type: 'Feature', properties: { name: 'Zone' }, geometry: { type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] } }] } : undefined,
+			popup: c.popup ? rich((m) => `<div data-testid="popup-body">${m.label}</div>`) : undefined,
+			toolbar: c.toolbar ? html('<button type="button" aria-label="Extra">x</button>') : undefined
+		}), 'selected', opt(c.selected)), 'center', [0, 20]),
+		settle: 700
+	}
+};

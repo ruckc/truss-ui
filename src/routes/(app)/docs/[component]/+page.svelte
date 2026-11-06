@@ -1,0 +1,66 @@
+<script lang="ts">
+	import { Tag, Badge } from '@ruckc/truss-ui';
+	import Playground from '../../../../docs/Playground.svelte';
+	import { slug } from '../../../../docs/slug';
+
+	let { data } = $props();
+	const c = $derived(data.c);
+	const importLine = $derived(`import { ${c.name === 'Map' ? 'Map as OLMap' : c.name} } from '${c.package}';`);
+	const needsCss = $derived(c.package === '@ruckc/truss-chart');
+	const repo = 'https://github.com/ruckc/truss-ui/blob/main/';
+</script>
+
+<svelte:head><title>{c.name} · Truss UI</title><meta name="description" content={c.summary} /></svelte:head>
+
+<p class="crumbs"><a href="/docs/">Components</a> / {c.category}</p>
+<h1>{c.name}</h1>
+<p class="lede">{c.summary}</p>
+<p class="chips"><Tag intent="primary" size="sm">{c.package}</Tag> <Tag size="sm">{c.category}</Tag> <a href={repo + c.source}>View source</a></p>
+
+<h2>Import</h2>
+<pre><code>{importLine}{needsCss ? `\nimport '${c.package}/charts.css'; // series palette` : ''}</code></pre>
+
+<h2>Playground</h2>
+{#key c.name}<Playground name={c.name} />{/key}
+
+<h2>API</h2>
+{#if c.notes}<p>{c.notes}</p>{/if}
+{#if c.extends.length}<p>Also accepts every attribute of <code>{c.extends.join('</code>, <code>')}</code>, applied to the underlying element.</p>{/if}
+{#if c.props.length}
+	<table class="api">
+		<thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+		<tbody>
+			{#each c.props as p (p.name)}
+				<tr>
+					<td>
+						<code>{p.name}</code>
+						{#if p.required}<Badge intent="danger" dot={false}>required</Badge>{/if}
+						{#if p.bindable}<Badge intent="primary" dot={false}>bindable</Badge>{/if}
+						{#if p.snippet}<Badge intent="neutral" dot={false}>snippet</Badge>{/if}
+						{#if p.callback}<Badge intent="neutral" dot={false}>event</Badge>{/if}
+					</td>
+					<td><code>{p.type}</code></td>
+					<td>{#if p.default}<code>{p.default}</code>{:else}<span class="none">—</span>{/if}</td>
+					<td>{p.doc}</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{:else}
+	<p>This component takes no props.</p>
+{/if}
+
+<nav class="pn" aria-label="More {c.category} components">
+	{#if data.prev}<a href="/docs/{slug(data.prev.name)}/">← {data.prev.name}</a>{:else}<span></span>{/if}
+	{#if data.next}<a href="/docs/{slug(data.next.name)}/">{data.next.name} →</a>{/if}
+</nav>
+
+<style>
+	.crumbs { margin: 0 0 4px; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
+	.crumbs a { text-decoration: none; }
+	.chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+	.none { color: var(--tr-on-surface-variant); }
+	.pn { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--tr-outline-variant); }
+	.pn a { text-decoration: none; font-weight: 600; }
+	tbody td :global(.tr-badge) { margin-left: 4px; }
+</style>

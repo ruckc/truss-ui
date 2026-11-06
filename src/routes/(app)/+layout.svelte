@@ -1,0 +1,66 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { Shell, Navbar, Sidebar, Button, Tooltip, Icon } from '@ruckc/truss-ui';
+	import type { ComponentProps } from 'svelte';
+
+	let { children } = $props();
+	let collapsed = $state(false);
+	let theme = $state<'system' | 'light' | 'dark'>('system');
+
+	// pages are prerendered with a trailing slash; keep the active highlight tolerant of it
+	const here = $derived(page.url.pathname.replace(/\/$/, '') || '/');
+
+	const nav: ComponentProps<typeof Sidebar>['items'] = [
+		{ heading: 'Truss UI' },
+		{ id: '/', label: 'Home', icon: 'home', href: '/' },
+		{ heading: 'Documentation' },
+		{ id: '/docs/getting-started', label: 'Getting started', icon: 'file', href: '/docs/getting-started/' },
+		{ id: '/docs', label: 'Components', icon: 'folder', href: '/docs/' },
+		{ id: '/docs/theming', label: 'Theming', icon: 'cog', href: '/docs/theming/' },
+		{ id: '/docs/accessibility', label: 'Accessibility', icon: 'info', href: '/docs/accessibility/' },
+		{ id: '/docs/packages', label: 'Packages', icon: 'menu', href: '/docs/packages/' },
+		{ id: '/docs/utilities', label: 'Utilities', icon: 'refresh', href: '/docs/utilities/' },
+		{ id: '/docs/testing', label: 'Testing', icon: 'tick', href: '/docs/testing/' },
+		{ heading: 'Demos' },
+		{ id: '/console', label: 'Console', icon: 'expand', href: '/console/' },
+		{ id: '/components', label: 'Gallery', icon: 'cog', href: '/components/' },
+		{ id: '/forms', label: 'Forms', icon: 'edit', href: '/forms/' },
+		{ id: '/kit', label: 'Kit', icon: 'folder', href: '/kit/' },
+		{ id: '/layout', label: 'Layout & data', icon: 'menu', href: '/layout/' },
+		{ id: '/table', label: 'Data table', icon: 'filter', href: '/table/' },
+		{ id: '/charts', label: 'Charts', icon: 'sort-asc', href: '/charts/' },
+		{ id: '/graph', label: 'Graph', icon: 'refresh', href: '/graph/' },
+		{ id: '/map', label: 'Map', icon: 'search', href: '/map/' },
+		{ id: '/shell', label: 'Shell', icon: 'expand', href: '/shell/' }
+	];
+	const active = $derived(here.startsWith('/docs/') && !nav.some((n) => 'id' in n && n.id === here) ? '/docs' : here);
+</script>
+
+<Shell bind:sidebarCollapsed={collapsed} bind:theme>
+	{#snippet header(api)}
+		<Navbar>
+			{#snippet start()}
+				<Button variant="minimal" intent="neutral" icon="menu" aria-label="Toggle navigation" onclick={api.toggleSidebar} />
+				<a class="brand" href="/">◆ Truss UI</a>
+			{/snippet}
+			{#snippet end()}
+				<Button variant="minimal" intent="neutral" href="https://github.com/ruckc/truss-ui" aria-label="GitHub repository" icon="info" />
+				<Tooltip text={api.theme === 'dark' ? 'Switch to light' : 'Switch to dark'}>
+					<Button variant="minimal" intent="neutral" icon="cog" aria-label="Toggle theme" onclick={api.toggleTheme} />
+				</Tooltip>
+			{/snippet}
+		</Navbar>
+	{/snippet}
+	{#snippet sidebar(api)}
+		<Sidebar items={nav} {active} bind:collapsed />
+	{/snippet}
+	{#snippet footer()}
+		<Icon name="info" /> {here} <span class="sp"></span> Truss UI · MIT
+	{/snippet}
+	{@render children()}
+</Shell>
+
+<style>
+	.brand { font-size: var(--tr-text-lg); font-weight: 700; color: var(--tr-primary); text-decoration: none; }
+	.sp { flex: 1; }
+</style>

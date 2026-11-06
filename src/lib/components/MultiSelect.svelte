@@ -1,0 +1,129 @@
+<script lang="ts">
+	import { SvelteMap } from 'svelte/reactivity';
+	import Icon from '../icons/Icon.svelte';
+	import Popover from './Popover.svelte';
+	import OptionList from './OptionList.svelte';
+	import type { Option } from '../types.js';
+
+	let {
+		options = [],
+		loadOptions,
+		value = $bindable([]),
+		label,
+		ariaLabel,
+		placeholder = 'Add…',
+		allowCreate = false,
+		disabled = false,
+		error,
+		debounce = 200
+	}: {
+		options?: Option[];
+		loadOptions?: (query: string, signal: AbortSignal) => Promise<Option[]>;
+		value?: string[];
+		label?: string;
+		/** Accessible name when no visible `label` is shown. */
+		ariaLabel?: string;
+		placeholder?: string;
+		/** Offer `Create "text"`; Enter or comma commits free text as a new tag. */
+		allowCreate?: boolean;
+		disabled?: boolean;
+		error?: string;
+		debounce?: number;
+	} = $props();
+
+	const id = $props.id();
+	let open = $state(false);
+	let text = $state('');
+	let active = $state(0);
+	let items = $state<Option[]>([]);
+	let loading = $state(false);
+	let input: HTMLInputElement;
+	const known = new SvelteMap<string, string>();
+	$effect(() => { for (const o of options) known.set(String(o.value), o.label); });
+
+	const q = $derived(text.trim());
+	const base = $derived(loadOptions ? items : options.filter((o) => o.label.toLowerCase().includes(q.toLowerCase())));
+	const canCreate = $derived(
+		allowCreate && !!q && !value.includes(q) && !base.some((o) => o.label.toLowerCase() === q.toLowerCase() || String(o.value) === q)
+	);
+	const shown = $derived<Option[]>(canCreate ? [...base, { value: q, label: `Create “${q}”`, icon: 'plus' }] : base);
+
+	let timer: ReturnType<typeof setTimeout>;
+	let ctrl: AbortController | undefined;
+	/** A typed query has not produced results yet: the list on screen is stale. */
+	let pending = $state(false);
+	$effect(() => () => { clearTimeout(timer); ctrl?.abort(); });
+	async function run(term: string) {
+		ctrl?.abort();
+		const c = (ctrl = new AbortController());
+		loading = true;
+		try {
+			const r = await loadOptions!(term, c.signal);
+			if (c.signal.aborted) return;
+			items = r;
+			for (const o of r) known.set(String(o.value), o.label);
+		} catch { if (!c.signal.aborted) items = []; }
+		finally { if (!c.signal.aborted) { loading = false; pending = false; } }
+	}
+
+	const toggle = (v: string) => (value = value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+	function choose(o: Option) {
+		if (o.label.startsWith('Create “')) known.set(String(o.value), String(o.value));
+		toggle(String(o.value));
+		text = ''; active = 0;
+		if (loadOptions) run('');
+		input.focus();
+	}
+	function onInput() {
+		open = true; active = 0;
+		if (text.endsWith(',') && allowCreate) { text = text.slice(0, -1); if (q && !value.includes(q)) { value = [...value, q]; text = ''; } return; }
+		if (loadOptions) { pending = true; ctrl?.abort(); clearTimeout(timer); timer = setTimeout(() => run(q), debounce); }
+	}
+	function openList() { if (disabled) return; open = true; if (loadOptions && !q) run(''); }
+	function onKey(e: KeyboardEvent) {
+		const n = shown.length;
+		if (e.key === 'ArrowDown') { e.preventDefault(); open ? (active = (active + 1) % Math.max(n, 1)) : openList(); }
+		else if (e.key === 'ArrowUp') { e.preventDefault(); open ? (active = (active - 1 + n) % Math.max(n, 1)) : openList(); }
+		else if (e.key === 'Enter' && pending) {
+			e.preventDefault(); // results for what was typed haven't arrived — don't pick from the old list
+			if (allowCreate && q && !value.includes(q)) { known.set(q, q); value = [...value, q]; text = ''; }
+		}
+		else if (e.key === 'Enter' && open && shown[active]) { e.preventDefault(); choose(shown[active]); }
+		else if (e.key === 'Backspace' && !text && value.length) value = value.slice(0, -1);
+	}
+</script>
+
+<div class="tr-field">
+	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
+	<div class="tr-anchor">
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div class="tr-control multi" data-invalid={!!error} data-disabled={disabled} onclick={() => input.focus()}>
+			{#each value as v (v)}
+				<span class="chip">
+					{known.get(v) ?? v}
+					<button type="button" aria-label="Remove {known.get(v) ?? v}" {disabled} onclick={(e) => { e.stopPropagation(); toggle(v); }}><Icon name="cross" /></button>
+				</span>
+			{/each}
+			<input
+				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} placeholder={value.length ? '' : placeholder} {disabled} autocomplete="off"
+				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
+				aria-activedescendant={open && shown.length ? `${id}-list-opt-${active}` : undefined}
+				onfocus={openList} onclick={openList} oninput={onInput} onkeydown={onKey}
+			/>
+		</div>
+		<Popover bind:open>
+			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} {loading}
+				emptyText={allowCreate ? 'Type to create a tag' : 'No matches'} onchoose={choose} onhover={(i) => (active = i)} />
+		</Popover>
+	</div>
+	{#if error}<div class="tr-hint" data-error="true">{error}</div>{/if}
+</div>
+
+<style>
+	.multi { flex-wrap: wrap; padding: 3px 6px; gap: 4px; cursor: text; }
+	.multi .tr-bare { flex: 1 1 80px; height: 24px; }
+	.chip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 2px 0 8px; border-radius: var(--tr-radius-pill); background: var(--tr-primary-container); color: var(--tr-on-primary-container); font-size: var(--tr-text-sm); font-weight: 600; }
+	.chip button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+	.chip button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
+	.chip button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+</style>

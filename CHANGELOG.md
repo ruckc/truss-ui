@@ -1,0 +1,22 @@
+# Changelog
+
+## 1.0.0
+
+First stable release.
+
+### Packages
+- `@ruckc/truss-ui`: core tokens, bundled fonts, icons and 60+ components.
+- `@ruckc/truss-chart`: `LineChart`, `BarChart` (grouped, stacked, 100%, horizontal, negatives), `DonutChart`, `Histogram` (drag-to-brush), `Sparkline`.
+- `@ruckc/truss-graph`: `Graph` with custom node components, named ports, five edge routers (`bezier`, `straight`, `step`, `smoothstep`, `avoid`), minimap, auto-layout.
+- `@ruckc/truss-ol`: OpenLayers `Map` styled by the design tokens.
+
+### Components
+- **Forms**: `Input`, `Textarea`, `NumberInput`, `EditableText`, `Select`, `Combobox`, `MultiSelect`, `TagInput`, `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `ColorPicker`, `FileUpload`, `FormGroup`, `InputGroup`/`InputAddon`.
+- **Date and time**: `Calendar`, `DatePicker`, `DateRangePicker`, `TimePicker`, `DateTimePicker`, `DateTimeRangePicker`, `TimeRangePicker`, `DurationInput`.
+- **Data**: `DataTable` (virtual scrolling, infinite loading, optional pagination, per-column filters via row or heading menu, remote mode), `Tree`, `Timeline`.
+- **Layout and navigation**: `Shell`, `Navbar`, `Sidebar`, `Tabs`, `Accordion`, `SplitPane`, `Stepper`, `Breadcrumbs`, `Card`, `Section`.
+- **Overlays and feedback**: `Dialog`, `Alert`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuButton`/`ContextMenu`, `Toaster`, `Callout`, `Spinner`, `ProgressBar`, `Skeleton`, `EmptyState`.
+
+### Quality
+- A real-browser test suite: every component is mounted in every enumerated combination of its optional features (full cartesian product, or all-pairs for large spaces) and audited for accessibility and structure, plus behavioural specs per component family and unit tests for the pure helpers.
+- Documentation site with a generated API reference and live playgrounds, published at https://truss.ruck.io.

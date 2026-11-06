@@ -1,0 +1,122 @@
+/**
+ * Hand-written catalogue for the documentation site: which package each component lives in, its category,
+ * and a one-line summary. The props tables themselves are extracted from the source by extract-api.mjs.
+ */
+export const UI = '@ruckc/truss-ui';
+export const CHART = '@ruckc/truss-chart';
+export const GRAPH = '@ruckc/truss-graph';
+export const OL = '@ruckc/truss-ol';
+
+/** [category, summary, package?, file?] */
+export const meta = {
+	// Actions
+	Button: ['Actions', 'Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.'],
+	ButtonGroup: ['Actions', 'Joins buttons into one segmented bar, horizontal or vertical.'],
+	SegmentedControl: ['Actions', 'A compact single-choice switch (radiogroup) with arrow-key navigation.'],
+	SplitButton: ['Actions', 'A primary action with a dropdown of related actions, Blueprint-style.'],
+	MenuButton: ['Actions', 'A button that opens a menu (with nested submenus) and returns focus when it closes.'],
+	Menu: ['Actions', 'A keyboard-navigable menu with icons, shortcuts, checkable items, dividers, headings and nested submenus.'],
+	ContextMenu: ['Actions', 'A menu opened by right-click, long-press or Shift+F10 on any content.'],
+
+	// Text & numbers
+	Input: ['Text & numbers', 'A 32px text field with label, hint, error, icon and trailing slots.'],
+	Textarea: ['Text & numbers', 'A multi-line field that can auto-grow with its content.'],
+	NumberInput: ['Text & numbers', 'A numeric field with steppers, min/max clamping and arrow-key stepping.'],
+	EditableText: ['Text & numbers', 'Inline click-to-edit text, single or multi-line.'],
+	FormGroup: ['Text & numbers', 'Label, helper text, error and required marker around any control; stacked or inline.'],
+	InputGroup: ['Text & numbers', 'Joins inputs, selects, pickers and buttons into one seamless control with shared borders and corners.'],
+	InputAddon: ['Text & numbers', 'Static text or an icon attached to an input inside an InputGroup (e.g. https://, $, .com).'],
+
+	// Choice
+	Select: ['Choice', 'A dropdown with a filterable listbox. No native <select>.'],
+	Combobox: ['Choice', 'Autocomplete input: local or async (debounced, abortable) suggestions, optional free text.'],
+	MultiSelect: ['Choice', 'Tags with autocomplete, async options and on-the-fly creation.'],
+	TagInput: ['Choice', 'Free-form tags: Enter, comma or paste; validation and duplicate control.'],
+	Checkbox: ['Choice', 'A checkbox with indeterminate state and an optional hint.'],
+	RadioGroup: ['Choice', 'A group of radio buttons, vertical or horizontal.'],
+	Switch: ['Choice', 'An on/off toggle (role=switch).'],
+	Slider: ['Choice', 'Single-value or dual-thumb range slider with steps, tick marks and keyboard control.'],
+	ColorPicker: ['Choice', 'Saturation/brightness square, hue and opacity rails, hex entry, swatches and an eyedropper.'],
+
+	// Date & time
+	Calendar: ['Date & time', 'A month grid for a single date or a range, with bounds, disabled dates and full keyboard navigation.'],
+	DatePicker: ['Date & time', 'A text field with a calendar popover. Accepts typed ISO and US dates.'],
+	DateRangePicker: ['Date & time', 'Start and end dates in one control, with presets and a range calendar.'],
+	TimePicker: ['Date & time', 'Typed time entry (2:30 pm, 1430) plus hour/minute columns; 24h or 12h.'],
+	DateTimePicker: ['Date & time', 'A date and a time bound to one YYYY-MM-DDTHH:MM value.'],
+	DateTimeRangePicker: ['Date & time', 'A date-time range chosen in a single popover: presets, range calendar, two time lists and Apply/Cancel.'],
+	TimeRangePicker: ['Date & time', 'Start and end times, with overnight-range handling.'],
+	DurationInput: ['Date & time', 'Durations as text (1h 30m, 1:30, PT1H30M) or a stepper popover with presets.'],
+
+	// Files
+	FileUpload: ['Files', 'Drag-and-drop zone with validation, per-file progress, cancel and retry.'],
+
+	// Layout
+	Card: ['Layout', 'A surface with optional header and footer; can be a link or a button.'],
+	Section: ['Layout', 'A card with a titled header, actions, and optional collapsing.'],
+	Accordion: ['Layout', 'Stacked collapsible panels, single or multiple open.'],
+	Divider: ['Layout', 'A horizontal or vertical rule, optionally labelled.'],
+	SplitPane: ['Layout', 'Two resizable panes by drag or keyboard; nests without double borders.'],
+	Shell: ['Layout', 'The application frame: header, collapsible sidebar, resizable aside and status bar, responsive down to a drawer.'],
+	Navbar: ['Layout', 'A top bar with start, centre and end regions.'],
+	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges and an icon-only collapsed mode.'],
+
+	// Navigation
+	Tabs: ['Navigation', 'Line or pill tabs with arrow-key activation and lazy panels.'],
+	Breadcrumbs: ['Navigation', 'A trail that collapses its middle into a menu when long.'],
+	Stepper: ['Navigation', 'A multi-step progress indicator, horizontal or vertical.'],
+	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes and lazy-loaded children.'],
+
+	// Overlays
+	Dialog: ['Overlays', 'A modal dialog on the native <dialog> element with header/body/footer divisions.'],
+	Alert: ['Overlays', 'A confirmation dialog (role=alertdialog) with intent and Cancel/Confirm.'],
+	Drawer: ['Overlays', 'A modal panel sliding from the left, right or bottom.'],
+	Popover: ['Overlays', 'The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.'],
+	Tooltip: ['Overlays', 'A hover and focus hint that flips to stay on screen.'],
+
+	// Data display
+	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading.'],
+	Timeline: ['Data display', 'A vertical sequence of timestamped events.'],
+	Tag: ['Data display', 'A removable or clickable chip.'],
+	Badge: ['Data display', 'A small status pill with an intent colour.'],
+	Avatar: ['Data display', 'An image or initials with a stable colour and optional status dot.'],
+	AvatarGroup: ['Data display', 'Overlapping avatars with a +N overflow.'],
+
+	// Feedback
+	Toaster: ['Feedback', 'Renders the toast queue. Mount once; call toasts.success()/warning()/danger() anywhere.'],
+	Callout: ['Feedback', 'An inline banner with intent, title, actions and dismiss.'],
+	Spinner: ['Feedback', 'Indeterminate or determinate circular progress.'],
+	ProgressBar: ['Feedback', 'A linear progress bar, determinate or indeterminate.'],
+	Skeleton: ['Feedback', 'Shimmering placeholders for text, blocks and avatars.'],
+	EmptyState: ['Feedback', 'A friendly “nothing here” with icon and actions.'],
+
+	// Foundations
+	Icon: ['Foundations', 'The built-in geometric 16/20px line icon set.'],
+
+	// Charts
+	LineChart: ['Charts', 'Line and area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.', CHART],
+	BarChart: ['Charts', 'Grouped, stacked and 100% stacked bars, horizontal or vertical, with negatives and value labels.', CHART],
+	DonutChart: ['Charts', 'A donut with legend toggles and an “Other” fold-in past 8 slices.', CHART],
+	Histogram: ['Charts', 'Binned distributions with drag-to-brush range selection.', CHART],
+	Sparkline: ['Charts', 'A tiny inline trend line.', CHART],
+
+	// Graph
+	Graph: ['Graph', 'A node/edge editor: pan, zoom, drag, connect ports, minimap, custom node components and five edge routers.', GRAPH],
+
+	// Map
+	Map: ['Maps', 'An OpenLayers map styled by the design tokens: markers, GeoJSON, popups, themed controls and dark-mode tiles.', OL]
+};
+
+/** Source files for components that don't live in src/lib/components. */
+export const files = {
+	Icon: 'src/lib/icons/Icon.svelte',
+	LineChart: 'packages/charts/src/lib/LineChart.svelte',
+	BarChart: 'packages/charts/src/lib/BarChart.svelte',
+	DonutChart: 'packages/charts/src/lib/DonutChart.svelte',
+	Histogram: 'packages/charts/src/lib/Histogram.svelte',
+	Sparkline: 'packages/charts/src/lib/Sparkline.svelte',
+	Graph: 'packages/graph/src/lib/Graph.svelte',
+	Map: 'packages/map/src/lib/Map.svelte'
+};
+
+export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Charts', 'Graph', 'Maps'];

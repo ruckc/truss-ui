@@ -1,0 +1,62 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { HTMLInputAttributes } from 'svelte/elements';
+	import Icon from '../icons/Icon.svelte';
+	import type { IconName } from '../icons/paths.js';
+
+	type Props = Omit<HTMLInputAttributes, 'size'> & {
+		value?: string | number | null;
+		label?: string;
+		hint?: string;
+		error?: string;
+		icon?: IconName;
+		right?: Snippet;
+		size?: 'sm' | 'md' | 'lg';
+	};
+
+	let { value = $bindable(), label, hint, error, icon, right, size = 'md', class: klass = '', ...rest }: Props = $props();
+	const uid = $props.id();
+	const id = $derived(rest.id ?? uid);
+</script>
+
+<div class="tr-field {klass}">
+	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
+	<div class="control" data-size={size} data-invalid={!!error} data-disabled={rest.disabled}>
+		{#if icon}<span class="slot left"><Icon name={icon} /></span>{/if}
+		<input {...rest} {id} bind:value aria-invalid={!!error || undefined} aria-describedby={error || hint ? `${id}-msg` : undefined} />
+		{#if right}<span class="slot right">{@render right()}</span>{/if}
+	</div>
+	{#if error || hint}<div class="tr-hint" id="{id}-msg" data-error={!!error}>{error ?? hint}</div>{/if}
+</div>
+
+<style>
+	.control {
+		--ring: var(--tr-primary);
+		display: flex; align-items: center; gap: 6px;
+		height: var(--tr-control-h); padding: 0 10px;
+		background: var(--tr-surface-container-low);
+		border: 1px solid var(--tr-outline-variant);
+		border-radius: var(--tr-radius-sm);
+		color: var(--tr-on-surface-variant);
+		transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease);
+	}
+	.control[data-size='sm'] { height: var(--tr-control-h-sm); font-size: var(--tr-text-sm); }
+	.control[data-size='lg'] { height: var(--tr-control-h-lg); }
+	/* Material tonal fill on hover */
+	.control:hover:not([data-disabled='true']) { background: var(--tr-surface-container); border-color: var(--tr-outline); }
+	/* Focus: tonal fill + 2px bottom indicator + soft glow — border width never changes, so layout doesn't shift */
+	.control:focus-within {
+		background: var(--tr-surface-container);
+		border-color: var(--ring);
+		box-shadow: inset 0 -2px 0 var(--ring), var(--tr-focus-ring);
+	}
+	.control[data-invalid='true'] { --ring: var(--tr-danger); border-color: var(--tr-danger); }
+	.control[data-invalid='true']:focus-within { box-shadow: inset 0 -2px 0 var(--ring), 0 0 0 3px color-mix(in srgb, var(--tr-danger) 30%, transparent); }
+	.control[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+	input {
+		flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none;
+		color: var(--tr-on-surface); font: inherit;
+	}
+	input::placeholder { color: var(--tr-placeholder); opacity: 1; }
+	.slot { display: inline-flex; align-items: center; }
+</style>

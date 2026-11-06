@@ -1,0 +1,76 @@
+import { test as base, expect, type Browser, type Locator, type Page } from '@playwright/test';
+import type { Combo } from '../src/harness/combos';
+
+const BASE = `http://localhost:${process.env.PW_PORT ?? 5199}`;
+
+/** Console noise that is expected (intentionally broken image URLs, favicon, sandboxed network). */
+const IGNORE = [/willReadFrequently/, /Failed to load resource/, /favicon/, /ERR_CONNECTION/, /ERR_NAME_NOT_RESOLVED/, /ResizeObserver loop/, /net::ERR/];
+
+type Shared = { page: Page; errors: string[]; warnings: string[] };
+
+export class Harness {
+	constructor(private shared: Shared) {}
+	get page() { return this.shared.page; }
+	get errors() { return this.shared.errors; }
+	get warnings() { return this.shared.warnings; }
+	get stage(): Locator { return this.page.locator('#stage'); }
+
+	/** Mount a component in a given prop combination (see src/harness/specs.ts). */
+	async mount(name: string, combo: Combo = {}, opts: { width?: number } = {}) {
+		this.errors.length = 0;
+		this.warnings.length = 0;
+		await this.page.evaluate(([n, c, o]) => (window as any).__h.mount(n, c, o), [name, combo, opts] as const);
+	}
+	async clear() { await this.page.evaluate(() => (window as any).__h.clear()); }
+	/** Unmount and restore the stage's default styling and the theme (called after every test). */
+	async reset() { await this.page.evaluate(() => (window as any).__h.reset()); }
+	/** Values bound by the component and callbacks it fired since mounting. */
+	async state(): Promise<{ vals: Record<string, any>; events: { name: string; args: unknown[] }[] }> {
+		return this.page.evaluate(() => (window as any).__h.state());
+	}
+	async val(key: string) { return (await this.state()).vals[key]; }
+	async events(name?: string) { const e = (await this.state()).events; return name ? e.filter((x) => x.name === name) : e; }
+	/** Structure + accessibility invariants for whatever is mounted; returns the violations. */
+	async audit(): Promise<string[]> { return this.page.evaluate(() => (window as any).__h.audit()); }
+	async theme(t: 'light' | 'dark' | 'system') { await this.page.evaluate((x) => (window as any).__h.theme(x), t); }
+	/** Call a pure function from src/lib inside the page (dates, durations, colours, routing…). */
+	async lib<T = any>(path: string, ...args: unknown[]): Promise<T> {
+		return this.page.evaluate(([p, a]) => { const [mod, fn] = (p as string).split('.'); return (window as any).__h.lib[mod][fn](...(a as unknown[])); }, [path, args] as const);
+	}
+	/** A short pause for debounced/async widgets. */
+	async settle(ms = 60) { await this.page.waitForTimeout(ms); }
+}
+
+async function open(browser: Browser): Promise<Shared> {
+	const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1100, height: 900 } });
+	const page = await ctx.newPage();
+	const errors: string[] = [];
+	const warnings: string[] = [];
+	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+	page.on('console', (m) => {
+		const t = m.text();
+		if (IGNORE.some((r) => r.test(t))) return;
+		if (m.type() === 'error') errors.push(`console.error: ${t}`);
+		else if (m.type() === 'warning') warnings.push(`console.warn: ${t}`);
+	});
+	await page.goto(`${BASE}/__harness`);
+	await page.locator('#stage[data-ready="true"]').waitFor();
+	return { page, errors, warnings };
+}
+
+export const test = base.extend<{ h: Harness }, { shared: Shared }>({
+	// One browser page per worker: switching components is a function call, not a navigation
+	shared: [async ({ browser }, use) => { const s = await open(browser); await use(s); await s.page.context().close(); }, { scope: 'worker' }],
+	h: async ({ shared }, use, info) => {
+		const h = new Harness(shared);
+		await use(h);
+		// Every test that uses the harness implicitly asserts a clean console
+		if (info.status === info.expectedStatus) {
+			if (shared.errors.length) throw new Error(`Console/page errors:\n${shared.errors.join('\n')}`);
+			if (shared.warnings.length) throw new Error(`Console warnings:\n${shared.warnings.join('\n')}`);
+		}
+		await h.reset();
+	}
+});
+
+export { expect };

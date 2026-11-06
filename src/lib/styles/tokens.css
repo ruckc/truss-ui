@@ -1,0 +1,143 @@
+/*
+ * truss tokens
+ * Material 3 supplies: tonal color roles, surface containers, elevation, shape.
+ * Blueprint supplies: 32px controls, 1px structural borders, density, intent colors.
+ * Theme: follows the OS by default; force with <html data-theme="light|dark">.
+ */
+:root {
+	/* Typography */
+	--tr-font-sans: 'Inter Variable', Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+	--tr-font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+	--tr-text-xs: 11px;
+	--tr-text-sm: 12px;
+	--tr-text-md: 14px;
+	--tr-text-lg: 16px;
+	--tr-text-xl: 20px;
+
+	/* Control sizing (Blueprint rigidity) */
+	--tr-control-h-sm: 24px;
+	--tr-control-h: 32px;
+	--tr-control-h-lg: 40px;
+	--tr-icon-sm: 16px;
+	--tr-icon-lg: 20px;
+	--tr-gap: 8px;
+
+	/* Shape (Material rounding, tightened) */
+	--tr-radius-sm: 4px;
+	--tr-radius-md: 8px;
+	--tr-radius-lg: 12px;
+	--tr-radius-pill: 999px;
+
+	/* Motion */
+	--tr-ease: cubic-bezier(0.2, 0, 0, 1);
+	--tr-dur-fast: 90ms;
+	--tr-dur: 160ms;
+
+	/* Color roles — light */
+	--tr-primary: #1f5fbf;
+	--tr-on-primary: #ffffff;
+	--tr-primary-container: #d8e4ff;
+	--tr-on-primary-container: #001a41;
+
+	--tr-success: #1b7a4b;
+	--tr-on-success: #ffffff;
+	--tr-success-container: #cdeedb;
+	--tr-on-success-container: #00210f;
+
+	--tr-warning: #8a5300;
+	--tr-on-warning: #ffffff;
+	--tr-warning-container: #ffe0a8;
+	--tr-on-warning-container: #2b1700;
+
+	--tr-danger: #b3261e;
+	--tr-on-danger: #ffffff;
+	--tr-danger-container: #ffdad5;
+	--tr-on-danger-container: #410002;
+
+	--tr-surface: #fbfbfe;
+	--tr-surface-container-low: #f4f5fa;
+	--tr-surface-container: #eef0f6;
+	--tr-surface-container-high: #e7e9f1;
+	--tr-surface-container-highest: #e0e3ec;
+	--tr-on-surface: #1a1c22;
+	--tr-on-surface-variant: #454955;
+	--tr-placeholder: #5f6471; /* ≥4.5:1 on input fill */
+	--tr-outline: #7a7f8e;
+	--tr-outline-variant: #c3c7d3;
+	--tr-scrim: rgb(10 14 24 / 0.4);
+
+	--tr-shadow-color: 24 30 48;
+	--tr-elevation-1: 0 1px 2px rgb(var(--tr-shadow-color) / 0.14), 0 1px 3px 1px rgb(var(--tr-shadow-color) / 0.08);
+	--tr-elevation-2: 0 2px 6px 2px rgb(var(--tr-shadow-color) / 0.12), 0 1px 2px rgb(var(--tr-shadow-color) / 0.2);
+	--tr-elevation-3: 0 6px 16px 4px rgb(var(--tr-shadow-color) / 0.14), 0 2px 4px rgb(var(--tr-shadow-color) / 0.2);
+	--tr-elevation-4: 0 12px 32px 8px rgb(var(--tr-shadow-color) / 0.18), 0 4px 8px rgb(var(--tr-shadow-color) / 0.24);
+
+	--tr-focus-ring: 0 0 0 3px color-mix(in srgb, var(--tr-primary) 32%, transparent);
+	color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		color-scheme: dark;
+		--tr-primary: #a8c7ff;
+		--tr-on-primary: #002f68;
+		--tr-primary-container: #0d448f;
+		--tr-on-primary-container: #d8e4ff;
+		--tr-success: #7fd7a3;
+		--tr-on-success: #00391d;
+		--tr-success-container: #0a5230;
+		--tr-on-success-container: #cdeedb;
+		--tr-warning: #ffb958;
+		--tr-on-warning: #482900;
+		--tr-warning-container: #683d00;
+		--tr-on-warning-container: #ffe0a8;
+		--tr-danger: #ffb4ab;
+		--tr-on-danger: #690005;
+		--tr-danger-container: #93000a;
+		--tr-on-danger-container: #ffdad5;
+		--tr-surface: #111318;
+		--tr-surface-container-low: #181a20;
+		--tr-surface-container: #1d2026;
+		--tr-surface-container-high: #272a31;
+		--tr-surface-container-highest: #32353c;
+		--tr-on-surface: #e2e2e9;
+		--tr-on-surface-variant: #c3c6d1;
+		--tr-placeholder: #9a9eac;
+		--tr-outline: #8d919d;
+		--tr-outline-variant: #434752;
+		--tr-scrim: rgb(0 0 0 / 0.55);
+		--tr-shadow-color: 0 0 0;
+	}
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--tr-primary: #a8c7ff;
+	--tr-on-primary: #002f68;
+	--tr-primary-container: #0d448f;
+	--tr-on-primary-container: #d8e4ff;
+	--tr-success: #7fd7a3;
+	--tr-on-success: #00391d;
+	--tr-success-container: #0a5230;
+	--tr-on-success-container: #cdeedb;
+	--tr-warning: #ffb958;
+	--tr-on-warning: #482900;
+	--tr-warning-container: #683d00;
+	--tr-on-warning-container: #ffe0a8;
+	--tr-danger: #ffb4ab;
+	--tr-on-danger: #690005;
+	--tr-danger-container: #93000a;
+	--tr-on-danger-container: #ffdad5;
+	--tr-surface: #111318;
+	--tr-surface-container-low: #181a20;
+	--tr-surface-container: #1d2026;
+	--tr-surface-container-high: #272a31;
+	--tr-surface-container-highest: #32353c;
+	--tr-on-surface: #e2e2e9;
+	--tr-on-surface-variant: #c3c6d1;
+	--tr-placeholder: #9a9eac;
+	--tr-outline: #8d919d;
+	--tr-outline-variant: #434752;
+	--tr-scrim: rgb(0 0 0 / 0.55);
+	--tr-shadow-color: 0 0 0;
+}
