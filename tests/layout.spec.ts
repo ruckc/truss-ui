@@ -184,18 +184,18 @@ if (wanted('Dialog'))
 				// modal: focus is trapped inside by the native dialog; Escape closes and updates the binding
 				await h.page.keyboard.press('Escape');
 				await expect(dlg).toHaveJSProperty('open', false);
-				expect(await h.val('open')).toBe(false);
+				await expect.poll(() => h.val('open')).toBe(false); // the native `close` event fires just after `open` flips
 			});
 		}
 		test('close button and backdrop click', async ({ h }) => {
 			await h.mount('Dialog', { size: 'md', footer: false, alert: false });
 			await h.stage.getByRole('button', { name: 'Close dialog' }).click();
-			expect(await h.val('open')).toBe(false);
+			await expect.poll(() => h.val('open')).toBe(false);
 			await h.page.waitForTimeout(80); // let the old dialog's async `close` event pass before reusing the binding
 			await h.mount('Dialog', { size: 'md', footer: false, alert: false });
 			const bb = (await h.stage.locator('dialog').boundingBox())!;
 			await h.page.mouse.click(bb.x - 20, bb.y - 20); // on the backdrop
-			expect(await h.val('open')).toBe(false);
+			await expect.poll(() => h.val('open')).toBe(false);
 		});
 	});
 
@@ -217,7 +217,7 @@ if (wanted('Alert'))
 				}
 				await h.stage.getByRole('button', { name: c.confirmLabel ? 'Delete' : 'OK' }).click();
 				expect((await h.events('confirm')).length).toBe(1);
-				expect(await h.val('open')).toBe(false);
+				await expect.poll(() => h.val('open')).toBe(false); // the native `close` event fires just after `open` flips
 			});
 		}
 	});
@@ -238,7 +238,7 @@ if (wanted('Drawer'))
 				if (c.position === 'left') { expect(Math.round(b.x)).toBe(0); expect(Math.round(b.width)).toBe({ sm: 320, md: 420, lg: 640 }[c.size as 'sm']); }
 				if (c.position === 'bottom') { expect(Math.round(b.y + b.height)).toBe(vp.height); expect(Math.round(b.height)).toBe({ sm: 220, md: 320, lg: 480 }[c.size as 'sm']); }
 				await h.stage.getByRole('button', { name: 'Close drawer' }).click();
-				expect(await h.val('open')).toBe(false);
+				await expect.poll(() => h.val('open')).toBe(false); // the native `close` event fires just after `open` flips
 			});
 		}
 	});
