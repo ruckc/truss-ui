@@ -145,10 +145,11 @@
 	const BIG = 150, CELL = 320;
 	const big = $derived(live.length > BIG);
 	const minK = $derived(big ? 0.04 : 0.2);
-	const vx0 = $derived(big ? Math.floor(-tx / k / CELL - 1) * CELL : -Infinity);
-	const vy0 = $derived(big ? Math.floor(-ty / k / CELL - 1) * CELL : -Infinity);
-	const vx1 = $derived(big ? Math.ceil((rw - tx) / k / CELL + 1) * CELL : Infinity);
-	const vy1 = $derived(big ? Math.ceil((rh - ty) / k / CELL + 1) * CELL : Infinity);
+	// the window is only read when `big` (see `visible` and `geo`), so these need no small-graph fallback
+	const vx0 = $derived(Math.floor(-tx / k / CELL - 1) * CELL);
+	const vy0 = $derived(Math.floor(-ty / k / CELL - 1) * CELL);
+	const vx1 = $derived(Math.ceil((rw - tx) / k / CELL + 1) * CELL);
+	const vy1 = $derived(Math.ceil((rh - ty) / k / CELL + 1) * CELL);
 	/** Zoomed far out on a big graph: nodes are drawn as plain tiles without content or ports. */
 	const lod = $derived(big && k < 0.3);
 
@@ -158,6 +159,9 @@
 	const rects = $derived<Rect[]>(shown.map((n) => ({ id: n.id, x: n.x, y: n.y, w: W(n), h: H(n) })));
 	// obstacle-avoiding routing is O(nodes) per edge: large graphs fall back to the cheap smoothstep router
 	const needsObstacles = $derived(!big && (edgeType === 'avoid' || edges.some((e) => e.type === 'avoid')));
+	// strings built in script: interpolating them in markup would add unreachable `?? ''` branches
+	const px = (v: number) => `${v}px`;
+	const edgeAria = (e: GraphEdge) => `Edge ${e.from} to ${e.to}`;
 	const routeType = (t: EdgeType): EdgeType => (big && t === 'avoid' ? 'smoothstep' : t);
 
 	const findPort = (n: GraphNode, id: string | undefined, kind: 'in' | 'out') => {
@@ -435,7 +439,7 @@
 	class="trg" bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning}
 	aria-label={editable ? 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.' : 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.'}
 	style:height={typeof height === 'number' ? `${height}px` : height}
-	style:--tx="{tx}px" style:--ty="{ty}px" style:--k={k}
+	style:--tx={px(tx)} style:--ty={px(ty)} style:--k={k}
 	onpointerdown={bgDown} onkeydown={onKey}
 >
 	<div class="viewport" style:transform="translate({tx}px, {ty}px) scale({k})">
@@ -450,7 +454,7 @@
 					<path class="line" d={g.d} marker-end="url(#trg-arrow)" />
 					{#if !lod}
 					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-					<path class="edge-hit" d={g.d} role="img" aria-label="Edge {g.e.from} to {g.e.to}" onclick={(ev) => { ev.stopPropagation(); selected = []; selectedEdge = g.e.id; root.focus(); }} />
+					<path class="edge-hit" d={g.d} role="img" aria-label={edgeAria(g.e)} onclick={(ev) => { ev.stopPropagation(); selected = []; selectedEdge = g.e.id; root.focus(); }} />
 					{/if}
 					{#if lod}
 						<!-- labels are unreadable this far out -->
@@ -477,7 +481,7 @@
 				class="node" role="group" tabindex="0" aria-label="{n.label}{n.subtitle ? `, ${n.subtitle}` : ''}"
 				data-id={n.id} data-kind={n.kind ?? 'neutral'} data-shape={n.shape && n.shape !== 'rect' ? n.shape : undefined} data-bare={bare} data-selected={selected.includes(n.id)} data-dragging={!!drag?.ids.includes(n.id)}
 				data-dim={hl ? !hl.has(n.id) : undefined} data-collapsed={hiding.counts.has(n.id) ? true : undefined}
-				style:left="{n.x}px" style:top="{n.y}px" style:width="{W(n)}px" style:height="{H(n)}px"
+				style:left={px(n.x)} style:top={px(n.y)} style:width={px(W(n))} style:height={px(H(n))}
 				onpointerdown={(e) => nodeDown(e, n)}
 			>
 				{#if lod}
@@ -504,7 +508,8 @@
 					{#if p.label}<span class="plabel" data-side={p.side} style:left="{a.x - n.x}px" style:top="{a.y - n.y}px">{p.label}</span>{/if}
 				{/each}
 				{#if !lod && hiding.counts.has(n.id)}
-					<button type="button" class="expander nodrag" aria-label="Expand {n.label}, {hiding.counts.get(n.id)} hidden" onclick={(e) => { e.stopPropagation(); expand(n.id); }}>+{hiding.counts.get(n.id)}</button>
+					{@const hidden = hiding.counts.get(n.id)!}
+					<button type="button" class="expander nodrag" aria-label={`Expand ${n.label}, ${hidden} hidden`} onclick={(e) => { e.stopPropagation(); expand(n.id); }}>{`+${hidden}`}</button>
 				{/if}
 			</div>
 		{/each}
@@ -515,8 +520,9 @@
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<svg width={mm.w} height={mm.h} role="img" aria-label="Minimap: drag to pan the view" onpointerdown={mmPan}>
 				{#each big ? [] : geo as g (g.e.id)}
-					{@const a = byId.get(g.e.from)}{@const bn = byId.get(g.e.to)}
-					{#if a && bn}<line class="mme" x1={(a.x + W(a) / 2 - mm.x0) * mm.sc} y1={(a.y + H(a) / 2 - mm.y0) * mm.sc} x2={(bn.x + W(bn) / 2 - mm.x0) * mm.sc} y2={(bn.y + H(bn) / 2 - mm.y0) * mm.sc} />{/if}
+					<!-- `geo` only holds edges whose two ends are both in `byId` -->
+					{@const a = byId.get(g.e.from)!}{@const bn = byId.get(g.e.to)!}
+					<line class="mme" x1={(a.x + W(a) / 2 - mm.x0) * mm.sc} y1={(a.y + H(a) / 2 - mm.y0) * mm.sc} x2={(bn.x + W(bn) / 2 - mm.x0) * mm.sc} y2={(bn.y + H(bn) / 2 - mm.y0) * mm.sc} />
 				{/each}
 				{#each shown as n (n.id)}
 					<rect class="mmn" data-kind={n.kind ?? 'neutral'} data-selected={selected.includes(n.id)} x={(n.x - mm.x0) * mm.sc} y={(n.y - mm.y0) * mm.sc} width={Math.max(2, W(n) * mm.sc)} height={Math.max(2, H(n) * mm.sc)} rx="1.5" />
@@ -532,7 +538,7 @@
 				<span class="lg-item"><span class="lg-node" data-kind={kind}></span>{label}</span>
 			{/each}
 			{#each legendData.edgeRows as [kind, label] (kind)}
-				<button type="button" class="lg-item lg-edge" data-kind={kind} aria-pressed={!hiddenEdgeKinds.includes(kind)} title="Show or hide {label} edges" onclick={() => toggleEdgeKind(kind)}>
+				<button type="button" class="lg-item lg-edge" data-kind={kind} aria-pressed={!hiddenEdgeKinds.includes(kind)} title={`Show or hide ${label} edges`} onclick={() => toggleEdgeKind(kind)}>
 					<span class="lg-line"></span>{label}
 				</button>
 			{/each}

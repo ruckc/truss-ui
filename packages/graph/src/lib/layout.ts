@@ -48,8 +48,7 @@ export function autoLayout(
 	const span = (col: GraphNode[]) => col.reduce((a, n) => a + (direction === 'LR' ? h(n) : w(n)) + gapY, -gapY);
 	const tallest = Math.max(0, ...cols.filter(Boolean).map(span));
 	let offset = 0;
-	cols.forEach((col) => {
-		if (!col) return;
+	cols.forEach((col) => { // forEach skips the holes a cycle can leave in `cols`
 		const colSize = col.reduce((m, n) => Math.max(m, direction === 'LR' ? w(n) : h(n)), 0);
 		let cursor = (tallest - span(col)) / 2;
 		for (const n of col) {
