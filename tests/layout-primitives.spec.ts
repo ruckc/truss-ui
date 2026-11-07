@@ -249,7 +249,10 @@ if (wanted('Hero'))
 				await expect(hero.getByText('A short supporting sentence.')).toHaveCount(c.lede ? 1 : 0);
 				await expect(hero.getByRole('button', { name: 'Start' })).toHaveCount(c.actions ? 1 : 0);
 				await expect(h.stage.getByTestId('hero-media')).toHaveCount(c.media ? 1 : 0);
-				expect(await hero.evaluate((n) => getComputedStyle(n.querySelector('.txt')!).alignItems)).toBe(c.align === 'center' ? 'center' : 'flex-start');
+				const ai = await hero.evaluate((n) => getComputedStyle(n.querySelector('.txt')!).alignItems);
+				// newer Chromium serialises the start keyword differently (flex-start / flow-start / start)
+				if (c.align === 'center') expect(ai).toBe('center');
+				else expect(ai).toMatch(/^(flex-start|flow-start|start)$/);
 				if (c.media) {
 					const t = (await hero.locator('.txt').boundingBox())!;
 					const m = (await h.stage.getByTestId('hero-media').boundingBox())!;
