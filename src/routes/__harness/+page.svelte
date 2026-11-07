@@ -41,6 +41,8 @@
 				return true;
 			},
 			clear,
+			/** call an exported function of the mounted component (e.g. Graph's `zoomTo`) */
+			call: (method: string, ...args: unknown[]) => inst?.[method]?.(...args),
 			/** clear + restore the stage's default styling */
 			reset() { clear(); stage.style.cssText = 'padding: 24px; min-height: 200px;'; document.documentElement.removeAttribute('data-theme'); },
 			state: () => hs.snapshot(),

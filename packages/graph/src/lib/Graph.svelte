@@ -1,18 +1,22 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import { Button } from '@ruckc/truss-ui';
-	import { autoLayout } from './layout.js';
+	import { autoLayout, forceLayout, radialLayout } from './layout.js';
 	import { defaultPorts, opposite, portAnchor, routeEdge, type Anchor, type Rect } from './routing.js';
-	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphNode, type GraphPort, type NodeCtx, type NodeRenderer } from './types.js';
+	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphLayout, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeKind, type NodeRenderer } from './types.js';
 
 	let {
 		nodes = $bindable([]),
 		edges = $bindable([]),
 		selected = $bindable([]),
 		selectedEdge = $bindable(),
+		collapsed = $bindable([]),
+		hiddenEdgeKinds = $bindable([]),
 		height = 480,
 		edgeType = 'bezier',
 		direction = 'LR',
+		layout: layoutMode = 'layered',
+		legend,
 		connectable = true,
 		editable = true,
 		fitOnMount = true,
@@ -31,11 +35,19 @@
 		/** Selected node ids. */
 		selected?: string[];
 		selectedEdge?: string;
+		/** Ids of collapsed nodes: everything downstream of them is hidden. Use `collapse(id)` / `expand(id)` or bind this. */
+		collapsed?: string[];
+		/** Edge kinds currently filtered out (the legend toggles these). Edges without a kind count as `neutral`. */
+		hiddenEdgeKinds?: string[];
 		height?: number | string;
-		/** Default routing for every edge (an edge's own `type` wins): bezier, straight, step, smoothstep, or avoid (steers around nodes). */
+		/** Default routing for every edge (an edge's own `type` wins): bezier, straight, step, smoothstep, or avoid (steers around nodes; falls back to smoothstep on large graphs). */
 		edgeType?: EdgeType;
-		/** Which sides the default ports use, and the direction of auto layout. */
+		/** Which sides the default ports use, and the direction of the layered layout. */
 		direction?: 'LR' | 'TB';
+		/** Algorithm used by `layout()` and the auto-layout button. `force` and `radial` also run once on mount. Default `layered` keeps your positions on mount. */
+		layout?: GraphLayout;
+		/** Key for node and edge kinds. `true` derives it from the kinds in use; or pass labels per kind. Edge entries toggle `hiddenEdgeKinds`. */
+		legend?: boolean | GraphLegend;
 		/** Drag from an output port to an input port to create edges. */
 		connectable?: boolean;
 		/** Allow moving and deleting. */
@@ -63,7 +75,8 @@
 	let drag = $state<{ ids: string[]; dx: number; dy: number } | null>(null);
 	let link = $state<{ from: string; port: string; x: number; y: number; over?: { node: string; port: string } } | null>(null);
 	let panning = $state(false);
-	let rw = $state(0), rh = $state(0);
+	// sensible guesses until the first measurement, so a big graph does not render everything once
+	let rw = $state(1000), rh = $state(480);
 
 	// ---- minimap geometry: world bounds = nodes ∪ viewport (so the viewport box is always visible)
 	const MW = 184, MH = 124;
@@ -71,7 +84,7 @@
 		if (!minimap || !rw) return null;
 		const vx = -tx / k, vy = -ty / k, vw = rw / k, vh = rh / k;
 		let x0 = vx, y0 = vy, x1 = vx + vw, y1 = vy + vh;
-		for (const n of nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + W(n)); y1 = Math.max(y1, n.y + H(n)); }
+		for (const n of live) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + W(n)); y1 = Math.max(y1, n.y + H(n)); }
 		const pad = 24; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
 		const sc = Math.min(MW / (x1 - x0), MH / (y1 - y0));
 		return { x0, y0, sc, w: (x1 - x0) * sc, h: (y1 - y0) * sc, view: { x: (vx - x0) * sc, y: (vy - y0) * sc, w: vw * sc, h: vh * sc } };
@@ -95,22 +108,70 @@
 	const W = (n: GraphNode) => n.width ?? NODE_W;
 	const H = (n: GraphNode) => n.height ?? NODE_H;
 	const portsOf = (n: GraphNode): GraphPort[] => n.ports ?? defaultPorts(n, direction);
-	const shown = $derived(nodes.map((n) => (drag?.ids.includes(n.id) ? { ...n, x: n.x + drag.dx, y: n.y + drag.dy } : n)));
+	// ---- reachability, collapsing, edge-kind filter
+	const adjacency = (from: 'from' | 'to') => {
+		const m = new Map<string, string[]>();
+		for (const e of edges) {
+			const a = from === 'from' ? e.from : e.to, b = from === 'from' ? e.to : e.from;
+			const l = m.get(a);
+			if (l) l.push(b); else m.set(a, [b]);
+		}
+		return m;
+	};
+	const childrenOf = $derived(adjacency('from'));
+	const parentsOf = $derived(adjacency('to'));
+	/** Every node reachable from `id` along `map` (excluding `id` itself). */
+	function reach(id: string, map: Map<string, string[]>): Set<string> {
+		const seen = new Set<string>([id]), stack = [id];
+		while (stack.length) for (const v of map.get(stack.pop()!) ?? []) if (!seen.has(v)) { seen.add(v); stack.push(v); }
+		seen.delete(id);
+		return seen;
+	}
+	const hiding = $derived.by(() => {
+		const hidden = new Set<string>(), counts = new Map<string, number>();
+		for (const c of collapsed) {
+			const r = reach(c, childrenOf);
+			counts.set(c, r.size);
+			for (const d of r) hidden.add(d);
+		}
+		return { hidden, counts };
+	});
+	const live = $derived(hiding.hidden.size ? nodes.filter((n) => !hiding.hidden.has(n.id)) : nodes);
+	const liveEdges = $derived(hiddenEdgeKinds.length ? edges.filter((e) => !hiddenEdgeKinds.includes(e.kind ?? 'neutral')) : edges);
+	let hl = $state<Set<string> | null>(null);
+
+	// ---- large graphs: only nodes and edges near the viewport are in the DOM. The window is snapped to a
+	// coarse grid so panning does not rebuild anything until it crosses a cell.
+	const BIG = 150, CELL = 320;
+	const big = $derived(live.length > BIG);
+	const minK = $derived(big ? 0.04 : 0.2);
+	const vx0 = $derived(big ? Math.floor(-tx / k / CELL - 1) * CELL : -Infinity);
+	const vy0 = $derived(big ? Math.floor(-ty / k / CELL - 1) * CELL : -Infinity);
+	const vx1 = $derived(big ? Math.ceil((rw - tx) / k / CELL + 1) * CELL : Infinity);
+	const vy1 = $derived(big ? Math.ceil((rh - ty) / k / CELL + 1) * CELL : Infinity);
+	/** Zoomed far out on a big graph: nodes are drawn as plain tiles without content or ports. */
+	const lod = $derived(big && k < 0.3);
+
+	const shown = $derived(live.map((n) => (drag?.ids.includes(n.id) ? { ...n, x: n.x + drag.dx, y: n.y + drag.dy } : n)));
 	const byId = $derived(new Map(shown.map((n) => [n.id, n])));
+	const visible = $derived(big ? shown.filter((n) => n.x + W(n) >= vx0 && n.x <= vx1 && n.y + H(n) >= vy0 && n.y <= vy1) : shown);
 	const rects = $derived<Rect[]>(shown.map((n) => ({ id: n.id, x: n.x, y: n.y, w: W(n), h: H(n) })));
-	const needsObstacles = $derived(edgeType === 'avoid' || edges.some((e) => e.type === 'avoid'));
+	// obstacle-avoiding routing is O(nodes) per edge: large graphs fall back to the cheap smoothstep router
+	const needsObstacles = $derived(!big && (edgeType === 'avoid' || edges.some((e) => e.type === 'avoid')));
+	const routeType = (t: EdgeType): EdgeType => (big && t === 'avoid' ? 'smoothstep' : t);
 
 	const findPort = (n: GraphNode, id: string | undefined, kind: 'in' | 'out') => {
 		const ps = portsOf(n);
 		return ps.find((p) => p.kind === kind && (id == null || p.id === id)) ?? ps.find((p) => p.kind === kind);
 	};
 	const geo = $derived(
-		edges.flatMap((e) => {
+		liveEdges.flatMap((e) => {
 			const a = byId.get(e.from), b = byId.get(e.to);
 			if (!a || !b) return [];
+			if (big && (Math.max(a.x + W(a), b.x + W(b)) < vx0 || Math.min(a.x, b.x) > vx1 || Math.max(a.y + H(a), b.y + H(b)) < vy0 || Math.min(a.y, b.y) > vy1)) return [];
 			const pa = findPort(a, e.fromPort, 'out'), pb = findPort(b, e.toPort, 'in');
 			if (!pa || !pb) return [];
-			const r = routeEdge(e.type ?? edgeType, portAnchor(a, pa, portsOf(a)), portAnchor(b, pb, portsOf(b)), needsObstacles ? rects : []);
+			const r = routeEdge(routeType(e.type ?? edgeType), portAnchor(a, pa, portsOf(a)), portAnchor(b, pb, portsOf(b)), needsObstacles ? rects : []);
 			return [{ e, d: r.d, m: r.mid }];
 		})
 	);
@@ -119,22 +180,66 @@
 		return { x: (cx - r.left - tx) / k, y: (cy - r.top - ty) / k };
 	};
 
+	const bounds = () => {
+		let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+		for (const n of live) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + W(n)); y1 = Math.max(y1, n.y + H(n)); }
+		return { x0, y0, x1, y1 };
+	};
+	/** Zoom and pan so every visible node is in view. */
 	export function fit(padding = 48) {
-		if (!nodes.length || !root) return;
-		const x0 = Math.min(...nodes.map((n) => n.x)), y0 = Math.min(...nodes.map((n) => n.y));
-		const x1 = Math.max(...nodes.map((n) => n.x + W(n))), y1 = Math.max(...nodes.map((n) => n.y + H(n)));
+		if (!live.length || !root) return;
+		const { x0, y0, x1, y1 } = bounds();
 		const { width, height: hh } = root.getBoundingClientRect();
-		k = Math.min(1.5, Math.max(0.2, Math.min((width - padding * 2) / (x1 - x0), (hh - padding * 2) / (y1 - y0))));
+		k = Math.min(1.5, Math.max(minK, Math.min((width - padding * 2) / (x1 - x0), (hh - padding * 2) / (y1 - y0))));
 		tx = (width - (x1 - x0) * k) / 2 - x0 * k;
 		ty = (hh - (y1 - y0) * k) / 2 - y0 * k;
 	}
+	/** Pan (keeping the zoom) so the middle of the graph is in the middle of the view. */
+	export function center() {
+		if (!live.length || !root) return;
+		const { x0, y0, x1, y1 } = bounds();
+		tx = root.clientWidth / 2 - ((x0 + x1) / 2) * k;
+		ty = root.clientHeight / 2 - ((y0 + y1) / 2) * k;
+	}
+	/** Centre a node in the view and zoom to `scale` (default: at least 1). Returns false if the node is missing or hidden by a collapse. */
+	export function zoomTo(id: string, opts: { scale?: number } = {}): boolean {
+		const n = byId.get(id);
+		if (!n || !root) return false;
+		k = Math.min(2.5, Math.max(minK, opts.scale ?? Math.max(k, 1)));
+		tx = root.clientWidth / 2 - (n.x + W(n) / 2) * k;
+		ty = root.clientHeight / 2 - (n.y + H(n) / 2) * k;
+		return true;
+	}
+	/** Dim everything except the node and its upstream (`up`), downstream (`down`) or both neighbourhoods. */
+	export function highlight(id: string, direction: HighlightDirection = 'both') {
+		if (!nodes.some((n) => n.id === id)) return;
+		const s = new Set<string>([id]);
+		if (direction !== 'down') for (const v of reach(id, parentsOf)) s.add(v);
+		if (direction !== 'up') for (const v of reach(id, childrenOf)) s.add(v);
+		hl = s;
+	}
+	export function clearHighlight() { hl = null; }
+	/** Hide everything downstream of a node. */
+	export function collapse(id: string) {
+		if (collapsed.includes(id) || !nodes.some((n) => n.id === id)) return;
+		collapsed = [...collapsed, id];
+		const gone = reach(id, childrenOf);
+		if (selected.some((s) => gone.has(s))) selected = selected.filter((s) => !gone.has(s));
+	}
+	export function expand(id: string) { if (collapsed.includes(id)) collapsed = collapsed.filter((c) => c !== id); }
+	/** Re-run the `layout` algorithm over all nodes, then fit. */
 	export function layout() {
-		nodes = autoLayout(nodes, edges, { direction });
+		nodes = computeLayout();
 		onchange?.();
 		requestAnimationFrame(() => fit());
 	}
+	function computeLayout(): GraphNode[] {
+		if (layoutMode === 'force') return forceLayout(nodes, edges);
+		if (layoutMode === 'radial') return radialLayout(nodes, edges, { root: selected[0] });
+		return autoLayout(nodes, edges, { direction });
+	}
 	function zoomAt(factor: number, cx: number, cy: number) {
-		const nk = Math.min(2.5, Math.max(0.2, k * factor));
+		const nk = Math.min(2.5, Math.max(minK, k * factor));
 		tx = cx - (cx - tx) * (nk / k);
 		ty = cy - (cy - ty) * (nk / k);
 		k = nk;
@@ -150,13 +255,14 @@
 			zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
 		};
 		root.addEventListener('wheel', wheel, { passive: false });
+		if (layoutMode !== 'layered' && nodes.length) nodes = computeLayout();
 		if (fitOnMount) fit();
 		return () => root.removeEventListener('wheel', wheel);
 	});
 
 	// ---- background: pan + clear selection
 	function bgDown(e: PointerEvent) {
-		if ((e.target as HTMLElement).closest('.node, .controls, .edge-hit, .elabel, .minimap')) return;
+		if ((e.target as HTMLElement).closest('.node, .controls, .edge-hit, .elabel, .minimap, .legend')) return;
 		selected = []; selectedEdge = undefined;
 		root.focus();
 		const sx = e.clientX, sy = e.clientY, tx0 = tx, ty0 = ty;
@@ -261,11 +367,57 @@
 		selected = []; selectedEdge = undefined;
 		onchange?.();
 	}
+
+	// ---- legend
+	const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+	const legendData = $derived.by(() => {
+		if (!legend) return null;
+		const kinds = (xs: { kind?: NodeKind }[]) => [...new Set(xs.map((x) => x.kind ?? 'neutral'))];
+		const nodeRows = legend === true ? kinds(live).map((x) => [x, cap(x)] as [string, string]) : Object.entries(legend.nodes ?? {}) as [string, string][];
+		const edgeRows = legend === true ? kinds(edges).map((x) => [x, cap(x)] as [string, string]) : Object.entries(legend.edges ?? {}) as [string, string][];
+		return nodeRows.length || edgeRows.length ? { nodeRows, edgeRows } : null;
+	});
+	const toggleEdgeKind = (kind: string) => (hiddenEdgeKinds = hiddenEdgeKinds.includes(kind) ? hiddenEdgeKinds.filter((x) => x !== kind) : [...hiddenEdgeKinds, kind]);
+
+	// ---- read-only keyboard traversal: arrows hop to the nearest node in that direction
+	const DIRS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+	function neighbour(from: GraphNode | undefined, key: string): GraphNode | undefined {
+		if (!from) return shown.reduce<GraphNode | undefined>((m, n) => (!m || n.y + n.x * 0.01 < m.y + m.x * 0.01 ? n : m), undefined);
+		const [ux, uy] = DIRS[key];
+		const fx = from.x + W(from) / 2, fy = from.y + H(from) / 2;
+		let best: GraphNode | undefined, bestScore = Infinity;
+		for (const n of shown) {
+			if (n.id === from.id) continue;
+			const vx = n.x + W(n) / 2 - fx, vy = n.y + H(n) / 2 - fy, d = Math.hypot(vx, vy) || 1;
+			const cos = (vx * ux + vy * uy) / d;
+			if (cos < 0.5) continue; // within 60 degrees of the arrow
+			const score = d / cos;
+			if (score < bestScore) { best = n; bestScore = score; }
+		}
+		return best;
+	}
+	function goTo(n: GraphNode) {
+		selected = [n.id]; selectedEdge = undefined;
+		const pad = 32, sx = n.x * k + tx, sy = n.y * k + ty, sw = W(n) * k, sh = H(n) * k;
+		if (sx < pad) tx += pad - sx; else if (sx + sw > rw - pad) tx -= sx + sw - (rw - pad);
+		if (sy < pad) ty += pad - sy; else if (sy + sh > rh - pad) ty -= sy + sh - (rh - pad);
+		tick().then(() => root?.querySelector<HTMLElement>(`.node[data-id="${CSS.escape(n.id)}"]`)?.focus());
+	}
 	function onKey(e: KeyboardEvent) {
 		if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return; // typing inside a node
 		const step = e.shiftKey ? 32 : 8;
 		const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-		if (mv && selected.length && editable) {
+		if (mv && !editable) {
+			const cur = (e.target as HTMLElement).closest<HTMLElement>('.node')?.dataset.id ?? selected[0];
+			const next = neighbour(cur ? byId.get(cur) : undefined, e.key);
+			if (!next) return;
+			goTo(next);
+		} else if (e.key === 'Enter' && (e.target as HTMLElement).classList.contains('node')) {
+			const id = (e.target as HTMLElement).dataset.id!;
+			if (collapsed.includes(id)) expand(id);
+			else if (childrenOf.get(id)?.length) collapse(id);
+			else return;
+		} else if (mv && selected.length && editable) {
 			nodes = nodes.map((n) => (selected.includes(n.id) ? { ...n, x: n.x + mv[0], y: n.y + mv[1] } : n));
 		} else if (e.key === 'Delete' || e.key === 'Backspace') remove();
 		else if (e.key === '+' || e.key === '=') zoomCenter(1.2);
@@ -280,7 +432,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
 	class="trg" bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning}
-	aria-label="Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view."
+	aria-label={editable ? 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.' : 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.'}
 	style:height={typeof height === 'number' ? `${height}px` : height}
 	style:--tx="{tx}px" style:--ty="{ty}px" style:--k={k}
 	onpointerdown={bgDown} onkeydown={onKey}
@@ -293,11 +445,15 @@
 				</marker>
 			</defs>
 			{#each geo as g (g.e.id)}
-				<g class="edge" data-kind={g.e.kind ?? 'neutral'} data-selected={selectedEdge === g.e.id} data-animated={g.e.animated}>
+				<g class="edge" data-kind={g.e.kind ?? 'neutral'} data-selected={selectedEdge === g.e.id} data-animated={g.e.animated} data-dim={hl ? !(hl.has(g.e.from) && hl.has(g.e.to)) : undefined}>
 					<path class="line" d={g.d} marker-end="url(#trg-arrow)" />
+					{#if !lod}
 					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 					<path class="edge-hit" d={g.d} role="img" aria-label="Edge {g.e.from} to {g.e.to}" onclick={(ev) => { ev.stopPropagation(); selected = []; selectedEdge = g.e.id; root.focus(); }} />
-					{#if edgeLabel}
+					{/if}
+					{#if lod}
+						<!-- labels are unreadable this far out -->
+					{:else if edgeLabel}
 						<foreignObject x={g.m.x - 90} y={g.m.y - 16} width="180" height="32" class="elabel">
 							<div class="elabel-in">{@render edgeLabel(g.e)}</div>
 						</foreignObject>
@@ -312,17 +468,20 @@
 			{#if linkRoute}<path class="line temp" d={linkRoute} />{/if}
 		</svg>
 
-		{#each shown as n (n.id)}
+		{#each visible as n (n.id)}
 			{@const render = rendererOf(n)}
 			{@const bare = !!render && n.chrome !== true}
-			{@const ports = portsOf(n)}
+			{@const ports = lod ? [] : portsOf(n)}
 			<div
 				class="node" role="group" tabindex="0" aria-label="{n.label}{n.subtitle ? `, ${n.subtitle}` : ''}"
-				data-kind={n.kind ?? 'neutral'} data-bare={bare} data-selected={selected.includes(n.id)} data-dragging={!!drag?.ids.includes(n.id)}
+				data-id={n.id} data-kind={n.kind ?? 'neutral'} data-shape={n.shape && n.shape !== 'rect' ? n.shape : undefined} data-bare={bare} data-selected={selected.includes(n.id)} data-dragging={!!drag?.ids.includes(n.id)}
+				data-dim={hl ? !hl.has(n.id) : undefined} data-collapsed={hiding.counts.has(n.id) ? true : undefined}
 				style:left="{n.x}px" style:top="{n.y}px" style:width="{W(n)}px" style:height="{H(n)}px"
 				onpointerdown={(e) => nodeDown(e, n)}
 			>
-				{#if render}
+				{#if lod}
+					<!-- tile only -->
+				{:else if render}
 					<div class="custom" class:fill={bare}>{@render render(ctxOf(n))}</div>
 				{:else}
 					<div class="content">
@@ -343,6 +502,9 @@
 					{/if}
 					{#if p.label}<span class="plabel" data-side={p.side} style:left="{a.x - n.x}px" style:top="{a.y - n.y}px">{p.label}</span>{/if}
 				{/each}
+				{#if !lod && hiding.counts.has(n.id)}
+					<button type="button" class="expander nodrag" aria-label="Expand {n.label}, {hiding.counts.get(n.id)} hidden" onclick={(e) => { e.stopPropagation(); expand(n.id); }}>+{hiding.counts.get(n.id)}</button>
+				{/if}
 			</div>
 		{/each}
 	</div>
@@ -351,7 +513,7 @@
 		<div class="minimap" data-pos={minimapPosition} style:width="{MW}px" style:height="{MH}px">
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<svg width={mm.w} height={mm.h} role="img" aria-label="Minimap: drag to pan the view" onpointerdown={mmPan}>
-				{#each geo as g (g.e.id)}
+				{#each big ? [] : geo as g (g.e.id)}
 					{@const a = byId.get(g.e.from)}{@const bn = byId.get(g.e.to)}
 					{#if a && bn}<line class="mme" x1={(a.x + W(a) / 2 - mm.x0) * mm.sc} y1={(a.y + H(a) / 2 - mm.y0) * mm.sc} x2={(bn.x + W(bn) / 2 - mm.x0) * mm.sc} y2={(bn.y + H(bn) / 2 - mm.y0) * mm.sc} />{/if}
 				{/each}
@@ -360,6 +522,19 @@
 				{/each}
 				<rect class="mmv" x={mm.view.x} y={mm.view.y} width={mm.view.w} height={mm.view.h} />
 			</svg>
+		</div>
+	{/if}
+
+	{#if legendData}
+		<div class="legend" role="group" aria-label="Legend">
+			{#each legendData.nodeRows as [kind, label] (kind)}
+				<span class="lg-item"><span class="lg-node" data-kind={kind}></span>{label}</span>
+			{/each}
+			{#each legendData.edgeRows as [kind, label] (kind)}
+				<button type="button" class="lg-item lg-edge" data-kind={kind} aria-pressed={!hiddenEdgeKinds.includes(kind)} title="Show or hide {label} edges" onclick={() => toggleEdgeKind(kind)}>
+					<span class="lg-line"></span>{label}
+				</button>
+			{/each}
 		</div>
 	{/if}
 
@@ -425,6 +600,35 @@
 	.node[data-bare='true']::before { display: none; }
 	.node[data-bare='true'][data-selected='true'] { background: none; outline: 2px solid var(--tr-primary); outline-offset: 3px; border-radius: var(--tr-radius-sm); box-shadow: none; }
 	.node[data-bare='true']:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: 3px; box-shadow: none; }
+	.node { transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), opacity var(--tr-dur) var(--tr-ease); }
+	.node[data-dim='true'] { opacity: 0.22; }
+	.edge[data-dim='true'] { opacity: 0.12; }
+	/* shapes: circle and diamond centre their text; ports sit on the bounding box, which touches both outlines */
+	.node[data-shape] .content { padding: 0 14%; text-align: center; position: relative; z-index: 1; }
+	.node[data-shape]::before { display: none; }
+	.node[data-shape='circle'] { border-radius: 50%; border: 2px solid var(--c); }
+	.node[data-shape='circle'][data-selected='true'] { border-color: var(--tr-primary); }
+	.node[data-shape='diamond'] { background: none; border: 0; box-shadow: none; }
+	.node[data-shape='diamond']::before, .node[data-shape='diamond']::after { display: block; content: ''; position: absolute; inset: 0; width: auto; border-radius: 0; background: var(--c); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+	.node[data-shape='diamond']::after { inset: 2px; background: var(--tr-surface-container-low); }
+	.node[data-shape='diamond'][data-selected='true']::before, .node[data-shape='diamond']:focus-visible::before { background: var(--tr-primary); }
+	.node[data-shape='diamond'][data-selected='true']::after { background: color-mix(in srgb, var(--tr-primary-container) 40%, var(--tr-surface-container-low)); }
+	.node[data-shape='diamond'][data-selected='true'], .node[data-shape='diamond']:focus-visible { box-shadow: none; background: none; }
+	.expander { position: absolute; right: -10px; top: -10px; z-index: 4; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: var(--tr-radius-pill); border: 1px solid var(--tr-outline); background: var(--tr-surface-container-highest); color: var(--tr-on-surface); font: 600 11px var(--tr-font-sans); cursor: pointer; }
+	.expander:hover { border-color: var(--tr-primary); }
+	.expander:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+
+	.legend { position: absolute; left: 8px; top: 8px; z-index: 4; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: calc(100% - 200px); padding: 6px 10px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); cursor: default; font: 500 var(--tr-text-sm) var(--tr-font-sans); color: var(--tr-on-surface); }
+	.lg-item { --c: var(--tr-outline); display: inline-flex; align-items: center; gap: 6px; }
+	[data-kind='primary'] { --c: var(--tr-primary); }
+	[data-kind='success'] { --c: var(--tr-success); }
+	[data-kind='warning'] { --c: var(--tr-warning); }
+	[data-kind='danger'] { --c: var(--tr-danger); }
+	.lg-node { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+	.lg-line { width: 18px; height: 0; border-top: 3px solid var(--c); border-radius: 2px; }
+	.lg-edge { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: var(--tr-radius-sm); }
+	.lg-edge[aria-pressed='false'] { opacity: 0.45; text-decoration: line-through; }
+	.lg-edge:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.custom { width: 100%; min-width: 0; }
 	.custom.fill { height: 100%; }
 	.content { flex: 1; min-width: 0; padding: 0 12px 0 16px; line-height: 1.25; }

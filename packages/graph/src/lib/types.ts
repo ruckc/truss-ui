@@ -2,7 +2,12 @@ import type { Snippet } from 'svelte';
 
 export type NodeKind = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 export type Side = 'left' | 'right' | 'top' | 'bottom';
-export type EdgeType = 'bezier' | 'straight' | 'step' | 'smoothstep' | 'avoid';
+export type NodeShape = 'rect' | 'circle' | 'diamond';
+export type GraphLayout = 'layered' | 'force' | 'radial';
+export type HighlightDirection = 'up' | 'down' | 'both';
+/** Legend labels per node kind and edge kind. `legend` on <Graph> may also be `true` to derive them from the kinds in use. */
+export type GraphLegend = { nodes?: Partial<Record<NodeKind, string>>; edges?: Partial<Record<NodeKind, string>> };
+export type EdgeType ='bezier' | 'straight' | 'step' | 'smoothstep' | 'avoid';
 
 export type GraphPort = {
 	id: string;
@@ -19,6 +24,8 @@ export type GraphNode = {
 	label: string;
 	subtitle?: string;
 	kind?: NodeKind;
+	/** Outline of the default card (default `rect`). Circle and diamond centre their text, so give them a fitting width and height. */
+	shape?: NodeShape;
 	/** Picks a renderer from the `nodeTypes` registry on <Graph>. */
 	type?: string;
 	/** Fixed size in graph units (edge math relies on it). Defaults 180×56. */
