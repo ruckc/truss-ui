@@ -4,6 +4,7 @@ import { LineChart, BarChart, DonutChart, Histogram, Sparkline } from '@ruckc/tr
 import { Graph } from '@ruckc/truss-graph';
 import { Map as OLMap } from '@ruckc/truss-ol';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
+import DescriptionListHarness from './DescriptionListHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
@@ -140,6 +141,7 @@ export const builders: Record<string, Builder> = {
 	Link: { component: K.Link, props: (c) => clean({ href: c.href === 'internal' ? '/docs' : c.href === 'origin' ? `${location.origin}/docs` : 'https://example.com/', external: opt(c.external), children: text('Read more') }) },
 	AspectRatio: { component: K.AspectRatio, props: (c) => clean({ ratio: opt(c.ratio), children: html('<div data-testid="ar-child" style="position:absolute;inset:0;background:var(--tr-primary-container)"></div>') }) },
 	Image: { component: K.Image, props: (c) => clean({ src: c.src === 'ok' ? PIXEL : '/__missing__.png', alt: 'Sample', ratio: opt(c.ratio), fit: c.fit, placeholder: c.placeholder ? html('<div data-testid="ph" style="background:var(--tr-surface-container-high)">Loading</div>') : undefined, style: 'width:240px' }) },
+	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
 	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
