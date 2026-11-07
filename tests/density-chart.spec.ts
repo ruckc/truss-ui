@@ -92,6 +92,32 @@ if (wanted('DensityChart')) {
 			await h.stage.getByRole('button', { name: 'Group 2' }).click();
 			await expect(readout(h)).toContainText('20,000 of 30,000');
 		});
+		test('redraws when the OS colour scheme changes (no data-theme involved)', async ({ h }) => {
+			await h.mount('DensityChart', D);
+			await mode(h, 'heatmap');
+			// a token value that only exists while the OS is in dark mode
+			await h.page.evaluate(() => {
+				const st = document.createElement('style');
+				st.id = 'os-dark-ramp';
+				st.textContent = '@media (prefers-color-scheme: dark) { :root { --trc-seq-1: #ff0000; --trc-seq-2: #ff0000; } }';
+				document.head.append(st);
+			});
+			const hasRed = () =>
+				canvas(h).evaluate((c: HTMLCanvasElement) => {
+					const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+					for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 40 && d[i + 2] < 40 && d[i + 3] > 200) return true;
+					return false;
+				});
+			try {
+				await h.page.emulateMedia({ colorScheme: 'light' });
+				await expect.poll(hasRed).toBe(false);
+				await h.page.emulateMedia({ colorScheme: 'dark' });
+				await expect.poll(hasRed).toBe(true);
+			} finally {
+				await h.page.emulateMedia({ colorScheme: null });
+				await h.page.evaluate(() => document.getElementById('os-dark-ramp')?.remove());
+			}
+		});
 		test('the ramp follows --trc-seq-* tokens and redraws on theme change', async ({ h }) => {
 			await h.mount('DensityChart', D);
 			await mode(h, 'heatmap');
