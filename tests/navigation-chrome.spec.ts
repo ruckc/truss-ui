@@ -89,6 +89,18 @@ if (wanted('Navbar'))
 			expect(Math.round((await nav.boundingBox())!.height)).toBe(72);
 		});
 
+		test('consumes the display font tokens (no change by default)', async ({ h }) => {
+			await h.mount('Navbar', { start: true });
+			const nav = h.stage.locator('header.nb');
+			const body = await h.page.evaluate(() => getComputedStyle(document.body).fontFamily);
+			expect(await nav.evaluate((e) => getComputedStyle(e).fontFamily)).toBe(body);
+			expect(await nav.evaluate((e) => getComputedStyle(e).textTransform)).toBe('none');
+			await h.page.evaluate(() => { const s = document.getElementById('stage')!.style; s.setProperty('--tr-font-display', 'Georgia, serif'); s.setProperty('--tr-display-tracking', '0.1em'); s.setProperty('--tr-display-transform', 'uppercase'); });
+			expect(await nav.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('Georgia');
+			expect(await nav.evaluate((e) => getComputedStyle(e).textTransform)).toBe('uppercase');
+			expect(await nav.evaluate((e) => getComputedStyle(e).letterSpacing)).not.toBe('normal');
+		});
+
 		test('elevated=false drops the shadow but keeps the border', async ({ h }) => {
 			await h.mount('Navbar', { elevated: true });
 			await expect(h.stage.locator('header.nb')).not.toHaveCSS('box-shadow', 'none');
