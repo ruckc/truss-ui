@@ -82,6 +82,16 @@ export const meta = {
 	Badge: ['Data display', 'A small status pill with an intent colour.'],
 	Avatar: ['Data display', 'An image or initials with a stable colour and optional status dot.'],
 	AvatarGroup: ['Data display', 'Overlapping avatars with a +N overflow.'],
+	DescriptionList: ['Data display', 'Semantic dl/dt/dd key-value pairs from an items array or DescriptionTerm/DescriptionDetail children; stacked, inline or grid, with optional dividers.'],
+	DescriptionTerm: ['Data display', 'A term (dt) inside a DescriptionList.'],
+	DescriptionDetail: ['Data display', 'A description (dd) inside a DescriptionList.'],
+	Image: ['Data display', 'A fixed-ratio image frame with no layout shift and a placeholder shown until load and on error.'],
+	AspectRatio: ['Layout', 'Holds children to a fixed aspect ratio (number or "16/9").'],
+	Heading: ['Typography', 'A semantic h1-h6 whose visual size from the type scale is independent of its level.'],
+	Text: ['Typography', 'Body text with a size, tone and element of your choice.'],
+	Eyebrow: ['Typography', 'A small uppercase label above a heading, in the display font.'],
+	Overline: ['Typography', 'An Eyebrow in the muted tone.'],
+	Link: ['Typography', 'An anchor that opens external URLs in a new tab with an icon and a screen-reader announcement.'],
 
 	// Feedback
 	Toaster: ['Feedback', 'Renders the toast queue. Mount once; call toasts.success()/warning()/danger() anywhere.'],
