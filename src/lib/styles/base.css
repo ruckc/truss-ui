@@ -69,3 +69,10 @@ body { margin: 0; }
 .tr-bare::placeholder { color: var(--tr-placeholder); opacity: 1; }
 /* trailing icon buttons never exceed the field's inner height, whatever --tr-control-h is in effect */
 .tr-control .tr-btn.tr-btn[data-size='sm'] { height: min(var(--tr-control-h-sm), calc(var(--tr-control-h) - 2px)); min-width: min(var(--tr-control-h-sm), calc(var(--tr-control-h) - 2px)); }
+
+/* Headings use the display font (defaults to the body font, so no visual change until --tr-font-display is set) */
+h1, h2, h3, h4, h5, h6 {
+	font-family: var(--tr-font-display);
+	letter-spacing: var(--tr-display-tracking);
+	text-transform: var(--tr-display-transform);
+}

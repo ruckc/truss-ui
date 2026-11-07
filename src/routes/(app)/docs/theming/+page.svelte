@@ -27,6 +27,44 @@
 &#125;</code></pre>
 <p>If you follow the operating-system preference rather than <code>data-theme</code>, also set the dark values inside <code>@media (prefers-color-scheme: dark)</code>.</p>
 
+<h2>Secondary colour</h2>
+<p>A second accent sits beside primary for highlights, tags and calls to action. It has the same four roles, defined for light and dark, and every text pair meets 4.5:1:</p>
+<pre><code>:root &#123;
+  --tr-secondary: #006874;
+  --tr-on-secondary: #ffffff;
+  --tr-secondary-container: #9eeffd;
+  --tr-on-secondary-container: #001f24;
+&#125;</code></pre>
+
+<h2>Display font</h2>
+<p>Navbar, Badge, Tag and headings use <code>--tr-font-display</code>, which defaults to the body font so nothing changes until you set it. Pair it with tracking and case for a distinct brand voice without touching body text:</p>
+<pre><code>:root &#123;
+  --tr-font-display: 'Space Grotesk', var(--tr-font-sans);
+  --tr-display-tracking: 0.04em;
+  --tr-display-transform: uppercase;
+&#125;</code></pre>
+
+<h2>Type and spacing scales</h2>
+<p>The dense UI sizes (<code>--tr-text-xs</code> to <code>-xl</code>) are fixed. For page headings there are three fluid sizes, <code>--tr-text-2xl</code>, <code>-3xl</code> and <code>-4xl</code>, built on <code>clamp()</code>, with matching <code>--tr-leading-tight</code>, <code>-snug</code> and <code>-normal</code>. Layout uses a 4px-based spacing scale, <code>--tr-space-1</code> to <code>--tr-space-12</code> (4px to 96px), plus <code>--tr-container-max</code> and <code>--tr-gutter</code> for page width and side padding.</p>
+
+<h2>Tokens only, your own fonts</h2>
+<p>The package splits its stylesheet in three so you can take only what you need. <code>styles.css</code> is all of them.</p>
+<table class="api">
+	<thead><tr><th>Import</th><th>Contains</th></tr></thead>
+	<tbody>
+		<tr><td><code>@ruckc/truss-ui/tokens.css</code></td><td>The <code>--tr-*</code> design tokens only.</td></tr>
+		<tr><td><code>@ruckc/truss-ui/base.css</code></td><td>Element defaults (body font, colour and background, box-sizing), field primitives, the visually-hidden helper and reduced-motion handling. No fonts.</td></tr>
+		<tr><td><code>@ruckc/truss-ui/fonts.css</code></td><td>The bundled Inter and JetBrains Mono variable fonts.</td></tr>
+		<tr><td><code>@ruckc/truss-ui/styles.css</code></td><td>Fonts, tokens and base together.</td></tr>
+	</tbody>
+</table>
+<p>To use your own typeface, import tokens and base, then point <code>--tr-font-sans</code> at it. No Truss font files are emitted:</p>
+<pre><code>import '@ruckc/truss-ui/tokens.css';
+import '@ruckc/truss-ui/base.css';
+
+/* your CSS */
+:root &#123; --tr-font-sans: 'Your Font', system-ui, sans-serif; &#125;</code></pre>
+
 <h2>Density and shape</h2>
 <pre><code>:root &#123;
   --tr-control-h: 28px;      /* default control height (32px) */

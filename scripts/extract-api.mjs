@@ -159,7 +159,7 @@ const decls = (block) => Object.fromEntries([...block.matchAll(/(--tr-[\w-]+)\s*
 const lightBlock = /:root\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
 const darkBlock = /:root\[data-theme='dark'\]\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
 const light = decls(lightBlock), dark = decls(darkBlock);
-const group = (n) => (/-(on-)?(primary|success|warning|danger)/.test(n) ? 'Intent colours' : /surface|outline|scrim|placeholder|on-surface/.test(n) ? 'Surfaces & ink' : /elevation|shadow|focus/.test(n) ? 'Elevation & focus' : /radius/.test(n) ? 'Shape' : /control|icon|gap/.test(n) ? 'Sizing' : /font|text/.test(n) ? 'Typography' : /ease|dur/.test(n) ? 'Motion' : 'Other');
+const group = (n) => (/-(on-)?(primary|secondary|success|warning|danger)/.test(n) ? 'Intent colours' : /surface|outline|scrim|placeholder|on-surface/.test(n) ? 'Surfaces & ink' : /elevation|shadow|focus/.test(n) ? 'Elevation & focus' : /radius/.test(n) ? 'Shape' : /control|icon|gap/.test(n) ? 'Sizing' : /-space-|gutter|container-max/.test(n) ? 'Spacing & layout' : /font|text|leading|display/.test(n) ? 'Typography' : /ease|dur/.test(n) ? 'Motion' : 'Other');
 const tokens = Object.entries(light).map(([name, value]) => ({ name, light: value, dark: dark[name], group: group(name) }));
 writeFileSync(join(out, 'tokens.json'), JSON.stringify(tokens, null, '\t') + '\n');
 

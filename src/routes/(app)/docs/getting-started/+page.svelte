@@ -22,7 +22,7 @@ npm install @ruckc/truss-ol ol   # OpenLayers map        (peer: ol)</code></pre>
 &#123;@render children()&#125;
 &lt;Toaster /&gt;
 &lt;DialogHost /&gt;</code></pre>
-<p>Prefer your own typeface? Import <code>@ruckc/truss-ui/tokens.css</code> instead (tokens only) and set <code>--tr-font-sans</code>.</p>
+<p>Prefer your own typeface? Import <code>@ruckc/truss-ui/tokens.css</code> and <code>@ruckc/truss-ui/base.css</code> instead of <code>styles.css</code> (tokens and element defaults, no fonts) and set <code>--tr-font-sans</code>. See <a href="/docs/theming/">Theming</a> for the full split.</p>
 
 <h2>Use components</h2>
 <pre><code>&lt;script lang="ts"&gt;

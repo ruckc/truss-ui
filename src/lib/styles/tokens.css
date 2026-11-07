@@ -13,6 +13,33 @@
 	--tr-text-md: 14px;
 	--tr-text-lg: 16px;
 	--tr-text-xl: 20px;
+	/* Display type: page-level headings (fluid). The dense UI scale above is unchanged. */
+	--tr-text-2xl: clamp(1.5rem, 1.2rem + 1.5vw, 2rem);
+	--tr-text-3xl: clamp(1.875rem, 1.4rem + 2.4vw, 2.75rem);
+	--tr-text-4xl: clamp(2.25rem, 1.5rem + 3.8vw, 3.75rem);
+	--tr-leading-tight: 1.15;
+	--tr-leading-snug: 1.3;
+	--tr-leading-normal: 1.5;
+	/* Display font: defaults to the body font so nothing changes until you set it */
+	--tr-font-display: var(--tr-font-sans);
+	--tr-display-tracking: normal;
+	--tr-display-transform: none;
+
+	/* Spacing scale (4px base) and page layout */
+	--tr-space-1: 4px;
+	--tr-space-2: 8px;
+	--tr-space-3: 12px;
+	--tr-space-4: 16px;
+	--tr-space-5: 20px;
+	--tr-space-6: 24px;
+	--tr-space-7: 32px;
+	--tr-space-8: 40px;
+	--tr-space-9: 48px;
+	--tr-space-10: 64px;
+	--tr-space-11: 80px;
+	--tr-space-12: 96px;
+	--tr-container-max: 72rem;
+	--tr-gutter: clamp(16px, 4vw, 32px);
 
 	/* Control sizing (Blueprint rigidity) */
 	--tr-control-h-sm: 24px;
@@ -38,6 +65,11 @@
 	--tr-on-primary: #ffffff;
 	--tr-primary-container: #d8e4ff;
 	--tr-on-primary-container: #001a41;
+
+	--tr-secondary: #006874;
+	--tr-on-secondary: #ffffff;
+	--tr-secondary-container: #9eeffd;
+	--tr-on-secondary-container: #001f24;
 
 	--tr-success: #1b7a4b;
 	--tr-on-success: #ffffff;
@@ -83,6 +115,10 @@
 		--tr-on-primary: #002f68;
 		--tr-primary-container: #0d448f;
 		--tr-on-primary-container: #d8e4ff;
+		--tr-secondary: #82d3e0;
+		--tr-on-secondary: #00363d;
+		--tr-secondary-container: #004f58;
+		--tr-on-secondary-container: #9eeffd;
 		--tr-success: #7fd7a3;
 		--tr-on-success: #00391d;
 		--tr-success-container: #0a5230;
@@ -116,6 +152,10 @@
 	--tr-on-primary: #002f68;
 	--tr-primary-container: #0d448f;
 	--tr-on-primary-container: #d8e4ff;
+	--tr-secondary: #82d3e0;
+	--tr-on-secondary: #00363d;
+	--tr-secondary-container: #004f58;
+	--tr-on-secondary-container: #9eeffd;
 	--tr-success: #7fd7a3;
 	--tr-on-success: #00391d;
 	--tr-success-container: #0a5230;
