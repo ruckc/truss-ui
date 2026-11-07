@@ -312,12 +312,16 @@ if (wanted('DensityChart')) {
 			expect(h.errors).toEqual([]);
 		});
 		test('one million points: mount, bin and first draw stay inside the time budget', async ({ h }) => {
+			// precise V8 coverage counts every block execution, which slows a tight 10^6-iteration loop many times over:
+			// under COVERAGE=1 (every CI shard) this still checks that 10^6 points render and respond, but the timings
+			// would measure the instrumentation, so the budgets are only enforced in uninstrumented runs
+			const timed = process.env.COVERAGE !== '1';
 			const t0 = Date.now();
 			await h.mount('DensityChart', { ...D, points: 1_000_000, groups: 3 });
 			await mode(h, 'heatmap');
 			const first = Date.now() - t0;
 			console.log(`1e6 points: mount + first draw ${first} ms`);
-			expect(first).toBeLessThan(6000);
+			if (timed) expect(first).toBeLessThan(6000);
 			await expect(readout(h)).toContainText('1,000,000 of 1,000,000');
 			// interaction redraws (one binning pass over 10^6 values) are fast too
 			const b = await box(h);
@@ -326,7 +330,7 @@ if (wanted('DensityChart')) {
 			for (let i = 0; i < 5; i++) await h.page.mouse.wheel(0, -300);
 			await expect(readout(h)).not.toContainText('1,000,000 of');
 			console.log(`1e6 points: five wheel zooms ${Date.now() - t1} ms`);
-			expect(Date.now() - t1).toBeLessThan(4000);
+			if (timed) expect(Date.now() - t1).toBeLessThan(4000);
 			expect(h.errors).toEqual([]);
 		});
 	});
