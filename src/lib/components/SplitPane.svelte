@@ -1,23 +1,39 @@
 <script lang="ts">
-	import { getContext, setContext, type Snippet } from 'svelte';
+	import { getContext, setContext, untrack, type Snippet } from 'svelte';
+	import Icon from '../icons/Icon.svelte';
+
+	type Len = number | string;
+	type Unit = 'px' | '%';
 
 	let {
 		orientation = 'horizontal',
 		size = $bindable(50),
 		minFirst = 120,
 		minSecond = 120,
-		defaultSize = 50,
+		defaultSize,
+		persist,
+		collapsible,
+		collapsed = $bindable(false),
 		label = 'Resize panes',
 		first,
 		second
 	}: {
 		/** horizontal = side by side (vertical divider); vertical = stacked. */
 		orientation?: 'horizontal' | 'vertical';
-		/** Size of the first pane as a percentage (0–100). */
-		size?: number;
-		minFirst?: number;
-		minSecond?: number;
-		defaultSize?: number;
+		/** Size of the first pane: a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it. */
+		size?: Len;
+		/** Smallest first pane: a number is pixels; a string is `'200px'` or `'20%'`. */
+		minFirst?: Len;
+		/** Smallest second pane, same units as `minFirst`. */
+		minSecond?: Len;
+		/** Size that double-click restores (same units as `size`). Defaults to the size the pane had when it mounted, before any persisted value was applied. */
+		defaultSize?: Len;
+		/** localStorage key: the size is read on mount and written whenever it changes. Unavailable storage is ignored. */
+		persist?: string;
+		/** Which pane the divider can collapse: a button on the divider, and Enter on the focused divider toggles it. */
+		collapsible?: 'first' | 'second';
+		/** Whether the collapsible pane is collapsed. The size is kept, so expanding restores it. */
+		collapsed?: boolean;
 		label?: string;
 		first: Snippet;
 		second: Snippet;
@@ -27,27 +43,76 @@
 	const nested = getContext<boolean>('tr-split') === true;
 	setContext('tr-split', true);
 
+	const initial = untrack(() => size);
 	let root: HTMLDivElement;
+	let total = $state(0);
 	let dragging = $state(false);
 	const horiz = $derived(orientation === 'horizontal');
 
-	function clamp(pct: number) {
-		const total = (horiz ? root?.clientWidth : root?.clientHeight) || 0;
-		if (!total) return pct;
-		const lo = (minFirst / total) * 100;
-		const hi = 100 - (minSecond / total) * 100;
-		return Math.min(Math.max(pct, lo), Math.max(lo, hi));
+	function parse(v: Len, bare: Unit): { n: number; u: Unit } {
+		if (typeof v === 'number') return { n: v, u: bare };
+		const m = /^\s*(-?\d+(?:\.\d+)?)\s*(px|%)?\s*$/.exec(v);
+		return m ? { n: Number(m[1]), u: (m[2] as Unit | undefined) ?? bare } : { n: 50, u: '%' };
 	}
+	const toPx = (n: number, u: Unit) => (u === '%' ? (n / 100) * total : n);
+	const fromPx = (p: number, u: Unit) => (u === '%' ? (p / total) * 100 : p);
+	const write = (n: number, u: Unit): Len => (u === '%' ? n : `${Math.round(n * 100) / 100}px`);
+
+	const cur = $derived(parse(size, '%'));
+	const shut = $derived(!!collapsible && collapsed);
+	const lo = $derived(toPx(parse(minFirst, 'px').n, parse(minFirst, 'px').u));
+	// the 1px divider is part of what the second pane gives up
+	const hi = $derived(total - 1 - toPx(parse(minSecond, 'px').n, parse(minSecond, 'px').u));
+
+	/** Keep `n` (in unit `u`) within the minimums; with no measurable container there is nothing to clamp against. */
+	function clamp(n: number, u: Unit) {
+		if (!total) return n;
+		return fromPx(Math.min(Math.max(toPx(n, u), lo), Math.max(lo, hi)), u);
+	}
+	function put(n: number, u: Unit) {
+		collapsed = false;
+		size = write(clamp(n, u), u);
+	}
+	function reset() {
+		const t = parse(defaultSize ?? initial, '%');
+		put(t.n, t.u);
+	}
+
 	// keep the size within the minimums when the container (or the minimums) change
 	$effect(() => {
-		if (!root) return;
 		minFirst; minSecond; horiz;
-		const fit = () => { const n = clamp(size); if (Math.abs(n - size) > 0.01) size = n; };
+		const fit = () => {
+			total = (horiz ? root.clientWidth : root.clientHeight) || 0;
+			const { n, u } = untrack(() => cur);
+			const c = clamp(n, u);
+			if (Math.abs(c - n) > 0.01) size = write(c, u);
+		};
 		fit();
 		const ro = new ResizeObserver(fit);
 		ro.observe(root);
 		return () => ro.disconnect();
 	});
+
+	// restore the persisted size on mount, then write every change
+	let restored: string | undefined;
+	$effect(() => {
+		const key = persist;
+		const now = size;
+		restored = key ? restored : undefined;
+		if (!key) return;
+		try {
+			if (restored !== key) {
+				restored = key;
+				const saved = localStorage.getItem(key);
+				if (saved !== null && /^\s*-?\d+(\.\d+)?\s*(px|%)?\s*$/.test(saved)) {
+					const v: Len = /^\s*-?[\d.]+\s*$/.test(saved) ? Number(saved) : saved.trim();
+					if (v !== now) { size = v; return; }
+				}
+			}
+			localStorage.setItem(key, String(now));
+		} catch { /* storage unavailable: the size just isn't remembered */ }
+	});
+
 	function onDown(e: PointerEvent) {
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		dragging = true;
@@ -55,32 +120,53 @@
 	function onMove(e: PointerEvent) {
 		if (!dragging) return;
 		const r = root.getBoundingClientRect();
-		size = clamp(horiz ? ((e.clientX - r.left) / r.width) * 100 : ((e.clientY - r.top) / r.height) * 100);
+		const at = horiz ? e.clientX - r.left - root.clientLeft : e.clientY - r.top - root.clientTop;
+		const { u } = cur;
+		put(u === '%' ? (at / total) * 100 : at, u);
 	}
 	function onKey(e: KeyboardEvent) {
+		const { n, u } = cur;
 		const dec = horiz ? 'ArrowLeft' : 'ArrowUp';
 		const inc = horiz ? 'ArrowRight' : 'ArrowDown';
-		const step = e.shiftKey ? 10 : 2;
-		if (e.key === dec) size = clamp(size - step);
-		else if (e.key === inc) size = clamp(size + step);
-		else if (e.key === 'Home') size = clamp(0);
-		else if (e.key === 'End') size = clamp(100);
-		else if (e.key === 'Enter') size = clamp(defaultSize);
+		const step = (u === '%' ? 2 : 16) * (e.shiftKey ? 5 : 1);
+		if (e.key === dec) put(n - step, u);
+		else if (e.key === inc) put(n + step, u);
+		else if (e.key === 'Home') put(0, u);
+		else if (e.key === 'End') put(u === '%' ? 100 : total, u);
+		else if (e.key === 'Enter') { if (collapsible) collapsed = !collapsed; else reset(); }
 		else return;
 		e.preventDefault();
 	}
+
+	const css = $derived(shut ? (collapsible === 'first' ? '0px' : 'calc(100% - 1px)') : `${cur.n}${cur.u}`);
+	// separator values use the unit of `size`: percent, or pixels
+	const full = $derived(Math.max(cur.u === '%' ? 100 : total, cur.n));
+	const vmin = $derived((shut && collapsible === 'first') || !total ? 0 : fromPx(lo, cur.u));
+	const vmax = $derived((shut && collapsible === 'second') || !total ? full : Math.max(vmin, fromPx(hi, cur.u)));
+	const vnow = $derived(shut ? (collapsible === 'first' ? 0 : vmax) : cur.n);
+	// the chevron points the way the collapsing pane moves (or, once collapsed, the way it comes back)
+	const arrow = $derived((collapsible !== 'second') !== shut ? (horiz ? 'chevron-left' : 'chevron-up') : horiz ? 'chevron-right' : 'chevron-down');
+	const toggleLabel = $derived(`${shut ? 'Expand' : 'Collapse'} ${collapsible === 'second' ? 'second' : 'first'} pane`);
 </script>
 
-<div class="split" bind:this={root} data-orientation={orientation} data-dragging={dragging} data-nested={nested} style:--size="{size}%">
-	<div class="pane first">{@render first()}</div>
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-	<div
-		class="bar" role="separator" tabindex="0" aria-label={label} aria-orientation={horiz ? 'vertical' : 'horizontal'}
-		aria-valuenow={Math.round(size)} aria-valuemin={0} aria-valuemax={100}
-		onpointerdown={onDown} onpointermove={onMove} onpointerup={() => (dragging = false)} onpointercancel={() => (dragging = false)}
-		ondblclick={() => (size = clamp(defaultSize))} onkeydown={onKey}
-	></div>
-	<div class="pane second">{@render second()}</div>
+<div class="split" bind:this={root} data-orientation={orientation} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} style:--size={css}>
+	<div class="pane first" inert={shut && collapsible === 'first'}>{@render first()}</div>
+	<div class="divider">
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+		<div
+			class="bar" role="separator" tabindex="0" aria-label={label} aria-orientation={horiz ? 'vertical' : 'horizontal'}
+			aria-valuenow={Math.round(vnow)} aria-valuemin={Math.round(vmin)} aria-valuemax={Math.round(vmax)}
+			onpointerdown={onDown} onpointermove={onMove} onpointerup={() => (dragging = false)} onpointercancel={() => (dragging = false)}
+			ondblclick={reset} onkeydown={onKey}
+		></div>
+		{#if collapsible}
+			<button
+				type="button" class="toggle" tabindex="-1" aria-expanded={!shut} aria-label={toggleLabel}
+				onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onclick={() => (collapsed = !collapsed)}
+			><Icon name={arrow} /></button>
+		{/if}
+	</div>
+	<div class="pane second" inert={shut && collapsible === 'second'}>{@render second()}</div>
 </div>
 
 <style>
@@ -91,16 +177,32 @@
 	.pane { min-width: 0; min-height: 0; overflow: auto; }
 
 	/* 1px hairline with a generous invisible hit area; accent line appears on hover/focus/drag */
-	.bar { position: relative; z-index: 2; background: var(--tr-outline-variant); touch-action: none; outline: none; }
+	.divider { position: relative; z-index: 2; background: var(--tr-outline-variant); }
+	.bar { position: absolute; inset: 0; touch-action: none; outline: none; }
 	.bar::before { content: ''; position: absolute; }
 	.bar::after { content: ''; position: absolute; background: var(--tr-primary); border-radius: 2px; opacity: 0; transition: opacity var(--tr-dur) var(--tr-ease); pointer-events: none; }
-	[data-orientation='horizontal'] > .bar { cursor: col-resize; }
-	[data-orientation='horizontal'] > .bar::before { inset: 0 -4px; }
-	[data-orientation='horizontal'] > .bar::after { top: 0; bottom: 0; left: -0.5px; width: 2px; }
-	[data-orientation='vertical'] > .bar { cursor: row-resize; }
-	[data-orientation='vertical'] > .bar::before { inset: -4px 0; }
-	[data-orientation='vertical'] > .bar::after { left: 0; right: 0; top: -0.5px; height: 2px; }
-	.bar:hover::after, .bar:focus-visible::after, .split[data-dragging='true'] > .bar::after { opacity: 1; }
+	[data-orientation='horizontal'] .bar { cursor: col-resize; }
+	[data-orientation='horizontal'] .bar::before { inset: 0 -4px; }
+	[data-orientation='horizontal'] .bar::after { top: 0; bottom: 0; left: -0.5px; width: 2px; }
+	[data-orientation='vertical'] .bar { cursor: row-resize; }
+	[data-orientation='vertical'] .bar::before { inset: -4px 0; }
+	[data-orientation='vertical'] .bar::after { left: 0; right: 0; top: -0.5px; height: 2px; }
+	.bar:hover::after, .bar:focus-visible::after, .split[data-dragging='true'] .bar::after { opacity: 1; }
 	.bar:hover::after { transition-delay: 120ms; }
 	.split[data-dragging='true'] { user-select: none; }
+
+	.toggle {
+		position: absolute; z-index: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center;
+		width: 20px; height: 20px; padding: 0; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); background: var(--tr-surface-container-high);
+		color: var(--tr-on-surface-variant); font-size: 12px; cursor: pointer; opacity: 0; transition: opacity var(--tr-dur) var(--tr-ease);
+	}
+	.divider:hover .toggle, .divider:focus-within .toggle, .toggle:focus-visible, .split[data-collapsed] .toggle { opacity: 1; }
+	/* a collapsed divider sits on the container edge: keep the button inside it */
+	[data-orientation='horizontal'][data-collapsed='first'] .toggle { transform: translate(0, -50%); }
+	[data-orientation='horizontal'][data-collapsed='second'] .toggle { transform: translate(-100%, -50%); }
+	[data-orientation='vertical'][data-collapsed='first'] .toggle { transform: translate(-50%, 0); }
+	[data-orientation='vertical'][data-collapsed='second'] .toggle { transform: translate(-50%, -100%); }
+	.toggle:hover { background: var(--tr-surface-container-highest); color: var(--tr-on-surface); }
+	.toggle:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	@media (hover: none) { .toggle { opacity: 1; } }
 </style>

@@ -1,0 +1,52 @@
+<script lang="ts">
+	import { Tabs } from '@ruckc/truss-ui';
+
+	let files = $state([
+		{ id: 'a', label: 'index.ts', closable: true },
+		{ id: 'b', label: 'app.css', closable: true },
+		{ id: 'c', label: 'notes.md', closable: true }
+	]);
+	let value = $state('a');
+	const content: Record<string, string> = { a: 'export const answer = 42;', b: 'body { margin: 0; }', c: '# Notes' };
+
+	const headless = `<Tabs variant="document" bind:tabs={files} bind:value label="Open files"
+      controls={(id) => 'view-' + id} onclose={(id) => (files = files.filter((f) => f.id !== id))} />
+
+{#key value}
+  <div role="tabpanel" id={'view-' + value} aria-label={labelOf(value)}>
+    <Editor file={value} />   <!-- your own content, keyed by the active tab -->
+  </div>
+{/key}`;
+	const fill = `<div style="height: 320px">
+  <Tabs fill variant="document" bind:tabs={files} bind:value>
+    {#snippet panel(id)}<Editor file={id} />{/snippet}
+  </Tabs>
+</div>`;
+</script>
+
+<h2>Recipe: a tab strip without a panel</h2>
+<p>
+	Leave out <code>panel</code> (or pass <code>panel={'{false}'}</code>) and only the strip renders, for an app that keeps its own content, such as an editor whose
+	buffers must stay mounted. Keyboard, close, reorder and overflow behave exactly as before. Without a panel the tabs have no <code>aria-controls</code> unless you
+	provide <code>controls</code>: return the id of the element you render for each tab, and give that element <code>role="tabpanel"</code> and a name (the tab's label).
+	Render only the active content, keyed by <code>value</code>, so the ids you return exist when they are referenced.
+</p>
+<div class="demo">
+	<Tabs variant="document" bind:tabs={files} bind:value label="Open files" controls={(id) => `demo-view-${id}`} onclose={(id) => (files = files.filter((f) => f.id !== id))} />
+	{#key value}
+		<div class="view" role="tabpanel" id={`demo-view-${value}`} aria-label={files.find((f) => f.id === value)?.label}>{content[value] ?? ''}</div>
+	{/key}
+</div>
+<pre><code>{headless}</code></pre>
+
+<h2>Recipe: a panel that fills its parent</h2>
+<p>
+	With <code>fill</code> the component is a flex column as tall as its parent, and the panel is a flex child with no padding that takes the remaining height
+	(and scrolls if its content is taller). Give the parent a height. It works for every variant.
+</p>
+<pre><code>{fill}</code></pre>
+
+<style>
+	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+	.view { padding: 12px; font-family: var(--tr-font-mono, monospace); }
+</style>
