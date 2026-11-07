@@ -1,5 +1,6 @@
 // Merge the raw V8 coverage that every Playwright worker/shard wrote under coverage/raw/ into one report.
-//   node scripts/coverage-report.mjs [--raw coverage/raw] [--out coverage/report] [--summary-file path.md]
+//   node scripts/coverage-report.mjs [--raw coverage/raw] [--out coverage/report] [--summary-file path.md] [--min-file 90]
+// With --min-file N (or COVERAGE_MIN_FILE), exit 1 if any library file is below N% on statements, branches, functions or lines.
 // Outputs: v8 html, lcov.info, coverage-summary.json and a console summary; with --summary-file, a markdown table is appended.
 import { appendFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
@@ -12,6 +13,7 @@ const arg = (name, fallback) => {
 const rawDir = arg('raw', 'coverage/raw');
 const outDir = arg('out', 'coverage/report');
 const summaryFile = arg('summary-file', process.env.COVERAGE_SUMMARY_FILE);
+const minFile = Number(arg('min-file', process.env.COVERAGE_MIN_FILE ?? 0)) || 0;
 
 const inputDir = existsSync(rawDir)
 	? readdirSync(rawDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(rawDir, d.name, 'raw'))
@@ -60,4 +62,22 @@ if (summaryFile) {
 	md += '| Package | Lines |\n| --- | --- |\n';
 	for (const [k, v] of [...pkgs].sort()) md += `| ${k} | ${v.total ? ((100 * v.covered) / v.total).toFixed(2) : 'n/a'}% (${v.covered}/${v.total}) |\n`;
 	appendFileSync(summaryFile, md + '\nThe full HTML report and lcov.info are in the `coverage-report` artifact.\n\n');
+}
+
+// ───── per-file floor: every library file must reach --min-file on all four metrics
+if (minFile) {
+	const METRICS = ['statements', 'branches', 'functions', 'lines'];
+	const low = [];
+	for (const f of results.files ?? []) {
+		const misses = METRICS.filter((k) => f.summary[k].total && Number(f.summary[k].pct) < minFile).map((k) => `${k} ${Number(f.summary[k].pct).toFixed(1)}%`);
+		if (misses.length) low.push(`${f.sourcePath}: ${misses.join(', ')}`);
+	}
+	if (low.length) {
+		const msg = `${low.length} file(s) below the ${minFile}% per-file coverage floor:\n` + low.map((l) => `  - ${l}`).join('\n');
+		console.error(msg);
+		if (summaryFile) appendFileSync(summaryFile, `### Per-file floor (${minFile}%)\n\n${low.length} file(s) below the floor:\n\n${low.map((l) => `- \`${l}\``).join('\n')}\n\n`);
+		process.exit(1);
+	}
+	console.log(`Every file reaches the ${minFile}% per-file coverage floor.`);
+	if (summaryFile) appendFileSync(summaryFile, `Every library file reaches the ${minFile}% per-file floor on all four metrics.\n\n`);
 }

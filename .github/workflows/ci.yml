@@ -119,7 +119,7 @@ jobs:
           path: coverage/raw
           merge-multiple: true
       - name: Merge coverage
-        run: npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY"
+        run: npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY" --min-file 90
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-report
@@ -132,7 +132,7 @@ jobs:
     name: Release to npm (semantic versioning from commits)
     # every push to main that passes the checks and tests is versioned from its commit messages and published
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, test]
+    needs: [check, test, test-report]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
