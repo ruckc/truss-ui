@@ -92,7 +92,7 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			await rows.nth(7).locator('input[type="checkbox"]').focus();
 			expect(await h.events('focusrow')).toHaveLength(n);
 			const before = (await h.events('activate')).length;
-			await rows.nth(7).locator('.box').dblclick();
+			await rows.nth(7).locator('input[type="checkbox"]').dblclick();
 			expect(await h.events('activate')).toHaveLength(before); // double-clicking a control is not an activation
 		});
 
@@ -146,8 +146,8 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			await h.page.keyboard.press('Control+c');
 			await expect.poll(clip).toContain('"say ""hi"", ok"');
 			// checked rows win over the focused row
-			await rows.nth(0).locator('.box').click();
-			await rows.nth(2).locator('.box').click();
+			await rows.nth(0).locator('input[type="checkbox"]').click();
+			await rows.nth(2).locator('input[type="checkbox"]').click();
 			await rows.nth(4).focus();
 			await h.page.keyboard.press('Control+c');
 			await expect(h.page.getByText('Copied 2 rows as TSV')).toBeVisible();

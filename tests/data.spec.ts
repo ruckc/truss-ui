@@ -52,15 +52,15 @@ if (wanted('DataTable'))
 				// ── selection column
 				if (c.selectable) {
 					const first = rows.first();
-					await first.locator('.box').click();
+					await first.locator('input[type="checkbox"]').click();
 					expect((await h.val('checked')).length).toBe(1);
 					await expect(T.locator('.sel')).toContainText('1 selected');
 					const all = T.getByRole('checkbox', { name: c.pagination ? 'Select all rows on this page' : 'Select all rows' });
-					await T.locator('thead th.chk').first().locator('.box').click();
+					await T.locator('thead th.chk').first().locator('input[type="checkbox"]').click();
 					const expected = c.pagination ? Math.min(c.pageSize as number, total) : total;
 					expect((await h.val('checked')).length).toBe(expected);
 					await expect(all).toHaveJSProperty('checked', true);
-					await T.locator('thead th.chk').first().locator('.box').click();
+					await T.locator('thead th.chk').first().locator('input[type="checkbox"]').click();
 					expect((await h.val('checked')).length).toBe(0);
 				}
 

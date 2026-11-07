@@ -346,22 +346,22 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			await mount(h, 25, { props: { selectable: true, pageSize: 10 } });
 			const T = h.stage;
 			const all = T.getByRole('checkbox', { name: 'Select all rows on this page' });
-			const rowBox = (i: number) => T.locator(`tbody tr[data-index="${i}"] .box`);
+			const rowBox = (i: number) => T.locator(`tbody tr[data-index="${i}"] input[type="checkbox"]`);
 			await expect(all).toHaveJSProperty('indeterminate', false);
 			await rowBox(0).click();
 			await expect(all).toHaveJSProperty('indeterminate', true);
 			await expect(T.locator('.sel')).toHaveText('1 selected');
 			await rowBox(0).click();
 			await expect(T.locator('.sel')).toHaveText('');
-			await T.locator('thead th.chk .box').click();
+			await T.locator('thead th.chk input[type="checkbox"]').click();
 			await expect(all).toHaveJSProperty('checked', true);
 			expect((await h.val('checked')).length).toBe(10);
 			await T.getByRole('button', { name: 'Next page' }).click();
 			await expect(all).toHaveJSProperty('checked', false);
 			await expect(all).toHaveJSProperty('indeterminate', false);
-			await T.locator('thead th.chk .box').click();
+			await T.locator('thead th.chk input[type="checkbox"]').click();
 			expect((await h.val('checked')).length).toBe(20);
-			await T.locator('thead th.chk .box').click(); // off again, only this page
+			await T.locator('thead th.chk input[type="checkbox"]').click(); // off again, only this page
 			expect((await h.val('checked')).length).toBe(10);
 			await T.getByRole('button', { name: 'Previous page' }).click();
 			await expect(all).toHaveJSProperty('checked', true);
@@ -555,8 +555,8 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			await h.set('selected', 'gone'); // selected row no longer present: falls back to everything
 			await copy('Copy as CSV');
 			await expect.poll(async () => (await clip()).split('\r\n').length).toBe(7);
-			await T.locator('tbody tr[data-index="0"] .box').click();
-			await T.locator('tbody tr[data-index="2"] .box').click();
+			await T.locator('tbody tr[data-index="0"] input[type="checkbox"]').click();
+			await T.locator('tbody tr[data-index="2"] input[type="checkbox"]').click();
 			await copy('Copy as CSV');
 			await expect.poll(async () => (await clip()).split('\r\n').length).toBe(3); // checked rows only
 			for (const [item, file] of [['Download CSV', 'My-Big-table.csv'], ['Download JSON', 'My-Big-table.json']] as const) {
@@ -608,8 +608,8 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			await h.settle(100);
 			// export scopes: checked rows win over the selected row
 			await rows.nth(1).click({ position: { x: 120, y: 8 } });
-			await rows.nth(3).locator('.box').click();
-			await rows.nth(4).locator('.box').click();
+			await rows.nth(3).locator('input[type="checkbox"]').click();
+			await rows.nth(4).locator('input[type="checkbox"]').click();
 			await T.getByRole('button', { name: 'Export auto JSON' }).click();
 			expect(JSON.parse(await T.getByTestId('out').innerText()).map((r: any) => r.id)).toEqual([4, 5]);
 			await T.getByRole('button', { name: 'Export all CSV' }).click();
