@@ -27,7 +27,7 @@
 <li class="item {klass}" {...rest}>{@render (lead ? withLead : children)?.()}</li>
 
 <!-- one render tag either way, so without `lead` the markup matches the plain li exactly -->
-{#snippet withLead()}{#if typeof lead === 'string'}<strong class="lead">{lead}</strong>{:else}<strong class="lead">{@render lead?.()}</strong>{/if}{@render children?.()}{/snippet}
+{#snippet withLead()}{#if typeof lead === 'string'}<strong class="lead">{lead}</strong>{:else}<strong class="lead">{@render lead!()}</strong>{/if}{@render children?.()}{/snippet}
 
 <style>
 	.item { min-width: 0; overflow-wrap: anywhere; }
