@@ -2,6 +2,7 @@
 	import { mount, unmount, flushSync, onMount, tick } from 'svelte';
 	import { builders } from '../../harness/components';
 	import { hs } from '../../harness/state.svelte';
+	import { bind as bindProp } from '../../harness/kit';
 	import { audit } from '../../harness/audit';
 	import { toasts, hotkeys, commands, dialogs, fuzzyScore } from '#lib';
 	import * as date from '#lib/date.js';
@@ -13,6 +14,7 @@
 	import * as routing from '../../../packages/graph/src/lib/routing';
 	import * as gridLayout from '#lib/grid-layout.js';
 	import * as graphLayout from '../../../packages/graph/src/lib/layout';
+	import * as chartUtil from '../../../packages/charts/src/lib/util';
 
 	let stage: HTMLDivElement;
 	let inst: Record<string, any> | null = null;
@@ -29,18 +31,30 @@
 	onMount(() => {
 		(window as any).__h = {
 			names: () => Object.keys(builders),
-			async mount(name: string, combo: Record<string, unknown> = {}, opts: { width?: number } = {}) {
+			async mount(
+				name: string,
+				combo: Record<string, unknown> = {},
+				opts: { width?: number; props?: Record<string, unknown>; bind?: string[]; fns?: Record<string, string> } = {}
+			) {
 				const b = builders[name];
 				if (!b) throw new Error(`No harness builder for ${name}`);
 				clear();
 				stage.style.width = `${opts.width ?? 900}px`;
-				inst = mount(b.component, { target: stage, props: b.props(combo) });
+				const props = b.props(combo);
+				// optional overrides: plain props, extra props bound to harness state (tests change them with `set`), and callbacks
+				// written as `(ev) => (...args) => ev('name', ...args)` so their calls show up in `state().events`
+				for (const [k, v] of Object.entries(opts.props ?? {})) props[k] = v;
+				for (const k of opts.bind ?? []) bindProp(props, k, props[k]);
+				for (const [k, src] of Object.entries(opts.fns ?? {})) props[k] = new Function(`return (${src})`)()((n: string, ...a: unknown[]) => hs.event(n, a));
+				inst = mount(b.component, { target: stage, props });
 				flushSync();
 				await tick();
 				await new Promise((r) => setTimeout(r, b.settle ?? 0));
 				return true;
 			},
 			clear,
+			/** write a bound prop (see `bind` in the mount options) so the mounted component re-renders with it */
+			set: (key: string, value: unknown) => { hs.vals[key] = value; },
 			/** call an exported function of the mounted component (e.g. Graph's `zoomTo`) */
 			call: (method: string, ...args: unknown[]) => inst?.[method]?.(...args),
 			/** clear + restore the stage's default styling */
@@ -50,7 +64,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout }
+			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, chartUtil }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };

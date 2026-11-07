@@ -50,7 +50,6 @@
 	const yScale = $derived(niceTicks(0, Math.max(...counts, 1), 5));
 	const total = $derived(counts.reduce((a, b) => a + b, 0));
 
-	const inRange = (i: number) => !range || (edges[i + 1] > range[0] && edges[i] < range[1]);
 	const sel = $derived(drag ? ([Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)] as [number, number]) : range);
 
 	function set(r: [number, number] | null) {
