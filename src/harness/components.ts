@@ -11,6 +11,7 @@ import DialogHostHarness from './DialogHostHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
+import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 
 /** An icon in one of the accepted forms: built-in name (default), `{ path }` definition or a snippet. Absent when `on` is falsy. */
@@ -165,6 +166,7 @@ export const builders: Record<string, Builder> = {
 	Tabs: { component: K.Tabs, props: (c) => bind(clean({ tabs: ['a', 'b', 'c', 'd'].slice(0, c.count).map((id, i) => ({ id, label: `Tab ${id.toUpperCase()}`, icon: c.icons ? 'info' : undefined, disabled: !!c.disabledTab && i === 1 })), variant: c.variant, panel: rich((id) => `<p data-testid="panel-${id}">Panel ${id}</p>`) }), 'value', opt(c.value)) },
 	Stepper: { component: K.Stepper, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, panel: c.panel ? rich((i) => `<p data-testid="step-panel">Step ${i + 1}</p>`) : undefined }), 'current', c.current) },
 	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
+	TreeAdvanced: { component: TreeAdvancedHarness, props: (c) => clean({ folders: c.folders, per: c.per, expandAll: c.expandAll, virtual: c.virtual, multiple: c.multiple, draggable: c.draggable, menu: c.menu, actions: c.actions, activate: c.activate, rowHeight: c.rowHeight }), settle: 30 },
 	Breadcrumbs: {
 		component: K.Breadcrumbs,
 		props: (c) => ({ max: c.max, onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })

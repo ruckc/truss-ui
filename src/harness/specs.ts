@@ -82,6 +82,7 @@ export const specs: Record<string, Spec> = {
 	Tabs: { options: { variant: ['line', 'pill'], count: [2, 4], disabledTab: B, icons: B, value: [N, 'b'] }, mode: 'full' },
 	Stepper: { options: { orientation: ['horizontal', 'vertical'], clickable: B, current: [0, 1, 3], descriptions: B, optional: B, error: B, panel: B }, mode: 'full' },
 	Tree: { options: { checkable: B, lazy: B, expanded: [[], ['a']], selected: [N, 'a1'], icons: B, disabledNode: B }, mode: 'full' },
+	TreeAdvanced: { options: { virtual: B, multiple: B, draggable: B, menu: B, actions: B, activate: B }, mode: 'pairwise' },
 	Breadcrumbs: { options: { count: [1, 3, 7], max: [3, 5], hrefs: B, handlers: B }, mode: 'full' },
 	NavLink: { options: { current: B, icon: B }, mode: 'full' },
 	NavList: { options: { orientation: ['horizontal', 'vertical'], items: B }, mode: 'full' },
