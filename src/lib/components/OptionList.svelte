@@ -66,7 +66,7 @@
 	li { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-sm); cursor: pointer; }
 	.text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 	small { color: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); }
-	mark { background: none; color: var(--tr-primary); font-weight: 700; }
+	mark { background: none; color: var(--tr-primary-text, var(--tr-primary)); font-weight: 700; }
 	li[data-active='true'] { background: var(--tr-surface-container-highest); }
 	li[aria-selected='true'] { font-weight: 600; }
 	li[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }

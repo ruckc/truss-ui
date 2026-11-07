@@ -77,4 +77,58 @@ test.describe('text colour role tokens', () => {
 		expect(v).toEqual(['', '']);
 		expect(await textColor(h.stage.locator('a').first())).toBe('rgb(31, 95, 191)');
 	});
+
+	const tint = (loc: any) => loc.evaluate((el: Element) => getComputedStyle(el).backgroundColor);
+
+	test('--tr-primary-text recolours the current-page NavLink; its tint stays on --tr-primary', async ({ h }) => {
+		await h.mount('NavLink', { current: true });
+		const a = h.stage.getByRole('link', { name: /Docs/ });
+		const [color0, tint0] = [await textColor(a), await tint(a)];
+		expect(color0).toBe('rgb(31, 95, 191)'); // neither token set: the default primary
+		await setTokens(h, { '--tr-primary-text': MARK });
+		await expect.poll(() => textColor(a)).toBe(MARK);
+		expect(await tint(a)).toBe(tint0);
+		await a.hover();
+		await h.page.waitForTimeout(250);
+		await expect.poll(() => textColor(a)).toBe(MARK);
+	});
+
+	test('a non-current NavLink ignores --tr-primary-text', async ({ h }) => {
+		await h.mount('NavLink', { current: false });
+		const a = h.stage.getByRole('link', { name: /Docs/ });
+		const before = await textColor(a);
+		await setTokens(h, { '--tr-primary-text': MARK });
+		expect(await textColor(a)).toBe(before);
+	});
+
+	test('--tr-primary-text recolours the checked SegmentedControl option', async ({ h }) => {
+		await h.mount('SegmentedControl', { labels: true, value: 'a', size: 'md' });
+		const on = h.stage.getByRole('radio', { checked: true });
+		expect(await textColor(on)).toBe('rgb(31, 95, 191)');
+		const bg = await tint(on);
+		await setTokens(h, { '--tr-primary-text': MARK });
+		await expect.poll(() => textColor(on)).toBe(MARK);
+		expect(await tint(on)).toBe(bg);
+	});
+
+	test('--tr-primary-text recolours the hovered Breadcrumbs link', async ({ h }) => {
+		await h.mount('Breadcrumbs', { count: 3, max: 5, hrefs: true });
+		const a = h.stage.getByRole('link').first();
+		await a.hover();
+		await h.page.waitForTimeout(250);
+		expect(await textColor(a)).toBe('rgb(31, 95, 191)');
+		await setTokens(h, { '--tr-primary-text': MARK });
+		await expect.poll(() => textColor(a)).toBe(MARK);
+	});
+
+	test('--tr-primary-text recolours the matched text in a Combobox option', async ({ h }) => {
+		await h.mount('Combobox', { label: true });
+		await h.stage.getByRole('combobox').fill('a');
+		const mark = h.page.locator('[role="option"] mark').first();
+		await mark.waitFor();
+		expect(await textColor(mark)).toBe('rgb(31, 95, 191)');
+		await setTokens(h, { '--tr-primary-text': MARK });
+		await h.page.locator('body').evaluate((b: HTMLElement) => b.style.setProperty('--tr-primary-text', 'rgb(1, 2, 3)'));
+		await expect.poll(() => textColor(mark)).toBe('rgb(1, 2, 3)');
+	});
 });

@@ -37,7 +37,7 @@
 	ol { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--tr-text-md); }
 	li { display: inline-flex; align-items: center; gap: 2px; color: var(--tr-on-surface-variant); }
 	a, button:not(.x) { padding: 2px 6px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); font: inherit; text-decoration: none; cursor: pointer; }
-	a:hover, li > button:hover { background: var(--tr-surface-container-high); color: var(--tr-primary); }
+	a:hover, li > button:hover { background: var(--tr-surface-container-high); color: var(--tr-primary-text, var(--tr-primary)); }
 	a:focus-visible, li > button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	span:not(.cur) { padding: 2px 6px; }
 	.cur { padding: 2px 6px; color: var(--tr-on-surface); font-weight: 700; }
