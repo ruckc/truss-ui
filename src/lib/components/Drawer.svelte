@@ -31,7 +31,7 @@
 
 <dialog
 	bind:this={el} class="tr-drawer" data-pos={position} data-size={size} aria-labelledby="{uid}-t"
-	onclose={() => { open = false; onclose?.(); }}
+	onclose={() => { if (el?.open) return; open = false; onclose?.(); }}
 	onclick={(e) => e.target === el && (open = false)}
 >
 	<div class="frame">
