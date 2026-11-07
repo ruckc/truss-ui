@@ -80,7 +80,7 @@ export const specs: Record<string, Spec> = {
 	Alert: { options: { intent: ['primary', 'warning', 'danger'], cancelLabel: B, confirmLabel: B }, mode: 'full' },
 	Drawer: { options: { position: ['left', 'right', 'bottom'], size: sizes3, footer: B }, mode: 'full' },
 	Tooltip: { options: { placement: ['top', 'bottom', 'left', 'right'], delay: [0, 200] }, mode: 'full' },
-	Tabs: { options: { variant: ['line', 'pill'], count: [2, 4], disabledTab: B, icons: B, value: [N, 'b'] }, mode: 'full' },
+	Tabs: { options: { variant: ['line', 'pill', 'document'], count: [2, 4], disabledTab: B, icons: B, value: [N, 'b'], closable: B, dirty: B }, where: (c) => c.variant === 'document' || (!c.closable && !c.dirty), mode: 'full' },
 	Stepper: { options: { orientation: ['horizontal', 'vertical'], clickable: B, current: [0, 1, 3], descriptions: B, optional: B, error: B, panel: B }, mode: 'full' },
 	Tree: { options: { checkable: B, lazy: B, expanded: [[], ['a']], selected: [N, 'a1'], icons: B, disabledNode: B }, mode: 'full' },
 	Breadcrumbs: { options: { count: [1, 3, 7], max: [3, 5], hrefs: B, handlers: B }, mode: 'full' },

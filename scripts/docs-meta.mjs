@@ -74,7 +74,7 @@ export const meta = {
 	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges and an icon-only collapsed mode.'],
 
 	// Navigation
-	Tabs: ['Navigation', 'Line or pill tabs with arrow-key activation and lazy panels.'],
+	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation and lazy panels. The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
 	Breadcrumbs: ['Navigation', 'A trail that collapses its middle into a menu when long.'],
 	Stepper: ['Navigation', 'A multi-step progress indicator, horizontal or vertical.'],
 	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes and lazy-loaded children.'],
