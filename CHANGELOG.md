@@ -1,3 +1,14 @@
+## [1.5.0](https://github.com/ruckc/truss-ui/compare/v1.4.0...v1.5.0) (2026-11-07)
+
+### Features
+
+* **list:** lead-in for list items ([e323b2a](https://github.com/ruckc/truss-ui/commit/e323b2a50c71369d51fdfe7115debd65e4553dd8)), closes [#50](https://github.com/ruckc/truss-ui/issues/50)
+* **navlink:** inline variant for footer link groups ([0ae4652](https://github.com/ruckc/truss-ui/commit/0ae4652a79bdec9986891f73327f978c6dc5ae04)), closes [#49](https://github.com/ruckc/truss-ui/issues/49)
+
+### Bug Fixes
+
+* **tokens:** route remaining primary text through --tr-primary-text ([1310dbf](https://github.com/ruckc/truss-ui/commit/1310dbff166bf62cac63c0aaffca2a1dca9baf7c)), closes [#48](https://github.com/ruckc/truss-ui/issues/48)
+
 ## [1.4.0](https://github.com/ruckc/truss-ui/compare/v1.3.0...v1.4.0) (2026-11-07)
 
 ### Features
