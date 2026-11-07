@@ -9,6 +9,7 @@
 	import * as color from '#lib/color.js';
 	import * as tableExport from '#lib/table-export.js';
 	import * as routing from '../../../packages/graph/src/lib/routing';
+	import * as gridLayout from '#lib/grid-layout.js';
 	import * as graphLayout from '../../../packages/graph/src/lib/layout';
 
 	let stage: HTMLDivElement;
@@ -41,7 +42,7 @@
 			state: () => hs.snapshot(),
 			audit: () => audit(stage),
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
-			lib: { date, time, duration, color, tableExport, routing, graphLayout }
+			lib: { date, time, duration, color, tableExport, routing, graphLayout, gridLayout }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };
