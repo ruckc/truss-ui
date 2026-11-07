@@ -43,7 +43,7 @@
 				const props = b.props(combo);
 				// optional overrides: plain props, extra props bound to harness state (tests change them with `set`), and callbacks
 				// written as `(ev) => (...args) => ev('name', ...args)` so their calls show up in `state().events`
-				for (const [k, v] of Object.entries(opts.props ?? {})) props[k] = v;
+				for (const [k, v] of Object.entries(opts.props ?? {})) { if (v === undefined) delete props[k]; else props[k] = v; } // `undefined` omits the prop, so a component's own default (even for a `$bindable` one) applies
 				for (const k of opts.bind ?? []) bindProp(props, k, props[k]);
 				for (const [k, src] of Object.entries(opts.fns ?? {})) props[k] = new Function(`return (${src})`)()((n: string, ...a: unknown[]) => hs.event(n, a));
 				inst = mount(b.component, { target: stage, props });
