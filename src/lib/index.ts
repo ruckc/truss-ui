@@ -89,7 +89,7 @@ export { toasts } from './toast.svelte.js';
 export { dialogs } from './dialogs.svelte.js';
 export type { IconName, IconDef } from './icons/paths.js';
 export type { ColumnFilters, SortState, TreeNode, UploadItem, MenuEntry, Option, DateRange, Column, MenuItem, Intent, IconSource } from './types.js';
-export type { Toast, ToastIntent } from './toast.svelte.js';
+export type { Toast, ToastIntent, ToastAction } from './toast.svelte.js';
 export type { AlertOptions, ConfirmOptions, PromptOptions, DialogIntent, DialogKind } from './dialogs.svelte.js';
 export { parseDuration, formatDuration } from './duration.js';
 export type { DurationUnit } from './duration.js';

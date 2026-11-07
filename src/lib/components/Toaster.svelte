@@ -1,17 +1,48 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
-	import { toasts } from '../toast.svelte.js';
+	import { toasts, type Toast } from '../toast.svelte.js';
 	import Icon from '../icons/Icon.svelte';
 	import Button from './Button.svelte';
 
 	const glyph = { primary: 'info', success: 'success', warning: 'warning', danger: 'error' } as const;
+
+	// The timer pauses while the pointer is over a toast or focus is inside it, and resumes once both have left.
+	function enter(id: number) {
+		toasts.pause(id);
+	}
+	function leave(e: { currentTarget: EventTarget | null }, id: number) {
+		const el = e.currentTarget as HTMLElement;
+		if (!el.contains(document.activeElement)) toasts.resume(id);
+	}
+	function focusOut(e: FocusEvent, id: number) {
+		const el = e.currentTarget as HTMLElement;
+		const next = e.relatedTarget as Node | null;
+		if (next && el.contains(next)) return;
+		if (!el.matches(':hover')) toasts.resume(id);
+	}
+	function act(t: Toast) {
+		t.action?.run();
+		toasts.dismiss(t.id);
+	}
 </script>
 
 <div class="tr-toaster" role="region" aria-label="Notifications">
 	{#each toasts.items as t (t.id)}
-		<div class="toast" data-intent={t.intent} role={t.intent === 'danger' ? 'alert' : 'status'} transition:fly={{ y: 16, duration: 160 }}>
+		<div
+			class="toast"
+			data-intent={t.intent}
+			role={t.intent === 'danger' ? 'alert' : 'status'}
+			transition:fly={{ y: 16, duration: 160 }}
+			onpointerenter={() => enter(t.id)}
+			onpointerleave={(e) => leave(e, t.id)}
+			onfocusin={() => enter(t.id)}
+			onfocusout={(e) => focusOut(e, t.id)}
+		>
 			<span class="glyph"><Icon name={glyph[t.intent]} size={20} /></span>
 			<span class="msg">{t.message}</span>
+			{#if t.action}
+				<Button variant="minimal" intent="primary" size="sm" onclick={() => act(t)}>{t.action.label}</Button>
+			{/if}
 			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Dismiss" onclick={() => toasts.dismiss(t.id)} />
 		</div>
 	{/each}
