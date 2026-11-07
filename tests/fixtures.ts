@@ -31,11 +31,13 @@ export class Harness {
 	get stage(): Locator { return this.page.locator('#stage'); }
 
 	/** Mount a component in a given prop combination (see src/harness/specs.ts). */
-	async mount(name: string, combo: Combo = {}, opts: { width?: number } = {}) {
+	async mount(name: string, combo: Combo = {}, opts: { width?: number; props?: Record<string, unknown>; bind?: string[]; fns?: Record<string, string> } = {}) {
 		this.errors.length = 0;
 		this.warnings.length = 0;
 		await this.page.evaluate(([n, c, o]) => (window as any).__h.mount(n, c, o), [name, combo, opts] as const);
 	}
+	/** Write a prop that was bound with the `bind` mount option, so the component re-renders with the new value. */
+	async set(key: string, value: unknown) { await this.page.evaluate(([k, v]) => (window as any).__h.set(k, v), [key, value] as const); }
 	async clear() { await this.page.evaluate(() => (window as any).__h.clear()); }
 	/** Unmount and restore the stage's default styling and the theme (called after every test). */
 	async reset() { await this.page.evaluate(() => (window as any).__h.reset()); }
