@@ -208,7 +208,7 @@ export const builders: Record<string, Builder> = {
 	Callout: { component: K.Callout, props: (c) => clean({ intent: c.intent, title: c.title ? 'Heads up' : undefined, icon: c.icon ? 'cog' : undefined, onclose: c.onclose ? fn('close') : undefined, actions: c.actions ? html('<button type="button">Act</button>') : undefined, children: c.children ? text('Body text') : undefined }) },
 	Spinner: { component: K.Spinner, props: (c) => clean({ size: c.size, value: opt(c.value), intent: c.intent }) },
 	ProgressBar: { component: K.ProgressBar, props: (c) => clean({ value: opt(c.value), intent: c.intent, label: c.label ? 'Uploading' : undefined, showValue: c.showValue, size: c.size }) },
-	Skeleton: { component: K.Skeleton, props: (c) => clean({ variant: c.variant, lines: c.lines, width: c.width ? 120 : undefined, height: c.height ? 24 : undefined }) },
+	Skeleton: { component: K.Skeleton, props: (c) => clean({ variant: c.variant, lines: c.lines, rows: opt(c.rows as any), cols: opt(c.cols as any), label: c.label as any, width: c.width ? 120 : undefined, height: c.height ? 24 : undefined }) },
 	EmptyState: { component: K.EmptyState, props: (c) => clean({ title: 'Nothing here', icon: opt(c.icon), intent: c.intent, description: c.description ? 'Try something else.' : undefined, actions: c.actions ? html('<button type="button">Create</button>') : undefined }) },
 	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
 	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count }), settle: 30 },

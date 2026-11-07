@@ -3,23 +3,97 @@
 		variant = 'text',
 		lines = 1,
 		width,
-		height
-	}: { variant?: 'text' | 'rect' | 'circle'; lines?: number; width?: string | number; height?: string | number } = $props();
+		height,
+		rows,
+		cols,
+		label = 'Loading'
+	}: {
+		/** `text`, `rect` and `circle` are single bars; `table`, `tree`, `card` and `header` are layout presets sized from the density tokens. */
+		variant?: 'text' | 'rect' | 'circle' | 'table' | 'tree' | 'card' | 'header';
+		lines?: number;
+		width?: string | number;
+		height?: string | number;
+		/** Preset rows: table body rows (default 5), tree rows (6) or card text lines (3). */
+		rows?: number;
+		/** Table columns (default 4). */
+		cols?: number;
+		/** Visually hidden text announced to assistive tech while loading. */
+		label?: string;
+	} = $props();
 	const px = (v?: string | number) => (typeof v === 'number' ? `${v}px` : v);
+	const count = (n: number | undefined, d: number) => Math.max(1, Math.floor(n ?? d));
+	const preset = $derived(['table', 'tree', 'card', 'header'].includes(variant));
+	const nRows = $derived(count(rows, variant === 'tree' ? 6 : variant === 'card' ? 3 : 5));
+	const nCols = $derived(count(cols, 4));
+	// Tree depth cycles so the indent reads like a real outline; 18px per level matches Tree.
+	const depths = [0, 1, 2, 2, 1, 0, 1, 2];
+	const barW = (r: number, c: number) => `${55 + ((r * 7 + c * 13) % 5) * 9}%`;
+	const treeW = (r: number) => `${40 + ((r * 11) % 4) * 14}%`;
 </script>
 
-<span class="sk-wrap" aria-hidden="true">
-	{#each Array.from({ length: variant === 'text' ? lines : 1 }) as _, i}
-		<span class="sk" data-variant={variant} style:width={px(width) ?? (variant === 'text' && lines > 1 && i === lines - 1 ? '60%' : undefined)} style:height={px(height)}></span>
-	{/each}
+<span class="sk-root" role="status" aria-busy="true" style:width={preset && variant !== 'header' ? px(width) : undefined}>
+	<span class="vh">{label}</span>
+	<span class="sk-wrap" data-variant={preset ? variant : undefined} aria-hidden="true">
+		{#if variant === 'table'}
+			<span class="row head" style:grid-template-columns="repeat({nCols}, minmax(0, 1fr))">
+				{#each Array.from({ length: nCols }) as _, c}<span class="sk" data-variant="text" style:width="{45 + (c % 3) * 10}%"></span>{/each}
+			</span>
+			{#each Array.from({ length: nRows }) as _, r}
+				<span class="row" style:grid-template-columns="repeat({nCols}, minmax(0, 1fr))">
+					{#each Array.from({ length: nCols }) as _, c}<span class="sk" data-variant="text" style:width={barW(r, c)}></span>{/each}
+				</span>
+			{/each}
+		{:else if variant === 'tree'}
+			{#each Array.from({ length: nRows }) as _, r}
+				<span class="trow" style:padding-left="{depths[r % depths.length] * 18}px">
+					<span class="sk" data-variant="icon"></span>
+					<span class="sk" data-variant="text" style:width={treeW(r)}></span>
+				</span>
+			{/each}
+		{:else if variant === 'card'}
+			<span class="sk" data-variant="rect" style:height={px(height)}></span>
+			<span class="card-body">
+				<span class="sk" data-variant="title"></span>
+				{#each Array.from({ length: nRows }) as _, i}<span class="sk" data-variant="text" style:width={i === nRows - 1 ? '60%' : undefined}></span>{/each}
+			</span>
+		{:else if variant === 'header'}
+			<span class="hd">
+				<span class="hd-text">
+					<span class="sk" data-variant="title" style:width="40%"></span>
+					<span class="sk" data-variant="text" style:width="65%"></span>
+				</span>
+				<span class="hd-actions">
+					<span class="sk" data-variant="action"></span>
+					<span class="sk" data-variant="action"></span>
+				</span>
+			</span>
+		{:else}
+			{#each Array.from({ length: variant === 'text' ? lines : 1 }) as _, i}
+				<span class="sk" data-variant={variant} style:width={px(width) ?? (variant === 'text' && lines > 1 && i === lines - 1 ? '60%' : undefined)} style:height={px(height)}></span>
+			{/each}
+		{/if}
+	</span>
 </span>
 
 <style>
+	.sk-root { display: block; }
+	.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 	.sk-wrap { display: flex; flex-direction: column; gap: 8px; }
+	.sk-wrap[data-variant='table'], .sk-wrap[data-variant='tree'] { gap: 0; }
 	.sk { display: block; background: linear-gradient(90deg, var(--tr-surface-container-high) 25%, var(--tr-surface-container-highest) 50%, var(--tr-surface-container-high) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: var(--tr-radius-sm); }
 	.sk[data-variant='text'] { height: 12px; }
 	.sk[data-variant='rect'] { height: 80px; border-radius: var(--tr-radius-md); }
 	.sk[data-variant='circle'] { width: 40px; height: 40px; border-radius: 50%; }
+	.sk[data-variant='title'] { height: 20px; }
+	.sk[data-variant='icon'] { flex: none; width: var(--tr-icon-sm); height: var(--tr-icon-sm); }
+	.sk[data-variant='action'] { width: calc(var(--tr-control-h) * 2.5); height: var(--tr-control-h); }
+	.row { display: grid; align-items: center; column-gap: var(--tr-space-3); height: var(--tr-row-h); padding: 0 var(--tr-space-3); border-bottom: 1px solid var(--tr-outline-variant); }
+	.row.head { height: var(--tr-row-h-head); }
+	.trow { display: flex; align-items: center; gap: var(--tr-space-2); height: var(--tr-tree-row-h); }
+	.card-body { display: flex; flex-direction: column; gap: var(--tr-space-2); }
+	.hd { display: flex; align-items: center; justify-content: space-between; gap: var(--tr-space-4); }
+	.hd-text { display: flex; flex-direction: column; gap: var(--tr-space-2); flex: 1; min-width: 0; }
+	.hd-actions { display: flex; gap: var(--tr-gap); flex: none; }
 	@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 	@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 </style>

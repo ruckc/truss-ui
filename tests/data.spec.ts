@@ -372,11 +372,13 @@ if (wanted('Skeleton'))
 			test(title(i, c), async ({ h }) => {
 				await h.mount('Skeleton', c);
 				const parts = h.stage.locator('.sk');
-				await expect(parts).toHaveCount(c.variant === 'text' ? (c.lines as number) : 1);
+				const bar = ['text', 'rect', 'circle'].includes(c.variant as string);
+				if (bar) await expect(parts).toHaveCount(c.variant === 'text' ? (c.lines as number) : 1);
+				else await expect(parts.first()).toBeVisible(); // layout presets: see density-skeleton.spec.ts
 				await expect(h.stage.locator('.sk-wrap')).toHaveAttribute('aria-hidden', 'true');
 				const b = (await parts.first().boundingBox())!;
-				if (c.width) expect(Math.round(b.width)).toBe(120);
-				if (c.height) expect(Math.round(b.height)).toBe(24);
+				if (bar && c.width) expect(Math.round(b.width)).toBe(120);
+				if (bar && c.height) expect(Math.round(b.height)).toBe(24);
 				if (c.variant === 'circle' && !c.width && !c.height) expect(Math.round(b.width)).toBe(Math.round(b.height));
 				if (c.variant === 'text' && (c.lines as number) > 1 && !c.width) { const last = (await parts.last().boundingBox())!; expect(last.width).toBeLessThan(b.width); } // last line is shorter
 			});
