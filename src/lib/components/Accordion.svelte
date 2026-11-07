@@ -30,6 +30,9 @@
 		e.preventDefault();
 		btns[to].focus();
 	}
+	// header/panel ids built in script: template string interpolation would add unreachable `?? ''` branches
+	const hid = (id: string) => `${uid}-h-${id}`;
+	const pid = (id: string) => `${uid}-p-${id}`;
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -38,13 +41,13 @@
 		{@const isOpen = open.includes(it.id)}
 		<div class="item" data-open={isOpen}>
 			<h3>
-				<button type="button" class="hd" id="{uid}-h-{it.id}" aria-expanded={isOpen} aria-controls="{uid}-p-{it.id}" disabled={it.disabled} onclick={() => toggle(it.id)}>
+				<button type="button" class="hd" id={hid(it.id)} aria-expanded={isOpen} aria-controls={pid(it.id)} disabled={it.disabled} onclick={() => toggle(it.id)}>
 					<Icon name="chevron-right" />{it.title}
 				</button>
 			</h3>
 			<div class="wrap" data-open={isOpen}>
 				<div class="inner">
-					<div class="content" id="{uid}-p-{it.id}" role="region" aria-labelledby="{uid}-h-{it.id}" inert={!isOpen}>
+					<div class="content" id={pid(it.id)} role="region" aria-labelledby={hid(it.id)} inert={!isOpen}>
 						{@render body(it.id)}
 					</div>
 				</div>
