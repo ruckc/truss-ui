@@ -131,6 +131,11 @@ export const builders: Record<string, Builder> = {
 		props: (c) => bind(clean({ orientation: c.orientation, minFirst: c.minFirst, minSecond: 0, defaultSize: c.defaultSize, first: html('<div data-testid="first">First</div>'), second: c.nested ? html('<div data-testid="second">Second</div>') : html('<div data-testid="second">Second</div>') }), 'size', c.size)
 	},
 	Divider: { component: K.Divider, props: (c) => clean({ vertical: c.vertical, children: c.label ? text('or') : undefined }) },
+	Heading: { component: K.Heading, props: (c) => clean({ level: c.level, size: opt(c.size), children: text('Heading') }) },
+	Text: { component: K.Text, props: (c) => clean({ size: c.size, tone: c.tone, as: c.as, children: text('Body text') }) },
+	Eyebrow: { component: K.Eyebrow, props: (c) => clean({ tone: c.tone, as: c.as, children: text('Featured') }) },
+	Overline: { component: K.Overline, props: (c) => clean({ as: c.as, children: text('Overline') }) },
+	Link: { component: K.Link, props: (c) => clean({ href: c.href === 'internal' ? '/docs' : c.href === 'origin' ? `${location.origin}/docs` : 'https://example.com/', external: opt(c.external), children: text('Read more') }) },
 	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },

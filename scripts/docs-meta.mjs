@@ -82,6 +82,11 @@ export const meta = {
 	Badge: ['Data display', 'A small status pill with an intent colour.'],
 	Avatar: ['Data display', 'An image or initials with a stable colour and optional status dot.'],
 	AvatarGroup: ['Data display', 'Overlapping avatars with a +N overflow.'],
+	Heading: ['Typography', 'A semantic h1-h6 whose visual size from the type scale is independent of its level.'],
+	Text: ['Typography', 'Body text with a size, tone and element of your choice.'],
+	Eyebrow: ['Typography', 'A small uppercase label above a heading, in the display font.'],
+	Overline: ['Typography', 'An Eyebrow in the muted tone.'],
+	Link: ['Typography', 'An anchor that opens external URLs in a new tab with an icon and a screen-reader announcement.'],
 
 	// Feedback
 	Toaster: ['Feedback', 'Renders the toast queue. Mount once; call toasts.success()/warning()/danger() anywhere.'],

@@ -14,6 +14,7 @@ export const icons = {
 	'chevrons-right': '<path d="M8 3.5L12.5 8 8 12.5M3.5 3.5L8 8l-4.5 4.5"/>',
 	calendar: '<rect x="2.5" y="3.5" width="11" height="10"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/>',
 	clock: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>',
+	'external-link': '<path d="M6.5 3.5h-4v10h10v-4M9 2.5h4.5V7M13.5 2.5L7 9"/>',
 	expand: '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>',
 	edit: '<path d="M10.5 2.5l3 3-8 8H2.5v-3z"/>',
 	upload: '<path d="M8 11V3M4.5 6.5L8 3l3.5 3.5M2.5 13.5h11"/>',
