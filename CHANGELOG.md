@@ -1,3 +1,14 @@
+## [1.1.0](https://github.com/ruckc/truss-ui/compare/v1.0.0...v1.1.0) (2026-11-07)
+
+### Features
+
+* add dialogs.alert/confirm/prompt and DialogHost ([43f17ac](https://github.com/ruckc/truss-ui/commit/43f17ace19c755c56c4b9617563bf0b724786a3b))
+
+### Bug Fixes
+
+* bump versions ([f1db76c](https://github.com/ruckc/truss-ui/commit/f1db76c8bce1bcda560e36680a649b79c9f28c97))
+* pin conventional-changelog preset to v8 for semantic-release ([bb38d46](https://github.com/ruckc/truss-ui/commit/bb38d46a6ec5f98ee59f12ecdc6f0345c711b00c))
+
 # Changelog
 
 ## 1.0.0
