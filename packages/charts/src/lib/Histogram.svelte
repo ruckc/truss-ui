@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
 	import Tooltip from './Tooltip.svelte';
-	import { barPath, fmtAxis, fmtValue, linear, niceTicks, seriesColor } from './util.js';
+	import { barPath, fmtAxis, fmtValue, linear, niceTicks, seriesColor, str } from './util.js';
 
 	let {
 		values,
@@ -56,6 +56,9 @@
 		range = r;
 		onbrush?.(r);
 	}
+	// built in script: interpolating in markup would add unreachable `?? ''` branches
+	const share = (c: number) => (total ? Math.round((c / total) * 100) : 0);
+	const span = (i: number) => `${str(xFormat(edges[i]))} – ${str(xFormat(edges[i + 1]))}`;
 	const snapLo = (v: number) => grid.min + Math.floor((v - grid.min) / step + 1e-9) * step;
 	const snapHi = (v: number) => grid.min + Math.ceil((v - grid.min) / step - 1e-9) * step;
 </script>
@@ -127,8 +130,8 @@
 
 		{#if hover != null && !drag}
 			<Tooltip x={X(edges[hover] + step / 2)} y={Y(counts[hover]) - 4} width={w}>
-				<div class="head">{xFormat(edges[hover])} – {xFormat(edges[hover + 1])}</div>
-				<div class="row"><b>{counts[hover]}</b><span class="name">{total ? Math.round((counts[hover] / total) * 100) : 0}% of {total}</span></div>
+				<div class="head">{span(hover)}</div>
+				<div class="row"><b>{counts[hover]}</b><span class="name">{`${share(counts[hover])}% of ${total}`}</span></div>
 			</Tooltip>
 		{/if}
 	{/snippet}
@@ -138,7 +141,7 @@
 			<thead><tr><th>Range</th><th>Count</th><th>Share</th></tr></thead>
 			<tbody>
 				{#each counts as c, i}
-					<tr><td>{xFormat(edges[i])} – {xFormat(edges[i + 1])}</td><td>{c}</td><td>{total ? Math.round((c / total) * 100) : 0}%</td></tr>
+					<tr><td>{span(i)}</td><td>{c}</td><td>{`${share(c)}%`}</td></tr>
 				{/each}
 			</tbody>
 		</table>

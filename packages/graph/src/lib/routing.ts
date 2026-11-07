@@ -178,7 +178,7 @@ function avoidPoints(a: Anchor, b: Anchor, obstacles: Rect[], margin = 14, stub 
 	while (heap.length) {
 		const [, gc, x, y, d] = pop();
 		const k = key(x, y, d);
-		if (gc > (best.get(k) ?? Infinity)) continue;
+		if (gc > best.get(k)!) continue; // every queued state has a recorded cost
 		if (x === g.x && y === g.y) { goalKey = k; break; }
 		for (let nd = 0; nd < 4; nd++) {
 			const px = x + DX[nd], py = y + DY[nd];

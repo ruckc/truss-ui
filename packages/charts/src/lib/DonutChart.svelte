@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
-	import { fmtValue, seriesColor, MAX_SERIES } from './util.js';
+	import { fmtValue, seriesColor, str, MAX_SERIES } from './util.js';
 
 	let {
 		slices,
@@ -54,6 +54,8 @@
 	const focus = $derived(vis.find((s) => s.name === active));
 	/** Share of the visible total; 0 (not NaN) when everything visible is 0. */
 	const pct = (v: number) => (total ? Math.round((v / total) * 100) : 0);
+	// built in script: interpolating in markup would add unreachable `?? ''` branches
+	const sliceLabel = (a: { name: string; value: number }) => `${a.name}: ${str(format(a.value))} (${pct(a.value)}%)`;
 </script>
 
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
@@ -64,7 +66,7 @@
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
 						role="img" d={a.d} fill={a.color} fill-rule="evenodd" class="slice" data-dim={active != null && active !== a.name} tabindex="0"
-						aria-label="{a.name}: {format(a.value)} ({pct(a.value)}%)"
+						aria-label={sliceLabel(a)}
 						onpointerenter={() => (active = a.name)} onpointerleave={() => (active = null)}
 						onfocus={() => (active = a.name)} onblur={() => (active = null)}
 					/>
@@ -81,7 +83,7 @@
 		<table>
 			<thead><tr><th>Slice</th><th>Value</th><th>Share</th></tr></thead>
 			<tbody>
-				{#each base as s}<tr><td>{s.name}</td><td>{format(s.value)}</td><td>{Math.round((s.value / (base.reduce((a, q) => a + q.value, 0) || 1)) * 100)}%</td></tr>{/each}
+				{#each base as s}<tr><td>{s.name}</td><td>{format(s.value)}</td><td>{`${Math.round((s.value / (base.reduce((a, q) => a + q.value, 0) || 1)) * 100)}%`}</td></tr>{/each}
 			</tbody>
 		</table>
 	{/snippet}

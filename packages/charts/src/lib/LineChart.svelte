@@ -2,7 +2,7 @@
 	import ChartFrame from './ChartFrame.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import type { Series, Band, ReferenceLine } from './types.js';
-	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, spreadLabels, MAX_SERIES } from './util.js';
+	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, MAX_SERIES } from './util.js';
 
 	let {
 		x,
@@ -122,7 +122,14 @@
 		});
 		return out;
 	});
-	const share = (i: number, k: number) => { const b = bands[k][i]; return b ? b.hi - b.lo : 0; };
+	// only read in percent mode, which is always stacked: every band is then filled in
+	const share = (i: number, k: number) => { const b = bands[k][i]!; return b.hi - b.lo; };
+	// built in script: interpolating in markup would add unreachable `?? ''` branches
+	const areaPath = (seg: number[], X: (v: number) => number, Y: (v: number) => number, k: number) =>
+		`M${seg.map((i) => `${X(xs[i])},${Y(bands[k][i]!.hi)}`).join(' L')} L${seg.toReversed().map((i) => `${X(xs[i])},${Y(bands[k][i]!.lo)}`).join(' L')}Z`;
+	const tipName = (name: string, i: number, k: number) => `${name}${percent && vis[k].values[i] != null ? ` · ${fmtValue(share(i, k))}%` : ''}`;
+	const cellText = (s: (typeof all)[number], i: number) =>
+		`${s.values[i] == null ? '—' : str(yFormat(s.values[i]!))}${percent && s.values[i] != null && !hidden.includes(s.name) ? ` (${fmtValue(share(i, vis.indexOf(s)))}%)` : ''}`;
 	const labelled = $derived(directLabels && all.length > 1 && all.length <= 4);
 	const items = $derived(all.map((s) => ({ name: s.name, color: s.color, hidden: hidden.includes(s.name) })));
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);
@@ -198,7 +205,7 @@
 				{#if area}
 					{#each segments(s.values) as seg}
 						<path class="area" class:stack={isStack} fill={s.color}
-							d="M{seg.map((i) => `${X(xs[i])},${Y(bands[si][i]!.hi)}`).join(' L')} L{seg.toReversed().map((i) => `${X(xs[i])},${Y(bands[si][i]!.lo)}`).join(' L')}Z" />
+							d={areaPath(seg, X, Y, si)} />
 					{/each}
 				{/if}
 				<path class="line" stroke={s.color} d={segments(s.values).map((seg) => seg.map((i, k) => `${k ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(bands[si][i]!.hi).toFixed(1)}`).join(' ')).join(' ')} />
@@ -225,7 +232,7 @@
 			<Tooltip x={X(xs[hover])} y={height / 2} width={w}>
 				<div class="head">{fx(xs[hover])}</div>
 				{#each vis as s, si}
-					<div class="row"><span class="line-key" style:background={s.color}></span><b>{s.values[hover] == null ? '—' : yFormat(s.values[hover]!)}</b><span class="name">{s.name}{#if percent && s.values[hover] != null} · {fmtValue(share(hover, si))}%{/if}</span></div>
+					<div class="row"><span class="line-key" style:background={s.color}></span><b>{s.values[hover] == null ? '—' : yFormat(s.values[hover]!)}</b><span class="name">{tipName(s.name, hover, si)}</span></div>
 				{/each}
 				{#if bandAt(hover)}
 					<div class="row"><span class="band-key" style:background={bandColor}></span><b>{rangeText(bandAt(hover)!)}</b><span class="name">{bandLabel}</span></div>
@@ -239,7 +246,7 @@
 			<thead><tr><th>{isDate ? 'Date' : 'X'}</th>{#each all as s}<th>{s.name}</th>{/each}{#if bandData}<th>{bandLabel}</th>{/if}</tr></thead>
 			<tbody>
 				{#each xs as v, i}
-					<tr><td>{fx(v)}</td>{#each all as s}<td>{s.values[i] == null ? '—' : yFormat(s.values[i]!)}{#if percent && s.values[i] != null && !hidden.includes(s.name)} ({fmtValue(share(i, vis.indexOf(s)))}%){/if}</td>{/each}{#if bandData}<td>{bandAt(i) ? rangeText(bandAt(i)!) : '—'}</td>{/if}</tr>
+					<tr><td>{fx(v)}</td>{#each all as s}<td>{cellText(s, i)}</td>{/each}{#if bandData}<td>{bandAt(i) ? rangeText(bandAt(i)!) : '—'}</td>{/if}</tr>
 				{/each}
 			</tbody>
 			{#if refs.length}
