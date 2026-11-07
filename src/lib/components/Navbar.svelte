@@ -5,6 +5,8 @@
 	import Drawer from './Drawer.svelte';
 
 	let {
+		brand,
+		brandHref,
 		start,
 		center,
 		end,
@@ -16,9 +18,16 @@
 		menuAlign = 'center',
 		contained = false,
 		menuLabel = 'Menu',
+		startAttrs,
+		centerAttrs,
+		endAttrs,
 		class: klass,
 		...rest
 	}: {
+		/** Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. */
+		brand?: Snippet;
+		/** Renders the brand inside `<a href>` (a home link). Ignored without `brand`. */
+		brandHref?: string;
 		start?: Snippet;
 		center?: Snippet;
 		end?: Snippet;
@@ -37,6 +46,10 @@
 		contained?: boolean | 'sm' | 'md' | 'lg';
 		/** Accessible name of the menu button and the drawer title. */
 		menuLabel?: string;
+		/** Extra attributes for the start, centre and end region wrappers (e.g. `data-testid`). Attributes on the component itself go to the `<header>`. */
+		startAttrs?: HTMLAttributes<HTMLElement>;
+		centerAttrs?: HTMLAttributes<HTMLElement>;
+		endAttrs?: HTMLAttributes<HTMLElement>;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> = $props();
 
@@ -70,9 +83,12 @@
 </script>
 
 <header {...rest} class={['nb', klass]} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
-	<div class="s">{#if start}{@render start()}{/if}</div>
-	<div class="c">{#if menu && !collapsed && menuAlign !== 'end'}{@render menu()}{/if}{#if center}{@render center()}{/if}</div>
-	<div class="e">
+	<div {...startAttrs} class="s">
+		{#if brand}{#if brandHref}<a class="brand" href={brandHref}>{@render brand()}</a>{:else}<span class="brand">{@render brand()}</span>{/if}{/if}
+		{#if start}{@render start()}{/if}
+	</div>
+	<div {...centerAttrs} class="c">{#if menu && !collapsed && menuAlign !== 'end'}{@render menu()}{/if}{#if center}{@render center()}{/if}</div>
+	<div {...endAttrs} class="e">
 		{#if menu && !collapsed && menuAlign === 'end'}{@render menu()}{/if}
 		{#if end}{@render end()}{/if}
 		{#if menu && collapsed}
@@ -107,6 +123,9 @@
 	}
 	.s, .c, .e { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.e { justify-content: flex-end; }
+	.brand { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--tr-on-surface); font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-lg); font-weight: 700; letter-spacing: var(--tr-display-tracking, normal); text-transform: var(--tr-display-transform, none); text-decoration: none; white-space: nowrap; }
+	a.brand:hover { color: var(--tr-primary-text, var(--tr-primary)); }
+	a.brand:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
 	.mb { display: inline-flex; }
 	.drawer-menu :global(ul) { flex-direction: column; align-items: stretch; }
 	.drawer-menu :global(a) { display: flex; }
