@@ -23,6 +23,8 @@
 		tabs = $bindable(),
 		value = $bindable(),
 		panel,
+		fill = false,
+		controls,
 		label = 'Sections',
 		variant = 'line',
 		onclose,
@@ -33,8 +35,15 @@
 		/** In the document variant the list is reordered in place (and `onreorder` fires), so bind it or apply `onreorder` yourself. */
 		tabs: Tab[];
 		value?: string;
-		/** Rendered for the active tab only (lazy). */
-		panel: Snippet<[id: string]>;
+		/**
+		 * Rendered for the active tab only (lazy). Omit it (or pass `false`) for a headless strip: only the tabs render, and your app shows the content for `value`
+		 * wherever it likes. Use `controls` so each tab's `aria-controls` points at that content.
+		 */
+		panel?: Snippet<[id: string]> | false;
+		/** The panel is a flex child with no padding that fills the height of the parent (give the parent a height). Has no effect without a panel. */
+		fill?: boolean;
+		/** Headless only: the id of the element you render for a tab, used for its `aria-controls`. Give that element `role="tabpanel"` and `aria-labelledby` the tab's id. */
+		controls?: (id: string) => string | undefined;
 		label?: string;
 		variant?: 'line' | 'pill' | 'document';
 		/** Document variant: a closable tab was asked to close (button, middle-click, Delete / Ctrl+W, context menu). Remove it from `tabs` in response. */
@@ -54,6 +63,7 @@
 	const uid = $props.id();
 	const tabId = (id: string) => `${uid}-tab-${id}`;
 	const panelId = (id: string) => `${uid}-panel-${id}`;
+	const ctl = (id: string) => (panel ? panelId(id) : controls?.(id));
 	const doc = $derived(variant === 'document');
 	const current = $derived(doc ? (tabs.some((t) => t.id === value) ? value : tabs.find((t) => !t.disabled)?.id) : (value ?? tabs.find((t) => !t.disabled)?.id));
 	let list = $state<HTMLDivElement>();
@@ -191,7 +201,7 @@
 {/snippet}
 
 {#snippet panelView()}
-	{#if current}
+	{#if current && panel}
 		<div class="panel" role="tabpanel" id={panelId(current)} aria-labelledby={tabId(current)} tabindex="0">
 			{@render panel(current)}
 		</div>
@@ -199,7 +209,7 @@
 {/snippet}
 
 {#if doc}
-	<div class="tabs" data-variant="document">
+	<div class="tabs" data-variant="document" data-fill={fill && !!panel}>
 		<div class="strip">
 			{#if overflowing}
 				<button type="button" class="scroll" aria-label="Scroll tabs left" tabindex="-1" disabled={!canLeft} onclick={() => scrollBy(-1)}><Icon name="chevron-left" /></button>
@@ -222,7 +232,7 @@
 							<svelte:element
 								this={t.href && !t.disabled ? 'a' : 'button'} class="main" role="tab" id={tabId(t.id)} data-id={t.id}
 								type={t.href && !t.disabled ? undefined : 'button'} href={t.href && !t.disabled ? t.href : undefined} disabled={t.disabled || undefined}
-								aria-selected={t.id === current} aria-controls={panelId(t.id)} tabindex={t.id === current ? 0 : -1}
+								aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1}
 								onclick={(e: MouseEvent) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) value = t.id; }}
 							>{@render tabBody(t)}</svelte:element>
 							{#if t.closable}
@@ -241,13 +251,13 @@
 		{@render panelView()}
 	</div>
 {:else}
-	<div class="tabs" data-variant={variant}>
+	<div class="tabs" data-variant={variant} data-fill={fill && !!panel}>
 		<!-- svelte-ignore a11y_interactive_supports_focus -->
 		<div class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onKey}>
 			{#each tabs as t (t.id)}
 				<button
 					type="button" role="tab" id={tabId(t.id)} data-id={t.id} disabled={t.disabled}
-					aria-selected={t.id === current} aria-controls={panelId(t.id)} tabindex={t.id === current ? 0 : -1}
+					aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1}
 					onclick={() => (value = t.id)}
 				>
 					{#if t.icon}<Icon name={t.icon} />{/if}{t.label}
@@ -271,6 +281,9 @@
 	[role='tab'][aria-selected='true'] { color: var(--tr-primary-text, var(--tr-primary)); }
 	[role='tab'][aria-selected='true']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--tr-primary); }
 	.panel { padding: 16px 4px; outline: none; }
+	.tabs[data-fill='true'] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+	.tabs[data-fill='true'] > :not(.panel) { flex: none; }
+	.tabs[data-fill='true'] > .panel { flex: 1; min-height: 0; padding: 0; overflow: auto; }
 	.panel:focus-visible { box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
 	[data-variant='pill'] .list { border: 0; gap: 4px; }
 	[data-variant='pill'] [role='tab'] { height: var(--tr-control-h); border-radius: var(--tr-radius-pill); }
