@@ -62,6 +62,7 @@ export { default as Toolbar } from './components/Toolbar.svelte';
 export { default as ToolbarSeparator } from './components/ToolbarSeparator.svelte';
 export { default as Card } from './components/Card.svelte';
 export { default as Panel } from './components/Panel.svelte';
+export { default as FloatingPanel } from './components/FloatingPanel.svelte';
 /** @deprecated use Panel */
 export { default as Section } from './components/Panel.svelte';
 export { default as EmptyState } from './components/EmptyState.svelte';

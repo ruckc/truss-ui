@@ -17,6 +17,7 @@ import PaletteLabHarness from './PaletteLabHarness.svelte';
 import PopoverLabHarness from './PopoverLabHarness.svelte';
 import KeysCommandsHarness from './KeysCommandsHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
+import FloatingPanelHarness from './FloatingPanelHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
 import DataTableCellHarness from './DataTableCellHarness.svelte';
@@ -189,6 +190,7 @@ export const builders: Record<string, Builder> = {
 			orientation: c.orientation, checkerboard: c.checkerboard, toolbar: c.toolbar, fit: c.fit, mode: c.mode, ratio: opt(c.ratio), ...c.rest
 		}), 'position', 50)
 	},
+	FloatingPanel: { component: FloatingPanelHarness, props: (c) => clean({ anchor: c.anchor, stack: c.stack, autohide: c.autohide, title: c.title, withActions: c.withActions, toggle: c.toggle, open: c.open, count: c.count, edge: c.edge, position: c.position, ...c.rest }) },
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
 	// standalone item: `lead` is a string, a snippet, an empty string or absent (combo keys are not in specs.ts on purpose)
 	ListItem: { component: K.ListItem, props: (c) => clean({ lead: c.lead === 'snippet' ? html('<em data-testid="rich-lead">Rich lead</em>') : c.lead === 'text' ? 'Tight scope.' : c.lead === 'empty' ? '' : undefined, children: c.body === false ? undefined : text('Item body') }) },

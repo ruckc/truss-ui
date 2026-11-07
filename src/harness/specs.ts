@@ -58,6 +58,7 @@ export const specs: Record<string, Spec> = {
 	Card: { options: { padding: ['none', 'sm', 'md'], elevation: [0, 1, 2, 3], kind: ['static', 'link', 'button'], header: B, footer: B, children: B, media: B, actions: B }, where: (c) => (c.kind === 'static' || !!(c.header || c.footer || c.children || c.media || c.actions)) && !(c.kind === 'button' && c.actions), mode: 'full' },
 	CardGrid: { options: { href: B }, mode: 'full' },
 	Panel: { options: { collapsible: B, open: B, subtitle: B, icon: B, actions: B }, mode: 'full' },
+	FloatingPanel: { options: { anchor: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], stack: B, autohide: B, title: B, withActions: B, toggle: ['touch', 'always', 'never'], open: B }, mode: 'pairwise' },
 	Accordion: { options: { multiple: B, open: [[], ['a'], ['a', 'b']], disabledItem: B }, mode: 'full' },
 	SplitPane: { options: { orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'full' },
 	Divider: { options: { vertical: B, label: B }, mode: 'full' },

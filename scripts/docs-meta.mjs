@@ -56,6 +56,7 @@ export const meta = {
 	// Layout
 	Card: ['Layout', 'A composable surface: media, header, body, footer and actions; can be a link (with valid inner actions) or a button.'],
 	Panel: ['Layout', 'A card with a titled header, actions, and optional collapsing. Formerly Section, which remains as a deprecated alias.'],
+	FloatingPanel: ['Layout', 'A translucent panel floated over a full-bleed canvas at a corner: stacks with measured offsets, can fade while the pointer is in the centre (kept on hover, drag and focus), and tucks away with a touch toggle.'],
 	Accordion: ['Layout', 'Stacked collapsible panels, single or multiple open.'],
 	Divider: ['Layout', 'A horizontal or vertical rule, optionally labelled.'],
 	Container: ['Layout', 'A centred, width-capped wrapper with token gutters that hold down to 320px.'],
