@@ -149,6 +149,108 @@
 		"source": "src/lib/components/Link.svelte"
 	},
 	{
+		"name": "List",
+		"package": "@ruckc/truss-ui",
+		"category": "Typography",
+		"summary": "A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.",
+		"notes": "A prose list: a real `ul` (or `ol` when `ordered`) with spacing and marker styling from tokens. Markers: `disc` (default) and `ordered` numbering use native `list-style-type`, so they are drawn by the browser. `check` and `dash` hide the native marker and draw one with `::before`. `none` removes it. Ordered lists always number their items; `marker=\"none\"` removes the numbers. When the marker is removed or replaced (`check`, `dash`, `none`), `role=\"list\"` is set so Safari and VoiceOver still announce the list. Customise with CSS custom properties on the list or any ancestor: `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`). The default marker colour is the primary token, which reaches at least 3:1 contrast against `--tr-surface` in both the light and the dark theme. A custom colour must meet that bar too.",
+		"extends": [],
+		"props": [
+			{
+				"name": "ordered",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Render an `ol` with numbered items instead of a `ul`."
+			},
+			{
+				"name": "marker",
+				"type": "'disc' | 'check' | 'dash' | 'none'",
+				"required": false,
+				"default": "'disc'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Marker style. Ordered lists number their items, so only `none` changes them."
+			},
+			{
+				"name": "gap",
+				"type": "1 | 2 | 3 | 4 | 5 | 6",
+				"required": false,
+				"default": "2",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Space between items, from the `--tr-space-*` scale."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "`ListItem`s, or plain `li` elements."
+			}
+		],
+		"source": "src/lib/components/List.svelte"
+	},
+	{
+		"name": "ListItem",
+		"package": "@ruckc/truss-ui",
+		"category": "Typography",
+		"summary": "An item (li) inside a List; plain li elements work too.",
+		"notes": "An item of a `List`. Plain `li` elements inside a `List` work too.",
+		"extends": [
+			"HTMLLiAttributes"
+		],
+		"props": [
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/ListItem.svelte"
+	},
+	{
 		"name": "Overline",
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
@@ -3360,7 +3462,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Inner spacing preset."
+				"doc": "Padding of the body only (the `children` between header and footer): `md` (default) is 16px, `sm` is 8px 12px, `none` removes it so the content can supply its own spacing or a media-only card has none. The header, footer and actions keep their own padding."
 			},
 			{
 				"name": "elevation",
@@ -3572,7 +3674,7 @@
 		"name": "Footer",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "A page footer (contentinfo landmark) with start, centre and end regions that stack on narrow widths.",
+		"summary": "A page footer (contentinfo landmark) with start, centre and end regions (or brand, meta and links) that stack on narrow widths; optionally aligned to the Container width.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -3604,6 +3706,33 @@
 				"doc": "Trailing region (e.g. social links)."
 			},
 			{
+				"name": "brand",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Identity (e.g. a logo) at the start. With `brand`, `meta` or `links`, `start`/`center`/`end` are ignored."
+			},
+			{
+				"name": "meta",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Small print (e.g. copyright) stacked directly under `brand`."
+			},
+			{
+				"name": "links",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "One or more link groups, right-aligned on the same row when wide."
+			},
+			{
 				"name": "children",
 				"type": "Snippet",
 				"required": false,
@@ -3621,6 +3750,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "`bordered` adds a top border."
+			},
+			{
+				"name": "contained",
+				"type": "boolean | 'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Align the content to the `Container` max-width and gutters while the background stays full-bleed. `true` is `lg`; sizes match `Container`."
 			},
 			{
 				"name": "class",
@@ -3889,7 +4028,7 @@
 		"name": "Navbar",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "A top bar with start, centre and end regions.",
+		"summary": "A top bar with start, centre and end regions and a collapsible menu; optionally aligned to the Container width.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -3966,7 +4105,27 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Primary navigation (usually a `<NavList>`). Shown in the centre region when wide, in a drawer when collapsed."
+				"doc": "Primary navigation (usually a `<NavList>`). Shown in the centre region (or at the end, see `menuAlign`) when wide, in a drawer when collapsed."
+			},
+			{
+				"name": "menuAlign",
+				"type": "'center' | 'end'",
+				"required": false,
+				"default": "'center'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where `menu` sits when the bar is wide: the centre region, or at the trailing edge just before the `end` content."
+			},
+			{
+				"name": "contained",
+				"type": "boolean | 'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Align the content to the `Container` max-width and gutters while the background stays full-bleed. `true` is `lg`; sizes match `Container`."
 			},
 			{
 				"name": "menuLabel",
