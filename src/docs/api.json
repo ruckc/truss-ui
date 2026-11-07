@@ -699,7 +699,7 @@
 			},
 			{
 				"name": "icon",
-				"type": "IconName",
+				"type": "IconSource",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -846,7 +846,7 @@
 			},
 			{
 				"name": "icon",
-				"type": "IconName",
+				"type": "IconSource",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -1558,7 +1558,16 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called when the value changes."
+				"doc": "The native change event (unchanged). Read the state with `e.currentTarget.checked`."
+			},
+			{
+				"name": "oncheckedchange",
+				"type": "(checked: boolean) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Value form of `onchange`: called with the new `checked` state after the user toggles. Not called for programmatic changes."
 			},
 			{
 				"name": "children",
@@ -2130,6 +2139,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: V | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected."
 			}
 		],
 		"source": "src/lib/components/Select.svelte"
@@ -2317,6 +2335,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "onchange",
+				"type": "(checked: boolean) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new state after the user toggles the switch. Not called for programmatic changes to `checked`."
 			},
 			{
 				"name": "children",
@@ -4701,43 +4728,70 @@
 			},
 			{
 				"name": "size",
-				"type": "number",
+				"type": "(number | string)",
 				"required": false,
 				"default": "50",
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Size of the first pane as a percentage (0–100)."
+				"doc": "Size of the first pane: a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it."
 			},
 			{
 				"name": "minFirst",
-				"type": "number",
+				"type": "(number | string)",
 				"required": false,
 				"default": "120",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Minimum size of the first pane, in pixels."
+				"doc": "Smallest first pane: a number is pixels; a string is `'200px'` or `'20%'`."
 			},
 			{
 				"name": "minSecond",
-				"type": "number",
+				"type": "(number | string)",
 				"required": false,
 				"default": "120",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Minimum size of the second pane, in pixels."
+				"doc": "Smallest second pane, same units as `minFirst`."
 			},
 			{
 				"name": "defaultSize",
-				"type": "number",
+				"type": "(number | string)",
 				"required": false,
-				"default": "50",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Size restored by double-click or Enter on the divider (percent)."
+				"doc": "Size that double-click restores (same units as `size`). Defaults to the size the pane had when it mounted, before any persisted value was applied."
+			},
+			{
+				"name": "persist",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "localStorage key: the size is read on mount and written whenever it changes. Unavailable storage is ignored."
+			},
+			{
+				"name": "collapsible",
+				"type": "'first' | 'second'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which pane the divider can collapse: a button on the divider, and Enter on the focused divider toggles it."
+			},
+			{
+				"name": "collapsed",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the collapsible pane is collapsed. The size is kept, so expanding restores it."
 			},
 			{
 				"name": "label",
@@ -5073,12 +5127,31 @@
 			},
 			{
 				"name": "panel",
-				"type": "Snippet<[id: string]>",
-				"required": true,
+				"type": "Snippet<[id: string]> | false",
+				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Rendered for the active tab only (lazy)."
+				"doc": "Rendered for the active tab only (lazy). Omit it (or pass `false`) for a headless strip: only the tabs render, and your app shows the content for `value` wherever it likes. Use `controls` so each tab's `aria-controls` points at that content."
+			},
+			{
+				"name": "fill",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The panel is a flex child with no padding that fills the height of the parent (give the parent a height). Has no effect without a panel."
+			},
+			{
+				"name": "controls",
+				"type": "(id: string) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Headless only: the id of the element you render for a tab, used for its `aria-controls`. Give that element `role=\"tabpanel\"` and `aria-labelledby` the tab's id."
 			},
 			{
 				"name": "label",
@@ -6278,7 +6351,17 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Maximum height of the scrolling area (any CSS length)."
+				"doc": "Height cap of the scrolling area; any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded. A percentage only resolves when the table itself has a height, so to fill a parent use `height=\"fill\"` instead."
+			},
+			{
+				"name": "height",
+				"type": "'auto' | 'fill'",
+				"required": false,
+				"default": "'auto'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`'auto'` (default): as tall as the rows, up to `maxHeight`. `'fill'`: the table takes the full height of its parent (`maxHeight` is ignored) and the rows scroll inside it, also when the content is shorter. The parent needs a definite height: a fixed size, a flex or grid item that is sized by its container (give a flex item `min-height: 0`), or a `height: 100%` chain up to a sized ancestor. Works with `virtual`: the window follows the parent as it resizes."
 			},
 			{
 				"name": "pagination",
@@ -6422,6 +6505,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Context menu for a row: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu."
+			},
+			{
+				"name": "editCell",
+				"type": "Snippet<[edit: { row: T; column: Column<T>; value: unknown; set: (value: unknown) => void; commit: (value?: unknown) => void; cancel: () => void }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom editor for an editable cell (see `Column.editable`), replacing the default Input / NumberInput / Select. `value` is the cell's current value; call `set(v)` as the user types so Enter, Tab and click-outside save it, or `commit(v)` to save right away (`commit()` saves the last `set` value); `cancel()` discards. Escape always cancels. The first focusable element inside the snippet receives focus. Label it with `column.header`."
+			},
+			{
+				"name": "oncommit",
+				"type": "(row: T, key: Column<T>['key'], value: unknown) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "An edit was saved. The table never changes `rows`: apply `value` to your data. Not called when the value is unchanged."
 			},
 			{
 				"name": "locale",
@@ -7069,7 +7170,7 @@
 			},
 			{
 				"name": "icon",
-				"type": "IconName",
+				"type": "IconSource",
 				"required": false,
 				"default": "'search'",
 				"bindable": false,
@@ -8356,6 +8457,15 @@
 				"doc": "Key for node and edge kinds. `true` derives it from the kinds in use; or pass labels per kind. Edge entries toggle `hiddenEdgeKinds`."
 			},
 			{
+				"name": "categories",
+				"type": "string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Names for `node.category` (index = category), used by the legend. Missing names read \"Category N\"."
+			},
+			{
 				"name": "connectable",
 				"type": "boolean",
 				"required": false,
@@ -8467,6 +8577,42 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called when the value changes."
+			},
+			{
+				"name": "onnodeclick",
+				"type": "(node: GraphNode, event: MouseEvent | KeyboardEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "A node was clicked (also Enter on a focused node). Selection has already updated; call `event.preventDefault()` on an Enter press to skip the collapse toggle. Clicks that end a drag, and clicks on ports, expander badges or controls inside custom nodes, do not count."
+			},
+			{
+				"name": "onnodedblclick",
+				"type": "(node: GraphNode, event: MouseEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "A node was double-clicked. A double-click also fires `onnodeclick` twice first, as the browser does; the graph itself has no double-click action."
+			},
+			{
+				"name": "onnodehover",
+				"type": "(node: GraphNode | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The pointer entered a node, or `null` when it left."
+			},
+			{
+				"name": "onnodecontextmenu",
+				"type": "(node: GraphNode, event: MouseEvent | KeyboardEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Right-click, or ContextMenu / Shift+F10 on a focused node. The native menu is suppressed when this is set (except over inputs and links inside custom nodes)."
 			}
 		],
 		"source": "packages/graph/src/lib/Graph.svelte"
