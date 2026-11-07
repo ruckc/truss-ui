@@ -255,7 +255,7 @@
 	[role='tab']:hover:not(:disabled) { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
 	[role='tab']:disabled { opacity: 0.45; cursor: not-allowed; }
 	[role='tab']:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
-	[role='tab'][aria-selected='true'] { color: var(--tr-primary); }
+	[role='tab'][aria-selected='true'] { color: var(--tr-primary-text); }
 	[role='tab'][aria-selected='true']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--tr-primary); }
 	.panel { padding: 16px 4px; outline: none; }
 	.panel:focus-visible { box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }

@@ -70,11 +70,13 @@
 	--tr-on-primary: #ffffff;
 	--tr-primary-container: #d8e4ff;
 	--tr-on-primary-container: #001a41;
+	--tr-primary-text: var(--tr-primary);
 
 	--tr-secondary: #006874;
 	--tr-on-secondary: #ffffff;
 	--tr-secondary-container: #9eeffd;
 	--tr-on-secondary-container: #001f24;
+	--tr-secondary-text: var(--tr-secondary);
 
 	--tr-success: #1b7a4b;
 	--tr-on-success: #ffffff;
@@ -120,10 +122,12 @@
 		--tr-on-primary: #002f68;
 		--tr-primary-container: #0d448f;
 		--tr-on-primary-container: #d8e4ff;
+		--tr-primary-text: var(--tr-primary);
 		--tr-secondary: #82d3e0;
 		--tr-on-secondary: #00363d;
 		--tr-secondary-container: #004f58;
 		--tr-on-secondary-container: #9eeffd;
+		--tr-secondary-text: var(--tr-secondary);
 		--tr-success: #7fd7a3;
 		--tr-on-success: #00391d;
 		--tr-success-container: #0a5230;
@@ -157,10 +161,12 @@
 	--tr-on-primary: #002f68;
 	--tr-primary-container: #0d448f;
 	--tr-on-primary-container: #d8e4ff;
+	--tr-primary-text: var(--tr-primary);
 	--tr-secondary: #82d3e0;
 	--tr-on-secondary: #00363d;
 	--tr-secondary-container: #004f58;
 	--tr-on-secondary-container: #9eeffd;
+	--tr-secondary-text: var(--tr-secondary);
 	--tr-success: #7fd7a3;
 	--tr-on-success: #00391d;
 	--tr-success-container: #0a5230;

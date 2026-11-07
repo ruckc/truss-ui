@@ -36,6 +36,30 @@
   --tr-on-secondary-container: #001f24;
 &#125;</code></pre>
 
+<h2>Text colour roles and contrast</h2>
+<p>A brand colour is usually picked for fills: buttons, logos, focus rings. The same colour used as small text on a surface can fall below the 4.5:1 ratio WCAG AA requires. Two tokens separate the two jobs. <code>--tr-primary-text</code> and <code>--tr-secondary-text</code> default to <code>--tr-primary</code> and <code>--tr-secondary</code>, so nothing changes until you set them, and they colour only text: Link, Eyebrow, outlined Tag, outlined and minimal Button, the primary Text tone, selected Tab and Select options, and similar. Fills, borders and focus rings stay on the fill token.</p>
+<p>Both must be overridden per mode, in the same blocks as the fill colours, because each colour scheme defines them again. The default <code>var(--tr-primary)</code> is resolved where the token is declared, so if you override <code>--tr-primary</code> on a subtree rather than on <code>:root</code>, set <code>--tr-primary-text</code> there too.</p>
+<h3>Required pairings</h3>
+<p>Each text token must reach <strong>4.5:1</strong> on every one of these surface roles, in light and in dark:</p>
+<ul>
+	<li><code>--tr-surface</code></li>
+	<li><code>--tr-surface-container-low</code></li>
+	<li><code>--tr-surface-container</code></li>
+	<li><code>--tr-surface-container-high</code></li>
+	<li><code>--tr-surface-container-highest</code></li>
+</ul>
+<h3>A failing palette and its fix</h3>
+<p>A brand orange <code>#BF3F08</code> works as a button fill but measures <strong>4.27:1</strong> as text on a <code>#E9E6DA</code> container surface, which fails AA. Keep the fill and darken only the text role, which gives 5.27:1 on the same surface:</p>
+<pre><code>:root &#123;
+  --tr-primary: #BF3F08;        /* fills stay on brand */
+  --tr-primary-text: #A63806;   /* 5.27:1 on #E9E6DA */
+&#125;</code></pre>
+<h3>Check it at development time</h3>
+<p>The repository ships a script that computes these ratios for light and dark, prints a table and exits non-zero on any failure. Run it against the built-in palette, or pass your own stylesheet containing the overrides:</p>
+<pre><code>npm run check:contrast
+node scripts/check-contrast.mjs src/theme.css</code></pre>
+<p>Put <code>:root</code> overrides in the light scope and <code>:root[data-theme='dark']</code> (or a <code>prefers-color-scheme: dark</code> block) in the dark scope. The script resolves <code>var()</code> references, so overriding only <code>--tr-primary</code> is checked through <code>--tr-primary-text</code>. Colours must be hex.</p>
+
 <h2>Display font</h2>
 <p>Navbar, Badge, Tag and headings use <code>--tr-font-display</code>, which defaults to the body font so nothing changes until you set it. Pair it with tracking and case for a distinct brand voice without touching body text:</p>
 <pre><code>:root &#123;
