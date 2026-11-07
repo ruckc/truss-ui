@@ -34,7 +34,7 @@
 			async mount(
 				name: string,
 				combo: Record<string, unknown> = {},
-				opts: { width?: number; props?: Record<string, unknown>; bind?: string[]; fns?: Record<string, string> } = {}
+				opts: { width?: number; props?: Record<string, unknown>; omit?: string[]; bind?: string[]; fns?: Record<string, string> } = {}
 			) {
 				const b = builders[name];
 				if (!b) throw new Error(`No harness builder for ${name}`);
@@ -44,6 +44,8 @@
 				// optional overrides: plain props, extra props bound to harness state (tests change them with `set`), and callbacks
 				// written as `(ev) => (...args) => ev('name', ...args)` so their calls show up in `state().events`
 				for (const [k, v] of Object.entries(opts.props ?? {})) props[k] = v;
+				// props to leave out entirely, so the component's own defaults apply (`undefined` is an invalid `bind:` value)
+				for (const k of opts.omit ?? []) delete props[k];
 				for (const k of opts.bind ?? []) bindProp(props, k, props[k]);
 				for (const [k, src] of Object.entries(opts.fns ?? {})) props[k] = new Function(`return (${src})`)()((n: string, ...a: unknown[]) => hs.event(n, a));
 				inst = mount(b.component, { target: stage, props });
