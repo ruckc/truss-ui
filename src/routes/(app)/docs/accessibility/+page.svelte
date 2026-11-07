@@ -23,7 +23,8 @@
 		<tr><td>Menu, MenuButton, ContextMenu</td><td><kbd>↓</kbd> <kbd>↑</kbd> <kbd>Home</kbd> <kbd>End</kbd> move · <kbd>→</kbd> open submenu · <kbd>←</kbd> close it · <kbd>Esc</kbd> close · <kbd>Shift</kbd>+<kbd>F10</kbd> or the Menu key opens a context menu</td></tr>
 		<tr><td>Calendar, DatePicker</td><td><kbd>←</kbd> <kbd>→</kbd> day · <kbd>↑</kbd> <kbd>↓</kbd> week · <kbd>Home</kbd> <kbd>End</kbd> week ends · <kbd>PgUp</kbd> <kbd>PgDn</kbd> month · <kbd>Shift</kbd>+<kbd>PgUp/PgDn</kbd> year · <kbd>Enter</kbd> select</td></tr>
 		<tr><td>TimePicker</td><td>Type <code>2:30 pm</code> or <code>1430</code> · <kbd>↑</kbd> <kbd>↓</kbd> in the hour and minute lists</td></tr>
-		<tr><td>Tabs</td><td><kbd>←</kbd> <kbd>→</kbd> move and activate (skipping disabled, wrapping) · <kbd>Home</kbd> <kbd>End</kbd></td></tr>
+		<tr><td>Tabs</td><td><kbd>←</kbd> <kbd>→</kbd> move and activate (skipping disabled, wrapping) · <kbd>Home</kbd> <kbd>End</kbd> · document tabs: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd> reorder (announced) · <kbd>Delete</kbd> or <kbd>Ctrl</kbd>+<kbd>W</kbd> close · <kbd>Shift</kbd>+<kbd>F10</kbd> tab menu</td></tr>
+		<tr><td>Toolbar</td><td>One tab stop · <kbd>←</kbd> <kbd>→</kbd> (<kbd>↑</kbd> <kbd>↓</kbd> when vertical) move between controls · <kbd>Home</kbd> <kbd>End</kbd> · text fields keep their own caret keys</td></tr>
 		<tr><td>Accordion</td><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd> between headers · <kbd>Enter</kbd>/<kbd>Space</kbd> toggle</td></tr>
 		<tr><td>Tree</td><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Home</kbd> <kbd>End</kbd> · <kbd>→</kbd> expand, then enter the first child · <kbd>←</kbd> collapse, then go to the parent · <kbd>Enter</kbd> select · <kbd>Space</kbd> toggle the checkbox</td></tr>
 		<tr><td>Slider</td><td><kbd>←</kbd> <kbd>→</kbd> step · <kbd>PgUp</kbd> <kbd>PgDn</kbd> 10% · <kbd>Home</kbd> <kbd>End</kbd></td></tr>

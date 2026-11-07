@@ -13,6 +13,8 @@ export const meta = {
 	Button: ['Actions', 'Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.'],
 	ButtonGroup: ['Actions', 'Joins buttons into one segmented bar, horizontal or vertical.'],
 	SegmentedControl: ['Actions', 'A compact single-choice switch (radiogroup) with arrow-key navigation.'],
+	Toolbar: ['Actions', 'An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators.'],
+	ToolbarSeparator: ['Actions', 'A separator between groups of controls in a Toolbar.'],
 	SplitButton: ['Actions', 'A primary action with a dropdown of related actions, Blueprint-style.'],
 	MenuButton: ['Actions', 'A button that opens a menu (with nested submenus) and returns focus when it closes.'],
 	Menu: ['Actions', 'A keyboard-navigable menu with icons, shortcuts, checkable items, dividers, headings and nested submenus.'],
@@ -72,7 +74,7 @@ export const meta = {
 	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges and an icon-only collapsed mode.'],
 
 	// Navigation
-	Tabs: ['Navigation', 'Line or pill tabs with arrow-key activation and lazy panels.'],
+	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation and lazy panels. The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
 	Breadcrumbs: ['Navigation', 'A trail that collapses its middle into a menu when long.'],
 	Stepper: ['Navigation', 'A multi-step progress indicator, horizontal or vertical.'],
 	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes and lazy-loaded children.'],

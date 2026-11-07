@@ -51,6 +51,8 @@ export { default as Avatar } from './components/Avatar.svelte';
 export { default as AvatarGroup } from './components/AvatarGroup.svelte';
 export { default as ButtonGroup } from './components/ButtonGroup.svelte';
 export { default as SegmentedControl } from './components/SegmentedControl.svelte';
+export { default as Toolbar } from './components/Toolbar.svelte';
+export { default as ToolbarSeparator } from './components/ToolbarSeparator.svelte';
 export { default as Card } from './components/Card.svelte';
 export { default as Panel } from './components/Panel.svelte';
 /** @deprecated use Panel */

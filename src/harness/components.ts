@@ -6,12 +6,14 @@ import { Map as OLMap } from '@ruckc/truss-ol';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
 import DescriptionListHarness from './DescriptionListHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
+import ToolbarHarness from './ToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
+import { hs } from './state.svelte';
 
 /** An icon in one of the accepted forms: built-in name (default), `{ path }` definition or a snippet. Absent when `on` is falsy. */
 const CUSTOM_PATH = '<circle cx="8" cy="8" r="5"/>';
@@ -82,6 +84,7 @@ export const builders: Record<string, Builder> = {
 		component: K.SegmentedControl,
 		props: (c) => bind({ size: c.size, fill: c.fill, label: 'View', options: [{ value: 'a', label: c.labels ? 'Alpha' : undefined, icon: c.icons ? 'menu' : undefined }, { value: 'b', label: c.labels ? 'Bravo' : undefined, icon: c.icons ? 'filter' : undefined }, { value: 'c', label: c.labels ? 'Charlie' : undefined, icon: c.icons ? 'cog' : undefined, disabled: !!c.disabledOption }].map((o) => clean({ ...o })) }, 'value', opt(c.value))
 	},
+	Toolbar: { component: ToolbarHarness, props: (c) => ({ orientation: c.orientation, disabledItem: c.disabledItem, input: c.input, segmented: c.segmented }) },
 	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: c.icon ? 'refresh' : undefined, onclick: fn('click'), items: [{ label: 'With debug', onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
 	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, align: c.align, icon: c.icon ? 'cog' : undefined, items: menuItems({ icons: true, nested: true }) }) },
 	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
@@ -162,7 +165,24 @@ export const builders: Record<string, Builder> = {
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Tooltip: { component: K.Tooltip, props: (c) => ({ text: 'Helpful tip', placement: c.placement, delay: c.delay, children: html('<button type="button" data-testid="tip-target">Hover me</button>') }) },
-	Tabs: { component: K.Tabs, props: (c) => bind(clean({ tabs: ['a', 'b', 'c', 'd'].slice(0, c.count).map((id, i) => ({ id, label: `Tab ${id.toUpperCase()}`, icon: c.icons ? 'info' : undefined, disabled: !!c.disabledTab && i === 1 })), variant: c.variant, panel: rich((id) => `<p data-testid="panel-${id}">Panel ${id}</p>`) }), 'value', opt(c.value)) },
+	Tabs: {
+		component: K.Tabs,
+		props: (c) =>
+			bind(
+				bind(
+					clean({
+						variant: c.variant,
+						panel: rich((id) => `<p data-testid="panel-${id}">Panel ${id}</p>`),
+						onclose: (id: string) => { hs.event('close', [id]); hs.vals.tabs = hs.vals.tabs.filter((t: any) => t.id !== id); },
+						onreorder: fn('reorder')
+					}),
+					'tabs',
+					['a', 'b', 'c', 'd'].slice(0, c.count).map((id, i) => ({ id, label: `Tab ${id.toUpperCase()}`, icon: c.icons ? 'info' : undefined, disabled: !!c.disabledTab && i === 1, closable: !!c.closable, dirty: !!c.dirty && i === 0, href: c.href ? `#tab-${id}` : undefined }))
+				),
+				'value',
+				opt(c.value)
+			)
+	},
 	Stepper: { component: K.Stepper, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, panel: c.panel ? rich((i) => `<p data-testid="step-panel">Step ${i + 1}</p>`) : undefined }), 'current', c.current) },
 	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
 	Breadcrumbs: {
