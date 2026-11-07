@@ -140,7 +140,7 @@ export const builders: Record<string, Builder> = {
 	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
 	Breadcrumbs: {
 		component: K.Breadcrumbs,
-		props: (c) => ({ max: c.max, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
+		props: (c) => ({ max: c.max, onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
 	},
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
 	Navbar: { component: K.Navbar, props: (c) => clean({ sticky: c.sticky, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },

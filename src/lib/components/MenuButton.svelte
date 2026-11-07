@@ -28,7 +28,7 @@
 
 	let open = $state(false);
 	let host: HTMLDivElement;
-	const trigger = () => host.querySelector<HTMLButtonElement>('button');
+	const trigger = () => host?.querySelector<HTMLButtonElement>('button');
 </script>
 
 <div class="tr-anchor mb" bind:this={host}>

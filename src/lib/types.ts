@@ -14,6 +14,8 @@ export type MenuItem = {
 	checked?: boolean;
 	/** Nested submenu. */
 	items?: MenuEntry[];
+	/** Renders the item as a real link, so client routers and middle-click / open-in-new-tab work. If `onselect` is also set, a plain click runs it instead of following the link. */
+	href?: string;
 	onselect?: () => void;
 };
 export type MenuEntry = MenuItem | { divider: true } | { heading: string };
