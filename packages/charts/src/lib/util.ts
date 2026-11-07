@@ -21,6 +21,8 @@ export function niceTicks(min: number, max: number, count = 5) {
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const full = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+/** Text for a value a consumer-supplied formatter returned: nothing (not "undefined") when it returned nothing. */
+export const str = (v: unknown) => (v == null ? '' : String(v));
 export const fmtAxis = (n: number) => compact.format(n);
 export const fmtValue = (n: number) => full.format(n);
 

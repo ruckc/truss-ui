@@ -2,7 +2,7 @@
 	import ChartFrame from './ChartFrame.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import type { Series } from './types.js';
-	import { fmtAxis, fmtValue, linear, niceTicks, seriesColor, MAX_SERIES } from './util.js';
+	import { fmtAxis, fmtValue, linear, str, niceTicks, seriesColor, MAX_SERIES } from './util.js';
 
 	let {
 		categories,
@@ -41,7 +41,6 @@
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);
 	const percent = $derived(stacked === 'percent');
 	const isStack = $derived(!!stacked);
-	const fmt = $derived((n: number) => (percent ? `${fmtValue(n)}%` : yFormat(n)));
 
 	/** One drawn segment: [lo, hi] on the value axis, per category and series. */
 	type Seg = { c: number; k: number; lo: number; hi: number; v: number; sign: 1 | -1; outer: boolean; inner: boolean };
@@ -86,6 +85,10 @@
 		const tl = c.tl ? k : 0, tr = c.tr ? k : 0, br = c.br ? k : 0, bl = c.bl ? k : 0;
 		return `M${x + tl},${y}H${x + w - tr}${tr ? `Q${x + w},${y} ${x + w},${y + tr}` : ''}V${y + h - br}${br ? `Q${x + w},${y + h} ${x + w - br},${y + h}` : ''}H${x + bl}${bl ? `Q${x},${y + h} ${x},${y + h - bl}` : ''}V${y + tl}${tl ? `Q${x},${y} ${x + tl},${y}` : ''}Z`;
 	}
+
+	// built in script: interpolating these in markup would add unreachable `?? ''` branches
+	const barLabel = (cat: string, name: string, v: number, share: number) => `${cat}, ${name}: ${str(yFormat(v))}${percent ? ` (${fmtValue(share)}%)` : ''}`;
+	const tipName = (t: Tip) => `${t.name}${t.share != null ? ` · ${fmtValue(t.share)}%` : ''}`;
 
 	const GAP = 1; // each side of a shared edge yields a 2px surface gap
 	const labelWidth = $derived(Math.min(168, Math.max(48, Math.max(0, ...categories.map((c) => c.length)) * 6.4 + 14)));
@@ -144,7 +147,7 @@
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
 						class="bar" fill={ser.color} role="img" tabindex="0" data-cat={categories[s.c]} data-series={ser.name}
-						aria-label="{categories[s.c]}, {ser.name}: {yFormat(s.v)}{percent ? ` (${fmtValue(Math.abs(s.hi - s.lo))}%)` : ''}"
+						aria-label={barLabel(categories[s.c], ser.name, s.v, Math.abs(s.hi - s.lo))}
 						{d}
 						onpointermove={() => (tip = { x: tx, y: ty, cat: categories[s.c], name: ser.name, value: s.v, color: ser.color, share: percent ? Math.abs(s.hi - s.lo) : undefined })}
 						onfocus={() => (tip = { x: tx, y: ty, cat: categories[s.c], name: ser.name, value: s.v, color: ser.color, share: percent ? Math.abs(s.hi - s.lo) : undefined })}
@@ -173,7 +176,7 @@
 		{#if tip}
 			<Tooltip x={tip.x} y={tip.y} width={w}>
 				<div class="head">{tip.cat}</div>
-				<div class="row"><span class="line-key" style:background={tip.color}></span><b>{yFormat(tip.value)}</b><span class="name">{tip.name}{tip.share != null ? ` · ${fmtValue(tip.share)}%` : ''}</span></div>
+				<div class="row"><span class="line-key" style:background={tip.color}></span><b>{yFormat(tip.value)}</b><span class="name">{tipName(tip)}</span></div>
 			</Tooltip>
 		{/if}
 	{/snippet}
