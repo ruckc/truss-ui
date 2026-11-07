@@ -3,6 +3,7 @@
 	import type { HTMLAnchorAttributes, HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
 	type Base = {
+		/** Padding of the body only (the `children` between header and footer): `md` (default) is 16px, `sm` is 8px 12px, `none` removes it so the content can supply its own spacing or a media-only card has none. The header, footer and actions keep their own padding. */
 		padding?: 'none' | 'sm' | 'md';
 		elevation?: 0 | 1 | 2 | 3;
 		/** Edge-to-edge content above the header and body (an image, video or map); clipped by the card's rounded corners. */
