@@ -37,6 +37,7 @@
 		<LineChart title="Traffic by source" subtitle="Stacked area" area stacked {x} series={req} />
 		<LineChart title="Traffic mix" subtitle="100% stacked area" area stacked="percent" {x} series={req} />
 		<BarChart title="Revenue by region" subtitle="Grouped" categories={q} series={rev} yFormat={(n) => `$${n}k`} />
+		<BarChart title="Revenue vs target" subtitle="Reference line · per-quarter details" reference={{ value: 200, label: 'Target' }} details={['Launch quarter', 'Seasonal dip', 'Campaign in May', 'Holiday peak']} categories={q} series={[rev[0]]} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Revenue by region" subtitle="Stacked" stacked categories={q} series={rev} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Horizontal" subtitle="Grouped · value labels" horizontal showValues categories={regions} series={rev.map((r) => ({ ...r, values: [...r.values, 90] }))} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Horizontal stacked" subtitle="Totals at the end" horizontal stacked showValues categories={regions} series={rev.map((r) => ({ ...r, values: [...r.values, 90] }))} yFormat={(n) => `$${n}k`} />

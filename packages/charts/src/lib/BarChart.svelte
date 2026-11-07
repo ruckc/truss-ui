@@ -13,6 +13,8 @@
 		stacked = false,
 		horizontal = false,
 		showValues = false,
+		reference,
+		details,
 		yFormat = fmtValue
 	}: {
 		categories: string[];
@@ -28,11 +30,16 @@
 		horizontal?: boolean;
 		/** Label the end of each bar (the stack total when stacked). */
 		showValues?: boolean;
+		/** One or more labelled reference lines (a target, a limit, an average) drawn across the plot at a value on the value axis. They extend the axis domain so they are always visible. */
+		reference?: Ref | Ref[];
+		/** Extra text per category (same order as `categories`), shown under the category name in the tooltip and as a Details column in the table view. */
+		details?: string[];
 		yFormat?: (n: number) => string;
 	} = $props();
 
+	type Ref = { value: number; label?: string };
 	let hidden = $state<string[]>([]);
-	type Tip = { x: number; y: number; cat: string; name: string; value: number; color: string; share?: number };
+	type Tip = { x: number; y: number; cat: string; name: string; value: number; color: string; share?: number; detail?: string };
 	let tip = $state<Tip | null>(null);
 
 	const all = $derived(series.slice(0, MAX_SERIES).map((s, i) => ({ ...s, i, color: s.color ?? seriesColor(i) })));
@@ -69,10 +76,13 @@
 		});
 		return out;
 	});
+	const refs = $derived<Ref[]>([reference ?? []].flat());
 	const scale = $derived.by(() => {
 		let lo = 0, hi = 0;
 		for (const s of segs) { lo = Math.min(lo, s.lo); hi = Math.max(hi, s.hi); }
+		const rv = refs.map((r) => r.value);
 		if (percent && lo === 0) hi = 100;
+		lo = Math.min(lo, ...rv); hi = Math.max(hi, ...rv);
 		return niceTicks(lo, hi || 1, 5);
 	});
 	const totals = $derived(
@@ -87,6 +97,11 @@
 		return `M${x + tl},${y}H${x + w - tr}${tr ? `Q${x + w},${y} ${x + w},${y + tr}` : ''}V${y + h - br}${br ? `Q${x + w},${y + h} ${x + w - br},${y + h}` : ''}H${x + bl}${bl ? `Q${x},${y + h} ${x},${y + h - bl}` : ''}V${y + tl}${tl ? `Q${x},${y} ${x + tl},${y}` : ''}Z`;
 	}
 
+	const refText = (r: Ref) => (r.label ? `${r.label} · ${fmt(r.value)}` : fmt(r.value));
+	const tipFor = (s: Seg, ser: { name: string; color: string }, x: number, y: number): Tip => ({
+		x, y, cat: categories[s.c], name: ser.name, value: s.v, color: ser.color,
+		share: percent ? Math.abs(s.hi - s.lo) : undefined, detail: details?.[s.c]
+	});
 	const GAP = 1; // each side of a shared edge yields a 2px surface gap
 	const labelWidth = $derived(Math.min(168, Math.max(48, Math.max(0, ...categories.map((c) => c.length)) * 6.4 + 14)));
 	const trunc = (s: string, px: number) => (s.length * 6.4 > px ? `${s.slice(0, Math.max(1, Math.floor(px / 6.4) - 1))}…` : s);
@@ -94,7 +109,7 @@
 
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
 	{#snippet plot(w)}
-		{@const m = horizontal ? { top: 10, right: showValues ? 56 : 14, bottom: 26, left: labelWidth } : { top: showValues ? 22 : 12, right: 12, bottom: 28, left: 46 }}
+		{@const m = horizontal ? { top: refs.length ? 24 : 10, right: showValues ? 56 : 14, bottom: 26, left: labelWidth } : { top: showValues ? 22 : 12, right: 12, bottom: 28, left: 46 }}
 		{@const bandN = Math.max(categories.length, 1)}
 		{@const plotH = horizontal ? Math.max(height, bandN * (isStack ? 30 : Math.max(1, vis.length) * 16 + 14) + m.top + m.bottom) : height}
 		{@const V = horizontal ? linear(scale.min, scale.max, m.left, w - m.right) : linear(scale.min, scale.max, plotH - m.bottom, m.top)}
@@ -146,10 +161,20 @@
 						class="bar" fill={ser.color} role="img" tabindex="0" data-cat={categories[s.c]} data-series={ser.name}
 						aria-label="{categories[s.c]}, {ser.name}: {yFormat(s.v)}{percent ? ` (${fmtValue(Math.abs(s.hi - s.lo))}%)` : ''}"
 						{d}
-						onpointermove={() => (tip = { x: tx, y: ty, cat: categories[s.c], name: ser.name, value: s.v, color: ser.color, share: percent ? Math.abs(s.hi - s.lo) : undefined })}
-						onfocus={() => (tip = { x: tx, y: ty, cat: categories[s.c], name: ser.name, value: s.v, color: ser.color, share: percent ? Math.abs(s.hi - s.lo) : undefined })}
+						onpointermove={() => (tip = tipFor(s, ser, tx, ty))}
+						onfocus={() => (tip = tipFor(s, ser, tx, ty))}
 						onblur={() => (tip = null)}
 					/>
+				{/if}
+			{/each}
+
+			{#each refs as r}
+				{#if horizontal}
+					<line class="ref" x1={V(r.value)} x2={V(r.value)} y1={m.top} y2={plotH - m.bottom} />
+					<text class="ref-label" x={V(r.value)} y={m.top - 6} text-anchor="middle">{refText(r)}</text>
+				{:else}
+					<line class="ref" x1={m.left} x2={w - m.right} y1={V(r.value)} y2={V(r.value)} />
+					<text class="ref-label" x={w - m.right} y={V(r.value) - 5} text-anchor="end">{refText(r)}</text>
 				{/if}
 			{/each}
 
@@ -173,6 +198,7 @@
 		{#if tip}
 			<Tooltip x={tip.x} y={tip.y} width={w}>
 				<div class="head">{tip.cat}</div>
+				{#if tip.detail}<div class="detail">{tip.detail}</div>{/if}
 				<div class="row"><span class="line-key" style:background={tip.color}></span><b>{yFormat(tip.value)}</b><span class="name">{tip.name}{tip.share != null ? ` · ${fmtValue(tip.share)}%` : ''}</span></div>
 			</Tooltip>
 		{/if}
@@ -180,12 +206,17 @@
 
 	{#snippet table()}
 		<table>
-			<thead><tr><th>Category</th>{#each all as s}<th>{s.name}</th>{/each}</tr></thead>
+			<thead><tr><th>Category</th>{#each all as s}<th>{s.name}</th>{/each}{#if details}<th>Details</th>{/if}</tr></thead>
 			<tbody>
 				{#each categories as c, i}
-					<tr><td>{c}</td>{#each all as s}<td>{s.values[i] == null ? '—' : yFormat(s.values[i]!)}</td>{/each}</tr>
+					<tr><td>{c}</td>{#each all as s}<td>{s.values[i] == null ? '—' : yFormat(s.values[i]!)}</td>{/each}{#if details}<td>{details[i] ?? ''}</td>{/if}</tr>
 				{/each}
 			</tbody>
+			{#if refs.length}
+				<tfoot>
+					{#each refs as r}<tr><th scope="row">{r.label ?? 'Reference'}</th><td colspan={all.length + 1}>{fmt(r.value)}</td></tr>{/each}
+				</tfoot>
+			{/if}
 		</table>
 	{/snippet}
 </ChartFrame>
@@ -199,7 +230,10 @@
 	.bar { outline: none; transition: filter var(--tr-dur-fast) var(--tr-ease); }
 	.bar:hover, .bar:focus-visible { filter: brightness(1.12) saturate(1.1); }
 	.bar:focus-visible { stroke: var(--tr-on-surface); stroke-width: 2; }
+	.ref { stroke: var(--tr-on-surface); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
+	.ref-label { fill: var(--tr-on-surface); font-size: var(--tr-text-xs); font-weight: 600; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--tr-surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 	.head { color: var(--tr-on-surface-variant); margin-bottom: 4px; }
+	.detail { color: var(--tr-on-surface-variant); margin: -2px 0 4px; max-width: 220px; white-space: normal; }
 	.row { display: flex; align-items: center; gap: 8px; line-height: 1.5; }
 	.row b { color: var(--tr-on-surface); font-variant-numeric: tabular-nums; }
 	.name { color: var(--tr-on-surface-variant); }

@@ -26,6 +26,7 @@ import &#123; LineChart, BarChart, DonutChart, Histogram, ScatterChart, Sparklin
 <ul>
 	<li>Up to eight series, in a fixed colour order that never cycles. Past eight, fold the tail into “Other”.</li>
 	<li>To colour a series yourself, set <code>color</code> on it (any CSS colour or <code>var(--…)</code>). This bypasses the validated palette, so check contrast and distinguishability yourself. To retheme a palette slot for every chart inside one element instead, override <code>--trc-sN</code> on a wrapper element.</li>
+	<li><code>BarChart</code> draws labelled reference lines with <code>reference=&#123;&#123; value: 200, label: 'Target' &#125;&#125;</code> (or an array of them; they extend the value axis so they are always in view) and takes <code>details</code>, one string per category, shown in the tooltip and as a Details column in the table view. For pre-binned counts, use <code>BarChart</code> with <code>categories</code>; <code>Histogram</code> is for binning raw values.</li>
 	<li>One value axis only: never dual-axis. Two measures of different scale belong in two charts.</li>
 	<li>Lines are 2px, marks are thin, gridlines recede, and adjacent fills are separated by a 2px gap.</li>
 </ul>
