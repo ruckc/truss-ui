@@ -241,7 +241,7 @@ export const builders: Record<string, Builder> = {
 	PopoverLab: { component: PopoverLabHarness, props: (c) => clean({ fixed: c.fixed, placement: c.placement, align: c.align, x: c.x, y: c.y, width: c.width, height: c.height }) },
 	Stepper: { component: StepperHarness, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, withPanel: c.panel ? true : undefined }), 'current', c.current) },
 	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); if (c.lazy === 'fail') throw new Error('load failed'); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
-	Roving: { component: RovingHarness, props: (c) => clean({ orientation: c.orientation, wrap: c.wrap, selector: c.selector, rtl: c.rtl }) },
+	Roving: { component: RovingHarness, props: (c) => clean({ orientation: c.orientation, wrap: c.wrap, selector: c.selector, rtl: c.rtl, bare: c.bare }) },
 	TreeAdvanced: { component: TreeAdvancedHarness, props: (c) => clean({ folders: c.folders, per: c.per, expandAll: c.expandAll, virtual: c.virtual, multiple: c.multiple, draggable: c.draggable, menu: c.menu, actions: c.actions, activate: c.activate, rowHeight: c.rowHeight, height: c.height, selected0: c.selected0, menuEmpty: c.menuEmpty, canDropAll: c.canDropAll }), settle: 30 },
 	Breadcrumbs: {
 		component: K.Breadcrumbs,

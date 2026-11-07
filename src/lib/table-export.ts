@@ -35,8 +35,7 @@ function toDate(v: unknown, type: 'date' | 'datetime'): { d: Date; dateOnly: boo
 		const s = v.trim();
 		const m = DATE_ONLY.exec(s);
 		if (m && (type === 'date' || /^\d{4}-\d{2}-\d{2}$/.test(s))) {
-			const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-			return Number.isNaN(d.getTime()) ? null : { d, dateOnly: true };
+			return { d: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), dateOnly: true };
 		}
 	}
 	const d = v instanceof Date ? v : new Date(v as string | number);

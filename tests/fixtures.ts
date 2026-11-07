@@ -31,7 +31,7 @@ export class Harness {
 	get stage(): Locator { return this.page.locator('#stage'); }
 
 	/** Mount a component in a given prop combination (see src/harness/specs.ts). */
-	async mount(name: string, combo: Combo = {}, opts: { width?: number; props?: Record<string, unknown>; bind?: string[]; fns?: Record<string, string> } = {}) {
+	async mount(name: string, combo: Combo = {}, opts: { width?: number; props?: Record<string, unknown>; bind?: string[]; fns?: Record<string, string>; omit?: string[] } = {}) {
 		this.errors.length = 0;
 		this.warnings.length = 0;
 		await this.page.evaluate(([n, c, o]) => (window as any).__h.mount(n, c, o), [name, combo, opts] as const);

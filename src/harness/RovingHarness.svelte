@@ -2,10 +2,18 @@
 	import { roving } from '#lib/roving.js';
 
 	let {
-		orientation = 'horizontal', wrap, selector = false, rtl = false
-	}: { orientation?: 'horizontal' | 'vertical'; wrap?: boolean; selector?: boolean; rtl?: boolean } = $props();
+		orientation = 'horizontal', wrap, selector = false, rtl = false, bare = false
+	}: { orientation?: 'horizontal' | 'vertical'; wrap?: boolean; selector?: boolean; rtl?: boolean; bare?: boolean } = $props();
 </script>
 
+{#if bare}
+	<!-- the action without options: every focusable element is an item, horizontal, wrapping -->
+	<div data-testid="rv-bare" use:roving>
+		<button type="button">One</button>
+		<button type="button">Two</button>
+		<button type="button">Three</button>
+	</div>
+{:else}
 <div data-testid="rv" dir={rtl ? 'rtl' : undefined} use:roving={() => ({ orientation, wrap, selector: selector ? '[data-r]' : undefined })}>
 	<button type="button" data-r>One</button>
 	<button type="button" disabled>Two</button>
@@ -22,3 +30,4 @@
 	<div contenteditable="true" role="textbox" aria-label="Rich" data-r>edit</div>
 	<button type="button" data-r>Last</button>
 </div>
+{/if}
