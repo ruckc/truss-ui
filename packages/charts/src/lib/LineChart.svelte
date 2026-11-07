@@ -35,7 +35,7 @@
 	let hidden = $state<string[]>([]);
 	let hover = $state<number | null>(null);
 
-	const all = $derived(series.slice(0, MAX_SERIES).map((s, i) => ({ ...s, i, color: seriesColor(i) })));
+	const all = $derived(series.slice(0, MAX_SERIES).map((s, i) => ({ ...s, i, color: s.color ?? seriesColor(i) })));
 	const vis = $derived(all.filter((s) => !hidden.includes(s.name)));
 	const isDate = $derived(x[0] instanceof Date);
 	const xs = $derived(x.map((v) => +v));
