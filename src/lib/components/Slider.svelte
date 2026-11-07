@@ -1,5 +1,6 @@
 <script lang="ts">
 	import NumberInput from './NumberInput.svelte';
+	import Switch from './Switch.svelte';
 
 	let {
 		value = $bindable(0),
@@ -13,10 +14,13 @@
 		numberInput = false,
 		inputMin,
 		inputMax,
+		nullable = false,
+		offLabel = 'Off',
+		defaultValue,
 		disabled = false
 	}: {
 		/** A number for a single thumb, or [low, high] for a range. */
-		value?: number | [number, number];
+		value?: number | [number, number] | null;
 		min?: number;
 		max?: number;
 		step?: number;
@@ -34,6 +38,16 @@
 		inputMin?: number;
 		/** Highest number the box accepts. Defaults to `max`. The thumb stays on the track while the bound value keeps the typed number. */
 		inputMax?: number;
+		/**
+		 * Let the value be `null` ("off"). A built-in switch named "Enable <label>" is added to the same labelled control; while off, the thumb
+		 * rests at the start of the track, the value reads `offLabel` and the slider and number box are inert. Single-value sliders only:
+		 * a range slider ignores it.
+		 */
+		nullable?: boolean;
+		/** Text shown instead of the value while a `nullable` slider is off. Defaults to "Off". */
+		offLabel?: string;
+		/** What switching a `nullable` slider on restores when there is no earlier value to return to. Falls back to `min`. */
+		defaultValue?: number;
 		disabled?: boolean;
 	} = $props();
 
@@ -41,7 +55,13 @@
 	const isRange = $derived(Array.isArray(value));
 	const clampTrack = (n: number) => Math.min(max, Math.max(min, n));
 	/** What the thumbs show: always on the track, even when the bound value (typed into the box) is outside it. */
-	const vals = $derived<number[]>((Array.isArray(value) ? value : [value]).map(clampTrack));
+	const vals = $derived<number[]>((Array.isArray(value) ? value : [value ?? min]).map(clampTrack));
+	const hasSwitch = $derived(nullable && !isRange);
+	const off = $derived(hasSwitch && value == null);
+	const inert = $derived(disabled || off);
+	let last: number | null = null;
+	$effect(() => { if (typeof value === 'number') last = value; });
+	const toggle = (on: boolean) => (value = on ? clampTrack(last ?? defaultValue ?? min) : null);
 	const showBox = $derived(numberInput && !isRange);
 	let track: HTMLDivElement;
 	let thumbs = $state<HTMLElement[]>([]);
@@ -56,6 +76,7 @@
 	const ticks = $derived(marks && (max - min) / step <= 50 ? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step) : []);
 
 	function setThumb(i: number, raw: number) {
+		if (off) return;
 		const v = snap(raw);
 		if (Array.isArray(value)) {
 			const [a, b] = value;
@@ -67,7 +88,7 @@
 		return min + Math.min(1, Math.max(0, (x - r.left) / r.width)) * (max - min);
 	};
 	function down(e: PointerEvent) {
-		if (disabled) return;
+		if (inert) return;
 		const v = fromX(e.clientX);
 		let i = 0;
 		if (vals.length > 1) i = vals[0] === vals[1] ? (v < vals[0] ? 0 : 1) : Math.abs(v - vals[0]) <= Math.abs(v - vals[1]) ? 0 : 1;
@@ -92,28 +113,29 @@
 	const to = $derived(pct(vals.at(-1)!));
 </script>
 
-<div class="sl" data-disabled={disabled} data-box={showBox}>
-	{#if label}
+<div class="sl" data-disabled={disabled} data-off={off} data-box={showBox} role={hasSwitch ? 'group' : undefined} aria-labelledby={hasSwitch && label ? `${id}-label` : undefined} aria-label={hasSwitch && !label ? ariaLabel : undefined}>
+	{#if label || hasSwitch}
 		<div class="head">
-			<span class="tr-label" id="{id}-label">{label}</span>
-			{#if !showBox}<span class="val">{vals.map(format).join(' – ')}</span>{/if}
+			{#if label}<span class="tr-label" id="{id}-label">{label}</span>{/if}
+			{#if hasSwitch}<Switch bind:checked={() => !off, toggle} {disabled} aria-label="Enable {label ?? ariaLabel ?? 'value'}" />{/if}
+			{#if !showBox || off}<span class="val">{off ? offLabel : vals.map(format).join(' – ')}</span>{/if}
 		</div>
 	{/if}
 	<div class="row">
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="track" bind:this={track} onpointerdown={down} onmousedown={(e) => !disabled && e.preventDefault()} onpointermove={move} onpointerup={up} onpointercancel={up}>
+	<div class="track" bind:this={track} onpointerdown={down} onmousedown={(e) => !inert && e.preventDefault()} onpointermove={move} onpointerup={up} onpointercancel={up}>
 		<div class="rail"></div>
 		<div class="fill" style:left={percent(from)} style:width="{to - from}%"></div>
 		{#each ticks as t}<span class="tick" style:left={percent(pct(t))}></span>{/each}
 		{#each vals as v, i}
 			<div
-				class="thumb" role="slider" tabindex={disabled ? -1 : 0} bind:this={thumbs[i]}
+				class="thumb" role="slider" tabindex={inert ? -1 : 0} bind:this={thumbs[i]}
 				style:left={percent(pct(v))} data-active={dragging && active === i}
 				aria-valuemin={isRange ? (i === 0 ? min : vals[0]) : min} aria-valuemax={isRange ? (i === 0 ? vals[1] : max) : max}
-				aria-valuenow={v} aria-valuetext={format(v)} aria-disabled={disabled}
+				aria-valuenow={v} aria-valuetext={off ? offLabel : format(v)} aria-disabled={inert}
 				aria-label={isRange ? `${label ?? ariaLabel ?? 'Range'} ${i === 0 ? 'minimum' : 'maximum'}` : (label ? undefined : ariaLabel)}
 				aria-labelledby={!isRange && label ? `${id}-label` : undefined}
-				onkeydown={(e) => !disabled && key(e, i)}
+				onkeydown={(e) => !inert && key(e, i)}
 			>
 				<span class="bubble">{format(v)}</span>
 			</div>
@@ -122,8 +144,8 @@
 	{#if showBox}
 		<div class="box">
 			<NumberInput
-				bind:value={() => value as number, (v) => { if (v != null) value = v; }}
-				{step} min={inputMin ?? min} max={inputMax ?? max} ariaLabel={label ?? ariaLabel ?? 'Value'} {disabled}
+				bind:value={() => value as number | null, (v) => { if (v != null) value = v; }}
+				{step} min={inputMin ?? min} max={inputMax ?? max} ariaLabel={label ?? ariaLabel ?? 'Value'} disabled={inert} placeholder={off ? offLabel : undefined}
 			/>
 		</div>
 	{/if}
@@ -133,6 +155,10 @@
 <style>
 	.sl { padding: 2px 8px; }
 	.sl[data-disabled='true'] { opacity: 0.5; }
+	.sl[data-off='true'] .track, .sl[data-off='true'] .box { opacity: 0.5; }
+	.sl[data-off='true'] .track { cursor: not-allowed; }
+	.head { align-items: center; gap: 10px; }
+	.head .val { margin-left: auto; }
 	.head { display: flex; justify-content: space-between; margin: 0 -8px 4px; }
 	.head .tr-label { margin: 0; }
 	.val { font: 600 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-primary-text, var(--tr-primary)); }
@@ -140,6 +166,7 @@
 	.box { flex: none; width: 9.5rem; margin-right: -8px; }
 	.track { flex: 1; min-width: 0; position: relative; height: 24px; cursor: pointer; touch-action: none; }
 	.sl[data-disabled='true'] .track { cursor: not-allowed; }
+	.sl[data-off='true'] .fill { width: 0 !important; }
 	.rail, .fill { position: absolute; top: 10px; height: 4px; border-radius: 2px; }
 	.rail { left: 0; right: 0; background: var(--tr-surface-container-highest); box-shadow: inset 0 0 0 1px var(--tr-outline-variant); }
 	.fill { background: var(--tr-primary); }

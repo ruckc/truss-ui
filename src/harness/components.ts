@@ -137,7 +137,7 @@ export const builders: Record<string, Builder> = {
 		component: K.Slider,
 		props: (c) => {
 			const [min, max] = c.bounds === '-50-50' ? [-50, 50] : c.bounds === '5-5' ? [5, 5] : [0, 100];
-			return bind(clean({ min, max, step: c.step, marks: c.marks, disabled: c.disabled, label: c.label ? 'Level' : undefined, ariaLabel: c.label || c.bare ? undefined : 'Level', format: c.format ? (n: number) => `${n}%` : undefined }), 'value', c.range ? [min + (max - min) * 0.2, min + (max - min) * 0.7] : min + (max - min) * 0.4);
+			return bind(clean({ min, max, step: c.step, marks: c.marks, nullable: c.nullable, disabled: c.disabled, label: c.label ? 'Level' : undefined, ariaLabel: c.label || c.bare ? undefined : 'Level', format: c.format ? (n: number) => `${n}%` : undefined }), 'value', c.range ? [min + (max - min) * 0.2, min + (max - min) * 0.7] : min + (max - min) * 0.4);
 		}
 	},
 	ColorPicker: { component: K.ColorPicker, props: (c) => bind(clean({ label: c.label ? 'Color' : undefined, ariaLabel: c.label ? undefined : 'Color', alpha: c.alpha, disabled: c.disabled, error: c.error ? 'Bad' : undefined, swatches: c.swatches ? undefined : [] }), 'value', c.value) },
@@ -157,7 +157,7 @@ export const builders: Record<string, Builder> = {
 	DateTimeRangePicker: { component: K.DateTimeRangePicker, props: (c) => bind(clean({ label: c.label ? 'Window' : undefined, min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, presets: c.presets, hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
 	TimeRangePicker: { component: K.TimeRangePicker, props: (c) => bind(clean({ label: c.label ? 'Hours' : undefined, hour12: c.hour12, allowOvernight: c.allowOvernight, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
 	DurationInput: { component: K.DurationInput, props: (c) => bind(clean({ label: c.label ? 'Timeout' : undefined, ariaLabel: c.label ? undefined : 'Timeout', units: [...(c.units as string)], min: c.min, max: opt(c.max), presets: c.presets ? undefined : [], placeholder: c.placeholder ? 'e.g. 1h' : undefined, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
-	FileUpload: { component: K.FileUpload, props: (c) => bind(clean({ accept: opt(c.accept), multiple: c.multiple, maxSize: opt(c.maxSize), maxFiles: opt(c.maxFiles), upload: c.upload ? uploaderFor(c.uploader) : undefined, hint: c.hint ? 'Drop CSVs' : undefined, disabled: c.disabled }), 'files', []) },
+	FileUpload: { component: K.FileUpload, props: (c) => bind(clean({ accept: opt(c.accept), multiple: c.multiple, maxSize: opt(c.maxSize), maxFiles: opt(c.maxFiles), upload: c.upload ? uploaderFor(c.uploader) : undefined, hint: c.hint ? 'Drop CSVs' : undefined, list: c.list === false ? false : undefined, prompt: c.prompt ? 'Drop an image here' : undefined, disabled: c.disabled }), 'files', []) },
 
 	// ───────────── layout
 	Card: {

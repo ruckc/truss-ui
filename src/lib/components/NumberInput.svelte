@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from './Button.svelte';
+	import Switch from './Switch.svelte';
 
 	let {
 		value = $bindable(null),
@@ -13,6 +14,9 @@
 		placeholder,
 		disabled = false,
 		allowEmpty = true,
+		nullable = false,
+		offLabel = 'Off',
+		defaultValue,
 		onchange
 	}: {
 		value?: number | null;
@@ -28,6 +32,15 @@
 		disabled?: boolean;
 		/** When false, clearing the field commits `min ?? 0` instead of `null`. Defaults to true. */
 		allowEmpty?: boolean;
+		/**
+		 * Treat `null` as "off": a built-in switch (named "Enable <label>") sits beside the field, the field is disabled and shows `offLabel` while off.
+		 * Clearing the text of an enabled field keeps the current number instead of committing `null`; turn the switch off for that.
+		 */
+		nullable?: boolean;
+		/** Text shown while a `nullable` field is off. Defaults to "Off". */
+		offLabel?: string;
+		/** What turning a `nullable` field on restores when there is no earlier number to return to. Falls back to `min ?? 0`. */
+		defaultValue?: number;
 		/** Fires when a change is committed (blur, Enter, arrow keys, the step buttons), not on every keystroke. */
 		onchange?: (value: number | null) => void;
 	} = $props();
@@ -38,8 +51,13 @@
 		const c = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
 		return Number(c.toFixed(decimals));
 	};
+	const off = $derived(nullable && value == null);
+	const shown = () => (value == null ? (nullable ? offLabel : '') : String(value));
 	let text = $state('');
-	$effect(() => { text = value == null ? '' : String(value); });
+	let last: number | null = null;
+	$effect(() => { text = shown(); });
+	$effect(() => { if (value != null) last = value; });
+	const toggle = (on: boolean) => set(on ? norm(last ?? defaultValue ?? min ?? 0) : null);
 
 	function set(next: number | null) {
 		const changed = next !== value;
@@ -49,6 +67,7 @@
 	function commit() {
 		const t = text.trim().replace(/,/g, '');
 		if (!t) {
+			if (nullable) { text = shown(); return; }
 			set(allowEmpty ? null : norm(min ?? 0));
 			text = value == null ? '' : String(value);
 			return;
@@ -61,12 +80,14 @@
 	const bump = (dir: 1 | -1) => set(norm((value ?? 0) + dir * step));
 </script>
 
-<div class="tr-field">
+<div class="tr-field" role={nullable ? 'group' : undefined} aria-label={nullable ? (label ?? ariaLabel) : undefined}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
-	<div class="tr-control" data-trail="true" data-invalid={!!error} data-disabled={disabled}>
+	<div class="nrow">
+	{#if nullable}<Switch bind:checked={() => !off, toggle} {disabled} aria-label="Enable {label ?? ariaLabel ?? 'value'}" />{/if}
+	<div class="tr-control" data-trail="true" data-invalid={!!error} data-disabled={disabled || off}>
 		<input
-			class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:value={text} {placeholder} {disabled} inputmode="decimal" autocomplete="off"
-			role="spinbutton" aria-valuenow={value ?? undefined} aria-valuemin={min} aria-valuemax={max}
+			class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:value={text} {placeholder} disabled={disabled || off} inputmode="decimal" autocomplete="off"
+			role="spinbutton" aria-valuenow={value ?? undefined} aria-valuetext={off ? offLabel : undefined} aria-valuemin={min} aria-valuemax={max}
 			onblur={commit}
 			onkeydown={(e) => {
 				if (e.key === 'ArrowUp') { e.preventDefault(); bump(1); }
@@ -74,8 +95,14 @@
 				else if (e.key === 'Enter') commit();
 			}}
 		/>
-		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label="Decrease" tabindex={-1} disabled={disabled || (min != null && (value ?? 0) <= min)} onclick={() => bump(-1)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Increase" tabindex={-1} disabled={disabled || (max != null && (value ?? 0) >= max)} onclick={() => bump(1)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label="Decrease" tabindex={-1} disabled={disabled || off || (min != null && (value ?? 0) <= min)} onclick={() => bump(-1)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Increase" tabindex={-1} disabled={disabled || off || (max != null && (value ?? 0) >= max)} onclick={() => bump(1)} />
+	</div>
 	</div>
 	{#if error || hint}<div class="tr-hint" data-error={!!error}>{error ?? hint}</div>{/if}
 </div>
+
+<style>
+	.nrow { display: flex; align-items: center; gap: 10px; }
+	.nrow > :global(.tr-control) { flex: 1; min-width: 0; }
+</style>
