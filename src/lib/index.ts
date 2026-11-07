@@ -111,7 +111,7 @@ export type { Combo } from './keys.js';
 export type { Hotkey, HotkeyOptions } from './hotkeys.svelte.js';
 export type { Command } from './commands.svelte.js';
 export type { PaletteItem, PaletteProvider } from './components/CommandPalette.svelte';
-export type { Toast, ToastIntent, ToastAction } from './toast.svelte.js';
+export type { Toast, ToastIntent, ToastAction, UndoableOptions } from './toast.svelte.js';
 export type { AlertOptions, ConfirmOptions, PromptOptions, DialogIntent, DialogKind } from './dialogs.svelte.js';
 export { parseDuration, formatDuration } from './duration.js';
 export type { DurationUnit } from './duration.js';

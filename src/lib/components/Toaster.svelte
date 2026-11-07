@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
-	import { toasts, type Toast } from '../toast.svelte.js';
+	import { toasts } from '../toast.svelte.js';
 	import Icon from '../icons/Icon.svelte';
 	import Button from './Button.svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -24,10 +24,6 @@
 		if (next && el.contains(next)) return;
 		if (!el.matches(':hover')) toasts.resume(id);
 	}
-	function act(t: Toast) {
-		t.action?.run();
-		toasts.dismiss(t.id);
-	}
 </script>
 
 <div role="region" aria-label="Notifications" {...rest} class={['tr-toaster', klass]}>
@@ -36,16 +32,17 @@
 			class="toast"
 			data-intent={t.intent}
 			role={t.intent === 'danger' ? 'alert' : 'status'}
+			aria-busy={t.busy || undefined}
 			transition:fly={{ y: 16, duration: 160 }}
 			onpointerenter={() => enter(t.id)}
 			onpointerleave={(e) => leave(e, t.id)}
 			onfocusin={() => enter(t.id)}
 			onfocusout={(e) => focusOut(e, t.id)}
 		>
-			<span class="glyph"><Icon name={glyph[t.intent]} size={20} /></span>
+			<span class="glyph">{#if t.busy}<span class="spinner" aria-hidden="true"></span>{:else}<Icon name={glyph[t.intent]} size={20} />{/if}</span>
 			<span class="msg">{t.message}</span>
 			{#if t.action}
-				<Button variant="minimal" intent="primary" size="sm" onclick={() => act(t)}>{t.action.label}</Button>
+				<Button variant="minimal" intent="primary" size="sm" disabled={t.busy} onclick={() => toasts.runAction(t.id)}>{t.action.label}</Button>
 			{/if}
 			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Dismiss" onclick={() => toasts.dismiss(t.id)} />
 		</div>
@@ -66,5 +63,8 @@
 	.toast[data-intent='danger'] { --c: var(--tr-danger); }
 	/* Bold intent indicator: solid intent disc inside the pill */
 	.glyph { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--tr-surface); }
+	.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: tr-toast-spin 0.7s linear infinite; }
+	@keyframes tr-toast-spin { to { transform: rotate(360deg); } }
+	@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
 	.msg { padding-right: 4px; font-weight: 500; }
 </style>

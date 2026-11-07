@@ -9,11 +9,21 @@ type Base = {
 	okLabel?: string;
 };
 export type AlertOptions = Base;
-export type ConfirmOptions = Base & {
+type Dismissable = Base & {
 	/** Label of the dismissing button. Defaults to "Cancel". */
 	cancelLabel?: string;
 };
-export type PromptOptions = ConfirmOptions & {
+export type ConfirmOptions = Dismissable & {
+	/**
+	 * Work to do on OK. May return a Promise: the dialog then stays open with OK busy, and Cancel, Escape, the close
+	 * button and a backdrop click disabled, until it settles. If it throws or rejects, the dialog stays open and shows
+	 * the error inline so the user can retry or cancel. On success the dialog closes and `confirm` resolves `true`.
+	 */
+	onconfirm?: () => unknown;
+};
+export type PromptOptions = Dismissable & {
+	/** Like `confirm`'s `onconfirm`, receiving the (validated) value; on success `prompt` resolves that value. */
+	onconfirm?: (value: string) => unknown;
 	/** Label above the field. */
 	label?: string;
 	defaultValue?: string;
@@ -39,6 +49,7 @@ export type DialogRequest = {
 	type?: PromptOptions['type'];
 	multiline?: boolean;
 	validate?: PromptOptions['validate'];
+	onconfirm?: (value: string) => unknown;
 	resolve: (value: any) => void;
 };
 
@@ -77,7 +88,10 @@ class DialogStore {
 	alert(message: string, opts: AlertOptions = {}): Promise<void> {
 		return this.#ask<void>('alert', message, opts);
 	}
-	/** Ask a yes/no question; resolves `true` on OK and `false` on Cancel, Escape or backdrop click. */
+	/**
+	 * Ask a yes/no question; resolves `true` on OK and `false` on Cancel, Escape or backdrop click.
+	 * With `onconfirm` the work runs before the dialog closes (see `ConfirmOptions`).
+	 */
 	confirm(message: string, opts: ConfirmOptions = {}): Promise<boolean> {
 		return this.#ask<boolean>('confirm', message, opts);
 	}
