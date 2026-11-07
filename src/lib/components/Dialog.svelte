@@ -30,13 +30,14 @@
 	});
 </script>
 
+<!-- `close` fires asynchronously: when the dialog was reopened meanwhile, the event is stale and must not close it again -->
 <dialog
 	bind:this={el}
 	class="tr-dialog"
 	role={alert ? 'alertdialog' : undefined}
 	data-size={size}
 	aria-labelledby="{uid}-title"
-	onclose={() => { open = false; onclose?.(); }}
+	onclose={() => { if (el?.open) return; open = false; onclose?.(); }}
 	onclick={(e) => e.target === el && (open = false)}
 >
 	<div class="frame">
