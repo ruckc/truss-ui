@@ -9,12 +9,15 @@ import ShellHarness from './ShellHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
+import CardGridHarness from './CardGridHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 
 /** An icon in one of the accepted forms: built-in name (default), `{ path }` definition or a snippet. Absent when `on` is falsy. */
 const CUSTOM_PATH = '<circle cx="8" cy="8" r="5"/>';
 const iconSrc = (on: unknown, kind: unknown, name: string): any =>
 	!on ? undefined : kind === 'def' ? { path: CUSTOM_PATH, viewBox: '0 0 16 16' } : kind === 'snippet' ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : name;
+/** `n` labelled boxes for layout samples (a snippet needs one root, so they sit in a `display: contents` wrapper). */
+const boxes = (n: number) => html(`<span style="display:contents">${Array.from({ length: n }, (_, i) => `<span data-box style="display:block;padding:4px 8px;border:1px solid currentColor">Item ${i + 1}</span>`).join('')}</span>`);
 
 type Combo = Record<string, any>;
 export type Builder = { component: Component<any>; props: (c: Combo) => Record<string, any>; /** ms to wait after mounting (async widgets). */ settle?: number };
@@ -130,9 +133,10 @@ export const builders: Record<string, Builder> = {
 	// ───────────── layout
 	Card: {
 		component: K.Card,
-		props: (c) => clean({ padding: c.padding, elevation: c.elevation, href: c.kind === 'link' ? '#card' : undefined, onclick: c.kind === 'button' ? fn('click') : undefined, header: c.header ? html('<span>Header</span>') : undefined, footer: c.footer ? html('<span>Footer</span>') : undefined, children: c.children ? html('<span>Body</span>') : undefined })
+		props: (c) => clean({ ...c.rest, padding: c.padding, elevation: c.elevation, href: c.kind === 'link' ? '#card' : undefined, 'aria-label': c.kind !== 'static' && !(c.header || c.children) ? 'Open card' : c.rest?.['aria-label'], /* a link with no text of its own needs a name */ onclick: c.kind === 'button' ? fn('click') : undefined, header: c.header ? html('<span>Header</span>') : undefined, footer: c.footer ? html('<span>Footer</span>') : undefined, children: c.children ? html('<span>Body</span>') : undefined, media: c.media ? html('<div data-testid="media" style="height:96px;background:var(--tr-primary-container)"></div>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">Edit</button>') : undefined })
 	},
-	Section: { component: K.Section, props: (c) => bind(clean({ title: 'Details', subtitle: c.subtitle ? 'More info' : undefined, icon: c.icon ? 'info' : undefined, collapsible: c.collapsible, actions: c.actions ? html('<button type="button" aria-label="Add">+</button>') : undefined, children: html('<p data-testid="section-body">Body</p>') }), 'open', c.open) },
+	CardGrid: { component: CardGridHarness, props: (c) => ({ href: c.href }) },
+	Panel: { component: K.Panel, props: (c) => bind(clean({ title: 'Details', subtitle: c.subtitle ? 'More info' : undefined, icon: c.icon ? 'info' : undefined, collapsible: c.collapsible, actions: c.actions ? html('<button type="button" aria-label="Add">+</button>') : undefined, children: html('<p data-testid="section-body">Body</p>') }), 'open', c.open) },
 	Accordion: { component: K.Accordion, props: (c) => bind({ items: [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Bravo', disabled: !!c.disabledItem }, { id: 'c', title: 'Charlie' }], multiple: c.multiple, body: rich((id) => `<p data-testid="body-${id}">Body ${id}</p>`) }, 'open', c.open) },
 	SplitPane: {
 		component: K.SplitPane,
@@ -147,6 +151,12 @@ export const builders: Record<string, Builder> = {
 	AspectRatio: { component: K.AspectRatio, props: (c) => clean({ ratio: opt(c.ratio), children: html('<div data-testid="ar-child" style="position:absolute;inset:0;background:var(--tr-primary-container)"></div>') }) },
 	Image: { component: K.Image, props: (c) => clean({ src: c.src === 'ok' ? PIXEL : '/__missing__.png', alt: 'Sample', ratio: opt(c.ratio), fit: c.fit, placeholder: c.placeholder ? html('<div data-testid="ph" style="background:var(--tr-surface-container-high)">Loading</div>') : undefined, style: 'width:240px' }) },
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
+	Container: { component: K.Container, props: (c) => clean({ ...c.rest, size: c.size, as: c.as, 'data-testid': 'lp', children: boxes(1) }) },
+	Stack: { component: K.Stack, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, as: c.as, 'data-testid': 'lp', children: boxes(3) }) },
+	Cluster: { component: K.Cluster, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, justify: c.justify, 'data-testid': 'lp', children: boxes(3) }) },
+	Grid: { component: K.Grid, props: (c) => clean({ ...c.rest, min: c.min, gap: c.gap, as: c.as, 'data-testid': 'lp', children: boxes(5) }) },
+	Band: { component: K.Band, props: (c) => clean({ background: c.background, padding: c.padding, size: c.size, 'data-testid': 'band', children: html('<p data-testid=\"band-body\">Band content</p>') }) },
+	Hero: { component: K.Hero, props: (c) => clean({ align: c.align, level: c.level, 'data-testid': 'hero', title: text('Ship the interface'), eyebrow: c.eyebrow ? text('New release') : undefined, lede: c.lede ? text('A short supporting sentence.') : undefined, actions: c.actions ? html('<span style=\"display:contents\"><button type=\"button\">Start</button><a href=\"#docs\">Docs</a></span>') : undefined, media: c.media ? html('<div data-testid=\"hero-media\" style=\"height:200px;background:var(--tr-primary-container)\"></div>') : undefined }) },
 	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },

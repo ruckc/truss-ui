@@ -1,50 +1,109 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLAnchorAttributes, HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
+
+	type Base = {
+		padding?: 'none' | 'sm' | 'md';
+		elevation?: 0 | 1 | 2 | 3;
+		/** Edge-to-edge content above the header and body (an image, video or map); clipped by the card's rounded corners. */
+		media?: Snippet;
+		header?: Snippet;
+		footer?: Snippet;
+		/** A row of controls pinned to the bottom edge. Safe in a link card: they stay clickable and are not nested in the link. */
+		actions?: Snippet;
+		children?: Snippet;
+	};
+	type AsLink = Base & Omit<HTMLAnchorAttributes, 'children' | 'onclick'> & {
+		/** Makes the whole card a link (stretched-link pattern: the card is a `div`, the link covers it, and inner actions stay valid). Link attributes (`target`, `rel`, `aria-label`...) go to the link, everything else to the card. */
+		href: string | undefined;
+		onclick?: undefined;
+	};
+	type AsButton = Base & Omit<HTMLButtonAttributes, 'children' | 'onclick'> & {
+		href?: undefined;
+		/** Makes the card a button. Do not put controls in `footer` or `actions` of a button card. */
+		onclick: (e: MouseEvent) => void;
+	};
+	type AsStatic = Base & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onclick'> & {
+		/** Accepts an optional `href` so a link can be switched on conditionally. */
+		href?: string;
+		onclick?: undefined;
+	};
+	type Props = AsLink | AsButton | AsStatic;
 
 	let {
 		padding = 'md',
 		elevation = 1,
 		href,
 		onclick,
+		media,
 		header,
 		footer,
-		children
-	}: {
-		padding?: 'none' | 'sm' | 'md';
-		elevation?: 0 | 1 | 2 | 3;
-		/** Makes the card a link. */
-		href?: string;
-		/** Makes the card a button. */
-		onclick?: (e: MouseEvent) => void;
-		header?: Snippet;
-		footer?: Snippet;
-		children?: Snippet;
-	} = $props();
-	const interactive = $derived(!!href || !!onclick);
+		actions,
+		class: klass = '',
+		children,
+		...rest
+	}: Props = $props();
+
+	/** Attributes that belong on the link of an href card rather than on the card itself. */
+	const LINK_ATTRS = ['target', 'rel', 'download', 'hreflang', 'referrerpolicy', 'ping', 'type', 'aria-label', 'aria-labelledby', 'aria-describedby'];
+	const split = $derived.by(() => {
+		const link: Record<string, unknown> = {};
+		const root: Record<string, unknown> = {};
+		for (const [k, v] of Object.entries(rest)) (LINK_ATTRS.includes(k) ? link : root)[k] = v;
+		return { link, root };
+	});
 </script>
 
 {#snippet inner()}
+	{#if media}<div class="media">{@render media()}</div>{/if}
 	{#if header}<div class="hd">{@render header()}</div>{/if}
 	{#if children}<div class="bd" data-padding={padding}>{@render children()}</div>{/if}
-	{#if footer}<div class="ft">{@render footer()}</div>{/if}
 {/snippet}
 
-{#if href}<a class="card" {href} data-interactive="true" data-elev={elevation}>{@render inner()}</a>
-{:else if onclick}<button type="button" class="card" {onclick} data-interactive="true" data-elev={elevation}>{@render inner()}</button>
-{:else}<div class="card" data-elev={elevation}>{@render inner()}</div>{/if}
+{#snippet end()}
+	{#if footer || actions}
+		<div class="end">
+			{#if footer}<div class="ft">{@render footer()}</div>{/if}
+			{#if actions}<div class="act">{@render actions()}</div>{/if}
+		</div>
+	{/if}
+{/snippet}
+
+{#if href}
+	<div class="card {klass}" data-interactive="true" data-elev={elevation} {...split.root}>
+		<a class="lnk" {href} {...split.link}>{@render inner()}</a>
+		{@render end()}
+	</div>
+{:else if onclick}
+	<button type="button" class="card {klass}" {onclick} data-interactive="true" data-elev={elevation} {...rest as Record<string, unknown>}>{@render inner()}{@render end()}</button>
+{:else}
+	<div class="card {klass}" data-elev={elevation} {...rest as Record<string, unknown>}>{@render inner()}{@render end()}</div>
+{/if}
 
 <style>
-	.card { display: block; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); overflow: hidden; transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-fast) var(--tr-ease); }
+	.card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); overflow: hidden; transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-fast) var(--tr-ease); }
 	.card[data-elev='1'] { box-shadow: var(--tr-elevation-1); }
 	.card[data-elev='2'] { box-shadow: var(--tr-elevation-2); }
 	.card[data-elev='3'] { box-shadow: var(--tr-elevation-3); }
 	.card[data-interactive='true'] { cursor: pointer; }
 	.card[data-interactive='true']:hover { border-color: var(--tr-outline); box-shadow: var(--tr-elevation-2); }
 	.card[data-interactive='true']:active { transform: scale(0.995); }
-	.card[data-interactive='true']:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-color: var(--tr-primary); }
+	.card[data-interactive='true']:focus-visible, .card:has(.lnk:focus-visible) { outline: none; box-shadow: var(--tr-focus-ring); border-color: var(--tr-primary); }
+
+	/* href card: the link holds the content; its ::after covers the whole card, and controls in the footer sit above it */
+	.lnk { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; color: inherit; text-decoration: none; }
+	.lnk:focus-visible { outline: none; }
+	.lnk::after { content: ''; position: absolute; inset: 0; }
+	.end { margin-top: auto; }
+	.end :global(:is(a, button, input, select, textarea, summary, [tabindex])) { position: relative; z-index: 1; }
+
+	.media { flex: none; line-height: 0; background: var(--tr-surface-container); }
+	.media :global(:is(img, video, picture, canvas, svg)) { display: block; width: 100%; height: auto; }
 	.hd, .ft { padding: 8px 12px; background: var(--tr-surface-container); }
 	.hd { border-bottom: 1px solid var(--tr-outline-variant); font-weight: 700; }
 	.ft { border-top: 1px solid var(--tr-outline-variant); }
+	.act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--tr-space-2); padding: 8px 12px; border-top: 1px solid var(--tr-outline-variant); }
+	.bd { flex: 1 1 auto; }
 	.bd[data-padding='md'] { padding: 16px; }
 	.bd[data-padding='sm'] { padding: 8px 12px; }
 </style>

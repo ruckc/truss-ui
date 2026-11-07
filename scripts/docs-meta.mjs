@@ -52,10 +52,16 @@ export const meta = {
 	FileUpload: ['Files', 'Drag-and-drop zone with validation, per-file progress, cancel and retry.'],
 
 	// Layout
-	Card: ['Layout', 'A surface with optional header and footer; can be a link or a button.'],
-	Section: ['Layout', 'A card with a titled header, actions, and optional collapsing.'],
+	Card: ['Layout', 'A composable surface: media, header, body, footer and actions; can be a link (with valid inner actions) or a button.'],
+	Panel: ['Layout', 'A card with a titled header, actions, and optional collapsing. Formerly Section, which remains as a deprecated alias.'],
 	Accordion: ['Layout', 'Stacked collapsible panels, single or multiple open.'],
 	Divider: ['Layout', 'A horizontal or vertical rule, optionally labelled.'],
+	Container: ['Layout', 'A centred, width-capped wrapper with token gutters that hold down to 320px.'],
+	Stack: ['Layout', 'Children in a vertical flex column with a token gap.'],
+	Cluster: ['Layout', 'Wrapping horizontal flex for tags, buttons and inline groups.'],
+	Grid: ['Layout', 'Auto-fill columns from a minimum width; reflows without media queries.'],
+	Band: ['Layout', 'A full-width page section on a tonal background (surface, container or primary) that wraps a Container.'],
+	Hero: ['Layout', 'A page-level hero: eyebrow, display-font title, lede, actions and media, left-aligned or centred.'],
 	SplitPane: ['Layout', 'Two resizable panes by drag or keyboard; nests without double borders.'],
 	Shell: ['Layout', 'The application frame: header, collapsible sidebar, resizable aside and status bar, responsive down to a drawer.'],
 	NavLink: ['Navigation', 'A link for navigation bars: aria-current="page" and an active style when current; a plain anchor, so client routers handle it.'],

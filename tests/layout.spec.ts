@@ -120,12 +120,12 @@ if (wanted('SplitPane'))
 		}
 	});
 
-// ───────────────────────────── Section
-if (wanted('Section'))
-	test.describe('Section', () => {
-		for (const [i, c] of sample('Section').entries()) {
+// ───────────────────────────── Panel
+if (wanted('Panel'))
+	test.describe('Panel', () => {
+		for (const [i, c] of sample('Panel').entries()) {
 			test(title(i, c), async ({ h }) => {
-				await h.mount('Section', c);
+				await h.mount('Panel', c);
 				const body = h.stage.getByTestId('section-body');
 				await expect(h.stage.getByRole('region', { name: 'Details' }).or(h.stage.locator('section'))).toHaveCount(1);
 				if (c.subtitle) await expect(h.stage.getByText('More info')).toBeVisible();
@@ -160,7 +160,7 @@ if (wanted('Card'))
 				await expect(h.stage.getByText('Footer')).toHaveCount(c.footer ? 1 : 0);
 				await expect(h.stage.getByText('Body')).toHaveCount(c.children ? 1 : 0);
 				if (c.children) await expect(h.stage.locator('.bd')).toHaveAttribute('data-padding', c.padding as string);
-				if (c.kind === 'link') { await expect(card).toHaveJSProperty('tagName', 'A'); await expect(card).toHaveAttribute('href', '#card'); }
+				if (c.kind === 'link') { await expect(card).toHaveJSProperty('tagName', 'DIV'); await expect(h.stage.locator('a.lnk')).toHaveAttribute('href', '#card'); }
 				else if (c.kind === 'button') { await expect(card).toHaveJSProperty('tagName', 'BUTTON'); await card.click(); expect((await h.events('click')).length).toBe(1); }
 				else await expect(card).toHaveJSProperty('tagName', 'DIV');
 			});
