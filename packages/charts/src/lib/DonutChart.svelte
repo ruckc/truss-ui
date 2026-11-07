@@ -52,6 +52,8 @@
 		});
 	});
 	const focus = $derived(vis.find((s) => s.name === active));
+	/** Share of the visible total; 0 (not NaN) when everything visible is 0. */
+	const pct = (v: number) => (total ? Math.round((v / total) * 100) : 0);
 </script>
 
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
@@ -62,14 +64,14 @@
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
 						role="img" d={a.d} fill={a.color} fill-rule="evenodd" class="slice" data-dim={active != null && active !== a.name} tabindex="0"
-						aria-label="{a.name}: {format(a.value)} ({Math.round((a.value / total) * 100)}%)"
+						aria-label="{a.name}: {format(a.value)} ({pct(a.value)}%)"
 						onpointerenter={() => (active = a.name)} onpointerleave={() => (active = null)}
 						onfocus={() => (active = a.name)} onblur={() => (active = null)}
 					/>
 				{/each}
 				<text class="big" x={size / 2} y={size / 2 - 2} text-anchor="middle">{format(focus?.value ?? total)}</text>
 				<text class="small" x={size / 2} y={size / 2 + 16} text-anchor="middle">
-					{focus ? `${focus.name} · ${Math.round((focus.value / total) * 100)}%` : centerLabel}
+					{focus ? `${focus.name} · ${pct(focus.value)}%` : centerLabel}
 				</text>
 			</svg>
 		</div>
