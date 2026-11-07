@@ -84,6 +84,7 @@ export const meta = {
 	Drawer: ['Overlays', 'A modal panel sliding from the left, right or bottom.'],
 	Popover: ['Overlays', 'The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.'],
 	Tooltip: ['Overlays', 'A hover and focus hint that flips to stay on screen.'],
+	HoverCard: ['Overlays', 'A preview card on hover intent, focus plus Enter or long-press: a non-modal dialog with optional async loading and a skeleton.'],
 
 	// Data display
 	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading, typed columns, row actions, copy and export.'],
