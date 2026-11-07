@@ -6,6 +6,7 @@ import { Map as OLMap } from '@ruckc/truss-ol';
 import ContainedChromeHarness from './ContainedChromeHarness.svelte';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
 import DescriptionListHarness from './DescriptionListHarness.svelte';
+import ListHarness from './ListHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
 import ToolbarHarness from './ToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
@@ -158,6 +159,7 @@ export const builders: Record<string, Builder> = {
 	AspectRatio: { component: K.AspectRatio, props: (c) => clean({ ratio: opt(c.ratio), children: html('<div data-testid="ar-child" style="position:absolute;inset:0;background:var(--tr-primary-container)"></div>') }) },
 	Image: { component: K.Image, props: (c) => clean({ src: c.src === 'ok' ? PIXEL : '/__missing__.png', alt: 'Sample', ratio: opt(c.ratio), fit: c.fit, placeholder: c.placeholder ? html('<div data-testid="ph" style="background:var(--tr-surface-container-high)">Loading</div>') : undefined, style: 'width:240px' }) },
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
+	List: { component: ListHarness, props: (c) => ({ ordered: c.ordered, marker: c.marker, gap: c.gap, size: c.size, plain: c.plain }) },
 	Container: { component: K.Container, props: (c) => clean({ ...c.rest, size: c.size, as: c.as, 'data-testid': 'lp', children: boxes(1) }) },
 	Stack: { component: K.Stack, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, as: c.as, 'data-testid': 'lp', children: boxes(3) }) },
 	Cluster: { component: K.Cluster, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, justify: c.justify, 'data-testid': 'lp', children: boxes(3) }) },

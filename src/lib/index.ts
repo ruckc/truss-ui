@@ -43,6 +43,8 @@ export { default as Image } from './components/Image.svelte';
 export { default as DescriptionList } from './components/DescriptionList.svelte';
 export { default as DescriptionTerm } from './components/DescriptionTerm.svelte';
 export { default as DescriptionDetail } from './components/DescriptionDetail.svelte';
+export { default as List } from './components/List.svelte';
+export { default as ListItem } from './components/ListItem.svelte';
 export { default as Container } from './components/Container.svelte';
 export { default as Stack } from './components/Stack.svelte';
 export { default as Cluster } from './components/Cluster.svelte';
