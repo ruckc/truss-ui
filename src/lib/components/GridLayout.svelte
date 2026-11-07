@@ -1,0 +1,237 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { compact, moveItem, resizeItem, colsFor, sameLayout, bottom, type GridItem } from '../grid-layout';
+
+	let {
+		items = $bindable([]),
+		cols = 12,
+		rowHeight,
+		gap,
+		editable = true,
+		breakpoints,
+		handle,
+		label = 'Dashboard layout',
+		itemLabel = (item: GridItem) => `Tile ${item.id}`,
+		onchange,
+		tile
+	}: {
+		/** Tiles in grid cells. Bound: drops and resizes write the new layout back. */
+		items?: GridItem[];
+		/** Column count (the maximum when `breakpoints` is set). */
+		cols?: number;
+		/** Row height in px. Defaults to twice the density row height, so it follows density modes. */
+		rowHeight?: number;
+		/** Space between tiles in px. Defaults to the `--tr-gap` token. */
+		gap?: number;
+		/** Turn dragging, resizing and the keyboard model on or off. */
+		editable?: boolean;
+		/** Container width in px (minimum) → column count, e.g. `{ 0: 1, 600: 6, 1000: 12 }`. */
+		breakpoints?: Record<number, number>;
+		/** CSS selector of the element inside a tile that starts a drag. Omit to drag by the whole tile. */
+		handle?: string;
+		/** Accessible name of the grid. */
+		label?: string;
+		/** Accessible name of a tile. */
+		itemLabel?: (item: GridItem) => string;
+		/** Called with the new layout after a drop, resize or keyboard commit. */
+		onchange?: (layout: GridItem[]) => void;
+		tile: Snippet<[{ item: GridItem }]>;
+	} = $props();
+
+	const uid = $props.id();
+	let root: HTMLDivElement;
+	let probe: HTMLDivElement;
+	let width = $state(0);
+	const eff = $derived(Math.max(1, breakpoints ? colsFor(width, breakpoints, cols) : cols));
+
+	/** Preview layout while a pointer drag or a keyboard pick-up is in flight. */
+	let live = $state<GridItem[] | null>(null);
+	const base = $derived(compact(items, eff));
+	const shown = $derived(live ?? base);
+	const rows = $derived(bottom(shown));
+	let announcement = $state('');
+
+	$effect(() => {
+		if (!root) return;
+		const ro = new ResizeObserver(() => (width = root.clientWidth));
+		width = root.clientWidth;
+		ro.observe(root);
+		return () => ro.disconnect();
+	});
+
+	function commit(layout: GridItem[]) {
+		const next = compact(layout, eff);
+		if (sameLayout(next, base) && sameLayout(next, items)) return false;
+		items = next;
+		onchange?.(next);
+		return true;
+	}
+
+	const pos = (it: GridItem) => `column ${it.x + 1}, row ${it.y + 1}`;
+	const find = (layout: GridItem[], id: string) => layout.find((i) => i.id === id)!;
+
+	// ───────────── pointer
+	type Drag = { id: string; mode: 'move' | 'resize'; x0: number; y0: number; dx: number; dy: number; stepX: number; stepY: number; orig: GridItem; moved: boolean };
+	let drag = $state<Drag | null>(null);
+
+	function measure() {
+		const g = probe.getBoundingClientRect().width;
+		const rh = probe.getBoundingClientRect().height;
+		const colW = (root.clientWidth - g * (eff - 1)) / eff;
+		return { stepX: colW + g, stepY: rh + g };
+	}
+
+	const INTERACTIVE = 'button, a[href], input, select, textarea, [contenteditable="true"], [role="button"], [data-no-drag]';
+	function down(e: PointerEvent, item: GridItem) {
+		if (!editable || item.static || (e.pointerType === 'mouse' && e.button !== 0) || kb) return;
+		const t = e.target as Element;
+		const resize = !!t.closest('.rh');
+		const el = e.currentTarget as HTMLElement;
+		if (!resize) {
+			if (handle ? !t.closest(handle) || !el.contains(t.closest(handle)) : t.closest(INTERACTIVE) && t.closest(INTERACTIVE) !== el) return;
+		}
+		el.setPointerCapture(e.pointerId);
+		const { stepX, stepY } = measure();
+		drag = { id: item.id, mode: resize ? 'resize' : 'move', x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, stepX, stepY, orig: find(shown, item.id), moved: false };
+		live = shown;
+		e.preventDefault();
+		el.focus({ preventScroll: true });
+	}
+	function move(e: PointerEvent) {
+		if (!drag) return;
+		const d = drag;
+		d.dx = e.clientX - d.x0;
+		d.dy = e.clientY - d.y0;
+		if (!d.moved && Math.hypot(d.dx, d.dy) < 3) return;
+		d.moved = true;
+		const gx = Math.round(d.dx / d.stepX), gy = Math.round(d.dy / d.stepY);
+		const o = d.orig;
+		const next = d.mode === 'move' ? moveItem(base, d.id, o.x + gx, o.y + gy, eff) : resizeItem(base, d.id, o.w + gx, o.h + gy, eff);
+		if (!sameLayout(next, live!)) live = next;
+	}
+	function up(e: PointerEvent) {
+		if (!drag) return;
+		const d = drag;
+		(e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+		drag = null;
+		const layout = live!;
+		live = null;
+		if (!d.moved || e.type === 'pointercancel') return;
+		const it = find(layout, d.id);
+		if (commit(layout)) announcement = `${d.mode === 'move' ? 'Moved' : 'Resized'} ${itemLabel(it)} to ${pos(it)}, ${it.w} wide, ${it.h} tall.`;
+	}
+
+	// ───────────── keyboard
+	let kb = $state<{ id: string } | null>(null);
+	const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+	const status = (it: GridItem) => `${pos(it)}, ${it.w} wide, ${it.h} tall.`;
+
+	function key(e: KeyboardEvent, item: GridItem) {
+		if (drag && e.key === 'Escape') { drag = null; live = null; announcement = 'Cancelled.'; return; }
+		if (!editable || item.static || e.target !== e.currentTarget || drag) return;
+		if (!kb) {
+			if (e.key !== 'Enter' && e.key !== ' ') return;
+			e.preventDefault();
+			kb = { id: item.id };
+			live = shown;
+			announcement = `Picked up ${itemLabel(item)}. ${status(item)} Arrow keys move, Shift plus arrow keys resize, Enter drops, Escape cancels.`;
+			return;
+		}
+		const cur = find(live!, item.id);
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			const layout = live!;
+			kb = null;
+			live = null;
+			const it = find(layout, item.id);
+			commit(layout);
+			announcement = `Dropped ${itemLabel(it)} at ${status(it)}`;
+		} else if (e.key === 'Escape') {
+			e.preventDefault();
+			e.stopPropagation();
+			kb = null;
+			live = null;
+			announcement = `Cancelled. ${itemLabel(item)} stays at ${status(find(base, item.id))}`;
+		} else if (ARROWS[e.key]) {
+			e.preventDefault();
+			const [dx, dy] = ARROWS[e.key];
+			const next = e.shiftKey ? resizeItem(live!, item.id, cur.w + dx, cur.h + dy, eff) : moveItem(live!, item.id, cur.x + dx, cur.y + dy, eff);
+			const it = find(next, item.id);
+			if (it.x === cur.x && it.y === cur.y && it.w === cur.w && it.h === cur.h) announcement = `Cannot ${e.shiftKey ? 'resize' : 'move'} further. ${status(it)}`;
+			else { live = next; announcement = `${e.shiftKey ? 'Resized' : 'Moved'} to ${status(it)}`; }
+		}
+	}
+	function blur(e: FocusEvent) {
+		if (!kb || e.currentTarget !== e.target) return;
+		kb = null;
+		live = null;
+		announcement = 'Move cancelled.';
+	}
+
+	const cell = (it: GridItem) => `left: calc((100% + var(--_gap)) / ${eff} * ${it.x}); top: calc((var(--_rh) + var(--_gap)) * ${it.y}); width: calc((100% + var(--_gap)) / ${eff} * ${it.w} - var(--_gap)); height: calc((var(--_rh) + var(--_gap)) * ${it.h} - var(--_gap));`;
+	/** The dragged tile follows the pointer instead of snapping to its cell. */
+	function style(it: GridItem) {
+		if (drag?.id !== it.id) return cell(it);
+		const { orig: o, dx, dy, stepX, stepY } = drag;
+		return drag.mode === 'move'
+			? `left: ${Math.max(0, o.x * stepX + dx)}px; top: ${Math.max(0, o.y * stepY + dy)}px; ${cell(o).replace(/left:[^;]*;|top:[^;]*;/g, '')}`
+			: `${cell(o).replace(/width:[^;]*;|height:[^;]*;/g, '')} width: calc(${o.w * stepX + dx}px - var(--_gap)); height: calc(${o.h * stepY + dy}px - var(--_gap));`;
+	}
+	const placeholder = $derived(drag?.moved ? find(shown, drag.id) : kb ? find(shown, kb.id) : null);
+</script>
+
+<div
+	bind:this={root} class="gl" role="group" aria-label={label} aria-describedby="{uid}-hint"
+	data-editable={editable} data-dragging={!!drag} data-cols={eff}
+	style="--_gap: {gap == null ? 'var(--tr-gap)' : `${gap}px`}; --_rh: {rowHeight == null ? 'calc(var(--tr-row-h) * 2)' : `${rowHeight}px`}; height: calc((var(--_rh) + var(--_gap)) * {rows} - var(--_gap));"
+>
+	<div class="probe" bind:this={probe} aria-hidden="true"></div>
+	{#each shown as item (item.id)}
+		{@const picked = kb?.id === item.id}
+		{@const active = drag?.id === item.id && drag.moved}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+		<div
+			class="tile" role="group" aria-label={itemLabel(item)} aria-describedby={editable && !item.static ? `${uid}-hint` : undefined}
+			tabindex={editable && !item.static ? 0 : undefined}
+			data-id={item.id} data-static={item.static || undefined} data-picked={picked || undefined} data-active={active || undefined}
+			data-x={item.x} data-y={item.y} data-w={item.w} data-h={item.h}
+			style={style(item)}
+			onpointerdown={(e) => down(e, item)} onpointermove={move} onpointerup={up} onpointercancel={up}
+			onkeydown={(e) => key(e, item)} onfocusout={blur}
+		>
+			<div class="body">{@render tile({ item })}</div>
+			{#if editable && !item.static}<span class="rh" aria-hidden="true"></span>{/if}
+		</div>
+	{/each}
+	{#if placeholder}
+		<div class="ph" aria-hidden="true" style={cell(placeholder)}></div>
+	{/if}
+	<span id="{uid}-hint" class="tr-visually-hidden">Press Enter or Space to pick up a tile. Arrow keys move it, Shift plus arrow keys resize it, Enter drops it and Escape cancels.</span>
+	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
+</div>
+
+<style>
+	.gl { position: relative; width: 100%; }
+	.probe { position: absolute; left: 0; top: 0; width: var(--_gap); height: var(--_rh); visibility: hidden; pointer-events: none; }
+	.tile {
+		position: absolute; box-sizing: border-box; min-width: 0; min-height: 0; border-radius: var(--tr-radius-md); outline: none;
+		transition: left var(--tr-dur) var(--tr-ease), top var(--tr-dur) var(--tr-ease), width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease);
+	}
+	.body { height: 100%; display: grid; min-width: 0; min-height: 0; }
+	.body > :global(*) { min-width: 0; min-height: 0; }
+	.gl[data-editable='true'] .tile:not([data-static]) { cursor: grab; touch-action: none; }
+	.tile:focus-visible { box-shadow: var(--tr-focus-ring); }
+	.tile[data-picked] { box-shadow: 0 0 0 2px var(--tr-primary), var(--tr-elevation-3); z-index: 3; }
+	.tile[data-active] { z-index: 4; transition: none; box-shadow: var(--tr-elevation-4); cursor: grabbing; }
+	.gl[data-dragging='true'] { user-select: none; }
+	.ph {
+		position: absolute; box-sizing: border-box; border-radius: var(--tr-radius-md); z-index: 0; pointer-events: none;
+		background: color-mix(in srgb, var(--tr-primary) 12%, transparent); border: 2px dashed var(--tr-primary);
+		transition: left var(--tr-dur) var(--tr-ease), top var(--tr-dur) var(--tr-ease), width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease);
+	}
+	.rh { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity var(--tr-dur) var(--tr-ease); z-index: 2; }
+	.rh::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 2px solid var(--tr-on-surface-variant); border-bottom: 2px solid var(--tr-on-surface-variant); border-radius: 0 0 3px 0; }
+	.tile:hover > .rh, .tile:focus-visible > .rh, .tile[data-active] > .rh, .tile[data-picked] > .rh { opacity: 0.8; }
+	@media (pointer: coarse) { .rh { opacity: 0.6; } }
+	@media (prefers-reduced-motion: reduce) { .tile, .ph, .rh { transition: none; } }
+</style>

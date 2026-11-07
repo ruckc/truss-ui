@@ -45,6 +45,8 @@ export { default as Container } from './components/Container.svelte';
 export { default as Stack } from './components/Stack.svelte';
 export { default as Cluster } from './components/Cluster.svelte';
 export { default as Grid } from './components/Grid.svelte';
+export { default as GridLayout } from './components/GridLayout.svelte';
+export type { GridItem } from './grid-layout';
 export { default as Band } from './components/Band.svelte';
 export { default as Hero } from './components/Hero.svelte';
 export { default as Avatar } from './components/Avatar.svelte';

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Tabs, Accordion, SplitPane, DataTable, Badge, Button } from '#lib';
-	import type { Column } from '#lib';
+	import { Tabs, Accordion, SplitPane, GridLayout, Switch, DataTable, Badge, Button } from '#lib';
+	import type { Column, GridItem } from '#lib';
 
 	type Row = { id: string; host: string; region: string; state: 'up' | 'down' | 'drain'; cpu: number; kids?: Row[] };
 	const rows: Row[] = Array.from({ length: 24 }, (_, i) => ({
@@ -20,6 +20,12 @@
 	let checked = $state<string[]>([]);
 	let active = $state<string>();
 	let size = $state(40);
+	let editable = $state(true);
+	let dash = $state<GridItem[]>([
+		{ id: 'cpu', x: 0, y: 0, w: 4, h: 2, minW: 2 }, { id: 'mem', x: 4, y: 0, w: 4, h: 2, minW: 2 }, { id: 'net', x: 8, y: 0, w: 4, h: 2, minW: 2 },
+		{ id: 'log', x: 0, y: 2, w: 8, h: 3, minW: 3, minH: 2 }, { id: 'alerts', x: 8, y: 2, w: 4, h: 3, static: true }
+	]);
+	const stat: Record<string, [string, string]> = { cpu: ['CPU', '42%'], mem: ['Memory', '6.1 GB'], net: ['Network', '120 Mb/s'], log: ['Recent events', 'deploy 1.4.2 finished'], alerts: ['Alerts (pinned)', '0 firing'] };
 </script>
 
 <div class="pg">
@@ -62,6 +68,20 @@
 		</SplitPane>
 	</div>
 
+	<h2>Grid layout (drag, resize from the corner, or Enter then arrows; Shift+arrows resize)</h2>
+	<Switch bind:checked={editable}>Edit layout</Switch>
+	<div class="dash">
+		<GridLayout bind:items={dash} {editable} breakpoints={{ 0: 2, 560: 12 }} label="Dashboard">
+			{#snippet tile({ item })}
+				<div class="stat" data-static={item.static || undefined}>
+					<strong>{stat[item.id][0]}</strong>
+					<span>{stat[item.id][1]}</span>
+					<small>{item.w} × {item.h} at {item.x},{item.y}</small>
+				</div>
+			{/snippet}
+		</GridLayout>
+	</div>
+
 	<h2>Data table — selection, column menu, tree, resize, sort, frozen header</h2>
 	<DataTable caption="Hosts" {columns} {rows} rowKey={(r) => r.id} selectable columnMenu bind:checked bind:selected={active} pageSize={8} maxHeight="340px">
 		{#snippet toolbar()}
@@ -80,6 +100,11 @@
 	h1 { font-size: var(--tr-text-xl); }
 	h2 { font-size: var(--tr-text-sm); text-transform: uppercase; letter-spacing: 0.06em; color: var(--tr-on-surface-variant); margin: 32px 0 12px; }
 	.split { height: 280px; }
+	.dash { margin-top: 12px; }
+	.stat { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--tr-surface-container-low, var(--tr-surface)); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); overflow: hidden; }
+	.stat[data-static] { background: var(--tr-surface-container); }
+	.stat span { font-size: var(--tr-text-xl); font-weight: 600; }
+	.stat small { color: var(--tr-on-surface-variant); margin-top: auto; }
 	.pad { padding: 12px; }
 	.pad p { margin: 4px 0 0; color: var(--tr-on-surface-variant); }
 </style>

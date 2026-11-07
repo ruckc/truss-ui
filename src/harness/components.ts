@@ -156,6 +156,15 @@ export const builders: Record<string, Builder> = {
 	Stack: { component: K.Stack, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, as: c.as, 'data-testid': 'lp', children: boxes(3) }) },
 	Cluster: { component: K.Cluster, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, justify: c.justify, 'data-testid': 'lp', children: boxes(3) }) },
 	Grid: { component: K.Grid, props: (c) => clean({ ...c.rest, min: c.min, gap: c.gap, as: c.as, 'data-testid': 'lp', children: boxes(5) }) },
+	GridLayout: {
+		component: K.GridLayout,
+		props: (c) => bind(clean({
+			cols: c.cols, editable: c.editable, rowHeight: 60, gap: 8, handle: c.handle ? '.hd' : undefined, breakpoints: c.breakpoints ? { 0: 3, 700: c.cols } : undefined, onchange: fn('change'),
+			tile: rich(({ item }: any) => `<div class="tilebox" style="border:1px solid var(--tr-outline-variant);background:var(--tr-surface-container);border-radius:8px;padding:4px"><div class="hd" data-testid="hd-${item.id}" style="font-weight:600">Tile ${item.id}</div><span data-testid="in-${item.id}">body</span></div>`)
+		}), 'items', [
+			{ id: 'a', x: 0, y: 0, w: 4, h: 2 }, { id: 'b', x: 4, y: 0, w: 4, h: 2, static: !!c.withStatic }, { id: 'c', x: 8, y: 0, w: 4, h: 2, minW: 2, maxW: 6, minH: 1 }, { id: 'd', x: 0, y: 2, w: 6, h: 2 }
+		].map((i) => ({ ...i, x: Math.min(i.x, c.cols - i.w) })))
+	},
 	Band: { component: K.Band, props: (c) => clean({ background: c.background, padding: c.padding, size: c.size, 'data-testid': 'band', children: html('<p data-testid=\"band-body\">Band content</p>') }) },
 	Hero: { component: K.Hero, props: (c) => clean({ align: c.align, level: c.level, 'data-testid': 'hero', title: text('Ship the interface'), eyebrow: c.eyebrow ? text('New release') : undefined, lede: c.lede ? text('A short supporting sentence.') : undefined, actions: c.actions ? html('<span style=\"display:contents\"><button type=\"button\">Start</button><a href=\"#docs\">Docs</a></span>') : undefined, media: c.media ? html('<div data-testid=\"hero-media\" style=\"height:200px;background:var(--tr-primary-container)\"></div>') : undefined }) },
 	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
