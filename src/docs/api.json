@@ -7670,13 +7670,13 @@
 			},
 			{
 				"name": "height",
-				"type": "number",
+				"type": "number | 'fill'",
 				"required": false,
 				"default": "320",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Height in pixels (or any CSS length)."
+				"doc": "Plot height in px (default 320), or `'fill'` to size to the container's height. `'fill'` measures the parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex track with a fixed size). A parent with `height: auto` collapses to the 120px minimum."
 			},
 			{
 				"name": "xLabel",
@@ -7745,6 +7745,64 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Marker edge in CSS px."
+			},
+			{
+				"name": "highlight",
+				"type": "DensityHighlight",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A small set of notable points that stay drawn as markers on top of the heatmap at every zoom, with their own legend entry (toggleable), tooltip hit-testing and a table section. Pass them separately from `points` / `xs`: highlights are not part of the bin counts, so do not repeat them in the main data. Cost is linear in the highlight count per frame, so keep the set small (thousands, not 10^5)."
+			},
+			{
+				"name": "highlightSize",
+				"type": "number",
+				"required": false,
+				"default": "9",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Highlight marker diameter in CSS px (a surface-coloured halo is added around it)."
+			},
+			{
+				"name": "tooltip",
+				"type": "Snippet<[item: DensityHover]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Replaces the default tooltip body. Receives the hovered point (index, x, y, group, highlight flag) or bin (count and ranges)."
+			},
+			{
+				"name": "colorKey",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a colour key (points per cell, 1 to the busiest cell in view) under the plot while in heatmap mode."
+			},
+			{
+				"name": "maxCount",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Bindable: the busiest cell's point count in the current view (heatmap mode; 0 while drawing markers). Cells are coloured on a log scale from 1 to this value."
+			},
+			{
+				"name": "ramp",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Bindable: the resolved heatmap ramp, low to high, as CSS colours (from `--trc-seq-*` or the built-in fallback)."
 			}
 		],
 		"source": "packages/charts/src/lib/DensityChart.svelte"
