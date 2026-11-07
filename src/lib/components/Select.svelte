@@ -14,7 +14,8 @@
 		searchable = true,
 		disabled = false,
 		error,
-		size = 'md'
+		size = 'md',
+		onchange
 	}: {
 		options: Option[];
 		/** The selected option value. `undefined` means nothing is selected (the placeholder shows); `null` is a real value, matching an option whose `value` is `null` (an explicit "None"). */
@@ -27,6 +28,8 @@
 		disabled?: boolean;
 		error?: string;
 		size?: 'sm' | 'md' | 'lg';
+		/** Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected. */
+		onchange?: (value: V | null) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -55,7 +58,9 @@
 	}
 	function choose(o?: Option) {
 		if (!o || o.disabled) return;
+		const changed = o.value !== value;
 		value = o.value;
+		if (changed) onchange?.(o.value);
 		close();
 	}
 	function step(dir: 1 | -1) {

@@ -3,8 +3,7 @@
 	import Menu from './Menu.svelte';
 	import Popover from './Popover.svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import type { IconName } from '../icons/paths.js';
-	import type { MenuEntry } from '../types.js';
+	import type { IconSource, MenuEntry } from '../types.js';
 
 	let {
 		label,
@@ -18,7 +17,7 @@
 		...rest
 	}: {
 		label: string;
-		icon?: IconName;
+		icon?: IconSource;
 		items: MenuEntry[];
 		variant?: 'filled' | 'tonal' | 'outlined' | 'minimal';
 		intent?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger';

@@ -66,6 +66,12 @@ export type TreeNode = {
 	label: string;
 	icon?: IconSource;
 	disabled?: boolean;
+	/** A small badge after the label (a count, a status word). `0` is shown. */
+	badge?: string | number;
+	/** Muted secondary text after the label. It does not change the row height, and is exposed as the row's accessible description. */
+	description?: string;
+	/** Opaque payload for your own use. The tree never reads it: callbacks (`onselect`, `onactivate`, `ondrop`, `nodeMenu`, ...) receive the same node object, so `node.data` comes back unchanged. */
+	data?: unknown;
 	children?: TreeNode[];
 	/** With `loadChildren`: marks a node whose children are fetched on first expand. */
 	hasChildren?: boolean;

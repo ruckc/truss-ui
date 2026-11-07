@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { IconSource } from '../types.js';
 
 	let {
 		title,
@@ -9,7 +9,7 @@
 		icon = 'search',
 		intent = 'neutral',
 		actions
-	}: { title: string; description?: string; icon?: IconName; intent?: 'neutral' | 'danger'; actions?: Snippet } = $props();
+	}: { title: string; description?: string; icon?: IconSource; intent?: 'neutral' | 'danger'; actions?: Snippet } = $props();
 </script>
 
 <div class="es" data-intent={intent}>

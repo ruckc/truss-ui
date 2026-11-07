@@ -4,6 +4,7 @@
 	import Icon from '../icons/Icon.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import Spinner from './Spinner.svelte';
+	import Badge from './Badge.svelte';
 	import Menu from './Menu.svelte';
 	import Popover from './Popover.svelte';
 	import type { TreeNode, MenuEntry } from '../types.js';
@@ -68,6 +69,10 @@
 		/** The tree does not rearrange `nodes`: update your data here. */
 		ondrop?: (sources: TreeNode[], target: TreeNode, position: DropPosition) => void;
 	} = $props();
+
+	const uid = $props.id();
+	/** Id of a node's description element, referenced by `aria-describedby` (encoded so ids with spaces stay one token). */
+	const descId = (n: TreeNode) => (n.description ? `${uid}-d-${encodeURIComponent(n.id)}` : undefined);
 
 	const loaded = new SvelteMap<string, TreeNode[]>();
 	let loading = $state<string[]>([]);
@@ -371,7 +376,7 @@
 				<li
 					role="treeitem" data-id={n.id} aria-level={r.depth + 1} aria-setsize={r.size} aria-posinset={r.pos}
 					aria-expanded={expandable(n) ? openSet.has(n.id) : undefined} aria-selected={sel}
-					aria-disabled={n.disabled} tabindex={n.id === tabbable ? 0 : -1} data-selected={sel}
+					aria-disabled={n.disabled} aria-describedby={descId(n)} tabindex={n.id === tabbable ? 0 : -1} data-selected={sel}
 					data-cut={cut.includes(n.id) || (drag?.ids.includes(n.id) ?? false) || undefined}
 					data-drop={drag?.over?.id === n.id ? drag.over.pos : undefined}
 					style:padding-inline-start="{r.depth * 18 + 4}px"
@@ -392,7 +397,8 @@
 						</span>
 					{/if}
 					{#if n.icon}<Icon name={n.icon} />{:else if expandable(n) || kids(n)}<Icon name="folder" />{:else}<Icon name="file" />{/if}
-					<span class="lbl">{n.label}</span>
+					<span class="lbl">{n.label}{#if n.description}<span class="desc" id={descId(n)} aria-hidden="true">{n.description}</span>{/if}</span>
+					{#if n.badge != null}<Badge dot={false}>{n.badge}</Badge>{/if}
 					{#if nodeActions && !n.disabled}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<span class="acts" onclick={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}>{@render nodeActions(n)}</span>
@@ -436,6 +442,8 @@
 	li > :global(svg) { color: var(--tr-on-surface-variant); }
 	.lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	/* hidden actions are also unfocusable, so Tab only enters the actions of the focused / hovered row */
+	.desc { margin-inline-start: 8px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
+	li > :global(.tr-badge) { flex: none; }
 	.acts { display: inline-flex; flex: none; align-items: center; gap: 2px; visibility: hidden; }
 	li:hover .acts, li:focus-within .acts { visibility: visible; }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
