@@ -78,7 +78,7 @@ export const meta = {
 	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation and lazy panels. The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
 	Breadcrumbs: ['Navigation', 'A trail that collapses its middle into a menu when long.'],
 	Stepper: ['Navigation', 'A multi-step progress indicator, horizontal or vertical.'],
-	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes and lazy-loaded children.'],
+	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes, lazy children, multi-select, virtualization, drag-and-drop moves and node menus.'],
 
 	// Overlays
 	Dialog: ['Overlays', 'A modal dialog on the native <dialog> element with header/body/footer divisions.'],

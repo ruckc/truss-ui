@@ -1,0 +1,35 @@
+<script lang="ts">
+	import { Tree, type TreeNode } from '#lib';
+	import { fn } from './kit';
+	import { hs } from './state.svelte';
+
+	let {
+		folders = 3, per = 3, expandAll = true, virtual = false, multiple = false, draggable = false, menu = false, actions = false, activate = false, rowHeight
+	}: { folders?: number; per?: number; expandAll?: boolean; virtual?: boolean; multiple?: boolean; draggable?: boolean; menu?: boolean; actions?: boolean; activate?: boolean; rowHeight?: number } = $props();
+
+	// svelte-ignore state_referenced_locally
+	const nodes: TreeNode[] = Array.from({ length: folders }, (_, i) => ({
+		id: `f${i}`, label: `Folder ${i}`,
+		children: Array.from({ length: per }, (_, j) => ({ id: `f${i}-${j}`, label: `File ${i}-${j}`, disabled: i === 0 && j === 2 && !virtual }))
+	}));
+	// svelte-ignore state_referenced_locally
+	let expanded = $state<string[]>(expandAll ? nodes.map((n) => n.id) : []);
+	let selected = $state<string>();
+	let selectedIds = $state<string[]>([]);
+	$effect(() => { hs.vals.selected = selected; hs.vals.selectedIds = $state.snapshot(selectedIds); });
+	const sel = fn('select'), act = fn('activate'), drop = fn('drop'), pick = fn('menu'), action = fn('action');
+</script>
+
+{#snippet acts(n: TreeNode)}<button type="button" aria-label="Rename {n.label}" onclick={() => action('rename', n.id)}>R</button>{/snippet}
+
+<Tree
+	{nodes} bind:expanded bind:selected bind:selectedIds {multiple} {virtual} {draggable} {rowHeight} label="Files" height={virtual ? 280 : undefined}
+	onselect={(n) => sel(n.id)}
+	onactivate={activate ? (n) => act(n.id) : undefined}
+	nodeMenu={menu ? (n) => [{ label: `Open ${n.id}`, onselect: () => pick('open', n.id) }, { divider: true }, { label: 'Delete', danger: true, onselect: () => pick('delete', n.id) }] : undefined}
+	nodeActions={actions ? acts : undefined}
+	canDrop={draggable ? (s, t, p) => !(t.id === 'f1' && p === 'inside') : undefined}
+	ondrop={draggable ? (s, t, p) => drop(s.map((x) => x.id), t.id, p) : undefined}
+/>
+<output data-testid="selected">{selected ?? ''}</output>
+<output data-testid="selids">{selectedIds.join(',')}</output>
