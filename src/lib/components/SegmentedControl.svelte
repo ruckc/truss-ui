@@ -50,7 +50,7 @@
 	button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: calc(var(--tr-control-h) - 6px); min-width: 28px; padding: 0 12px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); font: 600 var(--tr-text-md) var(--tr-font-sans); cursor: pointer; transition: background-color var(--tr-dur) var(--tr-ease), color var(--tr-dur) var(--tr-ease); }
 	.seg[data-size='sm'] button { height: 20px; padding: 0 8px; font-size: var(--tr-text-sm); }
 	button:hover:not(:disabled):not([aria-checked='true']) { background: var(--tr-surface-container-highest); color: var(--tr-on-surface); }
-	button[aria-checked='true'] { background: var(--tr-surface); color: var(--tr-primary); box-shadow: var(--tr-elevation-1); }
+	button[aria-checked='true'] { background: var(--tr-surface); color: var(--tr-primary-text, var(--tr-primary)); box-shadow: var(--tr-elevation-1); }
 	button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	button:disabled { opacity: 0.45; cursor: not-allowed; }
 </style>

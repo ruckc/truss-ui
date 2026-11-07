@@ -776,7 +776,7 @@
 	th:hover .hf, .hf:focus-visible, .hf[data-on='true'], .hf[aria-expanded='true'] { opacity: 1; }
 	.hf:hover { background: var(--tr-surface-container-highest); }
 	.hf:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
-	.hf[data-on='true'] { color: var(--tr-primary); background: color-mix(in srgb, var(--tr-primary-container) 70%, transparent); }
+	.hf[data-on='true'] { color: var(--tr-primary-text, var(--tr-primary)); background: color-mix(in srgb, var(--tr-primary-container) 70%, transparent); }
 	.hmenu { display: grid; min-width: 248px; padding: 2px 0; }
 	.hsec { display: grid; gap: 6px; padding: 6px 8px; }
 	.hsec + .hsec { border-top: 1px solid var(--tr-outline-variant); }

@@ -263,7 +263,7 @@
 	/* Restyle OpenLayers' built-in controls with design tokens */
 	:global(.trm .ol-attribution) { right: 8px; bottom: 8px; max-width: 70%; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); font: var(--tr-text-xs) var(--tr-font-sans); color: var(--tr-on-surface-variant); }
 	:global(.trm .ol-attribution ul) { margin: 0; padding: 2px 10px; color: var(--tr-on-surface-variant); text-shadow: none; }
-	:global(.trm .ol-attribution a) { color: var(--tr-primary); }
+	:global(.trm .ol-attribution a) { color: var(--tr-primary-text, var(--tr-primary)); }
 	:global(.trm .ol-attribution button) { background: none; color: var(--tr-on-surface-variant); }
 	:global(.trm .ol-attribution button:hover) { background: var(--tr-surface-container-high); }
 	:global(.trm .ol-scale-line) { left: auto; right: 8px; bottom: 36px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); padding: 2px 8px; }
