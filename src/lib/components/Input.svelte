@@ -2,14 +2,14 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { IconSource } from '../types.js';
 
 	type Props = Omit<HTMLInputAttributes, 'size'> & {
 		value?: string | number | null;
 		label?: string;
 		hint?: string;
 		error?: string;
-		icon?: IconName;
+		icon?: IconSource;
 		right?: Snippet;
 		size?: 'sm' | 'md' | 'lg';
 	};

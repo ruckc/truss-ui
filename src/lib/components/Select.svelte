@@ -1,9 +1,9 @@
 <script lang="ts" generics="V extends string | number">
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { IconSource } from '../types.js';
 
-	type Option = { value: V; label: string; icon?: IconName; disabled?: boolean };
+	type Option = { value: V | null; label: string; icon?: IconSource; disabled?: boolean };
 
 	let {
 		options,
@@ -17,7 +17,8 @@
 		size = 'md'
 	}: {
 		options: Option[];
-		value?: V;
+		/** The selected option value. `undefined` means nothing is selected (the placeholder shows); `null` is a real value, matching an option whose `value` is `null` (an explicit "None"). */
+		value?: V | null;
 		label?: string;
 		/** Accessible name when no visible `label` is shown. */
 		ariaLabel?: string;

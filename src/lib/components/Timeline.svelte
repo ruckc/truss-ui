@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { IconSource } from '../types.js';
 
-	type Item = { id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconName };
+	type Item = { id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource };
 	let { items, body }: { items: Item[]; /** Custom body under each title. */ body?: Snippet<[item: Item]> } = $props();
 </script>
 

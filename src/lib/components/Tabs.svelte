@@ -1,16 +1,15 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
 	import ContextMenu from './ContextMenu.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import { rovingTarget } from '../roving.js';
-	import type { MenuEntry } from '../types.js';
+	import type { MenuEntry, IconSource } from '../types.js';
 
 	type Tab = {
 		id: string;
 		label: string;
-		icon?: IconName;
+		icon?: IconSource;
 		disabled?: boolean;
 		/** Document variant: shows a close button (and enables Delete / Ctrl+W, middle-click and the context-menu entries). */
 		closable?: boolean;

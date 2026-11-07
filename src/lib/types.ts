@@ -8,7 +8,7 @@ export type IconSource = IconName | IconDef | Snippet;
 
 export type MenuItem = {
 	label: string;
-	icon?: IconName;
+	icon?: IconSource;
 	disabled?: boolean;
 	/** Tint as a destructive action. */
 	danger?: boolean;
@@ -54,7 +54,7 @@ export type SortState = { key: string; dir: 1 | -1 } | null;
 export type Option<V extends string | number = string> = {
 	value: V;
 	label: string;
-	icon?: IconName;
+	icon?: IconSource;
 	description?: string;
 	disabled?: boolean;
 };
@@ -64,7 +64,7 @@ export type DateRange = { start?: string; end?: string };
 export type TreeNode = {
 	id: string;
 	label: string;
-	icon?: IconName;
+	icon?: IconSource;
 	disabled?: boolean;
 	children?: TreeNode[];
 	/** With `loadChildren`: marks a node whose children are fetched on first expand. */

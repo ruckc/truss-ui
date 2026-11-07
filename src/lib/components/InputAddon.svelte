@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { IconSource } from '../types.js';
 
 	/** Static text or an icon attached to an input inside an <InputGroup>, e.g. `https://`, `$`, `.com`, `USD`. */
-	let { icon, children }: { icon?: IconName; children?: Snippet } = $props();
+	let { icon, children }: { icon?: IconSource; children?: Snippet } = $props();
 </script>
 
 <span class="addon">
