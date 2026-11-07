@@ -3,6 +3,10 @@
 	import { toasts, type Toast } from '../toast.svelte.js';
 	import Icon from '../icons/Icon.svelte';
 	import Button from './Button.svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+
+	/** Any attribute (`data-testid`, `id`, ...) is forwarded to the region root. */
+	let { class: klass, ...rest }: HTMLAttributes<HTMLElement> = $props();
 
 	const glyph = { primary: 'info', success: 'success', warning: 'warning', danger: 'error' } as const;
 
@@ -26,7 +30,7 @@
 	}
 </script>
 
-<div class="tr-toaster" role="region" aria-label="Notifications">
+<div role="region" aria-label="Notifications" {...rest} class={['tr-toaster', klass]}>
 	{#each toasts.items as t (t.id)}
 		<div
 			class="toast"

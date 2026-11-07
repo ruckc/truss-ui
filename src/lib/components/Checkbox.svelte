@@ -18,7 +18,7 @@
 </script>
 
 <label class="cb" data-disabled={disabled}>
-	<input bind:this={el} type="checkbox" class="tr-visually-hidden" bind:checked {disabled} {onchange} {...rest} />
+	<input bind:this={el} type="checkbox" class="native" bind:checked {disabled} {onchange} {...rest} />
 	<span class="box" data-on={checked || indeterminate}>
 		{#if indeterminate}<Icon name="minus" />{:else if checked}<Icon name="tick" />{/if}
 	</span>
@@ -26,8 +26,10 @@
 </label>
 
 <style>
-	.cb { display: inline-flex; align-items: flex-start; gap: 8px; min-height: var(--tr-control-h-sm); cursor: pointer; }
+	.cb { position: relative; display: inline-flex; align-items: flex-start; gap: 8px; min-height: var(--tr-control-h-sm); cursor: pointer; }
 	.cb[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+	/* The native input overlays the visible box (transparent, same size) so it stays focusable and clickable, which lets Playwright's check()/uncheck() work without force. */
+	.native { position: absolute; z-index: 1; left: 0; top: 3px; width: 18px; height: 18px; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
 	.box { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 3px; border: 1px solid var(--tr-outline); border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-low); color: var(--tr-on-primary); transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease); }
 	.box :global(svg) { width: 14px; height: 14px; }
 	.cb:hover .box { background: var(--tr-surface-container-high); }

@@ -92,8 +92,8 @@ export const specs: Record<string, Spec> = {
 	NavList: { options: { orientation: ['horizontal', 'vertical'], items: B, variant: ['default', 'inline'] }, mode: 'full' },
 	Footer: { options: { variant: ['plain', 'bordered'], start: B, center: B, end: B, free: B, brand: B, meta: B, links: B, contained: B }, where: (c) => (!c.free || (!c.start && !c.center && !c.end && !c.brand && !c.meta && !c.links)) && (!(c.brand || c.meta || c.links) || (!c.start && !c.center && !c.end)), mode: 'pairwise' },
 	SkipLink: { options: { href: [N, '#content'], label: B }, mode: 'full' },
-	Navbar: { options: { start: B, center: B, end: B, sticky: B, variant: ['solid', 'translucent'], elevated: B, menu: B, menuAlign: ['center', 'end'], contained: B }, mode: 'pairwise' },
-	Sidebar: { options: { collapsed: B, active: [N, 'b'], headings: B, children: B, badges: B, hrefs: B }, mode: 'full' },
+	Navbar: { options: { brand: B, start: B, center: B, end: B, sticky: B, variant: ['solid', 'translucent'], elevated: B, menu: B, menuAlign: ['center', 'end'], contained: B }, mode: 'pairwise' },
+	Sidebar: { options: { shortcut: B, collapsed: B, active: [N, 'b'], headings: B, children: B, badges: B, hrefs: B }, mode: 'full' },
 	Shell: { options: { header: B, sidebar: B, aside: B, footer: B, sidebarCollapsed: B, asideOpen: B, theme: ['system', 'light', 'dark'], narrow: B }, mode: 'pairwise' },
 
 	// ───────────── data & feedback

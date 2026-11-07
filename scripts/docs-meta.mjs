@@ -16,7 +16,7 @@ export const meta = {
 	Toolbar: ['Actions', 'An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators.'],
 	ToolbarSeparator: ['Actions', 'A separator between groups of controls in a Toolbar.'],
 	SplitButton: ['Actions', 'A primary action with a dropdown of related actions, Blueprint-style.'],
-	MenuButton: ['Actions', 'A button that opens a menu (with nested submenus) and returns focus when it closes.'],
+	MenuButton: ['Actions', 'A button that opens a menu (with nested submenus) and returns focus when it closes. Extra attributes such as data-testid go to the trigger button.'],
 	Menu: ['Actions', 'A keyboard-navigable menu with icons, shortcuts, checkable items, dividers, headings and nested submenus.'],
 	ContextMenu: ['Actions', 'A menu opened by right-click, long-press or Shift+F10 on any content.'],
 
@@ -34,9 +34,9 @@ export const meta = {
 	Combobox: ['Choice', 'Autocomplete input: local or async (debounced, abortable) suggestions, optional free text.'],
 	MultiSelect: ['Choice', 'Tags with autocomplete, async options and on-the-fly creation.'],
 	TagInput: ['Choice', 'Free-form tags: Enter, comma or paste; validation and duplicate control.'],
-	Checkbox: ['Choice', 'A checkbox with indeterminate state and an optional hint.'],
-	RadioGroup: ['Choice', 'A group of radio buttons, vertical or horizontal.'],
-	Switch: ['Choice', 'An on/off toggle (role=switch).'],
+	Checkbox: ['Choice', 'A checkbox with indeterminate state and an optional hint. Extra attributes go to the native input, which overlays the visible box so test tools can check() it directly.'],
+	RadioGroup: ['Choice', 'A group of radio buttons, vertical or horizontal. Extra attributes go to the fieldset; an option\'s attrs go to its native radio input, which overlays the visible dot.'],
+	Switch: ['Choice', 'An on/off toggle (role=switch). Extra attributes go to the native input, which overlays the visible track so test tools can check() it directly.'],
 	Slider: ['Choice', 'Single-value or dual-thumb range slider with steps, tick marks and keyboard control.'],
 	ColorPicker: ['Choice', 'Saturation/brightness square, hue and opacity rails, hex entry, swatches and an eyedropper.'],
 
@@ -71,8 +71,8 @@ export const meta = {
 	NavList: ['Navigation', 'A labelled nav landmark wrapping a list of links, horizontal or vertical; the inline variant is for footers.'],
 	Footer: ['Layout', 'A page footer (contentinfo landmark) with start, centre and end regions (or brand, meta and links) that stack on narrow widths; optionally aligned to the Container width.'],
 	SkipLink: ['Layout', 'A link, hidden until focused, that jumps keyboard users past repeated chrome to the main content (the target needs tabindex="-1").'],
-	Navbar: ['Layout', 'A top bar with start, centre and end regions and a collapsible menu; optionally aligned to the Container width.'],
-	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges and an icon-only collapsed mode.'],
+	Navbar: ['Layout', 'A top bar with a brand (optionally a home link), start, centre and end regions and a collapsible menu; optionally aligned to the Container width. Extra attributes go to the header; startAttrs, centerAttrs and endAttrs go to the regions.'],
+	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. Extra attributes go to the nav element.'],
 
 	// Navigation
 	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation and lazy panels. The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
@@ -115,7 +115,7 @@ export const meta = {
 	Link: ['Typography', 'An anchor that opens external URLs in a new tab with an icon and a screen-reader announcement.'],
 
 	// Feedback
-	Toaster: ['Feedback', 'Renders the toast queue. Mount once; call toasts.success()/warning()/danger() anywhere.'],
+	Toaster: ['Feedback', 'Renders the toast queue. Mount once; call toasts.success()/warning()/danger() anywhere. Extra attributes go to the region element.'],
 	Callout: ['Feedback', 'An inline banner with intent, title, actions and dismiss.'],
 	Spinner: ['Feedback', 'Indeterminate or determinate circular progress.'],
 	ProgressBar: ['Feedback', 'A linear progress bar, determinate or indeterminate.'],
