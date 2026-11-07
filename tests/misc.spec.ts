@@ -50,11 +50,11 @@ if (wanted('Button'))
 			const bb = (await el.boundingBox())!;
 			await h.page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
 			await h.page.mouse.down();
-			await h.page.waitForTimeout(160); // let the press transition run
-			const tf = await el.evaluate((e) => getComputedStyle(e).transform);
+			// the :active transform is transitioned and sampled on whatever frame the machine gets to: poll until the
+			// scale has actually dropped below 1 rather than reading once after a fixed wait
+			const scale = () => el.evaluate((e) => { const m = getComputedStyle(e).transform.match(/^matrix\(([-\d.]+)/); return m ? Number(m[1]) : 1; });
+			await expect.poll(scale).toBeLessThan(1);
 			await h.page.mouse.up();
-			expect(tf).not.toBe('none');
-			expect(Number(tf.match(/matrix\(([-\d.]+)/)![1])).toBeLessThan(1);
 		});
 	});
 

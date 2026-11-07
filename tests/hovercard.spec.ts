@@ -68,15 +68,19 @@ if (wanted('HoverCard'))
 			const trigger = h.stage.getByTestId('hc-trigger');
 			const card = h.page.getByRole('dialog', { name: 'Record preview' });
 			await trigger.focus();
+			await expect(trigger).toBeFocused();
 			await expect(card).toHaveCount(0); // focus alone does not open it
 			await h.page.keyboard.press('Enter');
+			await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 			await expect(card).toBeVisible();
 			expect(await h.page.evaluate(() => location.hash)).not.toBe('#rec'); // the opening key did not follow the link
 			await expect(card.getByTestId('hc-action')).toBeFocused();
 			await h.page.keyboard.press('Escape');
 			await expect(card).toHaveCount(0);
 			await expect(trigger).toBeFocused();
+			await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 			await h.page.keyboard.press(' ');
+			await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 			await expect(card.getByTestId('hc-action')).toBeFocused();
 			// tabbing out of the card closes it
 			await h.page.keyboard.press('Tab');

@@ -66,8 +66,12 @@ test.describe('text colour role tokens', () => {
 		await h.mount('Button', { intent: 'primary', variant: 'filled', size: 'md', label: true });
 		const b = h.stage.locator('button').first();
 		const read = () => b.evaluate((el) => { const s = getComputedStyle(el); return [s.color, s.backgroundColor]; });
+		// colours are transitioned: only compare once no transition is running, or a mid-flight sample differs from the settled value
+		const settled = () => b.evaluate((el) => el.getAnimations().length);
+		await expect.poll(settled).toBe(0);
 		const before = await read();
 		await setTokens(h, { '--tr-primary-text': MARK });
+		await expect.poll(settled).toBe(0);
 		expect(await read()).toEqual(before);
 	});
 
