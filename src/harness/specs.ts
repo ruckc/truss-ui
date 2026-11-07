@@ -125,6 +125,7 @@ export const specs: Record<string, Spec> = {
 	Histogram: { options: { bins: ['auto', 5, 30], domain: B, data: ['few', 'many', 'empty'], title: B, range: B }, mode: 'full' },
 	Sparkline: { options: { values: ['flat', 'trend', 'nulls', 'single'], width: [60, 120], height: [20, 28] }, mode: 'full' },
 	ScatterChart: { options: { points: [1, 12, 40], groups: [0, 3, 8], size: B, labels: B, axisLabels: B, title: B }, mode: 'full' },
+	DensityChart: { options: { points: [1, 500, 30000], typed: B, groups: [0, 3], axisLabels: B, title: B }, mode: 'full' },
 	StatTile: { options: { value: ['number', 'text'], format: B, delta: [N, 'up', 'down', 'zero'], good: ['up', 'down'], spark: B }, mode: 'full' },
 	Graph: {
 		options: { edgeType: ['bezier', 'straight', 'step', 'smoothstep', 'avoid'], direction: ['LR', 'TB'], minimap: B, minimapPosition: ['bottom-right', 'bottom-left'], connectable: B, editable: B, nodeTypes: B, node: B, body: B, edgeLabel: B, ports: B, animated: B },

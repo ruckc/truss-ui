@@ -192,4 +192,9 @@ describe('server output shape', () => {
 			assert.match(mk(n), /<svg/, n);
 		}
 	});
+	test('DensityChart renders its canvas shell on the server without touching the browser', () => {
+		const html = mk('DensityChart', { points: 500, typed: true });
+		assert.match(html, /<canvas/);
+		assert.match(html, /500 points/);
+	});
 });

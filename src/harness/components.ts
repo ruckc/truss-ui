@@ -1,6 +1,6 @@
 import { createRawSnippet, type Component } from 'svelte';
 import * as K from '#lib';
-import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, StatTile } from '@ruckc/truss-chart';
+import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, DensityChart, StatTile } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
 import { Map as OLMap } from '@ruckc/truss-ol';
 import FooterLinksHarness from './FooterLinksHarness.svelte';
@@ -81,6 +81,19 @@ const seriesN = (n: number, len: number, o: { nulls?: boolean; negatives?: boole
 			return o.negatives && (k + i) % 3 === 0 ? -v : v;
 		})
 	}));
+/** Deterministic clustered point cloud (LCG + Box-Muller), as typed arrays plus a group slot per point. */
+function cloud(n: number, groups: number) {
+	const xs = new Float64Array(n), ys = new Float64Array(n), ids = new Uint8Array(n);
+	let s = 12345;
+	const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) || 1e-9;
+	for (let i = 0; i < n; i++) {
+		const k = i % 3, r = Math.sqrt(-2 * Math.log(rnd())), t = 2 * Math.PI * rnd();
+		xs[i] = 30 + k * 25 + 8 * r * Math.cos(t);
+		ys[i] = 40 + (k === 1 ? 20 : 0) + 8 * r * Math.sin(t);
+		ids[i] = groups ? k % groups : 0;
+	}
+	return { xs, ys, ids };
+}
 const lorem = Array.from({ length: 200 }, (_, i) => ((i * 7919) % 1000) / 10);
 
 // ───────────── generic pieces for composite components
@@ -303,6 +316,19 @@ export const builders: Record<string, Builder> = {
 	Histogram: { component: Histogram, props: (c) => bind(clean({ values: c.data === 'empty' ? [] : c.data === 'few' ? [1, 2, 2, 3, 5, 8, 9] : lorem, bins: c.bins, domain: c.domain ? [0, 100] : undefined, title: c.title ? 'Latency' : undefined }), 'range', c.range ? [20, 60] : null) },
 	Sparkline: { component: Sparkline, props: (c) => ({ values: ({ flat: [5, 5, 5, 5], trend: [1, 3, 2, 5, 8], nulls: [1, null, 3, null, 2], single: [4], allnull: [null, null, null] } as Record<string, (number | null)[]>)[c.values], width: c.width, height: c.height, color: c.color ? 'var(--tr-primary)' : undefined, label: c.label === null ? null : c.label ? 'Revenue' : undefined }) },
 	ScatterChart: { component: ScatterChart, props: (c) => clean({ points: Array.from({ length: c.points }, (_, i) => clean({ x: (i * 37) % 100, y: ((i * 53) % 80) + (i % 3) * 5, size: c.size ? 1 + ((i * 7) % 20) : undefined, group: c.groups ? `Group ${(i % c.groups) + 1}` : undefined, label: c.labels ? `Item ${i + 1}` : undefined })), xLabel: c.axisLabels ? 'Latency (ms)' : undefined, yLabel: c.axisLabels ? 'Errors' : undefined, title: c.title ? 'Latency vs errors' : undefined }) },
+	DensityChart: {
+		component: DensityChart,
+		props: (c) => {
+			const { xs, ys, ids } = cloud(c.points, c.groups);
+			const names = Array.from({ length: c.groups }, (_, i) => `Group ${i + 1}`);
+			return clean({
+				...(c.typed ? { xs, ys, groupIds: c.groups ? ids : undefined, groupNames: c.groups ? names : undefined } : { points: Array.from(xs, (x, i) => clean({ x, y: ys[i], group: c.groups ? names[ids[i]] : undefined })) }),
+				xLabel: c.axisLabels ? 'Latency (ms)' : undefined,
+				yLabel: c.axisLabels ? 'Errors' : undefined,
+				title: c.title ? 'Request density' : undefined
+			});
+		}
+	},
 	StatTile: { component: StatTile, props: (c) => clean({ label: 'Revenue', value: c.value === 'text' ? 'n/a' : 12480, format: c.format && c.value === 'number' ? (n: number) => `$${n}` : undefined, delta: ({ up: 4.2, down: -3.1, zero: 0 } as Record<string, number>)[c.delta], deltaGoodDirection: c.good, spark: c.spark ? [3, 5, 4, 7, 6, 9] : undefined }) },
 	Graph: {
 		component: Graph,
