@@ -638,6 +638,55 @@
 		"source": "src/lib/components/SplitButton.svelte"
 	},
 	{
+		"name": "Toolbar",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name (required: a page can hold several toolbars)."
+			},
+			{
+				"name": "orientation",
+				"type": "'horizontal' | 'vertical'",
+				"required": false,
+				"default": "'horizontal'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Layout direction."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Toolbar.svelte"
+	},
+	{
+		"name": "ToolbarSeparator",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "A separator between groups of controls in a Toolbar.",
+		"notes": "",
+		"extends": [],
+		"props": [],
+		"source": "src/lib/components/ToolbarSeparator.svelte"
+	},
+	{
 		"name": "EditableText",
 		"package": "@ruckc/truss-ui",
 		"category": "Text & numbers",
@@ -3405,6 +3454,121 @@
 		"source": "src/lib/components/Grid.svelte"
 	},
 	{
+		"name": "GridLayout",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A drag-and-resize tile grid for dashboards: snapping, vertical compaction, responsive columns and a full keyboard move/resize model with live-region announcements.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "GridItem[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Tiles in grid cells. Bound: drops and resizes write the new layout back."
+			},
+			{
+				"name": "cols",
+				"type": "number",
+				"required": false,
+				"default": "12",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Column count (the maximum when `breakpoints` is set)."
+			},
+			{
+				"name": "rowHeight",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Row height in px. Defaults to twice the density row height, so it follows density modes."
+			},
+			{
+				"name": "gap",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Space between tiles in px. Defaults to the `--tr-gap` token."
+			},
+			{
+				"name": "editable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Turn dragging, resizing and the keyboard model on or off."
+			},
+			{
+				"name": "breakpoints",
+				"type": "Record<number, number>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Container width in px (minimum) → column count, e.g. `{ 0: 1, 600: 6, 1000: 12 }`."
+			},
+			{
+				"name": "handle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSS selector of the element inside a tile that starts a drag. Omit to drag by the whole tile."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Dashboard layout'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the grid."
+			},
+			{
+				"name": "itemLabel",
+				"type": "(item: GridItem) => string",
+				"required": false,
+				"default": "(item: GridItem) => `Tile ${item.id}`",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of a tile."
+			},
+			{
+				"name": "onchange",
+				"type": "(layout: GridItem[]) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new layout after a drop, resize or keyboard commit."
+			},
+			{
+				"name": "tile",
+				"type": "Snippet<[{ item: GridItem }]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/GridLayout.svelte"
+	},
+	{
 		"name": "Hero",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
@@ -3773,6 +3937,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "'system' follows the OS; otherwise forces data-theme on <html>."
+			},
+			{
+				"name": "density",
+				"type": "'compact' | 'default' | 'comfortable'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Global density: sets `data-density` on <html>. Leave unset to keep the default (or your own attribute)."
 			},
 			{
 				"name": "breakpoint",
@@ -4245,18 +4418,18 @@
 		"name": "Tabs",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
-		"summary": "Line or pill tabs with arrow-key activation and lazy panels.",
-		"notes": "",
+		"summary": "Line, pill or document tabs with arrow-key activation and lazy panels. The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.",
+		"notes": "Document variant: renders the tab as a real link (client routing, open in new tab).",
 		"extends": [],
 		"props": [
 			{
 				"name": "tabs",
-				"type": "{ id: string; label: string; icon?: IconName; disabled?: boolean }[]",
-				"required": true,
-				"bindable": false,
+				"type": "Tab[]",
+				"required": false,
+				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The tabs: `{ id, label, icon?, disabled? }[]`."
+				"doc": "In the document variant the list is reordered in place (and `onreorder` fires), so bind it or apply `onreorder` yourself."
 			},
 			{
 				"name": "value",
@@ -4288,13 +4461,31 @@
 			},
 			{
 				"name": "variant",
-				"type": "'line' | 'pill'",
+				"type": "'line' | 'pill' | 'document'",
 				"required": false,
 				"default": "'line'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "Visual style of the control."
+			},
+			{
+				"name": "onclose",
+				"type": "(id: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Document variant: a closable tab was asked to close (button, middle-click, Delete / Ctrl+W, context menu). Remove it from `tabs` in response."
+			},
+			{
+				"name": "onreorder",
+				"type": "(ids: string[]) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Document variant: the new order of tab ids after a drag or Ctrl+Shift+Arrow."
 			}
 		],
 		"source": "src/lib/components/Tabs.svelte"
@@ -4303,7 +4494,7 @@
 		"name": "Tree",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
-		"summary": "A keyboard-complete tree with tri-state checkboxes and lazy-loaded children.",
+		"summary": "A keyboard-complete tree with tri-state checkboxes, lazy children, multi-select, virtualization, drag-and-drop moves and node menus.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -4333,7 +4524,27 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The selected item. Bind it with `bind:selected`."
+				"doc": "The single selected id, or with `multiple` the most recently picked (\"lead\") node."
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Multi-select: click, Ctrl/Cmd+click toggles, Shift+click or Shift+Arrow selects a range, Ctrl+A selects all visible nodes."
+			},
+			{
+				"name": "selectedIds",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `multiple`: the selected ids."
 			},
 			{
 				"name": "checkable",
@@ -4382,6 +4593,99 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called when an item is chosen."
+			},
+			{
+				"name": "onactivate",
+				"type": "(node: TreeNode) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Enter or double-click on an enabled node (\"open\"). A double-click still toggles an expandable node as well."
+			},
+			{
+				"name": "nodeMenu",
+				"type": "(node: TreeNode) => MenuEntry[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Context menu for a node: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu."
+			},
+			{
+				"name": "nodeActions",
+				"type": "Snippet<[node: TreeNode]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Trailing actions, revealed on hover and when the row is focused (Tab moves from the row into them)."
+			},
+			{
+				"name": "virtual",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Render only the rows in view (needs `height`; scrolls inside the tree)."
+			},
+			{
+				"name": "height",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height of the scrolling area (CSS length or px number). Also enables scrolling without `virtual`."
+			},
+			{
+				"name": "rowHeight",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Row height in px (default: the `--tr-tree-row-h` density token)."
+			},
+			{
+				"name": "overscan",
+				"type": "number",
+				"required": false,
+				"default": "8",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra rows rendered above and below the visible window."
+			},
+			{
+				"name": "draggable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Move nodes by pointer drag, or by keyboard: Ctrl+X to cut, then Ctrl+V (inside), Ctrl+Shift+V (after) or Ctrl+Alt+V (before) on the target."
+			},
+			{
+				"name": "canDrop",
+				"type": "(sources: TreeNode[], target: TreeNode, position: DropPosition) => boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Veto a drop. A node is never offered as a target of itself or its descendants."
+			},
+			{
+				"name": "ondrop",
+				"type": "(sources: TreeNode[], target: TreeNode, position: DropPosition) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The tree does not rearrange `nodes`: update your data here."
 			}
 		],
 		"source": "src/lib/components/Tree.svelte"
@@ -4471,6 +4775,16 @@
 			}
 		],
 		"source": "src/lib/components/Alert.svelte"
+	},
+	{
+		"name": "CommandPalette",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A modal fuzzy finder over registered commands and async providers, with groups, recents and full keyboard support.",
+		"notes": "",
+		"extends": [],
+		"props": [],
+		"source": "src/lib/components/CommandPalette.svelte"
 	},
 	{
 		"name": "Dialog",
@@ -4637,6 +4951,151 @@
 		"source": "src/lib/components/Drawer.svelte"
 	},
 	{
+		"name": "HoverCard",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A preview card on hover intent, focus plus Enter or long-press: a non-modal dialog with optional async loading and a skeleton.",
+		"notes": "A preview card for a trigger (a link, a record reference…). Opens on hover intent, keyboard (focused trigger + Enter or Space) or touch long-press; closes on Escape, outside press, or once the pointer has left both the trigger and the card for `closeDelay`. It is a non-modal dialog, so interactive content works, and it never takes focus on hover. A keyboard open moves focus into the card; Escape returns it to the trigger.",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is open. Bind it with `bind:open`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the card (it is announced as a dialog, not a tooltip)."
+			},
+			{
+				"name": "trigger",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The element the card previews. Its first focusable element (else the wrapper) gets `aria-haspopup`/`aria-expanded`."
+			},
+			{
+				"name": "children",
+				"type": "Snippet<[value: T]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Card content; receives the value resolved by `load` (undefined without one)."
+			},
+			{
+				"name": "load",
+				"type": "() => Promise<T>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fetches the card's data when it opens; a Skeleton shows meanwhile. A successful result is kept."
+			},
+			{
+				"name": "loading",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Replaces the default Skeleton while `load` is pending."
+			},
+			{
+				"name": "error",
+				"type": "Snippet<[reason: unknown]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shown when `load` rejects (default: a short message); reopening retries."
+			},
+			{
+				"name": "placement",
+				"type": "'top' | 'bottom' | 'left' | 'right'",
+				"required": false,
+				"default": "'bottom'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Preferred side; flips automatically when there is no room."
+			},
+			{
+				"name": "openDelay",
+				"type": "number",
+				"required": false,
+				"default": "500",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "ms the pointer must rest on the trigger before the card opens."
+			},
+			{
+				"name": "closeDelay",
+				"type": "number",
+				"required": false,
+				"default": "200",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "ms grace after the pointer leaves, so it can travel from the trigger into the card."
+			},
+			{
+				"name": "openKeys",
+				"type": "string[]",
+				"required": false,
+				"default": "['Enter', ' ']",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keys that open the card while the trigger is focused. A key that opens the card does not also activate the trigger."
+			}
+		],
+		"source": "src/lib/components/HoverCard.svelte"
+	},
+	{
+		"name": "Kbd",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "Renders a key combination (mod+shift+p) as one kbd per key, with Cmd on Apple platforms and Ctrl elsewhere.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "keys",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A key combination such as `mod+shift+p`, or a sequence such as `g h`. `mod` shows as ⌘ on Apple platforms and Ctrl elsewhere."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Kbd.svelte"
+	},
+	{
 		"name": "Popover",
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
@@ -4693,6 +5152,15 @@
 				"doc": "The element to position against (with `fixed`)."
 			},
 			{
+				"name": "placement",
+				"type": "'top' | 'bottom' | 'left' | 'right'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Side of the anchor to open on (flips to the opposite side when there is no room). Applies to `fixed` popovers only; unset keeps the default below-the-anchor placement with `align`."
+			},
+			{
 				"name": "children",
 				"type": "Snippet",
 				"required": true,
@@ -4705,21 +5173,80 @@
 		"source": "src/lib/components/Popover.svelte"
 	},
 	{
+		"name": "ShortcutSheet",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A dialog listing every registered shortcut, opened with ?.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is open. Bind it with `bind:open`."
+			},
+			{
+				"name": "shortcut",
+				"type": "string | null",
+				"required": false,
+				"default": "'?'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Key combination that toggles the sheet; `null` disables the built-in binding."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"default": "'Keyboard shortcuts'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			}
+		],
+		"source": "src/lib/components/ShortcutSheet.svelte"
+	},
+	{
 		"name": "Tooltip",
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
-		"summary": "A hover and focus hint that flips to stay on screen.",
+		"summary": "A hover and focus hint that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.",
 		"notes": "",
 		"extends": [],
 		"props": [
 			{
 				"name": "text",
 				"type": "string",
-				"required": true,
+				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The tooltip text."
+				"doc": "Plain-text hint. Optional when `content` or `shortcut` is given."
+			},
+			{
+				"name": "content",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Rich (non-interactive) content shown in the tip; the tip is `pointer-events: none`, so put no links or buttons in it."
+			},
+			{
+				"name": "shortcut",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A key combination (`mod+k`, `g h`) shown as keys inside the tip, so it is part of the accessible description. `mod` is ⌘ on Apple platforms and Ctrl elsewhere."
 			},
 			{
 				"name": "placement",
@@ -4903,7 +5430,7 @@
 		"name": "DataTable",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
-		"summary": "Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading.",
+		"summary": "Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading, typed columns, row actions, copy and export.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -5053,11 +5580,10 @@
 				"name": "rowHeight",
 				"type": "number",
 				"required": false,
-				"default": "32",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "px; every row is exactly this tall when `virtual`."
+				"doc": "px; every row is exactly this tall when `virtual`. Defaults to the `--tr-row-h` density token (32px)."
 			},
 			{
 				"name": "overscan",
@@ -5107,6 +5633,88 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called near the end of the list. Append to `rows` (or flip `hasMore` off); it is not called again until `rows.length` changes."
+			},
+			{
+				"name": "stale",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The rows are out of date while a refresh loads: dims them but keeps them visible and interactive, and marks the table `aria-busy`."
+			},
+			{
+				"name": "status",
+				"type": "Snippet<[info: { count: number; hasMore: boolean; loading: boolean }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Status text in the bar (paged or continuous), e.g. \"1,240 rows · streaming…\". Replaces the default row count."
+			},
+			{
+				"name": "oncancel",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Shows a Cancel button in the loading row; call it to abort the in-flight fetch."
+			},
+			{
+				"name": "onactivate",
+				"type": "(row: T) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Enter or double-click on a row (Space only selects)."
+			},
+			{
+				"name": "onfocusrow",
+				"type": "(row: T) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "A row received focus (mouse or keyboard); not called for focus inside a row's inner controls."
+			},
+			{
+				"name": "rowMenu",
+				"type": "(row: T) => MenuEntry[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Context menu for a row: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "BCP 47 locale for default number and date formatting (default: the runtime locale)."
+			},
+			{
+				"name": "headerExtra",
+				"type": "Snippet<[column: Column<T>]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Rendered under each column's label, e.g. a type glyph, null % or a sparkline."
+			},
+			{
+				"name": "exporters",
+				"type": "{ label: string; serialize: ExportSerializer<T> }[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra entries in the toolbar's Copy / Export menu, e.g. SQL `VALUES`."
 			},
 			{
 				"name": "filterable",
@@ -5681,19 +6289,19 @@
 		"name": "Skeleton",
 		"package": "@ruckc/truss-ui",
 		"category": "Feedback",
-		"summary": "Shimmering placeholders for text, blocks and avatars.",
+		"summary": "Shimmering placeholders for text, blocks and avatars, plus table, tree, card and page-header layout presets.",
 		"notes": "",
 		"extends": [],
 		"props": [
 			{
 				"name": "variant",
-				"type": "'text' | 'rect' | 'circle'",
+				"type": "'text' | 'rect' | 'circle' | 'table' | 'tree' | 'card' | 'header'",
 				"required": false,
 				"default": "'text'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visual style of the control."
+				"doc": "`text`, `rect` and `circle` are single bars; `table`, `tree`, `card` and `header` are layout presets sized from the density tokens."
 			},
 			{
 				"name": "lines",
@@ -5722,6 +6330,34 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Height in pixels (or any CSS length)."
+			},
+			{
+				"name": "rows",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Preset rows: table body rows (default 5), tree rows (6) or card text lines (3)."
+			},
+			{
+				"name": "cols",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Table columns (default 4)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Loading'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visually hidden text announced to assistive tech while loading."
 			}
 		],
 		"source": "src/lib/components/Skeleton.svelte"
@@ -6061,7 +6697,7 @@
 		"name": "LineChart",
 		"package": "@ruckc/truss-chart",
 		"category": "Charts",
-		"summary": "Line and area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.",
+		"summary": "Line, area, stacked and 100% stacked area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -6122,6 +6758,16 @@
 				"doc": "Fill the area under each line."
 			},
 			{
+				"name": "stacked",
+				"type": "boolean | 'percent'",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Only meaningful with `area`. `true` stacks the series; `'percent'` normalises each x to 100%. Missing values count as 0 in a stack; tooltips and the table show the raw values."
+			},
+			{
 				"name": "zeroBaseline",
 				"type": "boolean",
 				"required": false,
@@ -6153,6 +6799,122 @@
 			}
 		],
 		"source": "packages/charts/src/lib/LineChart.svelte"
+	},
+	{
+		"name": "ScatterChart",
+		"package": "@ruckc/truss-chart",
+		"category": "Charts",
+		"summary": "Scatter plots with optional size and group-colour encoding, hover and arrow-key readout, and a table view.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "points",
+				"type": "ScatterPoint[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`size` encodes a third value as marker diameter; `group` picks the (fixed-order, max 8) palette colour and legend entry."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the title."
+			},
+			{
+				"name": "height",
+				"type": "number",
+				"required": false,
+				"default": "280",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height in pixels (or any CSS length)."
+			},
+			{
+				"name": "xLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "yLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "sizeLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Size'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of the size dimension in tooltips and the table."
+			},
+			{
+				"name": "sizeRange",
+				"type": "[number, number]",
+				"required": false,
+				"default": "[8, 24]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Marker diameter in px for the smallest and largest `size`. Never drawn below 8px."
+			},
+			{
+				"name": "xFormat",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "fmtValue",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats x-axis numbers."
+			},
+			{
+				"name": "yFormat",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "fmtValue",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats value-axis numbers and tooltip values."
+			},
+			{
+				"name": "sizeFormat",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "fmtValue",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "packages/charts/src/lib/ScatterChart.svelte"
 	},
 	{
 		"name": "Sparkline",
@@ -6215,6 +6977,82 @@
 		"source": "packages/charts/src/lib/Sparkline.svelte"
 	},
 	{
+		"name": "StatTile",
+		"package": "@ruckc/truss-chart",
+		"category": "Charts",
+		"summary": "A KPI tile: big number, label, colour-and-arrow delta vs the previous period and an optional sparkline.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "value",
+				"type": "number | string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "format",
+				"type": "(n: number) => string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats a numeric `value` (default: grouped, max 2 decimals)."
+			},
+			{
+				"name": "delta",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Change vs the previous period, in percent (4.2 means +4.2%)."
+			},
+			{
+				"name": "deltaLabel",
+				"type": "string",
+				"required": false,
+				"default": "'vs previous'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "deltaGoodDirection",
+				"type": "'up' | 'down'",
+				"required": false,
+				"default": "'up'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which direction of change is good: picks the success or danger colour. The arrow and signed text carry the meaning without colour."
+			},
+			{
+				"name": "spark",
+				"type": "number[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Recent values for a trailing trend line."
+			}
+		],
+		"source": "packages/charts/src/lib/StatTile.svelte"
+	},
+	{
 		"name": "Graph",
 		"package": "@ruckc/truss-graph",
 		"category": "Graph",
@@ -6262,6 +7100,26 @@
 				"doc": "Id of the selected edge. Bind it with `bind:selectedEdge`."
 			},
 			{
+				"name": "collapsed",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ids of collapsed nodes: everything downstream of them is hidden. Use `collapse(id)` / `expand(id)` or bind this."
+			},
+			{
+				"name": "hiddenEdgeKinds",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Edge kinds currently filtered out (the legend toggles these). Edges without a kind count as `neutral`."
+			},
+			{
 				"name": "height",
 				"type": "number | string",
 				"required": false,
@@ -6279,7 +7137,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Default routing for every edge (an edge's own `type` wins): bezier, straight, step, smoothstep, or avoid (steers around nodes)."
+				"doc": "Default routing for every edge (an edge's own `type` wins): bezier, straight, step, smoothstep, or avoid (steers around nodes; falls back to smoothstep on large graphs)."
 			},
 			{
 				"name": "direction",
@@ -6289,7 +7147,26 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Which sides the default ports use, and the direction of auto layout."
+				"doc": "Which sides the default ports use, and the direction of the layered layout."
+			},
+			{
+				"name": "layout",
+				"type": "GraphLayout",
+				"required": false,
+				"default": "'layered'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Algorithm used by `layout()` and the auto-layout button. `force` and `radial` also run once on mount. Default `layered` keeps your positions on mount."
+			},
+			{
+				"name": "legend",
+				"type": "boolean | GraphLegend",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Key for node and edge kinds. `true` derives it from the kinds in use; or pass labels per kind. Edge entries toggle `hiddenEdgeKinds`."
 			},
 			{
 				"name": "connectable",
