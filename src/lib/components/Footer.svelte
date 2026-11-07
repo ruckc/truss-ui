@@ -25,7 +25,7 @@
 		brand?: Snippet;
 		/** Small print (e.g. copyright) stacked directly under `brand`. */
 		meta?: Snippet;
-		/** One or more link groups, right-aligned on the same row when wide. */
+		/** One or more link groups, right-aligned on the same row when wide. Use `<NavList variant="inline">` or `<NavLink variant="inline">` so link text shares edges with `meta` and plain links. */
 		links?: Snippet;
 		/** Free-form content; replaces the three regions. */
 		children?: Snippet;

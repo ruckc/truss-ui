@@ -106,6 +106,56 @@ if (wanted('Footer'))
 		});
 	});
 
+if (wanted('Footer') || wanted('NavLink'))
+	test.describe('NavLink inline variant in Footer links', () => {
+		const mount = (h: any, width: number, extra = {}) => h.mount('FooterLinks', { variant: 'inline', list: true, ...extra }, { width });
+		const pad = (l: any) => l.evaluate((e: Element) => { const c = getComputedStyle(e); return [c.paddingLeft, c.paddingRight, c.minHeight]; });
+
+		test('NavLink and NavList are unchanged by default (padding and min-height)', async ({ h }) => {
+			await h.mount('NavLink', {});
+			const a = h.stage.getByRole('link', { name: 'Docs' });
+			expect((await pad(a)).slice(0, 2)).toEqual(['12px', '12px']);
+			expect(parseFloat((await pad(a))[2])).toBeGreaterThan(0);
+			await expect(a).not.toHaveAttribute('data-variant');
+			await h.mount('NavList', { items: true });
+			expect((await pad(h.stage.getByRole('link', { name: 'Home' }))).slice(0, 2)).toEqual(['12px', '12px']);
+		});
+
+		test('inline drops padding and min-height, keeps hover affordance', async ({ h }) => {
+			await mount(h, 900);
+			const a = h.stage.getByRole('link', { name: 'Docs' });
+			expect(await pad(a)).toEqual(['0px', '0px', '0px']);
+			await expect(a).toHaveAttribute('data-variant', 'inline');
+			await a.hover();
+			await expect.poll(() => a.evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe('underline');
+		});
+
+		test('narrow: the first link text starts at the same x as meta', async ({ h }) => {
+			await mount(h, 375);
+			const [m, l] = [await box(h.stage.getByTestId('meta')), await box(h.stage.getByRole('link', { name: 'Docs' }))];
+			expect(Math.abs(l.x - m.x)).toBeLessThan(1.5);
+			expect(await h.stage.evaluate((s: HTMLElement) => s.scrollWidth <= s.clientWidth)).toBe(true);
+		});
+
+		for (const width of [900, 375])
+			test(`a NavLink and a plain mailto link share text edges and baseline (${width}px)`, async ({ h }) => {
+				await mount(h, width, { list: false });
+				const [l, m] = [await box(h.stage.getByRole('link', { name: 'Docs' })), await box(h.stage.getByTestId('mail'))];
+				expect(Math.abs(l.height - m.height)).toBeLessThan(1.5);
+				expect(Math.abs(l.y + l.height - (m.y + m.height))).toBeLessThan(1.5);
+				// no inner padding: the gap between the two is the Footer's 24px column gap
+				expect(m.x - (l.x + l.width)).toBeCloseTo(24, 0);
+			});
+
+		test('wide: the list is as tall as plain links and the group ends at the right edge', async ({ h }) => {
+			await mount(h, 900);
+			const [l, m, ft] = [await box(h.stage.getByRole('link', { name: 'Status' })), await box(h.stage.getByTestId('mail')), await box(h.stage.locator('footer'))];
+			expect(Math.abs(l.height - m.height)).toBeLessThan(1.5);
+			expect(Math.abs(ft.x + ft.width - (m.x + m.width) - 32)).toBeLessThan(2); // only the footer gutter remains
+			expect(m.x).toBeGreaterThan(l.x + l.width);
+		});
+	});
+
 if (wanted('Footer'))
 	test.describe('Footer regions', () => {
 		test('start + end without center: end stays right-aligned, start left', async ({ h }) => {
