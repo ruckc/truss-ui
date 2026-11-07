@@ -1,11 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let { checked = $bindable(false), disabled = false, children, ...rest }: { checked?: boolean; disabled?: boolean; children?: Snippet; 'aria-label'?: string } = $props();
+	let { checked = $bindable(false), disabled = false, onchange, children, ...rest }: { checked?: boolean; disabled?: boolean; /** Called with the new state after the user toggles the switch. Not called for programmatic changes to `checked`. */ onchange?: (checked: boolean) => void; children?: Snippet; 'aria-label'?: string } = $props();
 </script>
 
 <label class="sw" data-disabled={disabled}>
-	<input type="checkbox" role="switch" class="native" bind:checked {disabled} {...rest} />
+	<input type="checkbox" role="switch" class="native" bind:checked {disabled} onchange={(e) => onchange?.(e.currentTarget.checked)} {...rest} />
 	<span class="track" data-on={checked}><span class="thumb"></span></span>
 	{#if children}<span>{@render children()}</span>{/if}
 </label>

@@ -8,9 +8,10 @@
 		disabled = false,
 		hint,
 		onchange,
+		oncheckedchange,
 		children,
 		...rest
-	}: { checked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; children?: Snippet; 'aria-label'?: string; tabindex?: number } = $props();
+	}: { checked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; /** The native change event (unchanged). Read the state with `e.currentTarget.checked`. */ onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; /** Value form of `onchange`: called with the new `checked` state after the user toggles. Not called for programmatic changes. */ oncheckedchange?: (checked: boolean) => void; children?: Snippet; 'aria-label'?: string; tabindex?: number } = $props();
 
 	// bound before any effect runs (bind:this is set during mount), so no null guard is needed
 	let el: HTMLInputElement;
@@ -18,7 +19,7 @@
 </script>
 
 <label class="cb" data-disabled={disabled}>
-	<input bind:this={el} type="checkbox" class="native" bind:checked {disabled} {onchange} {...rest} />
+	<input bind:this={el} type="checkbox" class="native" bind:checked {disabled} onchange={(e) => { onchange?.(e); oncheckedchange?.(e.currentTarget.checked); }} {...rest} />
 	<span class="box" data-on={checked || indeterminate}>
 		{#if indeterminate}<Icon name="minus" />{:else if checked}<Icon name="tick" />{/if}
 	</span>
