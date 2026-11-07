@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
+	import Kbd from './Kbd.svelte';
 	import Menu from './Menu.svelte';
 	import type { MenuEntry, MenuItem } from '../types.js';
 
@@ -69,7 +70,7 @@
 					<a href={it.href} data-i={i} role="menuitem" data-danger={it.danger} onclick={(e) => follow(e, it)}>
 						<span class="lead">{#if it.icon}<Icon name={it.icon} />{/if}</span>
 						<span class="lbl">{it.label}</span>
-						{#if it.shortcut}<kbd>{it.shortcut}</kbd>{/if}
+						{#if it.shortcut}<Kbd keys={it.shortcut} />{/if}
 					</a>
 				{:else}
 				<button
@@ -79,7 +80,7 @@
 				>
 					<span class="lead">{#if it.checked}<Icon name="tick" />{:else if it.icon}<Icon name={it.icon} />{/if}</span>
 					<span class="lbl">{it.label}</span>
-					{#if it.shortcut}<kbd>{it.shortcut}</kbd>{/if}
+					{#if it.shortcut}<Kbd keys={it.shortcut} />{/if}
 					{#if it.items}<Icon name="chevron-right" />{/if}
 				</button>
 				{/if}
@@ -102,7 +103,7 @@
 	button[data-danger='true'], a[data-danger='true'] { color: var(--tr-danger); }
 	.lead { display: inline-flex; width: 16px; flex: none; }
 	.lbl { flex: 1; }
-	kbd { font: var(--tr-text-xs) var(--tr-font-mono); color: var(--tr-on-surface-variant); }
+	.menu :global(.tr-kbd) { color: var(--tr-on-surface-variant); }
 	.sep { height: 1px; margin: 4px 0; background: var(--tr-outline-variant); }
 	.heading { padding: 6px 8px 2px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	.sub { position: absolute; top: -5px; left: calc(100% + 2px); z-index: 60; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); }

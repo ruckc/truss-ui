@@ -9,6 +9,7 @@ import ShellHarness from './ShellHarness.svelte';
 import ToolbarHarness from './ToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
+import KeysCommandsHarness from './KeysCommandsHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
@@ -164,7 +165,8 @@ export const builders: Record<string, Builder> = {
 	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
-	Tooltip: { component: K.Tooltip, props: (c) => ({ text: 'Helpful tip', placement: c.placement, delay: c.delay, children: html('<button type="button" data-testid="tip-target">Hover me</button>') }) },
+	Tooltip: { component: K.Tooltip, props: (c) => clean({ text: 'Helpful tip', shortcut: c.shortcut ? 'mod+shift+k' : undefined, content: c.rich ? html('<em data-testid="rich">Rich note</em>') : undefined, placement: c.placement, delay: c.delay, children: html('<button type="button" data-testid="tip-target">Hover me</button>') }) },
+	KeysCommands: { component: KeysCommandsHarness, props: () => ({}), settle: 30 },
 	Tabs: {
 		component: K.Tabs,
 		props: (c) =>

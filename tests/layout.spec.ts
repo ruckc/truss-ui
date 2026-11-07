@@ -323,7 +323,10 @@ if (wanted('Tooltip'))
 				await expect(h.page.getByRole('tooltip')).toHaveCount(0);
 				await target.hover();
 				const tip = h.page.getByRole('tooltip');
-				await expect(tip).toHaveText('Helpful tip', { timeout: 2000 });
+				await expect(tip).toHaveText(/^Helpful tip/, { timeout: 2000 });
+				await expect(tip.locator('kbd')).toHaveCount(c.shortcut ? 3 : 0); // Ctrl, Shift, K
+				await expect(tip.getByTestId('rich')).toHaveCount(c.rich ? 1 : 0);
+				if (c.shortcut) await expect(target).toHaveAttribute('aria-keyshortcuts', 'Control+Shift+K');
 				await expect(target).toHaveAttribute('aria-describedby', /.+/).catch(async () => expect(h.stage.locator('.host')).toHaveAttribute('aria-describedby', /.+/));
 				// placement relative to the target (there is room on every side)
 				const t = (await target.boundingBox())!, b = (await tip.boundingBox())!;

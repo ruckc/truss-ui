@@ -63,6 +63,37 @@ const name = await dialogs.prompt('Name the project:', &#123;
 	<Button variant="outlined" onclick={demoPrompt}>prompt()</Button>
 </div>
 
+<h2>Hotkeys and commands</h2>
+<p>A single window <code>keydown</code> listener (installed with the first binding) drives every shortcut. <code>mod</code> means ⌘ on Apple platforms and Ctrl elsewhere; a space separates the steps of a sequence such as <code>g h</code>, which resets after a second or on a stray key. Shortcuts are ignored while the user types in an input, textarea, select or contenteditable element unless the binding sets <code>allowInInput</code>. Global bindings pause while a modal scope (the palette, the shortcut sheet) is on top. Binding the same combination twice in one scope logs a warning in development.</p>
+<pre><code>import &#123; registerCommand, hotkeys &#125; from '@ruckc/truss-ui';
+
+// a command: listed in the palette, and bound to its shortcut while registered
+const off = registerCommand(&#123;
+  id: 'go-home', label: 'Go to home', group: 'Navigate', keywords: ['start'],
+  shortcut: 'g h', run: () => goto('/')
+&#125;);
+off();   // unregister (call it from onDestroy or an effect cleanup)
+
+// a bare shortcut
+hotkeys.register('mod+shift+p', () => togglePanel(), &#123; description: 'Toggle panel', group: 'View' &#125;);
+
+// hold the global bindings while your own modal is open
+const release = hotkeys.pushScope('my-modal');</code></pre>
+<p>Mount <a href="/docs/command-palette/">&lt;CommandPalette /&gt;</a> (opens with <code>mod+k</code>) and <a href="/docs/shortcut-sheet/">&lt;ShortcutSheet /&gt;</a> (opens with <code>?</code>) once in your root layout. The palette fuzzy-filters the registered commands, lists recently run ones first, and can query async <code>providers</code> for extra results such as search hits. It is a combobox over a listbox, and announces the result count through a polite live region.</p>
+<pre><code>&lt;CommandPalette providers=&#123;[&#123;
+  id: 'docs', label: 'Documents',
+  search: async (q, signal) => (await find(q, signal)).map((d) => (&#123; id: d.id, label: d.title, run: () => goto(d.url) &#125;))
+&#125;]&#125; /&gt;
+&lt;ShortcutSheet /&gt;</code></pre>
+
+<h2>Key caps</h2>
+<p><a href="/docs/kbd/">&lt;Kbd keys="mod+shift+p" /&gt;</a> renders one <code>&lt;kbd&gt;</code> per key. <a href="/docs/tooltip/">Tooltip</a> and <a href="/docs/button/">Button</a> take a <code>shortcut</code> prop that shows it in the tooltip (part of its accessible description) and sets <code>aria-keyshortcuts</code>; it is display only, so bind the key with <code>registerCommand</code> or <code>hotkeys</code>. The helpers are exported too.</p>
+<pre><code>import &#123; formatCombo, matches, parseCombo &#125; from '@ruckc/truss-ui';
+
+formatCombo('mod+shift+p', 'apple');   // ['⇧', '⌘', 'P']
+formatCombo('mod+shift+p', 'other');   // ['Ctrl', 'Shift', 'P']
+matches(event, 'mod+k');               // does this KeyboardEvent match the combo?</code></pre>
+
 <h2>Durations</h2>
 <pre><code>import &#123; parseDuration, formatDuration &#125; from '@ruckc/truss-ui';
 
