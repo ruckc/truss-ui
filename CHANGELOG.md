@@ -1,3 +1,17 @@
+## [1.8.0](https://github.com/ruckc/truss-ui/compare/v1.7.0...v1.8.0) (2026-11-07)
+
+### Features
+
+* async undoable toasts and busy confirm dialogs ([483b9fe](https://github.com/ruckc/truss-ui/commit/483b9fe2e4e3d85238f6839f054878ec3a1a025e)), closes [#75](https://github.com/ruckc/truss-ui/issues/75)
+* **datatable:** height="fill" to fill the parent's height ([eb79855](https://github.com/ruckc/truss-ui/commit/eb798552bf8e47a679735a2fc5b5f4e4e1558aaa)), closes [#77](https://github.com/ruckc/truss-ui/issues/77)
+* **datatable:** inline cell editing ([f320f1a](https://github.com/ruckc/truss-ui/commit/f320f1a632e68ae0e6a3ee57c9154873ecd1288a)), closes [#77](https://github.com/ruckc/truss-ui/issues/77)
+* **graph:** incremental layout with pinned nodes ([e407e1f](https://github.com/ruckc/truss-ui/commit/e407e1fdb2da40dd71c4eda04168679a7eb48770))
+* **graph:** node callbacks, categorical colours, overlays inside nodes ([5dc1799](https://github.com/ruckc/truss-ui/commit/5dc1799e847fc41616d3b3bf46f695851d8db1de)), closes [#78](https://github.com/ruckc/truss-ui/issues/78)
+* IconSource everywhere and TreeNode badge, description and data ([ada41a9](https://github.com/ruckc/truss-ui/commit/ada41a9c0c6fdd04f0674fff9b54ffa01235d412)), closes [#79](https://github.com/ruckc/truss-ui/issues/79)
+* **split-pane:** pixel sizes, persistence and collapsible panes ([65b9cc2](https://github.com/ruckc/truss-ui/commit/65b9cc26cc74b14e65a8ca313dd4a37d61162b53)), closes [#76](https://github.com/ruckc/truss-ui/issues/76)
+* **tabs:** headless strip and fill mode ([5681bb4](https://github.com/ruckc/truss-ui/commit/5681bb4f5184a22e8389e7dcc2fa58b9173c9c10)), closes [#74](https://github.com/ruckc/truss-ui/issues/74)
+* value onchange callbacks on Select, Switch and Checkbox ([34fa0ac](https://github.com/ruckc/truss-ui/commit/34fa0acdef38c9253c8768196a736af78effb271)), closes [#73](https://github.com/ruckc/truss-ui/issues/73)
+
 ## [1.7.0](https://github.com/ruckc/truss-ui/compare/v1.6.0...v1.7.0) (2026-11-07)
 
 ### Features
