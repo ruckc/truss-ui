@@ -105,3 +105,18 @@ if (wanted('Footer'))
 			expect(await h.audit()).toEqual([]);
 		});
 	});
+
+if (wanted('Footer'))
+	test.describe('Footer regions', () => {
+		test('start + end without center: end stays right-aligned, start left', async ({ h }) => {
+			await h.mount('Footer', { variant: 'plain', start: true, center: false, end: true }, { width: 1000 });
+			const inner = await box(h.stage.locator('footer .in'));
+			const s = await box(h.stage.locator('footer .s'));
+			const e = await box(h.stage.locator('footer .e'));
+			expect(s.x).toBeLessThan(inner.x + inner.width / 3);
+			// end's content sits against the trailing edge, not in the middle column
+			const last = await box(h.stage.locator('footer .e > *').last());
+			expect(inner.x + inner.width - (last.x + last.width)).toBeLessThan(40);
+			expect(e.x).toBeGreaterThan(inner.x + inner.width / 2);
+		});
+	});

@@ -71,8 +71,11 @@
 	.c { justify-content: center; }
 	.e { justify-content: flex-end; }
 	.s:empty, .c:empty, .e:empty { display: none; }
+	/* each region keeps its own column, so an empty centre doesn't pull `end` into the middle */
+	.s { grid-column: 1; } .c { grid-column: 2; } .e { grid-column: 3; }
 	@container (max-width: 640px) {
 		.in:not(.free) { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+		.s, .c, .e { grid-column: auto; }
 		.c, .e, .l { justify-content: flex-start; }
 	}
 </style>
