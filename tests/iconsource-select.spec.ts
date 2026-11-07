@@ -36,7 +36,7 @@ if (wanted('Panel') || wanted('Callout') || wanted('Input') || wanted('Segmented
 				});
 			if (wanted('Select'))
 				test(`Select option icon as ${kind}`, async ({ h }) => {
-					await h.mount('Select', { iconOptions: true, iconKind: kind, value: 'a', searchable: true });
+					await h.mount('Select', { nullOption: true, iconOptions: true, iconKind: kind, value: 'a', searchable: true });
 					await expectIcon(h, kind, h.stage.locator('.trigger'));
 					await h.stage.locator('.trigger').click();
 					await expectIcon(h, kind, h.stage.locator('ul[role=listbox]'));
@@ -49,3 +49,40 @@ if (wanted('Panel') || wanted('Callout') || wanted('Input') || wanted('Segmented
 		}
 	});
 
+// ───────────────────────────── #59: Select with a null option value
+if (wanted('Select'))
+	test.describe('Select nullable value', () => {
+		const trigger = (h: Harness) => h.stage.locator('.trigger');
+		const nullCombo = { nullOption: true, searchable: true, placeholder: true, label: true };
+
+		test('undefined shows the placeholder; null shows the None option label', async ({ h }) => {
+			await h.mount('Select', nullCombo);
+			await expect(trigger(h)).toContainText('Choose one…');
+			await expect(trigger(h).locator('.value')).toHaveAttribute('data-placeholder', 'true');
+			await h.mount('Select', { ...nullCombo, value: 'null' });
+			await expect(trigger(h)).toContainText('None');
+			await expect(trigger(h).locator('.value')).toHaveAttribute('data-placeholder', 'false');
+		});
+
+		test('picking None binds null; picking another option binds its value', async ({ h }) => {
+			await h.mount('Select', { ...nullCombo, value: 'a' });
+			await trigger(h).click();
+			await h.page.getByRole('option', { name: 'None' }).click();
+			expect(await h.val('value')).toBeNull();
+			await expect(trigger(h)).toContainText('None');
+			await trigger(h).click();
+			await expect(h.page.getByRole('option', { name: 'None' })).toHaveAttribute('aria-selected', 'true');
+			await h.page.getByRole('option', { name: 'Bravo' }).click();
+			expect(await h.val('value')).toBe('b');
+		});
+
+		test('keyboard and the filter reach the None option', async ({ h }) => {
+			await h.mount('Select', { ...nullCombo, value: 'a' });
+			await trigger(h).click();
+			await h.page.keyboard.type('non');
+			await expect(h.page.getByRole('option')).toHaveCount(1);
+			await h.page.keyboard.press('Enter');
+			expect(await h.val('value')).toBeNull();
+			await expect(trigger(h)).toContainText('None');
+		});
+	});
