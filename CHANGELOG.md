@@ -1,3 +1,20 @@
+## [1.6.0](https://github.com/ruckc/truss-ui/compare/v1.5.1...v1.6.0) (2026-11-07)
+
+### Features
+
+* accept IconSource for every icon prop ([b14030c](https://github.com/ruckc/truss-ui/commit/b14030c0be3724a5b80c7b565a3124be462f7be4)), closes [#55](https://github.com/ruckc/truss-ui/issues/55)
+* **charts:** per-series colour override ([5f2a0f8](https://github.com/ruckc/truss-ui/commit/5f2a0f859fa132a694e28a3bb03b8ed5785397af)), closes [#56](https://github.com/ruckc/truss-ui/issues/56)
+* **commands:** hide inline shortcuts and a > command mode ([b0fdc83](https://github.com/ruckc/truss-ui/commit/b0fdc835b58dbed2b4e86871027dba8c6e3ef05d)), closes [#53](https://github.com/ruckc/truss-ui/issues/53)
+* **datatable:** per-column cell snippets and a default fallback ([8512332](https://github.com/ruckc/truss-ui/commit/85123326cab898f910060a089680dbe3db38ba24)), closes [#57](https://github.com/ruckc/truss-ui/issues/57)
+* **file-upload:** replace mode and handled failures ([1531a7c](https://github.com/ruckc/truss-ui/commit/1531a7c7084ef246f9566bc1e09ed298cd64d7f5)), closes [#60](https://github.com/ruckc/truss-ui/issues/60)
+* forward test ids and rest attributes on composites ([5f76aec](https://github.com/ruckc/truss-ui/commit/5f76aecc207300c4561c1b7ca3c352423f1f8d5e)), closes [#54](https://github.com/ruckc/truss-ui/issues/54)
+* **navbar:** brand slot ([08b2aee](https://github.com/ruckc/truss-ui/commit/08b2aee12daf25abaf11b3ff26a3e4106c28b11a)), closes [#51](https://github.com/ruckc/truss-ui/issues/51)
+* **number-input:** onchange and allowEmpty ([54c83c5](https://github.com/ruckc/truss-ui/commit/54c83c506210045379d7cae3bf8c57e9ca6e26ec)), closes [#58](https://github.com/ruckc/truss-ui/issues/58)
+* **select:** nullable option value ([f7f5ce2](https://github.com/ruckc/truss-ui/commit/f7f5ce2903f3255012d9dec939a4c7d1ee2e2a4c)), closes [#59](https://github.com/ruckc/truss-ui/issues/59)
+* **sidebar:** shortcut tooltip, IconSource icons and per-item attrs ([68ba33c](https://github.com/ruckc/truss-ui/commit/68ba33cfb46d98f68d55e4622b78af4cc8a73d72)), closes [#51](https://github.com/ruckc/truss-ui/issues/51)
+* **slider:** synced number input ([d9a4d66](https://github.com/ruckc/truss-ui/commit/d9a4d666fd35335a903fd724517725d9f47a7ca6)), closes [#61](https://github.com/ruckc/truss-ui/issues/61)
+* **tabs:** tabExtra snippet for document tabs ([09494e4](https://github.com/ruckc/truss-ui/commit/09494e41cbe65f8571f97ba1afe3481e1bef9cb9)), closes [#52](https://github.com/ruckc/truss-ui/issues/52)
+
 ## [1.5.1](https://github.com/ruckc/truss-ui/compare/v1.5.0...v1.5.1) (2026-11-07)
 
 ### Bug Fixes
