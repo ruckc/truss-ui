@@ -655,13 +655,13 @@ if (wanted('Tree'))
 
 				// tri-state checking
 				if (c.checkable) {
-					await tree.locator('li[data-id="a1"]').locator('.box').click();
+					await tree.locator('li[data-id="a1"]').locator('input[type="checkbox"]').click();
 					expect(await h.val('checked')).toEqual(['a1']);
 					await expect(alpha.locator('input')).toHaveJSProperty('indeterminate', true);
-					await alpha.locator('.box').click(); // checking the parent checks every leaf
+					await alpha.locator('input[type="checkbox"]').click(); // checking the parent checks every leaf
 					expect((await h.val('checked')).sort()).toEqual(['a1', 'a2']);
 					await expect(alpha.locator('input')).toHaveJSProperty('checked', true);
-					await alpha.locator('.box').click();
+					await alpha.locator('input[type="checkbox"]').click();
 					expect(await h.val('checked')).toEqual([]);
 				}
 				// lazy children load on first expand
