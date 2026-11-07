@@ -1,15 +1,103 @@
 import { NODE_H, NODE_W, type GraphEdge, type GraphNode } from './types.js';
 
+/** Ids from `pin` that exist in `nodes`, or null when none do (the layout then runs from scratch). */
+function pinnedIn(nodes: GraphNode[], pin?: Iterable<string>): Set<string> | null {
+	if (!pin) return null;
+	const ids = new Set(nodes.map((n) => n.id)), out = new Set<string>();
+	for (const id of pin) if (ids.has(id)) out.add(id);
+	return out.size ? out : null;
+}
+
+const PAD = 16;
+type Place = { x: number; y: number };
+
+/**
+ * Incremental placement: pinned nodes are returned untouched; every other node is placed near the nodes it is
+ * connected to (`want` picks the spot from its already-placed neighbours), then nudged along `probe` until it
+ * overlaps nothing. Nodes with no placed neighbour (and no path to one) stack to the right of everything placed.
+ * Deterministic: node and edge order decide everything.
+ */
+function placeAround(
+	nodes: GraphNode[],
+	edges: GraphEdge[],
+	pinned: Set<string>,
+	want: (n: GraphNode, placed: GraphNode[], sibling: number) => Place,
+	probe: (k: number, at: Place, n: GraphNode) => Place,
+	gap: number
+): GraphNode[] {
+	const out = new Map<string, GraphNode>();
+	for (const n of nodes) if (pinned.has(n.id)) out.set(n.id, { ...n });
+	const nbrs = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
+	for (const e of edges) if (nbrs.has(e.from) && nbrs.has(e.to) && e.from !== e.to) { nbrs.get(e.from)!.push(e.to); nbrs.get(e.to)!.push(e.from); }
+	const kids = new Map<string, number>();
+	const clear = (n: GraphNode, at: Place) => {
+		for (const m of out.values()) {
+			const a = sizeOf(n), b = sizeOf(m);
+			if (at.x < m.x + b.w + PAD && m.x < at.x + a.w + PAD && at.y < m.y + b.h + PAD && m.y < at.y + a.h + PAD) return false;
+		}
+		return true;
+	};
+	const vertical = (k: number, at: Place, n: GraphNode): Place => {
+		const step = sizeOf(n).h + PAD;
+		return { x: at.x, y: at.y + (k % 2 ? Math.ceil(k / 2) : -(k / 2)) * step };
+	};
+	let rest = nodes.filter((n) => !pinned.has(n.id));
+	while (rest.length) {
+		const ready = rest.filter((n) => nbrs.get(n.id)!.some((i) => out.has(i)));
+		for (const n of ready.length ? ready : [rest[0]]) {
+			const placed = nbrs.get(n.id)!.map((i) => out.get(i)).filter((m): m is GraphNode => !!m);
+			let at: Place, find = probe;
+			if (placed.length) {
+				const sib = kids.get(placed[0].id) ?? 0;
+				kids.set(placed[0].id, sib + 1);
+				at = want(n, placed, sib);
+			} else {
+				let right = -Infinity, top = Infinity;
+				for (const m of out.values()) { right = Math.max(right, m.x + sizeOf(m).w); top = Math.min(top, m.y); }
+				at = { x: right + gap, y: top };
+				find = vertical;
+			}
+			let spot = at;
+			for (let k = 0; k < 80; k++) { const c = find(k, at, n); if (clear(n, c)) { spot = c; break; } }
+			out.set(n.id, { ...n, x: Math.round(spot.x), y: Math.round(spot.y) });
+		}
+		rest = rest.filter((n) => !out.has(n.id));
+	}
+	return nodes.map((n) => out.get(n.id)!);
+}
+
 /**
  * Layered (Sugiyama-lite) auto layout: longest-path layering, one barycenter sweep to
  * reduce crossings, columns centred vertically. Cycle-safe. Returns new node objects.
+ *
+ * `pin` (node ids) makes it incremental: pinned nodes keep their exact position and every other node is placed
+ * in the column after (or before) its placed neighbours, nudged along the column until it overlaps nothing.
  */
 export function autoLayout(
 	nodes: GraphNode[],
 	edges: GraphEdge[],
-	opts: { gapX?: number; gapY?: number; direction?: 'LR' | 'TB' } = {}
+	opts: { gapX?: number; gapY?: number; direction?: 'LR' | 'TB'; pin?: Iterable<string> } = {}
 ): GraphNode[] {
 	const { gapX = 90, gapY = 28, direction = 'LR' } = opts;
+	const pinned = pinnedIn(nodes, opts.pin);
+	if (pinned) {
+		const lr = direction === 'LR';
+		const along = (n: GraphNode) => (lr ? n.x : n.y), across = (n: GraphNode) => (lr ? n.y : n.x);
+		const alongSize = (n: GraphNode) => (lr ? sizeOf(n).w : sizeOf(n).h), acrossSize = (n: GraphNode) => (lr ? sizeOf(n).h : sizeOf(n).w);
+		const forward = new Set(edges.map((e) => `${e.from}>${e.to}`));
+		const want = (n: GraphNode, placed: GraphNode[]): Place => {
+			const before = placed.filter((p) => forward.has(`${p.id}>${n.id}`));
+			const set = before.length ? before : placed;
+			const mid = set.reduce((a, p) => a + across(p) + acrossSize(p) / 2, 0) / set.length - acrossSize(n) / 2;
+			const a = before.length ? Math.max(...before.map((p) => along(p) + alongSize(p))) + gapX : Math.min(...set.map(along)) - gapX - alongSize(n);
+			return lr ? { x: a, y: mid } : { x: mid, y: a };
+		};
+		const probe = (k: number, at: Place, n: GraphNode): Place => {
+			const d = (k % 2 ? Math.ceil(k / 2) : -(k / 2)) * (acrossSize(n) + gapY);
+			return lr ? { x: at.x, y: at.y + d } : { x: at.x + d, y: at.y };
+		};
+		return placeAround(nodes, edges, pinned, want, probe, gapX);
+	}
 	const ids = new Set(nodes.map((n) => n.id));
 	const preds = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
 	for (const e of edges) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) preds.get(e.to)!.push(e.from);
@@ -108,11 +196,14 @@ function normalise(nodes: GraphNode[], cx: Float64Array, cy: Float64Array): Grap
  * Force-directed layout (Fruchterman-Reingold). Deterministic for a given `seed`; repulsion is
  * computed through a uniform grid so large graphs (1000+ nodes) stay fast. Ends with a rectangle
  * overlap-removal pass. Returns new node objects.
+ *
+ * `pin` (node ids) makes it incremental: pinned nodes stay exactly where they are (still pushing and pulling
+ * the rest), new nodes start next to their neighbours and settle around them; the result is not re-centred.
  */
 export function forceLayout(
 	nodes: GraphNode[],
 	edges: GraphEdge[],
-	opts: { iterations?: number; seed?: number; spacing?: number; gravity?: number } = {}
+	opts: { iterations?: number; seed?: number; spacing?: number; gravity?: number; pin?: Iterable<string> } = {}
 ): GraphNode[] {
 	const n = nodes.length;
 	if (!n) return [];
@@ -121,8 +212,36 @@ export function forceLayout(
 	const rand = rng(seed);
 	const k = spacing;
 	const pairs = pairsOf(nodes, edges);
+	const pin = pinnedIn(nodes, opts.pin);
+	const fixed = nodes.map((nd) => !!pin?.has(nd.id));
 	const px = new Float64Array(n), py = new Float64Array(n);
-	for (let i = 0; i < n; i++) {
+	let gx0 = 0, gy0 = 0; // gravity pulls towards the pinned nodes' centroid (the origin on a fresh layout)
+	if (pin) {
+		let c = 0;
+		nodes.forEach((nd, i) => { if (fixed[i]) { px[i] = nd.x + sizeOf(nd).w / 2; py[i] = nd.y + sizeOf(nd).h / 2; gx0 += px[i]; gy0 += py[i]; c++; } });
+		gx0 /= c; gy0 /= c;
+		// new nodes start beside the neighbours that are already placed, a few rounds so chains of new nodes follow
+		const adj: number[][] = nodes.map(() => []);
+		for (const [a, b] of pairs) { adj[a].push(b); adj[b].push(a); }
+		const done = [...fixed];
+		let left = fixed.filter((f) => !f).length, fresh = 0;
+		while (left) {
+			const ready = nodes.map((_, i) => i).filter((i) => !done[i] && adj[i].some((j) => done[j]));
+			const batch = ready.length ? ready : [done.indexOf(false)];
+			for (const i of batch) {
+				const near = adj[i].filter((j) => done[j]);
+				if (near.length) {
+					px[i] = near.reduce((a, j) => a + px[j], 0) / near.length + (rand() - 0.5) * k * 0.6;
+					py[i] = near.reduce((a, j) => a + py[j], 0) / near.length + (rand() - 0.5) * k * 0.6;
+				} else {
+					const r = k * 0.55 * Math.sqrt(++fresh + 1), a = fresh * 2.399963;
+					px[i] = gx0 + r * Math.cos(a);
+					py[i] = gy0 + r * Math.sin(a);
+				}
+				done[i] = true; left--;
+			}
+		}
+	} else for (let i = 0; i < n; i++) {
 		// phyllotaxis start: even coverage, seeded jitter breaks symmetry
 		const r = k * 0.55 * Math.sqrt(i + 1), a = i * 2.399963 + (rand() - 0.5) * 0.4;
 		px[i] = r * Math.cos(a);
@@ -130,7 +249,7 @@ export function forceLayout(
 	}
 	const dx = new Float64Array(n), dy = new Float64Array(n);
 	const cutoff = k * 2.5;
-	const t0 = k * 1.5;
+	const t0 = pin ? k * 0.5 : k * 1.5;
 	for (let it = 0; it < iterations; it++) {
 		dx.fill(0); dy.fill(0);
 		const grid = new Map<number, number[]>();
@@ -164,20 +283,22 @@ export function forceLayout(
 		}
 		const t = t0 * (1 - it / iterations) + 1;
 		for (let i = 0; i < n; i++) {
-			dx[i] -= px[i] * gravity;
-			dy[i] -= py[i] * gravity;
+			if (fixed[i]) continue;
+			dx[i] -= (px[i] - gx0) * gravity;
+			dy[i] -= (py[i] - gy0) * gravity;
 			const len = Math.hypot(dx[i], dy[i]) || 1;
 			const step = Math.min(len, t);
 			px[i] += (dx[i] / len) * step;
 			py[i] += (dy[i] / len) * step;
 		}
 	}
-	removeOverlaps(nodes, px, py);
-	return normalise(nodes, px, py);
+	removeOverlaps(nodes, px, py, 16, pin ? fixed : undefined);
+	if (!pin) return normalise(nodes, px, py);
+	return nodes.map((nd, i) => (fixed[i] ? { ...nd } : { ...nd, x: Math.round(px[i] - sizeOf(nd).w / 2), y: Math.round(py[i] - sizeOf(nd).h / 2) }));
 }
 
 /** Push apart any rectangles that still overlap (grid-accelerated, bounded passes). */
-function removeOverlaps(nodes: GraphNode[], px: Float64Array, py: Float64Array, pad = 16) {
+function removeOverlaps(nodes: GraphNode[], px: Float64Array, py: Float64Array, pad = 16, fixed?: boolean[]) {
 	const n = nodes.length;
 	const sz = nodes.map(sizeOf);
 	const cell = Math.max(...sz.map((s) => Math.max(s.w, s.h))) + pad;
@@ -197,9 +318,11 @@ function removeOverlaps(nodes: GraphNode[], px: Float64Array, py: Float64Array, 
 					const ex = px[j] - px[i], ey = py[j] - py[i];
 					const px2 = (sz[i].w + sz[j].w) / 2 + pad - Math.abs(ex), py2 = (sz[i].h + sz[j].h) / 2 + pad - Math.abs(ey);
 					if (px2 <= 0 || py2 <= 0) continue;
+						if (fixed?.[i] && fixed[j]) continue; // two pinned nodes stay put, even when they overlap
 					moved = true;
-					if (px2 < py2) { const s = (ex >= 0 ? 1 : -1) * (px2 / 2 + 0.5); px[i] -= s; px[j] += s; }
-					else { const s = (ey >= 0 ? 1 : -1) * (py2 / 2 + 0.5); py[i] -= s; py[j] += s; }
+					const wi = fixed?.[j] ? 2 : fixed?.[i] ? 0 : 1, wj = fixed?.[i] ? 2 : fixed?.[j] ? 0 : 1; // the free one takes the whole push
+					if (px2 < py2) { const s = (ex >= 0 ? 1 : -1) * (px2 / 2 + 0.5); px[i] -= s * wi; px[j] += s * wj; }
+					else { const s = (ey >= 0 ? 1 : -1) * (py2 / 2 + 0.5); py[i] -= s * wi; py[j] += s * wj; }
 				}
 			}
 		}
@@ -211,15 +334,37 @@ function removeOverlaps(nodes: GraphNode[], px: Float64Array, py: Float64Array, 
  * Radial layout: the `root` (default: the first node with no incoming edge) in the centre, every
  * other node on a ring by its distance from the root (edges treated as undirected). Subtrees get
  * angular wedges proportional to their leaf count; unreachable components hang off the root.
+ *
+ * `pin` (node ids) makes it incremental: pinned nodes keep their position and every other node is placed on the
+ * far side of its placed neighbour (away from the pinned nodes' centre), siblings fanned out around it.
  */
 export function radialLayout(
 	nodes: GraphNode[],
 	edges: GraphEdge[],
-	opts: { root?: string; ringGap?: number; spacing?: number } = {}
+	opts: { root?: string; ringGap?: number; spacing?: number; pin?: Iterable<string> } = {}
 ): GraphNode[] {
 	const n = nodes.length;
 	if (!n) return [];
 	const { ringGap = 240, spacing = 200 } = opts;
+	const pinned = pinnedIn(nodes, opts.pin);
+	if (pinned) {
+		const pn = nodes.filter((nd) => pinned.has(nd.id));
+		const gx = pn.reduce((a, nd) => a + nd.x + sizeOf(nd).w / 2, 0) / pn.length, gy = pn.reduce((a, nd) => a + nd.y + sizeOf(nd).h / 2, 0) / pn.length;
+		const delta = spacing / ringGap;
+		const want = (nd: GraphNode, placed: GraphNode[], sibling: number): Place => {
+			const c = { x: placed[0].x + sizeOf(placed[0]).w / 2, y: placed[0].y + sizeOf(placed[0]).h / 2 };
+			const away = Math.hypot(c.x - gx, c.y - gy) > 1;
+			const base = away ? Math.atan2(c.y - gy, c.x - gx) : 0;
+			const a = base + (away ? (sibling % 2 ? 1 : -1) * Math.ceil(sibling / 2) * delta : sibling * 2.399963);
+			const s = sizeOf(nd);
+			return { x: c.x + ringGap * Math.cos(a) - s.w / 2, y: c.y + ringGap * Math.sin(a) - s.h / 2 };
+		};
+		const probe = (k: number, at: Place, nd: GraphNode): Place => {
+			const s = sizeOf(nd), cx = at.x + s.w / 2 - gx, cy = at.y + s.h / 2 - gy, d = Math.hypot(cx, cy) || 1;
+			return { x: at.x + (cx / d) * 60 * k, y: at.y + (cy / d) * 60 * k };
+		};
+		return placeAround(nodes, edges, pinned, want, probe, ringGap);
+	}
 	const adj: number[][] = nodes.map(() => []);
 	const hasIn = new Array<boolean>(n).fill(false);
 	for (const [a, b] of pairsOf(nodes, edges)) { adj[a].push(b); adj[b].push(a); }

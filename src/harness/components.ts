@@ -24,6 +24,7 @@ import DataTableOpsHarness from './DataTableOpsHarness.svelte';
 import DataTableCellHarness from './DataTableCellHarness.svelte';
 import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
 import RovingHarness from './RovingHarness.svelte';
+import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { hs } from './state.svelte';
 
@@ -382,6 +383,7 @@ export const builders: Record<string, Builder> = {
 		},
 		settle: 60
 	},
+	GraphOverlay: { component: GraphOverlayHarness, props: (c) => clean({ closeDelay: c.closeDelay }), settle: 60 },
 	GraphExplorer: {
 		component: Graph,
 		props: (c) => {

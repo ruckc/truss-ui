@@ -3,7 +3,7 @@
 	import { Button } from '@ruckc/truss-ui';
 	import { autoLayout, forceLayout, radialLayout } from './layout.js';
 	import { defaultPorts, opposite, portAnchor, routeEdge, type Anchor, type Rect } from './routing.js';
-	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphLayout, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeKind, type NodeRenderer } from './types.js';
+	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphLayout, type GraphLayoutOptions, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeKind, type NodeRenderer } from './types.js';
 
 	let {
 		nodes = $bindable([]),
@@ -17,6 +17,7 @@
 		direction = 'LR',
 		layout: layoutMode = 'layered',
 		legend,
+		categories,
 		connectable = true,
 		editable = true,
 		fitOnMount = true,
@@ -28,7 +29,11 @@
 		edgeLabel,
 		isValidConnection,
 		onconnect,
-		onchange
+		onchange,
+		onnodeclick,
+		onnodedblclick,
+		onnodehover,
+		onnodecontextmenu
 	}: {
 		nodes?: GraphNode[];
 		edges?: GraphEdge[];
@@ -48,6 +53,8 @@
 		layout?: GraphLayout;
 		/** Key for node and edge kinds. `true` derives it from the kinds in use; or pass labels per kind. Edge entries toggle `hiddenEdgeKinds`. */
 		legend?: boolean | GraphLegend;
+		/** Names for `node.category` (index = category), used by the legend. Missing names read "Category N". */
+		categories?: string[];
 		/** Drag from an output port to an input port to create edges. */
 		connectable?: boolean;
 		/** Allow moving and deleting. */
@@ -68,9 +75,19 @@
 		isValidConnection?: (from: { node: string; port: string }, to: { node: string; port: string }) => boolean;
 		onconnect?: (edge: GraphEdge) => void;
 		onchange?: () => void;
+		/** A node was clicked (also Enter on a focused node). Selection has already updated; call `event.preventDefault()` on an Enter press to skip the collapse toggle. Clicks that end a drag, and clicks on ports, expander badges or controls inside custom nodes, do not count. */
+		onnodeclick?: (node: GraphNode, event: MouseEvent | KeyboardEvent) => void;
+		/** A node was double-clicked. A double-click also fires `onnodeclick` twice first, as the browser does; the graph itself has no double-click action. */
+		onnodedblclick?: (node: GraphNode, event: MouseEvent) => void;
+		/** The pointer entered a node, or `null` when it left. */
+		onnodehover?: (node: GraphNode | null) => void;
+		/** Right-click, or ContextMenu / Shift+F10 on a focused node. The native menu is suppressed when this is set (except over inputs and links inside custom nodes). */
+		onnodecontextmenu?: (node: GraphNode, event: MouseEvent | KeyboardEvent) => void;
 	} = $props();
 
 	let root: HTMLDivElement;
+	let viewport: HTMLDivElement;
+	let overlay: HTMLDivElement;
 	let tx = $state(0), ty = $state(0), k = $state(1);
 	let drag = $state<{ ids: string[]; dx: number; dy: number } | null>(null);
 	let link = $state<{ from: string; port: string; x: number; y: number; over?: { node: string; port: string } } | null>(null);
@@ -231,17 +248,21 @@
 		if (selected.some((s) => gone.has(s))) selected = selected.filter((s) => !gone.has(s));
 	}
 	export function expand(id: string) { if (collapsed.includes(id)) collapsed = collapsed.filter((c) => c !== id); }
-	/** Re-run the `layout` algorithm over all nodes, then fit. */
-	export function layout() {
-		nodes = computeLayout();
+	/**
+	 * Re-run the `layout` algorithm over all nodes, then fit. With `{ pin }` it is incremental: those ids keep their
+	 * position, the other nodes are placed near their neighbours, and the viewport is left alone (no fit). Use it
+	 * after adding nodes ("expand neighbours"): `g.layout({ pin: existingIds })`.
+	 */
+	export function layout(opts: GraphLayoutOptions = {}) {
+		nodes = computeLayout(opts.pin);
 		onchange?.();
 		// the graph may be gone by the next frame (navigating away right after pressing the button)
-		requestAnimationFrame(() => { if (root?.isConnected) fit(); });
+		if (!opts.pin?.length) requestAnimationFrame(() => { if (root?.isConnected) fit(); });
 	}
-	function computeLayout(): GraphNode[] {
-		if (layoutMode === 'force') return forceLayout(nodes, edges);
-		if (layoutMode === 'radial') return radialLayout(nodes, edges, { root: selected[0] });
-		return autoLayout(nodes, edges, { direction });
+	function computeLayout(pin?: string[]): GraphNode[] {
+		if (layoutMode === 'force') return forceLayout(nodes, edges, { pin });
+		if (layoutMode === 'radial') return radialLayout(nodes, edges, { root: selected[0], pin });
+		return autoLayout(nodes, edges, { direction, pin });
 	}
 	function zoomAt(factor: number, cx: number, cy: number) {
 		const nk = Math.min(2.5, Math.max(minK, k * factor));
@@ -254,7 +275,7 @@
 	onMount(() => {
 		const wheel = (e: WheelEvent) => {
 			// let scrollable content inside custom nodes scroll normally
-			if ((e.target as HTMLElement).closest('.nowheel')) return;
+			if ((e.target as HTMLElement).closest('.nowheel, .trg-overlay')) return;
 			e.preventDefault();
 			const r = root.getBoundingClientRect();
 			zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
@@ -262,12 +283,27 @@
 		root.addEventListener('wheel', wheel, { passive: false });
 		if (layoutMode !== 'layered' && nodes.length) nodes = computeLayout();
 		if (fitOnMount) fit();
-		return () => root.removeEventListener('wheel', wheel);
+		// Popovers a node opens in `fixed` mode would sit inside the transformed canvas, which makes the canvas (not
+		// the page) their containing block and scales them. Move them to a layer outside it, then re-place them.
+		const lift = () => {
+			const found = viewport.querySelectorAll('.tr-popover[data-fixed="true"]');
+			for (const el of found) overlay.append(el);
+			if (found.length) overlay.dispatchEvent(new Event('scroll')); // Popover re-places itself on scroll
+		};
+		const mo = new MutationObserver(lift);
+		mo.observe(viewport, { childList: true, subtree: true });
+		lift();
+		return () => { root.removeEventListener('wheel', wheel); mo.disconnect(); };
+	});
+	// lifted overlays follow their anchor while the canvas pans and zooms
+	$effect(() => {
+		void tx; void ty; void k;
+		if (overlay?.firstElementChild) overlay.dispatchEvent(new Event('scroll'));
 	});
 
 	// ---- background: pan + clear selection
 	function bgDown(e: PointerEvent) {
-		if ((e.target as HTMLElement).closest('.node, .controls, .edge-hit, .elabel, .minimap, .legend')) return;
+		if ((e.target as HTMLElement).closest('.node, .controls, .edge-hit, .elabel, .minimap, .legend, .trg-overlay')) return;
 		selected = []; selectedEdge = undefined;
 		root.focus();
 		const sx = e.clientX, sy = e.clientY, tx0 = tx, ty0 = ty;
@@ -301,6 +337,8 @@
 			window.removeEventListener('pointerup', up);
 			if (drag) {
 				const d = drag;
+				suppressClick = true; // the click that ends a drag is not a node click
+				setTimeout(() => (suppressClick = false));
 				nodes = nodes.map((m) => (d.ids.includes(m.id) ? { ...m, x: Math.round(m.x + d.dx), y: Math.round(m.y + d.dy) } : m));
 				drag = null;
 				onchange?.();
@@ -308,6 +346,17 @@
 		};
 		window.addEventListener('pointermove', move);
 		window.addEventListener('pointerup', up);
+	}
+	let suppressClick = false, keyMenuAt = -Infinity;
+	// controls inside custom nodes and the node's own badges handle their own clicks
+	const ownsEvent = (e: Event) => !!(e.target as HTMLElement).closest(`.port, .expander, ${INTERACTIVE}`);
+	function nodeClick(e: MouseEvent, n: GraphNode) { if (!suppressClick && !ownsEvent(e)) onnodeclick?.(n, e); }
+	function nodeDblClick(e: MouseEvent, n: GraphNode) { if (!ownsEvent(e)) onnodedblclick?.(n, e); }
+	function nodeMenu(e: MouseEvent, n: GraphNode) {
+		if (!onnodecontextmenu || ownsEvent(e)) return;
+		e.preventDefault();
+		// a keyboard menu press already reported through onKey; browsers then also fire `contextmenu`
+		if (performance.now() - keyMenuAt > 300) onnodecontextmenu(n, e);
 	}
 	function updateNode(id: string, patch: Partial<GraphNode>) {
 		nodes = nodes.map((n) => (n.id === id ? { ...n, ...patch } : n));
@@ -375,12 +424,19 @@
 
 	// ---- legend
 	const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+	// Graph-local copy of the chart palette: `--trc-s1..8` when the charts stylesheet is loaded, built-in values otherwise
+	const SLOTS = 8;
+	const slotVar = (c: number) => `var(--trg-s${((Math.trunc(c) % SLOTS) + SLOTS) % SLOTS + 1})`;
+	const colorOf = (n: GraphNode) => n.color ?? (n.category == null ? undefined : slotVar(n.category));
 	const legendData = $derived.by(() => {
 		if (!legend) return null;
 		const kinds = (xs: { kind?: NodeKind }[]) => [...new Set(xs.map((x) => x.kind ?? 'neutral'))];
-		const nodeRows = legend === true ? kinds(live).map((x) => [x, cap(x)] as [string, string]) : Object.entries(legend.nodes ?? {}) as [string, string][];
+		// coloured nodes are not described by their kind
+		const nodeRows = legend === true ? kinds(live.filter((n) => colorOf(n) == null)).map((x) => [x, cap(x)] as [string, string]) : Object.entries(legend.nodes ?? {}) as [string, string][];
 		const edgeRows = legend === true ? kinds(edges).map((x) => [x, cap(x)] as [string, string]) : Object.entries(legend.edges ?? {}) as [string, string][];
-		return nodeRows.length || edgeRows.length ? { nodeRows, edgeRows } : null;
+		const used = legend === true || legend.categories !== false ? [...new Set(live.filter((n) => n.color == null && n.category != null).map((n) => n.category!))].sort((a, b) => a - b) : [];
+		const catRows = used.map((c) => [c, categories?.[c] ?? `Category ${c + 1}`] as [number, string]);
+		return nodeRows.length || edgeRows.length || catRows.length ? { nodeRows, edgeRows, catRows } : null;
 	});
 	const toggleEdgeKind = (kind: string) => (hiddenEdgeKinds = hiddenEdgeKinds.includes(kind) ? hiddenEdgeKinds.filter((x) => x !== kind) : [...hiddenEdgeKinds, kind]);
 
@@ -409,7 +465,15 @@
 		tick().then(() => root?.querySelector<HTMLElement>(`.node[data-id="${CSS.escape(n.id)}"]`)?.focus());
 	}
 	function onKey(e: KeyboardEvent) {
-		if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return; // typing inside a node
+		if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"], .trg-overlay')) return; // typing inside a node, or a card lifted out of one
+		const on = e.target as HTMLElement;
+		const focused = on.classList.contains('node') ? byId.get(on.dataset.id!)! : undefined;
+		if (focused && onnodecontextmenu && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) {
+			keyMenuAt = performance.now();
+			onnodecontextmenu(focused, e);
+			e.preventDefault();
+			return;
+		}
 		const step = e.shiftKey ? 32 : 8;
 		const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
 		if (mv && !editable) {
@@ -417,8 +481,10 @@
 			const next = neighbour(cur ? byId.get(cur) : undefined, e.key);
 			if (!next) return;
 			goTo(next);
-		} else if (e.key === 'Enter' && (e.target as HTMLElement).classList.contains('node')) {
-			const id = (e.target as HTMLElement).dataset.id!;
+		} else if (e.key === 'Enter' && focused) {
+			onnodeclick?.(focused, e);
+			if (e.defaultPrevented) return; // the handler took the key: no collapse toggle
+			const id = focused.id;
 			if (collapsed.includes(id)) expand(id);
 			else if (childrenOf.get(id)?.length) collapse(id);
 			else return;
@@ -442,7 +508,7 @@
 	style:--tx={px(tx)} style:--ty={px(ty)} style:--k={k}
 	onpointerdown={bgDown} onkeydown={onKey}
 >
-	<div class="viewport" style:transform="translate({tx}px, {ty}px) scale({k})">
+	<div class="viewport" bind:this={viewport} style:transform="translate({tx}px, {ty}px) scale({k})">
 		<svg class="edges" width="1" height="1">
 			<defs>
 				<marker id="trg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -477,12 +543,15 @@
 			{@const render = rendererOf(n)}
 			{@const bare = !!render && n.chrome !== true}
 			{@const ports = lod ? [] : portsOf(n)}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 			<div
 				class="node" role="group" tabindex="0" aria-label="{n.label}{n.subtitle ? `, ${n.subtitle}` : ''}"
 				data-id={n.id} data-kind={n.kind ?? 'neutral'} data-shape={n.shape && n.shape !== 'rect' ? n.shape : undefined} data-bare={bare} data-selected={selected.includes(n.id)} data-dragging={!!drag?.ids.includes(n.id)}
 				data-dim={hl ? !hl.has(n.id) : undefined} data-collapsed={hiding.counts.has(n.id) ? true : undefined}
 				style:left={px(n.x)} style:top={px(n.y)} style:width={px(W(n))} style:height={px(H(n))}
-				onpointerdown={(e) => nodeDown(e, n)}
+				style:--c={colorOf(n)}
+				onpointerdown={(e) => nodeDown(e, n)} onclick={(e) => nodeClick(e, n)} ondblclick={(e) => nodeDblClick(e, n)} oncontextmenu={(e) => nodeMenu(e, n)}
+				onpointerenter={() => onnodehover?.(n)} onpointerleave={() => onnodehover?.(null)}
 			>
 				{#if lod}
 					<!-- tile only -->
@@ -525,7 +594,7 @@
 					<line class="mme" x1={(a.x + W(a) / 2 - mm.x0) * mm.sc} y1={(a.y + H(a) / 2 - mm.y0) * mm.sc} x2={(bn.x + W(bn) / 2 - mm.x0) * mm.sc} y2={(bn.y + H(bn) / 2 - mm.y0) * mm.sc} />
 				{/each}
 				{#each shown as n (n.id)}
-					<rect class="mmn" data-kind={n.kind ?? 'neutral'} data-selected={selected.includes(n.id)} x={(n.x - mm.x0) * mm.sc} y={(n.y - mm.y0) * mm.sc} width={Math.max(2, W(n) * mm.sc)} height={Math.max(2, H(n) * mm.sc)} rx="1.5" />
+					<rect class="mmn" data-kind={n.kind ?? 'neutral'} style:fill={colorOf(n)} data-selected={selected.includes(n.id)} x={(n.x - mm.x0) * mm.sc} y={(n.y - mm.y0) * mm.sc} width={Math.max(2, W(n) * mm.sc)} height={Math.max(2, H(n) * mm.sc)} rx="1.5" />
 				{/each}
 				<rect class="mmv" x={mm.view.x} y={mm.view.y} width={mm.view.w} height={mm.view.h} />
 			</svg>
@@ -537,6 +606,9 @@
 			{#each legendData.nodeRows as [kind, label] (kind)}
 				<span class="lg-item"><span class="lg-node" data-kind={kind}></span>{label}</span>
 			{/each}
+			{#each legendData.catRows as [cat, label] (cat)}
+				<span class="lg-item"><span class="lg-node" style:--c={slotVar(cat)}></span>{label}</span>
+			{/each}
 			{#each legendData.edgeRows as [kind, label] (kind)}
 				<button type="button" class="lg-item lg-edge" data-kind={kind} aria-pressed={!hiddenEdgeKinds.includes(kind)} title={`Show or hide ${label} edges`} onclick={() => toggleEdgeKind(kind)}>
 					<span class="lg-line"></span>{label}
@@ -545,11 +617,14 @@
 		</div>
 	{/if}
 
+	<!-- node-attached overlays (HoverCard, Popover) are lifted here, outside the transformed canvas -->
+	<div class="trg-overlay" bind:this={overlay}></div>
+
 	<div class="controls" role="toolbar" aria-label="Graph controls">
 		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Zoom in" onclick={() => zoomCenter(1.2)} />
 		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label="Zoom out" onclick={() => zoomCenter(1 / 1.2)} />
 		<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label="Fit to view" onclick={() => fit()} />
-		{#if editable}<Button variant="minimal" intent="neutral" size="sm" icon="refresh" aria-label="Auto layout" onclick={layout} />{/if}
+		{#if editable}<Button variant="minimal" intent="neutral" size="sm" icon="refresh" aria-label="Auto layout" onclick={() => layout()} />{/if}
 	</div>
 </div>
 
@@ -562,7 +637,20 @@
 		background-size: calc(var(--grid) * var(--k)) calc(var(--grid) * var(--k));
 		background-position: var(--tx) var(--ty);
 		border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md);
+		--trg-s1: var(--trc-s1, #2a78d6); --trg-s2: var(--trc-s2, #eb6834); --trg-s3: var(--trc-s3, #1baf7a); --trg-s4: var(--trc-s4, #eda100);
+		--trg-s5: var(--trc-s5, #e87ba4); --trg-s6: var(--trc-s6, #008300); --trg-s7: var(--trc-s7, #6250d6); --trg-s8: var(--trc-s8, #e34948);
 	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .trg {
+			--trg-s1: var(--trc-s1, #3987e5); --trg-s2: var(--trc-s2, #d95926); --trg-s3: var(--trc-s3, #199e70); --trg-s4: var(--trc-s4, #c98500);
+			--trg-s5: var(--trc-s5, #d55181); --trg-s6: var(--trc-s6, #008300); --trg-s7: var(--trc-s7, #9085e9); --trg-s8: var(--trc-s8, #e66767);
+		}
+	}
+	:global(:root[data-theme='dark']) .trg {
+		--trg-s1: var(--trc-s1, #3987e5); --trg-s2: var(--trc-s2, #d95926); --trg-s3: var(--trc-s3, #199e70); --trg-s4: var(--trc-s4, #c98500);
+		--trg-s5: var(--trc-s5, #d55181); --trg-s6: var(--trc-s6, #008300); --trg-s7: var(--trc-s7, #9085e9); --trg-s8: var(--trc-s8, #e66767);
+	}
+	.trg-overlay { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 	.trg[data-panning='true'] { cursor: grabbing; }
 	.trg:focus-visible { box-shadow: var(--tr-focus-ring); border-color: var(--tr-primary); }
 	.viewport { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
