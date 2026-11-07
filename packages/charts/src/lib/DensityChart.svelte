@@ -1,7 +1,9 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import ChartFrame from './ChartFrame.svelte';
+	import ColorScale from './ColorScale.svelte';
 	import Tooltip from './Tooltip.svelte';
-	import { bin, DEFAULT_RAMP, isHome, nearest, panView, parseColor, prepare, rampColor, zoomView, type DensityPoint, type View } from './density.js';
+	import { bin, DEFAULT_RAMP, extentOf, isHome, mergeExtent, nearest, panView, parseColor, prepare, rampColor, zoomView, type DensityHighlight, type DensityHover, type DensityPoint, type Prepared, type View } from './density.js';
 	import { fmtAxis, fmtValue, linear, niceTicks, seriesColor } from './util.js';
 
 	let {
@@ -19,7 +21,13 @@
 		yFormat = fmtValue,
 		cellSize = 8,
 		markerThreshold = 2,
-		markerSize = 3
+		markerSize = 3,
+		highlight,
+		highlightSize = 9,
+		tooltip,
+		colorKey = true,
+		maxCount = $bindable(0),
+		ramp = $bindable([])
 	}: {
 		/** Object input, convenient up to ~10^5 points. `group` picks the palette colour of markers and a legend entry (max 8). */
 		points?: DensityPoint[];
@@ -31,7 +39,12 @@
 		groupNames?: string[];
 		title?: string;
 		subtitle?: string;
-		height?: number;
+		/**
+		 * Plot height in px (default 320), or `'fill'` to size to the container's height. `'fill'` measures the
+		 * parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex
+		 * track with a fixed size). A parent with `height: auto` collapses to the 120px minimum.
+		 */
+		height?: number | 'fill';
 		xLabel?: string;
 		yLabel?: string;
 		xFormat?: (n: number) => string;
@@ -45,16 +58,44 @@
 		markerThreshold?: number;
 		/** Marker edge in CSS px. */
 		markerSize?: number;
+		/**
+		 * A small set of notable points that stay drawn as markers on top of the heatmap at every zoom, with their
+		 * own legend entry (toggleable), tooltip hit-testing and a table section. Pass them separately from `points` /
+		 * `xs`: highlights are not part of the bin counts, so do not repeat them in the main data. Cost is linear in
+		 * the highlight count per frame, so keep the set small (thousands, not 10^5).
+		 */
+		highlight?: DensityHighlight;
+		/** Highlight marker diameter in CSS px (a surface-coloured halo is added around it). */
+		highlightSize?: number;
+		/** Replaces the default tooltip body. Receives the hovered point (index, x, y, group, highlight flag) or bin (count and ranges). */
+		tooltip?: Snippet<[item: DensityHover]>;
+		/** Show a colour key (points per cell, 1 to the busiest cell in view) under the plot while in heatmap mode. */
+		colorKey?: boolean;
+		/** Bindable: the busiest cell's point count in the current view (heatmap mode; 0 while drawing markers). Cells are coloured on a log scale from 1 to this value. */
+		maxCount?: number;
+		/** Bindable: the resolved heatmap ramp, low to high, as CSS colours (from `--trc-seq-*` or the built-in fallback). */
+		ramp?: string[];
 	} = $props();
 
-	const data = $derived(prepare(points, xs, ys, groupIds, groupNames));
+	const full = $derived(prepare(points, xs, ys, groupIds, groupNames));
 	let hidden = $state<string[]>([]);
-	const hid = $derived(Uint8Array.from({ length: 8 }, (_, i) => (hidden.includes(data.names[i]) ? 1 : 0)));
-	const items = $derived(data.names.map((name, i) => ({ name, color: seriesColor(i), hidden: hidden.includes(name) })));
+	const hlName = $derived(highlight?.name ?? 'Highlighted');
+	const hlHidden = $derived(hidden.includes(hlName));
+	// an ungrouped set gets a "Points" legend entry once highlights exist, so the two can be toggled independently
+	const dotsEntry = $derived(!!highlight && full.names.length === 0);
+	const dotsHidden = $derived(dotsEntry && hidden.includes('Points'));
+	const data = $derived<Prepared>(dotsHidden ? { ...full, n: 0 } : full);
+	const hid = $derived(Uint8Array.from({ length: 8 }, (_, i) => (hidden.includes(full.names[i]) ? 1 : 0)));
+	const hl = $derived<Prepared | null>(highlight ? { xs: highlight.xs, ys: highlight.ys, g: null, names: [], n: Math.min(highlight.xs.length, highlight.ys.length), extent: null } : null);
+	const items = $derived([
+		...(dotsEntry ? [{ name: 'Points', color: seriesColor(0), hidden: dotsHidden }] : full.names.map((name, i) => ({ name, color: seriesColor(i), hidden: hidden.includes(name) }))),
+		...(highlight ? [{ name: hlName, color: 'var(--tr-on-surface)', hidden: hlHidden }] : [])
+	]);
+	const noHid = new Uint8Array(8);
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);
 
 	const home = $derived.by<View>(() => {
-		const e = data.extent;
+		const e = mergeExtent(full.extent, hl ? extentOf(hl.xs, hl.ys, hl.n) : null);
 		if (!e) return { x0: 0, x1: 1, y0: 0, y1: 1 };
 		const xt = niceTicks(e.x0, e.x1, 6), yt = niceTicks(e.y0, e.y1, 5);
 		return { x0: xt.min, x1: xt.max, y0: yt.min, y1: yt.max };
@@ -62,23 +103,51 @@
 	let zoom = $state<View | null>(null);
 	const cur = $derived(zoom ?? home);
 	// new data starts from the full view
-	$effect(() => { void data; zoom = null; });
+	$effect(() => { void full; void hl; zoom = null; });
 
 	let cw = $state(640);
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let box = $state<HTMLDivElement | null>(null);
 	let mode = $state<'heatmap' | 'markers' | ''>('');
 	let inView = $state(0);
-	let hover = $state<{ x: number; y: number; head: string; rows: [string, string][]; rx: number; ry: number; rw: number; rh: number } | null>(null);
+	let peak = $state(0);
+	let hover = $state<{ x: number; y: number; head: string; rows: [string, string][]; rx: number; ry: number; rw: number; rh: number; item: DensityHover } | null>(null);
+
+	// height='fill': plot = container height minus the frame's own chrome (title, legend, key, padding)
+	let wrap = $state<HTMLElement>();
+	let fillH = $state(320);
+	const fill = $derived(height === 'fill');
+	const H = $derived(height === 'fill' ? fillH : height);
+	$effect(() => {
+		void [mode, colorKey, items.length];
+		if (!fill || !wrap) return;
+		const el = wrap;
+		const measure = () => {
+			const fig = el.querySelector('figure'), cv = el.querySelector('canvas');
+			if (!fig || !cv) return;
+			fillH = Math.max(120, Math.floor(el.clientHeight - (fig.getBoundingClientRect().height - cv.getBoundingClientRect().height)));
+		};
+		const ro = new ResizeObserver(measure);
+		ro.observe(el);
+		measure();
+		return () => ro.disconnect();
+	});
 
 	const m = $derived({ top: 32, right: 16, bottom: xLabel ? 44 : 28, left: yLabel ? 62 : 48 });
 	const pw = $derived(Math.max(1, cw - m.left - m.right));
-	const ph = $derived(Math.max(1, height - m.top - m.bottom));
-	const total = $derived(data.n);
+	const ph = $derived(Math.max(1, H - m.top - m.bottom));
+	const total = $derived(full.n);
+	const hlIn = $derived.by(() => {
+		if (!hl || hlHidden) return 0;
+		let k = 0;
+		for (let i = 0; i < hl.n; i++) if (hl.xs[i] >= cur.x0 && hl.xs[i] <= cur.x1 && hl.ys[i] >= cur.y0 && hl.ys[i] <= cur.y1) k++;
+		return k;
+	});
 
 	const readout = $derived(
 		`${fmtValue(inView)} of ${fmtValue(total)} points in view, drawn as ${mode === 'markers' ? 'individual markers' : 'a density heatmap'}. ` +
-			`${xLabel ?? 'x'} ${xFormat(cur.x0)} to ${xFormat(cur.x1)}, ${yLabel ?? 'y'} ${yFormat(cur.y0)} to ${yFormat(cur.y1)}.`
+			`${xLabel ?? 'x'} ${xFormat(cur.x0)} to ${xFormat(cur.x1)}, ${yLabel ?? 'y'} ${yFormat(cur.y0)} to ${yFormat(cur.y1)}.` +
+			(hl ? ` ${hlName}: ${fmtValue(hlIn)} in view.` : '')
 	);
 
 	// ── drawing (redraw once per frame, whatever changed)
@@ -86,7 +155,7 @@
 	let raf = 0;
 	const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
 	$effect(() => {
-		void [canvas, cw, height, cur, data, hid, cellSize, markerThreshold, markerSize, m];
+		void [canvas, cw, H, cur, data, hl, hlHidden, highlightSize, hid, cellSize, markerThreshold, markerSize, m];
 		schedule();
 		return () => { cancelAnimationFrame(raf); raf = 0; };
 	});
@@ -108,7 +177,7 @@
 		if (!c) return;
 		const ctx = c.getContext('2d')!;
 		const dpr = window.devicePixelRatio;
-		const W = cw, H = height;
+		const W = cw;
 		if (c.width !== Math.round(W * dpr)) c.width = Math.round(W * dpr);
 		if (c.height !== Math.round(H * dpr)) c.height = Math.round(H * dpr);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -161,12 +230,12 @@
 				ctx.fillStyle = cssVar(st, `--trc-s${i + 1}`, '#2a78d6');
 				return ctx.fillStyle as string;
 			});
-			const { xs: dx, ys: dy, g } = data;
+			const { xs: dx, ys: dy, g, n: dn } = data;
 			const half = markerSize / 2;
 			const x0 = v.x0, x1 = v.x1, y0 = v.y0, y1 = v.y1;
 			ctx.globalAlpha = 0.85;
 			let last = -1;
-			for (let i = 0; i < data.n; i++) {
+			for (let i = 0; i < dn; i++) {
 				const x = dx[i], y = dy[i];
 				if (!(x >= x0 && x <= x1 && y >= y0 && y <= y1)) continue;
 				const id = g === null ? 0 : g[i];
@@ -183,19 +252,38 @@
 				ctx.fillStyle = raw;
 				stops.push(parseColor(ctx.fillStyle as string));
 			}
-			const ramp = stops.length > 1 ? stops : DEFAULT_RAMP.map(parseColor);
+			const colors = stops.length > 1 ? stops : DEFAULT_RAMP.map(parseColor);
 			let max = 1;
 			for (let i = 0; i < gCols * gRows; i++) if (grid[i] > max) max = grid[i];
+			peak = max;
+			const css = colors.map((c) => rampColor([c, c], 0));
+			if (css.join() !== ramp.join()) ramp = css;
+			if (maxCount !== max) maxCount = max;
 			const lmax = Math.log1p(max), cw1 = pw / gCols, ch1 = ph / gRows;
 			for (let r = 0; r < gRows; r++)
 				for (let k = 0; k < gCols; k++) {
 					const cnt = grid[r * gCols + k];
 					if (!cnt) continue;
-					ctx.fillStyle = rampColor(ramp, Math.log1p(cnt) / lmax);
+					ctx.fillStyle = rampColor(colors, Math.log1p(cnt) / lmax);
 					ctx.fillRect(m.left + k * cw1, m.top + (gRows - 1 - r) * ch1, cw1 + 0.5, ch1 + 0.5);
 				}
 		}
+		if (hl && !hlHidden) {
+			const core = cssVar(st, '--tr-on-surface', '#111'), halo = cssVar(st, '--tr-surface', '#fff');
+			const r = highlightSize / 2;
+			ctx.globalAlpha = 1;
+			for (let i = 0; i < hl.n; i++) {
+				const x = hl.xs[i], y = hl.ys[i];
+				if (!(x >= v.x0 && x <= v.x1 && y >= v.y0 && y <= v.y1)) continue;
+				const px = X(x), py = Y(y);
+				ctx.fillStyle = halo;
+				ctx.beginPath(); ctx.arc(px, py, r + 2, 0, Math.PI * 2); ctx.fill();
+				ctx.fillStyle = core;
+				ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+			}
+		}
 		ctx.restore();
+		if (markers && maxCount !== 0) maxCount = 0;
 		inView = n;
 		mode = markers ? 'markers' : 'heatmap';
 	}
@@ -252,14 +340,22 @@
 		if (px < m.left || px > m.left + pw || py < m.top || py > m.top + ph) { hover = null; return; }
 		const v = cur;
 		const qx = v.x0 + ((px - m.left) / pw) * (v.x1 - v.x0), qy = v.y1 - ((py - m.top) / ph) * (v.y1 - v.y0);
-		if (mode === 'markers') {
-			const i = nearest(data, hid, qx, qy, (12 / pw) * (v.x1 - v.x0), (12 / ph) * (v.y1 - v.y0));
-			if (i < 0) { hover = null; return; }
-			const x = m.left + ((data.xs[i] - v.x0) / (v.x1 - v.x0)) * pw, y = m.top + ph - ((data.ys[i] - v.y0) / (v.y1 - v.y0)) * ph;
-			const name = data.g ? data.names[data.g[i]] : undefined;
-			hover = { x, y, head: name ?? 'Point', rows: [[xFormat(data.xs[i]), xLabel ?? 'x'], [yFormat(data.ys[i]), yLabel ?? 'y']], rx: x - 6, ry: y - 6, rw: 12, rh: 12 };
+		const rx = (12 / pw) * (v.x1 - v.x0), ry = (12 / ph) * (v.y1 - v.y0);
+		// highlights sit on top, so they win over markers and bins
+		const hi = hl && !hlHidden ? nearest(hl, noHid, qx, qy, rx, ry) : -1;
+		const i = hi >= 0 ? hi : mode === 'markers' ? nearest(data, hid, qx, qy, rx, ry) : -1;
+		if (i >= 0) {
+			const src = hi >= 0 ? hl! : data;
+			const label = hi >= 0 ? highlight!.labels?.[i] : undefined;
+			const x = m.left + ((src.xs[i] - v.x0) / (v.x1 - v.x0)) * pw, y = m.top + ph - ((src.ys[i] - v.y0) / (v.y1 - v.y0)) * ph;
+			const group = hi >= 0 ? hlName : data.g ? data.names[data.g[i]] : undefined;
+			hover = {
+				x, y, head: label ?? group ?? 'Point', rows: [[xFormat(src.xs[i]), xLabel ?? 'x'], [yFormat(src.ys[i]), yLabel ?? 'y']], rx: x - 6, ry: y - 6, rw: 12, rh: 12,
+				item: { kind: 'point', index: i, x: src.xs[i], y: src.ys[i], group, highlight: hi >= 0, label }
+			};
 			return;
 		}
+		if (mode === 'markers') { hover = null; return; }
 		const cw1 = pw / gCols, ch1 = ph / gRows;
 		const k = Math.min(gCols - 1, Math.floor((px - m.left) / cw1)), q = Math.min(gRows - 1, Math.floor((py - m.top) / ch1));
 		const cnt = grid[(gRows - 1 - q) * gCols + k];
@@ -269,7 +365,8 @@
 		hover = {
 			x: px, y: py, head: 'Bin',
 			rows: [[fmtValue(cnt), 'points'], [`${xFormat(bx)} to ${xFormat(bx + sx)}`, xLabel ?? 'x'], [`${yFormat(by)} to ${yFormat(by + sy)}`, yLabel ?? 'y']],
-			rx: m.left + k * cw1, ry: m.top + q * ch1, rw: cw1, rh: ch1
+			rx: m.left + k * cw1, ry: m.top + q * ch1, rw: cw1, rh: ch1,
+			item: { kind: 'bin', count: cnt, x0: bx, x1: bx + sx, y0: by, y1: by + sy }
 		};
 	}
 
@@ -302,8 +399,21 @@
 		rows.sort((a, b) => b.count - a.count);
 		return { n, regions: rows.length, rows: rows.slice(0, 12) };
 	});
+	const HL_ROWS = 50;
+	const hlRows = $derived.by(() => {
+		const rows: { label: string; x: string; y: string }[] = [];
+		let inside = 0;
+		if (hl && !hlHidden)
+			for (let i = 0; i < hl.n; i++) {
+				const x = hl.xs[i], y = hl.ys[i];
+				if (!(x >= cur.x0 && x <= cur.x1 && y >= cur.y0 && y <= cur.y1)) continue;
+				if (++inside <= HL_ROWS) rows.push({ label: highlight!.labels?.[i] ?? `${hlName} ${i + 1}`, x: xFormat(x), y: yFormat(y) });
+			}
+		return { inside, rows };
+	});
 </script>
 
+{#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
 	{#snippet plot(w)}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -314,7 +424,7 @@
 			onpointerleave={() => (hover = null)} onblur={() => (hover = null)} onkeydown={key}
 			ondblclick={(e) => { const r = box!.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); }}
 		>
-			<canvas bind:this={canvas} style:height="{height}px" aria-hidden="true" data-mode={mode || undefined}></canvas>
+			<canvas bind:this={canvas} style:height="{H}px" aria-hidden="true" data-mode={mode || undefined}></canvas>
 			{#if hover}<div class="ring" style="left: {hover.rx}px; top: {hover.ry}px; width: {hover.rw}px; height: {hover.rh}px"></div>{/if}
 		</div>
 		<button type="button" class="reset" disabled={zoom === null} onclick={reset}>Reset view</button>
@@ -322,11 +432,19 @@
 
 		{#if hover}
 			<Tooltip x={hover.x} y={hover.y} width={w}>
-				<div class="head">{hover.head}</div>
-				{#each hover.rows as [val, name]}
-					<div class="row"><b>{val}</b><span class="name">{name}</span></div>
-				{/each}
+				{#if tooltip}
+					{@render tooltip(hover.item)}
+				{:else}
+					<div class="head">{hover.head}</div>
+					{#each hover.rows as [val, name]}
+						<div class="row"><b>{val}</b><span class="name">{name}</span></div>
+					{/each}
+				{/if}
 			</Tooltip>
+		{/if}
+
+		{#if colorKey && mode === 'heatmap'}
+			<div class="key"><ColorScale caption="Points per cell, log scale" low="1" mid={fmtValue(Math.max(1, Math.round(Math.sqrt(peak + 1) - 1)))} high={fmtValue(peak)} size={180} /></div>
 		{/if}
 	{/snippet}
 
@@ -342,8 +460,28 @@
 				{/each}
 			</tbody>
 		</table>
+		{#if highlight}
+			<table class="hl">
+				<caption>{hlName}: {hlHidden ? 'hidden' : `${fmtValue(hlRows.inside)} in view${hlRows.inside > hlRows.rows.length ? ` (first ${hlRows.rows.length} shown)` : ''}`}</caption>
+				<thead><tr><th>Point</th><th>{xLabel ?? 'X'}</th><th>{yLabel ?? 'Y'}</th></tr></thead>
+				<tbody>
+					{#each hlRows.rows as r}
+						<tr><td>{r.label}</td><td>{r.x}</td><td>{r.y}</td></tr>
+					{:else}
+						<tr><td colspan="3">No highlighted points in view</td></tr>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
 	{/snippet}
 </ChartFrame>
+{/snippet}
+
+{#if fill}
+	<div class="fillwrap" bind:this={wrap}>{@render chart()}</div>
+{:else}
+	{@render chart()}
+{/if}
 
 <style>
 	.dc { position: relative; touch-action: none; cursor: grab; outline: none; user-select: none; }
@@ -355,6 +493,9 @@
 	.reset:hover:not(:disabled) { background: var(--tr-surface-container-high); }
 	.reset:disabled { opacity: 0.45; cursor: default; }
 	.reset:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	.key { margin-top: 6px; }
+	.fillwrap { height: 100%; min-height: 0; overflow: hidden; }
+	.hl { margin-top: 12px; }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	caption { caption-side: top; padding: 4px 8px; text-align: left; color: var(--tr-on-surface-variant); }
 	.head { color: var(--tr-on-surface-variant); margin-bottom: 4px; }

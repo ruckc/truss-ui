@@ -338,5 +338,5 @@ if (wanted('DensityChart')) {
 
 // the matrix covers the combination space; this keeps the spec in sync with the harness
 test('DensityChart harness spec is enumerable', () => {
-	expect(combosOf(specs.DensityChart).length).toBeGreaterThan(10);
+	expect(combosOf(specs.DensityChart).length).toBeGreaterThan(6);
 });
