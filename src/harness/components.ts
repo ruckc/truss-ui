@@ -1,8 +1,9 @@
 import { createRawSnippet, type Component } from 'svelte';
 import * as K from '#lib';
-import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, DensityChart, StatTile } from '@ruckc/truss-chart';
+import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, DensityChart, StatTile, ColorScale } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
 import { Map as OLMap } from '@ruckc/truss-ol';
+import FloatingTipHarness from './FloatingTipHarness.svelte';
 import FooterLinksHarness from './FooterLinksHarness.svelte';
 import ContainedChromeHarness from './ContainedChromeHarness.svelte';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
@@ -228,6 +229,7 @@ export const builders: Record<string, Builder> = {
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Tooltip: { component: K.Tooltip, props: (c) => clean({ text: 'Helpful tip', shortcut: c.shortcut ? 'mod+shift+k' : undefined, content: c.rich ? html('<em data-testid="rich">Rich note</em>') : undefined, placement: c.placement, delay: c.delay, children: html('<button type="button" data-testid="tip-target">Hover me</button>') }) },
+	FloatingTip: { component: FloatingTipHarness, props: (c) => clean({ open: c.open, rich: c.rich, text: c.content === 'text' ? 'Pointer tip' : undefined, x: c.at === 'bottom-right' ? 290 : 20, y: c.at === 'bottom-right' ? 190 : 20 }) },
 	KeysCommands: { component: KeysCommandsHarness, props: () => ({}), settle: 30 },
 	Tabs: {
 		component: K.Tabs,
@@ -342,6 +344,7 @@ export const builders: Record<string, Builder> = {
 			});
 		}
 	},
+	ColorScale: { component: ColorScale, props: (c) => clean({ low: '0%', high: '40+%', mid: c.mid ? '20%' : undefined, caption: c.caption ? 'Error rate' : undefined, label: c.label ? 'Share of failing requests' : undefined, palette: c.palette, vertical: c.vertical }) },
 	StatTile: { component: StatTile, props: (c) => clean({ label: 'Revenue', value: c.value === 'text' ? 'n/a' : 12480, format: c.format && c.value === 'number' ? (n: number) => `$${n}` : undefined, delta: ({ up: 4.2, down: -3.1, zero: 0 } as Record<string, number>)[c.delta], deltaGoodDirection: c.good, spark: c.spark ? [3, 5, 4, 7, 6, 9] : undefined }) },
 	Graph: {
 		component: Graph,

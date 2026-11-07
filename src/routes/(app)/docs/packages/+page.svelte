@@ -16,7 +16,7 @@
 <h2>Charts · <code>@ruckc/truss-chart</code></h2>
 <p>Import the palette once, then use the components. Charts are responsive (they fill their container's width), keyboard-readable, and every one has a <strong>Table</strong> toggle showing the underlying values.</p>
 <pre><code>import '@ruckc/truss-chart/charts.css';
-import &#123; LineChart, BarChart, DonutChart, Histogram, ScatterChart, Sparkline, StatTile &#125; from '@ruckc/truss-chart';</code></pre>
+import &#123; LineChart, BarChart, DonutChart, Histogram, ScatterChart, Sparkline, StatTile, ColorScale, gradientFrom &#125; from '@ruckc/truss-chart';</code></pre>
 <pre><code>&lt;LineChart title="Traffic" &#123;x&#125; series=&#123;[&#123; name: 'Requests', values &#125;]&#125; /&gt;
 &lt;BarChart categories=&#123;['Q1','Q2']&#125; &#123;series&#125; stacked="percent" horizontal showValues /&gt;
 &lt;Histogram values=&#123;latencies&#125; bins=&#123;30&#125; bind:range /&gt;
@@ -26,6 +26,8 @@ import &#123; LineChart, BarChart, DonutChart, Histogram, ScatterChart, Sparklin
 <ul>
 	<li>Up to eight series, in a fixed colour order that never cycles. Past eight, fold the tail into “Other”.</li>
 	<li>To colour a series yourself, set <code>color</code> on it (any CSS colour or <code>var(--…)</code>). This bypasses the validated palette, so check contrast and distinguishability yourself. To retheme a palette slot for every chart inside one element instead, override <code>--trc-sN</code> on a wrapper element.</li>
+	<li><code>BarChart</code> draws labelled reference lines with <code>reference=&#123;&#123; value: 200, label: 'Target' &#125;&#125;</code> (or an array of them; they extend the value axis so they are always in view) and takes <code>details</code>, one string per category, shown in the tooltip and as a Details column in the table view. For pre-binned counts, use <code>BarChart</code> with <code>categories</code>; <code>Histogram</code> is for binning raw values.</li>
+	<li>Continuous scales (heatmaps, choropleths) use the sequential and diverging ramps: <code>--trc-seq-1..7</code> (one hue, lightness monotonic from low to high) and <code>--trc-div-1..7</code> (blue to a neutral midpoint <code>--trc-div-4</code> to orange, colour-blind-safe poles), both with dark-mode values. <code>gradientFrom('sequential' | 'diverging', direction?)</code> builds a CSS <code>linear-gradient</code> from the tokens, and <code>&lt;ColorScale caption="Error rate" low="0%" high="40+%" palette="diverging" mid="20%" /&gt;</code> draws the legend (a <code>role="img"</code> named "Error rate: 0% to 40+%"; pass <code>vertical</code> for a bottom-to-top bar).</li>
 	<li>One value axis only: never dual-axis. Two measures of different scale belong in two charts.</li>
 	<li>Lines are 2px, marks are thin, gridlines recede, and adjacent fills are separated by a 2px gap.</li>
 </ul>

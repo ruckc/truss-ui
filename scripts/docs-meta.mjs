@@ -87,6 +87,7 @@ export const meta = {
 	Alert: ['Overlays', 'A confirmation dialog (role=alertdialog) with intent and Cancel/Confirm.'],
 	Drawer: ['Overlays', 'A modal panel sliding from the left, right or bottom.'],
 	Popover: ['Overlays', 'The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.'],
+	FloatingTip: ['Overlays', 'A controlled tooltip that follows the pointer inside a container: for canvas and SVG marks, map features and any hover target you cannot wrap in a Tooltip. It flips at the container edges and never takes pointer events.'],
 	Tooltip: ['Overlays', 'A hover and focus hint that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.'],
 	Kbd: ['Overlays', 'Renders a key combination (mod+shift+p) as one kbd per key, with Cmd on Apple platforms and Ctrl elsewhere.'],
 	CommandPalette: ['Overlays', 'A modal fuzzy finder over registered commands and async providers, with groups, recents and full keyboard support.'],
@@ -135,6 +136,7 @@ export const meta = {
 	Sparkline: ['Charts', 'A tiny inline trend line.', CHART],
 	ScatterChart: ['Charts', 'Scatter plots with optional size and group-colour encoding, hover and arrow-key readout, and a table view.', CHART],
 	DensityChart: ['Charts', 'A canvas density plot for 10^5 to 10^6 points: a binned heatmap when zoomed out, individual markers when zoomed in, with pan, zoom, hit-test tooltip and a binned table view.', CHART],
+	ColorScale: ['Charts', 'A gradient legend for continuous colour scales: caption, low/high (and optional mid) labels, sequential or diverging palette, horizontal or vertical.', CHART],
 	StatTile: ['Charts', 'A KPI tile: big number, label, colour-and-arrow delta vs the previous period and an optional sparkline.', CHART],
 
 	// Graph
@@ -154,6 +156,7 @@ export const files = {
 	Sparkline: 'packages/charts/src/lib/Sparkline.svelte',
 	ScatterChart: 'packages/charts/src/lib/ScatterChart.svelte',
 	DensityChart: 'packages/charts/src/lib/DensityChart.svelte',
+	ColorScale: 'packages/charts/src/lib/ColorScale.svelte',
 	StatTile: 'packages/charts/src/lib/StatTile.svelte',
 	Graph: 'packages/graph/src/lib/Graph.svelte',
 	Map: 'packages/map/src/lib/Map.svelte'

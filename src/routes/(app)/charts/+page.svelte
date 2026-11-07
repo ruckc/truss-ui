@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { LineChart, BarChart, DonutChart, Sparkline, Histogram, ScatterChart, DensityChart, StatTile } from '@ruckc/truss-chart';
+	import { LineChart, BarChart, DonutChart, Sparkline, Histogram, ScatterChart, DensityChart, StatTile, ColorScale } from '@ruckc/truss-chart';
 
+	import { FloatingTip } from '#lib';
+	let hoverBox = $state<HTMLDivElement>();
+	let hoverOpen = $state(false), hx = $state(0), hy = $state(0);
 	const day = 864e5, t0 = Date.UTC(2026, 9, 1);
 	const x = Array.from({ length: 30 }, (_, i) => new Date(t0 + i * day));
 	const wave = (a: number, p: number, base: number) => x.map((_, i) => Math.round(base + a * Math.sin(i / p) + i * 2));
@@ -50,6 +53,7 @@
 		<LineChart title="Traffic by source" subtitle="Stacked area" area stacked {x} series={req} />
 		<LineChart title="Traffic mix" subtitle="100% stacked area" area stacked="percent" {x} series={req} />
 		<BarChart title="Revenue by region" subtitle="Grouped" categories={q} series={rev} yFormat={(n) => `$${n}k`} />
+		<BarChart title="Revenue vs target" subtitle="Reference line · per-quarter details" reference={{ value: 200, label: 'Target' }} details={['Launch quarter', 'Seasonal dip', 'Campaign in May', 'Holiday peak']} categories={q} series={[rev[0]]} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Revenue by region" subtitle="Stacked" stacked categories={q} series={rev} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Horizontal" subtitle="Grouped · value labels" horizontal showValues categories={regions} series={rev.map((r) => ({ ...r, values: [...r.values, 90] }))} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Horizontal stacked" subtitle="Totals at the end" horizontal stacked showValues categories={regions} series={rev.map((r) => ({ ...r, values: [...r.values, 90] }))} yFormat={(n) => `$${n}k`} />
@@ -62,6 +66,16 @@
 		<ScatterChart title="Latency vs errors" subtitle="Size = traffic, colour = region" xLabel="p95 latency (ms)" yLabel="Error rate (%)" sizeLabel="Requests" points={scatter} xFormat={(n) => `${n} ms`} yFormat={(n) => `${n}%`} />
 		<div class="wide">
 			<DensityChart title="Request latency vs error rate" subtitle="400,000 requests · zoom in to see individual points" xLabel="Latency (ms)" yLabel="Error rate (%)" xs={dense.xs} ys={dense.ys} groupIds={dense.ids} groupNames={['EU', 'US', 'APAC']} xFormat={(n) => `${Math.round(n)} ms`} yFormat={(n) => `${n.toFixed(1)}%`} />
+		</div>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="hover" bind:this={hoverBox} onpointermove={(e) => { const r = hoverBox!.getBoundingClientRect(); hx = e.clientX - r.left; hy = e.clientY - r.top; hoverOpen = true; }} onpointerleave={() => (hoverOpen = false)}>
+			Move the pointer over this area
+			<FloatingTip open={hoverOpen} x={hx} y={hy} container={hoverBox} text="x {Math.round(hx)}, y {Math.round(hy)}" />
+		</div>
+		<div class="legends">
+			<ColorScale caption="Error rate" low="0%" high="40+%" />
+			<ColorScale caption="Change vs last week" palette="diverging" low="-20%" mid="0" high="+20%" />
+			<ColorScale caption="Density" vertical size={90} low="Sparse" high="Dense" />
 		</div>
 		<div class="stats">
 			<StatTile label="Revenue" value={12480} format={(n) => `$${n.toLocaleString('en-US')}`} delta={4.2} spark={[3, 5, 4, 7, 6, 9, 11]} />
@@ -86,6 +100,8 @@
 	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
 	.wide { grid-column: 1 / -1; }
 	.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-content: start; }
+	.legends { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; padding: 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+	.hover { position: relative; display: grid; place-items: center; min-height: 120px; color: var(--tr-on-surface-variant); background: var(--tr-surface-container-low); border: 1px dashed var(--tr-outline); border-radius: var(--tr-radius-md); }
 	.card { padding: 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.k { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.v { font-size: 28px; font-weight: 700; }
