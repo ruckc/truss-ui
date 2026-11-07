@@ -3,8 +3,7 @@
 	import Button from './Button.svelte';
 	import Icon from '../icons/Icon.svelte';
 
-	import type { MenuItem } from '../types.js';
-	import type { IconName } from '../icons/paths.js';
+	import type { IconSource, MenuItem } from '../types.js';
 
 	let {
 		label,
@@ -16,7 +15,7 @@
 		size = 'md'
 	}: {
 		label: string;
-		icon?: IconName;
+		icon?: IconSource;
 		items: MenuItem[];
 		onclick?: (e: MouseEvent) => void;
 		variant?: 'filled' | 'tonal' | 'outlined';
