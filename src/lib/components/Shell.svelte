@@ -98,7 +98,6 @@
 		e.preventDefault();
 		asideWidth = Math.min(720, Math.max(240, asideWidth + d));
 	}
-	const hasAside = $derived(!!aside && asideOpen && !narrow);
 </script>
 
 <div class="shell" data-narrow={narrow} data-resizing={resizing} style:--aside-w="{asideWidth}px">

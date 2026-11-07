@@ -3,7 +3,7 @@
 	import { builders } from '../../harness/components';
 	import { hs } from '../../harness/state.svelte';
 	import { audit } from '../../harness/audit';
-	import { toasts } from '#lib';
+	import { toasts, hotkeys, commands, dialogs, fuzzyScore } from '#lib';
 	import * as date from '#lib/date.js';
 	import * as time from '#lib/time.js';
 	import * as duration from '#lib/duration.js';
@@ -48,6 +48,8 @@
 			state: () => hs.snapshot(),
 			audit: () => audit(stage),
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
+			/** the shared stores, for tests that drive them directly */
+			api: { hotkeys, commands, dialogs, toasts, fuzzyScore },
 			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout }
 		};
 		ready = true;

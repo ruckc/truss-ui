@@ -10,8 +10,10 @@
 		asideOpen = true,
 		theme = 'system',
 		narrow = false,
-		density = undefined
-	}: { header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
+		density = undefined,
+		breakpoint = undefined,
+		asideLabel = undefined
+	}: {breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
@@ -26,10 +28,12 @@
 <div style="height: 520px; position: relative; overflow: hidden; contain: layout paint;">
 	<Shell
 		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} {density}
-		breakpoint={narrow ? 99999 : 1}
+		breakpoint={breakpoint ?? (narrow ? 99999 : 1)} {asideLabel}
 		header={header ? hdr : undefined} sidebar={sidebar ? sb : undefined} aside={aside ? asd : undefined} footer={footer ? ftr : undefined}
 	>
 		<p data-testid="content">Main content</p>
+		<button type="button" data-testid="open-aside" onclick={() => (open = true)}>Open aside</button>
+		<span data-testid="aside-state">{open}</span>
 	</Shell>
 </div>
 

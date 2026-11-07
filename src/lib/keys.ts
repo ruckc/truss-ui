@@ -45,6 +45,8 @@ export function matches(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | '
 	return (ALIASES[e.key.toLowerCase()] ?? e.key.toLowerCase()) === c.key;
 }
 
+/** `KeyboardEvent.key` spellings that are camel-cased, which `aria-keyshortcuts` expects verbatim (`ArrowUp`, not `Arrowup`). */
+const ARIA_KEYS: Record<string, string> = { arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', pageup: 'PageUp', pagedown: 'PageDown', capslock: 'CapsLock', numlock: 'NumLock', scrolllock: 'ScrollLock', printscreen: 'PrintScreen' };
 const GLYPHS: Record<string, string> = { arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: '↵', escape: 'Esc', ' ': 'Space', backspace: '⌫', delete: 'Del', tab: 'Tab' };
 type Platform = 'apple' | 'other' | boolean;
 const isMac = (p: Platform) => p === true || p === 'apple';
@@ -76,6 +78,6 @@ export function ariaKeyShortcuts(shortcut: string, platform: Platform = isApple(
 	if (c.meta || (c.mod && apple)) out.push('Meta');
 	if (c.alt) out.push('Alt');
 	if (c.shift) out.push('Shift');
-	out.push(c.key === ' ' ? 'Space' : c.key.length === 1 ? c.key.toUpperCase() : c.key[0].toUpperCase() + c.key.slice(1));
+	out.push(c.key === ' ' ? 'Space' : c.key.length === 1 ? c.key.toUpperCase() : (ARIA_KEYS[c.key] ?? c.key[0].toUpperCase() + c.key.slice(1)));
 	return out.join('+');
 }
