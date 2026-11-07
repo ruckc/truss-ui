@@ -1,0 +1,195 @@
+// Server-render tests: every component is compiled for the server through Vite's SSR module loader (same transforms and
+// source maps as the dev server) and rendered with `svelte/server`. There is no DOM here, so this exercises the branches a
+// browser never takes (`typeof window === 'undefined'`, effects that do not run) and catches components that crash or emit
+// broken markup on the server.
+//
+//   node --test tests-ssr/            (COVERAGE=1 also writes V8 coverage to coverage/raw/ssr/raw for scripts/coverage-report.mjs)
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startCoverage, stopCoverage } from './coverage.mjs';
+import { createServer } from 'vite';
+
+let vite, render, K, builders, specs, combosOf, sizeOf;
+const results = {};
+
+before(async () => {
+	await startCoverage();
+	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+	// load svelte/server through Vite too, so it shares one copy of Svelte's server runtime with the components
+	({ render } = await vite.ssrLoadModule('svelte/server'));
+	K = await vite.ssrLoadModule('/src/lib/index.ts');
+	({ builders } = await vite.ssrLoadModule('/src/harness/components.ts'));
+	({ specs } = await vite.ssrLoadModule('/src/harness/specs.ts'));
+	({ combosOf } = await vite.ssrLoadModule('/src/harness/combos.ts'));
+});
+
+after(async () => {
+	await vite?.close();
+	await stopCoverage();
+});
+
+const BAD = [/\bundefined\b/, /\[object Object\]/, /\bNaN\b/, /\bnull\b/];
+/** Server markup must not leak JS values into text or attributes. */
+function assertSane(html, label) {
+	assert.equal(typeof html, 'string', label);
+	for (const re of BAD) {
+		const m = re.exec(html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, ''));
+		assert.ok(!m, `${label}: server HTML contains "${m?.[0]}" near: ${m && html.slice(Math.max(0, m.index - 80), m.index + 60)}`);
+	}
+}
+const ssr = (Component, props = {}) => render(Component, { props });
+
+/** The first generated combination for a component (its spec's first value for every option), with extra overrides. */
+const first = (name, over = {}) => ({ ...(specs[name] ? combosOf(specs[name])[0] : {}), ...over });
+const mk = (name, over) => ssr(builders[name].component, builders[name].props(first(name, over))).body;
+
+describe('smoke: every harness builder renders on the server', () => {
+	const names = () => Object.keys(builders);
+	test('the harness covers the exported components', () => {
+		assert.ok(names().length > 90, `only ${names().length} builders`);
+	});
+	// A representative slice per component: all combinations when small, otherwise a capped pairwise sample.
+	test('each builder renders a representative set of combinations', () => {
+		let rendered = 0;
+		const failures = [];
+		for (const name of names()) {
+			const b = builders[name];
+			const combos = specs[name] ? combosOf(specs[name]) : [{}];
+			const step = Math.max(1, Math.ceil(combos.length / 60));
+			for (let i = 0; i < combos.length; i += step) {
+				const c = combos[i];
+				// the Link builder reads `location.origin` to build an absolute same-origin URL: not meaningful without a DOM
+				if (name === 'Link' && c.href === 'origin') continue;
+				try {
+					const { body } = ssr(b.component, b.props(c));
+					assertSane(body, `${name} ${JSON.stringify(c)}`);
+					rendered++;
+				} catch (e) {
+					failures.push(`${name} ${JSON.stringify(c)}: ${e?.message ?? e}`.slice(0, 300));
+				}
+			}
+		}
+		assert.deepEqual(failures, [], `${failures.length} server render failure(s):\n${failures.join('\n')}`);
+		assert.ok(rendered > 500, `rendered ${rendered}`);
+	});
+	test('every builder renders with its first combination', () => {
+		for (const name of names()) {
+			if (name === 'Link') continue;
+			assertSane(mk(name), name);
+		}
+	});
+});
+
+describe('server-only guards', () => {
+	describe('Link (no `location`)', () => {
+		test('an absolute http(s) URL is external on the server', () => {
+			const html = ssr(K.Link, { href: 'https://example.com/x' }).body;
+			assert.match(html, /<a [^>]*href="https:\/\/example.com\/x"/);
+			assert.match(html, /data-external="true"/);
+			assert.match(html, /target="_blank"/);
+			assert.match(html, /rel="noopener noreferrer"/);
+			assert.match(html, /opens in new tab/);
+		});
+		test('protocol-relative URLs are external too', () => {
+			assert.match(ssr(K.Link, { href: '//cdn.example.com/a.js' }).body, /data-external="true"/);
+		});
+		test('relative, hash and missing hrefs are internal', () => {
+			for (const href of ['/docs', '#top', 'page.html', undefined, '']) {
+				const html = ssr(K.Link, { href }).body;
+				assert.match(html, /data-external="false"/, String(href));
+				assert.doesNotMatch(html, /target="_blank"|opens in new tab/, String(href));
+			}
+		});
+		test('the `external` prop overrides detection', () => {
+			assert.match(ssr(K.Link, { href: '/docs', external: true }).body, /data-external="true"/);
+			assert.match(ssr(K.Link, { href: 'https://example.com', external: false }).body, /data-external="false"/);
+		});
+	});
+
+	describe('keys (no `navigator`)', () => {
+		// Node 21+ defines a global `navigator`; edge runtimes and older Node do not, so remove it to take that branch for real.
+		const withoutNavigator = (fn) => {
+			const d = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+			delete globalThis.navigator;
+			try { return fn(); } finally { if (d) Object.defineProperty(globalThis, 'navigator', d); }
+		};
+		test('isApple is false without a navigator', async () => {
+			const keys = await vite.ssrLoadModule('/src/lib/keys.ts');
+			withoutNavigator(() => {
+				assert.equal(typeof navigator, 'undefined');
+				assert.equal(keys.isApple(), false);
+			});
+		});
+		test('isApple reads the platform when a navigator exists', async () => {
+			const keys = await vite.ssrLoadModule('/src/lib/keys.ts');
+			assert.equal(keys.isApple(), false); // Node reports "Node.js/<version>"
+		});
+		test('Kbd renders without a navigator', () => {
+			withoutNavigator(() => {
+				const html = ssr(K.Kbd, { keys: 'mod+k' }).body;
+				assert.match(html, /Ctrl/);
+			});
+		});
+		test('Kbd renders shortcut text for a non-Apple platform', () => {
+			const html = ssr(K.Kbd, { keys: 'mod+shift+p' }).body;
+			assert.match(html, /<kbd/);
+			assert.match(html, /Ctrl/);
+			assert.match(html, /Shift/);
+			assert.doesNotMatch(html, /⌘/);
+		});
+	});
+
+	describe('hotkeys (no `window`)', () => {
+		test('register works without installing a listener and unregisters cleanly', async () => {
+			assert.equal(typeof window, 'undefined');
+			const { hotkeys } = K;
+			const before = hotkeys.bindings.length;
+			const off = hotkeys.register('mod+k', () => {}, { description: 'Search' });
+			assert.equal(hotkeys.bindings.length, before + 1);
+			assert.equal(hotkeys.described.at(-1).description, 'Search');
+			off();
+			assert.equal(hotkeys.bindings.length, before);
+			const popScope = hotkeys.pushScope('modal');
+			assert.equal(hotkeys.scope, 'modal');
+			popScope();
+			assert.equal(hotkeys.scope, 'global');
+		});
+		test('an invalid shortcut still throws', () => {
+			assert.throws(() => K.hotkeys.register('', () => {}), /Invalid shortcut/);
+		});
+	});
+
+	describe('ColorPicker (no `window`)', () => {
+		test('renders without the screen-dropper button', () => {
+			const html = ssr(K.ColorPicker, { value: '#1f5fbf', label: 'Color' }).body;
+			assert.match(html, /Open color picker/);
+			assert.match(html, /1f5fbf/i);
+			assert.doesNotMatch(html, /Pick color from screen/);
+		});
+	});
+});
+
+describe('server output shape', () => {
+	test('the harness builders produce interactive markup that is well formed', () => {
+		const html = mk('Button', { label: true, href: false });
+		assert.match(html, /<button/);
+		assert.match(html, /Label/);
+	});
+	test('Input keeps its label association and value', () => {
+		const html = mk('Input', { label: true, value: 'abc', error: true });
+		assert.match(html, /<label[^>]*for="([^"]+)"/);
+		assert.match(html, /value="abc"/);
+		assert.match(html, /Bad value/);
+	});
+	test('DataTable renders its header and rows on the server', () => {
+		const html = mk('DataTable', { rows: 7, pagination: false, virtual: false, infinite: false, remote: false });
+		assert.match(html, /Name/);
+		assert.match(html, /row-1/);
+		assert.match(html, /row-7/);
+	});
+	test('chart packages render svg on the server', () => {
+		for (const n of ['LineChart', 'BarChart', 'DonutChart', 'Sparkline', 'ScatterChart', 'Histogram']) {
+			assert.match(mk(n), /<svg/, n);
+		}
+	});
+});

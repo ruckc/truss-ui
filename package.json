@@ -78,7 +78,8 @@
     "preview": "vite preview",
     "coverage:report": "node scripts/coverage-report.mjs",
     "test": "playwright test",
-    "test:coverage": "rm -rf coverage && COVERAGE=1 playwright test && node scripts/coverage-report.mjs",
+    "test:coverage": "rm -rf coverage && COVERAGE=1 playwright test && COVERAGE=1 node --test tests-ssr/ && node scripts/coverage-report.mjs",
+    "test:ssr": "node --test tests-ssr/",
     "test:quick": "playwright test tests/lib.spec.ts tests/inputs.spec.ts tests/misc.spec.ts"
   },
   "sideEffects": [
