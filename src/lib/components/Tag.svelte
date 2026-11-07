@@ -1,41 +1,52 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { Intent, IconSource } from '../types.js';
 
 	let {
 		intent = 'neutral',
 		variant = 'tonal',
 		icon,
+		iconSnippet,
 		size = 'md',
 		onremove,
+		removeLabel = 'Remove',
 		onclick,
-		children
-	}: {
-		intent?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
+		class: klass = '',
+		children,
+		...rest
+	}: Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'onclick'> & {
+		intent?: Intent;
 		variant?: 'tonal' | 'outlined';
-		icon?: IconName;
+		/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. */
+		icon?: IconSource;
+		/** Custom leading content (e.g. your own `<svg>`); wins over `icon`. */
+		iconSnippet?: Snippet;
 		size?: 'sm' | 'md';
 		/** Shows a remove button. */
 		onremove?: () => void;
+		/** Accessible name of the remove button. */
+		removeLabel?: string;
 		/** Makes the whole tag a button. */
 		onclick?: (e: MouseEvent) => void;
 		children: Snippet;
 	} = $props();
 </script>
 
-<span class="tag" data-intent={intent} data-variant={variant} data-size={size}>
-	{#snippet inner()}{#if icon}<Icon name={icon} />{/if}<span class="t">{@render children()}</span>{/snippet}
+<span {...rest} class="tag {klass}" data-intent={intent} data-variant={variant} data-size={size}>
+	{#snippet inner()}{#if iconSnippet}<Icon name={iconSnippet} />{:else if icon}<Icon name={icon} />{/if}<span class="t">{@render children()}</span>{/snippet}
 	{#if onclick}<button type="button" class="main" {onclick}>{@render inner()}</button>{:else}{@render inner()}{/if}
 	{#if onremove}
-		<button type="button" class="x" aria-label="Remove" onclick={(e) => { e.stopPropagation(); onremove(); }}><Icon name="cross" /></button>
+		<button type="button" class="x" aria-label={removeLabel} onclick={(e) => { e.stopPropagation(); onremove(); }}><Icon name="cross" /></button>
 	{/if}
 </span>
 
 <style>
-	.tag { --c: var(--tr-on-surface-variant); --cc: var(--tr-surface-container-high); --on: var(--tr-on-surface); display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: var(--tr-radius-sm); background: var(--cc); color: var(--on); font: 600 var(--tr-text-sm) var(--tr-font-sans); white-space: nowrap; }
+	.tag { --c: var(--tr-on-surface-variant); --cc: var(--tr-surface-container-high); --on: var(--tr-on-surface); display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: var(--tr-radius-sm); background: var(--cc); color: var(--on); font: 600 var(--tr-text-sm) var(--tr-font-display); letter-spacing: var(--tr-display-tracking); text-transform: var(--tr-display-transform); white-space: nowrap; }
 	.tag[data-size='sm'] { height: 20px; padding: 0 6px; font-size: var(--tr-text-xs); }
 	.tag[data-intent='primary'] { --c: var(--tr-primary); --cc: var(--tr-primary-container); --on: var(--tr-on-primary-container); }
+	.tag[data-intent='secondary'] { --c: var(--tr-secondary); --cc: var(--tr-secondary-container); --on: var(--tr-on-secondary-container); }
 	.tag[data-intent='success'] { --c: var(--tr-success); --cc: var(--tr-success-container); --on: var(--tr-on-success-container); }
 	.tag[data-intent='warning'] { --c: var(--tr-warning); --cc: var(--tr-warning-container); --on: var(--tr-on-warning-container); }
 	.tag[data-intent='danger'] { --c: var(--tr-danger); --cc: var(--tr-danger-container); --on: var(--tr-on-danger-container); }
