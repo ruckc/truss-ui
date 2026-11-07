@@ -2,25 +2,44 @@
 	import Icon from '../icons/Icon.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import Badge from './Badge.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import { ariaKeyShortcuts, formatShortcut, isApple } from '../keys.js';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { IconSource } from '../types.js';
 
 	type Entry =
 		| { heading: string }
-		| { id: string; label: string; icon?: IconName; href?: string; badge?: string | number; children?: { id: string; label: string; href?: string }[] };
+		| {
+				id: string;
+				label: string;
+				/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. */
+				icon?: IconSource;
+				href?: string;
+				badge?: string | number;
+				/** A key combination (`mod+k`, `g h`; a sequence is not exposed as aria-keyshortcuts) shown in a tooltip beside the label (expanded and collapsed), never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`. */
+				shortcut?: string;
+				/** Extra attributes (`data-testid`, `title`, ...) spread onto the item's link or button. */
+				attrs?: Record<string, string>;
+				children?: { id: string; label: string; href?: string; attrs?: Record<string, string> }[];
+		  };
 
 	let {
 		items,
 		active = $bindable(),
 		collapsed = $bindable(false),
-		label = 'Primary'
-	}: { items: Entry[]; active?: string; collapsed?: boolean; label?: string } = $props();
+		label = 'Primary',
+		class: klass,
+		...rest
+	}: { items: Entry[]; active?: string; collapsed?: boolean; label?: string } & Omit<HTMLAttributes<HTMLElement>, 'children'> = $props();
 
 	let expanded = $state<string[]>([]);
+	const uid = $props.id();
+	/** Plain-text shortcut for the hidden description (the tooltip only exists while shown). */
+	const spoken = (sc: string) => formatShortcut(sc, isApple() ? 'apple' : 'other').map((c) => c.join(' ')).join(', then ');
 	const toggle = (id: string) => (expanded = expanded.includes(id) ? expanded.filter((x) => x !== id) : [...expanded, id]);
 	const holdsActive = (e: Entry) => 'children' in e && !!e.children?.some((c) => c.id === active);
 </script>
 
-<nav class="sb" aria-label={label} data-collapsed={collapsed}>
+<nav {...rest} class={['sb', klass]} aria-label={label} data-collapsed={collapsed}>
 	<ul>
 		{#each items as e, i}
 			{#if 'heading' in e}
@@ -31,9 +50,10 @@
 					{#snippet row()}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<svelte:element
+							{...e.attrs}
 							this={e.href && !e.children ? 'a' : 'button'} class="item"
 							href={e.href && !e.children ? e.href : undefined} type={e.href && !e.children ? undefined : 'button'}
-							aria-current={active === e.id ? 'page' : undefined} aria-expanded={e.children ? open : undefined} aria-label={collapsed ? e.label : undefined}
+							aria-describedby={e.shortcut ? `${uid}-${e.id}-sc` : undefined} aria-keyshortcuts={e.shortcut ? ariaKeyShortcuts(e.shortcut) : undefined} aria-current={active === e.id ? 'page' : undefined} aria-expanded={e.children ? open : undefined} aria-label={collapsed ? e.label : undefined}
 							onclick={() => (e.children ? toggle(e.id) : (active = e.id))}
 						>
 							{#if e.icon}<Icon name={e.icon} size={20} />{/if}
@@ -44,12 +64,13 @@
 							{/if}
 						</svelte:element>
 					{/snippet}
-					{#if collapsed}<Tooltip text={e.label} placement="right">{@render row()}</Tooltip>{:else}{@render row()}{/if}
+					{#if e.shortcut}<span id="{uid}-{e.id}-sc" class="tr-visually-hidden">Shortcut: {spoken(e.shortcut)}</span>{/if}
+					{#if collapsed || e.shortcut}<Tooltip text={e.label} shortcut={e.shortcut} placement="right">{@render row()}</Tooltip>{:else}{@render row()}{/if}
 					{#if e.children && open && !collapsed}
 						<ul class="sub">
 							{#each e.children as c}
 								<!-- svelte-ignore a11y_no_static_element_interactions -->
-								<li><svelte:element this={c.href ? 'a' : 'button'} class="item child" href={c.href} type={c.href ? undefined : 'button'} aria-current={active === c.id ? 'page' : undefined} onclick={() => (active = c.id)}><span class="lbl">{c.label}</span></svelte:element></li>
+								<li><svelte:element {...c.attrs} this={c.href ? 'a' : 'button'} class="item child" href={c.href} type={c.href ? undefined : 'button'} aria-current={active === c.id ? 'page' : undefined} onclick={() => (active = c.id)}><span class="lbl">{c.label}</span></svelte:element></li>
 							{/each}
 						</ul>
 					{/if}
@@ -71,6 +92,7 @@
 	.rule { display: block; height: 1px; background: var(--tr-outline-variant); margin: 4px 4px; }
 	.item { display: flex; align-items: center; gap: 10px; width: 100%; height: calc(var(--tr-control-h) + 4px); padding: 0 10px; border: 0; border-radius: var(--tr-radius-pill); background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-md) var(--tr-font-sans); text-decoration: none; text-align: left; cursor: pointer; }
 	.sb[data-collapsed='true'] .item { justify-content: center; padding: 0; width: 40px; }
+	.sb li > :global(.host) { display: flex; }
 	.sb[data-collapsed='true'] li { display: flex; justify-content: center; }
 	.item:hover { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
 	.item[aria-current='page'] { background: var(--tr-primary-container); color: var(--tr-on-primary-container); font-weight: 700; }

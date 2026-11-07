@@ -719,7 +719,7 @@ if (wanted('Sidebar'))
 				if (c.hrefs) await expect(nav.locator('a.item')).toHaveCount(2);
 				if (c.badges && !c.collapsed) await expect(nav.getByText('3', { exact: true })).toBeVisible();
 				// labels hide when collapsed (with a tooltip on hover instead)
-				if (c.collapsed) { await expect(nav.locator('.lbl')).toHaveCount(0); await nav.locator('.item').first().hover(); await expect(h.page.getByRole('tooltip')).toHaveText('Alpha', { timeout: 2000 }); }
+				if (c.collapsed) { await expect(nav.locator('.lbl')).toHaveCount(0); await nav.locator('.item').first().hover(); await expect(h.page.getByRole('tooltip')).toContainText('Alpha', { timeout: 2000 }); if (c.shortcut) await expect(h.page.getByRole('tooltip').locator('kbd').first()).toBeVisible(); else await expect(h.page.getByRole('tooltip').locator('kbd')).toHaveCount(0); }
 				else await expect(nav.locator('.lbl').first()).toBeVisible();
 				// selection
 				if (!c.collapsed) {
