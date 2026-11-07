@@ -15,8 +15,11 @@
 		recents = 5,
 		storageKey = 'truss-lab-recents',
 		debounce = 20,
-		withCommands = true
-	}: { withCommands?: boolean;  providers?: 'none' | 'fail' | 'slow' | 'min0' | 'one'; paletteShortcut?: string | null; sheetShortcut?: string | null; recents?: number; storageKey?: string; debounce?: number } = $props();
+		withCommands = true,
+		showShortcuts = true,
+		commandPrefix = '>',
+		commandPlaceholder
+	}: { showShortcuts?: boolean; commandPrefix?: string | false; commandPlaceholder?: string; withCommands?: boolean;  providers?: 'none' | 'fail' | 'slow' | 'min0' | 'one'; paletteShortcut?: string | null; sheetShortcut?: string | null; recents?: number; storageKey?: string; debounce?: number } = $props();
 
 	let palette = $state(false);
 	let sheet = $state(false);
@@ -46,6 +49,6 @@
 </script>
 
 <button type="button" data-testid="open-palette" onclick={() => (palette = true)}>Open</button>
-<CommandPalette bind:open={palette} shortcut={paletteShortcut} providers={set[providers]} {recents} {storageKey} {debounce} />
+<CommandPalette bind:open={palette} shortcut={paletteShortcut} providers={set[providers]} {recents} {storageKey} {debounce} {showShortcuts} {commandPrefix} {commandPlaceholder} />
 <ShortcutSheet bind:open={sheet} shortcut={sheetShortcut} />
 <button type="button" data-testid="open-sheet" onclick={() => (sheet = true)}>Sheet</button>

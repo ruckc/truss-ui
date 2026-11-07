@@ -30,6 +30,7 @@
 	import Icon from '../icons/Icon.svelte';
 	import Kbd from './Kbd.svelte';
 	import { commands, fuzzyScore } from '../commands.svelte.js';
+	import { ariaKeyShortcuts, formatShortcut } from '../keys.js';
 	import { hotkeys } from '../hotkeys.svelte.js';
 
 	let {
@@ -40,7 +41,10 @@
 		title = 'Command palette',
 		recents = 5,
 		storageKey = 'truss-command-recents',
-		debounce = 150
+		debounce = 150,
+		showShortcuts = true,
+		commandPrefix = '>',
+		commandPlaceholder = 'Type a command…'
 	}: {
 		open?: boolean;
 		/** Key combination that toggles the palette; `null` disables the built-in binding. */
@@ -55,6 +59,12 @@
 		/** localStorage key that remembers recent commands. */
 		storageKey?: string;
 		debounce?: number;
+		/** Show each shortcut inline. When false the shortcut is still exposed to assistive tech (`aria-keyshortcuts` and visually hidden text). */
+		showShortcuts?: boolean;
+		/** Typing this as the first character switches to command mode (registered commands only, providers skipped); Backspace in the empty box leaves it. `false` disables command mode. */
+		commandPrefix?: string | false;
+		/** Placeholder while in command mode. */
+		commandPlaceholder?: string;
 	} = $props();
 
 	type Row = { key: string; id: string; label: string; group: string; icon?: IconSource; shortcut?: string; run: () => void | Promise<void>; command: boolean; i: number };
@@ -67,6 +77,8 @@
 	let input = $state<HTMLInputElement>();
 	let list = $state<HTMLDivElement>();
 	let recent = $state.raw<string[]>([]);
+	let commandMode = $state(false);
+	const spoken = (sc: string) => formatShortcut(sc).map((k) => k.join('+')).join(' then ');
 
 	// ───── recents (localStorage may be unavailable or throw)
 	const loadRecent = (): string[] => {
@@ -89,7 +101,7 @@
 	$effect(() => { if (open) return hotkeys.pushScope('palette'); });
 	$effect(() => {
 		if (!open) return;
-		query = ''; active = 0; remote = [];
+		query = ''; active = 0; remote = []; commandMode = false;
 		recent = loadRecent();
 		tick().then(() => input?.focus());
 	});
@@ -115,7 +127,7 @@
 				.sort((a, b) => b.s - a.s)
 				.map((x) => toRow(x.c, true, 'Commands'));
 		}
-		out = [...out, ...remote];
+		if (!commandMode) out = [...out, ...remote];
 		// keep groups together, in order of first appearance
 		const order = [...new Set(out.map((r) => r.group))];
 		return order.flatMap((g) => out.filter((r) => r.group === g)).map((r, i) => ({ ...r, i }));
@@ -128,13 +140,19 @@
 	$effect(() => { if (active >= rows.length) active = 0; });
 	$effect(() => { void active; list?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); });
 
-	const status = $derived(searching ? 'Searching…' : rows.length ? `${rows.length} result${rows.length === 1 ? '' : 's'}` : 'No results');
+	const status = $derived(
+		(commandMode ? 'Command mode. ' : '') + (searching ? 'Searching…' : rows.length ? `${rows.length} result${rows.length === 1 ? '' : 's'}` : 'No results')
+	);
+	const onInput = () => {
+		active = 0;
+		if (!commandMode && commandPrefix && query.startsWith(commandPrefix)) { commandMode = true; query = query.slice(commandPrefix.length); }
+	};
 
 	// ───── async providers
 	$effect(() => {
 		if (!open) return;
 		const q = query.trim();
-		const live = providers.filter((p) => q.length >= (p.minLength ?? 1));
+		const live = commandMode ? [] : providers.filter((p) => q.length >= (p.minLength ?? 1));
 		if (!live.length) { remote = []; searching = false; return; }
 		searching = true;
 		const ctrl = new AbortController();
@@ -156,7 +174,8 @@
 	}
 
 	function onKey(e: KeyboardEvent) {
-		if (e.key === 'ArrowDown') { e.preventDefault(); active = rows.length ? (active + 1) % rows.length : 0; }
+		if (e.key === 'Backspace' && commandMode && !query) { e.preventDefault(); commandMode = false; active = 0; }
+		else if (e.key === 'ArrowDown') { e.preventDefault(); active = rows.length ? (active + 1) % rows.length : 0; }
 		else if (e.key === 'ArrowUp') { e.preventDefault(); active = rows.length ? (active - 1 + rows.length) % rows.length : 0; }
 		else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); choose(rows[active]); }
 	}
@@ -165,21 +184,24 @@
 <Dialog bind:open {title} size="lg">
 	{#if open}
 		<div class="pal">
-			<input
-				bind:this={input} bind:value={query} oninput={() => (active = 0)} onkeydown={onKey}
-				class="q" type="text" role="combobox" aria-label={title} aria-expanded="true" aria-controls="{uid}-list" aria-autocomplete="list"
-				aria-activedescendant={rows[active] ? `${uid}-o${active}` : undefined} {placeholder} autocomplete="off" spellcheck="false"
-			/>
+			<div class="qrow">
+				{#if commandMode}<span class="mode" aria-hidden="true">{commandPrefix}</span>{/if}
+				<input
+					bind:this={input} bind:value={query} oninput={onInput} onkeydown={onKey}
+					class="q" type="text" role="combobox" aria-label={title} aria-expanded="true" aria-controls="{uid}-list" aria-autocomplete="list"
+					aria-activedescendant={rows[active] ? `${uid}-o${active}` : undefined} placeholder={commandMode ? commandPlaceholder : placeholder} autocomplete="off" spellcheck="false"
+				/>
+			</div>
 			<div class="list" id="{uid}-list" role="listbox" aria-label="Results" bind:this={list}>
 				{#each sections as sec, si (sec.name)}
 					<div role="group" aria-labelledby="{uid}-g{si}">
 						<div class="gh" id="{uid}-g{si}">{sec.name}</div>
 						{#each sec.items as r (r.key)}
 							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
-							<div id="{uid}-o{r.i}" role="option" class="opt" aria-selected={r.i === active} onclick={() => choose(r)} onpointermove={() => { if (active !== r.i) active = r.i; }}>
+							<div id="{uid}-o{r.i}" role="option" class="opt" aria-selected={r.i === active} aria-keyshortcuts={!showShortcuts && r.shortcut ? ariaKeyShortcuts(r.shortcut) : undefined} onclick={() => choose(r)} onpointermove={() => { if (active !== r.i) active = r.i; }}>
 								<span class="lead">{#if r.icon}<Icon name={r.icon} />{/if}</span>
 								<span class="lbl">{r.label}</span>
-								{#if r.shortcut}<Kbd keys={r.shortcut} />{/if}
+								{#if r.shortcut}{#if showShortcuts}<Kbd keys={r.shortcut} />{:else}<span class="tr-visually-hidden">, shortcut {spoken(r.shortcut)}</span>{/if}{/if}
 							</div>
 						{/each}
 					</div>
@@ -193,9 +215,12 @@
 
 <style>
 	.pal { display: flex; flex-direction: column; gap: 8px; margin: -16px; }
-	.q { height: 44px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--tr-outline-variant); background: transparent; color: var(--tr-on-surface); font: var(--tr-text-lg) var(--tr-font-sans); outline: none; }
+	.qrow { display: flex; align-items: center; border-bottom: 1px solid var(--tr-outline-variant); }
+	.qrow:focus-within { box-shadow: inset 0 -2px 0 var(--tr-primary); }
+	.mode { padding-left: 16px; font: 600 var(--tr-text-lg) var(--tr-font-mono); color: var(--tr-primary-text, var(--tr-primary)); }
+	.qrow .q { flex: 1; min-width: 0; }
+	.q { height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--tr-on-surface); font: var(--tr-text-lg) var(--tr-font-sans); outline: none; }
 	.q::placeholder { color: var(--tr-on-surface-variant); }
-	.q:focus-visible { box-shadow: inset 0 -2px 0 var(--tr-primary); }
 	.list { max-height: min(50vh, 420px); overflow: auto; padding: 0 8px 8px; }
 	.gh { padding: 8px 8px 2px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	.opt { display: flex; align-items: center; gap: 8px; height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-sm); cursor: pointer; color: var(--tr-on-surface); }
