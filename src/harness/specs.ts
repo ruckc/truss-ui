@@ -64,6 +64,8 @@ export const specs: Record<string, Spec> = {
 	Eyebrow: { options: { tone: ['primary', 'muted', 'default'], as: ['p', 'span'] }, mode: 'full' },
 	Overline: { options: { as: ['p', 'span'] }, mode: 'full' },
 	Link: { options: { href: ['internal', 'external', 'origin'], external: [N, true, false] }, mode: 'full' },
+	AspectRatio: { options: { ratio: [N, 1, '4/3', '21:9'] }, mode: 'full' },
+	Image: { options: { src: ['ok', 'broken'], ratio: [N, 1], fit: ['cover', 'contain'], placeholder: B }, mode: 'full' },
 	Dialog: { options: { size: sizes3, footer: B, alert: B }, mode: 'full' },
 	DialogHost: { options: { kind: ['alert', 'confirm', 'prompt'], intent: ['primary', 'warning', 'danger'], multiline: B }, where: (c) => c.kind === 'prompt' || !c.multiline, mode: 'full' },
 	Alert: { options: { intent: ['primary', 'warning', 'danger'], cancelLabel: B, confirmLabel: B }, mode: 'full' },

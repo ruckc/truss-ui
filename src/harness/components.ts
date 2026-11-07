@@ -20,6 +20,8 @@ const people = [
 	{ value: 'c', label: 'Charlie', disabled: true },
 	{ value: 'd', label: 'Delta' }
 ];
+// a 1x1 grey GIF
+const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
 const manyOptions = Array.from({ length: 30 }, (_, i) => ({ value: i === 0 ? 'a' : `o${i}`, label: `Option ${i}` }));
 const load = async (q: string) => { await sleep(15); return people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
 const upload = async (_f: File, progress: (n: number) => void) => { for (const p of [25, 60, 100]) { await sleep(10); progress(p); } };
@@ -136,6 +138,8 @@ export const builders: Record<string, Builder> = {
 	Eyebrow: { component: K.Eyebrow, props: (c) => clean({ tone: c.tone, as: c.as, children: text('Featured') }) },
 	Overline: { component: K.Overline, props: (c) => clean({ as: c.as, children: text('Overline') }) },
 	Link: { component: K.Link, props: (c) => clean({ href: c.href === 'internal' ? '/docs' : c.href === 'origin' ? `${location.origin}/docs` : 'https://example.com/', external: opt(c.external), children: text('Read more') }) },
+	AspectRatio: { component: K.AspectRatio, props: (c) => clean({ ratio: opt(c.ratio), children: html('<div data-testid="ar-child" style="position:absolute;inset:0;background:var(--tr-primary-container)"></div>') }) },
+	Image: { component: K.Image, props: (c) => clean({ src: c.src === 'ok' ? PIXEL : '/__missing__.png', alt: 'Sample', ratio: opt(c.ratio), fit: c.fit, placeholder: c.placeholder ? html('<div data-testid="ph" style="background:var(--tr-surface-container-high)">Loading</div>') : undefined, style: 'width:240px' }) },
 	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
