@@ -1,3 +1,13 @@
+## [1.5.1](https://github.com/ruckc/truss-ui/compare/v1.5.0...v1.5.1) (2026-11-07)
+
+### Bug Fixes
+
+* **charts:** donut shows 0% instead of NaN% when the visible total is 0 ([e40cd12](https://github.com/ruckc/truss-ui/commit/e40cd12db1b2f26ee7e7f5333291df3bcfd27914))
+* **graph:** anchor default ports in the middle of their side ([3b9bb29](https://github.com/ruckc/truss-ui/commit/3b9bb2902cb0c1d915a1b3a3aadc6f1f505b7b18))
+* **graph:** skip the post-layout fit when the graph is already unmounted ([679e49e](https://github.com/ruckc/truss-ui/commit/679e49ea16a726dbb372e312a6762ced23827466))
+* **keys:** spell camel-cased keys correctly in aria-keyshortcuts ([994b735](https://github.com/ruckc/truss-ui/commit/994b735c43d4b5a7318a60c02825254ab7dc16d4))
+* **Slider:** keep the thumb focused after a pointer press on the track ([61da2af](https://github.com/ruckc/truss-ui/commit/61da2af20d1507c39725a9b262fef5c3d68ff585))
+
 ## [1.5.0](https://github.com/ruckc/truss-ui/compare/v1.4.0...v1.5.0) (2026-11-07)
 
 ### Features
