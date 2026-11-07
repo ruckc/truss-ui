@@ -682,9 +682,11 @@
 		"name": "MenuButton",
 		"package": "@ruckc/truss-ui",
 		"category": "Actions",
-		"summary": "A button that opens a menu (with nested submenus) and returns focus when it closes.",
+		"summary": "A button that opens a menu (with nested submenus) and returns focus when it closes. Extra attributes such as data-testid go to the trigger button.",
 		"notes": "",
-		"extends": [],
+		"extends": [
+			"HTMLButtonAttributes"
+		],
 		"props": [
 			{
 				"name": "label",
@@ -776,7 +778,7 @@
 		"props": [
 			{
 				"name": "options",
-				"type": "{ value: string; label?: string; ariaLabel?: string; icon?: IconName; disabled?: boolean }[]",
+				"type": "{ value: string; label?: string; ariaLabel?: string; icon?: IconSource; disabled?: boolean }[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -1155,7 +1157,7 @@
 			},
 			{
 				"name": "icon",
-				"type": "IconName",
+				"type": "IconSource",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -1194,7 +1196,7 @@
 		"props": [
 			{
 				"name": "icon",
-				"type": "IconName",
+				"type": "IconSource",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -1390,6 +1392,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "allowEmpty",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When false, clearing the field commits `min ?? 0` instead of `null`. Defaults to true."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: number | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Fires when a change is committed (blur, Enter, arrow keys, the step buttons), not on every keystroke."
 			}
 		],
 		"source": "src/lib/components/NumberInput.svelte"
@@ -1458,7 +1479,7 @@
 		"name": "Checkbox",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
-		"summary": "A checkbox with indeterminate state and an optional hint.",
+		"summary": "A checkbox with indeterminate state and an optional hint. Extra attributes go to the native input, which overlays the visible box so test tools can check() it directly.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -1932,18 +1953,20 @@
 		"name": "RadioGroup",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
-		"summary": "A group of radio buttons, vertical or horizontal.",
+		"summary": "A group of radio buttons, vertical or horizontal. Extra attributes go to the fieldset; an option's attrs go to its native radio input, which overlays the visible dot.",
 		"notes": "",
-		"extends": [],
+		"extends": [
+			"HTMLFieldsetAttributes"
+		],
 		"props": [
 			{
 				"name": "options",
-				"type": "{ value: string; label: string; disabled?: boolean }[]",
+				"type": "{ value: string; label: string; disabled?: boolean; attrs?: Record<string, string> }[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The choices to offer."
+				"doc": "`attrs` are spread onto that option's native radio input (e.g. `data-testid`)."
 			},
 			{
 				"name": "value",
@@ -1996,7 +2019,7 @@
 		"props": [
 			{
 				"name": "options",
-				"type": "({ value: V; label: string; icon?: IconName; disabled?: boolean })[]",
+				"type": "({ value: V | null; label: string; icon?: IconSource; disabled?: boolean })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -2005,12 +2028,12 @@
 			},
 			{
 				"name": "value",
-				"type": "V",
+				"type": "V | null",
 				"required": false,
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The current value. Bind it with `bind:value`."
+				"doc": "The selected option value. `undefined` means nothing is selected (the placeholder shows); `null` is a real value, matching an option whose `value` is `null` (an explicit \"None\")."
 			},
 			{
 				"name": "label",
@@ -2169,6 +2192,34 @@
 				"doc": "Show a tick per step (when there are ≤ 50)."
 			},
 			{
+				"name": "numberInput",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a number box synced with the slider, inside the same labelled control (the box takes its accessible name from `label` / `ariaLabel`). Single-value sliders only: a range slider ignores it (use two NumberInputs for exact range entry)."
+			},
+			{
+				"name": "inputMin",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lowest number the box accepts. Defaults to `min`; set it lower to let the box go past the track."
+			},
+			{
+				"name": "inputMax",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Highest number the box accepts. Defaults to `max`. The thumb stays on the track while the bound value keeps the typed number."
+			},
+			{
 				"name": "disabled",
 				"type": "boolean",
 				"required": false,
@@ -2185,7 +2236,7 @@
 		"name": "Switch",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
-		"summary": "An on/off toggle (role=switch).",
+		"summary": "An on/off toggle (role=switch). Extra attributes go to the native input, which overlays the visible track so test tools can check() it directly.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -3274,12 +3325,12 @@
 			},
 			{
 				"name": "upload",
-				"type": "(file: File, onProgress: (pct: number) => void, signal: AbortSignal) => Promise<void>",
+				"type": "(file: File, onProgress: (pct: number) => void, signal: AbortSignal) => Promise<UploadResult>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Your uploader. Report progress 0–100; throw to mark the file failed. Omit to just collect files."
+				"doc": "Your uploader (or any per-file work, e.g. parsing in the browser). Report progress 0–100. Resolve to mark the file done; resolve with `{ error: 'message' }` to mark it failed without throwing; throw to mark it failed too. The signal aborts when the file is removed or replaced. Omit to just collect files. With `multiple={false}` or `maxFiles={1}`, choosing another file replaces the current one."
 			},
 			{
 				"name": "label",
@@ -4047,10 +4098,28 @@
 		"name": "Navbar",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "A top bar with start, centre and end regions and a collapsible menu; optionally aligned to the Container width.",
+		"summary": "A top bar with a brand (optionally a home link), start, centre and end regions and a collapsible menu; optionally aligned to the Container width. Extra attributes go to the header; startAttrs, centerAttrs and endAttrs go to the regions.",
 		"notes": "",
 		"extends": [],
 		"props": [
+			{
+				"name": "brand",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link."
+			},
+			{
+				"name": "brandHref",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Renders the brand inside `<a href>` (a home link). Ignored without `brand`."
+			},
 			{
 				"name": "start",
 				"type": "Snippet",
@@ -4157,6 +4226,33 @@
 				"doc": "Accessible name of the menu button and the drawer title."
 			},
 			{
+				"name": "startAttrs",
+				"type": "HTMLAttributes<HTMLElement>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra attributes for the start, centre and end region wrappers (e.g. `data-testid`). Attributes on the component itself go to the `<header>`."
+			},
+			{
+				"name": "centerAttrs",
+				"type": "HTMLAttributes<HTMLElement>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "endAttrs",
+				"type": "HTMLAttributes<HTMLElement>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -4196,7 +4292,7 @@
 			},
 			{
 				"name": "icon",
-				"type": "IconName",
+				"type": "IconSource",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -4393,18 +4489,18 @@
 		"name": "Sidebar",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "Vertical navigation with headings, groups, badges and an icon-only collapsed mode.",
-		"notes": "",
+		"summary": "Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. Extra attributes go to the nav element.",
+		"notes": "Extra attributes (`data-testid`, `title`, ...) spread onto the item's link or button.",
 		"extends": [],
 		"props": [
 			{
 				"name": "items",
-				"type": "(| { heading: string } | { id: string; label: string; icon?: IconName; href?: string; badge?: string | number; children?: { id: string; label: string; href?: string }[] })[]",
+				"type": "(| { heading: string } | { id: string; label: string; icon?: IconSource; href?: string; badge?: string | number; shortcut?: string; attrs?: Record<string, string>; children?: { id: string; label: string; href?: string; attrs?: Record<string, string> }[]; })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The items to render."
+				"doc": "A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. A key combination (`mod+k`, `g h`; a sequence is not exposed as aria-keyshortcuts) shown in a tooltip beside the label (expanded and collapsed), never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`. Extra attributes (`data-testid`, `title`, ...) spread onto the item's link or button."
 			},
 			{
 				"name": "active",
@@ -4853,7 +4949,7 @@
 		"props": [
 			{
 				"name": "tabs",
-				"type": "({ id: string; label: string; icon?: IconName; disabled?: boolean; closable?: boolean; dirty?: boolean; href?: string; })[]",
+				"type": "({ id: string; label: string; icon?: IconSource; disabled?: boolean; closable?: boolean; dirty?: boolean; href?: string; })[]",
 				"required": false,
 				"bindable": true,
 				"snippet": false,
@@ -4915,6 +5011,24 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Document variant: the new order of tab ids after a drag or Ctrl+Shift+Arrow."
+			},
+			{
+				"name": "tabExtra",
+				"type": "Snippet<[tab: ({ id: string; label: string; icon?: IconSource; disabled?: boolean; closable?: boolean; dirty?: boolean; href?: string; })]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Document variant only: decorative content (presence avatars, a status dot, a count badge) rendered between the label and the close button. It is `aria-hidden` and `inert`, so it is never focusable, never part of the tab's accessible name, and never intercepts clicks or drags; put interactive content elsewhere. Expose its meaning with `tabExtraLabel`. Document variant: shows a close button (and enables Delete / Ctrl+W, middle-click and the context-menu entries). Document variant: unsaved changes (a dot, plus \"unsaved changes\" in the accessible name). Document variant: renders the tab as a real link (client routing, open in new tab)."
+			},
+			{
+				"name": "tabExtraLabel",
+				"type": "(tab: ({ id: string; label: string; icon?: IconSource; disabled?: boolean; closable?: boolean; dirty?: boolean; href?: string; })) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Document variant: text appended to the tab's accessible name (visually hidden), e.g. `3 collaborators`. Empty or undefined adds nothing. Document variant: shows a close button (and enables Delete / Ctrl+W, middle-click and the context-menu entries). Document variant: unsaved changes (a dot, plus \"unsaved changes\" in the accessible name). Document variant: renders the tab as a real link (client routing, open in new tab)."
 			}
 		],
 		"source": "src/lib/components/Tabs.svelte"
@@ -5901,12 +6015,12 @@
 			},
 			{
 				"name": "cell",
-				"type": "Snippet<[row: T, column: Column<T>]>",
+				"type": "Snippet<[row: T, column: Column<T>, text: string]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Custom cell renderer, e.g. status badges. Fall back to the raw value."
+				"doc": "Custom cell renderer for every column, e.g. status badges. A column's own `cell` wins over it. The third argument is the default text for the cell (what `displayValue(row, column, locale)` returns: `Column.type`, `Column.format` and `locale` applied), so a snippet can customise some columns and render `{text}` for the rest. Display only: sorting, filtering and export keep using the raw value."
 			},
 			{
 				"name": "selected",
@@ -6512,7 +6626,7 @@
 		"props": [
 			{
 				"name": "items",
-				"type": "({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconName })[]",
+				"type": "({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -6521,7 +6635,7 @@
 			},
 			{
 				"name": "body",
-				"type": "Snippet<[item: ({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconName })]>",
+				"type": "Snippet<[item: ({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
@@ -6560,7 +6674,7 @@
 			},
 			{
 				"name": "icon",
-				"type": "IconName",
+				"type": "IconSource",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -6845,8 +6959,8 @@
 		"name": "Toaster",
 		"package": "@ruckc/truss-ui",
 		"category": "Feedback",
-		"summary": "Renders the toast queue. Mount once; call toasts.success()/warning()/danger() anywhere.",
-		"notes": "",
+		"summary": "Renders the toast queue. Mount once; call toasts.success()/warning()/danger() anywhere. Extra attributes go to the region element.",
+		"notes": "Any attribute (`data-testid`, `id`, ...) is forwarded to the region root.",
 		"extends": [],
 		"props": [],
 		"source": "src/lib/components/Toaster.svelte"
