@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+/**
+ * Stamps one version onto every published package (they release in lockstep) and keeps the lockfile and
+ * the cross-package peer ranges consistent. Called by semantic-release; usage: node scripts/set-version.mjs 1.2.3
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const version = process.argv[2];
+if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) {
+	console.error(`usage: set-version.mjs <x.y.z>  (got ${JSON.stringify(version)})`);
+	process.exit(1);
+}
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const major = version.split('.')[0];
+const dirs = ['.', 'packages/charts', 'packages/graph', 'packages/map'];
+const indents = new Map();
+const read = (p) => {
+	const text = readFileSync(join(root, p), 'utf8');
+	indents.set(p, /^\t/m.test(text) ? '\t' : (text.match(/^( +)"/m)?.[1] ?? '  ')); // keep each file's own indentation: tiny diffs
+	return JSON.parse(text);
+};
+const write = (p, o) => writeFileSync(join(root, p), JSON.stringify(o, null, indents.get(p) ?? '\t') + '\n');
+
+for (const d of dirs) {
+	const file = join(d, 'package.json');
+	const pkg = read(file);
+	pkg.version = version;
+	// add-ons need the core of the same major
+	if (pkg.peerDependencies?.['@ruckc/truss-ui']) pkg.peerDependencies['@ruckc/truss-ui'] = `^${major}.0.0`;
+	write(file, pkg);
+}
+
+const lock = read('package-lock.json');
+for (const d of dirs) {
+	const key = d === '.' ? '' : d;
+	const entry = lock.packages?.[key];
+	if (!entry) continue;
+	entry.version = version;
+	if (entry.peerDependencies?.['@ruckc/truss-ui']) entry.peerDependencies['@ruckc/truss-ui'] = `^${major}.0.0`;
+}
+if (lock.version) lock.version = version;
+write('package-lock.json', lock);
+console.log(`set ${dirs.length} packages to ${version}`);
