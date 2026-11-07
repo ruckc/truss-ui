@@ -63,6 +63,8 @@ test.describe('text colour role tokens', () => {
 		});
 
 	test('--tr-primary-text leaves a filled Button untouched', async ({ h }) => {
+		// the pointer stays wherever the previous test in this worker left it: park it off the button so hover can't change the background mid-test
+		await h.page.mouse.move(1, 1);
 		await h.mount('Button', { intent: 'primary', variant: 'filled', size: 'md', label: true });
 		const b = h.stage.locator('button').first();
 		const read = () => b.evaluate((el) => { const s = getComputedStyle(el); return [s.color, s.backgroundColor]; });
