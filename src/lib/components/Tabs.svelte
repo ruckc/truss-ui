@@ -52,6 +52,8 @@
 	} = $props();
 
 	const uid = $props.id();
+	const tabId = (id: string) => `${uid}-tab-${id}`;
+	const panelId = (id: string) => `${uid}-panel-${id}`;
 	const doc = $derived(variant === 'document');
 	const current = $derived(doc ? (tabs.some((t) => t.id === value) ? value : tabs.find((t) => !t.disabled)?.id) : (value ?? tabs.find((t) => !t.disabled)?.id));
 	let list = $state<HTMLDivElement>();
@@ -185,12 +187,12 @@
 {#snippet tabBody(t: Tab)}
 	{#if t.icon}<Icon name={t.icon} />{/if}{t.label}{#if t.dirty}<span class="dot" aria-hidden="true"></span><span class="tr-visually-hidden">, unsaved changes</span>{/if}
 	{#if doc && tabExtra}<span class="extra" aria-hidden="true" inert>{@render tabExtra(t)}</span>{/if}
-	{#if doc}{@const extra = tabExtraLabel?.(t)}{#if extra}<span class="tr-visually-hidden">, {extra}</span>{/if}{/if}
+	{@const extra = tabExtraLabel?.(t)}{#if extra}<span class="tr-visually-hidden">{`, ${extra}`}</span>{/if}
 {/snippet}
 
 {#snippet panelView()}
 	{#if current}
-		<div class="panel" role="tabpanel" id="{uid}-panel-{current}" aria-labelledby="{uid}-tab-{current}" tabindex="0">
+		<div class="panel" role="tabpanel" id={panelId(current)} aria-labelledby={tabId(current)} tabindex="0">
 			{@render panel(current)}
 		</div>
 	{/if}
@@ -218,13 +220,13 @@
 							onauxclick={(e) => { if (e.button === 1 && t.closable) { e.preventDefault(); close(t.id); } }}
 						>
 							<svelte:element
-								this={t.href && !t.disabled ? 'a' : 'button'} class="main" role="tab" id="{uid}-tab-{t.id}" data-id={t.id}
+								this={t.href && !t.disabled ? 'a' : 'button'} class="main" role="tab" id={tabId(t.id)} data-id={t.id}
 								type={t.href && !t.disabled ? undefined : 'button'} href={t.href && !t.disabled ? t.href : undefined} disabled={t.disabled || undefined}
-								aria-selected={t.id === current} aria-controls="{uid}-panel-{t.id}" tabindex={t.id === current ? 0 : -1}
+								aria-selected={t.id === current} aria-controls={panelId(t.id)} tabindex={t.id === current ? 0 : -1}
 								onclick={(e: MouseEvent) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) value = t.id; }}
 							>{@render tabBody(t)}</svelte:element>
 							{#if t.closable}
-								<button type="button" class="close" tabindex="-1" aria-label="Close {t.label}" onclick={() => close(t.id)}><Icon name="cross" /></button>
+								<button type="button" class="close" tabindex="-1" aria-label={`Close ${t.label}`} onclick={() => close(t.id)}><Icon name="cross" /></button>
 							{/if}
 						</div>
 					</ContextMenu>
@@ -244,8 +246,8 @@
 		<div class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onKey}>
 			{#each tabs as t (t.id)}
 				<button
-					type="button" role="tab" id="{uid}-tab-{t.id}" data-id={t.id} disabled={t.disabled}
-					aria-selected={t.id === current} aria-controls="{uid}-panel-{t.id}" tabindex={t.id === current ? 0 : -1}
+					type="button" role="tab" id={tabId(t.id)} data-id={t.id} disabled={t.disabled}
+					aria-selected={t.id === current} aria-controls={panelId(t.id)} tabindex={t.id === current ? 0 : -1}
 					onclick={() => (value = t.id)}
 				>
 					{#if t.icon}<Icon name={t.icon} />{/if}{t.label}

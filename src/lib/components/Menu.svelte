@@ -30,12 +30,13 @@
 
 	const isItem = (e: MenuEntry): e is MenuItem => 'label' in e;
 
-	async function openSubmenu(i: number, focus: boolean) {
+	async function openSubmenu(i: number) {
 		openSub = i;
-		if (focus) { await tick(); root?.querySelector<HTMLButtonElement>(`:scope > li:nth-child(${i + 1}) .sub [role^='menuitem']:not(:disabled)`)?.focus(); }
+		await tick();
+		root?.querySelector<HTMLButtonElement>(`:scope > li:nth-child(${i + 1}) .sub [role^='menuitem']:not(:disabled)`)?.focus();
 	}
 	function choose(it: MenuItem, i: number) {
-		if (it.items) return openSubmenu(i, true);
+		if (it.items) return openSubmenu(i);
 		it.onselect?.();
 		onclose?.();
 	}
@@ -53,7 +54,7 @@
 		const idx = Number(cur.dataset.i);
 		const to = e.key === 'ArrowDown' ? (i + 1) % els.length : e.key === 'ArrowUp' ? (i - 1 + els.length) % els.length : e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : -1;
 		if (to >= 0) { e.preventDefault(); openSub = null; els[to].focus(); }
-		else if (e.key === 'ArrowRight' && (items[idx] as MenuItem)?.items) { e.preventDefault(); openSubmenu(idx, true); }
+		else if (e.key === 'ArrowRight' && (items[idx] as MenuItem)?.items) { e.preventDefault(); openSubmenu(idx); }
 		else if (e.key === 'ArrowLeft' && onback) { e.preventDefault(); onback(); }
 	}
 </script>

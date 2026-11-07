@@ -64,7 +64,7 @@
 							{/if}
 						</svelte:element>
 					{/snippet}
-					{#if e.shortcut}<span id="{uid}-{e.id}-sc" class="tr-visually-hidden">Shortcut: {spoken(e.shortcut)}</span>{/if}
+					{#if e.shortcut}<span id="{uid}-{e.id}-sc" class="tr-visually-hidden">{`Shortcut: ${spoken(e.shortcut)}`}</span>{/if}
 					{#if collapsed || e.shortcut}<Tooltip text={e.label} shortcut={e.shortcut} placement="right">{@render row()}</Tooltip>{:else}{@render row()}{/if}
 					{#if e.children && open && !collapsed}
 						<ul class="sub">

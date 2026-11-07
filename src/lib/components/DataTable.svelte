@@ -232,16 +232,16 @@
 
 	// select-filter popover lives at the root so it can escape the scroll container
 	let filterMenu = $state<{ key: string; el: HTMLElement } | null>(null);
-	let menuCol = $derived(filterMenu ? columns.find((c) => c.key === filterMenu!.key) : undefined);
+	let menuCol = $derived(columns.find((c) => c.key === filterMenu?.key));
 
 	// column-heading menu: sort, filter, hide — opened from a funnel button, right-click, or Shift+F10 / the Menu key
-	let headMenu = $state<{ key: string; el: HTMLElement; opener?: HTMLElement } | null>(null);
-	const headCol = $derived(headMenu ? columns.find((c) => c.key === headMenu!.key) : undefined);
+	let headMenu = $state<{ key: string; el: HTMLElement; opener?: HTMLElement | null } | null>(null);
+	const headCol = $derived(columns.find((c) => c.key === headMenu?.key));
 	let headMenuEl = $state<HTMLDivElement>();
 	const hasHeadMenu = (c: Column<T>) => menuFilters && (!!c.filter || !!c.sortable);
 	function openHeadMenu(c: Column<T>, th: HTMLElement, opener?: HTMLElement) {
 		filterMenu = null;
-		headMenu = { key: c.key, el: th, opener: opener ?? th.querySelector<HTMLElement>('button.hf, button.head') ?? undefined };
+		headMenu = { key: c.key, el: th, opener: opener ?? th.querySelector<HTMLElement>('button.hf, button.head') };
 	}
 	function onHeadContext(e: MouseEvent, c: Column<T>) {
 		if (!hasHeadMenu(c)) return; // keep the browser's own menu where we have nothing to offer
@@ -290,6 +290,7 @@
 	});
 
 	const pages = $derived(Math.max(1, Math.ceil(flat.length / pageSize)));
+	const pageLabel = $derived(`${flat.length ? page * pageSize + 1 : 0}–${Math.min((page + 1) * pageSize, flat.length)} of ${flat.length}`);
 	const list = $derived(pagination ? flat.slice(page * pageSize, (page + 1) * pageSize) : flat);
 	$effect(() => { if (page >= pages) page = pages - 1; });
 
@@ -312,7 +313,7 @@
 	});
 	const rowH = $derived(rowHeight ?? probeH);
 	const start = $derived(virtual ? Math.max(0, Math.floor(scrollTop / rowH) - overscan) : 0);
-	const end = $derived(virtual ? Math.min(list.length, Math.ceil((scrollTop + viewH) / rowH) + overscan) : list.length);
+	const end = $derived(Math.min(list.length, Math.ceil((scrollTop + viewH) / rowH) + overscan));
 	const shown = $derived(virtual ? list.slice(start, end) : list);
 
 	// ---------- infinite loading
@@ -350,7 +351,6 @@
 	const toggleRow = (id: string) => (checked = checked.includes(id) ? checked.filter((x) => x !== id) : [...checked, id]);
 
 	function toggleSort(c: Column<T>) {
-		if (!c.sortable) return;
 		sort = sort?.key !== c.key ? { key: c.key, dir: 1 } : sort.dir === 1 ? { key: c.key, dir: -1 } : null;
 	}
 	function toggleExpand(id: string) {
@@ -548,7 +548,7 @@
 {/if}
 
 <div class="tr-table-wrap" style:max-height={maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} onscroll={onScroll} data-virtual={virtual}>
-	<table style:width="{total}px" role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} data-stale={stale || undefined}>
+	<table style:width={`${total}px`} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
 			{#if selectable}<col style:width="40px" />{/if}
@@ -613,7 +613,7 @@
 							{:else if c.filter === 'select'}
 								<button
 									type="button" class="fi fsel" data-on={isActive(filters[c.key])} aria-haspopup="listbox" aria-expanded={filterMenu?.key === c.key}
-									aria-label="Filter {c.header}: {selLabel(c.key)}"
+									aria-label={`Filter ${c.header}: ${selLabel(c.key)}`}
 									onclick={(e) => (filterMenu = filterMenu?.key === c.key ? null : { key: c.key, el: e.currentTarget })}
 								><span>{selLabel(c.key)}</span><Icon name="chevron-down" /></button>
 							{/if}
@@ -681,7 +681,7 @@
 	<!-- Floating pagination (Material elevation) pinned to the scroll viewport -->
 	{#if pagination}
 		<nav class="pager" aria-label="Pagination">
-			<span class="count">{flat.length ? page * pageSize + 1 : 0}–{Math.min((page + 1) * pageSize, flat.length)} of {flat.length}</span>
+			<span class="count">{pageLabel}</span>
 			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-left" aria-label="Previous page" disabled={page === 0} onclick={() => page--} />
 			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-right" aria-label="Next page" disabled={page >= pages - 1} onclick={() => page++} />
 		</nav>
@@ -721,7 +721,7 @@
 {/if}
 
 {#if ctx}
-	<div class="ctxpt" bind:this={ctxAnchor} style:left="{ctx.x}px" style:top="{ctx.y}px" aria-hidden="true"></div>
+	<div class="ctxpt" bind:this={ctxAnchor} style:left={`${ctx.x}px`} style:top={`${ctx.y}px`} aria-hidden="true"></div>
 	{#if ctxAnchor}
 		<Popover open={true} fixed anchor={ctxAnchor} onclose={closeRowMenu}>
 			<Menu items={ctx.items} label="Row actions" autofocus onclose={() => closeRowMenu(true)} />

@@ -294,7 +294,6 @@
 	$effect(() => endDrag);
 
 	function pasteOn(n: TreeNode, pos: DropPosition) {
-		if (!cut.length) return;
 		const ids = cut.filter((s) => rowOf(s));
 		if (!allowed(ids, n.id, pos)) { announce(`Cannot move ${nameOf(ids.map((s) => rowOf(s).node))} here`); return; }
 		cut = [];
@@ -307,7 +306,6 @@
 		const mod = e.ctrlKey || e.metaKey;
 		const go = (j: number) => {
 			const t = rows[Math.max(0, Math.min(rows.length - 1, j))];
-			if (!t) return;
 			focusRow(t.node.id);
 			if (multiple && e.shiftKey && !t.node.disabled) {
 				anchor ??= n.id;
@@ -408,7 +406,7 @@
 </div>
 
 {#if ctx}
-	<div class="ctxpt" bind:this={ctxAnchor} style:left="{ctx.x}px" style:top="{ctx.y}px" aria-hidden="true"></div>
+	<div class="ctxpt" bind:this={ctxAnchor} style:left={`${ctx.x}px`} style:top={`${ctx.y}px`} aria-hidden="true"></div>
 	{#if ctxAnchor}
 		<Popover open={true} fixed anchor={ctxAnchor} onclose={closeMenu}>
 			<Menu items={ctx.items} label="Node actions" autofocus onclose={() => closeMenu(true)} />

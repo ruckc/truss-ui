@@ -77,7 +77,7 @@ export function rovingTarget(e: KeyboardEvent, root: HTMLElement, o: RovingOptio
 	else if (e.key === 'End') to = n - 1;
 	else if (o.wrap === false) to = Math.min(n - 1, Math.max(0, from + dir));
 	else to = (from + dir + n) % n;
-	return els[to] ?? null;
+	return els[to];
 }
 
 /** Make `active` the only tab stop among the items (all others get tabindex -1). */
