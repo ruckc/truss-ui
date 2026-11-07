@@ -35,7 +35,7 @@
 	type Tip = { x: number; y: number; cat: string; name: string; value: number; color: string; share?: number };
 	let tip = $state<Tip | null>(null);
 
-	const all = $derived(series.slice(0, MAX_SERIES).map((s, i) => ({ ...s, i, color: seriesColor(i) })));
+	const all = $derived(series.slice(0, MAX_SERIES).map((s, i) => ({ ...s, i, color: s.color ?? seriesColor(i) })));
 	const vis = $derived(all.filter((s) => !hidden.includes(s.name)));
 	const items = $derived(all.map((s) => ({ name: s.name, color: s.color, hidden: hidden.includes(s.name) })));
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);

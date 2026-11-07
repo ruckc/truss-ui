@@ -25,6 +25,7 @@ import &#123; LineChart, BarChart, DonutChart, Histogram, ScatterChart, Sparklin
 &lt;StatTile label="Requests" value=&#123;12840&#125; delta=&#123;0.12&#125; spark=&#123;trend&#125; /&gt;</code></pre>
 <ul>
 	<li>Up to eight series, in a fixed colour order that never cycles. Past eight, fold the tail into “Other”.</li>
+	<li>To colour a series yourself, set <code>color</code> on it (any CSS colour or <code>var(--…)</code>). This bypasses the validated palette, so check contrast and distinguishability yourself. To retheme a palette slot for every chart inside one element instead, override <code>--trc-sN</code> on a wrapper element.</li>
 	<li>One value axis only: never dual-axis. Two measures of different scale belong in two charts.</li>
 	<li>Lines are 2px, marks are thin, gridlines recede, and adjacent fills are separated by a 2px gap.</li>
 </ul>
