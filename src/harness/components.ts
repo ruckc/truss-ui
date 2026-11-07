@@ -10,6 +10,9 @@ import DialogHostHarness from './DialogHostHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 
+/** `n` labelled boxes for layout samples (a snippet needs one root, so they sit in a `display: contents` wrapper). */
+const boxes = (n: number) => html(`<span style="display:contents">${Array.from({ length: n }, (_, i) => `<span data-box style="display:block;padding:4px 8px;border:1px solid currentColor">Item ${i + 1}</span>`).join('')}</span>`);
+
 type Combo = Record<string, any>;
 export type Builder = { component: Component<any>; props: (c: Combo) => Record<string, any>; /** ms to wait after mounting (async widgets). */ settle?: number };
 
@@ -131,6 +134,10 @@ export const builders: Record<string, Builder> = {
 		props: (c) => bind(clean({ orientation: c.orientation, minFirst: c.minFirst, minSecond: 0, defaultSize: c.defaultSize, first: html('<div data-testid="first">First</div>'), second: c.nested ? html('<div data-testid="second">Second</div>') : html('<div data-testid="second">Second</div>') }), 'size', c.size)
 	},
 	Divider: { component: K.Divider, props: (c) => clean({ vertical: c.vertical, children: c.label ? text('or') : undefined }) },
+	Container: { component: K.Container, props: (c) => clean({ ...c.rest, size: c.size, as: c.as, 'data-testid': 'lp', children: boxes(1) }) },
+	Stack: { component: K.Stack, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, as: c.as, 'data-testid': 'lp', children: boxes(3) }) },
+	Cluster: { component: K.Cluster, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, justify: c.justify, 'data-testid': 'lp', children: boxes(3) }) },
+	Grid: { component: K.Grid, props: (c) => clean({ ...c.rest, min: c.min, gap: c.gap, as: c.as, 'data-testid': 'lp', children: boxes(5) }) },
 	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
