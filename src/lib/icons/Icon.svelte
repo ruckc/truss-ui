@@ -21,10 +21,11 @@
 
 	const custom = $derived(typeof name === 'function' ? name : name === undefined ? children : undefined);
 	const def = $derived(typeof name === 'string' ? { path: icons[name] } : typeof name === 'object' ? name : undefined);
+	const sizePx = $derived(`${size}px`);
 </script>
 
 {#if custom}
-	<span class="tr-icon tr-icon-custom" style:width="{size}px" style:height="{size}px" role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : 'true'}>{@render custom()}</span>
+	<span class="tr-icon tr-icon-custom" style:width={sizePx} style:height={sizePx} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : 'true'}>{@render custom()}</span>
 {:else if def}
 	<svg
 		class="tr-icon"
