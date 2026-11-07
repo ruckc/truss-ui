@@ -1,3 +1,32 @@
+## [1.3.0](https://github.com/ruckc/truss-ui/compare/v1.2.0...v1.3.0) (2026-11-07)
+
+### Features
+
+* **charts:** ScatterChart and StatTile ([b52b502](https://github.com/ruckc/truss-ui/commit/b52b5024a984c0507ee7f5d0708e7b23dc4b6689)), closes [#36](https://github.com/ruckc/truss-ui/issues/36)
+* **charts:** stacked and 100% stacked LineChart area ([b9c6b2d](https://github.com/ruckc/truss-ui/commit/b9c6b2dee4748f59c26ff7ebf4be92868aff7a43)), closes [#36](https://github.com/ruckc/truss-ui/issues/36)
+* **commands:** hotkey registry, command palette and shortcut sheet ([68f0396](https://github.com/ruckc/truss-ui/commit/68f039642092da6410ed228b030475a4c6a471b4)), closes [#23](https://github.com/ruckc/truss-ui/issues/23)
+* **datatable:** typed columns, row actions, copy/export, streaming state ([ce885b1](https://github.com/ruckc/truss-ui/commit/ce885b1174ddf81c7faca59a9558363cf03187db)), closes [#27](https://github.com/ruckc/truss-ui/issues/27) [#28](https://github.com/ruckc/truss-ui/issues/28) [#29](https://github.com/ruckc/truss-ui/issues/29) [#30](https://github.com/ruckc/truss-ui/issues/30)
+* **density:** global compact/default/comfortable density modes ([4e504e5](https://github.com/ruckc/truss-ui/commit/4e504e51cba20d2dae48024b5314e6f62ce1f829)), closes [#31](https://github.com/ruckc/truss-ui/issues/31)
+* **graph:** explorer mode (viewer API, shapes, legend, read-only traversal, large graphs) ([c2cd8b7](https://github.com/ruckc/truss-ui/commit/c2cd8b7d20a0a8ec623070924445d62aec9c6585)), closes [#35](https://github.com/ruckc/truss-ui/issues/35)
+* **graph:** force and radial layouts ([12582f5](https://github.com/ruckc/truss-ui/commit/12582f510fb71198abaea096cd18ad8edf9eb297)), closes [#35](https://github.com/ruckc/truss-ui/issues/35)
+* **grid-layout:** GridLayout drag/resize tile grid ([a1fffc5](https://github.com/ruckc/truss-ui/commit/a1fffc536bbc463bf09a643283f2158e0049ac46)), closes [#37](https://github.com/ruckc/truss-ui/issues/37)
+* **grid-layout:** pure layout engine ([d4235ad](https://github.com/ruckc/truss-ui/commit/d4235adc716fb71de0e060f5ca368553bf0145b5)), closes [#37](https://github.com/ruckc/truss-ui/issues/37)
+* **hovercard:** preview card with hover intent, async load and long-press ([74e5f82](https://github.com/ruckc/truss-ui/commit/74e5f82815de1ed8bc8196e6ec852012909ce044)), closes [#33](https://github.com/ruckc/truss-ui/issues/33)
+* **kbd:** keys utilities and a Kbd component ([c7db8c9](https://github.com/ruckc/truss-ui/commit/c7db8c9232010cd67ae9e366bc41ad56aabdd7b5))
+* **popover:** placement prop ([91c77b9](https://github.com/ruckc/truss-ui/commit/91c77b9d68ec90e88eede6487b499cf25902fb6c))
+* **skeleton:** table, tree, card and header layout presets ([c78cdfd](https://github.com/ruckc/truss-ui/commit/c78cdfdd8f5e5e9d8a62973dd8b66f039034a8c3)), closes [#38](https://github.com/ruckc/truss-ui/issues/38)
+* **tabs:** document-tab variant ([afabe99](https://github.com/ruckc/truss-ui/commit/afabe999d2e0e6b0f7bae0401f86d8ac85bb0bb5)), closes [#25](https://github.com/ruckc/truss-ui/issues/25)
+* **toasts:** action button, pause on hover, undoable helper ([2fe75eb](https://github.com/ruckc/truss-ui/commit/2fe75ebe108c0b0409752e4bdb587f4d570efb93)), closes [#26](https://github.com/ruckc/truss-ui/issues/26)
+* **toolbar:** ARIA toolbar with roving focus ([1d37be2](https://github.com/ruckc/truss-ui/commit/1d37be200eb7c69110ef11715939ecf8340b3e80)), closes [#34](https://github.com/ruckc/truss-ui/issues/34)
+* **tooltip:** shortcut prop, rich content and Button shortcut ([de4737b](https://github.com/ruckc/truss-ui/commit/de4737b8ededa5b8600c84dc2706ddf632bc524f)), closes [#24](https://github.com/ruckc/truss-ui/issues/24)
+* **tree:** node menu/actions, multi-select, virtualization and drag-and-drop ([2dca337](https://github.com/ruckc/truss-ui/commit/2dca337566a4690771fb9135269d38845b62a9a6)), closes [#32](https://github.com/ruckc/truss-ui/issues/32)
+
+### Bug Fixes
+
+* **commands:** ignore a stale dialog close event after reopening ([a18de01](https://github.com/ruckc/truss-ui/commit/a18de01df4e46ae888fc687d6ede50ee66744c44))
+* **drawer:** ignore a stale close event after reopening ([c981e74](https://github.com/ruckc/truss-ui/commit/c981e74044e4580a5d12bdfabf939dd09723359f))
+* **grid-layout:** don't animate tiles into their first layout ([2290cc0](https://github.com/ruckc/truss-ui/commit/2290cc07d597cdde41815b44302b87294d06e079))
+
 ## [1.2.0](https://github.com/ruckc/truss-ui/compare/v1.1.1...v1.2.0) (2026-11-07)
 
 ### Features
