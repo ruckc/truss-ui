@@ -1,0 +1,153 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import AspectRatio from './AspectRatio.svelte';
+	import SegmentedControl from './SegmentedControl.svelte';
+
+	type Mode = 'split' | 'side-by-side' | 'before' | 'after';
+	let {
+		before,
+		after,
+		beforeLabel = 'Before',
+		afterLabel = 'After',
+		position = $bindable(50),
+		orientation = 'horizontal',
+		ratio = 16 / 9,
+		fit = 'contain',
+		checkerboard = false,
+		mode = $bindable('split'),
+		toolbar = false,
+		label = 'Comparison',
+		class: klass = '',
+		...rest
+	}: {
+		/** An image URL, or a snippet rendering the content. */
+		before: string | Snippet;
+		after: string | Snippet;
+		beforeLabel?: string;
+		afterLabel?: string;
+		/** Where the divider sits, 0 to 100 (percent of the frame showing the before side). */
+		position?: number;
+		orientation?: 'horizontal' | 'vertical';
+		ratio?: number | string;
+		fit?: 'contain' | 'cover';
+		/** A transparency checkerboard behind each side (token-driven, light and dark). */
+		checkerboard?: boolean;
+		/** `split` shows the divider; `side-by-side` shows both; `before` / `after` show one. */
+		mode?: Mode;
+		/** Show a built-in switcher for `mode`. */
+		toolbar?: boolean;
+		/** Name of the divider slider. */
+		label?: string;
+		class?: string;
+	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
+
+	const horizontal = $derived(orientation === 'horizontal');
+	const modes = [
+		{ value: 'split', label: 'Split' },
+		{ value: 'side-by-side', label: 'Side by side' },
+		{ value: 'before', label: 'Before' },
+		{ value: 'after', label: 'After' }
+	];
+	const clamp = (n: number) => Math.min(100, Math.max(0, n));
+	const pos = $derived(clamp(position));
+	const clip = $derived(horizontal ? `inset(0 ${100 - pos}% 0 0)` : `inset(0 0 ${100 - pos}% 0)`);
+	const cls = $derived(`ic ${klass}`);
+	const text = $derived(`${Math.round(pos)}% ${beforeLabel}, ${100 - Math.round(pos)}% ${afterLabel}`);
+	const handleAt = $derived(horizontal ? `left:${pos}%` : `top:${pos}%`);
+	let dragging = $state(false);
+
+	function fromPointer(e: PointerEvent) {
+		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		const p = horizontal ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+		position = clamp(Math.round(p * 1000) / 10);
+	}
+	function down(e: PointerEvent) {
+		const frame = e.currentTarget as HTMLElement;
+		dragging = true;
+		frame.setPointerCapture(e.pointerId);
+		frame.querySelector<HTMLElement>('[role="slider"]')!.focus();
+		fromPointer(e);
+	}
+	const move = (e: PointerEvent) => dragging && fromPointer(e);
+	const up = () => (dragging = false);
+	const steps: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, PageUp: -10, PageDown: 10 };
+	function key(e: KeyboardEvent) {
+		if (e.key === 'Home') position = 0;
+		else if (e.key === 'End') position = 100;
+		else if (e.key in steps) position = clamp(pos + steps[e.key]);
+		else return;
+		e.preventDefault();
+	}
+</script>
+
+{#snippet pane(src: string | Snippet, name: string, clipped: boolean)}
+	<div class="pane" data-checker={checkerboard} style:clip-path={clipped ? clip : undefined}>
+		{#if typeof src === 'string'}
+			<img {src} alt={name} data-fit={fit} draggable="false" />
+		{:else}
+			<div class="custom" role="group" aria-label={name}>{@render src()}</div>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet chip(text: string, side: string)}
+	<span class="chip" data-side={side} aria-hidden="true">{text}</span>
+{/snippet}
+
+<div class={cls} data-mode={mode} data-orientation={orientation} {...rest}>
+	{#if toolbar}
+		<div class="bar"><SegmentedControl size="sm" label="Comparison mode" options={modes} bind:value={() => mode, (v) => (mode = v as Mode)} /></div>
+	{/if}
+	{#if mode === 'split'}
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="frame" data-dragging={dragging} onmousedown={(e) => e.preventDefault()} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
+			<AspectRatio {ratio}>
+				{@render pane(after, afterLabel, false)}
+				{@render pane(before, beforeLabel, true)}
+				{@render chip(beforeLabel, 'before')}
+				{@render chip(afterLabel, 'after')}
+				<div
+					class="handle" role="slider" tabindex="0" aria-label={label} aria-orientation={orientation}
+					aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(pos)} aria-valuetext={text}
+					style={handleAt} onkeydown={key}
+				></div>
+			</AspectRatio>
+		</div>
+	{:else if mode === 'side-by-side'}
+		<div class="side">
+			<div class="frame"><AspectRatio {ratio}>{@render pane(before, beforeLabel, false)}{@render chip(beforeLabel, 'before')}</AspectRatio></div>
+			<div class="frame"><AspectRatio {ratio}>{@render pane(after, afterLabel, false)}{@render chip(afterLabel, 'after')}</AspectRatio></div>
+		</div>
+	{:else}
+		<div class="frame"><AspectRatio {ratio}>{@render pane(mode === 'before' ? before : after, mode === 'before' ? beforeLabel : afterLabel, false)}{@render chip(mode === 'before' ? beforeLabel : afterLabel, mode)}</AspectRatio></div>
+	{/if}
+</div>
+
+<style>
+	.ic { display: flex; flex-direction: column; gap: 8px; --tr-ic-check-a: var(--tr-surface-container-high); --tr-ic-check-b: var(--tr-surface); }
+	.bar { display: flex; }
+	.frame { position: relative; border-radius: var(--tr-radius-md); overflow: hidden; outline: 1px solid var(--tr-outline-variant); outline-offset: -1px; user-select: none; touch-action: pan-y; }
+	.ic[data-orientation='vertical'] .frame { touch-action: pan-x; }
+	.frame[data-dragging='true'] { cursor: grabbing; }
+	.side { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.ic[data-orientation='vertical'] .side { grid-template-columns: 1fr; }
+	.pane { position: absolute; inset: 0; background: var(--tr-surface-container-low); }
+	.pane[data-checker='true'] { background-color: var(--tr-ic-check-b); background-image: conic-gradient(var(--tr-ic-check-a) 25%, transparent 0 50%, var(--tr-ic-check-a) 0 75%, transparent 0); background-size: 16px 16px; }
+	img { width: 100%; height: 100%; display: block; pointer-events: none; }
+	img[data-fit='contain'] { object-fit: contain; }
+	img[data-fit='cover'] { object-fit: cover; }
+	.custom { width: 100%; height: 100%; }
+	.chip { position: absolute; top: 8px; padding: 2px 8px; border-radius: var(--tr-radius-sm); background: color-mix(in srgb, var(--tr-surface) 80%, transparent); color: var(--tr-on-surface); font: 600 var(--tr-text-sm) var(--tr-font-sans); pointer-events: none; }
+	.chip[data-side='after'] { right: 8px; }
+	.chip:not([data-side='after']) { left: 8px; }
+	.ic[data-orientation='vertical'] .chip[data-side='after'] { top: auto; bottom: 8px; }
+	.handle { position: absolute; z-index: 1; display: grid; place-items: center; outline: none; }
+	.ic[data-orientation='horizontal'] .handle { top: 0; bottom: 0; width: 28px; margin-left: -14px; cursor: ew-resize; }
+	.ic[data-orientation='vertical'] .handle { left: 0; right: 0; height: 28px; margin-top: -14px; cursor: ns-resize; }
+	.handle::before { content: ''; position: absolute; background: var(--tr-surface); box-shadow: 0 0 0 1px var(--tr-outline); }
+	.ic[data-orientation='horizontal'] .handle::before { top: 0; bottom: 0; left: 13px; width: 2px; }
+	.ic[data-orientation='vertical'] .handle::before { left: 0; right: 0; top: 13px; height: 2px; }
+	.handle::after { content: ''; position: relative; width: 20px; height: 20px; border-radius: 50%; background: var(--tr-primary); border: 2px solid var(--tr-surface); box-shadow: var(--tr-elevation-1); }
+	.handle:focus-visible::after { box-shadow: var(--tr-focus-ring); }
+</style>

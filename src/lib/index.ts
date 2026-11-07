@@ -39,6 +39,7 @@ export { default as Heading } from './components/Heading.svelte';
 export { default as Text } from './components/Text.svelte';
 export { default as Link } from './components/Link.svelte';
 export { default as AspectRatio } from './components/AspectRatio.svelte';
+export { default as ImageCompare } from './components/ImageCompare.svelte';
 export { default as Image } from './components/Image.svelte';
 export { default as DescriptionList } from './components/DescriptionList.svelte';
 export { default as DescriptionTerm } from './components/DescriptionTerm.svelte';
@@ -61,6 +62,7 @@ export { default as Toolbar } from './components/Toolbar.svelte';
 export { default as ToolbarSeparator } from './components/ToolbarSeparator.svelte';
 export { default as Card } from './components/Card.svelte';
 export { default as Panel } from './components/Panel.svelte';
+export { default as FloatingPanel } from './components/FloatingPanel.svelte';
 /** @deprecated use Panel */
 export { default as Section } from './components/Panel.svelte';
 export { default as EmptyState } from './components/EmptyState.svelte';

@@ -56,6 +56,7 @@ export const meta = {
 	// Layout
 	Card: ['Layout', 'A composable surface: media, header, body, footer and actions; can be a link (with valid inner actions) or a button.'],
 	Panel: ['Layout', 'A card with a titled header, actions, and optional collapsing. Formerly Section, which remains as a deprecated alias.'],
+	FloatingPanel: ['Layout', 'A translucent panel floated over a full-bleed canvas at a corner: stacks with measured offsets, can fade while the pointer is in the centre (kept on hover, drag and focus), and tucks away with a touch toggle.'],
 	Accordion: ['Layout', 'Stacked collapsible panels, single or multiple open.'],
 	Divider: ['Layout', 'A horizontal or vertical rule, optionally labelled.'],
 	Container: ['Layout', 'A centred, width-capped wrapper with token gutters that hold down to 320px.'],
@@ -106,6 +107,7 @@ export const meta = {
 	DescriptionDetail: ['Data display', 'A description (dd) inside a DescriptionList.'],
 	Image: ['Data display', 'A fixed-ratio image frame with no layout shift and a placeholder shown until load and on error.'],
 	AspectRatio: ['Layout', 'Holds children to a fixed aspect ratio (number or "16/9").'],
+	ImageCompare: ['Data display', 'A before/after image comparison: a draggable, keyboard-operable divider (horizontal or vertical), a transparency checkerboard, and split, side-by-side, before and after modes with an optional built-in switcher.'],
 	Heading: ['Typography', 'A semantic h1-h6 whose visual size from the type scale is independent of its level.'],
 	Text: ['Typography', 'Body text with a size, tone and element of your choice.'],
 	List: ['Typography', 'A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.'],
