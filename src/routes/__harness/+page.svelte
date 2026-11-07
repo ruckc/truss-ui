@@ -3,6 +3,7 @@
 	import { builders } from '../../harness/components';
 	import { hs } from '../../harness/state.svelte';
 	import { audit } from '../../harness/audit';
+	import { toasts } from '#lib';
 	import * as date from '#lib/date.js';
 	import * as time from '#lib/time.js';
 	import * as duration from '#lib/duration.js';
@@ -19,6 +20,8 @@
 	function clear() {
 		if (inst) { try { unmount(inst); } catch { /* already gone */ } inst = null; }
 		stage?.replaceChildren();
+		// the toast store is page-global: drop toasts left by an earlier test (e.g. a DataTable copy confirmation)
+		for (const t of [...toasts.items]) toasts.dismiss(t.id);
 		hs.reset();
 	}
 
