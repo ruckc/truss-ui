@@ -7,7 +7,7 @@ A **Svelte 5 / SvelteKit design system** that blends Material 3's tonal surfaces
 
 **Docs and live demo: <https://truss.ruck.io>**
 
-- **69 components**: forms and pickers (no native `<select>`, date or time inputs), data tables with virtual scrolling, trees, menus, dialogs, an application shell and more.
+- **80+ components**: forms and pickers (no native `<select>`, date or time inputs), data tables with virtual scrolling, trees, menus, dialogs, an application shell and more.
 - **Zero runtime dependencies** in the core (peer: `svelte`). Fonts are bundled and served by *your* build.
 - **Accessible by construction**: names, ARIA, focus and complete keyboard maps, audited for every combination of every component's options.
 - **Themeable**: one set of `--tr-*` CSS tokens, light and dark, drives everything, including charts, graphs and maps.

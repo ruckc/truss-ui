@@ -69,9 +69,9 @@
   },
   "scripts": {
     "build": "npm run docs && vite build",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && node scripts/component-count.mjs --check",
     "dev": "vite dev",
-    "docs": "node scripts/extract-api.mjs",
+    "docs": "node scripts/extract-api.mjs && node scripts/component-count.mjs",
     "package": "svelte-kit sync && svelte-package",
     "package:all": "npm run package && npm run package --workspaces",
     "preview": "vite preview",
