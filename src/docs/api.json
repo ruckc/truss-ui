@@ -153,7 +153,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
 		"summary": "A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.",
-		"notes": "A prose list: a real `ul` (or `ol` when `ordered`) with spacing and marker styling from tokens. Markers: `disc` (default) and `ordered` numbering use native `list-style-type`, so they are drawn by the browser. `check` and `dash` hide the native marker and draw one with `::before`. `none` removes it. Ordered lists always number their items; `marker=\"none\"` removes the numbers. When the marker is removed or replaced (`check`, `dash`, `none`), `role=\"list\"` is set so Safari and VoiceOver still announce the list. Customise with CSS custom properties on the list or any ancestor: `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`). The default marker colour is the primary token, which reaches at least 3:1 contrast against `--tr-surface` in both the light and the dark theme. A custom colour must meet that bar too.",
+		"notes": "A prose list: a real `ul` (or `ol` when `ordered`) with spacing and marker styling from tokens. Markers: `disc` (default) and `ordered` numbering use native `list-style-type`, so they are drawn by the browser. `check` and `dash` hide the native marker and draw one with `::before`. `none` removes it. Ordered lists always number their items; `marker=\"none\"` removes the numbers. When the marker is removed or replaced (`check`, `dash`, `none`), `role=\"list\"` is set so Safari and VoiceOver still announce the list. Customise with CSS custom properties on the list or any ancestor: `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`). The default marker colour is the primary token, which reaches at least 3:1 contrast against `--tr-surface` in both the light and the dark theme. A custom colour must meet that bar too. `ListItem`s can open with a bold lead-in (`lead`). `leadWeight` sets its weight, and `--tr-list-lead-color` (default `--tr-on-surface`) sets its colour.",
 		"extends": [],
 		"props": [
 			{
@@ -197,6 +197,16 @@
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
 			},
 			{
+				"name": "leadWeight",
+				"type": "'medium' | 'semibold' | 'bold'",
+				"required": false,
+				"default": "'semibold'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Weight of `ListItem` lead-ins: `medium` (500), `semibold` (600, the default) or `bold` (700)."
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -223,11 +233,20 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
 		"summary": "An item (li) inside a List; plain li elements work too.",
-		"notes": "An item of a `List`. Plain `li` elements inside a `List` work too.",
+		"notes": "An item of a `List`. Plain `li` elements inside a `List` work too. `lead` adds a bold lead-in before the item text, inside the same `li`: `<ListItem lead=\"Tight scope.\">A narrow problem…</ListItem>`. Without `lead` the output is the plain `li`.",
 		"extends": [
 			"HTMLLiAttributes"
 		],
 		"props": [
+			{
+				"name": "lead",
+				"type": "string | Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A bold lead-in rendered as `<strong class=\"lead\">` before the children. A string is shown as text; a snippet renders rich content. The weight comes from `List`'s `leadWeight`."
+			},
 			{
 				"name": "class",
 				"type": "string",
@@ -3730,7 +3749,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "One or more link groups, right-aligned on the same row when wide."
+				"doc": "One or more link groups, right-aligned on the same row when wide. Use `<NavList variant=\"inline\">` or `<NavLink variant=\"inline\">` so link text shares edges with `meta` and plain links."
 			},
 			{
 				"name": "children",
@@ -4642,7 +4661,7 @@
 		"name": "NavLink",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
-		"summary": "A link for navigation bars: aria-current=\"page\" and an active style when current; a plain anchor, so client routers handle it.",
+		"summary": "A link for navigation bars: aria-current=\"page\" and an active style when current; a plain anchor, so client routers handle it. The inline variant drops the padding for compact link groups such as a footer.",
 		"notes": "",
 		"extends": [
 			"HTMLAnchorAttributes"
@@ -4666,6 +4685,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Marks the link for the page being viewed: sets `aria-current=\"page\"` and the active style."
+			},
+			{
+				"name": "variant",
+				"type": "'default' | 'inline'",
+				"required": false,
+				"default": "'default'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`inline` drops the padding and minimum height (hover shows an underline), for compact link groups such as a footer's `links`."
 			},
 			{
 				"name": "children",
@@ -4692,7 +4721,7 @@
 		"name": "NavList",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
-		"summary": "A labelled nav landmark wrapping a list of links, horizontal or vertical.",
+		"summary": "A labelled nav landmark wrapping a list of links, horizontal or vertical; the inline variant is for footers.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -4714,6 +4743,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Layout direction."
+			},
+			{
+				"name": "variant",
+				"type": "'default' | 'inline'",
+				"required": false,
+				"default": "'default'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`inline` renders compact links (no padding or minimum height) with the list gap removed; for footers. Pass `variant=\"inline\"` to custom `<NavLink>` children too."
 			},
 			{
 				"name": "items",
