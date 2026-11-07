@@ -142,6 +142,7 @@ export const builders: Record<string, Builder> = {
 		component: K.Breadcrumbs,
 		props: (c) => ({ max: c.max, onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
 	},
+	Footer: { component: K.Footer, props: (c) => clean({ variant: c.variant, class: 'extra', 'data-x': 'y', children: c.free ? html('<span>Free form</span>') : undefined, start: c.start ? html('<span>Copyright</span>') : undefined, center: c.center ? html('<a href="#l">Links</a>') : undefined, end: c.end ? html('<a href="#s">Social</a>') : undefined }) },
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
 	Navbar: { component: K.Navbar, props: (c) => clean({ sticky: c.sticky, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
 	Sidebar: {

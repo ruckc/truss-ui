@@ -75,3 +75,43 @@ if (wanted('Breadcrumbs'))
 			expect((await h.events('crumb1')).length).toBe(1);
 		});
 	});
+
+// ───────────────────────────── Footer
+if (wanted('Footer'))
+	test.describe('Footer', () => {
+		for (const [i, c] of sample('Footer').entries()) {
+			test(title(i, c), async ({ h }) => {
+				await h.mount('Footer', c, { width: 900 });
+				const ft = h.stage.locator('footer');
+				await expect(ft).toHaveCount(1);
+				await expect(ft).toHaveClass(/extra/);
+				await expect(ft).toHaveAttribute('data-x', 'y');
+				await expect(ft).toHaveAttribute('data-variant', c.variant as string);
+				// a page-level footer is the single contentinfo landmark
+				await expect(h.page.getByRole('contentinfo')).toHaveCount(1);
+				await expect(ft).toHaveCSS('border-top-width', c.variant === 'bordered' ? '1px' : '0px');
+				await expect(h.stage.getByText('Copyright')).toHaveCount(c.start ? 1 : 0);
+				await expect(h.stage.getByText('Free form')).toHaveCount(c.free ? 1 : 0);
+				// wide: regions sit side by side, in order
+				if (c.start && c.end) {
+					const a = (await h.stage.getByText('Copyright').boundingBox())!, b = (await h.stage.getByRole('link', { name: 'Social' }).boundingBox())!;
+					expect(b.x).toBeGreaterThan(a.x + a.width);
+					expect(Math.abs(a.y - b.y)).toBeLessThan(20);
+				}
+				expect(await h.audit()).toEqual([]);
+			});
+		}
+
+		test('stacks on narrow widths and uses the gutter token', async ({ h }) => {
+			await h.mount('Footer', { variant: 'bordered', start: true, center: true, end: true }, { width: 320 });
+			const a = (await h.stage.getByText('Copyright').boundingBox())!;
+			const b = (await h.stage.getByRole('link', { name: 'Links' }).boundingBox())!;
+			const c = (await h.stage.getByRole('link', { name: 'Social' }).boundingBox())!;
+			expect(b.y).toBeGreaterThan(a.y + a.height - 1);
+			expect(c.y).toBeGreaterThan(b.y + b.height - 1);
+			expect(await h.stage.evaluate((s) => s.scrollWidth <= s.clientWidth)).toBe(true);
+			await h.page.evaluate(() => document.documentElement.style.setProperty('--tr-gutter', '40px'));
+			await expect(h.stage.locator('.in')).toHaveCSS('padding-left', '40px');
+			await h.page.evaluate(() => document.documentElement.style.removeProperty('--tr-gutter'));
+		});
+	});
