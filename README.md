@@ -71,7 +71,10 @@ npm run check        # svelte-check
 npm run package:all  # build all four packages into their dist/ folders
 npm run build        # regenerate the API docs and prerender the site (adapter-static)
 npm test             # the full browser suite (starts its own dev server)
+npm run test:coverage  # the suite with V8 coverage; the report lands in coverage/report/index.html
 ```
+
+Coverage is collected from the browser (V8, no instrumented build) and mapped back to the `.svelte`/`.ts` sources; `coverage/report/` also holds `lcov.info` and `coverage-summary.json`. To measure a subset, run `COVERAGE=1 npx playwright test tests/misc.spec.ts` and then `npm run coverage:report`. In CI the browser suite is split into 6 parallel shards; a final job merges their test reports and coverage into one HTML report and a summary on the run page (report only, no thresholds).
 
 Repository layout:
 

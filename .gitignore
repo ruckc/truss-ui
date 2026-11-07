@@ -4,9 +4,12 @@
 .env
 .env.*
 .svelte-kit
+all-blob-reports
 blob-report
 build
+coverage
 dist
+merged-report.json
 node_modules
 playwright-report
 test-results

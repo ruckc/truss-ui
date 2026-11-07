@@ -15,6 +15,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
     "@types/node": "^26.6.6",
     "conventional-changelog-conventionalcommits": "^8.0.0",
+    "monocart-coverage-reports": "^3.2.0",
     "semantic-release": "^25.0.9",
     "svelte": "^5.57.2",
     "svelte-check": "^4.7.5",
@@ -74,7 +75,9 @@
     "package": "svelte-kit sync && svelte-package",
     "package:all": "npm run package && npm run package --workspaces",
     "preview": "vite preview",
+    "coverage:report": "node scripts/coverage-report.mjs",
     "test": "playwright test",
+    "test:coverage": "rm -rf coverage && COVERAGE=1 playwright test && node scripts/coverage-report.mjs",
     "test:quick": "playwright test tests/lib.spec.ts tests/inputs.spec.ts tests/misc.spec.ts"
   },
   "sideEffects": [

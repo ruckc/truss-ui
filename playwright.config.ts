@@ -26,7 +26,7 @@ export default defineConfig({
 	expect: { timeout: 5_000 },
 	fullyParallel: true,
 	workers: Number(process.env.PW_WORKERS ?? 4),
-	reporter: process.env.CI ? [['dot'], ['html', { open: 'never' }]] : [['list']],
+	reporter: process.env.CI ? [['dot'], ['blob']] : [['list']],
 	use: {
 		baseURL: `http://localhost:${PORT}`,
 		viewport: { width: 1100, height: 900 },
