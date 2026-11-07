@@ -22,6 +22,8 @@ const PORT = Number(process.env.PW_PORT ?? 5199);
 
 export default defineConfig({
 	testDir: 'tests',
+	// compile the harness once before the workers start, so no test pays Vite's cold-start cost
+	globalSetup: './tests/global-setup.ts',
 	timeout: 45_000,
 	expect: { timeout: 5_000 },
 	fullyParallel: true,
