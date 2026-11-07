@@ -746,17 +746,26 @@ test.describe('MultiSelect (edge paths)', () => {
 		const input = h.stage.getByRole('combobox');
 		await input.click();
 		await expect(h.stage.getByRole('option', { name: /Alpha/ })).toBeVisible();
+		// The loader is debounced by only 10ms, so under load a separate fill() + press('Enter') can straddle the
+		// debounce and the results legitimately arrive in between. Type and press Enter in one synchronous task so the
+		// "results not in yet" state is guaranteed rather than a timing accident.
+		const typeThenEnter = (text: string) =>
+			input.evaluate((el: HTMLInputElement, t) => {
+				el.value = t;
+				el.dispatchEvent(new Event('input', { bubbles: true }));
+				el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+			}, text);
 		await input.fill('slow');
-		await input.fill('Br'); // supersedes
-		await input.press('Enter'); // results not in yet: creates the typed text instead of picking
-		expect(await h.val('value')).toEqual(['Br']);
+		await typeThenEnter('Br'); // supersedes; results not in yet: creates the typed text instead of picking
+		await expect.poll(() => h.val('value')).toEqual(['Br']);
 		await input.fill('Del');
-		await h.settle(150);
+		// the old list (Alpha…) is on screen until the 'Del' results replace it and the list stops being busy
+		await expect(h.stage.getByRole('option', { name: /Alpha/ })).toHaveCount(0);
+		await expect(h.stage.getByRole('listbox')).not.toHaveAttribute('aria-busy', 'true');
 		await expect(h.stage.getByRole('option', { name: 'Delta' })).toBeVisible();
 		await input.press('Enter');
-		expect(await h.val('value')).toEqual(['Br', 'd']);
-		await input.fill('Br'); // already added, pending: nothing is duplicated
-		await input.press('Enter');
+		await expect.poll(() => h.val('value')).toEqual(['Br', 'd']);
+		await typeThenEnter('Br'); // already added, pending: nothing is duplicated
 		expect(await h.val('value')).toEqual(['Br', 'd']);
 		await input.fill('slow');
 		await h.clear();
@@ -1115,12 +1124,13 @@ test.describe('MultiSelect / Combobox async edge paths', () => {
 		await input.press('ArrowDown');
 		await expect(h.stage.getByRole('listbox')).toBeVisible();
 		await h.page.keyboard.press('Escape');
+		await expect(h.stage.getByRole('listbox')).toHaveCount(0);
 		await input.press('ArrowUp');
 		await expect(h.stage.getByRole('listbox')).toBeVisible();
 		await input.fill('mine,');
-		expect(await h.val('value')).toEqual(['mine']);
+		await expect.poll(() => h.val('value')).toEqual(['mine']);
 		await h.stage.getByRole('button', { name: 'Remove mine' }).click();
-		expect(await h.val('value')).toEqual([]);
+		await expect.poll(() => h.val('value')).toEqual([]);
 	});
 
 	test('a loader that fails after being superseded is ignored (Combobox and MultiSelect)', async ({ h }) => {
