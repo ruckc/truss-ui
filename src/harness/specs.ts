@@ -73,6 +73,7 @@ export const specs: Record<string, Spec> = {
 	Stack: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'stretch'], as: ['div', 'section'] }, mode: 'full' },
 	Cluster: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'baseline', 'stretch'], justify: ['start', 'center', 'end', 'between'] }, mode: 'full' },
 	Grid: { options: { min: ['8rem', '16rem'], gap: [2, 6], as: ['div', 'section'] }, mode: 'full' },
+	GridLayout: { options: { cols: [12, 6], editable: B, handle: B, breakpoints: B, withStatic: B }, mode: 'full' },
 	Band: { options: { background: ['surface', 'container', 'primary'], padding: [6, 10], size: ['md', 'full'] }, mode: 'full' },
 	Hero: { options: { eyebrow: B, lede: B, actions: B, media: B, align: ['start', 'center'], level: [1, 2] }, mode: 'full' },
 	Dialog: { options: { size: sizes3, footer: B, alert: B }, mode: 'full' },
