@@ -571,20 +571,23 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 		test('copy failure falls back to execCommand and reports the outcome in a toast', async ({ h }) => {
 			await h.mount('DataTableOps', { count: 4, pagination: false, selectable: false });
 			const T = h.stage;
-			await h.page.evaluate(() => { (navigator.clipboard as any).writeText = () => Promise.reject(new Error('denied')); (document as any).execCommand = () => true; });
-			await T.getByRole('button', { name: 'Copy / Export' }).click();
-			await h.page.getByRole('menuitem', { name: 'Copy as JSON' }).click();
-			await expect(h.page.getByText('Copied 4 rows as JSON')).toBeVisible();
-			await h.page.evaluate(() => { (document as any).execCommand = () => { throw new Error('nope'); }; });
-			await T.getByRole('button', { name: 'Copy / Export' }).click();
-			await h.page.getByRole('menuitem', { name: 'Copy as TSV' }).click();
-			await expect(h.page.getByText('Could not copy to the clipboard')).toBeVisible();
-			await h.page.evaluate(() => { (document as any).execCommand = () => false; });
-			await T.locator('tbody tr[data-index="0"]').focus();
-			await h.page.keyboard.press('Control+c');
-			await expect(h.page.getByText('Could not copy to the clipboard').nth(1)).toBeVisible();
-			// the page is shared between tests: put the real clipboard back
-			await h.page.evaluate(() => { delete (navigator.clipboard as any).writeText; delete (document as any).execCommand; });
+			// the page is shared between tests: always put the real clipboard back, even if an assertion fails
+			try {
+				await h.page.evaluate(() => { (navigator.clipboard as any).writeText = () => Promise.reject(new Error('denied')); (document as any).execCommand = () => true; });
+				await T.getByRole('button', { name: 'Copy / Export' }).click();
+				await h.page.getByRole('menuitem', { name: 'Copy as JSON' }).click();
+				await expect(h.page.getByText('Copied 4 rows as JSON')).toBeVisible();
+				await h.page.evaluate(() => { (document as any).execCommand = () => { throw new Error('nope'); }; });
+				await T.getByRole('button', { name: 'Copy / Export' }).click();
+				await h.page.getByRole('menuitem', { name: 'Copy as TSV' }).click();
+				await expect(h.page.getByText('Could not copy to the clipboard')).toBeVisible();
+				await h.page.evaluate(() => { (document as any).execCommand = () => false; });
+				await T.locator('tbody tr[data-index="0"]').focus();
+				await h.page.keyboard.press('Control+c');
+				await expect(h.page.getByText('Could not copy to the clipboard').nth(1)).toBeVisible();
+			} finally {
+				await h.page.evaluate(() => { delete (navigator.clipboard as any).writeText; delete (document as any).execCommand; });
+			}
 		});
 
 		test('Ctrl/Cmd+C leaves highlighted text to the browser; no rowMenu key is a no-op; checked rows export', async ({ h }) => {
