@@ -2,6 +2,7 @@
 	import Button from './Button.svelte';
 	import Menu from './Menu.svelte';
 	import Popover from './Popover.svelte';
+	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import type { IconName } from '../icons/paths.js';
 	import type { MenuEntry } from '../types.js';
 
@@ -13,7 +14,8 @@
 		intent = 'neutral',
 		size = 'md',
 		align = 'start',
-		iconOnly = false
+		iconOnly = false,
+		...rest
 	}: {
 		label: string;
 		icon?: IconName;
@@ -24,7 +26,7 @@
 		align?: 'start' | 'end';
 		/** Show only the icon (label becomes the accessible name). */
 		iconOnly?: boolean;
-	} = $props();
+	} & Omit<HTMLButtonAttributes, 'children' | 'onclick'> = $props(); // any other attribute (`data-testid`, `id`, `title`, ...) is forwarded to the trigger button, not the wrapper
 
 	let open = $state(false);
 	let host: HTMLDivElement;
@@ -33,9 +35,9 @@
 
 <div class="tr-anchor mb" bind:this={host}>
 	{#if iconOnly}
-		<Button {variant} {intent} {size} icon={icon ?? 'more'} aria-label={label} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)} />
+		<Button {...rest} {variant} {intent} {size} icon={icon ?? 'more'} aria-label={label} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)} />
 	{:else}
-		<Button {variant} {intent} {size} {icon} rightIcon="chevron-down" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>{label}</Button>
+		<Button {...rest} {variant} {intent} {size} {icon} rightIcon="chevron-down" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>{label}</Button>
 	{/if}
 	<Popover bind:open {align} onclose={(r) => r && trigger()?.focus()}>
 		<Menu {items} {label} autofocus onclose={() => { open = false; trigger()?.focus(); }} />

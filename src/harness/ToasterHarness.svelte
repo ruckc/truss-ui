@@ -16,4 +16,4 @@
 	});
 </script>
 
-<Toaster />
+<Toaster data-testid="toaster" />
