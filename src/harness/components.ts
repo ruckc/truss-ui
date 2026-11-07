@@ -43,6 +43,8 @@ const people = [
 	{ value: 'd', label: 'Delta' }
 ];
 // a 1x1 grey GIF
+/** A solid-colour SVG as a data URL. */
+const svg = (fill: string) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="${fill}"/></svg>`)}`;
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
 const manyOptions = Array.from({ length: 30 }, (_, i) => ({ value: i === 0 ? 'a' : `o${i}`, label: `Option ${i}` }));
 const load = async (q: string) => { await sleep(15); return people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
@@ -179,6 +181,14 @@ export const builders: Record<string, Builder> = {
 	Link: { component: K.Link, props: (c) => clean({ href: c.href === 'none' ? undefined : c.href === 'bad' ? 'http://' : c.href === 'internal' ? '/docs' : c.href === 'origin' ? `${location.origin}/docs` : 'https://example.com/', external: opt(c.external), ...c.rest, children: c.empty ? undefined : text('Read more') }) },
 	AspectRatio: { component: K.AspectRatio, props: (c) => clean({ ratio: opt(c.ratio), ...c.rest, children: c.empty ? undefined : html('<div data-testid="ar-child" style="position:absolute;inset:0;background:var(--tr-primary-container)"></div>') }) },
 	Image: { component: K.Image, props: (c) => clean({ src: c.src === 'ok' ? PIXEL : c.src === 'empty' ? '' : '/__missing__.png', alt: 'Sample', ratio: opt(c.ratio), fit: c.fit, placeholder: c.placeholder ? html('<div data-testid="ph" style="background:var(--tr-surface-container-high)">Loading</div>') : undefined, style: 'width:240px', ...c.rest }) },
+	ImageCompare: {
+		component: K.ImageCompare,
+		props: (c) => bind(clean({
+			before: c.source === 'snippet' ? html('<div data-testid="b-snip" style="width:100%;height:100%;background:#c33">B</div>') : svg('#c33'),
+			after: c.source === 'snippet' ? html('<div data-testid="a-snip" style="width:100%;height:100%;background:#36c">A</div>') : svg('#36c'),
+			orientation: c.orientation, checkerboard: c.checkerboard, toolbar: c.toolbar, fit: c.fit, mode: c.mode, ratio: opt(c.ratio), ...c.rest
+		}), 'position', 50)
+	},
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
 	// standalone item: `lead` is a string, a snippet, an empty string or absent (combo keys are not in specs.ts on purpose)
 	ListItem: { component: K.ListItem, props: (c) => clean({ lead: c.lead === 'snippet' ? html('<em data-testid="rich-lead">Rich lead</em>') : c.lead === 'text' ? 'Tight scope.' : c.lead === 'empty' ? '' : undefined, children: c.body === false ? undefined : text('Item body') }) },

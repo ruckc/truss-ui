@@ -68,6 +68,7 @@ export const specs: Record<string, Spec> = {
 	Link: { options: { href: ['internal', 'external', 'origin'], external: [N, true, false] }, mode: 'full' },
 	AspectRatio: { options: { ratio: [N, 1, '4/3', '21:9'] }, mode: 'full' },
 	Image: { options: { src: ['ok', 'broken'], ratio: [N, 1], fit: ['cover', 'contain'], placeholder: B }, mode: 'full' },
+	ImageCompare: { options: { source: ['url', 'snippet'], orientation: ['horizontal', 'vertical'], checkerboard: B, toolbar: B, mode: ['split', 'side-by-side', 'before', 'after'], fit: ['contain', 'cover'] }, mode: 'pairwise' },
 	DescriptionList: { options: { layout: ['stacked', 'inline', 'grid'], dividers: B, source: ['items', 'children'] }, mode: 'full' },
 	List: { options: { ordered: B, marker: ['disc', 'check', 'dash', 'none'], gap: [1, 2, 3, 4, 5, 6], size: sizes2, plain: B, lead: B, leadWeight: ['medium', 'semibold', 'bold'] }, mode: 'pairwise' },
 	Container: { options: { size: ['sm', 'md', 'lg', 'full'], as: ['div', 'main'] }, mode: 'full' },

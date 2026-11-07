@@ -106,6 +106,7 @@ export const meta = {
 	DescriptionDetail: ['Data display', 'A description (dd) inside a DescriptionList.'],
 	Image: ['Data display', 'A fixed-ratio image frame with no layout shift and a placeholder shown until load and on error.'],
 	AspectRatio: ['Layout', 'Holds children to a fixed aspect ratio (number or "16/9").'],
+	ImageCompare: ['Data display', 'A before/after image comparison: a draggable, keyboard-operable divider (horizontal or vertical), a transparency checkerboard, and split, side-by-side, before and after modes with an optional built-in switcher.'],
 	Heading: ['Typography', 'A semantic h1-h6 whose visual size from the type scale is independent of its level.'],
 	Text: ['Typography', 'Body text with a size, tone and element of your choice.'],
 	List: ['Typography', 'A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.'],
