@@ -251,6 +251,26 @@ export const builders: Record<string, Builder> = {
 		},
 		settle: 60
 	},
+	GraphExplorer: {
+		component: Graph,
+		props: (c) => {
+			// a binary tree of `n` nodes plus a few cross links; kinds and shapes cycle so every variant shows up
+			const n = c.n ?? 12;
+			const kinds = ['primary', 'success', 'warning', 'danger', 'neutral'];
+			const shapes = ['rect', 'circle', 'diamond'];
+			const nodes: any[] = Array.from({ length: n }, (_, i) => ({
+				id: `n${i}`, label: `Node ${i}`, x: (i % 40) * 220, y: Math.floor(i / 40) * 90, kind: kinds[i % 5],
+				...(c.shapes ? { shape: shapes[i % 3], ...(i % 3 ? { width: 96, height: 96 } : {}) } : {})
+			}));
+			const edges: any[] = [];
+			for (let i = 1; i < n; i++) edges.push({ id: `e${i}`, from: `n${Math.floor((i - 1) / 2)}`, to: `n${i}`, kind: kinds[i % 3] });
+			for (let i = 4; i < n; i += 7) edges.push({ id: `x${i}`, from: `n${i}`, to: `n${i - 3}`, kind: 'danger' });
+			const p: Record<string, any> = clean({ layout: c.layout, legend: c.legend ? true : undefined, editable: c.editable, edgeType: c.edgeType, minimap: c.minimap, height: 420 });
+			bind(p, 'nodes', nodes); bind(p, 'edges', edges); bind(p, 'selected', []); bind(p, 'collapsed', []); bind(p, 'hiddenEdgeKinds', []);
+			return p;
+		},
+		settle: 60
+	},
 	Map: {
 		component: OLMap,
 		props: (c) => bind(bind(clean({

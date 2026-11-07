@@ -122,5 +122,9 @@ export const specs: Record<string, Spec> = {
 		options: { edgeType: ['bezier', 'straight', 'step', 'smoothstep', 'avoid'], direction: ['LR', 'TB'], minimap: B, minimapPosition: ['bottom-right', 'bottom-left'], connectable: B, editable: B, nodeTypes: B, node: B, body: B, edgeLabel: B, ports: B, animated: B },
 		mode: 'pairwise'
 	},
+	GraphExplorer: {
+		options: { layout: ['layered', 'force', 'radial'], shapes: B, legend: B, editable: B, minimap: B },
+		mode: 'pairwise'
+	},
 	Map: { options: { basemap: ['none'], markers: B, geojson: B, popup: B, toolbar: B, selected: [N, 'a'], fitOnLoad: B }, mode: 'full' }
 };

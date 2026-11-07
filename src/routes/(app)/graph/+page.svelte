@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Graph, autoLayout, type GraphNode, type GraphEdge, type EdgeType, type NodeCtx } from '@ruckc/truss-graph';
-	import { Badge, SegmentedControl, Slider, Switch, Tag } from '@ruckc/truss-ui';
+	import { Badge, Button, SegmentedControl, Slider, Switch, Tag } from '@ruckc/truss-ui';
 
 	const raw: GraphNode[] = [
 		{ id: 'src', label: 'Kafka: orders', subtitle: 'source', kind: 'primary', input: false, x: 0, y: 0 },
@@ -31,6 +31,25 @@
 	let fancyLabels = $state(true);
 	let minimap = $state(true);
 	const current = $derived(nodes.find((n) => n.id === selected[0]));
+
+	// ---- explorer: a read-only lineage graph
+	const shapes = ['rect', 'circle', 'diamond'] as const;
+	const kinds = ['primary', 'success', 'warning', 'danger', 'neutral'] as const;
+	const lineage = Array.from({ length: 40 }, (_, i) => i);
+	let exNodes = $state<GraphNode[]>(lineage.map((i) => ({
+		id: `t${i}`, label: i === 0 ? 'orders' : `table_${i}`, x: 0, y: 0, kind: kinds[i % 5],
+		shape: shapes[i % 3], ...(i % 3 ? { width: 96, height: 96 } : {})
+	})));
+	let exEdges = $state<GraphEdge[]>([
+		...lineage.slice(1).map((i): GraphEdge => ({ id: `l${i}`, from: `t${Math.floor((i - 1) / 2)}`, to: `t${i}`, kind: kinds[i % 3] })),
+		...lineage.filter((i) => i > 8 && i % 7 === 0).map((i): GraphEdge => ({ id: `x${i}`, from: `t${i - 5}`, to: `t${i}`, kind: 'danger' }))
+	]);
+	let exLayout = $state<'layered' | 'force' | 'radial'>('radial');
+	let exSelected = $state<string[]>([]);
+	let exCollapsed = $state<string[]>([]);
+	let exHidden = $state<string[]>([]);
+	let explorer = $state<ReturnType<typeof Graph>>();
+	const exCurrent = $derived(exSelected[0]);
 </script>
 
 {#snippet decision(ctx: NodeCtx)}
@@ -78,6 +97,25 @@
 			<p class="muted">Threshold: <strong>{nodes.find((n) => n.id === 'thr')?.data?.value}%</strong></p>
 		</aside>
 	</div>
+
+	<header class="ex"><h2 class="big">Explorer</h2></header>
+	<p class="note">Read-only: nothing can be moved or deleted. Focus a node and use the arrow keys to hop between neighbours, <kbd>Enter</kbd> collapses or expands it. The legend's edge entries filter edges by kind.</p>
+	<div class="bar">
+		<span class="lbl">Layout</span>
+		{#key exLayout}
+			<SegmentedControl size="sm" label="Layout" bind:value={exLayout as string}
+				options={[{ value: 'layered', label: 'Layered' }, { value: 'force', label: 'Force' }, { value: 'radial', label: 'Radial' }]} />
+		{/key}
+		<Button size="sm" variant="outlined" intent="neutral" disabled={!exCurrent} onclick={() => exCurrent && explorer?.zoomTo(exCurrent)}>Zoom to selected</Button>
+		<Button size="sm" variant="outlined" intent="neutral" disabled={!exCurrent} onclick={() => exCurrent && explorer?.highlight(exCurrent, 'up')}>Upstream</Button>
+		<Button size="sm" variant="outlined" intent="neutral" disabled={!exCurrent} onclick={() => exCurrent && explorer?.highlight(exCurrent, 'down')}>Downstream</Button>
+		<Button size="sm" variant="minimal" intent="neutral" onclick={() => explorer?.clearHighlight()}>Clear</Button>
+		<Button size="sm" variant="minimal" intent="neutral" onclick={() => explorer?.center()}>Center</Button>
+	</div>
+	{#key exLayout}
+		<Graph bind:this={explorer} bind:nodes={exNodes} bind:edges={exEdges} bind:selected={exSelected} bind:collapsed={exCollapsed} bind:hiddenEdgeKinds={exHidden}
+			editable={false} layout={exLayout} legend minimap height={520} />
+	{/key}
 </div>
 
 <style>
@@ -91,6 +129,8 @@
 	.layout { display: grid; grid-template-columns: 1fr 220px; gap: 16px; align-items: start; }
 	aside { padding: 12px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	aside p { margin: 4px 0; }
+	.ex { margin-top: 32px; }
+	.big { font-size: var(--tr-text-lg); text-transform: none; letter-spacing: 0; color: var(--tr-on-surface); }
 	.mono { font: var(--tr-text-sm) var(--tr-font-mono); }
 	@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
 	.dia { display: block; width: 100%; height: 100%; }
