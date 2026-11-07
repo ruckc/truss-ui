@@ -234,3 +234,84 @@ if (wanted('Card'))
 		});
 	});
 
+// ───────────────────────────── Hero
+if (wanted('Hero'))
+	test.describe('Hero', () => {
+		for (const [i, c] of sample('Hero').entries()) {
+			test(title(i, c), async ({ h }) => {
+				await h.mount('Hero', c, { width: 1000 });
+				const hero = h.stage.getByTestId('hero');
+				const heading = hero.getByRole('heading', { level: c.level as number });
+				await expect(heading).toHaveText('Ship the interface');
+				await expect(hero.getByRole('heading')).toHaveCount(1);
+				await expect(hero).toHaveAttribute('aria-labelledby', (await heading.getAttribute('id'))!);
+				await expect(hero.getByText('New release')).toHaveCount(c.eyebrow ? 1 : 0);
+				await expect(hero.getByText('A short supporting sentence.')).toHaveCount(c.lede ? 1 : 0);
+				await expect(hero.getByRole('button', { name: 'Start' })).toHaveCount(c.actions ? 1 : 0);
+				await expect(h.stage.getByTestId('hero-media')).toHaveCount(c.media ? 1 : 0);
+				expect(await hero.evaluate((n) => getComputedStyle(n.querySelector('.txt')!).alignItems)).toBe(c.align === 'center' ? 'center' : 'flex-start');
+				if (c.media) {
+					const t = (await hero.locator('.txt').boundingBox())!;
+					const m = (await h.stage.getByTestId('hero-media').boundingBox())!;
+					if (c.align === 'center') expect(m.y).toBeGreaterThanOrEqual(t.y + t.height - 1); // stacked below
+					else expect(m.x).toBeGreaterThanOrEqual(t.x + t.width - 1); // beside, on a wide screen
+				}
+				expect(await h.audit()).toEqual([]);
+			});
+		}
+		test('the heading uses the display font tokens', async ({ h }) => {
+			await h.mount('Hero', { align: 'start', level: 1 });
+			await h.page.evaluate(() => {
+				const r = document.documentElement.style;
+				r.setProperty('--tr-font-display', 'Georgia, serif');
+				r.setProperty('--tr-display-tracking', '0.05em');
+				r.setProperty('--tr-display-transform', 'uppercase');
+			});
+			const cs = await h.stage.getByRole('heading').evaluate((n) => { const s = getComputedStyle(n); return { f: s.fontFamily, t: s.textTransform, l: s.letterSpacing }; });
+			expect(cs.f).toContain('Georgia');
+			expect(cs.t).toBe('uppercase');
+			expect(parseFloat(cs.l)).toBeGreaterThan(0);
+			await h.page.evaluate(() => ['--tr-font-display', '--tr-display-tracking', '--tr-display-transform'].forEach((k) => document.documentElement.style.removeProperty(k)));
+		});
+		test('stacks and does not overflow at 320px', async ({ h }) => {
+			await h.mount('Hero', { align: 'start', level: 1, eyebrow: true, lede: true, actions: true, media: true }, { width: 320 });
+			const hero = h.stage.getByTestId('hero');
+			const t = (await hero.locator('.txt').boundingBox())!;
+			const m = (await h.stage.getByTestId('hero-media').boundingBox())!;
+			expect(m.y).toBeGreaterThanOrEqual(t.y + t.height - 1);
+			expect(await hero.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
+		});
+		test('is a labelled section by default', async ({ h }) => {
+			await h.mount('Hero', { align: 'start', level: 2 });
+			await expect(h.stage.getByTestId('hero')).toHaveJSProperty('tagName', 'SECTION');
+		});
+	});
+
+// ───────────────────────────── Band
+if (wanted('Band'))
+	test.describe('Band', () => {
+		const resolve = (h: any, token: string) => h.page.evaluate((t: string) => { const e = document.createElement('i'); e.style.color = `var(${t})`; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; }, token);
+		for (const [i, c] of sample('Band').entries()) {
+			test(title(i, c), async ({ h }) => {
+				await h.mount('Band', c, { width: 1200 });
+				const band = h.stage.getByTestId('band');
+				await expect(band).toHaveJSProperty('tagName', 'SECTION');
+				const cs = await band.evaluate((n) => { const s = getComputedStyle(n); return { bg: s.backgroundColor, fg: s.color, pt: s.paddingTop, pb: s.paddingBottom }; });
+				const token = { surface: '--tr-surface', container: '--tr-surface-container', primary: '--tr-primary' }[c.background as string]!;
+				expect(cs.bg).toBe(await resolve(h, token));
+				if (c.background === 'primary') expect(cs.fg).toBe(await resolve(h, '--tr-on-primary'));
+				expect(parseFloat(cs.pt)).toBe(space(c.padding as number));
+				expect(parseFloat(cs.pb)).toBe(space(c.padding as number));
+				// the content sits in a Container: capped width, centred
+				const inner = band.locator('.tr-container');
+				await expect(inner).toHaveAttribute('data-size', c.size as string);
+				const bb = (await band.boundingBox())!;
+				const ib = (await inner.boundingBox())!;
+				if (c.size === 'md') {
+					expect(Math.round(ib.width)).toBe(896);
+					expect(Math.round(ib.x - bb.x)).toBe(Math.round(bb.x + bb.width - (ib.x + ib.width)));
+				}
+				expect(await h.audit()).toEqual([]);
+			});
+		}
+	});

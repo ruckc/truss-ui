@@ -24,7 +24,7 @@
 	const id = $props.id();
 </script>
 
-<section class="sec" aria-labelledby="{id}-t">
+<section class="pnl" aria-labelledby="{id}-t">
 	<header>
 		{#if collapsible}
 			<button type="button" class="tog" aria-expanded={open} aria-controls="{id}-b" onclick={() => (open = !open)}>
@@ -41,9 +41,9 @@
 </section>
 
 <style>
-	.sec { background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-1); overflow: hidden; }
+	.pnl { background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-1); overflow: hidden; }
 	header { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px 0 12px; background: var(--tr-surface-container); }
-	.sec:has(.body) header { border-bottom: 1px solid var(--tr-outline-variant); }
+	.pnl:has(.body) header { border-bottom: 1px solid var(--tr-outline-variant); }
 	.tog { display: flex; align-items: center; gap: 8px; flex: 1; min-height: 40px; margin-left: -4px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 	.tog:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
 	.tog :global(svg) { transition: transform var(--tr-dur) var(--tr-ease); }

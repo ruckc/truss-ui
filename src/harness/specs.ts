@@ -56,7 +56,7 @@ export const specs: Record<string, Spec> = {
 	// ───────────── layout
 	Card: { options: { padding: ['none', 'sm', 'md'], elevation: [0, 1, 2, 3], kind: ['static', 'link', 'button'], header: B, footer: B, children: B, media: B, actions: B }, where: (c) => (c.kind === 'static' || !!(c.header || c.footer || c.children || c.media || c.actions)) && !(c.kind === 'button' && c.actions), mode: 'full' },
 	CardGrid: { options: { href: B }, mode: 'full' },
-	Section: { options: { collapsible: B, open: B, subtitle: B, icon: B, actions: B }, mode: 'full' },
+	Panel: { options: { collapsible: B, open: B, subtitle: B, icon: B, actions: B }, mode: 'full' },
 	Accordion: { options: { multiple: B, open: [[], ['a'], ['a', 'b']], disabledItem: B }, mode: 'full' },
 	SplitPane: { options: { orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'full' },
 	Divider: { options: { vertical: B, label: B }, mode: 'full' },
@@ -64,6 +64,8 @@ export const specs: Record<string, Spec> = {
 	Stack: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'stretch'], as: ['div', 'section'] }, mode: 'full' },
 	Cluster: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'baseline', 'stretch'], justify: ['start', 'center', 'end', 'between'] }, mode: 'full' },
 	Grid: { options: { min: ['8rem', '16rem'], gap: [2, 6], as: ['div', 'section'] }, mode: 'full' },
+	Band: { options: { background: ['surface', 'container', 'primary'], padding: [6, 10], size: ['md', 'full'] }, mode: 'full' },
+	Hero: { options: { eyebrow: B, lede: B, actions: B, media: B, align: ['start', 'center'], level: [1, 2] }, mode: 'full' },
 	Dialog: { options: { size: sizes3, footer: B, alert: B }, mode: 'full' },
 	DialogHost: { options: { kind: ['alert', 'confirm', 'prompt'], intent: ['primary', 'warning', 'danger'], multiline: B }, where: (c) => c.kind === 'prompt' || !c.multiline, mode: 'full' },
 	Alert: { options: { intent: ['primary', 'warning', 'danger'], cancelLabel: B, confirmLabel: B }, mode: 'full' },

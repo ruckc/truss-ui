@@ -1,6 +1,6 @@
 <script lang="ts">
 	import {
-		Button, ButtonGroup, SegmentedControl, Tooltip, Menu, MenuButton, ContextMenu, Alert, Callout, Card, Section, Tag, TagInput,
+		Button, ButtonGroup, SegmentedControl, Tooltip, Menu, MenuButton, ContextMenu, Alert, Callout, Card, Panel, Tag, TagInput,
 		Spinner, ProgressBar, Skeleton, Breadcrumbs, Divider, Drawer, EmptyState, FormGroup, Input, Avatar, AvatarGroup,
 		Tree, Stepper, EditableText, FileUpload, Timeline, ColorPicker, toasts
 	} from '#lib';
@@ -102,14 +102,14 @@
 				<Callout intent="danger" onclose={() => toasts.push('Dismissed')}>Build failed on step 3.</Callout>
 			</div>
 		</section>
-		<section><h2>Card · Section</h2>
+		<section><h2>Card · Panel</h2>
 			<div class="col">
 				<Card>{#snippet header()}Card title{/snippet}Body content{#snippet footer()}<Button size="sm" variant="minimal">Action</Button>{/snippet}</Card>
 				<Card onclick={() => toasts.push('Card clicked')}>Interactive card (button)</Card>
-				<Section title="Collapsible section" subtitle="With header actions" collapsible>
+				<Panel title="Collapsible section" subtitle="With header actions" collapsible>
 					{#snippet actions()}<Button size="sm" variant="minimal" intent="neutral" icon="plus" aria-label="Add" />{/snippet}
-					Section body.
-				</Section>
+					Panel body.
+				</Panel>
 			</div>
 		</section>
 		<section><h2>Tags</h2>

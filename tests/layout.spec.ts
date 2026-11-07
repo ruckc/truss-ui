@@ -120,12 +120,12 @@ if (wanted('SplitPane'))
 		}
 	});
 
-// ───────────────────────────── Section
-if (wanted('Section'))
-	test.describe('Section', () => {
-		for (const [i, c] of sample('Section').entries()) {
+// ───────────────────────────── Panel
+if (wanted('Panel'))
+	test.describe('Panel', () => {
+		for (const [i, c] of sample('Panel').entries()) {
 			test(title(i, c), async ({ h }) => {
-				await h.mount('Section', c);
+				await h.mount('Panel', c);
 				const body = h.stage.getByTestId('section-body');
 				await expect(h.stage.getByRole('region', { name: 'Details' }).or(h.stage.locator('section'))).toHaveCount(1);
 				if (c.subtitle) await expect(h.stage.getByText('More info')).toBeVisible();

@@ -33,12 +33,16 @@ export { default as Container } from './components/Container.svelte';
 export { default as Stack } from './components/Stack.svelte';
 export { default as Cluster } from './components/Cluster.svelte';
 export { default as Grid } from './components/Grid.svelte';
+export { default as Band } from './components/Band.svelte';
+export { default as Hero } from './components/Hero.svelte';
 export { default as Avatar } from './components/Avatar.svelte';
 export { default as AvatarGroup } from './components/AvatarGroup.svelte';
 export { default as ButtonGroup } from './components/ButtonGroup.svelte';
 export { default as SegmentedControl } from './components/SegmentedControl.svelte';
 export { default as Card } from './components/Card.svelte';
-export { default as Section } from './components/Section.svelte';
+export { default as Panel } from './components/Panel.svelte';
+/** @deprecated use Panel */
+export { default as Section } from './components/Panel.svelte';
 export { default as EmptyState } from './components/EmptyState.svelte';
 export { default as FormGroup } from './components/FormGroup.svelte';
 export { default as Menu } from './components/Menu.svelte';
