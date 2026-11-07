@@ -108,7 +108,7 @@
 			<div class="hint">{hint ?? [accept && `Accepted: ${accept}`, maxSize != null && `Max ${fmt(maxSize)}`].filter(Boolean).join(' · ')}</div>
 		{/if}
 		<input bind:this={input} type="file" class="tr-visually-hidden" {accept} multiple={!single} {disabled} tabindex="-1" aria-hidden="true"
-			onchange={(e) => { if (e.currentTarget.files) add(e.currentTarget.files); e.currentTarget.value = ''; }} />
+			onchange={(e) => { add(e.currentTarget.files!); /* a type="file" input always has a FileList */ e.currentTarget.value = ''; }} />
 	</div>
 
 	{#if files.length}

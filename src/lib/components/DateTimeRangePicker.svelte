@@ -50,14 +50,13 @@
 	const fmt = (v?: string) => {
 		if (!v) return '';
 		const { date, time } = splitDateTime(v);
-		return time ? `${date} ${formatTime(time, hour12)}` : (date ?? '');
+		return time ? `${date} ${formatTime(time, hour12)}` : v.slice(0, 10);
 	};
 	$effect(() => { a = fmt(value.start); b = fmt(value.end); bad = false; });
 
 	/** "2026-03-01 14:30", "2026-03-01T14:30", "2026-03-01 2:30 pm", or a bare date. */
 	function parseDT(text: string, fallbackTime: string): string | null {
 		const t = text.trim();
-		if (!t) return null;
 		const m = /^(\S+?)(?:[ T]+(.+))?$/.exec(t);
 		if (!m) return null;
 		const d = parseDateInput(m[1]);

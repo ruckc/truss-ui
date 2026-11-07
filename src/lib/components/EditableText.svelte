@@ -26,6 +26,8 @@
 	let draft = $state('');
 	let field = $state<HTMLInputElement | HTMLTextAreaElement>();
 
+	const viewLabel = $derived(`${label}: ${value || placeholder}`);
+
 	async function start() {
 		if (disabled) return;
 		draft = value;
@@ -53,7 +55,7 @@
 		<input class="ed" bind:this={field} bind:value={draft} aria-label={label} onkeydown={onKey} onblur={commit} />
 	{/if}
 {:else}
-	<button type="button" class="view" {disabled} aria-label="{label}: {value || placeholder}" onclick={start}>
+	<button type="button" class="view" {disabled} aria-label={viewLabel} onclick={start}>
 		<span class="tx" data-empty={!value}>{value || placeholder}</span>
 		{#if !disabled}<Icon name="edit" />{/if}
 	</button>
