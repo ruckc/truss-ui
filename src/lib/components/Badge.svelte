@@ -1,15 +1,31 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import Icon from '../icons/Icon.svelte';
+	import type { Intent, IconSource } from '../types.js';
 
 	let {
 		intent = 'neutral',
 		dot = true,
-		children
-	}: { intent?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; dot?: boolean; children: Snippet } = $props();
+		icon,
+		iconSnippet,
+		class: klass = '',
+		children,
+		...rest
+	}: Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
+		intent?: Intent;
+		/** Shows a status dot; hidden when an icon is given. */
+		dot?: boolean;
+		/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. Replaces the dot. */
+		icon?: IconSource;
+		/** Custom leading content (e.g. your own `<svg>`); replaces the dot and wins over `icon`. */
+		iconSnippet?: Snippet;
+		children: Snippet;
+	} = $props();
 </script>
 
-<span class="tr-badge" data-intent={intent}>
-	{#if dot}<span class="dot" aria-hidden="true"></span>{/if}{@render children()}
+<span {...rest} class="tr-badge {klass}" data-intent={intent}>
+	{#if iconSnippet}<Icon name={iconSnippet} />{:else if icon}<Icon name={icon} />{:else if dot}<span class="dot" aria-hidden="true"></span>{/if}{@render children()}
 </span>
 
 <style>
@@ -17,10 +33,13 @@
 		--c: var(--tr-on-surface-variant); --cc: var(--tr-surface-container-high); --on: var(--tr-on-surface);
 		display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px;
 		border-radius: var(--tr-radius-pill); background: var(--cc); color: var(--on);
+		font-family: var(--tr-font-display); letter-spacing: var(--tr-display-tracking); text-transform: var(--tr-display-transform);
 		font-size: var(--tr-text-sm); font-weight: 600; white-space: nowrap;
 	}
+	.tr-badge :global(.tr-icon) { width: 12px; height: 12px; }
 	.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
 	.tr-badge[data-intent='primary'] { --c: var(--tr-primary); --cc: var(--tr-primary-container); --on: var(--tr-on-primary-container); }
+	.tr-badge[data-intent='secondary'] { --c: var(--tr-secondary); --cc: var(--tr-secondary-container); --on: var(--tr-on-secondary-container); }
 	.tr-badge[data-intent='success'] { --c: var(--tr-success); --cc: var(--tr-success-container); --on: var(--tr-on-success-container); }
 	.tr-badge[data-intent='warning'] { --c: var(--tr-warning); --cc: var(--tr-warning-container); --on: var(--tr-on-warning-container); }
 	.tr-badge[data-intent='danger'] { --c: var(--tr-danger); --cc: var(--tr-danger-container); --on: var(--tr-on-danger-container); }

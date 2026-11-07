@@ -83,6 +83,8 @@ export const meta = {
 	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading.'],
 	Timeline: ['Data display', 'A vertical sequence of timestamped events.'],
 	Tag: ['Data display', 'A removable or clickable chip.'],
+	ToggleChip: ['Choice', 'A pill button with a pressed state (aria-pressed), for filters and toggles.'],
+	ChipGroup: ['Choice', 'A wrapping group of toggle chips: single or multi-select, with an optional empty state.'],
 	Badge: ['Data display', 'A small status pill with an intent colour.'],
 	Avatar: ['Data display', 'An image or initials with a stable colour and optional status dot.'],
 	AvatarGroup: ['Data display', 'Overlapping avatars with a +N overflow.'],
@@ -106,7 +108,7 @@ export const meta = {
 	EmptyState: ['Feedback', 'A friendly “nothing here” with icon and actions.'],
 
 	// Foundations
-	Icon: ['Foundations', 'The built-in geometric 16/20px line icon set.'],
+	Icon: ['Foundations', 'The built-in geometric 16/20px line icon set, plus custom { path, viewBox } definitions and snippets. Custom path strings are injected with {@html}: sanitising anything untrusted is the consumer\'s responsibility.'],
 
 	// Charts
 	LineChart: ['Charts', 'Line and area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.', CHART],

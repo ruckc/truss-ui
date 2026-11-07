@@ -15,7 +15,7 @@ const N = 'none';
  */
 export const specs: Record<string, Spec> = {
 	// ───────────── actions
-	Button: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: intents5, size: sizes3, icon: B, rightIcon: B, loading: B, disabled: B, href: B, label: B }, mode: 'full' },
+	Button: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: [...intents5, 'secondary'], size: sizes3, icon: B, rightIcon: B, loading: B, disabled: B, href: B, label: B, anchor: [N, 'blank'] }, where: (c) => !!c.href || c.anchor === N, mode: 'full' },
 	ButtonGroup: { options: { vertical: B, fill: B, count: [1, 2, 3], variant: ['filled', 'outlined'] }, mode: 'full' },
 	SegmentedControl: { options: { size: sizes2, fill: B, icons: B, labels: B, value: [N, 'b'], disabledOption: B }, where: (c) => !!(c.icons || c.labels), mode: 'full' },
 	SplitButton: { options: { variant: ['filled', 'tonal', 'outlined'], intent: intents5, size: sizes3, icon: B, disabledItem: B }, mode: 'full' },
@@ -91,8 +91,10 @@ export const specs: Record<string, Spec> = {
 		mode: 'pairwise'
 	},
 	Timeline: { options: { kinds: B, icons: B, descriptions: B, body: B, count: [0, 1, 5] }, mode: 'full' },
-	Tag: { options: { intent: ['neutral', ...intents4], variant: ['tonal', 'outlined'], size: sizes2, icon: B, removable: B, clickable: B }, mode: 'full' },
-	Badge: { options: { intent: ['neutral', 'primary', 'success', 'warning', 'danger'], dot: B }, mode: 'full' },
+	Tag: { options: { intent: ['neutral', ...intents4, 'secondary'], variant: ['tonal', 'outlined'], size: sizes2, icon: B, removable: B, clickable: B, extras: B }, mode: 'full' },
+	ToggleChip: { options: { intent: ['primary', 'secondary', 'neutral', 'success', 'warning', 'danger'], size: sizes2, pressed: B, icon: B, check: B, disabled: B }, mode: 'full' },
+	ChipGroup: { options: { multiple: B, allowEmpty: [N, true, false], value: [N, 'rust'], icons: B, check: B, size: sizes2, disabledOption: B }, mode: 'full' },
+	Badge: { options: { intent: ['neutral', 'primary', 'secondary', 'success', 'warning', 'danger'], dot: B, icon: B, extras: B }, mode: 'full' },
 	Avatar: { options: { size: sizes3, src: ['none', 'broken', 'inline'], status: [N, 'success', 'warning', 'danger'], name: ['Ada Lovelace', 'X', 'Ünïcode Ñame'] }, mode: 'full' },
 	AvatarGroup: { options: { max: [2, 4], size: sizes3, count: [1, 3, 8] }, mode: 'full' },
 	Callout: { options: { intent: ['primary', 'success', 'warning', 'danger', 'neutral'], title: B, icon: B, onclose: B, actions: B, children: B }, mode: 'full' },
