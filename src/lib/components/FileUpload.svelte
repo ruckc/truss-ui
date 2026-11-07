@@ -126,7 +126,7 @@
 	.zone:focus-visible { outline: none; border-color: var(--tr-primary); box-shadow: var(--tr-focus-ring); }
 	.zone[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 	strong { color: var(--tr-on-surface); }
-	.link { color: var(--tr-primary); font-weight: 600; text-decoration: underline; }
+	.link { color: var(--tr-primary-text); font-weight: 600; text-decoration: underline; }
 	.ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--tr-primary-container); color: var(--tr-on-primary-container); }
 	.hint { font-size: var(--tr-text-sm); }
 	.list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }

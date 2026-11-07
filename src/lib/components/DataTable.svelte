@@ -739,7 +739,7 @@
 <style>
 	.bar { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 6px; }
 	.grow { flex: 1; }
-	.sel { font-size: var(--tr-text-sm); font-weight: 600; color: var(--tr-primary); min-width: 80px; }
+	.sel { font-size: var(--tr-text-sm); font-weight: 600; color: var(--tr-primary-text); min-width: 80px; }
 	.rows { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
 	.colmenu { list-style: none; margin: 0; padding: 8px 12px; display: grid; gap: 4px; white-space: nowrap; }
 	.chk { width: 40px; padding: 0 0 0 10px !important; }
@@ -784,7 +784,7 @@
 	.hi { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; cursor: pointer; }
 	.hi:hover:not(:disabled), .hi:focus-visible { outline: none; background: var(--tr-surface-container-highest); }
 	.hi:disabled { opacity: 0.45; cursor: not-allowed; }
-	.hi[data-on='true'] { color: var(--tr-primary); font-weight: 700; }
+	.hi[data-on='true'] { color: var(--tr-primary-text); font-weight: 700; }
 	.fmenu.inline { padding: 0; max-height: 160px; }
 
 	/* Filter row sits under the header, also frozen */

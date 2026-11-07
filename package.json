@@ -68,6 +68,7 @@
     "url": "git+https://github.com/ruckc/truss-ui.git"
   },
   "scripts": {
+    "check:contrast": "node scripts/check-contrast.mjs",
     "build": "npm run docs && vite build",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && node scripts/component-count.mjs --check",
     "dev": "vite dev",
