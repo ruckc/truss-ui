@@ -83,7 +83,7 @@
   "svelte": "./dist/index.js",
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "workspaces": [
     "packages/*"
   ]
