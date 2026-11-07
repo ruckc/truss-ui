@@ -42,6 +42,7 @@
 	let root: HTMLDivElement;
 	let probe: HTMLDivElement;
 	let width = $state(0);
+	let animate = $state(false);
 	const eff = $derived(Math.max(1, breakpoints ? colsFor(width, breakpoints, cols) : cols));
 
 	/** Preview layout while a pointer drag or a keyboard pick-up is in flight. */
@@ -56,7 +57,9 @@
 		const ro = new ResizeObserver(() => (width = root.clientWidth));
 		width = root.clientWidth;
 		ro.observe(root);
-		return () => ro.disconnect();
+		// animate tile moves only once the first real layout is on screen, so the grid never slides in from a 0px-wide guess
+		const f = requestAnimationFrame(() => requestAnimationFrame(() => (animate = true)));
+		return () => { ro.disconnect(); cancelAnimationFrame(f); };
 	});
 
 	function commit(layout: GridItem[]) {
@@ -182,7 +185,7 @@
 
 <div
 	bind:this={root} class="gl" role="group" aria-label={label} aria-describedby="{uid}-hint"
-	data-editable={editable} data-dragging={!!drag} data-cols={eff}
+	data-editable={editable} data-dragging={!!drag} data-cols={eff} data-animate={animate}
 	style="--_gap: {gap == null ? 'var(--tr-gap)' : `${gap}px`}; --_rh: {rowHeight == null ? 'calc(var(--tr-row-h) * 2)' : `${rowHeight}px`}; height: calc((var(--_rh) + var(--_gap)) * {rows} - var(--_gap));"
 >
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
@@ -213,8 +216,8 @@
 <style>
 	.gl { position: relative; width: 100%; }
 	.probe { position: absolute; left: 0; top: 0; width: var(--_gap); height: var(--_rh); visibility: hidden; pointer-events: none; }
-	.tile {
-		position: absolute; box-sizing: border-box; min-width: 0; min-height: 0; border-radius: var(--tr-radius-md); outline: none;
+	.tile { position: absolute; box-sizing: border-box; min-width: 0; min-height: 0; border-radius: var(--tr-radius-md); outline: none; }
+	.gl[data-animate='true'] .tile {
 		transition: left var(--tr-dur) var(--tr-ease), top var(--tr-dur) var(--tr-ease), width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease);
 	}
 	.body { height: 100%; display: grid; min-width: 0; min-height: 0; }
@@ -222,11 +225,13 @@
 	.gl[data-editable='true'] .tile:not([data-static]) { cursor: grab; touch-action: none; }
 	.tile:focus-visible { box-shadow: var(--tr-focus-ring); }
 	.tile[data-picked] { box-shadow: 0 0 0 2px var(--tr-primary), var(--tr-elevation-3); z-index: 3; }
-	.tile[data-active] { z-index: 4; transition: none; box-shadow: var(--tr-elevation-4); cursor: grabbing; }
+	.tile[data-active], .gl[data-animate='true'] .tile[data-active] { z-index: 4; transition: none; box-shadow: var(--tr-elevation-4); cursor: grabbing; }
 	.gl[data-dragging='true'] { user-select: none; }
 	.ph {
 		position: absolute; box-sizing: border-box; border-radius: var(--tr-radius-md); z-index: 0; pointer-events: none;
 		background: color-mix(in srgb, var(--tr-primary) 12%, transparent); border: 2px dashed var(--tr-primary);
+	}
+	.gl[data-animate='true'] .ph {
 		transition: left var(--tr-dur) var(--tr-ease), top var(--tr-dur) var(--tr-ease), width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease);
 	}
 	.rh { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity var(--tr-dur) var(--tr-ease); z-index: 2; }
