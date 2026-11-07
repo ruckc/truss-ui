@@ -81,7 +81,7 @@
 		</div>
 	{/if}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="track" bind:this={track} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
+	<div class="track" bind:this={track} onpointerdown={down} onmousedown={(e) => !disabled && e.preventDefault()} onpointermove={move} onpointerup={up} onpointercancel={up}>
 		<div class="rail"></div>
 		<div class="fill" style:left="{from}%" style:width="{to - from}%"></div>
 		{#each ticks as t}<span class="tick" style:left="{pct(t)}%"></span>{/each}
