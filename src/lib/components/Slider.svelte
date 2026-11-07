@@ -106,7 +106,7 @@
 	.sl[data-disabled='true'] { opacity: 0.5; }
 	.head { display: flex; justify-content: space-between; margin: 0 -8px 4px; }
 	.head .tr-label { margin: 0; }
-	.val { font: 600 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-primary-text); }
+	.val { font: 600 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-primary-text, var(--tr-primary)); }
 	.track { position: relative; height: 24px; cursor: pointer; touch-action: none; }
 	.sl[data-disabled='true'] .track { cursor: not-allowed; }
 	.rail, .fill { position: absolute; top: 10px; height: 4px; border-radius: 2px; }

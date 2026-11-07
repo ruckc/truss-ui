@@ -31,7 +31,7 @@
 </a>
 
 <style>
-	.ln { color: var(--tr-primary-text); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; border-radius: var(--tr-radius-sm); }
+	.ln { color: var(--tr-primary-text, var(--tr-primary)); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; border-radius: var(--tr-radius-sm); }
 	.ln:hover { text-decoration-thickness: 2px; }
 	.ln:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: 2px; }
 	.ic { display: inline-flex; vertical-align: -0.15em; margin-left: 0.2em; }

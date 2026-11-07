@@ -17,6 +17,15 @@ test.describe('text colour role tokens', () => {
 		expect(before).not.toBe(MARK);
 	});
 
+	test('unset, text follows --tr-primary re-themed on a subtree (Link, outlined Button)', async ({ h }) => {
+		await h.mount('Link', { href: 'internal' });
+		await setTokens(h, { '--tr-primary': MARK });
+		expect(await textColor(h.stage.locator('a').first())).toBe(MARK);
+		await h.mount('Button', { variant: 'outlined', intent: 'primary', size: 'md', label: true });
+		await setTokens(h, { '--tr-primary': MARK });
+		expect(await textColor(h.stage.locator('.tr-btn').first())).toBe(MARK);
+	});
+
 	test('--tr-primary-text recolours Eyebrow', async ({ h }) => {
 		await h.mount('Eyebrow', { tone: 'primary', as: 'p' });
 		const eb = h.stage.locator('.eb').first();
@@ -62,11 +71,10 @@ test.describe('text colour role tokens', () => {
 		expect(await read()).toEqual(before);
 	});
 
-	test('by default the text tokens equal the fill tokens', async ({ h }) => {
+	test('by default the text tokens are unset and text uses the fill colour', async ({ h }) => {
 		await h.mount('Link', { href: 'internal' });
-		const v = await h.stage.evaluate((el) => { const s = getComputedStyle(el); return [s.getPropertyValue('--tr-primary-text'), s.getPropertyValue('--tr-primary'), s.getPropertyValue('--tr-secondary-text'), s.getPropertyValue('--tr-secondary')]; });
-		expect(v[0]).toBe(v[1]);
-		expect(v[2]).toBe(v[3]);
+		const v = await h.stage.evaluate((el) => { const s = getComputedStyle(el); return [s.getPropertyValue('--tr-primary-text'), s.getPropertyValue('--tr-secondary-text')]; });
+		expect(v).toEqual(['', '']);
 		expect(await textColor(h.stage.locator('a').first())).toBe('rgb(31, 95, 191)');
 	});
 });

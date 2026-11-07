@@ -198,7 +198,7 @@
 	li { display: flex; align-items: center; gap: 8px; height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-sm); cursor: pointer; }
 	li span { flex: 1; }
 	li[data-active='true'] { background: var(--tr-surface-container-highest); }
-	li[aria-selected='true'] { color: var(--tr-primary-text); font-weight: 600; }
+	li[aria-selected='true'] { color: var(--tr-primary-text, var(--tr-primary)); font-weight: 600; }
 	li[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 	li.empty { color: var(--tr-on-surface-variant); cursor: default; }
 </style>

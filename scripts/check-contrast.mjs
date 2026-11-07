@@ -88,7 +88,8 @@ for (const mode of ['light', 'dark']) {
 	for (const t of TEXT) {
 		for (const s of SURFACES) {
 			try {
-				const fg = resolveVar(vars[mode], t), bg = resolveVar(vars[mode], s);
+				// an unset text token falls back to the fill colour, exactly like the components (var(--tr-primary-text, var(--tr-primary)))
+				const fg = (vars[mode][t] != null ? resolveVar(vars[mode], t) : resolveVar(vars[mode], t.replace(/-text$/, ''))), bg = resolveVar(vars[mode], s);
 				const r = ratio(rgb(fg, t), rgb(bg, s));
 				const ok = r >= MIN;
 				if (!ok) failures++;
