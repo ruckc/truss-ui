@@ -25,6 +25,7 @@
 		toolbar,
 		caption,
 		maxHeight = '420px',
+		height = 'auto',
 		// pagination vs. continuous
 		pagination = true,
 		pageSize = 10,
@@ -77,7 +78,18 @@
 		columnMenu?: boolean;
 		toolbar?: Snippet;
 		caption: string;
+		/**
+		 * Height cap of the scrolling area; any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded.
+		 * A percentage only resolves when the table itself has a height, so to fill a parent use `height="fill"` instead.
+		 */
 		maxHeight?: string;
+		/**
+		 * `'auto'` (default): as tall as the rows, up to `maxHeight`. `'fill'`: the table takes the full height of its parent
+		 * (`maxHeight` is ignored) and the rows scroll inside it, also when the content is shorter. The parent needs a definite
+		 * height: a fixed size, a flex or grid item that is sized by its container (give a flex item `min-height: 0`), or a
+		 * `height: 100%` chain up to a sized ancestor. Works with `virtual`: the window follows the parent as it resizes.
+		 */
+		height?: 'auto' | 'fill';
 
 		/** Page the rows with a floating pager. Turn off for one continuous (optionally virtual) list. */
 		pagination?: boolean;
@@ -512,7 +524,7 @@
 	</span>
 {/snippet}
 
-<div class="tr-table" style:--rh={rowHeight != null ? `${rowHeight}px` : undefined}>
+<div class="tr-table" data-fill={height === 'fill' || undefined} style:--rh={rowHeight != null ? `${rowHeight}px` : undefined}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
 	<div class="bar">
@@ -547,7 +559,7 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" style:max-height={maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} onscroll={onScroll} data-virtual={virtual}>
+<div class="tr-table-wrap" style:max-height={height === 'fill' ? undefined : maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} onscroll={onScroll} data-virtual={virtual}>
 	<table style:width={`${total}px`} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
@@ -752,6 +764,10 @@
 	table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: var(--tr-text-md); }
 	/* Frozen header */
 	.tr-table { --rh: var(--tr-row-h, 32px); position: relative; }
+	/* height="fill": take the parent's height; the scroller gets whatever the bar leaves */
+	.tr-table[data-fill] { display: flex; flex-direction: column; flex: 1 1 auto; height: 100%; min-height: 0; }
+	.tr-table[data-fill] .tr-table-wrap { flex: 1 1 0; min-height: 0; }
+	.tr-table[data-fill] .bar { flex: none; }
 	.probe { position: absolute; width: 0; height: var(--rh); visibility: hidden; pointer-events: none; }
 	.ctxpt { position: fixed; width: 0; height: 0; pointer-events: none; }
 	thead th {

@@ -29,6 +29,13 @@
     {/if}
   {/snippet}
 </DataTable>`;
+	const fillCode = `<!-- the parent needs a definite height; a flex item needs min-height: 0 -->
+<div style="display:flex; flex-direction:column; height:100vh">
+  <header>…</header>
+  <div style="flex:1; min-height:0">
+    <DataTable caption="Orders" {columns} {rows} {rowKey} virtual pagination={false} height="fill" />
+  </div>
+</div>`;
 	const dv = `import { displayValue } from '@ruckc/truss-ui';
 
 {displayValue(row, column, locale)}   // same text the table shows by default`;
@@ -58,6 +65,17 @@
 	<DataTable caption="Table-level cell" columns={columns.map((c) => ({ ...c, cell: undefined }))} {rows} rowKey={(r) => String(r.id)} {cell} />
 </div>
 <pre><code>{fallback}</code></pre>
+
+<h2>Recipe: fill the parent's height</h2>
+<p>
+	<code>maxHeight</code> takes any CSS length, but a percentage such as <code>maxHeight="100%"</code> has nothing to resolve against while the
+	table itself is as tall as its content, so the scroll area is unbounded and a virtual table renders every row. Use <code>height="fill"</code>
+	instead: the table takes the full height of its parent and the rows scroll inside it, also when there are only a few rows
+	(<code>maxHeight</code> is ignored). The parent must have a definite height: a fixed size, a flex or grid item sized by its container
+	(give a flex item <code>min-height: 0</code>), or a <code>height: 100%</code> chain up to a sized ancestor. With <code>virtual</code>, the
+	window and keyboard paging follow the parent as it resizes.
+</p>
+<pre><code>{fillCode}</code></pre>
 
 <h2>Recipe: displayValue</h2>
 <p>
