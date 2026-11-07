@@ -27,7 +27,9 @@
 		label = 'Sections',
 		variant = 'line',
 		onclose,
-		onreorder
+		onreorder,
+		tabExtra,
+		tabExtraLabel
 	}: {
 		/** In the document variant the list is reordered in place (and `onreorder` fires), so bind it or apply `onreorder` yourself. */
 		tabs: Tab[];
@@ -40,6 +42,14 @@
 		onclose?: (id: string) => void;
 		/** Document variant: the new order of tab ids after a drag or Ctrl+Shift+Arrow. */
 		onreorder?: (ids: string[]) => void;
+		/**
+		 * Document variant only: decorative content (presence avatars, a status dot, a count badge) rendered between the label and the close button.
+		 * It is `aria-hidden` and `inert`, so it is never focusable, never part of the tab's accessible name, and never intercepts clicks or drags;
+		 * put interactive content elsewhere. Expose its meaning with `tabExtraLabel`.
+		 */
+		tabExtra?: Snippet<[tab: Tab]>;
+		/** Document variant: text appended to the tab's accessible name (visually hidden), e.g. `3 collaborators`. Empty or undefined adds nothing. */
+		tabExtraLabel?: (tab: Tab) => string | undefined;
 	} = $props();
 
 	const uid = $props.id();
@@ -175,6 +185,8 @@
 
 {#snippet tabBody(t: Tab)}
 	{#if t.icon}<Icon name={t.icon} />{/if}{t.label}{#if t.dirty}<span class="dot" aria-hidden="true"></span><span class="tr-visually-hidden">, unsaved changes</span>{/if}
+	{#if doc && tabExtra}<span class="extra" aria-hidden="true" inert>{@render tabExtra(t)}</span>{/if}
+	{#if doc}{@const extra = tabExtraLabel?.(t)}{#if extra}<span class="tr-visually-hidden">, {extra}</span>{/if}{/if}
 {/snippet}
 
 {#snippet panelView()}
@@ -279,6 +291,7 @@
 	[data-variant='document'] .tab:not(:has(.close)) .main { padding-right: 12px; }
 	[data-variant='document'] .main:hover:not(:disabled) { background: none; }
 	[data-variant='document'] .main[aria-selected='true']::after { display: none; }
+	.extra { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 	.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tr-warning); flex: none; }
 	.close, .scroll {
 		display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--tr-radius-sm);

@@ -209,7 +209,9 @@ export const builders: Record<string, Builder> = {
 						variant: c.variant,
 						panel: rich((id) => `<p data-testid="panel-${id}">Panel ${id}</p>`),
 						onclose: (id: string) => { hs.event('close', [id]); hs.vals.tabs = hs.vals.tabs.filter((t: any) => (c.closeAll ? false : t.id !== id)); },
-						onreorder: fn('reorder')
+						onreorder: fn('reorder'),
+						tabExtra: c.extra ? rich((t: any) => `<span data-testid="extra-${t.id}"><button type="button" data-testid="extra-btn-${t.id}">x</button>${t.id}</span>`) : undefined,
+						tabExtraLabel: c.extraLabel ? (t: any) => (t.id === 'a' ? '3 collaborators' : '') : undefined
 					}),
 					'tabs',
 					['a', 'b', 'c', 'd'].slice(0, c.count).map((id, i) => ({ id, label: `Tab ${id.toUpperCase()}`, icon: c.icons ? 'info' : undefined, disabled: !!c.disabledTab && i === 1, closable: !!c.closable, dirty: !!c.dirty && i === 0, href: c.href ? `#tab-${id}` : undefined }))
