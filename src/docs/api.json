@@ -1,20 +1,239 @@
 [
 	{
+		"name": "Eyebrow",
+		"package": "@ruckc/truss-ui",
+		"category": "Typography",
+		"summary": "A small uppercase label above a heading, in the display font.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "as",
+				"type": "string",
+				"required": false,
+				"default": "'p'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "tone",
+				"type": "'primary' | 'muted' | 'default'",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Eyebrow.svelte"
+	},
+	{
+		"name": "Heading",
+		"package": "@ruckc/truss-ui",
+		"category": "Typography",
+		"summary": "A semantic h1-h6 whose visual size from the type scale is independent of its level.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "level",
+				"type": "1 | 2 | 3 | 4 | 5 | 6",
+				"required": false,
+				"default": "2",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "size",
+				"type": "Size",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Heading.svelte"
+	},
+	{
+		"name": "Link",
+		"package": "@ruckc/truss-ui",
+		"category": "Typography",
+		"summary": "An anchor that opens external URLs in a new tab with an icon and a screen-reader announcement.",
+		"notes": "",
+		"extends": [
+			"HTMLAnchorAttributes"
+		],
+		"props": [
+			{
+				"name": "href",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Renders the element as a link to this URL."
+			},
+			{
+				"name": "external",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Force (or, with `false`, suppress) new-tab behaviour; by default a different origin counts as external."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Link.svelte"
+	},
+	{
+		"name": "Overline",
+		"package": "@ruckc/truss-ui",
+		"category": "Typography",
+		"summary": "An Eyebrow in the muted tone.",
+		"notes": "",
+		"extends": [],
+		"props": [],
+		"source": "src/lib/components/Overline.svelte"
+	},
+	{
+		"name": "Text",
+		"package": "@ruckc/truss-ui",
+		"category": "Typography",
+		"summary": "Body text with a size, tone and element of your choice.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "as",
+				"type": "string",
+				"required": false,
+				"default": "'p'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "size",
+				"type": "'xs' | 'sm' | 'md' | 'lg' | 'xl'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "tone",
+				"type": "'default' | 'muted' | 'primary' | 'success' | 'warning' | 'danger'",
+				"required": false,
+				"default": "'default'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Text.svelte"
+	},
+	{
 		"name": "Icon",
 		"package": "@ruckc/truss-ui",
 		"category": "Foundations",
-		"summary": "The built-in geometric 16/20px line icon set.",
+		"summary": "The built-in geometric 16/20px line icon set, plus custom { path, viewBox } definitions and snippets. Custom path strings are injected with {@html}: sanitising anything untrusted is the consumer's responsibility.",
 		"notes": "",
 		"extends": [],
 		"props": [
 			{
 				"name": "name",
-				"type": "IconName",
-				"required": true,
+				"type": "IconName | IconDef | Snippet",
+				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Display name (used for initials and the accessible name)."
+				"doc": "A built-in glyph name, a custom `{ path, viewBox? }` definition (inner SVG markup; rendered with `{@html}`, so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element."
 			},
 			{
 				"name": "size",
@@ -34,6 +253,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Heading text."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom icon markup (e.g. your own `<svg>`); used when `name` is not given."
 			}
 		],
 		"source": "src/lib/icons/Icon.svelte"
@@ -43,88 +271,9 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Actions",
 		"summary": "Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.",
-		"notes": "",
-		"extends": [
-			"HTMLButtonAttributes"
-		],
-		"props": [
-			{
-				"name": "variant",
-				"type": "'filled' | 'tonal' | 'outlined' | 'minimal'",
-				"required": false,
-				"default": "'filled'",
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Visual style of the control."
-			},
-			{
-				"name": "intent",
-				"type": "'primary' | 'neutral' | 'success' | 'warning' | 'danger'",
-				"required": false,
-				"default": "'primary'",
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
-			},
-			{
-				"name": "size",
-				"type": "'sm' | 'md' | 'lg'",
-				"required": false,
-				"default": "'md'",
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
-			},
-			{
-				"name": "icon",
-				"type": "IconName",
-				"required": false,
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Name of a built-in icon to show."
-			},
-			{
-				"name": "rightIcon",
-				"type": "IconName",
-				"required": false,
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Name of a built-in icon shown after the label."
-			},
-			{
-				"name": "loading",
-				"type": "boolean",
-				"required": false,
-				"default": "false",
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Shows a spinner and blocks interaction."
-			},
-			{
-				"name": "href",
-				"type": "string",
-				"required": false,
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Renders the element as a link to this URL."
-			},
-			{
-				"name": "children",
-				"type": "Snippet",
-				"required": false,
-				"bindable": false,
-				"snippet": true,
-				"callback": false,
-				"doc": "Content, as a Svelte snippet."
-			}
-		],
+		"notes": "With `href` the button renders an `<a>` and accepts anchor attributes (`target`, `rel`, `download`, ...). A `disabled` or `loading` link falls back to a real `<button>` (no navigation is possible, and the disabled state is exposed natively); anchor-only attributes are not forwarded in that case.",
+		"extends": [],
+		"props": [],
 		"source": "src/lib/components/Button.svelte"
 	},
 	{
@@ -1078,6 +1227,103 @@
 		"source": "src/lib/components/Checkbox.svelte"
 	},
 	{
+		"name": "ChipGroup",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A wrapping group of toggle chips: single or multi-select, with an optional empty state.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "options",
+				"type": "ChipOption[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The choices to offer."
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Several chips can be pressed at once; `value` is then a `string[]`."
+			},
+			{
+				"name": "value",
+				"type": "string | string[] | undefined",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "`string[]` when `multiple`, otherwise the pressed value or `undefined`."
+			},
+			{
+				"name": "allowEmpty",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the last pressed chip can be released. Defaults to `true` when `multiple`, `false` otherwise."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Options'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the group."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "intent",
+				"type": "Intent",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "check",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a check mark on pressed chips."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string | string[] | undefined) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the value changes."
+			}
+		],
+		"source": "src/lib/components/ChipGroup.svelte"
+	},
+	{
 		"name": "ColorPicker",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
@@ -1766,6 +2012,86 @@
 			}
 		],
 		"source": "src/lib/components/TagInput.svelte"
+	},
+	{
+		"name": "ToggleChip",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A pill button with a pressed state (aria-pressed), for filters and toggles.",
+		"notes": "",
+		"extends": [
+			"HTMLButtonAttributes"
+		],
+		"props": [
+			{
+				"name": "pressed",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "onchange",
+				"type": "(pressed: boolean) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new state after the user toggles the chip."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "intent",
+				"type": "Intent",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Colour role of the pressed state."
+			},
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A built-in glyph name, a `{ path, viewBox? }` definition or a snippet."
+			},
+			{
+				"name": "check",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a check mark while pressed (replaces `icon`)."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/ToggleChip.svelte"
 	},
 	{
 		"name": "Calendar",
@@ -2723,68 +3049,32 @@
 		"source": "src/lib/components/Accordion.svelte"
 	},
 	{
-		"name": "Card",
+		"name": "AspectRatio",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "A surface with optional header and footer; can be a link or a button.",
+		"summary": "Holds children to a fixed aspect ratio (number or \"16/9\").",
 		"notes": "",
 		"extends": [],
 		"props": [
 			{
-				"name": "padding",
-				"type": "'none' | 'sm' | 'md'",
+				"name": "ratio",
+				"type": "number | string",
 				"required": false,
-				"default": "'md'",
+				"default": "16 / 9",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Inner spacing preset."
+				"doc": ""
 			},
 			{
-				"name": "elevation",
-				"type": "0 | 1 | 2 | 3",
-				"required": false,
-				"default": "1",
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Shadow depth, 0–3."
-			},
-			{
-				"name": "href",
+				"name": "class",
 				"type": "string",
 				"required": false,
+				"default": "''",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Makes the card a link."
-			},
-			{
-				"name": "onclick",
-				"type": "(e: MouseEvent) => void",
-				"required": false,
-				"bindable": false,
-				"snippet": false,
-				"callback": true,
-				"doc": "Makes the card a button."
-			},
-			{
-				"name": "header",
-				"type": "Snippet",
-				"required": false,
-				"bindable": false,
-				"snippet": true,
-				"callback": false,
-				"doc": "Header content, as a Svelte snippet."
-			},
-			{
-				"name": "footer",
-				"type": "Snippet",
-				"required": false,
-				"bindable": false,
-				"snippet": true,
-				"callback": false,
-				"doc": "Footer content, as a Svelte snippet."
+				"doc": ""
 			},
 			{
 				"name": "children",
@@ -2796,7 +3086,177 @@
 				"doc": "Content, as a Svelte snippet."
 			}
 		],
+		"source": "src/lib/components/AspectRatio.svelte"
+	},
+	{
+		"name": "Band",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A full-width page section on a tonal background (surface, container or primary) that wraps a Container.",
+		"notes": "The element to render.",
+		"extends": [],
+		"props": [
+			{
+				"name": "background",
+				"type": "'surface' | 'container' | 'primary'",
+				"required": false,
+				"default": "'surface'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The tonal surface behind the band. `primary` flips the text to the on-primary colour."
+			},
+			{
+				"name": "padding",
+				"type": "4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12",
+				"required": false,
+				"default": "10",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Vertical padding: a spacing token step (`--tr-space-N`), top and bottom."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg' | 'full'",
+				"required": false,
+				"default": "'lg'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Width cap of the inner Container."
+			},
+			{
+				"name": "as",
+				"type": "string",
+				"required": false,
+				"default": "'section'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The element to render."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Band.svelte"
+	},
+	{
+		"name": "Card",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A composable surface: media, header, body, footer and actions; can be a link (with valid inner actions) or a button.",
+		"notes": "Accepts an optional `href` so a link can be switched on conditionally.",
+		"extends": [],
+		"props": [],
 		"source": "src/lib/components/Card.svelte"
+	},
+	{
+		"name": "Cluster",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "Wrapping horizontal flex for tags, buttons and inline groups.",
+		"notes": "The element to render.",
+		"extends": [],
+		"props": [
+			{
+				"name": "gap",
+				"type": "1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Space between children: a spacing token step, 1 to 12 (`--tr-space-N`)."
+			},
+			{
+				"name": "align",
+				"type": "'start' | 'center' | 'end' | 'baseline' | 'stretch'",
+				"required": false,
+				"default": "'center'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Cross-axis (vertical) alignment."
+			},
+			{
+				"name": "justify",
+				"type": "'start' | 'center' | 'end' | 'between'",
+				"required": false,
+				"default": "'start'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Main-axis (horizontal) distribution."
+			},
+			{
+				"name": "as",
+				"type": "string",
+				"required": false,
+				"default": "'div'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The element to render."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Cluster.svelte"
+	},
+	{
+		"name": "Container",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A centred, width-capped wrapper with token gutters that hold down to 320px.",
+		"notes": "The element to render.",
+		"extends": [],
+		"props": [
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg' | 'full'",
+				"required": false,
+				"default": "'lg'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Width cap: `sm` 40rem, `md` 56rem, `lg` the container token (72rem by default), `full` none."
+			},
+			{
+				"name": "as",
+				"type": "string",
+				"required": false,
+				"default": "'div'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The element to render."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Container.svelte"
 	},
 	{
 		"name": "Divider",
@@ -2827,6 +3287,208 @@
 			}
 		],
 		"source": "src/lib/components/Divider.svelte"
+	},
+	{
+		"name": "Footer",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A page footer (contentinfo landmark) with start, centre and end regions that stack on narrow widths.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "start",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Leading region (e.g. copyright)."
+			},
+			{
+				"name": "center",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Middle region (e.g. links)."
+			},
+			{
+				"name": "end",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Trailing region (e.g. social links)."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Free-form content; replaces the three regions."
+			},
+			{
+				"name": "variant",
+				"type": "'plain' | 'bordered'",
+				"required": false,
+				"default": "'plain'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`bordered` adds a top border."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Footer.svelte"
+	},
+	{
+		"name": "Grid",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "Auto-fill columns from a minimum width; reflows without media queries.",
+		"notes": "The element to render.",
+		"extends": [],
+		"props": [
+			{
+				"name": "min",
+				"type": "string",
+				"required": false,
+				"default": "'16rem'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum column width (any CSS length). Columns are added as space allows, with no media queries."
+			},
+			{
+				"name": "gap",
+				"type": "1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12",
+				"required": false,
+				"default": "4",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Space between cells: a spacing token step, 1 to 12 (`--tr-space-N`)."
+			},
+			{
+				"name": "as",
+				"type": "string",
+				"required": false,
+				"default": "'div'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The element to render."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Grid.svelte"
+	},
+	{
+		"name": "Hero",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A page-level hero: eyebrow, display-font title, lede, actions and media, left-aligned or centred.",
+		"notes": "The element to render.",
+		"extends": [],
+		"props": [
+			{
+				"name": "eyebrow",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Small overline above the title."
+			},
+			{
+				"name": "title",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The heading content. Rendered in the display font."
+			},
+			{
+				"name": "lede",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The supporting paragraph under the title."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Calls to action under the lede (usually Buttons)."
+			},
+			{
+				"name": "media",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "An image or other visual: beside the text on wide screens, below it on narrow ones or when centred."
+			},
+			{
+				"name": "align",
+				"type": "'start' | 'center'",
+				"required": false,
+				"default": "'start'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text alignment. `center` stacks the media under the text."
+			},
+			{
+				"name": "level",
+				"type": "1 | 2 | 3 | 4 | 5 | 6",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading level, 1 to 6."
+			},
+			{
+				"name": "as",
+				"type": "string",
+				"required": false,
+				"default": "'section'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The element to render."
+			}
+		],
+		"source": "src/lib/components/Hero.svelte"
 	},
 	{
 		"name": "Navbar",
@@ -2872,15 +3534,72 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Stay pinned to the top while scrolling."
+			},
+			{
+				"name": "variant",
+				"type": "'solid' | 'translucent'",
+				"required": false,
+				"default": "'solid'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`translucent` blends the surface with the content scrolling beneath it (blurred where supported; solid under reduced transparency)."
+			},
+			{
+				"name": "elevated",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Drop the shadow and keep only the bottom border."
+			},
+			{
+				"name": "collapseBelow",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which `menu` moves into a drawer behind a menu button."
+			},
+			{
+				"name": "menu",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Primary navigation (usually a `<NavList>`). Shown in the centre region when wide, in a drawer when collapsed."
+			},
+			{
+				"name": "menuLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Menu'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the menu button and the drawer title."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			}
 		],
 		"source": "src/lib/components/Navbar.svelte"
 	},
 	{
-		"name": "Section",
+		"name": "Panel",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "A card with a titled header, actions, and optional collapsing.",
+		"summary": "A card with a titled header, actions, and optional collapsing. Formerly Section, which remains as a deprecated alias.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -2950,7 +3669,7 @@
 				"doc": "Content, as a Svelte snippet."
 			}
 		],
-		"source": "src/lib/components/Section.svelte"
+		"source": "src/lib/components/Panel.svelte"
 	},
 	{
 		"name": "Shell",
@@ -3138,6 +3857,47 @@
 		"source": "src/lib/components/Sidebar.svelte"
 	},
 	{
+		"name": "SkipLink",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A link, hidden until focused, that jumps keyboard users past repeated chrome to the main content (the target needs tabindex=\"-1\").",
+		"notes": "",
+		"extends": [
+			"HTMLAnchorAttributes"
+		],
+		"props": [
+			{
+				"name": "href",
+				"type": "string",
+				"required": false,
+				"default": "'#main'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fragment of the main landmark. The target element needs `tabindex=\"-1\"` so activating the link moves focus to it."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Link text. Defaults to “Skip to content”."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/SkipLink.svelte"
+	},
+	{
 		"name": "SplitPane",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
@@ -3227,6 +3987,56 @@
 		"source": "src/lib/components/SplitPane.svelte"
 	},
 	{
+		"name": "Stack",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "Children in a vertical flex column with a token gap.",
+		"notes": "The element to render.",
+		"extends": [],
+		"props": [
+			{
+				"name": "gap",
+				"type": "1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12",
+				"required": false,
+				"default": "4",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Space between children: a spacing token step, 1 to 12 (`--tr-space-N`)."
+			},
+			{
+				"name": "align",
+				"type": "'start' | 'center' | 'end' | 'stretch'",
+				"required": false,
+				"default": "'stretch'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Cross-axis (horizontal) alignment."
+			},
+			{
+				"name": "as",
+				"type": "string",
+				"required": false,
+				"default": "'div'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The element to render."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Stack.svelte"
+	},
+	{
 		"name": "Breadcrumbs",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
@@ -3252,9 +4062,125 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Collapse the middle into a “…” menu beyond this many."
+			},
+			{
+				"name": "onnavigate",
+				"type": "(href: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the href when a collapsed crumb is clicked (e.g. SvelteKit's `goto`). Without it the collapsed crumbs are plain links, so a router can handle them and middle-click still works."
 			}
 		],
 		"source": "src/lib/components/Breadcrumbs.svelte"
+	},
+	{
+		"name": "NavLink",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "A link for navigation bars: aria-current=\"page\" and an active style when current; a plain anchor, so client routers handle it.",
+		"notes": "",
+		"extends": [
+			"HTMLAnchorAttributes"
+		],
+		"props": [
+			{
+				"name": "href",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Renders the element as a link to this URL."
+			},
+			{
+				"name": "current",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Marks the link for the page being viewed: sets `aria-current=\"page\"` and the active style."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/NavLink.svelte"
+	},
+	{
+		"name": "NavList",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "A labelled nav landmark wrapping a list of links, horizontal or vertical.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the navigation landmark."
+			},
+			{
+				"name": "orientation",
+				"type": "'horizontal' | 'vertical'",
+				"required": false,
+				"default": "'horizontal'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Layout direction."
+			},
+			{
+				"name": "items",
+				"type": "{ label: string; href: string; current?: boolean }[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shorthand: one `<NavLink>` per entry."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom list content: `<li>` elements, usually wrapping a `<NavLink>`."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/NavList.svelte"
 	},
 	{
 		"name": "Stepper",
@@ -3925,7 +4851,7 @@
 		"props": [
 			{
 				"name": "intent",
-				"type": "'neutral' | 'primary' | 'success' | 'warning' | 'danger'",
+				"type": "Intent",
 				"required": false,
 				"default": "'neutral'",
 				"bindable": false,
@@ -3941,7 +4867,25 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Show the leading status dot."
+				"doc": "Shows a status dot; hidden when an icon is given."
+			},
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. Replaces the dot."
+			},
+			{
+				"name": "iconSnippet",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom leading content (e.g. your own `<svg>`); replaces the dot and wins over `icon`."
 			},
 			{
 				"name": "children",
@@ -4227,6 +5171,205 @@
 		"source": "src/lib/components/DataTable.svelte"
 	},
 	{
+		"name": "DescriptionDetail",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A description (dd) inside a DescriptionList.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/DescriptionDetail.svelte"
+	},
+	{
+		"name": "DescriptionList",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "Semantic dl/dt/dd key-value pairs from an items array or DescriptionTerm/DescriptionDetail children; stacked, inline or grid, with optional dividers.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "{ term: string; description: string | Snippet }[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "layout",
+				"type": "'stacked' | 'inline' | 'grid'",
+				"required": false,
+				"default": "'stacked'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "dividers",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "`DescriptionTerm` / `DescriptionDetail` pairs, rendered after `items`."
+			}
+		],
+		"source": "src/lib/components/DescriptionList.svelte"
+	},
+	{
+		"name": "DescriptionTerm",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A term (dt) inside a DescriptionList.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/DescriptionTerm.svelte"
+	},
+	{
+		"name": "Image",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A fixed-ratio image frame with no layout shift and a placeholder shown until load and on error.",
+		"notes": "",
+		"extends": [
+			"HTMLImgAttributes"
+		],
+		"props": [
+			{
+				"name": "src",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Image URL. Falls back to initials if it fails to load."
+			},
+			{
+				"name": "alt",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Required. Pass `\"\"` only for purely decorative images."
+			},
+			{
+				"name": "ratio",
+				"type": "number | string",
+				"required": false,
+				"default": "16 / 9",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "fit",
+				"type": "'cover' | 'contain'",
+				"required": false,
+				"default": "'cover'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "loading",
+				"type": "'lazy' | 'eager'",
+				"required": false,
+				"default": "'lazy'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a spinner and blocks interaction."
+			},
+			{
+				"name": "placeholder",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shown until the image has loaded, and when it fails. Defaults to a Skeleton."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Image.svelte"
+	},
+	{
 		"name": "Tag",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
@@ -4236,7 +5379,7 @@
 		"props": [
 			{
 				"name": "intent",
-				"type": "'neutral' | 'primary' | 'success' | 'warning' | 'danger'",
+				"type": "Intent",
 				"required": false,
 				"default": "'neutral'",
 				"bindable": false,
@@ -4256,12 +5399,21 @@
 			},
 			{
 				"name": "icon",
-				"type": "IconName",
+				"type": "IconSource",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Name of a built-in icon to show."
+				"doc": "A built-in glyph name, a `{ path, viewBox? }` definition or a snippet."
+			},
+			{
+				"name": "iconSnippet",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom leading content (e.g. your own `<svg>`); wins over `icon`."
 			},
 			{
 				"name": "size",
@@ -4281,6 +5433,16 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Shows a remove button."
+			},
+			{
+				"name": "removeLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Remove'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the remove button."
 			},
 			{
 				"name": "onclick",
