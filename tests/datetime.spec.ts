@@ -475,6 +475,12 @@ if (wanted('FileUpload'))
 				const items = h.stage.locator('ul[aria-label="Files"] li');
 
 				await input.setInputFiles(c.multiple ? [file('a.csv'), file('b.png', 10, 'image/png')] : [file('a.csv')]);
+				if (c.list === false) {
+					// no list: nothing rendered per file, but a rejected file is still announced
+					await expect(h.stage.locator('ul[aria-label="Files"]')).toHaveCount(0);
+					if (c.multiple && c.accept !== 'none') await expect(h.stage.getByRole('alert')).toContainText('File type not allowed');
+					return;
+				}
 				const n = c.multiple ? 2 : 1;
 				await expect(items).toHaveCount(n);
 				if (c.multiple && c.accept !== 'none') {

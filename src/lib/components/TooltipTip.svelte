@@ -25,9 +25,9 @@
 	let tip = $state<HTMLDivElement>();
 
 	$effect(() => {
-		if (!tip) return;
+		// `bind:this` is always set before effects run, so `tip` exists here
 		const r = anchor.getBoundingClientRect();
-		const t = tip.getBoundingClientRect();
+		const t = tip!.getBoundingClientRect();
 		let p = placement;
 		if (p === 'top' && r.top < t.height + 10) p = 'bottom';
 		else if (p === 'bottom' && r.bottom + t.height + 10 > innerHeight) p = 'top';

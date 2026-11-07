@@ -325,7 +325,7 @@ if (wanted('FloatingPanel'))
 		});
 
 		test('falls back to a generic name without title or label', async ({ h }) => {
-			await mountFp(h, { title: false, toggle: 'always' }, { label: undefined });
+			await mountFp(h, { title: false, toggle: 'always' }, { label: null }); // `undefined` would omit the override and keep the harness's own label
 			await expect(h.stage.getByRole('region', { name: 'Panel' })).toHaveCount(1);
 			await expect(h.stage.getByRole('button', { name: 'Hide Panel' })).toHaveCount(1);
 		});

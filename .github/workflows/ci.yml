@@ -125,7 +125,7 @@ jobs:
         env:
           COVERAGE: '1'
       - name: Merge coverage
-        run: npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY" --min-file 90
+        run: npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY" --min-file 95
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-report

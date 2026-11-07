@@ -99,7 +99,8 @@ if (wanted('DensityChart')) {
 			await h.page.evaluate(() => {
 				const st = document.createElement('style');
 				st.id = 'os-dark-ramp';
-				st.textContent = '@media (prefers-color-scheme: dark) { :root { --trc-seq-1: #ff0000; --trc-seq-2: #ff0000; } }';
+				// same selector as charts.css's own dark ramp (and later in the document, so it wins); every step red so any bin shows it
+				st.textContent = `@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { ${Array.from({ length: 9 }, (_, i) => `--trc-seq-${i + 1}: #ff0000;`).join(' ')} } }`;
 				document.head.append(st);
 			});
 			const hasRed = () =>
@@ -123,8 +124,8 @@ if (wanted('DensityChart')) {
 			await mode(h, 'heatmap');
 			await h.page.evaluate(() => {
 				document.documentElement.style.setProperty('--tr-font-sans', ' ');
-				document.documentElement.style.setProperty('--trc-seq-1', '#ff0000');
-				document.documentElement.style.setProperty('--trc-seq-2', 'rgba(0, 0, 255, 0.5)');
+				// the palette ships several steps; make every step red so the redraw is visible whatever the bin counts
+				for (let i = 1; i <= 9; i++) document.documentElement.style.setProperty(`--trc-seq-${i}`, '#ff0000');
 			});
 			await h.theme('dark');
 			await expect
@@ -138,8 +139,7 @@ if (wanted('DensityChart')) {
 				.toBe(true);
 			await h.page.evaluate(() => {
 				document.documentElement.style.removeProperty('--tr-font-sans');
-				document.documentElement.style.removeProperty('--trc-seq-1');
-				document.documentElement.style.removeProperty('--trc-seq-2');
+				for (let i = 1; i <= 9; i++) document.documentElement.style.removeProperty(`--trc-seq-${i}`);
 			});
 			await h.theme('light');
 		});
