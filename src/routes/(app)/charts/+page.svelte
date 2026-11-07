@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { LineChart, BarChart, DonutChart, Sparkline, Histogram, ScatterChart, StatTile } from '@ruckc/truss-chart';
+	import { LineChart, BarChart, DonutChart, Sparkline, Histogram, ScatterChart, StatTile, ColorScale } from '@ruckc/truss-chart';
 
 	const day = 864e5, t0 = Date.UTC(2026, 9, 1);
 	const x = Array.from({ length: 30 }, (_, i) => new Date(t0 + i * day));
@@ -48,6 +48,11 @@
 			<Histogram title="Request latency" subtitle={brushed ? `Selected ${Math.round(brushed[0])}–${Math.round(brushed[1])} ms · ${sample.filter((v) => v >= brushed![0] && v <= brushed![1]).length} requests` : 'Drag to select a range · click to clear'} values={sample} bins={24} xFormat={(n) => `${Math.round(n)}ms`} bind:range={brushed} />
 		</div>
 		<ScatterChart title="Latency vs errors" subtitle="Size = traffic, colour = region" xLabel="p95 latency (ms)" yLabel="Error rate (%)" sizeLabel="Requests" points={scatter} xFormat={(n) => `${n} ms`} yFormat={(n) => `${n}%`} />
+		<div class="legends">
+			<ColorScale caption="Error rate" low="0%" high="40+%" />
+			<ColorScale caption="Change vs last week" palette="diverging" low="-20%" mid="0" high="+20%" />
+			<ColorScale caption="Density" vertical size={90} low="Sparse" high="Dense" />
+		</div>
 		<div class="stats">
 			<StatTile label="Revenue" value={12480} format={(n) => `$${n.toLocaleString('en-US')}`} delta={4.2} spark={[3, 5, 4, 7, 6, 9, 11]} />
 			<StatTile label="Error rate" value="0.8%" delta={12.5} deltaGoodDirection="down" spark={[4, 3, 5, 6, 6, 7, 8]} />
@@ -71,6 +76,7 @@
 	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
 	.wide { grid-column: 1 / -1; }
 	.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-content: start; }
+	.legends { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; padding: 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.card { padding: 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.k { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.v { font-size: 28px; font-weight: 700; }

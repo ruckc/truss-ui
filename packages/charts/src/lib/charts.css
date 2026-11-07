@@ -17,3 +17,31 @@
 	--trc-s1: #3987e5; --trc-s2: #d95926; --trc-s3: #199e70; --trc-s4: #c98500;
 	--trc-s5: #d55181; --trc-s6: #008300; --trc-s7: #9085e9; --trc-s8: #e66767;
 }
+
+/*
+ * Sequential (--trc-seq-1..7) and diverging (--trc-div-1..7) ramps for continuous scales (heatmaps, choropleths, ColorScale).
+ * Sequential: one blue hue, lightness strictly monotonic from low (seq-1) to high (seq-7). In light mode low is the lightest
+ * step, in dark mode low is the darkest, so "more" always reads as stronger contrast against the surface.
+ * Diverging: blue (div-1) through a neutral midpoint (div-4) to orange (div-7). Each half is monotonic in lightness toward the
+ * neutral, and the poles stay distinguishable under protan, deutan and tritan simulation (OKLab delta-E >= 0.19).
+ */
+:root {
+	--trc-seq-1: #eaf3fe; --trc-seq-2: #c5ddfc; --trc-seq-3: #97c1f7; --trc-seq-4: #64a1ee;
+	--trc-seq-5: #3a81d7; --trc-seq-6: #1d60ad; --trc-seq-7: #10427b;
+	--trc-div-1: #11458c; --trc-div-2: #3c79d1; --trc-div-3: #94b9f1; --trc-div-4: #f0eeeb;
+	--trc-div-5: #ebaf86; --trc-div-6: #d26c28; --trc-div-7: #993e02;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--trc-seq-1: #0e294a; --trc-seq-2: #113d70; --trc-seq-3: #1b589e; --trc-seq-4: #3077cd;
+		--trc-seq-5: #589aed; --trc-seq-6: #8fbefa; --trc-seq-7: #c5ddfc;
+		--trc-div-1: #86bafe; --trc-div-2: #4c8edf; --trc-div-3: #285994; --trc-div-4: #2a2926;
+		--trc-div-5: #944e21; --trc-div-6: #dc7b40; --trc-div-7: #f9a870;
+	}
+}
+:root[data-theme='dark'] {
+	--trc-seq-1: #0e294a; --trc-seq-2: #113d70; --trc-seq-3: #1b589e; --trc-seq-4: #3077cd;
+	--trc-seq-5: #589aed; --trc-seq-6: #8fbefa; --trc-seq-7: #c5ddfc;
+	--trc-div-1: #86bafe; --trc-div-2: #4c8edf; --trc-div-3: #285994; --trc-div-4: #2a2926;
+	--trc-div-5: #944e21; --trc-div-6: #dc7b40; --trc-div-7: #f9a870;
+}

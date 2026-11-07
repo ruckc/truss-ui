@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, type Harness } from './fixtures';
 import { wanted } from './helpers';
 
 const barCombo = { stacked: false, horizontal: false, showValues: false, series: 1, negatives: false, cats: 3, title: false };
@@ -68,3 +68,88 @@ if (wanted('BarChart'))
 			await expect(h.stage.locator('tfoot')).toHaveCount(0);
 		});
 	});
+
+// ───────────────────────────── ColorScale + palette tokens
+const cs = { palette: 'sequential', vertical: false, mid: false, caption: false, label: false };
+
+if (wanted('ColorScale'))
+	test.describe('ColorScale · gradient legend', () => {
+		test('horizontal: low and high labels, role=img named "low to high", gradient from the sequential tokens', async ({ h }) => {
+			await h.mount('ColorScale', cs);
+			const fig = h.stage.getByRole('img', { name: '0% to 40+%' });
+			await expect(fig).toBeVisible();
+			await expect(fig.locator('.ends span')).toHaveText(['0%', '40+%']);
+			await expect(fig.locator('figcaption')).toHaveCount(0);
+			const bg = await fig.locator('.bar').evaluate((e) => (e as HTMLElement).style.background);
+			expect(bg).toContain('to right');
+			expect(bg).toContain('--trc-seq-1');
+			expect(bg).toContain('--trc-seq-7');
+		});
+
+		test('caption becomes part of the accessible name; an explicit label wins', async ({ h }) => {
+			await h.mount('ColorScale', { ...cs, caption: true });
+			await expect(h.stage.getByRole('img', { name: 'Error rate: 0% to 40+%' })).toBeVisible();
+			await expect(h.stage.locator('figcaption')).toHaveText('Error rate');
+			await h.mount('ColorScale', { ...cs, caption: true, label: true });
+			await expect(h.stage.getByRole('img', { name: 'Share of failing requests' })).toBeVisible();
+		});
+
+		test('diverging with a mid label; vertical runs low at the bottom', async ({ h }) => {
+			await h.mount('ColorScale', { ...cs, palette: 'diverging', mid: true });
+			await expect(h.stage.locator('.ends span')).toHaveText(['0%', '20%', '40+%']);
+			expect(await h.stage.locator('.bar').evaluate((e) => (e as HTMLElement).style.background)).toContain('--trc-div-4');
+
+			await h.mount('ColorScale', { ...cs, vertical: true });
+			await expect(h.stage.locator('.ends span')).toHaveText(['40+%', '0%']);
+			expect(await h.stage.locator('.bar').evaluate((e) => (e as HTMLElement).style.background)).toContain('to top');
+			const box = await h.stage.locator('.bar').boundingBox();
+			expect(box!.height).toBeGreaterThan(box!.width);
+		});
+
+		test('size sets the bar length', async ({ h }) => {
+			await h.mount('ColorScale', cs, { props: { size: 120 } });
+			const box = await h.stage.locator('.bar').boundingBox();
+			expect(Math.round(box!.width)).toBe(120);
+		});
+	});
+
+test.describe('chart palettes · gradientFrom and token validation', () => {
+	test('gradientFrom builds the CSS gradient from the tokens', async ({ h }) => {
+		const g = (...a: unknown[]) => h.lib<string>('chartUtil.gradientFrom', ...a);
+		expect(await g('sequential')).toBe('linear-gradient(to right, var(--trc-seq-1), var(--trc-seq-2), var(--trc-seq-3), var(--trc-seq-4), var(--trc-seq-5), var(--trc-seq-6), var(--trc-seq-7))');
+		expect(await g('diverging', 'to top')).toBe('linear-gradient(to top, var(--trc-div-1), var(--trc-div-2), var(--trc-div-3), var(--trc-div-4), var(--trc-div-5), var(--trc-div-6), var(--trc-div-7))');
+	});
+
+	// Lightness (OKLab L) of each token, resolved by the browser in the current theme.
+	const lightness = (h: Harness) =>
+		h.page.evaluate(() => {
+			const probe = document.createElement('canvas').getContext('2d')!;
+			const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+			const L = (hex: string) => {
+				probe.fillStyle = '#000';
+				probe.fillStyle = hex;
+				const v = probe.fillStyle as string;
+				const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(v.slice(i, i + 2), 16) / 255));
+				return 0.2104542553 * Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) + 0.793617785 * Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) - 0.0040720468 * Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+			};
+			const cssv = getComputedStyle(document.documentElement);
+			const tok = (p: string) => [1, 2, 3, 4, 5, 6, 7].map((i) => L(cssv.getPropertyValue(`--trc-${p}-${i}`).trim()));
+			return { seq: tok('seq'), div: tok('div') };
+		});
+	const rises = (a: number[]) => a.every((v, i) => !i || v > a[i - 1]);
+	const falls = (a: number[]) => a.every((v, i) => !i || v < a[i - 1]);
+
+	test('light mode: sequential lightness falls monotonically; diverging lightens to the neutral midpoint and darkens after', async ({ h }) => {
+		await h.theme('light');
+		const { seq, div } = await lightness(h);
+		expect(falls(seq)).toBe(true);
+		expect(rises(div.slice(0, 4)) && falls(div.slice(3))).toBe(true);
+	});
+
+	test('dark mode: sequential lightness rises monotonically; diverging darkens to the neutral midpoint and lightens after', async ({ h }) => {
+		await h.theme('dark');
+		const { seq, div } = await lightness(h);
+		expect(rises(seq)).toBe(true);
+		expect(falls(div.slice(0, 4)) && rises(div.slice(3))).toBe(true);
+	});
+});

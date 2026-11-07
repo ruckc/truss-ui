@@ -132,6 +132,7 @@ export const meta = {
 	Histogram: ['Charts', 'Binned distributions with drag-to-brush range selection.', CHART],
 	Sparkline: ['Charts', 'A tiny inline trend line.', CHART],
 	ScatterChart: ['Charts', 'Scatter plots with optional size and group-colour encoding, hover and arrow-key readout, and a table view.', CHART],
+	ColorScale: ['Charts', 'A gradient legend for continuous colour scales: caption, low/high (and optional mid) labels, sequential or diverging palette, horizontal or vertical.', CHART],
 	StatTile: ['Charts', 'A KPI tile: big number, label, colour-and-arrow delta vs the previous period and an optional sparkline.', CHART],
 
 	// Graph
@@ -150,6 +151,7 @@ export const files = {
 	Histogram: 'packages/charts/src/lib/Histogram.svelte',
 	Sparkline: 'packages/charts/src/lib/Sparkline.svelte',
 	ScatterChart: 'packages/charts/src/lib/ScatterChart.svelte',
+	ColorScale: 'packages/charts/src/lib/ColorScale.svelte',
 	StatTile: 'packages/charts/src/lib/StatTile.svelte',
 	Graph: 'packages/graph/src/lib/Graph.svelte',
 	Map: 'packages/map/src/lib/Map.svelte'

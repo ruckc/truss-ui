@@ -5,5 +5,7 @@ export { default as Histogram } from './Histogram.svelte';
 export { default as Sparkline } from './Sparkline.svelte';
 export { default as ScatterChart } from './ScatterChart.svelte';
 export { default as StatTile } from './StatTile.svelte';
-export { seriesColor, niceTicks, linear } from './util.js';
+export { default as ColorScale } from './ColorScale.svelte';
+export { seriesColor, niceTicks, linear, gradientFrom } from './util.js';
+export type { ScaleKind } from './util.js';
 export type { Series, ScatterPoint } from './types.js';
