@@ -10,4 +10,4 @@ export { default as ColorScale } from './ColorScale.svelte';
 export { seriesColor, niceTicks, linear, gradientFrom } from './util.js';
 export type { ScaleKind } from './util.js';
 export type { Series, ScatterPoint, Band, ReferenceLine } from './types.js';
-export type { DensityPoint } from './density.js';
+export type { DensityPoint, DensityHighlight, DensityHover } from './density.js';

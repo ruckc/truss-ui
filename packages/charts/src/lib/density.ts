@@ -60,6 +60,11 @@ export function prepare(
 		names = [...ids.keys()];
 	}
 	const n = Math.min(px.length, py.length);
+	return { xs: px, ys: py, g, names, n, extent: extentOf(px, py, n) };
+}
+
+/** Finite extent of the first `n` pairs, or `null` when none is finite. */
+export function extentOf(px: ArrayLike<number>, py: ArrayLike<number>, n: number): View | null {
 	let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
 	for (let i = 0; i < n; i++) {
 		const x = px[i], y = py[i];
@@ -69,8 +74,41 @@ export function prepare(
 		if (y < y0) y0 = y;
 		if (y > y1) y1 = y;
 	}
-	return { xs: px, ys: py, g, names, n, extent: x0 <= x1 ? { x0, x1, y0, y1 } : null };
+	return x0 <= x1 ? { x0, x1, y0, y1 } : null;
 }
+
+/** Smallest extent holding both (either may be `null`). */
+export function mergeExtent(a: View | null, b: View | null): View | null {
+	if (!a || !b) return a ?? b;
+	return { x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1), y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1) };
+}
+
+/** What a custom `tooltip` snippet receives. */
+export type DensityHover =
+	| {
+			kind: 'point';
+			/** Index into the `points` / `xs` array, or into `highlight.xs` when `highlight` is true. */
+			index: number;
+			x: number;
+			y: number;
+			/** Group name (or the highlight name for a highlight). */
+			group?: string;
+			/** True for a point from the `highlight` set. */
+			highlight: boolean;
+			/** Per-point label of a highlight, when supplied. */
+			label?: string;
+	  }
+	| { kind: 'bin'; count: number; x0: number; x1: number; y0: number; y1: number };
+
+/** A small set of notable points drawn as markers on top of the heatmap at every zoom. */
+export type DensityHighlight = {
+	xs: ArrayLike<number>;
+	ys: ArrayLike<number>;
+	/** Legend entry, default "Highlighted". */
+	name?: string;
+	/** Optional text per point, shown in the tooltip and the highlights table. */
+	labels?: ArrayLike<string>;
+};
 
 /**
  * Counts the points inside `v` into `out` (cols x rows, row 0 at the bottom, y up) in one pass, skipping hidden

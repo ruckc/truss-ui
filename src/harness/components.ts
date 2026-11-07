@@ -343,7 +343,9 @@ export const builders: Record<string, Builder> = {
 				...(c.typed ? { xs, ys, groupIds: c.groups ? ids : undefined, groupNames: c.groups ? names : undefined } : { points: Array.from(xs, (x, i) => clean({ x, y: ys[i], group: c.groups ? names[ids[i]] : undefined })) }),
 				xLabel: c.axisLabels ? 'Latency (ms)' : undefined,
 				yLabel: c.axisLabels ? 'Errors' : undefined,
-				title: c.title ? 'Request density' : undefined
+				title: c.title ? 'Request density' : undefined,
+				highlight: c.highlight ? { xs: [-1000, 0, 1000], ys: [-1000, 0, 1000], labels: ['Alpha', 'Bravo', 'Charlie'], name: 'Incidents' } : undefined,
+				tooltip: c.tooltip ? rich((it: any) => `<div data-testid="dc-tip">${it.kind === 'bin' ? `bin ${it.count}` : `${it.highlight ? 'highlight' : 'point'} ${it.index} ${it.group ?? ''}`}</div>`) : undefined
 			});
 		}
 	},

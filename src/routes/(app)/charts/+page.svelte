@@ -46,6 +46,8 @@
 		}
 		return { xs, ys, ids };
 	})();
+	// a few notable requests that must stay visible on top of the heatmap at every zoom
+	const incidents = { name: 'Incidents', xs: [95, 210, 340, 255], ys: [6.2, 1.1, 5.4, 3.2], labels: ['Checkout outage', 'Cache stampede', 'Queue backlog', 'Deploy rollback'] };
 </script>
 
 <div class="pg">
@@ -72,7 +74,15 @@
 		</div>
 		<ScatterChart title="Latency vs errors" subtitle="Size = traffic, colour = region" xLabel="p95 latency (ms)" yLabel="Error rate (%)" sizeLabel="Requests" points={scatter} xFormat={(n) => `${n} ms`} yFormat={(n) => `${n}%`} />
 		<div class="wide">
-			<DensityChart title="Request latency vs error rate" subtitle="400,000 requests · zoom in to see individual points" xLabel="Latency (ms)" yLabel="Error rate (%)" xs={dense.xs} ys={dense.ys} groupIds={dense.ids} groupNames={['EU', 'US', 'APAC']} xFormat={(n) => `${Math.round(n)} ms`} yFormat={(n) => `${n.toFixed(1)}%`} />
+			<DensityChart title="Request latency vs error rate" subtitle="400,000 requests · incidents stay visible at every zoom · zoom in to see individual points" xLabel="Latency (ms)" yLabel="Error rate (%)" xs={dense.xs} ys={dense.ys} groupIds={dense.ids} groupNames={['EU', 'US', 'APAC']} highlight={incidents} xFormat={(n) => `${Math.round(n)} ms`} yFormat={(n) => `${n.toFixed(1)}%`}>
+				{#snippet tooltip(item)}
+					{#if item.kind === 'bin'}
+						<b>{item.count.toLocaleString('en-US')}</b> requests between {Math.round(item.x0)} and {Math.round(item.x1)} ms
+					{:else}
+						<b>{item.label ?? item.group}</b>: {Math.round(item.x)} ms, {item.y.toFixed(1)}% errors
+					{/if}
+				{/snippet}
+			</DensityChart>
 		</div>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="hover" bind:this={hoverBox} onpointermove={(e) => { const r = hoverBox!.getBoundingClientRect(); hx = e.clientX - r.left; hy = e.clientY - r.top; hoverOpen = true; }} onpointerleave={() => (hoverOpen = false)}>
