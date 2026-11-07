@@ -11,7 +11,9 @@
 		hint,
 		error,
 		placeholder,
-		disabled = false
+		disabled = false,
+		allowEmpty = true,
+		onchange
 	}: {
 		value?: number | null;
 		min?: number;
@@ -24,6 +26,10 @@
 		error?: string;
 		placeholder?: string;
 		disabled?: boolean;
+		/** When false, clearing the field commits `min ?? 0` instead of `null`. Defaults to true. */
+		allowEmpty?: boolean;
+		/** Fires when a change is committed (blur, Enter, arrow keys, the step buttons), not on every keystroke. */
+		onchange?: (value: number | null) => void;
 	} = $props();
 
 	const id = $props.id();
@@ -35,15 +41,24 @@
 	let text = $state('');
 	$effect(() => { text = value == null ? '' : String(value); });
 
+	function set(next: number | null) {
+		const changed = next !== value;
+		value = next;
+		if (changed) onchange?.(next);
+	}
 	function commit() {
 		const t = text.trim().replace(/,/g, '');
-		if (!t) { value = null; return; }
+		if (!t) {
+			set(allowEmpty ? null : norm(min ?? 0));
+			text = value == null ? '' : String(value);
+			return;
+		}
 		const n = Number(t);
 		if (Number.isNaN(n)) { text = value == null ? '' : String(value); return; }
-		value = norm(n);
+		set(norm(n));
 		text = String(value);
 	}
-	const bump = (dir: 1 | -1) => (value = norm((value ?? 0) + dir * step));
+	const bump = (dir: 1 | -1) => set(norm((value ?? 0) + dir * step));
 </script>
 
 <div class="tr-field">
