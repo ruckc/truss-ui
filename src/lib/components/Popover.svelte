@@ -13,6 +13,7 @@
 		align = 'start',
 		fixed = false,
 		anchor,
+		placement,
 		children
 	}: {
 		open?: boolean;
@@ -22,11 +23,14 @@
 		/** Viewport-fixed positioning against `anchor`. */
 		fixed?: boolean;
 		anchor?: HTMLElement | null;
+		/** Side of the anchor to open on (flips to the opposite side when there is no room). Applies to `fixed` popovers only; unset keeps the default below-the-anchor placement with `align`. */
+		placement?: 'top' | 'bottom' | 'left' | 'right';
 		children: Snippet;
 	} = $props();
 
 	let el = $state<HTMLDivElement>();
 	let flip = $state(false);
+	let side = $state<string>();
 	let pos = $state({ top: 0, left: 0, minWidth: 0 });
 
 	function close(refocus: boolean) {
@@ -41,6 +45,19 @@
 			const r = host.getBoundingClientRect();
 			const h = el!.offsetHeight, w = el!.offsetWidth;
 			const above = r.bottom + h + 8 > window.innerHeight && r.top > h + 8;
+			if (fixed && placement) {
+				let p = placement;
+				if (p === 'top' && r.top < h + 8 && r.bottom + h + 8 <= window.innerHeight) p = 'bottom';
+				else if (p === 'bottom' && r.bottom + h + 8 > window.innerHeight && r.top >= h + 8) p = 'top';
+				else if (p === 'left' && r.left < w + 8 && r.right + w + 8 <= window.innerWidth) p = 'right';
+				else if (p === 'right' && r.right + w + 8 > window.innerWidth && r.left >= w + 8) p = 'left';
+				const horizontal = p === 'left' || p === 'right';
+				const left = horizontal ? (p === 'left' ? r.left - w - 4 : r.right + 4) : align === 'end' ? r.right - w : r.left;
+				const top = horizontal ? r.top : p === 'top' ? r.top - h - 4 : r.bottom + 4;
+				pos = { top: Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)), left: Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)), minWidth: horizontal ? 0 : r.width };
+				side = p;
+				return;
+			}
 			if (fixed) {
 				const left = align === 'end' ? r.right - w : r.left;
 				pos = { top: above ? r.top - h - 4 : r.bottom + 4, left: Math.min(Math.max(4, left), window.innerWidth - w - 4), minWidth: r.width };
@@ -58,7 +75,11 @@
 		const keyTarget: EventTarget = fixed ? window : host;
 		keyTarget.addEventListener('keydown', key as EventListener);
 		if (fixed) { window.addEventListener('scroll', place, true); window.addEventListener('resize', place); }
+		// Content that changes size while open (e.g. loaded asynchronously) moves the edge it grows from
+		const ro = fixed && placement && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : undefined;
+		ro?.observe(el);
 		return () => {
+			ro?.disconnect();
 			window.removeEventListener('pointerdown', down);
 			keyTarget.removeEventListener('keydown', key as EventListener);
 			if (fixed) { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); }
@@ -68,7 +89,7 @@
 
 {#if open}
 	<div
-		class="tr-popover" bind:this={el} data-flip={flip} data-align={align} data-fixed={fixed}
+		class="tr-popover" bind:this={el} data-flip={flip} data-align={align} data-fixed={fixed} data-placement={placement ? side : undefined}
 		style:top={fixed ? `${pos.top}px` : undefined} style:left={fixed ? `${pos.left}px` : undefined} style:min-width={fixed ? `${pos.minWidth}px` : undefined}
 	>{@render children()}</div>
 {/if}

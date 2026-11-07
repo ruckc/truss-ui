@@ -89,6 +89,7 @@ export const meta = {
 	Kbd: ['Overlays', 'Renders a key combination (mod+shift+p) as one kbd per key, with Cmd on Apple platforms and Ctrl elsewhere.'],
 	CommandPalette: ['Overlays', 'A modal fuzzy finder over registered commands and async providers, with groups, recents and full keyboard support.'],
 	ShortcutSheet: ['Overlays', 'A dialog listing every registered shortcut, opened with ?.'],
+	HoverCard: ['Overlays', 'A preview card on hover intent, focus plus Enter or long-press: a non-modal dialog with optional async loading and a skeleton.'],
 
 	// Data display
 	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading, typed columns, row actions, copy and export.'],

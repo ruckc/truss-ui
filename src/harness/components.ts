@@ -185,6 +185,7 @@ export const builders: Record<string, Builder> = {
 				opt(c.value)
 			)
 	},
+	HoverCard: { component: K.HoverCard, props: (c) => clean({ label: 'Record preview', placement: c.placement, openDelay: c.timing === 'fast' ? 50 : undefined, closeDelay: c.timing === 'fast' ? 150 : undefined, load: c.load ? async () => { await sleep(150); return 'Ada Lovelace'; } : undefined, trigger: html('<a href="#rec" data-testid="hc-trigger">Record 42</a>'), children: rich((v) => `<span data-testid="hc-body">${v ?? 'Static preview'} <button type="button" data-testid="hc-action">Open</button></span>`) }) },
 	Stepper: { component: K.Stepper, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, panel: c.panel ? rich((i) => `<p data-testid="step-panel">Step ${i + 1}</p>`) : undefined }), 'current', c.current) },
 	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
 	Breadcrumbs: {
