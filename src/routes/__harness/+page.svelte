@@ -34,7 +34,7 @@
 			async mount(
 				name: string,
 				combo: Record<string, unknown> = {},
-				opts: { width?: number; props?: Record<string, unknown>; bind?: string[]; fns?: Record<string, string> } = {}
+				opts: { width?: number; props?: Record<string, unknown>; bind?: string[]; fns?: Record<string, string>; omit?: string[] } = {}
 			) {
 				const b = builders[name];
 				if (!b) throw new Error(`No harness builder for ${name}`);
@@ -46,6 +46,8 @@
 				for (const [k, v] of Object.entries(opts.props ?? {})) props[k] = v;
 				for (const k of opts.bind ?? []) bindProp(props, k, props[k]);
 				for (const [k, src] of Object.entries(opts.fns ?? {})) props[k] = new Function(`return (${src})`)()((n: string, ...a: unknown[]) => hs.event(n, a));
+				// props the builder sets that the test wants left out entirely, so the component's own default (e.g. a `$bindable` fallback) applies
+				for (const k of opts.omit ?? []) delete props[k];
 				inst = mount(b.component, { target: stage, props });
 				flushSync();
 				await tick();
