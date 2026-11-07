@@ -6,9 +6,9 @@
 <table class="api">
 	<thead><tr><th>Package</th><th>What it is</th><th>Dependencies</th></tr></thead>
 	<tbody>
-		<tr><td><code>@ruckc/truss-ui</code></td><td>The core: tokens, fonts, icons and ~60 components.</td><td>peer: <code>svelte</code></td></tr>
-		<tr><td><code>@ruckc/truss-chart</code></td><td>Line, bar, donut, histogram and sparkline charts in plain SVG.</td><td>peer: <code>svelte</code></td></tr>
-		<tr><td><code>@ruckc/truss-graph</code></td><td>A node/edge editor with custom node components and five edge routers.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
+		<tr><td><code>@ruckc/truss-ui</code></td><td>The core: tokens, fonts, icons and ~90 components.</td><td>peer: <code>svelte</code></td></tr>
+		<tr><td><code>@ruckc/truss-chart</code></td><td>Line and (stacked) area, bar, donut, histogram, scatter and sparkline charts, plus stat tiles, in plain SVG.</td><td>peer: <code>svelte</code></td></tr>
+		<tr><td><code>@ruckc/truss-graph</code></td><td>A node/edge editor and read-only explorer: custom node components, five edge routers, layered, force and radial layouts.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
 		<tr><td><code>@ruckc/truss-ol</code></td><td>An OpenLayers map styled by the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>ol</code></td></tr>
 	</tbody>
 </table>
@@ -16,10 +16,13 @@
 <h2>Charts · <code>@ruckc/truss-chart</code></h2>
 <p>Import the palette once, then use the components. Charts are responsive (they fill their container's width), keyboard-readable, and every one has a <strong>Table</strong> toggle showing the underlying values.</p>
 <pre><code>import '@ruckc/truss-chart/charts.css';
-import &#123; LineChart, BarChart, DonutChart, Histogram, Sparkline &#125; from '@ruckc/truss-chart';</code></pre>
+import &#123; LineChart, BarChart, DonutChart, Histogram, ScatterChart, Sparkline, StatTile &#125; from '@ruckc/truss-chart';</code></pre>
 <pre><code>&lt;LineChart title="Traffic" &#123;x&#125; series=&#123;[&#123; name: 'Requests', values &#125;]&#125; /&gt;
 &lt;BarChart categories=&#123;['Q1','Q2']&#125; &#123;series&#125; stacked="percent" horizontal showValues /&gt;
-&lt;Histogram values=&#123;latencies&#125; bins=&#123;30&#125; bind:range /&gt;</code></pre>
+&lt;Histogram values=&#123;latencies&#125; bins=&#123;30&#125; bind:range /&gt;
+&lt;LineChart &#123;x&#125; &#123;series&#125; area stacked="percent" /&gt;
+&lt;ScatterChart &#123;points&#125; xLabel="CPU" yLabel="Latency" /&gt;
+&lt;StatTile label="Requests" value=&#123;12840&#125; delta=&#123;0.12&#125; spark=&#123;trend&#125; /&gt;</code></pre>
 <ul>
 	<li>Up to eight series, in a fixed colour order that never cycles. Past eight, fold the tail into “Other”.</li>
 	<li>One value axis only: never dual-axis. Two measures of different scale belong in two charts.</li>
@@ -27,7 +30,7 @@ import &#123; LineChart, BarChart, DonutChart, Histogram, Sparkline &#125; from 
 </ul>
 
 <h2>Graph · <code>@ruckc/truss-graph</code></h2>
-<pre><code>import &#123; Graph, autoLayout, routeEdge &#125; from '@ruckc/truss-graph';</code></pre>
+<pre><code>import &#123; Graph, autoLayout, forceLayout, radialLayout, routeEdge &#125; from '@ruckc/truss-graph';</code></pre>
 <pre><code>&lt;Graph bind:nodes bind:edges edgeType="avoid" minimap nodeTypes=&#123;&#123; decision &#125;&#125; &#123;edgeLabel&#125; /&gt;</code></pre>
 <h3>Custom node components</h3>
 <p>Register a snippet per <code>node.type</code>. It receives <code>&#123; node, selected, dragging, update &#125;</code> and draws the whole node. Mark interactive regions with the <code>nodrag</code> class so dragging a slider or input inside a node doesn't drag the node.</p>
@@ -45,6 +48,10 @@ import &#123; LineChart, BarChart, DonutChart, Histogram, Sparkline &#125; from 
 	</tbody>
 </table>
 <p>Set it for the whole graph with <code>edgeType</code>, or per edge with <code>edge.type</code>.</p>
+<h3>Explorer mode</h3>
+<p>Set <code>editable=&#123;false&#125;</code> for a read-only viewer: arrow keys move between neighbouring nodes instead of moving them. Choose a <code>layout</code> (<code>layered</code>, <code>force</code> or <code>radial</code>; the pure <code>forceLayout</code> and <code>radialLayout</code> functions are exported too), give nodes a <code>shape</code> (<code>rect</code>, <code>circle</code>, <code>diamond</code>) and show a <code>legend</code> whose edge kinds toggle visibility. Through <code>bind:this</code> the graph exposes <code>zoomTo(id)</code>, <code>center()</code>, <code>highlight(id, 'up' | 'down' | 'both')</code>, <code>clearHighlight()</code>, <code>collapse(id)</code> and <code>expand(id)</code>. Large graphs (hundreds to a thousand nodes) cull off-screen nodes and edges and simplify nodes when zoomed far out.</p>
+<pre><code>&lt;Graph bind:this=&#123;g&#125; &#123;nodes&#125; &#123;edges&#125; editable=&#123;false&#125; layout="force" legend minimap /&gt;
+&lt;Button onclick=&#123;() =&gt; g.highlight('orders', 'down')&#125;&gt;Downstream&lt;/Button&gt;</code></pre>
 
 <h2>Map · <code>@ruckc/truss-ol</code></h2>
 <p>OpenLayers is a peer dependency, so you control its version, and it is loaded lazily in the browser.</p>
