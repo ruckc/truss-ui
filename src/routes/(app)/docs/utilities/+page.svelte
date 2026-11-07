@@ -25,7 +25,20 @@
 toasts.success('Saved');                       // intent helpers: success, warning, danger
 toasts.push('Queued', &#123; intent: 'primary', timeout: 8000 &#125;);   // timeout: 0 keeps it until dismissed
 const id = toasts.danger('Build failed', 0);
-toasts.dismiss(id);</code></pre>
+toasts.dismiss(id);
+
+toasts.push('Message sent', &#123;
+  action: &#123; label: 'View', run: () => openThread() &#125;   // a button; running it dismisses the toast
+&#125;);
+
+toasts.undoable(&#123;                              // runs now, then offers Undo
+  message: 'Deleted 3 files',
+  run: () => deleteFiles(ids),
+  undo: () => restoreFiles(ids),
+  timeout: 8000,                                 // default; undo is offered until the toast times out
+&#125;);</code></pre>
+<p>Toasts that have an action get a button before the Dismiss control. The button is keyboard reachable and its label is part of the announced message. Auto-dismiss pauses while the pointer is over a toast or focus is inside it, and resumes with the time that was left when both leave. <code>toasts.undoable()</code> returns the toast id.</p>
+<p>Types: <code>Toast</code>, <code>ToastIntent</code> and <code>ToastAction</code> are exported.</p>
 <p>Mount <a href="/docs/toaster/">&lt;Toaster /&gt;</a> once in your root layout.</p>
 
 <h2>Dialogs</h2>
