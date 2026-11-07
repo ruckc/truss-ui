@@ -57,7 +57,11 @@ function safeJson(v: unknown): string {
 	try { return JSON.stringify(v) ?? ''; } catch { return String(v); }
 }
 
-/** Default display text for a cell (what the table shows when you give no `format`). */
+/**
+ * The text the table shows for a cell: `Column.format` if set, otherwise the value formatted by `Column.type`
+ * (numbers, dates and datetimes follow `locale`; null shows nothing). Use it inside a custom `cell` snippet to
+ * fall back to the default for columns you do not customise: `{displayValue(row, column, locale)}`.
+ */
 export function displayValue<T>(row: T, column: Column<T>, locale?: string): string {
 	const v = (row as Record<string, unknown>)[column.key];
 	if (column.format) return column.format(v as never, row);

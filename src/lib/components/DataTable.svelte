@@ -61,8 +61,13 @@
 		rowKey: (row: T) => string;
 		/** Provide to render a tree-grid; first column gets indentation + expander. */
 		getChildren?: (row: T) => T[] | undefined;
-		/** Custom cell renderer, e.g. status badges. Fall back to the raw value. */
-		cell?: Snippet<[row: T, column: Column<T>]>;
+		/**
+		 * Custom cell renderer for every column, e.g. status badges. A column's own `cell` wins over it.
+		 * The third argument is the default text for the cell (what `displayValue(row, column, locale)` returns:
+		 * `Column.type`, `Column.format` and `locale` applied), so a snippet can customise some columns and
+		 * render `{text}` for the rest. Display only: sorting, filtering and export keep using the raw value.
+		 */
+		cell?: Snippet<[row: T, column: Column<T>, text: string]>;
 		/** Active (highlighted) row id. */
 		selected?: string;
 		/** Show checkbox column; `checked` holds the checked row ids. */
@@ -643,7 +648,7 @@
 					{/if}
 					{#each cols as c, ci (c.key)}
 						<td data-align={alignOf(c)} data-type={c.type}>
-							<div class="cell" title={cell ? undefined : titleValue(f.row, c)} style:padding-inline-start={ci === 0 && getChildren ? `${f.depth * 20}px` : undefined}>
+							<div class="cell" title={cell || c.cell ? undefined : titleValue(f.row, c)} style:padding-inline-start={ci === 0 && getChildren ? `${f.depth * 20}px` : undefined}>
 								{#if ci === 0 && getChildren}
 									{#if f.expandable}
 										<button
@@ -656,7 +661,7 @@
 										</button>
 									{:else}<span class="twisty"></span>{/if}
 								{/if}
-								{#if cell}{@render cell(f.row, c)}{:else}{displayValue(f.row, c, locale)}{/if}
+								{#if c.cell}{@render c.cell(f.row)}{:else if cell}{@render cell(f.row, c, displayValue(f.row, c, locale))}{:else}{displayValue(f.row, c, locale)}{/if}
 							</div>
 						</td>
 					{/each}
