@@ -2,7 +2,7 @@
 	import Button from './Button.svelte';
 	import Icon from '../icons/Icon.svelte';
 	import ProgressBar from './ProgressBar.svelte';
-	import type { UploadItem } from '../types.js';
+	import type { UploadItem, UploadResult } from '../types.js';
 
 	let {
 		files = $bindable([]),
@@ -22,13 +22,20 @@
 		/** Bytes. */
 		maxSize?: number;
 		maxFiles?: number;
-		/** Your uploader. Report progress 0–100; throw to mark the file failed. Omit to just collect files. */
-		upload?: (file: File, onProgress: (pct: number) => void, signal: AbortSignal) => Promise<void>;
+		/**
+		 * Your uploader (or any per-file work, e.g. parsing in the browser). Report progress 0–100.
+		 * Resolve to mark the file done; resolve with `{ error: 'message' }` to mark it failed without throwing; throw to mark it failed too.
+		 * The signal aborts when the file is removed or replaced. Omit to just collect files.
+		 * With `multiple={false}` or `maxFiles={1}`, choosing another file replaces the current one.
+		 */
+		upload?: (file: File, onProgress: (pct: number) => void, signal: AbortSignal) => Promise<UploadResult>;
 		label?: string;
 		hint?: string;
 		disabled?: boolean;
 	} = $props();
 
+	/** One file at a time: a new file replaces the current one. */
+	const single = $derived(!multiple || maxFiles === 1);
 	let input: HTMLInputElement;
 	let over = $state(false);
 	let depth = 0;
@@ -48,15 +55,20 @@
 		ctrls.set(it.id, c);
 		patch(it.id, { status: 'uploading', progress: 0, error: undefined });
 		try {
-			await upload(it.file, (pct) => patch(it.id, { progress: Math.min(100, Math.max(0, pct)) }), c.signal);
-			patch(it.id, { status: 'done', progress: 100 });
+			const r = await upload(it.file, (pct) => patch(it.id, { progress: Math.min(100, Math.max(0, pct)) }), c.signal);
+			if (r && typeof r === 'object' && 'error' in r) patch(it.id, { status: 'error', error: r.error || 'Upload failed' });
+			else patch(it.id, { status: 'done', progress: 100 });
 		} catch (e) {
 			if (!c.signal.aborted) patch(it.id, { status: 'error', error: e instanceof Error ? e.message : 'Upload failed' });
 		} finally { ctrls.delete(it.id); }
 	}
 	function add(list: FileList | File[]) {
 		let incoming = [...list];
-		if (!multiple) { files = []; incoming = incoming.slice(0, 1); }
+		if (single) {
+			for (const c of ctrls.values()) c.abort();
+			files = [];
+			incoming = incoming.slice(0, 1);
+		}
 		const fresh: UploadItem[] = incoming.map((file) => {
 			const id = crypto.randomUUID();
 			let error: string | undefined;
@@ -95,7 +107,7 @@
 		{#if hint || accept || maxSize}
 			<div class="hint">{hint ?? [accept && `Accepted: ${accept}`, maxSize != null && `Max ${fmt(maxSize)}`].filter(Boolean).join(' · ')}</div>
 		{/if}
-		<input bind:this={input} type="file" class="tr-visually-hidden" {accept} {multiple} {disabled} tabindex="-1" aria-hidden="true"
+		<input bind:this={input} type="file" class="tr-visually-hidden" {accept} multiple={!single} {disabled} tabindex="-1" aria-hidden="true"
 			onchange={(e) => { if (e.currentTarget.files) add(e.currentTarget.files); e.currentTarget.value = ''; }} />
 	</div>
 

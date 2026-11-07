@@ -1,4 +1,6 @@
 <script lang="ts">
+	import NumberInput from './NumberInput.svelte';
+
 	let {
 		value = $bindable(0),
 		min = 0,
@@ -8,6 +10,9 @@
 		ariaLabel,
 		format = (n: number) => String(n),
 		marks = false,
+		numberInput = false,
+		inputMin,
+		inputMax,
 		disabled = false
 	}: {
 		/** A number for a single thumb, or [low, high] for a range. */
@@ -20,12 +25,24 @@
 		format?: (n: number) => string;
 		/** Show a tick per step (when there are ≤ 50). */
 		marks?: boolean;
+		/**
+		 * Show a number box synced with the slider, inside the same labelled control (the box takes its accessible name from `label` / `ariaLabel`).
+		 * Single-value sliders only: a range slider ignores it (use two NumberInputs for exact range entry).
+		 */
+		numberInput?: boolean;
+		/** Lowest number the box accepts. Defaults to `min`; set it lower to let the box go past the track. */
+		inputMin?: number;
+		/** Highest number the box accepts. Defaults to `max`. The thumb stays on the track while the bound value keeps the typed number. */
+		inputMax?: number;
 		disabled?: boolean;
 	} = $props();
 
 	const id = $props.id();
 	const isRange = $derived(Array.isArray(value));
-	const vals = $derived<number[]>(Array.isArray(value) ? value : [value]);
+	const clampTrack = (n: number) => Math.min(max, Math.max(min, n));
+	/** What the thumbs show: always on the track, even when the bound value (typed into the box) is outside it. */
+	const vals = $derived<number[]>((Array.isArray(value) ? value : [value]).map(clampTrack));
+	const showBox = $derived(numberInput && !isRange);
 	let track: HTMLDivElement;
 	let thumbs = $state<HTMLElement[]>([]);
 	let active = $state<number | null>(null);
@@ -73,13 +90,14 @@
 	const to = $derived(pct(vals.at(-1)!));
 </script>
 
-<div class="sl" data-disabled={disabled}>
+<div class="sl" data-disabled={disabled} data-box={showBox}>
 	{#if label}
 		<div class="head">
 			<span class="tr-label" id="{id}-label">{label}</span>
-			<span class="val">{vals.map(format).join(' – ')}</span>
+			{#if !showBox}<span class="val">{vals.map(format).join(' – ')}</span>{/if}
 		</div>
 	{/if}
+	<div class="row">
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="track" bind:this={track} onpointerdown={down} onmousedown={(e) => !disabled && e.preventDefault()} onpointermove={move} onpointerup={up} onpointercancel={up}>
 		<div class="rail"></div>
@@ -99,6 +117,15 @@
 			</div>
 		{/each}
 	</div>
+	{#if showBox}
+		<div class="box">
+			<NumberInput
+				bind:value={() => value as number, (v) => { if (v != null) value = v; }}
+				{step} min={inputMin ?? min} max={inputMax ?? max} ariaLabel={label ?? ariaLabel ?? 'Value'} {disabled}
+			/>
+		</div>
+	{/if}
+	</div>
 </div>
 
 <style>
@@ -107,7 +134,9 @@
 	.head { display: flex; justify-content: space-between; margin: 0 -8px 4px; }
 	.head .tr-label { margin: 0; }
 	.val { font: 600 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-primary-text, var(--tr-primary)); }
-	.track { position: relative; height: 24px; cursor: pointer; touch-action: none; }
+	.row { display: flex; align-items: center; gap: 16px; }
+	.box { flex: none; width: 9.5rem; margin-right: -8px; }
+	.track { flex: 1; min-width: 0; position: relative; height: 24px; cursor: pointer; touch-action: none; }
 	.sl[data-disabled='true'] .track { cursor: not-allowed; }
 	.rail, .fill { position: absolute; top: 10px; height: 4px; border-radius: 2px; }
 	.rail { left: 0; right: 0; background: var(--tr-surface-container-highest); box-shadow: inset 0 0 0 1px var(--tr-outline-variant); }
