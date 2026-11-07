@@ -92,7 +92,7 @@ export const meta = {
 	EmptyState: ['Feedback', 'A friendly “nothing here” with icon and actions.'],
 
 	// Foundations
-	Icon: ['Foundations', 'The built-in geometric 16/20px line icon set.'],
+	Icon: ['Foundations', 'The built-in geometric 16/20px line icon set, plus custom { path, viewBox } definitions and snippets. Custom path strings are injected with {@html}: sanitising anything untrusted is the consumer\'s responsibility.'],
 
 	// Charts
 	LineChart: ['Charts', 'Line and area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.', CHART],

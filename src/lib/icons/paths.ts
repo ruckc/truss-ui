@@ -50,3 +50,10 @@ export const icons = {
 } as const;
 
 export type IconName = keyof typeof icons;
+
+/**
+ * A custom icon: `path` is the inner SVG markup (same format as the values of {@link icons}), drawn on a
+ * 16x16 grid unless `viewBox` says otherwise. The markup is injected with `{@html}`, so sanitising
+ * anything that is not a trusted literal is the consumer's responsibility.
+ */
+export type IconDef = { path: string; viewBox?: string };
