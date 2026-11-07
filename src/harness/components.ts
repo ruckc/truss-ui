@@ -3,6 +3,7 @@ import * as K from '#lib';
 import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, StatTile } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
 import { Map as OLMap } from '@ruckc/truss-ol';
+import ContainedChromeHarness from './ContainedChromeHarness.svelte';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
 import DescriptionListHarness from './DescriptionListHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
@@ -205,9 +206,10 @@ export const builders: Record<string, Builder> = {
 	},
 	NavLink: { component: K.NavLink, props: (c) => ({ href: '#here', current: c.current, 'data-x': 'y', children: text(c.icon ? 'Docs ↗' : 'Docs') }) },
 	NavList: { component: K.NavList, props: (c) => ({ label: 'Main', orientation: c.orientation, items: c.items ? [{ label: 'Home', href: '#home', current: true }, { label: 'Docs', href: '#docs' }] : undefined, children: html('<li><a href="#extra">Extra</a></li>') }) },
-	Footer: { component: K.Footer, props: (c) => clean({ variant: c.variant, class: 'extra', 'data-x': 'y', children: c.free ? html('<span>Free form</span>') : undefined, start: c.start ? html('<span>Copyright</span>') : undefined, center: c.center ? html('<a href="#l">Links</a>') : undefined, end: c.end ? html('<a href="#s">Social</a>') : undefined }) },
+	Footer: { component: K.Footer, props: (c) => clean({ variant: c.variant, contained: c.contained, class: 'extra', 'data-x': 'y', brand: c.brand ? html('<strong>Brand</strong>') : undefined, meta: c.meta ? html('<span>Meta text</span>') : undefined, links: c.links ? html('<span style="display:contents"><a href="#g1">Group one</a><a href="#g2">Group two</a></span>') : undefined, children: c.free ? html('<span>Free form</span>') : undefined, start: c.start ? html('<span>Copyright</span>') : undefined, center: c.center ? html('<a href="#l">Links</a>') : undefined, end: c.end ? html('<a href="#s">Social</a>') : undefined }) },
+	ContainedChrome: { component: ContainedChromeHarness, props: (c) => clean({ size: c.size, sticky: c.sticky, variant: c.variant }) },
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
-	Navbar: { component: K.Navbar, props: (c) => clean({ sticky: c.sticky, variant: c.variant, elevated: c.elevated, class: 'extra', collapseBelow: c.collapseBelow, menu: c.menu ? html('<nav aria-label="Site"><ul style="display:flex;gap:8px;margin:0;padding:0;list-style:none"><li><a href="#alpha">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></nav>') : undefined, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
+	Navbar: { component: K.Navbar, props: (c) => clean({ sticky: c.sticky, variant: c.variant, elevated: c.elevated, class: 'extra', collapseBelow: c.collapseBelow, menuAlign: c.menuAlign, contained: c.contained, menu: c.menu ? html('<nav aria-label="Site"><ul style="display:flex;gap:8px;margin:0;padding:0;list-style:none"><li><a href="#alpha">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></nav>') : undefined, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
 	Sidebar: {
 		component: K.Sidebar,
 		props: (c) => bind(bind({ items: [...(c.headings ? [{ heading: 'Main' }] : []), { id: 'a', label: 'Alpha', icon: 'home', href: c.hrefs ? '#a' : undefined, badge: c.badges ? 3 : undefined }, { id: 'b', label: 'Bravo', icon: 'file', href: c.hrefs ? '#b' : undefined }, ...(c.children ? [{ id: 'g', label: 'Group', icon: 'folder', children: [{ id: 'g1', label: 'Child 1' }, { id: 'g2', label: 'Child 2' }] }] : [])] }, 'active', opt(c.active)), 'collapsed', c.collapsed)
