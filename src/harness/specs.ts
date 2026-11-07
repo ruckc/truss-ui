@@ -68,6 +68,7 @@ export const specs: Record<string, Spec> = {
 	Stepper: { options: { orientation: ['horizontal', 'vertical'], clickable: B, current: [0, 1, 3], descriptions: B, optional: B, error: B, panel: B }, mode: 'full' },
 	Tree: { options: { checkable: B, lazy: B, expanded: [[], ['a']], selected: [N, 'a1'], icons: B, disabledNode: B }, mode: 'full' },
 	Breadcrumbs: { options: { count: [1, 3, 7], max: [3, 5], hrefs: B, handlers: B }, mode: 'full' },
+	SkipLink: { options: { href: [N, '#content'], label: B }, mode: 'full' },
 	Navbar: { options: { start: B, center: B, end: B, sticky: B }, mode: 'full' },
 	Sidebar: { options: { collapsed: B, active: [N, 'b'], headings: B, children: B, badges: B, hrefs: B }, mode: 'full' },
 	Shell: { options: { header: B, sidebar: B, aside: B, footer: B, sidebarCollapsed: B, asideOpen: B, theme: ['system', 'light', 'dark'], narrow: B }, mode: 'pairwise' },

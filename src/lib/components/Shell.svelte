@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Drawer from './Drawer.svelte';
+	import SkipLink from './SkipLink.svelte';
 
 	export type ShellApi = {
 		/** Narrow viewport: the sidebar lives in a drawer. */
@@ -90,7 +91,7 @@
 </script>
 
 <div class="shell" data-narrow={narrow} data-resizing={resizing} style:--aside-w="{asideWidth}px">
-	<a class="skip" href="#tr-main">Skip to content</a>
+	<SkipLink href="#tr-main" />
 
 	{#if header}<div class="hd">{@render header(api)}</div>{/if}
 
@@ -138,6 +139,4 @@
 	.grip:hover::after, .grip:focus-visible::after, .shell[data-resizing='true'] .grip::after { background: var(--tr-primary); }
 	.grip:focus-visible { outline: none; }
 	.shell[data-resizing='true'] { user-select: none; }
-	.skip { position: absolute; z-index: 400; left: 8px; top: -48px; padding: 8px 14px; border-radius: var(--tr-radius-md); background: var(--tr-primary); color: var(--tr-on-primary); font-weight: 600; text-decoration: none; transition: top var(--tr-dur) var(--tr-ease); }
-	.skip:focus { top: 8px; outline: none; box-shadow: var(--tr-focus-ring); }
 </style>

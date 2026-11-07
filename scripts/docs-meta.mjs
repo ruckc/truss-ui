@@ -58,6 +58,7 @@ export const meta = {
 	Divider: ['Layout', 'A horizontal or vertical rule, optionally labelled.'],
 	SplitPane: ['Layout', 'Two resizable panes by drag or keyboard; nests without double borders.'],
 	Shell: ['Layout', 'The application frame: header, collapsible sidebar, resizable aside and status bar, responsive down to a drawer.'],
+	SkipLink: ['Layout', 'A link, hidden until focused, that jumps keyboard users past repeated chrome to the main content (the target needs tabindex="-1").'],
 	Navbar: ['Layout', 'A top bar with start, centre and end regions.'],
 	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges and an icon-only collapsed mode.'],
 
