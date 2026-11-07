@@ -7,6 +7,7 @@
 	import * as time from '#lib/time.js';
 	import * as duration from '#lib/duration.js';
 	import * as color from '#lib/color.js';
+	import * as keys from '#lib/keys.js';
 	import * as routing from '../../../packages/graph/src/lib/routing';
 	import * as graphLayout from '../../../packages/graph/src/lib/layout';
 
@@ -40,7 +41,7 @@
 			state: () => hs.snapshot(),
 			audit: () => audit(stage),
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
-			lib: { date, time, duration, color, routing, graphLayout }
+			lib: { date, time, duration, color, keys, routing, graphLayout }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };
