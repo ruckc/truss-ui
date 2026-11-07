@@ -34,12 +34,12 @@ if (wanted('LineChart'))
 				const svg = h.stage.locator('svg[role=group]');
 				await expect(svg).toHaveCount(1);
 				await expect(h.stage.locator('path.line')).toHaveCount(S);
-				await expect(h.stage.locator('path.area')).toHaveCount(c.area ? (c.nulls ? S + 1 : S) : 0); // a gap splits the first series' area in two
+				await expect(h.stage.locator('path.area')).toHaveCount(c.area ? (c.nulls && !c.stacked ? S + 1 : S) : 0); // a gap splits the first series' area in two (stacks treat gaps as 0)
 				await expect(h.stage.locator('ul.legend li')).toHaveCount(S > 1 ? S : 0);
 				await expect(h.stage.locator('text.direct')).toHaveCount(c.directLabels && S > 1 && S <= 4 ? S : 0);
 				if (c.title) await expect(h.stage.locator('.title')).toHaveText('Traffic');
 				if (c.subtitle) await expect(h.stage.locator('.sub')).toHaveText('Daily');
-				if (c.nulls) expect(((await h.stage.locator('path.line').first().getAttribute('d')) ?? '').match(/M/g)!.length).toBe(2); // a null breaks the line
+				if (c.nulls && !(c.area && c.stacked)) expect(((await h.stage.locator('path.line').first().getAttribute('d')) ?? '').match(/M/g)!.length).toBe(2); // a null breaks the line
 				if (c.dates) await expect(h.stage.locator('text.tick').filter({ hasText: /Jan/ }).first()).toBeVisible();
 				// colour follows the series index, in fixed order
 				for (let k = 0; k < Math.min(S, 8); k++) expect(await h.stage.locator('path.line').nth(k).getAttribute('stroke')).toBe(`var(--trc-s${k + 1})`);

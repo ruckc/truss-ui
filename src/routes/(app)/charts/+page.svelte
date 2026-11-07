@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { LineChart, BarChart, DonutChart, Sparkline, Histogram } from '@ruckc/truss-chart';
+	import { LineChart, BarChart, DonutChart, Sparkline, Histogram, ScatterChart, StatTile } from '@ruckc/truss-chart';
 
 	const day = 864e5, t0 = Date.UTC(2026, 9, 1);
 	const x = Array.from({ length: 30 }, (_, i) => new Date(t0 + i * day));
@@ -23,6 +23,7 @@
 		{ name: 'Costs', values: [-60, -90, -30, -70, -110] },
 		{ name: 'Refunds', values: [15, 30, -10, 20, 5] }
 	];
+	const scatter = Array.from({ length: 36 }, (_, i) => ({ x: 80 + ((i * 41) % 220), y: Math.round((((i * 17) % 40) / 10 + 0.5 + (i % 3)) * 10) / 10, size: 200 + ((i * 131) % 1800), group: ['EU', 'US', 'APAC'][i % 3], label: `Service ${i + 1}` }));
 	const regions = ['North America', 'Europe', 'Asia Pacific', 'Latin America', 'Middle East & Africa'];
 	const share = [{ name: 'Chrome', value: 62 }, { name: 'Safari', value: 20 }, { name: 'Firefox', value: 8 }, { name: 'Edge', value: 6 }, { name: 'Other', value: 4 }];
 </script>
@@ -33,6 +34,8 @@
 	<div class="grid">
 		<div class="wide"><LineChart title="Traffic" subtitle="Daily, last 30 days" {x} series={req} /></div>
 		<div class="wide"><LineChart title="Throughput (area)" area x={x} series={[req[0]]} /></div>
+		<LineChart title="Traffic by source" subtitle="Stacked area" area stacked {x} series={req} />
+		<LineChart title="Traffic mix" subtitle="100% stacked area" area stacked="percent" {x} series={req} />
 		<BarChart title="Revenue by region" subtitle="Grouped" categories={q} series={rev} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Revenue by region" subtitle="Stacked" stacked categories={q} series={rev} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Horizontal" subtitle="Grouped · value labels" horizontal showValues categories={regions} series={rev.map((r) => ({ ...r, values: [...r.values, 90] }))} yFormat={(n) => `$${n}k`} />
@@ -42,6 +45,13 @@
 		<BarChart title="Horizontal · negatives" subtitle="Grouped" horizontal categories={['Q1', 'Q2', 'Q3', 'Q4', 'Q5']} series={delta} />
 		<div class="wide">
 			<Histogram title="Request latency" subtitle={brushed ? `Selected ${Math.round(brushed[0])}–${Math.round(brushed[1])} ms · ${sample.filter((v) => v >= brushed![0] && v <= brushed![1]).length} requests` : 'Drag to select a range · click to clear'} values={sample} bins={24} xFormat={(n) => `${Math.round(n)}ms`} bind:range={brushed} />
+		</div>
+		<ScatterChart title="Latency vs errors" subtitle="Size = traffic, colour = region" xLabel="p95 latency (ms)" yLabel="Error rate (%)" sizeLabel="Requests" points={scatter} xFormat={(n) => `${n} ms`} yFormat={(n) => `${n}%`} />
+		<div class="stats">
+			<StatTile label="Revenue" value={12480} format={(n) => `$${n.toLocaleString('en-US')}`} delta={4.2} spark={[3, 5, 4, 7, 6, 9, 11]} />
+			<StatTile label="Error rate" value="0.8%" delta={12.5} deltaGoodDirection="down" spark={[4, 3, 5, 6, 6, 7, 8]} />
+			<StatTile label="p95 latency" value={184} format={(n) => `${n} ms`} delta={-6} deltaGoodDirection="down" />
+			<StatTile label="Signups" value={942} delta={0} />
 		</div>
 		<DonutChart title="Browser share" slices={share} format={(n) => `${n}%`} centerLabel="Sessions" />
 		<div class="card">
@@ -59,6 +69,7 @@
 	.note { color: var(--tr-on-surface-variant); }
 	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
 	.wide { grid-column: 1 / -1; }
+	.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-content: start; }
 	.card { padding: 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.k { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.v { font-size: 28px; font-weight: 700; }

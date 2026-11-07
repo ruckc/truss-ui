@@ -1,0 +1,154 @@
+<script lang="ts">
+	import ChartFrame from './ChartFrame.svelte';
+	import Tooltip from './Tooltip.svelte';
+	import type { ScatterPoint } from './types.js';
+	import { fmtAxis, fmtValue, linear, niceTicks, seriesColor, MAX_SERIES } from './util.js';
+
+	let {
+		points,
+		title,
+		subtitle,
+		height = 280,
+		xLabel,
+		yLabel,
+		sizeLabel = 'Size',
+		sizeRange = [8, 24],
+		xFormat = fmtValue,
+		yFormat = fmtValue,
+		sizeFormat = fmtValue
+	}: {
+		/** `size` encodes a third value as marker diameter; `group` picks the (fixed-order, max 8) palette colour and legend entry. */
+		points: ScatterPoint[];
+		title?: string;
+		subtitle?: string;
+		height?: number;
+		xLabel?: string;
+		yLabel?: string;
+		/** Name of the size dimension in tooltips and the table. */
+		sizeLabel?: string;
+		/** Marker diameter in px for the smallest and largest `size`. Never drawn below 8px. */
+		sizeRange?: [number, number];
+		xFormat?: (n: number) => string;
+		yFormat?: (n: number) => string;
+		sizeFormat?: (n: number) => string;
+	} = $props();
+
+	let hidden = $state<string[]>([]);
+	let active = $state<number | null>(null);
+
+	const groups = $derived([...new Set(points.map((p) => p.group).filter((g): g is string => g != null))].slice(0, MAX_SERIES));
+	const colorOf = (g?: string) => seriesColor(Math.max(0, g == null ? 0 : groups.indexOf(g)));
+	const items = $derived(groups.map((g) => ({ name: g, color: colorOf(g), hidden: hidden.includes(g) })));
+	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);
+	const hasSize = $derived(points.some((p) => p.size != null));
+
+	/** Visible points in reading order (x, then y); keyboard navigation walks this list. */
+	const vis = $derived(
+		points
+			.map((p, idx) => ({ ...p, idx }))
+			.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && !(p.group != null && hidden.includes(p.group)))
+			.sort((a, b) => a.x - b.x || a.y - b.y)
+	);
+	const sizes = $derived(vis.map((p) => p.size).filter((v): v is number => v != null && Number.isFinite(v)));
+	const sMin = $derived(Math.min(...sizes));
+	const sMax = $derived(Math.max(...sizes));
+	const diameter = (s?: number) => {
+		const lo = Math.max(8, sizeRange[0]), hi = Math.max(lo, sizeRange[1]);
+		if (s == null || !sizes.length || !Number.isFinite(s)) return lo;
+		return lo + (sMax === sMin ? 0.5 : (s - sMin) / (sMax - sMin)) * (hi - lo);
+	};
+
+	const xScale = $derived(vis.length ? niceTicks(Math.min(...vis.map((p) => p.x)), Math.max(...vis.map((p) => p.x)), 6) : niceTicks(0, 1, 5));
+	const yScale = $derived(vis.length ? niceTicks(Math.min(...vis.map((p) => p.y)), Math.max(...vis.map((p) => p.y)), 5) : niceTicks(0, 1, 5));
+	const cur = $derived(active != null ? (vis[active] ?? null) : null);
+	const readout = (p: (typeof vis)[number]) =>
+		`${p.label ?? 'Point'}${p.group ? `, ${p.group}` : ''}: ${xLabel ?? 'x'} ${xFormat(p.x)}, ${yLabel ?? 'y'} ${yFormat(p.y)}${p.size != null ? `, ${sizeLabel.toLowerCase()} ${sizeFormat(p.size)}` : ''}`;
+</script>
+
+<ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
+	{#snippet plot(w)}
+		{@const m = { top: 14, right: 16, bottom: xLabel ? 44 : 28, left: yLabel ? 62 : 48 }}
+		{@const X = linear(xScale.min, xScale.max, m.left, w - m.right)}
+		{@const Y = linear(yScale.min, yScale.max, height - m.bottom, m.top)}
+
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+		<svg
+			width={w} {height} role="group" tabindex="0"
+			aria-label="{title ?? 'Scatter chart'}, {vis.length} points. Use arrow keys to move between points."
+			onpointermove={(e) => {
+				const r = e.currentTarget.getBoundingClientRect();
+				const px = e.clientX - r.left, py = e.clientY - r.top;
+				let best = -1, bd = 28 * 28;
+				vis.forEach((p, i) => { const d = (X(p.x) - px) ** 2 + (Y(p.y) - py) ** 2; if (d < bd) { bd = d; best = i; } });
+				active = best < 0 ? null : best;
+			}}
+			onpointerleave={() => (active = null)}
+			onblur={() => (active = null)}
+			onkeydown={(e) => {
+				const n = vis.length;
+				if (!n) return;
+				if (e.key === 'ArrowRight' || e.key === 'ArrowUp') active = Math.min(n - 1, (active ?? -1) + 1);
+				else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') active = Math.max(0, (active ?? n) - 1);
+				else if (e.key === 'Home') active = 0;
+				else if (e.key === 'End') active = n - 1;
+				else if (e.key === 'Escape') active = null;
+				else return;
+				e.preventDefault();
+			}}
+		>
+			{#each yScale.ticks as t}
+				<line class="grid" x1={m.left} x2={w - m.right} y1={Y(t)} y2={Y(t)} />
+				<text class="tick" x={m.left - 8} y={Y(t)} text-anchor="end" dominant-baseline="middle">{fmtAxis(t)}</text>
+			{/each}
+			{#each xScale.ticks as t}
+				<text class="tick" x={X(t)} y={height - m.bottom + 16} text-anchor="middle">{fmtAxis(t)}</text>
+			{/each}
+			{#if xLabel}<text class="axis" x={(m.left + w - m.right) / 2} y={height - 6} text-anchor="middle">{xLabel}</text>{/if}
+			{#if yLabel}<text class="axis" transform="translate(12 {(m.top + height - m.bottom) / 2}) rotate(-90)" text-anchor="middle">{yLabel}</text>{/if}
+
+			{#each vis as p, i (p.idx)}
+				<circle class="pt" class:on={i === active} cx={X(p.x)} cy={Y(p.y)} r={diameter(p.size) / 2} fill={colorOf(p.group)} />
+			{/each}
+			{#if cur}
+				<circle class="focus" cx={X(cur.x)} cy={Y(cur.y)} r={diameter(cur.size) / 2 + 4} />
+			{/if}
+		</svg>
+		<div class="sr" role="status" aria-live="polite">{cur ? readout(cur) : ''}</div>
+
+		{#if cur}
+			<Tooltip x={X(cur.x)} y={Y(cur.y)} width={w}>
+				<div class="head">{cur.label ?? 'Point'}{#if cur.group} · {cur.group}{/if}</div>
+				<div class="row"><b>{xFormat(cur.x)}</b><span class="name">{xLabel ?? 'x'}</span></div>
+				<div class="row"><b>{yFormat(cur.y)}</b><span class="name">{yLabel ?? 'y'}</span></div>
+				{#if cur.size != null}<div class="row"><b>{sizeFormat(cur.size)}</b><span class="name">{sizeLabel}</span></div>{/if}
+			</Tooltip>
+		{/if}
+	{/snippet}
+
+	{#snippet table()}
+		<table>
+			<thead><tr><th>Point</th>{#if groups.length}<th>Group</th>{/if}<th>{xLabel ?? 'X'}</th><th>{yLabel ?? 'Y'}</th>{#if hasSize}<th>{sizeLabel}</th>{/if}</tr></thead>
+			<tbody>
+				{#each points as p}
+					<tr><td>{p.label ?? '—'}</td>{#if groups.length}<td>{p.group ?? '—'}</td>{/if}<td>{xFormat(p.x)}</td><td>{yFormat(p.y)}</td>{#if hasSize}<td>{p.size == null ? '—' : sizeFormat(p.size)}</td>{/if}</tr>
+				{/each}
+			</tbody>
+		</table>
+	{/snippet}
+</ChartFrame>
+
+<style>
+	svg { display: block; outline: none; overflow: visible; }
+	svg:focus-visible { border-radius: var(--tr-radius-sm); box-shadow: var(--tr-focus-ring); }
+	.grid { stroke: var(--tr-outline-variant); stroke-opacity: 0.6; stroke-width: 1; }
+	.tick { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
+	.axis { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
+	.pt { fill-opacity: 0.85; stroke: var(--tr-surface-container-low); stroke-width: 2; }
+	.pt.on { fill-opacity: 1; }
+	.focus { fill: none; stroke: var(--tr-on-surface); stroke-width: 2; pointer-events: none; }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.head { color: var(--tr-on-surface-variant); margin-bottom: 4px; }
+	.row { display: flex; align-items: center; gap: 8px; line-height: 1.5; }
+	.row b { color: var(--tr-on-surface); font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+	.name { color: var(--tr-on-surface-variant); }
+</style>

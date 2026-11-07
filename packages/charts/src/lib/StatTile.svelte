@@ -1,0 +1,64 @@
+<script lang="ts">
+	import Sparkline from './Sparkline.svelte';
+	import { fmtValue } from './util.js';
+
+	let {
+		label,
+		value,
+		format,
+		delta,
+		deltaLabel = 'vs previous',
+		deltaGoodDirection = 'up',
+		spark
+	}: {
+		label: string;
+		value: number | string;
+		/** Formats a numeric `value` (default: grouped, max 2 decimals). */
+		format?: (n: number) => string;
+		/** Change vs the previous period, in percent (4.2 means +4.2%). */
+		delta?: number;
+		deltaLabel?: string;
+		/** Which direction of change is good: picks the success or danger colour. The arrow and signed text carry the meaning without colour. */
+		deltaGoodDirection?: 'up' | 'down';
+		/** Recent values for a trailing trend line. */
+		spark?: number[];
+	} = $props();
+
+	const shown = $derived(typeof value === 'number' ? (format ?? fmtValue)(value) : value);
+	const dir = $derived(delta == null || delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down');
+	const tone = $derived(dir === 'flat' ? 'neutral' : dir === deltaGoodDirection ? 'good' : 'bad');
+	const deltaText = $derived(delta == null ? '' : `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${fmtValue(Math.abs(delta))}%`);
+	const summary = $derived(
+		`${label}: ${shown}.` +
+			(delta == null ? '' : dir === 'flat' ? ` No change ${deltaLabel}.` : ` ${dir === 'up' ? 'Up' : 'Down'} ${fmtValue(Math.abs(delta))}% ${deltaLabel}, ${tone === 'good' ? 'favourable' : 'unfavourable'}.`) +
+			(spark && spark.length > 1 ? ` Trend over ${spark.length} points, from ${fmtValue(spark[0])} to ${fmtValue(spark.at(-1)!)}.` : '')
+	);
+</script>
+
+<div class="tile" role="group" aria-label={summary}>
+	<div class="label" aria-hidden="true">{label}</div>
+	<div class="row" aria-hidden="true">
+		<div class="value">{shown}</div>
+		{#if spark && spark.length > 1}<Sparkline values={spark} {label} />{/if}
+	</div>
+	{#if delta != null}
+		<div class="delta {tone}" data-dir={dir} aria-hidden="true">
+			<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				{#if dir === 'up'}<path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" />{:else if dir === 'down'}<path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" />{:else}<path d="M2 6h8" />{/if}
+			</svg>
+			<b>{deltaText}</b><span class="vs">{deltaLabel}</span>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); color: var(--tr-on-surface); font-family: var(--tr-font-sans); }
+	.label { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
+	.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+	.value { font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+	.delta { display: inline-flex; align-items: center; gap: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
+	.delta.good { color: var(--tr-success); }
+	.delta.bad { color: var(--tr-danger); }
+	.delta.neutral { color: var(--tr-on-surface-variant); }
+	.vs { color: var(--tr-on-surface-variant); }
+</style>
