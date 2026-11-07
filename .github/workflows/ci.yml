@@ -15,8 +15,8 @@ jobs:
     name: Type-check, build packages, build site
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: lts/*
           cache: npm
@@ -30,8 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: lts/*
           cache: npm
@@ -41,7 +41,7 @@ jobs:
         env:
           CI: 'true'
           PW_WORKERS: '2'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
           name: playwright-report
@@ -62,10 +62,10 @@ jobs:
       contents: write # tag, GitHub release, and the version-bump commit
       id-token: write # npm trusted publishing (OIDC): no npm token is stored anywhere
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # semantic-release reads the full history and tags
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: lts/*
           cache: npm
