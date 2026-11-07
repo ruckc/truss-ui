@@ -1,19 +1,27 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { Intent, IconSource } from '../types.js';
 
-	type Props = Omit<HTMLButtonAttributes, 'children'> & {
+	type Common = {
 		variant?: 'filled' | 'tonal' | 'outlined' | 'minimal';
-		intent?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger';
+		intent?: Intent;
 		size?: 'sm' | 'md' | 'lg';
-		icon?: IconName;
-		rightIcon?: IconName;
+		/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. */
+		icon?: IconSource;
+		rightIcon?: IconSource;
 		loading?: boolean;
-		href?: string;
 		children?: Snippet;
 	};
+	/**
+	 * With `href` the button renders an `<a>` and accepts anchor attributes (`target`, `rel`, `download`, ...).
+	 * A `disabled` or `loading` link falls back to a real `<button>` (no navigation is possible, and the
+	 * disabled state is exposed natively); anchor-only attributes are not forwarded in that case.
+	 */
+	type AsAnchor = Common & Omit<HTMLAnchorAttributes, 'children'> & { href: string; disabled?: boolean; type?: undefined };
+	type AsButton = Common & Omit<HTMLButtonAttributes, 'children'> & { href?: undefined; target?: never; rel?: never; download?: never; hreflang?: never };
+	type Props = AsAnchor | AsButton;
 
 	let {
 		variant = 'filled',
@@ -31,6 +39,13 @@
 	}: Props = $props();
 
 	const iconPx = $derived(size === 'lg' ? 20 : 16) as 16 | 20;
+	const asLink = $derived(!!href && !disabled && !loading);
+	/** Attributes that only make sense on an anchor are dropped when a disabled/loading link becomes a button. */
+	const anchorOnly = ['target', 'rel', 'download', 'hreflang', 'ping', 'referrerpolicy', 'media'];
+	const buttonRest = $derived(href ? Object.fromEntries(Object.entries(rest).filter(([k]) => !anchorOnly.includes(k))) : rest) as HTMLButtonAttributes;
+	const anchorRest = $derived(rest as HTMLAnchorAttributes);
+	/** `target="_blank"` without an explicit `rel` gets `noopener noreferrer`. */
+	const rel = $derived(anchorRest.rel ?? (anchorRest.target === '_blank' ? 'noopener noreferrer' : undefined));
 </script>
 
 {#snippet content()}
@@ -39,8 +54,8 @@
 	{#if rightIcon}<Icon name={rightIcon} size={iconPx} />{/if}
 {/snippet}
 
-{#if href && !disabled && !loading}
-	<a class="tr-btn {klass}" data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} {href} {...rest as Record<string, unknown>}>
+{#if asLink}
+	<a class="tr-btn {klass}" data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} {...anchorRest} {href} {rel}>
 		{@render content()}
 	</a>
 {:else}
@@ -53,7 +68,7 @@
 		{type}
 		disabled={disabled || loading}
 		aria-busy={loading || undefined}
-		{...rest}
+		{...buttonRest}
 	>
 		{@render content()}
 	</button>
@@ -90,6 +105,7 @@
 	.tr-btn[data-icon-only='true'] { padding: 0; }
 
 	.tr-btn[data-intent='neutral'] { --c: var(--tr-on-surface); --on: var(--tr-surface); --cc: var(--tr-surface-container-high); --on-cc: var(--tr-on-surface); }
+	.tr-btn[data-intent='secondary'] { --c: var(--tr-secondary); --on: var(--tr-on-secondary); --cc: var(--tr-secondary-container); --on-cc: var(--tr-on-secondary-container); }
 	.tr-btn[data-intent='success'] { --c: var(--tr-success); --on: var(--tr-on-success); --cc: var(--tr-success-container); --on-cc: var(--tr-on-success-container); }
 	.tr-btn[data-intent='warning'] { --c: var(--tr-warning); --on: var(--tr-on-warning); --cc: var(--tr-warning-container); --on-cc: var(--tr-on-warning-container); }
 	.tr-btn[data-intent='danger'] { --c: var(--tr-danger); --on: var(--tr-on-danger); --cc: var(--tr-danger-container); --on-cc: var(--tr-on-danger-container); }
