@@ -19,7 +19,8 @@
 	{#if label}<legend class="tr-label">{label}</legend>{/if}
 	{#each options as o (o.value)}
 		<label class="opt" data-disabled={o.disabled || disabled}>
-			<input type="radio" class="tr-visually-hidden" {name} value={o.value} bind:group={value} disabled={o.disabled} />
+			<!-- a template literal is known to be a string, so Svelte adds no unreachable `?? ''` fallback to `value` -->
+			<input type="radio" class="tr-visually-hidden" {name} value={`${o.value}`} bind:group={value} disabled={o.disabled} />
 			<span class="dot"></span>{o.label}
 		</label>
 	{/each}

@@ -128,7 +128,8 @@ export const builders: Record<string, Builder> = {
 	TagInput: { component: K.TagInput, props: (c) => bind(clean({ label: c.label ? 'Labels' : undefined, ariaLabel: c.label ? undefined : 'Labels', separators: c.semicolon ? [';', 'Enter'] : undefined, allowDuplicates: c.allowDuplicates, validate: c.validate ? (t: string) => (t.length > 5 ? 'Too long' : undefined) : undefined, disabled: c.disabled, error: c.error ? 'Required' : undefined }), 'value', c.value) },
 	Checkbox: { component: K.Checkbox, props: (c) => bind(clean({ indeterminate: c.indeterminate, disabled: c.disabled, hint: c.hint ? 'Some hint' : undefined, children: c.children ? text('Accept') : undefined, onchange: c.onchange ? fn('change') : undefined, 'aria-label': c.children ? undefined : 'Accept' }), 'checked', c.checked) },
 	Switch: { component: K.Switch, props: (c) => bind(clean({ disabled: c.disabled, children: c.children ? text('Notifications') : undefined, 'aria-label': c.children ? undefined : 'Notifications' }), 'checked', c.checked) },
-	RadioGroup: { component: K.RadioGroup, props: (c) => bind(clean({ label: c.label ? 'Size' : undefined, orientation: c.orientation, disabled: c.disabled, options: [{ value: 'a', label: 'Small' }, { value: 'b', label: 'Medium' }, { value: 'c', label: 'Large', disabled: !!c.optionDisabled }] }), 'value', opt(c.value)) },
+	// `options` is bound too, so a test can re-render the option list (`h.set('options', …)`)
+	RadioGroup: { component: K.RadioGroup, props: (c) => bind(bind(clean({ label: c.label ? 'Size' : undefined, orientation: c.orientation, disabled: c.disabled }), 'value', opt(c.value)), 'options', [{ value: 'a', label: 'Small' }, { value: 'b', label: 'Medium' }, { value: 'c', label: 'Large', disabled: !!c.optionDisabled }]) },
 	Slider: {
 		component: K.Slider,
 		props: (c) => {
@@ -176,6 +177,8 @@ export const builders: Record<string, Builder> = {
 	AspectRatio: { component: K.AspectRatio, props: (c) => clean({ ratio: opt(c.ratio), ...c.rest, children: c.empty ? undefined : html('<div data-testid="ar-child" style="position:absolute;inset:0;background:var(--tr-primary-container)"></div>') }) },
 	Image: { component: K.Image, props: (c) => clean({ src: c.src === 'ok' ? PIXEL : c.src === 'empty' ? '' : '/__missing__.png', alt: 'Sample', ratio: opt(c.ratio), fit: c.fit, placeholder: c.placeholder ? html('<div data-testid="ph" style="background:var(--tr-surface-container-high)">Loading</div>') : undefined, style: 'width:240px', ...c.rest }) },
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
+	// standalone item: `lead` is a string, a snippet, an empty string or absent (combo keys are not in specs.ts on purpose)
+	ListItem: { component: K.ListItem, props: (c) => clean({ lead: c.lead === 'snippet' ? html('<em data-testid="rich-lead">Rich lead</em>') : c.lead === 'text' ? 'Tight scope.' : c.lead === 'empty' ? '' : undefined, children: c.body === false ? undefined : text('Item body') }) },
 	List: { component: ListHarness, props: (c) => ({ ordered: c.ordered, marker: c.marker, gap: c.gap, size: c.size, plain: c.plain, lead: typeof c.lead === 'string' ? c.lead : c.lead ? 'Tight scope.' : undefined, leadWeight: c.leadWeight }) },
 	Container: { component: K.Container, props: (c) => clean({ ...c.rest, size: c.size, as: c.as, 'data-testid': 'lp', children: c.empty ? undefined : boxes(1) }) },
 	Stack: { component: K.Stack, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, as: c.as, 'data-testid': 'lp', children: c.empty ? undefined : boxes(3) }) },

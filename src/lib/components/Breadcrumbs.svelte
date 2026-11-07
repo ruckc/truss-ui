@@ -14,7 +14,8 @@
 
 	const collapsed = $derived(items.length > max);
 	const head = $derived(collapsed ? items.slice(0, 1) : items.slice(0, -1));
-	const hidden = $derived(collapsed ? items.slice(1, items.length - (max - 2)) : []);
+	// only read by the collapsed menu, so no `collapsed ? … : []` arm (it could never run)
+	const hidden = $derived(items.slice(1, items.length - (max - 2)));
 	const tail = $derived(collapsed ? items.slice(items.length - (max - 2), -1) : []);
 	const last = $derived(items.at(-1));
 	const menu = $derived<MenuEntry[]>(hidden.map((c) => ({ label: c.label, href: c.href, onselect: c.href ? (onnavigate ? () => onnavigate(c.href!) : undefined) : c.onclick })));

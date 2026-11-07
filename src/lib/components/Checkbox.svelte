@@ -12,8 +12,9 @@
 		...rest
 	}: { checked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; children?: Snippet; 'aria-label'?: string; tabindex?: number } = $props();
 
+	// bound before any effect runs (bind:this is set during mount), so no null guard is needed
 	let el: HTMLInputElement;
-	$effect(() => { if (el) el.indeterminate = indeterminate; });
+	$effect(() => { el.indeterminate = indeterminate; });
 </script>
 
 <label class="cb" data-disabled={disabled}>

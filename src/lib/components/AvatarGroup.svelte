@@ -3,11 +3,15 @@
 	let { people, max = 4, size = 'md' }: { people: { name: string; src?: string }[]; max?: number; size?: 'sm' | 'md' | 'lg' } = $props();
 	const shown = $derived(people.slice(0, max));
 	const more = $derived(people.length - shown.length);
+	// strings built in script: template-string interpolation in markup would add unreachable `?? ''` branches
+	const groupLabel = $derived(`${people.length} people`);
+	const moreLabel = $derived(`${more} more`);
+	const moreText = $derived(`+${more}`);
 </script>
 
-<span class="grp" role="group" aria-label="{people.length} people">
+<span class="grp" role="group" aria-label={groupLabel}>
 	{#each shown as p (p.name)}<span class="slot"><Avatar {...p} {size} /></span>{/each}
-	{#if more > 0}<span class="slot"><span class="more" data-size={size} aria-label="{more} more">+{more}</span></span>{/if}
+	{#if more > 0}<span class="slot"><span class="more" data-size={size} aria-label={moreLabel}>{moreText}</span></span>{/if}
 </span>
 
 <style>
