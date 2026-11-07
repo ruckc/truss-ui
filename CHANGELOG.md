@@ -1,3 +1,18 @@
+## [1.4.0](https://github.com/ruckc/truss-ui/compare/v1.3.0...v1.4.0) (2026-11-07)
+
+### Features
+
+* **footer:** add contained option and brand, meta, links snippets ([d4b70a5](https://github.com/ruckc/truss-ui/commit/d4b70a5d44663a507843ca0e09b51918dcba1c5a)), closes [#41](https://github.com/ruckc/truss-ui/issues/41) [#42](https://github.com/ruckc/truss-ui/issues/42)
+* **list:** List and ListItem prose list primitives ([256df2e](https://github.com/ruckc/truss-ui/commit/256df2ed9317691048f7bf3b2e04fefeb256bec5)), closes [#43](https://github.com/ruckc/truss-ui/issues/43)
+* **navbar:** add menuAlign and contained options ([a035f68](https://github.com/ruckc/truss-ui/commit/a035f682ef13540276e29231c83de032059cb4be)), closes [#40](https://github.com/ruckc/truss-ui/issues/40)
+* **tokens:** text colour roles for primary and secondary ([d461e19](https://github.com/ruckc/truss-ui/commit/d461e19f56c8b0039576a5ec843c3e4fe7d3ba36)), closes [#44](https://github.com/ruckc/truss-ui/issues/44)
+
+### Bug Fixes
+
+* **docs:** API tables for union-typed props (Button, Card) ([dddf90d](https://github.com/ruckc/truss-ui/commit/dddf90da8be5556e71f4738e22fe9fe8a8cb3502))
+* **footer:** keep end right-aligned when there is no center region ([9fae4cf](https://github.com/ruckc/truss-ui/commit/9fae4cf857102e07f035ef8b9923f645e23de1a1))
+* **tokens:** leave text colour roles unset so subtree re-theming still works ([668474a](https://github.com/ruckc/truss-ui/commit/668474ae5e9ba81cde7ebffc8f14e641ce70bfa8))
+
 ## [1.3.0](https://github.com/ruckc/truss-ui/compare/v1.2.0...v1.3.0) (2026-11-07)
 
 ### Features
