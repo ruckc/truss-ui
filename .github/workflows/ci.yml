@@ -118,6 +118,12 @@ jobs:
           pattern: coverage-raw-*
           path: coverage/raw
           merge-multiple: true
+      # Server-render tests: the branches only a server can take (no window/navigator/location). Their V8 coverage lands in
+      # coverage/raw/ssr and is merged with the browser shards' below.
+      - name: Server-render tests (with coverage)
+        run: npm run test:ssr
+        env:
+          COVERAGE: '1'
       - name: Merge coverage
         run: npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY" --min-file 90
       - uses: actions/upload-artifact@v7.0.2
