@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/ruckc/truss-ui/compare/v1.8.0...v1.9.0) (2026-11-07)
+
+### Features
+
+* **charts:** DensityChart highlights, custom tooltip, fill height and colour key ([7a5f7d0](https://github.com/ruckc/truss-ui/commit/7a5f7d07fd8dcd1f9e8e6d7a09066ce1656f6fa4)), closes [#81](https://github.com/ruckc/truss-ui/issues/81)
+
 ## [1.8.0](https://github.com/ruckc/truss-ui/compare/v1.7.0...v1.8.0) (2026-11-07)
 
 ### Features
