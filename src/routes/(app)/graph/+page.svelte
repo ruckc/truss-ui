@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { Graph, autoLayout, type GraphNode, type GraphEdge, type EdgeType, type NodeCtx } from '@ruckc/truss-graph';
 	import { Badge, Button, SegmentedControl, Slider, Switch, Tag } from '@ruckc/truss-ui';
 
@@ -37,7 +38,7 @@
 	const kinds = ['primary', 'success', 'warning', 'danger', 'neutral'] as const;
 	const lineage = Array.from({ length: 40 }, (_, i) => i);
 	let exNodes = $state<GraphNode[]>(lineage.map((i) => ({
-		id: `t${i}`, label: i === 0 ? 'orders' : `table_${i}`, x: 0, y: 0, kind: kinds[i % 5],
+		id: `t${i}`, label: i === 0 ? 'orders' : `table_${i}`, x: 0, y: 0, category: i % 4,
 		shape: shapes[i % 3], ...(i % 3 ? { width: 96, height: 96 } : {})
 	})));
 	let exEdges = $state<GraphEdge[]>([
@@ -49,6 +50,19 @@
 	let exCollapsed = $state<string[]>([]);
 	let exHidden = $state<string[]>([]);
 	let explorer = $state<ReturnType<typeof Graph>>();
+	const categories = ['Table', 'View', 'Job', 'Dashboard'];
+	let hovered = $state<string | null>(null);
+	let menuFor = $state<string>();
+	let grown = 0;
+	// "expand neighbours": add two nodes next to the one that was double-clicked, then place only the new ones
+	async function expandNeighbours(n: GraphNode) {
+		const pin = exNodes.map((x) => x.id);
+		const fresh = [0, 1].map((i): GraphNode => ({ id: `g${++grown}`, label: `${n.label}_${i ? 'out' : 'in'}`, x: n.x, y: n.y, category: (n.category ?? 0) + 1 }));
+		exNodes = [...exNodes, ...fresh];
+		exEdges = [...exEdges, ...fresh.map((f): GraphEdge => ({ id: `${n.id}>${f.id}`, from: n.id, to: f.id }))];
+		await tick();
+		explorer?.layout({ pin });
+	}
 	const exCurrent = $derived(exSelected[0]);
 </script>
 
@@ -99,7 +113,7 @@
 	</div>
 
 	<header class="ex"><h2 class="big">Explorer</h2></header>
-	<p class="note">Read-only: nothing can be moved or deleted. Focus a node and use the arrow keys to hop between neighbours, <kbd>Enter</kbd> collapses or expands it. The legend's edge entries filter edges by kind.</p>
+	<p class="note">Read-only: nothing can be moved or deleted. Focus a node and use the arrow keys to hop between neighbours, <kbd>Enter</kbd> collapses or expands it (and reports a click). Nodes are coloured by category; the legend names them and its edge entries filter edges by kind. Double-click a node to add neighbours without moving the rest, or right-click (<kbd>Shift</kbd>+<kbd>F10</kbd> from the keyboard) for a menu callback.</p>
 	<div class="bar">
 		<span class="lbl">Layout</span>
 		{#key exLayout}
@@ -114,8 +128,10 @@
 	</div>
 	{#key exLayout}
 		<Graph bind:this={explorer} bind:nodes={exNodes} bind:edges={exEdges} bind:selected={exSelected} bind:collapsed={exCollapsed} bind:hiddenEdgeKinds={exHidden}
-			editable={false} layout={exLayout} legend minimap height={520} />
+			editable={false} layout={exLayout} legend {categories} minimap height={520}
+			onnodehover={(n) => (hovered = n?.label ?? null)} onnodedblclick={(n) => expandNeighbours(n)} onnodecontextmenu={(n) => (menuFor = n.label)} />
 	{/key}
+	<p class="muted">Hovering: {hovered ?? 'nothing'} · Last context menu: {menuFor ?? 'none'}</p>
 </div>
 
 <style>

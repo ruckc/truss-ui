@@ -6,7 +6,17 @@ export type NodeShape = 'rect' | 'circle' | 'diamond';
 export type GraphLayout = 'layered' | 'force' | 'radial';
 export type HighlightDirection = 'up' | 'down' | 'both';
 /** Legend labels per node kind and edge kind. `legend` on <Graph> may also be `true` to derive them from the kinds in use. */
-export type GraphLegend = { nodes?: Partial<Record<NodeKind, string>>; edges?: Partial<Record<NodeKind, string>> };
+export type GraphLegend = {
+	nodes?: Partial<Record<NodeKind, string>>;
+	edges?: Partial<Record<NodeKind, string>>;
+	/** Show a row per `category` in use (default true). Names come from the `categories` prop on <Graph>. */
+	categories?: boolean;
+};
+/** Options of `layout()` on <Graph>. */
+export type GraphLayoutOptions = {
+	/** Ids that keep their position; every other node is placed near its neighbours. No fit-to-view afterwards, so the viewport stays put. */
+	pin?: string[];
+};
 export type EdgeType ='bezier' | 'straight' | 'step' | 'smoothstep' | 'avoid';
 
 export type GraphPort = {
@@ -24,6 +34,10 @@ export type GraphNode = {
 	label: string;
 	subtitle?: string;
 	kind?: NodeKind;
+	/** Any CSS colour for the node's accent (card stripe, circle outline, diamond, minimap tile). Wins over `category` and `kind`. */
+	color?: string;
+	/** Index (from 0) into the chart categorical palette (8 slots, wrapping). Wins over `kind`; named by the `categories` prop and listed in the legend. */
+	category?: number;
 	/** Outline of the default card (default `rect`). Circle and diamond centre their text, so give them a fitting width and height. */
 	shape?: NodeShape;
 	/** Picks a renderer from the `nodeTypes` registry on <Graph>. */
