@@ -97,6 +97,7 @@ export const specs: Record<string, Spec> = {
 		where: (c) => !(c.virtual && c.pagination) && !(c.infinite && c.pagination) && !(c.rows === 0 && (c.tree || c.infinite)),
 		mode: 'pairwise'
 	},
+	DataTableOps: { options: { virtual: B, pagination: B, selectable: B, loading: B, stale: B, menu: B, cancel: B, showStatus: B }, where: (c) => !(c.virtual && c.pagination), mode: 'pairwise' },
 	Timeline: { options: { kinds: B, icons: B, descriptions: B, body: B, count: [0, 1, 5] }, mode: 'full' },
 	Tag: { options: { intent: ['neutral', ...intents4, 'secondary'], variant: ['tonal', 'outlined'], size: sizes2, icon: B, removable: B, clickable: B, extras: B }, mode: 'full' },
 	ToggleChip: { options: { intent: ['primary', 'secondary', 'neutral', 'success', 'warning', 'danger'], size: sizes2, pressed: B, icon: B, check: B, disabled: B }, mode: 'full' },

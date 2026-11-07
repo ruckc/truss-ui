@@ -24,11 +24,18 @@ export type MenuItem = {
 };
 export type MenuEntry = MenuItem | { divider: true } | { heading: string };
 
+export type ColumnType = 'text' | 'number' | 'date' | 'datetime' | 'boolean' | 'json';
+
 export type Column<R> = {
 	key: keyof R & string;
 	header: string;
+	/** Data type: sets default alignment (numbers and dates end-align with tabular figures) and default cell and export formatting. */
+	type?: ColumnType;
+	/** Overrides the default cell text, and is used for CSV / TSV export. Return plain text. */
+	format?: (value: R[keyof R & string], row: R) => string;
 	width?: number;
 	minWidth?: number;
+	/** Defaults to `end` for number, date and datetime columns. */
 	align?: 'start' | 'end';
 	sortable?: boolean;
 	/** Defaults to true (except the last column). */
