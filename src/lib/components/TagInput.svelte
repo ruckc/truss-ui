@@ -68,5 +68,5 @@
 
 <style>
 	.ti { flex-wrap: wrap; padding: 3px 6px; gap: 4px; cursor: text; }
-	.ti .tr-bare { flex: 1 1 80px; height: 24px; }
+	.ti .tr-bare { flex: 1 1 80px; height: var(--tr-control-h-sm); }
 </style>

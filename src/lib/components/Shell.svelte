@@ -22,6 +22,7 @@
 		asideOpen = $bindable(true),
 		asideWidth = $bindable(320),
 		theme = $bindable('system'),
+		density,
 		breakpoint = 840,
 		navLabel = 'Navigation',
 		asideLabel = 'Details'
@@ -43,6 +44,8 @@
 		asideWidth?: number;
 		/** 'system' follows the OS; otherwise forces data-theme on <html>. */
 		theme?: 'system' | 'light' | 'dark';
+		/** Global density: sets `data-density` on <html>. Leave unset to keep the default (or your own attribute). */
+		density?: 'compact' | 'default' | 'comfortable';
 		/** px below which the sidebar becomes a drawer. */
 		breakpoint?: number;
 		navLabel?: string;
@@ -61,6 +64,14 @@
 		const el = document.documentElement;
 		if (theme === 'system') delete el.dataset.theme;
 		else el.dataset.theme = theme;
+	});
+
+	$effect(() => {
+		if (!density) return;
+		const el = document.documentElement;
+		const prev = el.dataset.density;
+		el.dataset.density = density;
+		return () => { if (prev === undefined) delete el.dataset.density; else el.dataset.density = prev; };
 	});
 
 	const toggleSidebar = () => (narrow ? (sidebarOpen = !sidebarOpen) : (sidebarCollapsed = !sidebarCollapsed));
@@ -133,7 +144,7 @@
 	main { grid-area: main; min-width: 0; min-height: 0; overflow: auto; outline: none; }
 	.as { grid-area: as; position: relative; width: var(--aside-w); min-height: 0; background: var(--tr-surface-container-low); border-left: 1px solid var(--tr-outline-variant); }
 	.as-body { height: 100%; overflow: auto; padding: 12px; }
-	.ft { grid-area: ft; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 24px; padding: 0 12px; background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
+	.ft { grid-area: ft; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: var(--tr-control-h-sm); padding: 0 var(--tr-space-3); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
 	.grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
 	.grip::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background-color var(--tr-dur) var(--tr-ease); }
 	.grip:hover::after, .grip:focus-visible::after, .shell[data-resizing='true'] .grip::after { background: var(--tr-primary); }

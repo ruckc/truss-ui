@@ -9,8 +9,9 @@
 		sidebarCollapsed = false,
 		asideOpen = true,
 		theme = 'system',
-		narrow = false
-	}: { header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean } = $props();
+		narrow = false,
+		density = undefined
+	}: { header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
@@ -24,7 +25,7 @@
 
 <div style="height: 520px; position: relative; overflow: hidden; contain: layout paint;">
 	<Shell
-		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th}
+		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} {density}
 		breakpoint={narrow ? 99999 : 1}
 		header={header ? hdr : undefined} sidebar={sidebar ? sb : undefined} aside={aside ? asd : undefined} footer={footer ? ftr : undefined}
 	>
