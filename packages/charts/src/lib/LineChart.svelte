@@ -11,6 +11,7 @@
 		subtitle,
 		height = 240,
 		area = false,
+		stacked = false,
 		zeroBaseline = false,
 		directLabels = true,
 		yFormat = fmtValue
@@ -23,6 +24,8 @@
 		subtitle?: string;
 		height?: number;
 		area?: boolean;
+		/** Only meaningful with `area`. `true` stacks the series; `'percent'` normalises each x to 100%. Missing values count as 0 in a stack; tooltips and the table show the raw values. */
+		stacked?: boolean | 'percent';
 		zeroBaseline?: boolean;
 		/** Name labels at line ends when ≤ 4 series. */
 		directLabels?: boolean;
@@ -36,19 +39,39 @@
 	const vis = $derived(all.filter((s) => !hidden.includes(s.name)));
 	const isDate = $derived(x[0] instanceof Date);
 	const xs = $derived(x.map((v) => +v));
+	const isStack = $derived(area && !!stacked);
+	const percent = $derived(area && stacked === 'percent');
+	/** Per visible series: [lo, hi] band at each x (stacked), else lo = 0, hi = value. */
+	const bands = $derived.by(() => {
+		if (!isStack) return vis.map((s) => s.values.map((v) => (v == null ? null : { lo: 0, hi: v })));
+		const out = vis.map((s) => s.values.map(() => ({ lo: 0, hi: 0 })));
+		xs.forEach((_, i) => {
+			const total = percent ? vis.reduce((a, s) => a + Math.abs(s.values[i] ?? 0), 0) || 1 : 1;
+			let acc = 0;
+			vis.forEach((s, k) => {
+				const v = percent ? (Math.abs(s.values[i] ?? 0) / total) * 100 : (s.values[i] ?? 0);
+				out[k][i] = { lo: acc, hi: acc + v };
+				acc += v;
+			});
+		});
+		return out;
+	});
+	const share = (i: number, k: number) => { const b = bands[k][i]; return b ? b.hi - b.lo : 0; };
 	const labelled = $derived(directLabels && all.length > 1 && all.length <= 4);
 	const items = $derived(all.map((s) => ({ name: s.name, color: s.color, hidden: hidden.includes(s.name) })));
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);
 
 	const yScale = $derived.by(() => {
 		let lo = Infinity, hi = -Infinity;
-		for (const s of vis) for (const v of s.values) if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+		for (const b of bands) for (const v of b) if (v != null) { lo = Math.min(lo, v.lo, v.hi); hi = Math.max(hi, v.lo, v.hi); }
+		if (percent) hi = 100;
 		if (!isFinite(lo)) { lo = 0; hi = 1; }
 		if (area || zeroBaseline) lo = Math.min(lo, 0);
 		return niceTicks(lo, hi, 5);
 	});
 
 	function segments(values: (number | null)[]) {
+		if (isStack) return [values.map((_, i) => i)];
 		const out: number[][] = [];
 		let cur: number[] = [];
 		values.forEach((v, i) => { if (v == null) { if (cur.length) out.push(cur); cur = []; } else cur.push(i); });
@@ -64,7 +87,7 @@
 		{@const Y = linear(yScale.min, yScale.max, height - m.bottom, m.top)}
 		{@const span = Math.max(...xs) - Math.min(...xs)}
 		{@const xTicks = xs.length <= 8 ? xs : niceTicks(Math.min(...xs), Math.max(...xs), Math.max(2, Math.floor(w / 100))).ticks.filter((t) => t >= Math.min(...xs) && t <= Math.max(...xs))}
-		{@const ends = vis.map((s) => { const k = s.values.findLastIndex((v) => v != null); return k < 0 ? null : { s, y: Y(s.values[k]!) }; }).filter((e) => !!e)}
+		{@const ends = vis.map((s, si) => { const k = s.values.findLastIndex((v) => v != null); return k < 0 ? null : { s, y: Y(bands[si][k]!.hi) }; }).filter((e) => !!e)}
 		{@const labelY = spreadLabels(ends.map((e) => e.y), 14, m.top + 4, height - m.bottom)}
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -95,14 +118,14 @@
 				<text class="tick" x={X(t)} y={height - 8} text-anchor="middle">{fmtX(t, span, isDate)}</text>
 			{/each}
 
-			{#each vis as s (s.name)}
+			{#each vis as s, si (s.name)}
 				{#if area}
 					{#each segments(s.values) as seg}
-						<path class="area" fill={s.color}
-							d="M{X(xs[seg[0]])},{Y(Math.max(yScale.min, 0))} {seg.map((i) => `L${X(xs[i])},${Y(s.values[i]!)}`).join(' ')} L{X(xs[seg.at(-1)!])},{Y(Math.max(yScale.min, 0))}Z" />
+						<path class="area" class:stack={isStack} fill={s.color}
+							d="M{seg.map((i) => `${X(xs[i])},${Y(bands[si][i]!.hi)}`).join(' L')} L{seg.toReversed().map((i) => `${X(xs[i])},${Y(bands[si][i]!.lo)}`).join(' L')}Z" />
 					{/each}
 				{/if}
-				<path class="line" stroke={s.color} d={segments(s.values).map((seg) => seg.map((i, k) => `${k ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(s.values[i]!).toFixed(1)}`).join(' ')).join(' ')} />
+				<path class="line" stroke={s.color} d={segments(s.values).map((seg) => seg.map((i, k) => `${k ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(bands[si][i]!.hi).toFixed(1)}`).join(' ')).join(' ')} />
 			{/each}
 
 			{#each ends as e, k}
@@ -111,8 +134,8 @@
 
 			{#if hover != null}
 				<line class="cross" x1={X(xs[hover])} x2={X(xs[hover])} y1={m.top} y2={height - m.bottom} />
-				{#each vis as s}
-					{#if s.values[hover] != null}<circle class="dot" cx={X(xs[hover])} cy={Y(s.values[hover]!)} r="4" fill={s.color} />{/if}
+				{#each vis as s, si}
+					{#if bands[si][hover] != null}<circle class="dot" cx={X(xs[hover])} cy={Y(bands[si][hover]!.hi)} r="4" fill={s.color} />{/if}
 				{/each}
 			{/if}
 		</svg>
@@ -120,8 +143,8 @@
 		{#if hover != null}
 			<Tooltip x={X(xs[hover])} y={height / 2} width={w}>
 				<div class="head">{fmtX(xs[hover], span, isDate)}</div>
-				{#each vis as s}
-					<div class="row"><span class="line-key" style:background={s.color}></span><b>{s.values[hover] == null ? '—' : yFormat(s.values[hover]!)}</b><span class="name">{s.name}</span></div>
+				{#each vis as s, si}
+					<div class="row"><span class="line-key" style:background={s.color}></span><b>{s.values[hover] == null ? '—' : yFormat(s.values[hover]!)}</b><span class="name">{s.name}{#if percent && s.values[hover] != null} · {fmtValue(share(hover, si))}%{/if}</span></div>
 				{/each}
 			</Tooltip>
 		{/if}
@@ -132,7 +155,7 @@
 			<thead><tr><th>{isDate ? 'Date' : 'X'}</th>{#each all as s}<th>{s.name}</th>{/each}</tr></thead>
 			<tbody>
 				{#each xs as v, i}
-					<tr><td>{fmtX(v, Math.max(...xs) - Math.min(...xs), isDate)}</td>{#each all as s}<td>{s.values[i] == null ? '—' : yFormat(s.values[i]!)}</td>{/each}</tr>
+					<tr><td>{fmtX(v, Math.max(...xs) - Math.min(...xs), isDate)}</td>{#each all as s}<td>{s.values[i] == null ? '—' : yFormat(s.values[i]!)}{#if percent && s.values[i] != null && !hidden.includes(s.name)} ({fmtValue(share(i, vis.indexOf(s)))}%){/if}</td>{/each}</tr>
 				{/each}
 			</tbody>
 		</table>
@@ -146,6 +169,7 @@
 	.tick { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
 	.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 	.area { fill-opacity: 0.14; }
+	.area.stack { fill-opacity: 0.55; }
 	.direct { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.cross { stroke: var(--tr-outline); stroke-width: 1; stroke-dasharray: 3 3; }
 	.dot { stroke: var(--tr-surface-container-low); stroke-width: 2; }
