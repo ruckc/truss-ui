@@ -130,7 +130,7 @@ export const specs: Record<string, Spec> = {
 	DensityChart: { options: { points: [1, 500, 30000], typed: B, groups: [0, 3], axisLabels: B, title: B }, mode: 'full' },
 	FloatingTip: { options: { open: B, content: ['text', 'none'], rich: B, at: ['top-left', 'bottom-right'] }, mode: 'full' },
 	ColorScale: { options: { palette: ['sequential', 'diverging'], vertical: B, mid: B, caption: B, label: B }, mode: 'full' },
-	StatTile: { options: { value: ['number', 'text'], format: B, delta: [N, 'up', 'down', 'zero'], good: ['up', 'down'], spark: B }, mode: 'full' },
+	StatTile: { options: { size: ['md', 'sm'], value: ['number', 'text'], format: B, delta: [N, 'up', 'down', 'zero'], good: ['up', 'down'], spark: B }, mode: 'full' },
 	Graph: {
 		options: { edgeType: ['bezier', 'straight', 'step', 'smoothstep', 'avoid'], direction: ['LR', 'TB'], minimap: B, minimapPosition: ['bottom-right', 'bottom-left'], connectable: B, editable: B, nodeTypes: B, node: B, body: B, edgeLabel: B, ports: B, animated: B },
 		mode: 'pairwise'

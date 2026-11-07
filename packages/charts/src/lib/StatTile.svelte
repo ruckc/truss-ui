@@ -9,7 +9,8 @@
 		delta,
 		deltaLabel = 'vs previous',
 		deltaGoodDirection = 'up',
-		spark
+		spark,
+		size = 'md'
 	}: {
 		label: string;
 		value: number | string;
@@ -22,12 +23,14 @@
 		deltaGoodDirection?: 'up' | 'down';
 		/** Recent values for a trailing trend line. */
 		spark?: number[];
+		/** `'sm'` uses `--tr-text-xl` for the value and tighter padding. The value size can also be set from outside with the `--trc-stat-value-size` custom property (default 28px). */
+		size?: 'sm' | 'md';
 	} = $props();
 
 	const shown = $derived(typeof value === 'number' ? (format ?? fmtValue)(value) : value);
 	const dir = $derived(delta == null || delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down');
 	const tone = $derived(dir === 'flat' ? 'neutral' : dir === deltaGoodDirection ? 'good' : 'bad');
-	const deltaText = $derived(delta == null ? '' : `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${fmtValue(Math.abs(delta))}%`);
+	const signed = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${fmtValue(Math.abs(d))}%`;
 	const summary = $derived(
 		`${label}: ${shown}.` +
 			(delta == null ? '' : dir === 'flat' ? ` No change ${deltaLabel}.` : ` ${dir === 'up' ? 'Up' : 'Down'} ${fmtValue(Math.abs(delta))}% ${deltaLabel}, ${tone === 'good' ? 'favourable' : 'unfavourable'}.`) +
@@ -35,7 +38,7 @@
 	);
 </script>
 
-<div class="tile" role="group" aria-label={summary}>
+<div class="tile" class:sm={size === 'sm'} role="group" aria-label={summary}>
 	<div class="label" aria-hidden="true">{label}</div>
 	<div class="row" aria-hidden="true">
 		<div class="value">{shown}</div>
@@ -46,16 +49,18 @@
 			<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 				{#if dir === 'up'}<path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" />{:else if dir === 'down'}<path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" />{:else}<path d="M2 6h8" />{/if}
 			</svg>
-			<b>{deltaText}</b><span class="vs">{deltaLabel}</span>
+			<b>{signed(delta)}</b><span class="vs">{deltaLabel}</span>
 		</div>
 	{/if}
 </div>
 
 <style>
 	.tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); color: var(--tr-on-surface); font-family: var(--tr-font-sans); }
+	.tile.sm { padding: 8px 12px; gap: 2px; }
+	.tile.sm .value { font-size: var(--trc-stat-value-size, var(--tr-text-xl)); }
 	.label { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
-	.value { font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+	.value { font-size: var(--trc-stat-value-size, 28px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 	.delta { display: inline-flex; align-items: center; gap: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
 	.delta.good { color: var(--tr-success); }
 	.delta.bad { color: var(--tr-danger); }

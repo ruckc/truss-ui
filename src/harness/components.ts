@@ -345,7 +345,7 @@ export const builders: Record<string, Builder> = {
 		}
 	},
 	ColorScale: { component: ColorScale, props: (c) => clean({ low: '0%', high: '40+%', mid: c.mid ? '20%' : undefined, caption: c.caption ? 'Error rate' : undefined, label: c.label ? 'Share of failing requests' : undefined, palette: c.palette, vertical: c.vertical }) },
-	StatTile: { component: StatTile, props: (c) => clean({ label: 'Revenue', value: c.value === 'text' ? 'n/a' : 12480, format: c.format && c.value === 'number' ? (n: number) => `$${n}` : undefined, delta: ({ up: 4.2, down: -3.1, zero: 0 } as Record<string, number>)[c.delta], deltaGoodDirection: c.good, spark: c.spark ? [3, 5, 4, 7, 6, 9] : undefined }) },
+	StatTile: { component: StatTile, props: (c) => clean({ size: c.size, label: 'Revenue', value: c.value === 'text' ? 'n/a' : 12480, format: c.format && c.value === 'number' ? (n: number) => `$${n}` : undefined, delta: ({ up: 4.2, down: -3.1, zero: 0 } as Record<string, number>)[c.delta], deltaGoodDirection: c.good, spark: c.spark ? [3, 5, 4, 7, 6, 9] : undefined }) },
 	Graph: {
 		component: Graph,
 		props: (c) => {
