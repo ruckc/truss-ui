@@ -38,6 +38,15 @@ toasts.undoable(&#123;                              // runs now, then offers Und
   timeout: 8000,                                 // default; undo is offered until the toast times out
 &#125;);</code></pre>
 <p>Toasts that have an action get a button before the Dismiss control. The button is keyboard reachable and its label is part of the announced message. Auto-dismiss pauses while the pointer is over a toast or focus is inside it, and resumes with the time that was left when both leave. <code>toasts.undoable()</code> returns the toast id.</p>
+<p><code>run</code> and <code>undo</code> may return a Promise. While an async <code>run</code> is in flight the toast is already on screen with <code>aria-busy="true"</code>, a spinner in place of its icon and a disabled Undo button, and it does not time out; the <code>timeout</code> starts when <code>run</code> resolves. If <code>run</code> rejects the toast is replaced by a danger toast with the error message. Pressing Undo with an async <code>undo</code> keeps the toast busy until it settles and then dismisses it; if <code>undo</code> rejects, an error toast follows. <code>errorMessage</code> customises the error text, and <code>toasts.undoableAsync()</code> takes the same options and returns a promise of whether <code>run</code> succeeded. Synchronous callers behave exactly as before. An action's <code>run</code> passed to <code>toasts.push()</code> may be async in the same way.</p>
+<pre><code>toasts.undoable(&#123;
+  message: 'Deleted 3 files',
+  run: () => api.deleteFiles(ids),                 // pending state until it settles
+  undo: () => api.restoreFiles(ids),               // Undo is busy until it settles
+  errorMessage: (e) => `Could not delete: $&#123;(e as Error).message&#125;`
+&#125;);
+
+const ok = await toasts.undoableAsync(&#123; message: 'Archived', run: archive, undo: unarchive &#125;);   // true, or false after the error toast</code></pre>
 <p>Types: <code>Toast</code>, <code>ToastIntent</code> and <code>ToastAction</code> are exported.</p>
 <p>Mount <a href="/docs/toaster/">&lt;Toaster /&gt;</a> once in your root layout.</p>
 
@@ -56,7 +65,17 @@ const name = await dialogs.prompt('Name the project:', &#123;
   defaultValue: 'Untitled',
   validate: (v) => (v.trim() ? undefined : 'A name is required')   // return a message to keep the dialog open
 &#125;);   // string, or null when dismissed</code></pre>
-<p>Options: <code>title</code>, <code>intent</code> (<code>primary</code>, <code>warning</code>, <code>danger</code>), <code>okLabel</code>, <code>cancelLabel</code>; for prompts also <code>label</code>, <code>defaultValue</code>, <code>placeholder</code>, <code>type</code>, <code>multiline</code> and <code>validate</code>. <code>dialogs.clear()</code> dismisses everything pending.</p>
+<p>To do the work before closing, pass <code>onconfirm</code> to <code>confirm</code> or <code>prompt</code> (which receives the value). It may return a Promise: the dialog stays open with the OK button busy, and Cancel, Escape, the close button and a backdrop click are disabled until it settles. If it throws or rejects, the dialog stays open and shows the error inline (<code>role="alert"</code>) so the user can retry or cancel. On success the dialog closes and the call resolves <code>true</code> (for <code>prompt</code>, the value). Without <code>onconfirm</code> nothing changes.</p>
+<pre><code>const deleted = await dialogs.confirm('Delete 3 files?', &#123;
+  intent: 'danger', okLabel: 'Delete',
+  onconfirm: () => api.deleteFiles(ids)    // keeps the dialog open and busy; an error is shown inside it
+&#125;);
+
+const name = await dialogs.prompt('Rename the project:', &#123;
+  label: 'Name',
+  onconfirm: (value) => api.rename(value)
+&#125;);</code></pre>
+<p>Options: <code>title</code>, <code>intent</code> (<code>primary</code>, <code>warning</code>, <code>danger</code>), <code>okLabel</code>, <code>cancelLabel</code>; for prompts also <code>label</code>, <code>defaultValue</code>, <code>placeholder</code>, <code>type</code>, <code>multiline</code> and <code>validate</code>; for confirm and prompt <code>onconfirm</code>. <code>dialogs.clear()</code> dismisses everything pending.</p>
 <div class="demo-row" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 24px">
 	<Button variant="outlined" onclick={demoAlert}>alert()</Button>
 	<Button variant="outlined" onclick={demoConfirm}>confirm()</Button>
