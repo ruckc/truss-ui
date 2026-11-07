@@ -29,6 +29,43 @@
     {/if}
   {/snippet}
 </DataTable>`;
+	const fillCode = `<!-- the parent needs a definite height; a flex item needs min-height: 0 -->
+<div style="display:flex; flex-direction:column; height:100vh">
+  <header>…</header>
+  <div style="flex:1; min-height:0">
+    <DataTable caption="Orders" {columns} {rows} {rowKey} virtual pagination={false} height="fill" />
+  </div>
+</div>`;
+	type Item = { id: number; name: string; qty: number | null; status: string };
+	let items = $state<Item[]>([
+		{ id: 1, name: 'Bolts', qty: 120, status: 'open' },
+		{ id: 2, name: 'Nuts', qty: 80, status: 'done' },
+		{ id: 3, name: 'Washers', qty: null, status: 'open' }
+	]);
+	const editColumns: Column<Item>[] = [
+		{ key: 'name', header: 'Name', editable: true },
+		{ key: 'qty', header: 'Qty', type: 'number', editable: (r) => r.status !== 'done' },
+		{ key: 'status', header: 'Status', editable: true, options: ['open', 'done'] }
+	];
+	let lastCommit = $state('');
+	function oncommit(row: Item, key: keyof Item & string, value: unknown) {
+		lastCommit = `${row.name}.${key} = ${JSON.stringify(value)}`;
+		items = items.map((r) => (r.id === row.id ? { ...r, [key]: value } : r));
+	}
+	const editCode = `const columns: Column<Item>[] = [
+  { key: 'name', header: 'Name', editable: true },                           // Input
+  { key: 'qty', header: 'Qty', type: 'number', editable: (r) => !r.locked }, // NumberInput, per row
+  { key: 'status', header: 'Status', editable: true, options: ['open', 'done'] } // Select
+];
+
+<DataTable {columns} {rows} {rowKey}
+  oncommit={(row, key, value) => (rows = rows.map((r) => (r === row ? { ...r, [key]: value } : r)))} />`;
+	const editCellCode = `<DataTable {columns} {rows} {rowKey} {oncommit}>
+  {#snippet editCell({ row, column, value, set, commit, cancel })}
+    <input aria-label={column.header} {value} oninput={(e) => set(e.currentTarget.value.trim())} />
+    <button type="button" onclick={() => commit(null)}>Clear</button>
+  {/snippet}
+</DataTable>`;
 	const dv = `import { displayValue } from '@ruckc/truss-ui';
 
 {displayValue(row, column, locale)}   // same text the table shows by default`;
@@ -58,6 +95,38 @@
 	<DataTable caption="Table-level cell" columns={columns.map((c) => ({ ...c, cell: undefined }))} {rows} rowKey={(r) => String(r.id)} {cell} />
 </div>
 <pre><code>{fallback}</code></pre>
+
+<h2>Recipe: fill the parent's height</h2>
+<p>
+	<code>maxHeight</code> takes any CSS length, but a percentage such as <code>maxHeight="100%"</code> has nothing to resolve against while the
+	table itself is as tall as its content, so the scroll area is unbounded and a virtual table renders every row. Use <code>height="fill"</code>
+	instead: the table takes the full height of its parent and the rows scroll inside it, also when there are only a few rows
+	(<code>maxHeight</code> is ignored). The parent must have a definite height: a fixed size, a flex or grid item sized by its container
+	(give a flex item <code>min-height: 0</code>), or a <code>height: 100%</code> chain up to a sized ancestor. With <code>virtual</code>, the
+	window and keyboard paging follow the parent as it resizes.
+</p>
+<pre><code>{fillCode}</code></pre>
+
+<h2>Recipe: inline cell editing</h2>
+<p>
+	Mark columns <code>editable</code> (or give a function to decide per row). Press the Right Arrow on a row to move into its cells, then Enter or F2
+	(or double-click) to edit. Enter saves, Escape cancels, Tab and Shift+Tab save and jump to the next or previous editable cell, and clicking
+	elsewhere saves. The default editor is an Input, a NumberInput for <code>type: 'number'</code> (the value is a number or <code>null</code>), or a
+	Select when the column has <code>options</code> (strings or <code>{'{ value, label }'}</code>). Each editor is labelled by the column header and the
+	grid announces edit mode to screen readers. The table never changes <code>rows</code>: apply the value in <code>oncommit(row, key, value)</code>,
+	which is not called when the value is unchanged. Row focus, <code>onactivate</code>, <code>rowMenu</code>, copy and selection behave as before.
+</p>
+<div class="demo">
+	<DataTable caption="Editable items" columns={editColumns} rows={items} rowKey={(r) => String(r.id)} pagination={false} {oncommit} />
+	<p>Last commit: <code>{lastCommit || 'none yet'}</code></p>
+</div>
+<pre><code>{editCode}</code></pre>
+<p>
+	For other editors, pass an <code>editCell</code> snippet. It receives <code>{'{ row, column, value, set, commit, cancel }'}</code>: call <code>set(v)</code>
+	as the user types so Enter, Tab and click-outside save it, <code>commit(v)</code> to save immediately, or <code>cancel()</code>. The first
+	focusable element in the snippet gets focus.
+</p>
+<pre><code>{editCellCode}</code></pre>
 
 <h2>Recipe: displayValue</h2>
 <p>

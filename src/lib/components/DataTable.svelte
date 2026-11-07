@@ -4,8 +4,11 @@
 	import Icon from '../icons/Icon.svelte';
 	import Button from './Button.svelte';
 	import Checkbox from './Checkbox.svelte';
+	import Input from './Input.svelte';
 	import Menu from './Menu.svelte';
+	import NumberInput from './NumberInput.svelte';
 	import Popover from './Popover.svelte';
+	import Select from './Select.svelte';
 	import Spinner from './Spinner.svelte';
 
 	import { toasts } from '../toast.svelte.js';
@@ -25,6 +28,7 @@
 		toolbar,
 		caption,
 		maxHeight = '420px',
+		height = 'auto',
 		// pagination vs. continuous
 		pagination = true,
 		pageSize = 10,
@@ -44,6 +48,9 @@
 		onactivate,
 		onfocusrow,
 		rowMenu,
+		// inline editing
+		editCell,
+		oncommit,
 		// formatting + export
 		locale,
 		headerExtra,
@@ -77,7 +84,18 @@
 		columnMenu?: boolean;
 		toolbar?: Snippet;
 		caption: string;
+		/**
+		 * Height cap of the scrolling area; any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded.
+		 * A percentage only resolves when the table itself has a height, so to fill a parent use `height="fill"` instead.
+		 */
 		maxHeight?: string;
+		/**
+		 * `'auto'` (default): as tall as the rows, up to `maxHeight`. `'fill'`: the table takes the full height of its parent
+		 * (`maxHeight` is ignored) and the rows scroll inside it, also when the content is shorter. The parent needs a definite
+		 * height: a fixed size, a flex or grid item that is sized by its container (give a flex item `min-height: 0`), or a
+		 * `height: 100%` chain up to a sized ancestor. Works with `virtual`: the window follows the parent as it resizes.
+		 */
+		height?: 'auto' | 'fill';
 
 		/** Page the rows with a floating pager. Turn off for one continuous (optionally virtual) list. */
 		pagination?: boolean;
@@ -109,6 +127,15 @@
 		onfocusrow?: (row: T) => void;
 		/** Context menu for a row: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu. */
 		rowMenu?: (row: T) => MenuEntry[];
+		/**
+		 * Custom editor for an editable cell (see `Column.editable`), replacing the default Input / NumberInput / Select.
+		 * `value` is the cell's current value; call `set(v)` as the user types so Enter, Tab and click-outside save it, or
+		 * `commit(v)` to save right away (`commit()` saves the last `set` value); `cancel()` discards. Escape always cancels.
+		 * The first focusable element inside the snippet receives focus. Label it with `column.header`.
+		 */
+		editCell?: Snippet<[edit: { row: T; column: Column<T>; value: unknown; set: (value: unknown) => void; commit: (value?: unknown) => void; cancel: () => void }]>;
+		/** An edit was saved. The table never changes `rows`: apply `value` to your data. Not called when the value is unchanged. */
+		oncommit?: (row: T, key: Column<T>['key'], value: unknown) => void;
 		/** BCP 47 locale for default number and date formatting (default: the runtime locale). */
 		locale?: string;
 		/** Rendered under each column's label, e.g. a type glyph, null % or a sparkline. */
@@ -338,7 +365,7 @@
 	// filter/sort changes restart from the top
 	$effect(() => {
 		filters; sort;
-		untrack(() => { page = 0; calledAt = -1; if (wrap) { wrap.scrollTop = 0; scrollTop = 0; } });
+		untrack(() => { edit = null; page = 0; calledAt = -1; if (wrap) { wrap.scrollTop = 0; scrollTop = 0; } });
 	});
 
 	// ---------- selection
@@ -374,16 +401,101 @@
 	}
 
 	// ---------- keyboard (index based so it works across the virtual window)
-	async function focusIndex(i: number) {
-		if (i < 0 || i >= list.length || !wrap) return;
-		if (virtual && (i < start + 1 || i >= end - 1)) {
+	async function reveal(i: number) {
+		if (virtual && wrap && (i < start + 1 || i >= end - 1)) {
 			scrollTop = wrap.scrollTop = Math.max(0, i * rowH - viewH / 2 + headH);
 			await tick();
 		}
-		wrap.querySelector<HTMLElement>(`tr[data-index="${i}"]`)?.focus();
+	}
+	/** Focus row `i`, or (with `ci`) that row's cell in column `ci`. */
+	async function focusIndex(i: number, ci = -1) {
+		if (i < 0 || i >= list.length || !wrap) return;
+		await reveal(i);
+		const tr = wrap.querySelector<HTMLElement>(`tr[data-index="${i}"]`);
+		(ci < 0 ? tr : tr?.querySelector<HTMLElement>(`td[data-ci="${ci}"]`))?.focus();
+	}
+
+	// ---------- inline editing
+	// Cell mode: with editable columns, ArrowRight on a row moves focus into its cells (Left / Right / Up / Down move between
+	// them, Left on the first cell or Escape returns to the row). Enter or F2 on an editable cell edits it; the table only reports
+	// `oncommit` and never changes `rows`.
+	const editing = $derived(cols.some((c) => c.editable));
+	const editId = $props.id();
+	let edit = $state<{ id: string; ci: number; draft: unknown } | null>(null);
+	let editNote = $state('');
+	const isEditable = (row: T, c: Column<T>) => (typeof c.editable === 'function' ? c.editable(row) : !!c.editable);
+	const choices = (c: Column<T>) => (c.options ?? c.filterOptions ?? []).map((o) => (typeof o === 'string' ? { value: o, label: o } : { value: o.value, label: o.label ?? String(o.value) }));
+	const asSelect = (c: Column<T>) => !!(c.options ?? c.filterOptions);
+	const setDraft = (v: unknown) => { if (edit) edit.draft = v; };
+
+	async function startEdit(i: number, ci: number) {
+		const f = list[i], c = cols[ci];
+		if (!f || !c || !isEditable(f.row, c)) return;
+		const raw = f.row[c.key];
+		edit = { id: rowKey(f.row), ci, draft: c.type === 'number' ? (raw == null || raw === '' ? null : Number(raw)) : asSelect(c) ? raw : raw == null ? '' : String(raw) };
+		editNote = `Editing ${c.header}. Enter saves, Escape cancels, Tab moves to the next editable cell.`;
+		await reveal(i);
+		await tick();
+		const ed = wrap?.querySelector<HTMLElement>('td[data-editing] input, td[data-editing] [role="combobox"], td[data-editing] select, td[data-editing] textarea, td[data-editing] button');
+		ed?.focus();
+		if (ed instanceof HTMLInputElement) ed.select();
+	}
+	/** Close the editor; `save` reports `oncommit` when the value changed. Returns the cell that was being edited. */
+	function finishEdit(save: boolean, value?: unknown) {
+		const e = edit;
+		if (!e) return null;
+		(document.activeElement as HTMLElement | null)?.blur(); // lets a NumberInput commit its pending text first
+		const index = list.findIndex((f) => rowKey(f.row) === e.id);
+		const c = cols[e.ci];
+		const next = value === undefined ? edit?.draft : value;
+		edit = null;
+		if (save && index >= 0 && !Object.is(next, list[index].row[c.key])) { oncommit?.(list[index].row, c.key, next); editNote = `${c.header} updated`; }
+		else editNote = save ? '' : 'Edit cancelled';
+		return { index, ci: e.ci };
+	}
+	async function leaveEdit(save: boolean, value?: unknown) {
+		const at = finishEdit(save, value);
+		if (!at) return;
+		await tick();
+		focusIndex(at.index, at.ci);
+	}
+	/** Tab / Shift+Tab: save and edit the next (previous) editable cell in reading order. */
+	async function stepEdit(dir: 1 | -1) {
+		const at = finishEdit(true);
+		if (!at) return;
+		const n = cols.length;
+		for (let p = at.index * n + at.ci + dir; p >= 0 && p < list.length * n; p += dir) {
+			const i = Math.floor(p / n), ci = p % n;
+			if (isEditable(list[i].row, cols[ci])) { await startEdit(i, ci); return; }
+		}
+		await tick();
+		focusIndex(at.index, at.ci);
+	}
+	function editKeydown(e: KeyboardEvent) {
+		if (e.defaultPrevented) return; // an editor (e.g. an open Select) already used the key
+		if (e.key === 'Enter') { e.preventDefault(); leaveEdit(true); }
+		else if (e.key === 'Escape') { e.preventDefault(); leaveEdit(false); }
+		else if (e.key === 'Tab') { e.preventDefault(); stepEdit(e.shiftKey ? -1 : 1); }
+	}
+	/** Keys on a focused cell (cell mode). Returns whether the key was handled. */
+	function cellKeydown(e: KeyboardEvent, f: Flat, index: number, ci: number) {
+		if (e.key === 'F2' || e.key === 'Enter') {
+			e.preventDefault();
+			if (isEditable(f.row, cols[ci])) startEdit(index, ci);
+			else if (e.key === 'Enter') { selected = rowKey(f.row); onactivate?.(f.row); }
+		}
+		else if (e.key === 'Escape') focusIndex(index);
+		else if (e.key === 'ArrowLeft') { e.preventDefault(); focusIndex(index, ci - 1); if (ci === 0) focusIndex(index); }
+		else if (e.key === 'ArrowRight') { e.preventDefault(); focusIndex(index, ci + 1); }
+		else if (e.key === 'ArrowDown') { e.preventDefault(); focusIndex(index + 1, ci); }
+		else if (e.key === 'ArrowUp') { e.preventDefault(); focusIndex(index - 1, ci); }
+		else return false;
+		return true;
 	}
 	function rowKeydown(e: KeyboardEvent, f: Flat, index: number) {
-		if (e.target !== e.currentTarget) return; // ignore keys from inner controls (checkbox, twisty)
+		const cellEl = e.target !== e.currentTarget ? (e.target as HTMLElement).closest<HTMLElement>('td[data-ci]') : null;
+		if (e.target !== e.currentTarget && e.target !== cellEl) return; // ignore keys from inner controls (checkbox, twisty, editors)
+		if (cellEl && cellKeydown(e, f, index, Number(cellEl.dataset.ci))) return;
 		const id = rowKey(f.row);
 		const page_ = Math.max(1, Math.floor((viewH - headH) / rowH) - 1);
 		if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
@@ -396,10 +508,12 @@
 			e.preventDefault();
 			copyRows('tsv', { focus: f.row, header: false });
 		}
+		else if (e.key === 'F2' && editing) { e.preventDefault(); startEdit(index, cols.findIndex((c) => isEditable(f.row, c))); }
 		else if (e.key === 'Enter') { e.preventDefault(); selected = id; onactivate?.(f.row); }
 		else if (e.key === ' ') { e.preventDefault(); selected = id; }
 		else if (f.expandable && e.key === 'ArrowRight' && !expanded.has(id)) toggleExpand(id);
 		else if (f.expandable && e.key === 'ArrowLeft' && expanded.has(id)) toggleExpand(id);
+		else if (editing && e.key === 'ArrowRight') { e.preventDefault(); focusIndex(index, 0); }
 		else if (e.key === 'ArrowDown') { e.preventDefault(); focusIndex(index + 1); }
 		else if (e.key === 'ArrowUp') { e.preventDefault(); focusIndex(index - 1); }
 		else if (e.key === 'PageDown') { e.preventDefault(); focusIndex(Math.min(list.length - 1, index + page_)); }
@@ -410,8 +524,11 @@
 
 	// ---------- row events: focus, double-click, context menu
 	const inControl = (e: Event) => !!(e.target as HTMLElement).closest('button, a, input, select, textarea, label');
-	function rowDblclick(e: MouseEvent, f: Flat) {
-		if (onactivate && !inControl(e)) onactivate(f.row);
+	function rowDblclick(e: MouseEvent, f: Flat, index: number) {
+		if (inControl(e)) return;
+		const ci = Number((e.target as HTMLElement).closest<HTMLElement>('td[data-ci]')?.dataset.ci ?? -1);
+		if (ci >= 0 && isEditable(f.row, cols[ci])) startEdit(index, ci);
+		else onactivate?.(f.row);
 	}
 	function rowContext(e: MouseEvent, f: Flat) {
 		if (!rowMenu || inControl(e)) return;
@@ -512,7 +629,9 @@
 	</span>
 {/snippet}
 
-<div class="tr-table" style:--rh={rowHeight != null ? `${rowHeight}px` : undefined}>
+<svelte:window onpointerdown={(e) => edit && !(e.target as Element).closest('td[data-editing]') && finishEdit(true)} />
+
+<div class="tr-table" data-fill={height === 'fill' || undefined} style:--rh={rowHeight != null ? `${rowHeight}px` : undefined}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
 	<div class="bar">
@@ -547,8 +666,8 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" style:max-height={maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} onscroll={onScroll} data-virtual={virtual}>
-	<table style:width={`${total}px`} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} data-stale={stale || undefined}>
+<div class="tr-table-wrap" style:max-height={height === 'fill' ? undefined : maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} onscroll={onScroll} data-virtual={virtual}>
+	<table style:width={`${total}px`} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
 			{#if selectable}<col style:width="40px" />{/if}
@@ -638,7 +757,7 @@
 					aria-level={getChildren ? f.depth + 1 : undefined}
 					aria-expanded={f.expandable ? expanded.has(id) || !!kept : undefined}
 					onclick={() => (selected = id)}
-					ondblclick={(e) => rowDblclick(e, f)}
+					ondblclick={(e) => rowDblclick(e, f, index)}
 					oncontextmenu={(e) => rowContext(e, f)}
 					onfocus={() => onfocusrow?.(f.row)}
 					onkeydown={(e) => rowKeydown(e, f, index)}
@@ -647,8 +766,9 @@
 						<td class="chk" onclick={(e) => e.stopPropagation()}><Checkbox checked={checked.includes(id)} aria-label="Select row" onchange={() => toggleRow(id)} /></td>
 					{/if}
 					{#each cols as c, ci (c.key)}
-						<td data-align={alignOf(c)} data-type={c.type}>
-							<div class="cell" title={cell || c.cell ? undefined : titleValue(f.row, c)} style:padding-inline-start={ci === 0 && getChildren ? `${f.depth * 20}px` : undefined}>
+						{@const editingHere = edit?.id === id && edit.ci === ci}
+						<td data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined}>
+							<div class="cell" title={cell || c.cell || editingHere ? undefined : titleValue(f.row, c)} style:padding-inline-start={ci === 0 && getChildren ? `${f.depth * 20}px` : undefined}>
 								{#if ci === 0 && getChildren}
 									{#if f.expandable}
 										<button
@@ -661,7 +781,20 @@
 										</button>
 									{:else}<span class="twisty"></span>{/if}
 								{/if}
-								{#if c.cell}{@render c.cell(f.row)}{:else if cell}{@render cell(f.row, c, displayValue(f.row, c, locale))}{:else}{displayValue(f.row, c, locale)}{/if}
+								{#if editingHere}
+									<!-- svelte-ignore a11y_no_static_element_interactions -->
+									<div class="editor" onkeydown={editKeydown}>
+										{#if editCell}
+											{@render editCell({ row: f.row, column: c, value: f.row[c.key], set: setDraft, commit: (v) => leaveEdit(true, v), cancel: () => leaveEdit(false) })}
+										{:else if asSelect(c)}
+											<Select size="sm" ariaLabel={c.header} options={choices(c)} bind:value={() => edit?.draft as string | number, (v) => { setDraft(v); leaveEdit(true, v); }} />
+										{:else if c.type === 'number'}
+											<NumberInput ariaLabel={c.header} bind:value={() => edit?.draft as number | null, setDraft} />
+										{:else}
+											<Input size="sm" aria-label={c.header} bind:value={() => edit?.draft as string, setDraft} />
+										{/if}
+									</div>
+								{:else if c.cell}{@render c.cell(f.row)}{:else if cell}{@render cell(f.row, c, displayValue(f.row, c, locale))}{:else}{displayValue(f.row, c, locale)}{/if}
 							</div>
 						</td>
 					{/each}
@@ -739,6 +872,10 @@
 		<div class="fmfoot"><Button size="sm" variant="minimal" intent="neutral" disabled={!isActive(filters[menuCol.key])} onclick={() => setFilter(menuCol!.key, undefined)}>Clear</Button></div>
 	</Popover>
 {/if}
+{#if editing}
+	<span id="{editId}-hint" class="tr-visually-hidden">Editable cells: press Right Arrow to move into a row's cells, then Enter or F2 to edit.</span>
+	<span class="tr-visually-hidden" role="status" aria-live="polite">{editNote}</span>
+{/if}
 </div>
 
 <style>
@@ -752,6 +889,10 @@
 	table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: var(--tr-text-md); }
 	/* Frozen header */
 	.tr-table { --rh: var(--tr-row-h, 32px); position: relative; }
+	/* height="fill": take the parent's height; the scroller gets whatever the bar leaves */
+	.tr-table[data-fill] { display: flex; flex-direction: column; flex: 1 1 auto; height: 100%; min-height: 0; }
+	.tr-table[data-fill] .tr-table-wrap { flex: 1 1 0; min-height: 0; }
+	.tr-table[data-fill] .bar { flex: none; }
 	.probe { position: absolute; width: 0; height: var(--rh); visibility: hidden; pointer-events: none; }
 	.ctxpt { position: fixed; width: 0; height: 0; pointer-events: none; }
 	thead th {
@@ -816,6 +957,11 @@
 	.ld { display: inline-flex; align-items: center; gap: 8px; font-size: var(--tr-text-sm); }
 	.cell { display: flex; align-items: center; gap: 4px; min-width: 0; }
 	td[data-align='end'] .cell { justify-content: flex-end; }
+	/* inline editing: the cell's focus ring, and the editor sized to fit inside the fixed row height */
+	tbody td:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
+	tbody td[data-editing] { overflow: visible; padding: 0 2px; }
+	.editor { flex: 1; min-width: 0; --tr-control-h: calc(var(--rh) - 4px); --tr-control-h-sm: calc(var(--rh) - 4px); }
+	.editor :global(.tr-field) { margin: 0; }
 	.twisty { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); cursor: pointer; }
 	button.twisty:hover { background: var(--tr-surface-container-highest); }
 
