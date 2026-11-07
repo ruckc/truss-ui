@@ -1,6 +1,6 @@
 import type { Component } from 'svelte';
 import * as K from '#lib';
-import { LineChart, BarChart, DonutChart, Histogram, Sparkline } from '@ruckc/truss-chart';
+import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, StatTile } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
 import { Map as OLMap } from '@ruckc/truss-ol';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
@@ -216,11 +216,13 @@ export const builders: Record<string, Builder> = {
 	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count }), settle: 30 },
 
 	// ───────────── visualisation
-	LineChart: { component: LineChart, props: (c) => clean({ x: xs(10, c.dates), series: seriesN(c.series, 10, { nulls: c.nulls }), area: c.area, zeroBaseline: c.zeroBaseline, directLabels: c.directLabels, title: c.title ? 'Traffic' : undefined, subtitle: c.subtitle ? 'Daily' : undefined }) },
+	LineChart: { component: LineChart, props: (c) => clean({ x: xs(10, c.dates), series: seriesN(c.series, 10, { nulls: c.nulls }), area: c.area, stacked: c.stacked, zeroBaseline: c.zeroBaseline, directLabels: c.directLabels, title: c.title ? 'Traffic' : undefined, subtitle: c.subtitle ? 'Daily' : undefined }) },
 	BarChart: { component: BarChart, props: (c) => clean({ categories: Array.from({ length: c.cats }, (_, i) => `Cat ${i + 1}`), series: seriesN(c.series, c.cats, { negatives: c.negatives }), stacked: c.stacked, horizontal: c.horizontal, showValues: c.showValues, title: c.title ? 'Revenue' : undefined }) },
 	DonutChart: { component: DonutChart, props: (c) => clean({ slices: Array.from({ length: c.slices }, (_, i) => ({ name: `Slice ${i + 1}`, value: 10 + i * 7 })), centerLabel: c.centerLabel ? 'Total' : undefined, format: c.format ? (n: number) => `${n} u` : undefined, title: c.title ? 'Share' : undefined, size: c.size }) },
 	Histogram: { component: Histogram, props: (c) => bind(clean({ values: c.data === 'empty' ? [] : c.data === 'few' ? [1, 2, 2, 3, 5, 8, 9] : lorem, bins: c.bins, domain: c.domain ? [0, 100] : undefined, title: c.title ? 'Latency' : undefined }), 'range', c.range ? [20, 60] : null) },
 	Sparkline: { component: Sparkline, props: (c) => ({ values: ({ flat: [5, 5, 5, 5], trend: [1, 3, 2, 5, 8], nulls: [1, null, 3, null, 2], single: [4] } as Record<string, (number | null)[]>)[c.values], width: c.width, height: c.height }) },
+	ScatterChart: { component: ScatterChart, props: (c) => clean({ points: Array.from({ length: c.points }, (_, i) => clean({ x: (i * 37) % 100, y: ((i * 53) % 80) + (i % 3) * 5, size: c.size ? 1 + ((i * 7) % 20) : undefined, group: c.groups ? `Group ${(i % c.groups) + 1}` : undefined, label: c.labels ? `Item ${i + 1}` : undefined })), xLabel: c.axisLabels ? 'Latency (ms)' : undefined, yLabel: c.axisLabels ? 'Errors' : undefined, title: c.title ? 'Latency vs errors' : undefined }) },
+	StatTile: { component: StatTile, props: (c) => clean({ label: 'Revenue', value: c.value === 'text' ? 'n/a' : 12480, format: c.format && c.value === 'number' ? (n: number) => `$${n}` : undefined, delta: ({ up: 4.2, down: -3.1, zero: 0 } as Record<string, number>)[c.delta], deltaGoodDirection: c.good, spark: c.spark ? [3, 5, 4, 7, 6, 9] : undefined }) },
 	Graph: {
 		component: Graph,
 		props: (c) => {

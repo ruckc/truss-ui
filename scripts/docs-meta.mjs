@@ -117,11 +117,13 @@ export const meta = {
 	Icon: ['Foundations', 'The built-in geometric 16/20px line icon set, plus custom { path, viewBox } definitions and snippets. Custom path strings are injected with {@html}: sanitising anything untrusted is the consumer\'s responsibility.'],
 
 	// Charts
-	LineChart: ['Charts', 'Line and area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.', CHART],
+	LineChart: ['Charts', 'Line, area, stacked and 100% stacked area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.', CHART],
 	BarChart: ['Charts', 'Grouped, stacked and 100% stacked bars, horizontal or vertical, with negatives and value labels.', CHART],
 	DonutChart: ['Charts', 'A donut with legend toggles and an “Other” fold-in past 8 slices.', CHART],
 	Histogram: ['Charts', 'Binned distributions with drag-to-brush range selection.', CHART],
 	Sparkline: ['Charts', 'A tiny inline trend line.', CHART],
+	ScatterChart: ['Charts', 'Scatter plots with optional size and group-colour encoding, hover and arrow-key readout, and a table view.', CHART],
+	StatTile: ['Charts', 'A KPI tile: big number, label, colour-and-arrow delta vs the previous period and an optional sparkline.', CHART],
 
 	// Graph
 	Graph: ['Graph', 'A node/edge editor: pan, zoom, drag, connect ports, minimap, custom node components and five edge routers.', GRAPH],
@@ -138,6 +140,8 @@ export const files = {
 	DonutChart: 'packages/charts/src/lib/DonutChart.svelte',
 	Histogram: 'packages/charts/src/lib/Histogram.svelte',
 	Sparkline: 'packages/charts/src/lib/Sparkline.svelte',
+	ScatterChart: 'packages/charts/src/lib/ScatterChart.svelte',
+	StatTile: 'packages/charts/src/lib/StatTile.svelte',
 	Graph: 'packages/graph/src/lib/Graph.svelte',
 	Map: 'packages/map/src/lib/Map.svelte'
 };
