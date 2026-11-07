@@ -4,8 +4,8 @@
 	import { hs } from './state.svelte';
 
 	let {
-		folders = 3, per = 3, expandAll = true, virtual = false, multiple = false, draggable = false, menu = false, actions = false, activate = false, rowHeight
-	}: { folders?: number; per?: number; expandAll?: boolean; virtual?: boolean; multiple?: boolean; draggable?: boolean; menu?: boolean; actions?: boolean; activate?: boolean; rowHeight?: number } = $props();
+		folders = 3, per = 3, expandAll = true, virtual = false, multiple = false, draggable = false, menu = false, actions = false, activate = false, rowHeight, height, selected0, menuEmpty = false, canDropAll = false
+	}: { folders?: number; per?: number; expandAll?: boolean; virtual?: boolean; multiple?: boolean; draggable?: boolean; menu?: boolean; actions?: boolean; activate?: boolean; rowHeight?: number; height?: number | string; selected0?: string; menuEmpty?: boolean; canDropAll?: boolean } = $props();
 
 	// svelte-ignore state_referenced_locally
 	const nodes: TreeNode[] = Array.from({ length: folders }, (_, i) => ({
@@ -14,7 +14,8 @@
 	}));
 	// svelte-ignore state_referenced_locally
 	let expanded = $state<string[]>(expandAll ? nodes.map((n) => n.id) : []);
-	let selected = $state<string>();
+	// svelte-ignore state_referenced_locally
+	let selected = $state<string | undefined>(selected0);
 	let selectedIds = $state<string[]>([]);
 	$effect(() => { hs.vals.selected = selected; hs.vals.selectedIds = $state.snapshot(selectedIds); });
 	const sel = fn('select'), act = fn('activate'), drop = fn('drop'), pick = fn('menu'), action = fn('action');
@@ -23,12 +24,12 @@
 {#snippet acts(n: TreeNode)}<button type="button" aria-label="Rename {n.label}" onclick={() => action('rename', n.id)}>R</button>{/snippet}
 
 <Tree
-	{nodes} bind:expanded bind:selected bind:selectedIds {multiple} {virtual} {draggable} {rowHeight} label="Files" height={virtual ? 280 : undefined}
+	{nodes} bind:expanded bind:selected bind:selectedIds {multiple} {virtual} {draggable} {rowHeight} label="Files" height={height === 'auto' ? undefined : (height ?? (virtual ? 280 : undefined))}
 	onselect={(n) => sel(n.id)}
 	onactivate={activate ? (n) => act(n.id) : undefined}
-	nodeMenu={menu ? (n) => [{ label: `Open ${n.id}`, onselect: () => pick('open', n.id) }, { divider: true }, { label: 'Delete', danger: true, onselect: () => pick('delete', n.id) }] : undefined}
+	nodeMenu={menuEmpty ? () => [] : menu ? (n) => [{ label: `Open ${n.id}`, onselect: () => pick('open', n.id) }, { divider: true }, { label: 'Delete', danger: true, onselect: () => pick('delete', n.id) }] : undefined}
 	nodeActions={actions ? acts : undefined}
-	canDrop={draggable ? (s, t, p) => !(t.id === 'f1' && p === 'inside') : undefined}
+	canDrop={draggable && !canDropAll ? (s, t, p) => !(t.id === 'f1' && p === 'inside') : undefined}
 	ondrop={draggable ? (s, t, p) => drop(s.map((x) => x.id), t.id, p) : undefined}
 />
 <output data-testid="selected">{selected ?? ''}</output>
