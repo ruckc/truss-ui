@@ -10,6 +10,11 @@ import DialogHostHarness from './DialogHostHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 
+/** An icon in one of the accepted forms: built-in name (default), `{ path }` definition or a snippet. Absent when `on` is falsy. */
+const CUSTOM_PATH = '<circle cx="8" cy="8" r="5"/>';
+const iconSrc = (on: unknown, kind: unknown, name: string): any =>
+	!on ? undefined : kind === 'def' ? { path: CUSTOM_PATH, viewBox: '0 0 16 16' } : kind === 'snippet' ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : name;
+
 type Combo = Record<string, any>;
 export type Builder = { component: Component<any>; props: (c: Combo) => Record<string, any>; /** ms to wait after mounting (async widgets). */ settle?: number };
 
@@ -64,7 +69,7 @@ const makeRows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1
 
 export const builders: Record<string, Builder> = {
 	// ───────────── actions
-	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: c.icon ? 'plus' : undefined, rightIcon: c.rightIcon ? 'chevron-down' : undefined, loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, 'aria-label': c.label ? undefined : 'Action', children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
+	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
 	ButtonGroup: { component: ButtonGroupHarness, props: (c) => ({ vertical: c.vertical, fill: c.fill, count: c.count, variant: c.variant }) },
 	SegmentedControl: {
 		component: K.SegmentedControl,
@@ -75,7 +80,7 @@ export const builders: Record<string, Builder> = {
 	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
 	ContextMenu: { component: K.ContextMenu, props: (c) => ({ items: menuItems({ nested: c.nested, icons: c.icons, disabled: c.disabled }), children: html('<div data-testid="ctx-target" tabindex="0" style="padding:30px;border:1px dashed gray">Right-click me</div>') }) },
 
-	Icon: { component: K.Icon, props: (c) => clean({ name: c.name, size: c.size, title: c.title ? 'Icon title' : undefined }) },
+	Icon: { component: K.Icon, props: (c) => clean({ name: c.kind === 'def' ? { path: CUSTOM_PATH, viewBox: c.viewBox as string | undefined } : c.kind === 'snippet' ? html('<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>') : c.name, size: c.size, title: c.title ? 'Icon title' : undefined }) },
 
 	// ───────────── text & numbers
 	Input: { component: K.Input, props: (c) => bind(clean({ label: c.label ? 'Name' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Bad value' : undefined, icon: c.icon ? 'search' : undefined, right: c.right ? html('<span data-testid="right-slot">R</span>') : undefined, size: c.size, disabled: c.disabled, placeholder: c.placeholder ? 'Type…' : undefined, 'aria-label': c.label ? undefined : 'Field' }), 'value', c.value) },
@@ -166,8 +171,13 @@ export const builders: Record<string, Builder> = {
 		}
 	},
 	Timeline: { component: K.Timeline, props: (c) => clean({ items: Array.from({ length: c.count }, (_, i) => ({ id: `t${i}`, time: `0${i}:00`, title: `Event ${i + 1}`, kind: c.kinds ? (['primary', 'success', 'warning', 'danger', 'neutral'] as const)[i % 5] : undefined, icon: c.icons ? 'tick' : undefined, description: c.descriptions ? 'Details here' : undefined })), body: c.body ? rich((it) => `<em data-testid="tl-body">${it.id}</em>`) : undefined }) },
-	Tag: { component: K.Tag, props: (c) => clean({ intent: c.intent, variant: c.variant, size: c.size, icon: c.icon ? 'info' : undefined, onremove: c.removable ? fn('remove') : undefined, onclick: c.clickable ? fn('click') : undefined, children: text('Label') }) },
-	Badge: { component: K.Badge, props: (c) => ({ intent: c.intent, dot: c.dot, children: text('Status') }) },
+	Tag: { component: K.Tag, props: (c) => clean({ intent: c.intent, variant: c.variant, size: c.size, icon: iconSrc(c.icon && !c.iconSnippet, c.iconKind, 'info'), iconSnippet: c.iconSnippet ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : undefined, ...(c.extras ? { class: 'x-extra', 'data-x': 'y', 'aria-label': 'Custom tag', title: 'Tip', removeLabel: 'Dismiss' } : {}), onremove: c.removable ? fn('remove') : undefined, onclick: c.clickable ? fn('click') : undefined, children: text('Label') }) },
+	ToggleChip: { component: K.ToggleChip, props: (c) => bind(clean({ intent: c.intent, size: c.size, icon: c.icon ? 'info' : undefined, check: c.check, disabled: c.disabled, onchange: fn('change'), children: text('Rust') }), 'pressed', c.pressed) },
+	ChipGroup: {
+		component: K.ChipGroup,
+		props: (c) => bind(clean({ multiple: c.multiple, allowEmpty: opt(c.allowEmpty), label: 'Technology', size: c.size, check: c.check, onchange: fn('change'), options: ['Rust', 'Go', 'Svelte', 'TypeScript', 'PostgreSQL', 'Kubernetes', 'WebAssembly', 'GraphQL'].map((l, i) => clean({ value: l.toLowerCase(), label: l, icon: c.icons ? 'info' : undefined, disabled: i === 2 && c.disabledOption ? true : undefined })) }), 'value', c.multiple ? (c.value === 'rust' ? ['rust'] : []) : opt(c.value))
+	},
+	Badge: { component: K.Badge, props: (c) => clean({ intent: c.intent, dot: c.dot, icon: iconSrc(c.icon && !c.iconSnippet, c.iconKind, 'info'), iconSnippet: c.iconSnippet ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : undefined, ...(c.extras ? { class: 'x-extra', 'data-x': 'y', 'aria-label': 'Custom badge', title: 'Tip' } : {}), children: text('Status') }) },
 	Avatar: { component: K.Avatar, props: (c) => clean({ name: c.name, size: c.size, status: opt(c.status), src: c.src === 'broken' ? 'http://127.0.0.1:1/none.png' : c.src === 'inline' ? 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' : undefined }) },
 	AvatarGroup: { component: K.AvatarGroup, props: (c) => ({ max: c.max, size: c.size, people: Array.from({ length: c.count }, (_, i) => ({ name: `Person ${i + 1}` })) }) },
 	Callout: { component: K.Callout, props: (c) => clean({ intent: c.intent, title: c.title ? 'Heads up' : undefined, icon: c.icon ? 'cog' : undefined, onclose: c.onclose ? fn('close') : undefined, actions: c.actions ? html('<button type="button">Act</button>') : undefined, children: c.children ? text('Body text') : undefined }) },

@@ -249,8 +249,9 @@ if (wanted('Tag'))
 				await expect(tag.locator('> svg, .main > svg')).toHaveCount(c.icon ? 1 : 0);
 				if (c.clickable) { await tag.getByRole('button', { name: 'Label' }).click(); expect((await h.events('click')).length).toBe(1); }
 				else await expect(tag.locator('.main')).toHaveCount(0);
-				if (c.removable) { await tag.getByRole('button', { name: 'Remove' }).click(); expect((await h.events('remove')).length).toBe(1); }
-				else await expect(tag.getByRole('button', { name: 'Remove' })).toHaveCount(0);
+				const removeName = c.extras ? 'Dismiss' : 'Remove'; // `extras` customises removeLabel
+				if (c.removable) { await tag.getByRole('button', { name: removeName }).click(); expect((await h.events('remove')).length).toBe(1); }
+				else await expect(tag.getByRole('button', { name: removeName })).toHaveCount(0);
 				if (c.removable && c.clickable) expect((await h.events('click')).length).toBe(1); // remove doesn't also click the tag
 			});
 		}
@@ -264,7 +265,8 @@ if (wanted('Badge'))
 				const b = h.stage.locator('.tr-badge');
 				await expect(b).toHaveAttribute('data-intent', c.intent as string);
 				await expect(b).toContainText('Status');
-				await expect(b.locator('.dot')).toHaveCount(c.dot ? 1 : 0);
+				await expect(b.locator('.dot')).toHaveCount(c.dot && !c.icon ? 1 : 0); // an icon replaces the dot
+				await expect(b.locator('svg')).toHaveCount(c.icon ? 1 : 0);
 			});
 		}
 	});
