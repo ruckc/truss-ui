@@ -40,7 +40,7 @@ export const specs: Record<string, Spec> = {
 	Checkbox: { options: { checked: B, indeterminate: B, disabled: B, hint: B, children: B }, mode: 'full' },
 	Switch: { options: { checked: B, disabled: B, children: B }, mode: 'full' },
 	RadioGroup: { options: { label: B, orientation: ['vertical', 'horizontal'], disabled: B, optionDisabled: B, value: [N, 'b'] }, mode: 'full' },
-	Slider: { options: { range: B, marks: B, disabled: B, label: B, step: [1, 5, 0.5], format: B, bounds: ['0-100', '-50-50'] }, mode: 'full' },
+	Slider: { options: { range: B, nullable: B, marks: B, disabled: B, label: B, step: [1, 5, 0.5], format: B, bounds: ['0-100', '-50-50'] }, mode: 'full' },
 	ColorPicker: { options: { label: B, alpha: B, disabled: B, error: B, swatches: B, value: ['#1f5fbf', '#e87ba4cc'] }, mode: 'full' },
 
 	// ───────────── date & time
@@ -52,7 +52,7 @@ export const specs: Record<string, Spec> = {
 	DateTimeRangePicker: { options: { label: B, min: B, max: B, presets: B, hour12: B, step: [5, 15], disabled: B, error: B, value: [{}, { start: '2026-03-10T09:00', end: '2026-03-12T17:30' }] }, mode: 'full' },
 	TimeRangePicker: { options: { label: B, hour12: B, allowOvernight: B, step: [5, 30], disabled: B, error: B, value: [{}, { start: '09:00', end: '17:00' }, { start: '22:00', end: '06:00' }] }, mode: 'full' },
 	DurationInput: { options: { label: B, units: ['dhm', 'hm', 'ms', 'dhms'], min: [0, 60], max: [N, 86400], presets: B, disabled: B, error: B, placeholder: B, value: [null, 5400] }, mode: 'full' },
-	FileUpload: { options: { accept: [N, '.csv'], multiple: B, maxSize: [N, 1000], maxFiles: [N, 2], upload: B, hint: B, disabled: B }, mode: 'full' },
+	FileUpload: { options: { accept: [N, '.csv'], list: B, prompt: B, multiple: B, maxSize: [N, 1000], maxFiles: [N, 2], upload: B, hint: B, disabled: B }, mode: 'full' },
 
 	// ───────────── layout
 	Card: { options: { padding: ['none', 'sm', 'md'], elevation: [0, 1, 2, 3], kind: ['static', 'link', 'button'], header: B, footer: B, children: B, media: B, actions: B }, where: (c) => (c.kind === 'static' || !!(c.header || c.footer || c.children || c.media || c.actions)) && !(c.kind === 'button' && c.actions), mode: 'full' },

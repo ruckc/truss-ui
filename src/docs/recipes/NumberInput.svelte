@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { NumberInput } from '@ruckc/truss-ui';
+	import { NumberInput, Slider } from '@ruckc/truss-ui';
 
 	let qty = $state<number | null>(3);
 	let log = $state('');
@@ -13,6 +13,11 @@
 
 <!-- Svelte function bindings: a getter and a setter -->
 <NumberInput label="Quantity" bind:value={() => state.qty, (v) => update(v)} />`;
+	let limit = $state<number | null>(null);
+	let speed = $state<number | null>(40);
+	const nullableCode = `<NumberInput label="Max iterations" nullable defaultValue={100} bind:value={limit} />
+<Slider label="Speed" nullable numberInput offLabel="Auto" bind:value={speed} />
+<!-- null means off; the built-in switch is named "Enable Max iterations" -->`;
 	const required_ = `<NumberInput label="Seats" min={1} allowEmpty={false} bind:value={seats} />
 <!-- clearing the field commits 1 (min ?? 0), never null -->`;
 </script>
@@ -45,6 +50,21 @@
 	<p>Value: <code>{required}</code></p>
 </div>
 <pre><code>{required_}</code></pre>
+
+<h2>Recipe: an optional number</h2>
+<p>
+	Some settings are a number or "off". With <code>nullable</code>, <code>NumberInput</code> and <code>Slider</code> add a switch named
+	"Enable <em>label</em>" to the same labelled control. While the value is <code>null</code> the field is inert and shows <code>offLabel</code> (default
+	"Off"). Switching on restores the last number the control had, else <code>defaultValue</code>, else <code>min</code> (or 0). A range slider ignores
+	<code>nullable</code>. An enabled <code>NumberInput</code> that is cleared keeps its number: turn the switch off to get <code>null</code>.
+</p>
+<div class="demo">
+	<NumberInput label="Max iterations" nullable defaultValue={100} bind:value={limit} />
+	<p>Value: <code>{limit}</code></p>
+	<Slider label="Speed" nullable numberInput offLabel="Auto" bind:value={speed} />
+	<p>Value: <code>{speed}</code></p>
+</div>
+<pre><code>{nullableCode}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
