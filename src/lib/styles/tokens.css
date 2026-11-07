@@ -40,6 +40,7 @@
 	--tr-space-12: 96px;
 	--tr-container-max: 72rem;
 	--tr-gutter: clamp(16px, 4vw, 32px);
+	--tr-navbar-h: 48px;
 
 	/* Control sizing (Blueprint rigidity) */
 	--tr-control-h-sm: 24px;
