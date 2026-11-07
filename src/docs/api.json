@@ -69,7 +69,7 @@
 			},
 			{
 				"name": "size",
-				"type": "Size",
+				"type": "('xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl')",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -272,8 +272,152 @@
 		"category": "Actions",
 		"summary": "Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.",
 		"notes": "With `href` the button renders an `<a>` and accepts anchor attributes (`target`, `rel`, `download`, ...). A `disabled` or `loading` link falls back to a real `<button>` (no navigation is possible, and the disabled state is exposed natively); anchor-only attributes are not forwarded in that case.",
-		"extends": [],
-		"props": [],
+		"extends": [
+			"HTMLAnchorAttributes",
+			"HTMLButtonAttributes"
+		],
+		"props": [
+			{
+				"name": "variant",
+				"type": "'filled' | 'tonal' | 'outlined' | 'minimal' | 'filled' | 'tonal' | 'outlined' | 'minimal'",
+				"required": false,
+				"default": "'filled'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visual style of the control."
+			},
+			{
+				"name": "intent",
+				"type": "Intent",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg' | 'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A built-in glyph name, a `{ path, viewBox? }` definition or a snippet."
+			},
+			{
+				"name": "rightIcon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon shown after the label."
+			},
+			{
+				"name": "loading",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a spinner and blocks interaction."
+			},
+			{
+				"name": "shortcut",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A key combination (`mod+s`) shown in a hover/focus tooltip beside the label, never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "href",
+				"type": "string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Renders the element as a link to this URL."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "type",
+				"type": "undefined",
+				"required": false,
+				"default": "'button'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "target",
+				"type": "never",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "rel",
+				"type": "never",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "download",
+				"type": "never",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "hreflang",
+				"type": "never",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
 		"source": "src/lib/components/Button.svelte"
 	},
 	{
@@ -1285,7 +1429,7 @@
 		"props": [
 			{
 				"name": "options",
-				"type": "ChipOption[]",
+				"type": "({ value: string; label: string; icon?: IconSource; disabled?: boolean })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -1731,7 +1875,7 @@
 		"props": [
 			{
 				"name": "options",
-				"type": "Option[]",
+				"type": "({ value: V; label: string; icon?: IconName; disabled?: boolean })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -3203,8 +3347,95 @@
 		"category": "Layout",
 		"summary": "A composable surface: media, header, body, footer and actions; can be a link (with valid inner actions) or a button.",
 		"notes": "Accepts an optional `href` so a link can be switched on conditionally.",
-		"extends": [],
-		"props": [],
+		"extends": [
+			"HTMLAnchorAttributes",
+			"HTMLButtonAttributes"
+		],
+		"props": [
+			{
+				"name": "padding",
+				"type": "'none' | 'sm' | 'md' | 'none' | 'sm' | 'md' | 'none' | 'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Inner spacing preset."
+			},
+			{
+				"name": "elevation",
+				"type": "0 | 1 | 2 | 3 | 0 | 1 | 2 | 3 | 0 | 1 | 2 | 3",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shadow depth, 0–3."
+			},
+			{
+				"name": "media",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Edge-to-edge content above the header and body (an image, video or map); clipped by the card's rounded corners."
+			},
+			{
+				"name": "header",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Header content, as a Svelte snippet."
+			},
+			{
+				"name": "footer",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Footer content, as a Svelte snippet."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "A row of controls pinned to the bottom edge. Safe in a link card: they stay clickable and are not nested in the link."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "href",
+				"type": "string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Makes the whole card a link (stretched-link pattern: the card is a `div`, the link covers it, and inner actions stay valid). Link attributes (`target`, `rel`, `aria-label`...) go to the link, everything else to the card."
+			},
+			{
+				"name": "onclick",
+				"type": "undefined | (e: MouseEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Called when the control is clicked."
+			}
+		],
 		"source": "src/lib/components/Card.svelte"
 	},
 	{
@@ -3845,39 +4076,39 @@
 		"props": [
 			{
 				"name": "header",
-				"type": "Snippet<[api: ShellApi]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Top bar; usually a `<Navbar>`."
+				"doc": "Top bar; usually a `<Navbar>`. Narrow viewport: the sidebar lives in a drawer."
 			},
 			{
 				"name": "sidebar",
-				"type": "Snippet<[api: ShellApi & { collapsed: boolean }]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; }) & { collapsed: boolean }]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer."
+				"doc": "Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer. Narrow viewport: the sidebar lives in a drawer."
 			},
 			{
 				"name": "aside",
-				"type": "Snippet<[api: ShellApi]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Right inspector panel. Resizable by its left edge."
+				"doc": "Right inspector panel. Resizable by its left edge. Narrow viewport: the sidebar lives in a drawer."
 			},
 			{
 				"name": "footer",
-				"type": "Snippet<[api: ShellApi]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Status bar."
+				"doc": "Status bar. Narrow viewport: the sidebar lives in a drawer."
 			},
 			{
 				"name": "children",
@@ -3990,7 +4221,7 @@
 		"props": [
 			{
 				"name": "items",
-				"type": "Entry[]",
+				"type": "(| { heading: string } | { id: string; label: string; icon?: IconName; href?: string; badge?: string | number; children?: { id: string; label: string; href?: string }[] })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -4219,7 +4450,7 @@
 		"props": [
 			{
 				"name": "items",
-				"type": "Crumb[]",
+				"type": "({ label: string; href?: string; onclick?: () => void })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -4365,7 +4596,7 @@
 		"props": [
 			{
 				"name": "steps",
-				"type": "Step[]",
+				"type": "({ id: string; label: string; description?: string; optional?: boolean; error?: boolean })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -4424,12 +4655,12 @@
 		"props": [
 			{
 				"name": "tabs",
-				"type": "Tab[]",
+				"type": "({ id: string; label: string; icon?: IconName; disabled?: boolean; closable?: boolean; dirty?: boolean; href?: string; })[]",
 				"required": false,
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "In the document variant the list is reordered in place (and `onreorder` fires), so bind it or apply `onreorder` yourself."
+				"doc": "In the document variant the list is reordered in place (and `onreorder` fires), so bind it or apply `onreorder` yourself. Document variant: shows a close button (and enables Delete / Ctrl+W, middle-click and the context-menu entries). Document variant: unsaved changes (a dot, plus \"unsaved changes\" in the accessible name). Document variant: renders the tab as a real link (client routing, open in new tab)."
 			},
 			{
 				"name": "value",
@@ -4647,7 +4878,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Row height in px (default: the `--tr-tree-row-h` density token)."
+				"doc": "({ node: TreeNode; depth: number; parent?: TreeNode; pos: number; size: number }) height in px (default: the `--tr-tree-row-h` density token)."
 			},
 			{
 				"name": "overscan",
@@ -4671,7 +4902,7 @@
 			},
 			{
 				"name": "canDrop",
-				"type": "(sources: TreeNode[], target: TreeNode, position: DropPosition) => boolean",
+				"type": "(sources: TreeNode[], target: TreeNode, position: ('before' | 'after' | 'inside')) => boolean",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -4680,7 +4911,7 @@
 			},
 			{
 				"name": "ondrop",
-				"type": "(sources: TreeNode[], target: TreeNode, position: DropPosition) => void",
+				"type": "(sources: TreeNode[], target: TreeNode, position: ('before' | 'after' | 'inside')) => void",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -6083,7 +6314,7 @@
 		"props": [
 			{
 				"name": "items",
-				"type": "Item[]",
+				"type": "({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconName })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -6092,7 +6323,7 @@
 			},
 			{
 				"name": "body",
-				"type": "Snippet<[item: Item]>",
+				"type": "Snippet<[item: ({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconName })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,

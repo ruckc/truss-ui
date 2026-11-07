@@ -76,11 +76,14 @@ function parseComponent(name, src) {
 
 	const destructure = script.slice(start + 1, end);
 	let annotation = script.slice(end + 1, propsAt).replace(/^\s*:/, '').replace(/=\s*$/, '').trim();
-	if (/^\w+$/.test(annotation)) {
-		// `type Props = …;` declared above the destructure
-		const m = new RegExp(`type\\s+${annotation}\\s*=`).exec(script);
-		if (m) { const [from] = [m.index + m[0].length]; const parts = splitTop(script.slice(from), ';'); annotation = parts[0]; }
-	}
+	// Expand local type aliases (`type Props = AsLink | AsButton`, `type AsLink = Common & {…}`, …) so union props are found too
+	const aliasOf = (n) => {
+		const m = new RegExp(`(?:^|[\\s;])type\\s+${n}\\s*=`).exec(script);
+		return m ? splitTop(script.slice(m.index + m[0].length), ';')[0] : undefined;
+	};
+	const expand = (t, depth = 0) =>
+		depth > 5 ? t : t.replace(/\b[A-Z]\w*\b(?![<\w])/g, (n) => { const a = aliasOf(n); return a === undefined ? n : `(${expand(a, depth + 1)})`; });
+	annotation = expand(annotation);
 
 	// defaults + bindable
 	const defaults = new Map();
@@ -115,6 +118,14 @@ function parseComponent(name, src) {
 		const [, , pname, opt, type] = m;
 		const d = defaults.get(pname) ?? defaults.get(`'${pname}'`);
 		const t = clean(type);
+		// a prop declared in several union branches: merge the types; it's required only if every branch requires it
+		const seen = props.find((p) => p.name === pname);
+		if (seen) {
+			if (!seen.type.split(' | ').includes(t)) seen.type = `${seen.type} | ${t}`;
+			if (opt) seen.required = false;
+			if (!seen.doc && doc) seen.doc = doc;
+			continue;
+		}
 		props.push({
 			name: pname,
 			type: t,
