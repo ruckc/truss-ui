@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { IconSource } from '../types.js';
 
 	let {
 		title,
@@ -14,7 +14,7 @@
 	}: {
 		title: string;
 		subtitle?: string;
-		icon?: IconName;
+		icon?: IconSource;
 		collapsible?: boolean;
 		open?: boolean;
 		/** Right-aligned header controls. */

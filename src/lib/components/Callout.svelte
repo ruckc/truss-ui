@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
+	import type { IconSource } from '../types.js';
 	import Button from './Button.svelte';
-	import type { IconName } from '../icons/paths.js';
 
 	let {
 		intent = 'primary',
@@ -14,7 +14,7 @@
 	}: {
 		intent?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
 		title?: string;
-		icon?: IconName;
+		icon?: IconSource;
 		/** Shows a dismiss button. */
 		onclose?: () => void;
 		children?: Snippet;

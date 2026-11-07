@@ -1,9 +1,9 @@
 <script lang="ts" generics="V extends string | number">
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { IconSource } from '../types.js';
 
-	type Option = { value: V; label: string; icon?: IconName; disabled?: boolean };
+	type Option = { value: V; label: string; icon?: IconSource; disabled?: boolean };
 
 	let {
 		options,

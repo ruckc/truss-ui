@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '../icons/Icon.svelte';
-	import type { IconName } from '../icons/paths.js';
+	import type { IconSource } from '../types.js';
 
 	let {
 		options,
@@ -9,7 +9,7 @@
 		fill = false,
 		label = 'Options'
 	}: {
-		options: { value: string; label?: string; /** Name for icon-only options (defaults to the value). */ ariaLabel?: string; icon?: IconName; disabled?: boolean }[];
+		options: { value: string; label?: string; /** Name for icon-only options (defaults to the value). */ ariaLabel?: string; icon?: IconSource; disabled?: boolean }[];
 		value?: string;
 		size?: 'sm' | 'md';
 		fill?: boolean;
