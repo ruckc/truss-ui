@@ -49,6 +49,8 @@
 	let dragging = $state(false);
 
 	const pct = (v: number) => ((v - min) / (max - min || 1)) * 100;
+	// a CSS length built in script so the template binds a plain string (an interpolated attribute adds hidden `?? ''` branches)
+	const percent = (n: number) => `${n}%`;
 	const decimals = $derived(String(step).split('.')[1]?.length ?? 0);
 	const snap = (v: number) => Number(Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min)).toFixed(decimals));
 	const ticks = $derived(marks && (max - min) / step <= 50 ? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step) : []);
@@ -101,12 +103,12 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="track" bind:this={track} onpointerdown={down} onmousedown={(e) => !disabled && e.preventDefault()} onpointermove={move} onpointerup={up} onpointercancel={up}>
 		<div class="rail"></div>
-		<div class="fill" style:left="{from}%" style:width="{to - from}%"></div>
-		{#each ticks as t}<span class="tick" style:left="{pct(t)}%"></span>{/each}
+		<div class="fill" style:left={percent(from)} style:width="{to - from}%"></div>
+		{#each ticks as t}<span class="tick" style:left={percent(pct(t))}></span>{/each}
 		{#each vals as v, i}
 			<div
 				class="thumb" role="slider" tabindex={disabled ? -1 : 0} bind:this={thumbs[i]}
-				style:left="{pct(v)}%" data-active={dragging && active === i}
+				style:left={percent(pct(v))} data-active={dragging && active === i}
 				aria-valuemin={isRange ? (i === 0 ? min : vals[0]) : min} aria-valuemax={isRange ? (i === 0 ? vals[1] : max) : max}
 				aria-valuenow={v} aria-valuetext={format(v)} aria-disabled={disabled}
 				aria-label={isRange ? `${label ?? ariaLabel ?? 'Range'} ${i === 0 ? 'minimum' : 'maximum'}` : (label ? undefined : ariaLabel)}

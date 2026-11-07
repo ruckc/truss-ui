@@ -79,6 +79,8 @@
 		if (text.endsWith(',') && allowCreate) { text = text.slice(0, -1); if (q && !value.includes(q)) { value = [...value, q]; text = ''; } return; }
 		if (loadOptions) { pending = true; ctrl?.abort(); clearTimeout(timer); timer = setTimeout(() => run(q), debounce); }
 	}
+	const nameOf = (v: string) => known.get(v) ?? v;
+	const removeLabel = (v: string) => `Remove ${nameOf(v)}`;
 	function openList() { if (disabled) return; open = true; if (loadOptions && !q) run(''); }
 	function onKey(e: KeyboardEvent) {
 		const n = shown.length;
@@ -100,8 +102,8 @@
 		<div class="tr-control multi" data-invalid={!!error} data-disabled={disabled} onclick={() => input.focus()}>
 			{#each value as v (v)}
 				<span class="chip">
-					{known.get(v) ?? v}
-					<button type="button" aria-label="Remove {known.get(v) ?? v}" {disabled} onclick={(e) => { e.stopPropagation(); toggle(v); }}><Icon name="cross" /></button>
+					{nameOf(v)}
+					<button type="button" aria-label={removeLabel(v)} {disabled} onclick={(e) => { e.stopPropagation(); toggle(v); }}><Icon name="cross" /></button>
 				</span>
 			{/each}
 			<input

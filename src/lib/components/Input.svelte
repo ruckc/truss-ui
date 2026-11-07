@@ -17,16 +17,17 @@
 	let { value = $bindable(), label, hint, error, icon, right, size = 'md', class: klass = '', ...rest }: Props = $props();
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
+	const msgId = $derived(`${id}-msg`);
 </script>
 
 <div class="tr-field {klass}">
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="control" data-size={size} data-invalid={!!error} data-disabled={rest.disabled}>
 		{#if icon}<span class="slot left"><Icon name={icon} /></span>{/if}
-		<input {...rest} {id} bind:value aria-invalid={!!error || undefined} aria-describedby={error || hint ? `${id}-msg` : undefined} />
+		<input {...rest} {id} bind:value aria-invalid={!!error || undefined} aria-describedby={error || hint ? msgId : undefined} />
 		{#if right}<span class="slot right">{@render right()}</span>{/if}
 	</div>
-	{#if error || hint}<div class="tr-hint" id="{id}-msg" data-error={!!error}>{error ?? hint}</div>{/if}
+	{#if error || hint}<div class="tr-hint" id={msgId} data-error={!!error}>{error ?? hint}</div>{/if}
 </div>
 
 <style>

@@ -6,7 +6,7 @@
 		id,
 		options,
 		active = 0,
-		selected = [],
+		selected,
 		query = '',
 		loading = false,
 		emptyText = 'No matches',
@@ -16,13 +16,16 @@
 		id: string;
 		options: Option[];
 		active?: number;
-		selected?: string[];
+		selected: string[];
 		query?: string;
 		loading?: boolean;
 		emptyText?: string;
 		onchoose: (o: Option) => void;
 		onhover?: (i: number) => void;
 	} = $props();
+
+	// built in script so the template binds a plain string (an interpolated attribute adds hidden `?? ''` branches)
+	const optionId = (i: number) => `${id}-opt-${i}`;
 
 	function parts(label: string, q: string): [string, string, string] {
 		const i = q ? label.toLowerCase().indexOf(q.toLowerCase()) : -1;
@@ -40,7 +43,7 @@
 		{@const [pre, hit, post] = parts(o.label, query)}
 		<!-- svelte-ignore a11y_click_events_have_key_events -->
 		<li
-			id="{id}-opt-{i}"
+			id={optionId(i)}
 			role="option"
 			aria-selected={selected.includes(String(o.value))}
 			aria-disabled={o.disabled}

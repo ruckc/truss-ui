@@ -38,6 +38,10 @@
 	const serialize = (h: HSV = hsv, al = a) => toHex(hsvToRgb(h), alpha ? al : undefined);
 	const rgb = $derived(hsvToRgb(hsv));
 	const solid = $derived(`rgb(${rgb.r} ${rgb.g} ${rgb.b})`);
+	// built here so the template binds plain strings (interpolating into attribute/text strings adds hidden `?? ''` branches)
+	const hueColor = $derived(`hsl(${hsv.h} 100% 50%)`);
+	const svText = $derived(`saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`);
+	const rgbText = $derived(`${rgb.r}, ${rgb.g}, ${rgb.b}${alpha ? `, ${a.toFixed(2)}` : ''}`);
 
 	// Follow external value changes without clobbering hue when s/v collapse (grey, black)
 	$effect(() => {
@@ -107,15 +111,15 @@
 			<div class="panel">
 				<div
 					class="sv" bind:this={sv} role="slider" tabindex="0" aria-label="Saturation and brightness"
-					aria-valuetext="saturation {Math.round(hsv.s * 100)}%, brightness {Math.round(hsv.v * 100)}%" aria-valuenow={Math.round(hsv.s * 100)}
-					style:background-color="hsl({hsv.h} 100% 50%)" onpointerdown={(e) => drag(sv, e, (x, y) => commit({ ...hsv, s: x, v: 1 - y }))} onkeydown={svKey}
+					aria-valuetext={svText} aria-valuenow={Math.round(hsv.s * 100)}
+					style:background-color={hueColor} onpointerdown={(e) => drag(sv, e, (x, y) => commit({ ...hsv, s: x, v: 1 - y }))} onkeydown={svKey}
 				>
 					<span class="thumb" style:left="{hsv.s * 100}%" style:top="{(1 - hsv.v) * 100}%" style:background={solid}></span>
 				</div>
 				<div
 					class="rail hue" bind:this={hueEl} role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="360" aria-valuenow={Math.round(hsv.h)}
 					onpointerdown={(e) => drag(hueEl, e, (x) => commit({ ...hsv, h: x * 360 }))} onkeydown={(e) => railKey(e, hsv.h, 360, 1, (h) => commit({ ...hsv, h }))}
-				><span class="thumb" style:left="{(hsv.h / 360) * 100}%" style:background="hsl({hsv.h} 100% 50%)"></span></div>
+				><span class="thumb" style:left="{(hsv.h / 360) * 100}%" style:background={hueColor}></span></div>
 				{#if alpha}
 					<div
 						class="rail alpha" bind:this={alphaEl} role="slider" tabindex="0" aria-label="Opacity" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(a * 100)}
@@ -124,7 +128,7 @@
 				{/if}
 				<div class="row">
 					<div class="prev"><span class="chk"></span><span class="col" style:background={value}></span></div>
-					<div class="rgb">{rgb.r}, {rgb.g}, {rgb.b}{alpha ? `, ${a.toFixed(2)}` : ''}</div>
+					<div class="rgb">{rgbText}</div>
 					{#if hasDropper}<Button size="sm" variant="minimal" intent="neutral" icon="dropper" aria-label="Pick color from screen" onclick={pipette} />{/if}
 				</div>
 				{#if swatches.length}
