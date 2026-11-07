@@ -70,6 +70,7 @@
 	type Row = { key: string; id: string; label: string; group: string; icon?: IconSource; shortcut?: string; run: () => void | Promise<void>; command: boolean; i: number };
 
 	const uid = $props.id();
+	const optId = (i: number) => `${uid}-o${i}`; // built here: an interpolated number in the template adds an unreachable `?? ''` branch
 	let query = $state('');
 	let active = $state(0);
 	let remote = $state.raw<Omit<Row, 'i'>[]>([]);
@@ -79,6 +80,7 @@
 	let recent = $state.raw<string[]>([]);
 	let commandMode = $state(false);
 	const spoken = (sc: string) => formatShortcut(sc).map((k) => k.join('+')).join(' then ');
+	const spokenShortcut = (sc: string) => `, shortcut ${spoken(sc)}`;
 
 	// ───── recents (localStorage may be unavailable or throw)
 	const loadRecent = (): string[] => {
@@ -198,10 +200,10 @@
 						<div class="gh" id="{uid}-g{si}">{sec.name}</div>
 						{#each sec.items as r (r.key)}
 							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
-							<div id="{uid}-o{r.i}" role="option" class="opt" aria-selected={r.i === active} aria-keyshortcuts={!showShortcuts && r.shortcut ? ariaKeyShortcuts(r.shortcut) : undefined} onclick={() => choose(r)} onpointermove={() => { if (active !== r.i) active = r.i; }}>
+							<div id={optId(r.i)} role="option" class="opt" aria-selected={r.i === active} aria-keyshortcuts={!showShortcuts && r.shortcut ? ariaKeyShortcuts(r.shortcut) : undefined} onclick={() => choose(r)} onpointermove={() => { if (active !== r.i) active = r.i; }}>
 								<span class="lead">{#if r.icon}<Icon name={r.icon} />{/if}</span>
 								<span class="lbl">{r.label}</span>
-								{#if r.shortcut}{#if showShortcuts}<Kbd keys={r.shortcut} />{:else}<span class="tr-visually-hidden">, shortcut {spoken(r.shortcut)}</span>{/if}{/if}
+								{#if r.shortcut}{#if showShortcuts}<Kbd keys={r.shortcut} />{:else}<span class="tr-visually-hidden">{spokenShortcut(r.shortcut)}</span>{/if}{/if}
 							</div>
 						{/each}
 					</div>

@@ -80,6 +80,7 @@
 		theme = dark ? 'light' : 'dark';
 	};
 	const api = $derived<ShellApi>({ narrow, toggleSidebar, theme, toggleTheme });
+	const gripLabel = $derived(`Resize ${asideLabel.toLowerCase()} panel`);
 
 	let resizing = $state(false);
 	function startResize(e: PointerEvent) {
@@ -117,7 +118,7 @@
 		{:else}
 			<aside class="as" aria-label={asideLabel}>
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-				<div class="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize {asideLabel.toLowerCase()} panel" aria-valuenow={asideWidth} aria-valuemin={240} aria-valuemax={720} onpointerdown={startResize} onkeydown={resizeKey}></div>
+				<div class="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label={gripLabel} aria-valuenow={asideWidth} aria-valuemin={240} aria-valuemax={720} onpointerdown={startResize} onkeydown={resizeKey}></div>
 				<div class="as-body">{@render aside(api)}</div>
 			</aside>
 		{/if}

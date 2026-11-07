@@ -179,7 +179,8 @@ export const builders: Record<string, Builder> = {
 	},
 	CardGrid: { component: CardGridHarness, props: (c) => ({ href: c.href }) },
 	Panel: { component: K.Panel, props: (c) => bind(clean({ title: 'Details', subtitle: c.subtitle ? 'More info' : undefined, icon: iconSrc(c.icon, c.iconKind, 'info'), collapsible: c.collapsible, actions: c.actions ? html('<button type="button" aria-label="Add">+</button>') : undefined, children: html('<p data-testid="section-body">Body</p>') }), 'open', c.open) },
-	Accordion: { component: K.Accordion, props: (c) => bind({ items: [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Bravo', disabled: !!c.disabledItem }, { id: 'c', title: 'Charlie' }], multiple: c.multiple, body: rich((id) => `<p data-testid="body-${id}">Body ${id}</p>`) }, 'open', c.open) },
+	// `unbound`: no `open` binding at all, so the component's own default (nothing expanded) applies
+	Accordion: { component: K.Accordion, props: (c) => { const p = { items: [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Bravo', disabled: !!c.disabledItem }, { id: 'c', title: 'Charlie' }], multiple: c.multiple, body: rich((id) => `<p data-testid="body-${id}">Body ${id}</p>`) }; return c.unbound ? p : bind(p, 'open', c.open); } },
 	SplitPane: {
 		component: K.SplitPane,
 		props: (c) => bind(clean({ orientation: c.orientation, minFirst: c.minFirst, minSecond: 0, defaultSize: c.defaultSize, first: html('<div data-testid="first">First</div>'), second: c.nested ? html('<div data-testid="second">Second</div>') : html('<div data-testid="second">Second</div>') }), 'size', c.size)

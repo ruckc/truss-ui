@@ -7,12 +7,13 @@
 		size = 'md'
 	}: { value?: number; intent?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral'; label?: string; showValue?: boolean; size?: 'sm' | 'md' } = $props();
 	const pct = $derived(value == null ? undefined : Math.min(100, Math.max(0, value)));
+	const pctLabel = (p: number) => `${Math.round(p)}%`;
 	const id = $props.id();
 </script>
 
 <div class="pb" data-intent={intent} data-size={size}>
 	{#if label || showValue}
-		<div class="meta"><span id="{id}-l">{label}</span>{#if showValue && pct != null}<span class="num">{Math.round(pct)}%</span>{/if}</div>
+		<div class="meta"><span id="{id}-l">{label}</span>{#if showValue && pct != null}<span class="num">{pctLabel(pct)}</span>{/if}</div>
 	{/if}
 	<div class="bar" role="progressbar" aria-labelledby={label ? `${id}-l` : undefined} aria-label={label ? undefined : 'Progress'} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}>
 		<div class="fill" data-indeterminate={pct == null} style:width={pct == null ? undefined : `${pct}%`}></div>

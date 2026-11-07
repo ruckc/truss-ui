@@ -43,6 +43,6 @@
 		{#snippet end()}<Button variant="minimal" intent="neutral" icon="cog" aria-label="Toggle theme" onclick={api.toggleTheme} />{/snippet}
 	</Navbar>
 {/snippet}
-{#snippet sb(_api: any)}<Sidebar {items} bind:active bind:collapsed />{/snippet}
+{#snippet sb(api: any)}<span hidden data-testid="sb-api" data-narrow={api.narrow}></span><Sidebar {items} bind:active bind:collapsed />{/snippet}
 {#snippet asd()}<p data-testid="aside-content">Aside content</p>{/snippet}
 {#snippet ftr()}<span data-testid="footer-content">Status bar</span>{/snippet}

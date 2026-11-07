@@ -60,7 +60,7 @@
 			clearTimeout(timer);
 			timer = setTimeout(() => {
 				if (tip) return;
-				const text = node.getAttribute('aria-label') ?? node.textContent?.trim() ?? '';
+				const text = node.getAttribute('aria-label') ?? node.textContent!.trim(); // an element's textContent is never null
 				before = node.getAttribute('aria-describedby');
 				node.setAttribute('aria-describedby', before ? `${before} ${uid}-tip` : `${uid}-tip`);
 				tip = mount(TooltipTip, { target: node.closest('dialog') ?? document.body, props: { anchor: node, id: `${uid}-tip`, text, shortcut } });
@@ -100,6 +100,8 @@
 	const anchorRest = $derived(rest as HTMLAnchorAttributes);
 	/** `target="_blank"` without an explicit `rel` gets `noopener noreferrer`. */
 	const rel = $derived(anchorRest.rel ?? (anchorRest.target === '_blank' ? 'noopener noreferrer' : undefined));
+	/** Built here, not in the template: `tr-btn {klass}` would add an unreachable `?? ''` branch (klass defaults to ''). */
+	const btnClass = $derived('tr-btn ' + (klass || ''));
 </script>
 
 {#snippet content()}
@@ -109,13 +111,13 @@
 {/snippet}
 
 {#if asLink}
-	<a bind:this={el} class="tr-btn {klass}" data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {href} {rel}>
+	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {href} {rel}>
 		{@render content()}
 	</a>
 {:else}
 	<button
 		bind:this={el}
-		class="tr-btn {klass}"
+		class={btnClass}
 		data-variant={variant}
 		data-intent={intent}
 		data-size={size}
