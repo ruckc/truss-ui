@@ -10,6 +10,7 @@ import ToasterHarness from './ToasterHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
+import DataTableOpsHarness from './DataTableOpsHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 
 /** An icon in one of the accepted forms: built-in name (default), `{ path }` definition or a snippet. Absent when `on` is falsy. */
@@ -181,7 +182,7 @@ export const builders: Record<string, Builder> = {
 
 	// ───────────── data & feedback
 	DataTable: {
-		component: K.DataTable,
+		component: K.DataTable as unknown as Component<any>,
 		props: (c) => {
 			const rows = makeRows(c.rows);
 			return bind(bind(bind(bind(clean({
@@ -195,6 +196,7 @@ export const builders: Record<string, Builder> = {
 			}), 'filters', {}), 'sort', null), 'checked', []), 'selected', undefined);
 		}
 	},
+	DataTableOps: { component: DataTableOpsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, pagination: c.pagination, selectable: c.selectable, loading: c.loading, stale: c.stale, menu: c.menu, cancel: c.cancel, showStatus: c.showStatus }), settle: 30 },
 	Timeline: { component: K.Timeline, props: (c) => clean({ items: Array.from({ length: c.count }, (_, i) => ({ id: `t${i}`, time: `0${i}:00`, title: `Event ${i + 1}`, kind: c.kinds ? (['primary', 'success', 'warning', 'danger', 'neutral'] as const)[i % 5] : undefined, icon: c.icons ? 'tick' : undefined, description: c.descriptions ? 'Details here' : undefined })), body: c.body ? rich((it) => `<em data-testid="tl-body">${it.id}</em>`) : undefined }) },
 	Tag: { component: K.Tag, props: (c) => clean({ intent: c.intent, variant: c.variant, size: c.size, icon: iconSrc(c.icon && !c.iconSnippet, c.iconKind, 'info'), iconSnippet: c.iconSnippet ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : undefined, ...(c.extras ? { class: 'x-extra', 'data-x': 'y', 'aria-label': 'Custom tag', title: 'Tip', removeLabel: 'Dismiss' } : {}), onremove: c.removable ? fn('remove') : undefined, onclick: c.clickable ? fn('click') : undefined, children: text('Label') }) },
 	ToggleChip: { component: K.ToggleChip, props: (c) => bind(clean({ intent: c.intent, size: c.size, icon: c.icon ? 'info' : undefined, check: c.check, disabled: c.disabled, onchange: fn('change'), children: text('Rust') }), 'pressed', c.pressed) },

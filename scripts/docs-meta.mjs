@@ -86,7 +86,7 @@ export const meta = {
 	Tooltip: ['Overlays', 'A hover and focus hint that flips to stay on screen.'],
 
 	// Data display
-	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading.'],
+	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading, typed columns, row actions, copy and export.'],
 	Timeline: ['Data display', 'A vertical sequence of timestamped events.'],
 	Tag: ['Data display', 'A removable or clickable chip.'],
 	ToggleChip: ['Choice', 'A pill button with a pressed state (aria-pressed), for filters and toggles.'],
