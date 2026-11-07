@@ -110,7 +110,7 @@ export const meta = {
 	Callout: ['Feedback', 'An inline banner with intent, title, actions and dismiss.'],
 	Spinner: ['Feedback', 'Indeterminate or determinate circular progress.'],
 	ProgressBar: ['Feedback', 'A linear progress bar, determinate or indeterminate.'],
-	Skeleton: ['Feedback', 'Shimmering placeholders for text, blocks and avatars.'],
+	Skeleton: ['Feedback', 'Shimmering placeholders for text, blocks and avatars, plus table, tree, card and page-header layout presets.'],
 	EmptyState: ['Feedback', 'A friendly “nothing here” with icon and actions.'],
 
 	// Foundations

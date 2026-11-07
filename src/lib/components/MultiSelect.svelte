@@ -121,8 +121,8 @@
 
 <style>
 	.multi { flex-wrap: wrap; padding: 3px 6px; gap: 4px; cursor: text; }
-	.multi .tr-bare { flex: 1 1 80px; height: 24px; }
-	.chip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 2px 0 8px; border-radius: var(--tr-radius-pill); background: var(--tr-primary-container); color: var(--tr-on-primary-container); font-size: var(--tr-text-sm); font-weight: 600; }
+	.multi .tr-bare { flex: 1 1 80px; height: var(--tr-control-h-sm); }
+	.chip { display: inline-flex; align-items: center; gap: 2px; height: var(--tr-control-h-sm); padding: 0 2px 0 8px; border-radius: var(--tr-radius-pill); background: var(--tr-primary-container); color: var(--tr-on-primary-container); font-size: var(--tr-text-sm); font-weight: 600; }
 	.chip button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 	.chip button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
 	.chip button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }

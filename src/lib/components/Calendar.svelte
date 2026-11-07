@@ -149,10 +149,10 @@
 	.title { flex: 1; text-align: center; font-weight: 600; }
 	.grid { outline: none; }
 	.row { display: grid; grid-template-columns: repeat(7, 1fr); }
-	.dow { height: 24px; display: grid; place-items: center; font-size: var(--tr-text-xs); font-weight: 700; text-transform: uppercase; color: var(--tr-on-surface-variant); }
+	.dow { height: var(--tr-control-h-sm); display: grid; place-items: center; font-size: var(--tr-text-xs); font-weight: 700; text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	[role='gridcell'] { display: contents; }
 	.day {
-		height: 32px; border: 0; background: none; color: var(--tr-on-surface); font: inherit; font-variant-numeric: tabular-nums;
+		height: var(--tr-control-h); border: 0; background: none; color: var(--tr-on-surface); font: inherit; font-variant-numeric: tabular-nums;
 		border-radius: var(--tr-radius-sm); cursor: pointer; position: relative;
 	}
 	.day:hover:not(:disabled) { background: var(--tr-surface-container-highest); }

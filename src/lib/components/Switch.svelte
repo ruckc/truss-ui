@@ -11,7 +11,7 @@
 </label>
 
 <style>
-	.sw { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
+	.sw { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tr-control-h-sm); cursor: pointer; }
 	.sw[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 	.track { position: relative; flex: none; width: 32px; height: 18px; border: 1px solid var(--tr-outline); border-radius: var(--tr-radius-pill); background: var(--tr-surface-container-highest); transition: background-color var(--tr-dur) var(--tr-ease); }
 	.thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--tr-outline); transition: transform var(--tr-dur) var(--tr-ease), background-color var(--tr-dur) var(--tr-ease); }

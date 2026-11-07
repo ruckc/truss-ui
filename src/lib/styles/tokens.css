@@ -46,6 +46,10 @@
 	--tr-control-h-sm: 24px;
 	--tr-control-h: 32px;
 	--tr-control-h-lg: 40px;
+	/* Row heights: table body rows, table header rows, tree rows. Density scales these. */
+	--tr-row-h: 32px;
+	--tr-row-h-head: 28px;
+	--tr-tree-row-h: 28px;
 	--tr-icon-sm: 16px;
 	--tr-icon-lg: 20px;
 	--tr-gap: 8px;
@@ -181,4 +185,48 @@
 	--tr-outline-variant: #434752;
 	--tr-scrim: rgb(0 0 0 / 0.55);
 	--tr-shadow-color: 0 0 0;
+}
+
+/*
+ * Density: <html data-density="compact|default|comfortable"> or on any subtree element.
+ * Scales control, row and type tokens; a local override (e.g. InputGroup size) still wins.
+ */
+[data-density='compact'] {
+	--tr-control-h-sm: 20px;
+	--tr-control-h: 26px;
+	--tr-control-h-lg: 32px;
+	--tr-row-h: 24px;
+	--tr-row-h-head: 24px;
+	--tr-tree-row-h: 22px;
+	--tr-gap: 6px;
+	--tr-text-xs: 10px;
+	--tr-text-sm: 11px;
+	--tr-text-md: 13px;
+	--tr-text-lg: 15px;
+}
+[data-density='default'] {
+	--tr-control-h-sm: 24px;
+	--tr-control-h: 32px;
+	--tr-control-h-lg: 40px;
+	--tr-row-h: 32px;
+	--tr-row-h-head: 28px;
+	--tr-tree-row-h: 28px;
+	--tr-gap: 8px;
+	--tr-text-xs: 11px;
+	--tr-text-sm: 12px;
+	--tr-text-md: 14px;
+	--tr-text-lg: 16px;
+}
+[data-density='comfortable'] {
+	--tr-control-h-sm: 28px;
+	--tr-control-h: 40px;
+	--tr-control-h-lg: 48px;
+	--tr-row-h: 44px;
+	--tr-row-h-head: 36px;
+	--tr-tree-row-h: 36px;
+	--tr-gap: 12px;
+	--tr-text-xs: 12px;
+	--tr-text-sm: 13px;
+	--tr-text-md: 15px;
+	--tr-text-lg: 17px;
 }

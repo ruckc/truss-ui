@@ -73,6 +73,28 @@ import '@ruckc/truss-ui/base.css';
 &#125;</code></pre>
 <p>Inside an <a href="/docs/input-group/">InputGroup</a>, the <code>size</code> prop sets <code>--tr-control-h</code> locally, which is how every field in the group stays the same height.</p>
 
+<h2>Density</h2>
+<p>Set <code>data-density</code> to <code>compact</code>, <code>default</code> or <code>comfortable</code> on <code>&lt;html&gt;</code> (or pass <code>density</code> to <a href="/docs/shell/">Shell</a>, which sets it for you). Control heights, row heights, gaps and the body type scale all follow. Leaving it unset is the same as <code>default</code>.</p>
+<table class="api">
+	<thead><tr><th>Token</th><th>Compact</th><th>Default</th><th>Comfortable</th></tr></thead>
+	<tbody>
+		<tr><td><code>--tr-control-h-sm</code></td><td>20px</td><td>24px</td><td>28px</td></tr>
+		<tr><td><code>--tr-control-h</code></td><td>26px</td><td>32px</td><td>40px</td></tr>
+		<tr><td><code>--tr-control-h-lg</code></td><td>32px</td><td>40px</td><td>48px</td></tr>
+		<tr><td><code>--tr-row-h</code></td><td>24px</td><td>32px</td><td>44px</td></tr>
+		<tr><td><code>--tr-row-h-head</code></td><td>24px</td><td>28px</td><td>36px</td></tr>
+		<tr><td><code>--tr-tree-row-h</code></td><td>22px</td><td>28px</td><td>36px</td></tr>
+		<tr><td><code>--tr-gap</code></td><td>6px</td><td>8px</td><td>12px</td></tr>
+		<tr><td><code>--tr-text-md</code></td><td>13px</td><td>14px</td><td>15px</td></tr>
+	</tbody>
+</table>
+<p><code>--tr-row-h</code> is the table body row, <code>--tr-row-h-head</code> the table header row and <code>--tr-tree-row-h</code> a tree row; use them in your own lists so they follow density too. The attribute works on any element, so one region can differ from the rest of the page, and regions nest:</p>
+<pre><code>&lt;html data-density="compact"&gt;
+  ...
+  &lt;section data-density="comfortable"&gt;a roomier region&lt;/section&gt;
+&lt;/html&gt;</code></pre>
+<p>A local override still wins: an <a href="/docs/input-group/">InputGroup</a> sets <code>--tr-control-h</code> from its own <code>size</code>, whatever the page density is.</p>
+
 <h2>Chart palette</h2>
 <p>Charts use eight categorical series colours, <code>--trc-s1</code> … <code>--trc-s8</code>, in a fixed order that is never cycled. The default set is validated for colour-blind separation in both modes. Colour follows the <em>series</em>, not its rank, so hiding a series never repaints the others.</p>
 

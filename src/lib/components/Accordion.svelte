@@ -57,7 +57,7 @@
 	.acc { border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); overflow: hidden; background: var(--tr-surface-container-low); }
 	.item + .item { border-top: 1px solid var(--tr-outline-variant); }
 	h3 { margin: 0; font-size: inherit; }
-	.hd { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; padding: 0 12px; border: 0; background: var(--tr-surface-container); color: var(--tr-on-surface); font: 600 var(--tr-text-md) var(--tr-font-sans); text-align: left; cursor: pointer; }
+	.hd { display: flex; align-items: center; gap: 8px; width: 100%; height: calc(var(--tr-control-h) + 4px); padding: 0 var(--tr-space-3); border: 0; background: var(--tr-surface-container); color: var(--tr-on-surface); font: 600 var(--tr-text-md) var(--tr-font-sans); text-align: left; cursor: pointer; }
 	.hd:hover:not(:disabled) { background: var(--tr-surface-container-high); }
 	.hd:disabled { opacity: 0.45; cursor: not-allowed; }
 	.hd:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }

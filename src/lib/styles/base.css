@@ -8,6 +8,8 @@ body {
 	-webkit-font-smoothing: antialiased;
 }
 body { margin: 0; }
+/* A density subtree re-bases its own type (the root is already covered by body) */
+[data-density]:not(:root) { font-size: var(--tr-text-md); }
 *,
 *::before,
 *::after {
