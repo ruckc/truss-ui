@@ -9,7 +9,8 @@
 		delta,
 		deltaLabel = 'vs previous',
 		deltaGoodDirection = 'up',
-		spark
+		spark,
+		size = 'md'
 	}: {
 		label: string;
 		value: number | string;
@@ -22,6 +23,8 @@
 		deltaGoodDirection?: 'up' | 'down';
 		/** Recent values for a trailing trend line. */
 		spark?: number[];
+		/** `'sm'` uses `--tr-text-xl` for the value and tighter padding. The value size can also be set from outside with the `--trc-stat-value-size` custom property (default 28px). */
+		size?: 'sm' | 'md';
 	} = $props();
 
 	const shown = $derived(typeof value === 'number' ? (format ?? fmtValue)(value) : value);
@@ -35,7 +38,7 @@
 	);
 </script>
 
-<div class="tile" role="group" aria-label={summary}>
+<div class="tile" class:sm={size === 'sm'} role="group" aria-label={summary}>
 	<div class="label" aria-hidden="true">{label}</div>
 	<div class="row" aria-hidden="true">
 		<div class="value">{shown}</div>
@@ -53,9 +56,11 @@
 
 <style>
 	.tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); color: var(--tr-on-surface); font-family: var(--tr-font-sans); }
+	.tile.sm { padding: 8px 12px; gap: 2px; }
+	.tile.sm .value { font-size: var(--trc-stat-value-size, var(--tr-text-xl)); }
 	.label { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
-	.value { font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+	.value { font-size: var(--trc-stat-value-size, 28px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 	.delta { display: inline-flex; align-items: center; gap: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
 	.delta.good { color: var(--tr-success); }
 	.delta.bad { color: var(--tr-danger); }
