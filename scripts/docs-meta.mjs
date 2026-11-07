@@ -13,6 +13,8 @@ export const meta = {
 	Button: ['Actions', 'Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.'],
 	ButtonGroup: ['Actions', 'Joins buttons into one segmented bar, horizontal or vertical.'],
 	SegmentedControl: ['Actions', 'A compact single-choice switch (radiogroup) with arrow-key navigation.'],
+	Toolbar: ['Actions', 'An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators.'],
+	ToolbarSeparator: ['Actions', 'A separator between groups of controls in a Toolbar.'],
 	SplitButton: ['Actions', 'A primary action with a dropdown of related actions, Blueprint-style.'],
 	MenuButton: ['Actions', 'A button that opens a menu (with nested submenus) and returns focus when it closes.'],
 	Menu: ['Actions', 'A keyboard-navigable menu with icons, shortcuts, checkable items, dividers, headings and nested submenus.'],

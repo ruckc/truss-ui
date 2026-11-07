@@ -6,6 +6,7 @@ import { Map as OLMap } from '@ruckc/truss-ol';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
 import DescriptionListHarness from './DescriptionListHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
+import ToolbarHarness from './ToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
@@ -81,6 +82,7 @@ export const builders: Record<string, Builder> = {
 		component: K.SegmentedControl,
 		props: (c) => bind({ size: c.size, fill: c.fill, label: 'View', options: [{ value: 'a', label: c.labels ? 'Alpha' : undefined, icon: c.icons ? 'menu' : undefined }, { value: 'b', label: c.labels ? 'Bravo' : undefined, icon: c.icons ? 'filter' : undefined }, { value: 'c', label: c.labels ? 'Charlie' : undefined, icon: c.icons ? 'cog' : undefined, disabled: !!c.disabledOption }].map((o) => clean({ ...o })) }, 'value', opt(c.value))
 	},
+	Toolbar: { component: ToolbarHarness, props: (c) => ({ orientation: c.orientation, disabledItem: c.disabledItem, input: c.input, segmented: c.segmented }) },
 	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: c.icon ? 'refresh' : undefined, onclick: fn('click'), items: [{ label: 'With debug', onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
 	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, align: c.align, icon: c.icon ? 'cog' : undefined, items: menuItems({ icons: true, nested: true }) }) },
 	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
