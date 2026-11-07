@@ -231,7 +231,8 @@
 	export function layout() {
 		nodes = computeLayout();
 		onchange?.();
-		requestAnimationFrame(() => fit());
+		// the graph may be gone by the next frame (navigating away right after pressing the button)
+		requestAnimationFrame(() => { if (root?.isConnected) fit(); });
 	}
 	function computeLayout(): GraphNode[] {
 		if (layoutMode === 'force') return forceLayout(nodes, edges);
