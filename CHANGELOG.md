@@ -1,3 +1,22 @@
+## [1.7.0](https://github.com/ruckc/truss-ui/compare/v1.6.0...v1.7.0) (2026-11-07)
+
+### Features
+
+* **charts:** BarChart reference lines and per-bar details ([f60fc23](https://github.com/ruckc/truss-ui/commit/f60fc23732333edabc81bda189c5762fd3597de8)), closes [#68](https://github.com/ruckc/truss-ui/issues/68)
+* **charts:** ColorScale legend and sequential/diverging palettes ([45cbd63](https://github.com/ruckc/truss-ui/commit/45cbd631b24b6826f9b454c05e788602d5490309)), closes [#70](https://github.com/ruckc/truss-ui/issues/70)
+* **charts:** DensityChart canvas plot for large point sets ([3586839](https://github.com/ruckc/truss-ui/commit/3586839c25092ab4ad90f63600aa295a3001aaf6)), closes [#69](https://github.com/ruckc/truss-ui/issues/69)
+* **charts:** LineChart band, fill height, xFormat, reference lines and log scales ([e4b3879](https://github.com/ruckc/truss-ui/commit/e4b38793ae6b54882c880bdda9858818dadcfcb5)), closes [#67](https://github.com/ruckc/truss-ui/issues/67)
+* **charts:** StatTile size and value-size token ([4611dbd](https://github.com/ruckc/truss-ui/commit/4611dbde2f6cf71c469941175a4d086810b8b112)), closes [#66](https://github.com/ruckc/truss-ui/issues/66)
+* **file-upload:** paste, onfiles, list and prompt options ([e6bbf55](https://github.com/ruckc/truss-ui/commit/e6bbf55cea5f249e4652d8fa30857e4cde83f528)), closes [#64](https://github.com/ruckc/truss-ui/issues/64)
+* FloatingPanel overlay with autohide ([4c4b844](https://github.com/ruckc/truss-ui/commit/4c4b84474babc3bfe4dadfbf75aab9f821ec0e96)), closes [#72](https://github.com/ruckc/truss-ui/issues/72)
+* FloatingTip pointer-following tooltip ([6a0281c](https://github.com/ruckc/truss-ui/commit/6a0281cb6982ab970e1f012c36bb3a36fcb675ae)), closes [#71](https://github.com/ruckc/truss-ui/issues/71)
+* ImageCompare before/after slider ([602e859](https://github.com/ruckc/truss-ui/commit/602e8595c99d281c113f225bd20aa9c6303192fb)), closes [#63](https://github.com/ruckc/truss-ui/issues/63)
+* **slider:** nullable value with an enable switch ([28c48c2](https://github.com/ruckc/truss-ui/commit/28c48c22c008fbe8756375294392a7295ea20c87)), closes [#65](https://github.com/ruckc/truss-ui/issues/65)
+
+### Bug Fixes
+
+* **charts:** DensityChart redraws when the OS colour scheme changes ([36772b0](https://github.com/ruckc/truss-ui/commit/36772b071e35902a1e5871f8cdc3151f62cd86e0))
+
 ## [1.6.0](https://github.com/ruckc/truss-ui/compare/v1.5.1...v1.6.0) (2026-11-07)
 
 ### Features
