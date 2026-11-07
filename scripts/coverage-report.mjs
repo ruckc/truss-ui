@@ -29,9 +29,10 @@ const report = new CoverageReport({
 	inputDir,
 	outputDir: outDir,
 	reports: ['v8', 'lcovonly', 'json-summary', 'console-summary'],
-	// Vite's source maps list bare file names; rebuild the repo-relative path from the dev-server URL (localhost-PORT/src/lib/...)
+	// Vite's source maps list bare file names; rebuild the repo-relative path from the dev-server URL (browser: localhost-PORT/src/lib/...,
+	// server render: already src/lib/...), so browser and server-render coverage of a file merge into one entry
 	sourcePath: (filePath, info) => {
-		const dist = (info.distFile ?? '').replace(/^[^/]+\//, '');
+		const dist = (info.distFile ?? '').replace(/^localhost-\d+\//, '');
 		return dist && !filePath.includes('/') ? posix.join(posix.dirname(dist), filePath) : filePath;
 	},
 	// library sources only: not node_modules, the harness, routes, tests or Vite's client
@@ -47,7 +48,7 @@ if (summaryFile) {
 	const pct = (m) => (m.pct === '' || m.pct == null ? 'n/a' : `${Number(m.pct).toFixed(2)}%`);
 	const cell = (m) => `${pct(m)} (${m.covered}/${m.total})`;
 	const s = results.summary;
-	let md = '## Coverage (V8, browser tests)\n\n| Statements | Branches | Functions | Lines |\n| --- | --- | --- | --- |\n';
+	let md = '## Coverage (V8, browser and server-render tests)\n\n| Statements | Branches | Functions | Lines |\n| --- | --- | --- | --- |\n';
 	md += `| ${cell(s.statements)} | ${cell(s.branches)} | ${cell(s.functions)} | ${cell(s.lines)} |\n\n`;
 	const names = { charts: 'chart', graph: 'graph', map: 'ol' };
 	const pkgs = new Map();
