@@ -70,7 +70,7 @@ export const specs: Record<string, Spec> = {
 	Breadcrumbs: { options: { count: [1, 3, 7], max: [3, 5], hrefs: B, handlers: B }, mode: 'full' },
 	Footer: { options: { variant: ['plain', 'bordered'], start: B, center: B, end: B, free: B }, where: (c) => !c.free || (!c.start && !c.center && !c.end), mode: 'full' },
 	SkipLink: { options: { href: [N, '#content'], label: B }, mode: 'full' },
-	Navbar: { options: { start: B, center: B, end: B, sticky: B }, mode: 'full' },
+	Navbar: { options: { start: B, center: B, end: B, sticky: B, variant: ['solid', 'translucent'], elevated: B }, mode: 'full' },
 	Sidebar: { options: { collapsed: B, active: [N, 'b'], headings: B, children: B, badges: B, hrefs: B }, mode: 'full' },
 	Shell: { options: { header: B, sidebar: B, aside: B, footer: B, sidebarCollapsed: B, asideOpen: B, theme: ['system', 'light', 'dark'], narrow: B }, mode: 'pairwise' },
 

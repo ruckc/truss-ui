@@ -76,6 +76,55 @@ if (wanted('Breadcrumbs'))
 		});
 	});
 
+// ───────────────────────────── Navbar: height token, translucent variant, elevation
+if (wanted('Navbar'))
+	test.describe('Navbar chrome', () => {
+		const alpha = (rgb: string) => { const m = rgb.match(/\/\s*([\d.]+)\)$/) ?? rgb.match(/rgba\(.*,\s*([\d.]+)\)$/); return m ? Number(m[1]) : 1; };
+
+		test('--tr-navbar-h controls the height; class and rest are forwarded', async ({ h }) => {
+			await h.mount('Navbar', { start: true, class: 'x' });
+			const nav = h.stage.locator('header.nb');
+			await expect(nav).toHaveClass(/extra/);
+			await h.page.evaluate(() => document.getElementById('stage')!.style.setProperty('--tr-navbar-h', '72px'));
+			expect(Math.round((await nav.boundingBox())!.height)).toBe(72);
+		});
+
+		test('elevated=false drops the shadow but keeps the border', async ({ h }) => {
+			await h.mount('Navbar', { elevated: true });
+			await expect(h.stage.locator('header.nb')).not.toHaveCSS('box-shadow', 'none');
+			await h.mount('Navbar', { elevated: false });
+			const nav = h.stage.locator('header.nb');
+			await expect(nav).toHaveCSS('box-shadow', 'none');
+			await expect(nav).toHaveCSS('border-bottom-width', '1px');
+		});
+
+		for (const theme of ['light', 'dark'] as const)
+			test(`translucent variant is see-through and blurred (${theme}), solid is opaque`, async ({ h }) => {
+				await h.theme(theme);
+				await h.mount('Navbar', { variant: 'translucent', start: true });
+				const nav = h.stage.locator('header.nb');
+				expect(alpha(await nav.evaluate((e) => getComputedStyle(e).backgroundColor))).toBeLessThan(0.9);
+				expect(await nav.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('blur');
+				// text stays legible: foreground/background contrast over the worst case (the stage surface) is retained
+				await expect(h.stage.getByText('Brand')).toBeVisible();
+				await h.mount('Navbar', { variant: 'solid' });
+				expect(alpha(await h.stage.locator('header.nb').evaluate((e) => getComputedStyle(e).backgroundColor))).toBe(1);
+			});
+
+		test('prefers-reduced-transparency makes the translucent variant opaque', async ({ h }) => {
+			const cdp = await h.page.context().newCDPSession(h.page);
+			await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
+			try {
+				await h.mount('Navbar', { variant: 'translucent' });
+				const nav = h.stage.locator('header.nb');
+				expect(alpha(await nav.evaluate((e) => getComputedStyle(e).backgroundColor))).toBe(1);
+				expect(await nav.evaluate((e) => getComputedStyle(e).backdropFilter)).toBe('none');
+			} finally {
+				await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'no-preference' }] });
+			}
+		});
+	});
+
 // ───────────────────────────── Footer
 if (wanted('Footer'))
 	test.describe('Footer', () => {

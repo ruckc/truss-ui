@@ -144,7 +144,7 @@ export const builders: Record<string, Builder> = {
 	},
 	Footer: { component: K.Footer, props: (c) => clean({ variant: c.variant, class: 'extra', 'data-x': 'y', children: c.free ? html('<span>Free form</span>') : undefined, start: c.start ? html('<span>Copyright</span>') : undefined, center: c.center ? html('<a href="#l">Links</a>') : undefined, end: c.end ? html('<a href="#s">Social</a>') : undefined }) },
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
-	Navbar: { component: K.Navbar, props: (c) => clean({ sticky: c.sticky, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
+	Navbar: { component: K.Navbar, props: (c) => clean({ sticky: c.sticky, variant: c.variant, elevated: c.elevated, class: 'extra', start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
 	Sidebar: {
 		component: K.Sidebar,
 		props: (c) => bind(bind({ items: [...(c.headings ? [{ heading: 'Main' }] : []), { id: 'a', label: 'Alpha', icon: 'home', href: c.hrefs ? '#a' : undefined, badge: c.badges ? 3 : undefined }, { id: 'b', label: 'Bravo', icon: 'file', href: c.hrefs ? '#b' : undefined }, ...(c.children ? [{ id: 'g', label: 'Group', icon: 'folder', children: [{ id: 'g1', label: 'Child 1' }, { id: 'g2', label: 'Child 2' }] }] : [])] }, 'active', opt(c.active)), 'collapsed', c.collapsed)
