@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
+	import { mount, unmount } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
+	import TooltipTip from './TooltipTip.svelte';
+	import { ariaKeyShortcuts } from '../keys.js';
 	import type { Intent, IconSource } from '../types.js';
 
 	type Common = {
@@ -12,6 +15,8 @@
 		icon?: IconSource;
 		rightIcon?: IconSource;
 		loading?: boolean;
+		/** A key combination (`mod+s`) shown in a hover/focus tooltip beside the label, never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`. */
+		shortcut?: string;
 		children?: Snippet;
 	};
 	/**
@@ -30,6 +35,7 @@
 		icon,
 		rightIcon,
 		loading = false,
+		shortcut,
 		href,
 		type = 'button',
 		disabled,
@@ -37,6 +43,54 @@
 		children,
 		...rest
 	}: Props = $props();
+
+	const uid = $props.id();
+	let el = $state<HTMLElement>();
+	/**
+	 * The shortcut tooltip is mounted into <body> (or the enclosing <dialog>, which sits in the top layer) instead of wrapping the
+	 * button, so `.tr-btn` stays a direct child of ButtonGroup and InputGroup.
+	 */
+	$effect(() => {
+		const node = el;
+		if (!shortcut || !node) return;
+		let timer: ReturnType<typeof setTimeout>;
+		let tip: ReturnType<typeof mount> | undefined;
+		let before: string | null = null;
+		const show = (now: boolean) => {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				if (tip) return;
+				const text = node.getAttribute('aria-label') ?? node.textContent?.trim() ?? '';
+				before = node.getAttribute('aria-describedby');
+				node.setAttribute('aria-describedby', before ? `${before} ${uid}-tip` : `${uid}-tip`);
+				tip = mount(TooltipTip, { target: node.closest('dialog') ?? document.body, props: { anchor: node, id: `${uid}-tip`, text, shortcut } });
+			}, now ? 0 : 350);
+		};
+		const hide = () => {
+			clearTimeout(timer);
+			if (!tip) return;
+			unmount(tip);
+			tip = undefined;
+			if (before) node.setAttribute('aria-describedby', before); else node.removeAttribute('aria-describedby');
+		};
+		const esc = (e: KeyboardEvent) => e.key === 'Escape' && hide();
+		const enter = () => show(false), focus = () => show(true);
+		node.addEventListener('pointerenter', enter);
+		node.addEventListener('pointerleave', hide);
+		node.addEventListener('pointerdown', hide);
+		node.addEventListener('focusin', focus);
+		node.addEventListener('focusout', hide);
+		addEventListener('keydown', esc);
+		return () => {
+			hide();
+			node.removeEventListener('pointerenter', enter);
+			node.removeEventListener('pointerleave', hide);
+			node.removeEventListener('pointerdown', hide);
+			node.removeEventListener('focusin', focus);
+			node.removeEventListener('focusout', hide);
+			removeEventListener('keydown', esc);
+		};
+	});
 
 	const iconPx = $derived(size === 'lg' ? 20 : 16) as 16 | 20;
 	const asLink = $derived(!!href && !disabled && !loading);
@@ -55,11 +109,12 @@
 {/snippet}
 
 {#if asLink}
-	<a class="tr-btn {klass}" data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} {...anchorRest} {href} {rel}>
+	<a bind:this={el} class="tr-btn {klass}" data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {href} {rel}>
 		{@render content()}
 	</a>
 {:else}
 	<button
+		bind:this={el}
 		class="tr-btn {klass}"
 		data-variant={variant}
 		data-intent={intent}
@@ -68,6 +123,7 @@
 		{type}
 		disabled={disabled || loading}
 		aria-busy={loading || undefined}
+		aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined}
 		{...buttonRest}
 	>
 		{@render content()}
