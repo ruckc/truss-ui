@@ -11,6 +11,8 @@ import ShellHarness from './ShellHarness.svelte';
 import ToolbarHarness from './ToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
+import PaletteLabHarness from './PaletteLabHarness.svelte';
+import PopoverLabHarness from './PopoverLabHarness.svelte';
 import KeysCommandsHarness from './KeysCommandsHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
@@ -89,7 +91,7 @@ export const builders: Record<string, Builder> = {
 		props: (c) => bind({ size: c.size, fill: c.fill, label: 'View', options: [{ value: 'a', label: c.labels ? 'Alpha' : undefined, icon: c.icons ? 'menu' : undefined }, { value: 'b', label: c.labels ? 'Bravo' : undefined, icon: c.icons ? 'filter' : undefined }, { value: 'c', label: c.labels ? 'Charlie' : undefined, icon: c.icons ? 'cog' : undefined, disabled: !!c.disabledOption }].map((o) => clean({ ...o })) }, 'value', opt(c.value))
 	},
 	Toolbar: { component: ToolbarHarness, props: (c) => ({ orientation: c.orientation, disabledItem: c.disabledItem, input: c.input, segmented: c.segmented }) },
-	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: c.icon ? 'refresh' : undefined, onclick: fn('click'), items: [{ label: 'With debug', onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
+	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: c.icon ? 'refresh' : undefined, onclick: fn('click'), items: [{ label: 'With debug', icon: c.itemIcons ? 'cog' : undefined, onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
 	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, align: c.align, icon: c.icon ? 'cog' : undefined, items: menuItems({ icons: true, nested: true }) }) },
 	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
 	ContextMenu: { component: K.ContextMenu, props: (c) => ({ items: menuItems({ nested: c.nested, icons: c.icons, disabled: c.disabled }), children: html('<div data-testid="ctx-target" tabindex="0" style="padding:30px;border:1px dashed gray">Right-click me</div>') }) },
@@ -198,7 +200,22 @@ export const builders: Record<string, Builder> = {
 				opt(c.value)
 			)
 	},
-	HoverCard: { component: K.HoverCard, props: (c) => clean({ label: 'Record preview', placement: c.placement, openDelay: c.timing === 'fast' ? 50 : undefined, closeDelay: c.timing === 'fast' ? 150 : undefined, load: c.load ? async () => { await sleep(150); return 'Ada Lovelace'; } : undefined, trigger: html('<a href="#rec" data-testid="hc-trigger">Record 42</a>'), children: rich((v) => `<span data-testid="hc-body">${v ?? 'Static preview'} <button type="button" data-testid="hc-action">Open</button></span>`) }) },
+	HoverCard: {
+		component: K.HoverCard,
+		props: (c) => {
+			const load = c.load || c.fail ? async () => { fn('load')(); await sleep(c.slow ? 400 : 150); if (c.fail === 'always' || (c.fail === 'once' && hs.events.filter((e) => e.name === 'load').length === 1)) throw new Error('nope'); return 'Ada Lovelace'; } : undefined;
+			return clean({
+				label: 'Record preview', placement: c.placement, openDelay: c.timing === 'fast' ? 50 : undefined, closeDelay: c.timing === 'fast' ? 150 : undefined, load,
+				openKeys: c.openKeys,
+				error: c.errorSnippet ? rich((r: any) => `<p data-testid="hc-error">Failed: ${String((r as Error)?.message ?? r)}</p>`) : undefined,
+				loading: c.loadingSnippet ? html('<p data-testid="hc-loading">Fetching…</p>') : undefined,
+				trigger: c.plain ? html('<span data-testid="hc-trigger">Record 42</span>') : html('<a href="#rec" data-testid="hc-trigger">Record 42</a>'),
+				children: rich((v) => c.bare ? `<span data-testid="hc-body">${v ?? 'Static preview'}</span>` : `<span data-testid="hc-body">${v ?? 'Static preview'} <button type="button" data-testid="hc-action">Open</button></span>`)
+			});
+		}
+	},
+	PaletteLab: { component: PaletteLabHarness, props: (c) => clean({ providers: c.providers, paletteShortcut: c.paletteShortcut, sheetShortcut: c.sheetShortcut, recents: c.recents, storageKey: c.storageKey, withCommands: c.withCommands }) },
+	PopoverLab: { component: PopoverLabHarness, props: (c) => clean({ fixed: c.fixed, placement: c.placement, align: c.align, x: c.x, y: c.y, width: c.width, height: c.height }) },
 	Stepper: { component: K.Stepper, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, panel: c.panel ? rich((i) => `<p data-testid="step-panel">Step ${i + 1}</p>`) : undefined }), 'current', c.current) },
 	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
 	TreeAdvanced: { component: TreeAdvancedHarness, props: (c) => clean({ folders: c.folders, per: c.per, expandAll: c.expandAll, virtual: c.virtual, multiple: c.multiple, draggable: c.draggable, menu: c.menu, actions: c.actions, activate: c.activate, rowHeight: c.rowHeight }), settle: 30 },
