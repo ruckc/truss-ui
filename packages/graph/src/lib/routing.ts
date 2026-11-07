@@ -23,7 +23,7 @@ export function defaultPorts(n: GraphNode, direction: 'LR' | 'TB' = 'LR'): Graph
 export function portAnchor(n: GraphNode, port: GraphPort, ports: GraphPort[]): Anchor {
 	const w = n.width ?? NODE_W, h = n.height ?? NODE_H;
 	const peers = ports.filter((p) => p.side === port.side);
-	const t = (peers.indexOf(port) + 1) / (peers.length + 1);
+	const t = (peers.findIndex((p) => p.id === port.id) + 1) / (peers.length + 1); // by id: callers often derive `ports` anew (defaultPorts) so object identity is not stable
 	switch (port.side) {
 		case 'left': return { x: n.x, y: n.y + h * t, side: 'left' };
 		case 'right': return { x: n.x + w, y: n.y + h * t, side: 'right' };
