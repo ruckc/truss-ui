@@ -199,6 +199,75 @@ if (wanted('Dialog'))
 		});
 	});
 
+// ───────────────────────────── DialogHost (alert / confirm / prompt replacements)
+if (wanted('DialogHost'))
+	test.describe('DialogHost', () => {
+		const dlg = (h: any) => h.stage.locator('dialog');
+		for (const [i, c] of sample('DialogHost').entries()) {
+			test(title(i, c), async ({ h }) => {
+				await h.mount('DialogHost', c);
+				await expect(dlg(h)).toHaveJSProperty('open', true);
+				await expect(h.page.getByRole(c.kind === 'prompt' ? 'dialog' : 'alertdialog', { name: 'Heads up' })).toBeVisible();
+				await expect(dlg(h).getByText(c.kind === 'alert' ? 'Saved.' : c.kind === 'confirm' ? 'Delete the file?' : 'Your name?')).toBeVisible();
+				await expect(dlg(h).locator('.row')).toHaveAttribute('data-intent', c.intent as string);
+				await expect(dlg(h).getByRole('button', { name: 'Cancel' })).toHaveCount(c.kind === 'alert' ? 0 : 1);
+				// Escape is a dismissal: alert resolves, confirm → false, prompt → null
+				await h.page.keyboard.press('Escape');
+				await expect(dlg(h)).toHaveCount(0);
+				await expect.poll(async () => (await h.events('result'))[0]?.args[0]).toBe({ alert: 'ok', confirm: false, prompt: null }[c.kind as 'alert']);
+			});
+		}
+		test('confirm resolves true on OK and false on Cancel; danger confirmations focus Cancel', async ({ h }) => {
+			await h.mount('DialogHost', { kind: 'confirm', intent: 'danger', multiline: false });
+			await expect(dlg(h).getByRole('button', { name: 'Cancel' })).toBeFocused();
+			await dlg(h).getByRole('button', { name: 'Delete' }).click();
+			await expect.poll(async () => (await h.events('result')).map((e: any) => e.args[0])).toEqual([true]);
+			await h.stage.getByRole('button', { name: 'Open' }).click();
+			await dlg(h).getByRole('button', { name: 'Cancel' }).click();
+			await expect.poll(async () => (await h.events('result')).map((e: any) => e.args[0])).toEqual([true, false]);
+		});
+		test('non-destructive confirm and alert focus the OK button', async ({ h }) => {
+			await h.mount('DialogHost', { kind: 'confirm', intent: 'primary', multiline: false });
+			await expect(dlg(h).getByRole('button', { name: 'Delete' })).toBeFocused();
+			await h.mount('DialogHost', { kind: 'alert', intent: 'primary', multiline: false });
+			await expect(dlg(h).getByRole('button', { name: 'OK' })).toBeFocused();
+		});
+		test('prompt: field is focused with its default, Enter submits the text, validation blocks an empty answer', async ({ h }) => {
+			await h.mount('DialogHost', { kind: 'prompt', intent: 'primary', multiline: false });
+			const field = dlg(h).getByLabel('Name');
+			await expect(field).toBeFocused();
+			await expect(field).toHaveValue('Ada');
+			await field.fill('');
+			await h.page.keyboard.press('Enter');
+			await expect(dlg(h).getByText('Required')).toBeVisible();
+			expect(await h.events('result')).toHaveLength(0);
+			await field.fill('Grace');
+			await expect(dlg(h).getByText('Required')).toHaveCount(0);
+			await h.page.keyboard.press('Enter');
+			await expect(dlg(h)).toHaveCount(0);
+			await expect.poll(async () => (await h.events('result')).map((e: any) => e.args[0])).toEqual(['Grace']);
+		});
+		test('multi-line prompt submits with Ctrl+Enter and Enter adds a line', async ({ h }) => {
+			await h.mount('DialogHost', { kind: 'prompt', intent: 'primary', multiline: true });
+			const field = dlg(h).getByLabel('Name');
+			await field.fill('a');
+			await h.page.keyboard.press('Enter');
+			await h.page.keyboard.type('b');
+			await expect(field).toHaveValue('a\nb');
+			await h.page.keyboard.press('Control+Enter');
+			await expect.poll(async () => (await h.events('result')).map((e: any) => e.args[0])).toEqual(['a\nb']);
+		});
+		test('queued dialogs show one at a time, in order', async ({ h }) => {
+			await h.mount('DialogHost', { kind: 'confirm', intent: 'primary', multiline: false, queued: true });
+			await expect(dlg(h)).toHaveCount(1);
+			await dlg(h).getByRole('button', { name: 'Delete' }).click();
+			await expect(dlg(h)).toHaveCount(1); // the second now shows
+			await dlg(h).getByRole('button', { name: 'Cancel' }).click();
+			await expect.poll(async () => (await h.events('result')).map((e: any) => e.args[0])).toEqual([true, false]);
+			await expect(dlg(h)).toHaveCount(0);
+		});
+	});
+
 if (wanted('Alert'))
 	test.describe('Alert', () => {
 		for (const [i, c] of sample('Alert').entries()) {

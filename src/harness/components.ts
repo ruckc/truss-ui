@@ -6,6 +6,7 @@ import { Map as OLMap } from '@ruckc/truss-ol';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
+import DialogHostHarness from './DialogHostHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 
@@ -174,6 +175,7 @@ export const builders: Record<string, Builder> = {
 	ProgressBar: { component: K.ProgressBar, props: (c) => clean({ value: opt(c.value), intent: c.intent, label: c.label ? 'Uploading' : undefined, showValue: c.showValue, size: c.size }) },
 	Skeleton: { component: K.Skeleton, props: (c) => clean({ variant: c.variant, lines: c.lines, width: c.width ? 120 : undefined, height: c.height ? 24 : undefined }) },
 	EmptyState: { component: K.EmptyState, props: (c) => clean({ title: 'Nothing here', icon: opt(c.icon), intent: c.intent, description: c.description ? 'Try something else.' : undefined, actions: c.actions ? html('<button type="button">Create</button>') : undefined }) },
+	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
 	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count }), settle: 30 },
 
 	// ───────────── visualisation

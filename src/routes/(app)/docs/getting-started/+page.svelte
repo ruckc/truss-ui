@@ -15,12 +15,13 @@ npm install @ruckc/truss-ol ol   # OpenLayers map        (peer: ol)</code></pre>
 <p>Import the stylesheet once, in your root layout. It includes the design tokens, base styles and the bundled <strong>Inter</strong> and <strong>JetBrains Mono</strong> variable fonts (Latin subset). The font files are referenced by relative URL, so your app's own bundler hashes and serves them: nothing is fetched from a CDN.</p>
 <pre><code>&lt;script lang="ts"&gt;
   import '@ruckc/truss-ui/styles.css';
-  import &#123; Toaster &#125; from '@ruckc/truss-ui';
+  import &#123; Toaster, DialogHost &#125; from '@ruckc/truss-ui';
   let &#123; children &#125; = $props();
 &lt;/script&gt;
 
 &#123;@render children()&#125;
-&lt;Toaster /&gt;</code></pre>
+&lt;Toaster /&gt;
+&lt;DialogHost /&gt;</code></pre>
 <p>Prefer your own typeface? Import <code>@ruckc/truss-ui/tokens.css</code> instead (tokens only) and set <code>--tr-font-sans</code>.</p>
 
 <h2>Use components</h2>

@@ -69,6 +69,7 @@ export const meta = {
 
 	// Overlays
 	Dialog: ['Overlays', 'A modal dialog on the native <dialog> element with header/body/footer divisions.'],
+	DialogHost: ['Overlays', 'Premade replacements for the browser\'s alert(), confirm() and prompt(): mount once, then await dialogs.alert/confirm/prompt() anywhere.'],
 	Alert: ['Overlays', 'A confirmation dialog (role=alertdialog) with intent and Cancel/Confirm.'],
 	Drawer: ['Overlays', 'A modal panel sliding from the left, right or bottom.'],
 	Popover: ['Overlays', 'The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.'],

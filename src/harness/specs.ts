@@ -60,6 +60,7 @@ export const specs: Record<string, Spec> = {
 	SplitPane: { options: { orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'full' },
 	Divider: { options: { vertical: B, label: B }, mode: 'full' },
 	Dialog: { options: { size: sizes3, footer: B, alert: B }, mode: 'full' },
+	DialogHost: { options: { kind: ['alert', 'confirm', 'prompt'], intent: ['primary', 'warning', 'danger'], multiline: B }, where: (c) => c.kind === 'prompt' || !c.multiline, mode: 'full' },
 	Alert: { options: { intent: ['primary', 'warning', 'danger'], cancelLabel: B, confirmLabel: B }, mode: 'full' },
 	Drawer: { options: { position: ['left', 'right', 'bottom'], size: sizes3, footer: B }, mode: 'full' },
 	Tooltip: { options: { placement: ['top', 'bottom', 'left', 'right'], delay: [0, 200] }, mode: 'full' },

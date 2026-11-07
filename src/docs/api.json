@@ -3624,6 +3624,16 @@
 		"source": "src/lib/components/Dialog.svelte"
 	},
 	{
+		"name": "DialogHost",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "Premade replacements for the browser's alert(), confirm() and prompt(): mount once, then await dialogs.alert/confirm/prompt() anywhere.",
+		"notes": "",
+		"extends": [],
+		"props": [],
+		"source": "src/lib/components/DialogHost.svelte"
+	},
+	{
 		"name": "Drawer",
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
