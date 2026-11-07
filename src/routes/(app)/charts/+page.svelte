@@ -9,6 +9,10 @@
 		{ name: 'Cache hits', values: wave(90, 5, 260) },
 		{ name: 'Errors', values: wave(20, 3, 40).map((v, i) => (i === 12 ? null : v)) }
 	];
+	const trend = x.map((_, i) => 400 + i * 6);
+	const band = { lo: trend.map((v) => v - 60), hi: trend.map((v) => v + 60), label: 'Forecast range' };
+	const powers = Array.from({ length: 12 }, (_, i) => i + 1);
+	const growth = [{ name: 'Load', values: powers.map((i) => Math.round(2 ** i * (1 + (i % 3) / 5))) }];
 	// Deterministic pseudo-normal sample
 	const sample = Array.from({ length: 600 }, (_, i) => { const u = ((i * 9301 + 49297) % 233280) / 233280, v = ((i * 7919 + 12345) % 104729) / 104729; return 180 + 45 * Math.sqrt(-2 * Math.log(u || 0.001)) * Math.cos(2 * Math.PI * v); });
 	let brushed = $state<[number, number] | null>(null);
@@ -34,6 +38,9 @@
 	<div class="grid">
 		<div class="wide"><LineChart title="Traffic" subtitle="Daily, last 30 days" {x} series={req} /></div>
 		<div class="wide"><LineChart title="Throughput (area)" area x={x} series={[req[0]]} /></div>
+		<LineChart title="Forecast" subtitle="Range band, reference line, x formatter" {x} series={[{ name: 'Requests', values: trend }]} {band} referenceLines={[{ value: 500, label: 'Capacity target' }]} xFormat={(v) => `Day ${Math.round((+v - t0) / day) + 1}`} />
+		<LineChart title="Load growth" subtitle="Log y axis" x={powers} series={growth} yScale="log" />
+		<div class="fill"><LineChart title="Fills its container" subtitle="height=fill in a 300px box" height="fill" {x} series={req} /></div>
 		<LineChart title="Traffic by source" subtitle="Stacked area" area stacked {x} series={req} />
 		<LineChart title="Traffic mix" subtitle="100% stacked area" area stacked="percent" {x} series={req} />
 		<BarChart title="Revenue by region" subtitle="Grouped" categories={q} series={rev} yFormat={(n) => `$${n}k`} />
@@ -52,6 +59,8 @@
 			<StatTile label="Error rate" value="0.8%" delta={12.5} deltaGoodDirection="down" spark={[4, 3, 5, 6, 6, 7, 8]} />
 			<StatTile label="p95 latency" value={184} format={(n) => `${n} ms`} delta={-6} deltaGoodDirection="down" />
 			<StatTile label="Signups" value={942} delta={0} />
+			<StatTile size="sm" label="Compact" value={942} delta={1.5} />
+			<div class="big"><StatTile label="Custom size" value={942} /></div>
 		</div>
 		<DonutChart title="Browser share" slices={share} format={(n) => `${n}%`} centerLabel="Sessions" />
 		<div class="card">
@@ -62,6 +71,8 @@
 </div>
 
 <style>
+	.fill { height: 300px; }
+	.big { --trc-stat-value-size: 48px; }
 	.pg { max-width: 1000px; margin: 0 auto; padding: 24px 16px 80px; }
 	header { display: flex; justify-content: space-between; align-items: center; }
 	header a { color: var(--tr-primary); font-weight: 600; text-decoration: none; }

@@ -5,6 +5,25 @@ export const seriesColor = (i: number) => `var(--trc-s${(i % MAX_SERIES) + 1})`;
 export const linear = (d0: number, d1: number, r0: number, r1: number) => (v: number) =>
 	r0 + ((v - d0) / (d1 - d0 || 1)) * (r1 - r0);
 
+/** True for a finite value > 0: the only values a log axis can place. */
+export const isPos = (v: number | null | undefined): v is number => v != null && v > 0 && isFinite(v);
+
+/** Base-10 log scale; non-positive input clamps to the domain start. */
+export const logLinear = (d0: number, d1: number, r0: number, r1: number) => {
+	const f = linear(Math.log10(d0), Math.log10(d1), r0, r1);
+	return (v: number) => f(Math.log10(v > 0 ? v : d0));
+};
+
+/** Ticks at powers of 10 covering [min, max]; the domain snaps outward to those powers. */
+export function logTicks(min: number, max: number) {
+	const lo = Math.floor(Math.log10(min));
+	let hi = Math.ceil(Math.log10(max));
+	if (hi === lo) hi++;
+	const ticks: number[] = [];
+	for (let k = lo; k <= hi; k++) ticks.push(10 ** k);
+	return { ticks, min: 10 ** lo, max: 10 ** hi };
+}
+
 export function niceTicks(min: number, max: number, count = 5) {
 	if (min === max) { min -= 1; max += 1; }
 	const raw = (max - min) / count;

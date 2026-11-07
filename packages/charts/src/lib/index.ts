@@ -6,4 +6,4 @@ export { default as Sparkline } from './Sparkline.svelte';
 export { default as ScatterChart } from './ScatterChart.svelte';
 export { default as StatTile } from './StatTile.svelte';
 export { seriesColor, niceTicks, linear } from './util.js';
-export type { Series, ScatterPoint } from './types.js';
+export type { Series, ScatterPoint, Band, ReferenceLine } from './types.js';
