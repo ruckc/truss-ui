@@ -16,6 +16,7 @@ import InputGroupHarness from './InputGroupHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
 import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
+import RovingHarness from './RovingHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { hs } from './state.svelte';
 
@@ -82,7 +83,7 @@ const makeRows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1
 
 export const builders: Record<string, Builder> = {
 	// ───────────── actions
-	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
+	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', shortcut: c.shortcut as string | undefined, 'aria-describedby': c.describedby as string | undefined, children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
 	ButtonGroup: { component: ButtonGroupHarness, props: (c) => ({ vertical: c.vertical, fill: c.fill, count: c.count, variant: c.variant }) },
 	SegmentedControl: {
 		component: K.SegmentedControl,
@@ -167,8 +168,8 @@ export const builders: Record<string, Builder> = {
 	GridLayout: {
 		component: K.GridLayout,
 		props: (c) => bind(clean({
-			cols: c.cols, editable: c.editable, rowHeight: 60, gap: 8, handle: c.handle ? '.hd' : undefined, breakpoints: c.breakpoints ? { 0: 3, 700: c.cols } : undefined, onchange: fn('change'),
-			tile: rich(({ item }: any) => `<div class="tilebox" style="border:1px solid var(--tr-outline-variant);background:var(--tr-surface-container);border-radius:8px;padding:4px"><div class="hd" data-testid="hd-${item.id}" style="font-weight:600">Tile ${item.id}</div><span data-testid="in-${item.id}">body</span></div>`)
+			cols: c.cols, editable: c.editable, rowHeight: c.defaults ? undefined : 60, gap: c.defaults ? undefined : 8, handle: c.handle ? '.hd' : undefined, breakpoints: c.breakpoints ? { 0: 3, 700: c.cols } : undefined, onchange: fn('change'),
+			tile: rich(({ item }: any) => `<div class="tilebox" style="border:1px solid var(--tr-outline-variant);background:var(--tr-surface-container);border-radius:8px;padding:4px"><div class="hd" data-testid="hd-${item.id}" style="font-weight:600">Tile ${item.id}</div><span data-testid="in-${item.id}">body</span>${c.interactive ? `<button type="button" data-testid="btn-${item.id}">Act</button>` : ''}</div>`)
 		}), 'items', [
 			{ id: 'a', x: 0, y: 0, w: 4, h: 2 }, { id: 'b', x: 4, y: 0, w: 4, h: 2, static: !!c.withStatic }, { id: 'c', x: 8, y: 0, w: 4, h: 2, minW: 2, maxW: 6, minH: 1 }, { id: 'd', x: 0, y: 2, w: 6, h: 2 }
 		].map((i) => ({ ...i, x: Math.min(i.x, c.cols - i.w) })))
@@ -188,7 +189,7 @@ export const builders: Record<string, Builder> = {
 					clean({
 						variant: c.variant,
 						panel: rich((id) => `<p data-testid="panel-${id}">Panel ${id}</p>`),
-						onclose: (id: string) => { hs.event('close', [id]); hs.vals.tabs = hs.vals.tabs.filter((t: any) => t.id !== id); },
+						onclose: (id: string) => { hs.event('close', [id]); hs.vals.tabs = hs.vals.tabs.filter((t: any) => (c.closeAll ? false : t.id !== id)); },
 						onreorder: fn('reorder')
 					}),
 					'tabs',
@@ -200,8 +201,9 @@ export const builders: Record<string, Builder> = {
 	},
 	HoverCard: { component: K.HoverCard, props: (c) => clean({ label: 'Record preview', placement: c.placement, openDelay: c.timing === 'fast' ? 50 : undefined, closeDelay: c.timing === 'fast' ? 150 : undefined, load: c.load ? async () => { await sleep(150); return 'Ada Lovelace'; } : undefined, trigger: html('<a href="#rec" data-testid="hc-trigger">Record 42</a>'), children: rich((v) => `<span data-testid="hc-body">${v ?? 'Static preview'} <button type="button" data-testid="hc-action">Open</button></span>`) }) },
 	Stepper: { component: K.Stepper, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, panel: c.panel ? rich((i) => `<p data-testid="step-panel">Step ${i + 1}</p>`) : undefined }), 'current', c.current) },
-	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
-	TreeAdvanced: { component: TreeAdvancedHarness, props: (c) => clean({ folders: c.folders, per: c.per, expandAll: c.expandAll, virtual: c.virtual, multiple: c.multiple, draggable: c.draggable, menu: c.menu, actions: c.actions, activate: c.activate, rowHeight: c.rowHeight }), settle: 30 },
+	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); if (c.lazy === 'fail') throw new Error('load failed'); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
+	Roving: { component: RovingHarness, props: (c) => clean({ orientation: c.orientation, wrap: c.wrap, selector: c.selector, rtl: c.rtl }) },
+	TreeAdvanced: { component: TreeAdvancedHarness, props: (c) => clean({ folders: c.folders, per: c.per, expandAll: c.expandAll, virtual: c.virtual, multiple: c.multiple, draggable: c.draggable, menu: c.menu, actions: c.actions, activate: c.activate, rowHeight: c.rowHeight, height: c.height, selected0: c.selected0, menuEmpty: c.menuEmpty, canDropAll: c.canDropAll }), settle: 30 },
 	Breadcrumbs: {
 		component: K.Breadcrumbs,
 		props: (c) => ({ max: c.max, onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
