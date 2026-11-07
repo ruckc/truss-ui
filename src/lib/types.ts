@@ -46,6 +46,16 @@ export type Column<R> = {
 	filter?: 'text' | 'select' | 'number';
 	/** Choices for `filter: 'select'` (defaults to the distinct values in the data). */
 	filterOptions?: string[];
+	/**
+	 * Makes the column's cells editable in place. Move into a row's cells with the Right Arrow, then press Enter or F2 (or
+	 * double-click) to edit; Enter saves, Escape cancels, Tab / Shift+Tab save and move to the next / previous editable cell,
+	 * clicking elsewhere saves. A function decides per row. The table reports `oncommit(row, key, value)` and never changes `rows`.
+	 * The default editor is an Input, a NumberInput for `type: 'number'` (value `number | null`), or a Select when `options`
+	 * (or `filterOptions`) is given. A table-level `editCell` snippet replaces the editor.
+	 */
+	editable?: boolean | ((row: R) => boolean);
+	/** Choices for the Select editor of an editable column: plain strings, or `{ value, label }` pairs. */
+	options?: (string | { value: string | number; label?: string })[];
 };
 
 export type ColumnFilters = Record<string, string | string[] | { min?: number; max?: number } | undefined>;

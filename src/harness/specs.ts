@@ -105,6 +105,7 @@ export const specs: Record<string, Spec> = {
 		mode: 'pairwise'
 	},
 	DataTableOps: { options: { virtual: B, pagination: B, selectable: B, loading: B, stale: B, menu: B, cancel: B, showStatus: B }, where: (c) => !(c.virtual && c.pagination), mode: 'pairwise' },
+	DataTableEdit: { options: { host: ['flex', 'grid', 'fixed'], fill: ['height', 'none'], virtual: B, tree: B, selectable: B, custom: B, count: [5, 200] }, where: (c) => !(c.virtual && c.count === 5), mode: 'pairwise' },
 	DataTableCells: { options: { mode: ['none', 'column', 'table', 'fallback', 'both'] }, mode: 'full' },
 	Timeline: { options: { kinds: B, icons: B, descriptions: B, body: B, count: [0, 1, 5] }, mode: 'full' },
 	Tag: { options: { intent: ['neutral', ...intents4, 'secondary'], variant: ['tonal', 'outlined'], size: sizes2, icon: B, removable: B, clickable: B, extras: B }, mode: 'full' },
