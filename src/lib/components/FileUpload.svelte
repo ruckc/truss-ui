@@ -2,6 +2,7 @@
 	import Button from './Button.svelte';
 	import Icon from '../icons/Icon.svelte';
 	import ProgressBar from './ProgressBar.svelte';
+	import type { Snippet } from 'svelte';
 	import type { UploadItem, UploadResult } from '../types.js';
 
 	let {
@@ -13,7 +14,11 @@
 		upload,
 		label = 'Upload files',
 		hint,
-		disabled = false
+		disabled = false,
+		paste = false,
+		onfiles,
+		list = true,
+		prompt
 	}: {
 		files?: UploadItem[];
 		/** e.g. ".csv,image/*,application/pdf" */
@@ -32,6 +37,21 @@
 		label?: string;
 		hint?: string;
 		disabled?: boolean;
+		/**
+		 * Accept files from the clipboard (e.g. a pasted screenshot). `true` / `'zone'`: when the drop zone has focus.
+		 * `'document'`: anywhere on the page (the listener is removed on unmount). Pasted files go through the same
+		 * `accept`, `maxSize`, `maxFiles` and replace-mode rules as chosen or dropped ones. Pasted text is left alone.
+		 */
+		paste?: boolean | 'zone' | 'document';
+		/**
+		 * Called with the files that passed validation, as soon as they are added (choose, drop or paste), with or without `upload`.
+		 * Without `upload`, the items simply stay `ready`: they never enter an uploading or done state.
+		 */
+		onfiles?: (files: File[]) => void;
+		/** Show the list of files below the zone. Set false when you consume the file yourself; a rejected file is then reported in one line under the zone. */
+		list?: boolean;
+		/** Replaces the visible "Drop files here or browse" text. The whole zone stays a button that opens the file picker, named by `label`. */
+		prompt?: string | Snippet;
 	} = $props();
 
 	/** One file at a time: a new file replaces the current one. */
@@ -78,12 +98,25 @@
 			return { id, file, status: error ? 'error' : 'ready', progress: 0, error };
 		});
 		files = [...files, ...fresh];
+		const ok = fresh.filter((f) => f.status === 'ready');
+		if (ok.length) onfiles?.(ok.map((f) => f.file));
 		fresh.filter((f) => f.status === 'ready').forEach(run);
 	}
 	function remove(it: UploadItem) {
 		ctrls.get(it.id)?.abort();
 		files = files.filter((f) => f.id !== it.id);
 	}
+	function pasted(e: ClipboardEvent) {
+		if (disabled || e.defaultPrevented || !e.clipboardData?.files.length) return;
+		e.preventDefault();
+		add(e.clipboardData.files);
+	}
+	$effect(() => {
+		if (paste !== 'document') return;
+		document.addEventListener('paste', pasted);
+		return () => document.removeEventListener('paste', pasted);
+	});
+	const firstError = $derived(files.find((f) => f.status === 'error'));
 	function drop(e: DragEvent) {
 		e.preventDefault();
 		over = false; depth = 0;
@@ -101,9 +134,12 @@
 		ondragover={(e) => e.preventDefault()}
 		ondragleave={() => { if (--depth <= 0) { over = false; depth = 0; } }}
 		ondrop={drop}
+		onpaste={paste === true || paste === 'zone' ? pasted : undefined}
 	>
 		<span class="ic"><Icon name="upload" size={20} /></span>
-		<div><strong>Drop files here</strong> or <span class="link">browse</span></div>
+		{#if typeof prompt === 'string'}<div>{prompt}</div>
+		{:else if prompt}{@render prompt()}
+		{:else}<div><strong>Drop files here</strong> or <span class="link">browse</span></div>{/if}
 		{#if hint || accept || maxSize}
 			<div class="hint">{hint ?? [accept && `Accepted: ${accept}`, maxSize != null && `Max ${fmt(maxSize)}`].filter(Boolean).join(' · ')}</div>
 		{/if}
@@ -111,7 +147,9 @@
 			onchange={(e) => { if (e.currentTarget.files) add(e.currentTarget.files); e.currentTarget.value = ''; }} />
 	</div>
 
-	{#if files.length}
+	{#if !list}
+		{#if firstError}<div class="err solo" role="alert">{firstError.file.name}: {firstError.error}</div>{/if}
+	{:else if files.length}
 		<ul class="list" aria-label="Files">
 			{#each files as it (it.id)}
 				<li data-status={it.status}>
@@ -151,5 +189,6 @@
 	.name { display: flex; gap: 8px; justify-content: space-between; }
 	.name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 	.size { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; flex: none; }
+	.solo { margin-top: 6px; }
 	.err { color: var(--tr-danger); font-size: var(--tr-text-sm); }
 </style>
