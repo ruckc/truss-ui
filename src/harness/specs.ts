@@ -69,7 +69,7 @@ export const specs: Record<string, Spec> = {
 	AspectRatio: { options: { ratio: [N, 1, '4/3', '21:9'] }, mode: 'full' },
 	Image: { options: { src: ['ok', 'broken'], ratio: [N, 1], fit: ['cover', 'contain'], placeholder: B }, mode: 'full' },
 	DescriptionList: { options: { layout: ['stacked', 'inline', 'grid'], dividers: B, source: ['items', 'children'] }, mode: 'full' },
-	List: { options: { ordered: B, marker: ['disc', 'check', 'dash', 'none'], gap: [1, 2, 3, 4, 5, 6], size: sizes2, plain: B }, mode: 'pairwise' },
+	List: { options: { ordered: B, marker: ['disc', 'check', 'dash', 'none'], gap: [1, 2, 3, 4, 5, 6], size: sizes2, plain: B, lead: B, leadWeight: ['medium', 'semibold', 'bold'] }, mode: 'pairwise' },
 	Container: { options: { size: ['sm', 'md', 'lg', 'full'], as: ['div', 'main'] }, mode: 'full' },
 	Stack: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'stretch'], as: ['div', 'section'] }, mode: 'full' },
 	Cluster: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'baseline', 'stretch'], justify: ['start', 'center', 'end', 'between'] }, mode: 'full' },

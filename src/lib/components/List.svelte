@@ -15,12 +15,16 @@
 	 * `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`).
 	 * The default marker colour is the primary token, which reaches at least 3:1 contrast against
 	 * `--tr-surface` in both the light and the dark theme. A custom colour must meet that bar too.
+	 *
+	 * `ListItem`s can open with a bold lead-in (`lead`). `leadWeight` sets its weight, and
+	 * `--tr-list-lead-color` (default `--tr-on-surface`) sets its colour.
 	 */
 	let {
 		ordered = false,
 		marker = 'disc',
 		gap = 2,
 		size = 'md',
+		leadWeight = 'semibold',
 		class: klass = '',
 		children,
 		...rest
@@ -32,6 +36,8 @@
 		/** Space between items, from the `--tr-space-*` scale. */
 		gap?: 1 | 2 | 3 | 4 | 5 | 6;
 		size?: 'sm' | 'md';
+		/** Weight of `ListItem` lead-ins: `medium` (500), `semibold` (600, the default) or `bold` (700). */
+		leadWeight?: 'medium' | 'semibold' | 'bold';
 		class?: string;
 		/** `ListItem`s, or plain `li` elements. */
 		children?: Snippet;
@@ -48,6 +54,7 @@
 	data-marker={effective}
 	data-size={size}
 	data-gap={gap}
+	data-lead-weight={leadWeight}
 	{...rest}
 >
 	{@render children?.()}
@@ -63,6 +70,11 @@
 		list-style-position: outside;
 	}
 	.list[data-size='sm'] { font-size: var(--tr-text-sm); }
+
+	/* lead-in weight, read by ListItem's .lead */
+	.list[data-lead-weight='medium'] { --tr-list-lead-weight: 500; }
+	.list[data-lead-weight='semibold'] { --tr-list-lead-weight: 600; }
+	.list[data-lead-weight='bold'] { --tr-list-lead-weight: 700; }
 
 	.list[data-marker='disc'] { list-style-type: disc; }
 	.list[data-marker='decimal'] { list-style-type: decimal; }
