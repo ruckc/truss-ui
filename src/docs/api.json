@@ -1404,6 +1404,35 @@
 				"doc": "When false, clearing the field commits `min ?? 0` instead of `null`. Defaults to true."
 			},
 			{
+				"name": "nullable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Treat `null` as \"off\": a built-in switch (named \"Enable <label>\") sits beside the field, the field is disabled and shows `offLabel` while off. Clearing the text of an enabled field keeps the current number instead of committing `null`; turn the switch off for that."
+			},
+			{
+				"name": "offLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Off'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text shown while a `nullable` field is off. Defaults to \"Off\"."
+			},
+			{
+				"name": "defaultValue",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What turning a `nullable` field on restores when there is no earlier number to return to. Falls back to `min ?? 0`."
+			},
+			{
 				"name": "onchange",
 				"type": "(value: number | null) => void",
 				"required": false,
@@ -2115,7 +2144,7 @@
 		"props": [
 			{
 				"name": "value",
-				"type": "number | [number, number]",
+				"type": "number | [number, number] | null",
 				"required": false,
 				"default": "0",
 				"bindable": true,
@@ -2218,6 +2247,35 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Highest number the box accepts. Defaults to `max`. The thumb stays on the track while the bound value keeps the typed number."
+			},
+			{
+				"name": "nullable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Let the value be `null` (\"off\"). A built-in switch named \"Enable <label>\" is added to the same labelled control; while off, the thumb rests at the start of the track, the value reads `offLabel` and the slider and number box are inert. Single-value sliders only: a range slider ignores it."
+			},
+			{
+				"name": "offLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Off'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text shown instead of the value while a `nullable` slider is off. Defaults to \"Off\"."
+			},
+			{
+				"name": "defaultValue",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What switching a `nullable` slider on restores when there is no earlier value to return to. Falls back to `min`."
 			},
 			{
 				"name": "disabled",
@@ -3360,6 +3418,44 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "paste",
+				"type": "boolean | 'zone' | 'document'",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accept files from the clipboard (e.g. a pasted screenshot). `true` / `'zone'`: when the drop zone has focus. `'document'`: anywhere on the page (the listener is removed on unmount). Pasted files go through the same `accept`, `maxSize`, `maxFiles` and replace-mode rules as chosen or dropped ones. Pasted text is left alone."
+			},
+			{
+				"name": "onfiles",
+				"type": "(files: File[]) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the files that passed validation, as soon as they are added (choose, drop or paste), with or without `upload`. Without `upload`, the items simply stay `ready`: they never enter an uploading or done state."
+			},
+			{
+				"name": "list",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the list of files below the zone. Set false when you consume the file yourself; a rejected file is then reported in one line under the zone."
+			},
+			{
+				"name": "prompt",
+				"type": "string | Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the visible \"Drop files here or browse\" text. The whole zone stays a button that opens the file picker, named by `label`."
 			}
 		],
 		"source": "src/lib/components/FileUpload.svelte"
@@ -3739,6 +3835,16 @@
 			}
 		],
 		"source": "src/lib/components/Divider.svelte"
+	},
+	{
+		"name": "FloatingPanel",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A translucent panel floated over a full-bleed canvas at a corner: stacks with measured offsets, can fade while the pointer is in the centre (kept on hover, drag and focus), and tucks away with a touch toggle.",
+		"notes": "",
+		"extends": [],
+		"props": [],
+		"source": "src/lib/components/FloatingPanel.svelte"
 	},
 	{
 		"name": "Footer",
@@ -5494,6 +5600,91 @@
 		"source": "src/lib/components/Drawer.svelte"
 	},
 	{
+		"name": "FloatingTip",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A controlled tooltip that follows the pointer inside a container: for canvas and SVG marks, map features and any hover target you cannot wrap in a Tooltip. It flips at the container edges and never takes pointer events.",
+		"notes": "A controlled, pointer-following tooltip for things that are not elements you can wrap: canvas and SVG marks, map features, chart hit-areas. You drive it from your own pointer handlers; it only positions and shows the bubble.",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the tip is shown."
+			},
+			{
+				"name": "x",
+				"type": "number",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pointer position in px relative to the top-left of `container` (for a mouse event: `e.clientX - rect.left`, or `e.offsetX` when the event target is the container itself)."
+			},
+			{
+				"name": "y",
+				"type": "number",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "container",
+				"type": "HTMLElement | null | undefined",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The element the coordinates are relative to. The tip flips to stay inside its bounds."
+			},
+			{
+				"name": "text",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Plain-text content."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Rich (non-interactive) content; the tip is `pointer-events: none`, so put no links or buttons in it."
+			},
+			{
+				"name": "id",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Set an `id` so the hovered element can reference the tip with `aria-describedby`."
+			},
+			{
+				"name": "offset",
+				"type": "number",
+				"required": false,
+				"default": "12",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Gap in px between the pointer and the tip."
+			}
+		],
+		"source": "src/lib/components/FloatingTip.svelte"
+	},
+	{
 		"name": "HoverCard",
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
@@ -6521,6 +6712,145 @@
 		"source": "src/lib/components/Image.svelte"
 	},
 	{
+		"name": "ImageCompare",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A before/after image comparison: a draggable, keyboard-operable divider (horizontal or vertical), a transparency checkerboard, and split, side-by-side, before and after modes with an optional built-in switcher.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "before",
+				"type": "string | Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "An image URL, or a snippet rendering the content."
+			},
+			{
+				"name": "after",
+				"type": "string | Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "beforeLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Before'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "afterLabel",
+				"type": "string",
+				"required": false,
+				"default": "'After'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "position",
+				"type": "number",
+				"required": false,
+				"default": "50",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where the divider sits, 0 to 100 (percent of the frame showing the before side)."
+			},
+			{
+				"name": "orientation",
+				"type": "'horizontal' | 'vertical'",
+				"required": false,
+				"default": "'horizontal'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Layout direction."
+			},
+			{
+				"name": "ratio",
+				"type": "number | string",
+				"required": false,
+				"default": "16 / 9",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "fit",
+				"type": "'contain' | 'cover'",
+				"required": false,
+				"default": "'contain'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "checkerboard",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A transparency checkerboard behind each side (token-driven, light and dark)."
+			},
+			{
+				"name": "mode",
+				"type": "('split' | 'side-by-side' | 'before' | 'after')",
+				"required": false,
+				"default": "'split'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "`split` shows the divider; `side-by-side` shows both; `before` / `after` show one."
+			},
+			{
+				"name": "toolbar",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a built-in switcher for `mode`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Comparison'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of the divider slider."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/ImageCompare.svelte"
+	},
+	{
 		"name": "Tag",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
@@ -7050,6 +7380,24 @@
 				"doc": "Label the end of each bar (the stack total when stacked)."
 			},
 			{
+				"name": "reference",
+				"type": "({ value: number; label?: string }) | ({ value: number; label?: string })[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "One or more labelled reference lines (a target, a limit, an average) drawn across the plot at a value on the value axis. They extend the axis domain so they are always visible."
+			},
+			{
+				"name": "details",
+				"type": "string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra text per category (same order as `categories`), shown under the category name in the tooltip and as a Details column in the table view."
+			},
+			{
 				"name": "yFormat",
 				"type": "(n: number) => string",
 				"required": false,
@@ -7061,6 +7409,244 @@
 			}
 		],
 		"source": "packages/charts/src/lib/BarChart.svelte"
+	},
+	{
+		"name": "ColorScale",
+		"package": "@ruckc/truss-chart",
+		"category": "Charts",
+		"summary": "A gradient legend for continuous colour scales: caption, low/high (and optional mid) labels, sequential or diverging palette, horizontal or vertical.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "low",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label at the low end, e.g. `0%`."
+			},
+			{
+				"name": "high",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label at the high end, e.g. `40+%`."
+			},
+			{
+				"name": "mid",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Optional label at the midpoint (the neutral stop of a diverging scale)."
+			},
+			{
+				"name": "caption",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible caption above the bar (horizontal) or beside it (vertical)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name. Defaults to \"caption: low to high\", e.g. \"Error rate: 0% to 40+%\"."
+			},
+			{
+				"name": "palette",
+				"type": "ScaleKind",
+				"required": false,
+				"default": "'sequential'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which palette ramp to draw; match the ramp your marks use."
+			},
+			{
+				"name": "vertical",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Bar runs bottom (low) to top (high) instead of left to right."
+			},
+			{
+				"name": "size",
+				"type": "number",
+				"required": false,
+				"default": "200",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Bar length in px."
+			}
+		],
+		"source": "packages/charts/src/lib/ColorScale.svelte"
+	},
+	{
+		"name": "DensityChart",
+		"package": "@ruckc/truss-chart",
+		"category": "Charts",
+		"summary": "A canvas density plot for 10^5 to 10^6 points: a binned heatmap when zoomed out, individual markers when zoomed in, with pan, zoom, hit-test tooltip and a binned table view.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "points",
+				"type": "DensityPoint[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Object input, convenient up to ~10^5 points. `group` picks the palette colour of markers and a legend entry (max 8)."
+			},
+			{
+				"name": "xs",
+				"type": "ArrayLike<number>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Typed-array input for 10^5 to 10^6+ points (used as-is, no copy); wins over `points` when both `xs` and `ys` are set."
+			},
+			{
+				"name": "ys",
+				"type": "ArrayLike<number>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "groupIds",
+				"type": "Uint8Array",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Optional palette slot (0-7) per point for typed-array input, with `groupNames` naming the slots."
+			},
+			{
+				"name": "groupNames",
+				"type": "string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the title."
+			},
+			{
+				"name": "height",
+				"type": "number",
+				"required": false,
+				"default": "320",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height in pixels (or any CSS length)."
+			},
+			{
+				"name": "xLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "yLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "xFormat",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "fmtValue",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats x-axis numbers."
+			},
+			{
+				"name": "yFormat",
+				"type": "(n: number) => string",
+				"required": false,
+				"default": "fmtValue",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats value-axis numbers and tooltip values."
+			},
+			{
+				"name": "cellSize",
+				"type": "number",
+				"required": false,
+				"default": "8",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heatmap cell edge in CSS px."
+			},
+			{
+				"name": "markerThreshold",
+				"type": "number",
+				"required": false,
+				"default": "2",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Switch from heatmap to individual markers once the visible points number at most this many per heatmap cell. Colour ramp: `--trc-seq-1` … `--trc-seq-9` (low to high count); falls back to a built-in colour-blind-safe ramp."
+			},
+			{
+				"name": "markerSize",
+				"type": "number",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Marker edge in CSS px."
+			}
+		],
+		"source": "packages/charts/src/lib/DensityChart.svelte"
 	},
 	{
 		"name": "DonutChart",
@@ -7282,13 +7868,13 @@
 			},
 			{
 				"name": "height",
-				"type": "number",
+				"type": "number | 'fill'",
 				"required": false,
 				"default": "240",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Height in pixels (or any CSS length)."
+				"doc": "Plot height in px (default 240), or `'fill'` to size to the container's height. `'fill'` measures the parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex track with a fixed size). A parent with `height: auto` collapses to the 120px minimum."
 			},
 			{
 				"name": "area",
@@ -7318,7 +7904,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Force the value axis to include zero."
+				"doc": "Ensures 0 is inside the y-domain. It does not draw a line at 0: add `referenceLines={[{ value: 0 }]}` for that."
 			},
 			{
 				"name": "directLabels",
@@ -7339,6 +7925,54 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Formats value-axis numbers and tooltip values."
+			},
+			{
+				"name": "xFormat",
+				"type": "(x: number | Date) => string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Formats x values (a Date when `x` holds Dates) for axis ticks, tooltip and table. Default: number or date-aware short format."
+			},
+			{
+				"name": "band",
+				"type": "Band",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A chart-level shaded envelope drawn behind the lines (e.g. a confidence or min/max range). `lo` and `hi` align with `x` by index; `null` in either leaves a gap. It widens the y-domain, appears in the tooltip and table as `lo – hi` under `label` (default \"Band\"), and uses `color` (default: the first series' colour). Ignored when `stacked` is on."
+			},
+			{
+				"name": "referenceLines",
+				"type": "ReferenceLine[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Emphasised, labelled horizontal lines. Their values widen the y-domain; they are also announced in the chart's accessible name and listed under the table view."
+			},
+			{
+				"name": "xScale",
+				"type": "'linear' | 'log'",
+				"required": false,
+				"default": "'linear'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`'log'` plots x on a base-10 log axis with ticks at powers of 10. Points with x <= 0 are dropped (not drawn, not in the tooltip or table). Ignored for Date x values."
+			},
+			{
+				"name": "yScale",
+				"type": "'linear' | 'log'",
+				"required": false,
+				"default": "'linear'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`'log'` plots y on a base-10 log axis with ticks at powers of 10. Values <= 0 (including band and reference values) are treated as missing and shown as an em dash; area fills run down to the axis minimum. `stacked` is ignored (series draw independently)."
 			}
 		],
 		"source": "packages/charts/src/lib/LineChart.svelte"
@@ -7591,6 +8225,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Recent values for a trailing trend line."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`'sm'` uses `--tr-text-xl` for the value and tighter padding. The value size can also be set from outside with the `--trc-stat-value-size` custom property (default 28px)."
 			}
 		],
 		"source": "packages/charts/src/lib/StatTile.svelte"
