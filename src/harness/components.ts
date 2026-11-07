@@ -42,6 +42,16 @@ const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAA
 const manyOptions = Array.from({ length: 30 }, (_, i) => ({ value: i === 0 ? 'a' : `o${i}`, label: `Option ${i}` }));
 const load = async (q: string) => { await sleep(15); return people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
 const upload = async (_f: File, progress: (n: number) => void) => { for (const p of [25, 60, 100]) { await sleep(10); progress(p); } };
+/** Optional misbehaving sources/uploaders for error and abort paths (`loader` / `uploader` combo keys). */
+const failLoad = async () => { await sleep(5); throw new Error('boom'); };
+const slowLoad = async (q: string, signal: AbortSignal) => { await sleep(q === 'slow' ? 300 : 10); return signal.aborted ? [] : people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
+const slowFailLoad = async () => { await sleep(120); throw new Error('late boom'); };
+const loaderFor = (k: unknown) => (k === 'fail' ? failLoad : k === 'slow' ? slowLoad : k === 'slowFail' ? slowFailLoad : load);
+const uploaderFor = (k: unknown) =>
+	k === 'fail' ? async () => { await sleep(5); throw new Error('Server said no'); }
+	: k === 'failPlain' ? async () => { await sleep(5); throw 'nope'; }
+	: k === 'hang' ? (_f: File, _p: (n: number) => void, signal: AbortSignal) => new Promise<void>((_, rej) => signal.addEventListener('abort', () => rej(new Error('aborted'))))
+	: upload;
 
 const menuItems = (c: Combo) => {
 	const items: any[] = [];
@@ -106,9 +116,9 @@ export const builders: Record<string, Builder> = {
 	FormGroup: { component: K.FormGroup, props: (c) => clean({ label: 'Email', labelFor: c.labelFor ? 'fg-ctl' : undefined, helper: c.helper ? 'We never share it' : undefined, error: c.error ? 'Required' : undefined, required: c.required, inline: c.inline, children: html('<input id="fg-ctl" aria-label="Email control" />') }) },
 
 	// ───────────── choice
-	Select: { component: K.Select, props: (c) => bind(clean({ options: c.many ? manyOptions : people, label: c.label ? 'Pick' : undefined, ariaLabel: c.label ? undefined : 'Pick', searchable: c.searchable, disabled: c.disabled, error: c.error ? 'Required' : undefined, size: c.size, placeholder: c.placeholder ? 'Choose one…' : undefined }), 'value', opt(c.value)) },
-	Combobox: { component: K.Combobox, props: (c) => bind(clean({ ...(c.async ? { loadOptions: load } : { options: people }), label: c.label ? 'Person' : undefined, ariaLabel: c.label ? undefined : 'Person', allowCustom: c.allowCustom, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Search…' : undefined, debounce: 10 }), 'value', opt(c.value)), settle: 30 },
-	MultiSelect: { component: K.MultiSelect, props: (c) => bind(clean({ ...(c.async ? { loadOptions: load } : { options: people }), label: c.label ? 'Tags' : undefined, ariaLabel: c.label ? undefined : 'Tags', allowCreate: c.allowCreate, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Add…' : undefined, debounce: 10 }), 'value', c.value) },
+	Select: { component: K.Select, props: (c) => bind(clean({ options: c.many ? manyOptions : c.iconOptions ? [{ value: 'a', label: 'Alpha', icon: 'info' }, { value: 'b', label: 'Bravo', disabled: true }, { value: 'c', label: 'Charlie' }, { value: 'd', label: 'Delta', disabled: true }] : people, label: c.label ? 'Pick' : undefined, ariaLabel: c.label ? undefined : 'Pick', searchable: c.searchable, disabled: c.disabled, error: c.error ? 'Required' : undefined, size: c.size, placeholder: c.placeholder ? 'Choose one…' : undefined }), 'value', opt(c.value)) },
+	Combobox: { component: K.Combobox, props: (c) => bind(clean({ ...(c.async ? { loadOptions: loaderFor(c.loader) } : { options: people }), label: c.label ? 'Person' : undefined, ariaLabel: c.label ? undefined : 'Person', allowCustom: c.allowCustom, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Search…' : undefined, debounce: 10 }), 'value', opt(c.value)), settle: 30 },
+	MultiSelect: { component: K.MultiSelect, props: (c) => bind(clean({ ...(c.async ? { loadOptions: loaderFor(c.loader) } : { options: people }), label: c.label ? 'Tags' : undefined, ariaLabel: c.label ? undefined : 'Tags', allowCreate: c.allowCreate, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Add…' : undefined, debounce: 10 }), 'value', c.value) },
 	TagInput: { component: K.TagInput, props: (c) => bind(clean({ label: c.label ? 'Labels' : undefined, ariaLabel: c.label ? undefined : 'Labels', separators: c.semicolon ? [';', 'Enter'] : undefined, allowDuplicates: c.allowDuplicates, validate: c.validate ? (t: string) => (t.length > 5 ? 'Too long' : undefined) : undefined, disabled: c.disabled, error: c.error ? 'Required' : undefined }), 'value', c.value) },
 	Checkbox: { component: K.Checkbox, props: (c) => bind(clean({ indeterminate: c.indeterminate, disabled: c.disabled, hint: c.hint ? 'Some hint' : undefined, children: c.children ? text('Accept') : undefined, 'aria-label': c.children ? undefined : 'Accept' }), 'checked', c.checked) },
 	Switch: { component: K.Switch, props: (c) => bind(clean({ disabled: c.disabled, children: c.children ? text('Notifications') : undefined, 'aria-label': c.children ? undefined : 'Notifications' }), 'checked', c.checked) },
@@ -116,8 +126,8 @@ export const builders: Record<string, Builder> = {
 	Slider: {
 		component: K.Slider,
 		props: (c) => {
-			const [min, max] = c.bounds === '-50-50' ? [-50, 50] : [0, 100];
-			return bind(clean({ min, max, step: c.step, marks: c.marks, disabled: c.disabled, label: c.label ? 'Level' : undefined, ariaLabel: c.label ? undefined : 'Level', format: c.format ? (n: number) => `${n}%` : undefined }), 'value', c.range ? [min + (max - min) * 0.2, min + (max - min) * 0.7] : min + (max - min) * 0.4);
+			const [min, max] = c.bounds === '-50-50' ? [-50, 50] : c.bounds === '5-5' ? [5, 5] : [0, 100];
+			return bind(clean({ min, max, step: c.step, marks: c.marks, disabled: c.disabled, label: c.label ? 'Level' : undefined, ariaLabel: c.label || c.bare ? undefined : 'Level', format: c.format ? (n: number) => `${n}%` : undefined }), 'value', c.range ? [min + (max - min) * 0.2, min + (max - min) * 0.7] : min + (max - min) * 0.4);
 		}
 	},
 	ColorPicker: { component: K.ColorPicker, props: (c) => bind(clean({ label: c.label ? 'Color' : undefined, ariaLabel: c.label ? undefined : 'Color', alpha: c.alpha, disabled: c.disabled, error: c.error ? 'Bad' : undefined, swatches: c.swatches ? undefined : [] }), 'value', c.value) },
@@ -132,12 +142,12 @@ export const builders: Record<string, Builder> = {
 	},
 	DatePicker: { component: K.DatePicker, props: (c) => bind(clean({ label: c.label ? 'Due' : undefined, ariaLabel: c.label ? undefined : 'Due date', min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, disabled: c.disabled, error: c.error ? 'Bad' : undefined, weekStart: c.weekStart, placeholder: c.placeholder ? 'pick a date' : undefined }), 'value', opt(c.value)) },
 	DateRangePicker: { component: K.DateRangePicker, props: (c) => bind(clean({ label: c.label ? 'Period' : undefined, min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, presets: c.presets, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
-	TimePicker: { component: K.TimePicker, props: (c) => bind(clean({ label: c.label ? 'At' : undefined, ariaLabel: c.label ? undefined : 'Time', hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined, placeholder: c.placeholder ? 'time' : undefined }), 'value', opt(c.value)) },
+	TimePicker: { component: K.TimePicker, props: (c) => bind(clean({ label: c.label ? 'At' : undefined, ariaLabel: c.label || c.bare ? undefined : 'Time', hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined, placeholder: c.placeholder ? 'time' : undefined }), 'value', opt(c.value)) },
 	DateTimePicker: { component: K.DateTimePicker, props: (c) => bind(clean({ label: c.label ? 'Deploy at' : undefined, ariaLabelPrefix: c.label ? undefined : 'Deploy at', min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', opt(c.value)) },
 	DateTimeRangePicker: { component: K.DateTimeRangePicker, props: (c) => bind(clean({ label: c.label ? 'Window' : undefined, min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, presets: c.presets, hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
 	TimeRangePicker: { component: K.TimeRangePicker, props: (c) => bind(clean({ label: c.label ? 'Hours' : undefined, hour12: c.hour12, allowOvernight: c.allowOvernight, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
 	DurationInput: { component: K.DurationInput, props: (c) => bind(clean({ label: c.label ? 'Timeout' : undefined, ariaLabel: c.label ? undefined : 'Timeout', units: [...(c.units as string)], min: c.min, max: opt(c.max), presets: c.presets ? undefined : [], placeholder: c.placeholder ? 'e.g. 1h' : undefined, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
-	FileUpload: { component: K.FileUpload, props: (c) => bind(clean({ accept: opt(c.accept), multiple: c.multiple, maxSize: opt(c.maxSize), maxFiles: opt(c.maxFiles), upload: c.upload ? upload : undefined, hint: c.hint ? 'Drop CSVs' : undefined, disabled: c.disabled }), 'files', []) },
+	FileUpload: { component: K.FileUpload, props: (c) => bind(clean({ accept: opt(c.accept), multiple: c.multiple, maxSize: opt(c.maxSize), maxFiles: opt(c.maxFiles), upload: c.upload ? uploaderFor(c.uploader) : undefined, hint: c.hint ? 'Drop CSVs' : undefined, disabled: c.disabled }), 'files', []) },
 
 	// ───────────── layout
 	Card: {
