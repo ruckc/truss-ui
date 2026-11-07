@@ -28,6 +28,8 @@ export { default as ProgressBar } from './components/ProgressBar.svelte';
 export { default as Skeleton } from './components/Skeleton.svelte';
 export { default as Callout } from './components/Callout.svelte';
 export { default as Tag } from './components/Tag.svelte';
+export { default as ToggleChip } from './components/ToggleChip.svelte';
+export { default as ChipGroup } from './components/ChipGroup.svelte';
 export { default as Divider } from './components/Divider.svelte';
 export { default as Avatar } from './components/Avatar.svelte';
 export { default as AvatarGroup } from './components/AvatarGroup.svelte';

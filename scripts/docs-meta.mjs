@@ -79,6 +79,8 @@ export const meta = {
 	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading.'],
 	Timeline: ['Data display', 'A vertical sequence of timestamped events.'],
 	Tag: ['Data display', 'A removable or clickable chip.'],
+	ToggleChip: ['Choice', 'A pill button with a pressed state (aria-pressed), for filters and toggles.'],
+	ChipGroup: ['Choice', 'A wrapping group of toggle chips: single or multi-select, with an optional empty state.'],
 	Badge: ['Data display', 'A small status pill with an intent colour.'],
 	Avatar: ['Data display', 'An image or initials with a stable colour and optional status dot.'],
 	AvatarGroup: ['Data display', 'Overlapping avatars with a +N overflow.'],
