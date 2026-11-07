@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import Button from './Button.svelte';
+	import Drawer from './Drawer.svelte';
 
 	let {
 		start,
@@ -9,6 +11,9 @@
 		sticky = true,
 		variant = 'solid',
 		elevated = true,
+		collapseBelow,
+		menu,
+		menuLabel = 'Menu',
 		class: klass,
 		...rest
 	}: {
@@ -20,15 +25,63 @@
 		variant?: 'solid' | 'translucent';
 		/** Drop the shadow and keep only the bottom border. */
 		elevated?: boolean;
+		/** Viewport width (px, or any CSS length such as `48rem`) at or below which `menu` moves into a drawer behind a menu button. */
+		collapseBelow?: string | number;
+		/** Primary navigation (usually a `<NavList>`). Shown in the centre region when wide, in a drawer when collapsed. */
+		menu?: Snippet;
+		/** Accessible name of the menu button and the drawer title. */
+		menuLabel?: string;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> = $props();
+
+	const uid = $props.id();
+	let collapsed = $state(false);
+	let open = $state(false);
+	let trigger = $state<HTMLElement>();
+
+	$effect(() => {
+		if (collapseBelow == null || !menu) { collapsed = false; return; }
+		const mq = matchMedia(`(max-width: ${typeof collapseBelow === 'number' ? `${collapseBelow}px` : collapseBelow})`);
+		const sync = () => { collapsed = mq.matches; if (!collapsed) open = false; };
+		sync();
+		mq.addEventListener('change', sync);
+		return () => mq.removeEventListener('change', sync);
+	});
+
+	// Close once the visitor navigates: after a plain click on a link inside the drawer (so the router sees the click first) or a history change.
+	function onMenuClick(e: MouseEvent) {
+		const a = (e.target as Element).closest?.('a[href]');
+		if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		setTimeout(() => (open = false), 0);
+	}
+	$effect(() => {
+		if (!open) return;
+		const close = () => (open = false);
+		addEventListener('popstate', close);
+		addEventListener('hashchange', close);
+		return () => { removeEventListener('popstate', close); removeEventListener('hashchange', close); };
+	});
 </script>
 
 <header {...rest} class={['nb', klass]} data-sticky={sticky} data-variant={variant} data-elevated={elevated}>
 	<div class="s">{#if start}{@render start()}{/if}</div>
-	<div class="c">{#if center}{@render center()}{/if}</div>
-	<div class="e">{#if end}{@render end()}{/if}</div>
+	<div class="c">{#if menu && !collapsed}{@render menu()}{/if}{#if center}{@render center()}{/if}</div>
+	<div class="e">
+		{#if end}{@render end()}{/if}
+		{#if menu && collapsed}
+			<span class="mb" bind:this={trigger}>
+				<Button variant="minimal" intent="neutral" icon="menu" aria-label={menuLabel} aria-expanded={open} aria-controls="{uid}-menu" onclick={() => (open = !open)} />
+			</span>
+		{/if}
+	</div>
 </header>
+
+{#if menu && collapsed}
+	<Drawer bind:open title={menuLabel} position="right" size="sm" onclose={() => trigger?.querySelector('button')?.focus()}>
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div id="{uid}-menu" class="drawer-menu" onclick={onMenuClick}>{@render menu()}</div>
+	</Drawer>
+{/if}
 
 <style>
 	.nb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; height: var(--tr-navbar-h, 48px); padding: 0 12px; background: var(--tr-surface-container-low); border-bottom: 1px solid var(--tr-outline-variant); box-shadow: var(--tr-elevation-1); z-index: 20; font-family: var(--tr-font-display, var(--tr-font-sans)); letter-spacing: var(--tr-display-tracking, normal); text-transform: var(--tr-display-transform, none); }
@@ -44,4 +97,7 @@
 	}
 	.s, .c, .e { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.e { justify-content: flex-end; }
+	.mb { display: inline-flex; }
+	.drawer-menu :global(ul) { flex-direction: column; align-items: stretch; }
+	.drawer-menu :global(a) { display: flex; }
 </style>

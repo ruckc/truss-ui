@@ -53,6 +53,8 @@ export { default as FileUpload } from './components/FileUpload.svelte';
 export { default as Timeline } from './components/Timeline.svelte';
 export { default as ColorPicker } from './components/ColorPicker.svelte';
 export { default as Shell } from './components/Shell.svelte';
+export { default as NavLink } from './components/NavLink.svelte';
+export { default as NavList } from './components/NavList.svelte';
 export { default as Footer } from './components/Footer.svelte';
 export { default as SkipLink } from './components/SkipLink.svelte';
 export { default as InputGroup } from './components/InputGroup.svelte';

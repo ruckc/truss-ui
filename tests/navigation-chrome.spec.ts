@@ -137,6 +137,118 @@ if (wanted('Navbar'))
 		});
 	});
 
+// ───────────────────────────── NavLink / NavList
+if (wanted('NavLink'))
+	test.describe('NavLink', () => {
+		for (const [i, c] of sample('NavLink').entries()) {
+			test(title(i, c), async ({ h }) => {
+				await h.mount('NavLink', c);
+				const a = h.stage.getByRole('link', { name: /Docs/ });
+				await expect(a).toHaveAttribute('href', '#here');
+				await expect(a).toHaveAttribute('data-x', 'y'); // rest forwarded
+				if (c.current) await expect(a).toHaveAttribute('aria-current', 'page');
+				else await expect(a).not.toHaveAttribute('aria-current');
+				expect(await a.evaluate((e) => getComputedStyle(e).fontWeight)).toBe(c.current ? '700' : '500');
+				expect(await h.audit()).toEqual([]);
+			});
+		}
+	});
+
+if (wanted('NavList'))
+	test.describe('NavList', () => {
+		for (const [i, c] of sample('NavList').entries()) {
+			test(title(i, c), async ({ h }) => {
+				await h.mount('NavList', c);
+				const nav = h.stage.getByRole('navigation', { name: 'Main' });
+				await expect(nav).toHaveCount(1);
+				await expect(nav.locator('ul > li')).toHaveCount(c.items ? 3 : 1);
+				if (c.items) {
+					await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+					await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+				}
+				const a = (await nav.locator('li').first().boundingBox())!, b = (await nav.locator('li').last().boundingBox())!;
+				if (c.items) {
+					if (c.orientation === 'vertical') expect(b.y).toBeGreaterThan(a.y + a.height - 1);
+					else expect(b.x).toBeGreaterThan(a.x + a.width - 1);
+				}
+				expect(await h.audit()).toEqual([]);
+			});
+		}
+	});
+
+// ───────────────────────────── Navbar: collapse into a drawer
+if (wanted('Navbar'))
+	test.describe('Navbar collapse', () => {
+		const wide = async (h: any) => h.page.setViewportSize({ width: 1100, height: 900 });
+		const narrow = async (h: any) => h.page.setViewportSize({ width: 500, height: 900 });
+		const mount = (h: any, extra = {}) => h.mount('Navbar', { start: true, menu: true, collapseBelow: 700, ...extra });
+
+		test('wide: the menu is inline and there is no menu button', async ({ h }) => {
+			await wide(h);
+			await mount(h);
+			await expect(h.stage.getByRole('navigation', { name: 'Site' })).toBeVisible();
+			await expect(h.stage.getByRole('button', { name: 'Menu' })).toHaveCount(0);
+		});
+
+		test('narrow: button opens a drawer, closes on Escape, focus returns to the trigger', async ({ h }) => {
+			await narrow(h);
+			try {
+				await mount(h);
+				await expect(h.stage.getByRole('navigation', { name: 'Site' })).toHaveCount(0);
+				const btn = h.stage.getByRole('button', { name: 'Menu' });
+				await expect(btn).toHaveAttribute('aria-expanded', 'false');
+				await btn.click();
+				await expect(btn).toHaveAttribute('aria-expanded', 'true');
+				const id = await btn.getAttribute('aria-controls');
+				await expect(h.page.locator(`[id="${id}"]`)).toBeVisible();
+				await expect(h.page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Alpha' })).toBeVisible();
+				expect(await h.audit()).toEqual([]);
+				await h.page.keyboard.press('Escape');
+				await expect(h.page.getByRole('dialog')).toHaveCount(0);
+				await expect(btn).toHaveAttribute('aria-expanded', 'false');
+				await expect(btn).toBeFocused();
+			} finally { await wide(h); }
+		});
+
+		test('narrow: following a link closes the drawer without a reload', async ({ h }) => {
+			await narrow(h);
+			try {
+				await mount(h);
+				await h.page.evaluate(() => { (window as any).__marker = 'kept'; });
+				const btn = h.stage.getByRole('button', { name: 'Menu' });
+				await btn.click();
+				await h.page.getByRole('link', { name: 'Beta' }).click();
+				await expect(h.page.getByRole('dialog')).toHaveCount(0);
+				await expect(btn).toHaveAttribute('aria-expanded', 'false');
+				expect(await h.page.evaluate(() => (window as any).__marker)).toBe('kept');
+				await expect(btn).toBeFocused();
+			} finally { await wide(h); }
+		});
+
+		test('resizing across the breakpoint swaps inline menu and button; open drawer closes', async ({ h }) => {
+			await narrow(h);
+			try {
+				await mount(h);
+				await h.stage.getByRole('button', { name: 'Menu' }).click();
+				await wide(h);
+				await expect(h.page.getByRole('dialog')).toHaveCount(0);
+				await expect(h.stage.getByRole('button', { name: 'Menu' })).toHaveCount(0);
+				await expect(h.stage.getByRole('navigation', { name: 'Site' })).toBeVisible();
+			} finally { await wide(h); }
+		});
+
+		test('collapseBelow accepts a CSS length; without it nothing collapses', async ({ h }) => {
+			await narrow(h);
+			try {
+				await mount(h, { collapseBelow: '40rem' });
+				await expect(h.stage.getByRole('button', { name: 'Menu' })).toHaveCount(1);
+				await mount(h, { collapseBelow: undefined });
+				await expect(h.stage.getByRole('button', { name: 'Menu' })).toHaveCount(0);
+				await expect(h.stage.getByRole('navigation', { name: 'Site' })).toBeVisible();
+			} finally { await wide(h); }
+		});
+	});
+
 // ───────────────────────────── Footer
 if (wanted('Footer'))
 	test.describe('Footer', () => {

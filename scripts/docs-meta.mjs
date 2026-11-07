@@ -58,6 +58,8 @@ export const meta = {
 	Divider: ['Layout', 'A horizontal or vertical rule, optionally labelled.'],
 	SplitPane: ['Layout', 'Two resizable panes by drag or keyboard; nests without double borders.'],
 	Shell: ['Layout', 'The application frame: header, collapsible sidebar, resizable aside and status bar, responsive down to a drawer.'],
+	NavLink: ['Navigation', 'A link for navigation bars: aria-current="page" and an active style when current; a plain anchor, so client routers handle it.'],
+	NavList: ['Navigation', 'A labelled nav landmark wrapping a list of links, horizontal or vertical.'],
 	Footer: ['Layout', 'A page footer (contentinfo landmark) with start, centre and end regions that stack on narrow widths.'],
 	SkipLink: ['Layout', 'A link, hidden until focused, that jumps keyboard users past repeated chrome to the main content (the target needs tabindex="-1").'],
 	Navbar: ['Layout', 'A top bar with start, centre and end regions.'],
