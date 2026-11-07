@@ -1,10 +1,25 @@
 import { test as base, expect, type Browser, type Locator, type Page } from '@playwright/test';
+import { CoverageReport } from 'monocart-coverage-reports';
 import type { Combo } from '../src/harness/combos';
 
 const BASE = `http://localhost:${process.env.PW_PORT ?? 5199}`;
 
 /** Console noise that is expected (intentionally broken image URLs, favicon, sandboxed network). */
 const IGNORE = [/willReadFrequently/, /Failed to load resource/, /favicon/, /ERR_CONNECTION/, /ERR_NAME_NOT_RESOLVED/, /ResizeObserver loop/, /net::ERR/];
+
+const COVERAGE = process.env.COVERAGE === '1';
+
+/** V8 coverage of the library source, mapped back to the original files through Vite's inline source maps. */
+export function coverageReport(name: string) {
+	return new CoverageReport({
+		name,
+		outputDir: `coverage/raw/${name}`,
+		reports: ['raw'],
+		// only what the browser loaded from the dev server's library sources
+		entryFilter: (e) => /\/(src|packages\/[^/]+\/src)\/lib\//.test(e.url) && !/node_modules|\/@vite\/|\/@fs\/.*node_modules/.test(e.url),
+		sourceFilter: (p) => /(^|\/)(src|packages\/[^/]+\/src)\/lib\//.test(p) && !p.includes('node_modules')
+	});
+}
 
 type Shared = { page: Page; errors: string[]; warnings: string[] };
 
@@ -53,6 +68,7 @@ async function open(browser: Browser): Promise<Shared> {
 		if (m.type() === 'error') errors.push(`console.error: ${t}`);
 		else if (m.type() === 'warning') warnings.push(`console.warn: ${t}`);
 	});
+	if (COVERAGE) await page.coverage.startJSCoverage({ resetOnNavigation: false });
 	await page.goto(`${BASE}/__harness`);
 	await page.locator('#stage[data-ready="true"]').waitFor();
 	return { page, errors, warnings };
@@ -60,7 +76,18 @@ async function open(browser: Browser): Promise<Shared> {
 
 export const test = base.extend<{ h: Harness }, { shared: Shared }>({
 	// One browser page per worker: switching components is a function call, not a navigation
-	shared: [async ({ browser }, use) => { const s = await open(browser); await use(s); await s.page.context().close(); }, { scope: 'worker' }],
+	shared: [async ({ browser }, use, workerInfo) => {
+		const s = await open(browser);
+		await use(s);
+		if (COVERAGE) {
+			const entries = await s.page.coverage.stopJSCoverage();
+			const shard = process.env.COVERAGE_SHARD ?? 'local';
+			const mcr = coverageReport(`${shard}-w${workerInfo.workerIndex}-p${process.pid}`);
+			await mcr.add(entries);
+			await mcr.generate();
+		}
+		await s.page.context().close();
+	}, { scope: 'worker' }],
 	h: async ({ shared }, use, info) => {
 		const h = new Harness(shared);
 		await use(h);
