@@ -108,6 +108,8 @@ export const meta = {
 	AspectRatio: ['Layout', 'Holds children to a fixed aspect ratio (number or "16/9").'],
 	Heading: ['Typography', 'A semantic h1-h6 whose visual size from the type scale is independent of its level.'],
 	Text: ['Typography', 'Body text with a size, tone and element of your choice.'],
+	List: ['Typography', 'A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.'],
+	ListItem: ['Typography', 'An item (li) inside a List; plain li elements work too.'],
 	Eyebrow: ['Typography', 'A small uppercase label above a heading, in the display font.'],
 	Overline: ['Typography', 'An Eyebrow in the muted tone.'],
 	Link: ['Typography', 'An anchor that opens external URLs in a new tab with an icon and a screen-reader announcement.'],
