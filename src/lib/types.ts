@@ -69,6 +69,9 @@ export type TreeNode = {
 	hasChildren?: boolean;
 };
 
+/** What an `upload` function may resolve with: nothing (done) or `{ error }` to mark the file failed without throwing. */
+export type UploadResult = void | { error: string };
+
 export type UploadItem = {
 	id: string;
 	file: File;

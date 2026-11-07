@@ -53,6 +53,8 @@ const slowFailLoad = async () => { await sleep(120); throw new Error('late boom'
 const loaderFor = (k: unknown) => (k === 'fail' ? failLoad : k === 'slow' ? slowLoad : k === 'slowFail' ? slowFailLoad : load);
 const uploaderFor = (k: unknown) =>
 	k === 'fail' ? async () => { await sleep(5); throw new Error('Server said no'); }
+	: k === 'soft' ? async () => { await sleep(5); return { error: 'Not a valid CSV' }; }
+	: k === 'softEmpty' ? async () => ({ error: '' })
 	: k === 'failPlain' ? async () => { await sleep(5); throw 'nope'; }
 	: k === 'hang' ? (_f: File, _p: (n: number) => void, signal: AbortSignal) => new Promise<void>((_, rej) => signal.addEventListener('abort', () => rej(new Error('aborted'))))
 	: upload;
