@@ -10,6 +10,13 @@
     <Button size="sm" variant="minimal" onclick={share}>Share</Button>
   {/snippet}
 </Card>`;
+	const mediaOnly = `<Card padding="none" elevation={0}>
+  {#snippet media()}<img src="/project.png" alt="Project screenshot" />{/snippet}
+</Card>`;
+	const ownSpacing = `<Card padding="none">
+  {#snippet media()}<img src="/project.png" alt="" />{/snippet}
+  <div class="intro">Body content that sets its own spacing.</div>
+</Card>`;
 	const shot = `<Grid min="14rem">
   {#each projects as p}
     <Card href={p.url}>…</Card>   <!-- footers line up, whatever the body length -->
@@ -36,6 +43,32 @@
 </div>
 <pre><code>{code}</code></pre>
 
+<h2>Recipe: media-only card</h2>
+<p>
+	With <code>padding="none"</code>, a <code>media</code> snippet and no children, the card is just the picture: it has no body element and no padding. Media <code>img</code>,
+	<code>video</code>, <code>canvas</code> and <code>svg</code> render as full-width block elements, and the card's rounded corners clip them.
+</p>
+<div class="demo">
+	<div class="cell">
+		<Card padding="none" elevation={0}>
+			{#snippet media()}<div class="ph"></div>{/snippet}
+		</Card>
+	</div>
+</div>
+<pre><code>{mediaOnly}</code></pre>
+
+<h2>Recipe: body with its own spacing</h2>
+<p><code>padding="none"</code> with children also removes the body padding, so content placed under the media sets its own spacing, as in this example.</p>
+<div class="demo">
+	<div class="cell">
+		<Card padding="none">
+			{#snippet media()}<div class="ph"></div>{/snippet}
+			<div class="intro">Body content that sets its own spacing.</div>
+		</Card>
+	</div>
+</div>
+<pre><code>{ownSpacing}</code></pre>
+
 <h2>Recipe: equal-height card grids</h2>
 <p>The card is a flex column, so the body grows and <code>footer</code> / <code>actions</code> pin to the bottom edge. Put cards in a <code>Grid</code> and they line up.</p>
 <div class="demo">
@@ -50,4 +83,5 @@
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.cell { max-width: 18rem; }
 	.ph { height: 96px; background: var(--tr-primary-container); }
+	.intro { padding: 16px; }
 </style>

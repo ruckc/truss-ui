@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { Button, Card, Callout } from '@ruckc/truss-ui';
+	import componentCount from '../../docs/component-count.json';
 
 	const features = [
 		{ t: 'Dense and precise', d: '32px controls, 1px structure and tight tables, with Blueprint’s rigour and Material’s tonal fills, elevation and rounded surfaces.' },
 		{ t: 'Zero runtime dependencies', d: 'The core needs only Svelte. Charts and graphs are plain SVG; the map brings OpenLayers as a peer you control. Fonts are bundled and served by your own build.' },
-		{ t: 'Everything an app needs', d: 'Forms and pickers (no native select, date or time inputs), data tables with virtual scrolling, trees, menus, dialogs, an app shell, and more: 69 components.' },
+		{ t: 'Everything an app needs', d: 'Forms and pickers (no native select, date or time inputs), data tables with virtual scrolling, trees, menus, dialogs, an app shell, and more: ' + componentCount.label + ' components.' },
 		{ t: 'Accessible by construction', d: 'Names, ARIA, focus and complete keyboard maps are audited for every combination of every component’s options.' },
 		{ t: 'Themeable', d: 'One set of CSS tokens drives the lot, light and dark, including charts, graphs and maps.' },
 		{ t: 'Tested like a library', d: 'Tens of thousands of browser tests sweep option matrices and verify behaviour: async races, geometry, routing, virtual windows.' }

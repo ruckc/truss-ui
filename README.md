@@ -7,7 +7,7 @@ A **Svelte 5 / SvelteKit design system** that blends Material 3's tonal surfaces
 
 **Docs and live demo: <https://truss.ruck.io>**
 
-- **69 components**: forms and pickers (no native `<select>`, date or time inputs), data tables with virtual scrolling, trees, menus, dialogs, an application shell and more.
+- **80+ components**: forms and pickers (no native `<select>`, date or time inputs), data tables with virtual scrolling, trees, menus, dialogs, an application shell and more.
 - **Zero runtime dependencies** in the core (peer: `svelte`). Fonts are bundled and served by *your* build.
 - **Accessible by construction**: names, ARIA, focus and complete keyboard maps, audited for every combination of every component's options.
 - **Themeable**: one set of `--tr-*` CSS tokens, light and dark, drives everything, including charts, graphs and maps.
@@ -101,6 +101,8 @@ Every push to `main` that passes CI is released automatically: the version is wo
 | any type with `!` (e.g. `feat!: …`) or a `BREAKING CHANGE:` footer | major |
 
 Commits that don't follow the format (no `type:` prefix) don't trigger a release on their own. Publishing uses npm [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC from the `ci.yml` workflow), so no npm token is stored anywhere. Each package's trusted publisher on npmjs.com must be for workflow `ci.yml` with the **`npm publish`** action allowed (the default is only `npm stage publish`, which npm rejects with `403 OIDC permission denied for this action`).
+
+A new version can take several minutes to become installable after the release job publishes it, so an install that returns 404 right after a release should be retried rather than republished.
 
 ## Licence
 
