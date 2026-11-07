@@ -3,9 +3,13 @@
 	import Playground from '../../../../docs/Playground.svelte';
 	import { slug } from '../../../../docs/slug';
 
+	/** Hand-written recipes shown after the playground: src/docs/recipes/<Component>.svelte */
+	const recipes = import.meta.glob('../../../../docs/recipes/*.svelte', { eager: true }) as Record<string, { default: any }>;
+
 	let { data } = $props();
 	const c = $derived(data.c);
 	const importLine = $derived(`import { ${c.name === 'Map' ? 'Map as OLMap' : c.name} } from '${c.package}';`);
+	const Recipe = $derived(recipes[`../../../../docs/recipes/${c.name}.svelte`]?.default);
 	const needsCss = $derived(c.package === '@ruckc/truss-chart');
 </script>
 
@@ -21,6 +25,8 @@
 
 <h2>Playground</h2>
 {#key c.name}<Playground name={c.name} />{/key}
+
+{#if Recipe}<Recipe />{/if}
 
 <h2>API</h2>
 {#if c.notes}<p>{c.notes}</p>{/if}

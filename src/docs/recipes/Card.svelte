@@ -1,0 +1,53 @@
+<script lang="ts">
+	import { Button, Card, Grid } from '@ruckc/truss-ui';
+
+	const code = `<Card href="/projects/truss">
+  {#snippet media()}<img src="/truss.png" alt="" />{/snippet}
+  {#snippet header()}Truss UI{/snippet}
+  A design system for dense interfaces.
+  {#snippet actions()}
+    <Button size="sm" variant="tonal" href="https://example.com/source">Source</Button>
+    <Button size="sm" variant="minimal" onclick={share}>Share</Button>
+  {/snippet}
+</Card>`;
+	const shot = `<Grid min="14rem">
+  {#each projects as p}
+    <Card href={p.url}>…</Card>   <!-- footers line up, whatever the body length -->
+  {/each}
+</Grid>`;
+</script>
+
+<h2>Recipe: a link card with actions</h2>
+<p>
+	With <code>href</code> the whole card is clickable, yet a card often needs its own buttons or links. A link or button cannot nest inside another link, so
+	the card is a <code>div</code> and the <code>href</code> link holds the media, header and body. Its <code>::after</code> stretches over the card, and
+	anything in <code>footer</code> or <code>actions</code> sits above that layer: it stays focusable, clickable and valid HTML. Link attributes
+	(<code>target</code>, <code>rel</code>, <code>aria-label</code>) go to the link; <code>class</code>, <code>id</code> and the rest go to the card.
+</p>
+<div class="demo">
+	<div class="cell">
+		<Card href="https://example.com/truss" target="_blank" rel="noopener">
+			{#snippet media()}<div class="ph"></div>{/snippet}
+			{#snippet header()}Truss UI{/snippet}
+			A design system for dense interfaces.
+			{#snippet actions()}<Button size="sm" variant="tonal">Source</Button><Button size="sm" variant="minimal">Share</Button>{/snippet}
+		</Card>
+	</div>
+</div>
+<pre><code>{code}</code></pre>
+
+<h2>Recipe: equal-height card grids</h2>
+<p>The card is a flex column, so the body grows and <code>footer</code> / <code>actions</code> pin to the bottom edge. Put cards in a <code>Grid</code> and they line up.</p>
+<div class="demo">
+	<Grid min="11rem">
+		<Card>{#snippet header()}Short{/snippet}One line.{#snippet actions()}<Button size="sm" variant="tonal">Open</Button>{/snippet}</Card>
+		<Card>{#snippet header()}Longer{/snippet}Several lines of text that make this card taller than its neighbours in the same row, so the others stretch to match.{#snippet actions()}<Button size="sm" variant="tonal">Open</Button>{/snippet}</Card>
+	</Grid>
+</div>
+<pre><code>{shot}</code></pre>
+
+<style>
+	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+	.cell { max-width: 18rem; }
+	.ph { height: 96px; background: var(--tr-primary-container); }
+</style>

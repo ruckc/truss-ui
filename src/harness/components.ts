@@ -8,6 +8,7 @@ import ShellHarness from './ShellHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
+import CardGridHarness from './CardGridHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 
 /** `n` labelled boxes for layout samples (a snippet needs one root, so they sit in a `display: contents` wrapper). */
@@ -125,8 +126,9 @@ export const builders: Record<string, Builder> = {
 	// ───────────── layout
 	Card: {
 		component: K.Card,
-		props: (c) => clean({ padding: c.padding, elevation: c.elevation, href: c.kind === 'link' ? '#card' : undefined, onclick: c.kind === 'button' ? fn('click') : undefined, header: c.header ? html('<span>Header</span>') : undefined, footer: c.footer ? html('<span>Footer</span>') : undefined, children: c.children ? html('<span>Body</span>') : undefined })
+		props: (c) => clean({ ...c.rest, padding: c.padding, elevation: c.elevation, href: c.kind === 'link' ? '#card' : undefined, 'aria-label': c.kind !== 'static' && !(c.header || c.children) ? 'Open card' : c.rest?.['aria-label'], /* a link with no text of its own needs a name */ onclick: c.kind === 'button' ? fn('click') : undefined, header: c.header ? html('<span>Header</span>') : undefined, footer: c.footer ? html('<span>Footer</span>') : undefined, children: c.children ? html('<span>Body</span>') : undefined, media: c.media ? html('<div data-testid="media" style="height:96px;background:var(--tr-primary-container)"></div>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">Edit</button>') : undefined })
 	},
+	CardGrid: { component: CardGridHarness, props: (c) => ({ href: c.href }) },
 	Section: { component: K.Section, props: (c) => bind(clean({ title: 'Details', subtitle: c.subtitle ? 'More info' : undefined, icon: c.icon ? 'info' : undefined, collapsible: c.collapsible, actions: c.actions ? html('<button type="button" aria-label="Add">+</button>') : undefined, children: html('<p data-testid="section-body">Body</p>') }), 'open', c.open) },
 	Accordion: { component: K.Accordion, props: (c) => bind({ items: [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Bravo', disabled: !!c.disabledItem }, { id: 'c', title: 'Charlie' }], multiple: c.multiple, body: rich((id) => `<p data-testid="body-${id}">Body ${id}</p>`) }, 'open', c.open) },
 	SplitPane: {
