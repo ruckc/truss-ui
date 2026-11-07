@@ -153,3 +153,72 @@ test.describe('chart palettes · gradientFrom and token validation', () => {
 		expect(falls(div.slice(0, 4)) && rises(div.slice(3))).toBe(true);
 	});
 });
+
+// ───────────────────────────── FloatingTip
+const ft = { open: true, content: 'text', rich: false, at: 'top-left' };
+const rects = async (h: Harness) => {
+	const c = (await h.stage.getByTestId('ft-container').boundingBox())!;
+	const t = (await h.stage.page().locator('[role=tooltip]').boundingBox())!;
+	return { c, t };
+};
+
+if (wanted('FloatingTip'))
+	test.describe('FloatingTip · pointer-following tooltip', () => {
+		test('sits right of and below the pointer, relative to the container, with no pointer events', async ({ h }) => {
+			await h.mount('FloatingTip', ft);
+			const tip = h.page.locator('[role=tooltip]');
+			await expect(tip).toHaveText('Pointer tip');
+			await expect(tip).toHaveAttribute('data-ready', 'true');
+			await expect(tip).toHaveAttribute('data-flip-x', 'false');
+			await expect(tip).toHaveAttribute('data-flip-y', 'false');
+			await expect(tip).toHaveCSS('pointer-events', 'none');
+			const { c, t } = await rects(h);
+			expect(Math.round(t.x - c.x)).toBe(32);
+			expect(Math.round(t.y - c.y)).toBe(32);
+		});
+
+		test('follows x/y when they change', async ({ h }) => {
+			await h.mount('FloatingTip', ft, { props: { x: 100, y: 60 } });
+			await expect(h.page.locator('[role=tooltip]')).toHaveAttribute('data-ready', 'true');
+			const { c, t } = await rects(h);
+			expect(Math.round(t.x - c.x)).toBe(112);
+			expect(Math.round(t.y - c.y)).toBe(72);
+		});
+
+		test('flips left and above near the bottom-right edge and stays inside the container', async ({ h }) => {
+			await h.mount('FloatingTip', { ...ft, at: 'bottom-right' });
+			const tip = h.page.locator('[role=tooltip]');
+			await expect(tip).toHaveAttribute('data-flip-x', 'true');
+			await expect(tip).toHaveAttribute('data-flip-y', 'true');
+			const { c, t } = await rects(h);
+			expect(t.x + t.width).toBeLessThanOrEqual(c.x + 290 - 12 + 1);
+			expect(t.y + t.height).toBeLessThanOrEqual(c.y + 190 - 12 + 1);
+			expect(t.x).toBeGreaterThanOrEqual(c.x);
+			expect(t.y).toBeGreaterThanOrEqual(c.y);
+		});
+
+		test('a tip too wide to fit on either side is clamped inside the container', async ({ h }) => {
+			await h.mount('FloatingTip', ft, { props: { x: 150, y: 100, text: 'A rather long tooltip text that will not fit beside the pointer on either side' } });
+			await expect(h.page.locator('[role=tooltip]')).toHaveAttribute('data-ready', 'true');
+			const { c, t } = await rects(h);
+			expect(t.x).toBeGreaterThanOrEqual(c.x - 0.5);
+			expect(t.x + t.width).toBeLessThanOrEqual(c.x + c.width + 0.5);
+		});
+
+		test('rich children render inside the tip', async ({ h }) => {
+			await h.mount('FloatingTip', { ...ft, content: 'none', rich: true });
+			await expect(h.page.locator('[role=tooltip]').getByTestId('rich')).toHaveText('Rich note');
+		});
+
+		test('closed renders nothing; without a container the tip stays hidden', async ({ h }) => {
+			await h.mount('FloatingTip', { ...ft, open: false });
+			await expect(h.page.locator('[role=tooltip]')).toHaveCount(0);
+			await h.mount('FloatingTip', ft, { props: { detached: true } });
+			await expect(h.page.locator('[role=tooltip]')).toHaveAttribute('data-ready', 'false');
+		});
+
+		test('an id is passed through for aria-describedby', async ({ h }) => {
+			await h.mount('FloatingTip', ft, { props: { id: 'mark-tip' } });
+			await expect(h.page.locator('#mark-tip[role=tooltip]')).toHaveCount(1);
+		});
+	});

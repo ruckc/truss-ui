@@ -23,6 +23,7 @@ export { default as Tabs } from './components/Tabs.svelte';
 export { default as Accordion } from './components/Accordion.svelte';
 export { default as SplitPane } from './components/SplitPane.svelte';
 export { default as Tooltip } from './components/Tooltip.svelte';
+export { default as FloatingTip } from './components/FloatingTip.svelte';
 export { default as Kbd } from './components/Kbd.svelte';
 export { default as HoverCard } from './components/HoverCard.svelte';
 export { default as Spinner } from './components/Spinner.svelte';

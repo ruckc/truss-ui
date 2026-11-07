@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { LineChart, BarChart, DonutChart, Sparkline, Histogram, ScatterChart, StatTile, ColorScale } from '@ruckc/truss-chart';
 
+	import { FloatingTip } from '#lib';
+	let hoverBox = $state<HTMLDivElement>();
+	let hoverOpen = $state(false), hx = $state(0), hy = $state(0);
 	const day = 864e5, t0 = Date.UTC(2026, 9, 1);
 	const x = Array.from({ length: 30 }, (_, i) => new Date(t0 + i * day));
 	const wave = (a: number, p: number, base: number) => x.map((_, i) => Math.round(base + a * Math.sin(i / p) + i * 2));
@@ -48,6 +51,11 @@
 			<Histogram title="Request latency" subtitle={brushed ? `Selected ${Math.round(brushed[0])}–${Math.round(brushed[1])} ms · ${sample.filter((v) => v >= brushed![0] && v <= brushed![1]).length} requests` : 'Drag to select a range · click to clear'} values={sample} bins={24} xFormat={(n) => `${Math.round(n)}ms`} bind:range={brushed} />
 		</div>
 		<ScatterChart title="Latency vs errors" subtitle="Size = traffic, colour = region" xLabel="p95 latency (ms)" yLabel="Error rate (%)" sizeLabel="Requests" points={scatter} xFormat={(n) => `${n} ms`} yFormat={(n) => `${n}%`} />
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="hover" bind:this={hoverBox} onpointermove={(e) => { const r = hoverBox!.getBoundingClientRect(); hx = e.clientX - r.left; hy = e.clientY - r.top; hoverOpen = true; }} onpointerleave={() => (hoverOpen = false)}>
+			Move the pointer over this area
+			<FloatingTip open={hoverOpen} x={hx} y={hy} container={hoverBox} text="x {Math.round(hx)}, y {Math.round(hy)}" />
+		</div>
 		<div class="legends">
 			<ColorScale caption="Error rate" low="0%" high="40+%" />
 			<ColorScale caption="Change vs last week" palette="diverging" low="-20%" mid="0" high="+20%" />
@@ -77,6 +85,7 @@
 	.wide { grid-column: 1 / -1; }
 	.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-content: start; }
 	.legends { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; padding: 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+	.hover { position: relative; display: grid; place-items: center; min-height: 120px; color: var(--tr-on-surface-variant); background: var(--tr-surface-container-low); border: 1px dashed var(--tr-outline); border-radius: var(--tr-radius-md); }
 	.card { padding: 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.k { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.v { font-size: 28px; font-weight: 700; }

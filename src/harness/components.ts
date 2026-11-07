@@ -3,6 +3,7 @@ import * as K from '#lib';
 import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, StatTile, ColorScale } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
 import { Map as OLMap } from '@ruckc/truss-ol';
+import FloatingTipHarness from './FloatingTipHarness.svelte';
 import FooterLinksHarness from './FooterLinksHarness.svelte';
 import ContainedChromeHarness from './ContainedChromeHarness.svelte';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
@@ -202,6 +203,7 @@ export const builders: Record<string, Builder> = {
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Tooltip: { component: K.Tooltip, props: (c) => clean({ text: 'Helpful tip', shortcut: c.shortcut ? 'mod+shift+k' : undefined, content: c.rich ? html('<em data-testid="rich">Rich note</em>') : undefined, placement: c.placement, delay: c.delay, children: html('<button type="button" data-testid="tip-target">Hover me</button>') }) },
+	FloatingTip: { component: FloatingTipHarness, props: (c) => clean({ open: c.open, rich: c.rich, text: c.content === 'text' ? 'Pointer tip' : undefined, x: c.at === 'bottom-right' ? 290 : 20, y: c.at === 'bottom-right' ? 190 : 20 }) },
 	KeysCommands: { component: KeysCommandsHarness, props: () => ({}), settle: 30 },
 	Tabs: {
 		component: K.Tabs,

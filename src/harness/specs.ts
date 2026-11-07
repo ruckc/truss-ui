@@ -125,6 +125,7 @@ export const specs: Record<string, Spec> = {
 	Histogram: { options: { bins: ['auto', 5, 30], domain: B, data: ['few', 'many', 'empty'], title: B, range: B }, mode: 'full' },
 	Sparkline: { options: { values: ['flat', 'trend', 'nulls', 'single'], width: [60, 120], height: [20, 28] }, mode: 'full' },
 	ScatterChart: { options: { points: [1, 12, 40], groups: [0, 3, 8], size: B, labels: B, axisLabels: B, title: B }, mode: 'full' },
+	FloatingTip: { options: { open: B, content: ['text', 'none'], rich: B, at: ['top-left', 'bottom-right'] }, mode: 'full' },
 	ColorScale: { options: { palette: ['sequential', 'diverging'], vertical: B, mid: B, caption: B, label: B }, mode: 'full' },
 	StatTile: { options: { value: ['number', 'text'], format: B, delta: [N, 'up', 'down', 'zero'], good: ['up', 'down'], spark: B }, mode: 'full' },
 	Graph: {
