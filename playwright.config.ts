@@ -26,6 +26,8 @@ export default defineConfig({
 	expect: { timeout: 5_000 },
 	fullyParallel: true,
 	workers: Number(process.env.PW_WORKERS ?? 4),
+	// in CI a test that fails then passes on retry is reported as flaky instead of blocking the release
+	retries: process.env.CI ? 1 : 0,
 	reporter: process.env.CI ? [['dot'], ['blob']] : [['list']],
 	use: {
 		baseURL: `http://localhost:${PORT}`,

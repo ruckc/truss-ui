@@ -7,6 +7,8 @@ import { defineConfig } from 'vite';
 const abs = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
+	// agent worktrees live under .claude/: never let their file churn reload the dev server under test
+	server: { watch: { ignored: ['**/.claude/**'] } },
 	resolve: {
 		// Workspace packages resolve to their source while developing the demo app (mirrored in tsconfig `paths`).
 		alias: [
