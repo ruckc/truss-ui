@@ -24,7 +24,7 @@
 	let root: HTMLUListElement;
 	let openSub = $state<number | null>(null);
 
-	const buttons = () => (root ? [...root.querySelectorAll<HTMLButtonElement>(':scope > li > button:not(:disabled)')] : []);
+	const buttons = () => (root ? [...root.querySelectorAll<HTMLElement>(':scope > li > :is(button:not(:disabled), a[href])')] : []);
 	$effect(() => { if (autofocus) tick().then(() => buttons()[0]?.focus()); });
 
 	const isItem = (e: MenuEntry): e is MenuItem => 'label' in e;
@@ -38,9 +38,15 @@
 		it.onselect?.();
 		onclose?.();
 	}
+	function follow(e: MouseEvent, it: MenuItem) {
+		// a handler claims plain clicks (client routing); modified / middle clicks keep the native link behaviour
+		if (it.onselect && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); it.onselect(); }
+		// close after the browser (or router) has handled the click, so the anchor is still in the DOM for it
+		setTimeout(() => onclose?.(), 0);
+	}
 	function onKey(e: KeyboardEvent) {
 		const els = buttons();
-		const cur = document.activeElement as HTMLButtonElement;
+		const cur = document.activeElement as HTMLElement;
 		const i = els.indexOf(cur);
 		if (i < 0) return; // key came from a nested submenu
 		const idx = Number(cur.dataset.i);
@@ -59,6 +65,13 @@
 			<li role="presentation" class="heading">{it.heading}</li>
 		{:else if isItem(it)}
 			<li role="none" onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
+				{#if it.href && !it.items && !it.disabled}
+					<a href={it.href} data-i={i} role="menuitem" data-danger={it.danger} onclick={(e) => follow(e, it)}>
+						<span class="lead">{#if it.icon}<Icon name={it.icon} />{/if}</span>
+						<span class="lbl">{it.label}</span>
+						{#if it.shortcut}<kbd>{it.shortcut}</kbd>{/if}
+					</a>
+				{:else}
 				<button
 					type="button" data-i={i} role={it.checked != null ? 'menuitemcheckbox' : 'menuitem'} aria-checked={it.checked}
 					aria-haspopup={it.items ? 'menu' : undefined} aria-expanded={it.items ? openSub === i : undefined}
@@ -69,6 +82,7 @@
 					{#if it.shortcut}<kbd>{it.shortcut}</kbd>{/if}
 					{#if it.items}<Icon name="chevron-right" />{/if}
 				</button>
+				{/if}
 				{#if it.items && openSub === i}
 					<div class="sub">
 						<Menu items={it.items} label={it.label} {onclose} onback={() => { openSub = null; root?.querySelector<HTMLButtonElement>(`[data-i="${i}"]`)?.focus(); }} />
@@ -82,10 +96,10 @@
 <style>
 	.menu { margin: 0; padding: 4px; list-style: none; min-width: 180px; }
 	li { position: relative; }
-	button { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
-	button:hover:not(:disabled), button:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
+	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
+	button:hover:not(:disabled), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
 	button:disabled { opacity: 0.45; cursor: not-allowed; }
-	button[data-danger='true'] { color: var(--tr-danger); }
+	button[data-danger='true'], a[data-danger='true'] { color: var(--tr-danger); }
 	.lead { display: inline-flex; width: 16px; flex: none; }
 	.lbl { flex: 1; }
 	kbd { font: var(--tr-text-xs) var(--tr-font-mono); color: var(--tr-on-surface-variant); }
