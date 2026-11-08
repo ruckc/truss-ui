@@ -6,6 +6,7 @@ import { Markdown } from '@ruckc/truss-markdown';
 import * as C from '@ruckc/truss-chat';
 import { Map as OLMap } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
+import MergeViewHarness from './MergeViewHarness.svelte';
 import CodeTabsHarness from './CodeTabsHarness.svelte';
 import FloatingTipHarness from './FloatingTipHarness.svelte';
 import FooterLinksHarness from './FooterLinksHarness.svelte';
@@ -64,6 +65,15 @@ const codeFiles = [
 	{ path: 'README.md', status: 'deleted', old: '# hello\n', new: '' },
 	{ path: 'src/c.ts', oldPath: 'src/old-c.ts', old: 'let x = 1;\n', new: 'let x = 2;\n' }
 ];
+const mergeBase = ["import { load } from './load';", '', 'export function greet(name: string) {', "\tconst title = 'Hello';", '\treturn `${title}, ${name}!`;', '}', '', 'export const retries = 3;', '', 'export function run() {', '\treturn load();', '}', ''].join('\n');
+const mergeSamples: Record<string, [string, string]> = {
+	conflicts: [
+		mergeBase.replace("{ load }", "{ load, save }").replace("'Hello'", "'Hi'").replace('retries = 3', 'retries = 5').replace('return load();', 'console.log(1);\n\treturn load();'),
+		mergeBase.replace("import { load } from './load';\n\n", '').replace("'Hello'", "'Howdy'").replace('retries = 3', 'retries = 4').replace('export function run', '/** Runs. */\nexport function run')
+	],
+	clean: [mergeBase.replace('retries = 3', 'retries = 5'), mergeBase.replace("'Hello'", "'Hi'")],
+	empty: ['', '']
+};
 const codeAnnotations = [{ line: 5, text: 'Why 500?' }, { line: 5, side: 'old', text: 'Was 5' }];
 // ───────────── chat samples
 const toolInput = { path: 'src/auth.ts', options: { encoding: 'utf8', lines: [1, 80] } };
@@ -535,6 +545,14 @@ export const builders: Record<string, Builder> = {
 			lineActions: c.actions ? rich((i) => `<button type="button" data-testid="la" aria-label="Comment on ${i.side} line ${i.number}">+</button>`) : undefined,
 			onlayout: fn('layout'), onedge: fn('edge')
 		}), 'layout', c.layout),
+		settle: 300
+	},
+	MergeView: {
+		component: MergeViewHarness,
+		props: (c) => bind(bind(clean({
+			theme: c.theme, narrow: c.narrow, base: c.sample === 'empty' ? '' : mergeBase, ours: mergeSamples[c.sample][0], theirs: mergeSamples[c.sample][1],
+			path: c.language === 'none' ? undefined : 'src/greet.ts', onresolve: fn('resolve')
+		}), 'result', ''), 'conflicts', 0),
 		settle: 300
 	},
 	DiffFiles: {

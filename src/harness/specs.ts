@@ -151,6 +151,7 @@ export const specs: Record<string, Spec> = {
 	CodeBlock: { options: { language: ['sql', 'json', N], dialect: [N, 'postgres', 'sqlite'], lineNumbers: B, wrap: B, maxHeight: B }, mode: 'full' },
 	DiffView: { options: { source: ['text', 'patch'], layout: ['unified', 'split'], granularity: ['word', 'char', 'line'], collapse: B, language: ['ts', 'none'], toolbar: B, annotations: B, actions: B }, mode: 'pairwise' },
 	DiffFiles: { options: { source: ['files', 'patch'], layout: ['unified', 'split'], tree: B }, mode: 'full' },
+	MergeView: { options: { theme: ['light', 'dark'], narrow: B, sample: ['conflicts', 'clean', 'empty'], language: ['ts', 'none'] }, mode: 'full' },
 	DiffEditor: { options: { sideBySide: B, readonly: B, language: ['sql', 'none'] }, mode: 'full' },
 	Markdown: { options: { sample: ['plain', 'rich', 'code', 'xss', 'table', 'gfm', 'empty'], offset: [2, 0] }, mode: 'full' },
 	MarkdownOverrides: { options: { via: ['markdown', 'message'] }, mode: 'full' },

@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { CodeEditor, CodeBlock, DiffView, DiffFiles, DiffEditor, type CodeMarker, type CompletionItem, type DiffFileInput } from '@ruckc/truss-code';
 	import { Tabs, Switch, Tag } from '@ruckc/truss-ui';
+	import { MergeView } from '@ruckc/truss-code';
+
+	// ───── three-way merge
+	const mergeBase = "import { load } from './load';\n\nexport function greet(name: string) {\n\tconst title = 'Hello';\n\treturn `${title}, ${name}!`;\n}\n\nexport const retries = 3;\n";
+	const mergeOurs = mergeBase.replace('{ load }', '{ load, save }').replace("'Hello'", "'Hi'").replace('retries = 3', 'retries = 5');
+	const mergeTheirs = mergeBase.replace("import { load } from './load';\n\n", '').replace("'Hello'", "'Howdy'").replace('retries = 3', 'retries = 4\nexport const timeout = 30;');
+	let merged = $state('');
+	let mergeStatus = $state('');
 
 	// ───── editor with tabs: one model per path, so each tab keeps its own undo history
 	let files = $state<Record<string, string>>({
@@ -81,6 +89,13 @@ index 1111111..2222222 100644
 
 	<h2>DiffEditor</h2>
 	<DiffEditor original={oldText} bind:modified path="src/greet.ts" height={260} />
+
+	<h2>MergeView</h2>
+	<p class="note">Three-way merge of two edits of the same file. Changes on one side are applied for you; the conflicts are yours to settle with the buttons (or <kbd>n</kbd> / <kbd>p</kbd> to move between them).</p>
+	<MergeView base={mergeBase} ours={mergeOurs} theirs={mergeTheirs} path="src/greet.ts" bind:result={merged}
+		onresolve={({ resolved, conflicts }) => (mergeStatus = conflicts ? `${resolved} of ${conflicts} conflicts resolved` : 'No conflicts')} />
+	<p class="mono" aria-live="polite">{mergeStatus}</p>
+	<CodeBlock language="typescript" code={merged} label="Merged result" />
 </div>
 
 <style>

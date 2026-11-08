@@ -1,0 +1,16 @@
+a
+<<<<<<< ours
+B
+||||||| base
+b
+=======
+bee
+>>>>>>> theirs
+c
+<<<<<<< ours
+D
+||||||| base
+d
+=======
+dee
+>>>>>>> theirs

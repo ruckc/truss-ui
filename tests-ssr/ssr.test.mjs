@@ -228,6 +228,18 @@ describe('server output shape', () => {
 		assert.match(html, /src\/old-c\.ts/);
 		assert.match(html, /0 of 4 viewed/);
 	});
+	test('MergeView renders the three panes, the conflict actions and the result on the server', () => {
+		const html = mk('MergeView', { theme: 'light', narrow: false, sample: 'conflicts', language: 'ts' });
+		assert.match(html, /0 of 3 conflicts resolved/);
+		assert.match(html, /aria-label="Accept ours \(conflict 1\)"/);
+		assert.match(html, /aria-label="Accept base \(conflict 3\)"/);
+		assert.match(html, />conflict:</);
+		assert.match(html, /&lt;&lt;&lt;&lt;&lt;&lt;&lt; Ours/);
+		assert.match(html, /aria-label="Merged src\/greet\.ts"/);
+		assert.doesNotMatch(html, /Merge pane/); // the narrow layout needs a measured width, which only the browser has
+		const clean = mk('MergeView', { theme: 'dark', narrow: true, sample: 'clean', language: 'none' });
+		assert.match(clean, /No conflicts/);
+	});
 	test('DiffEditor renders its placeholder on the server', () => {
 		const html = mk('DiffEditor', { sideBySide: true, readonly: false, language: 'sql' });
 		assert.match(html, /aria-label="Diff editor"/);

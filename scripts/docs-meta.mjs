@@ -164,7 +164,8 @@ export const meta = {
 	CodeBlock: ['Code', 'A read-only, statically highlighted code block that shares the editor theme (Monaco tokenizers, no extra highlighter).', CODE],
 	DiffView: ['Code', 'A static diff from two texts or a unified patch: unified or split layout, word or character marks, collapsed unchanged regions, change navigation and +/\u2212 symbols.', CODE],
 	DiffFiles: ['Code', 'A multi-file diff: changed-files tree, per-file collapse, a viewed checkbox, status badges, +/\u2212 stats and n/p navigation across files.', CODE],
-	DiffEditor: ['Code', 'Monaco\'s diff editor for editable side-by-side or inline diffs, with the same theme as CodeEditor.', CODE]
+	DiffEditor: ['Code', 'Monaco\'s diff editor for editable side-by-side or inline diffs, with the same theme as CodeEditor.', CODE],
+	MergeView: ['Code', 'A three-way merge: base, ours and theirs side by side with a result below, one-sided changes applied automatically, per-conflict accept / both / base / edit actions, bind:result with git-style markers and n/p navigation.', CODE]
 };
 
 /** Source files for components that don't live in src/lib/components. */
@@ -186,6 +187,7 @@ export const files = {
 	DiffView: 'packages/code/src/lib/DiffView.svelte',
 	DiffFiles: 'packages/code/src/lib/DiffFiles.svelte',
 	DiffEditor: 'packages/code/src/lib/DiffEditor.svelte',
+	MergeView: 'packages/code/src/lib/MergeView.svelte',
 	Markdown: 'packages/markdown/src/lib/Markdown.svelte',
 	ChatThread: 'packages/chat/src/lib/ChatThread.svelte',
 	ChatMessage: 'packages/chat/src/lib/ChatMessage.svelte',
