@@ -308,7 +308,9 @@ test.describe('Incremental layout on <Graph>', () => {
 
 test.describe('Overlays inside nodes', () => {
 	test('a HoverCard in a node opens beside its trigger at any zoom, outside the transformed canvas', async ({ h }) => {
-		await h.mount('GraphOverlay');
+		// zooming moves the trigger out from under the pointer: a long close delay keeps the card open while this
+		// test checks where it sits (closing on pointer leave is covered by the HoverCard tests)
+		await h.mount('GraphOverlay', { closeDelay: 60_000 });
 		await call(h, 'zoomTo', 'a', { scale: 1.5 });
 		await h.settle();
 		const trig = h.stage.getByTestId('ov-trigger-a');
