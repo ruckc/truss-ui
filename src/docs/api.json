@@ -153,7 +153,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
 		"summary": "A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.",
-		"notes": "A prose list: a real `ul` (or `ol` when `ordered`) with spacing and marker styling from tokens. Markers: `disc` (default) and `ordered` numbering use native `list-style-type`, so they are drawn by the browser. `check` and `dash` hide the native marker and draw one with `::before`. `none` removes it. Ordered lists always number their items; `marker=\"none\"` removes the numbers. When the marker is removed or replaced (`check`, `dash`, `none`), `role=\"list\"` is set so Safari and VoiceOver still announce the list. Customise with CSS custom properties on the list or any ancestor: `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`). The default marker colour is the primary token, which reaches at least 3:1 contrast against `--tr-surface` in both the light and the dark theme. A custom colour must meet that bar too. `ListItem`s can open with a bold lead-in (`lead`). `leadWeight` sets its weight, and `--tr-list-lead-color` (default `--tr-on-surface`) sets its colour.",
+		"notes": "A prose list: a real `ul` (or `ol` when `ordered`) with spacing and marker styling from tokens. Markers: `disc` (default) and `ordered` numbering use native `list-style-type`, so they are drawn by the browser. `check` and `dash` hide the native marker and draw one with `::before`. `none` removes it. Ordered lists always number their items; `marker=\"none\"` removes the numbers. When the marker is removed or replaced (`check`, `dash`, `none`), `role=\"list\"` is set so Safari and VoiceOver still announce the list. Customise with CSS custom properties on the list or any ancestor: `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`; with `marker=\"none\"` the indent defaults to 0, and setting `--tr-list-indent` overrides it). The default marker colour is the primary token, which reaches at least 3:1 contrast against `--tr-surface` in both the light and the dark theme. A custom colour must meet that bar too. `ListItem`s can open with a bold lead-in (`lead`). `leadWeight` sets its weight, and `--tr-list-lead-color` (default `--tr-on-surface`) sets its colour.",
 		"extends": [],
 		"props": [
 			{
@@ -174,7 +174,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Marker style. Ordered lists number their items, so only `none` changes them."
+				"doc": "Marker style. Ordered lists number their items, so only `none` changes them. With `marker=\"none\"` the indent defaults to 0; set `--tr-list-indent` to override."
 			},
 			{
 				"name": "gap",
@@ -354,7 +354,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "A built-in glyph name, a custom `{ path, viewBox? }` definition (inner SVG markup; rendered with `{@html}`, so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element."
+				"doc": "A built-in glyph name, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`, so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element."
 			},
 			{
 				"name": "size",
@@ -365,6 +365,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Icon size in px: any positive number (16 and 20 are the usual sizes; 12, 14, 18, 24 and 32 work too). Zero, negative or non-numeric values fall back to 16. Strokes stay a crisp 1.5px at 16px and grow gently with the size (never below 1.25px or above 2.5px) instead of scaling with the 16-unit viewBox."
+			},
+			{
+				"name": "strokeWidth",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stroke width in viewBox units; overrides `IconDef.strokeWidth` and the default. It scales with `size` relative to the viewBox width: in a 16-unit viewBox, 1.5 renders 1.5px at size 16 and 3px at size 32. Custom values are not clamped above; the rendered width has a 0.75px floor (hairlines blur). Unset, the default stroke applies (1.5px at 16, clamped 1.25-2.5px). Non-positive or non-numeric values are ignored."
 			},
 			{
 				"name": "spin",
@@ -402,7 +411,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Actions",
 		"summary": "Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.",
-		"notes": "With `href` the button renders an `<a>` and accepts anchor attributes (`target`, `rel`, `download`, ...). A `disabled` or `loading` link falls back to a real `<button>` (no navigation is possible, and the disabled state is exposed natively); anchor-only attributes are not forwarded in that case.",
+		"notes": "Called with the new state when a click toggles the button. Not called for programmatic changes to `pressed`.",
 		"extends": [
 			"HTMLAnchorAttributes",
 			"HTMLButtonAttributes"
@@ -511,6 +520,34 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "pressed",
+				"type": "undefined | boolean",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Sets `aria-pressed` and a selected style on every variant and intent (a toolbar tool, a view toggle). Bindable. Buttons only: a link button (`href`) has no pressed state."
+			},
+			{
+				"name": "toggle",
+				"type": "undefined | boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Clicking flips `pressed` (and exposes `aria-pressed` even while it is unset). Without `toggle`, `pressed` is controlled by you."
+			},
+			{
+				"name": "onpressedchange",
+				"type": "undefined | (pressed: boolean) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Called with the new state when a click toggles the button. Not called for programmatic changes to `pressed`."
 			},
 			{
 				"name": "target",
@@ -1143,7 +1180,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Text & numbers",
 		"summary": "A 32px text field with label, hint, error, icon and trailing slots.",
-		"notes": "",
+		"notes": "Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `style`, ...). Here `class` already goes to the wrapper (added to `tr-field`) and all other attributes go to the `<input>`.",
 		"extends": [
 			"HTMLInputAttributes"
 		],
@@ -1211,6 +1248,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `style`, ...). Here `class` already goes to the wrapper (added to `tr-field`) and all other attributes go to the `<input>`."
 			}
 		],
 		"source": "src/lib/components/Input.svelte"
@@ -1326,7 +1372,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Text & numbers",
 		"summary": "A numeric field with steppers, min/max clamping and arrow-key stepping.",
-		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, `name`, ...) is forwarded to the `<input role=\"spinbutton\">`, not to the surrounding field. A forwarded `id` is the one the visible `label` points at.",
+		"notes": "`class` and any other attribute (`data-*`, `aria-*`, `id`, `name`, ...) are forwarded to the `<input role=\"spinbutton\">` (the control), not to the surrounding field. A forwarded `id` is the one the visible `label` points at. `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>` instead (its `role` and `aria-label` stay internal).",
 		"extends": [
 			"HTMLInputAttributes"
 		],
@@ -1471,6 +1517,24 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Fires when a change is committed (blur, Enter, arrow keys, the step buttons), not on every keystroke."
+			},
+			{
+				"name": "fieldClass",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the outer `.tr-field` wrapper `<div>` (added to `tr-field`)."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`."
 			}
 		],
 		"source": "src/lib/components/NumberInput.svelte"
@@ -1531,6 +1595,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Grow the field to fit its content instead of scrolling."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `style`, ...). Here `class` already goes to the wrapper (added to `tr-field`) and all other attributes go to the `<textarea>`."
 			}
 		],
 		"source": "src/lib/components/Textarea.svelte"
@@ -1583,6 +1656,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Bold-ish text beside the box (rendered before `children`)."
+			},
+			{
+				"name": "description",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Muted secondary line under the label, linked to the checkbox with `aria-describedby`."
 			},
 			{
 				"name": "onchange",
@@ -1827,7 +1918,25 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Other attributes (`data-testid`, `name`, `aria-describedby`, ...) go to the text `<input>`. `class` is added to it."
+				"doc": "`class` and other attributes (`data-testid`, `name`, `aria-describedby`, ...) go to the text `<input>` (the control), not the wrapper; `class` is added to `tr-bare`. Use `fieldClass` / `fieldAttrs` for the outer `.tr-field` `<div>`."
+			},
+			{
+				"name": "fieldClass",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the outer `.tr-field` wrapper `<div>` (added to `tr-field`)."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`."
 			},
 			{
 				"name": "options",
@@ -2122,7 +2231,25 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Other attributes (`data-testid`, `id`, `aria-describedby`, ...) go to the trigger `<button>`. `class` is added to it."
+				"doc": "`class` and other attributes (`data-testid`, `id`, `aria-describedby`, ...) go to the trigger `<button>` (the control), not the wrapper; `class` is added to `trigger`. Use `fieldClass` / `fieldAttrs` for the outer `.tr-field` `<div>`."
+			},
+			{
+				"name": "fieldClass",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the outer `.tr-field` wrapper `<div>` (added to `tr-field`)."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`."
 			},
 			{
 				"name": "options",
@@ -2406,6 +2533,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Bold-ish text beside the switch (rendered before `children`)."
+			},
+			{
+				"name": "description",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Muted secondary line under the label, linked to the switch with `aria-describedby`."
 			},
 			{
 				"name": "onchange",
@@ -5649,13 +5794,22 @@
 			},
 			{
 				"name": "size",
-				"type": "'sm' | 'md' | 'lg'",
+				"type": "'sm' | 'md' | 'lg' | 'xl' | 'full'",
 				"required": false,
 				"default": "'md'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+				"doc": "`xl` is 1100px; `full` fills the viewport (width and height) minus a margin, for previews. Every width is capped to the viewport."
+			},
+			{
+				"name": "width",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Any CSS width (`\"900px\"`, `\"60vw\"`); overrides the width `size` gives (a `full` dialog keeps its height). Still capped to the viewport."
 			},
 			{
 				"name": "children",
@@ -5745,6 +5899,53 @@
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
 			},
 			{
+				"name": "modal",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`true` (default): a native modal dialog with a scrim, a focus trap and an inert page. `false`: a docked panel, an in-flow `<aside role=\"complementary\">` that is a flex/grid sibling of your content: no scrim, no focus trap, the page stays interactive. Place it inside a flex (or grid) parent; `bind:open` collapses and expands it. When `position` is `bottom` the parent should stack its children (`flex-direction: column`)."
+			},
+			{
+				"name": "width",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSS width of a left/right drawer; overrides the `size` preset (e.g. `\"22rem\"`)."
+			},
+			{
+				"name": "height",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSS height of a bottom drawer; overrides the `size` preset."
+			},
+			{
+				"name": "bottomBelow",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport breakpoint below which the drawer moves to the bottom whatever `position` says (so a right-hand panel becomes a bottom sheet on a narrow or portrait screen). A number is pixels; a string is any CSS length (`\"48rem\"`). It matches the viewport width, not the width of a container."
+			},
+			{
+				"name": "closeOnEscape",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Docked only: Escape closes the drawer while focus is inside it."
+			},
+			{
 				"name": "children",
 				"type": "Snippet",
 				"required": true,
@@ -5770,6 +5971,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called when it is dismissed."
+			},
+			{
+				"name": "onresize",
+				"type": "(size: { width: number; height: number }) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Docked only: called with the panel's size in px whenever it changes (also while it animates open or closed), e.g. to call `map.updateSize()`."
 			}
 		],
 		"source": "src/lib/components/Drawer.svelte"
@@ -6188,6 +6398,16 @@
 			}
 		],
 		"source": "src/lib/components/Tooltip.svelte"
+	},
+	{
+		"name": "Tour",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A guided tour: a dimmed backdrop with spotlight cut-outs and an anchored step popover, or an overview card with numbered callouts and connector lines to each target. Focus is kept in the tour; missing targets are skipped.",
+		"notes": "",
+		"extends": [],
+		"props": [],
+		"source": "src/lib/components/Tour.svelte"
 	},
 	{
 		"name": "Avatar",
@@ -8516,13 +8736,13 @@
 			},
 			{
 				"name": "size",
-				"type": "'sm' | 'md'",
+				"type": "'sm' | 'md' | 'auto'",
 				"required": false,
 				"default": "'md'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`'sm'` uses `--tr-text-xl` for the value and tighter padding. The value size can also be set from outside with the `--trc-stat-value-size` custom property (default 28px)."
+				"doc": "`'auto'` makes the tile a width-based size container: the value size and padding follow the tile's width (`cqi`, clamped to 20-56px), so it needs no fixed size in a grid cell; it ignores height so it never collapses. `'sm'` uses `--tr-text-xl` for the value and tighter padding. The value size can also be set from outside with the `--trc-stat-value-size` custom property (default 28px)."
 			}
 		],
 		"source": "packages/charts/src/lib/StatTile.svelte"
@@ -8535,6 +8755,16 @@
 		"notes": "",
 		"extends": [],
 		"props": [
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, `style`, `aria-*`, ...) go to the root `.trg` `<div>`. `class` is added to `trg`; `style` is kept alongside the graph's own height and transform variables (which win). `role`, `tabindex` and the pointer/keyboard handlers are internal and cannot be overridden; `aria-label` can."
+			},
 			{
 				"name": "nodes",
 				"type": "GraphNode[]",
