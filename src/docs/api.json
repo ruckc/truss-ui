@@ -358,13 +358,23 @@
 			},
 			{
 				"name": "size",
-				"type": "16 | 20",
+				"type": "number",
 				"required": false,
 				"default": "16",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+				"doc": "Icon size in px: any positive number (16 and 20 are the usual sizes; 12, 14, 18, 24 and 32 work too). Zero, negative or non-numeric values fall back to 16. Strokes stay a crisp 1.5px at 16px and grow gently with the size (never below 1.25px or above 2.5px) instead of scaling with the 16-unit viewBox."
+			},
+			{
+				"name": "spin",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Rotates the icon continuously (a loading glyph). Disabled under `prefers-reduced-motion`."
 			},
 			{
 				"name": "title",
@@ -777,6 +787,25 @@
 		"extends": [],
 		"props": [
 			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the `role=\"radiogroup\"` root `<div>`. `class` is added to it."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new value after the user picks an option (click or arrow keys). Not called for programmatic changes to `value` or when the option is already selected."
+			},
+			{
 				"name": "options",
 				"type": "{ value: string; label?: string; ariaLabel?: string; icon?: IconSource; disabled?: boolean }[]",
 				"required": true,
@@ -1038,7 +1067,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Text & numbers",
 		"summary": "Label, helper text, error and required marker around any control; stacked or inline.",
-		"notes": "",
+		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the root `<div>` that wraps the label and the control.",
 		"extends": [],
 		"props": [
 			{
@@ -1297,8 +1326,10 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Text & numbers",
 		"summary": "A numeric field with steppers, min/max clamping and arrow-key stepping.",
-		"notes": "",
-		"extends": [],
+		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, `name`, ...) is forwarded to the `<input role=\"spinbutton\">`, not to the surrounding field. A forwarded `id` is the one the visible `label` points at.",
+		"extends": [
+			"HTMLInputAttributes"
+		],
 		"props": [
 			{
 				"name": "value",
@@ -1509,8 +1540,10 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
 		"summary": "A checkbox with indeterminate state and an optional hint. Extra attributes go to the native input, which overlays the visible box so test tools can check() it directly.",
-		"notes": "",
-		"extends": [],
+		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, `name`, `tabindex`, ...) is forwarded to the native `<input type=\"checkbox\">`, not to the wrapping label.",
+		"extends": [
+			"HTMLInputAttributes"
+		],
 		"props": [
 			{
 				"name": "checked",
@@ -1577,24 +1610,6 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Content, as a Svelte snippet."
-			},
-			{
-				"name": "aria-label",
-				"type": "string",
-				"required": false,
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Accessible name."
-			},
-			{
-				"name": "tabindex",
-				"type": "number",
-				"required": false,
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Tab order override."
 			}
 		],
 		"source": "src/lib/components/Checkbox.svelte"
@@ -1604,17 +1619,17 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
 		"summary": "A wrapping group of toggle chips: single or multi-select, with an optional empty state.",
-		"notes": "",
+		"notes": "Secondary text. Shown in a tooltip (`layout=\"inline\"`) or under the chip (`layout=\"list\"`); linked with `aria-describedby` either way.",
 		"extends": [],
 		"props": [
 			{
 				"name": "options",
-				"type": "({ value: string; label: string; icon?: IconSource; disabled?: boolean })[]",
+				"type": "({ value: string; label: string; icon?: IconSource; description?: string; disabled?: boolean; })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The choices to offer."
+				"doc": "Secondary text. Shown in a tooltip (`layout=\"inline\"`) or under the chip (`layout=\"list\"`); linked with `aria-describedby` either way."
 			},
 			{
 				"name": "multiple",
@@ -1685,6 +1700,16 @@
 				"doc": "Show a check mark on pressed chips."
 			},
 			{
+				"name": "layout",
+				"type": "'inline' | 'list'",
+				"required": false,
+				"default": "'inline'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`inline` wraps the chips in a row (descriptions appear in a tooltip); `list` stacks them and shows each description under its chip."
+			},
+			{
 				"name": "onchange",
 				"type": "(value: string | string[] | undefined) => void",
 				"required": false,
@@ -1692,6 +1717,16 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called when the value changes."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the `role=\"group\"` root `<div>`. `class` is added to it."
 			}
 		],
 		"source": "src/lib/components/ChipGroup.svelte"
@@ -1780,8 +1815,20 @@
 		"category": "Choice",
 		"summary": "Autocomplete input: local or async (debounced, abortable) suggestions, optional free text.",
 		"notes": "",
-		"extends": [],
+		"extends": [
+			"HTMLInputAttributes"
+		],
 		"props": [
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `name`, `aria-describedby`, ...) go to the text `<input>`. `class` is added to it."
+			},
 			{
 				"name": "options",
 				"type": "Option[]",
@@ -1790,7 +1837,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The choices to offer."
+				"doc": "`description` is shown under the label in the list and linked with `aria-describedby`."
 			},
 			{
 				"name": "loadOptions",
@@ -1999,12 +2046,12 @@
 		"props": [
 			{
 				"name": "options",
-				"type": "{ value: string; label: string; disabled?: boolean; attrs?: Record<string, string> }[]",
+				"type": "{ value: string; label: string; description?: string; disabled?: boolean; attrs?: Record<string, string> }[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`attrs` are spread onto that option's native radio input (e.g. `data-testid`)."
+				"doc": "`attrs` are spread onto that option's native radio input (e.g. `data-testid`). `description` is secondary text under the label, linked to the radio with `aria-describedby`."
 			},
 			{
 				"name": "value",
@@ -2043,6 +2090,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Added to the `<fieldset>`."
 			}
 		],
 		"source": "src/lib/components/RadioGroup.svelte"
@@ -2053,16 +2110,28 @@
 		"category": "Choice",
 		"summary": "A dropdown with a filterable listbox. No native <select>.",
 		"notes": "",
-		"extends": [],
+		"extends": [
+			"HTMLButtonAttributes"
+		],
 		"props": [
 			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, `aria-describedby`, ...) go to the trigger `<button>`. `class` is added to it."
+			},
+			{
 				"name": "options",
-				"type": "({ value: V | null; label: string; icon?: IconSource; disabled?: boolean })[]",
+				"type": "({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The choices to offer."
+				"doc": "`description` is shown under the label in the list and linked with `aria-describedby`."
 			},
 			{
 				"name": "value",
@@ -2142,12 +2211,12 @@
 			},
 			{
 				"name": "onchange",
-				"type": "(value: V | null) => void",
+				"type": "(value: V) => void",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected."
+				"doc": "Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected. The parameter is `V`, which includes `null` only when an option's `value` is `null`."
 			}
 		],
 		"source": "src/lib/components/Select.svelte"
@@ -2313,8 +2382,10 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
 		"summary": "An on/off toggle (role=switch). Extra attributes go to the native input, which overlays the visible track so test tools can check() it directly.",
-		"notes": "",
-		"extends": [],
+		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, `name`, ...) is forwarded to the native `<input role=\"switch\">`, not to the wrapping label.",
+		"extends": [
+			"HTMLInputAttributes"
+		],
 		"props": [
 			{
 				"name": "checked",
@@ -2353,15 +2424,6 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Content, as a Svelte snippet."
-			},
-			{
-				"name": "aria-label",
-				"type": "string",
-				"required": false,
-				"bindable": false,
-				"snippet": false,
-				"callback": false,
-				"doc": "Accessible name."
 			}
 		],
 		"source": "src/lib/components/Switch.svelte"
@@ -3358,7 +3420,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Files",
 		"summary": "Drag-and-drop zone with validation, per-file progress, cancel and retry.",
-		"notes": "",
+		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the root `<div>` that holds the drop zone and the file list (not to the drop zone itself).",
 		"extends": [],
 		"props": [
 			{
@@ -5108,6 +5170,25 @@
 		"extends": [],
 		"props": [
 			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new tab id after the user selects a tab (click, arrow / Home / End keys, the document variant's \"All tabs\" menu). Not called for programmatic changes to `value`, when the tab is already selected, or when closing a tab moves the selection (that is a result of `onclose`, which you handle)."
+			},
+			{
 				"name": "tabs",
 				"type": "({ id: string; label: string; icon?: IconSource; disabled?: boolean; closable?: boolean; dirty?: boolean; href?: string; })[]",
 				"required": false,
@@ -5217,7 +5298,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
 		"summary": "A keyboard-complete tree with tri-state checkboxes, lazy children, multi-select, virtualization, drag-and-drop moves and node menus.",
-		"notes": "",
+		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<ul role=\"tree\">` element, the one that receives focus and keyboard input.",
 		"extends": [],
 		"props": [
 			{
@@ -5513,8 +5594,10 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
 		"summary": "A modal dialog on the native <dialog> element with header/body/footer divisions.",
-		"notes": "",
-		"extends": [],
+		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<dialog>` element itself.",
+		"extends": [
+			"HTMLDialogAttributes"
+		],
 		"props": [
 			{
 				"name": "open",
@@ -6238,7 +6321,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
 		"summary": "Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading, typed columns, row actions, copy and export.",
-		"notes": "",
+		"notes": "Any other attribute (`data-*`, `aria-*`, `id`, `class`, `style`, ...) is forwarded to the root `<div class=\"tr-table\">` that wraps the toolbar, the scrolling grid and the pager.",
 		"extends": [],
 		"props": [
 			{
@@ -6284,7 +6367,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Custom cell renderer for every column, e.g. status badges. A column's own `cell` wins over it. The third argument is the default text for the cell (what `displayValue(row, column, locale)` returns: `Column.type`, `Column.format` and `locale` applied), so a snippet can customise some columns and render `{text}` for the rest. Display only: sorting, filtering and export keep using the raw value."
+				"doc": "Table-level cell renderer: it replaces the rendering of EVERY column (columns without their own `cell`), so a column it does not handle renders nothing unless the snippet falls back to `{text}`. To customise a single column, set `Column.cell` instead: that affects only that column and every other column keeps its default text. A column's own `cell` wins over this snippet. The third argument is the default text for the cell (what `displayValue(row, column, locale)` returns: `Column.type`, `Column.format` and `locale` applied), so a snippet can customise some columns and render `{text}` for the rest. Display only: sorting, filtering and export keep using the raw value."
 			},
 			{
 				"name": "selected",
@@ -7442,13 +7525,13 @@
 			},
 			{
 				"name": "height",
-				"type": "number",
+				"type": "number | 'fill'",
 				"required": false,
 				"default": "240",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Plot height in px (horizontal charts grow to fit their categories)."
+				"doc": "Plot height in px (default 240), or `'fill'` to size to the container's height. `'fill'` measures the parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex track with a fixed size). A parent with `height: auto` collapses to the 120px minimum. Horizontal charts still grow to fit their categories."
 			},
 			{
 				"name": "stacked",
@@ -7573,6 +7656,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Which palette ramp to draw; match the ramp your marks use."
+			},
+			{
+				"name": "gradient",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Any CSS gradient (e.g. `linear-gradient(to right, #fff, #06c)`), drawn exactly as given: write the direction yourself (`to top` for a `vertical` bar). Takes precedence over `stops` and `palette`."
+			},
+			{
+				"name": "stops",
+				"type": "string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Colours from the low end to the high end, evenly spaced, e.g. `['#fff', '#06c', '#003']`. Built into a linear gradient that runs in the bar's direction (`vertical` runs bottom to top). Colours may be any CSS colour or `var(--token)`. Takes precedence over `palette`; ignored when `gradient` is set, or with fewer than two stops."
 			},
 			{
 				"name": "vertical",
@@ -7850,7 +7951,16 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+				"doc": "Donut diameter in px (default 200). Capped to the available width when `height` is `'fill'`."
+			},
+			{
+				"name": "height",
+				"type": "number | 'fill'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Overrides `size`: a number sets the diameter in px, or `'fill'` sizes the donut to the container's height (and never wider than the container). `'fill'` measures the parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex track with a fixed size). A parent with `height: auto` collapses to the 120px minimum."
 			},
 			{
 				"name": "format",
@@ -7931,13 +8041,13 @@
 			},
 			{
 				"name": "height",
-				"type": "number",
+				"type": "number | 'fill'",
 				"required": false,
 				"default": "240",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Height in pixels (or any CSS length)."
+				"doc": "Plot height in px (default 240), or `'fill'` to size to the container's height. `'fill'` measures the parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex track with a fixed size). A parent with `height: auto` collapses to the 120px minimum."
 			},
 			{
 				"name": "color",
@@ -8173,13 +8283,13 @@
 			},
 			{
 				"name": "height",
-				"type": "number",
+				"type": "number | 'fill'",
 				"required": false,
 				"default": "280",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Height in pixels (or any CSS length)."
+				"doc": "Plot height in px (default 280), or `'fill'` to size to the container's height. `'fill'` measures the parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex track with a fixed size). A parent with `height: auto` collapses to the 120px minimum."
 			},
 			{
 				"name": "xLabel",
@@ -8513,6 +8623,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Key for node and edge kinds. `true` derives it from the kinds in use; or pass labels per kind. Edge entries toggle `hiddenEdgeKinds`."
+			},
+			{
+				"name": "legendAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the legend's `<div role=\"group\">` (`data-*`, `aria-*`, `id`, `class`, ...), e.g. a `data-testid`. Only used when `legend` is set."
 			},
 			{
 				"name": "categories",
