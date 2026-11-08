@@ -31,6 +31,7 @@
 		{ id: '/charts', label: 'Charts', icon: 'sort-asc', href: '/charts/' },
 		{ id: '/graph', label: 'Graph', icon: 'refresh', href: '/graph/' },
 		{ id: '/map', label: 'Map', icon: 'search', href: '/map/' },
+		{ id: '/code', label: 'Code', icon: 'code', href: '/code/' },
 		{ id: '/shell', label: 'Shell', icon: 'expand', href: '/shell/' }
 	];
 	const active = $derived(here.startsWith('/docs/') && !nav.some((n) => 'id' in n && n.id === here) ? '/docs' : here);

@@ -1,0 +1,16 @@
+diff --git a/f.txt b/renamed.txt
+similarity index 96%
+rename from f.txt
+rename to renamed.txt
+index ac9837c..cbda300 100644
+--- a/f.txt
++++ b/renamed.txt
+@@ -2,7 +2,7 @@ line 1
+ line 2
+ line 3
+ line 4
+-line 5
++five
+ line 6
+ line 7
+ line 8

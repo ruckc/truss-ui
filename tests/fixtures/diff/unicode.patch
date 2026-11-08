@@ -1,0 +1,11 @@
+diff --git a/f.txt b/f.txt
+index cfd1b19..7a50c0b 100644
+--- a/f.txt
++++ b/f.txt
+@@ -1,4 +1,4 @@
+ café ☃
+-日本語
+-😀 smile
++日本語テスト
++😀 smile!
+ plain

@@ -10,6 +10,7 @@
 		<tr><td><code>@ruckc/truss-chart</code></td><td>Line and (stacked) area, bar, donut, histogram, scatter and sparkline charts, plus stat tiles, in plain SVG.</td><td>peer: <code>svelte</code></td></tr>
 		<tr><td><code>@ruckc/truss-graph</code></td><td>A node/edge editor and read-only explorer: custom node components, five edge routers, layered, force and radial layouts.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
 		<tr><td><code>@ruckc/truss-ol</code></td><td>An OpenLayers map styled by the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>ol</code></td></tr>
+		<tr><td><code>@ruckc/truss-code</code></td><td>A Monaco code editor, read-only code blocks and diff views (static, multi-file and editable), themed from the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>monaco-editor</code></td></tr>
 	</tbody>
 </table>
 
@@ -99,3 +100,71 @@ async function expand(n) &#123;
 	<li><code>ScaleBar</code>: one bar per unit system in <code>units</code> (<code>'metric'</code>, <code>'imperial'</code>), no wider than <code>maxWidth</code> px. Lengths are 1, 2 or 5 times a power of ten, or ¼ and ½, in km or m and mi or ft.</li>
 	<li><code>Attribution</code>: the attributions of the map's visible layer sources, as the source supplies them (links work, as in OpenLayers' own control), styled like the rest of the chrome.</li>
 </ul>
+
+<h2>Code · <code>@ruckc/truss-code</code></h2>
+<p>Monaco is a peer dependency (<code>^0.57.0</code>), so you control its version. It is imported lazily in the browser; server rendering only ever draws a skeleton (the editors) or plain text (the code block), and the diff views render their whole table on the server.</p>
+<pre><code>npm install @ruckc/truss-code monaco-editor</code></pre>
+<pre><code>import &#123; CodeEditor, CodeBlock, DiffView, DiffFiles, DiffEditor &#125; from '@ruckc/truss-code';</code></pre>
+
+<h3>CodeEditor</h3>
+<pre><code>&lt;CodeEditor bind:value=&#123;text&#125; path="query.sql" &#123;markers&#125; &#123;completions&#125; minimap height="fill"
+  onsave=&#123;(v) =&gt; save(v)&#125; onrun=&#123;(v) =&gt; run(v)&#125; /&gt;</code></pre>
+<ul>
+	<li><strong>One model per <code>path</code>.</strong> Change <code>path</code> and <code>bind:value</code> together to switch tabs: each path keeps its own text, undo history, cursor and scroll position. <code>language</code> defaults to the language of the path's extension (<code>plaintext</code> when unknown).</li>
+	<li><strong>Shortcuts.</strong> <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>S</kbd> calls <code>onsave(value)</code> and <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Enter</kbd> calls <code>onrun(value)</code>. A key is claimed only while its callback is set, so without <code>onrun</code> Monaco keeps "insert line below" and without <code>onsave</code> the browser keeps its own save.</li>
+	<li><strong>Diagnostics.</strong> <code>markers</code> is a list of <code>&#123; line, col, endLine?, endCol?, severity: 'error' | 'warning' | 'info' | 'hint', message, source?, code? &#125;</code> (1-based). They belong to the current path and clear when it changes.</li>
+	<li><strong>Completions.</strong> <code>completions(&#123; value, language, path, line, col, word, prefix &#125;)</code> returns (or resolves to) <code>&#123; label, insertText?, kind?, detail?, documentation?, sortText?, snippet? &#125;[]</code>, for example the tables and columns of a schema. It only serves this editor.</li>
+	<li><strong>Options.</strong> <code>readonly</code>, <code>minimap</code>, <code>lineNumbers</code>, <code>wordWrap</code> and <code>height</code> (a number, a CSS length, or <code>"fill"</code>, which needs a parent with a definite height) cover the common cases; <code>options</code> passes any Monaco construction option and wins over the props. <code>onready(editor, monaco)</code> hands you the instance. The quick-fix lightbulb is off by default (Monaco gives it no accessible name); turn it on with <code>options=&#123;&#123; lightbulb: &#123; enabled: 'on' &#125; &#125;&#125;</code>.</li>
+	<li><strong>Theme.</strong> Light and dark follow <code>data-theme</code> (or the OS) and the font size and line height follow the density tokens (<code>--tr-text-md</code>, <code>--tr-leading-normal</code>), live. The syntax colours are the shared <code>--tr-syntax-*</code> tokens (keyword, string, number, comment, function, type, variable, constant, operator, punctuation, tag, attr, regexp); any token that is not defined falls back to the chart categorical palette (<code>--trc-s1</code> to <code>--trc-s8</code>, with built-in values when the charts stylesheet is not loaded), nudged toward black or white until every colour reaches 4.5:1 on the editor background, the current line, the selection and the diff backgrounds, so a re-branded palette stays readable. Monaco themes are global: with several editors under different token scopes, the last one to change wins.</li>
+	<li><strong>Accessibility.</strong> The editor is a named group with the focus ring on its frame. <code>screenReader="on"</code> forces Monaco's screen-reader mode (the default <code>"auto"</code> follows the operating system). Monaco traps <kbd>Tab</kbd> for indentation: press <kbd>Ctrl</kbd>+<kbd>M</kbd> to make Tab move focus, and again to switch back. The hint is also exposed to assistive technology through <code>aria-describedby</code>.</li>
+</ul>
+
+<h3>Setup: Vite, SSR and workers</h3>
+<ul>
+	<li><strong>Vite and SvelteKit (adapter-node and adapter-static).</strong> Nothing to configure. The package wires Monaco's web workers itself with Vite's <code>?worker</code> imports, so the editor, JSON, CSS, HTML and TypeScript workers are separate files fetched only when that language is in use. Nothing runs during SSR or prerendering.</li>
+	<li><strong>Another bundler.</strong> Set <code>globalThis.MonacoEnvironment = &#123; getWorker(id, label) &#123; ... &#125; &#125;</code> before the first editor mounts; the package leaves an existing one alone.</li>
+	<li><strong>If the import fails</strong> (offline, blocked chunk) the editor shows an error and the next mount tries again. <code>CodeBlock</code> and <code>DiffView</code> stay readable as plain text.</li>
+	<li><strong>Language services.</strong> Monarch tokenizers (SQL, Python, YAML, Markdown, CSS, TypeScript, ...) load on demand per language. JSON and HTML get Monaco's own services. The TypeScript service runs without a type environment of your own; configure <code>monaco.languages.typescript</code> through <code>onready</code> if you need one.</li>
+</ul>
+
+<h3>Bundle impact</h3>
+<p>Measured on this site's production build. Everything below sits behind a dynamic import, so pages that never mount a code component pay nothing, and a page that only shows <code>DiffView</code> or <code>CodeBlock</code> without a language does not load Monaco at all.</p>
+<table class="api">
+	<thead><tr><th>Piece</th><th>Minified</th><th>Gzip</th><th>Loaded</th></tr></thead>
+	<tbody>
+		<tr><td>Monaco core and features</td><td>about 3.9 MB (two chunks)</td><td>about 1.0 MB</td><td>on the first editor, diff editor, highlighted block or highlighted diff</td></tr>
+		<tr><td>Editor worker</td><td>0.3 MB</td><td>90 kB</td><td>with the first editor</td></tr>
+		<tr><td>JSON, CSS, HTML workers</td><td>0.4 / 1.1 / 0.7 MB</td><td>125 / 240 / 190 kB</td><td>only when that language is used</td></tr>
+		<tr><td>TypeScript worker</td><td>6.8 MB</td><td>1.4 MB</td><td>only for TypeScript or JavaScript</td></tr>
+		<tr><td><code>@ruckc/truss-code</code> itself (editors, diff, patch parser)</td><td>about 95 kB of unminified source</td><td>about 28 kB</td><td>with the components (tree-shaken per import)</td></tr>
+	</tbody>
+</table>
+
+<h3>CodeBlock</h3>
+<pre><code>&lt;CodeBlock language="sql" lineNumbers code=&#123;sql&#125; /&gt;</code></pre>
+<p>A read-only block coloured with Monaco's tokenizers and the same palette as the editor. It is rendered with ordinary elements (never injected HTML), shows plain text on the server and until the tokenizer is ready, and is a focusable, named region so long lines can be scrolled from the keyboard.</p>
+
+<h3>DiffView</h3>
+<pre><code>&lt;DiffView old=&#123;before&#125; new=&#123;after&#125; path="src/app.ts" bind:layout persist="diff-layout" /&gt;
+&lt;DiffView patch=&#123;gitDiffOutput&#125; /&gt;</code></pre>
+<ul>
+	<li><strong>Layouts.</strong> <code>unified</code> and <code>split</code>, switched by the built-in toggle (or <code>bind:layout</code>); <code>persist</code> is a localStorage key that remembers the choice. Both panes of the split layout sit in one scroll container, so they scroll together and blank filler cells keep the rows aligned.</li>
+	<li><strong>Not colour alone.</strong> Every added or removed line carries a <code>+</code> or <code>&minus;</code> in the gutter and a visually hidden "added:" or "removed:" for screen readers. Changes are announced as "Change 2 of 5: 1 line removed, 2 lines added".</li>
+	<li><strong>Granularity.</strong> <code>granularity</code> marks changed words (default), single characters or nothing inside a replaced line; lines with too little in common are left alone. <code>ignoreWhitespace</code> and <code>ignoreCase</code> compare lines loosely (ignoring whitespace also ignores CRLF versus LF and a missing final newline).</li>
+	<li><strong>Collapsed regions.</strong> Unchanged runs beyond <code>context</code> lines fold into "Expand N lines" (with 20 more lines from either edge for long ones). <code>collapse=&#123;false&#125;</code> shows everything.</li>
+	<li><strong>Navigation.</strong> With the diff focused, <kbd>n</kbd> and <kbd>p</kbd> (or <kbd>F7</kbd> and <kbd>Shift</kbd>+<kbd>F7</kbd>) move between changes, and there are buttons in the toolbar. Through <code>bind:this</code> it exposes <code>next()</code>, <code>prev()</code> and <code>goto(n | 'first' | 'last')</code>; <code>onedge('next' | 'prev')</code> fires past the last or first change.</li>
+	<li><strong>Patch input.</strong> <code>patch</code> takes <code>git diff</code> output (renames, mode changes, CRLF, "\ No newline at end of file", quoted unicode paths, binary files). Only the lines the patch contains are known, so the gaps between its hunks are labelled but cannot be expanded. <code>parsePatch</code>, <code>diffLines</code>, <code>toHunks</code>, <code>unifiedPatch</code> and the other pure helpers are exported if you need the data without the component.</li>
+	<li><strong>Review hooks.</strong> <code>annotations</code> (<code>&#123; line, side? &#125;</code> plus your own fields) render your <code>annotation</code> snippet under their line, and <code>lineActions</code> renders a snippet beside each line number (for an "add comment" button).</li>
+	<li><strong>Syntax colours.</strong> Set <code>path</code> or <code>language</code> to colour the code with the editor palette. The old and new files are tokenized as whole documents, so a multi-line comment is coloured on every line. <code>highlight=&#123;false&#125;</code> keeps Monaco out of the page.</li>
+	<li><strong>Large diffs.</strong> Above <code>maxLines</code> (default 20 000 lines in total) a placeholder with "Show anyway" is shown. The line diff is a Myers diff with common prefix and suffix trimmed, so a 10 000 line file with a few edits is computed in milliseconds; the whole table is rendered, so very large changed regions are not virtualized.</li>
+</ul>
+
+<h3>DiffFiles</h3>
+<pre><code>&lt;DiffFiles files=&#123;[&#123; path: 'src/a.ts', old, new &#125;, &#123; path: 'b.ts', oldPath: 'a2.ts', status: 'renamed', old, new &#125;]&#125; bind:viewed persist="diff-layout" /&gt;
+&lt;DiffFiles patch=&#123;wholeGitDiff&#125; /&gt;</code></pre>
+<p>A changed-files tree (the Truss <code>Tree</code> with status letters) beside one section per file: a status badge, the old path for renames, +/&minus; counts, a collapse button and a "Viewed" checkbox (which collapses the file and is counted in the header; <code>bind:viewed</code> and <code>bind:collapsed</code> hold the paths). Picking a file in the tree opens and scrolls to it. <kbd>n</kbd> and <kbd>p</kbd> continue across files: past the last change of one file the next file with changes takes focus, skipping collapsed and unchanged files; from the header or the tree they jump to the first or last change.</p>
+
+<h3>DiffEditor</h3>
+<pre><code>&lt;DiffEditor original=&#123;before&#125; bind:modified path="src/app.ts" /&gt;</code></pre>
+<p>Monaco's diff editor for views people edit: <code>modified</code> is bindable, <code>sideBySide</code>, <code>readonly</code>, <code>originalEditable</code> and <code>ignoreTrimWhitespace</code> map to Monaco's options and it shares the editor's theme, density and loading behaviour. Use <code>DiffView</code> for read-only lists of many files; it is much lighter.</p>
+

@@ -15,6 +15,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
     "@types/node": "^26.6.6",
     "conventional-changelog-conventionalcommits": "^8.0.0",
+    "monaco-editor": "^0.57.0",
     "monocart-coverage-reports": "^3.2.0",
     "semantic-release": "^25.0.9",
     "svelte": "^5.57.2",

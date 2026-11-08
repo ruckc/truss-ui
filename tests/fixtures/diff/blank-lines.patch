@@ -1,0 +1,10 @@
+diff --git a/f.txt b/f.txt
+index 4e69b43..6a939e8 100644
+--- a/f.txt
++++ b/f.txt
+@@ -1,4 +1,5 @@
+ a
+ 
++B
+ 
+ b
