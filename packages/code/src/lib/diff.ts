@@ -201,6 +201,51 @@ export function annotateIntraline(lines: DiffLine[], mode: 'word' | 'char' = 'wo
 	return lines;
 }
 
+/**
+ * For every line of a replaced block, the index of the line it is compared with (the i-th removal with the i-th addition), or -1.
+ * Lines for which `skip` answers true (moved blocks) are left out of the pairing.
+ */
+export function pairLines(lines: DiffLine[], skip?: (i: number) => boolean): Int32Array {
+	const out = new Int32Array(lines.length).fill(-1);
+	for (let i = 0; i < lines.length; ) {
+		if (lines[i].type !== 'del') { i++; continue; }
+		let j = i;
+		while (j < lines.length && lines[j].type === 'del') j++;
+		let k = j;
+		while (k < lines.length && lines[k].type === 'add') k++;
+		const dels: number[] = [], adds: number[] = [];
+		for (let x = i; x < j; x++) if (!skip?.(x)) dels.push(x);
+		for (let x = j; x < k; x++) if (!skip?.(x)) adds.push(x);
+		for (let p = 0; p < Math.min(dels.length, adds.length); p++) { out[dels[p]] = adds[p]; out[adds[p]] = dels[p]; }
+		i = k;
+	}
+	return out;
+}
+
+/** A run of an inline word diff: shared text, text only in the old line, or text only in the new one. */
+export interface WordPart { text: string; kind: 'eq' | 'del' | 'add' }
+
+/** One merged word-level (or character-level) diff of two lines, for the `inline-word` layout: removals come before the additions that replace them. `null` when the lines have too little in common. */
+export function inlineWords(oldText: string, newText: string, mode: 'word' | 'char' = 'word', opts: DiffOptions = {}): WordPart[] | null {
+	const tok = mode === 'char' ? charTokens : wordTokens;
+	const A = tok(oldText), B = tok(newText);
+	const ops = diffSeq(A.map((t) => norm(t, opts)), B.map((t) => norm(t, opts)), opts.maxCost);
+	const out: WordPart[] = [];
+	const push = (kind: WordPart['kind'], text: string) => {
+		const last = out[out.length - 1];
+		if (last && last.kind === kind) last.text += text; else out.push({ kind, text });
+	};
+	let same = 0, dels = '', adds = '';
+	const flush = () => { if (dels) push('del', dels); if (adds) push('add', adds); dels = adds = ''; };
+	for (const op of ops) {
+		if (op.type === 'del') dels += A[op.a];
+		else if (op.type === 'add') adds += B[op.b];
+		else { flush(); same += B[op.b].length; push('eq', B[op.b]); }
+	}
+	flush();
+	return same / Math.max(oldText.length, newText.length, 1) < MIN_SIMILARITY ? null : out;
+}
+
 // ───── hunks (the shape `git diff` prints)
 
 export interface Hunk {
@@ -214,23 +259,35 @@ export interface Hunk {
 	lines: DiffLine[];
 }
 
+/** The `[from, to)` line ranges of the hunks `toHunks` makes: changes with `context` lines around them, joined when their gap is at most `2 * context`. */
+export function hunkSpans(lines: DiffLine[], context = 3): [number, number][] {
+	const spans: [number, number][] = [];
+	let last: [number, number] | undefined;
+	for (let i = 0; i < lines.length; i++) {
+		if (lines[i].type === 'ctx' || lines[i].type === 'gap') continue;
+		if (last && i - last[1] - 1 <= 2 * context) last[1] = i; else spans.push((last = [i, i]));
+	}
+	return spans.map(([s, e]) => [Math.max(0, s - context), Math.min(lines.length, e + context + 1)]);
+}
+
+/** The hunk for lines `[from, to)`. `before` is how many old and new lines come before `from`; counted when left out. */
+export function hunkFromSpan(lines: DiffLine[], from: number, to: number, before?: { old: number; new: number }): Hunk {
+	let oldBefore = before?.old ?? 0, newBefore = before?.new ?? 0;
+	if (!before) for (let i = 0; i < from; i++) { if (lines[i].type !== 'add') oldBefore++; if (lines[i].type !== 'del') newBefore++; }
+	const body = lines.slice(from, to);
+	const oldLines = body.filter((l) => l.type !== 'add').length, newLines = body.filter((l) => l.type !== 'del').length;
+	return { oldStart: oldLines ? oldBefore + 1 : oldBefore, oldLines, newStart: newLines ? newBefore + 1 : newBefore, newLines, lines: body };
+}
+
 /** Groups changes with `context` unchanged lines around them. Changes whose unchanged gap is at most `2 * context` lines share a hunk, like git. */
 export function toHunks(lines: DiffLine[], context = 3): Hunk[] {
-	const changed = lines.flatMap((l, i) => (l.type === 'ctx' || l.type === 'gap' ? [] : [i]));
-	if (!changed.length) return [];
-	const spans: [number, number][] = [];
-	for (const i of changed) {
-		const last = spans[spans.length - 1];
-		if (last && i - last[1] - 1 <= 2 * context) last[1] = i; else spans.push([i, i]);
+	const out: Hunk[] = [];
+	let at = 0, ob = 0, nb = 0;
+	for (const [from, to] of hunkSpans(lines, context)) {
+		for (; at < from; at++) { if (lines[at].type !== 'add') ob++; if (lines[at].type !== 'del') nb++; }
+		out.push(hunkFromSpan(lines, from, to, { old: ob, new: nb }));
 	}
-	return spans.map(([s, e]) => {
-		const from = Math.max(0, s - context), to = Math.min(lines.length, e + context + 1);
-		const body = lines.slice(from, to);
-		const before = lines.slice(0, from);
-		const oldBefore = before.filter((l) => l.type !== 'add').length, newBefore = before.filter((l) => l.type !== 'del').length;
-		const oldLines = body.filter((l) => l.type !== 'add').length, newLines = body.filter((l) => l.type !== 'del').length;
-		return { oldStart: oldLines ? oldBefore + 1 : oldBefore, oldLines, newStart: newLines ? newBefore + 1 : newBefore, newLines, lines: body };
-	});
+	return out;
 }
 
 const range = (start: number, n: number) => (n === 1 ? `${start}` : `${start},${n}`);
@@ -346,4 +403,51 @@ export function describeChange(lines: DiffLine[], starts: number[], n: number): 
 	const part = (c: number, w: string) => `${c} ${c === 1 ? 'line' : 'lines'} ${w}`;
 	const parts = [del ? part(del, 'removed') : '', add ? part(add, 'added') : ''].filter(Boolean);
 	return `Change ${n + 1} of ${starts.length}: ${parts.join(', ')}`;
+}
+
+// ───── line selection
+
+export type Side = 'old' | 'new';
+
+/** A range of line numbers on one side of the diff, both ends included. */
+export interface LineSelection { side: Side; start: number; end: number }
+
+/** A line's number on a side (a removed line has no new number, an added line no old one). */
+export const lineNo = (l: DiffLine, side: Side): number | undefined => (side === 'old' ? l.oldNo : l.newNo);
+
+/** Indexes of the lines that have a number on `side`, in order; their numbers increase. */
+export const sideIndex = (lines: DiffLine[], side: Side): number[] => lines.flatMap((l, i) => (lineNo(l, side) === undefined ? [] : [i]));
+
+/** Position in `idx` (from `sideIndex`) of the first line numbered `n` or more; `idx.length` when there is none. */
+export function firstAtLeast(lines: DiffLine[], idx: number[], side: Side, n: number): number {
+	let lo = 0, hi = idx.length;
+	while (lo < hi) {
+		const mid = (lo + hi) >> 1;
+		if (lineNo(lines[idx[mid]], side)! < n) lo = mid + 1; else hi = mid;
+	}
+	return lo;
+}
+
+/** The lines a selection covers. */
+export function selectedLines(lines: DiffLine[], idx: number[], sel: LineSelection): DiffLine[] {
+	const out: DiffLine[] = [];
+	for (let p = firstAtLeast(lines, idx, sel.side, sel.start); p < idx.length && lineNo(lines[idx[p]], sel.side)! <= sel.end; p++) out.push(lines[idx[p]]);
+	return out;
+}
+
+/** Reads "42", "new 42", "n:42", "old 42" or "o42": the line, and the side when it was named. */
+export function parseLineRef(text: string): { line: number; side?: Side } | null {
+	const m = /^\s*(?:(old|o|new|n)\s*:?\s*)?(\d+)\s*$/i.exec(text);
+	if (!m) return null;
+	return { line: +m[2], side: m[1] ? (m[1][0].toLowerCase() === 'o' ? 'old' : 'new') : undefined };
+}
+
+/** Where a line number is: on the named side, or (unnamed) on the new side first and the old side after. Returns the side and the index into `lines`. */
+export function locateLine(lines: DiffLine[], olds: number[], news: number[], line: number, side?: Side): { side: Side; index: number } | null {
+	for (const s of side ? [side] : (['new', 'old'] as const)) {
+		const idx = s === 'old' ? olds : news;
+		const p = firstAtLeast(lines, idx, s, line);
+		if (p < idx.length && lineNo(lines[idx[p]], s) === line) return { side: s, index: idx[p] };
+	}
+	return null;
 }
