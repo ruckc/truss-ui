@@ -1654,6 +1654,16 @@
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
 			},
 			{
+				"name": "rows",
+				"type": "number",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Number of visible text rows. Without `autosize` this is the fixed height, unless `minRows` is set. With `autosize` it is the default for `minRows`."
+			},
+			{
 				"name": "autosize",
 				"type": "boolean",
 				"required": false,
@@ -1661,7 +1671,44 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Grow the field to fit its content instead of scrolling."
+				"doc": "Grow the height with the content, between `minRows` and `maxRows`."
+			},
+			{
+				"name": "mono",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Code/config editing: the monospace font (`--tr-font-mono`) at the code text size (never below `--tr-text-input-min`, so at least 16px on touch screens), with spellcheck, autocorrect and autocapitalize off. Attributes you pass override those defaults. Lines wrap by default (phones need it); pass `wrap=\"off\"` to scroll horizontally instead."
+			},
+			{
+				"name": "autocorrect",
+				"type": "'on' | 'off'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "iOS Safari: automatic correction (`on`/`off`). Off by default with `mono`."
+			},
+			{
+				"name": "minRows",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum height in text rows. Without `autosize` it sets `rows`; with `autosize` the height starts here (default: `rows`, 3)."
+			},
+			{
+				"name": "maxRows",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `autosize`: the height stops growing at this many text rows and the field scrolls (default: unlimited). Rows are measured from the computed line height, padding and border, so it is exact in every density and in `mono`."
 			},
 			{
 				"name": "fieldAttrs",
