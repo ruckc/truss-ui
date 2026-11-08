@@ -12,7 +12,8 @@
 	 * Safari and VoiceOver still announce the list.
 	 *
 	 * Customise with CSS custom properties on the list or any ancestor:
-	 * `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`).
+	 * `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`;
+ * with `marker="none"` the indent defaults to 0, and setting `--tr-list-indent` overrides it).
 	 * The default marker colour is the primary token, which reaches at least 3:1 contrast against
 	 * `--tr-surface` in both the light and the dark theme. A custom colour must meet that bar too.
 	 *
@@ -31,7 +32,10 @@
 	}: {
 		/** Render an `ol` with numbered items instead of a `ul`. */
 		ordered?: boolean;
-		/** Marker style. Ordered lists number their items, so only `none` changes them. */
+		/**
+		 * Marker style. Ordered lists number their items, so only `none` changes them.
+		 * With `marker="none"` the indent defaults to 0; set `--tr-list-indent` to override.
+		 */
 		marker?: 'disc' | 'check' | 'dash' | 'none';
 		/** Space between items, from the `--tr-space-*` scale. */
 		gap?: 1 | 2 | 3 | 4 | 5 | 6;
@@ -81,6 +85,9 @@
 	.list[data-marker='none'],
 	.list[data-marker='check'],
 	.list[data-marker='dash'] { list-style-type: none; }
+
+	/* no marker, no indent by default: --tr-list-indent still overrides */
+	.list[data-marker='none'] { padding-left: var(--tr-list-indent, 0); }
 
 	/* the native marker takes the marker colour */
 	.list[data-marker='disc'] > :global(li)::marker,
