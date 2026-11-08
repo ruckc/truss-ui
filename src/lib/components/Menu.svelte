@@ -10,7 +10,8 @@
 		label = 'Menu',
 		autofocus = false,
 		onclose,
-		onback
+		onback,
+		owner
 	}: {
 		items: MenuEntry[];
 		label?: string;
@@ -20,6 +21,8 @@
 		onclose?: () => void;
 		/** Submenus: called on ArrowLeft to return focus to the parent. */
 		onback?: () => void;
+		/** `id` of the element that owns this menu (written to `data-tr-owner`); inside a Popover the Popover's owner applies. */
+		owner?: string;
 	} = $props();
 
 	let root: HTMLUListElement;
@@ -59,7 +62,7 @@
 	}
 </script>
 
-<ul class="menu" role="menu" aria-label={label} bind:this={root} onkeydown={onKey}>
+<ul class="menu" role="menu" data-tr-popover data-tr-owner={owner} aria-label={label} bind:this={root} onkeydown={onKey}>
 	{#each items as it, i}
 		{#if 'divider' in it}
 			<li role="separator" class="sep"></li>

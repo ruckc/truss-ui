@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Kbd from './Kbd.svelte';
+	import { ensureId } from '../popover.js';
 
 	/** The floating bubble behind Tooltip and Button's `shortcut`: positions itself beside `anchor`, flipping to stay on screen. */
 	let {
@@ -23,9 +24,11 @@
 	let x = $state(0);
 	let y = $state(0);
 	let tip = $state<HTMLDivElement>();
+	let owner = $state<string>();
 
 	$effect(() => {
 		// `bind:this` is always set before effects run, so `tip` exists here
+		owner = ensureId(anchor, `${id}-anchor`);
 		const r = anchor.getBoundingClientRect();
 		const t = tip!.getBoundingClientRect();
 		let p = placement;
@@ -41,7 +44,7 @@
 	});
 </script>
 
-<div class="tip" role="tooltip" {id} bind:this={tip} style:left="{x}px" style:top="{y}px" data-ready={ready}>
+<div class="tip" role="tooltip" {id} data-tr-popover data-tr-owner={owner} bind:this={tip} style:left="{x}px" style:top="{y}px" data-ready={ready}>
 	{#if text}<span class="txt">{text}</span>{/if}
 	{#if content}<span class="rich">{@render content()}</span>{/if}
 	{#if shortcut}<Kbd keys={shortcut} />{/if}

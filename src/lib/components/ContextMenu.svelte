@@ -8,6 +8,7 @@
 	let at = $state<{ x: number; y: number } | null>(null);
 	let box = $state<HTMLDivElement>();
 	let host: HTMLDivElement;
+	const uid = $props.id();
 	let opener: HTMLElement | null = null;
 
 	function openAt(x: number, y: number) { opener = document.activeElement as HTMLElement | null; at = { x, y }; }
@@ -38,9 +39,9 @@
 />
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="cm" bind:this={host} tabindex="-1" role="presentation" oncontextmenu={onContext} onkeydown={onKey}>{@render children()}</div>
+<div class="cm" id="{uid}-host" bind:this={host} tabindex="-1" role="presentation" oncontextmenu={onContext} onkeydown={onKey}>{@render children()}</div>
 {#if at}
-	<div class="pop" bind:this={box} style:left={`${at.x}px`} style:top={`${at.y}px`}>
+	<div class="pop" data-tr-popover data-tr-owner="{uid}-host" bind:this={box} style:left={`${at.x}px`} style:top={`${at.y}px`}>
 		<Menu {items} {label} autofocus onclose={close} />
 	</div>
 {/if}

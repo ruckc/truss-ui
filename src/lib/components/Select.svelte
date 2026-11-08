@@ -45,6 +45,7 @@
 	} = $props();
 
 	const uid = $props.id();
+	const fieldId = $derived(fieldAttrs?.id ?? `${uid}-field`);
 	const triggerClass = $derived('trigger ' + klass);
 	const descId = (i: number) => `${uid}-desc-${i}`;
 	let open = $state(false);
@@ -113,7 +114,7 @@
 
 <svelte:window onpointerdown={(e) => open && !root.contains(e.target as Node) && close(false)} />
 
-<div {...fieldAttrs} class={['tr-field', fieldClass, fieldAttrs?.class]} bind:this={root}>
+<div {...fieldAttrs} id={fieldId} class={['tr-field', fieldClass, fieldAttrs?.class]} bind:this={root}>
 	{#if label}<span class="tr-label" id="{uid}-label">{label}</span>{/if}
 	<button
 		{...rest}
@@ -140,7 +141,7 @@
 
 	{#if open}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="popover" onkeydown={onKey}>
+		<div class="popover" data-tr-popover data-tr-owner={fieldId} onkeydown={onKey}>
 			{#if searchable}
 				<div class="filter">
 					<Icon name="search" />

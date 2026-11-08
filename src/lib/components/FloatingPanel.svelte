@@ -17,6 +17,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
+	import { isInside } from '../popover.js';
 
 	let {
 		anchor = 'top-left',
@@ -28,6 +29,8 @@
 		position = 'absolute',
 		padding = 'md',
 		maxHeight,
+		closeOnOutside = false,
+		onclose,
 		title,
 		label,
 		actions,
@@ -55,6 +58,10 @@
 		 * The header stays visible and only the body scrolls. Recomputed whenever the parent or the stack resizes.
 		 */
 		maxHeight?: string;
+		/** A pointerdown outside the panel closes it (`open` becomes `false`, `onclose` is called), except inside a floating surface (`data-tr-popover`) whose owner chain leads back into the panel: a Select, Menu or picker opened from it. */
+		closeOnOutside?: boolean;
+		/** Called after `closeOnOutside` closed the panel. */
+		onclose?: () => void;
 		title?: string;
 		/** Accessible name when there is no `title`. */
 		label?: string;
@@ -93,6 +100,18 @@
 			offset = 0;
 			layout(key);
 		};
+	});
+
+	$effect(() => {
+		if (!closeOnOutside || !open || !root) return;
+		const el = root;
+		const down = (e: PointerEvent) => {
+			if (isInside(e.target, el)) return;
+			open = false;
+			onclose?.();
+		};
+		window.addEventListener('pointerdown', down);
+		return () => window.removeEventListener('pointerdown', down);
 	});
 
 	$effect(() => {

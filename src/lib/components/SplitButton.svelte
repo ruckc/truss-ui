@@ -56,7 +56,7 @@
 
 <svelte:window onpointerdown={(e) => open && !root.contains(e.target as Node) && (open = false)} />
 
-<div class="tr-split" bind:this={root} data-variant={variant} data-intent={intent}>
+<div class="tr-split" id="{uid}-root" bind:this={root} data-variant={variant} data-intent={intent}>
 	<Button {variant} {intent} {size} {icon} {onclick} class="tr-split-action">{label}</Button>
 	<Button
 		{variant}
@@ -72,7 +72,7 @@
 		onclick={() => toggle()}
 	/>
 	{#if open}
-		<ul class="menu" id="{uid}-menu" role="menu" bind:this={menu} onkeydown={onMenuKey}>
+		<ul class="menu" id="{uid}-menu" data-tr-popover data-tr-owner="{uid}-root" role="menu" bind:this={menu} onkeydown={onMenuKey}>
 			{#each items as item}
 				<li role="none">
 					<button

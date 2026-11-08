@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { ensureId } from '../popover.js';
 
 	/**
 	 * A controlled, pointer-following tooltip for things that are not elements you can wrap: canvas and SVG marks, map features,
@@ -32,7 +33,9 @@
 		offset?: number;
 	} = $props();
 
+	const uid = $props.id();
 	let tip = $state<HTMLDivElement>();
+	let owner = $state<string>();
 	let left = $state(0);
 	let top = $state(0);
 	let flipX = $state(false);
@@ -47,6 +50,7 @@
 			ready = false;
 			return;
 		}
+		owner = ensureId(container, `${uid}-container`);
 		const c = container.getBoundingClientRect();
 		const t = tip.getBoundingClientRect();
 		flipX = x + offset + t.width > c.width;
@@ -60,7 +64,7 @@
 </script>
 
 {#if open}
-	<div class="tip" role="tooltip" {id} bind:this={tip} {style} data-ready={ready} data-flip-x={flipX} data-flip-y={flipY}>
+	<div class="tip" role="tooltip" {id} data-tr-popover data-tr-owner={owner} bind:this={tip} {style} data-ready={ready} data-flip-x={flipX} data-flip-y={flipY}>
 		{#if text}<span class="txt">{text}</span>{/if}
 		{#if children}<span class="rich">{@render children()}</span>{/if}
 	</div>
