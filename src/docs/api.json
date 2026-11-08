@@ -10256,6 +10256,15 @@
 				"doc": "A Monaco language id. Defaults to the language of `path`, else plain text."
 			},
 			{
+				"name": "dialect",
+				"type": "SqlDialect",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The SQL flavour for `language=\"sql\"`: `standard`, `postgres`, `mysql`, `sqlite` or `mssql`. Ignored for other languages."
+			},
+			{
 				"name": "path",
 				"type": "string",
 				"required": false,
@@ -10332,6 +10341,33 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "A Monaco language id (`sql`, `typescript`, `yaml`, ...). Defaults to the language of `path`'s extension, else plain text."
+			},
+			{
+				"name": "dialect",
+				"type": "SqlDialect",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The SQL flavour for `language=\"sql\"`: Monaco's tokenizer for `postgres` (`pgsql`) and `mysql`; `sqlite` is the generic SQL tokenizer plus the SQLite keywords; `standard` and `mssql` use Monaco's `sql`, which is Transact-SQL flavoured. Ignored for other languages."
+			},
+			{
+				"name": "schema",
+				"type": "object | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "For `language=\"json\"`: a JSON schema object, or the URL of one (fetched by the JSON worker, so it must allow CORS). Drives diagnostics, completion and hover for this editor's document only."
+			},
+			{
+				"name": "typescript",
+				"type": "TypeScriptSetup",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "For `language=\"typescript\"`: compiler options and extra declaration files for Monaco's TypeScript service. The service is global; see the docs for how several editors combine."
 			},
 			{
 				"name": "path",
@@ -10456,7 +10492,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Ctrl/Cmd+S. While unset, the browser's own shortcut is left alone."
+				"doc": "Ctrl/Cmd+S (`mod+s`) while the editor has focus; the event is stopped there so app-level truss hotkeys do not also fire. While unset, the browser's and the app's own handling is left alone."
 			},
 			{
 				"name": "onrun",
@@ -10465,7 +10501,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Ctrl/Cmd+Enter. While unset, Monaco's \"insert line below\" keeps the shortcut."
+				"doc": "Ctrl/Cmd+Enter (`mod+enter`), with the same focus and propagation rules as `onsave`. While unset, Monaco's \"insert line below\" keeps the shortcut."
 			},
 			{
 				"name": "onready",
@@ -10673,7 +10709,7 @@
 			},
 			{
 				"name": "layout",
-				"type": "'unified' | 'split'",
+				"type": "'unified' | 'split' | 'inline-word'",
 				"required": false,
 				"default": "'unified'",
 				"bindable": true,
@@ -10764,11 +10800,30 @@
 				"name": "maxLines",
 				"type": "number",
 				"required": false,
-				"default": "20000",
+				"default": "200000",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "virtualize",
+				"type": "boolean | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Virtual rendering of each file's rows: `true`, `false`, or the row count above which it starts (default 2000)."
+			},
+			{
+				"name": "detectMoves",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Mark blocks moved within a file."
 			},
 			{
 				"name": "label",
@@ -10858,13 +10913,13 @@
 			},
 			{
 				"name": "layout",
-				"type": "'unified' | 'split'",
+				"type": "Layout",
 				"required": false,
 				"default": "'unified'",
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "`unified` (one column), `split` (old beside new) or `inline-word` (one pane; each changed line once, with removed words struck through and added words marked)."
 			},
 			{
 				"name": "persist",
@@ -10933,17 +10988,93 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Colour the code with Monaco's tokenizers (loaded on demand; only when the language is known)."
+				"doc": "Colour the code with Monaco's tokenizers (loaded on demand; only when the language is known and the diff is under 20000 lines)."
 			},
 			{
 				"name": "maxLines",
 				"type": "number",
 				"required": false,
-				"default": "20000",
+				"default": "200000",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Above this many lines in `old` plus `new`, a placeholder with a \"Show anyway\" button replaces the diff."
+				"doc": "Above this many lines in `old` plus `new`, a placeholder with a \"Show anyway\" button replaces the diff. Rendering is virtual, so the default is high."
+			},
+			{
+				"name": "virtualize",
+				"type": "boolean | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Draw only the rows in view (plus a few more), so a diff of any size stays fast. `true` always, `false` never, a number the row count above which to start; by default above 2000 rows. Virtual rows do not wrap (long lines scroll sideways in the unified layout and are clipped in the split one), and the browser's find-in-page only searches the rows drawn: use the Find box that appears with virtual rendering."
+			},
+			{
+				"name": "height",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height limit of the scrolling area (a number is pixels, or any CSS length). With virtual rows it defaults to 36rem."
+			},
+			{
+				"name": "overview",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The overview ruler beside the diff. By default shown when the diff is taller than its area."
+			},
+			{
+				"name": "find",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the Find box (a search over every line, even those not drawn). By default shown with virtual rendering."
+			},
+			{
+				"name": "detectMoves",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Mark blocks that were removed in one place and added unchanged in another as moved."
+			},
+			{
+				"name": "moveMinLines",
+				"type": "number",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Smallest block that counts as moved."
+			},
+			{
+				"name": "hunkActions",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A header above each hunk with \"Copy hunk\", \"Copy new\" and \"Copy old\"."
+			},
+			{
+				"name": "selection",
+				"type": "LineSelection | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The selected lines: a range of line numbers on the old or the new side. Click a line number, Shift+click to extend; Space and Shift+Up/Down on a focused row."
 			},
 			{
 				"name": "label",
@@ -10995,12 +11126,21 @@
 			},
 			{
 				"name": "onlayout",
-				"type": "(layout: 'unified' | 'split') => void",
+				"type": "(layout: Layout) => void",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
 				"doc": ""
+			},
+			{
+				"name": "onselect",
+				"type": "(selection: LineSelection | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The selection changed (a click, a key, `goto` with a line); `null` when it was cleared."
 			},
 			{
 				"name": "onedge",
@@ -11013,5 +11153,122 @@
 			}
 		],
 		"source": "packages/code/src/lib/DiffView.svelte"
+	},
+	{
+		"name": "MergeView",
+		"package": "@ruckc/truss-code",
+		"category": "Code",
+		"summary": "A three-way merge: base, ours and theirs side by side with a result below, one-sided changes applied automatically, per-conflict accept / both / base / edit actions, bind:result with git-style markers and n/p navigation.",
+		"notes": "How many conflicts there are.",
+		"extends": [],
+		"props": [
+			{
+				"name": "base",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The common ancestor."
+			},
+			{
+				"name": "ours",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Our version (the left side of the merge)."
+			},
+			{
+				"name": "theirs",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Their version (the side being merged in)."
+			},
+			{
+				"name": "path",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "File name: sets the language for syntax colours and the accessible name."
+			},
+			{
+				"name": "language",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A Monaco language id; defaults to the language of `path`."
+			},
+			{
+				"name": "result",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The merged text (output only). While conflicts remain they are written as `<<<<<<<` / `|||||||` / `=======` / `>>>>>>>` blocks."
+			},
+			{
+				"name": "conflicts",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The number of conflicts between the two sides (output only)."
+			},
+			{
+				"name": "labels",
+				"type": "MergeLabels",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Names for the three sides in the headings and the conflict markers."
+			},
+			{
+				"name": "highlight",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Colour the code with Monaco's tokenizers (loaded on demand; only when the language is known)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Merge'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "onresolve",
+				"type": "(state: MergeState) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called whenever the merge changes: new inputs, or a conflict resolved, edited or reset."
+			}
+		],
+		"source": "packages/code/src/lib/MergeView.svelte"
 	}
 ]
