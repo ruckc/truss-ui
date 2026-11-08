@@ -12,6 +12,7 @@
 		height,
 		bottomBelow,
 		closeOnEscape = true,
+		flush = false,
 		children,
 		footer,
 		onclose,
@@ -41,6 +42,8 @@
 		bottomBelow?: number | string;
 		/** Docked only: Escape closes the drawer while focus is inside it. */
 		closeOnEscape?: boolean;
+		/** Remove the body's padding and its own scroll so the content (a chat thread and composer) lays out edge to edge and owns its scrolling; the body becomes a `min-height: 0` flex column. */
+		flush?: boolean;
 		children: Snippet;
 		footer?: Snippet;
 		onclose?: () => void;
@@ -90,7 +93,7 @@
 			<h2 id="{uid}-t">{title}</h2>
 			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Close drawer" onclick={dismiss} />
 		</header>
-		<div class="body">{@render children()}</div>
+		<div class="body" data-flush={flush}>{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}
 	</div>
 {/snippet}
@@ -142,6 +145,7 @@
 	header { display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
 	h2 { margin: 0; font-size: var(--tr-text-lg); }
 	.body { flex: 1; min-height: 0; padding: 16px; overflow: auto; }
+	.body[data-flush='true'] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 	footer { display: flex; justify-content: flex-end; gap: 8px; flex: none; padding: 10px 16px; background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); }
 	@keyframes in-r { from { transform: translateX(24px); opacity: 0; } }
 	@keyframes in-l { from { transform: translateX(-24px); opacity: 0; } }

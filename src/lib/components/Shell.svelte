@@ -21,6 +21,8 @@
 		sidebarOpen = $bindable(false),
 		asideOpen = $bindable(true),
 		asideWidth = $bindable(320),
+		asideHeight = $bindable(),
+		asideFlush = false,
 		theme = $bindable('system'),
 		density,
 		breakpoint = 840,
@@ -48,10 +50,18 @@
 		 * and widening again reopens it if it was open when the viewport narrowed.
 		 * With `asideNarrow="panel"`, narrowing and widening leave `asideOpen` alone: an open aside replaces the page and stays open
 		 * on widening, a closed one stays closed. The header toggles it, so the user is never stuck on the aside.
+		 * `asideNarrow="sheet"` behaves like `"panel"` here: narrowing and widening leave `asideOpen` alone.
 		 */
 		asideOpen?: boolean;
 		/** px */
 		asideWidth?: number;
+		/**
+		 * px height of the bottom sheet (`asideNarrow="sheet"`). Unset it is about 45% of the viewport; it is clamped to 120 px up to the viewport minus the header and footer minus 120 px
+		 * for `main`, set by the sheet's top grip, and saved under `${storageKey}:height`.
+		 */
+		asideHeight?: number;
+		/** Remove the aside body's padding and outer scroll (column, sheet and panel), so a child such as a chat thread plus composer can fill it edge to edge and scroll its own log. The body becomes a `min-height: 0` flex column. */
+		asideFlush?: boolean;
 		/** 'system' follows the OS; otherwise forces data-theme on <html>. */
 		theme?: 'system' | 'light' | 'dark';
 		/** Global density: sets `data-density` on <html>. Leave unset to keep the default (or your own attribute). */
@@ -63,10 +73,12 @@
 		/**
 		 * How the aside appears below `breakpoint`. `'drawer'` (default): a modal bottom-sheet drawer.
 		 * `'panel'`: when `asideOpen`, the aside replaces `main` under the header at full height, non-modal and without a backdrop
-		 * or resize grip, so the header stays usable. `main` stays mounted (hidden), so its state is kept. See `asideOpen` for how
+		 * or resize grip, so the header stays usable. `main` stays mounted (hidden), so its state is kept.
+		 * `'sheet'`: a docked, non-modal bottom Drawer in a row under `main` (no scrim, no focus trap): the page keeps scrolling and stays interactive above it,
+		 * and a top grip (`role="separator"`, Up/Down keys) resizes it (`asideHeight`). See `asideOpen` for how
 		 * narrowing and widening are handled in each mode.
 		 */
-		asideNarrow?: 'drawer' | 'panel';
+		asideNarrow?: 'drawer' | 'panel' | 'sheet';
 		/** localStorage key under which `asideWidth` is saved (clamped to 240-720 px when restored on mount). Unavailable storage is ignored. */
 		storageKey?: string;
 	} = $props();
@@ -134,7 +146,52 @@
 	};
 	const api = $derived<ShellApi>({ narrow, toggleSidebar, theme, toggleTheme });
 	const panel = $derived(narrow && asideNarrow === 'panel' && !!aside && asideOpen);
+	const sheet = $derived(narrow && asideNarrow === 'sheet' && !!aside);
 	const gripLabel = $derived(`Resize ${asideLabel.toLowerCase()} panel`);
+
+	let vh = $state(0);
+	let hdH = $state(0);
+	let ftH = $state(0);
+	const maxH = $derived(Math.max(120, vh - hdH - ftH - 120));
+	const clampH = (n: number) => Math.min(maxH, Math.max(120, n));
+	const sheetH = $derived(Math.round(clampH(asideHeight ?? vh * 0.45)));
+
+	// the sheet's height is saved next to the width, under its own key
+	let restoredHKey: string | undefined;
+	$effect(() => {
+		const key = storageKey ? `${storageKey}:height` : undefined;
+		const h = asideHeight;
+		if (!key) { restoredHKey = undefined; return; }
+		try {
+			if (restoredHKey !== key) {
+				restoredHKey = key;
+				const raw = localStorage.getItem(key);
+				const n = raw === null ? NaN : parseFloat(raw);
+				if (Number.isFinite(n)) {
+					const v = Math.round(untrack(() => clampH(n)));
+					if (v !== h) { asideHeight = v; return; }
+				}
+			}
+			if (h !== undefined) localStorage.setItem(key, String(h));
+		} catch { /* storage unavailable: the height just isn't remembered */ }
+	});
+
+	function startSheetResize(e: PointerEvent) {
+		const el = e.currentTarget as HTMLElement;
+		el.setPointerCapture(e.pointerId);
+		resizing = true;
+		const y0 = e.clientY, h0 = sheetH;
+		const move = (ev: PointerEvent) => (asideHeight = Math.round(clampH(h0 - (ev.clientY - y0))));
+		const up = () => { resizing = false; el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
+		el.addEventListener('pointermove', move);
+		el.addEventListener('pointerup', up);
+	}
+	function sheetKey(e: KeyboardEvent) {
+		const d = e.key === 'ArrowUp' ? 16 : e.key === 'ArrowDown' ? -16 : 0;
+		if (!d) return;
+		e.preventDefault();
+		asideHeight = Math.round(clampH(sheetH + d));
+	}
 
 	let resizing = $state(false);
 	function startResize(e: PointerEvent) {
@@ -155,10 +212,12 @@
 	}
 </script>
 
-<div class="shell" data-narrow={narrow} data-resizing={resizing} style:--aside-w="{asideWidth}px">
+<svelte:window bind:innerHeight={vh} />
+
+<div class="shell" data-narrow={narrow} data-sheet={sheet} data-resizing={resizing} style:--aside-w="{asideWidth}px">
 	<SkipLink href="#tr-main" />
 
-	{#if header}<div class="hd">{@render header(api)}</div>{/if}
+	{#if header}<div class="hd" bind:clientHeight={hdH}>{@render header(api)}</div>{/if}
 
 	{#if sidebar && !narrow}
 		<div class="sb" role="presentation">{@render sidebar({ ...api, collapsed: sidebarCollapsed })}</div>
@@ -166,21 +225,29 @@
 
 	<main id="tr-main" tabindex="-1" hidden={panel}>{@render children()}</main>
 
-	{#if aside && asideOpen}
+	{#if sheet}
+		<div class="as-sheet">
+			{#if asideOpen}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+				<div class="vgrip" role="separator" tabindex="0" aria-orientation="horizontal" aria-label={gripLabel} aria-valuenow={sheetH} aria-valuemin={120} aria-valuemax={maxH} onpointerdown={startSheetResize} onkeydown={sheetKey}></div>
+			{/if}
+			<Drawer bind:open={asideOpen} modal={false} position="bottom" title={asideLabel} height="{sheetH}px" flush={asideFlush}>{@render aside!(api)}</Drawer>
+		</div>
+	{:else if aside && asideOpen}
 		{#if panel}
-			<aside class="as-panel" aria-label={asideLabel}><div class="as-body">{@render aside(api)}</div></aside>
+			<aside class="as-panel" aria-label={asideLabel}><div class="as-body" data-flush={asideFlush}>{@render aside(api)}</div></aside>
 		{:else if narrow}
 			<Drawer open={true} title={asideLabel} position="bottom" onclose={() => (asideOpen = false)}>{@render aside(api)}</Drawer>
 		{:else}
 			<aside class="as" aria-label={asideLabel}>
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 				<div class="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label={gripLabel} aria-valuenow={asideWidth} aria-valuemin={240} aria-valuemax={720} onpointerdown={startResize} onkeydown={resizeKey}></div>
-				<div class="as-body">{@render aside(api)}</div>
+				<div class="as-body" data-flush={asideFlush}>{@render aside(api)}</div>
 			</aside>
 		{/if}
 	{/if}
 
-	{#if footer}<footer class="ft">{@render footer(api)}</footer>{/if}
+	{#if footer}<footer class="ft" bind:clientHeight={ftH}>{@render footer(api)}</footer>{/if}
 </div>
 
 {#if sidebar && narrow}
@@ -195,6 +262,13 @@
 		grid-template-areas: 'hd hd hd' 'sb main as' 'ft ft ft';
 	}
 	.shell[data-narrow='true'] { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hd' 'main' 'ft'; }
+	.shell[data-sheet='true'] { grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: 'hd' 'main' 'sheet' 'ft'; }
+	.as-sheet { grid-area: sheet; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+	.vgrip { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: row-resize; z-index: 5; touch-action: none; }
+	.vgrip::after { content: ''; position: absolute; top: 3px; left: 0; right: 0; height: 2px; background: transparent; transition: background-color var(--tr-dur) var(--tr-ease); }
+	.vgrip:hover::after, .vgrip:focus-visible::after, .shell[data-resizing='true'] .vgrip::after { background: var(--tr-primary); }
+	.vgrip:focus-visible { outline: none; }
+	.shell[data-resizing='true'] .as-sheet :global(.docked) { transition: none; }
 	.hd { grid-area: hd; min-width: 0; }
 	.sb { grid-area: sb; min-height: 0; overflow: hidden; }
 	main[hidden] { display: none; }
@@ -202,6 +276,7 @@
 	.as { grid-area: as; position: relative; width: var(--aside-w); min-height: 0; background: var(--tr-surface-container-low); border-left: 1px solid var(--tr-outline-variant); }
 	.as-panel { grid-area: main; min-width: 0; min-height: 0; background: var(--tr-surface-container-low); }
 	.as-body { height: 100%; overflow: auto; padding: 12px; }
+	.as-body[data-flush='true'] { padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 	.ft { grid-area: ft; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: var(--tr-control-h-sm); padding: 0 var(--tr-space-3); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
 	.grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
 	.grip::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background-color var(--tr-dur) var(--tr-ease); }

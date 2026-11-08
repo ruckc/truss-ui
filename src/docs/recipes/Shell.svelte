@@ -25,3 +25,15 @@
 	viewport changes size. <code>storageKey</code> saves <code>asideWidth</code> in localStorage (restored values are clamped to 240&ndash;720 px).
 </p>
 <pre><code>{code}</code></pre>
+<h2>Recipe: the page and a chat together on phones</h2>
+<p>
+	<code>asideNarrow="sheet"</code> docks the aside under <code>main</code> as a non-modal bottom <code>Drawer</code>: no scrim, no focus trap, nothing inert. <code>main</code> keeps
+	scrolling above it and the header stays fixed. <code>asideOpen</code> (and the header toggle) collapses and expands it, and, as in panel mode, it is left alone when the viewport
+	narrows or widens. A grip on the sheet's top edge (<code>role="separator"</code>, <code>aria-orientation="horizontal"</code>; Up and Down keys move it by 16 px) sets the bindable
+	<code>asideHeight</code>: about 45% of the viewport by default, clamped to 120 px up to the viewport minus the header and footer minus 120 px for <code>main</code>. With
+	<code>storageKey</code> it is saved under <code>"&lt;storageKey&gt;:height"</code>, beside the width (the width key keeps its old format).
+</p>
+<p>
+	<code>asideFlush</code> removes the aside body's padding and outer scroll in the column, sheet and panel layouts. The body becomes a <code>min-height: 0</code> flex column, so a
+	child such as a chat thread plus composer fills it edge to edge and scrolls its own log.
+</p>

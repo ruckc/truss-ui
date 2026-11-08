@@ -14,8 +14,11 @@
 		breakpoint = undefined,
 		asideLabel = undefined,
 		asideNarrow = undefined,
-		storageKey = undefined
-	}: {asideNarrow?: 'drawer' | 'panel'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
+		storageKey = undefined,
+		asideFlush = false,
+		asideHeight = undefined,
+		tall = false
+	}: {asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
@@ -23,19 +26,23 @@
 	let open = $state(asideOpen);
 	// svelte-ignore state_referenced_locally
 	let th = $state(theme);
+	// svelte-ignore state_referenced_locally
+	let ah = $state<number | undefined>(asideHeight);
 	let active = $state('home');
 	const items = [{ heading: 'Main' }, { id: 'home', label: 'Home', icon: 'home' as const }, { id: 'docs', label: 'Docs', icon: 'file' as const }];
 </script>
 
-<div style="height: 520px; position: relative; overflow: hidden; contain: layout paint;">
+<div style="{tall ? "position: fixed; inset: 0; z-index: 10; background: var(--tr-surface);" : "height: 520px; position: relative;"} overflow: hidden; contain: layout paint;">
 	<Shell
-		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} {density} {asideNarrow} {storageKey}
+		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} bind:asideHeight={ah} {asideFlush} {density} {asideNarrow} {storageKey}
 		breakpoint={breakpoint ?? (narrow ? 99999 : 1)} {asideLabel}
 		header={header ? hdr : undefined} sidebar={sidebar ? sb : undefined} aside={aside ? asd : undefined} footer={footer ? ftr : undefined}
 	>
 		<p data-testid="content">Main content</p>
 		<button type="button" data-testid="open-aside" onclick={() => (open = true)}>Open aside</button>
 		<span data-testid="aside-state">{open}</span>
+		<span data-testid="aside-height">{ah}</span>
+		{#if tall}<div style="height:2000px"></div><button type="button" data-testid="main-last">Last</button>{/if}
 	</Shell>
 </div>
 
@@ -46,5 +53,12 @@
 	</Navbar>
 {/snippet}
 {#snippet sb(api: any)}<span hidden data-testid="sb-api" data-narrow={api.narrow}></span><Sidebar {items} bind:active bind:collapsed />{/snippet}
-{#snippet asd()}<p data-testid="aside-content">Aside content</p>{/snippet}
+{#snippet asd()}
+	{#if asideFlush}
+		<div data-testid="chat" style="display:flex;flex-direction:column;flex:1;min-height:0">
+			<div data-testid="log" style="flex:1;min-height:0;overflow:auto">{#each Array.from({ length: 80 }, (_, i) => i) as i (i)}<div style="height:24px">Line {i}</div>{/each}</div>
+			<input data-testid="composer" aria-label="Composer" />
+		</div>
+	{:else}<p data-testid="aside-content">Aside content</p>{/if}
+{/snippet}
 {#snippet ftr()}<span data-testid="footer-content">Status bar</span>{/snippet}
