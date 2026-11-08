@@ -1,3 +1,28 @@
+## [1.11.0](https://github.com/ruckc/truss-ui/compare/v1.10.0...v1.11.0) (2026-11-08)
+
+### Features
+
+* **button:** pressed toggle state ([b319c60](https://github.com/ruckc/truss-ui/commit/b319c607f8278d278f0004f976dd0100cd57fcaa)), closes [#91](https://github.com/ruckc/truss-ui/issues/91)
+* **dialog:** xl and full sizes and a width prop ([1484314](https://github.com/ruckc/truss-ui/commit/14843148d3635182095e36d815ef66c4aa5bf8d9)), closes [#90](https://github.com/ruckc/truss-ui/issues/90)
+* **drawer:** non-modal docked mode ([2ce3ce6](https://github.com/ruckc/truss-ui/commit/2ce3ce630eadbf5c37aae6edf495fe9f24b5eca2)), closes [#88](https://github.com/ruckc/truss-ui/issues/88)
+* **floating-panel:** padding option ([c9b19a4](https://github.com/ruckc/truss-ui/commit/c9b19a4d374a6665a92fa06e3407389ddf065d2b)), closes [#95](https://github.com/ruckc/truss-ui/issues/95)
+* forward rest props on Graph root; fieldClass/fieldAttrs on field components ([7267989](https://github.com/ruckc/truss-ui/commit/72679892c93bc5cb0c52a9413d8398d469e6b4ea)), closes [#100](https://github.com/ruckc/truss-ui/issues/100)
+* **icon:** per-icon strokeWidth on IconDef and Icon prop ([6fdb08c](https://github.com/ruckc/truss-ui/commit/6fdb08cde1da44d526371d9d8ca3c769624db9e4))
+* **icons:** expand the built-in set ([80816e7](https://github.com/ruckc/truss-ui/commit/80816e72a5083e4a2a890cfe267684fa5bc39e30)), closes [#97](https://github.com/ruckc/truss-ui/issues/97) [#93](https://github.com/ruckc/truss-ui/issues/93)
+* **icons:** sun, moon, monitor, chat, sign-in and sign-out ([83235e9](https://github.com/ruckc/truss-ui/commit/83235e9de9ad9f184447de0b01f66e38a3df85cf)), closes [#86](https://github.com/ruckc/truss-ui/issues/86)
+* label and description on Switch and Checkbox ([1462732](https://github.com/ruckc/truss-ui/commit/14627324318405667d55b1512159617276d5b5c6)), closes [#92](https://github.com/ruckc/truss-ui/issues/92)
+* **map:** standalone ZoomControl, Compass, ScaleBar and Attribution ([bc73d33](https://github.com/ruckc/truss-ui/commit/bc73d33f11a7bbff7ea40291e6fc124e87f9855a)), closes [#96](https://github.com/ruckc/truss-ui/issues/96)
+* **shell:** asideNarrow panel mode, restore aside on widen, storageKey ([39b2f3c](https://github.com/ruckc/truss-ui/commit/39b2f3cc3ea0ad553baa6e2a14947ed1cb04c7f0)), closes [#98](https://github.com/ruckc/truss-ui/issues/98)
+* **stat-tile:** size="auto" follows its container ([9fd12b5](https://github.com/ruckc/truss-ui/commit/9fd12b5542951e7de831f4821f8c5a0e2c4cf98a)), closes [#101](https://github.com/ruckc/truss-ui/issues/101)
+* Tour component with spotlight and callouts ([500fdca](https://github.com/ruckc/truss-ui/commit/500fdcaf772667d9b6181cdc066b0238ebefa6a2)), closes [#89](https://github.com/ruckc/truss-ui/issues/89)
+
+### Bug Fixes
+
+* 16px field text on touch screens ([c2394f0](https://github.com/ruckc/truss-ui/commit/c2394f0c0c48cb5cc6f2154376e990122b6da3e4)), closes [#94](https://github.com/ruckc/truss-ui/issues/94)
+* **icons:** redraw cog as a gear ([c49a840](https://github.com/ruckc/truss-ui/commit/c49a8401e477d6423bbf78b9c445415b90856e73))
+* **list:** no marker indent when marker="none" ([f326395](https://github.com/ruckc/truss-ui/commit/f326395af637bab32e4b03e594cabc11ca29d81a)), closes [#87](https://github.com/ruckc/truss-ui/issues/87)
+* **types:** omit DOM handler types that collide with custom callback props ([85d2e04](https://github.com/ruckc/truss-ui/commit/85d2e04cfcf98100a33b0313f4741ad12e37e548)), closes [#99](https://github.com/ruckc/truss-ui/issues/99)
+
 ## [1.10.0](https://github.com/ruckc/truss-ui/compare/v1.9.0...v1.10.0) (2026-11-08)
 
 ### Features
