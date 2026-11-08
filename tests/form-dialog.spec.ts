@@ -508,7 +508,8 @@ test.describe('FormDialog: accessibility and test ids', () => {
 	});
 
 	test('a function default runs on every open and sees the earlier fields; plain defaults follow the current fields', async ({ h }) => {
-		const fields = `() => { window.__n = (window.__n ?? 0) + 0; return [
+		await h.page.evaluate(() => { (window as any).__n = 0; }); // the page is shared per worker: start the count afresh
+		const fields = `() => { return [
 			{ name: 'a', type: 'text', label: 'A', default: () => 'run-' + (window.__n = window.__n + 1) },
 			{ name: 'b', type: 'text', label: 'B', default: (all) => all.a + '!' },
 			{ name: 'c', type: 'tags', label: 'C', default: () => ['t'] },

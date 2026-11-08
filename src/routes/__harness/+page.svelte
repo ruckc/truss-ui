@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { mount, unmount, flushSync, onMount, tick } from 'svelte';
+	import { replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { builders } from '../../harness/components';
 	import { hs } from '../../harness/state.svelte';
 	import { bind as bindProp } from '../../harness/kit';
@@ -77,7 +79,13 @@
 			/** call an exported function of the mounted component (e.g. Graph's `zoomTo`) */
 			call: (method: string, ...args: unknown[]) => inst?.[method]?.(...args),
 			/** clear + restore the stage's default styling */
-			reset() { clear(); stage.style.cssText = 'padding: 24px; min-height: 200px;'; document.documentElement.removeAttribute('data-theme'); },
+			reset() {
+				clear();
+				stage.style.cssText = 'padding: 24px; min-height: 200px;';
+				document.documentElement.removeAttribute('data-theme');
+				// a test that followed an in-page link leaves its #hash behind; drop it through the router (no navigation)
+				if (location.hash) replaceState(location.pathname + location.search, page.state);
+			},
 			state: () => hs.snapshot(),
 			audit: () => audit(stage),
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
