@@ -1,0 +1,53 @@
+{
+	"name": "@ruckc/truss-code",
+	"version": "1.10.0",
+	"description": "Monaco code editor, read-only code blocks and diff views styled with Truss UI",
+	"type": "module",
+	"license": "MIT",
+	"scripts": {
+		"package": "svelte-package -i src/lib -o dist"
+	},
+	"files": [
+		"dist"
+	],
+	"sideEffects": [
+		"**/*.css"
+	],
+	"svelte": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"svelte": "./dist/index.js"
+		}
+	},
+	"peerDependencies": {
+		"svelte": "^5.20.0",
+		"@ruckc/truss-ui": "^1.0.0",
+		"monaco-editor": ">=0.50.0"
+	},
+	"devDependencies": {
+		"monaco-editor": "^0.57.0"
+	},
+	"author": "Curtis Ruck",
+	"homepage": "https://truss.ruck.io",
+	"bugs": {
+		"url": "https://github.com/ruckc/truss-ui/issues"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ruckc/truss-ui.git",
+		"directory": "packages/code"
+	},
+	"keywords": [
+		"svelte",
+		"sveltekit",
+		"truss",
+		"code-editor",
+		"monaco",
+		"diff"
+	]
+}

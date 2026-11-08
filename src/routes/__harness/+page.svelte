@@ -16,6 +16,14 @@
 	import * as graphLayout from '../../../packages/graph/src/lib/layout';
 	import * as chartUtil from '../../../packages/charts/src/lib/util';
 	import * as mapUtil from '../../../packages/map/src/lib/util';
+	import * as codeLang from '../../../packages/code/src/lib/lang';
+	import * as codeTheme from '../../../packages/code/src/lib/theme';
+	import * as codeEditorUtil from '../../../packages/code/src/lib/editor-util';
+	import * as codeHighlight from '../../../packages/code/src/lib/highlight';
+	import * as codeMonaco from '../../../packages/code/src/lib/monaco';
+	import * as codeDiff from '../../../packages/code/src/lib/diff';
+	import * as codePatch from '../../../packages/code/src/lib/patch';
+	import * as codeFiles from '../../../packages/code/src/lib/files';
 
 	let stage: HTMLDivElement;
 	let inst: Record<string, any> | null = null;
@@ -67,7 +75,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, chartUtil, mapUtil }
+			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeDiff, codePatch, codeFiles }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };

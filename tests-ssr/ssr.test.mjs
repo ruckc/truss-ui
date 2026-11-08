@@ -197,4 +197,40 @@ describe('server output shape', () => {
 		assert.match(html, /<canvas/);
 		assert.match(html, /500 points/);
 	});
+	test('CodeEditor renders a named skeleton placeholder and the Tab hint, and never loads Monaco on the server', () => {
+		const html = mk('CodeEditor', { language: 'sql' });
+		assert.match(html, /role="group"[^>]*aria-label="Code editor"/);
+		assert.match(html, /data-ready="false"/);
+		assert.match(html, /Loading editor/);
+		assert.match(html, /Control plus M/);
+		assert.doesNotMatch(html, /monaco-editor/);
+	});
+	test('CodeBlock renders its text on the server, unhighlighted but complete', () => {
+		const html = mk('CodeBlock', { language: 'sql', lineNumbers: true });
+		assert.match(html, /<pre[^>]*role="region"/);
+		assert.match(html, /SELECT id/);
+		assert.match(html, /class="no /);
+	});
+	test('DiffView renders the whole diff on the server: symbols, numbers and the collapsed regions', () => {
+		const html = mk('DiffView', { source: 'text', layout: 'unified', granularity: 'word', collapse: true, language: 'none', toolbar: true });
+		assert.match(html, /2 changes/);
+		assert.match(html, />added:</);
+		assert.match(html, />removed:</);
+		assert.match(html, /Expand 18 lines/);
+		assert.match(html, />500</);
+		const split = mk('DiffView', { source: 'text', layout: 'split', granularity: 'char', collapse: false, language: 'none', toolbar: false });
+		assert.match(split, /data-layout="split"/);
+	});
+	test('DiffFiles renders every file, the tree and the stats on the server', () => {
+		const html = mk('DiffFiles', { source: 'files', layout: 'unified', tree: true });
+		assert.match(html, /4 files changed/);
+		assert.match(html, /role="tree"/);
+		assert.match(html, /src\/old-c\.ts/);
+		assert.match(html, /0 of 4 viewed/);
+	});
+	test('DiffEditor renders its placeholder on the server', () => {
+		const html = mk('DiffEditor', { sideBySide: true, readonly: false, language: 'sql' });
+		assert.match(html, /aria-label="Diff editor"/);
+		assert.match(html, /Loading editor/);
+	});
 });

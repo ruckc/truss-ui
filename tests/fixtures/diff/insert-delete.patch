@@ -1,0 +1,22 @@
+diff --git a/f.txt b/f.txt
+index ac9837c..28e88bd 100644
+--- a/f.txt
++++ b/f.txt
+@@ -7,8 +7,6 @@ line 6
+ line 7
+ line 8
+ line 9
+-line 10
+-line 11
+ line 12
+ line 13
+ line 14
+@@ -23,6 +21,8 @@ line 22
+ line 23
+ line 24
+ line 25
++inserted a
++inserted b
+ line 26
+ line 27
+ line 28

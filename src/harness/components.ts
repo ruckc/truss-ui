@@ -3,6 +3,8 @@ import * as K from '#lib';
 import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, DensityChart, StatTile, ColorScale } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
 import { Map as OLMap } from '@ruckc/truss-ol';
+import { CodeEditor, CodeBlock, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
+import CodeTabsHarness from './CodeTabsHarness.svelte';
 import FloatingTipHarness from './FloatingTipHarness.svelte';
 import FooterLinksHarness from './FooterLinksHarness.svelte';
 import ContainedChromeHarness from './ContainedChromeHarness.svelte';
@@ -41,6 +43,18 @@ const boxes = (n: number) => html(`<span style="display:contents">${Array.from({
 
 type Combo = Record<string, any>;
 export type Builder = { component: Component<any>; props: (c: Combo) => Record<string, any>; /** ms to wait after mounting (async widgets). */ settle?: number };
+
+// ───────────── code sample data
+const codeOld = Array.from({ length: 40 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n';
+const codeNew = codeOld.replace('const v5 = 5;', 'const v5 = 500;').replace('const v30 = 30;', 'const total = v1 + v2;\nconst v30 = 31;');
+const codePatch = ['diff --git a/src/a.ts b/src/a.ts', 'index 111..222 100644', '--- a/src/a.ts', '+++ b/src/a.ts', '@@ -3,5 +3,5 @@ function f() {', ' const v3 = 3;', ' const v4 = 4;', '-const v5 = 5;', '+const v5 = 500;', ' const v6 = 6;', ' const v7 = 7;', '@@ -30 +30,2 @@', '-const v30 = 30;', '+const total = v1 + v2;', '+const v30 = 31;', ''].join('\n');
+const codeFiles = [
+	{ path: 'src/a.ts', old: codeOld, new: codeNew },
+	{ path: 'src/lib/b.ts', status: 'added', old: '', new: 'export const b = 1;\n' },
+	{ path: 'README.md', status: 'deleted', old: '# hello\n', new: '' },
+	{ path: 'src/c.ts', oldPath: 'src/old-c.ts', old: 'let x = 1;\n', new: 'let x = 2;\n' }
+];
+const codeAnnotations = [{ line: 5, text: 'Why 500?' }, { line: 5, side: 'old', text: 'Was 5' }];
 
 // ───────────── shared sample data
 const people = [
@@ -428,5 +442,45 @@ export const builders: Record<string, Builder> = {
 		component: MapControlsHarness,
 		props: (c) => bind(bind(clean({ which: c.which, reveal: c.reveal, extra: c.extra, onstatus: fn('status') }), 'headingUp', false), 'hide', false),
 		settle: 500
+	},
+	CodeEditor: {
+		component: CodeEditor,
+		props: (c) => bind(clean({
+			language: opt(c.language), readonly: c.readonly, minimap: c.minimap, lineNumbers: c.lineNumbers, wordWrap: c.wordWrap, height: 200,
+			markers: c.markers ? [{ line: 1, col: 1, severity: 'error', message: 'Bad token' }, { line: 1, col: 8, endCol: 12, severity: 'warning', message: 'Careful' }] : [],
+			onsave: c.handlers ? fn('save') : undefined, onrun: c.handlers ? fn('run') : undefined, onchange: fn('change')
+		}), 'value', 'select name from users;\n-- a comment\nselect 1;\n'),
+		settle: 800
+	},
+	CodeTabs: { component: CodeTabsHarness, props: (c) => clean({ onsave: c.handlers ? fn('save') : undefined, onrun: c.handlers ? fn('run') : undefined }), settle: 800 },
+	CodeBlock: {
+		component: CodeBlock,
+		props: (c) => clean({ code: opt(c.language) === 'json' ? '{ "a": [1, 2, true] }' : 'SELECT id, "name" FROM users WHERE id = 42; -- done', language: opt(c.language), lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined }),
+		settle: 500
+	}	,
+	DiffView: {
+		component: DiffView,
+		props: (c) => bind(clean({
+			old: c.source === 'text' ? codeOld : undefined, new: c.source === 'text' ? codeNew : undefined, patch: c.source === 'patch' ? codePatch : undefined,
+			path: c.language === 'none' ? undefined : 'src/a.ts', layout: undefined, granularity: c.granularity, collapse: c.collapse, toolbar: c.toolbar, highlight: c.language !== 'none',
+			annotations: c.annotations ? codeAnnotations : undefined,
+			annotation: c.annotations ? rich((a) => `<div data-testid="note">${a.text}</div>`) : undefined,
+			lineActions: c.actions ? rich((i) => `<button type="button" data-testid="la" aria-label="Comment on ${i.side} line ${i.number}">+</button>`) : undefined,
+			onlayout: fn('layout'), onedge: fn('edge')
+		}), 'layout', c.layout),
+		settle: 300
+	},
+	DiffFiles: {
+		component: DiffFiles,
+		props: (c) => bind(bind(bind(bind(clean({
+			files: c.source === 'files' ? codeFiles : undefined, patch: c.source === 'patch' ? codePatch + ['diff --git a/img.png b/img.png', 'Binary files a/img.png and b/img.png differ', ''].join('\n') : undefined, tree: c.tree, highlight: false, onviewed: fn('viewed')
+		}), 'layout', c.layout), 'viewed', []), 'collapsed', []), 'selected', undefined),
+		settle: 300
+	},
+	DiffEditor: {
+		component: DiffEditor,
+		props: (c) => bind(clean({ original: 'select 1;\nselect 2;\n', sideBySide: c.sideBySide, readonly: c.readonly, language: opt(c.language), height: 200, onchange: fn('change') }), 'modified', 'select 1;\nselect 3;\n'),
+		settle: 900
 	}
+
 };

@@ -143,5 +143,13 @@ export const specs: Record<string, Spec> = {
 		mode: 'pairwise'
 	},
 	Map: { options: { basemap: ['none'], markers: B, geojson: B, popup: B, toolbar: B, selected: [N, 'a'], fitOnLoad: B }, mode: 'full' },
-	MapControls: { options: { which: ['zoom', 'compass', 'scale', 'attribution', 'all'], reveal: ['always', 'proximity'], extra: B }, mode: 'full' }
+	MapControls: { options: { which: ['zoom', 'compass', 'scale', 'attribution', 'all'], reveal: ['always', 'proximity'], extra: B }, mode: 'full' },
+
+	// ───────────── code
+	CodeEditor: { options: { language: ['sql', 'typescript', N], readonly: B, minimap: B, lineNumbers: B, wordWrap: B, markers: B, handlers: B }, mode: 'pairwise' },
+	CodeTabs: { options: { handlers: B }, mode: 'full' },
+	CodeBlock: { options: { language: ['sql', 'json', N], lineNumbers: B, wrap: B, maxHeight: B }, mode: 'full' },
+	DiffView: { options: { source: ['text', 'patch'], layout: ['unified', 'split'], granularity: ['word', 'char', 'line'], collapse: B, language: ['ts', 'none'], toolbar: B, annotations: B, actions: B }, mode: 'pairwise' },
+	DiffFiles: { options: { source: ['files', 'patch'], layout: ['unified', 'split'], tree: B }, mode: 'full' },
+	DiffEditor: { options: { sideBySide: B, readonly: B, language: ['sql', 'none'] }, mode: 'full' }
 };

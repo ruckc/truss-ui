@@ -163,7 +163,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # npm can take a few minutes to serve a new version's tarball. Wait for it (one 15 minute budget for all
-      # four packages) so the run shows how long that took. A tarball that never appears is a warning, not a failure.
+      # five packages) so the run shows how long that took. A tarball that never appears is a warning, not a failure.
       - name: Verify the released version is installable
         run: |
           git fetch --tags --force
@@ -173,7 +173,7 @@ jobs:
             exit 0
           fi
           VERSION=$(node -p "require('./package.json').version")
-          packages=(truss-ui truss-chart truss-graph truss-ol)
+          packages=(truss-ui truss-chart truss-graph truss-ol truss-code)
           start=$(date +%s)
           deadline=$((start + 900))
           pending=("${packages[@]}")

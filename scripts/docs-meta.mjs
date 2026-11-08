@@ -6,6 +6,7 @@ export const UI = '@ruckc/truss-ui';
 export const CHART = '@ruckc/truss-chart';
 export const GRAPH = '@ruckc/truss-graph';
 export const OL = '@ruckc/truss-ol';
+export const CODE = '@ruckc/truss-code';
 
 /** [category, summary, package?, file?] */
 export const meta = {
@@ -145,7 +146,14 @@ export const meta = {
 	Graph: ['Graph', 'A node/edge editor: pan, zoom, drag, connect ports, minimap, custom node components and five edge routers.', GRAPH],
 
 	// Map
-	Map: ['Maps', 'An OpenLayers map styled by the design tokens: markers, GeoJSON, popups, themed controls and dark-mode tiles.', OL]
+	Map: ['Maps', 'An OpenLayers map styled by the design tokens: markers, GeoJSON, popups, themed controls and dark-mode tiles.', OL],
+
+	// Code
+	CodeEditor: ['Code', 'A Monaco code editor loaded on demand: one model per path (undo history per tab), token-derived light and dark themes, diagnostics, completions, and mod+s / mod+enter hooks.', CODE],
+	CodeBlock: ['Code', 'A read-only, statically highlighted code block that shares the editor theme (Monaco tokenizers, no extra highlighter).', CODE],
+	DiffView: ['Code', 'A static diff from two texts or a unified patch: unified or split layout, word or character marks, collapsed unchanged regions, change navigation and +/\u2212 symbols.', CODE],
+	DiffFiles: ['Code', 'A multi-file diff: changed-files tree, per-file collapse, a viewed checkbox, status badges, +/\u2212 stats and n/p navigation across files.', CODE],
+	DiffEditor: ['Code', 'Monaco\'s diff editor for editable side-by-side or inline diffs, with the same theme as CodeEditor.', CODE]
 };
 
 /** Source files for components that don't live in src/lib/components. */
@@ -161,7 +169,12 @@ export const files = {
 	ColorScale: 'packages/charts/src/lib/ColorScale.svelte',
 	StatTile: 'packages/charts/src/lib/StatTile.svelte',
 	Graph: 'packages/graph/src/lib/Graph.svelte',
-	Map: 'packages/map/src/lib/Map.svelte'
+	Map: 'packages/map/src/lib/Map.svelte',
+	CodeEditor: 'packages/code/src/lib/CodeEditor.svelte',
+	CodeBlock: 'packages/code/src/lib/CodeBlock.svelte',
+	DiffView: 'packages/code/src/lib/DiffView.svelte',
+	DiffFiles: 'packages/code/src/lib/DiffFiles.svelte',
+	DiffEditor: 'packages/code/src/lib/DiffEditor.svelte'
 };
 
-export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Charts', 'Graph', 'Maps'];
+export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Charts', 'Graph', 'Maps', 'Code'];
