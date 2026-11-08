@@ -96,6 +96,7 @@ export { default as Badge } from './components/Badge.svelte';
 export { default as DataTable } from './components/DataTable.svelte';
 export { default as Dialog } from './components/Dialog.svelte';
 export { default as Toaster } from './components/Toaster.svelte';
+export { default as FormDialog } from './components/FormDialog.svelte';
 export { default as DialogHost } from './components/DialogHost.svelte';
 export { default as CommandPalette } from './components/CommandPalette.svelte';
 export { default as ShortcutSheet } from './components/ShortcutSheet.svelte';
@@ -115,6 +116,10 @@ export type { Command } from './commands.svelte.js';
 export type { PaletteItem, PaletteProvider } from './components/CommandPalette.svelte';
 export type { Toast, ToastIntent, ToastAction, UndoableOptions } from './toast.svelte.js';
 export type { AlertOptions, ConfirmOptions, PromptOptions, DialogIntent, DialogKind } from './dialogs.svelte.js';
+export type {
+	FormField, FormFieldType, FormOption, FormOptions, FormValues, FieldValue, FormAll, FormMessage, FormSubmitResult, FormCustomContext,
+	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, CustomField
+} from './form.js';
 export { parseDuration, formatDuration } from './duration.js';
 export type { DurationUnit } from './duration.js';
 export { parseHex, toHex, contrast } from './color.js';

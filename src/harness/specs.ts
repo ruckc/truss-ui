@@ -120,6 +120,7 @@ export const specs: Record<string, Spec> = {
 	ProgressBar: { options: { value: [N, 0, 50, 100], intent: ['primary', 'success', 'warning', 'danger', 'neutral'], label: B, showValue: B, size: sizes2 }, mode: 'full' },
 	Skeleton: { options: { variant: ['text', 'rect', 'circle', 'table', 'tree', 'card', 'header'], lines: [1, 3], width: B, height: B, rows: [N, 3] }, mode: 'full' },
 	EmptyState: { options: { icon: [N, 'search'], intent: ['neutral', 'danger'], description: B, actions: B }, mode: 'full' },
+	FormDialog: { options: { mode: ['declarative', 'imperative'], theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], description: B, required: B, hint: B, withCustom: B, size: sizes3 }, mode: 'pairwise' },
 	Toaster: { options: { intent: ['primary', ...intents4.slice(1)], timeout: [0, 5000], count: [1, 3] }, mode: 'full' },
 
 	// ───────────── visualisation
