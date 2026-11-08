@@ -1,9 +1,10 @@
-<script lang="ts" generics="V extends string | number">
+<script lang="ts" generics="V extends string | number | null">
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
+	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
 
-	type Option = { value: V | null; label: string; icon?: IconSource; disabled?: boolean };
+	type Option = { value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean };
 
 	let {
 		options,
@@ -15,8 +16,13 @@
 		disabled = false,
 		error,
 		size = 'md',
-		onchange
-	}: {
+		onchange,
+		class: klass = '',
+		...rest
+	}: Omit<HTMLButtonAttributes, 'children' | 'type' | 'role' | 'disabled' | 'value' | 'class' | 'onchange' | 'onclick' | 'onkeydown' | 'aria-haspopup' | 'aria-expanded' | 'aria-controls' | 'aria-label' | 'aria-labelledby'> & {
+		/** Other attributes (`data-testid`, `id`, `aria-describedby`, ...) go to the trigger `<button>`. `class` is added to it. */
+		class?: string;
+		/** `description` is shown under the label in the list and linked with `aria-describedby`. */
 		options: Option[];
 		/** The selected option value. `undefined` means nothing is selected (the placeholder shows); `null` is a real value, matching an option whose `value` is `null` (an explicit "None"). */
 		value?: V | null;
@@ -28,11 +34,13 @@
 		disabled?: boolean;
 		error?: string;
 		size?: 'sm' | 'md' | 'lg';
-		/** Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected. */
-		onchange?: (value: V | null) => void;
+		/** Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected. The parameter is `V`, which includes `null` only when an option's `value` is `null`. */
+		onchange?: (value: V) => void;
 	} = $props();
 
 	const uid = $props.id();
+	const triggerClass = $derived('trigger ' + klass);
+	const descId = (i: number) => `${uid}-desc-${i}`;
 	let open = $state(false);
 	let query = $state('');
 	let active = $state(0);
@@ -102,9 +110,10 @@
 <div class="tr-field" bind:this={root}>
 	{#if label}<span class="tr-label" id="{uid}-label">{label}</span>{/if}
 	<button
+		{...rest}
 		bind:this={trigger}
 		type="button"
-		class="trigger"
+		class={triggerClass}
 		data-size={size}
 		data-invalid={!!error}
 		{disabled}
@@ -154,12 +163,13 @@
 						role="option"
 						aria-selected={o.value === value}
 						aria-disabled={o.disabled}
+						aria-describedby={o.description ? descId(i) : undefined}
 						data-active={i === active}
 						onpointermove={() => (active = i)}
 						onclick={() => choose(o)}
 					>
 						{#if o.icon}<Icon name={o.icon} />{/if}
-						<span>{o.label}</span>
+						<span class="text"><span>{o.label}</span>{#if o.description}<small id={descId(i)}>{o.description}</small>{/if}</span>
 						{#if o.value === value}<Icon name="tick" />{/if}
 					</li>
 				{:else}
@@ -201,8 +211,9 @@
 	.filter input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; }
 	.filter input::placeholder { color: var(--tr-placeholder); }
 	ul { margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; outline: none; }
-	li { display: flex; align-items: center; gap: 8px; height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-sm); cursor: pointer; }
-	li span { flex: 1; }
+	li { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-sm); cursor: pointer; }
+	li .text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+	small { color: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-weight: 400; }
 	li[data-active='true'] { background: var(--tr-surface-container-highest); }
 	li[aria-selected='true'] { color: var(--tr-primary-text, var(--tr-primary)); font-weight: 600; }
 	li[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }

@@ -22,7 +22,24 @@
     {#snippet panel(id)}<Editor file={id} />{/snippet}
   </Tabs>
 </div>`;
+
+	const onchangeCode = `<Tabs {tabs} bind:value onchange={(id) => track('tab', id)} />`;
+	let tabsList = $state([{ id: 'a', label: 'Overview' }, { id: 'b', label: 'Activity' }]);
+	let current = $state('a');
+	let last = $state('');
 </script>
+
+<h2>Recipe: reacting to a user selection</h2>
+<p>
+	<code>onchange</code> receives the new tab id after a click, an arrow / Home / End key or the "All tabs" menu. It does not fire when <code>value</code> is
+	changed from code, when the selected tab is chosen again, or when closing a tab moves the selection (react to <code>onclose</code> for that).
+	Rest attributes such as <code>data-testid</code> and <code>class</code> go to the root element.
+</p>
+<div class="demo">
+	<Tabs tabs={tabsList} bind:value={current} onchange={(id) => (last = id)} />
+	<p>Last change: <code>{last || 'none'}</code></p>
+</div>
+<pre><code>{onchangeCode}</code></pre>
 
 <h2>Recipe: a tab strip without a panel</h2>
 <p>

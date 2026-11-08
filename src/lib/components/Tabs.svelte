@@ -4,6 +4,7 @@
 	import ContextMenu from './ContextMenu.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import { rovingTarget } from '../roving.js';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import type { MenuEntry, IconSource } from '../types.js';
 
 	type Tab = {
@@ -30,8 +31,15 @@
 		onclose,
 		onreorder,
 		tabExtra,
-		tabExtraLabel
-	}: {
+		tabExtraLabel,
+		onchange,
+		class: klass = '',
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange' | 'class'> & {
+		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
+		class?: string;
+		/** Called with the new tab id after the user selects a tab (click, arrow / Home / End keys, the document variant's "All tabs" menu). Not called for programmatic changes to `value`, when the tab is already selected, or when closing a tab moves the selection (that is a result of `onclose`, which you handle). */
+		onchange?: (value: string) => void;
 		/** In the document variant the list is reordered in place (and `onreorder` fires), so bind it or apply `onreorder` yourself. */
 		tabs: Tab[];
 		value?: string;
@@ -67,6 +75,13 @@
 	const doc = $derived(variant === 'document');
 	const current = $derived(doc ? (tabs.some((t) => t.id === value) ? value : tabs.find((t) => !t.disabled)?.id) : (value ?? tabs.find((t) => !t.disabled)?.id));
 	let list = $state<HTMLDivElement>();
+	const rootClass = $derived('tabs ' + klass);
+	/** A user selection: updates `value` and reports it when it changed. */
+	function pick(id: string) {
+		const changed = id !== current;
+		value = id;
+		if (changed) onchange?.(id);
+	}
 
 	function onKey(e: KeyboardEvent) {
 		const btns = [...list!.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')];
@@ -75,7 +90,7 @@
 		if (to < 0) return;
 		e.preventDefault();
 		btns[to].focus();
-		value = btns[to].dataset.id; // automatic activation
+		pick(btns[to].dataset.id!); // automatic activation
 	}
 
 	// ───────────── document variant
@@ -151,7 +166,7 @@
 			if (!to) return;
 			e.preventDefault();
 			to.focus();
-			if (to.tagName !== 'A') value = to.dataset.id; // link tabs navigate on Enter instead
+			if (to.tagName !== 'A') pick(to.dataset.id!); // link tabs navigate on Enter instead
 		}
 	}
 
@@ -190,7 +205,7 @@
 		];
 	};
 	const allTabs = $derived<MenuEntry[]>(
-		tabs.map((t) => ({ label: t.dirty ? `${t.label} (unsaved)` : t.label, icon: t.icon, disabled: t.disabled, href: t.href, onselect: t.href ? undefined : () => { value = t.id; tick().then(() => tabEl(t.id)?.focus()); } }))
+		tabs.map((t) => ({ label: t.dirty ? `${t.label} (unsaved)` : t.label, icon: t.icon, disabled: t.disabled, href: t.href, onselect: t.href ? undefined : () => { pick(t.id); tick().then(() => tabEl(t.id)?.focus()); } }))
 	);
 </script>
 
@@ -209,7 +224,7 @@
 {/snippet}
 
 {#if doc}
-	<div class="tabs" data-variant="document" data-fill={fill && !!panel}>
+	<div {...rest} class={rootClass} data-variant="document" data-fill={fill && !!panel}>
 		<div class="strip">
 			{#if overflowing}
 				<button type="button" class="scroll" aria-label="Scroll tabs left" tabindex="-1" disabled={!canLeft} onclick={() => scrollBy(-1)}><Icon name="chevron-left" /></button>
@@ -233,7 +248,7 @@
 								this={t.href && !t.disabled ? 'a' : 'button'} class="main" role="tab" id={tabId(t.id)} data-id={t.id}
 								type={t.href && !t.disabled ? undefined : 'button'} href={t.href && !t.disabled ? t.href : undefined} disabled={t.disabled || undefined}
 								aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1}
-								onclick={(e: MouseEvent) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) value = t.id; }}
+								onclick={(e: MouseEvent) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) pick(t.id); }}
 							>{@render tabBody(t)}</svelte:element>
 							{#if t.closable}
 								<button type="button" class="close" tabindex="-1" aria-label={`Close ${t.label}`} onclick={() => close(t.id)}><Icon name="cross" /></button>
@@ -251,14 +266,14 @@
 		{@render panelView()}
 	</div>
 {:else}
-	<div class="tabs" data-variant={variant} data-fill={fill && !!panel}>
+	<div {...rest} class={rootClass} data-variant={variant} data-fill={fill && !!panel}>
 		<!-- svelte-ignore a11y_interactive_supports_focus -->
 		<div class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onKey}>
 			{#each tabs as t (t.id)}
 				<button
 					type="button" role="tab" id={tabId(t.id)} data-id={t.id} disabled={t.disabled}
 					aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1}
-					onclick={() => (value = t.id)}
+					onclick={() => pick(t.id)}
 				>
 					{#if t.icon}<Icon name={t.icon} />{/if}{t.label}
 				</button>
