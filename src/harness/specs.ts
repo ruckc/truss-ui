@@ -85,7 +85,7 @@ export const specs: Record<string, Spec> = {
 	Drawer: { options: { position: ['left', 'right', 'bottom'], size: sizes3, footer: B }, mode: 'full' },
 	Tooltip: { options: { placement: ['top', 'bottom', 'left', 'right'], delay: [0, 200], shortcut: B, rich: B }, mode: 'full' },
 	Tabs: { options: { variant: ['line', 'pill', 'document'], count: [2, 4], disabledTab: B, icons: B, value: [N, 'b'], closable: B, dirty: B }, where: (c) => c.variant === 'document' || (!c.closable && !c.dirty), mode: 'full' },
-	Tour: { options: { mode: ['steps', 'overview'], missing: B, content: B }, mode: 'full' },
+	Tour: { options: { mode: ['steps', 'overview'], missing: B, content: B, plain: B, intro: B }, mode: 'full' },
 	HoverCard: { options: { placement: ['top', 'bottom', 'left', 'right'], load: B, timing: ['fast', 'default'] }, mode: 'full' },
 	Stepper: { options: { orientation: ['horizontal', 'vertical'], clickable: B, current: [0, 1, 3], descriptions: B, optional: B, error: B, panel: B }, mode: 'full' },
 	Tree: { options: { checkable: B, lazy: B, expanded: [[], ['a']], selected: [N, 'a1'], icons: B, disabledNode: B }, mode: 'full' },

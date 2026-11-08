@@ -355,4 +355,118 @@ if (wanted('Tour'))
 			}
 			expect(await h.audit()).toEqual([]);
 		});
+
+		test('overview lists steps without a target, with no badge, mark, cut or line', async ({ h }) => {
+			await start(h, { mode: 'overview', plain: true });
+			const card = dialog(h, 'Tour');
+			await expect(card.locator('.callout')).toHaveCount(6);
+			await expect(card.locator('.callout').first()).toContainText('Welcome');
+			await expect(card.locator('.callout').first().locator('.badge')).toHaveCount(0);
+			await expect(card.locator('.callout .badge')).toHaveText(['1', '2', '3', '4']);
+			await expect(h.page.locator('.tr-tour .mark')).toHaveCount(4);
+			await expect(h.page.locator('.tr-tour .cut')).toHaveCount(4);
+			await expect(h.page.locator('.tr-tour .link')).toHaveCount(4);
+			// the closing tip has only content: its text is not attached to any target
+			await expect(card.locator('.callout').last().getByTestId('rich')).toBeVisible();
+			expect(await h.audit()).toEqual([]);
+		});
+
+		test('overview lists plain steps next to missing-target skips', async ({ h }) => {
+			await start(h, { mode: 'overview', plain: true, missing: true });
+			await expect(dialog(h, 'Tour').locator('.callout')).toHaveCount(6);
+			await expect(dialog(h, 'Tour').getByRole('heading', { name: 'Gone' })).toHaveCount(0);
+		});
+
+		test('steps mode shows a plain step as a centred card without a spotlight, counted and navigable', async ({ h }) => {
+			await start(h, { plain: true });
+			const d = dialog(h, 'Welcome');
+			await expect(d).toBeVisible();
+			await expect(d).toBeFocused();
+			await expect(d.getByText('1 of 6')).toBeVisible();
+			await expect(d).toHaveAttribute('data-side', 'centre');
+			await expect(d).toHaveAttribute('aria-describedby', /.+/);
+			await expect(h.page.locator('.tr-tour .cut')).toHaveCount(0);
+			await expect(h.page.locator('.tr-tour .ring')).toHaveCount(0);
+			const [b, vp] = [(await d.boundingBox())!, h.page.viewportSize()!];
+			expect(Math.abs(b.x + b.width / 2 - vp.width / 2)).toBeLessThan(2);
+			expect(Math.abs(b.y + b.height / 2 - vp.height / 2)).toBeLessThan(2);
+			await expect(d.getByRole('button', { name: 'Back' })).toBeDisabled();
+			await press(h, 'ArrowRight');
+			await expect(dialog(h, 'First').getByText('2 of 6')).toBeVisible();
+			await expect(h.page.locator('.tr-tour .cut')).toHaveCount(1);
+			await press(h, 'ArrowLeft');
+			await expect(dialog(h, 'Welcome')).toBeVisible();
+			// walk to the closing plain step: it has content only and is described by it
+			await h.set('step', 5);
+			const tip = dialog(h, 'Tip');
+			await expect(tip.getByText('6 of 6')).toBeVisible();
+			await expect(tip).toHaveAttribute('aria-describedby', /.+/);
+			await expect(tip.getByRole('button', { name: 'Skip' })).toHaveCount(0);
+			await tip.getByRole('button', { name: 'Done' }).click();
+			expect((await h.events('finish')).length).toBe(1);
+		});
+
+		test('a step index past the end moves to a step that exists', async ({ h }) => {
+			await start(h, { plain: true });
+			await h.set('step', 99);
+			await expect(dialog(h, 'Tip')).toBeVisible();
+		});
+
+		test('overview header, children and footer: composed card, footer receives finish and skip', async ({ h }) => {
+			await start(h, { mode: 'overview', intro: true });
+			const card = dialog(h, 'Tour');
+			await expect(card).toBeFocused();
+			const head = card.getByTestId('intro-title'), lead = card.getByTestId('intro-lead'), first = card.locator('.callout').first();
+			const y = async (l: any) => (await l.boundingBox())!.y;
+			expect(await y(head)).toBeLessThan(await y(lead));
+			expect(await y(lead)).toBeLessThan(await y(first));
+			await expect(card.getByTestId('disclaimer')).toBeVisible();
+			// the footer replaces the default Done row
+			await expect(card.getByRole('button', { name: 'Done' })).toHaveCount(0);
+			await expect(card.getByTestId('f-go')).toBeVisible();
+			await card.getByTestId('f-skip').click();
+			await expect(h.page.locator('.tr-tour')).toHaveCount(0);
+			expect((await h.events('skip')).length).toBe(1);
+			await h.stage.getByTestId('start').click();
+			await dialog(h, 'Tour').getByTestId('f-go').click();
+			await expect(h.page.locator('.tr-tour')).toHaveCount(0);
+			expect((await h.events('finish')).length).toBe(1);
+		});
+
+		test('overview keeps focus trapped with a custom footer, and with nothing focusable at all', async ({ h }) => {
+			await start(h, { mode: 'overview', intro: true });
+			const card = dialog(h, 'Tour');
+			await press(h, 'Tab');
+			await expect(card.getByTestId('f-skip')).toBeFocused();
+			await press(h, 'Tab');
+			await expect(card.getByTestId('f-go')).toBeFocused();
+			await press(h, 'Tab');
+			await expect(card.getByTestId('f-skip')).toBeFocused();
+			await press(h, 'Shift+Tab');
+			await expect(card.getByTestId('f-go')).toBeFocused();
+			await press(h, 'Escape');
+			await expect(h.stage.getByTestId('start')).toBeFocused();
+			await start(h, { mode: 'overview', bare: true });
+			await expect(dialog(h, 'Tour')).toBeFocused();
+			await press(h, 'Tab');
+			await expect(dialog(h, 'Tour')).toBeFocused();
+			await press(h, 'Shift+Tab');
+			await expect(dialog(h, 'Tour')).toBeFocused();
+			await expect(dialog(h, 'Tour').getByTestId('intro-title')).toBeVisible();
+			await expect(dialog(h, 'Tour').locator('.intro')).toHaveCount(0);
+			await press(h, 'Escape');
+		});
+
+		test('card placement: bottom by default, centre on request', async ({ h }) => {
+			await start(h, { mode: 'overview' });
+			const vp = h.page.viewportSize()!;
+			let b = (await dialog(h, 'Tour').boundingBox())!;
+			expect(b.y + b.height).toBeGreaterThan(vp.height - 60);
+			await press(h, 'Escape');
+			await start(h, { mode: 'overview', placement: 'centre' });
+			await expect(dialog(h, 'Tour')).toHaveAttribute('data-placement', 'centre');
+			b = (await dialog(h, 'Tour').boundingBox())!;
+			expect(Math.abs(b.y + b.height / 2 - vp.height / 2)).toBeLessThan(2);
+			expect(Math.abs(b.x + b.width / 2 - vp.width / 2)).toBeLessThan(2);
+		});
 	});

@@ -314,7 +314,7 @@ export const builders: Record<string, Builder> = {
 				opt(c.value)
 			)
 	},
-	Tour: { component: TourHarness, props: (c) => bind(bind(clean({ mode: c.mode, missing: c.missing, content: c.content, far: c.far }), 'open', c.open ?? true), 'step', c.step ?? 0) },
+	Tour: { component: TourHarness, props: (c) => bind(bind(clean({ mode: c.mode, missing: c.missing, content: c.content, far: c.far, plain: c.plain, intro: c.intro, placement: c.placement as string | undefined, bare: c.bare }), 'open', c.open ?? true), 'step', c.step ?? 0) },
 	HoverCard: {
 		component: K.HoverCard,
 		props: (c) => {
