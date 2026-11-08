@@ -1,0 +1,40 @@
+row 1 251896
+<<<<<<< ours
+o added 0
+||||||| base
+row 2 11154
+=======
+row 2 11154 t0
+>>>>>>> theirs
+row 3 139446
+<<<<<<< ours
+row 4 136014 o1
+||||||| base
+row 4 136014
+=======
+row 4 136014
+t added 1
+>>>>>>> theirs
+row 5 824849
+row 6 455353
+<<<<<<< ours
+row 7 962712 o2
+row 8 897415
+||||||| base
+row 7 962712
+row 8 897415
+=======
+row 7 962712
+row 8 897415 t2
+>>>>>>> theirs
+row 9 854927
+row 10 18454
+t added 3
+row 11 587771
+o added 3
+row 12 235926 o4
+row 13 274650
+row 14 300549 o5
+row 15 105997
+row 16 952029
+row 17 1674

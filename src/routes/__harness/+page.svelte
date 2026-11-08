@@ -22,6 +22,7 @@
 	import * as codeHighlight from '../../../packages/code/src/lib/highlight';
 	import * as codeMonaco from '../../../packages/code/src/lib/monaco';
 	import * as codeDiff from '../../../packages/code/src/lib/diff';
+	import * as codeMerge from '../../../packages/code/src/lib/merge';
 	import * as codePatch from '../../../packages/code/src/lib/patch';
 	import * as codeFiles from '../../../packages/code/src/lib/files';
 	import * as markdown from '../../../packages/markdown/src/lib/parse';
@@ -78,7 +79,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeDiff, codePatch, codeFiles, markdown, highlight, chat }
+			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeDiff, codeMerge, codePatch, codeFiles, markdown, highlight, chat }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };

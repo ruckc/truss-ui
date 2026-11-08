@@ -1,0 +1,20 @@
+line 1
+<<<<<<< ours
+two (ours)
+three (ours)
+line 4
+line 5
+||||||| base
+line 2
+line 3
+line 4
+line 5
+=======
+line 2
+line 3
+four (theirs)
+five (theirs)
+>>>>>>> theirs
+line 6
+line 7
+line 8

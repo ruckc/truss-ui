@@ -18,3 +18,7 @@ export type { Palette, Role, Mode } from './theme.js';
 export type { DiffLine, Hunk, DiffOptions, IntraSeg, Expansion } from './diff.js';
 export type { PatchFile, FileStatus } from './patch.js';
 export type { DiffFileInput, DiffStatus } from './files.js';
+export { default as MergeView } from './MergeView.svelte';
+export { diff3, render as renderMerge, mergeText, chosenLines, customResolution } from './merge.js';
+export type { MergeState } from './MergeView.svelte';
+export type { Merge, MergeRegion, RegionKind, Resolution, Choice, MergeLabels, Rendered as RenderedMerge } from './merge.js';
