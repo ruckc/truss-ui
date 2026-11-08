@@ -7,42 +7,106 @@
 		title,
 		position = 'right',
 		size = 'md',
+		modal = true,
+		width,
+		height,
+		bottomBelow,
+		closeOnEscape = true,
 		children,
 		footer,
-		onclose
+		onclose,
+		onresize
 	}: {
 		open?: boolean;
 		title: string;
 		position?: 'left' | 'right' | 'bottom';
 		size?: 'sm' | 'md' | 'lg';
+		/**
+		 * `true` (default): a native modal dialog with a scrim, a focus trap and an inert page.
+		 * `false`: a docked panel, an in-flow `<aside role="complementary">` that is a flex/grid sibling of your content: no scrim, no focus trap, the page stays interactive.
+		 * Place it inside a flex (or grid) parent; `bind:open` collapses and expands it. When `position` is `bottom` the parent should stack its children (`flex-direction: column`).
+		 */
+		modal?: boolean;
+		/** CSS width of a left/right drawer; overrides the `size` preset (e.g. `"22rem"`). */
+		width?: string;
+		/** CSS height of a bottom drawer; overrides the `size` preset. */
+		height?: string;
+		/**
+		 * Viewport breakpoint below which the drawer moves to the bottom whatever `position` says (so a right-hand panel becomes a bottom sheet on a narrow or portrait screen).
+		 * A number is pixels; a string is any CSS length (`"48rem"`). It matches the viewport width, not the width of a container.
+		 */
+		bottomBelow?: number | string;
+		/** Docked only: Escape closes the drawer while focus is inside it. */
+		closeOnEscape?: boolean;
 		children: Snippet;
 		footer?: Snippet;
 		onclose?: () => void;
+		/** Docked only: called with the panel's size in px whenever it changes (also while it animates open or closed), e.g. to call `map.updateSize()`. */
+		onresize?: (size: { width: number; height: number }) => void;
 	} = $props();
 
-	let el: HTMLDialogElement;
+	let el = $state<HTMLDialogElement>();
+	let aside = $state<HTMLElement>();
+	let narrow = $state(false);
 	const uid = $props.id();
+	const pos = $derived(narrow ? 'bottom' : position);
+	const sty = $derived([width && `--w:${width}`, height && `--h:${height}`].filter(Boolean).join(';') || undefined);
 
 	$effect(() => {
+		if (!modal || !el) return;
 		if (open && !el.open) el.showModal();
 		else if (!open && el.open) el.close();
 	});
+
+	$effect(() => {
+		if (bottomBelow === undefined) { narrow = false; return; }
+		const len = typeof bottomBelow === 'number' ? `${bottomBelow}px` : bottomBelow;
+		const mq = matchMedia(`(width < ${len})`);
+		const sync = () => (narrow = mq.matches);
+		sync();
+		mq.addEventListener('change', sync);
+		return () => mq.removeEventListener('change', sync);
+	});
+
+	$effect(() => {
+		if (modal || !aside) return;
+		const ro = new ResizeObserver(() => onresize?.({ width: aside!.offsetWidth, height: aside!.offsetHeight }));
+		ro.observe(aside, { box: 'border-box' });
+		return () => ro.disconnect();
+	});
+
+	const dismiss = () => { open = false; if (!modal) onclose?.(); };
 </script>
 
-<dialog
-	bind:this={el} class="tr-drawer" data-pos={position} data-size={size} aria-labelledby="{uid}-t"
-	onclose={() => { if (el?.open) return; open = false; onclose?.(); }}
-	onclick={(e) => e.target === el && (open = false)}
->
+{#snippet frame()}
 	<div class="frame">
 		<header>
 			<h2 id="{uid}-t">{title}</h2>
-			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Close drawer" onclick={() => (open = false)} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Close drawer" onclick={dismiss} />
 		</header>
 		<div class="body">{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}
 	</div>
-</dialog>
+{/snippet}
+
+{#if modal}
+	<dialog
+		bind:this={el} class="tr-drawer" data-pos={pos} data-size={size} style={sty} aria-labelledby="{uid}-t"
+		onclose={() => { if (el?.open) return; open = false; onclose?.(); }}
+		onclick={(e) => e.target === el && (open = false)}
+	>
+		{@render frame()}
+	</dialog>
+{:else}
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions: Escape is a shortcut on top of the always-available close button -->
+	<aside
+		bind:this={aside} class="tr-drawer docked" data-pos={pos} data-size={size} data-open={open} style={sty} inert={!open}
+		aria-labelledby="{uid}-t"
+		onkeydown={(e) => { if (closeOnEscape && e.key === 'Escape') { e.stopPropagation(); dismiss(); } }}
+	>
+		{@render frame()}
+	</aside>
+{/if}
 
 <style>
 	.tr-drawer { margin: 0; padding: 0; border: 1px solid var(--tr-outline-variant); background: var(--tr-surface-container-low); color: var(--tr-on-surface); box-shadow: var(--tr-elevation-4); overflow: hidden; max-width: 100vw; max-height: 100vh; }
@@ -54,6 +118,19 @@
 	.tr-drawer[data-size='sm'] { --w: 320px; --h: 220px; }
 	.tr-drawer[data-size='lg'] { --w: 640px; --h: 480px; }
 	.frame { display: flex; flex-direction: column; height: 100%; }
+	/* Docked: an ordinary flex/grid item; it collapses to nothing when closed while the frame keeps its size, so the content does not reflow mid-animation */
+	.docked { position: static; display: flex; flex: none; box-sizing: border-box; box-shadow: none; border-radius: 0; max-width: none; max-height: none; animation: none; transition: width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease), border-width var(--tr-dur) var(--tr-ease), visibility 0s; }
+	.docked[data-pos='right'] { border-width: 0 0 0 1px; }
+	.docked[data-pos='left'] { border-width: 0 1px 0 0; }
+	.docked[data-pos='bottom'] { border-width: 1px 0 0; }
+	.docked[data-pos='right'], .docked[data-pos='left'] { width: var(--w, 420px); height: auto; align-self: stretch; }
+	.docked[data-pos='bottom'] { width: 100%; height: var(--h, 320px); }
+	.docked .frame { flex: none; }
+	.docked[data-pos='right'] .frame, .docked[data-pos='left'] .frame { width: var(--w, 420px); height: auto; }
+	.docked[data-pos='bottom'] .frame { width: 100%; height: var(--h, 320px); }
+	.docked[data-open='false'] { border-width: 0; visibility: hidden; transition: width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease), border-width var(--tr-dur) var(--tr-ease), visibility 0s var(--tr-dur); }
+	.docked[data-open='false'][data-pos='right'], .docked[data-open='false'][data-pos='left'] { width: 0; }
+	.docked[data-open='false'][data-pos='bottom'] { height: 0; }
 	header { display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
 	h2 { margin: 0; font-size: var(--tr-text-lg); }
 	.body { flex: 1; padding: 16px; overflow: auto; }
@@ -61,4 +138,5 @@
 	@keyframes in-r { from { transform: translateX(24px); opacity: 0; } }
 	@keyframes in-l { from { transform: translateX(-24px); opacity: 0; } }
 	@keyframes in-b { from { transform: translateY(24px); opacity: 0; } }
+	@media (prefers-reduced-motion: reduce) { .tr-drawer, .docked, .docked[data-open='false'] { animation: none; transition: none; } }
 </style>
