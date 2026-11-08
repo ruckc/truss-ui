@@ -5,12 +5,13 @@
 	let {
 		name,
 		size = 16,
+		strokeWidth,
 		spin = false,
 		title,
 		children
 	}: {
 		/**
-		 * A built-in glyph name, a custom `{ path, viewBox? }` definition (inner SVG markup; rendered with `{@html}`,
+		 * A built-in glyph name, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`,
 		 * so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element.
 		 */
 		name?: IconName | IconDef | Snippet;
@@ -20,6 +21,13 @@
 		 * size (never below 1.25px or above 2.5px) instead of scaling with the 16-unit viewBox.
 		 */
 		size?: number;
+		/**
+		 * Stroke width in viewBox units; overrides `IconDef.strokeWidth` and the default. It scales with `size` relative to
+		 * the viewBox width: in a 16-unit viewBox, 1.5 renders 1.5px at size 16 and 3px at size 32. Custom values are not
+		 * clamped above; the rendered width has a 0.75px floor (hairlines blur). Unset, the default stroke applies
+		 * (1.5px at 16, clamped 1.25-2.5px). Non-positive or non-numeric values are ignored.
+		 */
+		strokeWidth?: number;
 		/** Rotates the icon continuously (a loading glyph). Disabled under `prefers-reduced-motion`. */
 		spin?: boolean;
 		title?: string;
@@ -31,21 +39,27 @@
 	const def = $derived(typeof name === 'string' ? { path: icons[name] } : typeof name === 'object' ? name : undefined);
 	const px = $derived(size > 0 ? size : 16);
 	const sizePx = $derived(`${px}px`);
-	const stroke = $derived(Math.min(2.5, Math.max(1.25, (px * 1.5) / 16)));
+	const widthOf = (vb: string) => Number(vb.trim().split(/[\s,]+/)[2]);
+	// screen px (the strokes are non-scaling): the default is clamped, a custom width scales with size / viewBox width
+	const strokeFor = (d: IconDef, vb: string) => {
+		const w = [strokeWidth, d.strokeWidth].find((v) => typeof v === 'number' && v > 0);
+		return w === undefined ? Math.min(2.5, Math.max(1.25, (px * 1.5) / 16)) : Math.max(0.75, (w * px) / (widthOf(vb) > 0 ? widthOf(vb) : 16));
+	};
 </script>
 
 {#if custom}
 	<span class="tr-icon tr-icon-custom" class:tr-spin={spin} style:width={sizePx} style:height={sizePx} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : 'true'}>{@render custom()}</span>
 {:else if def}
+	{@const vb = def.viewBox ?? '0 0 16 16'}
 	<svg
 		class="tr-icon"
 		class:tr-spin={spin}
 		width={px}
 		height={px}
-		viewBox={def.viewBox ?? '0 0 16 16'}
+		viewBox={vb}
 		fill="none"
 		stroke="currentColor"
-		stroke-width={stroke}
+		stroke-width={strokeFor(def, vb)}
 		stroke-linecap="square"
 		stroke-linejoin="miter"
 		role={title ? 'img' : undefined}
