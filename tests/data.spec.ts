@@ -355,7 +355,7 @@ if (wanted('ProgressBar'))
 				await expect(h.stage.locator('.pb')).toHaveAttribute('data-size', c.size as string);
 				if (c.label) await expect(h.stage.getByRole('progressbar', { name: 'Uploading' })).toHaveCount(1);
 				const fill = h.stage.locator('.fill');
-				if (c.value === 'none') { await expect(bar).not.toHaveAttribute('aria-valuenow', /.*/); await expect(fill).toHaveAttribute('data-indeterminate', 'true'); await expect(h.stage.getByText('%')).toHaveCount(0); }
+				if (c.value === 'none' || c.indeterminate) { await expect(bar).toHaveAttribute('aria-busy', 'true'); await expect(bar).not.toHaveAttribute('aria-valuenow', /.*/); await expect(fill).toHaveAttribute('data-indeterminate', 'true'); await expect(h.stage.getByText('%')).toHaveCount(0); }
 				else {
 					await expect(bar).toHaveAttribute('aria-valuenow', String(c.value));
 					const w = await fill.evaluate((e) => e.getBoundingClientRect().width / e.parentElement!.getBoundingClientRect().width);

@@ -1,12 +1,22 @@
 <script lang="ts">
 	let {
 		value,
+		indeterminate = false,
 		intent = 'primary',
 		label,
 		showValue = false,
 		size = 'md'
-	}: { value?: number; intent?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral'; label?: string; showValue?: boolean; size?: 'sm' | 'md' } = $props();
-	const pct = $derived(value == null ? undefined : Math.min(100, Math.max(0, value)));
+	}: {
+		/** Percent complete (0-100, clamped). Unset or `null` means indeterminate. */
+		value?: number | null;
+		/** Explicit indeterminate state: an animated bar without `aria-valuenow` and with `aria-busy`. Wins over `value`. Under `prefers-reduced-motion` it is a static striped full-width fill instead of a sliding one. */
+		indeterminate?: boolean;
+		intent?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+		label?: string;
+		showValue?: boolean;
+		size?: 'sm' | 'md';
+	} = $props();
+	const pct = $derived(indeterminate || value == null ? undefined : Math.min(100, Math.max(0, value)));
 	const pctLabel = (p: number) => `${Math.round(p)}%`;
 	const id = $props.id();
 </script>
@@ -15,7 +25,7 @@
 	{#if label || showValue}
 		<div class="meta"><span id="{id}-l">{label}</span>{#if showValue && pct != null}<span class="num">{pctLabel(pct)}</span>{/if}</div>
 	{/if}
-	<div class="bar" role="progressbar" aria-labelledby={label ? `${id}-l` : undefined} aria-label={label ? undefined : 'Progress'} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}>
+	<div class="bar" role="progressbar" aria-labelledby={label ? `${id}-l` : undefined} aria-label={label ? undefined : 'Progress'} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-busy={pct == null ? 'true' : undefined}>
 		<div class="fill" data-indeterminate={pct == null} style:width={pct == null ? undefined : `${pct}%`}></div>
 	</div>
 </div>
@@ -33,4 +43,15 @@
 	.fill { height: 100%; border-radius: inherit; background: var(--c); transition: width var(--tr-dur) var(--tr-ease); }
 	.fill[data-indeterminate='true'] { position: absolute; width: 40%; animation: slide 1.2s var(--tr-ease) infinite; }
 	@keyframes slide { from { left: -40%; } to { left: 100%; } }
+	/* the global reduced-motion rule shrinks animation-duration to 0.01ms, which would park the sliding fill off-screen: show a static striped fill instead */
+	@media (prefers-reduced-motion: reduce) {
+		.fill[data-indeterminate='true'] {
+			animation: none;
+			transition: none;
+			left: 0;
+			width: 100%;
+			opacity: 0.55;
+			background: repeating-linear-gradient(135deg, var(--c) 0 6px, transparent 6px 12px);
+		}
+	}
 </style>

@@ -2,8 +2,12 @@
 	import type { Snippet } from 'svelte';
 
 	export type TourStep = {
-		/** A CSS selector or an element. A target that cannot be found when its step comes up is skipped. */
-		target: string | HTMLElement;
+		/**
+		 * A CSS selector or an element. A target that cannot be found when its step comes up is skipped. Leave it out for a
+		 * step that points at nothing: `overview` lists it in the card with no marker, callout or line, and `steps` shows it
+		 * as a centred card with no spotlight (it still counts in "n of m" and in Back / Next).
+		 */
+		target?: string | HTMLElement;
 		title: string;
 		text?: string;
 		/** Extra content shown under `text`. */
@@ -27,7 +31,11 @@
 	 * spotlit its target gets `aria-describedby` pointing at the step text.
 	 *
 	 * Targets are looked up when the tour opens and whenever the layout changes. A step whose target is missing is
-	 * skipped (in both modes); if no target can be found the tour closes at once and calls `onfinish`.
+	 * skipped (in both modes); if nothing can be shown (no findable target and no step without a `target`) the tour closes
+	 * at once and calls `onfinish`.
+	 *
+	 * In `overview` mode the card can be composed: `header` on top, `children` above the list and a `footer` that replaces
+	 * the default Done row (it receives `{ finish, skip }` to end the tour).
 	 */
 	let {
 		steps,
@@ -36,6 +44,10 @@
 		mode = 'steps',
 		label = 'Tour',
 		padding = 6,
+		placement = 'bottom',
+		header,
+		children,
+		footer,
 		onfinish,
 		onskip
 	}: {
@@ -50,6 +62,14 @@
 		label?: string;
 		/** Space in px between a target and the edge of its spotlight. */
 		padding?: number;
+		/** Where the overview card sits: at the `bottom` of the viewport (default) or in the `centre`. */
+		placement?: 'centre' | 'bottom';
+		/** Overview card: content above everything else in the card, such as a logo, title and tagline. */
+		header?: Snippet;
+		/** Overview card: content above the list of callouts. */
+		children?: Snippet;
+		/** Overview card: replaces the default Done row. Call `finish` (fires `onfinish`) or `skip` (fires `onskip`) to end the tour. */
+		footer?: Snippet<[{ finish: () => void; skip: () => void }]>;
 		/** The last step was completed (Done). */
 		onfinish?: () => void;
 		/** The tour was skipped (Skip button or Escape). */
@@ -79,6 +99,7 @@
 	let raf = 0;
 
 	function resolve(t: TourStep['target']): HTMLElement | null {
+		if (t === undefined) return null;
 		if (typeof t !== 'string') return t.isConnected ? t : null;
 		try { return document.querySelector<HTMLElement>(t); } catch { return null; }
 	}
@@ -113,33 +134,36 @@
 		dir = 1;
 		if (kind === 'finish') onfinish?.(); else onskip?.();
 	}
+	/** A step can be shown when it has no target at all (a plain card) or its target was found. */
+	const ok = (i: number) => !!steps[i] && (steps[i].target === undefined || !!els[i]);
 	// Next and Back re-resolve the targets first: the cached `els` is only refreshed on the next frame or resize, so a
 	// target removed just before a key press would otherwise send the tour to a step that is no longer there
 	const next = () => {
 		measure();
-		const j = els.findIndex((e, i) => i > step && e);
+		const j = steps.findIndex((_, i) => i > step && ok(i));
 		dir = 1;
 		if (j < 0) end('finish'); else step = j;
 	};
 	const back = () => {
 		measure();
-		const j = els.findLastIndex((e, i) => i < step && e);
+		const j = steps.findLastIndex((_, i) => i < step && ok(i));
 		dir = -1;
 		if (j >= 0) step = j;
 	};
 
 	/** Moves off a step whose target is missing (towards the direction of travel, else the other way); closes when none is left. */
 	function settle() {
-		if (!els.some(Boolean)) return end('finish');
+		if (!steps.some((_, i) => ok(i))) return end('finish');
 		if (mode !== 'steps') return;
 		const el = els[step];
-		if (el) {
+		if (ok(step)) {
+			if (!el) return;
 			const r = el.getBoundingClientRect();
 			if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) el.scrollIntoView({ block: 'center', inline: 'center' });
 			return;
 		}
-		const after = els.findIndex((e, i) => i > step && e);
-		const before = els.findLastIndex((e, i) => i < step && e);
+		const after = steps.findIndex((_, i) => i > step && ok(i));
+		const before = steps.findLastIndex((_, i) => i < step && ok(i));
 		step = [dir > 0 ? after : before, dir > 0 ? before : after].find((j) => j >= 0)!;
 	}
 
@@ -182,7 +206,7 @@
 				if (e.key === 'ArrowRight') next(); else back();
 			} else if (e.key === 'Tab' && surface) {
 				const items = [...surface.querySelectorAll<HTMLElement>(FOCUSABLE)];
-				const first = items[0], last = items[items.length - 1];
+				const first = items[0] ?? surface, last = items[items.length - 1] ?? surface;
 				const at = document.activeElement;
 				if (!surface.contains(at) || (e.shiftKey && (at === first || at === surface)) || (!e.shiftKey && at === last)) {
 					e.preventDefault();
@@ -219,18 +243,23 @@
 		return () => undo.forEach((f) => f());
 	});
 
+	/** Steps with a findable target: they get a spotlight (and a marker, line and number in the overview). */
 	const avail = $derived(els.flatMap((e, i) => (e ? [i] : [])));
+	/** Every step that can be shown, in order: found targets plus steps without a target. */
+	const listed = $derived(steps.flatMap((_, i) => (ok(i) ? [i] : [])));
 	const rectOf = (i: number) => geo.rects[i];
 	const cutOf = (r: Rect) => ({ x: r.x - padding, y: r.y - padding, w: r.w + padding * 2, h: r.h + padding * 2 });
 	const cuts = $derived(
 		(mode === 'steps' ? avail.filter((i) => i === step) : avail).map((i) => ({ i, ...cutOf(rectOf(i)!) }))
 	);
 
-	const here = $derived(mode === 'steps' ? rectOf(step) : null);
+	const here = $derived(mode === 'steps' ? (rectOf(step) ?? null) : null);
+	const plain = $derived(mode === 'steps' && !!steps[step] && steps[step].target === undefined);
 	const markStyle = (c: { x: number; y: number }) => `left:${Math.round(c.x - 10)}px;top:${Math.round(c.y - 10)}px`;
 
 	const place = $derived.by(() => {
-		const c = cutOf(here!);
+		if (!here) return { x: 0, y: 0, side: 'centre' as const };
+		const c = cutOf(here);
 		const { vw, vh } = geo;
 		const pref = steps[step].placement ?? 'bottom';
 		const fits = (side: keyof typeof OPPOSITE) =>
@@ -244,10 +273,12 @@
 		const y = across ? (side === 'top' ? c.y - GAP - ph : c.y + c.h + GAP) : c.y + c.h / 2 - ph / 2;
 		return { x: Math.min(Math.max(x, MARGIN), Math.max(MARGIN, vw - pw - MARGIN)), y: Math.min(Math.max(y, MARGIN), Math.max(MARGIN, vh - ph - MARGIN)), side };
 	});
-	const panelStyle = $derived(`left:${Math.round(place.x)}px;top:${Math.round(place.y)}px`);
-	const position = $derived(avail.indexOf(step) + 1);
-	const last = $derived(!els.some((e, i) => i > step && e));
-	const first = $derived(!els.some((e, i) => i < step && e));
+	const panelStyle = $derived(here ? `left:${Math.round(place.x)}px;top:${Math.round(place.y)}px` : undefined);
+	const position = $derived(listed.indexOf(step) + 1);
+	const last = $derived(!steps.some((_, i) => i > step && ok(i)));
+	const first = $derived(!steps.some((_, i) => i < step && ok(i)));
+	const finish = () => end('finish');
+	const skip = () => end('skip');
 </script>
 
 {#snippet body(i: number)}
@@ -270,14 +301,14 @@
 			{#each geo.lines as l (l.i)}<line class="link" x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} pathLength="1" />{/each}
 		</svg>
 
-		{#if here}
-			<div class="panel" role="dialog" aria-labelledby="{uid}-title" tabindex="-1" data-side={place.side} style={panelStyle} bind:this={surface} bind:offsetWidth={pw} bind:offsetHeight={ph}>
+		{#if here || plain}
+			<div class="panel" class:plain role="dialog" aria-labelledby="{uid}-title" aria-describedby={plain && (steps[step].text || steps[step].content) ? textId(step) : undefined} tabindex="-1" data-side={place.side} style={panelStyle} bind:this={surface} bind:offsetWidth={pw} bind:offsetHeight={ph}>
 				<h2 class="title" id="{uid}-title">{steps[step].title}</h2>
 				{@render body(step)}
 				<div class="foot">
-					<span class="count" aria-live="polite">{position} of {avail.length}</span>
+					<span class="count" aria-live="polite">{position} of {listed.length}</span>
 					<span class="actions">
-						{#if !last}<Button variant="minimal" size="sm" onclick={() => end('skip')}>Skip</Button>{/if}
+						{#if !last}<Button variant="minimal" size="sm" onclick={skip}>Skip</Button>{/if}
 						<Button variant="outlined" size="sm" disabled={first} onclick={back}>Back</Button>
 						<Button size="sm" onclick={next}>{last ? 'Done' : 'Next'}</Button>
 					</span>
@@ -287,11 +318,13 @@
 			{#each cuts as c, n (c.i)}
 				<span class="mark" aria-hidden="true" style={markStyle(c)}>{n + 1}</span>
 			{/each}
-			<div class="panel card" role="dialog" aria-label={label} tabindex="-1" bind:this={surface}>
+			<div class="panel card" data-placement={placement} role="dialog" aria-label={label} tabindex="-1" bind:this={surface}>
+				{#if header}<div class="head">{@render header()}</div>{/if}
+				{#if children}<div class="intro">{@render children()}</div>{/if}
 				<ol class="list">
-					{#each avail as i, n (i)}
-						<li class="callout" data-i={i}>
-							<span class="badge" data-badge={i} aria-hidden="true">{n + 1}</span>
+					{#each listed as i (i)}
+						<li class="callout" data-i={i} data-plain={steps[i].target === undefined ? '' : undefined}>
+							{#if steps[i].target !== undefined}<span class="badge" data-badge={i} aria-hidden="true">{avail.indexOf(i) + 1}</span>{/if}
 							<div>
 								<h2 class="title">{steps[i].title}</h2>
 								{@render body(i)}
@@ -299,7 +332,11 @@
 						</li>
 					{/each}
 				</ol>
-				<div class="foot"><span class="actions"><Button size="sm" onclick={() => end('finish')}>Done</Button></span></div>
+				{#if footer}
+					<div class="foot custom">{@render footer({ finish, skip })}</div>
+				{:else}
+					<div class="foot"><span class="actions"><Button size="sm" onclick={finish}>Done</Button></span></div>
+				{/if}
 			</div>
 		{/if}
 	</div>
@@ -320,7 +357,13 @@
 		outline: none; transition: left 0.2s ease, top 0.2s ease;
 	}
 	.panel:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: 2px; }
+	.panel.plain { left: 50%; top: 50%; transform: translate(-50%, -50%); transition: none; }
 	.card { left: 50%; bottom: var(--tr-space-6); transform: translateX(-50%); width: min(30rem, calc(100vw - 16px)); max-height: 50vh; overflow: auto; transition: none; }
+	.card[data-placement='centre'] { top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: min(80vh, 40rem); }
+	.callout[data-plain] { padding-left: calc(1.375rem + var(--tr-space-3)); }
+	.head { margin-bottom: var(--tr-space-3); }
+	.intro { margin-bottom: var(--tr-space-3); }
+	.foot.custom { display: block; }
 	.title { margin: 0 0 var(--tr-space-1); font: 600 var(--tr-text-md) / 1.3 var(--tr-font-sans); }
 	.text { margin: 0; color: var(--tr-on-surface-variant); }
 	.extra { margin-top: var(--tr-space-2); }

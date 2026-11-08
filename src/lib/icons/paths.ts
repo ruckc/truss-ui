@@ -123,6 +123,10 @@ export type IconDef = {
 	 * Stroke width in viewBox units, scaled with the icon size (1.5 in a 16-unit viewBox is 1.5px at size 16 and 3px at
 	 * size 32). The rendered width is never below 0.75px. Omit it for the default 1.5px-at-16 stroke (clamped 1.25-2.5px).
 	 * The `strokeWidth` prop on `Icon` overrides it.
+	 *
+	 * `'match'` renders the same on-screen width as the built-in glyphs at that size (clamped 1.25-2.5px), whatever the
+	 * viewBox. Recommended: 16-unit viewBoxes use the default or e.g. 1.5; 24-unit sets (Lucide, Feather) use `'match'`,
+	 * or about 2.25 for a 16px look.
 	 */
-	strokeWidth?: number;
+	strokeWidth?: number | 'match';
 };

@@ -364,4 +364,29 @@ test.describe('ProgressBar: value, label and clamping', () => {
 		await expect(h.stage.locator('.meta')).toBeVisible();
 		await expect(h.stage.locator('.num')).toHaveCount(0);
 	});
+
+	test('indeterminate is explicit: aria-busy, no aria-valuenow, and it wins over a value; null works too', async ({ h }) => {
+		await h.mount('ProgressBar', {}, { props: { value: 40, indeterminate: true } });
+		const bar = h.stage.getByRole('progressbar');
+		await expect(bar).toHaveAttribute('aria-busy', 'true');
+		await expect(bar).not.toHaveAttribute('aria-valuenow');
+		await h.mount('ProgressBar', {}, { props: { value: null } });
+		await expect(h.stage.getByRole('progressbar')).toHaveAttribute('aria-busy', 'true');
+		await h.mount('ProgressBar', {}, { props: { value: 40 } });
+		await expect(h.stage.getByRole('progressbar')).not.toHaveAttribute('aria-busy');
+	});
+
+	test('indeterminate slides inside the bar normally and stays visible under reduced motion', async ({ h }) => {
+		await h.mount('ProgressBar', {}, { props: { indeterminate: true } });
+		const fill = h.stage.locator('.fill');
+		expect(await fill.evaluate((el) => getComputedStyle(el).animationName)).toContain('slide');
+		await h.page.emulateMedia({ reducedMotion: 'reduce' });
+		expect(await fill.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+		const [bar, f] = await Promise.all([h.stage.locator('.bar').boundingBox(), fill.boundingBox()]);
+		expect(f!.width).toBeGreaterThan(bar!.width * 0.9);
+		expect(f!.x).toBeGreaterThanOrEqual(bar!.x - 1);
+		expect(f!.x + f!.width).toBeLessThanOrEqual(bar!.x + bar!.width + 1);
+		expect(Number(await fill.evaluate((el) => getComputedStyle(el).opacity))).toBeGreaterThan(0.2);
+		await h.page.emulateMedia({ reducedMotion: 'no-preference' });
+	});
 });

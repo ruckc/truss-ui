@@ -15,7 +15,7 @@
 	import TagInput from './TagInput.svelte';
 	import Textarea from './Textarea.svelte';
 	import type { DialogIntent } from '../dialogs.svelte.js';
-	import type { FormCustomContext, FormField, FormSubmitResult, FormValues } from '../form.js';
+	import type { FormButtonAttrs, FormCustomContext, FormField, FormSubmitResult, FormValues } from '../form.js';
 
 	/**
 	 * A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control
@@ -26,9 +26,9 @@
 	 * (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the
 	 * dialog stays open and busy; a throw or a returned `{ fieldErrors, error }` shows inline; otherwise the dialog closes and
 	 * `onclose` receives the values. Cancel, Escape, the close button and a backdrop click close it with `null`.
-	 * Values reset to each field's `default` whenever the dialog opens.
+	 * Values reset to each field's `default` whenever the dialog opens; a `default` may be a function, which runs on every open.
 	 *
-	 * Each field sits in a wrapper with `data-field="<name>"` and `data-testid` (`testid`, else `form-field-<name>`). The description
+	 * Each field sits in a wrapper with `data-field="<name>"`; its control carries `data-testid` (`testid`, else `form-field-<name>`). The description
 	 * is linked with `aria-describedby`, controls get `aria-invalid`, `aria-required` and `aria-describedby` (hint, error), and a
 	 * polite live region summarizes validation errors.
 	 *
@@ -43,6 +43,8 @@
 		cancelLabel = 'Cancel',
 		intent = 'primary',
 		size = 'md',
+		submitAttrs,
+		cancelAttrs,
 		onsubmit,
 		onclose,
 		custom
@@ -61,7 +63,11 @@
 		cancelLabel?: string;
 		intent?: DialogIntent;
 		/** Dialog width, as on `<Dialog>`. Defaults to `md`. */
-		size?: 'sm' | 'md' | 'lg';
+		size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+		/** Extra attributes for the submit button, e.g. `{ 'data-testid': 'save' }`. */
+		submitAttrs?: FormButtonAttrs;
+		/** Extra attributes for the cancel button, e.g. `{ 'data-testid': 'cancel' }`. */
+		cancelAttrs?: FormButtonAttrs;
 		/**
 		 * Called with the validated values. May be async: the dialog then stays open and busy (fields, Cancel, Escape and the
 		 * close button disabled) until it settles. A thrown error, or a returned `{ fieldErrors, error }`, shows inline and keeps
@@ -79,7 +85,7 @@
 	const descId = `${uid}-desc`;
 
 	const blank: Record<FormField['type'], () => unknown> = {
-		text: () => '', textarea: () => '', number: () => null, select: () => '', combobox: () => '', multiselect: () => [],
+		text: () => '', textarea: () => '', number: () => null, select: () => undefined, combobox: () => '', multiselect: () => [],
 		checkbox: () => false, switch: () => false, date: () => '', datetime: () => '', duration: () => null, tags: () => [], custom: () => undefined
 	};
 
@@ -94,7 +100,10 @@
 
 	function reset() {
 		const v: Record<string, unknown> = {};
-		for (const f of fields) v[f.name] = f.default === undefined ? blank[f.type]() : Array.isArray(f.default) ? [...f.default] : f.default;
+		for (const f of fields) {
+			const d: unknown = typeof f.default === 'function' ? f.default(v) : f.default;
+			v[f.name] = d === undefined ? blank[f.type]() : Array.isArray(d) ? [...d] : d;
+		}
 		values = v;
 		errors = {};
 		formError = undefined;
@@ -108,6 +117,8 @@
 
 	const visible = (f: FormField) => f.visible?.(values) !== false;
 	const disabled = (f: FormField) => f.disabled?.(values) === true;
+	// a select is empty until an option is chosen, and `''` can be an option
+	const unset = (f: FormField, v: unknown) => (f.type === 'select' ? v === undefined : empty(v));
 	const empty = (v: unknown) => v == null || v === false || (typeof v === 'string' ? !v.trim() : Array.isArray(v) && !v.length);
 	const label = (f: FormField) => (f.required ? `${f.label} *` : f.label);
 	const options = (f: { options: readonly { value: string; label: string; description?: string; disabled?: boolean }[] }) => [...f.options];
@@ -136,6 +147,7 @@
 			const msg = errors[f.name];
 			const c = controlOf(f.name);
 			if (!c) continue;
+			if (f.type !== 'custom') c.setAttribute('data-testid', testid(f));
 			if (msg) c.setAttribute('aria-invalid', 'true');
 			else c.removeAttribute('aria-invalid');
 			if (f.required) c.setAttribute('aria-required', 'true');
@@ -178,7 +190,7 @@
 				fields.map(async (f) => {
 					if (!visible(f) || disabled(f)) return;
 					const v = values[f.name];
-					if (f.required && empty(v)) found[f.name] = `${f.label} is required`;
+					if (f.required && unset(f, v)) found[f.name] = `${f.label} is required`;
 					else {
 						const m = await (f.validate as ((v: unknown, all: Record<string, unknown>) => unknown) | undefined)?.(v, values);
 						if (m) found[f.name] = String(m);
@@ -234,7 +246,7 @@
 			<fieldset disabled={busy}>
 				{#each fields as f (f.name)}
 					{#if visible(f)}
-						<div class="ff" data-field={f.name} data-type={f.type} data-testid={testid(f)}>
+						<div class="ff" data-field={f.name} data-type={f.type}>
 							{#if f.type === 'text'}
 								<Input type={f.inputType ?? 'text'} label={label(f)} hint={f.hint} error={errors[f.name]} placeholder={f.placeholder} disabled={disabled(f)} bind:value={() => values[f.name], (v) => set(f.name, v)} />
 							{:else if f.type === 'textarea'}
@@ -273,8 +285,9 @@
 										set: (v) => set(f.name, v),
 										error: errors[f.name],
 										id: cid,
+										all: values,
 										disabled: disabled(f),
-										attrs: { 'aria-invalid': errors[f.name] ? true : undefined, 'aria-required': f.required ? true : undefined, disabled: disabled(f) ? true : undefined }
+										attrs: { 'data-testid': testid(f), 'aria-invalid': errors[f.name] ? true : undefined, 'aria-required': f.required ? true : undefined, disabled: disabled(f) ? true : undefined }
 									})}
 								</div>
 							{/if}
@@ -289,8 +302,8 @@
 		<div class="sr" role="status" aria-live="polite">{announcement}</div>
 	</div>
 	{#snippet footer()}
-		<Button variant="minimal" intent="neutral" disabled={busy} onclick={() => (open = false)}>{cancelLabel}</Button>
-		<Button type="submit" form={formId} loading={busy} {intent} data-submit>{submitLabel}</Button>
+		<Button {...cancelAttrs} variant="minimal" intent="neutral" disabled={busy} onclick={() => (open = false)}>{cancelLabel}</Button>
+		<Button {...submitAttrs} type="submit" form={formId} loading={busy} {intent} data-submit>{submitLabel}</Button>
 	{/snippet}
 </Dialog>
 
