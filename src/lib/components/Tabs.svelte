@@ -35,7 +35,7 @@
 		onchange,
 		class: klass = '',
 		...rest
-	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange' | 'class'> & {
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange' | 'onclose' | 'class'> & {
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
 		/** Called with the new tab id after the user selects a tab (click, arrow / Home / End keys, the document variant's "All tabs" menu). Not called for programmatic changes to `value`, when the tab is already selected, or when closing a tab moves the selection (that is a result of `onclose`, which you handle). */

@@ -1,7 +1,7 @@
 <script lang="ts" generics="V extends string | number | null">
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
 
 	type Option = { value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean };
@@ -17,11 +17,17 @@
 		error,
 		size = 'md',
 		onchange,
+		fieldClass,
+		fieldAttrs,
 		class: klass = '',
 		...rest
 	}: Omit<HTMLButtonAttributes, 'children' | 'type' | 'role' | 'disabled' | 'value' | 'class' | 'onchange' | 'onclick' | 'onkeydown' | 'aria-haspopup' | 'aria-expanded' | 'aria-controls' | 'aria-label' | 'aria-labelledby'> & {
-		/** Other attributes (`data-testid`, `id`, `aria-describedby`, ...) go to the trigger `<button>`. `class` is added to it. */
+		/** `class` and other attributes (`data-testid`, `id`, `aria-describedby`, ...) go to the trigger `<button>` (the control), not the wrapper; `class` is added to `trigger`. Use `fieldClass` / `fieldAttrs` for the outer `.tr-field` `<div>`. */
 		class?: string;
+		/** Extra class for the outer `.tr-field` wrapper `<div>` (added to `tr-field`). */
+		fieldClass?: string;
+		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`. */
+		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 		/** `description` is shown under the label in the list and linked with `aria-describedby`. */
 		options: Option[];
 		/** The selected option value. `undefined` means nothing is selected (the placeholder shows); `null` is a real value, matching an option whose `value` is `null` (an explicit "None"). */
@@ -107,7 +113,7 @@
 
 <svelte:window onpointerdown={(e) => open && !root.contains(e.target as Node) && close(false)} />
 
-<div class="tr-field" bind:this={root}>
+<div {...fieldAttrs} class={['tr-field', fieldClass, fieldAttrs?.class]} bind:this={root}>
 	{#if label}<span class="tr-label" id="{uid}-label">{label}</span>{/if}
 	<button
 		{...rest}

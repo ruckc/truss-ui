@@ -35,8 +35,12 @@
 		onnodeclick,
 		onnodedblclick,
 		onnodehover,
-		onnodecontextmenu
-	}: {
+		onnodecontextmenu,
+		class: klass = '',
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role' | 'tabindex' | 'onchange' | 'onpointerdown' | 'onkeydown'> & {
+		/** Other attributes (`data-testid`, `id`, `style`, `aria-*`, ...) go to the root `.trg` `<div>`. `class` is added to `trg`; `style` is kept alongside the graph's own height and transform variables (which win). `role`, `tabindex` and the pointer/keyboard handlers are internal and cannot be overridden; `aria-label` can. */
+		class?: string;
 		nodes?: GraphNode[];
 		edges?: GraphEdge[];
 		/** Selected node ids. */
@@ -507,8 +511,8 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
-	class="trg" bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning}
-	aria-label={editable ? 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.' : 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.'}
+	{...rest} class={'trg ' + klass} bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning}
+	aria-label={rest['aria-label'] ?? (editable ? 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.' : 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.')}
 	style:height={typeof height === 'number' ? `${height}px` : height}
 	style:--tx={px(tx)} style:--ty={px(ty)} style:--k={k}
 	onpointerdown={bgDown} onkeydown={onKey}

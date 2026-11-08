@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { HTMLTextareaAttributes } from 'svelte/elements';
+	import type { HTMLAttributes, HTMLTextareaAttributes } from 'svelte/elements';
 
 	let {
 		value = $bindable(''),
@@ -9,8 +9,9 @@
 		rows = 3,
 		autosize = false,
 		class: klass = '',
+		fieldAttrs,
 		...rest
-	}: HTMLTextareaAttributes & { value?: string; label?: string; hint?: string; error?: string; autosize?: boolean } = $props();
+	}: HTMLTextareaAttributes & { value?: string; label?: string; hint?: string; error?: string; autosize?: boolean; /** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `style`, ...). Here `class` already goes to the wrapper (added to `tr-field`) and all other attributes go to the `<textarea>`. */ fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'> } = $props();
 
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
@@ -22,7 +23,7 @@
 	});
 </script>
 
-<div class="tr-field {klass}">
+<div {...fieldAttrs} class={['tr-field', klass, fieldAttrs?.class]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-control" data-invalid={!!error} data-disabled={rest.disabled}>
 		<textarea {...rest} {id} {rows} bind:this={el} bind:value aria-invalid={!!error || undefined} style:resize={autosize ? 'none' : 'vertical'}></textarea>

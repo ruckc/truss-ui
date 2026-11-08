@@ -3,7 +3,7 @@
 	import Button from './Button.svelte';
 	import Popover from './Popover.svelte';
 	import OptionList from './OptionList.svelte';
-	import type { HTMLInputAttributes } from 'svelte/elements';
+	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import type { Option } from '../types.js';
 
 	let {
@@ -17,11 +17,17 @@
 		disabled = false,
 		error,
 		debounce = 200,
+		fieldClass,
+		fieldAttrs,
 		class: klass = '',
 		...rest
 	}: Omit<HTMLInputAttributes, 'children' | 'type' | 'role' | 'id' | 'value' | 'class' | 'disabled' | 'placeholder' | 'onclick' | 'oninput' | 'onkeydown' | 'onblur' | 'aria-label' | 'aria-autocomplete' | 'aria-expanded' | 'aria-controls' | 'aria-activedescendant'> & {
-		/** Other attributes (`data-testid`, `name`, `aria-describedby`, ...) go to the text `<input>`. `class` is added to it. */
+		/** `class` and other attributes (`data-testid`, `name`, `aria-describedby`, ...) go to the text `<input>` (the control), not the wrapper; `class` is added to `tr-bare`. Use `fieldClass` / `fieldAttrs` for the outer `.tr-field` `<div>`. */
 		class?: string;
+		/** Extra class for the outer `.tr-field` wrapper `<div>` (added to `tr-field`). */
+		fieldClass?: string;
+		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`. */
+		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 		/** `description` is shown under the label in the list and linked with `aria-describedby`. */
 		options?: Option[];
 		/** Async source (server search). Receives the query and an AbortSignal for stale requests. */
@@ -114,7 +120,7 @@
 	}
 </script>
 
-<div class="tr-field">
+<div {...fieldAttrs} class={['tr-field', fieldClass, fieldAttrs?.class]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-anchor">
 		<div class="tr-control" data-trail={!!value && !disabled} data-invalid={!!error} data-disabled={disabled}>

@@ -164,7 +164,7 @@
 		/** ms to debounce typed filters (default 120 client, 300 remote). */
 		filterDelay?: number;
 		empty?: string;
-	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
+	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'oncancel'> = $props();
 
 	// ---------- columns / widths
 	let widths = $state<Record<string, number>>({});
