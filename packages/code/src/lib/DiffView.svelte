@@ -9,13 +9,15 @@
 	import { detectMoves as findMoves, type Move } from './moves.js';
 	import { buildRows, rowLine, type Fold, type Layout, type Row } from './rows.js';
 	import { offsets, rulerRuns, windowOf, type Lane } from './virtual.js';
-	import { parsePatch, patchLines } from './patch.js';
+	import { layoutPatch, parsePatch } from './patch.js';
+	import { cachedLoader, type LoadText } from './load.js';
 	import { highlight, overlay, paletteVars, segmentLine, type Seg } from './highlight.js';
 	import { loadMonaco } from './monaco.js';
 	import { resolveLanguage } from './lang.js';
 	import { readTheme, watchTheme, type Theme } from './theme.js';
 	import type { PatchFile } from './patch.js';
 	import type { DiffAnnotation } from './types.js';
+	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
 		old: oldText = '',
@@ -48,13 +50,18 @@
 		lineActions,
 		onlayout,
 		onselect,
-		onedge
+		onedge,
+		wrap = true,
+		load,
+		class: cls,
+		style: userStyle,
+		...rest
 	}: {
 		/** The original text. */
 		old?: string;
 		/** The changed text. */
 		new?: string;
-		/** A unified patch (the first file of `git diff` output) shown instead of `old`/`new`. Only the lines the patch contains are available, so the gaps between its hunks cannot be expanded. */
+		/** A unified patch (the first file of `git diff` output) shown instead of `old`/`new`. Only the lines the patch contains are available, so the gaps between its hunks cannot be expanded unless you give `load`. */
 		patch?: string;
 		/** An already parsed file, as from `parsePatch`. Wins over `patch`. */
 		file?: PatchFile;
@@ -111,7 +118,16 @@
 		onselect?: (selection: LineSelection | null) => void;
 		/** `n` on the last change or `p` on the first: lets a parent (such as a file list) move on. */
 		onedge?: (dir: 'next' | 'prev') => void;
-	} = $props();
+		/** Keep long lines on one line and scroll sideways instead of wrapping them. With `layout="split"` both sides scroll together, so rows stay aligned. */
+		wrap?: boolean;
+		/**
+		 * For a `patch` or `file` without the full text: fetches the whole file (`side` is always `'new'` here) the first time "Expand N lines" is pressed on a gap
+		 * between hunks. The unchanged lines are then filled in and the hunks re-folded as for text input. The button shows a loading state, and a rejection shows
+		 * the error with a Retry button. Results are cached per path and side. Without `load` those gaps cannot be expanded.
+		 */
+		load?: LoadText;
+		class?: string;
+	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role' | 'tabindex' | 'onkeydown' | 'onselect'> = $props();
 
 	const AUTO = 2000; // rows above which virtual rendering starts by itself
 	const OVERSCAN = 20;
@@ -150,15 +166,21 @@
 
 	const parsed = $derived(file ?? (patch !== undefined ? parsePatch(patch)[0] : undefined));
 	const fromPatch = $derived(file !== undefined || patch !== undefined);
-	const model = $derived.by(() => {
+	const source = $derived.by(() => {
 		if (fromPatch) {
-			if (!parsed) return { lines: [] as DiffLine[], binary: false, oversize: false };
-			if (parsed.binary) return { lines: [] as DiffLine[], binary: true, oversize: false };
-			return { lines: patchLines(parsed), binary: false, oversize: false };
+			if (!parsed) return { lines: [] as DiffLine[], anchors: [] as number[], binary: false, oversize: false };
+			if (parsed.binary) return { lines: [] as DiffLine[], anchors: [] as number[], binary: true, oversize: false };
+			return { ...layoutPatch(parsed), binary: false, oversize: false };
 		}
-		if (!forced && countLines(oldText) + countLines(newText) > maxLines) return { lines: [] as DiffLine[], binary: false, oversize: true };
-		return { lines: diffLines(oldText, newText, opts), binary: false, oversize: false };
+		if (!forced && countLines(oldText) + countLines(newText) > maxLines) return { lines: [] as DiffLine[], anchors: [] as number[], binary: false, oversize: true };
+		return { lines: diffLines(oldText, newText, opts), anchors: [] as number[], binary: false, oversize: false };
 	});
+	// the full text of a patched file, once `load` has fetched it: the gaps between hunks are then real lines
+	let fetched = $state.raw<{ file: PatchFile; text: string }>();
+	let busy = $state(-1); // key of the fold being loaded
+	let failed = $state<{ key: number; message: string }>();
+	const fetcher = $derived(load && cachedLoader(load));
+	const model = $derived(fetched && fetched.file === parsed ? { ...source, ...layoutPatch(fetched.file, fetched.text) } : source);
 	const lines = $derived(model.lines);
 	const starts = $derived(changeStarts(lines));
 	const stats = $derived(diffStats(lines));
@@ -202,17 +224,7 @@
 
 	// ───── hunks
 	const hunks = $derived<Hunk[]>(fromPatch ? (parsed?.hunks ?? []) : toHunks(lines, context));
-	const anchors = $derived.by(() => {
-		if (!hunkActions) return [];
-		if (!fromPatch) return hunkSpans(lines, context).map((s) => s[0]);
-		let at = 0;
-		return hunks.map((h) => {
-			if (lines[at]?.type === 'gap') at++;
-			const a = at;
-			at += h.lines.length;
-			return a;
-		});
-	});
+	const anchors = $derived(!hunkActions ? [] : fromPatch ? model.anchors : hunkSpans(lines, context).map((s) => s[0]));
 
 	// ───── rows
 	const noteMap = $derived.by(() => {
@@ -269,8 +281,10 @@
 
 	// a new diff starts with nothing expanded, no current change and the top in view
 	$effect.pre(() => {
-		model;
+		source;
 		expansion = {};
+		busy = -1;
+		failed = undefined;
 		cur = -1;
 		kb = -1;
 		hitCur = -1;
@@ -546,13 +560,35 @@
 	const SYM = { add: '+', del: '−', ctx: '', gap: '' } as const;
 	const SR = { add: 'added', del: 'removed', ctx: '', gap: '' } as const;
 	const grow = (f: Fold, how: 'top' | 'bottom' | 'all') => (expansion = expandFold(expansion, f, how, EXPAND));
+	/** Fetches the whole file for a gap between hunks, fills the gaps with its lines and opens the region that was asked for. */
+	async function fill(f: Fold) {
+		const file = parsed!;
+		const before = lines[f.from - 1], after = lines[f.to]; // the lines on either side of the gap survive the fill
+		busy = f.key;
+		failed = undefined;
+		try {
+			fetched = { file, text: await fetcher!(name, 'new') };
+		} catch (e) {
+			failed = { key: f.key, message: e instanceof Error ? e.message : String(e) };
+			return;
+		} finally {
+			busy = -1;
+		}
+		await tick();
+		const from = before ? lines.indexOf(before) + 1 : 0, to = lines.indexOf(after);
+		for (const it of items) if (it.type === 'fold' && it.from >= from && it.to <= to) expansion = expandFold(expansion, it, 'all');
+	}
 	const cols = $derived(layout === 'split' ? 6 : 4);
+	// the line-number column is sized from the largest number shown: its figures plus one, in ch
+	const figures = $derived(String(lines.reduce((m, l) => Math.max(m, l.oldNo ?? 0, l.newNo ?? 0), 1)).length);
+	// without wrapping, the code column is as wide as the longest line
+	const longest = $derived(wrap ? 0 : lines.reduce((m, l) => Math.max(m, l.text.replace(/\t/g, '    ').length), 0));
 	const style = $derived((theme ? paletteVars(theme.palette) + `;--dv-font:${theme.metrics.fontSize}px` : ''));
 	const sr = (i: number) => (moveAt[i] >= 0 ? (lines[i].type === 'add' ? 'moved here' : 'moved away') : SR[lines[i].type]);
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div bind:this={root} class="dv" {style} role="group" aria-label={name ? `${label}: ${name}` : label} tabindex="0" onkeydown={onkey}>
+<div bind:this={root} class={['dv', cls]} {...rest} style={[style, userStyle].join(';')} role="group" aria-label={name ? `${label}: ${name}` : label} tabindex="0" onkeydown={onkey}>
 	{#if toolbar}
 		<div class="bar">
 			<span class="sum" data-testid="summary">
@@ -592,8 +628,13 @@
 		<p class="ph" role="status">No differences.</p>
 	{:else}
 		<div class="view">
-			<div class="scroll" class:virt bind:this={scroller} bind:clientHeight={vh} {onscroll} style:max-height={maxH} data-virtual={virt}>
-				<table class="tbl" data-layout={layout} aria-label={name ? `Changes in ${name}` : 'Changes'} aria-rowcount={rows.length}>
+			<div class="scroll" class:virt class:nowrap={!wrap} bind:this={scroller} bind:clientHeight={vh} {onscroll} style:max-height={maxH} data-virtual={virt}>
+				<table class="tbl" data-layout={layout} style:--dv-no="{figures + 1}ch" style:--dv-code={wrap ? undefined : `calc(${longest + 1}ch + 2 * var(--tr-space-2))`} aria-label={name ? `Changes in ${name}` : 'Changes'} aria-rowcount={rows.length}>
+					{#if layout === 'split'}
+						<colgroup>
+							{#each ['old', 'new'] as s (s)}<col class="c-no" /><col class="c-sym" /><col class="c-code" />{/each}
+						</colgroup>
+					{/if}
 					<tbody>
 						{#if virt}<tr class="pad" aria-hidden="true"><td colspan={cols} style:height="{offs[win[0]]}px"></td></tr>{/if}
 						{#each shown as e, n (e.key)}
@@ -638,14 +679,15 @@
 		</tr>
 	{:else if e.k === 'fold'}
 		<tr class="fold" aria-rowindex={ri + 1} data-vk={e.key}><td colspan={cols}>
-			{#if e.f.fixed}
+			{#if e.f.fixed && !load}
 				<span class="note">{e.f.count ? `${e.f.count} unchanged ${e.f.count === 1 ? 'line' : 'lines'} not in this patch` : 'Lines not in this patch'}</span>
 			{:else}
-				{#if e.f.count > EXPAND}
+				{#if !e.f.fixed && e.f.count > EXPAND}
 					<Button size="sm" variant="minimal" intent="neutral" aria-label="Show {EXPAND} more lines from above" onclick={() => grow(e.f, 'top')}>&darr; {EXPAND}</Button>
 					<Button size="sm" variant="minimal" intent="neutral" aria-label="Show {EXPAND} more lines from below" onclick={() => grow(e.f, 'bottom')}>&uarr; {EXPAND}</Button>
 				{/if}
-				<Button size="sm" variant="minimal" intent="neutral" onclick={() => grow(e.f, 'all')}>Expand {e.f.count === 1 ? '1 line' : `${e.f.count} lines`}</Button>
+				<Button size="sm" variant="minimal" intent="neutral" loading={busy === e.f.key} onclick={() => (e.f.fixed ? fill(e.f) : grow(e.f, 'all'))}>{failed?.key === e.f.key ? 'Retry' : `Expand ${e.f.count === 1 ? '1 line' : `${e.f.count} lines`}`}</Button>
+				{#if failed?.key === e.f.key}<span class="note err" role="alert">Could not load the file: {failed.message}</span>{/if}
 			{/if}
 		</td></tr>
 	{:else if e.k === 'note'}
@@ -720,16 +762,15 @@
 	.scroll { overflow: auto; flex: 1; min-width: 0; }
 	.tbl { border-collapse: collapse; width: 100%; font-family: var(--tr-font-mono); font-size: var(--dv-font, var(--tr-text-sm)); line-height: 1.5; tab-size: 4; }
 	.tbl[data-layout='split'] { table-layout: fixed; }
+	.c-no { width: var(--dv-no); } .c-sym { width: 2ch; } .c-code { width: var(--dv-code, auto); }
 	td { padding: 0 var(--tr-space-2); vertical-align: top; }
 	.pad td { padding: 0; border: 0; }
-	.no { width: 1%; min-width: 4ch; text-align: right; white-space: nowrap; color: var(--code-comment, var(--tr-on-surface-variant)); user-select: none; position: relative; }
+	.no { box-sizing: border-box; width: var(--dv-no); min-width: var(--dv-no); padding: 0 0.5ch; text-align: right; white-space: nowrap; color: var(--code-comment, var(--tr-on-surface-variant)); user-select: none; position: relative; }
 	.ln { all: unset; cursor: pointer; font: inherit; color: inherit; }
 	.ln:hover { text-decoration: underline; }
 	.ln:focus-visible { outline: 2px solid var(--tr-primary); }
-	.sym { width: 2ch; text-align: center; user-select: none; font-weight: 700; padding: 0; }
+	.sym { width: 2ch; min-width: 2ch; text-align: center; user-select: none; font-weight: 700; padding: 0; }
 	.code { white-space: pre-wrap; overflow-wrap: anywhere; width: 100%; }
-	.tbl[data-layout='split'] .code { width: 50%; }
-	.tbl[data-layout='split'] .no { width: 5ch; } .tbl[data-layout='split'] .sym { width: 3ch; }
 	tr.add, td.add { background: var(--add); } tr.del, td.del { background: var(--del); }
 	tr.moved, td.moved { background: var(--mv); background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--tr-primary) 22%, transparent) 5px 7px); }
 	.add .sym, .add.sym { color: var(--tr-success); } .del .sym, .del.sym { color: var(--tr-danger); } .moved .sym, .moved.sym { color: var(--tr-primary); }
@@ -753,7 +794,7 @@
 	.fold td, .hunk td { background: var(--tr-surface-container-low); padding: 2px var(--tr-space-2); border-block: 1px solid var(--tr-outline-variant); font-family: var(--tr-font-sans); }
 	.hunk td { font-size: var(--tr-text-sm); }
 	.hh { margin-right: var(--tr-space-3); color: var(--tr-on-surface-variant); font-family: var(--tr-font-mono); }
-	.note { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
+	.note { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); } .note.err { color: var(--tr-danger); margin-left: var(--tr-space-2); }
 	.note-row td { padding: var(--tr-space-2); font-family: var(--tr-font-sans); background: var(--tr-surface-container-low); }
 	.act { position: absolute; left: 0; top: 0; opacity: 0; } tr:hover .act, .act:focus-within { opacity: 1; }
 	.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -762,14 +803,22 @@
 	.virt .tbl { width: max-content; min-width: 100%; }
 	.virt .tbl[data-layout='split'] { width: 100%; }
 	.virt .code { white-space: pre; overflow-wrap: normal; width: auto; }
-	.virt .tbl[data-layout='split'] .code { width: 50%; overflow: hidden; text-overflow: ellipsis; }
+	.virt .tbl[data-layout='split'] .code { overflow: hidden; text-overflow: ellipsis; }
 	.virt .fold td, .virt .hunk td, .virt .note-row td { position: sticky; left: 0; }
-	.virt td.no { position: sticky; left: 0; z-index: 1; width: 6ch; min-width: 6ch; background-color: var(--code-bg, var(--tr-surface)); }
-	.virt .tbl:not([data-layout='split']) td.no:nth-child(2) { left: calc(6ch + 2 * var(--tr-space-2)); }
+	.virt td.no { position: sticky; left: 0; z-index: 1; background-color: var(--code-bg, var(--tr-surface)); }
+	.virt .tbl:not([data-layout='split']) td.no:nth-child(2) { left: var(--dv-no); }
 	.virt .tbl[data-layout='split'] td.no[data-side='new'] { position: relative; }
-	.virt tr.add td.no, .virt td.no.add { background-image: linear-gradient(var(--add), var(--add)); }
-	.virt tr.del td.no, .virt td.no.del { background-image: linear-gradient(var(--del), var(--del)); }
-	.virt tr.moved td.no, .virt td.no.moved { background-image: linear-gradient(var(--mv), var(--mv)); }
+	.virt tr.add td.no, .virt td.no.add, .nowrap tr.add td.no, .nowrap td.no.add { background-image: linear-gradient(var(--add), var(--add)); }
+	.virt tr.del td.no, .virt td.no.del, .nowrap tr.del td.no, .nowrap td.no.del { background-image: linear-gradient(var(--del), var(--del)); }
+	.virt tr.moved td.no, .virt td.no.moved, .nowrap tr.moved td.no, .nowrap td.no.moved { background-image: linear-gradient(var(--mv), var(--mv)); }
+
+	/* wrap={false}: lines keep to one line and the whole diff scrolls sideways, so the rows of the two sides stay aligned */
+	.nowrap .tbl { width: max-content; min-width: 100%; }
+	.nowrap .tbl[data-layout='split'] { width: max(100%, calc(2 * (var(--dv-no) + 2ch + var(--dv-code)))); }
+	.nowrap .code { white-space: pre; overflow-wrap: normal; width: auto; overflow: hidden; }
+	.nowrap td.no { position: sticky; left: 0; z-index: 1; background-color: var(--code-bg, var(--tr-surface)); }
+	.nowrap .tbl[data-layout='split'] td.no[data-side='new'] { position: relative; }
+	.nowrap .tbl:not([data-layout='split']) td.no:nth-child(2) { left: var(--dv-no); }
 
 	.ov { position: relative; flex: 0 0 14px; border-left: 1px solid var(--tr-outline-variant); background: var(--tr-surface-container-low); cursor: pointer; touch-action: none; min-height: 3rem; }
 	.mk { position: absolute; min-height: 2px; width: 25%; }

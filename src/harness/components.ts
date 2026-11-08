@@ -545,7 +545,7 @@ export const builders: Record<string, Builder> = {
 			annotations: c.annotations ? codeAnnotations : undefined,
 			annotation: c.annotations ? rich((a) => `<div data-testid="note">${a.text}</div>`) : undefined,
 			lineActions: c.actions ? rich((i) => `<button type="button" data-testid="la" aria-label="Comment on ${i.side} line ${i.number}">+</button>`) : undefined,
-			onlayout: fn('layout'), onedge: fn('edge')
+			onlayout: fn('layout'), onedge: fn('edge'), wrap: c.wrap === false ? false : undefined, load: c.load ? async () => codeNew : undefined
 		}), 'layout', c.layout), 'selection', c.selection ? { side: 'new', start: 5, end: 6 } : null),
 		settle: 300
 	},
@@ -560,7 +560,9 @@ export const builders: Record<string, Builder> = {
 	DiffFiles: {
 		component: DiffFiles,
 		props: (c) => bind(bind(bind(bind(clean({
-			files: c.source === 'files' ? codeFiles : undefined, patch: c.source === 'patch' ? codePatch + ['diff --git a/img.png b/img.png', 'Binary files a/img.png and b/img.png differ', ''].join('\n') : undefined, tree: c.tree, detectMoves: c.detectMoves, virtualize: c.virtualize ? true : undefined, highlight: false, onviewed: fn('viewed')
+			files: c.source === 'files' ? codeFiles : undefined, patch: c.source === 'patch' ? codePatch + ['diff --git a/img.png b/img.png', 'Binary files a/img.png and b/img.png differ', ''].join('\n') : undefined, tree: c.tree, detectMoves: c.detectMoves, virtualize: c.virtualize ? true : undefined, highlight: false, onviewed: fn('viewed'),
+			fileExtra: opt(c.extra) ? rich(({ file, index }) => `<div data-testid="extra-${file.path}">Extra ${index}: ${file.status}</div>`) : undefined, fileExtraPosition: opt(c.extra),
+			fileAttrs: c.attrs ? (f: { path: string }) => ({ 'data-review': f.path }) : undefined, load: c.load ? async () => codeNew : undefined
 		}), 'layout', c.layout), 'viewed', []), 'collapsed', []), 'selected', undefined),
 		settle: 300
 	},

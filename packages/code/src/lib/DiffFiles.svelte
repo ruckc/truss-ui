@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { tick, onMount } from 'svelte';
-	import { Badge, Button, Checkbox, Icon, SegmentedControl, Tree } from '@ruckc/truss-ui';
+	import { tick, onMount, type Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import { Badge, Button, Checkbox, Icon, SegmentedControl, Tooltip, Tree } from '@ruckc/truss-ui';
 	import type { TreeNode } from '@ruckc/truss-ui';
 	import DiffView from './DiffView.svelte';
-	import { buildTree, entriesFromPatch, entryFromInput, folderIds, totals, type DiffFileInput, type DiffStatus, type FileEntry } from './files.js';
+	import { cachedLoader, type LoadText } from './load.js';
+	import { buildTree, entriesFromPatch, entryFromInput, folderIds, statusLetter, totals, type DiffFileInput, type DiffStatus, type FileEntry } from './files.js';
 
 	let {
 		files = [],
@@ -24,7 +26,13 @@
 		virtualize,
 		detectMoves = false,
 		label = 'Changed files',
-		onviewed
+		onviewed,
+		fileExtra,
+		fileExtraPosition = 'above',
+		fileAttrs,
+		load,
+		class: cls,
+		...rest
 	}: {
 		/** The files, each with `old` and `new` text or a `patch`. */
 		files?: DiffFileInput[];
@@ -54,7 +62,16 @@
 		detectMoves?: boolean;
 		label?: string;
 		onviewed?: (path: string, viewed: boolean) => void;
-	} = $props();
+		/** Rendered inside each open file's body, next to its diff (for example review threads or a summary). Receives the file (`path`, `status`, counts...) and its position in the list. */
+		fileExtra?: Snippet<[info: { file: FileEntry; index: number }]>;
+		/** Where `fileExtra` goes relative to the file's diff. */
+		fileExtraPosition?: 'above' | 'below';
+		/** Extra attributes for each file's `<section>`, merged over the default `data-testid="diff-file-<path>"`. */
+		fileAttrs?: (file: FileEntry) => HTMLAttributes<HTMLElement>;
+		/** For patch input without the full text: fetches a whole file the first time its "Expand N lines" is pressed (see `DiffView`'s `load`). Results are cached per path and side, across collapsing and reopening a file. */
+		load?: LoadText;
+		class?: string;
+	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role' | 'onkeydown'> = $props();
 
 	let root: HTMLDivElement;
 	const views = $state<Record<string, { goto(where: 'first' | 'last'): boolean; focus(): void } | null | undefined>>({});
@@ -62,6 +79,8 @@
 
 	const entries = $derived<FileEntry[]>(files.length ? files.map((f) => entryFromInput(f, { ignoreWhitespace, ignoreCase })) : patch ? entriesFromPatch(patch) : []);
 	const sum = $derived(totals(entries));
+	const byPath = $derived(new Map(entries.map((e) => [e.path, e])));
+	const loader = $derived(load && cachedLoader(load));
 	const nodes = $derived<TreeNode[]>(buildTree(entries));
 	// the tree opens fully whenever the set of files changes
 	$effect(() => { expanded = folderIds(nodes); });
@@ -125,7 +144,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div bind:this={root} class="df" role="group" aria-label={label} onkeydown={onkey}>
+<div bind:this={root} class={['df', cls]} {...rest} role="group" aria-label={label} onkeydown={onkey}>
 	<div class="top">
 		<span class="sum" data-testid="files-summary">{sum.files} {sum.files === 1 ? 'file' : 'files'} changed<span class="plus">+{sum.additions}</span><span class="minus">&minus;{sum.deletions}</span></span>
 		<span class="prog" data-testid="viewed-count">{viewed.filter((p) => entries.some((e) => e.path === p)).length} of {sum.files} viewed</span>
@@ -135,13 +154,13 @@
 	<div class="main">
 		{#if tree && entries.length}
 			<nav class="side" aria-label="Changed files">
-				<Tree {nodes} bind:expanded {selected} {onselect} label="Changed files" />
+				<Tree {nodes} bind:expanded {selected} {onselect} label="Changed files" nodeActions={status} />
 			</nav>
 		{/if}
 		<div class="list">
 			{#each entries as f, i (f.path)}
 				{@const open = !collapsedSet.has(f.path)}
-				<section id="{uid}-{slug(f.path)}" class="file" data-path={f.path} data-status={f.status} data-viewed={viewedSet.has(f.path)} aria-label={f.path}>
+				<section data-testid="diff-file-{f.path}" {...fileAttrs?.(f)} id="{uid}-{slug(f.path)}" class="file" data-path={f.path} data-status={f.status} data-viewed={viewedSet.has(f.path)} aria-label={f.path}>
 					<header class="fh">
 						<Button variant="minimal" intent="neutral" size="sm" aria-expanded={open} aria-controls="{uid}-{slug(f.path)}-body" aria-label="{open ? 'Collapse' : 'Expand'} {f.path}" onclick={() => toggle(f.path)}>
 							<Icon name={open ? 'chevron-down' : 'chevron-right'} />
@@ -153,6 +172,7 @@
 					</header>
 					{#if open}
 						<div id="{uid}-{slug(f.path)}-body" class="body">
+							{#if fileExtra && fileExtraPosition === 'above'}{@render fileExtra({ file: f, index: i })}{/if}
 							<DiffView
 								bind:this={views[f.path]}
 								old={f.old}
@@ -171,8 +191,10 @@
 								{detectMoves}
 								toolbar={false}
 								label="Changes"
+								load={f.file ? loader : undefined}
 								onedge={(dir) => hop(i, dir)}
 							/>
+							{#if fileExtra && fileExtraPosition === 'below'}{@render fileExtra({ file: f, index: i })}{/if}
 						</div>
 					{/if}
 				</section>
@@ -182,6 +204,16 @@
 		</div>
 	</div>
 </div>
+
+<!-- the status of a changed file in the tree: its letter, with the whole word in the tooltip and the accessible name -->
+{#snippet status(n: TreeNode)}
+	{@const e = byPath.get(n.id)}
+	{#if e}
+		<Tooltip text="{e.status}, {e.additions} added, {e.deletions} removed" placement="right">
+			<span class="st" data-status={e.status}><span aria-hidden="true">{statusLetter(e.status)}</span><span class="vh">{e.status}</span></span>
+		</Tooltip>
+	{/if}
+{/snippet}
 
 <style>
 	.df { border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface); overflow: hidden; }
@@ -197,6 +229,10 @@
 	.file[data-viewed='true'] { opacity: 0.8; }
 	.fh { display: flex; align-items: center; gap: var(--tr-space-2); padding: var(--tr-space-1) var(--tr-space-2); background: var(--tr-surface-container-low); font-size: var(--tr-text-sm); }
 	.path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--tr-font-mono); }
+	.side :global(.acts) { visibility: visible; }
+	.st { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; padding: 0 var(--tr-space-1); border-radius: var(--tr-radius-sm); font-size: var(--tr-text-xs, 0.75rem); font-weight: 700; color: var(--tr-on-surface); background: var(--tr-surface-container-high); }
+	.st[data-status='added'] { color: var(--tr-success); } .st[data-status='deleted'] { color: var(--tr-danger); } .st[data-status='renamed'] { color: var(--tr-warning); } .st[data-status='modified'] { color: var(--tr-primary); }
+	.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.old { color: var(--tr-on-surface-variant); }
 	.body :global(.dv) { border: 0; border-radius: 0; border-top: 1px solid var(--tr-outline-variant); }
 	.empty { margin: 0; padding: var(--tr-space-5); text-align: center; color: var(--tr-on-surface-variant); }

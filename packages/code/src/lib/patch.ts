@@ -128,15 +128,41 @@ export function parsePatch(text: string): PatchFile[] {
 	return files;
 }
 
-/** The lines of a parsed file in display order, with a `gap` line for the unchanged lines a patch leaves out between (and before) hunks. */
-export function patchLines(file: Pick<PatchFile, 'hunks'>): DiffLine[] {
+/** The last old and the last new line a hunk reaches (the line before it starts, for an empty side). */
+const ends = (h: Hunk) => ({ old: h.oldLines ? h.oldStart + h.oldLines - 1 : h.oldStart, new: h.newLines ? h.newStart + h.newLines - 1 : h.newStart });
+
+/**
+ * The lines of a parsed file in display order, with a `gap` line for the unchanged lines a patch leaves out between (and before) hunks,
+ * and for each hunk the index of its first line. With `full` (the file's new text) the gaps are filled with the real lines instead,
+ * and the lines after the last hunk are added too.
+ */
+export function layoutPatch(file: Pick<PatchFile, 'hunks'>, full?: string): { lines: DiffLine[]; anchors: number[] } {
 	const out: DiffLine[] = [];
-	let prevEnd = 0; // the last old line the previous hunk reached
+	const anchors: number[] = [];
+	const text = full?.split('\n');
+	if (text) text.length -= +(text[text.length - 1] === ''); // a final newline ends the last line, it does not start another
+	/** `count` unchanged lines whose old and new numbers start at `oldNo` and `newNo`, taken from the text. */
+	const unchanged = (oldNo: number, newNo: number, count: number) => {
+		const n = Math.max(0, Math.min(count, text!.length - newNo + 1));
+		for (let k = 0; k < n; k++) {
+			const raw = text![newNo + k - 1];
+			out.push({ type: 'ctx', oldNo: oldNo + k, newNo: newNo + k, text: raw.replace(/\r$/, ''), cr: raw.endsWith('\r') });
+		}
+	};
+	let prev = { old: 0, new: 0 }; // the last old and new line the previous hunk reached
 	for (const h of file.hunks) {
-		const first = h.oldLines ? h.oldStart : h.oldStart + 1;
-		if (first - 1 > prevEnd) out.push({ type: 'gap', text: '', count: first - 1 - prevEnd });
+		const missing = (h.oldLines ? h.oldStart : h.oldStart + 1) - 1 - prev.old;
+		if (missing > 0) {
+			if (text) unchanged(prev.old + 1, prev.new + 1, missing);
+			else out.push({ type: 'gap', text: '', count: missing });
+		}
+		anchors.push(out.length);
 		out.push(...h.lines);
-		prevEnd = h.oldLines ? h.oldStart + h.oldLines - 1 : h.oldStart;
+		prev = ends(h);
 	}
-	return out;
+	if (text) unchanged(prev.old + 1, prev.new + 1, text.length - prev.new);
+	return { lines: out, anchors };
 }
+
+/** The lines of a parsed file in display order, with a `gap` line for the unchanged lines a patch leaves out between (and before) hunks. */
+export const patchLines = (file: Pick<PatchFile, 'hunks'>): DiffLine[] => layoutPatch(file).lines;

@@ -81,7 +81,7 @@ export function buildTree(entries: FileEntry[]): TreeNode[] {
 			}
 			at = d;
 		}
-		at.node.children!.push({ id: e.path, label: parts[parts.length - 1], icon: 'file', badge: statusLetter(e.status), description: `${e.status}, ${e.additions} added, ${e.deletions} removed` });
+		at.node.children!.push({ id: e.path, label: parts[parts.length - 1], icon: 'file' });
 	}
 	const sort = (list: TreeNode[]) => {
 		list.sort((a, b) => Number(!!b.children) - Number(!!a.children) || a.label.localeCompare(b.label));
