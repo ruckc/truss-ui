@@ -1,3 +1,5 @@
+## [1.12.1](https://github.com/ruckc/truss-ui/compare/v1.12.0...v1.12.1) (2026-11-08)
+
 ## [1.12.0](https://github.com/ruckc/truss-ui/compare/v1.11.0...v1.12.0) (2026-11-08)
 
 ### Features
