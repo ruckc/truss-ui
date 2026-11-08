@@ -1,4 +1,11 @@
-import type { CodeMarker, CompletionItem, CompletionKind, MarkerSeverity } from './types.js';
+import type { CodeMarker, CompletionContext, CompletionItem, CompletionKind, MarkerSeverity } from './types.js';
+
+type Provide = (ctx: CompletionContext) => CompletionItem[] | undefined | Promise<CompletionItem[] | undefined>;
+/** The `completions` prop: a provider function, or one with the characters that open suggestions when typed. */
+export type CompletionsOption = Provide | { provide: Provide; triggerCharacters?: string[] };
+
+/** The provider and trigger characters of a `completions` prop. */
+export const completionProvider = (c: CompletionsOption | undefined): { provide: Provide; triggerCharacters?: string[] } | undefined => (typeof c === 'function' ? { provide: c } : c);
 
 /** Monaco's `MarkerSeverity` enum (numeric), passed in so these helpers stay independent of the Monaco bundle. */
 export interface SeverityEnum { Error: number; Warning: number; Info: number; Hint: number }

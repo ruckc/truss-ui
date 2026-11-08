@@ -146,7 +146,7 @@ export const specs: Record<string, Spec> = {
 	MapControls: { options: { which: ['zoom', 'compass', 'scale', 'attribution', 'all'], reveal: ['always', 'proximity'], extra: B, segmented: B }, mode: 'full' },
 
 	// ───────────── code
-	CodeEditor: { options: { language: ['sql', 'typescript', 'json', N], dialect: [N, 'postgres', 'mysql', 'sqlite', 'mssql'], schema: B, typescript: B, readonly: B, minimap: B, lineNumbers: B, wordWrap: B, markers: B, handlers: B }, mode: 'pairwise' },
+	CodeEditor: { options: { language: ['sql', 'typescript', 'json', N], dialect: [N, 'postgres', 'mysql', 'sqlite', 'mssql'], schema: B, typescript: B, readonly: B, minimap: B, lineNumbers: B, wordWrap: B, markers: B, handlers: B, autoSurround: [N, 'never', 'quotes'], autoClosingBrackets: [N, 'never'], autoClosingQuotes: [N, 'never'], files: B }, mode: 'pairwise' },
 	CodeTabs: { options: { handlers: B }, mode: 'full' },
 	CodeBlock: { options: { language: ['sql', 'json', N], dialect: [N, 'postgres', 'sqlite'], lineNumbers: B, wrap: B, maxHeight: B }, mode: 'full' },
 	DiffView: { options: { source: ['text', 'patch'], layout: ['unified', 'split', 'inline-word'], granularity: ['word', 'char', 'line'], collapse: B, language: ['ts', 'none'], toolbar: B, annotations: B, actions: B, detectMoves: B, virtualize: B, overview: [N, true, false], selection: B }, mode: 'pairwise' },
