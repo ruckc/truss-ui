@@ -28,6 +28,12 @@
 	so switch your layout's direction at the same breakpoint. <code>onresize</code> receives <code>{'{ width, height }'}</code> as the panel opens, closes or changes size, which is
 	the moment a canvas such as a map should re-measure itself.
 </p>
+<p>
+	<strong>Height semantics.</strong> A <code>height</code> (or <code>width</code>) given as a percentage, such as <code>"42%"</code>, resolves against the docked drawer's
+	<em>parent</em>, whose height must be definite (a fixed height, or a flex or grid track), and the inner frame then fills the drawer. It is the same on a bottom sheet
+	reached through <code>bottomBelow</code>, while it opens and once it has opened. The body always has <code>min-height: 0; overflow: auto</code>, so a long list scrolls
+	inside the drawer instead of being clipped. For a modal drawer a percentage is relative to the viewport.
+</p>
 <div class="demo">
 	<div class="app">
 		<main><Button size="sm" onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'} panel</Button></main>

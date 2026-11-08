@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { ensureId } from '../popover.js';
 
 	/**
 	 * Anchored surface. By default place it inside a `position: relative` wrapper (`.tr-anchor`); it anchors to its
@@ -14,6 +15,7 @@
 		fixed = false,
 		anchor,
 		placement,
+		owner,
 		children
 	}: {
 		open?: boolean;
@@ -25,9 +27,13 @@
 		anchor?: HTMLElement | null;
 		/** Side of the anchor to open on (flips to the opposite side when there is no room). Applies to `fixed` popovers only; unset keeps the default below-the-anchor placement with `align`. */
 		placement?: 'top' | 'bottom' | 'left' | 'right';
+		/** `id` of the element that owns this popover (written to `data-tr-owner`). Defaults to the anchor's / parent's `id`, which is generated when it has none. */
+		owner?: string;
 		children: Snippet;
 	} = $props();
 
+	const uid = $props.id();
+	let ownerId = $state<string>();
 	let el = $state<HTMLDivElement>();
 	let flip = $state(false);
 	let side = $state<string>();
@@ -41,6 +47,7 @@
 	$effect(() => {
 		if (!open || !el) return;
 		const host = fixed && anchor ? anchor : el.parentElement!;
+		ownerId = owner ?? ensureId(host, `${uid}-owner`);
 		const place = () => {
 			const r = host.getBoundingClientRect();
 			const h = el!.offsetHeight, w = el!.offsetWidth;
@@ -89,7 +96,7 @@
 
 {#if open}
 	<div
-		class="tr-popover" bind:this={el} data-flip={flip} data-align={align} data-fixed={fixed} data-placement={placement ? side : undefined}
+		class="tr-popover" bind:this={el} data-tr-popover data-tr-owner={ownerId} data-flip={flip} data-align={align} data-fixed={fixed} data-placement={placement ? side : undefined}
 		style:top={fixed ? `${pos.top}px` : undefined} style:left={fixed ? `${pos.left}px` : undefined} style:min-width={fixed ? `${pos.minWidth}px` : undefined}
 	>{@render children()}</div>
 {/if}

@@ -9,8 +9,9 @@
 		x = 'center',
 		y = 'middle',
 		width = 200,
-		height = 120
-	}: { fixed?: boolean; placement?: 'top' | 'bottom' | 'left' | 'right'; align?: 'start' | 'end'; x?: 'left' | 'center' | 'right'; y?: 'top' | 'middle' | 'bottom'; width?: number; height?: number } = $props();
+		height = 120,
+		owner = undefined
+	}: { owner?: string; fixed?: boolean; placement?: 'top' | 'bottom' | 'left' | 'right'; align?: 'start' | 'end'; x?: 'left' | 'center' | 'right'; y?: 'top' | 'middle' | 'bottom'; width?: number; height?: number } = $props();
 
 	let open = $state(false);
 	let anchor = $state<HTMLElement>();
@@ -22,7 +23,7 @@
 <div {style} class={fixed ? '' : 'tr-anchor'} bind:this={anchor}>
 	<button type="button" data-testid="pop-trigger" style="width:80px;height:30px" onclick={() => (open = !open)}>Toggle</button>
 	{#if !fixed}<span data-testid="pop-state">{open}</span>{/if}
-	<Popover bind:open {fixed} {anchor} {placement} {align}>
+	<Popover bind:open {fixed} {anchor} {placement} {align} {owner}>
 		<div data-testid="pop-body" style="width:{width}px;height:{height}px;padding:8px">Popover body</div>
 	</Popover>
 </div>

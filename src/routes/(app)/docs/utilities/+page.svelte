@@ -140,5 +140,19 @@ nodes = autoLayout(nodes, edges, &#123; direction: 'LR', gapX: 90, gapY: 28 &#12
 // The router behind &lt;Graph&gt;, usable on its own
 const &#123; d, mid &#125; = routeEdge('avoid', a, b, obstacles);   // an SVG path and its midpoint</code></pre>
 
+<h2 id="outside-clicks">Outside clicks</h2>
+<p>
+	Every floating surface that may render outside its trigger's DOM subtree carries <code>data-tr-popover</code> and <code>data-tr-owner</code>, the <code>id</code> of the trigger or owning component root:
+	Select listbox, Menu, ContextMenu, Popover (and so Combobox, MultiSelect, MenuButton, the date, time and range pickers, ColorPicker, DurationInput, HoverCard and the DataTable and Tree menus),
+	the SplitButton menu, Tooltip and FloatingTip. When the owner has no <code>id</code> one is generated. A popover opened from inside another popover chains through the owners.
+</p>
+<p>
+	<code>isInside(target, root)</code> is true when the target is within <code>root</code>, or within a popover whose owner chain leads back into <code>root</code>. Use it in your own handlers;
+	<code>FloatingPanel closeOnOutside</code> is built on it.
+</p>
+<pre><code>import &#123; isInside &#125; from '@ruckc/truss-ui';
+
+window.addEventListener('pointerdown', (e) =&gt; &#123; if (!isInside(e.target, panelEl)) close(); &#125;);</code></pre>
+
 <h2>Dates and times (used by the pickers)</h2>
 <p>Dates are <code>YYYY-MM-DD</code> strings and times are <code>HH:MM</code>, so they compare lexicographically. The pickers also accept typed forms such as <code>3/5/2026</code>, <code>2:30 pm</code>, <code>9a</code> and <code>1430</code>, normalising them on commit.</p>

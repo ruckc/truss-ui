@@ -37,6 +37,7 @@ import MapControlsHarness from './MapControlsHarness.svelte';
 import ChatThreadHarness from './ChatThreadHarness.svelte';
 import ChatReasoningHarness from './ChatReasoningHarness.svelte';
 import ToolDrawerHarness from './ToolDrawerHarness.svelte';
+import DrawerListHarness from './DrawerListHarness.svelte';
 import ToolCallsHarness from './ToolCallsHarness.svelte';
 import ChatKitHarness from './ChatKitHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
@@ -330,7 +331,7 @@ export const builders: Record<string, Builder> = {
 		}
 	},
 	PaletteLab: { component: PaletteLabHarness, props: (c) => clean({ providers: c.providers, paletteShortcut: c.paletteShortcut, sheetShortcut: c.sheetShortcut, recents: c.recents, storageKey: c.storageKey, withCommands: c.withCommands, showShortcuts: c.showShortcuts, commandPrefix: c.commandPrefix, commandPlaceholder: c.commandPlaceholder }) },
-	PopoverLab: { component: PopoverLabHarness, props: (c) => clean({ fixed: c.fixed, placement: c.placement, align: c.align, x: c.x, y: c.y, width: c.width, height: c.height }) },
+	PopoverLab: { component: PopoverLabHarness, props: (c) => clean({ fixed: c.fixed, placement: c.placement, align: c.align, x: c.x, y: c.y, width: c.width, height: c.height, owner: c.owner }) },
 	Stepper: { component: StepperHarness, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, withPanel: c.panel ? true : undefined }), 'current', c.current) },
 	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); if (c.lazy === 'fail') throw new Error('load failed'); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
 	Roving: { component: RovingHarness, props: (c) => clean({ orientation: c.orientation, wrap: c.wrap, selector: c.selector, rtl: c.rtl, bare: c.bare }) },
@@ -497,6 +498,7 @@ export const builders: Record<string, Builder> = {
 	},
 	ToolCalls: { component: ToolCallsHarness, props: (c) => clean({ count: c.count, variant: c.variant, details: opt(c.details) }) },
 	ToolDrawer: { component: ToolDrawerHarness, props: (c) => bind(clean({ position: c.position, details: opt(c.details) }), 'open', true), settle: 30 },
+	DrawerList: { component: DrawerListHarness, props: (c) => bind(clean({ height: c.height, parentHeight: c.parentHeight, items: c.items, ...c.rest }), 'open', true), settle: 30 },
 	ToolCall: {
 		component: C.ToolCall,
 		props: (c) => bind(clean({

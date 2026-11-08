@@ -12,6 +12,7 @@
 		height,
 		bottomBelow,
 		closeOnEscape = true,
+		flush = false,
 		children,
 		footer,
 		onclose,
@@ -29,7 +30,10 @@
 		modal?: boolean;
 		/** CSS width of a left/right drawer; overrides the `size` preset (e.g. `"22rem"`). */
 		width?: string;
-		/** CSS height of a bottom drawer; overrides the `size` preset. */
+		/**
+		 * CSS height of a bottom drawer; overrides the `size` preset. A percentage (`"42%"`) resolves against the docked drawer's parent, whose height must be definite (a fixed height, or a flex/grid track),
+		 * and against the viewport for a modal drawer. The body scrolls whatever the height.
+		 */
 		height?: string;
 		/**
 		 * Viewport breakpoint below which the drawer moves to the bottom whatever `position` says (so a right-hand panel becomes a bottom sheet on a narrow or portrait screen).
@@ -38,6 +42,8 @@
 		bottomBelow?: number | string;
 		/** Docked only: Escape closes the drawer while focus is inside it. */
 		closeOnEscape?: boolean;
+		/** Remove the body's padding and its own scroll so the content (a chat thread and composer) lays out edge to edge and owns its scrolling; the body becomes a `min-height: 0` flex column. */
+		flush?: boolean;
 		children: Snippet;
 		footer?: Snippet;
 		onclose?: () => void;
@@ -49,6 +55,9 @@
 	let aside = $state<HTMLElement>();
 	let narrow = $state(false);
 	const uid = $props.id();
+	// A percentage size is the aside's own: the frame then fills the aside instead of taking the percentage a second time
+	const relW = $derived(width?.endsWith('%'));
+	const relH = $derived(height?.endsWith('%'));
 	const pos = $derived(narrow ? 'bottom' : position);
 	const sty = $derived([width && `--w:${width}`, height && `--h:${height}`].filter(Boolean).join(';') || undefined);
 
@@ -84,7 +93,7 @@
 			<h2 id="{uid}-t">{title}</h2>
 			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Close drawer" onclick={dismiss} />
 		</header>
-		<div class="body">{@render children()}</div>
+		<div class="body" data-flush={flush}>{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}
 	</div>
 {/snippet}
@@ -100,7 +109,7 @@
 {:else}
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions: Escape is a shortcut on top of the always-available close button -->
 	<aside
-		bind:this={aside} class="tr-drawer docked" data-pos={pos} data-size={size} data-open={open} style={sty} inert={!open}
+		bind:this={aside} class="tr-drawer docked" data-pos={pos} data-size={size} data-open={open} data-rel-w={relW} data-rel-h={relH} style={sty} inert={!open}
 		aria-labelledby="{uid}-t"
 		onkeydown={(e) => { if (closeOnEscape && e.key === 'Escape') { e.stopPropagation(); dismiss(); } }}
 	>
@@ -125,15 +134,18 @@
 	.docked[data-pos='bottom'] { border-width: 1px 0 0; }
 	.docked[data-pos='right'], .docked[data-pos='left'] { width: var(--w, 420px); height: auto; align-self: stretch; }
 	.docked[data-pos='bottom'] { width: 100%; height: var(--h, 320px); }
-	.docked .frame { flex: none; }
+	.docked .frame { flex: none; min-height: 0; }
 	.docked[data-pos='right'] .frame, .docked[data-pos='left'] .frame { width: var(--w, 420px); height: auto; }
 	.docked[data-pos='bottom'] .frame { width: 100%; height: var(--h, 320px); }
+	.docked[data-pos='right'][data-rel-w='true'] .frame, .docked[data-pos='left'][data-rel-w='true'] .frame { width: 100%; }
+	.docked[data-pos='bottom'][data-rel-h='true'] .frame { height: 100%; }
 	.docked[data-open='false'] { border-width: 0; visibility: hidden; transition: width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease), border-width var(--tr-dur) var(--tr-ease), visibility 0s var(--tr-dur); }
 	.docked[data-open='false'][data-pos='right'], .docked[data-open='false'][data-pos='left'] { width: 0; }
 	.docked[data-open='false'][data-pos='bottom'] { height: 0; }
 	header { display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
 	h2 { margin: 0; font-size: var(--tr-text-lg); }
-	.body { flex: 1; padding: 16px; overflow: auto; }
+	.body { flex: 1; min-height: 0; padding: 16px; overflow: auto; }
+	.body[data-flush='true'] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 	footer { display: flex; justify-content: flex-end; gap: 8px; flex: none; padding: 10px 16px; background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); }
 	@keyframes in-r { from { transform: translateX(24px); opacity: 0; } }
 	@keyframes in-l { from { transform: translateX(-24px); opacity: 0; } }

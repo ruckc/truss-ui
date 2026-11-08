@@ -13,6 +13,7 @@
 	import * as keys from '#lib/keys.js';
 	import * as routing from '../../../packages/graph/src/lib/routing';
 	import * as gridLayout from '#lib/grid-layout.js';
+	import * as popover from '#lib/popover.js';
 	import * as graphLayout from '../../../packages/graph/src/lib/layout';
 	import * as chartUtil from '../../../packages/charts/src/lib/util';
 	import * as mapUtil from '../../../packages/map/src/lib/util';
@@ -82,7 +83,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat }
+			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };

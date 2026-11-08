@@ -106,6 +106,7 @@ export { dialogs } from './dialogs.svelte.js';
 export { hotkeys } from './hotkeys.svelte.js';
 export { commands, registerCommand, fuzzyScore } from './commands.svelte.js';
 export { parseCombo, matches, formatCombo, formatShortcut, ariaKeyShortcuts, isApple } from './keys.js';
+export { isInside } from './popover.js';
 export type { IconName, IconDef } from './icons/paths.js';
 export type { ColumnFilters, SortState, TreeNode, UploadItem, UploadResult, MenuEntry, Option, DateRange, Column, ColumnType, MenuItem, Intent, IconSource } from './types.js';
 export { serializeRows, toCsv, toTsv, toJson, displayValue } from './table-export.js';
