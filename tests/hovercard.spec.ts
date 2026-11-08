@@ -73,7 +73,7 @@ if (wanted('HoverCard'))
 			await h.page.keyboard.press('Enter');
 			await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 			await expect(card).toBeVisible();
-			expect(await h.page.evaluate(() => location.hash)).not.toBe('#rec'); // the opening key did not follow the link
+			await expect.poll(() => h.page.evaluate(() => location.hash)).not.toBe('#rec'); // the opening key did not follow the link
 			await expect(card.getByTestId('hc-action')).toBeFocused();
 			await h.page.keyboard.press('Escape');
 			await expect(card).toHaveCount(0);

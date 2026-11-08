@@ -48,7 +48,7 @@ if (wanted('Breadcrumbs'))
 			await h.page.getByRole('menuitem', { name: 'Page 3' }).click();
 			await expect(h.page.getByRole('menu')).toHaveCount(0);
 			expect(await h.page.evaluate(() => (window as any).__marker)).toBe('kept');
-			expect(await h.page.evaluate(() => location.hash)).toBe('#p2');
+			await expect.poll(() => h.page.evaluate(() => location.hash)).toBe('#p2');
 		});
 
 		test('keyboard: arrows move across link items, Enter follows', async ({ h }) => {
@@ -57,7 +57,7 @@ if (wanted('Breadcrumbs'))
 			await h.page.keyboard.press('ArrowDown');
 			await expect(h.page.getByRole('menuitem', { name: 'Page 3' })).toBeFocused();
 			await h.page.keyboard.press('Enter');
-			expect(await h.page.evaluate(() => location.hash)).toBe('#p2');
+			await expect.poll(() => h.page.evaluate(() => location.hash)).toBe('#p2');
 		});
 
 		test('onnavigate replaces navigation for plain clicks', async ({ h }) => {
@@ -65,7 +65,7 @@ if (wanted('Breadcrumbs'))
 			const before = await h.page.evaluate(() => location.hash);
 			await h.page.getByRole('menuitem', { name: 'Page 4' }).click();
 			expect((await h.events('navigate')).map((e) => e.args[0])).toEqual(['#p3']);
-			expect(await h.page.evaluate(() => location.hash)).toBe(before);
+			await expect.poll(() => h.page.evaluate(() => location.hash)).toBe(before);
 			expect(await h.page.evaluate(() => (window as any).__marker)).toBe('kept');
 		});
 

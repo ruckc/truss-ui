@@ -678,7 +678,7 @@ if (wanted('CoverageOverlays')) {
 			await expect(cardOf(h)).toBeVisible();
 			await trig(h).focus();
 			await h.page.keyboard.press('Enter');
-			expect(await h.page.evaluate(() => location.hash)).toBe('#rec');
+			await expect.poll(() => h.page.evaluate(() => location.hash)).toBe('#rec');
 			await h.page.evaluate(() => { location.hash = ''; });
 		});
 

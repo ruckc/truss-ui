@@ -194,13 +194,13 @@ if (wanted('Card'))
 			// the action receives the click (not the link overlay)
 			await btn.click();
 			expect((await h.events('action')).map((e) => e.args[0])).toEqual([1]);
-			expect(await h.page.evaluate(() => location.hash)).not.toBe('#card-1');
+			await expect.poll(() => h.page.evaluate(() => location.hash)).not.toBe('#card-1');
 			// everywhere else on the card follows the link, including the empty part of the action bar
 			const act = (await card.locator('.act').boundingBox())!;
 			await h.page.mouse.click(act.x + 8, act.y + act.height / 2);
-			expect(await h.page.evaluate(() => location.hash)).toBe('#card-1');
+			await expect.poll(() => h.page.evaluate(() => location.hash)).toBe('#card-1');
 			await h.stage.getByTestId('card-2').locator('.bd').click();
-			expect(await h.page.evaluate(() => location.hash)).toBe('#card-2');
+			await expect.poll(() => h.page.evaluate(() => location.hash)).toBe('#card-2');
 		});
 
 		test('keyboard: the link then the action are separate tab stops', async ({ h }) => {
