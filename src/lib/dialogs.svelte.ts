@@ -1,5 +1,7 @@
+import type { FormField, FormOptions, FormValues } from './form.js';
+
 export type DialogIntent = 'primary' | 'warning' | 'danger';
-export type DialogKind = 'alert' | 'confirm' | 'prompt';
+export type DialogKind = 'alert' | 'confirm' | 'prompt' | 'form';
 
 type Base = {
 	/** Heading shown in the dialog header. Defaults to "Notice", "Confirm" or "Input". */
@@ -50,10 +52,12 @@ export type DialogRequest = {
 	multiline?: boolean;
 	validate?: PromptOptions['validate'];
 	onconfirm?: (value: string) => unknown;
+	/** Set for `kind: 'form'`. */
+	form?: FormOptions<any>;
 	resolve: (value: any) => void;
 };
 
-const titles = { alert: 'Notice', confirm: 'Confirm', prompt: 'Input' } as const;
+const titles = { alert: 'Notice', confirm: 'Confirm', prompt: 'Input', form: 'Form' } as const;
 
 /**
  * Promise-based replacements for the browser's `alert()`, `confirm()` and `prompt()`.
@@ -100,6 +104,27 @@ class DialogStore {
 		return this.#ask<string | null>('prompt', message, opts);
 	}
 
+	/**
+	 * Ask for several values in one dialog; resolves the values (keyed by each field's `name`, typed from `fields`) on submit
+	 * and `null` on Cancel, Escape or backdrop click. With an async `onsubmit` the dialog stays open and busy until it settles;
+	 * an error or `{ fieldErrors, error }` is shown inline (see `FormOptions`). Render the same form declaratively with `<FormDialog>`.
+	 */
+	form<const F extends readonly FormField[]>(opts: FormOptions<F>): Promise<FormValues<F> | null> {
+		return new Promise((resolve) => {
+			this.queue.push({
+				id: this.#next++,
+				kind: 'form',
+				message: opts.description ?? '',
+				title: opts.title,
+				intent: opts.intent ?? 'primary',
+				okLabel: opts.submitLabel ?? 'Save',
+				cancelLabel: opts.cancelLabel ?? 'Cancel',
+				form: opts,
+				resolve
+			});
+		});
+	}
+
 	/** Resolve a request and move on to the next one. Used by `<DialogHost />`; safe to call twice. */
 	settle(id: number, value: unknown) {
 		const r = this.queue.find((q) => q.id === id);
@@ -109,7 +134,7 @@ class DialogStore {
 	}
 	/** Dismiss every pending dialog as if cancelled. */
 	clear() {
-		for (const r of [...this.queue]) this.settle(r.id, r.kind === 'confirm' ? false : r.kind === 'prompt' ? null : undefined);
+		for (const r of [...this.queue]) this.settle(r.id, r.kind === 'confirm' ? false : r.kind === 'prompt' || r.kind === 'form' ? null : undefined);
 	}
 }
 

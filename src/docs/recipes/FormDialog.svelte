@@ -1,0 +1,80 @@
+<script lang="ts">
+	const declarative = `<script lang="ts">
+  import { FormDialog } from '@ruckc/truss-ui';
+  let open = $state(false);
+<\/script>
+
+<FormDialog
+  bind:open
+  title="Invite member"
+  description="They get an email with a link."
+  submitLabel="Invite"
+  fields={[
+    { name: 'email', type: 'text', inputType: 'email', label: 'Email', required: true,
+      validate: (v) => (v.includes('@') ? null : 'Enter an email address') },
+    { name: 'role', type: 'select', label: 'Role', required: true,
+      options: [{ value: 'viewer', label: 'Viewer' }, { value: 'admin', label: 'Admin' }] },
+    { name: 'note', type: 'textarea', label: 'Note', visible: (all) => all.role === 'admin' }
+  ]}
+  onsubmit={async (v) => {
+    // v: { email: string; role: 'viewer' | 'admin'; note: string }
+    const res = await api.invite(v);
+    if (!res.ok) return { fieldErrors: { email: 'Already a member' } };
+  }}
+  onclose={(values) => console.log(values ?? 'cancelled')}
+/>`;
+	const imperative = `// mount <DialogHost /> once, then anywhere:
+const values = await dialogs.form({
+  title: 'New branch',
+  fields: [
+    { name: 'name', type: 'text', label: 'Branch name', required: true },
+    { name: 'base', type: 'combobox', label: 'Based on', default: 'main', options },
+    { name: 'push', type: 'switch', label: 'Push to origin', default: true }
+  ],
+  onsubmit: (v) => git.createBranch(v.name, v.base, v.push)
+});
+if (values) toast(\`Created \${values.name}\`); // values is null when cancelled`;
+	const custom = `<FormDialog bind:open title="Colour" fields={[{ name: 'color', type: 'custom', label: 'Colour' }]} {onsubmit}>
+  {#snippet custom({ id, value, set, attrs })}
+    <input {id} type="color" value={value ?? '#000000'} oninput={(e) => set(e.currentTarget.value)} {...attrs} />
+  {/snippet}
+</FormDialog>`;
+	const types = `// the result type is inferred from \`fields\` written in place
+//   text, textarea, combobox, date, datetime  string
+//   number, duration                          number | null   (number with required: true)
+//   select                                    the options' values | ''   (without '' with required: true)
+//   multiselect, tags                         string[]
+//   checkbox, switch                          boolean
+//   custom                                    unknown`;
+</script>
+
+<h2>Recipe: multi-field form dialogs</h2>
+<p>
+	<code>&lt;FormDialog&gt;</code> is a modal form built from the library's inputs and declared by <code>fields</code>; <code>dialogs.form()</code> is the
+	promise-based form of the same dialog, shown by <code>&lt;DialogHost /&gt;</code>. Both validate on submit (<code>required</code>, then your
+	sync or async <code>validate(value, all)</code>), focus the first invalid field, and keep the dialog open and busy while an async <code>onsubmit</code>
+	runs. A thrown error or a returned <code>{'{ fieldErrors, error }'}</code> is shown inline. Enter submits from single-line fields (Ctrl/Cmd+Enter in a textarea),
+	and Escape cancels; <code>dialogs.form()</code> then resolves <code>null</code>.
+</p>
+<pre><code>{declarative}</code></pre>
+<pre><code>{imperative}</code></pre>
+
+<h3>Typed values</h3>
+<pre><code>{types}</code></pre>
+
+<h3>Conditional fields</h3>
+<p>
+	<code>visible(all)</code> and <code>disabled(all)</code> receive every value and are re-evaluated as you type. A hidden or disabled field keeps its value
+	(it is still in the result) but is not validated.
+</p>
+
+<h3>Custom fields</h3>
+<p>The <code>custom</code> snippet renders every <code>type: 'custom'</code> field. Put <code>id</code> on the control (the label points at it) and spread <code>attrs</code> for <code>aria-invalid</code>, <code>aria-describedby</code> and <code>aria-required</code>.</p>
+<pre><code>{custom}</code></pre>
+
+<h3>Accessibility and tests</h3>
+<ul>
+	<li>The description is linked to the dialog with <code>aria-describedby</code>; controls get <code>aria-invalid</code>, <code>aria-required</code> and <code>aria-describedby</code> (hint and error).</li>
+	<li>Validation errors are summarised in a polite live region; a form-level error uses <code>role="alert"</code>.</li>
+	<li>Each field sits in a wrapper with <code>data-field="name"</code> and <code>data-testid</code>: set <code>testid</code> on the field, or it is <code>form-field-&lt;name&gt;</code>. Reach controls by label (<code>getByLabel</code>).</li>
+</ul>

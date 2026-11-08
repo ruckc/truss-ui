@@ -83,7 +83,8 @@ export const meta = {
 
 	// Overlays
 	Dialog: ['Overlays', 'A modal dialog on the native <dialog> element with header/body/footer divisions.'],
-	DialogHost: ['Overlays', 'Premade replacements for the browser\'s alert(), confirm() and prompt(): mount once, then await dialogs.alert/confirm/prompt() anywhere.'],
+	DialogHost: ['Overlays', 'Premade replacements for the browser\'s alert(), confirm() and prompt(), plus multi-field forms: mount once, then await dialogs.alert/confirm/prompt/form() anywhere.'],
+	FormDialog: ['Overlays', 'A modal multi-field form declared by a fields array (text, textarea, number, select, combobox, multiselect, checkbox, switch, date, datetime, duration, tags, custom) with required, sync/async validation, visible/disabled, an async onsubmit that keeps the dialog busy, inline errors and a result type inferred from the fields. dialogs.form() is its promise-based form.'],
 	Alert: ['Overlays', 'A confirmation dialog (role=alertdialog) with intent and Cancel/Confirm.'],
 	Drawer: ['Overlays', 'A modal panel sliding from the left, right or bottom.'],
 	Popover: ['Overlays', 'The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.'],
