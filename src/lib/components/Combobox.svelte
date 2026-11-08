@@ -3,6 +3,7 @@
 	import Button from './Button.svelte';
 	import Popover from './Popover.svelte';
 	import OptionList from './OptionList.svelte';
+	import type { HTMLInputAttributes } from 'svelte/elements';
 	import type { Option } from '../types.js';
 
 	let {
@@ -15,8 +16,13 @@
 		allowCustom = false,
 		disabled = false,
 		error,
-		debounce = 200
-	}: {
+		debounce = 200,
+		class: klass = '',
+		...rest
+	}: Omit<HTMLInputAttributes, 'children' | 'type' | 'role' | 'id' | 'value' | 'class' | 'disabled' | 'placeholder' | 'onclick' | 'oninput' | 'onkeydown' | 'onblur' | 'aria-label' | 'aria-autocomplete' | 'aria-expanded' | 'aria-controls' | 'aria-activedescendant'> & {
+		/** Other attributes (`data-testid`, `name`, `aria-describedby`, ...) go to the text `<input>`. `class` is added to it. */
+		class?: string;
+		/** `description` is shown under the label in the list and linked with `aria-describedby`. */
 		options?: Option[];
 		/** Async source (server search). Receives the query and an AbortSignal for stale requests. */
 		loadOptions?: (query: string, signal: AbortSignal) => Promise<Option[]>;
@@ -33,6 +39,7 @@
 	} = $props();
 
 	const id = $props.id();
+	const inputClass = $derived('tr-bare ' + klass);
 	let open = $state(false);
 	let text = $state('');
 	let dirty = $state(false);
@@ -112,7 +119,7 @@
 	<div class="tr-anchor">
 		<div class="tr-control" data-trail={!!value && !disabled} data-invalid={!!error} data-disabled={disabled}>
 			<input
-				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {placeholder} {disabled} autocomplete="off"
+				{...rest} class={inputClass} {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {placeholder} {disabled} autocomplete="off"
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
 				aria-activedescendant={open && shown.length ? `${id}-list-opt-${active}` : undefined}
 				onclick={openList} oninput={onInput} onkeydown={onKey} onblur={settle}
