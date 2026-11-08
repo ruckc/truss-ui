@@ -70,6 +70,6 @@
 	.view:hover :global(svg), .view:focus-visible :global(svg) { opacity: 1; }
 	.tx { white-space: pre-wrap; overflow-wrap: break-word; }
 	.tx[data-empty='true'] { color: var(--tr-placeholder); font-style: italic; }
-	.ed { width: 100%; min-height: calc(var(--tr-control-h) - 4px); padding: 2px 6px; margin: 0 -6px; box-sizing: content-box; border: 1px solid var(--tr-primary); border-radius: var(--tr-radius-sm); background: var(--tr-surface-container); color: var(--tr-on-surface); font: inherit; outline: none; box-shadow: inset 0 -2px 0 var(--tr-primary), var(--tr-focus-ring); }
+	.ed { width: 100%; min-height: calc(var(--tr-control-h) - 4px); padding: 2px 6px; margin: 0 -6px; box-sizing: content-box; border: 1px solid var(--tr-primary); border-radius: var(--tr-radius-sm); background: var(--tr-surface-container); color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); outline: none; box-shadow: inset 0 -2px 0 var(--tr-primary), var(--tr-focus-ring); }
 	textarea.ed { resize: vertical; line-height: 1.4; }
 </style>

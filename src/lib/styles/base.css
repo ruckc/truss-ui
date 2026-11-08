@@ -66,7 +66,7 @@ body { margin: 0; }
 .tr-control[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .tr-bare {
 	flex: 1; min-width: 0; height: calc(var(--tr-control-h) - 2px); padding: 0; border: 0; outline: 0;
-	background: none; color: var(--tr-on-surface); font: inherit;
+	background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min));
 }
 .tr-bare::placeholder { color: var(--tr-placeholder); opacity: 1; }
 /* trailing icon buttons never exceed the field's inner height, whatever --tr-control-h is in effect */

@@ -119,6 +119,10 @@ import '@ruckc/truss-ui/base.css';
 &lt;/html&gt;</code></pre>
 <p>A local override still wins: an <a href="/docs/input-group/">InputGroup</a> sets <code>--tr-control-h</code> from its own <code>size</code>, whatever the page density is.</p>
 
+<h2>Text size on touch screens</h2>
+<p>iOS Safari zooms the page when a field with text smaller than 16px takes focus. <code>--tr-text-input-min</code> is the floor for the text of editable fields (Input, Textarea, NumberInput, the text inside Combobox, MultiSelect, TagInput, the date and time pickers, EditableText and the Select search box) and of the Select trigger beside them, so a row of controls stays one size. It is <code>0px</code> with a mouse and <code>16px</code> under <code>@media (pointer: coarse)</code>; field text is <code>max(inherited size, --tr-text-input-min)</code>, so the larger density sizes are untouched. Override it to change the floor, or set it to <code>0px</code> to opt out:</p>
+<pre><code>:root &#123; --tr-text-input-min: 0px; &#125;</code></pre>
+
 <h2>Chart palette</h2>
 <p>Charts use eight categorical series colours, <code>--trc-s1</code> … <code>--trc-s8</code>, in a fixed order that is never cycled. The default set is validated for colour-blind separation in both modes. Colour follows the <em>series</em>, not its rank, so hiding a series never repaints the others.</p>
 
