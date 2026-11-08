@@ -26,6 +26,7 @@ import DataTableEditHarness from './DataTableEditHarness.svelte';
 import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
 import RovingHarness from './RovingHarness.svelte';
 import GraphOverlayHarness from './GraphOverlayHarness.svelte';
+import TourHarness from './TourHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { hs } from './state.svelte';
 
@@ -253,6 +254,7 @@ export const builders: Record<string, Builder> = {
 				opt(c.value)
 			)
 	},
+	Tour: { component: TourHarness, props: (c) => bind(bind(clean({ mode: c.mode, missing: c.missing, content: c.content, far: c.far }), 'open', c.open ?? true), 'step', c.step ?? 0) },
 	HoverCard: {
 		component: K.HoverCard,
 		props: (c) => {
