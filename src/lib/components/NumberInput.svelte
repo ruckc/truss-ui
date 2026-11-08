@@ -1,11 +1,12 @@
 <script lang="ts">
-	import type { HTMLInputAttributes } from 'svelte/elements';
+	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import Switch from './Switch.svelte';
 
 	/**
-	 * Any other attribute (`data-*`, `aria-*`, `id`, `class`, `name`, ...) is forwarded to the `<input role="spinbutton">`,
+	 * `class` and any other attribute (`data-*`, `aria-*`, `id`, `name`, ...) are forwarded to the `<input role="spinbutton">` (the control),
 	 * not to the surrounding field. A forwarded `id` is the one the visible `label` points at.
+	 * `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>` instead (its `role` and `aria-label` stay internal).
 	 */
 	let {
 		value = $bindable(null),
@@ -25,6 +26,8 @@
 		onchange,
 		id: idProp,
 		class: cls,
+		fieldClass,
+		fieldAttrs,
 		...rest
 	}: {
 		value?: number | null;
@@ -51,6 +54,10 @@
 		defaultValue?: number;
 		/** Fires when a change is committed (blur, Enter, arrow keys, the step buttons), not on every keystroke. */
 		onchange?: (value: number | null) => void;
+		/** Extra class for the outer `.tr-field` wrapper `<div>` (added to `tr-field`). */
+		fieldClass?: string;
+		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`. */
+		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 	} & Omit<HTMLInputAttributes, 'value' | 'min' | 'max' | 'step' | 'placeholder' | 'disabled' | 'onchange' | 'role' | 'type' | 'onblur' | 'onkeydown' | 'inputmode' | 'bind:value' | 'children'> = $props();
 
 	const uid = $props.id();
@@ -89,7 +96,7 @@
 	const bump = (dir: 1 | -1) => set(norm((value ?? 0) + dir * step));
 </script>
 
-<div class="tr-field" role={nullable ? 'group' : undefined} aria-label={nullable ? (label ?? ariaLabel) : undefined}>
+<div {...fieldAttrs} class={['tr-field', fieldClass, fieldAttrs?.class]} role={nullable ? 'group' : undefined} aria-label={nullable ? (label ?? ariaLabel) : undefined}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="nrow">
 	{#if nullable}<Switch bind:checked={() => !off, toggle} {disabled} aria-label="Enable {label ?? ariaLabel ?? 'value'}" />{/if}

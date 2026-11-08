@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { HTMLInputAttributes } from 'svelte/elements';
+	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import type { IconSource } from '../types.js';
 
@@ -12,15 +12,17 @@
 		icon?: IconSource;
 		right?: Snippet;
 		size?: 'sm' | 'md' | 'lg';
+		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `style`, ...). Here `class` already goes to the wrapper (added to `tr-field`) and all other attributes go to the `<input>`. */
+		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 	};
 
-	let { value = $bindable(), label, hint, error, icon, right, size = 'md', class: klass = '', ...rest }: Props = $props();
+	let { value = $bindable(), label, hint, error, icon, right, size = 'md', class: klass = '', fieldAttrs, ...rest }: Props = $props();
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
 	const msgId = $derived(`${id}-msg`);
 </script>
 
-<div class="tr-field {klass}">
+<div {...fieldAttrs} class={['tr-field', klass, fieldAttrs?.class]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="control" data-size={size} data-invalid={!!error} data-disabled={rest.disabled}>
 		{#if icon}<span class="slot left"><Icon name={icon} /></span>{/if}
