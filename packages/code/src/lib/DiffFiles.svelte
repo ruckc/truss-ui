@@ -20,7 +20,9 @@
 		ignoreWhitespace = false,
 		ignoreCase = false,
 		highlight = true,
-		maxLines = 20000,
+		maxLines = 200000,
+		virtualize,
+		detectMoves = false,
 		label = 'Changed files',
 		onviewed
 	}: {
@@ -34,7 +36,7 @@
 		collapsed?: string[];
 		/** The path of the file last picked in the tree or last navigated to. */
 		selected?: string;
-		layout?: 'unified' | 'split';
+		layout?: 'unified' | 'split' | 'inline-word';
 		/** localStorage key that remembers the layout across visits. */
 		persist?: string;
 		/** Show the changed-files tree beside the list. */
@@ -46,6 +48,10 @@
 		ignoreCase?: boolean;
 		highlight?: boolean;
 		maxLines?: number;
+		/** Virtual rendering of each file's rows: `true`, `false`, or the row count above which it starts (default 2000). */
+		virtualize?: boolean | number;
+		/** Mark blocks moved within a file. */
+		detectMoves?: boolean;
 		label?: string;
 		onviewed?: (path: string, viewed: boolean) => void;
 	} = $props();
@@ -107,11 +113,11 @@
 		if (!persist) return;
 		try {
 			const v = localStorage.getItem(KEY + persist);
-			if (v === 'unified' || v === 'split') layout = v;
+			if (v === 'unified' || v === 'split' || v === 'inline-word') layout = v;
 		} catch { /* storage blocked */ }
 	});
 	function setLayout(v: string) {
-		layout = v === 'split' ? 'split' : 'unified';
+		layout = v as 'unified' | 'split' | 'inline-word';
 		if (persist) {
 			try { localStorage.setItem(KEY + persist, layout); } catch { /* storage blocked */ }
 		}
@@ -124,7 +130,7 @@
 		<span class="sum" data-testid="files-summary">{sum.files} {sum.files === 1 ? 'file' : 'files'} changed<span class="plus">+{sum.additions}</span><span class="minus">&minus;{sum.deletions}</span></span>
 		<span class="prog" data-testid="viewed-count">{viewed.filter((p) => entries.some((e) => e.path === p)).length} of {sum.files} viewed</span>
 		<span class="grow"></span>
-		<SegmentedControl size="sm" label="Diff layout" value={layout} onchange={setLayout} options={[{ value: 'unified', label: 'Unified' }, { value: 'split', label: 'Split' }]} />
+		<SegmentedControl size="sm" label="Diff layout" value={layout} onchange={setLayout} options={[{ value: 'unified', label: 'Unified' }, { value: 'split', label: 'Split' }, { value: 'inline-word', label: 'Inline' }]} />
 	</div>
 	<div class="main">
 		{#if tree && entries.length}
@@ -161,6 +167,8 @@
 								{ignoreCase}
 								{highlight}
 								{maxLines}
+								{virtualize}
+								{detectMoves}
 								toolbar={false}
 								label="Changes"
 								onedge={(dir) => hop(i, dir)}
