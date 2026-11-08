@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { Button } from '@ruckc/truss-ui';
 	import type OLMap from 'ol/Map.js';
-	import { watchView, watchCoarse, type ControlPosition } from './util.js';
+	import { watchView, watchCoarse, cornerZone, rectDistance, type ControlPosition } from './util.js';
 
 	let {
 		map,
 		reveal = 'always',
 		showFit = false,
 		extent,
-		distance = 72,
+		distance = 160,
 		delta = 1,
 		duration = 200,
 		position = 'top-left',
@@ -16,12 +16,13 @@
 	}: {
 		/** The OpenLayers map this control drives (owned by your app). */
 		map?: OLMap | null;
-		/** `proximity` shows the buttons only while the pointer is within `distance` px (or a button has focus); hidden on touch screens. */
+		/** `proximity` shows the buttons only while the pointer is within `distance` px of the map corner region the control sits in (or a button has focus); hidden on touch screens. The region runs from the map corner (set by `position`) to the control's far edges, so the buttons appear when the pointer approaches that corner from anywhere in the map, not only near the buttons. With `position="none"` it is the control's own box. */
 		reveal?: 'always' | 'proximity';
 		/** Add a button that fits the view to `extent`. */
 		showFit?: boolean;
 		/** Extent for the fit button, in the view projection. Defaults to the projection's extent. */
 		extent?: [number, number, number, number];
+		/** Reach of the reveal zone, in px from the corner region's nearest edge (default 160). */
 		distance?: number;
 		delta?: number;
 		duration?: number;
@@ -56,10 +57,8 @@
 	$effect(() => {
 		if (!proximity || coarse) return;
 		const move = (e: PointerEvent) => {
-			const r = root!.getBoundingClientRect();
-			const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
-			const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
-			near = e.pointerType !== 'touch' && Math.hypot(dx, dy) <= distance;
+			const zone = cornerZone(root!.parentElement!.getBoundingClientRect(), root!.getBoundingClientRect(), position);
+			near = e.pointerType !== 'touch' && rectDistance(zone, e.clientX, e.clientY) <= distance;
 		};
 		const leave = () => (near = false);
 		document.addEventListener('pointermove', move);
