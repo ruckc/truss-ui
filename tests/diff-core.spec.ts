@@ -384,7 +384,7 @@ test.describe('file entries and the changed-files tree', () => {
 		expect(letters).toEqual(['A', 'M', 'D', 'R']);
 	});
 
-	test('buildTree nests folders, puts folders first, sorts by name and labels files with their status', async ({ h }) => {
+	test('buildTree nests folders, puts folders first, sorts by name; the status is drawn by DiffFiles, not stored on the nodes', async ({ h }) => {
 		const e = (path: string, status = 'modified') => ({ path, status, additions: 1, deletions: 0 });
 		const tree = await f(h, 'buildTree', [e('z.txt'), e('src/b.ts', 'added'), e('src/lib/deep/x.ts'), e('src/a.ts', 'deleted'), e('README.md'), e('src/lib/y.ts')]);
 		const shape = (nodes: any[]): unknown[] => nodes.map((n) => (n.children ? { [n.label]: shape(n.children) } : n.label));
@@ -392,7 +392,7 @@ test.describe('file entries and the changed-files tree', () => {
 		const src = tree[0];
 		expect(src).toMatchObject({ id: 'dir:src', icon: 'folder' });
 		const a = src.children.find((n: any) => n.label === 'a.ts');
-		expect(a).toMatchObject({ id: 'src/a.ts', icon: 'file', badge: 'D', description: 'deleted, 1 added, 0 removed' });
+		expect(a).toEqual({ id: 'src/a.ts', label: 'a.ts', icon: 'file' });
 		expect(await f(h, 'folderIds', tree)).toEqual(['dir:src', 'dir:src/lib', 'dir:src/lib/deep']);
 		expect(await f(h, 'buildTree', [])).toEqual([]);
 		expect(await f(h, 'folderIds', [])).toEqual([]);
