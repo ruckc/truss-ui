@@ -54,9 +54,10 @@ if (wanted('List'))
 				const fs = await list.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
 				expect(fs).toBeCloseTo(parseFloat(await computedOf(h.page, 'font-size', c.size === 'sm' ? 'var(--tr-text-sm)' : 'var(--tr-text-md)')), 1);
 
-				// markers and indent: the default indent token is honoured
+				// markers and indent: the default indent token is honoured; with no marker the default is 0
 				const indent = await list.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
-				expect(indent).toBeCloseTo(parseFloat(await computedOf(h.page, 'padding-left', 'var(--tr-list-indent, 1.25rem)')), 1);
+				const indentToken = effective === 'none' ? 'var(--tr-list-indent, 0)' : 'var(--tr-list-indent, 1.25rem)';
+				expect(indent).toBeCloseTo(parseFloat(await computedOf(h.page, 'padding-left', indentToken)), 1);
 
 				// a plain li and a ListItem both render as list items
 				await expect(list.locator(':scope > li.item')).toHaveCount(c.plain ? 0 : 3);
@@ -81,6 +82,40 @@ if (wanted('List'))
 				await list.evaluate((el) => el.style.setProperty('--tr-list-marker-color', 'rgb(0, 128, 0)'));
 				const bg = await list.locator(':scope > li').first().evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
 				expect(bg).toBe('rgb(0, 128, 0)');
+			}
+		});
+
+		// issue #87: marker="none" must not reserve the marker indent
+		test('marker="none" has no indent: text starts at the list edge', async ({ h }) => {
+			await h.mount('List', { ordered: false, marker: 'none', gap: 2, size: 'md', plain: false });
+			const list = h.stage.locator('ul');
+			expect(await list.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('0px');
+			const gap = await list.evaluate((el) => {
+				const edge = el.getBoundingClientRect().left;
+				const range = document.createRange();
+				range.selectNodeContents(el.querySelector(':scope > li')!);
+				return range.getBoundingClientRect().left - edge;
+			});
+			expect(gap).toBeCloseTo(0, 1);
+		});
+
+		test('marker="none" with --tr-list-indent set by an ancestor keeps the override', async ({ h }) => {
+			await h.mount('List', { ordered: false, marker: 'none', gap: 2, size: 'md', plain: false });
+			await h.stage.evaluate((el) => el.style.setProperty('--tr-list-indent', '12px'));
+			await expect(h.stage.locator('ul')).toHaveCSS('padding-left', '12px');
+		});
+
+		test('marker indents are unchanged for disc, check, dash and ordered lists', async ({ h }) => {
+			const cases = [
+				{ ordered: false, marker: 'disc' },
+				{ ordered: false, marker: 'check' },
+				{ ordered: false, marker: 'dash' },
+				{ ordered: true, marker: 'disc' },
+			] as const;
+			for (const c of cases) {
+				await h.mount('List', { ...c, gap: 2, size: 'md', plain: false });
+				const tag = c.ordered ? 'ol' : 'ul';
+				await expect(h.stage.locator(tag)).toHaveCSS('padding-left', '20px');
 			}
 		});
 
