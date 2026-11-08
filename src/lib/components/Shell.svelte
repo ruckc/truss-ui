@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import Drawer from './Drawer.svelte';
 	import SkipLink from './SkipLink.svelte';
 
@@ -25,7 +25,9 @@
 		density,
 		breakpoint = 840,
 		navLabel = 'Navigation',
-		asideLabel = 'Details'
+		asideLabel = 'Details',
+		asideNarrow = 'drawer',
+		storageKey
 	}: {
 		/** Top bar; usually a `<Navbar>`. */
 		header?: Snippet<[api: ShellApi]>;
@@ -39,6 +41,14 @@
 		sidebarCollapsed?: boolean;
 		/** Drawer state on narrow screens. */
 		sidebarOpen?: boolean;
+		/**
+		 * Whether the aside is shown.
+		 *
+		 * With `asideNarrow="drawer"` (the default), narrowing below `breakpoint` closes the aside (the drawer would cover the page),
+		 * and widening again reopens it if it was open when the viewport narrowed.
+		 * With `asideNarrow="panel"`, narrowing and widening leave `asideOpen` alone: an open aside replaces the page and stays open
+		 * on widening, a closed one stays closed. The header toggles it, so the user is never stuck on the aside.
+		 */
 		asideOpen?: boolean;
 		/** px */
 		asideWidth?: number;
@@ -50,16 +60,59 @@
 		breakpoint?: number;
 		navLabel?: string;
 		asideLabel?: string;
+		/**
+		 * How the aside appears below `breakpoint`. `'drawer'` (default): a modal bottom-sheet drawer.
+		 * `'panel'`: when `asideOpen`, the aside replaces `main` under the header at full height, non-modal and without a backdrop
+		 * or resize grip, so the header stays usable. `main` stays mounted (hidden), so its state is kept. See `asideOpen` for how
+		 * narrowing and widening are handled in each mode.
+		 */
+		asideNarrow?: 'drawer' | 'panel';
+		/** localStorage key under which `asideWidth` is saved (clamped to 240-720 px when restored on mount). Unavailable storage is ignored. */
+		storageKey?: string;
 	} = $props();
 
+	const clampW = (n: number) => Math.min(720, Math.max(240, n));
 	let narrow = $state(false);
+	/** Drawer mode closed the aside on narrowing; reopen it on widening. */
+	let reopenAside = false;
 	$effect(() => {
 		const mq = matchMedia(`(max-width: ${breakpoint}px)`);
-		const sync = () => { narrow = mq.matches; if (narrow) asideOpen = false; else sidebarOpen = false; };
+		const sync = () => {
+			narrow = mq.matches;
+			untrack(() => {
+				if (narrow) {
+					if (asideNarrow === 'drawer' && asideOpen) { reopenAside = true; asideOpen = false; }
+				} else {
+					sidebarOpen = false;
+					if (reopenAside) { reopenAside = false; asideOpen = true; }
+				}
+			});
+		};
 		sync();
 		mq.addEventListener('change', sync);
 		return () => mq.removeEventListener('change', sync);
 	});
+
+	// restore the persisted width on mount, then write every change
+	let restoredKey: string | undefined;
+	$effect(() => {
+		const key = storageKey;
+		const w = asideWidth;
+		if (!key) { restoredKey = undefined; return; }
+		try {
+			if (restoredKey !== key) {
+				restoredKey = key;
+				const raw = localStorage.getItem(key);
+				const n = raw === null ? NaN : parseFloat(raw);
+				if (Number.isFinite(n)) {
+					const v = Math.round(clampW(n));
+					if (v !== w) { asideWidth = v; return; }
+				}
+			}
+			localStorage.setItem(key, String(w));
+		} catch { /* storage unavailable: the width just isn't remembered */ }
+	});
+
 	$effect(() => {
 		const el = document.documentElement;
 		if (theme === 'system') delete el.dataset.theme;
@@ -80,6 +133,7 @@
 		theme = dark ? 'light' : 'dark';
 	};
 	const api = $derived<ShellApi>({ narrow, toggleSidebar, theme, toggleTheme });
+	const panel = $derived(narrow && asideNarrow === 'panel' && !!aside && asideOpen);
 	const gripLabel = $derived(`Resize ${asideLabel.toLowerCase()} panel`);
 
 	let resizing = $state(false);
@@ -88,7 +142,7 @@
 		el.setPointerCapture(e.pointerId);
 		resizing = true;
 		const x0 = e.clientX, w0 = asideWidth;
-		const move = (ev: PointerEvent) => (asideWidth = Math.round(Math.min(720, Math.max(240, w0 - (ev.clientX - x0)))));
+		const move = (ev: PointerEvent) => (asideWidth = Math.round(clampW(w0 - (ev.clientX - x0))));
 		const up = () => { resizing = false; el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
 		el.addEventListener('pointermove', move);
 		el.addEventListener('pointerup', up);
@@ -97,7 +151,7 @@
 		const d = e.key === 'ArrowLeft' ? 16 : e.key === 'ArrowRight' ? -16 : 0;
 		if (!d) return;
 		e.preventDefault();
-		asideWidth = Math.min(720, Math.max(240, asideWidth + d));
+		asideWidth = clampW(asideWidth + d);
 	}
 </script>
 
@@ -110,10 +164,12 @@
 		<div class="sb" role="presentation">{@render sidebar({ ...api, collapsed: sidebarCollapsed })}</div>
 	{/if}
 
-	<main id="tr-main" tabindex="-1">{@render children()}</main>
+	<main id="tr-main" tabindex="-1" hidden={panel}>{@render children()}</main>
 
 	{#if aside && asideOpen}
-		{#if narrow}
+		{#if panel}
+			<aside class="as-panel" aria-label={asideLabel}><div class="as-body">{@render aside(api)}</div></aside>
+		{:else if narrow}
 			<Drawer open={true} title={asideLabel} position="bottom" onclose={() => (asideOpen = false)}>{@render aside(api)}</Drawer>
 		{:else}
 			<aside class="as" aria-label={asideLabel}>
@@ -141,8 +197,10 @@
 	.shell[data-narrow='true'] { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hd' 'main' 'ft'; }
 	.hd { grid-area: hd; min-width: 0; }
 	.sb { grid-area: sb; min-height: 0; overflow: hidden; }
+	main[hidden] { display: none; }
 	main { grid-area: main; min-width: 0; min-height: 0; overflow: auto; outline: none; }
 	.as { grid-area: as; position: relative; width: var(--aside-w); min-height: 0; background: var(--tr-surface-container-low); border-left: 1px solid var(--tr-outline-variant); }
+	.as-panel { grid-area: main; min-width: 0; min-height: 0; background: var(--tr-surface-container-low); }
 	.as-body { height: 100%; overflow: auto; padding: 12px; }
 	.ft { grid-area: ft; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: var(--tr-control-h-sm); padding: 0 var(--tr-space-3); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
 	.grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
