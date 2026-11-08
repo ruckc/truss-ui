@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLInputAttributes } from 'svelte/elements';
 
-	let { checked = $bindable(false), disabled = false, onchange, children, ...rest }: { checked?: boolean; disabled?: boolean; /** Called with the new state after the user toggles the switch. Not called for programmatic changes to `checked`. */ onchange?: (checked: boolean) => void; children?: Snippet; 'aria-label'?: string } = $props();
+	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, `name`, ...) is forwarded to the native `<input role="switch">`, not to the wrapping label. */
+	let { checked = $bindable(false), disabled = false, onchange, children, ...rest }: { checked?: boolean; disabled?: boolean; /** Called with the new state after the user toggles the switch. Not called for programmatic changes to `checked`. */ onchange?: (checked: boolean) => void; children?: Snippet } & Omit<HTMLInputAttributes, 'checked' | 'disabled' | 'type' | 'role' | 'onchange' | 'children' | 'bind:checked'> = $props();
 </script>
 
 <label class="sw" data-disabled={disabled}>

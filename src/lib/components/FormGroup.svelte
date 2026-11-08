@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 
+	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the root `<div>` that wraps the label and the control. */
 	let {
 		label,
 		labelFor,
@@ -8,11 +10,13 @@
 		error,
 		required = false,
 		inline = false,
-		children
-	}: { label: string; labelFor?: string; helper?: string; error?: string; required?: boolean; inline?: boolean; children: Snippet } = $props();
+		children,
+		class: cls,
+		...rest
+	}: { label: string; labelFor?: string; helper?: string; error?: string; required?: boolean; inline?: boolean; children: Snippet } & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 </script>
 
-<div class="fg" data-inline={inline}>
+<div class={['fg', cls]} {...rest} data-inline={inline}>
 	<label class="tr-label" for={labelFor}>{label}{#if required}<span class="req" aria-hidden="true"> *</span>{/if}</label>
 	<div class="ctl">
 		{@render children()}
