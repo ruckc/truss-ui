@@ -12,8 +12,10 @@
 		narrow = false,
 		density = undefined,
 		breakpoint = undefined,
-		asideLabel = undefined
-	}: {breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
+		asideLabel = undefined,
+		asideNarrow = undefined,
+		storageKey = undefined
+	}: {asideNarrow?: 'drawer' | 'panel'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
@@ -27,7 +29,7 @@
 
 <div style="height: 520px; position: relative; overflow: hidden; contain: layout paint;">
 	<Shell
-		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} {density}
+		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} {density} {asideNarrow} {storageKey}
 		breakpoint={breakpoint ?? (narrow ? 99999 : 1)} {asideLabel}
 		header={header ? hdr : undefined} sidebar={sidebar ? sb : undefined} aside={aside ? asd : undefined} footer={footer ? ftr : undefined}
 	>
@@ -40,7 +42,7 @@
 {#snippet hdr(api: any)}
 	<Navbar sticky={false}>
 		{#snippet start()}<Button variant="minimal" intent="neutral" icon="menu" aria-label="Toggle navigation" onclick={api.toggleSidebar} />{/snippet}
-		{#snippet end()}<Button variant="minimal" intent="neutral" icon="cog" aria-label="Toggle theme" onclick={api.toggleTheme} />{/snippet}
+		{#snippet end()}<Button variant="minimal" intent="neutral" icon="info" aria-label="Toggle aside" onclick={() => (open = !open)} /><Button variant="minimal" intent="neutral" icon="cog" aria-label="Toggle theme" onclick={api.toggleTheme} />{/snippet}
 	</Navbar>
 {/snippet}
 {#snippet sb(api: any)}<span hidden data-testid="sb-api" data-narrow={api.narrow}></span><Sidebar {items} bind:active bind:collapsed />{/snippet}

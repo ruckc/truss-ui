@@ -4616,7 +4616,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Whether the right-hand panel is shown. Bind it with `bind:asideOpen`."
+				"doc": "Whether the aside is shown. With `asideNarrow=\"drawer\"` (the default), narrowing below `breakpoint` closes the aside (the drawer would cover the page), and widening again reopens it if it was open when the viewport narrowed. With `asideNarrow=\"panel\"`, narrowing and widening leave `asideOpen` alone: an open aside replaces the page and stays open on widening, a closed one stays closed. The header toggles it, so the user is never stuck on the aside."
 			},
 			{
 				"name": "asideWidth",
@@ -4676,6 +4676,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Accessible name of the aside panel."
+			},
+			{
+				"name": "asideNarrow",
+				"type": "'drawer' | 'panel'",
+				"required": false,
+				"default": "'drawer'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How the aside appears below `breakpoint`. `'drawer'` (default): a modal bottom-sheet drawer. `'panel'`: when `asideOpen`, the aside replaces `main` under the header at full height, non-modal and without a backdrop or resize grip, so the header stays usable. `main` stays mounted (hidden), so its state is kept. See `asideOpen` for how narrowing and widening are handled in each mode."
+			},
+			{
+				"name": "storageKey",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "localStorage key under which `asideWidth` is saved (clamped to 240-720 px when restored on mount). Unavailable storage is ignored."
 			}
 		],
 		"source": "src/lib/components/Shell.svelte"
