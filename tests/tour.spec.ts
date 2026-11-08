@@ -242,16 +242,33 @@ if (wanted('Tour'))
 			await h.stage.locator('#t-a').evaluate((n: HTMLElement) => n.remove());
 			await press(h, 'ArrowLeft');
 			await expect(dialog(h, 'Second')).toBeVisible();
-			// going forward onto a removed target: skip to the one before when nothing follows
 			await press(h, 'ArrowRight');
 			await expect(dialog(h, 'Third')).toBeVisible();
-			await h.stage.locator('#t-c').evaluate((n: HTMLElement) => n.remove());
-			await press(h, 'ArrowRight');
-			await expect(dialog(h, 'Third')).toBeVisible();
-			// an element target that left the document is missing too
+			// an element target that left the document is missing too: Back goes past it
 			await h.stage.locator('#t-els').evaluate((n: HTMLElement) => n.remove());
 			await press(h, 'ArrowLeft');
 			await expect(dialog(h, 'Second')).toBeVisible();
+			// with every later target gone, Next finishes, even when pressed before the tour has re-measured the page
+			await h.stage.locator('#t-c').evaluate((n: HTMLElement) => n.remove());
+			await press(h, 'ArrowRight');
+			await expect(h.page.locator('.tr-tour')).toHaveCount(0);
+			expect((await h.events('finish')).length).toBe(1);
+		});
+
+		test('Next and Back act on the page as it is when pressed, not as last measured', async ({ h }) => {
+			await start(h, { step: 1 });
+			await expect(dialog(h, 'Second')).toBeVisible();
+			// remove the next target and press in the same task, before any frame or resize could re-measure
+			await h.page.evaluate(() => {
+				document.querySelector('#t-els')?.remove();
+				document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+			});
+			await expect(dialog(h, 'Fourth')).toBeVisible();
+			await h.page.evaluate(() => {
+				document.querySelector('#t-b')?.remove();
+				document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+			});
+			await expect(dialog(h, 'First')).toBeVisible();
 		});
 
 		test('closes straight away when no target can be found', async ({ h }) => {

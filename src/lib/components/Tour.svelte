@@ -113,12 +113,16 @@
 		dir = 1;
 		if (kind === 'finish') onfinish?.(); else onskip?.();
 	}
+	// Next and Back re-resolve the targets first: the cached `els` is only refreshed on the next frame or resize, so a
+	// target removed just before a key press would otherwise send the tour to a step that is no longer there
 	const next = () => {
+		measure();
 		const j = els.findIndex((e, i) => i > step && e);
 		dir = 1;
 		if (j < 0) end('finish'); else step = j;
 	};
 	const back = () => {
+		measure();
 		const j = els.findLastIndex((e, i) => i < step && e);
 		dir = -1;
 		if (j >= 0) step = j;
