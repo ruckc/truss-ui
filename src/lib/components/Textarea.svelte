@@ -8,25 +8,40 @@
 		error,
 		rows = 3,
 		autosize = false,
+		mono = false,
+		minRows,
+		maxRows,
 		class: klass = '',
 		fieldAttrs,
 		...rest
-	}: HTMLTextareaAttributes & { value?: string; label?: string; hint?: string; error?: string; autosize?: boolean; /** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `style`, ...). Here `class` already goes to the wrapper (added to `tr-field`) and all other attributes go to the `<textarea>`. */ fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'> } = $props();
+	}: HTMLTextareaAttributes & { value?: string; label?: string; hint?: string; error?: string; /** Number of visible text rows. Without `autosize` this is the fixed height, unless `minRows` is set. With `autosize` it is the default for `minRows`. */ rows?: number; /** Grow the height with the content, between `minRows` and `maxRows`. */ autosize?: boolean; /** Code/config editing: the monospace font (`--tr-font-mono`) at the code text size (never below `--tr-text-input-min`, so at least 16px on touch screens), with spellcheck, autocorrect and autocapitalize off. Attributes you pass override those defaults. Lines wrap by default (phones need it); pass `wrap="off"` to scroll horizontally instead. */ mono?: boolean; /** iOS Safari: automatic correction (`on`/`off`). Off by default with `mono`. */ autocorrect?: 'on' | 'off'; /** Minimum height in text rows. Without `autosize` it sets `rows`; with `autosize` the height starts here (default: `rows`, 3). */ minRows?: number; /** With `autosize`: the height stops growing at this many text rows and the field scrolls (default: unlimited). Rows are measured from the computed line height, padding and border, so it is exact in every density and in `mono`. */ maxRows?: number; /** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `style`, ...). Here `class` already goes to the wrapper (added to `tr-field`) and all other attributes go to the `<textarea>`. */ fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'> } = $props();
 
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
 	let el: HTMLTextAreaElement;
+	const monoAttrs = $derived(mono ? { spellcheck: false, autocorrect: 'off', autocapitalize: 'off' } as const : {});
+	const minR = $derived(minRows ?? rows);
 
 	$effect(() => {
-		value;
-		if (autosize && el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }
+		value; mono; minR; maxRows;
+		if (!autosize || !el) return;
+		const cs = getComputedStyle(el);
+		const lh = parseFloat(cs.lineHeight);
+		// padding is inside scrollHeight; the border is not, and border-box height includes it
+		const border = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+		const chrome = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + border;
+		const max = maxRows === undefined ? Infinity : Math.max(maxRows, minR) * lh + chrome;
+		el.style.height = '0px';
+		const want = el.scrollHeight + border;
+		el.style.height = `${Math.min(Math.max(want, minR * lh + chrome), max)}px`;
+		el.style.overflowY = want > max ? 'auto' : 'hidden';
 	});
 </script>
 
 <div {...fieldAttrs} class={['tr-field', klass, fieldAttrs?.class]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-control" data-invalid={!!error} data-disabled={rest.disabled}>
-		<textarea {...rest} {id} {rows} bind:this={el} bind:value aria-invalid={!!error || undefined} style:resize={autosize ? 'none' : 'vertical'}></textarea>
+		<textarea {...monoAttrs} {...rest} {id} rows={minR} class:mono bind:this={el} bind:value aria-invalid={!!error || undefined} style:resize={autosize ? 'none' : 'vertical'}></textarea>
 	</div>
 	{#if error || hint}<div class="tr-hint" data-error={!!error}>{error ?? hint}</div>{/if}
 </div>
@@ -34,5 +49,6 @@
 <style>
 	.tr-control { align-items: flex-start; padding: 6px 10px; }
 	textarea { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); line-height: 1.4; }
+	textarea.mono { font-family: var(--tr-font-mono); font-size: max(var(--tr-text-sm), var(--tr-text-input-min)); tab-size: 2; }
 	textarea::placeholder { color: var(--tr-placeholder); }
 </style>

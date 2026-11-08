@@ -59,8 +59,8 @@
 	}
 </script>
 
-<div {...rest} class={['composer', klass]} style:--rows={maxRows} aria-busy={busy}>
-	<Textarea bind:value rows={1} autosize {placeholder} {disabled} aria-label={label} {onkeydown} class="field" />
+<div {...rest} class={['composer', klass]} aria-busy={busy}>
+	<Textarea bind:value minRows={1} {maxRows} autosize {placeholder} {disabled} aria-label={label} {onkeydown} class="field" />
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}
 	<Button icon="send" aria-label={sendLabel} loading={busy} disabled={disabled || busy || empty} onclick={send} />
 </div>
@@ -68,6 +68,5 @@
 <style>
 	.composer { display: flex; align-items: flex-end; gap: var(--tr-space-2); min-width: 0; }
 	.composer :global(.field) { flex: 1; min-width: 0; }
-	.composer :global(textarea) { max-height: calc(var(--rows) * 1.4em); overflow-y: auto; }
 	.actions { display: flex; align-items: center; gap: var(--tr-space-1); flex: none; }
 </style>

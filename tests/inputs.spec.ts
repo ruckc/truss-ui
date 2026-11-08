@@ -53,14 +53,16 @@ if (wanted('Textarea'))
 			test(title(i, c), async ({ h }) => {
 				await h.mount('Textarea', c);
 				const ta = h.stage.locator('textarea');
-				await expect(ta).toHaveAttribute('rows', String(c.rows));
+				const minR = c.minRows === 'none' ? (c.rows as number) : (c.minRows as number);
+				const maxR = c.maxRows === 'none' ? Infinity : Math.max(c.maxRows as number, minR);
+				await expect(ta).toHaveAttribute('rows', String(minR));
 				if (c.error) await expect(ta).toHaveAttribute('aria-invalid', 'true');
 				if (c.disabled) { await expect(ta).toBeDisabled(); return; }
 				const h0 = (await ta.boundingBox())!.height;
 				await ta.fill(Array.from({ length: 12 }, (_, k) => `line ${k}`).join('\n'));
 				expect(String(await h.val('value'))).toContain('line 11');
 				const h1 = (await ta.boundingBox())!.height;
-				if (c.autosize) expect(h1).toBeGreaterThan(h0 + 40); // grows with its content
+				if (c.autosize) expect(h1 - h0 > 40 || Math.min(12, maxR) - minR < 3).toBe(true); // grows with its content, up to maxRows
 				else expect(Math.abs(h1 - h0)).toBeLessThan(2); // fixed height, scrolls instead
 			});
 		}
