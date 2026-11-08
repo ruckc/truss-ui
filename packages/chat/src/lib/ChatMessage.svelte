@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { Icon } from '@ruckc/truss-ui';
 	import { Markdown } from '@ruckc/truss-markdown';
 	import { useThread } from './internal/chat-context.js';
 
@@ -16,6 +17,8 @@
 		label,
 		onfinish,
 		tools,
+		reasoning,
+		showReasoning = $bindable(),
 		class: klass = '',
 		children,
 		...rest
@@ -38,6 +41,16 @@
 		onfinish?: () => void;
 		/** Tool calls (typically `ToolCall` rows) shown under the text. */
 		tools?: Snippet;
+		/**
+		 * The model's reasoning or thinking, streamed incrementally like `text` (pass the text so far). Rendered as Markdown in a subdued block (muted colour, left border, smaller text) above the answer,
+		 * behind a "Show reasoning" / "Hide reasoning" button. It is hidden by default (see `showReasoning`), and while it is hidden and `streaming` the button shows "Thinking…". Reasoning is never announced by the thread's live region, only the answer is.
+		 */
+		reasoning?: string;
+		/**
+		 * Whether the reasoning is shown. Bindable. Leave it `undefined` (the default) to follow the thread: `ChatThread`'s `showReasoning`, which is hidden unless set, and which this message's button updates for every message.
+		 * Set it to `true` or `false` to control this message alone: the button then changes only this value. Precedence: this prop, then the thread's setting, then hidden.
+		 */
+		showReasoning?: boolean;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<article>`. `class` is added to it. */
 		class?: string;
 		/** Show `text` as plain text even for an assistant message. */
@@ -51,6 +64,15 @@
 	const thread = useThread();
 	let body: HTMLDivElement;
 	const rich = $derived(!plain && (markdown ?? role === 'assistant'));
+	let localShow = $state(false);
+	const shown = $derived(showReasoning ?? (thread ? thread.showReasoning : localShow));
+	function toggleReasoning() {
+		const next = !shown;
+		if (showReasoning !== undefined) showReasoning = next;
+		else if (thread) thread.setShowReasoning(next);
+		else localShow = next;
+	}
+	const rid = $props.id();
 	const name = $derived(label ?? (role === 'user' ? 'You' : 'Assistant'));
 
 	/** At most this many characters are read out; the full reply stays in the log. */
@@ -76,6 +98,16 @@
 </script>
 
 <article {...rest} class={['msg', klass]} data-role={role} data-streaming={streaming} aria-label={name} aria-busy={streaming}>
+	{#if reasoning}
+		<div class="reasoning" data-open={shown}>
+			<button type="button" class="rtoggle" aria-expanded={shown} aria-controls="{rid}-reasoning" onclick={toggleReasoning}>
+				<span class="chev" data-open={shown}><Icon name="chevron-down" /></span>
+				{shown ? 'Hide reasoning' : 'Show reasoning'}
+				{#if streaming && !shown}<span class="thinking">Thinking…</span>{/if}
+			</button>
+			<div class="rbody" id="{rid}-reasoning" hidden={!shown}>{#if shown}<Markdown text={reasoning} />{/if}</div>
+		</div>
+	{/if}
 	<div class="body" bind:this={body}>
 		{#if content}{@render content()}{:else if children}{@render children()}{:else if text}{#if rich}<Markdown {text} />{:else}<div class="plain">{text}</div>{/if}{/if}
 		{#if streaming && typing}<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
@@ -91,6 +123,16 @@
 	[data-role='assistant'] .body { width: 100%; }
 	[data-role='user'] .body :global(a) { color: inherit; }
 	.plain { white-space: pre-wrap; }
+	.reasoning { min-width: 0; max-width: 100%; width: 100%; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
+	.rtoggle { display: inline-flex; align-items: center; gap: var(--tr-space-1); min-height: var(--tr-control-h-sm); max-width: 100%; padding: 0 var(--tr-space-1); border: 0; border-radius: var(--tr-radius-sm); background: none; color: inherit; font: inherit; cursor: pointer; }
+	.rtoggle:hover { color: var(--tr-on-surface); }
+	.rtoggle:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	.chev { display: inline-flex; transition: transform var(--tr-dur) var(--tr-ease); }
+	.chev[data-open='true'] { transform: rotate(180deg); }
+	.thinking { font-style: italic; opacity: 0.85; animation: pulse 1.6s infinite ease-in-out; }
+	.rbody { margin-top: var(--tr-space-1); padding-inline-start: var(--tr-space-3); border-inline-start: 2px solid var(--tr-outline-variant); min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+	@keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+	@media (prefers-reduced-motion: reduce) { .thinking { animation: none; } }
 	.tools { display: flex; flex-direction: column; gap: var(--tr-space-1); width: 100%; min-width: 0; }
 
 	.typing { display: inline-flex; gap: 4px; align-items: center; height: 1.5em; vertical-align: bottom; }

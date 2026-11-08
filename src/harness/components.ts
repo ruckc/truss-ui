@@ -34,6 +34,9 @@ import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
 import ChatThreadHarness from './ChatThreadHarness.svelte';
+import ChatReasoningHarness from './ChatReasoningHarness.svelte';
+import ToolDrawerHarness from './ToolDrawerHarness.svelte';
+import ToolCallsHarness from './ToolCallsHarness.svelte';
 import ChatKitHarness from './ChatKitHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
@@ -61,6 +64,8 @@ const codeFiles = [
 ];
 const codeAnnotations = [{ line: 5, text: 'Why 500?' }, { line: 5, side: 'old', text: 'Was 5' }];
 // ───────────── chat samples
+const toolInput = { path: 'src/auth.ts', options: { encoding: 'utf8', lines: [1, 80] } };
+const toolOutput = { ok: true, lines: 80, text: 'export const login = () => {};' };
 export const MD: Record<string, string> = {
 	plain: 'Hello there.',
 	rich: '# Title\n\nSome **bold**, *italic* and `code` with a [link](https://example.com).\nA second line.\n\n- one\n- two\n  - nested\n\n1. first\n2. second\n\n> quoted\n\n```ts\nconst long = "a very long line of code that should scroll horizontally instead of wrapping around the edge";\n```\n\n---\n\nEnd.',
@@ -467,11 +472,28 @@ export const builders: Record<string, Builder> = {
 	ChatKit: { component: ChatKitHarness, props: (c) => ({ theme: c.theme, density: c.density, narrow: c.narrow }) },
 	ChatMessage: {
 		component: C.ChatMessage,
-		props: (c) => clean({ role: c.role, text: MD[c.text], plain: c.plain, markdown: c.markdown, streaming: c.streaming, typing: c.typing, onfinish: fn('finish'), tools: c.tools ? html('<div data-testid="tools">Tool row</div>') : undefined, children: c.children ? html('<div data-testid="extra">Extra content</div>') : undefined })
+		props: (c) => clean({ role: c.role, text: MD[c.text], plain: c.plain, markdown: c.markdown, streaming: c.streaming, typing: c.typing, onfinish: fn('finish'), tools: c.tools ? html('<div data-testid="tools">Tool row</div>') : undefined, children: c.children ? html('<div data-testid="extra">Extra content</div>') : undefined, reasoning: c.reasoning === 'none' ? undefined : MD[c.reasoning], showReasoning: opt(c.show) })
 	},
+	ChatReasoning: {
+		component: ChatReasoningHarness,
+		props: (c) => bind(bind(bind(bind(bind(clean({ storageKey: c.key ? 'truss-chat-reasoning' : undefined, onfinish: fn('finish') }), 'showReasoning', c.shown), 'own', opt(c.own)), 'streaming', c.streaming), 'text', 'The answer is 42.'), 'reasoning', 'Let me **think** about the `question`.\n\n- check the input\n- compare options'),
+		settle: 30
+	},
+	ToolCalls: { component: ToolCallsHarness, props: (c) => clean({ count: c.count, variant: c.variant, details: opt(c.details) }) },
+	ToolDrawer: { component: ToolDrawerHarness, props: (c) => bind(clean({ position: c.position, details: opt(c.details) }), 'open', true), settle: 30 },
 	ToolCall: {
 		component: C.ToolCall,
-		props: (c) => bind(clean({ name: c.name === 'mcp' ? 'mcp__github__create_issue' : 'Read file', status: c.status, formatName: c.format ? C.formatToolName : undefined, details: c.details ? html('<pre data-testid="details">{"path": "a.ts"}</pre>') : undefined }), 'open', c.open),
+		props: (c) => bind(clean({
+			name: c.name === 'mcp' ? 'mcp__github__create_issue' : 'Read file',
+			status: c.status,
+			variant: c.variant,
+			formatName: c.format ? C.formatToolName : undefined,
+			input: c.data === 'input' || c.data === 'full' ? toolInput : undefined,
+			output: c.data === 'full' ? toolOutput : undefined,
+			error: c.data === 'error' ? 'ENOENT: no such file' : undefined,
+			details: c.details ? html('<pre data-testid="details">{"path": "a.ts"}</pre>') : opt(c.mode)
+		}), 'open', c.open),
+		settle: 20
 	},
 	ChatComposer: {
 		component: C.ChatComposer,

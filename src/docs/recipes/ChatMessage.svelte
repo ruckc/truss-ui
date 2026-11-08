@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChatMessage, ToolCall } from '@ruckc/truss-chat';
+	import { ChatMessage, ChatThread, ToolCall } from '@ruckc/truss-chat';
 	import { Markdown } from '@ruckc/truss-markdown';
 
 	const reply = 'You can sort with `Array.prototype.toSorted`:\n\n```ts\nconst sorted = items.toSorted((a, b) => a.n - b.n);\n```\n\nSee [MDN](https://developer.mozilla.org/) for details.';
@@ -21,6 +21,17 @@
 <ChatMessage role="assistant" text={partial} streaming onfinish={() => (busy = false)}>
   {#snippet tools()}<ToolCall name="read_file" status="completed" />{/snippet}
 </ChatMessage>`;
+	const thought = 'The user wants a **sort**.\n\n- numbers: compare with `a - b`\n- keep the original array';
+	const reasoningCode = `<!-- reasoning streams like text and is hidden behind a Show/Hide reasoning button -->
+<ChatMessage role="assistant" text={answer} reasoning={thinking} {streaming} />
+
+<!-- one setting for the whole thread, remembered per browser; any message's button updates it -->
+<ChatThread bind:showReasoning reasoningStorageKey="chat:show-reasoning">
+  <ChatMessage role="assistant" text={answer} reasoning={thinking} />
+</ChatThread>
+
+<!-- or control a single message: this prop wins over the thread -->
+<ChatMessage role="assistant" text={answer} reasoning={thinking} bind:showReasoning={open} />`;
 </script>
 
 <h2>Recipe: rendering a message</h2>
@@ -46,6 +57,21 @@
 	<code>streaming</code> sets <code>aria-busy</code> and shows a typing indicator (turn it off with <code>typing=&#123;false&#125;</code>). When it turns <code>false</code>, <code>onfinish</code> fires and,
 	inside a <code>ChatThread</code>, the reply is announced once to screen readers (the first 300 characters). For a reply that arrives whole, set <code>announce</code> to have it read when it appears.
 </p>
+
+<h3>Reasoning</h3>
+<p>
+	<code>reasoning</code> is the model's thinking, streamed incrementally like <code>text</code> and drawn as Markdown in a subdued block (muted colour, left border, smaller text) above the answer.
+	It is <strong>hidden by default</strong> behind a <em>Show reasoning</em> / <em>Hide reasoning</em> button (<code>aria-expanded</code>, <code>aria-controls</code>); while it is hidden and the reply is <code>streaming</code> the button says <em>Thinking…</em>.
+	Whether it is shown is decided in this order: the message's own <code>showReasoning</code> if set, then the <code>showReasoning</code> of the enclosing <code>ChatThread</code>, then hidden.
+	Without an own value, the button updates the thread's setting, so one choice covers every message, and <code>reasoningStorageKey</code> on the thread keeps it in <code>localStorage</code> (SSR-safe; unavailable storage is ignored).
+	Reasoning is never read out by the thread's live region: only the answer is announced.
+</p>
+<div class="demo">
+	<ChatThread>
+		<ChatMessage role="assistant" text="Use `toSorted` with a comparator." reasoning={thought} />
+	</ChatThread>
+</div>
+<pre><code>{reasoningCode}</code></pre>
 
 <style>
 	.demo { display: flex; flex-direction: column; gap: 12px; margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }

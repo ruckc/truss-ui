@@ -1,15 +1,20 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { Icon } from '@ruckc/truss-ui';
+	import { Button, Dialog, Icon, Tooltip } from '@ruckc/truss-ui';
+	import { formatValue, previewInput } from './chat.js';
 
 	type Status = 'pending' | 'in_progress' | 'completed' | 'failed';
 
 	let {
 		name,
 		status = 'pending',
+		variant = 'row',
 		formatName,
 		labels,
+		input,
+		output,
+		error,
 		open = $bindable(false),
 		details,
 		class: klass = '',
@@ -17,16 +22,29 @@
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
 		/** The tool's display name. Pass a raw identifier together with `formatName` to tidy it. */
 		name: string;
-		/** Where the call is. Shown as an icon (a spinner while `in_progress`) and always as a text label, never by colour alone. */
+		/** Where the call is. Shown as an icon (a spinner while `in_progress`) and always as text (the row's label, the chip's accessible name and tooltip), never by colour alone. */
 		status?: Status;
+		/** `row` (default) is a full-width line with the status text, for a list of calls. `chip` is a compact pill coloured by status with a tooltip, for many calls side by side (wrap them in `ToolCalls`). */
+		variant?: 'row' | 'chip';
 		/** Turns `name` into what is displayed, e.g. `formatToolName`, which strips an `mcp__server__` prefix and replaces underscores with spaces (`mcp__github__create_issue` becomes `create issue`). */
 		formatName?: (name: string) => string;
 		/** Replaces the status texts, e.g. for another language. Missing keys keep the defaults: Pending, Running, Done, Failed. */
 		labels?: Partial<Record<Status, string>>;
-		/** Whether the details are shown. Bindable. Only used when `details` is given. */
+		/** What the tool was called with: a string or any JSON-able value. Shown as a one-line preview in the chip's tooltip (see `previewInput`) and in full, pretty-printed, in the details. */
+		input?: unknown;
+		/** What the tool returned: a string or any JSON-able value. Pretty-printed in the details. */
+		output?: unknown;
+		/** Why the call failed. Shown in the details as an "Error" section. */
+		error?: string;
+		/** Whether the details are shown (the dialog is open, or the inline block is unfolded). Bindable. Only used when there is something to show: `input`, `output`, `error` or a `details` snippet. */
 		open?: boolean;
-		/** Expandable content (arguments, output, an error). The row becomes a disclosure button with `aria-expanded`. */
-		details?: Snippet;
+		/**
+		 * Either where the details appear, or a snippet that is the details.
+		 * - `'dialog'` opens a modal `Dialog` (in the browser's top layer, so it stacks above a modal `Drawer`, sheet or bottom sheet). The default for `variant="chip"`.
+		 * - `'inline'` unfolds them under the chip or row, which becomes a disclosure button with `aria-expanded`. The default for `variant="row"`.
+		 * - A `Snippet` is a custom body (shown after the status line, before the Input, Output and Error sections) and uses the default mode for the variant.
+		 */
+		details?: 'dialog' | 'inline' | Snippet;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
 	} = $props();
@@ -36,32 +54,118 @@
 	const ICONS = { pending: 'clock', in_progress: 'refresh', completed: 'success', failed: 'error' } as const;
 	const shown = $derived(formatName ? formatName(name) : name);
 	const statusText = $derived(labels?.[status] ?? DEFAULTS[status]);
+
+	const custom = $derived(typeof details === 'function' ? details : undefined);
+	const mode = $derived(typeof details === 'string' ? details : variant === 'chip' ? 'dialog' : 'inline');
+	const present = (v: unknown) => v !== undefined && v !== null;
+	const sections = $derived(
+		[
+			present(input) && { key: 'input', title: 'Input', text: formatValue(input) },
+			present(output) && { key: 'output', title: 'Output', text: formatValue(output) },
+			!!error && { key: 'error', title: 'Error', text: error }
+		].filter((s) => !!s)
+	);
+	const hasBody = $derived(!!custom || sections.length > 0);
+	const preview = $derived(previewInput(input));
+	const tip = $derived(preview ? `${statusText}: ${preview}` : statusText);
+
+	// the dialog is created on first use, so a long list of calls does not render every call's details up front
+	let mounted = $state(false);
+	$effect(() => {
+		if (open) mounted = true;
+	});
+
+	let copied = $state<{ key: string; ok: boolean } | undefined>();
+	let timer: ReturnType<typeof setTimeout>;
+	onDestroy(() => clearTimeout(timer));
+	async function copy(key: string, text: string) {
+		let ok = true;
+		try {
+			await navigator.clipboard.writeText(text);
+		} catch {
+			ok = false;
+		}
+		copied = { key, ok };
+		clearTimeout(timer);
+		timer = setTimeout(() => (copied = undefined), 2000);
+	}
+
+	/** A scrolling region must be reachable by keyboard so it can be scrolled with the arrow keys. */
+	const focusable = (node: HTMLElement) => void (node.tabIndex = 0);
 </script>
 
-{#snippet row()}
+{#snippet icon()}
 	<span class="icon"><Icon name={ICONS[status]} spin={status === 'in_progress'} /></span>
-	<span class="name">{shown}</span>
-	<span class="status">{statusText}</span>
 {/snippet}
 
-<div {...rest} class={['tool', klass]} data-status={status}>
-	{#if details}
-		<button type="button" class="row" aria-expanded={open} aria-controls="{uid}-details" onclick={() => (open = !open)}>
-			{@render row()}
-			<span class="chev" data-open={open}><Icon name="chevron-down" /></span>
+{#snippet body()}
+	<p class="line">Status: <strong>{statusText}</strong></p>
+	{#if custom}{@render custom()}{/if}
+	{#each sections as s (s.key)}
+		<section class="sec" data-section={s.key}>
+			<div class="sec-head">
+				<span class="sec-title">{s.title}</span>
+				<Button variant="minimal" size="sm" icon={copied?.key === s.key && copied.ok ? 'tick' : 'copy'} aria-label="Copy {s.title.toLowerCase()}" onclick={() => copy(s.key, s.text)} />
+			</div>
+			<pre {@attach focusable} role="region" aria-label={s.title}>{s.text}</pre>
+		</section>
+	{/each}
+	<span class="tr-visually-hidden" role="status" aria-live="polite">{copied ? (copied.ok ? 'Copied' : 'Copy failed') : ''}</span>
+{/snippet}
+
+<div {...rest} class={['tool', klass]} data-status={status} data-variant={variant} data-open={open && hasBody && mode === 'inline'}>
+	{#if variant === 'chip'}
+		<Tooltip text={tip}>
+			{#if hasBody}
+				<button
+					type="button"
+					class="chip"
+					aria-label="{shown}, {statusText}"
+					aria-haspopup={mode === 'dialog' ? 'dialog' : undefined}
+					aria-expanded={mode === 'inline' ? open : undefined}
+					aria-controls={mode === 'inline' ? `${uid}-details` : undefined}
+					onclick={() => (open = !open)}
+				>
+					{@render icon()}<span class="name">{shown}</span>
+				</button>
+			{:else}
+				<span class="chip" role="group" aria-label="{shown}, {statusText}">{@render icon()}<span class="name">{shown}</span></span>
+			{/if}
+		</Tooltip>
+	{:else if hasBody}
+		<button
+			type="button"
+			class="row"
+			aria-haspopup={mode === 'dialog' ? 'dialog' : undefined}
+			aria-expanded={mode === 'inline' ? open : undefined}
+			aria-controls={mode === 'inline' ? `${uid}-details` : undefined}
+			onclick={() => (open = !open)}
+		>
+			{@render icon()}<span class="name">{shown}</span><span class="status">{statusText}</span>
+			{#if mode === 'inline'}<span class="chev" data-open={open}><Icon name="chevron-down" /></span>{/if}
 		</button>
-		{#if open}<div class="details" id="{uid}-details">{@render details()}</div>{/if}
 	{:else}
-		<div class="row">{@render row()}</div>
+		<div class="row">{@render icon()}<span class="name">{shown}</span><span class="status">{statusText}</span></div>
+	{/if}
+	{#if hasBody && mode === 'inline' && open}
+		<div class="details" id="{uid}-details">{@render body()}</div>
 	{/if}
 </div>
+{#if hasBody && mode === 'dialog' && mounted}
+	<Dialog bind:open title={shown} size="lg" data-testid="tool-dialog">{@render body()}</Dialog>
+{/if}
 
 <style>
-	.tool { max-width: 100%; min-width: 0; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container-low); font-size: var(--tr-text-sm); }
+	.tool { max-width: 100%; min-width: 0; font-size: var(--tr-text-sm); }
+	.tool[data-variant='row'] { border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container-low); }
+	.tool[data-variant='chip'] { display: inline-flex; flex-direction: column; align-items: flex-start; }
+	.tool[data-variant='chip'][data-open='true'] { flex: 1 1 100%; }
+	/* the Tooltip's host span sits between the root and the chip: let it shrink so a long name is cut instead of overflowing */
+	.tool[data-variant='chip'] > :global(span) { max-width: 100%; min-width: 0; }
 	.row { display: flex; align-items: center; gap: var(--tr-space-2); width: 100%; min-height: var(--tr-control-h-sm); padding: 2px var(--tr-space-2); box-sizing: border-box; border: 0; background: none; color: var(--tr-on-surface); font: inherit; text-align: start; }
 	button.row { cursor: pointer; border-radius: var(--tr-radius-md); }
 	button.row:hover { background: var(--tr-surface-container); }
-	button.row:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	button.row:focus-visible, button.chip:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.icon { display: inline-flex; flex: none; color: var(--tr-on-surface-variant); }
 	[data-status='completed'] .icon { color: var(--tr-success); }
 	[data-status='failed'] .icon { color: var(--tr-danger); }
@@ -71,5 +175,27 @@
 	[data-status='failed'] .status { color: var(--tr-danger); font-weight: 600; }
 	.chev { display: inline-flex; flex: none; color: var(--tr-on-surface-variant); transition: transform var(--tr-dur) var(--tr-ease); }
 	.chev[data-open='true'] { transform: rotate(180deg); }
-	.details { padding: var(--tr-space-2) var(--tr-space-3) var(--tr-space-3); border-top: 1px solid var(--tr-outline-variant); overflow-x: auto; overflow-wrap: anywhere; }
+	.details { width: 100%; box-sizing: border-box; padding: var(--tr-space-2) var(--tr-space-3) var(--tr-space-3); overflow-x: auto; overflow-wrap: anywhere; }
+	.tool[data-variant='row'] .details { border-top: 1px solid var(--tr-outline-variant); }
+	.tool[data-variant='chip'] .details { margin-top: var(--tr-space-1); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container-low); }
+
+	/* chip: a pill tinted by status; the icon, the name and the accessible status text carry the meaning, the colour only reinforces it */
+	.chip { display: inline-flex; align-items: center; gap: var(--tr-space-1); max-width: 100%; min-width: 0; box-sizing: border-box; min-height: var(--tr-control-h-sm); padding: 0 var(--tr-space-2); border: 1px solid var(--tr-outline-variant); border-radius: 999px; background: var(--tr-surface-container); color: var(--tr-on-surface); font: inherit; }
+	button.chip { cursor: pointer; }
+	button.chip:hover { filter: brightness(0.96); }
+	.chip .name { flex: 0 1 auto; max-width: 24ch; font-weight: 500; }
+	.chip .icon { color: inherit; }
+	[data-status='in_progress'] .chip { background: var(--tr-primary-container); color: var(--tr-on-primary-container); border-color: transparent; }
+	[data-status='completed'] .chip { background: var(--tr-success-container); color: var(--tr-on-success-container); border-color: transparent; }
+	[data-status='failed'] .chip { background: var(--tr-danger-container); color: var(--tr-on-danger-container); border-color: transparent; }
+	[data-status='pending'] .chip { color: var(--tr-on-surface-variant); border-style: dashed; }
+
+	.line { margin: 0 0 var(--tr-space-2); color: var(--tr-on-surface-variant); }
+	.line strong { color: var(--tr-on-surface); }
+	.sec { margin-top: var(--tr-space-2); }
+	.sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--tr-space-2); }
+	.sec-title { font-weight: 600; font-size: var(--tr-text-sm); }
+	pre { margin: 0; max-width: 100%; max-height: min(40vh, 320px); overflow: auto; box-sizing: border-box; padding: var(--tr-space-2) var(--tr-space-3); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); color: var(--tr-on-surface); font-family: var(--tr-font-mono); font-size: var(--tr-text-sm); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+	pre:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	[data-section='error'] pre { border-color: var(--tr-danger); }
 </style>
