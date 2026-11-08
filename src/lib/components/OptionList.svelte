@@ -26,6 +26,7 @@
 
 	// built in script so the template binds a plain string (an interpolated attribute adds hidden `?? ''` branches)
 	const optionId = (i: number) => `${id}-opt-${i}`;
+	const descId = (i: number) => `${id}-desc-${i}`;
 
 	function parts(label: string, q: string): [string, string, string] {
 		const i = q ? label.toLowerCase().indexOf(q.toLowerCase()) : -1;
@@ -47,6 +48,7 @@
 			role="option"
 			aria-selected={selected.includes(String(o.value))}
 			aria-disabled={o.disabled}
+			aria-describedby={o.description ? descId(i) : undefined}
 			data-active={i === active}
 			onpointerdown={(e) => e.preventDefault()}
 			onpointermove={() => onhover?.(i)}
@@ -55,7 +57,7 @@
 			{#if o.icon}<Icon name={o.icon} />{/if}
 			<span class="text">
 				<span>{pre}{#if hit}<mark>{hit}</mark>{/if}{post}</span>
-				{#if o.description}<small>{o.description}</small>{/if}
+				{#if o.description}<small id={descId(i)}>{o.description}</small>{/if}
 			</span>
 			{#if selected.includes(String(o.value))}<Icon name="tick" />{/if}
 		</li>
