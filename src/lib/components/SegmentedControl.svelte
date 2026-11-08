@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '../icons/Icon.svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
 
 	let {
@@ -7,8 +8,15 @@
 		value = $bindable(),
 		size = 'md',
 		fill = false,
-		label = 'Options'
-	}: {
+		label = 'Options',
+		onchange,
+		class: klass = '',
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange' | 'class' | 'role' | 'onkeydown'> & {
+		/** Other attributes (`data-testid`, `id`, ...) go to the `role="radiogroup"` root `<div>`. `class` is added to it. */
+		class?: string;
+		/** Called with the new value after the user picks an option (click or arrow keys). Not called for programmatic changes to `value` or when the option is already selected. */
+		onchange?: (value: string) => void;
 		options: { value: string; label?: string; /** Name for icon-only options (defaults to the value). */ ariaLabel?: string; icon?: IconSource; disabled?: boolean }[];
 		value?: string;
 		size?: 'sm' | 'md';
@@ -19,6 +27,13 @@
 	let root: HTMLDivElement;
 	const current = $derived(value ?? options.find((o) => !o.disabled)?.value);
 
+	const rootClass = $derived('seg ' + klass);
+	function pick(v: string) {
+		const changed = v !== current;
+		value = v;
+		if (changed) onchange?.(v);
+	}
+
 	function onKey(e: KeyboardEvent) {
 		const enabled = options.filter((o) => !o.disabled);
 		const i = enabled.findIndex((o) => o.value === current);
@@ -26,17 +41,17 @@
 		if (!d) return;
 		e.preventDefault();
 		const next = enabled[(i + d + enabled.length) % enabled.length];
-		value = next.value;
+		pick(next.value);
 		root.querySelector<HTMLElement>(`[data-v="${CSS.escape(next.value)}"]`)?.focus();
 	}
 </script>
 
 <!-- svelte-ignore a11y_interactive_supports_focus -->
-<div class="seg" bind:this={root} role="radiogroup" aria-label={label} data-size={size} data-fill={fill} onkeydown={onKey}>
+<div {...rest} class={rootClass} bind:this={root} role="radiogroup" aria-label={label} data-size={size} data-fill={fill} onkeydown={onKey}>
 	{#each options as o (o.value)}
 		<button
 			type="button" role="radio" data-v={o.value} aria-label={o.label ? undefined : (o.ariaLabel ?? o.value)} aria-checked={o.value === current} disabled={o.disabled}
-			tabindex={o.value === current ? 0 : -1} onclick={() => (value = o.value)}
+			tabindex={o.value === current ? 0 : -1} onclick={() => pick(o.value)}
 		>
 			{#if o.icon}<Icon name={o.icon} />{/if}{#if o.label}{o.label}{/if}
 		</button>

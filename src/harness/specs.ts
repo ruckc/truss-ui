@@ -39,7 +39,7 @@ export const specs: Record<string, Spec> = {
 	TagInput: { options: { label: B, semicolon: B, allowDuplicates: B, validate: B, disabled: B, error: B, value: [[], ['x']] }, mode: 'full' },
 	Checkbox: { options: { checked: B, indeterminate: B, disabled: B, hint: B, children: B }, mode: 'full' },
 	Switch: { options: { checked: B, disabled: B, children: B }, mode: 'full' },
-	RadioGroup: { options: { label: B, orientation: ['vertical', 'horizontal'], disabled: B, optionDisabled: B, value: [N, 'b'] }, mode: 'full' },
+	RadioGroup: { options: { label: B, orientation: ['vertical', 'horizontal'], disabled: B, optionDisabled: B, value: [N, 'b'], descriptions: B }, mode: 'full' },
 	Slider: { options: { range: B, nullable: B, marks: B, disabled: B, label: B, step: [1, 5, 0.5], format: B, bounds: ['0-100', '-50-50'] }, mode: 'full' },
 	ColorPicker: { options: { label: B, alpha: B, disabled: B, error: B, swatches: B, value: ['#1f5fbf', '#e87ba4cc'] }, mode: 'full' },
 
@@ -110,7 +110,7 @@ export const specs: Record<string, Spec> = {
 	Timeline: { options: { kinds: B, icons: B, descriptions: B, body: B, count: [0, 1, 5] }, mode: 'full' },
 	Tag: { options: { intent: ['neutral', ...intents4, 'secondary'], variant: ['tonal', 'outlined'], size: sizes2, icon: B, removable: B, clickable: B, extras: B }, mode: 'full' },
 	ToggleChip: { options: { intent: ['primary', 'secondary', 'neutral', 'success', 'warning', 'danger'], size: sizes2, pressed: B, icon: B, check: B, disabled: B }, mode: 'full' },
-	ChipGroup: { options: { multiple: B, allowEmpty: [N, true, false], value: [N, 'rust'], icons: B, check: B, size: sizes2, disabledOption: B }, mode: 'full' },
+	ChipGroup: { options: { multiple: B, allowEmpty: [N, true, false], value: [N, 'rust'], icons: B, check: B, size: sizes2, disabledOption: B, desc: [N, 'inline', 'list'] }, where: (c) => c.desc === N || (c.size === 'md' && !c.check), mode: 'full' },
 	Badge: { options: { intent: ['neutral', 'primary', 'secondary', 'success', 'warning', 'danger'], dot: B, icon: B, extras: B }, mode: 'full' },
 	Avatar: { options: { size: sizes3, src: ['none', 'broken', 'inline'], status: [N, 'success', 'warning', 'danger'], name: ['Ada Lovelace', 'X', 'Ünïcode Ñame'] }, mode: 'full' },
 	AvatarGroup: { options: { max: [2, 4], size: sizes3, count: [1, 3, 8] }, mode: 'full' },
