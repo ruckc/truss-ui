@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button } from '@ruckc/truss-ui';
 	import { autoLayout, forceLayout, radialLayout } from './layout.js';
 	import { defaultPorts, opposite, portAnchor, routeEdge, type Anchor, type Rect } from './routing.js';
@@ -17,6 +18,7 @@
 		direction = 'LR',
 		layout: layoutMode = 'layered',
 		legend,
+		legendAttrs,
 		categories,
 		connectable = true,
 		editable = true,
@@ -53,6 +55,8 @@
 		layout?: GraphLayout;
 		/** Key for node and edge kinds. `true` derives it from the kinds in use; or pass labels per kind. Edge entries toggle `hiddenEdgeKinds`. */
 		legend?: boolean | GraphLegend;
+		/** Attributes for the legend's `<div role="group">` (`data-*`, `aria-*`, `id`, `class`, ...), e.g. a `data-testid`. Only used when `legend` is set. */
+		legendAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 		/** Names for `node.category` (index = category), used by the legend. Missing names read "Category N". */
 		categories?: string[];
 		/** Drag from an output port to an input port to create edges. */
@@ -423,6 +427,7 @@
 	}
 
 	// ---- legend
+	const { class: legendCls, ...legendRest } = $derived(legendAttrs ?? {});
 	const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 	// Graph-local copy of the chart palette: `--trc-s1..8` when the charts stylesheet is loaded, built-in values otherwise
 	const SLOTS = 8;
@@ -602,7 +607,7 @@
 	{/if}
 
 	{#if legendData}
-		<div class="legend" role="group" aria-label="Legend">
+		<div class={['legend', legendCls]} role="group" aria-label="Legend" {...legendRest}>
 			{#each legendData.nodeRows as [kind, label] (kind)}
 				<span class="lg-item"><span class="lg-node" data-kind={kind}></span>{label}</span>
 			{/each}

@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends Record<string, any>">
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import Button from './Button.svelte';
 	import Checkbox from './Checkbox.svelte';
@@ -15,6 +16,7 @@
 	import { displayValue, titleValue, serializeRows, type ExportFormat, type ExportSerializer } from '../table-export.js';
 	import type { Column, ColumnFilters, MenuEntry, SortState } from '../types.js';
 
+	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, `style`, ...) is forwarded to the root `<div class="tr-table">` that wraps the toolbar, the scrolling grid and the pager. */
 	let {
 		columns,
 		rows,
@@ -61,7 +63,9 @@
 		sort = $bindable(null),
 		remote = false,
 		filterDelay,
-		empty = 'No matching rows'
+		empty = 'No matching rows',
+		class: cls,
+		...rest
 	}: {
 		columns: Column<T>[];
 		rows: T[];
@@ -69,7 +73,9 @@
 		/** Provide to render a tree-grid; first column gets indentation + expander. */
 		getChildren?: (row: T) => T[] | undefined;
 		/**
-		 * Custom cell renderer for every column, e.g. status badges. A column's own `cell` wins over it.
+		 * Table-level cell renderer: it replaces the rendering of EVERY column (columns without their own `cell`), so a column it does not handle
+		 * renders nothing unless the snippet falls back to `{text}`. To customise a single column, set `Column.cell` instead: that affects only
+		 * that column and every other column keeps its default text. A column's own `cell` wins over this snippet.
 		 * The third argument is the default text for the cell (what `displayValue(row, column, locale)` returns:
 		 * `Column.type`, `Column.format` and `locale` applied), so a snippet can customise some columns and
 		 * render `{text}` for the rest. Display only: sorting, filtering and export keep using the raw value.
@@ -158,7 +164,7 @@
 		/** ms to debounce typed filters (default 120 client, 300 remote). */
 		filterDelay?: number;
 		empty?: string;
-	} = $props();
+	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
 	// ---------- columns / widths
 	let widths = $state<Record<string, number>>({});
@@ -631,7 +637,7 @@
 
 <svelte:window onpointerdown={(e) => edit && !(e.target as Element).closest('td[data-editing]') && finishEdit(true)} />
 
-<div class="tr-table" data-fill={height === 'fill' || undefined} style:--rh={rowHeight != null ? `${rowHeight}px` : undefined}>
+<div class={['tr-table', cls]} {...rest} data-fill={height === 'fill' || undefined} style:--rh={rowHeight != null ? `${rowHeight}px` : undefined}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
 	<div class="bar">

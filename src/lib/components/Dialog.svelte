@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLDialogAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 
+	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<dialog>` element itself. */
 	let {
 		open = $bindable(false),
 		title,
@@ -9,7 +11,9 @@
 		size = 'md',
 		children,
 		footer,
-		onclose
+		onclose,
+		class: cls,
+		...rest
 	}: {
 		open?: boolean;
 		title: string;
@@ -19,7 +23,7 @@
 		children: Snippet;
 		footer?: Snippet;
 		onclose?: () => void;
-	} = $props();
+	} & Omit<HTMLDialogAttributes, 'open' | 'title' | 'children' | 'role' | 'onclose' | 'onclick'> = $props();
 
 	let el: HTMLDialogElement;
 	const uid = $props.id();
@@ -33,7 +37,8 @@
 <!-- `close` fires asynchronously: when the dialog was reopened meanwhile, the event is stale and must not close it again -->
 <dialog
 	bind:this={el}
-	class="tr-dialog"
+	class={['tr-dialog', cls]}
+	{...rest}
 	role={alert ? 'alertdialog' : undefined}
 	data-size={size}
 	aria-labelledby="{uid}-title"

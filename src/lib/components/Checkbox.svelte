@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 
+	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, `name`, `tabindex`, ...) is forwarded to the native `<input type="checkbox">`, not to the wrapping label. */
 	let {
 		checked = $bindable(false),
 		indeterminate = false,
@@ -11,7 +13,7 @@
 		oncheckedchange,
 		children,
 		...rest
-	}: { checked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; /** The native change event (unchanged). Read the state with `e.currentTarget.checked`. */ onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; /** Value form of `onchange`: called with the new `checked` state after the user toggles. Not called for programmatic changes. */ oncheckedchange?: (checked: boolean) => void; children?: Snippet; 'aria-label'?: string; tabindex?: number } = $props();
+	}: { checked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; /** The native change event (unchanged). Read the state with `e.currentTarget.checked`. */ onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; /** Value form of `onchange`: called with the new `checked` state after the user toggles. Not called for programmatic changes. */ oncheckedchange?: (checked: boolean) => void; children?: Snippet } & Omit<HTMLInputAttributes, 'checked' | 'indeterminate' | 'disabled' | 'type' | 'onchange' | 'children' | 'bind:checked'> = $props();
 
 	// bound before any effect runs (bind:this is set during mount), so no null guard is needed
 	let el: HTMLInputElement;

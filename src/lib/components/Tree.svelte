@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import Spinner from './Spinner.svelte';
@@ -11,6 +12,7 @@
 
 	type DropPosition = 'before' | 'after' | 'inside';
 
+	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<ul role="tree">` element, the one that receives focus and keyboard input. */
 	let {
 		nodes,
 		expanded = $bindable([]),
@@ -31,7 +33,9 @@
 		overscan = 8,
 		draggable = false,
 		canDrop,
-		ondrop
+		ondrop,
+		class: cls,
+		...rest
 	}: {
 		nodes: TreeNode[];
 		expanded?: string[];
@@ -68,7 +72,7 @@
 		canDrop?: (sources: TreeNode[], target: TreeNode, position: DropPosition) => boolean;
 		/** The tree does not rearrange `nodes`: update your data here. */
 		ondrop?: (sources: TreeNode[], target: TreeNode, position: DropPosition) => void;
-	} = $props();
+	} & Omit<HTMLAttributes<HTMLUListElement>, 'children' | 'role' | 'ondrop' | 'draggable' | 'onselect'> = $props();
 
 	const uid = $props.id();
 	/** Id of a node's description element, referenced by `aria-describedby` (encoded so ids with spaces stay one token). */
@@ -363,7 +367,7 @@
 		onscroll={(e) => { if (virtual) scrollTop = e.currentTarget.scrollTop; }}
 	>
 		<ul
-			class="tree" role="tree" aria-label={label} aria-multiselectable={multiple || checkable || undefined} bind:this={root}
+			class={['tree', cls]} aria-label={label} {...rest} role="tree" aria-multiselectable={multiple || checkable || undefined} bind:this={root}
 			data-virtual={virtual || undefined} data-dragging={drag ? '' : undefined}
 			style:padding-block-start={virtual ? `${start * rowH}px` : undefined}
 			style:padding-block-end={virtual ? `${(rows.length - end) * rowH}px` : undefined}

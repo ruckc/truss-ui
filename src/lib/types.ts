@@ -33,7 +33,7 @@ export type Column<R> = {
 	type?: ColumnType;
 	/** Overrides the default cell text, and is used for CSV / TSV export. Return plain text. */
 	format?: (value: R[keyof R & string], row: R) => string;
-	/** Renders this column's cells (badges, links, buttons). Wins over the table-level `cell`. Display only: sorting, filtering and export keep using the raw value and `format`. */
+	/** Renders this column's cells (badges, links, buttons) and only this column's: every other column keeps its default text, with no fallback branch needed. Wins over the table-level `cell` (which replaces rendering for every column and gets the default `text` to fall back on). Display only: sorting, filtering and export keep using the raw value and `format`. */
 	cell?: Snippet<[row: R]>;
 	width?: number;
 	minWidth?: number;

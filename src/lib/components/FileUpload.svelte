@@ -3,8 +3,10 @@
 	import Icon from '../icons/Icon.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import type { UploadItem, UploadResult } from '../types.js';
 
+	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the root `<div>` that holds the drop zone and the file list (not to the drop zone itself). */
 	let {
 		files = $bindable([]),
 		accept,
@@ -18,7 +20,9 @@
 		paste = false,
 		onfiles,
 		list = true,
-		prompt
+		prompt,
+		class: cls,
+		...rest
 	}: {
 		files?: UploadItem[];
 		/** e.g. ".csv,image/*,application/pdf" */
@@ -52,7 +56,7 @@
 		list?: boolean;
 		/** Replaces the visible "Drop files here or browse" text. The whole zone stays a button that opens the file picker, named by `label`. */
 		prompt?: string | Snippet;
-	} = $props();
+	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'prompt'> = $props();
 
 	/** One file at a time: a new file replaces the current one. */
 	const single = $derived(!multiple || maxFiles === 1);
@@ -124,7 +128,7 @@
 	}
 </script>
 
-<div class="fu">
+<div class={['fu', cls]} {...rest}>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class="zone" role="button" tabindex={disabled ? -1 : 0} aria-label={label} aria-disabled={disabled} data-over={over}

@@ -1,7 +1,12 @@
 <script lang="ts">
+	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import Switch from './Switch.svelte';
 
+	/**
+	 * Any other attribute (`data-*`, `aria-*`, `id`, `class`, `name`, ...) is forwarded to the `<input role="spinbutton">`,
+	 * not to the surrounding field. A forwarded `id` is the one the visible `label` points at.
+	 */
 	let {
 		value = $bindable(null),
 		min,
@@ -17,7 +22,10 @@
 		nullable = false,
 		offLabel = 'Off',
 		defaultValue,
-		onchange
+		onchange,
+		id: idProp,
+		class: cls,
+		...rest
 	}: {
 		value?: number | null;
 		min?: number;
@@ -43,9 +51,10 @@
 		defaultValue?: number;
 		/** Fires when a change is committed (blur, Enter, arrow keys, the step buttons), not on every keystroke. */
 		onchange?: (value: number | null) => void;
-	} = $props();
+	} & Omit<HTMLInputAttributes, 'value' | 'min' | 'max' | 'step' | 'placeholder' | 'disabled' | 'onchange' | 'role' | 'type' | 'onblur' | 'onkeydown' | 'inputmode' | 'bind:value' | 'children'> = $props();
 
-	const id = $props.id();
+	const uid = $props.id();
+	const id = $derived(idProp ?? uid);
 	const decimals = $derived(String(step).split('.')[1]?.length ?? 0);
 	const norm = (n: number) => {
 		const c = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
@@ -86,7 +95,7 @@
 	{#if nullable}<Switch bind:checked={() => !off, toggle} {disabled} aria-label="Enable {label ?? ariaLabel ?? 'value'}" />{/if}
 	<div class="tr-control" data-trail="true" data-invalid={!!error} data-disabled={disabled || off}>
 		<input
-			class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:value={text} {placeholder} disabled={disabled || off} inputmode="decimal" autocomplete="off"
+			class={['tr-bare', cls]} {id} aria-label={label ? undefined : ariaLabel} {...rest} bind:value={text} {placeholder} disabled={disabled || off} inputmode="decimal" autocomplete="off"
 			role="spinbutton" aria-valuenow={value ?? undefined} aria-valuetext={off ? offLabel : undefined} aria-valuemin={min} aria-valuemax={max}
 			onblur={commit}
 			onkeydown={(e) => {
