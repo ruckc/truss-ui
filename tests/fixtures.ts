@@ -105,6 +105,10 @@ export const test = base.extend<{ h: Harness }, { shared: Shared }>({
 		const vp = shared.page.viewportSize();
 		if (vp?.width !== VIEWPORT.width || vp?.height !== VIEWPORT.height) await shared.page.setViewportSize(VIEWPORT);
 		await shared.page.mouse.move(0, 0);
+		// ...nor mouse "input modality": after a click, a programmatic focus() does not match :focus-visible, so a
+		// later test checking a focus ring would depend on what ran before it. A bare Shift press resets it.
+		await shared.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
+		await shared.page.keyboard.press('Shift');
 	}
 });
 
