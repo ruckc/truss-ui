@@ -24,8 +24,15 @@
 	 * A `disabled` or `loading` link falls back to a real `<button>` (no navigation is possible, and the
 	 * disabled state is exposed natively); anchor-only attributes are not forwarded in that case.
 	 */
-	type AsAnchor = Common & Omit<HTMLAnchorAttributes, 'children'> & { href: string; disabled?: boolean; type?: undefined };
-	type AsButton = Common & Omit<HTMLButtonAttributes, 'children'> & { href?: undefined; target?: never; rel?: never; download?: never; hreflang?: never };
+	type AsAnchor = Common & Omit<HTMLAnchorAttributes, 'children'> & { href: string; disabled?: boolean; type?: undefined; pressed?: undefined; toggle?: undefined; onpressedchange?: undefined };
+	type AsButton = Common & Omit<HTMLButtonAttributes, 'children'> & {
+		/** Sets `aria-pressed` and a selected style on every variant and intent (a toolbar tool, a view toggle). Bindable. Buttons only: a link button (`href`) has no pressed state. */
+		pressed?: boolean;
+		/** Clicking flips `pressed` (and exposes `aria-pressed` even while it is unset). Without `toggle`, `pressed` is controlled by you. */
+		toggle?: boolean;
+		/** Called with the new state when a click toggles the button. Not called for programmatic changes to `pressed`. */
+		onpressedchange?: (pressed: boolean) => void;
+		href?: undefined; target?: never; rel?: never; download?: never; hreflang?: never };
 	type Props = AsAnchor | AsButton;
 
 	let {
@@ -39,6 +46,10 @@
 		href,
 		type = 'button',
 		disabled,
+		pressed = $bindable(),
+		toggle = false,
+		onpressedchange,
+		onclick,
 		class: klass = '',
 		children,
 		...rest
@@ -101,6 +112,13 @@
 	/** `target="_blank"` without an explicit `rel` gets `noopener noreferrer`. */
 	const rel = $derived(anchorRest.rel ?? (anchorRest.target === '_blank' ? 'noopener noreferrer' : undefined));
 	/** Built here, not in the template: `tr-btn {klass}` would add an unreachable `?? ''` branch (klass defaults to ''). */
+	const ariaPressed = $derived(toggle || pressed !== undefined ? !!pressed : undefined);
+	const click = (e: MouseEvent & { currentTarget: HTMLButtonElement }) => {
+		(onclick as ((e: MouseEvent) => void) | undefined)?.(e);
+		if (!toggle || e.defaultPrevented) return;
+		pressed = !pressed;
+		onpressedchange?.(pressed);
+	};
 	const btnClass = $derived('tr-btn ' + (klass || ''));
 </script>
 
@@ -111,7 +129,7 @@
 {/snippet}
 
 {#if asLink}
-	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {href} {rel}>
+	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} onclick={onclick as HTMLAnchorAttributes["onclick"]} {href} {rel}>
 		{@render content()}
 	</a>
 {:else}
@@ -126,7 +144,9 @@
 		disabled={disabled || loading}
 		aria-busy={loading || undefined}
 		aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined}
+		aria-pressed={ariaPressed}
 		{...buttonRest}
+		onclick={click}
 	>
 		{@render content()}
 	</button>
@@ -181,6 +201,10 @@
 	.tr-btn[data-variant='minimal'] { color: var(--ct); background: transparent; }
 	.tr-btn[data-variant='minimal']:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 10%, transparent); }
 
+	/* Pressed: the intent's container with a 2px intent ring, the same on every variant (a filled button flips to it, tonal gains the ring) */
+	.tr-btn[aria-pressed='true'][data-variant] { background: var(--cc); color: var(--on-cc); border-color: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+	.tr-btn[aria-pressed='true'][data-variant]:hover:not(:disabled) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); }
+	.tr-btn[aria-pressed='true'][data-variant]:focus-visible { box-shadow: inset 0 0 0 2px var(--c), var(--tr-focus-ring); }
 	.tr-btn:active:not(:disabled) { transform: scale(0.98); }
 	.tr-btn:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.tr-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }

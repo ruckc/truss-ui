@@ -34,6 +34,16 @@
 </div>
 <pre><code>{fnBinding}</code></pre>
 
+<h2>Recipe: label and description</h2>
+<p>
+	<code>label</code> and <code>description</code> give the control a bold-ish label with a muted line underneath, laid out like the per-option descriptions in
+	<a href="/docs/radio-group/">RadioGroup</a>. The description is linked with <code>aria-describedby</code>; <code>children</code> still works and renders after the label.
+</p>
+<div class="demo">
+	<Switch label="Notifications" description="Sent to the address on your account." />
+</div>
+<pre><code>{`<Switch label="Notifications" description="Sent to the address on your account." />`}</code></pre>
+
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 </style>

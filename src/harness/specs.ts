@@ -15,7 +15,7 @@ const N = 'none';
  */
 export const specs: Record<string, Spec> = {
 	// ───────────── actions
-	Button: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: [...intents5, 'secondary'], size: sizes3, icon: B, rightIcon: B, loading: B, disabled: B, href: B, label: B, anchor: [N, 'blank'] }, where: (c) => !!c.href || c.anchor === N, mode: 'full' },
+	Button: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: [...intents5, 'secondary'], size: sizes3, icon: B, rightIcon: B, loading: B, disabled: B, href: B, label: B, pressed: B, anchor: [N, 'blank'] }, where: (c) => !!c.href || c.anchor === N, mode: 'full' },
 	ButtonGroup: { options: { vertical: B, fill: B, count: [1, 2, 3], variant: ['filled', 'outlined'] }, mode: 'full' },
 	SegmentedControl: { options: { size: sizes2, fill: B, icons: B, labels: B, value: [N, 'b'], disabledOption: B }, where: (c) => !!(c.icons || c.labels), mode: 'full' },
 	Toolbar: { options: { orientation: ['horizontal', 'vertical'], disabledItem: B, input: B, segmented: B }, mode: 'full' },
@@ -37,8 +37,8 @@ export const specs: Record<string, Spec> = {
 	Combobox: { options: { label: B, allowCustom: B, disabled: B, error: B, async: B, value: [N, 'a'], placeholder: B }, mode: 'full' },
 	MultiSelect: { options: { label: B, allowCreate: B, disabled: B, error: B, async: B, value: [[], ['a', 'b']], placeholder: B }, mode: 'full' },
 	TagInput: { options: { label: B, semicolon: B, allowDuplicates: B, validate: B, disabled: B, error: B, value: [[], ['x']] }, mode: 'full' },
-	Checkbox: { options: { checked: B, indeterminate: B, disabled: B, hint: B, children: B }, mode: 'full' },
-	Switch: { options: { checked: B, disabled: B, children: B }, mode: 'full' },
+	Checkbox: { options: { checked: B, indeterminate: B, disabled: B, hint: B, children: B, label: B, description: B }, mode: 'full' },
+	Switch: { options: { checked: B, disabled: B, children: B, label: B, description: B }, mode: 'full' },
 	RadioGroup: { options: { label: B, orientation: ['vertical', 'horizontal'], disabled: B, optionDisabled: B, value: [N, 'b'], descriptions: B }, mode: 'full' },
 	Slider: { options: { range: B, nullable: B, marks: B, disabled: B, label: B, step: [1, 5, 0.5], format: B, bounds: ['0-100', '-50-50'] }, mode: 'full' },
 	ColorPicker: { options: { label: B, alpha: B, disabled: B, error: B, swatches: B, value: ['#1f5fbf', '#e87ba4cc'] }, mode: 'full' },
@@ -58,7 +58,7 @@ export const specs: Record<string, Spec> = {
 	Card: { options: { padding: ['none', 'sm', 'md'], elevation: [0, 1, 2, 3], kind: ['static', 'link', 'button'], header: B, footer: B, children: B, media: B, actions: B }, where: (c) => (c.kind === 'static' || !!(c.header || c.footer || c.children || c.media || c.actions)) && !(c.kind === 'button' && c.actions), mode: 'full' },
 	CardGrid: { options: { href: B }, mode: 'full' },
 	Panel: { options: { collapsible: B, open: B, subtitle: B, icon: B, actions: B }, mode: 'full' },
-	FloatingPanel: { options: { anchor: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], stack: B, autohide: B, title: B, withActions: B, toggle: ['touch', 'always', 'never'], open: B }, mode: 'pairwise' },
+	FloatingPanel: { options: { anchor: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], stack: B, autohide: B, title: B, withActions: B, toggle: ['touch', 'always', 'never'], open: B, padding: ['none', 'sm', 'md'] }, mode: 'pairwise' },
 	Accordion: { options: { multiple: B, open: [[], ['a'], ['a', 'b']], disabledItem: B }, mode: 'full' },
 	SplitPane: { options: { orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'full' },
 	Divider: { options: { vertical: B, label: B }, mode: 'full' },

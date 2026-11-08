@@ -187,10 +187,10 @@
 		height: var(--tr-control-h); padding: 0 10px; text-align: left;
 		background: var(--tr-surface-container-low); color: var(--tr-on-surface);
 		border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm);
-		font: inherit; cursor: pointer;
+		font: inherit; font-size: max(1em, var(--tr-text-input-min)); cursor: pointer;
 		transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease);
 	}
-	.trigger[data-size='sm'] { height: var(--tr-control-h-sm); font-size: var(--tr-text-sm); }
+	.trigger[data-size='sm'] { height: var(--tr-control-h-sm); font-size: max(var(--tr-text-sm), var(--tr-text-input-min)); }
 	.trigger[data-size='lg'] { height: var(--tr-control-h-lg); }
 	.trigger:hover:not(:disabled) { background: var(--tr-surface-container); border-color: var(--tr-outline); }
 	.trigger:focus-visible, .trigger[aria-expanded='true'] {
@@ -208,7 +208,7 @@
 		border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); overflow: hidden;
 	}
 	.filter { display: flex; align-items: center; gap: 6px; height: var(--tr-control-h); padding: 0 10px; border-bottom: 1px solid var(--tr-outline-variant); color: var(--tr-on-surface-variant); }
-	.filter input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; }
+	.filter input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); }
 	.filter input::placeholder { color: var(--tr-placeholder); }
 	ul { margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; outline: none; }
 	li { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-sm); cursor: pointer; }

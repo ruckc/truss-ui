@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { FloatingPanel, Switch } from '@ruckc/truss-ui';
+	import { Button, FloatingPanel, Switch } from '@ruckc/truss-ui';
 
 	const code = `<div class="canvas" style="position: relative; height: 100vh">
   <FloatingPanel anchor="top-left" stack autohide title="Layers">…</FloatingPanel>
   <FloatingPanel anchor="top-left" stack autohide title="Settings">…</FloatingPanel>
 </div>`;
+
+	const toolbarCode = `<FloatingPanel anchor="top-left" padding="none" label="Tools">…</FloatingPanel>`;
 </script>
 
 <h2>Recipe: controls over a full-bleed canvas</h2>
@@ -25,6 +27,18 @@
 </div>
 <pre><code>{code}</code></pre>
 
+<h2>Recipe: a bare toolbar</h2>
+<p><code>padding="none"</code> (or <code>"sm"</code>) lets the content sit at the panel edge, which suits a toolbar of icon buttons; the default <code>md</code> is 12px.</p>
+<div class="demo">
+	<div class="cell">
+		<div class="canvas short">
+			<FloatingPanel anchor="top-left" padding="none" toggle="never" label="Tools"><Button variant="minimal" icon="plus" aria-label="Add" /><Button variant="minimal" icon="cog" aria-label="Settings" /></FloatingPanel>
+		</div>
+	</div>
+</div>
+<pre><code>{toolbarCode}</code></pre>
+
 <style>
+	.short { height: 6rem !important; }
 	.canvas { position: relative; height: 18rem; background: repeating-linear-gradient(45deg, var(--tr-surface-container), var(--tr-surface-container) 12px, var(--tr-surface-container-high) 12px, var(--tr-surface-container-high) 24px); border-radius: var(--tr-radius-md); }
 </style>

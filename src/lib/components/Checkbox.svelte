@@ -9,23 +9,30 @@
 		indeterminate = false,
 		disabled = false,
 		hint,
+		label,
+		description,
 		onchange,
 		oncheckedchange,
 		children,
 		...rest
-	}: { checked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; /** The native change event (unchanged). Read the state with `e.currentTarget.checked`. */ onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; /** Value form of `onchange`: called with the new `checked` state after the user toggles. Not called for programmatic changes. */ oncheckedchange?: (checked: boolean) => void; children?: Snippet } & Omit<HTMLInputAttributes, 'checked' | 'indeterminate' | 'disabled' | 'type' | 'onchange' | 'children' | 'bind:checked'> = $props();
+	}: { checked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; /** Bold-ish text beside the box (rendered before `children`). */ label?: string; /** Muted secondary line under the label, linked to the checkbox with `aria-describedby`. */ description?: string; /** The native change event (unchanged). Read the state with `e.currentTarget.checked`. */ onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; /** Value form of `onchange`: called with the new `checked` state after the user toggles. Not called for programmatic changes. */ oncheckedchange?: (checked: boolean) => void; children?: Snippet } & Omit<HTMLInputAttributes, 'checked' | 'indeterminate' | 'disabled' | 'type' | 'onchange' | 'children' | 'bind:checked'> = $props();
 
 	// bound before any effect runs (bind:this is set during mount), so no null guard is needed
 	let el: HTMLInputElement;
+	const id = $props.id();
+	/** Our description link, appended to any `aria-describedby` the caller passed. */
+	const describedBy = $derived([rest['aria-describedby'], description ? `${id}-desc` : undefined].filter(Boolean).join(' ') || undefined);
 	$effect(() => { el.indeterminate = indeterminate; });
 </script>
 
 <label class="cb" data-disabled={disabled}>
-	<input bind:this={el} type="checkbox" class="native" bind:checked {disabled} onchange={(e) => { onchange?.(e); oncheckedchange?.(e.currentTarget.checked); }} {...rest} />
+	<input bind:this={el} type="checkbox" class="native" bind:checked {disabled} onchange={(e) => { onchange?.(e); oncheckedchange?.(e.currentTarget.checked); }} {...rest} aria-describedby={describedBy} />
 	<span class="box" data-on={checked || indeterminate}>
 		{#if indeterminate}<Icon name="minus" />{:else if checked}<Icon name="tick" />{/if}
 	</span>
-	{#if children}<span class="text">{@render children()}{#if hint}<small>{hint}</small>{/if}</span>{/if}
+	{#if label || description || children}
+		<span class="text">{#if label}<span class="lbl">{label}</span>{/if}{#if children}{@render children()}{/if}{#if hint}<small>{hint}</small>{/if}{#if description}<small id="{id}-desc">{description}</small>{/if}</span>
+	{/if}
 </label>
 
 <style>
@@ -39,5 +46,6 @@
 	.box[data-on='true'] { background: var(--tr-primary); border-color: var(--tr-primary); }
 	input:focus-visible + .box { box-shadow: var(--tr-focus-ring); }
 	.text { display: flex; flex-direction: column; padding-top: 3px; }
+	.lbl { font-weight: 500; }
 	small { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
 </style>

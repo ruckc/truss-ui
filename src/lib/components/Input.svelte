@@ -56,7 +56,7 @@
 	.control[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 	input {
 		flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none;
-		color: var(--tr-on-surface); font: inherit;
+		color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min));
 	}
 	input::placeholder { color: var(--tr-placeholder); opacity: 1; }
 	.slot { display: inline-flex; align-items: center; }

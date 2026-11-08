@@ -26,6 +26,7 @@
 		toggle = 'touch',
 		open = $bindable(true),
 		position = 'absolute',
+		padding = 'md',
 		title,
 		label,
 		actions,
@@ -46,6 +47,8 @@
 		open?: boolean;
 		/** `absolute` fills the nearest positioned ancestor; `fixed` the viewport. */
 		position?: 'absolute' | 'fixed';
+		/** Body padding: `md` is 12px, `sm` 4px, `none` lets the content (a bare toolbar, a list) reach the panel edge. The header keeps its own spacing. */
+		padding?: 'none' | 'sm' | 'md';
 		title?: string;
 		/** Accessible name when there is no `title`. */
 		label?: string;
@@ -128,7 +131,7 @@
 		{#if title}
 			<header><span class="t" id="{id}-t">{title}</span>{#if actions}<div class="act">{@render actions()}</div>{/if}</header>
 		{/if}
-		<div class="body">{@render children()}</div>
+		<div class="body" data-padding={padding}>{@render children()}</div>
 	</section>
 </div>
 
@@ -153,6 +156,8 @@
 	.t { font-weight: 700; }
 	.act { display: flex; gap: 4px; margin-left: auto; }
 	.body { padding: 12px; }
+	.body[data-padding='sm'] { padding: 4px; }
+	.body[data-padding='none'] { padding: 0; }
 	.tog { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--tr-outline-variant); border-radius: 50%; background: var(--tr-surface-container-low); color: var(--tr-on-surface); cursor: pointer; box-shadow: var(--tr-elevation-1); }
 	.fp[data-toggle='always'] .tog { display: inline-flex; }
 	@media (pointer: coarse) { .fp[data-toggle='touch'] .tog { display: inline-flex; } }

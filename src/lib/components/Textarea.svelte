@@ -32,6 +32,6 @@
 
 <style>
 	.tr-control { align-items: flex-start; padding: 6px 10px; }
-	textarea { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; line-height: 1.4; }
+	textarea { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); line-height: 1.4; }
 	textarea::placeholder { color: var(--tr-placeholder); }
 </style>
