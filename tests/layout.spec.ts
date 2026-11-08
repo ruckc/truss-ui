@@ -178,7 +178,8 @@ if (wanted('Dialog'))
 				await expect(h.page.getByRole(c.alert ? 'alertdialog' : 'dialog', { name: 'Edit' })).toBeVisible();
 				await h.page.waitForTimeout(250); // the dialog scales in on open
 				const w = (await dlg.boundingBox())!.width;
-				expect(Math.round(w)).toBe({ sm: 360, md: 480, lg: 720 }[c.size as 'sm']);
+				const vw = h.page.viewportSize()!.width;
+				expect(Math.round(w)).toBe(c.size === 'full' ? vw - 32 : Math.min(vw - 32, { sm: 360, md: 480, lg: 720, xl: 1100 }[c.size as 'sm']));
 				await expect(h.stage.getByText('Footer')).toHaveCount(c.footer ? 1 : 0);
 				await expect(h.stage.getByText('Dialog body')).toBeVisible();
 				// modal: focus is trapped inside by the native dialog; Escape closes and updates the binding
