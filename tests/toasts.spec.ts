@@ -75,6 +75,23 @@ test.describe('Toasts: actions, undoable and pausing', () => {
 		expect(await log(h)).toEqual(['run']);
 	});
 
+	test('toasts slide in, but not when the user prefers reduced motion', async ({ h }) => {
+		const animating = () => h.page.evaluate(() => document.querySelector('.tr-toaster .toast:last-child')!.getAnimations().length);
+		const id = await h.page.evaluate(() => (window as any).__toast.toasts.push('Moving', { timeout: 0 }));
+		await expect(toastsIn(h)).toHaveCount(1);
+		expect(await animating()).toBeGreaterThan(0);
+		await h.page.evaluate((i) => (window as any).__toast.toasts.dismiss(i), id);
+		await expect(toastsIn(h)).toHaveCount(0);
+		await h.page.emulateMedia({ reducedMotion: 'reduce' });
+		try {
+			await h.page.evaluate(() => (window as any).__toast.toasts.push('Still', { timeout: 0 }));
+			await expect(toastsIn(h)).toHaveCount(1);
+			expect(await animating()).toBe(0);
+		} finally {
+			await h.page.emulateMedia({ reducedMotion: null });
+		}
+	});
+
 	test('hovering a toast pauses its auto-dismiss until the pointer leaves', async ({ h }) => {
 		// no entrance animation: Playwright waits for a moving element to settle before hovering it, and on a busy
 		// machine that wait could outlast the toast's timeout

@@ -10,6 +10,10 @@
 
 	const glyph = { primary: 'info', success: 'success', warning: 'warning', danger: 'error' } as const;
 
+	// Svelte transitions are driven from script, so the stylesheet's prefers-reduced-motion rule does not reach them:
+	// ask the media query when a toast enters or leaves (transitions only ever run in the browser).
+	const slide = () => ({ y: 16, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160 });
+
 	// The timer pauses while the pointer is over a toast or focus is inside it, and resumes once both have left.
 	function enter(id: number) {
 		toasts.pause(id);
@@ -33,7 +37,7 @@
 			data-intent={t.intent}
 			role={t.intent === 'danger' ? 'alert' : 'status'}
 			aria-busy={t.busy || undefined}
-			transition:fly={{ y: 16, duration: 160 }}
+			transition:fly={slide()}
 			onpointerenter={() => enter(t.id)}
 			onpointerleave={(e) => leave(e, t.id)}
 			onfocusin={() => enter(t.id)}
