@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import type { HTMLButtonAttributes } from 'svelte/elements';
 import type { DialogIntent } from './dialogs.svelte.js';
 
 /** An option of a `select`, `combobox` or `multiselect` field. */
@@ -10,6 +11,16 @@ export type FormMessage = string | null | undefined | false | void;
 /** The current value of every field, keyed by `name`. Passed to `validate`, `disabled` and `visible`. */
 export type FormAll = Record<string, any>;
 
+/**
+ * A fixed default value, or a function that returns one. The function runs every time the dialog opens and receives the
+ * values resolved so far (fields before this one, in `fields` order), so a default can depend on earlier fields.
+ * A function is always called: to default a `custom` field to a function value, wrap it.
+ */
+export type FormDefault<D> = D | ((all: FormAll) => D);
+
+/** HTML attributes for the submit or cancel button (`data-testid`, `aria-label`, `class`, ...). The wiring (`type`, `form`, `disabled`, `onclick`) stays under the dialog's control. */
+export type FormButtonAttrs = Omit<HTMLButtonAttributes, 'children' | 'type' | 'form' | 'disabled' | 'onclick'>;
+
 type Common<V> = {
 	/** Key of this field in the result values. Must be unique within `fields`. */
 	name: string;
@@ -20,8 +31,9 @@ type Common<V> = {
 	/** Help text under the field (the description of a `checkbox`/`switch`), linked to the control with `aria-describedby`. */
 	hint?: string;
 	/**
-	 * Value of `data-testid` on the field's wrapper element. Defaults to `form-field-<name>`.
-	 * The control inside is reachable by its label (`getByLabel`).
+	 * Value of `data-testid` on the field's control (the input, textarea, or the select / date / duration trigger button),
+	 * so `getByTestId` lands where you type. Defaults to `form-field-<name>`. A `custom` field gets it in `attrs`
+	 * (`data-testid`) to spread onto your control. The wrapper keeps `data-field="<name>"` for locating the whole field.
 	 */
 	testid?: string;
 	/** Runs on submit after the `required` check, sync or async. Return a message to keep the dialog open with the error shown on this field. `all` holds every field's current value. */
@@ -33,34 +45,34 @@ type Common<V> = {
 };
 
 /** A single-line text field. Value: `string`. */
-export type TextField = Common<string> & { type: 'text'; default?: string; placeholder?: string; /** Native input type, e.g. `email` or `password`. */ inputType?: 'text' | 'email' | 'password' | 'url' | 'tel' };
+export type TextField = Common<string> & { type: 'text'; default?: FormDefault<string>; placeholder?: string; /** Native input type, e.g. `email` or `password`. */ inputType?: 'text' | 'email' | 'password' | 'url' | 'tel' };
 /** A multi-line text field (Enter adds a line; Ctrl/Cmd+Enter submits). Value: `string`. */
-export type TextareaField = Common<string> & { type: 'textarea'; default?: string; placeholder?: string };
+export type TextareaField = Common<string> & { type: 'textarea'; default?: FormDefault<string>; placeholder?: string };
 /** A number field. Value: `number | null` (`null` when empty), or `number` when `required: true`. */
-export type NumberField = Common<number | null> & { type: 'number'; default?: number | null; placeholder?: string; min?: number; max?: number; step?: number };
-/** A single choice from `options`. Value: the chosen option's `value`, or `''` when nothing is chosen. */
-export type SelectField = Common<string> & { type: 'select'; options: readonly FormOption[]; default?: string; placeholder?: string };
+export type NumberField = Common<number | null> & { type: 'number'; default?: FormDefault<number | null>; placeholder?: string; min?: number; max?: number; step?: number };
+/** A single choice from `options`. Value: the chosen option's `value`, or `undefined` while nothing is chosen (the placeholder shows; with `required` it must be chosen). `''` is an ordinary option value. */
+export type SelectField = Common<string> & { type: 'select'; options: readonly FormOption[]; default?: FormDefault<string>; placeholder?: string };
 /** A searchable text field with suggestions from `options`. Value: `string`. */
-export type ComboboxField = Common<string> & { type: 'combobox'; options: readonly FormOption[]; default?: string; placeholder?: string; /** Accept free text as the value. */ allowCustom?: boolean };
+export type ComboboxField = Common<string> & { type: 'combobox'; options: readonly FormOption[]; default?: FormDefault<string>; placeholder?: string; /** Accept free text as the value. */ allowCustom?: boolean };
 /** Several choices from `options`. Value: `string[]` of option values. */
-export type MultiselectField = Common<string[]> & { type: 'multiselect'; options: readonly FormOption[]; default?: readonly string[]; placeholder?: string; /** Offer to create new values from typed text. */ allowCreate?: boolean };
+export type MultiselectField = Common<string[]> & { type: 'multiselect'; options: readonly FormOption[]; default?: FormDefault<readonly string[]>; placeholder?: string; /** Offer to create new values from typed text. */ allowCreate?: boolean };
 /** A checkbox. Value: `boolean`. With `required` it must be checked. */
 export type CheckboxField = Common<boolean> & { type: 'checkbox'; default?: boolean };
 /** A switch. Value: `boolean`. With `required` it must be on. */
 export type SwitchField = Common<boolean> & { type: 'switch'; default?: boolean };
 /** A date picker. Value: `YYYY-MM-DD`, or `''` when empty. */
-export type DateField = Common<string> & { type: 'date'; default?: string; min?: string; max?: string; placeholder?: string };
+export type DateField = Common<string> & { type: 'date'; default?: FormDefault<string>; min?: string; max?: string; placeholder?: string };
 /** A date and time picker. Value: local `YYYY-MM-DDTHH:MM`, or `''` when empty. */
-export type DateTimeField = Common<string> & { type: 'datetime'; default?: string; min?: string; max?: string };
+export type DateTimeField = Common<string> & { type: 'datetime'; default?: FormDefault<string>; min?: string; max?: string };
 /** A duration input. Value: seconds, `number | null` (`number` when `required: true`). */
-export type DurationField = Common<number | null> & { type: 'duration'; default?: number | null; min?: number; max?: number; placeholder?: string };
+export type DurationField = Common<number | null> & { type: 'duration'; default?: FormDefault<number | null>; min?: number; max?: number; placeholder?: string };
 /** A tag list. Value: `string[]`. */
-export type TagsField = Common<string[]> & { type: 'tags'; default?: readonly string[]; placeholder?: string; allowDuplicates?: boolean };
+export type TagsField = Common<string[]> & { type: 'tags'; default?: FormDefault<readonly string[]>; placeholder?: string; allowDuplicates?: boolean };
 /**
  * A field whose control you render with the `custom` snippet of `<FormDialog>` / `dialogs.form()`.
  * Value: `unknown` (whatever the snippet passes to `set`); starts at `default`.
  */
-export type CustomField = Common<unknown> & { type: 'custom'; default?: unknown };
+export type CustomField = Common<unknown> & { type: 'custom'; default?: FormDefault<unknown> };
 
 /** One field of a form. `type` selects the control and the value type. */
 export type FormField =
@@ -76,7 +88,7 @@ type Needed<E, V, Empty> = E extends { required: true } ? V : V | Empty;
 export type FieldValue<E extends FormField> =
 	E extends { type: 'text' | 'textarea' | 'combobox' | 'date' | 'datetime' } ? string
 	: E extends { type: 'number' | 'duration' } ? Needed<E, number, null>
-	: E extends { type: 'select'; options: infer O extends readonly { value: string }[] } ? Needed<E, O[number]['value'], ''>
+	: E extends { type: 'select'; options: infer O extends readonly { value: string }[] } ? Needed<E, O[number]['value'], undefined>
 	: E extends { type: 'multiselect' | 'tags' } ? string[]
 	: E extends { type: 'checkbox' | 'switch' } ? boolean
 	: unknown;
@@ -97,14 +109,16 @@ export type FormCustomContext = {
 	field: CustomField;
 	/** Current value. */
 	value: unknown;
+	/** Current value of every field, keyed by `name`. */
+	all: FormAll;
 	/** Update the value (clears this field's error). */
 	set: (value: unknown) => void;
 	/** The error message of this field, if any. */
 	error: string | undefined;
 	/** Put on the control: the `<label>` of the field points at it. */
 	id: string;
-	/** Spread onto the control: `aria-invalid`, `aria-describedby`, `aria-required` and `disabled`. */
-	attrs: { 'aria-invalid'?: true; 'aria-describedby'?: string; 'aria-required'?: true; disabled?: true };
+	/** Spread onto the control: `data-testid` (the field's `testid`), `aria-invalid`, `aria-describedby`, `aria-required` and `disabled`. */
+	attrs: { 'data-testid': string; 'aria-invalid'?: true; 'aria-describedby'?: string; 'aria-required'?: true; disabled?: true };
 	disabled: boolean;
 };
 
@@ -121,7 +135,11 @@ export type FormOptions<F extends readonly FormField[] = readonly FormField[]> =
 	cancelLabel?: string;
 	intent?: DialogIntent;
 	/** Dialog width, as on `<Dialog>`. Defaults to `md`. */
-	size?: 'sm' | 'md' | 'lg';
+	size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+	/** Extra attributes for the submit button, e.g. `{ 'data-testid': 'save' }`. */
+	submitAttrs?: FormButtonAttrs;
+	/** Extra attributes for the cancel button, e.g. `{ 'data-testid': 'cancel' }`. */
+	cancelAttrs?: FormButtonAttrs;
 	/**
 	 * Called with the validated values. May be async: the dialog then stays open and busy (fields, Cancel, Escape and the
 	 * close button disabled) until it settles. A thrown error, or a returned `{ fieldErrors, error }`, shows inline and keeps

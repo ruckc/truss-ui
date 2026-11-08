@@ -58,12 +58,12 @@ test.describe('FormDialog: fields', () => {
 		]);
 	});
 
-	test('untouched fields give blank values and the default of a numeric field', async ({ h }) => {
+	test('untouched fields give blank values (a select stays unset) and the default of a numeric field', async ({ h }) => {
 		await mountForm(h);
 		await save(h).click();
 		await expect(dlg(h)).toBeHidden();
 		await expect.poll(() => closed(h)).toEqual([
-			{ name: '', notes: '', count: 1, role: '', branch: '', scopes: [], agree: false, notify: false, due: '', starts: '', ttl: null, labels: [] }
+			{ name: '', notes: '', count: 1, branch: '', scopes: [], agree: false, notify: false, due: '', starts: '', ttl: null, labels: [] }
 		]);
 	});
 
@@ -134,10 +134,10 @@ test.describe('FormDialog: required and validation', () => {
 		await expect(d.getByLabel('Name *', { exact: true })).toHaveAttribute('aria-required', 'true');
 		await save(h).click();
 		for (const [name, label] of [['name', 'Name'], ['notes', 'Notes'], ['role', 'Role'], ['branch', 'Branch'], ['scopes', 'Scopes'], ['agree', 'I agree'], ['notify', 'Notify me'], ['due', 'Due date'], ['starts', 'Starts'], ['ttl', 'Expires after'], ['labels', 'Labels'], ['extra', 'Extra']]) {
-			await expect(d.getByTestId(`form-field-${name}`)).toContainText(`${label} is required`);
+			await expect(d.locator(`[data-field="${name}"]`)).toContainText(`${label} is required`);
 		}
 		// number has a default, so it is not an error
-		await expect(d.getByTestId('form-field-count')).not.toContainText('is required');
+		await expect(d.locator('[data-field="count"]')).not.toContainText('is required');
 		await expect(d.getByLabel('Name *', { exact: true })).toBeFocused();
 		await expect(d.getByRole('status')).toContainText('12 errors: Name is required');
 		await expect.poll(() => closed(h)).toEqual([]);
@@ -149,7 +149,7 @@ test.describe('FormDialog: required and validation', () => {
 		}
 		// editing clears that field's error and the invalid mark
 		await d.getByLabel('Name *', { exact: true }).fill('x');
-		await expect(d.getByTestId('form-field-name')).not.toContainText('is required');
+		await expect(d.locator('[data-field="name"]')).not.toContainText('is required');
 		await expect(d.getByLabel('Name *', { exact: true })).not.toHaveAttribute('aria-invalid');
 		await expect(d.getByRole('status')).toContainText('11 errors');
 	});
@@ -168,8 +168,8 @@ test.describe('FormDialog: required and validation', () => {
 		await d.getByLabel('Code').fill('ab');
 		await d.getByLabel('Again').fill('x');
 		await save(h).click();
-		await expect(d.getByTestId('form-field-code')).toContainText('Too short');
-		await expect(d.getByTestId('form-field-again')).toContainText('Must match');
+		await expect(d.locator('[data-field="code"]')).toContainText('Too short');
+		await expect(d.locator('[data-field="again"]')).toContainText('Must match');
 		await expect(d.getByLabel('Code')).toBeFocused();
 		await d.getByLabel('Code').fill('abc');
 		await d.getByLabel('Again').fill('abc');
@@ -197,7 +197,7 @@ test.describe('FormDialog: required and validation', () => {
 		await expect(d.locator('form')).toHaveAttribute('aria-busy', 'true');
 		await expect(d.getByRole('button', { name: 'Cancel' })).toBeDisabled();
 		await release(h, 'v');
-		await expect(d.getByTestId('form-field-user')).toContainText('Already taken');
+		await expect(d.locator('[data-field="user"]')).toContainText('Already taken');
 		await expect(d.locator('form')).not.toHaveAttribute('aria-busy');
 		await expect(d.getByLabel('User')).toBeFocused();
 		await d.getByLabel('User').fill('free');
@@ -227,7 +227,7 @@ test.describe('FormDialog: required and validation', () => {
 		await expect(d.getByLabel('Advanced option')).toHaveCount(0);
 		await d.getByLabel('Locked field').fill('v'); // enabled and valid for now... required satisfied but validate fails
 		await save(h).click();
-		await expect(d.getByTestId('form-field-locked')).toContainText('never');
+		await expect(d.locator('[data-field="locked"]')).toContainText('never');
 		await d.getByRole('switch', { name: 'Lock' }).check();
 		await expect(d.getByLabel('Locked field')).toBeDisabled();
 		await save(h).click();
@@ -247,7 +247,7 @@ test.describe('FormDialog: required and validation', () => {
 		await h.page.getByRole('option', { name: 'B' }).click();
 		await expect(d.getByLabel('Detail *')).toBeVisible();
 		await save(h).click();
-		await expect(d.getByTestId('form-field-detail')).toContainText('Detail is required');
+		await expect(d.locator('[data-field="detail"]')).toContainText('Detail is required');
 		await d.getByRole('combobox', { name: 'Kind' }).click();
 		await h.page.getByRole('option', { name: 'A' }).click();
 		await expect(d.getByLabel('Detail *')).toHaveCount(0);
@@ -311,7 +311,7 @@ test.describe('FormDialog: onsubmit', () => {
 		const d = dlg(h);
 		await d.getByLabel('B').fill('bad');
 		await save(h).click();
-		await expect(d.getByTestId('form-field-b')).toContainText('B is taken');
+		await expect(d.locator('[data-field="b"]')).toContainText('B is taken');
 		await expect(d.getByRole('alert')).toHaveText('Could not save');
 		await expect(d.getByLabel('B')).toBeFocused();
 		await expect(d.getByLabel('B')).toHaveAttribute('aria-invalid', 'true');
@@ -364,7 +364,7 @@ test.describe('FormDialog: keyboard and dismissal', () => {
 	test('a custom field with no control focuses nothing', async ({ h }) => {
 		await mountForm(h, { combo: { withCustom: false }, fields: `() => [{ name: 'x', type: 'custom', label: 'X' }]` });
 		await expect(dlg(h).getByLabel('X')).toHaveCount(0);
-		await expect(dlg(h).getByTestId('form-field-x')).toBeAttached();
+		await expect(dlg(h).locator('[data-field="x"]')).toBeAttached();
 		await save(h).click();
 		await expect.poll(() => closed(h)).toEqual([{}]);
 	});
@@ -468,21 +468,95 @@ test.describe('FormDialog: accessibility and test ids', () => {
 		await expect(dlg(h).getByRole('status')).toHaveText('');
 	});
 
-	test('each field wrapper forwards a test id: form-field-<name> or the field\'s own', async ({ h }) => {
+	test('the test id sits on the control; the wrapper keeps data-field', async ({ h }) => {
 		const fields = `() => [
 			{ name: 'first', type: 'text', label: 'First' },
-			{ name: 'second', type: 'text', label: 'Second', testid: 'my-second' }
+			{ name: 'second', type: 'text', label: 'Second', testid: 'my-second' },
+			{ name: 'pick', type: 'select', label: 'Pick', options: [{ value: 'a', label: 'A' }] }
 		]`;
 		await mountForm(h, { fields });
 		const d = dlg(h);
-		await expect(d.getByTestId('form-field-first')).toHaveAttribute('data-field', 'first');
-		await expect(d.getByTestId('form-field-first')).toHaveAttribute('data-type', 'text');
-		await expect(d.getByTestId('my-second')).toHaveAttribute('data-field', 'second');
+		await expect(d.getByTestId('form-field-first')).toHaveJSProperty('tagName', 'INPUT');
+		await d.getByTestId('form-field-first').fill('typed');
+		await expect(d.getByLabel('First')).toHaveValue('typed');
+		await expect(d.getByTestId('my-second')).toHaveJSProperty('tagName', 'INPUT');
 		await expect(d.getByTestId('form-field-second')).toHaveCount(0);
+		await expect(d.getByTestId('form-field-pick')).toHaveJSProperty('tagName', 'BUTTON');
+		await expect(d.locator('[data-field="first"]')).toHaveAttribute('data-type', 'text');
+		await expect(d.locator('[data-field="first"]')).not.toHaveAttribute('data-testid');
 		await mountForm(h);
-		for (const n of ['name', 'notes', 'count', 'role', 'branch', 'scopes', 'agree', 'notify', 'due', 'starts', 'ttl', 'labels', 'extra']) {
-			await expect(dlg(h).getByTestId(`form-field-${n}`)).toHaveAttribute('data-field', n);
+		for (const n of ['name', 'notes', 'count', 'role', 'branch', 'scopes', 'agree', 'notify', 'due', 'starts', 'ttl', 'labels']) {
+			await expect(dlg(h).getByTestId(`form-field-${n}`)).toHaveCount(1);
+			await expect(dlg(h).locator(`[data-field="${n}"]`).getByTestId(`form-field-${n}`)).toHaveCount(1);
+			await expect(dlg(h).locator(`[data-field="${n}"]`)).not.toHaveAttribute('data-testid');
 		}
+		// a custom control gets it through attrs
+		await expect(dlg(h).getByTestId('custom-input')).toHaveAttribute('data-field-testid', 'form-field-extra');
+	});
+
+	test('submitAttrs and cancelAttrs land on the buttons without breaking the wiring', async ({ h }) => {
+		await h.mount('FormDialog', BASE, { props: { submitAttrs: { 'data-testid': 'go', 'aria-label': 'Go now', type: 'button', form: 'nope' }, cancelAttrs: { 'data-testid': 'nope', class: 'extra' } }, fns: { fields: `() => [{ name: 'a', type: 'text', label: 'A' }]` } });
+		await expect(dlg(h).getByTestId('go')).toHaveAttribute('type', 'submit');
+		await expect(dlg(h).getByTestId('go')).toHaveAttribute('data-submit', 'true');
+		await expect(dlg(h).getByTestId('nope')).toHaveClass(/extra/);
+		await dlg(h).getByTestId('go').click();
+		await expect.poll(() => closed(h)).toEqual([{ a: '' }]);
+		await h.stage.getByRole('button', { name: 'Reopen' }).click();
+		await dlg(h).getByTestId('nope').click();
+		await expect(dlg(h)).toBeHidden();
+		await expect.poll(async () => (await closed(h)).at(-1)).toBeNull();
+	});
+
+	test('a function default runs on every open and sees the earlier fields; plain defaults follow the current fields', async ({ h }) => {
+		const fields = `() => { window.__n = (window.__n ?? 0) + 0; return [
+			{ name: 'a', type: 'text', label: 'A', default: () => 'run-' + (window.__n = window.__n + 1) },
+			{ name: 'b', type: 'text', label: 'B', default: (all) => all.a + '!' },
+			{ name: 'c', type: 'tags', label: 'C', default: () => ['t'] },
+			{ name: 'd', type: 'text', label: 'D', default: () => undefined }
+		]; }`;
+		await mountForm(h, { fields });
+		const d = dlg(h);
+		await expect(d.getByLabel('A', { exact: true })).toHaveValue('run-1');
+		await expect(d.getByLabel('B', { exact: true })).toHaveValue('run-1!');
+		await expect(d.getByLabel('D', { exact: true })).toHaveValue('');
+		await d.getByLabel('A', { exact: true }).fill('edited');
+		await d.getByRole('button', { name: 'Cancel' }).click();
+		await h.stage.getByRole('button', { name: 'Reopen' }).click();
+		await expect(d.getByLabel('A', { exact: true })).toHaveValue('run-2');
+		await expect(d.getByLabel('B', { exact: true })).toHaveValue('run-2!');
+		await save(h).click();
+		await expect.poll(() => closed(h)).toEqual([null, { a: 'run-2', b: 'run-2!', c: ['t'], d: '' }]);
+	});
+
+	test('select: unset until chosen, a required select needs a choice, and an empty-string option is a real value', async ({ h }) => {
+		const fields = `() => [
+			{ name: 's', type: 'select', label: 'S', placeholder: 'Pick one', options: [{ value: '', label: 'None' }, { value: 'x', label: 'X' }] },
+			{ name: 'r', type: 'select', label: 'R', required: true, options: [{ value: '', label: 'Blank' }, { value: 'y', label: 'Y' }] }
+		]`;
+		await mountForm(h, { fields });
+		const d = dlg(h);
+		await expect(d.getByRole('combobox', { name: 'S' })).toContainText('Pick one');
+		await save(h).click();
+		await expect(d.locator('[data-field="r"]')).toContainText('R is required');
+		await d.getByRole('combobox', { name: 'S' }).click();
+		await h.page.getByRole('option', { name: 'None' }).click();
+		await d.getByRole('combobox', { name: 'R *' }).click();
+		await h.page.getByRole('option', { name: 'Blank' }).click();
+		await expect(d.locator('[data-field="r"]')).not.toContainText('is required');
+		await save(h).click();
+		await expect.poll(() => closed(h)).toEqual([{ s: '', r: '' }]);
+		await h.stage.getByRole('button', { name: 'Reopen' }).click();
+		await expect(d.getByRole('combobox', { name: 'S' })).toContainText('Pick one');
+		await save(h).click();
+		await expect(d.locator('[data-field="r"]')).toContainText('R is required');
+	});
+
+	test('a custom field receives every current value as all', async ({ h }) => {
+		const fields = `() => [{ name: 'n', type: 'text', label: 'N', default: 'v' }, { name: 'x', type: 'custom', label: 'X', default: 'start' }]`;
+		await mountForm(h, { fields });
+		await expect(dlg(h).getByTestId('custom-all')).toHaveText('{"n":"v","x":"start"}');
+		await dlg(h).getByLabel('N', { exact: true }).fill('w');
+		await expect(dlg(h).getByTestId('custom-all')).toHaveText('{"n":"w","x":"start"}');
 	});
 
 	test('a custom field receives value, set, error and ARIA attributes through the snippet', async ({ h }) => {
@@ -493,7 +567,7 @@ test.describe('FormDialog: accessibility and test ids', () => {
 		await expect(dlg(h).getByLabel('X *')).toHaveAttribute('aria-required', 'true');
 		await c.fill('bad');
 		await save(h).click();
-		await expect(dlg(h).getByTestId('form-field-x')).toContainText('Not that');
+		await expect(dlg(h).locator('[data-field="x"]')).toContainText('Not that');
 		await expect(c).toHaveAttribute('aria-invalid', 'true');
 		await expect(c).toBeFocused();
 		await c.fill('lock');
@@ -507,9 +581,13 @@ test.describe('FormDialog: accessibility and test ids', () => {
 		expect(await h.audit()).toEqual([]);
 	});
 
-	test('sizes set the dialog width class', async ({ h }) => {
-		await mountForm(h, { combo: { size: 'sm' } });
-		await expect(h.stage.locator('dialog')).toHaveAttribute('data-size', 'sm');
+	test('sizes set the dialog width class, including xl and full', async ({ h }) => {
+		for (const size of ['sm', 'lg', 'xl', 'full'] as const) {
+			await mountForm(h, { combo: { size } });
+			await expect(h.stage.locator('dialog')).toHaveAttribute('data-size', size);
+		}
+		const vw = h.page.viewportSize()!.width;
+		expect((await h.stage.locator('dialog').boundingBox())!.width).toBeGreaterThan(Math.min(vw, 1100) - 80);
 	});
 });
 
@@ -542,6 +620,17 @@ test.describe('dialogs.form()', () => {
 		await expect.poll(() => result(h)).toBe('null');
 	});
 
+	test('submitAttrs, cancelAttrs and a large size pass through dialogs.form()', async ({ h }) => {
+		await open(h, `dialogs.form({ title: 'Invite', size: 'xl', submitAttrs: { 'data-testid': 'ok' }, cancelAttrs: { 'data-testid': 'no' }, fields: [{ name: 'email', type: 'text', label: 'Email', default: () => 'a@b.c' }, { name: 'r', type: 'select', label: 'R', options: [{ value: 'a', label: 'A' }] }] })`);
+		await expect(form(h)).toHaveAttribute('data-size', 'xl');
+		await expect(form(h).getByTestId('form-field-email')).toHaveValue('a@b.c');
+		await form(h).getByTestId('ok').click();
+		await expect.poll(() => result(h)).toEqual({ email: 'a@b.c' });
+		await open(h, `dialogs.form({ title: 'Invite', cancelAttrs: { 'data-testid': 'no' }, fields: [] })`);
+		await form(h).getByTestId('no').click();
+		await expect.poll(() => result(h)).toBe('null');
+	});
+
 	test('resolves null on Escape', async ({ h }) => {
 		await open(h, `dialogs.form({ title: 'Invite', fields: [{ name: 'email', type: 'text', label: 'Email' }] })`);
 		await expect(form(h)).toBeVisible();
@@ -558,7 +647,7 @@ test.describe('dialogs.form()', () => {
 		})`);
 		await form(h).getByLabel('Email *').fill('dup@x.y');
 		await form(h).getByLabel('Email *').press('Enter');
-		await expect(form(h).getByTestId('form-field-email')).toContainText('Already invited');
+		await expect(form(h).locator('[data-field="email"]')).toContainText('Already invited');
 		expect(await result(h)).toBeUndefined();
 		await form(h).getByLabel('Email *').fill('new@x.y');
 		await form(h).getByLabel('Email *').press('Enter');

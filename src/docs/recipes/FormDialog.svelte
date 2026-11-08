@@ -42,7 +42,7 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 	const types = `// the result type is inferred from \`fields\` written in place
 //   text, textarea, combobox, date, datetime  string
 //   number, duration                          number | null   (number with required: true)
-//   select                                    the options' values | ''   (without '' with required: true)
+//   select                                    the options' values | undefined   (undefined = not chosen; '' is just an option value)
 //   multiselect, tags                         string[]
 //   checkbox, switch                          boolean
 //   custom                                    unknown`;
@@ -68,13 +68,25 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 	(it is still in the result) but is not validated.
 </p>
 
+<h3>Defaults</h3>
+<p>
+	Values reset to each field's <code>default</code> every time the dialog opens. A <code>default</code> can be a value or a function <code>(all) =&gt; value</code> that runs on each open and sees the fields before it
+	(for example <code>default: () =&gt; new Date().toISOString().slice(0, 10)</code>). A <code>select</code> with no default is <code>undefined</code> (the placeholder shows) until chosen, like <code>Select</code>.
+</p>
+
+<h3>Buttons and size</h3>
+<p>
+	<code>submitAttrs</code> and <code>cancelAttrs</code> put HTML attributes on the buttons (<code>{`{ 'data-testid': 'save' }`}</code>), on both <code>&lt;FormDialog&gt;</code> and <code>dialogs.form()</code>.
+	<code>size</code> takes <code>sm</code>, <code>md</code>, <code>lg</code>, <code>xl</code> and <code>full</code>, as <code>Dialog</code> does.
+</p>
+
 <h3>Custom fields</h3>
-<p>The <code>custom</code> snippet renders every <code>type: 'custom'</code> field. Put <code>id</code> on the control (the label points at it) and spread <code>attrs</code> for <code>aria-invalid</code>, <code>aria-describedby</code> and <code>aria-required</code>.</p>
+<p>The <code>custom</code> snippet renders every <code>type: 'custom'</code> field. Put <code>id</code> on the control (the label points at it) and spread <code>attrs</code> for <code>data-testid</code>, <code>aria-invalid</code>, <code>aria-describedby</code> and <code>aria-required</code>. <code>all</code> holds every field's current value.</p>
 <pre><code>{custom}</code></pre>
 
 <h3>Accessibility and tests</h3>
 <ul>
 	<li>The description is linked to the dialog with <code>aria-describedby</code>; controls get <code>aria-invalid</code>, <code>aria-required</code> and <code>aria-describedby</code> (hint and error).</li>
 	<li>Validation errors are summarised in a polite live region; a form-level error uses <code>role="alert"</code>.</li>
-	<li>Each field sits in a wrapper with <code>data-field="name"</code> and <code>data-testid</code>: set <code>testid</code> on the field, or it is <code>form-field-&lt;name&gt;</code>. Reach controls by label (<code>getByLabel</code>).</li>
+	<li>Each field sits in a wrapper with <code>data-field="name"</code>. The control itself carries <code>data-testid</code>: set <code>testid</code> on the field, or it is <code>form-field-&lt;name&gt;</code>, so <code>getByTestId</code> lands on the input (a fix: it used to be on the wrapper). Controls are also reachable by label (<code>getByLabel</code>).</li>
 </ul>

@@ -12,6 +12,8 @@
 		hint = false,
 		withCustom = true,
 		size = 'md',
+		submitAttrs = undefined,
+		cancelAttrs = undefined,
 		fields,
 		onsubmit
 	}: {
@@ -22,7 +24,9 @@
 		required?: boolean;
 		hint?: boolean;
 		withCustom?: boolean;
-		size?: 'sm' | 'md' | 'lg';
+		size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+		submitAttrs?: Record<string, string>;
+		cancelAttrs?: Record<string, string>;
 		/** Replaces the built-in field list (tests pass their own, with callbacks, through the `fns` mount option). */
 		fields?: FormField[];
 		onsubmit?: (values: any) => unknown;
@@ -60,7 +64,7 @@
 		root.dataset.density = density;
 		if (mode === 'imperative') {
 			dialogs
-				.form({ title: 'Create token', description: description ? 'Tokens can be revoked at any time.' : undefined, fields: list, size, onsubmit, custom: withCustom ? customBody : undefined })
+				.form({ title: 'Create token', description: description ? 'Tokens can be revoked at any time.' : undefined, fields: list, size, submitAttrs, cancelAttrs, onsubmit, custom: withCustom ? customBody : undefined })
 				.then((v) => { if (!dead) result(v); });
 		}
 		return () => {
@@ -73,7 +77,8 @@
 </script>
 
 {#snippet customBody(ctx: FormCustomContext)}
-	<input id={ctx.id} data-testid="custom-input" value={(ctx.value as string) ?? ''} oninput={(e) => ctx.set(e.currentTarget.value)} {...ctx.attrs} />
+	<input id={ctx.id} value={(ctx.value as string) ?? ''} oninput={(e) => ctx.set(e.currentTarget.value)} {...ctx.attrs} data-testid="custom-input" data-field-testid={ctx.attrs['data-testid']} />
+	<code data-testid="custom-all">{JSON.stringify(ctx.all, (_, v) => (v === null ? "" : v))}</code>
 {/snippet}
 
 {#if mode === 'declarative'}
@@ -83,6 +88,8 @@
 		description={description ? 'Tokens can be revoked at any time.' : undefined}
 		fields={list}
 		{size}
+		{submitAttrs}
+		{cancelAttrs}
 		{onsubmit}
 		custom={withCustom ? customBody : undefined}
 		onclose={(v) => closed(v)}

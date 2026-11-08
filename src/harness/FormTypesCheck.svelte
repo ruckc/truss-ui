@@ -27,9 +27,18 @@
 		{ name: 'x', type: 'custom', label: 'X' }
 	] as const;
 	assert<Equal<FormValues<typeof fields>, {
-		title: string; bio: string; count: number | null; limit: number; role: 'a' | 'b' | ''; must: 'x'; branch: string; scopes: string[];
+		title: string; bio: string; count: number | null; limit: number; role: 'a' | 'b' | undefined; must: 'x'; branch: string; scopes: string[];
 		agree: boolean; on: boolean; due: string; at: string; ttl: number | null; ttlReq: number; tags: string[]; x: unknown;
 	}>>();
+
+	// defaults may be values or functions, and a non-required select is `undefined` until chosen
+	const withDefaults = [
+		{ name: 'a', type: 'text', label: 'A', default: (all: Record<string, any>) => String(all.x ?? '') },
+		{ name: 'b', type: 'number', label: 'B', default: () => 3 },
+		{ name: 'c', type: 'tags', label: 'C', default: () => ['x'] },
+		{ name: 'd', type: 'select', label: 'D', options: [{ value: '', label: 'None' }, { value: 'k', label: 'K' }] }
+	] as const;
+	assert<Equal<FormValues<typeof withDefaults>['d'], '' | 'k' | undefined>>();
 
 	// the declarative component infers it from `fields` written in place, so `onsubmit` is typed
 	const takeString = (_: string) => {};
@@ -45,9 +54,9 @@
 				{ name: 'push', type: 'switch', label: 'Push' },
 				{ name: 'age', type: 'number', label: 'Age', validate: (v) => (v === null || v > 0 ? null : 'Positive') }
 			],
-			onsubmit: (v) => { assert<Equal<typeof v.base, 'main' | 'dev' | ''>>(); }
+			onsubmit: (v) => { assert<Equal<typeof v.base, 'main' | 'dev' | undefined>>(); }
 		});
-		assert<Equal<typeof r, { branch: string; base: 'main' | 'dev' | ''; push: boolean; age: number | null } | null>>();
+		assert<Equal<typeof r, { branch: string; base: 'main' | 'dev' | undefined; push: boolean; age: number | null } | null>>();
 		if (r) { takeString(r.branch); takeBool(r.push); }
 	}
 	void ask;
@@ -56,6 +65,9 @@
 <FormDialog
 	bind:open
 	title="Invite"
+	size="xl"
+	submitAttrs={{ 'data-testid': 'send', 'aria-label': 'Send' }}
+	cancelAttrs={{ class: 'x' }}
 	fields={[
 		{ name: 'email', type: 'text', label: 'Email', inputType: 'email', required: true },
 		{ name: 'role', type: 'select', label: 'Role', options: [{ value: 'viewer', label: 'Viewer' }, { value: 'admin', label: 'Admin' }] },
@@ -64,7 +76,7 @@
 	onsubmit={(v) => {
 		takeString(v.email);
 		takeBool(v.notify);
-		assert<Equal<typeof v.role, 'viewer' | 'admin' | ''>>();
+		assert<Equal<typeof v.role, 'viewer' | 'admin' | undefined>>();
 	}}
 	onclose={(v) => { if (v) takeString(v.email); }}
 />
