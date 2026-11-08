@@ -62,6 +62,8 @@ const codeFiles = [
 	{ path: 'README.md', status: 'deleted', old: '# hello\n', new: '' },
 	{ path: 'src/c.ts', oldPath: 'src/old-c.ts', old: 'let x = 1;\n', new: 'let x = 2;\n' }
 ];
+const codeMoveOld = ['alpha one', 'alpha two', 'alpha three', 'keep 1', 'keep 2', 'keep 3', 'keep 4', 'keep 5', 'keep 6', 'keep 7', 'keep 8', 'omega one', 'omega two', 'omega three', 'tail'].join('\n') + '\n';
+const codeMoveNew = ['keep 1', 'keep 2', 'keep 3', 'keep 4', 'keep 5', 'keep 6', 'keep 7', 'keep 8', 'alpha one', 'alpha two', 'alpha three', 'omega one', 'omega two', 'omega three', 'tail 2'].join('\n') + '\n';
 const codeAnnotations = [{ line: 5, text: 'Why 500?' }, { line: 5, side: 'old', text: 'Was 5' }];
 // ───────────── chat samples
 const toolInput = { path: 'src/auth.ts', options: { encoding: 'utf8', lines: [1, 80] } };
@@ -525,20 +527,20 @@ export const builders: Record<string, Builder> = {
 	}	,
 	DiffView: {
 		component: DiffView,
-		props: (c) => bind(clean({
-			old: c.source === 'text' ? codeOld : undefined, new: c.source === 'text' ? codeNew : undefined, patch: c.source === 'patch' ? codePatch : undefined,
+		props: (c) => bind(bind(clean({
+			old: c.source === 'text' ? (c.detectMoves ? codeMoveOld : codeOld) : undefined, new: c.source === 'text' ? (c.detectMoves ? codeMoveNew : codeNew) : undefined, detectMoves: c.detectMoves, virtualize: c.virtualize ? true : undefined, overview: opt(c.overview), onselect: fn('select'), patch: c.source === 'patch' ? codePatch : undefined,
 			path: c.language === 'none' ? undefined : 'src/a.ts', layout: undefined, granularity: c.granularity, collapse: c.collapse, toolbar: c.toolbar, highlight: c.language !== 'none',
 			annotations: c.annotations ? codeAnnotations : undefined,
 			annotation: c.annotations ? rich((a) => `<div data-testid="note">${a.text}</div>`) : undefined,
 			lineActions: c.actions ? rich((i) => `<button type="button" data-testid="la" aria-label="Comment on ${i.side} line ${i.number}">+</button>`) : undefined,
 			onlayout: fn('layout'), onedge: fn('edge')
-		}), 'layout', c.layout),
+		}), 'layout', c.layout), 'selection', c.selection ? { side: 'new', start: 5, end: 6 } : null),
 		settle: 300
 	},
 	DiffFiles: {
 		component: DiffFiles,
 		props: (c) => bind(bind(bind(bind(clean({
-			files: c.source === 'files' ? codeFiles : undefined, patch: c.source === 'patch' ? codePatch + ['diff --git a/img.png b/img.png', 'Binary files a/img.png and b/img.png differ', ''].join('\n') : undefined, tree: c.tree, highlight: false, onviewed: fn('viewed')
+			files: c.source === 'files' ? codeFiles : undefined, patch: c.source === 'patch' ? codePatch + ['diff --git a/img.png b/img.png', 'Binary files a/img.png and b/img.png differ', ''].join('\n') : undefined, tree: c.tree, detectMoves: c.detectMoves, virtualize: c.virtualize ? true : undefined, highlight: false, onviewed: fn('viewed')
 		}), 'layout', c.layout), 'viewed', []), 'collapsed', []), 'selected', undefined),
 		settle: 300
 	},
