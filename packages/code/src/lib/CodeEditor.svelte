@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Skeleton } from '@ruckc/truss-ui';
+	import { Skeleton, matches } from '@ruckc/truss-ui';
 	import type * as Monaco from 'monaco-editor';
-	import { loadMonaco, applyTheme, type MonacoApi } from './monaco.js';
-	import { resolveLanguage } from './lang.js';
+	import { loadMonaco, applyTheme, ensureLanguage, setJsonSchema, setupTypeScript, type MonacoApi, type TypeScriptSetup } from './monaco.js';
+	import { resolveLanguage, modelLanguage, type SqlDialect } from './lang.js';
 	import { watchTheme, fontMetrics, type Metrics } from './theme.js';
 	import { toMonacoMarker, toMonacoCompletion } from './editor-util.js';
 	import type { CodeMarker, CompletionContext, CompletionItem } from './types.js';
@@ -11,6 +11,9 @@
 	let {
 		value = $bindable(''),
 		language,
+		dialect,
+		schema,
+		typescript,
 		path,
 		readonly = false,
 		minimap = false,
@@ -31,6 +34,12 @@
 		value?: string;
 		/** A Monaco language id (`sql`, `typescript`, `yaml`, ...). Defaults to the language of `path`'s extension, else plain text. */
 		language?: string;
+		/** The SQL flavour for `language="sql"`: Monaco's tokenizer for `postgres` (`pgsql`) and `mysql`; `sqlite` is the generic SQL tokenizer plus the SQLite keywords; `standard` and `mssql` use Monaco's `sql`, which is Transact-SQL flavoured. Ignored for other languages. */
+		dialect?: SqlDialect;
+		/** For `language="json"`: a JSON schema object, or the URL of one (fetched by the JSON worker, so it must allow CORS). Drives diagnostics, completion and hover for this editor's document only. */
+		schema?: object | string;
+		/** For `language="typescript"`: compiler options and extra declaration files for Monaco's TypeScript service. The service is global; see the docs for how several editors combine. */
+		typescript?: TypeScriptSetup;
 		/** A file name or path. Each distinct path gets its own model (text, undo history, view state), so switching `path` is switching tabs. */
 		path?: string;
 		readonly?: boolean;
@@ -51,9 +60,9 @@
 		options?: Monaco.editor.IStandaloneEditorConstructionOptions;
 		/** Fires with the new text after every edit made by the user. */
 		onchange?: (value: string) => void;
-		/** Ctrl/Cmd+S. While unset, the browser's own shortcut is left alone. */
+		/** Ctrl/Cmd+S (`mod+s`) while the editor has focus; the event is stopped there so app-level truss hotkeys do not also fire. While unset, the browser's and the app's own handling is left alone. */
 		onsave?: (value: string) => void;
-		/** Ctrl/Cmd+Enter. While unset, Monaco's "insert line below" keeps the shortcut. */
+		/** Ctrl/Cmd+Enter (`mod+enter`), with the same focus and propagation rules as `onsave`. While unset, Monaco's "insert line below" keeps the shortcut. */
 		onrun?: (value: string) => void;
 		/** The Monaco editor is created: gives you the instance and the Monaco namespace for anything not covered by props. */
 		onready?: (editor: Monaco.editor.IStandaloneCodeEditor, monaco: MonacoApi) => void;
@@ -72,11 +81,13 @@
 	const views = new Map<string, Monaco.editor.ICodeEditorViewState | null>();
 	let current: string | undefined;
 	let external = false;
-	let hasSave: Monaco.editor.IContextKey<boolean> | undefined;
-	let hasRun: Monaco.editor.IContextKey<boolean> | undefined;
 	let contentSub: Monaco.IDisposable | undefined;
+	let keySub: Monaco.IDisposable | undefined;
 
 	const lang = $derived(resolveLanguage(language, path));
+	/** The Monaco language of the models: `lang`, or the SQL dialect's tokenizer once that is registered. */
+	let mlang = $state<string>();
+	const target = $derived(modelLanguage(lang, dialect));
 	const css = $derived(height === 'fill' ? '100%' : typeof height === 'number' ? `${height}px` : height);
 
 	/** The focusable Monaco editor instance, once loaded. */
@@ -87,7 +98,7 @@
 		let mdl = models.get(key);
 		if (!mdl) {
 			const uri = m.Uri.from({ scheme: 'inmemory', authority: `truss-${id}`, path: '/' + key.replace(/^\/+/, '') });
-			mdl = m.editor.createModel(value, lang, uri);
+			mdl = m.editor.createModel(value, mlang, uri);
 			models.set(key, mdl);
 		}
 		return mdl;
@@ -102,11 +113,15 @@
 				monaco = m;
 				metrics = applyTheme(m, host).metrics;
 				const ed = m.editor.create(host, { automaticLayout: true, fixedOverflowWidgets: true, scrollBeyondLastLine: false, model: null });
-				// shortcuts only claim the keys while the matching callback is set, so Monaco's own bindings stay otherwise
-				hasSave = ed.createContextKey('trussHasSave', false);
-				hasRun = ed.createContextKey('trussHasRun', false);
-				ed.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.KeyS, () => onsave?.(ed.getValue()), 'trussHasSave');
-				ed.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.Enter, () => onrun?.(ed.getValue()), 'trussHasRun');
+				// the shortcuts claim their keys only while the matching callback is set, so Monaco's own bindings (and the app's hotkeys) stay otherwise;
+				// when claimed the event stops here, before Monaco's keybinding service and before it can reach the window-level truss hotkeys
+				keySub = ed.onKeyDown((e) => {
+					const cb = matches(e.browserEvent, 'mod+s') ? onsave : matches(e.browserEvent, 'mod+enter') ? onrun : undefined;
+					if (!cb) return;
+					e.preventDefault();
+					e.stopPropagation();
+					cb(ed.getValue());
+				});
 				stop = watchTheme(host, () => (metrics = applyTheme(m, host).metrics));
 				editor = ed;
 				onready?.(ed, m);
@@ -117,16 +132,25 @@
 			dead = true;
 			stop();
 			contentSub?.dispose();
+			keySub?.dispose();
 			editor?.dispose();
 			for (const mdl of models.values()) mdl.dispose();
 			models.clear();
 		};
 	});
 
+	$effect(() => {
+		const m = monaco, id = target;
+		if (!m) return;
+		let stale = false;
+		ensureLanguage(m, id).then(() => { if (!stale) mlang = id; });
+		return () => { stale = true; };
+	});
+
 	// the model follows `path`; its text follows `value`
 	$effect(() => {
-		const m = monaco, ed = editor;
-		if (!m || !ed) return;
+		const m = monaco, ed = editor, id = mlang;
+		if (!m || !ed || !id) return;
 		const key = path ?? '';
 		const mdl = modelFor(m, key);
 		if (current !== key) {
@@ -142,7 +166,7 @@
 				onchange?.(value);
 			});
 		}
-		if (mdl.getLanguageId() !== lang) m.editor.setModelLanguage(mdl, lang);
+		if (mdl.getLanguageId() !== id) m.editor.setModelLanguage(mdl, id);
 		if (mdl.getValue() !== value) {
 			external = true;
 			ed.executeEdits('truss-bind', [{ range: mdl.getFullModelRange(), text: value }]);
@@ -171,9 +195,15 @@
 	});
 
 	$effect(() => {
-		if (!editor) return;
-		hasSave?.set(!!onsave);
-		hasRun?.set(!!onrun);
+		const m = monaco, mdl = model, s = schema;
+		if (!m || !mdl || s == null) return;
+		return setJsonSchema(m, mdl, typeof s === 'string' ? s : $state.snapshot(s));
+	});
+
+	$effect(() => {
+		const m = monaco, setup = typescript;
+		if (!m || !setup) return;
+		return setupTypeScript(m, $state.snapshot(setup));
 	});
 
 	$effect(() => {
@@ -184,13 +214,13 @@
 	});
 
 	$effect(() => {
-		const m = monaco, language = lang, on = !!completions;
-		if (!m || !on) return;
-		const d = m.languages.registerCompletionItemProvider(language, {
+		const m = monaco, id = mlang, on = !!completions;
+		if (!m || !id || !on) return;
+		const d = m.languages.registerCompletionItemProvider(id, {
 			provideCompletionItems: async (mdl, pos) => {
 				if (mdl !== model) return { suggestions: [] };
 				const w = mdl.getWordUntilPosition(pos);
-				const items = (await completions?.({ value: mdl.getValue(), language, path, line: pos.lineNumber, col: pos.column, word: w.word, prefix: mdl.getLineContent(pos.lineNumber).slice(0, pos.column - 1) })) ?? [];
+				const items = (await completions?.({ value: mdl.getValue(), language: lang, path, line: pos.lineNumber, col: pos.column, word: w.word, prefix: mdl.getLineContent(pos.lineNumber).slice(0, pos.column - 1) })) ?? [];
 				const range = { startLineNumber: pos.lineNumber, endLineNumber: pos.lineNumber, startColumn: w.startColumn, endColumn: w.endColumn };
 				return { suggestions: items.map((i) => toMonacoCompletion(i, m.languages.CompletionItemKind, range, m.languages.CompletionItemInsertTextRule.InsertAsSnippet)) };
 			}
@@ -221,7 +251,10 @@
 	.ph p { margin: auto; padding: var(--tr-space-4); color: var(--tr-danger); font-size: var(--tr-text-md); }
 	.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	/* hovers, suggestions and menus get the tooltip look */
-	.ce :global(.monaco-hover), .ce :global(.suggest-widget) {
-		border-radius: var(--tr-radius-sm); box-shadow: var(--tr-elevation-2); font-family: var(--tr-font-sans); font-size: var(--tr-text-sm);
+	.ce :global(.monaco-resizable-hover), .ce :global(.suggest-widget) {
+		background: var(--tr-surface-container-low); color: var(--tr-on-surface); border: 1px solid var(--tr-outline-variant);
+		border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); font-family: var(--tr-font-sans); font-size: var(--tr-text-sm); overflow: hidden;
 	}
+	.ce :global(.monaco-hover) { background: transparent; color: inherit; font-family: inherit; font-size: inherit; }
+	.ce :global(.suggest-widget .monaco-list .monaco-list-row) { border-radius: var(--tr-radius-sm); }
 </style>

@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { loadMonaco } from './monaco.js';
+	import { loadMonaco, ensureLanguage } from './monaco.js';
 	import { highlight, segmentLine, splitLines, paletteVars, type Seg } from './highlight.js';
-	import { resolveLanguage } from './lang.js';
+	import { resolveLanguage, modelLanguage, type SqlDialect } from './lang.js';
 	import { readTheme, watchTheme, type Theme } from './theme.js';
 
 	let {
 		code,
 		language,
+		dialect,
 		path,
 		lineNumbers = false,
 		wrap = false,
@@ -18,6 +19,8 @@
 		code: string;
 		/** A Monaco language id. Defaults to the language of `path`, else plain text. */
 		language?: string;
+		/** The SQL flavour for `language="sql"`: `standard`, `postgres`, `mysql`, `sqlite` or `mssql`. Ignored for other languages. */
+		dialect?: SqlDialect;
 		path?: string;
 		lineNumbers?: boolean;
 		/** Wrap long lines instead of scrolling sideways. */
@@ -31,7 +34,7 @@
 	let el: HTMLPreElement;
 	let theme = $state.raw<Theme>();
 	let tokens = $state.raw<{ code: string; lang: string; segs: Seg[][] }>();
-	const lang = $derived(resolveLanguage(language, path));
+	const lang = $derived(modelLanguage(resolveLanguage(language, path), dialect));
 	// until the tokenizer has run (and on the server) the text is shown as it is
 	const lines = $derived(tokens && tokens.code === code && tokens.lang === lang ? tokens.segs : splitLines(code).map((l) => segmentLine(l, [])));
 	const style = $derived((theme ? paletteVars(theme.palette) + `;font-size:${theme.metrics.fontSize}px;line-height:${theme.metrics.lineHeight}px` : '') + (maxHeight != null ? `;max-height:${typeof maxHeight === 'number' ? maxHeight + 'px' : maxHeight}` : ''));
@@ -45,7 +48,7 @@
 		const text = code, language = lang;
 		let stale = false;
 		loadMonaco().then(
-			(m) => highlight(m, text, language).then((segs) => { if (!stale) tokens = { code: text, lang: language, segs }; }),
+			(m) => ensureLanguage(m, language).then(() => highlight(m, text, language)).then((segs) => { if (!stale) tokens = { code: text, lang: language, segs }; }),
 			() => {} // without Monaco the block stays plain text
 		);
 		return () => { stale = true; };

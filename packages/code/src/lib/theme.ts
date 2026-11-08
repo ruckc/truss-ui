@@ -112,6 +112,8 @@ export interface Palette {
 	muted: string;
 	border: string;
 	widget: string;
+	/** Hover, suggest and menu surface: the truss Popover's fill (`--tr-surface-container-low`) with its outline-variant border. */
+	popover: string;
 	/** Diff backgrounds: a line, and the stronger mark for the changed words inside it. */
 	added: string;
 	removed: string;
@@ -130,7 +132,8 @@ export function buildPalette(tokens: Tokens, mode: Mode): Palette {
 	const selection = mix(bg, get('--tr-primary'), 0.24);
 	const added = mix(bg, get('--tr-success'), 0.15), removed = mix(bg, get('--tr-danger'), 0.14);
 	const addedStrong = mix(bg, get('--tr-success'), 0.36), removedStrong = mix(bg, get('--tr-danger'), 0.34);
-	const bgs = [bg, lineHighlight, selection, added, removed, addedStrong, removedStrong];
+	const popover = get('--tr-surface-container-low');
+	const bgs = [bg, lineHighlight, selection, added, removed, addedStrong, removedStrong, popover];
 	const roles = {} as Record<Role, string>;
 	let min = Infinity;
 	for (const role of ROLES) {
@@ -148,6 +151,7 @@ export function buildPalette(tokens: Tokens, mode: Mode): Palette {
 		muted: toHex(ensureContrast(get('--tr-on-surface-variant'), bgs)),
 		border: toHex(get('--tr-outline-variant')),
 		widget: toHex(get('--tr-surface-container-high')),
+		popover: toHex(popover),
 		added: toHex(added),
 		removed: toHex(removed),
 		addedStrong: toHex(addedStrong),
@@ -210,10 +214,10 @@ export function monacoTheme(p: Palette): ThemeData {
 			'editorWidget.background': p.widget,
 			'editorWidget.border': p.border,
 			'editorWidget.foreground': p.fg,
-			'editorHoverWidget.background': p.widget,
+			'editorHoverWidget.background': p.popover,
 			'editorHoverWidget.border': p.border,
 			'editorHoverWidget.foreground': p.fg,
-			'editorSuggestWidget.background': p.widget,
+			'editorSuggestWidget.background': p.popover,
 			'editorSuggestWidget.border': p.border,
 			'editorSuggestWidget.foreground': p.fg,
 			'editorSuggestWidget.selectedBackground': p.selection,
