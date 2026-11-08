@@ -1,3 +1,19 @@
+## [1.12.0](https://github.com/ruckc/truss-ui/compare/v1.11.0...v1.12.0) (2026-11-08)
+
+### Features
+
+* **chat:** add @ruckc/truss-chat with thread, messages, tool calls, composer, status and question form ([b02e13a](https://github.com/ruckc/truss-ui/commit/b02e13aca221296963563d2f0c5f5edcbe255a50)), closes [#105](https://github.com/ruckc/truss-ui/issues/105)
+* **chat:** tool call chips with a details dialog, and reasoning blocks ([936c1f5](https://github.com/ruckc/truss-ui/commit/936c1f5f38b37471583958aee7b5afd413edcd5a)), closes [#105](https://github.com/ruckc/truss-ui/issues/105)
+* **code:** add @ruckc/truss-code with CodeEditor, CodeBlock, DiffView, DiffFiles and DiffEditor ([d8d4b94](https://github.com/ruckc/truss-ui/commit/d8d4b945dd38ce1c2ba5e6a59c38dad64c1b373a)), closes [#103](https://github.com/ruckc/truss-ui/issues/103) [#104](https://github.com/ruckc/truss-ui/issues/104)
+* **dialogs:** dialogs.form() and a declarative <FormDialog> ([3fa0a7a](https://github.com/ruckc/truss-ui/commit/3fa0a7a3646f6c7773ecff4451217e2b79663f82)), closes [#102](https://github.com/ruckc/truss-ui/issues/102)
+* **markdown:** add @ruckc/truss-markdown with a safe AST renderer and code highlighting ([7293273](https://github.com/ruckc/truss-ui/commit/729327365ccd475ca86722d2201cf3ade39379c9))
+* **markdown:** GFM tables, strikethrough and autolinks ([184ae1f](https://github.com/ruckc/truss-ui/commit/184ae1f49b7be8526878196e8a97a49c9d35fa11)), closes [#105](https://github.com/ruckc/truss-ui/issues/105)
+
+### Bug Fixes
+
+* **chat:** keep following when streamed content outruns the pin's scroll event ([56d90a9](https://github.com/ruckc/truss-ui/commit/56d90a9be125144fa03adeac946614efa33d36f0))
+* **tour:** Next and Back act on the page as it is when pressed ([4f3e467](https://github.com/ruckc/truss-ui/commit/4f3e467c6c634de5a5619445ed0159fae0d146ef))
+
 ## [1.11.0](https://github.com/ruckc/truss-ui/compare/v1.10.0...v1.11.0) (2026-11-08)
 
 ### Features
