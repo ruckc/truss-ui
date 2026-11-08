@@ -3,6 +3,7 @@ import { CoverageReport } from 'monocart-coverage-reports';
 import type { Combo } from '../src/harness/combos';
 
 const BASE = `http://localhost:${process.env.PW_PORT ?? 5199}`;
+const VIEWPORT = { width: 1100, height: 900 };
 
 /** Console noise that is expected (intentionally broken image URLs, favicon, sandboxed network). */
 const IGNORE = [/willReadFrequently/, /Failed to load resource/, /favicon/, /ERR_CONNECTION/, /ERR_NAME_NOT_RESOLVED/, /ResizeObserver loop/, /net::ERR/];
@@ -59,7 +60,7 @@ export class Harness {
 }
 
 async function open(browser: Browser): Promise<Shared> {
-	const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1100, height: 900 } });
+	const ctx = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT });
 	const page = await ctx.newPage();
 	const errors: string[] = [];
 	const warnings: string[] = [];
@@ -99,6 +100,11 @@ export const test = base.extend<{ h: Harness }, { shared: Shared }>({
 			if (shared.warnings.length) throw new Error(`Console warnings:\n${shared.warnings.join('\n')}`);
 		}
 		await h.reset();
+		// The page is shared by every test in the worker: put back what a test may have changed (or left
+		// changed by failing part-way), so later tests don't inherit a resized viewport or a hovering pointer.
+		const vp = shared.page.viewportSize();
+		if (vp?.width !== VIEWPORT.width || vp?.height !== VIEWPORT.height) await shared.page.setViewportSize(VIEWPORT);
+		await shared.page.mouse.move(0, 0);
 	}
 });
 

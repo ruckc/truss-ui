@@ -76,15 +76,16 @@ test.describe('Toasts: actions, undoable and pausing', () => {
 	});
 
 	test('hovering a toast pauses its auto-dismiss until the pointer leaves', async ({ h }) => {
-		await h.page.evaluate(() => (window as any).__toast.toasts.push('Hover me', { timeout: 600 }));
+		// a timeout long enough that the hover always lands first, even on a loaded machine
+		await h.page.evaluate(() => (window as any).__toast.toasts.push('Hover me', { timeout: 2000 }));
 		const toast = toastsIn(h);
 		await expect(toast).toHaveCount(1);
 		await toast.hover();
-		// well past the 600ms timeout: still there because the timer is paused
-		await h.page.waitForTimeout(1200);
+		// well past the 2s timeout: still there because the timer is paused
+		await h.page.waitForTimeout(3000);
 		await expect(toast).toHaveCount(1);
 		await h.page.mouse.move(0, 0);
-		await expect(toast).toHaveCount(0, { timeout: 2000 });
+		await expect(toast).toHaveCount(0, { timeout: 4000 });
 	});
 
 	test('focus inside a toast pauses its auto-dismiss until focus leaves', async ({ h }) => {

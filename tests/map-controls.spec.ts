@@ -219,6 +219,18 @@ test.describe('ZoomControl proximity reveal', () => {
 });
 
 test.describe('Compass', () => {
+	// The worker's page is shared, and the permission tests swap the orientation API on `window`: start every test
+	// from the browser's own API (desktop Chromium has no requestPermission), whatever ran before it in this worker.
+	test.beforeEach(async ({ h }) => {
+		await h.page.evaluate(() => {
+			const w = window as any;
+			if (w.__doeSaved) { w.DeviceOrientationEvent = w.__doeSaved; w.__doeSaved = undefined; }
+			if (w.DeviceOrientationEvent) delete w.DeviceOrientationEvent.requestPermission;
+			w.__stubbed = false;
+			w.__doeReq = undefined;
+		});
+	});
+
 	const compass = (h: Harness) => h.stage.locator('.cp');
 	const needle = (h: Harness) => h.stage.locator('.cp svg').first();
 

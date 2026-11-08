@@ -24,6 +24,8 @@ if (wanted('Button'))
 		for (const theme of ['light', 'dark'] as const)
 			test(`pressed look is consistent across variants and intents (${theme}) and keeps readable text`, async ({ h }) => {
 				await h.theme(theme);
+				// a pointer left over the stage by an earlier test would measure the hover look instead
+				await h.page.mouse.move(0, 0);
 				for (const intent of intents) {
 					const seen: string[] = [];
 					for (const variant of variants) {
@@ -33,8 +35,10 @@ if (wanted('Button'))
 						// contrast of the label against the pressed fill
 						const ratio = await h.page.evaluate(([bg, fg]) => {
 							const lum = (css: string) => {
+								// rgb() channels are 0-255; color(srgb ...) (from color-mix) channels are 0-1
 								const m = css.match(/[\d.]+/g)!.map(Number);
-								const [r, g, b] = m.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+								const k = css.startsWith('color(') ? 1 : 255;
+								const [r, g, b] = m.slice(0, 3).map((v) => { v /= k; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 								return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 							};
 							const [a, b] = [lum(bg), lum(fg)].sort((x, y) => y - x);
