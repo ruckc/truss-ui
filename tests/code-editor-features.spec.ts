@@ -183,7 +183,7 @@ test.describe('hover and suggest widgets look like the truss popover', () => {
 	}, props);
 	const widget = (h: Harness, sel: string) => h.page.evaluate(([s, ps]) => {
 		const cs = getComputedStyle(document.querySelector(s as string)!);
-		return Object.fromEntries((ps as string[]).map((p) => [p, (cs as any)[p]]));
+		return Object.fromEntries((ps as readonly string[]).map((p) => [p, (cs as any)[p]]));
 	}, [sel, props] as const);
 
 	for (const mode of ['light', 'dark'] as const) {
