@@ -27,6 +27,7 @@
 		open = $bindable(true),
 		position = 'absolute',
 		padding = 'md',
+		maxHeight,
 		title,
 		label,
 		actions,
@@ -49,6 +50,11 @@
 		position?: 'absolute' | 'fixed';
 		/** Body padding: `md` is 12px, `sm` 4px, `none` lets the content (a bare toolbar, a list) reach the panel edge. The header keeps its own spacing. */
 		padding?: 'none' | 'sm' | 'md';
+		/**
+		 * Any CSS length that caps the panel's height (sets `--tr-fp-max-h`). Default: the space left in the positioned parent below the panel's anchor offset and the panels stacked before it.
+		 * The header stays visible and only the body scrolls. Recomputed whenever the parent or the stack resizes.
+		 */
+		maxHeight?: string;
 		title?: string;
 		/** Accessible name when there is no `title`. */
 		label?: string;
@@ -119,7 +125,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={root} class={cls} data-anchor={anchor} data-position={position} data-hidden={hidden} data-open={open} data-toggle={toggle}
-	style:--fp-offset="{offset}px" onpointerdown={() => (dragging = true)} onfocusin={() => (focused = true)}
+	style:--fp-offset="{offset}px" style:--tr-fp-max-h={maxHeight} onpointerdown={() => (dragging = true)} onfocusin={() => (focused = true)}
 	onfocusout={(e) => (focused = e.currentTarget.contains(e.relatedTarget as Node | null))} {...rest}
 >
 	{#if toggle !== 'never'}
@@ -136,14 +142,14 @@
 </div>
 
 <style>
-	.fp { position: absolute; z-index: var(--tr-z-floating, 5); display: flex; flex-direction: column; gap: 4px; max-width: calc(100% - 24px); transition: opacity var(--tr-dur) var(--tr-ease); }
+	.fp { position: absolute; z-index: var(--tr-z-floating, 5); display: flex; flex-direction: column; gap: 4px; max-width: calc(100% - 24px); max-height: var(--tr-fp-max-h, calc(100% - 24px - var(--fp-offset, 0px))); transition: opacity var(--tr-dur) var(--tr-ease); }
 	.fp[data-position='fixed'] { position: fixed; }
 	.fp[data-anchor^='top'] { top: calc(12px + var(--fp-offset, 0px)); }
 	.fp[data-anchor^='bottom'] { bottom: calc(12px + var(--fp-offset, 0px)); flex-direction: column-reverse; }
 	.fp[data-anchor$='left'] { left: 12px; align-items: flex-start; }
 	.fp[data-anchor$='right'] { right: 12px; align-items: flex-end; }
 	.fp[data-hidden='true'] { opacity: 0; pointer-events: none; }
-	.surface { min-width: 12rem; max-width: 100%; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); overflow: hidden; }
+	.surface { min-width: 12rem; max-width: 100%; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 	.surface[hidden] { display: none; }
 	/* Without backdrop-filter the surface stays opaque so content beneath cannot hurt legibility. */
 	@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -152,10 +158,10 @@
 	@media (prefers-reduced-transparency: reduce) {
 		.surface { background: var(--tr-surface-container-low); -webkit-backdrop-filter: none; backdrop-filter: none; }
 	}
-	header { display: flex; align-items: center; gap: 8px; min-height: calc(var(--tr-control-h) + 8px); padding: 0 8px 0 12px; border-bottom: 1px solid var(--tr-outline-variant); }
+	header { flex: none; display: flex; align-items: center; gap: 8px; min-height: calc(var(--tr-control-h) + 8px); padding: 0 8px 0 12px; border-bottom: 1px solid var(--tr-outline-variant); }
 	.t { font-weight: 700; }
 	.act { display: flex; gap: 4px; margin-left: auto; }
-	.body { padding: 12px; }
+	.body { padding: 12px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 	.body[data-padding='sm'] { padding: 4px; }
 	.body[data-padding='none'] { padding: 0; }
 	.tog { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--tr-outline-variant); border-radius: 50%; background: var(--tr-surface-container-low); color: var(--tr-on-surface); cursor: pointer; box-shadow: var(--tr-elevation-1); }

@@ -27,6 +27,17 @@
 </div>
 <pre><code>{code}</code></pre>
 
+<h2>Height and outside clicks</h2>
+<p>
+	A panel never grows past its positioned parent: by default its height is capped to the space left below its anchor offset and the panels stacked before it
+	(<code>calc(100% - 24px - offset)</code>), recomputed whenever the parent or the stack resizes. The header stays visible and only the body scrolls. Set
+	<code>maxHeight</code> (any CSS length), or the <code>--tr-fp-max-h</code> custom property, to choose the cap yourself.
+</p>
+<p>
+	<code>closeOnOutside</code> closes the panel (<code>open</code> becomes <code>false</code> and <code>onclose</code> is called) on a pointerdown outside it, except inside a
+	floating surface that the panel owns, such as a Select listbox or a Menu opened from it, however deeply nested (see Outside clicks under Utilities).
+</p>
+
 <h2>Recipe: a bare toolbar</h2>
 <p><code>padding="none"</code> (or <code>"sm"</code>) lets the content sit at the panel edge, which suits a toolbar of icon buttons; the default <code>md</code> is 12px.</p>
 <div class="demo">
