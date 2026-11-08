@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, type Snippet } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button } from '@ruckc/truss-ui';
 	import { provideThread } from './internal/chat-context.js';
@@ -8,6 +8,8 @@
 		label = 'Conversation',
 		jumpLabel = 'Jump to latest',
 		follow = $bindable(true),
+		showReasoning = $bindable(false),
+		reasoningStorageKey,
 		class: klass = '',
 		children,
 		...rest
@@ -18,6 +20,16 @@
 		jumpLabel?: string;
 		/** Whether the thread is following the bottom. It sticks to the bottom while content grows, turns `false` when the reader scrolls up and `true` again at the bottom or on "Jump to latest". Bindable: set it to `true` to scroll to the latest message. */
 		follow?: boolean;
+		/**
+		 * Whether the messages' reasoning blocks are shown. Bindable. Hidden (`false`) by default. It is the default for every `ChatMessage` in the thread, and the Show/Hide reasoning button on any message updates it,
+		 * so one choice applies to the whole thread. A message that sets its own `showReasoning` overrides it. Precedence: the message's `showReasoning`, then this, then hidden.
+		 */
+		showReasoning?: boolean;
+		/**
+		 * A `localStorage` key that remembers the reader's choice across visits. When set, a stored `"true"` or `"false"` replaces `showReasoning` after mount (so server-rendered HTML shows the default), and every toggle by the reader is stored.
+		 * Unavailable, blocked or throwing storage and unrecognised stored values are ignored. Changing `showReasoning` from code does not write to storage.
+		 */
+		reasoningStorageKey?: string;
 		/** Other attributes (`data-testid`, `id`, `style`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
 		/** The messages: `ChatMessage`, `ChatStatus` and anything else. A `ChatMessage` inside reports its finished reply to the thread's live region. */
@@ -35,6 +47,25 @@
 			live = '';
 			clearTimeout(timer);
 			timer = setTimeout(() => (live = text), 50);
+		},
+		get showReasoning() {
+			return showReasoning;
+		},
+		setShowReasoning(show) {
+			showReasoning = show;
+			try {
+				if (reasoningStorageKey) localStorage.setItem(reasoningStorageKey, String(show));
+			} catch {
+				/* storage unavailable or full: the choice still applies to this visit */
+			}
+		}
+	});
+	onMount(() => {
+		try {
+			const stored = reasoningStorageKey ? localStorage.getItem(reasoningStorageKey) : null;
+			if (stored === 'true' || stored === 'false') showReasoning = stored === 'true';
+		} catch {
+			/* storage unavailable: keep the default */
 		}
 	});
 	onDestroy(() => clearTimeout(timer));
