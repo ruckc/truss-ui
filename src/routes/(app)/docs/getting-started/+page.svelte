@@ -8,7 +8,9 @@
 <p>Optional companions, each a separate package so you only pay for what you use:</p>
 <pre><code>npm install @ruckc/truss-chart   # SVG charts            (no dependencies)
 npm install @ruckc/truss-graph   # node/edge editor      (no dependencies)
-npm install @ruckc/truss-ol ol   # OpenLayers map        (peer: ol)</code></pre>
+npm install @ruckc/truss-ol ol   # OpenLayers map        (peer: ol)
+npm install @ruckc/truss-markdown # safe Markdown + code highlighting (no dependencies)
+npm install @ruckc/truss-chat    # chat thread, messages, composer (installs truss-markdown)</code></pre>
 <p><code>@ruckc/truss-graph</code> and <code>@ruckc/truss-ol</code> use the core's buttons and tokens, so they list <code>@ruckc/truss-ui</code> as a peer dependency. All packages require Svelte 5.20 or newer.</p>
 
 <h2>Add the styles</h2>

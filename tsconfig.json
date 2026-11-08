@@ -8,7 +8,9 @@
 			"@ruckc/truss-ui/*": ["./src/lib/*"],
 			"@ruckc/truss-chart": ["./packages/charts/src/lib/index.ts"],
 			"@ruckc/truss-graph": ["./packages/graph/src/lib/index.ts"],
-			"@ruckc/truss-ol": ["./packages/map/src/lib/index.ts"]
+			"@ruckc/truss-ol": ["./packages/map/src/lib/index.ts"],
+			"@ruckc/truss-markdown": ["./packages/markdown/src/lib/index.ts"],
+			"@ruckc/truss-chat": ["./packages/chat/src/lib/index.ts"]
 		}
 	},
 	"exclude": [

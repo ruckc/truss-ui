@@ -14,7 +14,7 @@ if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) {
 }
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const major = version.split('.')[0];
-const dirs = ['.', 'packages/charts', 'packages/graph', 'packages/map'];
+const dirs = ['.', 'packages/charts', 'packages/graph', 'packages/map', 'packages/markdown', 'packages/chat'];
 const indents = new Map();
 const read = (p) => {
 	const text = readFileSync(join(root, p), 'utf8');
@@ -29,6 +29,7 @@ for (const d of dirs) {
 	pkg.version = version;
 	// add-ons need the core of the same major
 	if (pkg.peerDependencies?.['@ruckc/truss-ui']) pkg.peerDependencies['@ruckc/truss-ui'] = `^${major}.0.0`;
+	if (pkg.dependencies?.['@ruckc/truss-markdown']) pkg.dependencies['@ruckc/truss-markdown'] = `^${version}`; // chat needs exactly this release of markdown
 	write(file, pkg);
 }
 
@@ -38,6 +39,7 @@ for (const d of dirs) {
 	const entry = lock.packages?.[key];
 	if (!entry) continue;
 	entry.version = version;
+	if (entry.dependencies?.['@ruckc/truss-markdown']) entry.dependencies['@ruckc/truss-markdown'] = `^${version}`;
 	if (entry.peerDependencies?.['@ruckc/truss-ui']) entry.peerDependencies['@ruckc/truss-ui'] = `^${major}.0.0`;
 }
 if (lock.version) lock.version = version;

@@ -142,5 +142,14 @@ export const specs: Record<string, Spec> = {
 		mode: 'pairwise'
 	},
 	Map: { options: { basemap: ['none'], markers: B, geojson: B, popup: B, toolbar: B, selected: [N, 'a'], fitOnLoad: B }, mode: 'full' },
+	Markdown: { options: { sample: ['plain', 'rich', 'code', 'xss', 'empty'], offset: [2, 0] }, mode: 'full' },
+	MarkdownOverrides: { options: { via: ['markdown', 'message'] }, mode: 'full' },
+	ChatThread: { options: { count: [0, 3, 30], streaming: B }, mode: 'full' },
+	ChatKit: { options: { theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], narrow: B }, mode: 'full' },
+	ChatMessage: { options: { role: ['user', 'assistant'], text: ['plain', 'rich', 'empty'], streaming: B, typing: B, tools: B, children: B, markdown: B, plain: B }, mode: 'pairwise' },
+	ToolCall: { options: { status: ['pending', 'in_progress', 'completed', 'failed'], name: ['plain', 'mcp'], format: B, details: B, open: B }, where: (c) => !!c.details || !c.open, mode: 'full' },
+	ChatComposer: { options: { sendOn: ['enter', 'mod-enter'], busy: B, value: ['', 'hi'], actions: B, maxRows: [3, 8], disabled: B }, mode: 'full' },
+	ChatStatus: { options: { variant: ['progress', 'error'], label: B, children: B }, where: (c) => !!(c.label || c.children), mode: 'full' },
+	QuestionForm: { options: { set: ['mixed', 'single', 'multi', 'optional'], allowOther: B, skip: B }, mode: 'full' },
 	MapControls: { options: { which: ['zoom', 'compass', 'scale', 'attribution', 'all'], reveal: ['always', 'proximity'], extra: B }, mode: 'full' }
 };

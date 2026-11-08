@@ -6,6 +6,8 @@ export const UI = '@ruckc/truss-ui';
 export const CHART = '@ruckc/truss-chart';
 export const GRAPH = '@ruckc/truss-graph';
 export const OL = '@ruckc/truss-ol';
+export const MARKDOWN = '@ruckc/truss-markdown';
+export const CHAT = '@ruckc/truss-chat';
 
 /** [category, summary, package?, file?] */
 export const meta = {
@@ -112,6 +114,7 @@ export const meta = {
 	ImageCompare: ['Data display', 'A before/after image comparison: a draggable, keyboard-operable divider (horizontal or vertical), a transparency checkerboard, and split, side-by-side, before and after modes with an optional built-in switcher.'],
 	Heading: ['Typography', 'A semantic h1-h6 whose visual size from the type scale is independent of its level.'],
 	Text: ['Typography', 'Body text with a size, tone and element of your choice.'],
+	Markdown: ['Typography', 'Renders Markdown (paragraphs, headings, emphasis, code, lists, quotes, http/https/mailto links) as Svelte elements from a typed AST: no HTML injection, with snippet overrides for code blocks and links.', MARKDOWN],
 	List: ['Typography', 'A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.'],
 	ListItem: ['Typography', 'An item (li) inside a List; plain li elements work too.'],
 	Eyebrow: ['Typography', 'A small uppercase label above a heading, in the display font.'],
@@ -125,6 +128,14 @@ export const meta = {
 	ProgressBar: ['Feedback', 'A linear progress bar, determinate or indeterminate.'],
 	Skeleton: ['Feedback', 'Shimmering placeholders for text, blocks and avatars, plus table, tree, card and page-header layout presets.'],
 	EmptyState: ['Feedback', 'A friendly “nothing here” with icon and actions.'],
+
+	// Chat
+	ChatThread: ['Chat', 'A scrolling conversation log that fills its container, sticks to the newest message while content streams in, offers "Jump to latest" once the reader scrolls up, and announces each finished reply once to screen readers.', CHAT],
+	ChatMessage: ['Chat', 'One chat message: a user bubble or full-width assistant prose, assistant text as Markdown (user text plain) without injecting HTML, with a streaming state, typing indicator and a slot for tool calls.', CHAT],
+	ToolCall: ['Chat', 'A compact row for a tool call with a status icon and text label (pending, in progress, completed, failed) and optional expandable details.', CHAT],
+	ChatComposer: ['Chat', 'An auto-growing message box with a send button: Enter sends and Shift+Enter adds a newline (or Ctrl/Cmd+Enter to send), IME-safe, with a busy state and room for extra actions.', CHAT],
+	ChatStatus: ['Chat', 'An inline status line such as "Thinking…" with a spinner, or an error (role=alert).', CHAT],
+	QuestionForm: ['Chat', 'A multi-question form shown one question per page: single or multiple choice with option descriptions, an Other free-text answer, optional questions, Back/Next, a review page with edit links, Submit and Skip. Fully keyboard operable and usable in a 320px sidebar.', CHAT],
 
 	// Foundations
 	Icon: ['Foundations', 'The built-in geometric 16/20px line icon set, plus custom { path, viewBox } definitions and snippets. Custom path strings are injected with {@html}: sanitising anything untrusted is the consumer\'s responsibility.'],
@@ -160,7 +171,14 @@ export const files = {
 	ColorScale: 'packages/charts/src/lib/ColorScale.svelte',
 	StatTile: 'packages/charts/src/lib/StatTile.svelte',
 	Graph: 'packages/graph/src/lib/Graph.svelte',
-	Map: 'packages/map/src/lib/Map.svelte'
+	Map: 'packages/map/src/lib/Map.svelte',
+	Markdown: 'packages/markdown/src/lib/Markdown.svelte',
+	ChatThread: 'packages/chat/src/lib/ChatThread.svelte',
+	ChatMessage: 'packages/chat/src/lib/ChatMessage.svelte',
+	ToolCall: 'packages/chat/src/lib/ToolCall.svelte',
+	ChatComposer: 'packages/chat/src/lib/ChatComposer.svelte',
+	ChatStatus: 'packages/chat/src/lib/ChatStatus.svelte',
+	QuestionForm: 'packages/chat/src/lib/QuestionForm.svelte'
 };
 
-export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Charts', 'Graph', 'Maps'];
+export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Chat', 'Charts', 'Graph', 'Maps'];

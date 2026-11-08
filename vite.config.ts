@@ -18,7 +18,9 @@ export default defineConfig({
 			{ find: /^@ruckc\/truss-ui\/(.*)$/, replacement: abs('./src/lib') + '/$1' },
 			{ find: /^@ruckc\/truss-chart$/, replacement: abs('./packages/charts/src/lib/index.ts') },
 			{ find: /^@ruckc\/truss-graph$/, replacement: abs('./packages/graph/src/lib/index.ts') },
-			{ find: /^@ruckc\/truss-ol$/, replacement: abs('./packages/map/src/lib/index.ts') }
+			{ find: /^@ruckc\/truss-ol$/, replacement: abs('./packages/map/src/lib/index.ts') },
+			{ find: /^@ruckc\/truss-markdown$/, replacement: abs('./packages/markdown/src/lib/index.ts') },
+			{ find: /^@ruckc\/truss-chat$/, replacement: abs('./packages/chat/src/lib/index.ts') }
 		]
 	},
 	plugins: [

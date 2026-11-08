@@ -10,6 +10,8 @@
 		<tr><td><code>@ruckc/truss-chart</code></td><td>Line and (stacked) area, bar, donut, histogram, scatter and sparkline charts, plus stat tiles, in plain SVG.</td><td>peer: <code>svelte</code></td></tr>
 		<tr><td><code>@ruckc/truss-graph</code></td><td>A node/edge editor and read-only explorer: custom node components, five edge routers, layered, force and radial layouts.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
 		<tr><td><code>@ruckc/truss-ol</code></td><td>An OpenLayers map styled by the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>ol</code></td></tr>
+		<tr><td><code>@ruckc/truss-markdown</code></td><td>A safe Markdown renderer: a typed AST drawn with Svelte elements, with syntax-highlighted code blocks.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
+		<tr><td><code>@ruckc/truss-chat</code></td><td>Chat building blocks: thread, messages, tool calls, composer, status line and a question form.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>@ruckc/truss-markdown</code></td></tr>
 	</tbody>
 </table>
 
@@ -100,3 +102,28 @@ async function expand(n) &#123;
 	<li><code>ScaleBar</code>: one bar per unit system in <code>units</code> (<code>'metric'</code>, <code>'imperial'</code>), no wider than <code>maxWidth</code> px. Lengths are 1, 2 or 5 times a power of ten, or ¼ and ½, in km or m and mi or ft.</li>
 	<li><code>Attribution</code>: the attributions of the map's visible layer sources, as the source supplies them (links work, as in OpenLayers' own control), styled like the rest of the chrome.</li>
 </ul>
+
+<h2>Markdown · <code>@ruckc/truss-markdown</code></h2>
+<p>Renders Markdown without ever building an HTML string. A pure parser turns the text into a typed AST (paragraphs, headings, lists, code blocks, quotes, rules, and text, strong, emphasis, inline code, links and line breaks) and Svelte components draw it, so every piece of text reaches the page as a text node. HTML in the source is shown as text. Links open only <code>http</code>, <code>https</code> and <code>mailto</code> addresses, in a new tab with <code>rel="noopener noreferrer"</code>; any other link is shown as plain text.</p>
+<pre><code>npm install @ruckc/truss-markdown</code></pre>
+<pre><code>import &#123; Markdown &#125; from '@ruckc/truss-markdown';
+&lt;Markdown text=&#123;reply&#125; /&gt;</code></pre>
+<p>Fenced code blocks are syntax highlighted by a small built-in tokenizer (JavaScript and TypeScript, JSX/TSX, JSON, Python, SQL, shell, HTML, XML and Svelte, CSS, YAML, diff, Go and Rust, with the usual aliases such as <code>ts</code>, <code>py</code>, <code>sh</code> and <code>yml</code>); other languages stay plain. Each block has a language label, a Copy button and a keyboard-focusable scroll region, and takes its colours from the <code>--tr-syntax-*</code> tokens. To use another highlighter or add your own chrome, pass snippet overrides; they receive plain data, never HTML:</p>
+<pre><code>&lt;Markdown text=&#123;reply&#125; &#123;code&#125; &#123;link&#125; /&gt;
+&#123;#snippet code(&#123; lang, text &#125;)&#125;&lt;MyCodeBlock &#123;lang&#125; &#123;text&#125; /&gt;&#123;/snippet&#125;
+&#123;#snippet link(&#123; href, children &#125;)&#125;&lt;a &#123;href&#125; onclick=&#123;route&#125;&gt;&#123;@render children()&#125;&lt;/a&gt;&#123;/snippet&#125;</code></pre>
+<p>The parser and the tokenizer are exported too: <code>parseMarkdown(text)</code>, <code>parseInline(text)</code> and <code>isSafeUrl(url)</code>, plus the <code>BlockNode</code> and <code>InlineNode</code> types.</p>
+
+<h2>Chat · <code>@ruckc/truss-chat</code></h2>
+<p>The pieces of an agent or assistant conversation. It depends on <code>@ruckc/truss-markdown</code>, so assistant replies render as Markdown by default.</p>
+<pre><code>npm install @ruckc/truss-chat</code></pre>
+<pre><code>import &#123; ChatThread, ChatMessage, ToolCall, ChatStatus, ChatComposer, QuestionForm &#125; from '@ruckc/truss-chat';</code></pre>
+<ul>
+	<li><code>ChatThread</code>: a scrolling log that fills its container, follows the newest message while content streams in, stops following when the reader scrolls up and offers <em>Jump to latest</em>. A polite live region announces each finished reply once.</li>
+	<li><code>ChatMessage</code>: a user bubble or full-width assistant prose, with <code>streaming</code>, a typing indicator, a <code>tools</code> slot and a <code>content</code> snippet to take over the body.</li>
+	<li><code>ToolCall</code>: a compact row showing a tool's status with an icon and a text label, with optional expandable details.</li>
+	<li><code>ChatStatus</code>: "Thinking…" with a spinner, or an error (<code>role="alert"</code>).</li>
+	<li><code>ChatComposer</code>: an auto-growing message box. Enter sends, Shift+Enter adds a newline, and it never sends while an IME composition is in progress.</li>
+	<li><code>QuestionForm</code>: one question per page with a review step; see its page for mapping an ACP form elicitation onto it.</li>
+</ul>
+

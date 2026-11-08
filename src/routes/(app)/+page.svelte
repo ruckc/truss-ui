@@ -39,6 +39,8 @@
 			<Card href="/docs/packages/" padding="sm"><strong>@ruckc/truss-chart</strong><p>Line, bar, donut and histogram charts in SVG.</p></Card>
 			<Card href="/docs/packages/" padding="sm"><strong>@ruckc/truss-graph</strong><p>A node/edge editor with custom nodes and edge routers.</p></Card>
 			<Card href="/docs/packages/" padding="sm"><strong>@ruckc/truss-ol</strong><p>An OpenLayers map styled by the tokens.</p></Card>
+			<Card href="/docs/packages/" padding="sm"><strong>@ruckc/truss-markdown</strong><p>Safe Markdown with highlighted code, no HTML injection.</p></Card>
+			<Card href="/docs/packages/" padding="sm"><strong>@ruckc/truss-chat</strong><p>Chat thread, messages, tool calls, composer and question form.</p></Card>
 		</div>
 	</section>
 

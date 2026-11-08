@@ -123,6 +123,11 @@ import '@ruckc/truss-ui/base.css';
 <p>iOS Safari zooms the page when a field with text smaller than 16px takes focus. <code>--tr-text-input-min</code> is the floor for the text of editable fields (Input, Textarea, NumberInput, the text inside Combobox, MultiSelect, TagInput, the date and time pickers, EditableText and the Select search box) and of the Select trigger beside them, so a row of controls stays one size. It is <code>0px</code> with a mouse and <code>16px</code> under <code>@media (pointer: coarse)</code>; field text is <code>max(inherited size, --tr-text-input-min)</code>, so the larger density sizes are untouched. Override it to change the floor, or set it to <code>0px</code> to opt out:</p>
 <pre><code>:root &#123; --tr-text-input-min: 0px; &#125;</code></pre>
 
+<h2>Syntax highlighting colours</h2>
+<p>Code blocks rendered by <code>@ruckc/truss-markdown</code> (and so by the chat components) colour their tokens with thirteen <code>--tr-syntax-*</code> tokens, defined for light and dark with the other tokens: <code>keyword</code>, <code>string</code>, <code>number</code>, <code>comment</code>, <code>function</code>, <code>type</code>, <code>variable</code>, <code>constant</code>, <code>operator</code>, <code>punctuation</code>, <code>tag</code>, <code>attr</code> and <code>regexp</code>. Each reaches 4.5:1 on <code>--tr-surface</code> through <code>--tr-surface-container-high</code> in both modes, and <code>npm run check:contrast</code> verifies them. If you override one, keep that ratio on the code block fill (<code>--tr-surface-container</code>).</p>
+<pre><code>:root &#123; --tr-syntax-keyword: #5a46c8; &#125;
+:root[data-theme='dark'] &#123; --tr-syntax-keyword: #c7bdff; &#125;</code></pre>
+
 <h2>Chart palette</h2>
 <p>Charts use eight categorical series colours, <code>--trc-s1</code> … <code>--trc-s8</code>, in a fixed order that is never cycled. The default set is validated for colour-blind separation in both modes. Colour follows the <em>series</em>, not its rank, so hiding a series never repaints the others.</p>
 
