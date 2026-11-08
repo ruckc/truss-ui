@@ -26,6 +26,8 @@ export { default as Tooltip } from './components/Tooltip.svelte';
 export { default as FloatingTip } from './components/FloatingTip.svelte';
 export { default as Kbd } from './components/Kbd.svelte';
 export { default as HoverCard } from './components/HoverCard.svelte';
+export { default as Tour } from './components/Tour.svelte';
+export type { TourStep } from './components/Tour.svelte';
 export { default as Spinner } from './components/Spinner.svelte';
 export { default as ProgressBar } from './components/ProgressBar.svelte';
 export { default as Skeleton } from './components/Skeleton.svelte';
