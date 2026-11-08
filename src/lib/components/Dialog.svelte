@@ -9,17 +9,22 @@
 		title,
 		alert = false,
 		size = 'md',
+		width,
 		children,
 		footer,
 		onclose,
 		class: cls,
+		style: userStyle,
 		...rest
 	}: {
 		open?: boolean;
 		title: string;
 		/** Use role=alertdialog (confirmations that need a response). */
 		alert?: boolean;
-		size?: 'sm' | 'md' | 'lg';
+		/** `xl` is 1100px; `full` fills the viewport (width and height) minus a margin, for previews. Every width is capped to the viewport. */
+		size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+		/** Any CSS width (`"900px"`, `"60vw"`); overrides the width `size` gives (a `full` dialog keeps its height). Still capped to the viewport. */
+		width?: string;
 		children: Snippet;
 		footer?: Snippet;
 		onclose?: () => void;
@@ -27,6 +32,7 @@
 
 	let el: HTMLDialogElement;
 	const uid = $props.id();
+	const sty = $derived([width && `--w:${width}`, userStyle].filter(Boolean).join(';') || undefined);
 
 	$effect(() => {
 		if (open && !el.open) el.showModal();
@@ -41,6 +47,7 @@
 	{...rest}
 	role={alert ? 'alertdialog' : undefined}
 	data-size={size}
+	style={sty}
 	aria-labelledby="{uid}-title"
 	onclose={() => { if (el?.open) return; open = false; onclose?.(); }}
 	onclick={(e) => e.target === el && (open = false)}
@@ -57,6 +64,7 @@
 
 <style>
 	.tr-dialog {
+		max-width: none;
 		width: min(var(--w, 480px), calc(100vw - 32px)); max-height: calc(100vh - 64px);
 		padding: 0; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-lg);
 		background: var(--tr-surface-container-low); color: var(--tr-on-surface);
@@ -64,6 +72,10 @@
 	}
 	.tr-dialog[data-size='sm'] { --w: 360px; }
 	.tr-dialog[data-size='lg'] { --w: 720px; }
+	.tr-dialog[data-size='xl'] { --w: 1100px; }
+	.tr-dialog[data-size='full'] { --w: 100vw; height: calc(100vh - 64px); }
+	.tr-dialog[data-size='full'] .frame { height: 100%; }
+	.tr-dialog[data-size='full'] .body { flex: 1; min-height: 0; }
 	.tr-dialog[open] { animation: pop var(--tr-dur) var(--tr-ease); }
 	.tr-dialog::backdrop { background: var(--tr-scrim); backdrop-filter: blur(4px); }
 	.frame { display: flex; flex-direction: column; max-height: calc(100vh - 64px); }

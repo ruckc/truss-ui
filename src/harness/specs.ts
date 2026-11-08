@@ -79,7 +79,7 @@ export const specs: Record<string, Spec> = {
 	GridLayout: { options: { cols: [12, 6], editable: B, handle: B, breakpoints: B, withStatic: B }, mode: 'full' },
 	Band: { options: { background: ['surface', 'container', 'primary'], padding: [6, 10], size: ['md', 'full'] }, mode: 'full' },
 	Hero: { options: { eyebrow: B, lede: B, actions: B, media: B, align: ['start', 'center'], level: [1, 2] }, mode: 'full' },
-	Dialog: { options: { size: sizes3, footer: B, alert: B }, mode: 'full' },
+	Dialog: { options: { size: [...sizes3, 'xl', 'full'], footer: B, alert: B }, mode: 'full' },
 	DialogHost: { options: { kind: ['alert', 'confirm', 'prompt'], intent: ['primary', 'warning', 'danger'], multiline: B }, where: (c) => c.kind === 'prompt' || !c.multiline, mode: 'full' },
 	Alert: { options: { intent: ['primary', 'warning', 'danger'], cancelLabel: B, confirmLabel: B }, mode: 'full' },
 	Drawer: { options: { position: ['left', 'right', 'bottom'], size: sizes3, footer: B }, mode: 'full' },
