@@ -1,3 +1,24 @@
+## [1.14.0](https://github.com/ruckc/truss-ui/compare/v1.13.0...v1.14.0) (2026-11-08)
+
+### Features
+
+* **code:** CodeEditor trigger characters, rest attributes, files API and auto-surround props ([b03f93f](https://github.com/ruckc/truss-ui/commit/b03f93f07ea3ff3cbffaaf1c13ca544e05e6faff)), closes [#116](https://github.com/ruckc/truss-ui/issues/116)
+* **code:** content-sized diff gutters, wrap, status-only file tree, and load/fileExtra/attrs for DiffFiles ([fa6bacb](https://github.com/ruckc/truss-ui/commit/fa6bacbc6aa6113a59e2354efa74f7c08d4a2779)), closes [#115](https://github.com/ruckc/truss-ui/issues/115) [#117](https://github.com/ruckc/truss-ui/issues/117)
+* **code:** export the CompletionsOption type ([d527012](https://github.com/ruckc/truss-ui/commit/d52701250475d533a895fb9932f6d1cc838762a2))
+* **floating-panel:** cap the height to the parent, scroll the body ([a89572a](https://github.com/ruckc/truss-ui/commit/a89572a62856fcb32cfd9309caa83159a76139b9)), closes [#111](https://github.com/ruckc/truss-ui/issues/111)
+* **form-dialog:** button attrs, xl/full sizes, function defaults, all in custom; fix testid and select ([8f9ef88](https://github.com/ruckc/truss-ui/commit/8f9ef88b8a74fa79065c735919e8580af279a003)), closes [#117](https://github.com/ruckc/truss-ui/issues/117)
+* **icon:** strokeWidth 'match' for icons from other viewBoxes ([48b12cf](https://github.com/ruckc/truss-ui/commit/48b12cf5cf6c66292b58835b2c1c80661afb0dcf)), closes [#118](https://github.com/ruckc/truss-ui/issues/118)
+* **map:** segmented ScaleBar with ratio line (and zone helpers in util) ([a219d6f](https://github.com/ruckc/truss-ui/commit/a219d6f0286ccbbdc4557b43ab264ed7e7a05a61)), closes [#109](https://github.com/ruckc/truss-ui/issues/109)
+* **map:** ZoomControl proximity from the map corner ([96c7224](https://github.com/ruckc/truss-ui/commit/96c7224258bd80a6579454fd127191d1be577261)), closes [#114](https://github.com/ruckc/truss-ui/issues/114)
+* popover markers, isInside and FloatingPanel closeOnOutside ([72345b0](https://github.com/ruckc/truss-ui/commit/72345b05d71f1b16e12318368d02cbaab7184956)), closes [#112](https://github.com/ruckc/truss-ui/issues/112)
+* **shell:** docked bottom-sheet aside and a flush aside body ([cf5b7b6](https://github.com/ruckc/truss-ui/commit/cf5b7b6b465be31c79d3352a4fb461e030de5159)), closes [#119](https://github.com/ruckc/truss-ui/issues/119)
+* **tour:** overview header, footer and children; steps without a target ([76f6f57](https://github.com/ruckc/truss-ui/commit/76f6f57b555a7d737ef221c231e1b061824ee37d)), closes [#108](https://github.com/ruckc/truss-ui/issues/108)
+
+### Bug Fixes
+
+* **drawer:** resolve a percentage size against the parent, keep the body scrolling ([565434b](https://github.com/ruckc/truss-ui/commit/565434b8270e82ed43d3be07ac23de1f6ce9da02)), closes [#113](https://github.com/ruckc/truss-ui/issues/113)
+* **progressbar:** explicit indeterminate, aria-busy, visible under reduced motion ([f9b7827](https://github.com/ruckc/truss-ui/commit/f9b7827f54065935abe96fc28f6cb71b5b277d0d)), closes [#110](https://github.com/ruckc/truss-ui/issues/110)
+
 ## [1.13.0](https://github.com/ruckc/truss-ui/compare/v1.12.1...v1.13.0) (2026-11-08)
 
 ### Features
