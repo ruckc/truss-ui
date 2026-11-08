@@ -13,7 +13,7 @@
 		class: klass = '',
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
-		/** The Markdown source: paragraphs, headings, bold/italic, inline code, fenced code blocks, lists, quotes, rules and http/https/mailto links. HTML in it is shown as text; nothing is injected as markup. */
+		/** The Markdown source: paragraphs, headings, bold/italic/strikethrough, inline code, fenced code blocks, lists (with task items), quotes, tables, rules, and http/https/mailto links including bare URLs. Images show their alt text and a link. HTML in it is shown as text; nothing is injected as markup. */
 		text: string;
 		/** Added to the heading level, capped at 6: with `2`, `#` renders as `<h3>`, so rendered text never adds a page-level heading. */
 		headingOffset?: number;
@@ -45,5 +45,16 @@
 	.md :global(a) { color: var(--tr-primary-text, var(--tr-primary)); text-decoration: underline; text-underline-offset: 2px; }
 	.md :global(code) { padding: 0.1em 0.35em; border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-high); color: var(--tr-on-surface); font-family: var(--tr-font-mono); font-size: 0.9em; }
 		.md :global(blockquote) { padding-inline-start: var(--tr-space-3); border-inline-start: 3px solid var(--tr-outline); color: var(--tr-on-surface-variant); }
+	.md :global(.table) { max-width: 100%; margin: 0 0 0.6em; overflow-x: auto; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface); }
+	.md :global(.table:focus-visible) { outline: none; box-shadow: var(--tr-focus-ring); }
+	.md :global(table) { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--tr-text-md); }
+	.md :global(th), .md :global(td) { padding: var(--tr-space-1) var(--tr-space-2); text-align: start; vertical-align: top; overflow-wrap: normal; border-bottom: 1px solid var(--tr-outline-variant); }
+	.md :global(th) { background: var(--tr-surface-container); font-size: var(--tr-text-sm); font-weight: 700; letter-spacing: 0.02em; color: var(--tr-on-surface-variant); }
+	.md :global(tbody tr:last-child td) { border-bottom: 0; }
+	.md :global([data-align='left']) { text-align: left; }
+	.md :global([data-align='center']) { text-align: center; }
+	.md :global([data-align='right']) { text-align: right; }
+	.md :global(li.task) { list-style: none; margin-inline-start: -1.25em; }
+	.md :global(li.task input) { margin: 0 0.3em 0 0; vertical-align: middle; }
 	.md :global(hr) { margin: 0.8em 0; border: 0; border-top: 1px solid var(--tr-outline-variant); }
 </style>

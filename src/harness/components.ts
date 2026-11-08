@@ -66,6 +66,8 @@ export const MD: Record<string, string> = {
 	rich: '# Title\n\nSome **bold**, *italic* and `code` with a [link](https://example.com).\nA second line.\n\n- one\n- two\n  - nested\n\n1. first\n2. second\n\n> quoted\n\n```ts\nconst long = "a very long line of code that should scroll horizontally instead of wrapping around the edge";\n```\n\n---\n\nEnd.',
 	code: '```ts\nconst a: number = 1; // note\n```\n\n```python\ndef f(x):\n    return "s"\n```\n\n```\nplain text\n```',
 	xss: '<script>window.__pwned = 1</script> <img src=x onerror="window.__pwned = 1"> [bad](javascript:alert(1)) [ok](https://example.com)',
+	table: 'Results:\n\n| Package | Size | Status |\n|:--|--:|:-:|\n| core | 120 kB | **ok** |\n| a very long package name that forces the table to scroll sideways in a narrow column | 3 kB | `warn` |\n| escaped \\| pipe | 1 kB |\n\nDone.',
+	gfm: '~~old~~ text, see https://example.com/docs. Also www.example.org, or <https://example.net/a>.\n\n- [x] shipped\n- [ ] pending\n\n![diagram](https://example.com/d.png)',
 	empty: ''
 };
 const questionSets: Record<string, any[]> = {

@@ -152,7 +152,7 @@ export const specs: Record<string, Spec> = {
 	DiffView: { options: { source: ['text', 'patch'], layout: ['unified', 'split'], granularity: ['word', 'char', 'line'], collapse: B, language: ['ts', 'none'], toolbar: B, annotations: B, actions: B }, mode: 'pairwise' },
 	DiffFiles: { options: { source: ['files', 'patch'], layout: ['unified', 'split'], tree: B }, mode: 'full' },
 	DiffEditor: { options: { sideBySide: B, readonly: B, language: ['sql', 'none'] }, mode: 'full' },
-	Markdown: { options: { sample: ['plain', 'rich', 'code', 'xss', 'empty'], offset: [2, 0] }, mode: 'full' },
+	Markdown: { options: { sample: ['plain', 'rich', 'code', 'xss', 'table', 'gfm', 'empty'], offset: [2, 0] }, mode: 'full' },
 	MarkdownOverrides: { options: { via: ['markdown', 'message'] }, mode: 'full' },
 	ChatThread: { options: { count: [0, 3, 30], streaming: B }, mode: 'full' },
 	ChatKit: { options: { theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], narrow: B }, mode: 'full' },
