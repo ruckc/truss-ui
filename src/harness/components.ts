@@ -27,6 +27,7 @@ import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
 import RovingHarness from './RovingHarness.svelte';
 import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
+import MapControlsHarness from './MapControlsHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { hs } from './state.svelte';
 
@@ -420,5 +421,10 @@ export const builders: Record<string, Builder> = {
 			toolbar: c.toolbar ? html('<button type="button" aria-label="Extra">x</button>') : undefined
 		}), 'selected', opt(c.selected)), 'center', [0, 20]),
 		settle: 700
+	},
+	MapControls: {
+		component: MapControlsHarness,
+		props: (c) => bind(bind(clean({ which: c.which, reveal: c.reveal, extra: c.extra, onstatus: fn('status') }), 'headingUp', false), 'hide', false),
+		settle: 500
 	}
 };

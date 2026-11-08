@@ -141,5 +141,6 @@ export const specs: Record<string, Spec> = {
 		options: { layout: ['layered', 'force', 'radial'], shapes: B, legend: B, editable: B, minimap: B },
 		mode: 'pairwise'
 	},
-	Map: { options: { basemap: ['none'], markers: B, geojson: B, popup: B, toolbar: B, selected: [N, 'a'], fitOnLoad: B }, mode: 'full' }
+	Map: { options: { basemap: ['none'], markers: B, geojson: B, popup: B, toolbar: B, selected: [N, 'a'], fitOnLoad: B }, mode: 'full' },
+	MapControls: { options: { which: ['zoom', 'compass', 'scale', 'attribution', 'all'], reveal: ['always', 'proximity'], extra: B }, mode: 'full' }
 };

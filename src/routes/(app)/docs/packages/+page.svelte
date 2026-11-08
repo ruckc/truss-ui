@@ -82,3 +82,20 @@ async function expand(n) &#123;
 <pre><code>import &#123; Map &#125; from '@ruckc/truss-ol';
 &lt;Map &#123;markers&#125; &#123;geojson&#125; basemap="none" bind:selected bind:center bind:zoom height=&#123;420&#125; /&gt;</code></pre>
 <p>Marker, line and polygon colours are read from the tokens at runtime and re-read when the theme changes. The <code>none</code> basemap draws a themed graticule and works offline; <code>osm</code> and custom XYZ tile URLs are dimmed and tinted in dark mode.</p>
+
+<h3>Controls on your own map</h3>
+<p>If your app already owns an OpenLayers <code>ol/Map</code>, the same token-styled chrome is available as standalone components that take it as a <code>map</code> prop. Place them inside the element that holds the map (it needs <code>position: relative</code>); each sits in a corner set by <code>position</code> (<code>top-left</code>, <code>top-right</code>, <code>bottom-left</code>, <code>bottom-right</code> or <code>none</code> to place it yourself). They follow view changes, including <code>map.setView</code>, and remove every listener when unmounted.</p>
+<pre><code>import &#123; ZoomControl, Compass, ScaleBar, Attribution &#125; from '@ruckc/truss-ol';
+&lt;div class="holder"&gt;
+  &lt;div bind:this=&#123;el&#125; class="map"&gt;&lt;/div&gt;
+  &lt;ZoomControl &#123;map&#125; reveal="proximity" showFit /&gt;
+  &lt;Compass &#123;map&#125; bind:headingUp headingControl /&gt;
+  &lt;ScaleBar &#123;map&#125; units=&#123;['metric', 'imperial']&#125; /&gt;
+  &lt;Attribution &#123;map&#125; /&gt;
+&lt;/div&gt;</code></pre>
+<ul>
+	<li><code>ZoomControl</code>: zoom in and out (<code>delta</code>, <code>duration</code>), disabled at the view's zoom limits, plus an optional fit button (<code>showFit</code>, fitting <code>extent</code> or the projection extent). <code>reveal="proximity"</code> shows the buttons only while the pointer is within <code>distance</code> px of them or a button has keyboard focus, and hides them entirely when the primary pointer is a touch screen.</li>
+	<li><code>Compass</code>: the needle turns with the view rotation; a click animates back to north-up the short way round. <code>headingUp</code> (bindable) rotates the map to follow the direction the device faces, using <code>deviceorientationabsolute</code> (and <code>webkitCompassHeading</code> on iOS). It only reads the orientation sensor on the device and sends nothing anywhere. Where the platform asks for permission (iOS Safari, secure pages only), the prompt needs a user gesture, so turn it on from a click: <code>headingControl</code> adds a toggle button for that. If permission is refused, or the device has no orientation API, <code>headingUp</code> switches itself back to <code>false</code> and <code>onstatus</code> receives <code>'denied'</code> or <code>'unavailable'</code> (<code>'active'</code> when following, <code>'off'</code> otherwise).</li>
+	<li><code>ScaleBar</code>: one bar per unit system in <code>units</code> (<code>'metric'</code>, <code>'imperial'</code>), no wider than <code>maxWidth</code> px. Lengths are 1, 2 or 5 times a power of ten, or ¼ and ½, in km or m and mi or ft.</li>
+	<li><code>Attribution</code>: the attributions of the map's visible layer sources, as the source supplies them (links work, as in OpenLayers' own control), styled like the rest of the chrome.</li>
+</ul>
