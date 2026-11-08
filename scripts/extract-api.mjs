@@ -61,7 +61,8 @@ const docOf = (chunk) => {
 const stripComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').trim();
 
 function parseComponent(name, src) {
-	const script = /<script[^>]*>([\s\S]*?)<\/script>/.exec(src)?.[1] ?? '';
+	// the instance script (a `<script module>` that exports types can come first)
+	const script = [...src.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((t) => t.includes('$props()')) ?? '';
 	const propsAt = script.indexOf('$props()');
 	if (propsAt < 0) return { props: [], extends: [], description: '' };
 
