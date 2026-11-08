@@ -107,6 +107,7 @@
 			<StatTile label="Signups" value={942} delta={0} />
 			<StatTile size="sm" label="Compact" value={942} delta={1.5} />
 			<div class="big"><StatTile label="Custom size" value={942} /></div>
+			<StatTile size="auto" label="Auto size" value={942} delta={1.5} />
 		</div>
 		<DonutChart title="Browser share" slices={share} format={(n) => `${n}%`} centerLabel="Sessions" />
 		<div class="card">
