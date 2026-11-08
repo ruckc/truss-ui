@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
+	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import { barPath, fmtAxis, fmtValue, linear, niceTicks, seriesColor, str } from './util.js';
 
@@ -21,7 +22,12 @@
 		domain?: [number, number];
 		title?: string;
 		subtitle?: string;
-		height?: number;
+		/**
+		 * Plot height in px (default 240), or `'fill'` to size to the container's height. `'fill'` measures the
+		 * parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex
+		 * track with a fixed size). A parent with `height: auto` collapses to the 120px minimum.
+		 */
+		height?: number | 'fill';
 		color?: string;
 		xFormat?: (n: number) => string;
 		/** Brushed selection [from, to] on the value axis (snaps to bin edges). Drag to select, click to clear. */
@@ -61,10 +67,22 @@
 	const span = (i: number) => `${str(xFormat(edges[i]))} – ${str(xFormat(edges[i + 1]))}`;
 	const snapLo = (v: number) => grid.min + Math.floor((v - grid.min) / step + 1e-9) * step;
 	const snapHi = (v: number) => grid.min + Math.ceil((v - grid.min) / step - 1e-9) * step;
+
+	// height='fill': plot = container height minus the frame's own chrome (title, legend, key, padding)
+	let wrap = $state<HTMLElement>();
+	let fillH = $state(240);
+	const fill = $derived(height === 'fill');
+	const H = $derived(height === 'fill' ? fillH : height);
+	$effect(() => {
+		if (!fill || !wrap) return;
+		return watchFill(wrap, 'svg', (h) => (fillH = h));
+	});
 </script>
 
+{#snippet chart()}
 <ChartFrame {title} {subtitle}>
 	{#snippet plot(w)}
+		{@const height = H}
 		{@const m = { top: 12, right: 12, bottom: 28, left: 46 }}
 		{@const X = linear(grid.min, grid.max, m.left, w - m.right)}
 		{@const Y = linear(yScale.min, yScale.max, height - m.bottom, m.top)}
@@ -147,8 +165,16 @@
 		</table>
 	{/snippet}
 </ChartFrame>
+{/snippet}
+
+{#if fill}
+	<div class="fillwrap" bind:this={wrap}>{@render chart()}</div>
+{:else}
+	{@render chart()}
+{/if}
 
 <style>
+	.fillwrap { height: 100%; min-height: 0; overflow: hidden; }
 	svg { display: block; outline: none; overflow: visible; }
 	svg:focus-visible { border-radius: var(--tr-radius-sm); box-shadow: var(--tr-focus-ring); }
 	.grid { stroke: var(--tr-outline-variant); stroke-opacity: 0.6; }

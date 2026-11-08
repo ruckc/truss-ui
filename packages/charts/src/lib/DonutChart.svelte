@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
+	import { watchFill } from './fill.js';
 	import { fmtValue, seriesColor, str, MAX_SERIES } from './util.js';
 
 	let {
@@ -7,13 +8,22 @@
 		title,
 		subtitle,
 		size = 200,
+		height,
 		format = fmtValue,
 		centerLabel = 'Total'
 	}: {
 		slices: { name: string; value: number }[];
 		title?: string;
 		subtitle?: string;
+		/** Donut diameter in px (default 200). Capped to the available width when `height` is `'fill'`. */
 		size?: number;
+		/**
+		 * Overrides `size`: a number sets the diameter in px, or `'fill'` sizes the donut to the container's height
+		 * (and never wider than the container). `'fill'` measures the parent with a ResizeObserver, so the parent
+		 * needs a definite height (e.g. `height: 360px`, or a grid/flex track with a fixed size). A parent with
+		 * `height: auto` collapses to the 120px minimum.
+		 */
+		height?: number | 'fill';
 		format?: (n: number) => string;
 		centerLabel?: string;
 	} = $props();
@@ -34,9 +44,20 @@
 	const items = $derived(base.map((s) => ({ name: s.name, color: s.color, hidden: hidden.includes(s.name) })));
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);
 
-	const r = $derived(size / 2 - 6);
-	const th = $derived(Math.max(14, size * 0.14));
-	const arcs = $derived.by(() => {
+	// height='fill': the svg = container height minus the frame's own chrome (title, legend, padding)
+	let wrap = $state<HTMLElement>();
+	let fillH = $state(200);
+	const fill = $derived(height === 'fill');
+	$effect(() => {
+		if (!fill || !wrap) return;
+		return watchFill(wrap, 'svg', (h) => (fillH = h));
+	});
+	const diameter = (w: number) => (height === 'fill' ? Math.max(120, Math.min(fillH, w)) : (height ?? size));
+
+	// geometry for a diameter of `size` px; built per render because 'fill' also depends on the available width
+	const arcsFor = (size: number) => {
+		const r = size / 2 - 6;
+		const th = Math.max(14, size * 0.14);
 		let a0 = -Math.PI / 2;
 		return vis.map((s) => {
 			const sweep = total ? (s.value / total) * Math.PI * 2 : 0;
@@ -50,7 +71,7 @@
 			a0 = a1;
 			return { ...s, d };
 		});
-	});
+};
 	const focus = $derived(vis.find((s) => s.name === active));
 	/** Share of the visible total; 0 (not NaN) when everything visible is 0. */
 	const pct = (v: number) => (total ? Math.round((v / total) * 100) : 0);
@@ -58,8 +79,11 @@
 	const sliceLabel = (a: { name: string; value: number }) => `${a.name}: ${str(format(a.value))} (${pct(a.value)}%)`;
 </script>
 
+{#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
-	{#snippet plot()}
+	{#snippet plot(w)}
+		{@const size = diameter(w)}
+		{@const arcs = arcsFor(size)}
 		<div class="wrap">
 			<svg width={size} height={size} role="img" aria-label="{title ?? 'Donut chart'}. A table view is available.">
 				{#each arcs as a (a.name)}
@@ -88,8 +112,16 @@
 		</table>
 	{/snippet}
 </ChartFrame>
+{/snippet}
+
+{#if fill}
+	<div class="fillwrap" bind:this={wrap}>{@render chart()}</div>
+{:else}
+	{@render chart()}
+{/if}
 
 <style>
+	.fillwrap { height: 100%; min-height: 0; overflow: hidden; }
 	.wrap { display: flex; justify-content: center; padding: 8px 0; }
 	/* 2px surface gap between adjacent fills */
 	.slice { stroke: var(--tr-surface-container-low); stroke-width: 2; outline: none; transition: opacity var(--tr-dur-fast) var(--tr-ease); }

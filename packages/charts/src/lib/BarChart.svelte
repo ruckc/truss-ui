@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
+	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import type { Series } from './types.js';
 	import { fmtAxis, fmtValue, linear, str, niceTicks, seriesColor, MAX_SERIES } from './util.js';
@@ -22,8 +23,12 @@
 		series: Series[];
 		title?: string;
 		subtitle?: string;
-		/** Plot height in px (horizontal charts grow to fit their categories). */
-		height?: number;
+		/**
+		 * Plot height in px (default 240), or `'fill'` to size to the container's height. `'fill'` measures the
+		 * parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex
+		 * track with a fixed size). A parent with `height: auto` collapses to the 120px minimum. Horizontal charts still grow to fit their categories.
+		 */
+		height?: number | 'fill';
 		/** `true` stacks values (positives up/right of zero, negatives down/left); `'percent'` normalises each category to 100%. */
 		stacked?: boolean | 'percent';
 		/** Bars run left→right with categories down the side — better for long labels and many categories. */
@@ -110,10 +115,22 @@
 	const GAP = 1; // each side of a shared edge yields a 2px surface gap
 	const labelWidth = $derived(Math.min(168, Math.max(48, Math.max(0, ...categories.map((c) => c.length)) * 6.4 + 14)));
 	const trunc = (s: string, px: number) => (s.length * 6.4 > px ? `${s.slice(0, Math.max(1, Math.floor(px / 6.4) - 1))}…` : s);
+
+	// height='fill': plot = container height minus the frame's own chrome (title, legend, key, padding)
+	let wrap = $state<HTMLElement>();
+	let fillH = $state(240);
+	const fill = $derived(height === 'fill');
+	const H = $derived(height === 'fill' ? fillH : height);
+	$effect(() => {
+		if (!fill || !wrap) return;
+		return watchFill(wrap, 'svg[role=img]', (h) => (fillH = h));
+	});
 </script>
 
+{#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
 	{#snippet plot(w)}
+		{@const height = H}
 		{@const m = horizontal ? { top: refs.length ? 24 : 10, right: showValues ? 56 : 14, bottom: 26, left: labelWidth } : { top: showValues ? 22 : 12, right: 12, bottom: 28, left: 46 }}
 		{@const bandN = Math.max(categories.length, 1)}
 		{@const plotH = horizontal ? Math.max(height, bandN * (isStack ? 30 : Math.max(1, vis.length) * 16 + 14) + m.top + m.bottom) : height}
@@ -225,8 +242,16 @@
 		</table>
 	{/snippet}
 </ChartFrame>
+{/snippet}
+
+{#if fill}
+	<div class="fillwrap" bind:this={wrap}>{@render chart()}</div>
+{:else}
+	{@render chart()}
+{/if}
 
 <style>
+	.fillwrap { height: 100%; min-height: 0; overflow: hidden; }
 	svg { display: block; overflow: visible; }
 	.grid { stroke: var(--tr-outline-variant); stroke-opacity: 0.6; }
 	.grid[data-zero='true'] { stroke-opacity: 1; }
