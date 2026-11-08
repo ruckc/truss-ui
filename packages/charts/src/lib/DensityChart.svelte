@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import ChartFrame from './ChartFrame.svelte';
+	import { watchFill } from './fill.js';
 	import ColorScale from './ColorScale.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import { bin, DEFAULT_RAMP, extentOf, isHome, mergeExtent, nearest, panView, parseColor, prepare, rampColor, zoomView, type DensityHighlight, type DensityHover, type DensityPoint, type Prepared, type View } from './density.js';
@@ -121,16 +122,7 @@
 	$effect(() => {
 		void [mode, colorKey, items.length];
 		if (!fill || !wrap) return;
-		const el = wrap;
-		const measure = () => {
-			const fig = el.querySelector('figure'), cv = el.querySelector('canvas');
-			if (!fig || !cv) return;
-			fillH = Math.max(120, Math.floor(el.clientHeight - (fig.getBoundingClientRect().height - cv.getBoundingClientRect().height)));
-		};
-		const ro = new ResizeObserver(measure);
-		ro.observe(el);
-		measure();
-		return () => ro.disconnect();
+		return watchFill(wrap, 'canvas', (h) => (fillH = h));
 	});
 
 	const m = $derived({ top: 32, right: 16, bottom: xLabel ? 44 : 28, left: yLabel ? 62 : 48 });

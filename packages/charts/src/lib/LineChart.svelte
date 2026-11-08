@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
 	import Tooltip from './Tooltip.svelte';
+	import { watchFill } from './fill.js';
 	import type { Series, Band, ReferenceLine } from './types.js';
 	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, MAX_SERIES } from './util.js';
 
@@ -96,16 +97,7 @@
 	const H = $derived(height === 'fill' ? fillH : height);
 	$effect(() => {
 		if (!fill || !wrap) return;
-		const el = wrap;
-		const measure = () => {
-			const fig = el.querySelector('figure'), svg = el.querySelector('svg[role=group]');
-			if (!fig || !svg) return;
-			fillH = Math.max(120, Math.floor(el.clientHeight - (fig.getBoundingClientRect().height - svg.getBoundingClientRect().height)));
-		};
-		const ro = new ResizeObserver(measure);
-		ro.observe(el);
-		measure();
-		return () => ro.disconnect();
+		return watchFill(wrap, 'svg[role=group]', (h) => (fillH = h));
 	});
 	/** Per visible series: [lo, hi] band at each x (stacked), else lo = 0, hi = value. */
 	const bands = $derived.by(() => {

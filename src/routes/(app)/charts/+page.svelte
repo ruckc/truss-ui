@@ -59,6 +59,10 @@
 		<LineChart title="Forecast" subtitle="Range band, reference line, x formatter" {x} series={[{ name: 'Requests', values: trend }]} {band} referenceLines={[{ value: 500, label: 'Capacity target' }]} xFormat={(v) => `Day ${Math.round((+v - t0) / day) + 1}`} />
 		<LineChart title="Load growth" subtitle="Log y axis" x={powers} series={growth} yScale="log" />
 		<div class="fill"><LineChart title="Fills its container" subtitle="height=fill in a 300px box" height="fill" {x} series={req} /></div>
+		<div class="fill"><BarChart title="Bar, fill" subtitle="height=fill in a 300px box" height="fill" categories={q} series={rev} /></div>
+		<div class="fill"><Histogram title="Histogram, fill" subtitle="height=fill in a 300px box" height="fill" values={sample} /></div>
+		<div class="fill"><ScatterChart title="Scatter, fill" subtitle="height=fill in a 300px box" height="fill" points={scatter} /></div>
+		<div class="fill"><DonutChart title="Donut, fill" subtitle="height=fill in a 300px box" height="fill" slices={share} /></div>
 		<LineChart title="Traffic by source" subtitle="Stacked area" area stacked {x} series={req} />
 		<LineChart title="Traffic mix" subtitle="100% stacked area" area stacked="percent" {x} series={req} />
 		<BarChart title="Revenue by region" subtitle="Grouped" categories={q} series={rev} yFormat={(n) => `$${n}k`} />
@@ -93,6 +97,8 @@
 			<ColorScale caption="Error rate" low="0%" high="40+%" />
 			<ColorScale caption="Change vs last week" palette="diverging" low="-20%" mid="0" high="+20%" />
 			<ColorScale caption="Density" vertical size={90} low="Sparse" high="Dense" />
+			<ColorScale caption="Custom stops" stops={['#f5f5f5', '#3b82f6', '#0b1f4d']} low="0" high="100" />
+			<ColorScale caption="Custom gradient" gradient="linear-gradient(to right, #fde68a, #f97316, #7f1d1d)" low="Cold" high="Hot" />
 		</div>
 		<div class="stats">
 			<StatTile label="Revenue" value={12480} format={(n) => `$${n.toLocaleString('en-US')}`} delta={4.2} spark={[3, 5, 4, 7, 6, 9, 11]} />

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
+	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import type { ScatterPoint } from './types.js';
 	import { fmtAxis, fmtValue, linear, niceTicks, seriesColor, MAX_SERIES } from './util.js';
@@ -21,7 +22,12 @@
 		points: ScatterPoint[];
 		title?: string;
 		subtitle?: string;
-		height?: number;
+		/**
+		 * Plot height in px (default 280), or `'fill'` to size to the container's height. `'fill'` measures the
+		 * parent with a ResizeObserver, so the parent needs a definite height (e.g. `height: 360px`, or a grid/flex
+		 * track with a fixed size). A parent with `height: auto` collapses to the 120px minimum.
+		 */
+		height?: number | 'fill';
 		xLabel?: string;
 		yLabel?: string;
 		/** Name of the size dimension in tooltips and the table. */
@@ -63,10 +69,22 @@
 	const cur = $derived(active != null ? (vis[active] ?? null) : null);
 	const readout = (p: (typeof vis)[number]) =>
 		`${p.label ?? 'Point'}${p.group ? `, ${p.group}` : ''}: ${xLabel ?? 'x'} ${xFormat(p.x)}, ${yLabel ?? 'y'} ${yFormat(p.y)}${p.size != null ? `, ${sizeLabel.toLowerCase()} ${sizeFormat(p.size)}` : ''}`;
+
+	// height='fill': plot = container height minus the frame's own chrome (title, legend, key, padding)
+	let wrap = $state<HTMLElement>();
+	let fillH = $state(280);
+	const fill = $derived(height === 'fill');
+	const H = $derived(height === 'fill' ? fillH : height);
+	$effect(() => {
+		if (!fill || !wrap) return;
+		return watchFill(wrap, 'svg[role=group]', (h) => (fillH = h));
+	});
 </script>
 
+{#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
 	{#snippet plot(w)}
+		{@const height = H}
 		{@const m = { top: 14, right: 16, bottom: xLabel ? 44 : 28, left: yLabel ? 62 : 48 }}
 		{@const X = linear(xScale.min, xScale.max, m.left, w - m.right)}
 		{@const Y = linear(yScale.min, yScale.max, height - m.bottom, m.top)}
@@ -136,8 +154,16 @@
 		</table>
 	{/snippet}
 </ChartFrame>
+{/snippet}
+
+{#if fill}
+	<div class="fillwrap" bind:this={wrap}>{@render chart()}</div>
+{:else}
+	{@render chart()}
+{/if}
 
 <style>
+	.fillwrap { height: 100%; min-height: 0; overflow: hidden; }
 	svg { display: block; outline: none; overflow: visible; }
 	svg:focus-visible { border-radius: var(--tr-radius-sm); box-shadow: var(--tr-focus-ring); }
 	.grid { stroke: var(--tr-outline-variant); stroke-opacity: 0.6; stroke-width: 1; }

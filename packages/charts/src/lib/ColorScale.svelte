@@ -8,6 +8,8 @@
 		caption,
 		label,
 		palette = 'sequential',
+		gradient,
+		stops,
 		vertical = false,
 		size = 200
 	}: {
@@ -23,6 +25,17 @@
 		label?: string;
 		/** Which palette ramp to draw; match the ramp your marks use. */
 		palette?: ScaleKind;
+		/**
+		 * Any CSS gradient (e.g. `linear-gradient(to right, #fff, #06c)`), drawn exactly as given: write the
+		 * direction yourself (`to top` for a `vertical` bar). Takes precedence over `stops` and `palette`.
+		 */
+		gradient?: string;
+		/**
+		 * Colours from the low end to the high end, evenly spaced, e.g. `['#fff', '#06c', '#003']`. Built into a
+		 * linear gradient that runs in the bar's direction (`vertical` runs bottom to top). Colours may be any CSS
+		 * colour or `var(--token)`. Takes precedence over `palette`; ignored when `gradient` is set, or with fewer than two stops.
+		 */
+		stops?: string[];
 		/** Bar runs bottom (low) to top (high) instead of left to right. */
 		vertical?: boolean;
 		/** Bar length in px. */
@@ -30,7 +43,13 @@
 	} = $props();
 
 	const name = $derived(label ?? `${caption ? `${caption}: ` : ''}${low} to ${high}`);
-	const bg = $derived(gradientFrom(palette, vertical ? 'to top' : 'to right'));
+	// precedence: gradient > stops (2 or more) > palette
+	const bg = $derived.by(() => {
+		const dir = vertical ? 'to top' : 'to right';
+		if (gradient) return gradient;
+		if (stops && stops.length > 1) return `linear-gradient(${dir}, ${stops.join(', ')})`;
+		return gradientFrom(palette, dir);
+	});
 	const ends = $derived(vertical ? [high, low] : [low, high]);
 </script>
 
