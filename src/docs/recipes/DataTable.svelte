@@ -76,6 +76,12 @@
 
 <h2>Recipe: custom cells for some columns</h2>
 <p>
+	There are two levels, and they behave differently. A <strong>column-level</strong> <code>Column.cell</code> affects only that column; every other
+	column still renders its default formatted text. The <strong>table-level</strong> <code>cell</code> snippet replaces the rendering of every column
+	(a column it does not handle renders nothing unless you render the <code>text</code> it receives as its third argument). Reach for
+	<code>Column.cell</code> when you customise a few columns, and for the table-level snippet when you want one renderer for all of them.
+</p>
+<p>
 	Give a column its own <code>cell</code> snippet to render only that column; it receives the row and wins over the table-level
 	<code>cell</code>. Every other column keeps the default rendering.
 </p>
