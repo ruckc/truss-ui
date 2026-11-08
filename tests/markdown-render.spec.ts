@@ -163,7 +163,17 @@ test.describe('Markdown component · tables', () => {
 		expect(m.thBorder).not.toBe('rgba(0, 0, 0, 0)');
 		expect(m.first).toBe('1px');
 		expect(m.last).toBe('0px');
-		await h.stage.locator('.table').focus();
+		// the ring is :focus-visible, which the browser grants to keyboard focus: reach the table with Tab, since an
+		// earlier mouse click in this worker's shared page would hide the ring on a programmatic focus()
+		await h.stage.evaluate((el) => {
+			const b = document.createElement('button');
+			b.textContent = 'before';
+			b.id = 'before-table';
+			el.prepend(b);
+		});
+		await h.page.locator('#before-table').focus();
+		await h.page.keyboard.press('Tab');
+		await expect(h.stage.locator('.table')).toBeFocused();
 		expect(await h.stage.locator('.table').evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
 	});
 });

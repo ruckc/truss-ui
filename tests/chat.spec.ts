@@ -59,6 +59,32 @@ test.describe('ChatThread · scrolling', () => {
 		await expect.poll(() => atBottom(h)).toBe(true);
 	});
 
+	test('content that grows before the pinning scroll event is handled keeps following (streaming race)', async ({ h }) => {
+		await h.mount('ChatThread', { count: 30, streaming: true });
+		await expect.poll(() => atBottom(h)).toBe(true);
+		for (let i = 0; i < 5; i++) {
+			// grow the log in the same task as a pin, so the pin's scroll event is handled after the content got taller
+			await h.page.evaluate((n) => {
+				const el = document.querySelector<HTMLElement>('#stage [role="log"]')!;
+				el.scrollTop = el.scrollHeight;
+				(window as any).__h.set('tail', `token ${n}\n`.repeat(10 + n * 10));
+			}, i);
+			await expect.poll(() => atBottom(h)).toBe(true);
+			expect(await h.val('follow')).toBe(true);
+		}
+	});
+
+	test('scrolling part of the way back down does not resume following until the bottom', async ({ h }) => {
+		await h.mount('ChatThread', { count: 30, streaming: false });
+		const log = h.stage.locator('[role="log"]');
+		await log.evaluate((el: HTMLElement) => { el.scrollTop = 0; });
+		await expect.poll(() => h.val('follow')).toBe(false);
+		await log.evaluate((el: HTMLElement) => { el.scrollTop = 60; });
+		await h.settle(50);
+		expect(await h.val('follow')).toBe(false);
+		await expect(h.stage.getByRole('button', { name: 'Jump to latest' })).toBeVisible();
+	});
+
 	test('scrolling back to the bottom by hand resumes sticking', async ({ h }) => {
 		await h.mount('ChatThread', { count: 30, streaming: true });
 		const log = h.stage.locator('[role="log"]');

@@ -71,10 +71,20 @@
 	onDestroy(() => clearTimeout(timer));
 
 	// the handlers take their element as an argument: a scroll or resize that is already queued can arrive after the thread is gone
-	const pin = (el: HTMLElement) => (el.scrollTop = el.scrollHeight);
+	// Only a scroll *up* means the reader left the bottom. A scroll event is delivered after the fact, so the one caused by
+	// pinning can arrive once streamed content has already grown the log: judged by position alone it would look like
+	// "not at the bottom" and stop following mid-stream.
+	let lastTop = 0;
+	const pin = (el: HTMLElement) => {
+		el.scrollTop = el.scrollHeight;
+		lastTop = el.scrollTop;
+	};
 	const onscroll = (e: Event & { currentTarget: HTMLElement }) => {
 		const el = e.currentTarget;
-		follow = el.scrollHeight - el.scrollTop - el.clientHeight <= 8;
+		const top = el.scrollTop;
+		if (el.scrollHeight - top - el.clientHeight <= 8) follow = true;
+		else if (top < lastTop) follow = false;
+		lastTop = top;
 	};
 	const jump = () => {
 		follow = true;
