@@ -90,7 +90,7 @@ test.describe('Myers', () => {
 			return [performance.now() - t, r.filter((l: any) => l.type !== 'ctx').length];
 		});
 		expect(ms[1]).toBe(4);
-		expect(ms[0]).toBeLessThan(500);
+		if (process.env.COVERAGE !== '1') expect(ms[0]).toBeLessThan(500); // wall-clock budget: see diff-virtual.spec.ts
 	});
 });
 

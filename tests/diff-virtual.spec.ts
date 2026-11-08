@@ -1,5 +1,9 @@
 import { test, expect, type Harness } from './fixtures';
 
+// Wall-clock budgets hold on a plain run. Under COVERAGE=1 (every CI shard) the instrumented code on a shared runner is
+// far slower, so there the tests still check that huge diffs render, scroll and stay small in the DOM, but not how fast.
+const timed = process.env.COVERAGE !== '1';
+
 type Props = Record<string, unknown>;
 const mount = async (h: Harness, props: Props = {}, combo: Props = {}, opts: Parameters<Harness['mount']>[2] = {}) => {
 	await h.mount('DiffView', { source: 'text', layout: 'unified', granularity: 'word', collapse: false, language: 'none', toolbar: true, ...combo }, { ...opts, props: { highlight: false, ...props } });
@@ -28,7 +32,7 @@ test.describe('DiffView: virtual rendering', () => {
 		await expect(h.stage.locator('tr.row').first()).toBeVisible();
 		const ms = Date.now() - t0;
 		console.log(`50k-line diff (51k rows) mounted in ${ms} ms`);
-		expect(ms).toBeLessThan(1000);
+		if (timed) expect(ms).toBeLessThan(1000);
 		expect(await trCount(h)).toBeLessThan(120);
 		const table = h.stage.locator('table.tbl');
 		await expect(table).toHaveAttribute('aria-rowcount', '51000');
@@ -53,7 +57,7 @@ test.describe('DiffView: virtual rendering', () => {
 			if (f > 0.09) expect(+first!).toBeGreaterThan(1000);
 		}
 		console.log(`slowest scroll step: ${worst} ms`);
-		expect(worst).toBeLessThan(250);
+		if (timed) expect(worst).toBeLessThan(250);
 		// the scrollbar mirrors the whole diff, not the drawn rows
 		await scrollTo(h, total);
 		await expect(h.stage.locator('tr.row').last()).toContainText('line 50000 changed');
@@ -149,7 +153,7 @@ test.describe('DiffView: virtual rendering', () => {
 		await mount(h, { old: o, new: n });
 		await expect(h.stage.locator('tr.row').first()).toBeVisible();
 		console.log(`50k replaced lines mounted in ${Date.now() - t0} ms`);
-		expect(Date.now() - t0).toBeLessThan(1500);
+		if (timed) expect(Date.now() - t0).toBeLessThan(1500);
 		await expect(h.stage.locator('table.tbl')).toHaveAttribute('aria-rowcount', '100001');
 		await scrollTo(h, (await scroller(h).evaluate((el) => el.scrollHeight)) * 0.6);
 		await expect(h.stage.locator('tr.row.add .chg').first()).toBeAttached(); // marks are worked out for the rows in view only
