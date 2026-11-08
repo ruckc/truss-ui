@@ -157,7 +157,7 @@ if (wanted('Checkbox'))
 				await h.mount('Checkbox', c);
 				const box = h.stage.getByRole('checkbox');
 				await expect(box).toHaveCount(1);
-				if (c.hint && c.children) await expect(h.stage.getByText('Some hint')).toBeVisible(); // a hint accompanies a label
+				if (c.hint && (c.children || c.label || c.description)) await expect(h.stage.getByText('Some hint')).toBeVisible(); // a hint accompanies a label
 				else await expect(h.stage.getByText('Some hint')).toHaveCount(0);
 				expect(await box.evaluate((el: HTMLInputElement) => el.indeterminate)).toBe(!!c.indeterminate);
 				if (c.disabled) { await expect(box).toBeDisabled(); return; }
