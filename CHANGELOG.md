@@ -1,3 +1,15 @@
+## [1.10.0](https://github.com/ruckc/truss-ui/compare/v1.9.0...v1.10.0) (2026-11-08)
+
+### Features
+
+* **charts:** ColorScale custom gradient and stops ([1864a95](https://github.com/ruckc/truss-ui/commit/1864a95bd1451de6db6b029cb1f24b0a20a23da6)), closes [#80](https://github.com/ruckc/truss-ui/issues/80)
+* **charts:** height="fill" on every chart ([21f2f30](https://github.com/ruckc/truss-ui/commit/21f2f309818c62b33688a88032a36078e944c85e)), closes [#84](https://github.com/ruckc/truss-ui/issues/84)
+* forward rest attributes and class on Combobox ([db98008](https://github.com/ruckc/truss-ui/commit/db9800811f01a849eacab57e2c2bcf620239593f)), closes [#82](https://github.com/ruckc/truss-ui/issues/82)
+* **icon:** any px size and spin ([87a012f](https://github.com/ruckc/truss-ui/commit/87a012f4443c785ce2750300f4f1fe7c677d8dfc))
+* onchange on Tabs and SegmentedControl, narrower Select onchange type ([db09d25](https://github.com/ruckc/truss-ui/commit/db09d251b4a99a1ecb65b7d5cbdefc1d1089fcf0)), closes [#83](https://github.com/ruckc/truss-ui/issues/83) [#82](https://github.com/ruckc/truss-ui/issues/82)
+* option descriptions on ChipGroup and RadioGroup ([2c39b6a](https://github.com/ruckc/truss-ui/commit/2c39b6a9e424f126bde5822732226f96567dcebf)), closes [#85](https://github.com/ruckc/truss-ui/issues/85) [#82](https://github.com/ruckc/truss-ui/issues/82)
+* typed rest and test-id forwarding on remaining components ([efcd332](https://github.com/ruckc/truss-ui/commit/efcd33218c0be17a512d7fa0a0ceea1773f201ad)), closes [#82](https://github.com/ruckc/truss-ui/issues/82)
+
 ## [1.9.0](https://github.com/ruckc/truss-ui/compare/v1.8.0...v1.9.0) (2026-11-07)
 
 ### Features
