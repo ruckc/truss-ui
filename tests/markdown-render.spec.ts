@@ -97,6 +97,137 @@ test.describe('Markdown component · safety', () => {
 	});
 });
 
+test.describe('Markdown component · tables', () => {
+	test('a real table with header cells scoped to their column, in a labelled, focusable scroll region', async ({ h }) => {
+		await h.mount('Markdown', { sample: 'table', offset: 2 });
+		const region = h.stage.locator('.table');
+		await expect(region).toHaveAttribute('role', 'region');
+		await expect(region).toHaveAttribute('aria-label', 'Table, 3 columns, 3 rows');
+		await expect(region).toHaveAttribute('tabindex', '0');
+		await region.focus();
+		expect(await region.evaluate((el) => document.activeElement === el)).toBe(true);
+		await expect(region.locator('table > thead > tr > th')).toHaveCount(3);
+		await expect(region.locator('th[scope="col"]')).toHaveCount(3);
+		await expect(region.locator('th').first()).toHaveText('Package');
+		await expect(region.locator('tbody > tr')).toHaveCount(3);
+		await expect(region.locator('tbody tr').first().locator('strong')).toHaveText('ok');
+		await expect(region.locator('tbody tr').nth(1).locator('code')).toHaveText('warn');
+		expect(await region.locator('tbody tr').nth(2).locator('td').allTextContents()).toEqual(['escaped | pipe', '1 kB', '']);
+	});
+
+	test('alignment reaches the cells', async ({ h }) => {
+		await h.mount('Markdown', { sample: 'table', offset: 2 });
+		const align = await h.stage.locator('tbody tr').first().locator('td').evaluateAll((els) => els.map((e) => getComputedStyle(e).textAlign));
+		expect(align).toEqual(['left', 'right', 'center']);
+		expect(await h.stage.locator('th').evaluateAll((els) => els.map((e) => getComputedStyle(e).textAlign))).toEqual(['left', 'right', 'center']);
+		await md(h, '| a |\n|---|\n| b |');
+		expect(await h.stage.locator('td').getAttribute('data-align')).toBeNull();
+	});
+
+	test('a wide table scrolls inside its region, not the page', async ({ h }) => {
+		await h.mount('Markdown', { sample: 'table', offset: 2 }, { width: 280 });
+		const m = await h.stage.locator('.table').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, ox: getComputedStyle(el).overflowX }));
+		expect(m.sw).toBeGreaterThan(m.cw);
+		expect(m.ox).toBe('auto');
+		expect(await h.stage.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+	});
+
+	test('singular labels, header-only tables and no tbody', async ({ h }) => {
+		await md(h, '| only |\n|--|');
+		await expect(h.stage.locator('.table')).toHaveAttribute('aria-label', 'Table, 1 column, 0 rows');
+		expect(await h.stage.locator('tbody').count()).toBe(0);
+		await md(h, '| a |\n|--|\n| 1 |');
+		await expect(h.stage.locator('.table')).toHaveAttribute('aria-label', 'Table, 1 column, 1 row');
+	});
+
+	test('script and handlers in cells are text; autolinks in cells are links', async ({ h }) => {
+		await md(h, '| x |\n|--|\n| <script>window.__pwned = 1</script> |\n| <img src=x onerror=alert(1)> |\n| https://a.io/p |');
+		expect(await h.stage.locator('script, img').count()).toBe(0);
+		expect(await h.page.evaluate(() => (window as any).__pwned)).toBeUndefined();
+		expect(await h.stage.locator('td').first().textContent()).toBe('<script>window.__pwned = 1</script>');
+		await expect(h.stage.locator('td a')).toHaveAttribute('href', 'https://a.io/p');
+	});
+
+	test('the link override applies inside cells', async ({ h }) => {
+		await h.mount('MarkdownOverrides', { via: 'markdown' }, { props: { text: '| a |\n|--|\n| [x](https://x.io) www.y.io |' } });
+		await expect(h.stage.getByTestId('custom-link')).toHaveCount(2);
+	});
+
+	test('cell borders, header surface and focus ring use design tokens', async ({ h }) => {
+		await md(h, '| a |\n|--|\n| 1 |\n| 2 |');
+		const m = await h.stage.evaluate((el) => {
+			const cs = (s: string) => getComputedStyle(el.querySelector(s)!);
+			return { thBg: cs('th').backgroundColor, tdBg: cs('td').backgroundColor, thBorder: cs('th').borderBottomColor, last: cs('tbody tr:last-child td').borderBottomWidth, first: cs('tbody tr:first-child td').borderBottomWidth, bg: cs('.table').backgroundColor };
+		});
+		expect(m.thBg).not.toBe(m.bg);
+		expect(m.thBorder).not.toBe('rgba(0, 0, 0, 0)');
+		expect(m.first).toBe('1px');
+		expect(m.last).toBe('0px');
+		await h.stage.locator('.table').focus();
+		expect(await h.stage.locator('.table').evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+	});
+});
+
+test.describe('Markdown component · strikethrough, autolinks, tasks and images', () => {
+	test('~~text~~ renders a del element', async ({ h }) => {
+		await md(h, '~~old~~ and **~~bold gone~~**');
+		await expect(h.stage.locator('del')).toHaveCount(2);
+		await expect(h.stage.locator('del').first()).toHaveText('old');
+		await expect(h.stage.locator('strong del')).toHaveText('bold gone');
+		expect(await h.stage.locator('del').first().evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('line-through');
+	});
+
+	test('autolinks are real, safe links with the same attributes as markdown links', async ({ h }) => {
+		await h.mount('Markdown', { sample: 'gfm', offset: 2 });
+		const links = h.stage.locator('p a');
+		await expect(links).toHaveCount(4); // three autolinks and the image
+		expect(await links.evaluateAll((els) => els.slice(0, 3).map((a) => [a.getAttribute('href'), a.textContent, a.getAttribute('target'), a.getAttribute('rel')]))).toEqual([
+			['https://example.com/docs', 'https://example.com/docs', '_blank', 'noopener noreferrer'],
+			['https://www.example.org', 'www.example.org', '_blank', 'noopener noreferrer'],
+			['https://example.net/a', 'https://example.net/a', '_blank', 'noopener noreferrer']
+		]);
+		expect(await h.stage.locator('p').first().textContent()).toBe('old text, see https://example.com/docs. Also www.example.org, or https://example.net/a.');
+	});
+
+	test('a bare javascript: URL is text and nothing gets an unsafe href', async ({ h }) => {
+		await md(h, 'javascript:alert(1) <javascript:alert(1)> JAVASCRIPT:alert(1) www.a.io/"onmouseover="x');
+		const bad = await h.stage.evaluate((el) => [...el.querySelectorAll('*')].flatMap((e) => [...e.attributes].filter((a) => /^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)).map((a) => a.name)));
+		expect(bad).toEqual([]);
+		expect(await h.stage.locator('.md').textContent()).toContain('javascript:alert(1) <javascript:alert(1)> JAVASCRIPT:alert(1)');
+		await expect(h.stage.locator('a')).toHaveCount(1);
+		await expect(h.stage.locator('a')).toHaveAttribute('href', 'https://www.a.io/"onmouseover="x');
+	});
+
+	test('autolinks use the link override, and code never autolinks', async ({ h }) => {
+		await h.mount('MarkdownOverrides', { via: 'markdown' }, { props: { text: 'https://a.io <https://b.io> www.c.io `https://d.io`\n\n```\nhttps://e.io\n```' } });
+		await expect(h.stage.getByTestId('custom-link')).toHaveCount(3);
+		await expect(h.stage.getByTestId('custom-link').nth(1)).toHaveAttribute('data-href', 'https://b.io');
+		await expect(h.stage.locator('a[target]')).toHaveCount(0);
+	});
+
+	test('task items are disabled checkboxes named by their text', async ({ h }) => {
+		await h.mount('Markdown', { sample: 'gfm', offset: 2 });
+		const boxes = h.stage.locator('li.task input[type="checkbox"]');
+		await expect(boxes).toHaveCount(2);
+		await expect(boxes.first()).toBeDisabled();
+		await expect(boxes.first()).toBeChecked();
+		await expect(boxes.nth(1)).not.toBeChecked();
+		await expect(h.stage.getByRole('checkbox', { name: 'shipped' })).toBeChecked();
+		await expect(h.stage.getByRole('checkbox', { name: 'pending' })).not.toBeChecked();
+		expect(await h.stage.locator('li.task').first().evaluate((el) => getComputedStyle(el).listStyleType)).toBe('none');
+	});
+
+	test('an image shows its alt text as a link and loads nothing', async ({ h }) => {
+		await h.mount('Markdown', { sample: 'gfm', offset: 2 });
+		expect(await h.stage.locator('img').count()).toBe(0);
+		const a = h.stage.locator('a', { hasText: 'diagram' });
+		await expect(a).toHaveAttribute('href', 'https://example.com/d.png');
+		await md(h, '![x](javascript:alert(1)) ![y](data:image/png;base64,AAAA)');
+		expect(await h.stage.locator('img, a').count()).toBe(0);
+		expect(await h.stage.locator('p').textContent()).toBe('![x](javascript:alert(1)) y');
+	});
+});
+
 test.describe('Markdown component · overrides', () => {
 	test('a link snippet replaces the anchor', async ({ h }) => {
 		await h.mount('MarkdownOverrides', { via: 'markdown' });
