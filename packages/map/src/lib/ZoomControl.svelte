@@ -1,0 +1,110 @@
+<script lang="ts">
+	import { Button } from '@ruckc/truss-ui';
+	import type OLMap from 'ol/Map.js';
+	import { watchView, watchCoarse, type ControlPosition } from './util.js';
+
+	let {
+		map,
+		reveal = 'always',
+		showFit = false,
+		extent,
+		distance = 72,
+		delta = 1,
+		duration = 200,
+		position = 'top-left',
+		label = 'Map zoom'
+	}: {
+		/** The OpenLayers map this control drives (owned by your app). */
+		map?: OLMap | null;
+		/** `proximity` shows the buttons only while the pointer is within `distance` px (or a button has focus); hidden on touch screens. */
+		reveal?: 'always' | 'proximity';
+		/** Add a button that fits the view to `extent`. */
+		showFit?: boolean;
+		/** Extent for the fit button, in the view projection. Defaults to the projection's extent. */
+		extent?: [number, number, number, number];
+		distance?: number;
+		delta?: number;
+		duration?: number;
+		position?: ControlPosition;
+		label?: string;
+	} = $props();
+
+	let root = $state<HTMLElement>();
+	let zoom = $state(0);
+	let canIn = $state(false);
+	let canOut = $state(false);
+	let near = $state(false);
+	let focused = $state(false);
+	let coarse = $state(false);
+
+	const EPS = 1e-6; // zoom is derived from a resolution, so compare with a little slack
+	const proximity = $derived(reveal === 'proximity');
+	const shown = $derived(!proximity || near || focused);
+
+	$effect(() => {
+		if (!map) return;
+		const m = map;
+		return watchView(m, () => {
+			const v = m.getView();
+			zoom = v.getZoom() ?? 0;
+			// the view's constraints (min/max zoom, the extent that must stay in view) decide what a step can still do
+			canIn = v.getConstrainedZoom(zoom + delta)! > zoom + EPS;
+			canOut = v.getConstrainedZoom(zoom - delta)! < zoom - EPS;
+		});
+	});
+	$effect(() => (proximity ? watchCoarse((c) => (coarse = c)) : undefined));
+	$effect(() => {
+		if (!proximity || coarse) return;
+		const move = (e: PointerEvent) => {
+			const r = root!.getBoundingClientRect();
+			const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+			const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+			near = e.pointerType !== 'touch' && Math.hypot(dx, dy) <= distance;
+		};
+		const leave = () => (near = false);
+		document.addEventListener('pointermove', move);
+		document.documentElement.addEventListener('pointerleave', leave);
+		return () => {
+			near = false;
+			document.removeEventListener('pointermove', move);
+			document.documentElement.removeEventListener('pointerleave', leave);
+		};
+	});
+
+	// quick repeated clicks add up: while our own animation runs, the next step starts from its target
+	let goal: number | undefined;
+	const zoomBy = (d: number) => {
+		const v = map!.getView();
+		goal = (v.getAnimating() && goal !== undefined ? goal : zoom) + d;
+		v.animate({ zoom: goal, duration });
+	};
+	const fit = () => map!.getView().fit(extent ?? map!.getView().getProjection().getExtent(), { duration });
+</script>
+
+<div
+	class="zc"
+	class:off={!shown}
+	data-pos={position}
+	bind:this={root}
+	hidden={proximity && coarse}
+	role="toolbar"
+	aria-label={label}
+	tabindex="-1"
+	onfocusin={() => (focused = true)}
+	onfocusout={() => (focused = false)}
+>
+	<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Zoom in" disabled={!map || !canIn} onclick={() => zoomBy(delta)} />
+	<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label="Zoom out" disabled={!map || !canOut} onclick={() => zoomBy(-delta)} />
+	{#if showFit}<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label="Fit to extent" disabled={!map} onclick={fit} />{/if}
+</div>
+
+<style>
+	.zc { z-index: 3; display: flex; flex-direction: column; gap: 2px; padding: 2px; width: max-content; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); transition: opacity 0.15s; outline: none; }
+	.zc[hidden] { display: none; }
+	.zc.off { opacity: 0; pointer-events: none; }
+	.zc[data-pos='top-left'] { position: absolute; top: 8px; left: 8px; }
+	.zc[data-pos='top-right'] { position: absolute; top: 8px; right: 8px; }
+	.zc[data-pos='bottom-left'] { position: absolute; bottom: 8px; left: 8px; }
+	.zc[data-pos='bottom-right'] { position: absolute; bottom: 8px; right: 8px; }
+	@media (prefers-reduced-motion: reduce) { .zc { transition: none; } }
+</style>

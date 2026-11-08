@@ -15,6 +15,7 @@
 	import * as gridLayout from '#lib/grid-layout.js';
 	import * as graphLayout from '../../../packages/graph/src/lib/layout';
 	import * as chartUtil from '../../../packages/charts/src/lib/util';
+	import * as mapUtil from '../../../packages/map/src/lib/util';
 
 	let stage: HTMLDivElement;
 	let inst: Record<string, any> | null = null;
@@ -66,7 +67,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, chartUtil }
+			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, chartUtil, mapUtil }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };
