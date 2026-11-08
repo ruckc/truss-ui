@@ -1,15 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import { Skeleton, matches } from '@ruckc/truss-ui';
 	import type * as Monaco from 'monaco-editor';
 	import { loadMonaco, applyTheme, ensureLanguage, setJsonSchema, setupTypeScript, type MonacoApi, type TypeScriptSetup } from './monaco.js';
 	import { resolveLanguage, modelLanguage, type SqlDialect } from './lang.js';
 	import { watchTheme, fontMetrics, type Metrics } from './theme.js';
-	import { toMonacoMarker, toMonacoCompletion } from './editor-util.js';
-	import type { CodeMarker, CompletionContext, CompletionItem } from './types.js';
+	import { toMonacoMarker, toMonacoCompletion, completionProvider, type CompletionsOption } from './editor-util.js';
+	import type { CodeMarker } from './types.js';
 
 	let {
 		value = $bindable(''),
+		files = $bindable(),
 		language,
 		dialect,
 		schema,
@@ -24,14 +26,22 @@
 		label = 'Code editor',
 		markers = [],
 		completions,
+		autoSurround = 'languageDefined',
+		autoClosingBrackets = 'languageDefined',
+		autoClosingQuotes = 'languageDefined',
 		options,
 		onchange,
 		onsave,
 		onrun,
-		onready
-	}: {
+		onready,
+		class: klass = '',
+		style,
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange' | 'onsave' | 'onrun' | 'onready'> & {
 		/** The document text. One model per `path` keeps each tab's undo history; the text you bind belongs to the current `path`. */
 		value?: string;
+		/** Controlled documents keyed by path: `path` picks the active one and edits write back to `files[path]`, so switching `path` can never carry one file's text into another's model. Wins over `value` as the source of the text (`value` still mirrors the active text). Recommended for tabs. */
+		files?: Record<string, string>;
 		/** A Monaco language id (`sql`, `typescript`, `yaml`, ...). Defaults to the language of `path`'s extension, else plain text. */
 		language?: string;
 		/** The SQL flavour for `language="sql"`: Monaco's tokenizer for `postgres` (`pgsql`) and `mysql`; `sqlite` is the generic SQL tokenizer plus the SQLite keywords; `standard` and `mssql` use Monaco's `sql`, which is Transact-SQL flavoured. Ignored for other languages. */
@@ -54,8 +64,14 @@
 		label?: string;
 		/** Diagnostics for the current model. */
 		markers?: CodeMarker[];
-		/** Called as the user types or invokes suggestions; return the items to offer (may be async). */
-		completions?: (ctx: CompletionContext) => CompletionItem[] | undefined | Promise<CompletionItem[] | undefined>;
+		/** Called as the user types or invokes suggestions; return the items to offer (may be async). Pass `{ provide, triggerCharacters }` to also open suggestions when one of those characters is typed (for example `['.']`). */
+		completions?: CompletionsOption;
+		/** What typing an opening bracket or quote does to the selection: wrap it (`languageDefined`, `quotes`, `brackets`) or replace it (`never`). Monaco's `autoSurround`. */
+		autoSurround?: 'languageDefined' | 'quotes' | 'brackets' | 'never';
+		/** Whether typing `(`, `[` or `{` inserts the closing one. Monaco's `autoClosingBrackets`. */
+		autoClosingBrackets?: 'always' | 'languageDefined' | 'beforeWhitespace' | 'never';
+		/** Whether typing a quote inserts the closing one. Monaco's `autoClosingQuotes`. */
+		autoClosingQuotes?: 'always' | 'languageDefined' | 'beforeWhitespace' | 'never';
 		/** Any Monaco `IStandaloneEditorConstructionOptions`, applied after the props above (for example `{ lightbulb: { enabled: 'on' } }` to bring back the quick-fix bulb, which is off by default because Monaco gives it no accessible name). */
 		options?: Monaco.editor.IStandaloneEditorConstructionOptions;
 		/** Fires with the new text after every edit made by the user. */
@@ -94,11 +110,18 @@
 	export const getEditor = () => editor;
 	export const focus = () => editor?.focus();
 
-	function modelFor(m: MonacoApi, key: string): Monaco.editor.ITextModel {
+	/** The value last known to match the current model. A `path` change that leaves `value` equal to it has not been given its new value yet. */
+	let synced: string | undefined;
+	/** The path changed but `value` has not followed yet; the model is left alone until it does. */
+	let awaiting = false;
+	/** Models created while awaiting hold a placeholder that the arriving value replaces outright. */
+	const pristine = new Set<string>();
+
+	function modelFor(m: MonacoApi, key: string, text: string): Monaco.editor.ITextModel {
 		let mdl = models.get(key);
 		if (!mdl) {
 			const uri = m.Uri.from({ scheme: 'inmemory', authority: `truss-${id}`, path: '/' + key.replace(/^\/+/, '') });
-			mdl = m.editor.createModel(value, mlang, uri);
+			mdl = m.editor.createModel(text, mlang, uri);
 			models.set(key, mdl);
 		}
 		return mdl;
@@ -147,13 +170,18 @@
 		return () => { stale = true; };
 	});
 
-	// the model follows `path`; its text follows `value`
+	// the model follows `path`; its text follows `files[path]`, or `value` once it has caught up with `path`
 	$effect(() => {
 		const m = monaco, ed = editor, id = mlang;
 		if (!m || !ed || !id) return;
 		const key = path ?? '';
-		const mdl = modelFor(m, key);
-		if (current !== key) {
+		const text = files ? (files[key] ?? '') : value;
+		const switching = current !== key;
+		if (!files && switching && current !== undefined && text === synced) awaiting = true;
+		const fresh = !models.has(key);
+		const mdl = modelFor(m, key, text);
+		if (fresh && awaiting) pristine.add(key);
+		if (switching) {
 			if (current !== undefined) views.set(current, ed.saveViewState());
 			ed.setModel(mdl);
 			if (views.get(key)) ed.restoreViewState(views.get(key)!);
@@ -162,17 +190,27 @@
 			contentSub?.dispose();
 			contentSub = mdl.onDidChangeContent(() => {
 				if (external) return;
-				value = mdl.getValue();
-				onchange?.(value);
+				const v = mdl.getValue();
+				if (files) files = { ...files, [key]: v };
+				value = synced = v;
+				awaiting = false;
+				onchange?.(v);
 			});
 		}
 		if (mdl.getLanguageId() !== id) m.editor.setModelLanguage(mdl, id);
-		if (mdl.getValue() !== value) {
+		if (awaiting && text === synced) return; // `path` moved but `value` is still the previous file's text: leave this model alone
+		if (mdl.getValue() !== text) {
 			external = true;
-			ed.executeEdits('truss-bind', [{ range: mdl.getFullModelRange(), text: value }]);
-			ed.pushUndoStop();
+			if (pristine.delete(key)) mdl.setValue(text);
+			else {
+				ed.executeEdits('truss-bind', [{ range: mdl.getFullModelRange(), text }]);
+				ed.pushUndoStop();
+			}
 			external = false;
 		}
+		pristine.delete(key);
+		awaiting = false;
+		synced = text;
 	});
 
 	// options: props first, then the passthrough, then the theme's type metrics
@@ -185,6 +223,9 @@
 			wordWrap: wordWrap ? 'on' : 'off',
 			accessibilitySupport: screenReader,
 			ariaLabel: label,
+			autoSurround,
+			autoClosingBrackets,
+			autoClosingQuotes,
 			// Monaco's quick-fix bulb is a listbox without an accessible name; keep it off unless you opt in through `options`
 			lightbulb: { enabled: 'off' as Monaco.editor.ShowLightbulbIconMode },
 			fontSize: metrics.fontSize,
@@ -213,14 +254,16 @@
 		return () => m.editor.setModelMarkers(mdl, 'truss', []);
 	});
 
+	const triggers = $derived(completionProvider(completions)?.triggerCharacters?.join(''));
 	$effect(() => {
-		const m = monaco, id = mlang, on = !!completions;
+		const m = monaco, id = mlang, on = !!completions, trig = triggers;
 		if (!m || !id || !on) return;
 		const d = m.languages.registerCompletionItemProvider(id, {
+			...(trig ? { triggerCharacters: [...trig] } : {}),
 			provideCompletionItems: async (mdl, pos) => {
 				if (mdl !== model) return { suggestions: [] };
 				const w = mdl.getWordUntilPosition(pos);
-				const items = (await completions?.({ value: mdl.getValue(), language: lang, path, line: pos.lineNumber, col: pos.column, word: w.word, prefix: mdl.getLineContent(pos.lineNumber).slice(0, pos.column - 1) })) ?? [];
+				const items = (await completionProvider(completions)?.provide({ value: mdl.getValue(), language: lang, path, line: pos.lineNumber, col: pos.column, word: w.word, prefix: mdl.getLineContent(pos.lineNumber).slice(0, pos.column - 1) })) ?? [];
 				const range = { startLineNumber: pos.lineNumber, endLineNumber: pos.lineNumber, startColumn: w.startColumn, endColumn: w.endColumn };
 				return { suggestions: items.map((i) => toMonacoCompletion(i, m.languages.CompletionItemKind, range, m.languages.CompletionItemInsertTextRule.InsertAsSnippet)) };
 			}
@@ -229,7 +272,7 @@
 	});
 </script>
 
-<div class="ce" style:height={css} data-ready={ready} role="group" aria-label={label} aria-describedby="ce-hint-{id}">
+<div {...rest} class="ce {klass}" style:height={css} {style} data-ready={ready} role="group" aria-label={label} aria-describedby="ce-hint-{id}">
 	<div class="mount" bind:this={host}></div>
 	{#if !ready}
 		<div class="ph">

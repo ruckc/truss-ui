@@ -524,11 +524,12 @@ export const builders: Record<string, Builder> = {
 	},
 	CodeEditor: {
 		component: CodeEditor,
-		props: (c) => bind(clean({
-			language: opt(c.language), dialect: opt(c.dialect), schema: c.schema ? jsonSchema : undefined, typescript: c.typescript ? tsSetup : undefined, readonly: c.readonly, minimap: c.minimap, lineNumbers: c.lineNumbers, wordWrap: c.wordWrap, height: 200,
+		props: (c) => bind(bind(clean({
+			path: c.files ? 'a.sql' : undefined,
+			language: opt(c.language), dialect: opt(c.dialect), schema: c.schema ? jsonSchema : undefined, typescript: c.typescript ? tsSetup : undefined, readonly: c.readonly, minimap: c.minimap, lineNumbers: c.lineNumbers, wordWrap: c.wordWrap, height: 200, autoSurround: opt(c.autoSurround), autoClosingBrackets: opt(c.autoClosingBrackets), autoClosingQuotes: opt(c.autoClosingQuotes), 'data-testid': 'code-editor',
 			markers: c.markers ? [{ line: 1, col: 1, severity: 'error', message: 'Bad token' }, { line: 1, col: 8, endCol: 12, severity: 'warning', message: 'Careful' }] : [],
 			onsave: c.handlers ? fn('save') : undefined, onrun: c.handlers ? fn('run') : undefined, onchange: fn('change')
-		}), 'value', 'select name from users;\n-- a comment\nselect 1;\n'),
+		}), 'value', 'select name from users;\n-- a comment\nselect 1;\n'), 'files', c.files ? { 'a.sql': 'select 2;\n' } : undefined),
 		settle: 800
 	},
 	CodeTabs: { component: CodeTabsHarness, props: (c) => clean({ onsave: c.handlers ? fn('save') : undefined, onrun: c.handlers ? fn('run') : undefined }), settle: 800 },
