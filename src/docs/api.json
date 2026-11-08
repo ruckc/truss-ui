@@ -426,12 +426,12 @@
 			},
 			{
 				"name": "strokeWidth",
-				"type": "number",
+				"type": "number | 'match'",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Stroke width in viewBox units; overrides `IconDef.strokeWidth` and the default. It scales with `size` relative to the viewBox width: in a 16-unit viewBox, 1.5 renders 1.5px at size 16 and 3px at size 32. Custom values are not clamped above; the rendered width has a 0.75px floor (hairlines blur). Unset, the default stroke applies (1.5px at 16, clamped 1.25-2.5px). Non-positive or non-numeric values are ignored."
+				"doc": "Stroke width in viewBox units; overrides `IconDef.strokeWidth` and the default. It scales with `size` relative to the viewBox width: in a 16-unit viewBox, 1.5 renders 1.5px at size 16 and 3px at size 32. Custom values are not clamped above; the rendered width has a 0.75px floor (hairlines blur). Unset, the default stroke applies (1.5px at 16, clamped 1.25-2.5px). Non-positive or non-numeric values are ignored. `'match'` gives the same on-screen width as the built-in glyphs at that size (the default rule), whatever the viewBox. Recommended: 16-unit sets keep the default or a number such as 1.5; 24-unit sets (Lucide, Feather) use `'match'`, or about 2.25 for a 16px look (2 renders about 1.33px at 16px)."
 			},
 			{
 				"name": "spin",
@@ -779,6 +779,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Submenus: called on ArrowLeft to return focus to the parent."
+			},
+			{
+				"name": "owner",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`id` of the element that owns this menu (written to `data-tr-owner`); inside a Popover the Popover's owner applies."
 			}
 		],
 		"source": "src/lib/components/Menu.svelte"
@@ -4217,6 +4226,34 @@
 				"doc": "Body padding: `md` is 12px, `sm` 4px, `none` lets the content (a bare toolbar, a list) reach the panel edge. The header keeps its own spacing."
 			},
 			{
+				"name": "maxHeight",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Any CSS length that caps the panel's height (sets `--tr-fp-max-h`). Default: the space left in the positioned parent below the panel's anchor offset and the panels stacked before it. The header stays visible and only the body scrolls. Recomputed whenever the parent or the stack resizes."
+			},
+			{
+				"name": "closeOnOutside",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A pointerdown outside the panel closes it (`open` becomes `false`, `onclose` is called), except inside a floating surface (`data-tr-popover`) whose owner chain leads back into the panel: a Select, Menu or picker opened from it."
+			},
+			{
+				"name": "onclose",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called after `closeOnOutside` closed the panel."
+			},
+			{
 				"name": "title",
 				"type": "string",
 				"required": false,
@@ -4946,7 +4983,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Whether the aside is shown. With `asideNarrow=\"drawer\"` (the default), narrowing below `breakpoint` closes the aside (the drawer would cover the page), and widening again reopens it if it was open when the viewport narrowed. With `asideNarrow=\"panel\"`, narrowing and widening leave `asideOpen` alone: an open aside replaces the page and stays open on widening, a closed one stays closed. The header toggles it, so the user is never stuck on the aside."
+				"doc": "Whether the aside is shown. With `asideNarrow=\"drawer\"` (the default), narrowing below `breakpoint` closes the aside (the drawer would cover the page), and widening again reopens it if it was open when the viewport narrowed. With `asideNarrow=\"panel\"`, narrowing and widening leave `asideOpen` alone: an open aside replaces the page and stays open on widening, a closed one stays closed. The header toggles it, so the user is never stuck on the aside. `asideNarrow=\"sheet\"` behaves like `\"panel\"` here: narrowing and widening leave `asideOpen` alone."
 			},
 			{
 				"name": "asideWidth",
@@ -4957,6 +4994,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "px"
+			},
+			{
+				"name": "asideHeight",
+				"type": "number",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "px height of the bottom sheet (`asideNarrow=\"sheet\"`). Unset it is about 45% of the viewport; it is clamped to 120 px up to the viewport minus the header and footer minus 120 px for `main`, set by the sheet's top grip, and saved under `${storageKey}:height`."
+			},
+			{
+				"name": "asideFlush",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Remove the aside body's padding and outer scroll (column, sheet and panel), so a child such as a chat thread plus composer can fill it edge to edge and scroll its own log. The body becomes a `min-height: 0` flex column."
 			},
 			{
 				"name": "theme",
@@ -5009,13 +5065,13 @@
 			},
 			{
 				"name": "asideNarrow",
-				"type": "'drawer' | 'panel'",
+				"type": "'drawer' | 'panel' | 'sheet'",
 				"required": false,
 				"default": "'drawer'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "How the aside appears below `breakpoint`. `'drawer'` (default): a modal bottom-sheet drawer. `'panel'`: when `asideOpen`, the aside replaces `main` under the header at full height, non-modal and without a backdrop or resize grip, so the header stays usable. `main` stays mounted (hidden), so its state is kept. See `asideOpen` for how narrowing and widening are handled in each mode."
+				"doc": "How the aside appears below `breakpoint`. `'drawer'` (default): a modal bottom-sheet drawer. `'panel'`: when `asideOpen`, the aside replaces `main` under the header at full height, non-modal and without a backdrop or resize grip, so the header stays usable. `main` stays mounted (hidden), so its state is kept. `'sheet'`: a docked, non-modal bottom Drawer in a row under `main` (no scrim, no focus trap): the page keeps scrolling and stays interactive above it, and a top grip (`role=\"separator\"`, Up/Down keys) resizes it (`asideHeight`). See `asideOpen` for how narrowing and widening are handled in each mode."
 			},
 			{
 				"name": "storageKey",
@@ -6220,7 +6276,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "CSS height of a bottom drawer; overrides the `size` preset."
+				"doc": "CSS height of a bottom drawer; overrides the `size` preset. A percentage (`\"42%\"`) resolves against the docked drawer's parent, whose height must be definite (a fixed height, or a flex/grid track), and against the viewport for a modal drawer. The body scrolls whatever the height."
 			},
 			{
 				"name": "bottomBelow",
@@ -6240,6 +6296,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Docked only: Escape closes the drawer while focus is inside it."
+			},
+			{
+				"name": "flush",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Remove the body's padding and its own scroll so the content (a chat thread and composer) lays out edge to edge and owns its scrolling; the body becomes a `min-height: 0` flex column."
 			},
 			{
 				"name": "children",
@@ -6370,7 +6436,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
 		"summary": "A modal multi-field form declared by a fields array (text, textarea, number, select, combobox, multiselect, checkbox, switch, date, datetime, duration, tags, custom) with required, sync/async validation, visible/disabled, an async onsubmit that keeps the dialog busy, inline errors and a result type inferred from the fields. dialogs.form() is its promise-based form.",
-		"notes": "A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control (`text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`, `tags`, or `custom` through the `custom` snippet) with its label, hint and error. Submitting (the button, or Enter in a single-line field; Ctrl/Cmd+Enter in a textarea) validates visible, enabled fields (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the dialog stays open and busy; a throw or a returned `{ fieldErrors, error }` shows inline; otherwise the dialog closes and `onclose` receives the values. Cancel, Escape, the close button and a backdrop click close it with `null`. Values reset to each field's `default` whenever the dialog opens. Each field sits in a wrapper with `data-field=\"<name>\"` and `data-testid` (`testid`, else `form-field-<name>`). The description is linked with `aria-describedby`, controls get `aria-invalid`, `aria-required` and `aria-describedby` (hint, error), and a polite live region summarizes validation errors. Use `dialogs.form()` for the promise-based form of the same dialog.",
+		"notes": "A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control (`text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`, `tags`, or `custom` through the `custom` snippet) with its label, hint and error. Submitting (the button, or Enter in a single-line field; Ctrl/Cmd+Enter in a textarea) validates visible, enabled fields (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the dialog stays open and busy; a throw or a returned `{ fieldErrors, error }` shows inline; otherwise the dialog closes and `onclose` receives the values. Cancel, Escape, the close button and a backdrop click close it with `null`. Values reset to each field's `default` whenever the dialog opens; a `default` may be a function, which runs on every open. Each field sits in a wrapper with `data-field=\"<name>\"`; its control carries `data-testid` (`testid`, else `form-field-<name>`). The description is linked with `aria-describedby`, controls get `aria-invalid`, `aria-required` and `aria-describedby` (hint, error), and a polite live region summarizes validation errors. Use `dialogs.form()` for the promise-based form of the same dialog.",
 		"extends": [],
 		"props": [
 			{
@@ -6442,13 +6508,31 @@
 			},
 			{
 				"name": "size",
-				"type": "'sm' | 'md' | 'lg'",
+				"type": "'sm' | 'md' | 'lg' | 'xl' | 'full'",
 				"required": false,
 				"default": "'md'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "Dialog width, as on `<Dialog>`. Defaults to `md`."
+			},
+			{
+				"name": "submitAttrs",
+				"type": "FormButtonAttrs",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra attributes for the submit button, e.g. `{ 'data-testid': 'save' }`."
+			},
+			{
+				"name": "cancelAttrs",
+				"type": "FormButtonAttrs",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra attributes for the cancel button, e.g. `{ 'data-testid': 'cancel' }`."
 			},
 			{
 				"name": "onsubmit",
@@ -6691,6 +6775,15 @@
 				"doc": "Side of the anchor to open on (flips to the opposite side when there is no room). Applies to `fixed` popovers only; unset keeps the default below-the-anchor placement with `align`."
 			},
 			{
+				"name": "owner",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`id` of the element that owns this popover (written to `data-tr-owner`). Defaults to the anchor's / parent's `id`, which is generated when it has none."
+			},
+			{
 				"name": "children",
 				"type": "Snippet",
 				"required": true,
@@ -6815,7 +6908,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
 		"summary": "A guided tour: a dimmed backdrop with spotlight cut-outs and an anchored step popover, or an overview card with numbered callouts and connector lines to each target. Focus is kept in the tour; missing targets are skipped.",
-		"notes": "A guided tour: a dimmed backdrop with spotlight cut-outs over the page and an anchored popover (`steps`) or one card that lists every callout with connector lines to its target (`overview`). It is a fixed overlay, not a top-layer dialog, so it can sit between the page and its own callouts. It is modal in behaviour: focus moves into the popover and is kept there (Tab wraps), `Escape` skips the tour, ArrowLeft / ArrowRight go back / forward, and focus returns to where it was when the tour closes. While a step is spotlit its target gets `aria-describedby` pointing at the step text. Targets are looked up when the tour opens and whenever the layout changes. A step whose target is missing is skipped (in both modes); if no target can be found the tour closes at once and calls `onfinish`.",
+		"notes": "A guided tour: a dimmed backdrop with spotlight cut-outs over the page and an anchored popover (`steps`) or one card that lists every callout with connector lines to its target (`overview`). It is a fixed overlay, not a top-layer dialog, so it can sit between the page and its own callouts. It is modal in behaviour: focus moves into the popover and is kept there (Tab wraps), `Escape` skips the tour, ArrowLeft / ArrowRight go back / forward, and focus returns to where it was when the tour closes. While a step is spotlit its target gets `aria-describedby` pointing at the step text. Targets are looked up when the tour opens and whenever the layout changes. A step whose target is missing is skipped (in both modes); if nothing can be shown (no findable target and no step without a `target`) the tour closes at once and calls `onfinish`. In `overview` mode the card can be composed: `header` on top, `children` above the list and a `footer` that replaces the default Done row (it receives `{ finish, skip }` to end the tour).",
 		"extends": [],
 		"props": [
 			{
@@ -6876,6 +6969,43 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Space in px between a target and the edge of its spotlight."
+			},
+			{
+				"name": "placement",
+				"type": "'centre' | 'bottom'",
+				"required": false,
+				"default": "'bottom'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where the overview card sits: at the `bottom` of the viewport (default) or in the `centre`."
+			},
+			{
+				"name": "header",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Overview card: content above everything else in the card, such as a logo, title and tagline."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Overview card: content above the list of callouts."
+			},
+			{
+				"name": "footer",
+				"type": "Snippet<[{ finish: () => void; skip: () => void }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Overview card: replaces the default Done row. Call `finish` (fires `onfinish`) or `skip` (fires `onskip`) to end the tour."
 			},
 			{
 				"name": "onfinish",
@@ -8021,12 +8151,22 @@
 		"props": [
 			{
 				"name": "value",
-				"type": "number",
+				"type": "number | null",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The current value. Bind it with `bind:value`."
+				"doc": "Percent complete (0-100, clamped). Unset or `null` means indeterminate."
+			},
+			{
+				"name": "indeterminate",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Explicit indeterminate state: an animated bar without `aria-valuenow` and with `aria-busy`. Wins over `value`. Under `prefers-reduced-motion` it is a static striped full-width fill instead of a sliding one."
 			},
 			{
 				"name": "intent",
@@ -10334,6 +10474,15 @@
 				"doc": "The document text. One model per `path` keeps each tab's undo history; the text you bind belongs to the current `path`."
 			},
 			{
+				"name": "files",
+				"type": "Record<string, string>",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Controlled documents keyed by path: `path` picks the active one and edits write back to `files[path]`, so switching `path` can never carry one file's text into another's model. Wins over `value` as the source of the text (`value` still mirrors the active text). Recommended for tabs."
+			},
+			{
 				"name": "language",
 				"type": "string",
 				"required": false,
@@ -10460,12 +10609,42 @@
 			},
 			{
 				"name": "completions",
-				"type": "(ctx: CompletionContext) => CompletionItem[] | undefined | Promise<CompletionItem[] | undefined>",
+				"type": "CompletionsOption",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Called as the user types or invokes suggestions; return the items to offer (may be async)."
+				"doc": "Called as the user types or invokes suggestions; return the items to offer (may be async). Pass `{ provide, triggerCharacters }` to also open suggestions when one of those characters is typed (for example `['.']`)."
+			},
+			{
+				"name": "autoSurround",
+				"type": "'languageDefined' | 'quotes' | 'brackets' | 'never'",
+				"required": false,
+				"default": "'languageDefined'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What typing an opening bracket or quote does to the selection: wrap it (`languageDefined`, `quotes`, `brackets`) or replace it (`never`). Monaco's `autoSurround`."
+			},
+			{
+				"name": "autoClosingBrackets",
+				"type": "'always' | 'languageDefined' | 'beforeWhitespace' | 'never'",
+				"required": false,
+				"default": "'languageDefined'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether typing `(`, `[` or `{` inserts the closing one. Monaco's `autoClosingBrackets`."
+			},
+			{
+				"name": "autoClosingQuotes",
+				"type": "'always' | 'languageDefined' | 'beforeWhitespace' | 'never'",
+				"required": false,
+				"default": "'languageDefined'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether typing a quote inserts the closing one. Monaco's `autoClosingQuotes`."
 			},
 			{
 				"name": "options",
@@ -10843,6 +11022,52 @@
 				"snippet": false,
 				"callback": true,
 				"doc": ""
+			},
+			{
+				"name": "fileExtra",
+				"type": "Snippet<[info: { file: FileEntry; index: number }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Rendered inside each open file's body, next to its diff (for example review threads or a summary). Receives the file (`path`, `status`, counts...) and its position in the list."
+			},
+			{
+				"name": "fileExtraPosition",
+				"type": "'above' | 'below'",
+				"required": false,
+				"default": "'above'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where `fileExtra` goes relative to the file's diff."
+			},
+			{
+				"name": "fileAttrs",
+				"type": "(file: FileEntry) => HTMLAttributes<HTMLElement>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra attributes for each file's `<section>`, merged over the default `data-testid=\"diff-file-<path>\"`."
+			},
+			{
+				"name": "load",
+				"type": "LoadText",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "For patch input without the full text: fetches a whole file the first time its \"Expand N lines\" is pressed (see `DiffView`'s `load`). Results are cached per path and side, across collapsing and reopening a file."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			}
 		],
 		"source": "packages/code/src/lib/DiffFiles.svelte"
@@ -10882,7 +11107,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "A unified patch (the first file of `git diff` output) shown instead of `old`/`new`. Only the lines the patch contains are available, so the gaps between its hunks cannot be expanded."
+				"doc": "A unified patch (the first file of `git diff` output) shown instead of `old`/`new`. Only the lines the patch contains are available, so the gaps between its hunks cannot be expanded unless you give `load`."
 			},
 			{
 				"name": "file",
@@ -11150,6 +11375,34 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "`n` on the last change or `p` on the first: lets a parent (such as a file list) move on."
+			},
+			{
+				"name": "wrap",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keep long lines on one line and scroll sideways instead of wrapping them. With `layout=\"split\"` both sides scroll together, so rows stay aligned."
+			},
+			{
+				"name": "load",
+				"type": "LoadText",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "For a `patch` or `file` without the full text: fetches the whole file (`side` is always `'new'` here) the first time \"Expand N lines\" is pressed on a gap between hunks. The unchanged lines are then filled in and the hunks re-folded as for text input. The button shows a loading state, and a rejection shows the error with a Retry button. Results are cached per path and side. Without `load` those gaps cannot be expanded."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			}
 		],
 		"source": "packages/code/src/lib/DiffView.svelte"
