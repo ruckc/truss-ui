@@ -7,7 +7,7 @@ if (wanted('Icon'))
 		const mount = (h: any, name: unknown, props: Record<string, unknown> = {}) =>
 			h.mount('Icon', { name: 'plus', size: 16, title: false }, { props: { name, ...props } });
 		const sw = async (h: any) => Number(await h.stage.locator('svg.tr-icon').getAttribute('stroke-width'));
-		const computed = async (h: any) => h.stage.locator('svg.tr-icon circle').first().evaluate((el: Element) => parseFloat(getComputedStyle(el).strokeWidth));
+		const computed = async (h: any) => h.stage.locator('svg.tr-icon > *').first().evaluate((el: Element) => parseFloat(getComputedStyle(el).strokeWidth));
 
 		test('def strokeWidth scales with size (viewBox 16) and stays non-scaling', async ({ h }) => {
 			for (const [size, want] of [[16, 1], [32, 2], [64, 4], [8, 0.75]] as const) {
@@ -55,5 +55,21 @@ if (wanted('Icon'))
 			await h.mount('Icon', { kind: 'snippet', size: 20, title: false }, { props: { strokeWidth: 3 } });
 			await expect(h.stage.locator('svg.tr-icon')).toHaveCount(0);
 			await expect(h.stage.locator('.tr-icon-custom')).toHaveCount(1);
+		});
+
+		test("'match' gives the built-in on-screen stroke whatever the viewBox", async ({ h }) => {
+			const vb24 = def({ viewBox: '0 0 24 24', path: '<circle cx="12" cy="12" r="8"/>' });
+			for (const size of [12, 16, 24, 32]) {
+				await mount(h, 'plus', { size });
+				const builtin = await computed(h);
+				await mount(h, vb24, { size, strokeWidth: 'match' });
+				expect(await sw(h)).toBe(Math.min(2.5, Math.max(1.25, (size * 1.5) / 16)));
+				expect(await computed(h)).toBeCloseTo(builtin, 2);
+				// the def-level value works too, and a plain 2 in a 24-unit box is thinner (the bug being fixed)
+				await mount(h, { ...vb24, strokeWidth: 'match' }, { size });
+				expect(await computed(h)).toBeCloseTo(builtin, 2);
+			}
+			await mount(h, vb24, { size: 16, strokeWidth: 2 });
+			expect(await computed(h)).toBeCloseTo(1.33, 1);
 		});
 	});

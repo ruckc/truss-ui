@@ -26,8 +26,12 @@
 		 * the viewBox width: in a 16-unit viewBox, 1.5 renders 1.5px at size 16 and 3px at size 32. Custom values are not
 		 * clamped above; the rendered width has a 0.75px floor (hairlines blur). Unset, the default stroke applies
 		 * (1.5px at 16, clamped 1.25-2.5px). Non-positive or non-numeric values are ignored.
+		 *
+		 * `'match'` gives the same on-screen width as the built-in glyphs at that size (the default rule), whatever the
+		 * viewBox. Recommended: 16-unit sets keep the default or a number such as 1.5; 24-unit sets (Lucide, Feather) use
+		 * `'match'`, or about 2.25 for a 16px look (2 renders about 1.33px at 16px).
 		 */
-		strokeWidth?: number;
+		strokeWidth?: number | 'match';
 		/** Rotates the icon continuously (a loading glyph). Disabled under `prefers-reduced-motion`. */
 		spin?: boolean;
 		title?: string;
@@ -42,8 +46,8 @@
 	const widthOf = (vb: string) => Number(vb.trim().split(/[\s,]+/)[2]);
 	// screen px (the strokes are non-scaling): the default is clamped, a custom width scales with size / viewBox width
 	const strokeFor = (d: IconDef, vb: string) => {
-		const w = [strokeWidth, d.strokeWidth].find((v) => typeof v === 'number' && v > 0);
-		return w === undefined ? Math.min(2.5, Math.max(1.25, (px * 1.5) / 16)) : Math.max(0.75, (w * px) / (widthOf(vb) > 0 ? widthOf(vb) : 16));
+		const w = [strokeWidth, d.strokeWidth].find((v) => v === 'match' || (typeof v === 'number' && v > 0));
+		return w === undefined || w === 'match' ? Math.min(2.5, Math.max(1.25, (px * 1.5) / 16)) : Math.max(0.75, (w * px) / (widthOf(vb) > 0 ? widthOf(vb) : 16));
 	};
 </script>
 
