@@ -1,3 +1,17 @@
+## [1.13.0](https://github.com/ruckc/truss-ui/compare/v1.12.1...v1.13.0) (2026-11-08)
+
+### Features
+
+* **code:** DiffView virtual rendering, moved blocks, selection, copy hunk, overview ruler, go to line, inline-word layout ([6c476b3](https://github.com/ruckc/truss-ui/commit/6c476b3461e8fd0d5201bf7d73bed64f2d02265e)), closes [#107](https://github.com/ruckc/truss-ui/issues/107)
+* **code:** document dialects, schema, TypeScript setup, widget theming, hotkeys and the adapter-node check ([f0a3cfe](https://github.com/ruckc/truss-ui/commit/f0a3cfea955dd3d4e71600a4d084d0d4ce368dc6)), closes [#106](https://github.com/ruckc/truss-ui/issues/106)
+* **code:** MergeView three-way merge ([316cad4](https://github.com/ruckc/truss-ui/commit/316cad4221b74ae086d6d5217d85137f6fe1fc26)), closes [#107](https://github.com/ruckc/truss-ui/issues/107)
+* **code:** pure helpers for moved blocks, line selection, inline-word diffs and virtual windows ([ad5cca7](https://github.com/ruckc/truss-ui/commit/ad5cca7847ae86a94ebbb1043036f20e2d3704a6)), closes [#107](https://github.com/ruckc/truss-ui/issues/107)
+* **code:** SQL dialects, JSON schema, TypeScript setup, popover-styled widgets, truss hotkeys ([796256f](https://github.com/ruckc/truss-ui/commit/796256f731fa65ea9561bae3ce83e039ff27da4c)), closes [#106](https://github.com/ruckc/truss-ui/issues/106)
+
+### Bug Fixes
+
+* **toaster:** honour prefers-reduced-motion for the toast slide ([508f5f2](https://github.com/ruckc/truss-ui/commit/508f5f2b4224878a55726cede8b4dad0bf3261df))
+
 ## [1.12.1](https://github.com/ruckc/truss-ui/compare/v1.12.0...v1.12.1) (2026-11-08)
 
 ## [1.12.0](https://github.com/ruckc/truss-ui/compare/v1.11.0...v1.12.0) (2026-11-08)
