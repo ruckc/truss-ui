@@ -53,6 +53,8 @@ type Combo = Record<string, any>;
 export type Builder = { component: Component<any>; props: (c: Combo) => Record<string, any>; /** ms to wait after mounting (async widgets). */ settle?: number };
 
 // ───────────── code sample data
+const jsonSchema = { type: 'object', properties: { name: { type: 'string' }, age: { type: 'number' } }, required: ['name'], additionalProperties: false };
+const tsSetup = { compilerOptions: { noImplicitAny: false }, extraLibs: [{ content: 'declare const trussEnv: string;', filePath: 'file:///truss-env.d.ts' }] };
 const codeOld = Array.from({ length: 40 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n';
 const codeNew = codeOld.replace('const v5 = 5;', 'const v5 = 500;').replace('const v30 = 30;', 'const total = v1 + v2;\nconst v30 = 31;');
 const codePatch = ['diff --git a/src/a.ts b/src/a.ts', 'index 111..222 100644', '--- a/src/a.ts', '+++ b/src/a.ts', '@@ -3,5 +3,5 @@ function f() {', ' const v3 = 3;', ' const v4 = 4;', '-const v5 = 5;', '+const v5 = 500;', ' const v6 = 6;', ' const v7 = 7;', '@@ -30 +30,2 @@', '-const v30 = 30;', '+const total = v1 + v2;', '+const v30 = 31;', ''].join('\n');
@@ -511,7 +513,7 @@ export const builders: Record<string, Builder> = {
 	CodeEditor: {
 		component: CodeEditor,
 		props: (c) => bind(clean({
-			language: opt(c.language), readonly: c.readonly, minimap: c.minimap, lineNumbers: c.lineNumbers, wordWrap: c.wordWrap, height: 200,
+			language: opt(c.language), dialect: opt(c.dialect), schema: c.schema ? jsonSchema : undefined, typescript: c.typescript ? tsSetup : undefined, readonly: c.readonly, minimap: c.minimap, lineNumbers: c.lineNumbers, wordWrap: c.wordWrap, height: 200,
 			markers: c.markers ? [{ line: 1, col: 1, severity: 'error', message: 'Bad token' }, { line: 1, col: 8, endCol: 12, severity: 'warning', message: 'Careful' }] : [],
 			onsave: c.handlers ? fn('save') : undefined, onrun: c.handlers ? fn('run') : undefined, onchange: fn('change')
 		}), 'value', 'select name from users;\n-- a comment\nselect 1;\n'),
@@ -520,7 +522,7 @@ export const builders: Record<string, Builder> = {
 	CodeTabs: { component: CodeTabsHarness, props: (c) => clean({ onsave: c.handlers ? fn('save') : undefined, onrun: c.handlers ? fn('run') : undefined }), settle: 800 },
 	CodeBlock: {
 		component: CodeBlock,
-		props: (c) => clean({ code: opt(c.language) === 'json' ? '{ "a": [1, 2, true] }' : 'SELECT id, "name" FROM users WHERE id = 42; -- done', language: opt(c.language), lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined }),
+		props: (c) => clean({ code: opt(c.language) === 'json' ? '{ "a": [1, 2, true] }' : 'SELECT id, "name" FROM users WHERE id = 42; -- done', language: opt(c.language), dialect: opt(c.dialect), lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined }),
 		settle: 500
 	}	,
 	DiffView: {

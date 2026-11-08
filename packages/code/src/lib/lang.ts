@@ -7,7 +7,7 @@ const EXT: Record<string, string> = {
 	md: 'markdown', markdown: 'markdown', mdx: 'markdown',
 	html: 'html', htm: 'html', svelte: 'html', vue: 'html',
 	css: 'css', scss: 'scss', less: 'less',
-	sql: 'sql', pgsql: 'pgsql', mysql: 'mysql',
+	sql: 'sql', pgsql: 'pgsql', psql: 'pgsql', mysql: 'mysql',
 	py: 'python', pyw: 'python',
 	rs: 'rust', go: 'go', java: 'java', kt: 'kotlin', swift: 'swift', rb: 'ruby', php: 'php', lua: 'lua',
 	c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp', hh: 'cpp', cs: 'csharp',
@@ -34,3 +34,21 @@ export function detectLanguage(path?: string): string | undefined {
 
 /** The language a component uses: an explicit one wins, then the path's, else plain text. */
 export const resolveLanguage = (language?: string, path?: string): string => language || detectLanguage(path) || 'plaintext';
+
+/** The SQL flavours `CodeEditor` and `CodeBlock` can tokenize for `language="sql"`. */
+export type SqlDialect = 'standard' | 'postgres' | 'mysql' | 'sqlite' | 'mssql';
+
+/** The Monarch language that is registered for SQLite (Monaco's `sql` plus the SQLite keywords; see `monaco.ts`). */
+export const SQLITE_ID = 'truss-sqlite';
+
+/** Monaco ships `sql` (Transact-SQL flavoured, so it also serves `mssql`), `pgsql` and `mysql`. */
+const DIALECT_ID: Record<SqlDialect, string> = { standard: 'sql', postgres: 'pgsql', mysql: 'mysql', sqlite: SQLITE_ID, mssql: 'sql' };
+
+/** The language id a model needs: SQL with a `dialect` becomes that dialect's tokenizer; every other language, and SQL without a dialect, is unchanged. */
+export const modelLanguage = (language: string, dialect?: SqlDialect): string => (language === 'sql' && dialect ? DIALECT_ID[dialect] : language);
+
+/** Keywords SQLite has that Monaco's generic SQL list lacks. */
+export const SQLITE_KEYWORDS = [
+	'ABORT', 'ANALYZE', 'ATTACH', 'AUTOINCREMENT', 'CONFLICT', 'DATABASE', 'DETACH', 'FAIL', 'GLOB', 'IGNORE', 'INDEXED', 'ISNULL', 'NOTNULL',
+	'PRAGMA', 'QUERY', 'PLAN', 'REGEXP', 'REINDEX', 'RENAME', 'REPLACE', 'ROWID', 'STRICT', 'TEMP', 'TEMPORARY', 'VACUUM', 'VIRTUAL', 'WITHOUT'
+];
