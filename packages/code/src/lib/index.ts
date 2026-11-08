@@ -8,6 +8,7 @@ export { detectLanguage, resolveLanguage, modelLanguage } from './lang.js';
 export { loadMonaco } from './monaco.js';
 export type { TypeScriptSetup } from './monaco.js';
 export type { SqlDialect } from './lang.js';
+export type { CompletionsOption } from './editor-util.js';
 export { buildPalette, monacoTheme, ensureContrast, contrast, parseColor } from './theme.js';
 
 // pure diff and patch logic, usable without any component
