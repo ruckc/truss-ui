@@ -2,6 +2,8 @@ import { createRawSnippet, type Component } from 'svelte';
 import * as K from '#lib';
 import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, DensityChart, StatTile, ColorScale } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
+import { Markdown } from '@ruckc/truss-markdown';
+import * as C from '@ruckc/truss-chat';
 import { Map as OLMap } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
 import CodeTabsHarness from './CodeTabsHarness.svelte';
@@ -31,6 +33,9 @@ import RovingHarness from './RovingHarness.svelte';
 import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
+import ChatThreadHarness from './ChatThreadHarness.svelte';
+import ChatKitHarness from './ChatKitHarness.svelte';
+import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { hs } from './state.svelte';
 
@@ -55,6 +60,24 @@ const codeFiles = [
 	{ path: 'src/c.ts', oldPath: 'src/old-c.ts', old: 'let x = 1;\n', new: 'let x = 2;\n' }
 ];
 const codeAnnotations = [{ line: 5, text: 'Why 500?' }, { line: 5, side: 'old', text: 'Was 5' }];
+// ───────────── chat samples
+export const MD: Record<string, string> = {
+	plain: 'Hello there.',
+	rich: '# Title\n\nSome **bold**, *italic* and `code` with a [link](https://example.com).\nA second line.\n\n- one\n- two\n  - nested\n\n1. first\n2. second\n\n> quoted\n\n```ts\nconst long = "a very long line of code that should scroll horizontally instead of wrapping around the edge";\n```\n\n---\n\nEnd.',
+	code: '```ts\nconst a: number = 1; // note\n```\n\n```python\ndef f(x):\n    return "s"\n```\n\n```\nplain text\n```',
+	xss: '<script>window.__pwned = 1</script> <img src=x onerror="window.__pwned = 1"> [bad](javascript:alert(1)) [ok](https://example.com)',
+	empty: ''
+};
+const questionSets: Record<string, any[]> = {
+	single: [{ header: 'Auth', question: 'Which method?', options: [{ label: 'OAuth', description: 'Sign in with a provider' }, { label: 'Password' }, { label: 'Passkey', description: 'No password to remember' }] }],
+	multi: [{ question: 'Which checks?', multiSelect: true, options: [{ label: 'Types', description: 'svelte-check' }, { label: 'Tests' }, { label: 'Lint' }] }],
+	optional: [{ question: 'Anything else?', optional: true, options: [{ label: 'No' }, { label: 'Yes' }] }],
+	mixed: [
+		{ header: 'Auth', question: 'Which method?', options: [{ label: 'OAuth', description: 'Sign in with a provider' }, { label: 'Password' }] },
+		{ question: 'Which checks?', multiSelect: true, options: [{ label: 'Types', description: 'svelte-check' }, { label: 'Tests' }, { label: 'Lint' }] },
+		{ question: 'Anything else?', optional: true, options: [{ label: 'No' }, { label: 'Yes' }] }
+	]
+};
 
 // ───────────── shared sample data
 const people = [
@@ -438,6 +461,24 @@ export const builders: Record<string, Builder> = {
 		}), 'selected', opt(c.selected)), 'center', [0, 20]),
 		settle: 700
 	},
+	Markdown: { component: Markdown, props: (c) => clean({ text: MD[c.sample], headingOffset: c.offset }) },
+	MarkdownOverrides: { component: MarkdownOverridesHarness, props: (c) => ({ text: MD.rich, via: c.via }) },
+	ChatThread: { component: ChatThreadHarness, props: (c) => bind(bind(bind({ count: c.count, onfinish: fn('finish') } as Record<string, any>, 'tail', c.streaming ? 'Streaming…' : 'Done.'), 'streaming', c.streaming), 'follow', true), settle: 30 },
+	ChatKit: { component: ChatKitHarness, props: (c) => ({ theme: c.theme, density: c.density, narrow: c.narrow }) },
+	ChatMessage: {
+		component: C.ChatMessage,
+		props: (c) => clean({ role: c.role, text: MD[c.text], plain: c.plain, markdown: c.markdown, streaming: c.streaming, typing: c.typing, onfinish: fn('finish'), tools: c.tools ? html('<div data-testid="tools">Tool row</div>') : undefined, children: c.children ? html('<div data-testid="extra">Extra content</div>') : undefined })
+	},
+	ToolCall: {
+		component: C.ToolCall,
+		props: (c) => bind(clean({ name: c.name === 'mcp' ? 'mcp__github__create_issue' : 'Read file', status: c.status, formatName: c.format ? C.formatToolName : undefined, details: c.details ? html('<pre data-testid="details">{"path": "a.ts"}</pre>') : undefined }), 'open', c.open),
+	},
+	ChatComposer: {
+		component: C.ChatComposer,
+		props: (c) => bind(clean({ sendOn: c.sendOn, busy: c.busy, maxRows: c.maxRows, disabled: c.disabled, onsend: fn('send'), actions: c.actions ? html('<button type="button" aria-label="Attach">+</button>') : undefined }), 'value', c.value)
+	},
+	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
+	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
 	MapControls: {
 		component: MapControlsHarness,
 		props: (c) => bind(bind(clean({ which: c.which, reveal: c.reveal, extra: c.extra, onstatus: fn('status') }), 'headingUp', false), 'hide', false),

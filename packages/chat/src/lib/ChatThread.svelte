@@ -1,0 +1,83 @@
+<script lang="ts">
+	import { onDestroy, type Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import { Button } from '@ruckc/truss-ui';
+	import { provideThread } from './internal/chat-context.js';
+
+	let {
+		label = 'Conversation',
+		jumpLabel = 'Jump to latest',
+		follow = $bindable(true),
+		class: klass = '',
+		children,
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role'> & {
+		/** Accessible name of the scrolling log. */
+		label?: string;
+		/** Text of the button shown once the reader has scrolled away from the latest message. */
+		jumpLabel?: string;
+		/** Whether the thread is following the bottom. It sticks to the bottom while content grows, turns `false` when the reader scrolls up and `true` again at the bottom or on "Jump to latest". Bindable: set it to `true` to scroll to the latest message. */
+		follow?: boolean;
+		/** Other attributes (`data-testid`, `id`, `style`, ...) go to the root `<div>`. `class` is added to it. */
+		class?: string;
+		/** The messages: `ChatMessage`, `ChatStatus` and anything else. A `ChatMessage` inside reports its finished reply to the thread's live region. */
+		children: Snippet;
+	} = $props();
+
+	let log: HTMLDivElement;
+	let content: HTMLDivElement;
+	let live = $state('');
+	let timer: ReturnType<typeof setTimeout>;
+
+	/** Clears, then sets, so the same text can be announced twice in a row. */
+	provideThread({
+		announce(text) {
+			live = '';
+			clearTimeout(timer);
+			timer = setTimeout(() => (live = text), 50);
+		}
+	});
+	onDestroy(() => clearTimeout(timer));
+
+	// the handlers take their element as an argument: a scroll or resize that is already queued can arrive after the thread is gone
+	const pin = (el: HTMLElement) => (el.scrollTop = el.scrollHeight);
+	const onscroll = (e: Event & { currentTarget: HTMLElement }) => {
+		const el = e.currentTarget;
+		follow = el.scrollHeight - el.scrollTop - el.clientHeight <= 8;
+	};
+	const jump = () => {
+		follow = true;
+		pin(log);
+	};
+
+	// following: scroll now (mount, jump, `follow` set from outside) and again whenever the content or the viewport resizes
+	$effect(() => {
+		if (follow) pin(log);
+	});
+	$effect(() => {
+		const el = log;
+		const ro = new ResizeObserver(() => follow && pin(el));
+		ro.observe(content);
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+</script>
+
+<div {...rest} class={['thread', klass]}>
+	<!-- aria-live="off": a log is implicitly polite, which would announce every streamed token; finished replies go through the live region below instead -->
+	<div class="log" role="log" aria-live="off" aria-label={label} bind:this={log} {onscroll}>
+		<div class="content" bind:this={content}>{@render children()}</div>
+	</div>
+	{#if !follow}
+		<div class="jump"><Button size="sm" variant="tonal" icon="arrow-down" onclick={jump}>{jumpLabel}</Button></div>
+	{/if}
+	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{live}</div>
+</div>
+
+<style>
+	.thread { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+	.log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--tr-radius-md); }
+	.content { display: flex; flex-direction: column; gap: var(--tr-space-4); padding: var(--tr-space-3); min-width: 0; }
+	.jump { position: absolute; inset-inline: 0; bottom: var(--tr-space-3); display: flex; justify-content: center; pointer-events: none; }
+	.jump :global(.tr-btn) { pointer-events: auto; box-shadow: var(--tr-elevation-2); }
+</style>

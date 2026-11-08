@@ -233,4 +233,23 @@ describe('server output shape', () => {
 		assert.match(html, /aria-label="Diff editor"/);
 		assert.match(html, /Loading editor/);
 	});
+	test('Markdown renders on the server and escapes markup, unsafe links and code', () => {
+		const html = mk('Markdown', { sample: 'xss', offset: 2 });
+		assert.doesNotMatch(html, /<script|<img|href="javascript/i);
+		assert.match(html, /&lt;script>/);
+		assert.match(html, /href="https:\/\/example\.com"/);
+		const code = mk('Markdown', { sample: 'code', offset: 2 });
+		assert.match(code, /tok-keyword/);
+		assert.match(code, /aria-label="ts code"/);
+	});
+	test('chat components render on the server', () => {
+		const msg = mk('ChatMessage', { role: 'assistant', text: 'rich', streaming: true, typing: true, markdown: undefined, plain: false });
+		assert.match(msg, /<strong>[^]*?bold[^]*?<\/strong>/);
+		assert.match(msg, /aria-busy="true"/);
+		assert.match(mk('ChatStatus', { variant: 'error', label: true }), /role="alert"/);
+		assert.match(mk('ToolCall', { status: 'failed', name: 'mcp', format: true, details: false, open: false }), /create issue/);
+		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true }), /Question 1 of 3/);
+		assert.match(mk('ChatComposer', { sendOn: 'enter', busy: false, value: '', actions: false, maxRows: 8, disabled: false }), /textarea/);
+		assert.match(mk('ChatThread', { count: 2, streaming: false }), /role="log"/);
+	});
 });

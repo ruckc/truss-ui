@@ -105,6 +105,20 @@
 	--tr-outline: #7a7f8e;
 	--tr-outline-variant: #c3c7d3;
 	--tr-scrim: rgb(10 14 24 / 0.4);
+	/* Syntax highlighting (code blocks). Each reaches 4.5:1 on --tr-surface through --tr-surface-container-high (npm run check:contrast). */
+	--tr-syntax-keyword: #6250d6;
+	--tr-syntax-string: #00704a;
+	--tr-syntax-number: #a84b00;
+	--tr-syntax-comment: #565b68;
+	--tr-syntax-function: #1f5fbf;
+	--tr-syntax-type: #00687a;
+	--tr-syntax-variable: #a62b55;
+	--tr-syntax-constant: #7f5200;
+	--tr-syntax-operator: #454955;
+	--tr-syntax-punctuation: #565b68;
+	--tr-syntax-tag: #b3261e;
+	--tr-syntax-attr: #00695c;
+	--tr-syntax-regexp: #8c3fa8;
 
 	--tr-shadow-color: 24 30 48;
 	--tr-elevation-1: 0 1px 2px rgb(var(--tr-shadow-color) / 0.14), 0 1px 3px 1px rgb(var(--tr-shadow-color) / 0.08);
@@ -150,6 +164,20 @@
 		--tr-outline: #8d919d;
 		--tr-outline-variant: #434752;
 		--tr-scrim: rgb(0 0 0 / 0.55);
+		/* Syntax highlighting (code blocks). Dark values, 4.5:1 or better on the same surfaces. */
+		--tr-syntax-keyword: #b9aefc;
+		--tr-syntax-string: #7fd7a3;
+		--tr-syntax-number: #ffb958;
+		--tr-syntax-comment: #9a9eac;
+		--tr-syntax-function: #a8c7ff;
+		--tr-syntax-type: #82d3e0;
+		--tr-syntax-variable: #f4a3c0;
+		--tr-syntax-constant: #e6c06a;
+		--tr-syntax-operator: #c3c6d1;
+		--tr-syntax-punctuation: #9a9eac;
+		--tr-syntax-tag: #ffb4ab;
+		--tr-syntax-attr: #7fd1c0;
+		--tr-syntax-regexp: #d9a8ee;
 		--tr-shadow-color: 0 0 0;
 	}
 }
@@ -187,6 +215,20 @@
 	--tr-outline: #8d919d;
 	--tr-outline-variant: #434752;
 	--tr-scrim: rgb(0 0 0 / 0.55);
+	/* Syntax highlighting (code blocks). Dark values, 4.5:1 or better on the same surfaces. */
+	--tr-syntax-keyword: #b9aefc;
+	--tr-syntax-string: #7fd7a3;
+	--tr-syntax-number: #ffb958;
+	--tr-syntax-comment: #9a9eac;
+	--tr-syntax-function: #a8c7ff;
+	--tr-syntax-type: #82d3e0;
+	--tr-syntax-variable: #f4a3c0;
+	--tr-syntax-constant: #e6c06a;
+	--tr-syntax-operator: #c3c6d1;
+	--tr-syntax-punctuation: #9a9eac;
+	--tr-syntax-tag: #ffb4ab;
+	--tr-syntax-attr: #7fd1c0;
+	--tr-syntax-regexp: #d9a8ee;
 	--tr-shadow-color: 0 0 0;
 }
 

@@ -18,6 +18,9 @@ import { dirname, resolve } from 'node:path';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MIN = 4.5;
 const TEXT = ['--tr-primary-text', '--tr-secondary-text'];
+/** Syntax highlighting colours; they sit on code blocks, whose fill is --tr-surface-container (inline code uses -high). */
+const SYNTAX = ['keyword', 'string', 'number', 'comment', 'function', 'type', 'variable', 'constant', 'operator', 'punctuation', 'tag', 'attr', 'regexp'].map((n) => `--tr-syntax-${n}`);
+const CODE_SURFACES = ['--tr-surface', '--tr-surface-container-low', '--tr-surface-container', '--tr-surface-container-high'];
 const SURFACES = ['--tr-surface', '--tr-surface-container-low', '--tr-surface-container', '--tr-surface-container-high', '--tr-surface-container-highest'];
 
 /** Flatten CSS into { mode: 'light'|'dark', decls: {--name: value} } blocks. */
@@ -84,9 +87,10 @@ const vars = collect(files);
 
 let failures = 0;
 const rows = [];
+const pairs = [...TEXT.map((t) => [t, SURFACES]), ...SYNTAX.map((t) => [t, CODE_SURFACES])];
 for (const mode of ['light', 'dark']) {
-	for (const t of TEXT) {
-		for (const s of SURFACES) {
+	for (const [t, surfaces] of pairs) {
+		for (const s of surfaces) {
 			try {
 				// an unset text token falls back to the fill colour, exactly like the components (var(--tr-primary-text, var(--tr-primary)))
 				const fg = (vars[mode][t] != null ? resolveVar(vars[mode], t) : resolveVar(vars[mode], t.replace(/-text$/, ''))), bg = resolveVar(vars[mode], s);
