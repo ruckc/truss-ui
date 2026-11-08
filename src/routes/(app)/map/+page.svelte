@@ -66,12 +66,12 @@
 	<p class="mono">Last click: {last || '—'}</p>
 
 	<h2>Controls on your own map</h2>
-	<p class="note">The same chrome as standalone components for an <code>ol/Map</code> your app owns. Move the pointer near the top-left corner to reveal the zoom buttons; rotate with Alt+Shift and drag, then click the compass.</p>
+	<p class="note">The same chrome as standalone components for an <code>ol/Map</code> your app owns. Move the pointer towards the top-left corner (anywhere within 160px of it) to reveal the zoom buttons; rotate with Alt+Shift and drag, then click the compass.</p>
 	<div class="own">
 		<div class="olmap" bind:this={own}></div>
 		<ZoomControl map={ownMap} reveal="proximity" showFit />
 		<Compass map={ownMap} bind:headingUp headingControl onstatus={(s) => (headingState = s)} />
-		<ScaleBar map={ownMap} />
+		<ScaleBar map={ownMap} variant="segmented" showRatio />
 		<Attribution map={ownMap} />
 	</div>
 	<p class="mono">Heading-up: {headingState}</p>

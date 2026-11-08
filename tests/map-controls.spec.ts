@@ -52,6 +52,79 @@ test.describe('scale maths', () => {
 	});
 });
 
+test.describe('segmented scale maths', () => {
+	const seg = (unit: string, value: number, width: number) => ({ unit, value, label: '', width });
+	test('tick labels use fractions, whole numbers and the unit on the last tick; 4 segments if they fit, else 2', async ({ h }) => {
+		const t = (u: string, v: number, w: number) => h.lib('mapUtil.scaleTicks', seg(u, v, w));
+		const wide = await t('mi', 1, 120);
+		expect(wide.count).toBe(4);
+		expect(wide.ticks.map((k: any) => k.label)).toEqual(['0', '¼', '½', '¾', '1 mi']);
+		expect(wide.ticks.map((k: any) => k.pos)).toEqual([0, 0.25, 0.5, 0.75, 1]);
+		const two = await t('km', 2, 120);
+		expect(two.ticks.map((k: any) => k.label)).toEqual(['0', '½', '1', '1.5', '2 km']);
+		const narrow = await t('km', 2, 40);
+		expect(narrow.count).toBe(2);
+		expect(narrow.ticks.map((k: any) => k.label)).toEqual(['0', '1', '2 km']);
+	});
+	test('ticksFit, rect helpers', async ({ h }) => {
+		expect(await h.lib('mapUtil.ticksFit', ['0', '1', '2 km'], 100)).toBe(true);
+		expect(await h.lib('mapUtil.ticksFit', ['0', '1', '2 km'], 10)).toBe(false);
+		const area = { left: 0, top: 0, right: 400, bottom: 300 };
+		const box = { left: 8, top: 8, right: 40, bottom: 80 };
+		expect(await h.lib('mapUtil.cornerZone', area, box, 'top-left')).toEqual({ left: 0, top: 0, right: 40, bottom: 80 });
+		expect(await h.lib('mapUtil.cornerZone', area, box, 'top-right')).toEqual({ left: 8, top: 0, right: 400, bottom: 80 });
+		expect(await h.lib('mapUtil.cornerZone', area, box, 'bottom-left')).toEqual({ left: 0, top: 8, right: 40, bottom: 300 });
+		expect(await h.lib('mapUtil.cornerZone', area, box, 'bottom-right')).toEqual({ left: 8, top: 8, right: 400, bottom: 300 });
+		expect(await h.lib('mapUtil.cornerZone', area, box, 'none')).toEqual(box);
+		expect(await h.lib('mapUtil.rectDistance', box, 20, 20)).toBe(0);
+		expect(await h.lib('mapUtil.rectDistance', box, 43, 84)).toBe(5);
+	});
+	test('ratio: 0.28 mm pixel, two significant figures; descriptions in words', async ({ h }) => {
+		expect(await h.lib('mapUtil.scaleRatio', 6.72)).toBe(24000);
+		expect(await h.lib('mapUtil.scaleRatio', 6.6867)).toBe(24000);
+		expect(await h.lib('mapUtil.scaleRatio', 0.00001)).toBe(1);
+		expect(await h.lib('mapUtil.formatRatio', 24000)).toBe('1 : 24,000');
+		expect(await h.lib('mapUtil.describeRatio', 24000)).toBe('1 to 24,000');
+		expect(await h.lib('mapUtil.describeSegment', seg('mi', 1, 1))).toBe('1 mile');
+		expect(await h.lib('mapUtil.describeSegment', seg('ft', 2, 1))).toBe('2 feet');
+		expect(await h.lib('mapUtil.roundSig', 23873, 2)).toBe(24000);
+	});
+});
+
+test.describe('ScaleBar segmented', () => {
+	test('draws alternating segments with labels, a ratio line and a text description', async ({ h }) => {
+		await mountControls(h, { which: 'scale', reveal: 'always', extra: false, segmented: true });
+		const sb = h.stage.getByRole('img', { name: /^Scale: / });
+		await expect(sb).toBeVisible();
+		await expect(h.stage.locator('.sb .seg')).toHaveCount(2);
+		await expect(h.stage.locator('.sb .ratio')).toHaveText(/^1 : [\d,]+$/);
+		const first = h.stage.locator('.sb .seg').first();
+		const n = await first.locator('.track span').count();
+		expect([2, 4]).toContain(n);
+		await expect(first.locator('.ticks span')).toHaveCount(n + 1);
+		const dark = await first.locator('.track span').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+		expect(dark[0]).not.toBe(dark[1]);
+		expect(dark[0]).toBe(dark[2 % dark.length]);
+		const label = (await sb.getAttribute('aria-label'))!;
+		expect(label).toMatch(/^Scale: .+ (kilometres?|metres?)?.*; 1 to [\d,]+$/);
+		const ticks = await first.locator('.ticks span').allTextContents();
+		expect(ticks[0]).toBe('0');
+		expect(ticks[ticks.length - 1]).toMatch(/ (km|m)$/);
+		// adjacent labels do not collide
+		const boxes = await first.locator('.ticks span').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }));
+		for (let i = 1; i < boxes.length; i++) expect(boxes[i][0]).toBeGreaterThanOrEqual(boxes[i - 1][1]);
+	});
+
+	test('the segmented bar follows the view and the ratio changes with zoom', async ({ h }) => {
+		await mountControls(h, { which: 'scale', reveal: 'always', extra: true, segmented: true });
+		await expect(h.stage.locator('.sb .seg')).toHaveCount(1);
+		await view(h, 'm.getView().setZoom(5)');
+		const a = await h.stage.locator('.sb .ratio').textContent();
+		await view(h, 'm.getView().setZoom(7)');
+		await expect.poll(() => h.stage.locator('.sb .ratio').textContent()).not.toBe(a);
+	});
+});
+
 test.describe('ScaleBar', () => {
 	const ALLOWED = /^(¼|½|[125]0*) (km|m|cm|mi|ft|in)$/;
 	const labels = async (h: Harness) => h.stage.locator('.sb .bar').allTextContents();
@@ -68,7 +141,7 @@ test.describe('ScaleBar', () => {
 			const now = await labels(h);
 			for (const l of now) expect(l, `zoom ${z}`).toMatch(ALLOWED);
 			seen.add(now.join('|'));
-			expect(await sb.getAttribute('aria-label')).toBe(`Scale: ${now.join(', ')}`);
+			expect(await sb.getAttribute('aria-label')).toMatch(/^Scale: [^;]+ (kilometres?|metres?|centimetres?), [^;]+ (miles?|feet|foot|inch|inches)$/);
 		}
 		expect(seen.size).toBeGreaterThan(5);
 		// metric first, imperial second
@@ -181,6 +254,55 @@ test.describe('ZoomControl proximity reveal', () => {
 		await expect(tb(h)).toHaveCSS('opacity', '1');
 		await h.page.evaluate(() => document.documentElement.dispatchEvent(new Event('pointerleave')));
 		await expect(tb(h)).toHaveCSS('opacity', '0');
+	});
+
+	test('measures from the map corner region: diagonal approach reveals at about the distance, the far edge does not', async ({ h }) => {
+		await mountControls(h, { which: 'zoom', reveal: 'proximity', extra: false }, { distance: 100 });
+		const b = await box(h);
+		const host = (await h.stage.locator('.host').boundingBox())!;
+		const rx = b.x + b.width;
+		const ry = b.y + b.height;
+		// diagonally from the map centre, just outside then just inside 100px of the control's nearest corner
+		const d = (r: number) => r / Math.SQRT2;
+		await h.page.mouse.move(rx + d(112), ry + d(112));
+		await expect(tb(h)).toHaveCSS('opacity', '0');
+		await h.page.mouse.move(rx + d(88), ry + d(88));
+		await expect(tb(h)).toHaveCSS('opacity', '1');
+		// the corner region reaches the map edge: beside the control, over the corner's own edge
+		await h.page.mouse.move(host.x + 1, ry + 90);
+		await expect(tb(h)).toHaveCSS('opacity', '1');
+		await h.page.mouse.move(rx + 90, host.y + 1);
+		await expect(tb(h)).toHaveCSS('opacity', '1');
+		// the far edge of the map
+		await h.page.mouse.move(host.x + host.width - 4, host.y + host.height - 4);
+		await expect(tb(h)).toHaveCSS('opacity', '0');
+		await h.page.mouse.move(host.x + 4, host.y + host.height - 4);
+		await expect(tb(h)).toHaveCSS('opacity', '0');
+	});
+
+	test('the default distance is forgiving (160) and position=none measures from the control box', async ({ h }) => {
+		await mountControls(h, { which: 'zoom', reveal: 'proximity', extra: false });
+		let b = await box(h);
+		await h.page.mouse.move(b.x + b.width + 150, b.y + b.height + 1);
+		await expect(tb(h)).toHaveCSS('opacity', '1');
+		await h.page.mouse.move(b.x + b.width + 175, b.y + b.height + 1);
+		await expect(tb(h)).toHaveCSS('opacity', '0');
+		await mountControls(h, { which: 'zoom', reveal: 'proximity', extra: false }, { position: 'none', distance: 50 });
+		b = await box(h);
+		await h.page.mouse.move(b.x + b.width + 40, b.y + b.height + 1);
+		await expect(tb(h)).toHaveCSS('opacity', '1');
+		await h.page.mouse.move(b.x + b.width + 70, b.y + b.height + 1);
+		await expect(tb(h)).toHaveCSS('opacity', '0');
+	});
+
+	test('anchored bottom-right, the zone grows from that corner', async ({ h }) => {
+		await mountControls(h, { which: 'zoom', reveal: 'proximity', extra: false }, { position: 'bottom-right', distance: 60 });
+		const b = await box(h);
+		const host = (await h.stage.locator('.host').boundingBox())!;
+		await h.page.mouse.move(host.x + 2, host.y + 2);
+		await expect(tb(h)).toHaveCSS('opacity', '0');
+		await h.page.mouse.move(b.x - 40, host.y + host.height - 1);
+		await expect(tb(h)).toHaveCSS('opacity', '1');
 	});
 
 	test('touch pointers do not reveal it, keyboard focus does', async ({ h }) => {

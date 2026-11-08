@@ -11,7 +11,11 @@
 		headingUp = $bindable(false),
 		onstatus,
 		noTarget = false,
-		extent
+		extent,
+		variant = 'bar',
+		showRatio = false,
+		distance,
+		position = 'top-left'
 	}: {
 		which?: 'zoom' | 'compass' | 'scale' | 'attribution' | 'all';
 		reveal?: 'always' | 'proximity';
@@ -24,6 +28,11 @@
 		/** Build the map without a DOM target, so it never renders. */
 		noTarget?: boolean;
 		extent?: [number, number, number, number];
+		variant?: 'bar' | 'segmented';
+		showRatio?: boolean;
+		/** ZoomControl proximity reach; the control's own default when unset. */
+		distance?: number;
+		position?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'none';
 	} = $props();
 
 	let el: HTMLDivElement;
@@ -54,9 +63,9 @@
 </script>
 
 <div bind:this={el} class="host">
-	{#if which === 'zoom' || which === 'all'}<ZoomControl map={target} {reveal} showFit={extra} {extent} position="top-left" />{/if}
+	{#if which === 'zoom' || which === 'all'}<ZoomControl map={target} {reveal} showFit={extra} {extent} {distance} {position} />{/if}
 	{#if which === 'compass' || which === 'all'}<Compass map={target} bind:headingUp headingControl={extra} {onstatus} />{/if}
-	{#if which === 'scale' || which === 'all'}<ScaleBar map={target} units={extra ? ['metric'] : undefined} />{/if}
+	{#if which === 'scale' || which === 'all'}<ScaleBar map={target} {variant} {showRatio} units={extra ? ['metric'] : undefined} />{/if}
 	{#if which === 'attribution' || which === 'all'}<Attribution map={target} />{/if}
 </div>
 

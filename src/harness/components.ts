@@ -519,7 +519,7 @@ export const builders: Record<string, Builder> = {
 	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
 	MapControls: {
 		component: MapControlsHarness,
-		props: (c) => bind(bind(clean({ which: c.which, reveal: c.reveal, extra: c.extra, onstatus: fn('status') }), 'headingUp', false), 'hide', false),
+		props: (c) => bind(bind(clean({ which: c.which, reveal: c.reveal, extra: c.extra, variant: c.segmented ? 'segmented' : undefined, showRatio: c.segmented, onstatus: fn('status') }), 'headingUp', false), 'hide', false),
 		settle: 500
 	},
 	CodeEditor: {

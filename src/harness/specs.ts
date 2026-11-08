@@ -143,7 +143,7 @@ export const specs: Record<string, Spec> = {
 		mode: 'pairwise'
 	},
 	Map: { options: { basemap: ['none'], markers: B, geojson: B, popup: B, toolbar: B, selected: [N, 'a'], fitOnLoad: B }, mode: 'full' },
-	MapControls: { options: { which: ['zoom', 'compass', 'scale', 'attribution', 'all'], reveal: ['always', 'proximity'], extra: B }, mode: 'full' },
+	MapControls: { options: { which: ['zoom', 'compass', 'scale', 'attribution', 'all'], reveal: ['always', 'proximity'], extra: B, segmented: B }, mode: 'full' },
 
 	// ───────────── code
 	CodeEditor: { options: { language: ['sql', 'typescript', 'json', N], dialect: [N, 'postgres', 'mysql', 'sqlite', 'mssql'], schema: B, typescript: B, readonly: B, minimap: B, lineNumbers: B, wordWrap: B, markers: B, handlers: B }, mode: 'pairwise' },
