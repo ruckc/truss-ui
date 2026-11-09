@@ -153,8 +153,9 @@ if (wanted('Tour'))
 			const c = (await curves(h))[0];
 			const p = (await d.boundingBox())!, t = await tgt(h, 't-a');
 			expect(near(c.pts[0].x, p.x)).toBe(true);
-			expect(c.pts[0].y).toBeGreaterThanOrEqual(p.y);
-			expect(c.pts[0].y).toBeLessThanOrEqual(p.y + p.height);
+			// 1px of slack for sub-pixel layout, like near() above
+			expect(c.pts[0].y).toBeGreaterThanOrEqual(p.y - 1);
+			expect(c.pts[0].y).toBeLessThanOrEqual(p.y + p.height + 1);
 			expect(near(c.pts[3].x, t.x + t.w)).toBe(true);
 			// vertical placements start from the top or bottom edge
 			await press(h, 'ArrowRight');
