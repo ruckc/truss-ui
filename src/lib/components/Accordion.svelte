@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 
 	let {
@@ -41,6 +41,26 @@
 		else open = open.filter((x) => x !== id);
 		ontoggle?.(id, want);
 	}
+	// Hydration: a visitor may have opened or closed native <details> before this component's listeners existed (slow
+	// connection, or the scripts still loading), and those toggle events are gone. Adopt the markup's actual open state before
+	// the template writes `open` back, so the items stay as the visitor left them. The server markup carries the initial
+	// `open`, so an item whose DOM state differs from it was toggled by the visitor: the DOM wins for every item (also in
+	// exclusive mode, where the browser keeps at most one `name`d <details> open) and `ontoggle` fires for each change.
+	// Runs on the client only, before the template effects; a client-side mount finds no server markup and does nothing.
+	$effect.pre(() => {
+		untrack(() => {
+			const srv = native ? document.querySelector(`[data-truss-acc="${uid}"]`) : null;
+			if (!srv) return;
+			const dets = srv.querySelectorAll<HTMLDetailsElement>(':scope > details');
+			const before = open;
+			const ids = items.map((it) => it.id);
+			const now = items.filter((_, i) => dets[i].open).map((it) => it.id);
+			const changed = ids.filter((id) => before.includes(id) !== now.includes(id));
+			if (!changed.length) return;
+			open = [...before.filter((id) => !ids.includes(id)), ...now];
+			for (const id of changed) ontoggle?.(id, now.includes(id));
+		});
+	});
 	function onKey(e: KeyboardEvent) {
 		const btns = [...root.querySelectorAll<HTMLElement>('.hd:not(:disabled):not([aria-disabled="true"])')];
 		const i = btns.indexOf(document.activeElement as HTMLElement);
@@ -59,7 +79,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="acc" class:native bind:this={root} onkeydown={onKey}>
+<div class="acc" class:native data-truss-acc={uid} bind:this={root} onkeydown={onKey}>
 	{#each items as it (it.id)}
 		{@const isOpen = open.includes(it.id)}
 		{#if native}
