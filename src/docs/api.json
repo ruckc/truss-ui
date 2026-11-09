@@ -2489,7 +2489,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
 		"summary": "A dropdown with a filterable listbox. No native <select>.",
-		"notes": "",
+		"notes": "What the list renders: a group (with its options) or a single ungrouped option, each option with its index in the flat, filtered list (keyboard order).",
 		"extends": [
 			"HTMLButtonAttributes"
 		],
@@ -2524,12 +2524,12 @@
 			},
 			{
 				"name": "options",
-				"type": "({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean })[]",
+				"type": "(({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean }) | ({ group: string; options: ({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean })[]; disabled?: boolean }))[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`description` is shown under the label in the list and linked with `aria-describedby`."
+				"doc": "`description` is shown under the label in the list and linked with `aria-describedby`. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role=\"group\"` labelled by its heading, and arrow keys skip the heading. Disables every option in the group."
 			},
 			{
 				"name": "value",
@@ -2547,7 +2547,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "Visible caption above the control. It names the control unless `ariaLabel` is also set."
 			},
 			{
 				"name": "ariaLabel",
@@ -2556,7 +2556,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name when no visible `label` is shown."
+				"doc": "Accessible name. Wins over `label` for the name (the `label` then stays as visible text only), so a caption can differ from the stable name that tests and assistive tech use."
 			},
 			{
 				"name": "placeholder",
@@ -6538,6 +6538,45 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called when it is dismissed."
+			},
+			{
+				"name": "closable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the header close (X) button. Default true. Hide it for an `alert` dialog whose footer carries explicit actions."
+			},
+			{
+				"name": "closeOnBackdrop",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether a click on the backdrop closes the dialog. Default true."
+			},
+			{
+				"name": "closeOnEscape",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether Escape closes the dialog. Default true. Either way the Escape is used up by the dialog, so a Drawer or Shell sheet underneath stays open (see `consumeEscape`)."
+			},
+			{
+				"name": "beforeclose",
+				"type": "(reason: 'escape' | 'backdrop' | 'close-button') => boolean | void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Asked before the user closes the dialog (Escape, the close button, a backdrop click): return `false` to veto it and keep the dialog open (no flicker, `open` stays true). Not asked when the owner sets `open = false` itself."
 			}
 		],
 		"source": "src/lib/components/Dialog.svelte"
@@ -8535,6 +8574,15 @@
 				"doc": "Shows a dismiss button."
 			},
 			{
+				"name": "role",
+				"type": "'alert' | 'status' | 'note'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Overrides the intent's default role (`alert` for `danger` / `warning`, `note` otherwise): `status` for transient, polite messages. Any other attribute (`data-*`, `id`, `aria-*`, ...) goes to the root `<div>`."
+			},
+			{
 				"name": "children",
 				"type": "Snippet",
 				"required": false,
@@ -8678,6 +8726,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "role",
+				"type": "'progressbar' | 'meter'",
+				"required": false,
+				"default": "'progressbar'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`meter` for a quantity within a known range (disk or context-window usage) rather than the progress of a task. A meter always has a value: without one (or when `indeterminate`) the bar stays a `progressbar`."
+			},
+			{
+				"name": "valueText",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Human-readable value for assistive tech (`aria-valuetext`), e.g. \"12,000 of 200,000 tokens\"."
 			}
 		],
 		"source": "src/lib/components/ProgressBar.svelte"

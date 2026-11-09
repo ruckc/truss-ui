@@ -5,7 +5,9 @@
 		intent = 'primary',
 		label,
 		showValue = false,
-		size = 'md'
+		size = 'md',
+		role = 'progressbar',
+		valueText
 	}: {
 		/** Percent complete (0-100, clamped). Unset or `null` means indeterminate. */
 		value?: number | null;
@@ -15,8 +17,13 @@
 		label?: string;
 		showValue?: boolean;
 		size?: 'sm' | 'md';
+		/** `meter` for a quantity within a known range (disk or context-window usage) rather than the progress of a task. A meter always has a value: without one (or when `indeterminate`) the bar stays a `progressbar`. */
+		role?: 'progressbar' | 'meter';
+		/** Human-readable value for assistive tech (`aria-valuetext`), e.g. "12,000 of 200,000 tokens". */
+		valueText?: string;
 	} = $props();
 	const pct = $derived(indeterminate || value == null ? undefined : Math.min(100, Math.max(0, value)));
+	const barRole = $derived(role === 'meter' && pct != null ? 'meter' : 'progressbar');
 	const pctLabel = (p: number) => `${Math.round(p)}%`;
 	const id = $props.id();
 </script>
@@ -25,7 +32,7 @@
 	{#if label || showValue}
 		<div class="meta"><span id="{id}-l">{label}</span>{#if showValue && pct != null}<span class="num">{pctLabel(pct)}</span>{/if}</div>
 	{/if}
-	<div class="bar" role="progressbar" aria-labelledby={label ? `${id}-l` : undefined} aria-label={label ? undefined : 'Progress'} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-busy={pct == null ? 'true' : undefined}>
+	<div class="bar" role={barRole} aria-labelledby={label ? `${id}-l` : undefined} aria-label={label ? undefined : barRole === 'meter' ? 'Meter' : 'Progress'} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-valuetext={valueText} aria-busy={pct == null ? 'true' : undefined}>
 		<div class="fill" data-indeterminate={pct == null} style:width={pct == null ? undefined : `${pct}%`}></div>
 	</div>
 </div>
