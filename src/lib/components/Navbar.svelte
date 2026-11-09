@@ -2,7 +2,6 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
-	import Drawer from './Drawer.svelte';
 
 	let {
 		brand,
@@ -57,14 +56,29 @@
 	let collapsed = $state(false);
 	let open = $state(false);
 	let trigger = $state<HTMLElement>();
+	// The Drawer is fetched the first time the menu opens collapsed, so a bar that never collapses (or is never opened) ships none of it.
+	let Drawer = $state<(typeof import('./Drawer.svelte'))['default']>();
+
+	const collapsible = $derived(collapseBelow != null && !!menu);
+	const width = $derived(typeof collapseBelow === 'number' ? `${collapseBelow}px` : String(collapseBelow ?? ''));
+	// The server cannot know the viewport, so it renders both the menu button and the links and a generated media rule shows one.
+	// Anything that could end the rule early is stripped from the length (it is also what `matchMedia` receives below).
+	const rule = $derived.by(() => {
+		const w = width.replace(/[^\w.%()+*/ -]/g, '');
+		const h = `header[data-nb="${uid}"]`;
+		return `${h} .mb{display:none}@media (max-width:${w}){${h} .mb{display:inline-flex}${h} .xm{display:none}}`;
+	});
 
 	$effect(() => {
-		if (collapseBelow == null || !menu) { collapsed = false; return; }
-		const mq = matchMedia(`(max-width: ${typeof collapseBelow === 'number' ? `${collapseBelow}px` : collapseBelow})`);
+		if (!collapsible) { collapsed = false; return; }
+		const mq = matchMedia(`(max-width: ${width})`);
 		const sync = () => { collapsed = mq.matches; if (!collapsed) open = false; };
 		sync();
 		mq.addEventListener('change', sync);
 		return () => mq.removeEventListener('change', sync);
+	});
+	$effect(() => {
+		if (open && collapsed && !Drawer) import('./Drawer.svelte').then((m) => (Drawer = m.default));
 	});
 
 	// Close once the visitor navigates: after a plain click on a link inside the drawer (so the router sees the click first) or a history change.
@@ -82,16 +96,21 @@
 	});
 </script>
 
-<header {...rest} class={['nb', klass]} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
+{#snippet links()}
+	{#if collapsible}<div class="xm">{@render menu!()}</div>{:else}{@render menu!()}{/if}
+{/snippet}
+
+{#if collapsible}<svelte:element this={'style'}>{rule}</svelte:element>{/if}
+<header {...rest} class={['nb', klass]} data-nb={collapsible ? uid : undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
 	<div {...startAttrs} class="s">
 		{#if brand}{#if brandHref}<a class="brand" href={brandHref}>{@render brand()}</a>{:else}<span class="brand">{@render brand()}</span>{/if}{/if}
 		{#if start}{@render start()}{/if}
 	</div>
-	<div {...centerAttrs} class="c">{#if menu && !collapsed && menuAlign !== 'end'}{@render menu()}{/if}{#if center}{@render center()}{/if}</div>
+	<div {...centerAttrs} class="c">{#if menu && !collapsed && menuAlign !== 'end'}{@render links()}{/if}{#if center}{@render center()}{/if}</div>
 	<div {...endAttrs} class="e">
-		{#if menu && !collapsed && menuAlign === 'end'}{@render menu()}{/if}
+		{#if menu && !collapsed && menuAlign === 'end'}{@render links()}{/if}
 		{#if end}{@render end()}{/if}
-		{#if menu && collapsed}
+		{#if collapsible}
 			<span class="mb" bind:this={trigger}>
 				<Button variant="minimal" intent="neutral" icon="menu" aria-label={menuLabel} aria-expanded={open} aria-controls="{uid}-menu" onclick={() => (open = !open)} />
 			</span>
@@ -99,10 +118,10 @@
 	</div>
 </header>
 
-{#if menu && collapsed}
+{#if collapsible && collapsed && Drawer}
 	<Drawer bind:open title={menuLabel} position="right" size="sm" onclose={() => trigger?.querySelector('button')?.focus()}>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div id="{uid}-menu" class="drawer-menu" onclick={onMenuClick}>{@render menu()}</div>
+		<div id="{uid}-menu" class="drawer-menu" onclick={onMenuClick}>{@render menu!()}</div>
 	</Drawer>
 {/if}
 
@@ -126,6 +145,7 @@
 	.brand { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--tr-on-surface); font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-lg); font-weight: 700; letter-spacing: var(--tr-display-tracking, normal); text-transform: var(--tr-display-transform, none); text-decoration: none; white-space: nowrap; }
 	a.brand:hover { color: var(--tr-primary-text, var(--tr-primary)); }
 	a.brand:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
+	.xm { display: contents; }
 	.mb { display: inline-flex; }
 	.drawer-menu :global(ul) { flex-direction: column; align-items: stretch; }
 	.drawer-menu :global(a) { display: flex; }
