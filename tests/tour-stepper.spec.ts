@@ -192,7 +192,8 @@ if (wanted('Tour'))
 			await remeasure(h); // closed: nothing to do
 			await start(h);
 			await expect.poll(() => cutOn(h, 't-a')).toBe(true);
-			await h.page.waitForTimeout(900);
+			// well past the 600ms settle window, even on a loaded machine, so only remeasure() can catch the move
+			await h.page.waitForTimeout(1600);
 			await h.stage.locator('#t-a').evaluate((n: HTMLElement) => { n.style.transform = 'translate(90px, 40px)'; });
 			await h.page.waitForTimeout(200);
 			expect(await cutOn(h, 't-a')).toBe(false);
