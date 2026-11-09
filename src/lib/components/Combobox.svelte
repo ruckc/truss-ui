@@ -11,6 +11,9 @@
 		options = [],
 		loadOptions,
 		value = $bindable(),
+		text = $bindable(''),
+		oninput,
+		onkeydown,
 		label,
 		ariaLabel,
 		placeholder = 'Type to search…',
@@ -34,6 +37,12 @@
 		/** Async source (server search). Receives the query and an AbortSignal for stale requests. */
 		loadOptions?: (query: string, signal: AbortSignal) => Promise<Option[]>;
 		value?: string;
+		/** The text currently in the input (what the user typed, or the selected label). Bindable; writing to it replaces the input text. */
+		text?: string;
+		/** Called on every keystroke in the input; read the typed text with `e.currentTarget.value` (or `bind:text`). Fires before the list filters. */
+		oninput?: (e: Event & { currentTarget: HTMLInputElement }) => void;
+		/** Called first on every keydown. Calling `e.preventDefault()` skips the built-in handling (arrows, Enter, Escape), e.g. to handle Enter yourself. */
+		onkeydown?: (e: KeyboardEvent & { currentTarget: HTMLInputElement }) => void;
 		label?: string;
 		/** Accessible name when no visible `label` is shown. */
 		ariaLabel?: string;
@@ -48,7 +57,6 @@
 	const id = $props.id();
 	const inputClass = $derived('tr-bare ' + klass);
 	let open = $state(false);
-	let text = $state('');
 	let dirty = $state(false);
 	let active = $state(0);
 	let items = $state<Option[]>([]);
@@ -86,7 +94,8 @@
 		}
 	}
 
-	function onInput() {
+	function onInput(e: Event & { currentTarget: HTMLInputElement }) {
+		oninput?.(e);
 		dirty = true; open = true; active = 0;
 		if (loadOptions) { pending = true; ctrl?.abort(); clearTimeout(timer); timer = setTimeout(() => run(text.trim()), debounce); }
 	}
@@ -109,7 +118,10 @@
 		dirty = false;
 		text = value ? labelOf(value) : '';
 	}
-	function onKey(e: KeyboardEvent) {
+	function onKey(e: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+		const was = e.defaultPrevented;
+		onkeydown?.(e);
+		if (!was && e.defaultPrevented) return;
 		const n = shown.length;
 		if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) openList(); else active = (active + 1) % Math.max(n, 1); }
 		else if (e.key === 'ArrowUp') { e.preventDefault(); if (!open) openList(); else active = (active - 1 + n) % Math.max(n, 1); }

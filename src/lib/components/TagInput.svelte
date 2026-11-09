@@ -9,6 +9,9 @@
 		separators = [',', 'Enter'],
 		allowDuplicates = false,
 		validate,
+		suggestions = [],
+		note,
+		warn,
 		disabled = false,
 		error
 	}: {
@@ -22,6 +25,12 @@
 		allowDuplicates?: boolean;
 		/** Return an error string to reject a tag. */
 		validate?: (tag: string) => string | undefined;
+		/** One-click "+ s" chips under the field. Hidden once added (unless `allowDuplicates`) and filtered by the text being typed. A chip adds the tag through `validate` like typed text. */
+		suggestions?: string[];
+		/** Secondary text for a tag, shown as its tooltip and linked with `aria-describedby` (e.g. what a glob matches now). */
+		note?: (tag: string) => string | undefined;
+		/** Non-blocking warning for a tag (unlike `validate`, the tag is still added): the tag turns warning-coloured with a warning icon and the text is its tooltip and `aria-describedby` description. */
+		warn?: (tag: string) => string | undefined;
 		disabled?: boolean;
 		error?: string;
 	} = $props();
@@ -30,6 +39,7 @@
 	let text = $state('');
 	let local = $state<string>();
 	let input: HTMLInputElement;
+	const open = $derived(suggestions.filter((s) => (allowDuplicates || !value.includes(s)) && s.toLowerCase().includes(text.trim().toLowerCase())));
 	const msg = $derived(error ?? local);
 
 	function add(raw: string) {
@@ -55,7 +65,12 @@
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div class="tr-control ti" data-invalid={!!msg} data-disabled={disabled} onclick={() => input.focus()}>
-		{#each value as t, i (`${i}:${t}`)}<Tag intent="primary" onremove={() => (value = value.filter((_, k) => k !== i))}>{t}</Tag>{/each}
+		{#each value as t, i (`${i}:${t}`)}
+			{@const w = warn?.(t)}
+			{@const tip = [w, note?.(t)].filter(Boolean).join(' · ') || undefined}
+			<Tag intent={w ? 'warning' : 'primary'} icon={w ? 'warning' : undefined} title={tip} aria-describedby={tip ? `${id}-tip-${i}` : undefined} onremove={() => (value = value.filter((_, k) => k !== i))}>{t}</Tag>
+			{#if tip}<span hidden id="{id}-tip-{i}">{tip}</span>{/if}
+		{/each}
 		<input
 			class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} placeholder={value.length ? '' : placeholder} autocomplete="off"
 			oninput={() => { local = undefined; if (separators.includes(text.slice(-1)) && text.trim().length > 1) add(text.slice(0, -1)); }}
@@ -63,10 +78,16 @@
 			onpaste={(e) => { const t = e.clipboardData?.getData('text'); if (t && /[,\n]/.test(t)) { e.preventDefault(); add(t); } }}
 		/>
 	</div>
+	{#if open.length && !disabled}
+		<div class="sug" role="group" aria-label="Suggestions">
+			{#each open as s (s)}<Tag size="sm" variant="outlined" onmousedown={(e) => e.preventDefault()} onclick={() => add(s)}>+ {s}</Tag>{/each}
+		</div>
+	{/if}
 	{#if msg}<div class="tr-hint" data-error="true">{msg}</div>{/if}
 </div>
 
 <style>
 	.ti { flex-wrap: wrap; padding: 3px 6px; gap: 4px; cursor: text; }
+	.sug { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 	.ti .tr-bare { flex: 1 1 80px; height: var(--tr-control-h-sm); }
 </style>

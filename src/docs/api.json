@@ -1977,6 +1977,95 @@
 		"source": "src/lib/components/Checkbox.svelte"
 	},
 	{
+		"name": "CheckboxGroup",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A labelled group of checkboxes in a fieldset with a legend, description and error. Bind an array of values; options take descriptions. Extra attributes go to the fieldset; an option's attrs go to its checkbox input.",
+		"notes": "",
+		"extends": [
+			"HTMLFieldsetAttributes"
+		],
+		"props": [
+			{
+				"name": "options",
+				"type": "{ value: string; label: string; description?: string; disabled?: boolean; attrs?: Record<string, string> }[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`attrs` are spread onto that option's native checkbox input (e.g. `data-testid`). `description` is secondary text under the label, linked to the checkbox with `aria-describedby`."
+			},
+			{
+				"name": "value",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `value`s of the checked options, in the order they were checked."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `<legend>`: the group's accessible name."
+			},
+			{
+				"name": "description",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Help text under the legend, linked to the fieldset with `aria-describedby`."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error text under the options (also linked with `aria-describedby`); marks the group invalid."
+			},
+			{
+				"name": "orientation",
+				"type": "'vertical' | 'horizontal'",
+				"required": false,
+				"default": "'vertical'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Layout direction."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Added to the `<fieldset>`."
+			}
+		],
+		"source": "src/lib/components/CheckboxGroup.svelte"
+	},
+	{
 		"name": "ChipGroup",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
@@ -2175,7 +2264,7 @@
 		"name": "Combobox",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
-		"summary": "Autocomplete input: local or async (debounced, abortable) suggestions, optional free text.",
+		"summary": "Autocomplete input: local or async (debounced, abortable) suggestions, optional free text. bind:text, oninput and onkeydown expose the typed text.",
 		"notes": "",
 		"extends": [
 			"HTMLInputAttributes"
@@ -2236,6 +2325,34 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "text",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The text currently in the input (what the user typed, or the selected label). Bindable; writing to it replaces the input text."
+			},
+			{
+				"name": "oninput",
+				"type": "(e: Event & { currentTarget: HTMLInputElement }) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called on every keystroke in the input; read the typed text with `e.currentTarget.value` (or `bind:text`). Fires before the list filters."
+			},
+			{
+				"name": "onkeydown",
+				"type": "(e: KeyboardEvent & { currentTarget: HTMLInputElement }) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called first on every keydown. Calling `e.preventDefault()` skips the built-in handling (arrows, Enter, Escape), e.g. to handle Enter yourself."
 			},
 			{
 				"name": "label",
@@ -2848,7 +2965,7 @@
 		"name": "TagInput",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
-		"summary": "Free-form tags: Enter, comma or paste; validation and duplicate control.",
+		"summary": "Free-form tags: Enter, comma or paste; validation, duplicate control, one-click suggestion chips and per-tag notes and warnings.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -2918,6 +3035,34 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Return an error string to reject a tag."
+			},
+			{
+				"name": "suggestions",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "One-click \"+ s\" chips under the field. Hidden once added (unless `allowDuplicates`) and filtered by the text being typed. A chip adds the tag through `validate` like typed text."
+			},
+			{
+				"name": "note",
+				"type": "(tag: string) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text for a tag, shown as its tooltip and linked with `aria-describedby` (e.g. what a glob matches now)."
+			},
+			{
+				"name": "warn",
+				"type": "(tag: string) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Non-blocking warning for a tag (unlike `validate`, the tag is still added): the tag turns warning-coloured with a warning icon and the text is its tooltip and `aria-describedby` description."
 			},
 			{
 				"name": "disabled",
