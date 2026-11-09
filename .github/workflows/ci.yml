@@ -122,7 +122,8 @@ jobs:
       # Server-render tests: the branches only a server can take (no window/navigator/location). Their V8 coverage lands in
       # coverage/raw/ssr and is merged with the browser shards' below.
       - name: Server-render tests (with coverage)
-        run: npm run test:ssr
+        # svelte-kit sync writes .svelte-kit/tsconfig.json, which tsconfig.json extends and the bundle tests' TS transform reads
+        run: npx svelte-kit sync && npm run test:ssr
         env:
           COVERAGE: '1'
       - name: Merge coverage
