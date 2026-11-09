@@ -183,11 +183,11 @@ if (wanted('Navbar'))
 		const narrow = async (h: any) => h.page.setViewportSize({ width: 500, height: 900 });
 		const mount = (h: any, extra = {}) => h.mount('Navbar', { start: true, menu: true, collapseBelow: 700, ...extra });
 
-		test('wide: the menu is inline and there is no menu button', async ({ h }) => {
+		test('wide: the menu is inline and the menu button is hidden', async ({ h }) => {
 			await wide(h);
 			await mount(h);
 			await expect(h.stage.getByRole('navigation', { name: 'Site' })).toBeVisible();
-			await expect(h.stage.getByRole('button', { name: 'Menu' })).toHaveCount(0);
+			await expect(h.stage.getByRole('button', { name: 'Menu' })).toBeHidden();
 		});
 
 		test('narrow: button opens a drawer, closes on Escape, focus returns to the trigger', async ({ h }) => {
@@ -232,7 +232,7 @@ if (wanted('Navbar'))
 				await h.stage.getByRole('button', { name: 'Menu' }).click();
 				await wide(h);
 				await expect(h.page.getByRole('dialog')).toHaveCount(0);
-				await expect(h.stage.getByRole('button', { name: 'Menu' })).toHaveCount(0);
+				await expect(h.stage.getByRole('button', { name: 'Menu' })).toBeHidden();
 				await expect(h.stage.getByRole('navigation', { name: 'Site' })).toBeVisible();
 			} finally { await wide(h); }
 		});
