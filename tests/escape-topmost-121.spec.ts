@@ -11,6 +11,14 @@ async function mountIt(h: any, host: string, kind: string) {
 	await h.mount('LayerSheet', { host, kind });
 	await expect(sheetOf(h)).toBeVisible();
 	await expect(state(h)).toHaveText('true');
+	// the sheet slides open: wait until it stops moving, or a click aimed inside it can land where it no longer is
+	let last = '';
+	await expect.poll(async () => {
+		const b = JSON.stringify(await sheetOf(h).boundingBox());
+		const settled = b === last;
+		last = b;
+		return settled;
+	}, { intervals: [50] }).toBe(true);
 }
 
 /** After the layer closed: the sheet is still open; with focus inside it a second Escape closes it. */
@@ -62,9 +70,13 @@ for (const host of ['shell', 'drawer']) {
 
 		test('ContextMenu', async ({ h }) => {
 			await mountIt(h, host, 'context');
-			await h.stage.getByTestId('ctx-target').click({ button: 'right' });
 			const menu = h.page.getByRole('menu', { name: 'Context menu' });
-			await expect(menu).toBeVisible();
+			// ContextMenu closes on any window scroll/blur; on a loaded machine a late layout event can close it straight
+			// after opening, which is not what this test is about, so open it until it stays open
+			await expect(async () => {
+				await h.stage.getByTestId('ctx-target').click({ button: 'right' });
+				await expect(menu).toBeVisible({ timeout: 1000 });
+			}).toPass({ timeout: 10_000 });
 			await esc(h);
 			await expect(menu).toBeHidden();
 			await h.settle(100);

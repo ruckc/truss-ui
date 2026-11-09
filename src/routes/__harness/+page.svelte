@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { mount, unmount, flushSync, onMount, tick } from 'svelte';
-	import { replaceState } from '$app/navigation';
-	import { page } from '$app/state';
 	import { builders } from '../../harness/components';
 	import { hs } from '../../harness/state.svelte';
 	import { bind as bindProp } from '../../harness/kit';
@@ -84,8 +82,10 @@
 				clear();
 				stage.style.cssText = 'padding: 24px; min-height: 200px;';
 				document.documentElement.removeAttribute('data-theme');
-				// a test that followed an in-page link leaves its #hash behind; drop it through the router (no navigation)
-				if (location.hash) replaceState(location.pathname + location.search, page.state);
+				// a test that followed an in-page link leaves its #hash behind; drop it
+				// (a real hash navigation the router sees: replaceState would leave the router thinking it is still on that
+				// hash, so the next link to the same #hash would be a no-op)
+				if (location.hash) location.hash = '';
 			},
 			state: () => hs.snapshot(),
 			audit: () => audit(stage),
