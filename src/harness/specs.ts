@@ -74,6 +74,7 @@ export const specs: Record<string, Spec> = {
 	List: { options: { ordered: B, marker: ['disc', 'check', 'dash', 'none'], gap: [1, 2, 3, 4, 5, 6], size: sizes2, plain: B, lead: B, leadWeight: ['medium', 'semibold', 'bold'] }, mode: 'pairwise' },
 	Scroller: { options: { snap: ['start', 'center', 'none'], controls: B, fade: B, itemWidth: [N, '160px'], gap: [1, 4, 8], count: [1, 5], wrapped: B, theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], narrow: B }, mode: 'pairwise' },
 	Stat: { options: { content: ['string', 'snippet'], tone: ['default', 'primary'], size: ['md', 'lg'], align: ['start', 'center'], theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], narrow: B }, mode: 'pairwise' },
+	Prose: { options: { as: ['div', 'article'], size: ['sm', 'md', 'lg'], maxWidth: [N, '40ch'], wrap: B, theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], narrow: B }, mode: 'pairwise' },
 	Container: { options: { size: ['sm', 'md', 'lg', 'full'], as: ['div', 'main'] }, mode: 'full' },
 	Stack: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'stretch'], as: ['div', 'section'] }, mode: 'full' },
 	Cluster: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'baseline', 'stretch'], justify: ['start', 'center', 'end', 'between'] }, mode: 'full' },

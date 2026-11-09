@@ -17,6 +17,7 @@ import StepperHarness from './StepperHarness.svelte';
 import ListHarness from './ListHarness.svelte';
 import ScrollerHarness from './ScrollerHarness.svelte';
 import StatHarness from './StatHarness.svelte';
+import ProseHarness from './ProseHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
 import ToolbarHarness from './ToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
@@ -279,6 +280,7 @@ export const builders: Record<string, Builder> = {
 	List: { component: ListHarness, props: (c) => ({ ordered: c.ordered, marker: c.marker, gap: c.gap, size: c.size, plain: c.plain, lead: typeof c.lead === 'string' ? c.lead : c.lead ? 'Tight scope.' : undefined, leadWeight: c.leadWeight }) },
 	Scroller: { component: ScrollerHarness, props: (c) => clean({ ...c.rest, theme: c.theme, density: c.density, narrow: c.narrow, count: c.count, wrapped: c.wrapped, empty: c.empty, snap: c.snap, controls: c.controls, fade: c.fade, gap: c.gap, itemWidth: opt(c.itemWidth) }) },
 	Stat: { component: StatHarness, props: (c) => clean({ ...c.rest, theme: c.theme, density: c.density, narrow: c.narrow, content: c.content, tone: c.tone, size: c.size, align: c.align }) },
+	Prose: { component: ProseHarness, props: (c) => clean({ ...c.rest, theme: c.theme, density: c.density, narrow: c.narrow, as: c.as, empty: c.empty, size: c.size, maxWidth: opt(c.maxWidth), wrap: c.wrap }) },
 	Container: { component: K.Container, props: (c) => clean({ ...c.rest, size: c.size, as: c.as, 'data-testid': 'lp', children: c.empty ? undefined : boxes(1) }) },
 	Stack: { component: K.Stack, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, as: c.as, 'data-testid': 'lp', children: c.empty ? undefined : boxes(3) }) },
 	Cluster: { component: K.Cluster, props: (c) => clean({ ...c.rest, gap: c.gap, align: c.align, justify: c.justify, as: c.as, 'data-testid': 'lp', children: c.empty ? undefined : boxes(3) }) },

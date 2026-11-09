@@ -297,3 +297,12 @@ describe('Scroller, Stat and Prose on the server', () => {
 		assert.match(html, /2,300<sup>\+<\/sup>/);
 		assert.match(html, /songs built in/);
 	});
+	test('Prose renders its element, size, wrap and max width, and passes children through', () => {
+		const html = mk('Prose', { ...base, as: 'article', size: 'lg', maxWidth: '40ch', wrap: true });
+		assert.match(html, /<article[^>]*class="prose[^"]*"[^>]*data-size="lg"[^>]*data-wrap="true"[^>]*style="max-width: 40ch; "/);
+		assert.match(html, /<h1>Title<\/h1>/);
+		assert.match(html, /<table>/);
+		const plain = mk('Prose', { ...base, as: 'div', size: 'md', maxWidth: 'none', wrap: false });
+		assert.doesNotMatch(plain, /class="prose[^"]*"[^>]*style="max-width/);
+	});
+});

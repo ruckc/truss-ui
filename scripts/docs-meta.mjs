@@ -68,6 +68,7 @@ export const meta = {
 	Grid: ['Layout', 'Auto-fill columns from a minimum width; reflows without media queries.'],
 	Scroller: ['Layout', 'A horizontal strip of screenshots, media or cards that scrolls sideways with optional snapping, edge fades and previous/next buttons; a named, keyboard-focusable region only while it overflows.'],
 	Stat: ['Typography', 'A marketing-style statistic: a large display-font value over a short label, bare so it fits in a Card or Grid. (StatTile in the chart package is the dashboard version.)'],
+	Prose: ['Typography', 'A token-styled wrapper for raw HTML ({@html}, Markdown output): headings, paragraphs, lists, links, code, quotes, images and horizontally scrolling tables.'],
 	Band: ['Layout', 'A full-width page section on a tonal background (surface, container or primary) that wraps a Container.'],
 	Hero: ['Layout', 'A page-level hero: eyebrow, display-font title, lede, actions and media, left-aligned or centred.'],
 	GridLayout: ['Layout', 'A drag-and-resize tile grid for dashboards: snapping, vertical compaction, responsive columns and a full keyboard move/resize model with live-region announcements.'],
