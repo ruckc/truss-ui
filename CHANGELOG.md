@@ -1,3 +1,9 @@
+## [1.18.0](https://github.com/ruckc/truss-ui/compare/v1.17.1...v1.18.0) (2026-11-09)
+
+### Features
+
+* **menu:** meta and description on menu items ([4bf8fbf](https://github.com/ruckc/truss-ui/commit/4bf8fbf1679dca3e2b75f41600a1d65b4ff46c2d)), closes [#131](https://github.com/ruckc/truss-ui/issues/131)
+
 ## [1.17.1](https://github.com/ruckc/truss-ui/compare/v1.17.0...v1.17.1) (2026-11-09)
 
 ### Bug Fixes
