@@ -1,3 +1,5 @@
+## [1.18.2](https://github.com/ruckc/truss-ui/compare/v1.18.1...v1.18.2) (2026-11-09)
+
 ## [1.18.1](https://github.com/ruckc/truss-ui/compare/v1.18.0...v1.18.1) (2026-11-09)
 
 ## [1.18.0](https://github.com/ruckc/truss-ui/compare/v1.17.1...v1.18.0) (2026-11-09)
