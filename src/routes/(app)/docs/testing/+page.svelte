@@ -26,6 +26,16 @@ ONLY=Select,Combobox npm run test # selected components (matrix and behaviour)
 npx playwright test tests/groups.spec.ts</code></pre>
 <p>The dev server is started for you on port 5199. Set <code>PW_CHROMIUM</code> to use a specific browser binary and <code>PW_WORKERS</code> to change parallelism.</p>
 
+<h2>Testing your app in jsdom</h2>
+<p>Truss's own suite needs a real browser, but yours can use jsdom (Vitest, Jest). <code>Select</code>, <code>Popover</code> and <code>Dialog</code> feature-detect <code>showModal</code>, <code>showPopover</code>, <code>ResizeObserver</code>, <code>matchMedia</code> and <code>scrollIntoView</code>, so they mount and open there without any setup; real browsers always take the native path. For closer-to-browser behaviour (a <code>&lt;dialog&gt;</code> that fires <code>close</code>), or when other code needs <code>ResizeObserver</code> / <code>matchMedia</code> (the <code>@ruckc/truss-code</code> DiffView), add the optional stubs, which install only what is missing:</p>
+<pre><code>// vitest.config.ts
+test: &#123; environment: 'jsdom', setupFiles: ['@ruckc/truss-ui/testing'] &#125;
+
+// or install them yourself
+import &#123; installDomStubs &#125; from '@ruckc/truss-ui/testing';
+installDomStubs();</code></pre>
+<p>The same guards are exported for your own components: <code>openModal</code>, <code>closeModal</code>, <code>showTopLayer</code>, <code>scrollIntoViewIfPossible</code>, <code>observeResize</code>, <code>mediaMatches</code> and <code>watchMedia</code>. Truss checks this itself with <code>npm run test:jsdom</code> (<code>tests-jsdom/</code>).</p>
+
 <h2>Adding a component</h2>
 <ol>
 	<li>Add its options to <code>specs.ts</code> and a builder to <code>components.ts</code>. It is then covered by the matrix automatically.</li>
