@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import Kbd from './Kbd.svelte';
+	import MenuItemBody from './MenuItemBody.svelte';
 	import Menu from './Menu.svelte';
 	import type { MenuEntry, MenuItem } from '../types.js';
 
@@ -25,11 +25,16 @@
 		owner?: string;
 	} = $props();
 
+	const uid = $props.id();
 	let root: HTMLUListElement;
 	let openSub = $state<number | null>(null);
 
 	const buttons = () => (root ? [...root.querySelectorAll<HTMLElement>(':scope > li > :is(button:not(:disabled), a[href])')] : []);
 	$effect(() => { if (autofocus) tick().then(() => buttons()[0]?.focus()); });
+
+	/** The name stays the label; description and meta describe it. */
+	const labelled = (it: MenuItem, i: number) => (it.description || it.meta ? `${uid}-${i}-l` : undefined);
+	const described = (it: MenuItem, i: number) => (it.description || it.meta ? [it.description && `${uid}-${i}-d`, it.meta && `${uid}-${i}-m`].filter(Boolean).join(' ') : undefined);
 
 	const isItem = (e: MenuEntry): e is MenuItem => 'label' in e;
 
@@ -71,20 +76,18 @@
 		{:else if isItem(it)}
 			<li role="none" onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
 				{#if it.href && !it.items && !it.disabled}
-					<a href={it.href} data-i={i} role="menuitem" data-danger={it.danger} onclick={(e) => follow(e, it)}>
+					<a href={it.href} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={(e) => follow(e, it)}>
 						<span class="lead">{#if it.icon}<Icon name={it.icon} />{/if}</span>
-						<span class="lbl">{it.label}</span>
-						{#if it.shortcut}<Kbd keys={it.shortcut} />{/if}
+						<MenuItemBody item={it} id="{uid}-{i}" />
 					</a>
 				{:else}
 				<button
 					type="button" data-i={i} role={it.checked != null ? 'menuitemcheckbox' : 'menuitem'} aria-checked={it.checked}
 					aria-haspopup={it.items ? 'menu' : undefined} aria-expanded={it.items ? openSub === i : undefined}
-					disabled={it.disabled} data-danger={it.danger} onclick={() => choose(it, i)}
+					disabled={it.disabled} data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={() => choose(it, i)}
 				>
 					<span class="lead">{#if it.checked}<Icon name="tick" />{:else if it.icon}<Icon name={it.icon} />{/if}</span>
-					<span class="lbl">{it.label}</span>
-					{#if it.shortcut}<Kbd keys={it.shortcut} />{/if}
+						<MenuItemBody item={it} id="{uid}-{i}" />
 					{#if it.items}<Icon name="chevron-right" />{/if}
 				</button>
 				{/if}
@@ -100,13 +103,14 @@
 
 <style>
 	.menu { margin: 0; padding: 4px; list-style: none; min-width: 180px; }
+	li { min-width: 0; }
 	li { position: relative; }
 	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
 	button:hover:not(:disabled), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
 	button:disabled { opacity: 0.45; cursor: not-allowed; }
 	button[data-danger='true'], a[data-danger='true'] { color: var(--tr-danger); }
 	.lead { display: inline-flex; width: 16px; flex: none; }
-	.lbl { flex: 1; }
+	button[data-rich], a[data-rich] { height: auto; min-height: var(--tr-control-h); padding-block: 4px; }
 	.menu :global(.tr-kbd) { color: var(--tr-on-surface-variant); }
 	.sep { height: 1px; margin: 4px 0; background: var(--tr-outline-variant); }
 	.heading { padding: 6px 8px 2px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }

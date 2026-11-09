@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import Button from './Button.svelte';
+	import MenuItemBody from './MenuItemBody.svelte';
 	import Icon from '../icons/Icon.svelte';
 
 	import type { IconSource, MenuItem } from '../types.js';
@@ -73,15 +74,18 @@
 	/>
 	{#if open}
 		<ul class="menu" id="{uid}-menu" data-tr-popover data-tr-owner="{uid}-root" role="menu" bind:this={menu} onkeydown={onMenuKey}>
-			{#each items as item}
+			{#each items as item, i}
 				<li role="none">
 					<button
 						type="button"
 						role="menuitem"
 						disabled={item.disabled}
+						data-rich={item.description ? '' : undefined}
+						aria-labelledby={item.description || item.meta ? `${uid}-${i}-l` : undefined}
+						aria-describedby={item.description || item.meta ? [item.description && `${uid}-${i}-d`, item.meta && `${uid}-${i}-m`].filter(Boolean).join(' ') : undefined}
 						onclick={() => { open = false; item.onselect?.(); }}
 					>
-						{#if item.icon}<Icon name={item.icon} />{/if}{item.label}
+						{#if item.icon}<Icon name={item.icon} />{/if}<MenuItemBody {item} id="{uid}-{i}" />
 					</button>
 				</li>
 			{/each}
@@ -97,7 +101,7 @@
 	.tr-split :global(.tr-split-trigger) { margin-left: -1px; box-shadow: inset 1px 0 0 color-mix(in srgb, currentColor 30%, transparent); }
 	.tr-split[data-variant='outlined'] :global(.tr-split-trigger) { border-left-color: var(--tr-outline); }
 	.menu {
-		position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 100%;
+		position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 100%; width: max-content; max-width: min(20rem, calc(100vw - 16px));
 		margin: 0; padding: 4px; list-style: none;
 		background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant);
 		border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2);
@@ -107,6 +111,7 @@
 		padding: 0 10px; border: 0; border-radius: var(--tr-radius-sm); background: none;
 		color: var(--tr-on-surface); font: inherit; text-align: left; white-space: nowrap; cursor: pointer;
 	}
+	.menu button[data-rich] { height: auto; min-height: var(--tr-control-h); padding-block: 4px; }
 	.menu button:hover:not(:disabled), .menu button:focus-visible { outline: none; background: var(--tr-surface-container-highest); }
 	.menu button:disabled { opacity: 0.45; cursor: not-allowed; }
 </style>

@@ -12,8 +12,12 @@ export type MenuItem = {
 	disabled?: boolean;
 	/** Tint as a destructive action. */
 	danger?: boolean;
-	/** Right-aligned hint, e.g. "⌘K". Display only. */
+	/** Right-aligned keyboard shortcut, e.g. "mod+k", rendered as keys (a space becomes "then"). For any other trailing text use `meta`. */
 	shortcut?: string;
+	/** Right-aligned, muted plain text such as a time ("3h ago"), a count or a status. Never rendered as keys; shown before `shortcut` when both are set. Announced as part of the item's description, not its name. */
+	meta?: string;
+	/** A muted second line under the label. Announced as part of the item's description, not its name. Long labels and descriptions truncate with an ellipsis so `meta` and `shortcut` stay visible. */
+	description?: string;
 	/** When set, renders as a checkbox menu item. */
 	checked?: boolean;
 	/** Nested submenu. */
