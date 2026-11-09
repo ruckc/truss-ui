@@ -286,3 +286,14 @@ describe('Scroller, Stat and Prose on the server', () => {
 		assert.doesNotMatch(html, /data-fixed/);
 		assert.match(html, /<figure/);
 	});
+	test('Stat renders the value then the label in a plain div without a role', () => {
+		const html = mk('Stat', { ...base, content: 'string', tone: 'primary', size: 'lg', align: 'center' });
+		assert.match(html, /<div[^>]*class="stat[^"]*"[^>]*data-tone="primary"[^>]*data-size="lg"[^>]*data-align="center"/);
+		assert.doesNotMatch(html, /role=/);
+		assert.ok(html.indexOf('2,300+') < html.indexOf('songs built in'));
+	});
+	test('Stat renders a snippet value and children', () => {
+		const html = mk('Stat', { ...base, content: 'snippet', tone: 'default', size: 'md', align: 'start' });
+		assert.match(html, /2,300<sup>\+<\/sup>/);
+		assert.match(html, /songs built in/);
+	});
