@@ -1,0 +1,49 @@
+// Bundle check for @ruckc/truss-code (#142): an app that only uses DiffView, DiffFiles, CodeBlock, MergeView or the pure helpers must not
+// get Monaco in its bundle, and a CodeEditor app must still get it. Bundles tiny entries with Vite (Rollup) and inspects the output graph.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'vite';
+import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+async function bundle(source) {
+	const out = await build({
+		root,
+		configFile: false,
+		logLevel: 'silent',
+		resolve: { alias: [{ find: /^@ruckc\/truss-ui$/, replacement: root + 'src/lib/index.ts' }] },
+		plugins: [
+			svelte({ configFile: false, preprocess: vitePreprocess() }),
+			{ name: 'entry', resolveId: (id) => (id === 'virtual:entry' ? '\0entry' : null), load: (id) => (id === '\0entry' ? source : null) }
+		],
+		build: { write: false, minify: true, rollupOptions: { input: 'virtual:entry' } }
+	});
+	const files = (Array.isArray(out) ? out[0] : out).output;
+	const size = files.reduce((n, f) => n + (f.type === 'chunk' ? f.code.length : f.source.length), 0);
+	const touchesMonaco = files.filter((f) => f.type === 'chunk' && Object.keys(f.modules).some((m) => m.includes('/node_modules/monaco-editor/')));
+	return { files, size, touchesMonaco };
+}
+
+const LIGHT = `import { DiffView, DiffFiles, CodeBlock, MergeView, diffLines } from '/packages/code/src/lib/lite.ts'; globalThis.x = [DiffView, DiffFiles, CodeBlock, MergeView, diffLines];`;
+
+test('the lite entry (DiffView, DiffFiles, CodeBlock, MergeView, helpers) bundles no Monaco', async () => {
+	const { size, touchesMonaco, files } = await bundle(LIGHT);
+	assert.equal(touchesMonaco.length, 0, 'no chunk contains a monaco-editor module');
+	assert.ok(!files.some((f) => /worker/i.test(f.fileName)), 'no worker chunk is emitted');
+	assert.ok(size < 600_000, `the whole output is small (${size} bytes)`);
+	console.log(`lite entry: ${files.length} file(s), ${size} bytes`);
+});
+
+test('the main entry tree-shakes Monaco away when no editor is used', async () => {
+	const { size, touchesMonaco } = await bundle(`import { DiffView, CodeBlock, setMonacoLoader } from '/packages/code/src/lib/index.ts'; globalThis.x = [DiffView, CodeBlock, setMonacoLoader];`);
+	assert.equal(touchesMonaco.length, 0);
+	console.log(`main entry without editors: ${size} bytes`);
+});
+
+test('an app that uses CodeEditor still bundles Monaco (lazily)', async () => {
+	const { size, touchesMonaco } = await bundle(`import { CodeEditor } from '/packages/code/src/lib/index.ts'; globalThis.x = CodeEditor;`);
+	assert.ok(touchesMonaco.length > 0, 'Monaco chunks exist');
+	console.log(`main entry with CodeEditor: ${size} bytes`);
+});

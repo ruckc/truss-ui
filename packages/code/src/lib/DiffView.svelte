@@ -11,8 +11,8 @@
 	import { offsets, rulerRuns, windowOf, type Lane } from './virtual.js';
 	import { layoutPatch, parsePatch } from './patch.js';
 	import { cachedLoader, type LoadText } from './load.js';
-	import { highlight, overlay, paletteVars, segmentLine, type Seg } from './highlight.js';
-	import { loadMonaco } from './monaco.js';
+	import { overlay, paletteVars, segmentLine, type Seg } from './highlight.js';
+	import { highlightText } from './syntax.js';
 	import { resolveLanguage } from './lang.js';
 	import { readTheme, watchTheme, type Theme } from './theme.js';
 	import type { PatchFile } from './patch.js';
@@ -81,7 +81,7 @@
 		granularity?: 'line' | 'word' | 'char';
 		ignoreWhitespace?: boolean;
 		ignoreCase?: boolean;
-		/** Colour the code with Monaco's tokenizers (loaded on demand; only when the language is known and the diff is under 20000 lines). */
+		/** Colour the code (only when the language is known and the diff is under 20000 lines): with Monaco's tokenizers when a Monaco loader is registered, else with the small built-in highlighter. */
 		highlight?: boolean;
 		/** Above this many lines in `old` plus `new`, a placeholder with a "Show anyway" button replaces the diff. Rendering is virtual, so the default is high. */
 		maxLines?: number;
@@ -306,13 +306,9 @@
 		const d = docs, language = lang, ls = lines;
 		if (!syntax || language === 'plaintext' || !ls.length || ls.length > HIGHLIGHT_MAX) return;
 		let stale = false;
-		loadMonaco().then(
-			async (m) => {
-				const [o, n] = await Promise.all([highlight(m, d.old, language), highlight(m, d.new, language)]);
-				if (!stale) hl = { lines: ls, lang: language, old: o, new: n };
-			},
-			() => {} // without Monaco the diff stays uncoloured
-		);
+		Promise.all([highlightText(d.old, language), highlightText(d.new, language)]).then(([o, n]) => {
+			if (!stale) hl = { lines: ls, lang: language, old: o, new: n };
+		});
 		return () => { stale = true; };
 	});
 

@@ -1,3 +1,9 @@
+<script module lang="ts">
+	import { useMonacoByDefault } from './monaco-default.js';
+	// bundling an editor is what opts the app into Monaco: unless the app registered its own loader, use the built-in one
+	useMonacoByDefault();
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Skeleton } from '@ruckc/truss-ui';

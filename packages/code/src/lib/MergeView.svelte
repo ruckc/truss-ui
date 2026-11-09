@@ -3,8 +3,8 @@
 	import { Button, SegmentedControl, Textarea } from '@ruckc/truss-ui';
 	import { diff3, render, chosenLines, customResolution, linesText, type Choice, type Merge, type MergeLabels, type Resolution } from './merge.js';
 	import { splitDocument, type Line } from './diff.js';
-	import { highlight, paletteVars, segmentLine, type Seg } from './highlight.js';
-	import { loadMonaco } from './monaco.js';
+	import { paletteVars, segmentLine, type Seg } from './highlight.js';
+	import { highlightText } from './syntax.js';
 	import { resolveLanguage } from './lang.js';
 	import { readTheme, watchTheme, type Theme } from './theme.js';
 
@@ -52,7 +52,7 @@
 		conflicts?: number;
 		/** Names for the three sides in the headings and the conflict markers. */
 		labels?: MergeLabels;
-		/** Colour the code with Monaco's tokenizers (loaded on demand; only when the language is known). */
+		/** Colour the code (only when the language is known): with Monaco's tokenizers when a Monaco loader is registered, else with the small built-in highlighter. */
 		highlight?: boolean;
 		label?: string;
 		/** Called whenever the merge changes: new inputs, or a conflict resolved, edited or reset. */
@@ -161,26 +161,16 @@
 		const t = texts, language = lang;
 		if (!syntax || language === 'plaintext') return;
 		let stale = false;
-		loadMonaco().then(
-			async (m) => {
-				const [b, o, th] = await Promise.all([highlight(m, t.base, language), highlight(m, t.ours, language), highlight(m, t.theirs, language)]);
-				if (!stale) hl = { lang: language, texts: t, rows: { base: b, ours: o, theirs: th } };
-			},
-			() => {} // without Monaco the panes stay uncoloured
-		);
+		Promise.all([highlightText(t.base, language), highlightText(t.ours, language), highlightText(t.theirs, language)]).then(([b, o, th]) => {
+			if (!stale) hl = { lang: language, texts: t, rows: { base: b, ours: o, theirs: th } };
+		});
 		return () => { stale = true; };
 	});
 	$effect(() => {
 		const t = out.text, language = lang;
 		if (!syntax || language === 'plaintext') return;
 		let stale = false;
-		loadMonaco().then(
-			async (m) => {
-				const rows = await highlight(m, t, language);
-				if (!stale) hlResult = { lang: language, text: t, rows };
-			},
-			() => {}
-		);
+		highlightText(t, language).then((rows) => { if (!stale) hlResult = { lang: language, text: t, rows }; });
 		return () => { stale = true; };
 	});
 	const segs = (col: Col, n: number, line: Line): Seg[] => (hl && hl.lang === lang && hl.texts[col] === texts[col] ? hl.rows[col][n] : undefined) ?? segmentLine(line.text, []);

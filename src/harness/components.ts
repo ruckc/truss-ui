@@ -5,7 +5,7 @@ import { Graph } from '@ruckc/truss-graph';
 import { Markdown } from '@ruckc/truss-markdown';
 import * as C from '@ruckc/truss-chat';
 import { Map as OLMap } from '@ruckc/truss-ol';
-import { CodeEditor, CodeBlock, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
+import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
 import MergeViewHarness from './MergeViewHarness.svelte';
 import CodeTabsHarness from './CodeTabsHarness.svelte';
 import FloatingTipHarness from './FloatingTipHarness.svelte';
@@ -65,6 +65,7 @@ const tsSetup = { compilerOptions: { noImplicitAny: false }, extraLibs: [{ conte
 const codeOld = Array.from({ length: 40 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n';
 const codeNew = codeOld.replace('const v5 = 5;', 'const v5 = 500;').replace('const v30 = 30;', 'const total = v1 + v2;\nconst v30 = 31;');
 const codePatch = ['diff --git a/src/a.ts b/src/a.ts', 'index 111..222 100644', '--- a/src/a.ts', '+++ b/src/a.ts', '@@ -3,5 +3,5 @@ function f() {', ' const v3 = 3;', ' const v4 = 4;', '-const v5 = 5;', '+const v5 = 500;', ' const v6 = 6;', ' const v7 = 7;', '@@ -30 +30,2 @@', '-const v30 = 30;', '+const total = v1 + v2;', '+const v30 = 31;', ''].join('\n');
+const patchLoose = ['# src/a.ts', 'key `x` will be saved to disk', '@@ [modes.plan] @@', ' unchanged', '-old value', '+new value', '', '--- a/f', '+++ b/f'].join('\n');
 const codeFiles = [
 	{ path: 'src/a.ts', old: codeOld, new: codeNew },
 	{ path: 'src/lib/b.ts', status: 'added', old: '', new: 'export const b = 1;\n' },
@@ -568,6 +569,10 @@ export const builders: Record<string, Builder> = {
 		props: (c) => clean({ code: opt(c.language) === 'json' ? '{ "a": [1, 2, true] }' : 'SELECT id, "name" FROM users WHERE id = 42; -- done', language: opt(c.language), dialect: opt(c.dialect), lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined }),
 		settle: 500
 	}	,
+	PatchText: {
+		component: PatchText,
+		props: (c) => clean({ text: patchLoose, lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined })
+	},
 	DiffView: {
 		component: DiffView,
 		props: (c) => bind(bind(clean({

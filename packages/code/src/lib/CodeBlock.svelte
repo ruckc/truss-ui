@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { loadMonaco, ensureLanguage } from './monaco.js';
-	import { highlight, segmentLine, splitLines, paletteVars, type Seg } from './highlight.js';
+	import { highlightText } from './syntax.js';
+	import { segmentLine, splitLines, paletteVars, type Seg } from './highlight.js';
 	import { resolveLanguage, modelLanguage, type SqlDialect } from './lang.js';
 	import { readTheme, watchTheme, type Theme } from './theme.js';
 
@@ -47,10 +47,7 @@
 	$effect(() => {
 		const text = code, language = lang;
 		let stale = false;
-		loadMonaco().then(
-			(m) => ensureLanguage(m, language).then(() => highlight(m, text, language)).then((segs) => { if (!stale) tokens = { code: text, lang: language, segs }; }),
-			() => {} // without Monaco the block stays plain text
-		);
+		highlightText(text, language).then((segs) => { if (!stale) tokens = { code: text, lang: language, segs }; });
 		return () => { stale = true; };
 	});
 </script>
