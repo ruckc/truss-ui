@@ -114,7 +114,7 @@ test.describe('QuestionForm · flow', () => {
 
 test.describe('QuestionForm · Other', () => {
 	test('single choice: Other replaces the option, and choosing an option clears Other', async ({ h }) => {
-		await mount(h, 'single');
+		await mount(h, 'single', { review: 'always' });
 		await pick(h, 'OAuth').check();
 		await other(h).fill('Magic link');
 		await expect(pick(h, 'OAuth')).not.toBeChecked();
@@ -128,7 +128,7 @@ test.describe('QuestionForm · Other', () => {
 	});
 
 	test('multiple choice: Other adds to the chosen options', async ({ h }) => {
-		await mount(h, 'multi');
+		await mount(h, 'multi', { review: 'always' });
 		await pick(h, 'Types').check();
 		await other(h).fill('Security scan');
 		await expect(pick(h, 'Types')).toBeChecked();
@@ -139,7 +139,7 @@ test.describe('QuestionForm · Other', () => {
 	});
 
 	test('Other alone answers a multiple choice question; blank Other is not an answer', async ({ h }) => {
-		await mount(h, 'multi');
+		await mount(h, 'multi', { review: 'always' });
 		await other(h).fill('   ');
 		await expect(next(h)).toBeDisabled();
 		await other(h).fill('Only this');
@@ -152,7 +152,7 @@ test.describe('QuestionForm · Other', () => {
 	});
 
 	test('selected options come back in option order whatever the click order', async ({ h }) => {
-		await mount(h, 'multi');
+		await mount(h, 'multi', { review: 'always' });
 		await pick(h, 'Lint').check();
 		await pick(h, 'Types').check();
 		await next(h).click();
@@ -320,7 +320,7 @@ test.describe('QuestionForm · keyboard', () => {
 	});
 
 	test('Enter during IME composition does not advance', async ({ h }) => {
-		await mount(h, 'single');
+		await mount(h, 'single', { review: 'always' });
 		await other(h).fill('にほん');
 		const fire = (init: KeyboardEventInit & { keyCode?: number }) => other(h).evaluate((el: any, i: any) => {
 			const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...i });
@@ -356,6 +356,285 @@ test.describe('QuestionForm · keyboard', () => {
 		await expect(heading(h)).toHaveText('Review your answers');
 		await h.page.keyboard.press('Enter');
 		expect(await submitted(h)).toEqual([[{ selected: ['OAuth'] }, { selected: ['Types'] }, { selected: [] }]]);
+	});
+});
+
+test.describe('QuestionForm · tabs mode', () => {
+	const tab = (h: any, name: string | RegExp) => h.stage.getByRole('tab', { name });
+	const submit = (h: any) => h.stage.getByRole('button', { name: 'Submit', exact: true });
+	const tabsMount = (h: any, set = 'mixed', extra: Record<string, unknown> = {}) => mount(h, set, { tabs: true, ...extra });
+
+	test('wizard stays the default: no tabs, review page', async ({ h }) => {
+		await mount(h);
+		await expect(h.stage.getByRole('tablist')).toHaveCount(0);
+		await expect(step(h)).toHaveText('Question 1 of 3');
+	});
+
+	test('questions are ARIA tabs with one panel, and a Submit button instead of a review page', async ({ h }) => {
+		await tabsMount(h);
+		await expect(h.stage.getByRole('tablist')).toBeVisible();
+		await expect(h.stage.getByRole('tab')).toHaveText(['Auth', 'Question 2', 'Question 3']);
+		await expect(tab(h, 'Auth')).toHaveAttribute('aria-selected', 'true');
+		await expect(tab(h, 'Auth')).toHaveAttribute('tabindex', '0');
+		await expect(tab(h, 'Question 2')).toHaveAttribute('tabindex', '-1');
+		const panel = h.stage.getByRole('tabpanel');
+		await expect(panel).toHaveAttribute('aria-labelledby', (await tab(h, 'Auth').getAttribute('id'))!);
+		expect(await tab(h, 'Auth').getAttribute('aria-controls')).toBe(await panel.getAttribute('id'));
+		await expect(panel.getByRole('heading', { level: 3 })).toHaveText('Which method?');
+		await expect(step(h)).toHaveCount(0);
+		await expect(next(h)).toHaveCount(0);
+		await expect(submit(h)).toBeDisabled();
+		expect(await h.audit()).toEqual([]);
+	});
+
+	test('clicking a tab shows its question; answers survive, and answered tabs get a tick', async ({ h }) => {
+		await tabsMount(h);
+		await expect(tab(h, 'Auth').locator('.tick')).toHaveCount(0);
+		await pick(h, 'OAuth').check();
+		await expect(tab(h, /^Auth/)).toContainText('(answered)');
+		await expect(submit(h)).toBeDisabled();
+		await tab(h, 'Question 2').click();
+		await expect(heading(h)).toHaveText('Which checks?');
+		await pick(h, 'Types').check();
+		await tab(h, /^Auth/).click();
+		await expect(pick(h, 'OAuth')).toBeChecked();
+		await tab(h, /^Question 2/).click();
+		await expect(pick(h, 'Types')).toBeChecked();
+		await expect(submit(h)).toBeEnabled();
+		await submit(h).click();
+		expect(await submitted(h)).toEqual([[{ selected: ['OAuth'] }, { selected: ['Types'] }, { selected: [] }]]);
+	});
+
+	test('Left/Right/Home/End move between tabs (wrapping) and select them', async ({ h }) => {
+		await tabsMount(h);
+		await tab(h, 'Auth').focus();
+		await h.page.keyboard.press('ArrowRight');
+		await expect(tab(h, 'Question 2')).toBeFocused();
+		await expect(tab(h, 'Question 2')).toHaveAttribute('aria-selected', 'true');
+		await h.page.keyboard.press('End');
+		await expect(tab(h, 'Question 3')).toBeFocused();
+		await h.page.keyboard.press('ArrowRight');
+		await expect(tab(h, 'Auth')).toBeFocused();
+		await h.page.keyboard.press('ArrowLeft');
+		await expect(tab(h, 'Question 3')).toBeFocused();
+		await h.page.keyboard.press('Home');
+		await expect(tab(h, 'Auth')).toBeFocused();
+		await h.page.keyboard.press('Space');
+		await expect(heading(h)).toHaveText('Which method?');
+	});
+
+	test('Alt+Left/Right switch tabs from an option or a tab, and focus goes to the tab', async ({ h }) => {
+		await tabsMount(h);
+		await pick(h, 'OAuth').focus();
+		await h.page.keyboard.press('Alt+ArrowRight');
+		await expect(tab(h, 'Question 2')).toHaveAttribute('aria-selected', 'true');
+		await expect(tab(h, 'Question 2')).toBeFocused();
+		await h.page.keyboard.press('Alt+ArrowLeft');
+		await h.page.keyboard.press('Alt+ArrowLeft');
+		await expect(tab(h, 'Question 3')).toHaveAttribute('aria-selected', 'true');
+		await tab(h, 'Question 3').focus();
+		await h.page.keyboard.press('Alt+ArrowRight');
+		await expect(tab(h, 'Auth')).toBeFocused();
+	});
+
+	test('number keys pick option N (single) or toggle it (multiple); not while typing', async ({ h }) => {
+		await tabsMount(h, 'mixed', { skip: false });
+		await tab(h, 'Auth').focus();
+		await h.page.keyboard.press('2');
+		await expect(pick(h, 'Password')).toBeChecked();
+		await h.page.keyboard.press('1');
+		await expect(pick(h, 'OAuth')).toBeChecked();
+		await h.page.keyboard.press('9'); // no such option
+		await expect(pick(h, 'OAuth')).toBeChecked();
+		await h.page.keyboard.press('0');
+		await h.page.keyboard.press('Control+1'); // not a plain digit
+		await expect(pick(h, 'OAuth')).toBeChecked();
+		await other(h).focus();
+		await h.page.keyboard.type('1');
+		await expect(other(h)).toHaveValue('1');
+		await expect(pick(h, 'OAuth')).not.toBeChecked(); // typing "Other" replaced the single choice
+		await tab(h, /Question 2/).click();
+		await tab(h, /Question 2/).focus();
+		await h.page.keyboard.press('1');
+		await h.page.keyboard.press('3');
+		await expect(pick(h, 'Types')).toBeChecked();
+		await expect(pick(h, 'Lint')).toBeChecked();
+		await h.page.keyboard.press('1');
+		await expect(pick(h, 'Types')).not.toBeChecked();
+	});
+
+	test('Ctrl/Cmd+Enter submits from anywhere once the required questions are answered', async ({ h }) => {
+		await tabsMount(h);
+		await tab(h, 'Auth').focus();
+		await h.page.keyboard.press('Control+Enter');
+		expect(await submitted(h)).toEqual([]);
+		await h.page.keyboard.press('1');
+		await tab(h, /Question 2/).click();
+		await h.page.keyboard.press('Space');
+		await pick(h, 'Types').check();
+		await other(h).focus();
+		await h.page.keyboard.press('Meta+Enter');
+		expect(await submitted(h)).toEqual([[{ selected: ['OAuth'] }, { selected: ['Types'] }, { selected: [] }]]);
+	});
+
+	test('plain Enter does not advance in tabs mode, IME keys are ignored, Escape still skips', async ({ h }) => {
+		await tabsMount(h, 'mixed', { skip: true });
+		await pick(h, 'OAuth').check();
+		await pick(h, 'OAuth').focus();
+		await h.page.keyboard.press('Enter');
+		await expect(heading(h)).toHaveText('Which method?');
+		await pick(h, 'OAuth').evaluate((el: any) => el.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true, cancelable: true, isComposing: true })));
+		await expect(pick(h, 'OAuth')).toBeChecked();
+		await h.page.keyboard.press('Escape');
+		expect(await h.events('skip')).toHaveLength(1);
+	});
+
+	test('submitOnModEnter and numberKeys are opt-in', async ({ h }) => {
+		await h.mount('QuestionForm', { set: 'single', allowOther: true, skip: false }, { props: { mode: 'tabs', numberKeys: undefined, submitOnModEnter: undefined } });
+		await tab(h, 'Auth').focus();
+		await h.page.keyboard.press('1');
+		await expect(pick(h, 'OAuth')).not.toBeChecked();
+		await pick(h, 'OAuth').check();
+		await h.page.keyboard.press('Control+Enter');
+		expect(await submitted(h)).toEqual([]);
+		await expect(h.stage.locator('.hint')).toHaveCount(0);
+	});
+
+	test('with the shortcuts on, the Submit button shows the Ctrl+Enter hint', async ({ h }) => {
+		await tabsMount(h, 'single');
+		await expect(h.stage.locator('.hint')).toBeVisible();
+	});
+
+	test('a recommended option is marked in the label, and the answer keeps the plain label', async ({ h }) => {
+		await tabsMount(h, 'single');
+		await expect(h.stage.getByRole('radio', { name: /^Passkey \(Recommended\)/ })).toBeVisible();
+		await pick(h, 'Passkey').check();
+		await submit(h).click();
+		expect(await submitted(h)).toEqual([[{ selected: ['Passkey'] }]]);
+		await mount(h, 'multi', {}, { props: { questions: [{ question: 'Q', multiSelect: true, options: [{ label: 'A', recommended: true }, { label: 'B' }] }] } });
+		await expect(h.stage.getByRole('checkbox', { name: /^A \(Recommended\)/ })).toBeVisible();
+	});
+});
+
+test.describe('QuestionForm · a single question (review)', () => {
+	test('auto: no review page, no "Question 1 of 1", and a single-choice pick submits at once', async ({ h }) => {
+		await mount(h, 'single');
+		await expect(step(h)).toHaveCount(0);
+		await expect(h.stage.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
+		await pick(h, 'Password').check();
+		expect(await submitted(h)).toEqual([[{ selected: ['Password'] }]]);
+	});
+
+	test('arrow keys only move the choice: Enter confirms it', async ({ h }) => {
+		await mount(h, 'single');
+		await pick(h, 'OAuth').focus();
+		await h.page.keyboard.press('ArrowDown');
+		await expect(pick(h, 'Password')).toBeChecked();
+		expect(await submitted(h)).toEqual([]);
+		await h.page.keyboard.press('Enter');
+		expect(await submitted(h)).toEqual([[{ selected: ['Password'] }]]);
+	});
+
+	test('multiple choice and Other end in the Submit button (submitLabel) with no review', async ({ h }) => {
+		await mount(h, 'multi');
+		await expect(next(h)).toHaveCount(0);
+		await pick(h, 'Types').check();
+		expect(await submitted(h)).toEqual([]);
+		await h.stage.getByRole('button', { name: 'Submit', exact: true }).click();
+		expect(await submitted(h)).toEqual([[{ selected: ['Types'] }]]);
+		await mount(h, 'single');
+		await other(h).fill('Magic link');
+		await h.stage.getByRole('button', { name: 'Submit', exact: true }).click();
+		expect(await submitted(h)).toEqual([[{ selected: [], other: 'Magic link' }]]);
+	});
+
+	test('an optional single question can be passed with Submit and shows "optional"', async ({ h }) => {
+		await mount(h, 'optional');
+		await expect(step(h)).toHaveText('optional');
+		await h.stage.getByRole('button', { name: 'Submit', exact: true }).click();
+		expect(await submitted(h)).toEqual([[{ selected: [] }]]);
+	});
+
+	test('review="always" keeps the review page for one question', async ({ h }) => {
+		await mount(h, 'single', { review: 'always' });
+		await expect(step(h)).toHaveText('Question 1 of 1');
+		await pick(h, 'OAuth').check();
+		expect(await submitted(h)).toEqual([]);
+		await next(h).click();
+		await expect(heading(h)).toHaveText('Review your answers');
+	});
+
+	test('several questions keep the review page under auto; never ends on a Submit button', async ({ h }) => {
+		await mount(h, 'mixed');
+		await pick(h, 'OAuth').check();
+		await next(h).click();
+		await expect(step(h)).toHaveText('Question 2 of 3');
+		await mount(h, 'mixed', { review: 'never' });
+		await pick(h, 'OAuth').check();
+		await next(h).click();
+		await pick(h, 'Types').check();
+		await next(h).click();
+		await expect(next(h)).toHaveCount(0);
+		await h.stage.getByRole('button', { name: 'Submit', exact: true }).click();
+		expect(await submitted(h)).toEqual([[{ selected: ['OAuth'] }, { selected: ['Types'] }, { selected: [] }]]);
+		await mount(h, 'mixed', { review: 'never' });
+		await pick(h, 'OAuth').check();
+		await next(h).click();
+		await pick(h, 'Types').check();
+		await pick(h, 'Types').focus();
+		await h.page.keyboard.press('Enter');
+		await h.page.keyboard.press('Enter');
+		expect((await submitted(h)).length).toBe(1);
+	});
+});
+
+test.describe('QuestionForm · attention', () => {
+	test('the open form has an accent frame, and a header row when a header snippet is given', async ({ h }) => {
+		await mount(h, 'mixed');
+		await expect(h.stage.locator('.attn')).toHaveCount(0);
+		expect(await h.stage.locator('.qf').evaluate((el: HTMLElement) => getComputedStyle(el).borderTopWidth)).toBe('2px');
+		await mount(h, 'mixed', { header: true });
+		await expect(h.stage.locator('.attn')).toHaveText('Needs your answer');
+		await expect(h.stage.getByTestId('attn-icon')).toBeVisible();
+		expect(await h.audit()).toEqual([]);
+	});
+});
+
+test.describe('QuestionAnswers', () => {
+	const sets = {
+		answers: [{ selected: ['OAuth'] }, { selected: ['Types', 'Lint'], other: 'Security' }, { selected: [] }]
+	};
+	const mountA = (h: any, extra: Record<string, unknown> = {}, opts: Record<string, unknown> = {}) => h.mount('QuestionAnswers', { set: 'mixed', ...extra }, opts);
+
+	test('reads like the user reply: a heading, each question with its answers and Other text', async ({ h }) => {
+		await mountA(h, {}, { props: { answers: sets.answers } });
+		const root = h.stage.getByRole('region', { name: 'You answered' });
+		await expect(root).toBeVisible();
+		await expect(root.locator('dt')).toHaveText(['AuthWhich method?', 'Which checks?', 'Anything else?']);
+		await expect(root.locator('dd')).toHaveText(['OAuth', 'Types', 'Lint', 'Other: Security', 'No answer']);
+		expect(await root.evaluate((el: HTMLElement) => getComputedStyle(el).alignSelf)).toMatch(/end/);
+		expect(await h.audit()).toEqual([]);
+	});
+
+	test('declined shows its own heading and every question unanswered; a missing answers array too', async ({ h }) => {
+		await mountA(h, { declined: true }, { props: { answers: sets.answers } });
+		await expect(h.stage.getByRole('region', { name: 'You declined to answer' })).toBeVisible();
+		await expect(h.stage.locator('dd')).toHaveText(['No answer', 'No answer', 'No answer']);
+		await mountA(h);
+		await expect(h.stage.locator('dd')).toHaveText(['No answer', 'No answer', 'No answer']);
+	});
+
+	test('labels can be translated', async ({ h }) => {
+		await mountA(h, {}, { props: { answers: sets.answers, label: 'Du hast geantwortet', emptyLabel: 'Keine Antwort' } });
+		await expect(h.stage.getByRole('region', { name: 'Du hast geantwortet' })).toBeVisible();
+		await expect(h.stage.locator('dd').last()).toHaveText('Keine Antwort');
+	});
+
+	test('takes the stored output of QuestionForm and fits a narrow column', async ({ h }) => {
+		await h.page.setViewportSize({ width: 375, height: 667 });
+		await mountA(h, {}, { width: 320, props: { answers: sets.answers } });
+		const ok = await h.stage.locator('.qa').evaluate((el: HTMLElement) => el.scrollWidth <= el.clientWidth + 1);
+		expect(ok).toBe(true);
 	});
 });
 

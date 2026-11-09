@@ -9218,12 +9218,31 @@
 			},
 			{
 				"name": "onsend",
-				"type": "(text: string) => void",
+				"type": "(text: string, raw: string) => void",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called with the trimmed text when the user sends. Not called while `busy` or when the draft is blank."
+				"doc": "Called with the text when the user sends (trimmed unless `trim` is false) and, as the second argument, the raw draft. Not called while `busy` or when the draft is blank."
+			},
+			{
+				"name": "onkeydown",
+				"type": "(e: KeyboardEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called first on every keydown in the field, also during an IME composition (check `e.isComposing`). Call `e.preventDefault()` to skip the built-in send/newline handling, e.g. for history or completion keys."
+			},
+			{
+				"name": "trim",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Trim the text passed to `onsend`. Set false to keep leading/trailing whitespace and newlines (the blank check still ignores whitespace-only drafts)."
 			},
 			{
 				"name": "busy",
@@ -9598,6 +9617,86 @@
 		"source": "packages/chat/src/lib/ChatThread.svelte"
 	},
 	{
+		"name": "QuestionAnswers",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "A read-only record of an answered QuestionForm, tinted and aligned like the user's own message (\"You answered\"), with a declined state and unanswered questions; built from the same Question[] and QuestionAnswer[] types so stored answers can be shown again.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "questions",
+				"type": "Question[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The questions that were asked: the same array given to `QuestionForm`."
+			},
+			{
+				"name": "answers",
+				"type": "QuestionAnswer[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What was answered, one entry per question in order: the array `QuestionForm`'s `onsubmit` returned. Missing entries (or an empty `selected` without `other`) read as unanswered."
+			},
+			{
+				"name": "declined",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The whole form was skipped (`onskip`): shows `declinedLabel` instead of `label`, and every question as unanswered."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'You answered'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The heading of an answered form. Replace it for another language."
+			},
+			{
+				"name": "declinedLabel",
+				"type": "string",
+				"required": false,
+				"default": "'You declined to answer'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The heading of a declined form."
+			},
+			{
+				"name": "emptyLabel",
+				"type": "string",
+				"required": false,
+				"default": "'No answer'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shown for a question without an answer (an `optional` one that was passed, or any question when `declined`)."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<section>`. `class` is added to it."
+			}
+		],
+		"source": "packages/chat/src/lib/QuestionAnswers.svelte"
+	},
+	{
 		"name": "QuestionForm",
 		"package": "@ruckc/truss-chat",
 		"category": "Chat",
@@ -9651,6 +9750,55 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Text of the final button on the review page."
+			},
+			{
+				"name": "mode",
+				"type": "'wizard' | 'tabs'",
+				"required": false,
+				"default": "'wizard'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`wizard` (default): one question per page, then a review page. `tabs`: the questions are tabs (ARIA tabs pattern: Left/Right/Home/End move between them, an answered one shows a tick) and a Submit button is always there, enabled once every required question is answered; there is no review page. Alt+Left/Right switches tabs from anywhere in the form. Read once, like `questions`."
+			},
+			{
+				"name": "review",
+				"type": "'auto' | 'always' | 'never'",
+				"required": false,
+				"default": "'auto'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`wizard` mode: whether a review page comes before the final submit. `auto` (default): only when there is more than one question (or none). With one question and no review page, choosing an option of a single-choice question submits at once (picking with the arrow keys does not: confirm with Enter), and a multiple-choice question or an Other answer ends in the Submit button. `always` keeps the review page; `never` makes the last question's button Submit. Read once. Ignored in `tabs` mode."
+			},
+			{
+				"name": "header",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "A header row above the form inside the attention frame, e.g. an icon and \"Claude needs your answer\". Without it only the frame shows."
+			},
+			{
+				"name": "numberKeys",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`tabs` mode: the keys 1-9 pick the Nth option of the current question (toggle it for multiple choice). Ignored while typing in a text field."
+			},
+			{
+				"name": "submitOnModEnter",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`tabs` mode: Ctrl/Cmd+Enter submits from anywhere, once every required question is answered."
 			},
 			{
 				"name": "class",
@@ -9765,6 +9913,34 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Either where the details appear, or a snippet that is the details. - `'dialog'` opens a modal `Dialog` (in the browser's top layer, so it stacks above a modal `Drawer`, sheet or bottom sheet). The default for `variant=\"chip\"`. - `'inline'` unfolds them under the chip or row, which becomes a disclosure button with `aria-expanded`. The default for `variant=\"row\"`. - A `Snippet` is a custom body (shown after the status line, before the Input, Output and Error sections) and uses the default mode for the variant."
+			},
+			{
+				"name": "leading",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content shown before the name, e.g. an icon per tool kind. Sits beside the status icon (the status stays visible, it is not replaced)."
+			},
+			{
+				"name": "maxOutputLines",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show at most this many lines of the Output and the Input, with a \"Show all (N more lines)\" button that toggles the rest (`aria-expanded`, linked to the text). Unset shows everything."
+			},
+			{
+				"name": "inputOpen",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the Input section starts unfolded. With `false` it is a \"Show input\" / \"Hide input\" disclosure."
 			},
 			{
 				"name": "class",

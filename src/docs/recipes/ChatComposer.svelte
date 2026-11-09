@@ -18,14 +18,23 @@
 <!-- extra buttons beside the send button -->
 <ChatComposer bind:value onsend={ask}>
   {#snippet actions()}<Button variant="minimal" icon="paperclip" aria-label="Attach" />{/snippet}
-</ChatComposer>`;
+</ChatComposer>
+
+<!-- key hook: preventDefault() skips the built-in send/newline handling (history, completion, Esc-to-stop) -->
+<ChatComposer bind:this={composer} bind:value onkeydown={(e) => { if (e.key === 'ArrowUp' && !value) { e.preventDefault(); value = last; } }} />
+
+<!-- focus and caret control, and untrimmed text (onsend gets the raw draft as its second argument either way) -->
+composer.focus();
+composer.select(value.length);   // caret at the end; select(1, 4) selects a range
+<ChatComposer bind:value trim={false} onsend={(text, raw) => ask(text)} />`;
 </script>
 
 <h2>Recipe: the composer</h2>
 <p>
 	The field grows with its text up to <code>maxRows</code> and then scrolls. <kbd>Enter</kbd> sends and <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a newline (or, with <code>sendOn="mod-enter"</code>,
 	<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Enter</kbd> sends). The <kbd>Enter</kbd> that confirms an IME candidate never sends. <code>onsend</code> receives the trimmed text and the field is cleared.
-	While <code>busy</code> the send button shows a spinner and nothing is sent, but you can keep typing the next message. The text is at least 16px on touch screens so browsers do not zoom on focus.
+	While <code>busy</code> the send button shows a spinner and nothing is sent, but you can keep typing the next message. <code>onkeydown</code> runs first on every keydown (also during IME composition, so check <code>e.isComposing</code>); <code>e.preventDefault()</code> skips the built-in handling.
+	<code>focus()</code> and <code>select(start?, end?)</code> are exported; <code>trim={'{'}false{'}'}</code> sends the text untrimmed. The text is at least 16px on touch screens so browsers do not zoom on focus.
 </p>
 <div class="demo">
 	<ChatComposer bind:value {busy} onsend={send}>

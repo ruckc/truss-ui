@@ -46,6 +46,7 @@ import LayerSheetHarness from './LayerSheetHarness.svelte';
 import DrawerListHarness from './DrawerListHarness.svelte';
 import ToolCallsHarness from './ToolCallsHarness.svelte';
 import ChatKitHarness from './ChatKitHarness.svelte';
+import ChatComposerRefHarness from './ChatComposerRefHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { hs } from './state.svelte';
@@ -97,7 +98,7 @@ export const MD: Record<string, string> = {
 	empty: ''
 };
 const questionSets: Record<string, any[]> = {
-	single: [{ header: 'Auth', question: 'Which method?', options: [{ label: 'OAuth', description: 'Sign in with a provider' }, { label: 'Password' }, { label: 'Passkey', description: 'No password to remember' }] }],
+	single: [{ header: 'Auth', question: 'Which method?', options: [{ label: 'OAuth', description: 'Sign in with a provider' }, { label: 'Password' }, { label: 'Passkey', description: 'No password to remember', recommended: true }] }],
 	multi: [{ question: 'Which checks?', multiSelect: true, options: [{ label: 'Types', description: 'svelte-check' }, { label: 'Tests' }, { label: 'Lint' }] }],
 	optional: [{ question: 'Anything else?', optional: true, options: [{ label: 'No' }, { label: 'Yes' }] }],
 	mixed: [
@@ -579,16 +580,19 @@ export const builders: Record<string, Builder> = {
 			input: c.data === 'input' || c.data === 'full' ? toolInput : undefined,
 			output: c.data === 'full' ? toolOutput : undefined,
 			error: c.data === 'error' ? 'ENOENT: no such file' : undefined,
+			leading: c.leading ? html('<svg data-testid="leading" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5"/></svg>') : undefined,
 			details: c.details ? html('<pre data-testid="details">{"path": "a.ts"}</pre>') : opt(c.mode)
 		}), 'open', c.open),
 		settle: 20
 	},
+	ChatComposerRef: { component: ChatComposerRefHarness, props: (c) => clean({ value: opt(c.value), trim: c.trim }) },
 	ChatComposer: {
 		component: C.ChatComposer,
 		props: (c) => bind(clean({ sendOn: c.sendOn, busy: c.busy, maxRows: c.maxRows, disabled: c.disabled, onsend: fn('send'), actions: c.actions ? html('<button type="button" aria-label="Attach">+</button>') : undefined }), 'value', c.value)
 	},
 	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
-	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
+	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, mode: c.tabs ? 'tabs' : undefined, review: opt(c.review), header: c.header ? html('<span data-testid="attn-icon">Needs your answer</span>') : undefined, numberKeys: c.tabs ? true : undefined, submitOnModEnter: c.tabs ? true : undefined, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
+	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ questions: questionSets[c.set], declined: c.declined }) },
 	MapControls: {
 		component: MapControlsHarness,
 		props: (c) => bind(bind(clean({ which: c.which, reveal: c.reveal, extra: c.extra, variant: c.segmented ? 'segmented' : undefined, showRatio: c.segmented, onstatus: fn('status') }), 'headingUp', false), 'hide', false),
