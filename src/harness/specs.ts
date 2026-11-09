@@ -19,10 +19,10 @@ export const specs: Record<string, Spec> = {
 	ButtonGroup: { options: { vertical: B, fill: B, count: [1, 2, 3], variant: ['filled', 'outlined'] }, mode: 'full' },
 	SegmentedControl: { options: { size: sizes2, fill: B, icons: B, labels: B, value: [N, 'b'], disabledOption: B }, where: (c) => !!(c.icons || c.labels), mode: 'full' },
 	Toolbar: { options: { orientation: ['horizontal', 'vertical'], disabledItem: B, input: B, segmented: B }, mode: 'full' },
-	SplitButton: { options: { variant: ['filled', 'tonal', 'outlined'], intent: intents5, size: sizes3, icon: B, disabledItem: B }, mode: 'full' },
-	MenuButton: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: ['neutral', 'primary', 'danger'], size: sizes3, iconOnly: B, align: ['start', 'end'], icon: B }, mode: 'full' },
-	Menu: { options: { icons: B, shortcuts: B, nested: B, checked: B, disabled: B, danger: B, dividers: B, headings: B }, mode: 'full' },
-	ContextMenu: { options: { nested: B, icons: B, disabled: B }, mode: 'full' },
+	SplitButton: { options: { variant: ['filled', 'tonal', 'outlined'], intent: intents5, size: sizes3, icon: B, disabledItem: B, meta: B, descriptions: B }, mode: 'full' },
+	MenuButton: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: ['neutral', 'primary', 'danger'], size: sizes3, iconOnly: B, align: ['start', 'end'], icon: B, meta: B, descriptions: B }, mode: 'full' },
+	Menu: { options: { icons: B, shortcuts: B, nested: B, checked: B, disabled: B, danger: B, dividers: B, headings: B, meta: B, descriptions: B }, mode: 'full' },
+	ContextMenu: { options: { nested: B, icons: B, disabled: B, meta: B, descriptions: B }, mode: 'full' },
 
 	// ───────────── text & numbers
 	Input: { options: { label: B, hint: B, error: B, icon: B, right: B, size: sizes3, disabled: B, placeholder: B, value: ['', 'abc'] }, mode: 'full' },

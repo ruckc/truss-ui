@@ -135,7 +135,7 @@ const uploaderFor = (k: unknown) =>
 const menuItems = (c: Combo) => {
 	const items: any[] = [];
 	if (c.headings) items.push({ heading: 'File' });
-	items.push({ label: 'New', icon: iconSrc(c.icons, c.iconKind, 'plus'), shortcut: c.shortcuts ? '⌘N' : undefined, onselect: fn('new') });
+	items.push({ label: 'New', icon: iconSrc(c.icons, c.iconKind, 'plus'), shortcut: c.shortcuts ? '⌘N' : undefined, meta: c.meta ? 'just now' : undefined, description: c.descriptions ? 'Create a file' : undefined, onselect: fn('new') });
 	if (c.checked) items.push({ label: 'Auto-save', checked: true, onselect: fn('autosave') });
 	if (c.dividers) items.push({ divider: true });
 	if (c.nested) items.push({ label: 'Open recent', icon: c.icons ? 'folder' : undefined, items: [{ label: 'a.csv', onselect: fn('a.csv') }, { label: 'More', items: [{ label: 'deep', onselect: fn('deep') }] }] });
@@ -192,10 +192,10 @@ export const builders: Record<string, Builder> = {
 		props: (c) => bind({ size: c.size, fill: c.fill, label: 'View', options: [{ value: 'a', label: c.labels ? 'Alpha' : undefined, icon: iconSrc(c.icons, c.iconKind, 'menu') }, { value: 'b', label: c.labels ? 'Bravo' : undefined, icon: c.icons ? 'filter' : undefined }, { value: 'c', label: c.labels ? 'Charlie' : undefined, icon: c.icons ? 'cog' : undefined, disabled: !!c.disabledOption }].map((o) => clean({ ...o })) }, 'value', opt(c.value))
 	},
 	Toolbar: { component: ToolbarHarness, props: (c) => ({ orientation: c.orientation, disabledItem: c.disabledItem, input: c.input, segmented: c.segmented }) },
-	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'refresh'), onclick: fn('click'), items: [{ label: 'With debug', icon: c.itemIcons ? 'cog' : undefined, onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
-	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, align: c.align, icon: iconSrc(c.icon, c.iconKind, 'cog'), 'data-testid': 'mb', items: menuItems({ icons: true, nested: true }) }) },
+	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'refresh'), onclick: fn('click'), items: [{ label: 'With debug', icon: c.itemIcons ? 'cog' : undefined, meta: c.meta ? 'just now' : undefined, description: c.descriptions ? 'Run with the debugger' : undefined, onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
+	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, align: c.align, icon: iconSrc(c.icon, c.iconKind, 'cog'), 'data-testid': 'mb', items: menuItems({ icons: true, nested: true, meta: c.meta, descriptions: c.descriptions }) }) },
 	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
-	ContextMenu: { component: K.ContextMenu, props: (c) => ({ items: menuItems({ nested: c.nested, icons: c.icons, disabled: c.disabled }), children: html('<div data-testid="ctx-target" tabindex="0" style="padding:30px;border:1px dashed gray">Right-click me</div>') }) },
+	ContextMenu: { component: K.ContextMenu, props: (c) => ({ items: menuItems({ nested: c.nested, icons: c.icons, disabled: c.disabled, meta: c.meta, descriptions: c.descriptions }), children: html('<div data-testid="ctx-target" tabindex="0" style="padding:30px;border:1px dashed gray">Right-click me</div>') }) },
 
 	Icon: { component: K.Icon, props: (c) => clean({ name: c.kind === 'def' ? { path: CUSTOM_PATH, viewBox: c.viewBox as string | undefined } : c.kind === 'snippet' ? html('<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>') : c.kind === 'children' ? undefined : c.name, size: c.size, title: c.title ? 'Icon title' : undefined, children: c.kind === 'children' ? html('<svg data-testid="kids" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>') : undefined }) },
 	Kbd: { component: K.Kbd, props: (c) => clean({ keys: c.keys ?? 'mod+shift+p', class: c.klass ? 'x-kbd' : undefined, ...c.rest }) },
