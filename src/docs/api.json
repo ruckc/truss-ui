@@ -10098,13 +10098,13 @@
 			},
 			{
 				"name": "directLabels",
-				"type": "boolean",
+				"type": "boolean | 'auto'",
 				"required": false,
-				"default": "true",
+				"default": "'auto'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Name labels at line ends when ≤ 4 series."
+				"doc": "Name labels at the line ends (2 to 4 series; never for 1 or more than 4). `'auto'` (default) spaces the labels by their rendered line height, reserves a right margin as wide as the widest label, draws a leader line for any label moved away from its line end, and falls back to the legend alone when the labels cannot fit the plot height or would take too much of the width. `true` always draws them (no fallback). `false` is legend-only. The label text uses a text token; a series-colour marker links it to its line."
 			},
 			{
 				"name": "yFormat",

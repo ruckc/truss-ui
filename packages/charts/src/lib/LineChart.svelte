@@ -3,7 +3,7 @@
 	import Tooltip from './Tooltip.svelte';
 	import { watchFill } from './fill.js';
 	import type { Series, Band, ReferenceLine } from './types.js';
-	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, MAX_SERIES } from './util.js';
+	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES } from './util.js';
 
 	let {
 		x,
@@ -14,7 +14,7 @@
 		area = false,
 		stacked = false,
 		zeroBaseline = false,
-		directLabels = true,
+		directLabels = 'auto',
 		yFormat = fmtValue,
 		xFormat,
 		band,
@@ -39,8 +39,14 @@
 		stacked?: boolean | 'percent';
 		/** Ensures 0 is inside the y-domain. It does not draw a line at 0: add `referenceLines={[{ value: 0 }]}` for that. */
 		zeroBaseline?: boolean;
-		/** Name labels at line ends when ≤ 4 series. */
-		directLabels?: boolean;
+		/**
+		 * Name labels at the line ends (2 to 4 series; never for 1 or more than 4). `'auto'` (default) spaces the labels
+		 * by their rendered line height, reserves a right margin as wide as the widest label, draws a leader line for
+		 * any label moved away from its line end, and falls back to the legend alone when the labels cannot fit the
+		 * plot height or would take too much of the width. `true` always draws them (no fallback). `false` is
+		 * legend-only. The label text uses a text token; a series-colour marker links it to its line.
+		 */
+		directLabels?: boolean | 'auto';
 		yFormat?: (n: number) => string;
 		/** Formats x values (a Date when `x` holds Dates) for axis ticks, tooltip and table. Default: number or date-aware short format. */
 		xFormat?: (x: number | Date) => string;
@@ -122,7 +128,25 @@
 	const tipName = (name: string, i: number, k: number) => `${name}${percent && vis[k].values[i] != null ? ` · ${fmtValue(share(i, k))}%` : ''}`;
 	const cellText = (s: (typeof all)[number], i: number) =>
 		`${s.values[i] == null ? '—' : str(yFormat(s.values[i]!))}${percent && s.values[i] != null && !hidden.includes(s.name) ? ` (${fmtValue(share(i, vis.indexOf(s)))}%)` : ''}`;
-	const labelled = $derived(directLabels && all.length > 1 && all.length <= 4);
+	/** Direct labels are possible: not switched off, and 2 to 4 series. */
+	const cand = $derived(directLabels !== false && all.length > 1 && all.length <= 4);
+	let svgEl = $state<SVGSVGElement>();
+	/** Rendered label metrics; null until measured (server render, first client paint), when estimates stand in. */
+	let meas = $state<{ lh: number; w: Record<string, number> } | null>(null);
+	$effect(() => {
+		if (!cand || !svgEl) return;
+		const el = svgEl, names = all.map((s) => s.name);
+		let live = true;
+		const measure = () => {
+			if (!live) return;
+			const probes = [...el.querySelectorAll<SVGTextElement>('text.dprobe')];
+			const cs = getComputedStyle(probes[0]);
+			meas = { lh: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4, w: Object.fromEntries(names.map((n, i) => [n, probes[i].getComputedTextLength()])) };
+		};
+		measure();
+		document.fonts.ready.then(measure);
+		return () => (live = false);
+	});
 	const items = $derived(all.map((s) => ({ name: s.name, color: s.color, hidden: hidden.includes(s.name) })));
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);
 
@@ -152,16 +176,23 @@
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
 	{#snippet plot(w)}
 		{@const height = H}
-		{@const m = { top: 12, right: labelled ? 92 : 14, bottom: 26, left: 46 }}
+		{@const Y = (yLog ? logLinear : linear)(yDom.min, yDom.max, height - 26, 12)}
+		{@const ends = vis.map((s, si) => { const k = s.values.findLastIndex((v) => v != null); return k < 0 ? null : { s, xi: k, y: Y(bands[si][k]!.hi) }; }).filter((e) => !!e)}
+		{@const lh = meas?.lh ?? 20}
+		{@const gap = labelGap(lh)}
+		{@const labelLo = 12 + lh / 2}
+		{@const labelHi = height - 26 - lh / 2}
+		{@const widest = Math.max(0, ...ends.map((e) => meas?.w[e.s.name] ?? estimateLabelWidth(e.s.name)))}
+		{@const gutter = 24 + Math.ceil(widest) + 6}
+		{@const show = cand && (directLabels === true || (labelsFit(ends.length, gap, labelLo, labelHi) && gutter <= w * 0.4))}
+		{@const m = { top: 12, right: show ? gutter : 14, bottom: 26, left: 46 }}
 		{@const X = (xLog ? logLinear : linear)(Math.min(...xs), Math.max(...xs), m.left, w - m.right)}
-		{@const Y = (yLog ? logLinear : linear)(yDom.min, yDom.max, height - m.bottom, m.top)}
 		{@const xTicks = xLog ? logTicks(Math.min(...xs), Math.max(...xs)).ticks.filter((t) => t >= Math.min(...xs) && t <= Math.max(...xs)) : xs.length <= 8 ? xs : niceTicks(Math.min(...xs), Math.max(...xs), Math.max(2, Math.floor(w / 100))).ticks.filter((t) => t >= Math.min(...xs) && t <= Math.max(...xs))}
-		{@const ends = vis.map((s, si) => { const k = s.values.findLastIndex((v) => v != null); return k < 0 ? null : { s, y: Y(bands[si][k]!.hi) }; }).filter((e) => !!e)}
-		{@const labelY = spreadLabels(ends.map((e) => e.y), 14, m.top + 4, height - m.bottom)}
+		{@const labelY = spreadLabels(ends.map((e) => e.y), gap, labelLo, labelHi)}
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
-			width={w} {height} role="group" tabindex="0"
+			bind:this={svgEl} width={w} {height} role="group" tabindex="0"
 			aria-label="{title ?? 'Line chart'}. Use left and right arrow keys to read values.{refsText && ` Reference lines: ${refsText}.`}"
 			onpointermove={(e) => {
 				const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
@@ -208,9 +239,18 @@
 				{#if r.label}<text class="reflabel" x={m.left + 4} y={Y(r.value) - 4}>{r.label}</text>{/if}
 			{/each}
 
-			{#each ends as e, k}
-				{#if labelled}<text class="direct" x={w - m.right + 8} y={labelY[k]} dominant-baseline="middle">{e.s.name}</text>{/if}
-			{/each}
+			{#if cand}
+				<g class="probes" visibility="hidden" aria-hidden="true">{#each all as s}<text class="dprobe" x="0" y="0">{s.name}</text>{/each}</g>
+			{/if}
+			{#if show}
+				{#each ends as e, k}
+					{#if isDisplaced(e.y, labelY[k], lh / 3)}
+						<line class="leader" stroke={e.s.color} x1={X(xs[e.xi]) + 2} y1={e.y} x2={w - m.right + 12} y2={labelY[k]} />
+					{/if}
+					<circle class="dkey" fill={e.s.color} cx={w - m.right + 16} cy={labelY[k]} r="3.5" />
+					<text class="direct" x={w - m.right + 24} y={labelY[k]} dominant-baseline="middle">{e.s.name}</text>
+				{/each}
+			{/if}
 
 			{#if hover != null}
 				<line class="cross" x1={X(xs[hover])} x2={X(xs[hover])} y1={m.top} y2={height - m.bottom} />
@@ -270,7 +310,8 @@
 	.reflabel { fill: var(--tr-on-surface); font-size: var(--tr-text-xs); font-weight: 600; }
 	.band-key { width: 12px; height: 8px; border-radius: 2px; flex: none; opacity: 0.4; }
 	.fillwrap { height: 100%; min-height: 0; overflow: hidden; }
-	.direct { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
+	.leader { stroke-width: 1; stroke-opacity: 0.7; }
+	.direct, .dprobe { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.cross { stroke: var(--tr-outline); stroke-width: 1; stroke-dasharray: 3 3; }
 	.dot { stroke: var(--tr-surface-container-low); stroke-width: 2; }
 	.head { color: var(--tr-on-surface-variant); margin-bottom: 4px; }

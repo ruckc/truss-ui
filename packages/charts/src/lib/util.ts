@@ -61,7 +61,10 @@ export function fmtX(v: number, span: number, isDate: boolean) {
 	return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
-/** Spread label y-positions so they are at least `gap` apart, preserving order. */
+/**
+ * Spread label y-positions so they are at least `gap` apart, preserving order, inside `[lo, hi]`.
+ * When `n` labels cannot fit (see `labelsFit`) the result overflows `hi`; callers should check first.
+ */
 export function spreadLabels(ys: number[], gap: number, lo: number, hi: number) {
 	const idx = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]);
 	const out = [...ys];
@@ -75,6 +78,18 @@ export function spreadLabels(ys: number[], gap: number, lo: number, hi: number) 
 	}
 	return out;
 }
+
+/** Minimum centre-to-centre spacing for direct labels: the rendered line height plus a little padding. */
+export const labelGap = (lineHeight: number, pad = 2) => lineHeight + pad;
+
+/** True when `n` labels spaced `gap` apart fit between `lo` and `hi`. */
+export const labelsFit = (n: number, gap: number, lo: number, hi: number) => (n - 1) * gap <= hi - lo;
+
+/** True when a label moved from `y` to `placed` is far enough from its line end to need a leader line. */
+export const isDisplaced = (y: number, placed: number, threshold: number) => Math.abs(placed - y) > threshold;
+
+/** Rough label width (px) for server rendering and the first client paint, before the text can be measured. */
+export const estimateLabelWidth = (name: string, fontPx = 14) => Math.ceil(name.length * fontPx * 0.56);
 
 /** Bar with a rounded data-end, square against the baseline. `y0` is the baseline, `y1` the data end. */
 export function barPath(x: number, y0: number, y1: number, w: number, r: number, round = true) {

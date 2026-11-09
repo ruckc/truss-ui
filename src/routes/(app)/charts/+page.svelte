@@ -12,6 +12,13 @@
 		{ name: 'Cache hits', values: wave(90, 5, 260) },
 		{ name: 'Errors', values: wave(20, 3, 40).map((v, i) => (i === 12 ? null : v)) }
 	];
+	// two series that end close together (28 and 25), plus a cluster of four, for direct-label spacing and leaders
+	const solar = Array.from({ length: 14 }, (_, i) => i + 1);
+	const usage = [
+		{ name: 'Consumption', values: solar.map((i) => Math.round((20 + i * 0.6) * 10) / 10) },
+		{ name: 'Solar generation', values: solar.map((i) => Math.round((14 + i * 0.8) * 10) / 10) }
+	];
+	const cluster = ['Alpha', 'Bravo', 'Charlie', 'Delta'].map((name, k) => ({ name, values: solar.map((i) => Math.round((10 + i * 1.2 - k * 0.1) * 10) / 10) }));
 	const trend = x.map((_, i) => 400 + i * 6);
 	const band = { lo: trend.map((v) => v - 60), hi: trend.map((v) => v + 60), label: 'Forecast range' };
 	const powers = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -57,6 +64,10 @@
 		<div class="wide"><LineChart title="Traffic" subtitle="Daily, last 30 days" {x} series={req} /></div>
 		<div class="wide"><LineChart title="Throughput (area)" area x={x} series={[req[0]]} /></div>
 		<LineChart title="Forecast" subtitle="Range band, reference line, x formatter" {x} series={[{ name: 'Requests', values: trend }]} {band} referenceLines={[{ value: 500, label: 'Capacity target' }]} xFormat={(v) => `Day ${Math.round((+v - t0) / day) + 1}`} />
+		<LineChart title="Daily usage vs. solar generation" subtitle="Direct labels, series ending at 28 and 25 (kWh / day)" x={solar} series={usage} yFormat={(n) => `${n} kWh`} />
+		<LineChart title="Clustered ends" subtitle="Labels spaced by line height, leader lines where moved" x={solar} series={cluster} />
+		<LineChart title="Legend only" subtitle="directLabels={false}" directLabels={false} x={solar} series={usage} />
+		<LineChart title="Automatic fallback" subtitle="Four labels cannot fit 100px, so the legend stands alone" height={100} x={solar} series={cluster} />
 		<LineChart title="Load growth" subtitle="Log y axis" x={powers} series={growth} yScale="log" />
 		<div class="fill"><LineChart title="Fills its container" subtitle="height=fill in a 300px box" height="fill" {x} series={req} /></div>
 		<div class="fill"><BarChart title="Bar, fill" subtitle="height=fill in a 300px box" height="fill" categories={q} series={rev} /></div>
