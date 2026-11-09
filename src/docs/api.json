@@ -11400,7 +11400,7 @@
 		"name": "CodeBlock",
 		"package": "@ruckc/truss-code",
 		"category": "Code",
-		"summary": "A read-only, statically highlighted code block that shares the editor theme (Monaco tokenizers, no extra highlighter).",
+		"summary": "A read-only, statically highlighted code block that shares the editor theme (Monaco tokenizers when registered, else a small built-in highlighter).",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -12240,7 +12240,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Colour the code with Monaco's tokenizers (loaded on demand; only when the language is known and the diff is under 20000 lines)."
+				"doc": "Colour the code (only when the language is known and the diff is under 20000 lines): with Monaco's tokenizers when a Monaco loader is registered, else with the small built-in highlighter."
 			},
 			{
 				"name": "maxLines",
@@ -12527,7 +12527,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Colour the code with Monaco's tokenizers (loaded on demand; only when the language is known)."
+				"doc": "Colour the code (only when the language is known): with Monaco's tokenizers when a Monaco loader is registered, else with the small built-in highlighter."
 			},
 			{
 				"name": "label",
@@ -12550,5 +12550,64 @@
 			}
 		],
 		"source": "packages/code/src/lib/MergeView.svelte"
+	},
+	{
+		"name": "PatchText",
+		"package": "@ruckc/truss-code",
+		"category": "Code",
+		"summary": "A read-only view that colours the +, −, @@ and # lines of loosely annotated unified text that is not a strict patch; Monaco-free.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "text",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Unified-diff-like text. It does not have to be a valid patch: lines starting with `+`, `-`, `@@` or `#` are coloured, any other line is plain."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Patch text'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the scrollable region."
+			},
+			{
+				"name": "maxHeight",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A CSS length; the view scrolls beyond it."
+			},
+			{
+				"name": "wrap",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Wrap long lines instead of scrolling sideways."
+			},
+			{
+				"name": "lineNumbers",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "packages/code/src/lib/PatchText.svelte"
 	}
 ]

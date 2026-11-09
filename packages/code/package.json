@@ -1,7 +1,7 @@
 {
 	"name": "@ruckc/truss-code",
 	"version": "1.18.4",
-	"description": "Monaco code editor, read-only code blocks and diff views styled with Truss UI",
+	"description": "Read-only code blocks, diff and merge views, plus an optional Monaco code editor, styled with Truss UI",
 	"type": "module",
 	"license": "MIT",
 	"scripts": {
@@ -19,12 +19,26 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"svelte": "./dist/index.js"
+		},
+		"./lite": {
+			"types": "./dist/lite.d.ts",
+			"svelte": "./dist/lite.js"
+		},
+		"./monaco": {
+			"types": "./dist/monaco-default.d.ts",
+			"svelte": "./dist/monaco-default.js",
+			"default": "./dist/monaco-default.js"
 		}
 	},
 	"peerDependencies": {
 		"svelte": "^5.20.0",
 		"@ruckc/truss-ui": "^1.0.0",
 		"monaco-editor": "^0.57.0"
+	},
+	"peerDependenciesMeta": {
+		"monaco-editor": {
+			"optional": true
+		}
 	},
 	"devDependencies": {
 		"monaco-editor": "^0.57.0"

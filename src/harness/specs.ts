@@ -157,6 +157,7 @@ export const specs: Record<string, Spec> = {
 	CodeEditor: { options: { language: ['sql', 'typescript', 'json', N], dialect: [N, 'postgres', 'mysql', 'sqlite', 'mssql'], schema: B, typescript: B, readonly: B, minimap: B, lineNumbers: B, wordWrap: B, markers: B, handlers: B, autoSurround: [N, 'never', 'quotes'], autoClosingBrackets: [N, 'never'], autoClosingQuotes: [N, 'never'], files: B }, mode: 'pairwise' },
 	CodeTabs: { options: { handlers: B }, mode: 'pairwise' },
 	CodeBlock: { options: { language: ['sql', 'json', N], dialect: [N, 'postgres', 'sqlite'], lineNumbers: B, wrap: B, maxHeight: B }, mode: 'pairwise' },
+	PatchText: { options: { lineNumbers: B, wrap: B, maxHeight: B }, mode: 'pairwise' },
 	DiffView: { options: { source: ['text', 'patch'], layout: ['unified', 'split', 'inline-word'], granularity: ['word', 'char', 'line'], collapse: B, language: ['ts', 'none'], toolbar: B, annotations: B, actions: B, detectMoves: B, virtualize: B, overview: [N, true, false], selection: B, wrap: [true, false], load: B }, mode: 'pairwise' },
 	DiffFiles: { options: { source: ['files', 'patch'], layout: ['unified', 'split', 'inline-word'], tree: B, detectMoves: B, virtualize: B, extra: [N, 'above', 'below'], attrs: B, load: B }, mode: 'pairwise' },
 	MergeView: { options: { theme: ['light', 'dark'], narrow: B, sample: ['conflicts', 'clean', 'empty'], language: ['ts', 'none'] }, mode: 'pairwise' },

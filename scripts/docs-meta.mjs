@@ -168,7 +168,8 @@ export const meta = {
 
 	// Code
 	CodeEditor: ['Code', 'A Monaco code editor loaded on demand: one model per path (undo history per tab), token-derived light and dark themes, diagnostics, completions, and mod+s / mod+enter hooks.', CODE],
-	CodeBlock: ['Code', 'A read-only, statically highlighted code block that shares the editor theme (Monaco tokenizers, no extra highlighter).', CODE],
+	CodeBlock: ['Code', 'A read-only, statically highlighted code block that shares the editor theme (Monaco tokenizers when registered, else a small built-in highlighter).', CODE],
+	PatchText: ['Code', 'A read-only view that colours the +, \u2212, @@ and # lines of loosely annotated unified text that is not a strict patch; Monaco-free.', CODE],
 	DiffView: ['Code', 'A static diff from two texts or a unified patch: unified or split layout, word or character marks, collapsed unchanged regions, change navigation and +/\u2212 symbols.', CODE],
 	DiffFiles: ['Code', 'A multi-file diff: changed-files tree, per-file collapse, a viewed checkbox, status badges, +/\u2212 stats and n/p navigation across files.', CODE],
 	DiffEditor: ['Code', 'Monaco\'s diff editor for editable side-by-side or inline diffs, with the same theme as CodeEditor.', CODE],
@@ -191,6 +192,7 @@ export const files = {
 	Map: 'packages/map/src/lib/Map.svelte',
 	CodeEditor: 'packages/code/src/lib/CodeEditor.svelte',
 	CodeBlock: 'packages/code/src/lib/CodeBlock.svelte',
+	PatchText: 'packages/code/src/lib/PatchText.svelte',
 	DiffView: 'packages/code/src/lib/DiffView.svelte',
 	DiffFiles: 'packages/code/src/lib/DiffFiles.svelte',
 	DiffEditor: 'packages/code/src/lib/DiffEditor.svelte',

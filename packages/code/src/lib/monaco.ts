@@ -1,42 +1,53 @@
 import type * as Monaco from 'monaco-editor';
 import { readTheme, monacoTheme, type Theme } from './theme.js';
-import { SQLITE_ID, SQLITE_KEYWORDS } from './lang.js';
 
 export type MonacoApi = typeof Monaco;
 
-let pending: Promise<MonacoApi> | undefined;
-
 /** A worker constructor, as produced by Vite's `?worker` imports. */
 export type WorkerFactory = () => Worker;
-const workers: Record<string, () => Promise<WorkerFactory>> = {
-	json: () => import('monaco-editor/language/json/json.worker.js?worker').then((m) => () => new m.default()),
-	css: () => import('monaco-editor/language/css/css.worker.js?worker').then((m) => () => new m.default()),
-	html: () => import('monaco-editor/language/html/html.worker.js?worker').then((m) => () => new m.default()),
-	typescript: () => import('monaco-editor/language/typescript/ts.worker.js?worker').then((m) => () => new m.default()),
-	editor: () => import('monaco-editor/editor/editor.worker.js?worker').then((m) => () => new m.default())
-};
+
+/** Loads the Monaco module. Register one with `setMonacoLoader` (or `useMonaco()` from `@ruckc/truss-code/monaco`). */
+export type MonacoLoader = () => Promise<MonacoApi>;
+/** Prepares one language once Monaco is loaded (the built-in loader uses it to register `truss-sqlite`). */
+export type LanguageSetup = (monaco: MonacoApi) => Promise<void>;
+
+let loader: MonacoLoader | undefined;
+let pending: Promise<MonacoApi> | undefined;
+const languageSetups = new Map<string, LanguageSetup>();
+
+/**
+ * Tells the package where Monaco comes from, so that this module never names `monaco-editor` itself and a bundler sees no import of it.
+ * Apps that use only the diff, merge and code-block views never call this and never bundle Monaco; they keep working with the built-in
+ * fallback highlighter. The most recent loader wins. Pass `undefined` to forget it.
+ */
+export function setMonacoLoader(next: MonacoLoader | undefined): void {
+	loader = next;
+	pending = undefined;
+}
+
 /** Monaco's worker label to the kind of worker that serves it. */
 export const workerKind = (label: string): string =>
 	label === 'json' ? 'json' : ['css', 'scss', 'less'].includes(label) ? 'css' : ['html', 'handlebars', 'razor'].includes(label) ? 'html' : ['typescript', 'javascript'].includes(label) ? 'typescript' : 'editor';
 
+/** Whether a loader has been registered (`CodeEditor` and `DiffEditor` register the built-in one when they are bundled). */
+export const hasMonacoLoader = (): boolean => !!loader;
+
+/** Registers the setup that `ensureLanguage` runs for language `id`. */
+export function setLanguageSetup(id: string, setup: LanguageSetup | undefined): void {
+	if (setup) languageSetups.set(id, setup);
+	else languageSetups.delete(id);
+	registered.delete(id);
+}
+
 /**
- * Loads Monaco once (a separate chunk, never during SSR) and wires its workers through the bundler:
- * every language service worker is its own lazy chunk that is fetched only when that language is used.
- * If the app already set `self.MonacoEnvironment`, it is left alone.
+ * Loads Monaco once through the registered loader (never during SSR). It rejects when no loader was registered, which the highlighting
+ * callers treat as "use the fallback highlighter".
  */
 export function loadMonaco(): Promise<MonacoApi> {
+	if (!loader) return Promise.reject(new Error('@ruckc/truss-code: Monaco is not configured. Call setMonacoLoader(() => import("monaco-editor")) or useMonaco() from "@ruckc/truss-code/monaco".'));
 	if (!pending) {
-		pending = (async () => {
-			const g = globalThis as { MonacoEnvironment?: Monaco.Environment };
-			if (!g.MonacoEnvironment) {
-				const cache = new Map<string, WorkerFactory>();
-				const ready = Promise.all(Object.entries(workers).map(async ([k, load]) => cache.set(k, await load())));
-				await ready;
-				g.MonacoEnvironment = { getWorker: (_id: string, label: string) => cache.get(workerKind(label))!() };
-			}
-			return (await import('monaco-editor')) as MonacoApi;
-		})();
-		pending.catch(() => { pending = undefined; }); // a failed load (offline, blocked chunk) can be retried by the next mount
+		const mine = (pending = loader());
+		mine.catch(() => { if (pending === mine) pending = undefined; }); // a failed load (offline, blocked chunk) can be retried by the next mount
 	}
 	return pending;
 }
@@ -53,20 +64,13 @@ export function applyTheme(monaco: MonacoApi, host: Element): Theme {
 // ───── SQL dialects
 
 const registered = new Map<string, Promise<void>>();
-/**
- * Makes `id` a usable language. Monaco's own ids need nothing (they load on first use); `truss-sqlite` is registered here once, as Monaco's
- * generic SQL tokenizer with the SQLite keywords added.
- */
+/** Makes `id` a usable language: runs its registered setup once (Monaco's own ids need nothing; they load on first use). */
 export function ensureLanguage(monaco: MonacoApi, id: string): Promise<void> {
-	if (id !== SQLITE_ID) return Promise.resolve();
+	const setup = languageSetups.get(id);
+	if (!setup) return Promise.resolve();
 	let p = registered.get(id);
 	if (!p) {
-		p = (async () => {
-			monaco.languages.register({ id, aliases: ['SQLite'] });
-			const { conf, language } = await import('monaco-editor/languages/definitions/sql/sql.js');
-			monaco.languages.setLanguageConfiguration(id, conf);
-			monaco.languages.setMonarchTokensProvider(id, { ...language, tokenPostfix: '.sqlite', keywords: [...language.keywords, ...SQLITE_KEYWORDS] });
-		})();
+		p = setup(monaco);
 		registered.set(id, p);
 	}
 	return p;
