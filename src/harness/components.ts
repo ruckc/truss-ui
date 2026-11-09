@@ -37,6 +37,7 @@ import MapControlsHarness from './MapControlsHarness.svelte';
 import ChatThreadHarness from './ChatThreadHarness.svelte';
 import ChatReasoningHarness from './ChatReasoningHarness.svelte';
 import ToolDrawerHarness from './ToolDrawerHarness.svelte';
+import LayerSheetHarness from './LayerSheetHarness.svelte';
 import DrawerListHarness from './DrawerListHarness.svelte';
 import ToolCallsHarness from './ToolCallsHarness.svelte';
 import ChatKitHarness from './ChatKitHarness.svelte';
@@ -498,6 +499,7 @@ export const builders: Record<string, Builder> = {
 	},
 	ToolCalls: { component: ToolCallsHarness, props: (c) => clean({ count: c.count, variant: c.variant, details: opt(c.details) }) },
 	ToolDrawer: { component: ToolDrawerHarness, props: (c) => bind(clean({ position: c.position, details: opt(c.details) }), 'open', true), settle: 30 },
+	LayerSheet: { component: LayerSheetHarness, props: (c) => clean({ host: c.host, kind: c.kind }), settle: 30 },
 	DrawerList: { component: DrawerListHarness, props: (c) => bind(clean({ height: c.height, parentHeight: c.parentHeight, items: c.items, ...c.rest }), 'open', true), settle: 30 },
 	ToolCall: {
 		component: C.ToolCall,

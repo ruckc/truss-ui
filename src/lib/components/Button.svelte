@@ -5,6 +5,7 @@
 	import Icon from '../icons/Icon.svelte';
 	import TooltipTip from './TooltipTip.svelte';
 	import { ariaKeyShortcuts } from '../keys.js';
+	import { consumeEscape } from '../popover.js';
 	import type { Intent, IconSource } from '../types.js';
 
 	type Common = {
@@ -84,7 +85,7 @@
 			tip = undefined;
 			if (before) node.setAttribute('aria-describedby', before); else node.removeAttribute('aria-describedby');
 		};
-		const esc = (e: KeyboardEvent) => e.key === 'Escape' && hide();
+		const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && tip) { consumeEscape(e); hide(); } };
 		const enter = () => show(false), focus = () => show(true);
 		node.addEventListener('pointerenter', enter);
 		node.addEventListener('pointerleave', hide);

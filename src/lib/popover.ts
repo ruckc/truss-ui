@@ -29,3 +29,21 @@ export function isInside(target: EventTarget | null | undefined, root: Element |
 		node = (id ? document.getElementById(id) : null) ?? (pop.parentNode as Node);
 	}
 }
+
+const consumed = new WeakSet<Event>();
+
+/**
+ * Marks an Escape keydown as used up by the layer that handled it, so layers underneath (a docked Drawer, the Shell sheet)
+ * leave it alone: "Escape closes only the topmost layer". By default it also calls `preventDefault()`, which is the
+ * documented contract; pass `keepDefault` when the browser's own action must still run (a native modal `<dialog>` closes
+ * itself on Escape, and cancelling the keydown would stop that).
+ */
+export function consumeEscape(e: KeyboardEvent, keepDefault = false): void {
+	consumed.add(e);
+	if (!keepDefault) e.preventDefault();
+}
+
+/** Whether an upper layer already used this Escape keydown (it called `preventDefault()` or `consumeEscape()`). */
+export function escapeConsumed(e: Event): boolean {
+	return e.defaultPrevented || consumed.has(e);
+}

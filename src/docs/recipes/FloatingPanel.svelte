@@ -35,7 +35,7 @@
 </p>
 <p>
 	<code>closeOnOutside</code> closes the panel (<code>open</code> becomes <code>false</code> and <code>onclose</code> is called) on a pointerdown outside it, except inside a
-	floating surface that the panel owns, such as a Select listbox or a Menu opened from it, however deeply nested (see Outside clicks under Utilities).
+	floating surface that the panel owns, such as a Select listbox or a Menu opened from it, however deeply nested (see Layering: outside clicks and Escape under Utilities).
 </p>
 
 <h2>Recipe: a bare toolbar</h2>

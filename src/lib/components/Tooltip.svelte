@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import TooltipTip from './TooltipTip.svelte';
 	import { ariaKeyShortcuts } from '../keys.js';
+	import { consumeEscape } from '../popover.js';
 
 	let {
 		text,
@@ -42,7 +43,7 @@
 	});
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && open && hide()} />
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) { consumeEscape(e); hide(); } }} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="host" bind:this={host} onpointerenter={() => show()} onpointerleave={hide} onfocusin={() => show(true)} onfocusout={hide} onpointerdown={hide} aria-describedby={open ? id : undefined}>

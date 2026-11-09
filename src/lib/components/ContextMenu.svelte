@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Menu from './Menu.svelte';
+	import { consumeEscape } from '../popover.js';
 	import type { MenuEntry } from '../types.js';
 
 	let { items, children, label = 'Context menu' }: { items: MenuEntry[]; children: Snippet; label?: string } = $props();
@@ -33,7 +34,7 @@
 
 <svelte:window
 	onpointerdown={(e) => at && !box?.contains(e.target as Node) && (at = null)}
-	onkeydown={(e) => e.key === 'Escape' && at && close()}
+	onkeydown={(e) => { if (e.key === 'Escape' && at) { consumeEscape(e); close(); } }}
 	onblur={() => (at = null)}
 	onscroll={() => (at = null)}
 />

@@ -1,6 +1,12 @@
+<script lang="ts" module>
+	// Escape keydowns a docked drawer has already claimed, so a docked drawer around it leaves them alone
+	const claimed = new WeakSet<Event>();
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
+	import { escapeConsumed } from '../popover.js';
 
 	let {
 		open = $bindable(false),
@@ -84,6 +90,24 @@
 		return () => ro.disconnect();
 	});
 
+	/**
+	 * Escape closes only the topmost layer. A layer above the drawer (a Dialog, Popover, Select, Menu, Tooltip, ...) marks
+	 * the Escape it uses, but the ones on `window` run after this element's handler, so the decision is made once the event
+	 * has bubbled all the way up. A modal dialog the key came from closes itself, which also happens after the dispatch.
+	 */
+	function onEscape(e: KeyboardEvent) {
+		if (!closeOnEscape || e.key !== 'Escape' || escapeConsumed(e) || claimed.has(e)) return;
+		const t = e.target as Element; // a keydown's target is always an element
+		if (t.closest('dialog[open], [data-tr-popover]')) return;
+		claimed.add(e);
+		// (an event stopped on the way never reaches window; the next keydown then just removes the listener)
+		const settle = (ev: Event) => {
+			window.removeEventListener('keydown', settle);
+			if (ev === e && !escapeConsumed(e)) dismiss();
+		};
+		window.addEventListener('keydown', settle);
+	}
+
 	const dismiss = () => { open = false; if (!modal) onclose?.(); };
 </script>
 
@@ -111,7 +135,7 @@
 	<aside
 		bind:this={aside} class="tr-drawer docked" data-pos={pos} data-size={size} data-open={open} data-rel-w={relW} data-rel-h={relH} style={sty} inert={!open}
 		aria-labelledby="{uid}-t"
-		onkeydown={(e) => { if (closeOnEscape && e.key === 'Escape') { e.stopPropagation(); dismiss(); } }}
+		onkeydown={onEscape}
 	>
 		{@render frame()}
 	</aside>

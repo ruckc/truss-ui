@@ -3,6 +3,7 @@
 	import Button from './Button.svelte';
 	import Popover from './Popover.svelte';
 	import OptionList from './OptionList.svelte';
+	import { consumeEscape } from '../popover.js';
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import type { Option } from '../types.js';
 
@@ -116,7 +117,7 @@
 			if (pending) { e.preventDefault(); if (allowCustom) settle(); return; } // don't pick from the previous query's list
 			if (open && shown[active]) { e.preventDefault(); choose(shown[active]); }
 			else if (allowCustom) settle();
-		} else if (e.key === 'Escape' && (open || dirty)) { open = false; dirty = false; text = value ? labelOf(value) : ''; }
+		} else if (e.key === 'Escape' && (open || dirty)) { consumeEscape(e); open = false; dirty = false; text = value ? labelOf(value) : ''; }
 	}
 </script>
 
