@@ -1,6 +1,7 @@
 <script lang="ts" generics="V extends string | number | null">
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
+	import Popover from './Popover.svelte';
 	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
 
@@ -51,8 +52,7 @@
 	let open = $state(false);
 	let query = $state('');
 	let active = $state(0);
-	let root: HTMLDivElement;
-	let trigger: HTMLButtonElement;
+	let trigger = $state<HTMLButtonElement>();
 	let inputEl = $state<HTMLInputElement>();
 	let listEl = $state<HTMLElement>();
 
@@ -112,9 +112,7 @@
 	});
 </script>
 
-<svelte:window onpointerdown={(e) => open && !root.contains(e.target as Node) && close(false)} />
-
-<div {...fieldAttrs} id={fieldId} class={['tr-field', fieldClass, fieldAttrs?.class]} bind:this={root}>
+<div {...fieldAttrs} id={fieldId} class={['tr-field', fieldClass, fieldAttrs?.class]}>
 	{#if label}<span class="tr-label" id="{uid}-label">{label}</span>{/if}
 	<button
 		{...rest}
@@ -139,9 +137,9 @@
 	</button>
 	{#if error}<div class="tr-hint" data-error="true">{error}</div>{/if}
 
-	{#if open}
+	<Popover bind:open fixed anchor={trigger} owner={fieldId} matchWidth minWidth={180} onclose={(r) => r && trigger?.focus()}>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="popover" data-tr-popover data-tr-owner={fieldId} onkeydown={onKey}>
+		<div class="popover" onkeydown={onKey}>
 			{#if searchable}
 				<div class="filter">
 					<Icon name="search" />
@@ -184,7 +182,7 @@
 				{/each}
 			</ul>
 		</div>
-	{/if}
+	</Popover>
 </div>
 
 <style>
@@ -209,11 +207,7 @@
 	.value { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.value[data-placeholder='true'] { color: var(--tr-placeholder); }
 
-	.popover {
-		position: absolute; z-index: 50; top: calc(100% + 4px); left: 0; right: 0; min-width: 180px;
-		background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant);
-		border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); overflow: hidden;
-	}
+	.popover { overflow: hidden; border-radius: var(--tr-radius-md); }
 	.filter { display: flex; align-items: center; gap: 6px; height: var(--tr-control-h); padding: 0 10px; border-bottom: 1px solid var(--tr-outline-variant); color: var(--tr-on-surface-variant); }
 	.filter input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); }
 	.filter input::placeholder { color: var(--tr-placeholder); }

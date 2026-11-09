@@ -4189,7 +4189,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Edge-to-edge content above the header and body (an image, video or map); clipped by the card's rounded corners."
+				"doc": "Edge-to-edge content above the header and body (an image, video or map); clipped to the card's rounded top corners (the card itself does not clip, so popovers inside it are not cut off)."
 			},
 			{
 				"name": "header",
@@ -7063,7 +7063,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
 		"summary": "The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.",
-		"notes": "Anchored surface. By default place it inside a `position: relative` wrapper (`.tr-anchor`); it anchors to its parent, flips above when there is no room below, and closes on outside press or Escape. With `fixed` + `anchor` it positions against the viewport instead, so it can escape clipping/scrolling ancestors (tables, panels) — render it anywhere.",
+		"notes": "Anchored surface. By default it is shown in the browser's top layer (`popover=\"manual\"`) and positioned against the viewport next to its `anchor` (or its parent element), so no `overflow: hidden` / scrolling ancestor, transform or stacking context can clip or cover it, including inside a modal `<dialog>`. It follows the anchor while any ancestor scrolls, flips above when there is no room below, clamps to the viewport, and closes on outside press or Escape. `fixed={false}` opts out into the legacy in-flow mode: an absolutely positioned child of a `position: relative` wrapper (`.tr-anchor`), which ancestors can clip.",
 		"extends": [],
 		"props": [
 			{
@@ -7099,11 +7099,30 @@
 				"name": "fixed",
 				"type": "boolean",
 				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Top-layer, viewport-fixed positioning (the default); `false` keeps the legacy in-flow absolute mode."
+			},
+			{
+				"name": "matchWidth",
+				"type": "boolean",
+				"required": false,
 				"default": "false",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Viewport-fixed positioning against `anchor`."
+				"doc": "Make the popover exactly as wide as the anchor (at least `minWidth`) instead of at least as wide."
+			},
+			{
+				"name": "minWidth",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum width in px, on top of the anchor's width."
 			},
 			{
 				"name": "anchor",

@@ -3,16 +3,20 @@
 	import { ensureId } from '../popover.js';
 
 	/**
-	 * Anchored surface. By default place it inside a `position: relative` wrapper (`.tr-anchor`); it anchors to its
-	 * parent, flips above when there is no room below, and closes on outside press or Escape.
-	 * With `fixed` + `anchor` it positions against the viewport instead, so it can escape clipping/scrolling ancestors
-	 * (tables, panels) — render it anywhere.
+	 * Anchored surface. By default it is shown in the browser's top layer (`popover="manual"`) and positioned against the
+	 * viewport next to its `anchor` (or its parent element), so no `overflow: hidden` / scrolling ancestor, transform or
+	 * stacking context can clip or cover it, including inside a modal `<dialog>`. It follows the anchor while any ancestor
+	 * scrolls, flips above when there is no room below, clamps to the viewport, and closes on outside press or Escape.
+	 * `fixed={false}` opts out into the legacy in-flow mode: an absolutely positioned child of a `position: relative`
+	 * wrapper (`.tr-anchor`), which ancestors can clip.
 	 */
 	let {
 		open = $bindable(false),
 		onclose,
 		align = 'start',
-		fixed = false,
+		fixed = true,
+		matchWidth = false,
+		minWidth,
 		anchor,
 		placement,
 		owner,
@@ -22,8 +26,12 @@
 		/** `refocus` is true when closed by Escape, so the owner can return focus to its trigger. */
 		onclose?: (refocus: boolean) => void;
 		align?: 'start' | 'end';
-		/** Viewport-fixed positioning against `anchor`. */
+		/** Top-layer, viewport-fixed positioning (the default); `false` keeps the legacy in-flow absolute mode. */
 		fixed?: boolean;
+		/** Make the popover exactly as wide as the anchor (at least `minWidth`) instead of at least as wide. */
+		matchWidth?: boolean;
+		/** Minimum width in px, on top of the anchor's width. */
+		minWidth?: number;
 		anchor?: HTMLElement | null;
 		/** Side of the anchor to open on (flips to the opposite side when there is no room). Applies to `fixed` popovers only; unset keeps the default below-the-anchor placement with `align`. */
 		placement?: 'top' | 'bottom' | 'left' | 'right';
@@ -38,6 +46,7 @@
 	let flip = $state(false);
 	let side = $state<string>();
 	let pos = $state({ top: 0, left: 0, minWidth: 0 });
+	const clamp = (v: number, size: number, view: number) => Math.min(Math.max(4, v), Math.max(4, view - size - 4));
 
 	function close(refocus: boolean) {
 		open = false;
@@ -46,6 +55,7 @@
 
 	$effect(() => {
 		if (!open || !el) return;
+		if (fixed) el.showPopover();
 		const host = fixed && anchor ? anchor : el.parentElement!;
 		ownerId = owner ?? ensureId(host, `${uid}-owner`);
 		const place = () => {
@@ -61,13 +71,13 @@
 				const horizontal = p === 'left' || p === 'right';
 				const left = horizontal ? (p === 'left' ? r.left - w - 4 : r.right + 4) : align === 'end' ? r.right - w : r.left;
 				const top = horizontal ? r.top : p === 'top' ? r.top - h - 4 : r.bottom + 4;
-				pos = { top: Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)), left: Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)), minWidth: horizontal ? 0 : r.width };
+				pos = { top: Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)), left: Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)), minWidth: horizontal ? 0 : Math.max(r.width, minWidth ?? 0) };
 				side = p;
 				return;
 			}
 			if (fixed) {
 				const left = align === 'end' ? r.right - w : r.left;
-				pos = { top: above ? r.top - h - 4 : r.bottom + 4, left: Math.min(Math.max(4, left), window.innerWidth - w - 4), minWidth: r.width };
+				pos = { top: clamp(above ? r.top - h - 4 : r.bottom + 4, h, window.innerHeight), left: clamp(left, w, window.innerWidth), minWidth: Math.max(r.width, minWidth ?? 0) };
 			}
 			flip = above;
 		};
@@ -79,11 +89,11 @@
 		const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(true); } };
 		window.addEventListener('pointerdown', down);
 		// Fixed popovers may live outside the anchor's subtree, so listen globally
-		const keyTarget: EventTarget = fixed ? window : host;
+		const keyTarget: EventTarget = fixed && anchor ? window : host;
 		keyTarget.addEventListener('keydown', key as EventListener);
 		if (fixed) { window.addEventListener('scroll', place, true); window.addEventListener('resize', place); }
 		// Content that changes size while open (e.g. loaded asynchronously) moves the edge it grows from
-		const ro = fixed && placement && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : undefined;
+		const ro = fixed ? new ResizeObserver(place) : undefined;
 		ro?.observe(el);
 		return () => {
 			ro?.disconnect();
@@ -97,7 +107,8 @@
 {#if open}
 	<div
 		class="tr-popover" bind:this={el} data-tr-popover data-tr-owner={ownerId} data-flip={flip} data-align={align} data-fixed={fixed} data-placement={placement ? side : undefined}
-		style:top={fixed ? `${pos.top}px` : undefined} style:left={fixed ? `${pos.left}px` : undefined} style:min-width={fixed ? `${pos.minWidth}px` : undefined}
+		style:top={fixed ? `${pos.top}px` : undefined} style:left={fixed ? `${pos.left}px` : undefined} style:min-width={fixed ? `${pos.minWidth}px` : undefined} style:width={fixed && matchWidth ? `${pos.minWidth}px` : undefined}
+		popover={fixed ? 'manual' : undefined}
 	>{@render children()}</div>
 {/if}
 
@@ -110,6 +121,6 @@
 	}
 	.tr-popover[data-align='end'] { left: auto; right: 0; }
 	.tr-popover[data-flip='true'] { top: auto; bottom: calc(100% + 4px); }
-	.tr-popover[data-fixed='true'] { position: fixed; z-index: 300; right: auto; bottom: auto; }
+	.tr-popover[data-fixed='true'] { position: fixed; z-index: 300; right: auto; bottom: auto; margin: 0; padding: 0; overflow: visible; color: inherit; max-width: calc(100vw - 8px); }
 	@keyframes rise { from { opacity: 0; transform: translateY(-4px); } }
 </style>
