@@ -1,3 +1,9 @@
+## [1.18.4](https://github.com/ruckc/truss-ui/compare/v1.18.3...v1.18.4) (2026-11-09)
+
+### Bug Fixes
+
+* **line-chart:** size-aware direct labels with leaders, width-aware margin and legend fallback ([d0f5912](https://github.com/ruckc/truss-ui/commit/d0f5912a5678acd043938fc9c51fd620e8c46389)), closes [#133](https://github.com/ruckc/truss-ui/issues/133)
+
 ## [1.18.3](https://github.com/ruckc/truss-ui/compare/v1.18.2...v1.18.3) (2026-11-09)
 
 ### Bug Fixes
