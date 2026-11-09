@@ -5,13 +5,14 @@
 	let {
 		theme = 'light',
 		narrow = false,
-		base = '',
-		ours = '',
-		theirs = '',
+		base = undefined,
+		ours = undefined,
+		theirs = undefined,
 		path,
 		language,
 		labels,
 		highlight,
+		load,
 		result = $bindable(''),
 		conflicts = $bindable(0),
 		onresolve
@@ -25,6 +26,7 @@
 		language?: string;
 		labels?: { base?: string; ours?: string; theirs?: string };
 		highlight?: boolean;
+		load?: (side: 'base' | 'ours' | 'theirs') => Promise<string>;
 		result?: string;
 		conflicts?: number;
 		onresolve?: (s: MergeState) => void;
@@ -38,5 +40,5 @@
 </script>
 
 <div data-theme={theme} style="width: {narrow ? 360 : 960}px; background: var(--tr-surface); color: var(--tr-on-surface); padding: 8px; box-sizing: border-box">
-	<MergeView bind:this={view} {base} {ours} {theirs} {path} {language} {labels} {highlight} bind:result bind:conflicts {onresolve} />
+	<MergeView bind:this={view} {base} {ours} {theirs} {path} {language} {labels} {highlight} {load} bind:result bind:conflicts {onresolve} />
 </div>

@@ -14,6 +14,7 @@
 	import { watchTheme, fontMetrics, type Metrics } from './theme.js';
 	import { toMonacoMarker, toMonacoCompletion, completionProvider, type CompletionsOption } from './editor-util.js';
 	import type { CodeMarker } from './types.js';
+	import { codeEditorDefaults } from './editor-defaults.svelte.js';
 
 	let {
 		value = $bindable(''),
@@ -24,17 +25,17 @@
 		typescript,
 		path,
 		readonly = false,
-		minimap = false,
-		lineNumbers = true,
-		wordWrap = false,
+		minimap,
+		lineNumbers,
+		wordWrap,
 		height = 320,
-		screenReader = 'auto',
+		screenReader,
 		label = 'Code editor',
 		markers = [],
 		completions,
-		autoSurround = 'languageDefined',
-		autoClosingBrackets = 'languageDefined',
-		autoClosingQuotes = 'languageDefined',
+		autoSurround,
+		autoClosingBrackets,
+		autoClosingQuotes,
 		options,
 		onchange,
 		onsave,
@@ -219,24 +220,26 @@
 		synced = text;
 	});
 
-	// options: props first, then the passthrough, then the theme's type metrics
+	// options: props first (else the `configureCodeEditor` defaults, else Monaco's), then the passthrough, then the theme's type metrics
 	$effect(() => {
 		if (!editor) return;
+		const dflt = codeEditorDefaults();
 		editor.updateOptions({
 			readOnly: readonly,
-			minimap: { enabled: minimap },
-			lineNumbers: lineNumbers ? 'on' : 'off',
-			wordWrap: wordWrap ? 'on' : 'off',
-			accessibilitySupport: screenReader,
+			minimap: { enabled: minimap ?? dflt.minimap ?? false },
+			lineNumbers: (lineNumbers ?? dflt.lineNumbers ?? true) ? 'on' : 'off',
+			wordWrap: (wordWrap ?? dflt.wordWrap ?? false) ? 'on' : 'off',
+			accessibilitySupport: screenReader ?? dflt.screenReader ?? 'auto',
 			ariaLabel: label,
-			autoSurround,
-			autoClosingBrackets,
-			autoClosingQuotes,
+			autoSurround: autoSurround ?? dflt.autoSurround ?? 'languageDefined',
+			autoClosingBrackets: autoClosingBrackets ?? dflt.autoClosingBrackets ?? 'languageDefined',
+			autoClosingQuotes: autoClosingQuotes ?? dflt.autoClosingQuotes ?? 'languageDefined',
 			// Monaco's quick-fix bulb is a listbox without an accessible name; keep it off unless you opt in through `options`
 			lightbulb: { enabled: 'off' as Monaco.editor.ShowLightbulbIconMode },
 			fontSize: metrics.fontSize,
 			lineHeight: metrics.lineHeight,
 			fontFamily: metrics.fontFamily,
+			...dflt.options,
 			...options
 		});
 	});

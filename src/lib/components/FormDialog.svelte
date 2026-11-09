@@ -26,7 +26,9 @@
 	 * (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the
 	 * dialog stays open and busy; a throw or a returned `{ fieldErrors, error }` shows inline; otherwise the dialog closes and
 	 * `onclose` receives the values. Cancel, Escape, the close button and a backdrop click close it with `null`.
-	 * Values reset to each field's `default` whenever the dialog opens; a `default` may be a function, which runs on every open.
+	 * Values reset to each field's `default` whenever the dialog opens; a `default` may be a function, which runs on every open,
+	 * and `load` can then fill in asynchronously fetched defaults (the fields are disabled meanwhile).
+	 * A `required` select with no `default` (or a `default` of `undefined`) starts with no option chosen: `undefined`, shown as the placeholder.
 	 *
 	 * Each field sits in a wrapper with `data-field="<name>"`; its control carries `data-testid` (`testid`, else `form-field-<name>`). The description
 	 * is linked with `aria-describedby`, controls get `aria-invalid`, `aria-required` and `aria-describedby` (hint, error), and a
@@ -45,6 +47,8 @@
 		size = 'md',
 		submitAttrs,
 		cancelAttrs,
+		testid,
+		load,
 		onsubmit,
 		onclose,
 		custom
@@ -68,6 +72,20 @@
 		submitAttrs?: FormButtonAttrs;
 		/** Extra attributes for the cancel button, e.g. `{ 'data-testid': 'cancel' }`. */
 		cancelAttrs?: FormButtonAttrs;
+		/**
+		 * Prefix for the test ids, so several dialogs on one page (closed ones stay in the DOM) can be told apart:
+		 * `testid="new-branch"` gives `new-branch-submit`, `new-branch-cancel` and `new-branch-field-<name>`.
+		 * A field's own `testid`, and a `data-testid` in `submitAttrs` / `cancelAttrs`, win over the prefix.
+		 * Without it the ids are `form-field-<name>`, and the buttons get none.
+		 */
+		testid?: string;
+		/**
+		 * Defaults fetched each time the dialog opens (the current branch head, a suggested name). Runs after the synchronous
+		 * `default`s are applied; the fields and the submit button stay disabled while it is pending. The returned values
+		 * (keyed by field `name`; `undefined` entries are ignored) replace those defaults. A rejection shows as the form
+		 * error and leaves the synchronous defaults in place. Closing the dialog first discards a late result.
+		 */
+		load?: () => Promise<Partial<FormValues<F>>>;
 		/**
 		 * Called with the validated values. May be async: the dialog then stays open and busy (fields, Cancel, Escape and the
 		 * close button disabled) until it settles. A thrown error, or a returned `{ fieldErrors, error }`, shows inline and keeps
@@ -93,6 +111,8 @@
 	let errors = $state<Record<string, string>>({});
 	let formError = $state<string>();
 	let busy = $state(false);
+	let loading = $state(false);
+	let gen = 0;
 	let root = $state<HTMLElement>();
 	let result: FormValues<F> | null = null;
 	let was: boolean | undefined;
@@ -108,10 +128,33 @@
 		errors = {};
 		formError = undefined;
 		busy = false;
+		loading = false;
+		const mine = ++gen;
+		if (load) {
+			loading = true;
+			load().then(
+				(got) => {
+					if (mine !== gen) return;
+					for (const f of fields) {
+						const d = (got as Record<string, unknown> | null | undefined)?.[f.name];
+						if (d !== undefined) values[f.name] = Array.isArray(d) ? [...d] : d;
+					}
+					loading = false;
+					void tick().then(refocus);
+				},
+				(err) => {
+					if (mine !== gen) return;
+					formError = err instanceof Error ? err.message : String(err);
+					loading = false;
+					void tick().then(refocus);
+				}
+			);
+		}
 	}
 	// values start over every time the dialog opens (and once at creation, even when closed)
 	$effect.pre(() => {
 		if (was === undefined || (open && !was)) untrack(reset);
+		if (was && !open) gen++; // a pending `load` is discarded once the dialog closes
 		was = open;
 	});
 
@@ -122,7 +165,7 @@
 	const empty = (v: unknown) => v == null || v === false || (typeof v === 'string' ? !v.trim() : Array.isArray(v) && !v.length);
 	const label = (f: FormField) => (f.required ? `${f.label} *` : f.label);
 	const options = (f: { options: readonly { value: string; label: string; description?: string; disabled?: boolean }[] }) => [...f.options];
-	const testid = (f: FormField) => f.testid ?? `form-field-${f.name}`;
+	const testidOf = (f: FormField) => f.testid ?? `${testid ?? 'form'}-field-${f.name}`;
 
 	function set(name: string, v: unknown) {
 		values[name] = v;
@@ -147,7 +190,7 @@
 			const msg = errors[f.name];
 			const c = controlOf(f.name);
 			if (!c) continue;
-			if (f.type !== 'custom') c.setAttribute('data-testid', testid(f));
+			if (f.type !== 'custom') c.setAttribute('data-testid', testidOf(f));
 			if (msg) c.setAttribute('aria-invalid', 'true');
 			else c.removeAttribute('aria-invalid');
 			if (f.required) c.setAttribute('aria-required', 'true');
@@ -166,11 +209,15 @@
 		}
 	});
 
+	function refocus() {
+		if (!open) return;
+		const first = fields.find((f) => visible(f) && !disabled(f));
+		if (first) controlOf(first.name)?.focus();
+	}
 	// Initial focus: the first field you can type into.
 	$effect(() => {
 		if (!open) return;
-		const first = untrack(() => fields.find((f) => visible(f) && !disabled(f)));
-		if (first) controlOf(first.name)?.focus();
+		untrack(refocus);
 	});
 
 	function focusInvalid() {
@@ -180,7 +227,7 @@
 
 	async function submit(e?: Event) {
 		e?.preventDefault();
-		if (busy) return;
+		if (busy || loading) return;
 		busy = true;
 		formError = undefined;
 		const found: Record<string, string> = {};
@@ -242,8 +289,8 @@
 >
 	<div bind:this={root} class="body">
 		{#if description}<p class="desc" id={descId}>{description}</p>{/if}
-		<form id={formId} novalidate aria-busy={busy || undefined} onsubmit={submit}>
-			<fieldset disabled={busy}>
+		<form id={formId} novalidate aria-busy={busy || loading || undefined} onsubmit={submit}>
+			<fieldset disabled={busy || loading}>
 				{#each fields as f (f.name)}
 					{#if visible(f)}
 						<div class="ff" data-field={f.name} data-type={f.type}>
@@ -287,7 +334,7 @@
 										id: cid,
 										all: values,
 										disabled: disabled(f),
-										attrs: { 'data-testid': testid(f), 'aria-invalid': errors[f.name] ? true : undefined, 'aria-required': f.required ? true : undefined, disabled: disabled(f) ? true : undefined }
+										attrs: { 'data-testid': testidOf(f), 'aria-invalid': errors[f.name] ? true : undefined, 'aria-required': f.required ? true : undefined, disabled: disabled(f) ? true : undefined }
 									})}
 								</div>
 							{/if}
@@ -302,8 +349,8 @@
 		<div class="sr" role="status" aria-live="polite">{announcement}</div>
 	</div>
 	{#snippet footer()}
-		<Button {...cancelAttrs} variant="minimal" intent="neutral" disabled={busy} onclick={() => (open = false)}>{cancelLabel}</Button>
-		<Button {...submitAttrs} type="submit" form={formId} loading={busy} {intent} data-submit>{submitLabel}</Button>
+		<Button data-testid={testid ? `${testid}-cancel` : undefined} {...cancelAttrs} variant="minimal" intent="neutral" disabled={busy} onclick={() => (open = false)}>{cancelLabel}</Button>
+		<Button data-testid={testid ? `${testid}-submit` : undefined} {...submitAttrs} type="submit" form={formId} loading={busy} disabled={loading} {intent} data-submit>{submitLabel}</Button>
 	{/snippet}
 </Dialog>
 

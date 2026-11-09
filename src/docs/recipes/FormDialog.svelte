@@ -71,12 +71,17 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 <h3>Defaults</h3>
 <p>
 	Values reset to each field's <code>default</code> every time the dialog opens. A <code>default</code> can be a value or a function <code>(all) =&gt; value</code> that runs on each open and sees the fields before it
-	(for example <code>default: () =&gt; new Date().toISOString().slice(0, 10)</code>). A <code>select</code> with no default is <code>undefined</code> (the placeholder shows) until chosen, like <code>Select</code>.
+	(for example <code>default: () =&gt; new Date().toISOString().slice(0, 10)</code>). A <code>select</code> with no default is <code>undefined</code> (the placeholder shows) until chosen, like <code>Select</code>. That holds for a <code>required</code> select too: its <code>default</code> may be <code>undefined</code> (or omitted), the dialog refuses to submit until an option is chosen, and the submitted type is then the union of the option values.
+</p>
+<p>
+	For defaults fetched when the dialog opens (the current branch head, a suggested name) pass <code>load: () =&gt; Promise&lt;Partial&lt;Values&gt;&gt;</code>. The synchronous defaults show first, the fields and the submit button are disabled while it is pending,
+	then the returned values (by field <code>name</code>) replace them. A rejection shows as the form error and keeps the synchronous defaults; closing the dialog first discards a late result.
 </p>
 
 <h3>Buttons and size</h3>
 <p>
 	<code>submitAttrs</code> and <code>cancelAttrs</code> put HTML attributes on the buttons (<code>{`{ 'data-testid': 'save' }`}</code>), on both <code>&lt;FormDialog&gt;</code> and <code>dialogs.form()</code>.
+	Closed dialogs stay in the DOM, so give each one a <code>testid</code> prefix: <code>testid="new-branch"</code> makes <code>new-branch-submit</code>, <code>new-branch-cancel</code> and <code>new-branch-field-&lt;name&gt;</code> (a field's own <code>testid</code> or a <code>data-testid</code> in the attrs still wins).
 	<code>size</code> takes <code>sm</code>, <code>md</code>, <code>lg</code>, <code>xl</code> and <code>full</code>, as <code>Dialog</code> does.
 </p>
 
