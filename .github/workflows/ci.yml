@@ -161,7 +161,23 @@ jobs:
       # trusted publishing needs npm 11.5.1 or newer
       - run: npm install -g npm@latest && npm --version
       - run: npm ci
-      - run: npx semantic-release
+      # Git calls from Actions to GitHub occasionally fail (ls-remote exit 128, a rejected notes push). Retry the whole
+      # release, but only while no tag has reached GitHub: once a tag is pushed, semantic-release treats that version as
+      # released and a retry would skip publishing it to npm, so that case fails loudly instead.
+      - name: Release (semantic-release, retried on transient git failures)
+        run: |
+          tags() { for i in 1 2 3 4 5; do git ls-remote --tags origin && return 0; sleep 5; done; return 1; }
+          for attempt in 1 2 3; do
+            before=$(tags | sort)
+            if npx semantic-release; then exit 0; fi
+            after=$(tags | sort)
+            if [ "$before" != "$after" ]; then
+              echo "::error::A tag was pushed before semantic-release failed; not retrying (a retry would skip the npm publish). Publish that version by hand or push a new fix/feat commit."
+              exit 1
+            fi
+            [ "$attempt" -lt 3 ] && { echo "semantic-release failed before tagging; retrying in $((attempt * 30))s (attempt $((attempt + 1)) of 3)"; sleep $((attempt * 30)); }
+          done
+          exit 1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # npm can take a few minutes to serve a new version's tarball. Wait for it (one 15 minute budget for all
