@@ -6955,7 +6955,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
 		"summary": "A guided tour: a dimmed backdrop with spotlight cut-outs and an anchored step popover, or an overview card with numbered callouts and connector lines to each target. Focus is kept in the tour; missing targets are skipped.",
-		"notes": "A guided tour: a dimmed backdrop with spotlight cut-outs over the page and an anchored popover (`steps`) or one card that lists every callout with connector lines to its target (`overview`). It is a fixed overlay, not a top-layer dialog, so it can sit between the page and its own callouts. It is modal in behaviour: focus moves into the popover and is kept there (Tab wraps), `Escape` skips the tour, ArrowLeft / ArrowRight go back / forward, and focus returns to where it was when the tour closes. While a step is spotlit its target gets `aria-describedby` pointing at the step text. Targets are looked up when the tour opens and whenever the layout changes. A step whose target is missing is skipped (in both modes); if nothing can be shown (no findable target and no step without a `target`) the tour closes at once and calls `onfinish`. In `overview` mode the card can be composed: `header` on top, `children` above the list and a `footer` that replaces the default Done row (it receives `{ finish, skip }` to end the tour).",
+		"notes": "A guided tour: a dimmed backdrop with spotlight cut-outs over the page and an anchored popover (`steps`) or one card that lists every callout with connectors to its target (`overview`). It is a fixed overlay, not a top-layer dialog, so it can sit between the page and its own callouts. It is modal in behaviour: focus moves into the popover and is kept there (Tab wraps), `Escape` skips the tour, ArrowLeft / ArrowRight go back / forward, and focus returns to where it was when the tour closes. While a step is spotlit its target gets `aria-describedby` pointing at the step text. Targets are looked up when the tour opens and whenever the layout changes. A step whose target is missing is skipped (in both modes); if nothing can be shown (no findable target and no step without a `target`) the tour closes at once and calls `onfinish`. **Connectors.** `connector` draws a link from the card (overview) or the popover (steps) to each spotlit target: `straight` (the overview default), `curve` (a cubic Bézier that leaves the card edge nearest the target, level with the entry's marker or title on a left / right edge, and enters the target perpendicular to its nearest side) or `none`. With `curve` the overview list is ordered so that links on the same side do not cross: entries whose target is left or right of the card are listed top to bottom by target position, the others keep their place. **Re-measuring.** Positions are read on resize, on scroll, when a target or the card changes size, every frame for about 600 ms after the tour opens or the step changes, and after any CSS transition or animation ends anywhere in the document. Call `remeasure()` to read them right now (for example after moving a target by a transform). **Numbering.** The numbers in the overview (and on the page) count only steps that have a findable target: plain steps (no `target`, or one that cannot be found) are listed without a number, and do not take one. **Switching views.** `mode` is bindable. The overview card can offer `tourLabel` (\"Take the tour\"), which switches to `steps` at step 0; in `steps` mode a \"Back to overview\" action is shown when the tour was entered from the overview, or when `overview` is set. In `overview` mode the card can be composed: `header` on top, `children` above the list and a `footer` that replaces the default Done row (it receives `{ finish, skip, tour }`). **Theming.** `--tr-tour-link-color` and `--tr-tour-link-width` style the connectors. The ring corner radius is, in order of precedence: the `radius` prop, the `--tr-tour-ring-radius` custom property (only when it is set), then the target's own computed `border-radius` (the first element's for a group) plus `padding`. Under `prefers-reduced-motion` nothing animates.",
 		"extends": [],
 		"props": [
 			{
@@ -6992,10 +6992,10 @@
 				"type": "'steps' | 'overview'",
 				"required": false,
 				"default": "'steps'",
-				"bindable": false,
+				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "`steps` shows one step at a time; `overview` shows every callout at once."
+				"doc": "`steps` shows one step at a time; `overview` shows every callout at once. Bindable: the tour switches it itself (see `tourLabel`)."
 			},
 			{
 				"name": "label",
@@ -7028,6 +7028,83 @@
 				"doc": "Where the overview card sits: at the `bottom` of the viewport (default) or in the `centre`."
 			},
 			{
+				"name": "connector",
+				"type": "'straight' | 'curve' | 'none'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The link from the card / popover to the target: a `straight` line, a Bézier `curve`, or `none`. Default: `straight` in `overview` mode, none in `steps` mode (set it to draw one from the popover; the popover then sits 28px from the target instead of 12px)."
+			},
+			{
+				"name": "markers",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the number badges on the targets and in the overview list. `false` hides them and the list has no badge column."
+			},
+			{
+				"name": "radius",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Corner radius in px of the spotlight rings; overrides `--tr-tour-ring-radius` and the radius measured from the target."
+			},
+			{
+				"name": "stepper",
+				"type": "boolean | 'dots' | 'segments'",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`steps` mode: a header with one button per step (`dots` or `segments`); `true` means `dots`."
+			},
+			{
+				"name": "stepTitles",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`steps` mode: a list of the step titles, each a button that jumps to its step."
+			},
+			{
+				"name": "overview",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`steps` mode: always offer \"Back to overview\" (otherwise only when the tour was entered from the overview)."
+			},
+			{
+				"name": "tourLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Overview card: label of an action that switches to `steps` at step 0 (the default footer shows it; the `footer` snippet gets `tour`). Omit for none."
+			},
+			{
+				"name": "overviewLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Back to overview'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label of the \"Back to overview\" action."
+			},
+			{
 				"name": "header",
 				"type": "Snippet",
 				"required": false,
@@ -7047,12 +7124,21 @@
 			},
 			{
 				"name": "footer",
-				"type": "Snippet<[{ finish: () => void; skip: () => void }]>",
+				"type": "Snippet<[{ finish: () => void; skip: () => void; tour: () => void }]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Overview card: replaces the default Done row. Call `finish` (fires `onfinish`) or `skip` (fires `onskip`) to end the tour."
+				"doc": "Overview card: replaces the default Done row. Call `finish` (fires `onfinish`) or `skip` (fires `onskip`) to end the tour, or `tour` to switch to `steps`."
+			},
+			{
+				"name": "onstep",
+				"type": "(index: number) => void | Promise<unknown>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "`steps` mode: a step is about to show (on opening and on every change of step), before its target is measured, so the app can open the UI it points at. The tour measures again after the callback returns; if it returns a promise the tour waits for it (a rejection is ignored) and then measures."
 			},
 			{
 				"name": "onfinish",
