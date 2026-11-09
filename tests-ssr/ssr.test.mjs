@@ -162,7 +162,7 @@ describe('server-only guards', () => {
 	describe('ColorPicker (no `window`)', () => {
 		test('renders without the screen-dropper button', () => {
 			const html = ssr(K.ColorPicker, { value: '#1f5fbf', label: 'Color' }).body;
-			assert.match(html, /Open color picker/);
+			assert.match(html, /Open Color color picker/);
 			assert.match(html, /1f5fbf/i);
 			assert.doesNotMatch(html, /Pick color from screen/);
 		});

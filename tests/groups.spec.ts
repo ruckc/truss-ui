@@ -126,7 +126,7 @@ if (wanted('InputGroup')) {
 					'combobox-button': () => h.stage.getByRole('combobox').first().click(),
 					'multiselect-button': () => h.stage.getByRole('combobox').first().click(),
 					'duration-menu': () => h.stage.getByRole('button', { name: 'Edit duration' }).click(),
-					'color-input': () => h.stage.getByRole('button', { name: 'Open color picker' }).click(),
+					'color-input': () => h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ }).click(),
 					'time-time': () => h.stage.getByRole('button', { name: 'Choose time' }).first().click(),
 					'split-input': () => h.stage.getByRole('button', { name: 'More Run options' }).click()
 				};

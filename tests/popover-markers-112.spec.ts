@@ -13,15 +13,15 @@ test.describe('floating surfaces carry data-tr-popover and a resolvable data-tr-
 	test('Select: generated and custom field ids', async ({ h }) => {
 		await h.mount('Select', { label: true });
 		await h.stage.getByRole('combobox').click();
-		await marked(h, '.popover');
+		await marked(h, '.tr-popover');
 		await h.mount('Select', { label: true }, { props: { fieldAttrs: { id: 'my-field' } } });
 		await h.stage.getByRole('combobox').click();
-		expect(await marked(h, '.popover')).toBe('my-field');
+		expect(await marked(h, '.tr-popover')).toBe('my-field');
 	});
 	test('SplitButton menu', async ({ h }) => {
 		await h.mount('SplitButton', {});
 		await h.stage.getByRole('button', { name: /More Run options/ }).click();
-		await marked(h, 'ul.menu');
+		await marked(h, '.tr-popover:has(ul.menu)');
 	});
 	test('ContextMenu and its Menu', async ({ h }) => {
 		await h.mount('ContextMenu', {});

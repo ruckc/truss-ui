@@ -336,7 +336,7 @@ if (wanted('ColorPicker'))
 				await text.fill('#112233');
 				await text.press('Enter');
 				// popover
-				await h.stage.getByRole('button', { name: 'Open color picker' }).click();
+				await h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ }).click();
 				await expect(h.stage.getByRole('slider', { name: 'Hue' })).toBeVisible();
 				await expect(h.stage.getByRole('slider', { name: 'Opacity' })).toHaveCount(c.alpha ? 1 : 0);
 				await expect(h.stage.getByRole('group', { name: 'Swatches' })).toHaveCount(c.swatches ? 1 : 0);

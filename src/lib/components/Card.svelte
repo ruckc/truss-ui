@@ -6,7 +6,7 @@
 		/** Padding of the body only (the `children` between header and footer): `md` (default) is 16px, `sm` is 8px 12px, `none` removes it so the content can supply its own spacing or a media-only card has none. The header, footer and actions keep their own padding. */
 		padding?: 'none' | 'sm' | 'md';
 		elevation?: 0 | 1 | 2 | 3;
-		/** Edge-to-edge content above the header and body (an image, video or map); clipped by the card's rounded corners. */
+		/** Edge-to-edge content above the header and body (an image, video or map); clipped to the card's rounded top corners (the card itself does not clip, so popovers inside it are not cut off). */
 		media?: Snippet;
 		header?: Snippet;
 		footer?: Snippet;
@@ -82,7 +82,7 @@
 {/if}
 
 <style>
-	.card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); overflow: hidden; transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-fast) var(--tr-ease); }
+	.card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-fast) var(--tr-ease); }
 	.card[data-elev='1'] { box-shadow: var(--tr-elevation-1); }
 	.card[data-elev='2'] { box-shadow: var(--tr-elevation-2); }
 	.card[data-elev='3'] { box-shadow: var(--tr-elevation-3); }
@@ -98,7 +98,7 @@
 	.end { margin-top: auto; }
 	.end :global(:is(a, button, input, select, textarea, summary, [tabindex])) { position: relative; z-index: 1; }
 
-	.media { flex: none; line-height: 0; background: var(--tr-surface-container); }
+	.media { flex: none; overflow: hidden; border-radius: calc(var(--tr-radius-md) - 1px) calc(var(--tr-radius-md) - 1px) 0 0; line-height: 0; background: var(--tr-surface-container); }
 	.media :global(:is(img, video, picture, canvas, svg)) { display: block; width: 100%; height: auto; }
 	.hd, .ft { padding: 8px 12px; background: var(--tr-surface-container); }
 	.hd { border-bottom: 1px solid var(--tr-outline-variant); font-weight: 700; }

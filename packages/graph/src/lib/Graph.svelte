@@ -295,7 +295,10 @@
 		// the page) their containing block and scales them. Move them to a layer outside it, then re-place them.
 		const lift = () => {
 			const found = viewport.querySelectorAll('.tr-popover[data-fixed="true"]');
-			for (const el of found) overlay.append(el);
+			for (const el of found) {
+				overlay.append(el);
+				(el as HTMLElement).showPopover(); // moving a top-layer popover out of the document hides it
+			}
 			if (found.length) overlay.dispatchEvent(new Event('scroll')); // Popover re-places itself on scroll
 		};
 		const mo = new MutationObserver(lift);

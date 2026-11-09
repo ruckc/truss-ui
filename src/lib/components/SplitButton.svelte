@@ -3,6 +3,7 @@
 	import Button from './Button.svelte';
 	import MenuItemBody from './MenuItemBody.svelte';
 	import Icon from '../icons/Icon.svelte';
+	import Popover from './Popover.svelte';
 
 	import type { IconSource, MenuItem } from '../types.js';
 
@@ -72,8 +73,8 @@
 		aria-controls="{uid}-menu"
 		onclick={() => toggle()}
 	/>
-	{#if open}
-		<ul class="menu" id="{uid}-menu" data-tr-popover data-tr-owner="{uid}-root" role="menu" bind:this={menu} onkeydown={onMenuKey}>
+	<Popover bind:open align="end" fixed owner="{uid}-root" onclose={(r) => r && root.querySelector<HTMLButtonElement>('[data-trigger]')?.focus()}>
+		<ul class="menu" id="{uid}-menu" role="menu" bind:this={menu} onkeydown={onMenuKey}>
 			{#each items as item, i}
 				<li role="none">
 					<button
@@ -90,7 +91,7 @@
 				</li>
 			{/each}
 		</ul>
-	{/if}
+	</Popover>
 </div>
 
 <style>
@@ -101,10 +102,8 @@
 	.tr-split :global(.tr-split-trigger) { margin-left: -1px; box-shadow: inset 1px 0 0 color-mix(in srgb, currentColor 30%, transparent); }
 	.tr-split[data-variant='outlined'] :global(.tr-split-trigger) { border-left-color: var(--tr-outline); }
 	.menu {
-		position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 100%; width: max-content; max-width: min(20rem, calc(100vw - 16px));
-		margin: 0; padding: 4px; list-style: none;
-		background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant);
-		border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2);
+		width: max-content; max-width: min(20rem, calc(100vw - 16px));
+		margin: 0; padding: 4px; list-style: none; box-sizing: border-box;
 	}
 	.menu button {
 		display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h);
