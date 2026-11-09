@@ -17,6 +17,7 @@
 
 	let tab = $state('overview');
 	let open = $state<string[]>(['a']);
+	let nativeOpen = $state<string[]>(['q1']);
 	let checked = $state<string[]>([]);
 	let active = $state<string>();
 	let size = $state(40);
@@ -52,6 +53,13 @@
 	<Accordion multiple bind:open items={[{ id: 'a', title: 'Networking' }, { id: 'b', title: 'Storage' }, { id: 'c', title: 'Danger zone' }]}>
 		{#snippet body(id)}<p style="margin:0">Details for <strong>{id}</strong>. Open: {open.join(', ') || 'none'}.</p>{/snippet}
 	</Accordion>
+
+	<h2>Accordion, native &lt;details&gt; (works without JavaScript; find-in-page opens items)</h2>
+	<div data-testid="native-acc">
+		<Accordion native bind:open={nativeOpen} items={[{ id: 'q1', title: 'Can it tell me if my piano needs tuning?' }, { id: 'q2', title: 'Does it work offline?' }]}>
+			{#snippet body(id)}<p style="margin:0">Answer for <strong>{id}</strong>.</p>{/snippet}
+		</Accordion>
+	</div>
 
 	<h2>Split panes (nested, drag or use arrow keys; double-click resets)</h2>
 	<div class="split">

@@ -265,3 +265,27 @@ describe('server output shape', () => {
 		assert.match(mk('ChatThread', { count: 2, streaming: false }), /role="log"/);
 	});
 });
+
+describe('Accordion native mode', () => {
+	test('renders <details><summary> with the open attribute for open ids, a shared name when exclusive, and no region/button markup', () => {
+		const html = mk('Accordion', { native: true, multiple: false, open: ['b'] });
+		assertSane(html, 'Accordion native');
+		assert.equal((html.match(/<details/g) ?? []).length, 3);
+		assert.equal((html.match(/<summary/g) ?? []).length, 3);
+		assert.equal((html.match(/<details[^>]*\sopen(?=[\s>=])/g) ?? []).length, 1, 'only the open item carries `open`');
+		assert.match(html, /<details[^>]*open[^>]*>\s*<summary[^>]*>[\s\S]*?Bravo/);
+		const names = [...html.matchAll(/<details[^>]*\bname="([^"]+)"/g)].map((m) => m[1]);
+		assert.equal(names.length, 3);
+		assert.equal(new Set(names).size, 1);
+		assert.ok(!/role="region"|<button/.test(html));
+		assert.match(html, /Body a/, 'closed content is in the markup, so find-in-page can reach it');
+	});
+	test('multiple has no name; a custom name and a rich title snippet are honoured', () => {
+		assert.ok(!/<details[^>]*\bname=/.test(mk('Accordion', { native: true, multiple: true, open: [] })));
+		assert.match(mk('Accordion', { native: true, multiple: false, open: [], groupName: 'faq' }), /<details[^>]*name="faq"/);
+		assert.match(mk('Accordion', { native: true, richTitle: true, open: [] }), /<summary[^>]*>[\s\S]*?<em data-testid="rt-a">Rich a<\/em>/);
+	});
+	test('disabled items are marked aria-disabled and removed from the tab order', () => {
+		assert.match(mk('Accordion', { native: true, multiple: true, open: [], disabledItem: true }), /<summary[^>]*aria-disabled="true"[^>]*tabindex="-1"|<summary[^>]*tabindex="-1"[^>]*aria-disabled="true"/);
+	});
+});
