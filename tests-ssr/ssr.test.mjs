@@ -289,3 +289,44 @@ describe('Accordion native mode', () => {
 		assert.match(mk('Accordion', { native: true, multiple: true, open: [], disabledItem: true }), /<summary[^>]*aria-disabled="true"[^>]*tabindex="-1"|<summary[^>]*tabindex="-1"[^>]*aria-disabled="true"/);
 	});
 });
+
+describe('Scroller, Stat and Prose on the server', () => {
+	const base = { theme: 'light', density: 'default', narrow: false };
+	test('Scroller renders a named, unfocusable region and no buttons (overflow is only known in the browser)', () => {
+		const html = mk('Scroller', { ...base, snap: 'center', controls: true, fade: true, itemWidth: '160px', gap: 4, count: 5, wrapped: false });
+		assert.match(html, /role="region"/);
+		assert.match(html, /aria-label="Screenshots"/);
+		assert.doesNotMatch(html, /tabindex/);
+		assert.doesNotMatch(html, /<button/);
+		assert.match(html, /data-snap="center"/);
+		assert.match(html, /data-overflow="false"/);
+		assert.match(html, /--_item: 160px/);
+		assert.match(html, /--_gap: var\(--tr-space-4\)/);
+		assert.equal((html.match(/<img/g) ?? []).length, 5);
+	});
+	test('Scroller without itemWidth leaves the items at their natural width', () => {
+		const html = mk('Scroller', { ...base, theme: 'dark', density: 'compact', narrow: true, snap: 'none', controls: false, fade: false, itemWidth: 'none', gap: 1, count: 1, wrapped: true });
+		assert.doesNotMatch(html, /--_item/);
+		assert.doesNotMatch(html, /data-fixed/);
+		assert.match(html, /<figure/);
+	});
+	test('Stat renders the value then the label in a plain div without a role', () => {
+		const html = mk('Stat', { ...base, content: 'string', tone: 'primary', size: 'lg', align: 'center' });
+		assert.match(html, /<div[^>]*class="stat[^"]*"[^>]*data-tone="primary"[^>]*data-size="lg"[^>]*data-align="center"/);
+		assert.doesNotMatch(html, /role=/);
+		assert.ok(html.indexOf('2,300+') < html.indexOf('songs built in'));
+	});
+	test('Stat renders a snippet value and children', () => {
+		const html = mk('Stat', { ...base, content: 'snippet', tone: 'default', size: 'md', align: 'start' });
+		assert.match(html, /2,300<sup>\+<\/sup>/);
+		assert.match(html, /songs built in/);
+	});
+	test('Prose renders its element, size, wrap and max width, and passes children through', () => {
+		const html = mk('Prose', { ...base, as: 'article', size: 'lg', maxWidth: '40ch', wrap: true });
+		assert.match(html, /<article[^>]*class="prose[^"]*"[^>]*data-size="lg"[^>]*data-wrap="true"[^>]*style="max-width: 40ch; "/);
+		assert.match(html, /<h1>Title<\/h1>/);
+		assert.match(html, /<table>/);
+		const plain = mk('Prose', { ...base, as: 'div', size: 'md', maxWidth: 'none', wrap: false });
+		assert.doesNotMatch(plain, /class="prose[^"]*"[^>]*style="max-width/);
+	});
+});
