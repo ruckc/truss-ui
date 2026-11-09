@@ -140,6 +140,7 @@ export const meta = {
 	ToolCall: ['Chat', 'A compact row for a tool call with a status icon and text label (pending, in progress, completed, failed) and optional expandable details.', CHAT],
 	ChatComposer: ['Chat', 'An auto-growing message box with a send button: Enter sends and Shift+Enter adds a newline (or Ctrl/Cmd+Enter to send), IME-safe, with a busy state and room for extra actions.', CHAT],
 	ChatStatus: ['Chat', 'An inline status line such as "Thinking…" with a spinner, or an error (role=alert).', CHAT],
+	QuestionAnswers: ['Chat', 'A read-only record of an answered QuestionForm, tinted and aligned like the user\'s own message ("You answered"), with a declined state and unanswered questions; built from the same Question[] and QuestionAnswer[] types so stored answers can be shown again.', CHAT],
 	QuestionForm: ['Chat', 'A multi-question form shown one question per page: single or multiple choice with option descriptions, an Other free-text answer, optional questions, Back/Next, a review page with edit links, Submit and Skip. Fully keyboard operable and usable in a 320px sidebar.', CHAT],
 
 	// Foundations
@@ -197,7 +198,8 @@ export const files = {
 	ToolCall: 'packages/chat/src/lib/ToolCall.svelte',
 	ChatComposer: 'packages/chat/src/lib/ChatComposer.svelte',
 	ChatStatus: 'packages/chat/src/lib/ChatStatus.svelte',
-	QuestionForm: 'packages/chat/src/lib/QuestionForm.svelte'
+	QuestionForm: 'packages/chat/src/lib/QuestionForm.svelte',
+	QuestionAnswers: 'packages/chat/src/lib/QuestionAnswers.svelte'
 };
 
 export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Chat', 'Charts', 'Graph', 'Maps', 'Code'];

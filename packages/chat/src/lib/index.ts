@@ -5,5 +5,6 @@ export { default as ToolCalls } from './ToolCalls.svelte';
 export { default as ChatComposer } from './ChatComposer.svelte';
 export { default as ChatStatus } from './ChatStatus.svelte';
 export { default as QuestionForm } from './QuestionForm.svelte';
+export { default as QuestionAnswers } from './QuestionAnswers.svelte';
 export type { Question, QuestionAnswer } from './QuestionForm.svelte';
 export { formatToolName, previewInput, formatValue } from './chat.js';
