@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, coverageReport } from './fixtures';
 import { wanted } from './helpers';
 
 // Accordion: wrapped titles (truss-ui#129) and the native <details> mode (truss-ui#127).
@@ -190,6 +190,86 @@ if (wanted('Accordion')) {
 			await acc.locator('summary').nth(1).click(); // native toggle, no script involved
 			await expect(acc.getByText('Answer for q2')).toBeVisible();
 			await ctx.close();
+		});
+	});
+
+	// truss-ui#130: items a visitor opens natively before the scripts arrive must survive hydration.
+	test.describe('Accordion native mode opened before hydration', () => {
+		const BASE = `http://localhost:${process.env.PW_PORT ?? 5199}`;
+		async function early(browser: import('@playwright/test').Browser) {
+			const ctx = await browser.newContext({ baseURL: BASE });
+			const page = await ctx.newPage();
+			const cover = process.env.COVERAGE === '1';
+			if (cover) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+			let release!: () => void;
+			const gate = new Promise<void>((r) => (release = r));
+			await page.route('**/*', async (route) => {
+				if (route.request().resourceType() === 'script') await gate;
+				await route.continue();
+			});
+			await page.goto('/__ssr', { waitUntil: 'commit' });
+			await page.locator('[data-testid="acc-bound"] details').first().waitFor({ state: 'attached' });
+			const hydrated = async () => { release(); await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' }); };
+			const done = async () => {
+				if (cover) {
+					const mcr = coverageReport(`acc-early-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+					await mcr.add(await page.coverage.stopJSCoverage());
+					await mcr.generate();
+				}
+				await ctx.close();
+			};
+			return { ctx: { close: done }, page, hydrated };
+		}
+		const openState = (page: import('@playwright/test').Page, id: string) => page.locator(`[data-testid="${id}"] details`).evaluateAll((d) => d.map((e) => (e as HTMLDetailsElement).open));
+
+		test('a bound open and ontoggle adopt the items opened before hydration', async ({ browser }) => {
+			const { ctx, page, hydrated } = await early(browser);
+			try {
+				const sums = page.locator('[data-testid="acc-bound"] summary');
+				await sums.nth(0).click();
+				await sums.nth(2).click();
+				expect(await openState(page, 'acc-bound')).toEqual([true, false, true, false]);
+				await hydrated();
+				expect(await openState(page, 'acc-bound')).toEqual([true, false, true, false]);
+				await expect(page.getByTestId('acc-bound-val')).toHaveText('a,c');
+				await expect(page.getByTestId('acc-log')).toHaveText('a:true c:true');
+				await sums.nth(1).click(); // still interactive afterwards
+				await expect(page.getByTestId('acc-bound-val')).toHaveText('a,c,b');
+			} finally { await ctx.close(); }
+		});
+
+		test('an unbound accordion keeps the items opened before hydration', async ({ browser }) => {
+			const { ctx, page, hydrated } = await early(browser);
+			try {
+				const sums = page.locator('[data-testid="acc-unbound"] summary');
+				await sums.nth(1).click();
+				await sums.nth(3).click();
+				await hydrated();
+				expect(await openState(page, 'acc-unbound')).toEqual([false, true, false, true]);
+				await sums.nth(1).click();
+				expect(await openState(page, 'acc-unbound')).toEqual([false, false, false, true]);
+			} finally { await ctx.close(); }
+		});
+
+		test('exclusive mode prefers the item the visitor opened over the initial open', async ({ browser }) => {
+			const { ctx, page, hydrated } = await early(browser);
+			try {
+				expect(await openState(page, 'acc-excl')).toEqual([true, false, false, false]);
+				await page.locator('[data-testid="acc-excl"] summary').nth(2).click();
+				expect(await openState(page, 'acc-excl')).toEqual([false, false, true, false]);
+				await hydrated();
+				expect(await openState(page, 'acc-excl')).toEqual([false, false, true, false]);
+				await expect(page.getByTestId('acc-excl-val')).toHaveText('c');
+			} finally { await ctx.close(); }
+		});
+
+		test('untouched items stay as rendered and fire no ontoggle', async ({ browser }) => {
+			const { ctx, page, hydrated } = await early(browser);
+			try {
+				await hydrated();
+				expect(await openState(page, 'acc-excl')).toEqual([true, false, false, false]);
+				await expect(page.getByTestId('acc-log')).toHaveText('');
+			} finally { await ctx.close(); }
 		});
 	});
 }
