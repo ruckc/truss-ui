@@ -76,8 +76,9 @@ if (wanted('Scroller'))
 			await expect(region).toHaveAttribute('data-fade-start', 'true');
 			await expect(region).toHaveAttribute('data-fade-end', 'true');
 			expect(await region.evaluate((n) => getComputedStyle(n).maskImage)).toContain('linear-gradient');
-			for (let k = 0; k < 6 && (await next.isEnabled()); k++) {
-				await next.click();
+			// a smooth scroll still running can reach the end (disabling Next) between the check and the click
+			for (let k = 0; k < 8 && (await next.isEnabled()); k++) {
+				await next.click({ timeout: 1000 }).catch(() => {});
 				await h.page.waitForTimeout(450);
 			}
 			await expect(next).toBeDisabled();
@@ -89,7 +90,8 @@ if (wanted('Scroller'))
 		test('fade can be turned off, and only one side fades at the start', async ({ h }) => {
 			await h.mount('Scroller', { itemWidth: '160px', count: 5, fade: true });
 			const region = h.stage.getByRole('region', { name: 'Screenshots' });
-			expect(await region.evaluate((n) => getComputedStyle(n).maskImage)).toContain('linear-gradient');
+			// overflow is measured by a ResizeObserver, so the fade can appear a frame later
+			await expect.poll(() => region.evaluate((n) => getComputedStyle(n).maskImage)).toContain('linear-gradient');
 			await h.mount('Scroller', { itemWidth: '160px', count: 5, fade: false });
 			expect(await h.stage.getByRole('region').evaluate((n) => getComputedStyle(n).maskImage)).toBe('none');
 		});

@@ -158,6 +158,8 @@ if (wanted('DensityChart')) {
 			await expect(h.stage.locator('.tip .head')).toHaveCount(0);
 			await h.mount('DensityChart', { ...D, tooltip: true });
 			const c = await box(h);
+			// the pointer is already at that spot: a move to the same place fires no pointermove, so leave first
+			await h.page.mouse.move(0, 0);
 			await h.page.mouse.move(c.x + 48 + (c.w - 64) / 2, c.y + 32 + (c.h - 60) / 2);
 			await expect(h.stage.locator('[data-testid=dc-tip]')).toHaveText(/^bin \d+$/);
 		});
