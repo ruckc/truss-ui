@@ -1,3 +1,11 @@
+## [1.18.3](https://github.com/ruckc/truss-ui/compare/v1.18.2...v1.18.3) (2026-11-09)
+
+### Bug Fixes
+
+* **card:** clip only the media to the rounded corners ([c161d19](https://github.com/ruckc/truss-ui/commit/c161d19813cc85f3758227adb41cc8a231cd0fbf))
+* **colorpicker:** name the swatch after its label ([e833dad](https://github.com/ruckc/truss-ui/commit/e833dadaa0cc358fec95f3d0760c5103aa51f3d7)), closes [#132](https://github.com/ruckc/truss-ui/issues/132)
+* field and menu popovers escape clipping ancestors ([d01d3e7](https://github.com/ruckc/truss-ui/commit/d01d3e75c55ff1dafb8a1c05baa2a2b4512470b7))
+
 ## [1.18.2](https://github.com/ruckc/truss-ui/compare/v1.18.1...v1.18.2) (2026-11-09)
 
 ## [1.18.1](https://github.com/ruckc/truss-ui/compare/v1.18.0...v1.18.1) (2026-11-09)
