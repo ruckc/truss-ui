@@ -101,7 +101,7 @@
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-anchor">
 		<div class="tr-control" data-invalid={!!error || bad} data-disabled={disabled}>
-			<button type="button" class="sw" {disabled} aria-label="Open color picker" aria-haspopup="dialog" aria-expanded={open} onclick={() => (open = !open)}>
+			<button type="button" class="sw" {disabled} aria-label={label ? `Open ${label} color picker` : 'Open color picker'} aria-haspopup="dialog" aria-expanded={open} onclick={() => (open = !open)}>
 				<span class="chk"></span><span class="col" style:background={value}></span>
 			</button>
 			<input class="tr-bare mono" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} spellcheck="false" autocomplete="off" maxlength="9"

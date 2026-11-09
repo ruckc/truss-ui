@@ -342,7 +342,7 @@ test.describe('ColorPicker (edge paths)', () => {
 
 	test('keyboard on the area, hue and opacity rails (with Shift, Home, End)', async ({ h }) => {
 		await h.mount('ColorPicker', { alpha: true, swatches: true, value: '#e87ba4cc' });
-		await h.stage.getByRole('button', { name: 'Open color picker' }).click();
+		await h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ }).click();
 		const sv = h.stage.getByRole('slider', { name: 'Saturation and brightness' });
 		const hue = h.stage.getByRole('slider', { name: 'Hue' });
 		const op = h.stage.getByRole('slider', { name: 'Opacity' });
@@ -378,7 +378,7 @@ test.describe('ColorPicker (edge paths)', () => {
 
 	test('pointer drag on area, hue and opacity rails; swatches; achromatic colours keep their hue', async ({ h }) => {
 		await h.mount('ColorPicker', { alpha: true, swatches: true, value: '#1f5fbf' });
-		await h.stage.getByRole('button', { name: 'Open color picker' }).click();
+		await h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ }).click();
 		const drag = async (name: string, from: [number, number], to: [number, number]) => {
 			const box = (await h.stage.getByRole('slider', { name }).boundingBox())!;
 			await h.page.mouse.move(box.x + box.width * from[0], box.y + box.height * from[1]);
@@ -411,7 +411,7 @@ test.describe('ColorPicker (edge paths)', () => {
 
 	test('eyedropper: picks a colour, ignores cancellation, and is absent when unsupported', async ({ h }) => {
 		await h.mount('ColorPicker', { swatches: true, value: '#1f5fbf' });
-		await h.stage.getByRole('button', { name: 'Open color picker' }).click();
+		await h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ }).click();
 		const btn = h.stage.getByRole('button', { name: 'Pick color from screen' });
 		await expect(btn).toBeVisible();
 		await stubDropper(h.page, '#00ff00');
@@ -433,7 +433,7 @@ test.describe('ColorPicker (edge paths)', () => {
 
 	test('disabled: the swatch and input are inert', async ({ h }) => {
 		await h.mount('ColorPicker', { disabled: true, value: '#1f5fbf' });
-		await expect(h.stage.getByRole('button', { name: 'Open color picker' })).toBeDisabled();
+		await expect(h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ })).toBeDisabled();
 		await expect(h.stage.locator('input')).toBeDisabled();
 	});
 });
@@ -1081,7 +1081,7 @@ test.describe('ColorPicker (non-alpha, odd external values)', () => {
 	test('an unparseable or empty external value leaves the picker usable; grey text keeps the hue', async ({ h }) => {
 		for (const value of ['zzz', '']) {
 			await h.mount('ColorPicker', { swatches: true, value });
-			await h.stage.getByRole('button', { name: 'Open color picker' }).click();
+			await h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ }).click();
 			const input = h.stage.locator('input').first();
 			await input.fill('#808080');
 			await input.press('Enter');

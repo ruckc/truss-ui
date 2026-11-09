@@ -62,7 +62,7 @@ test.describe('ColorPicker (remaining paths)', () => {
 
 	test('an external change to a grey keeps the hue the user had chosen', async ({ h }) => {
 		await h.mount('ColorPicker', { value: '#e34948' });
-		await h.stage.getByRole('button', { name: 'Open color picker' }).click();
+		await h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ }).click();
 		const hue = h.stage.getByRole('slider', { name: 'Hue' });
 		const before = await hue.getAttribute('aria-valuenow');
 		await h.set('value', '#808080');
@@ -75,7 +75,7 @@ test.describe('ColorPicker (remaining paths)', () => {
 
 	test('dragging does nothing when the picker is disabled while its panel is open', async ({ h }) => {
 		await h.mount('ColorPicker', { value: '#1f5fbf' }, { bind: ['disabled'] });
-		await h.stage.getByRole('button', { name: 'Open color picker' }).click();
+		await h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ }).click();
 		const hue = h.stage.getByRole('slider', { name: 'Hue' });
 		await expect(hue).toBeVisible();
 		await h.set('disabled', true);
@@ -94,7 +94,7 @@ test.describe('ColorPicker (remaining paths)', () => {
 		});
 		try {
 			await h.mount('ColorPicker', { swatches: true, value: '#1f5fbf' });
-			await h.stage.getByRole('button', { name: 'Open color picker' }).click();
+			await h.stage.getByRole('button', { name: /^Open (.+ )?color picker$/ }).click();
 			await expect(h.stage.getByRole('slider', { name: 'Hue' })).toBeVisible();
 			await expect(h.stage.getByRole('button', { name: 'Pick color from screen' })).toHaveCount(0);
 		} finally {
