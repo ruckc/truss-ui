@@ -1,3 +1,17 @@
+## [1.17.0](https://github.com/ruckc/truss-ui/compare/v1.16.0...v1.17.0) (2026-11-09)
+
+### Features
+
+* **accordion:** native <details> mode, title snippet, ontoggle; header grows with wrapped titles ([a91b7c1](https://github.com/ruckc/truss-ui/commit/a91b7c1b27ad795fa3c0569fad9934ebdca5c4b3)), closes [#127](https://github.com/ruckc/truss-ui/issues/127) [#129](https://github.com/ruckc/truss-ui/issues/129)
+* **image:** accept a custom picture child, add position, and stay visible before hydration ([c45aada](https://github.com/ruckc/truss-ui/commit/c45aadae714f24f47752fb7c918b3a0d69b78f72)), closes [#123](https://github.com/ruckc/truss-ui/issues/123)
+* **prose:** token-styled wrapper for raw HTML ([ff3625a](https://github.com/ruckc/truss-ui/commit/ff3625a340fa95012fa2ecc1fdeb81f709a5a4ca)), closes [#126](https://github.com/ruckc/truss-ui/issues/126)
+* **scroller:** horizontal scroll-snap strip for screenshots and media ([26c17b0](https://github.com/ruckc/truss-ui/commit/26c17b0339c25fceadeeeac6cb04406242c69e9f)), closes [#124](https://github.com/ruckc/truss-ui/issues/124)
+* **stat:** marketing-style value and label ([d256e3c](https://github.com/ruckc/truss-ui/commit/d256e3c13a3dd639dcdf329d9b088cf1145a8518)), closes [#125](https://github.com/ruckc/truss-ui/issues/125)
+
+### Bug Fixes
+
+* **navbar:** lazy-load the Drawer and paint collapseBelow correctly on first render ([3c11ef0](https://github.com/ruckc/truss-ui/commit/3c11ef07f98dac4a3c582ebeb75d47b8965339b4)), closes [#128](https://github.com/ruckc/truss-ui/issues/128)
+
 ## [1.16.0](https://github.com/ruckc/truss-ui/compare/v1.15.0...v1.16.0) (2026-11-09)
 
 ### Features
