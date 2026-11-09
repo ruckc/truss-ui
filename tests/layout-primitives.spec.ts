@@ -172,8 +172,10 @@ if (wanted('Card'))
 			expect(Math.round(mb.x - cb.x)).toBe(1); // only the border
 			expect(Math.round(cb.x + cb.width - (mb.x + mb.width))).toBe(1);
 			expect(Math.round(mb.y - cb.y)).toBe(1);
-			const cs = await card.evaluate((n) => { const s = getComputedStyle(n); return { o: s.overflow, r: s.borderTopLeftRadius }; });
+			// only the media wrapper clips (#132), so a popover in the card is not cut off
+			const cs = await h.stage.locator('.media').evaluate((n) => { const s = getComputedStyle(n); return { o: s.overflow, r: s.borderTopLeftRadius }; });
 			expect(cs.o).toBe('hidden');
+			expect(await card.evaluate((n) => getComputedStyle(n).overflow)).toBe('visible');
 			expect(parseFloat(cs.r)).toBeGreaterThan(0);
 			// media sits above the body
 			const bb = (await h.stage.locator('.bd').boundingBox())!;
