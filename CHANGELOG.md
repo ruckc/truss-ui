@@ -1,3 +1,11 @@
+## [1.20.0](https://github.com/ruckc/truss-ui/compare/v1.19.0...v1.20.0) (2026-11-09)
+
+### Features
+
+* **code:** configureCodeEditor() app-wide editor defaults ([5370aed](https://github.com/ruckc/truss-ui/commit/5370aed4004c5123f0e11ab31ee59339a391e2fe)), closes [#134](https://github.com/ruckc/truss-ui/issues/134)
+* **code:** MergeView load(side), stable ids on the diff Expand buttons ([d38c874](https://github.com/ruckc/truss-ui/commit/d38c87446021d767eb267ec19262866278011883))
+* **formdialog:** testid prefix, async load on open, document required select default ([ab6513d](https://github.com/ruckc/truss-ui/commit/ab6513db9bdd16390d4439510fcbcb1f8ea23a98))
+
 ## [1.19.0](https://github.com/ruckc/truss-ui/compare/v1.18.4...v1.19.0) (2026-11-09)
 
 ### Features
