@@ -1,3 +1,27 @@
+## [1.19.0](https://github.com/ruckc/truss-ui/compare/v1.18.4...v1.19.0) (2026-11-09)
+
+### Features
+
+* **callout:** forward rest attributes and allow a role override ([2df8e6c](https://github.com/ruckc/truss-ui/commit/2df8e6c7cf1b515ae14ad5fd6cad2989e05ac196)), closes [#139](https://github.com/ruckc/truss-ui/issues/139)
+* **chat:** ChatComposer focus(), select(), onkeydown hook and trim option ([0964124](https://github.com/ruckc/truss-ui/commit/09641246e1cdbed20e387eb3302e9f5c3def7f88)), closes [#136](https://github.com/ruckc/truss-ui/issues/136)
+* **chat:** QuestionAnswers read-only answered state ([58ad3fb](https://github.com/ruckc/truss-ui/commit/58ad3fb3853750567932cb8f4fdde81a83b69eb0)), closes [#152](https://github.com/ruckc/truss-ui/issues/152)
+* **chat:** QuestionForm tabs mode, review option and attention frame ([ababc89](https://github.com/ruckc/truss-ui/commit/ababc89e9413dd328dd683b54bdf082adb6eb70d)), closes [#138](https://github.com/ruckc/truss-ui/issues/138) [#151](https://github.com/ruckc/truss-ui/issues/151)
+* **chat:** ToolCall leading snippet, maxOutputLines and inputOpen ([ff04ad5](https://github.com/ruckc/truss-ui/commit/ff04ad54a1db59ebd8eb546431132bce0e5925ac)), closes [#137](https://github.com/ruckc/truss-ui/issues/137)
+* **checkbox-group:** labelled fieldset of checkboxes (plus shared harness, tests and docs for [#143](https://github.com/ruckc/truss-ui/issues/143)/[#144](https://github.com/ruckc/truss-ui/issues/144)) ([5d45fdb](https://github.com/ruckc/truss-ui/commit/5d45fdb1ac81bd7398ecc9d869ec090139684f0c)), closes [#149](https://github.com/ruckc/truss-ui/issues/149)
+* **code:** make monaco-editor optional and add PatchText ([03e18e1](https://github.com/ruckc/truss-ui/commit/03e18e12dafbbdd2ea9f89bb88d04ed444dab072)), closes [#142](https://github.com/ruckc/truss-ui/issues/142) [#150](https://github.com/ruckc/truss-ui/issues/150)
+* **combobox:** bind:text, oninput and onkeydown for typed text ([19ca474](https://github.com/ruckc/truss-ui/commit/19ca474437e59ae7d1c0aacee505e4370a99e22c)), closes [#144](https://github.com/ruckc/truss-ui/issues/144)
+* **dialog:** closable, closeOnBackdrop, closeOnEscape and a beforeclose veto ([afc25c9](https://github.com/ruckc/truss-ui/commit/afc25c9211128189872644c4100e47f194e2c021)), closes [#135](https://github.com/ruckc/truss-ui/issues/135)
+* **progressbar:** role=meter and valueText (aria-valuetext) ([3415981](https://github.com/ruckc/truss-ui/commit/3415981f56e13a13ca6e28e34c4a1ee382fc1354)), closes [#146](https://github.com/ruckc/truss-ui/issues/146) [#135](https://github.com/ruckc/truss-ui/issues/135) [#140](https://github.com/ruckc/truss-ui/issues/140) [#139](https://github.com/ruckc/truss-ui/issues/139) [#148](https://github.com/ruckc/truss-ui/issues/148)
+* **reorder-list:** add a selectable, reorderable ReorderList ([19ddc49](https://github.com/ruckc/truss-ui/commit/19ddc49f1a50e0dd3877983b7de3df7cc25f363f)), closes [#145](https://github.com/ruckc/truss-ui/issues/145)
+* **select:** option groups, and ariaLabel wins over a visible label ([3b6a383](https://github.com/ruckc/truss-ui/commit/3b6a383771955f24198e007dfefc44e3fd17ee07)), closes [#140](https://github.com/ruckc/truss-ui/issues/140)
+* **table:** add a static Table primitive ([bad8a37](https://github.com/ruckc/truss-ui/commit/bad8a37704fcdabc1947b5cd437a4226179cdd89)), closes [#141](https://github.com/ruckc/truss-ui/issues/141)
+* **tabs:** tabId prop exposes tab DOM ids for headless panels ([d6f6f75](https://github.com/ruckc/truss-ui/commit/d6f6f754fc7c98e672235166e8195235eacf08fc)), closes [#147](https://github.com/ruckc/truss-ui/issues/147)
+* **tag-input:** suggestion chips and per-tag note/warn ([17af033](https://github.com/ruckc/truss-ui/commit/17af03383f342201e3da8199e1980b86604f3315)), closes [#143](https://github.com/ruckc/truss-ui/issues/143)
+
+### Bug Fixes
+
+* Select, Popover and Dialog mount and open in jsdom; add @ruckc/truss-ui/testing ([3185bf9](https://github.com/ruckc/truss-ui/commit/3185bf95c6e612700cdc5443c49759fc66cb7615)), closes [#146](https://github.com/ruckc/truss-ui/issues/146)
+
 ## [1.18.4](https://github.com/ruckc/truss-ui/compare/v1.18.3...v1.18.4) (2026-11-09)
 
 ### Bug Fixes
