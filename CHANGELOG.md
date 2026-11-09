@@ -1,3 +1,9 @@
+## [1.17.1](https://github.com/ruckc/truss-ui/compare/v1.17.0...v1.17.1) (2026-11-09)
+
+### Bug Fixes
+
+* **accordion:** keep native items opened before hydration ([027d2a9](https://github.com/ruckc/truss-ui/commit/027d2a923d368e1c715ce4289807afa20fddd538)), closes [#130](https://github.com/ruckc/truss-ui/issues/130)
+
 ## [1.17.0](https://github.com/ruckc/truss-ui/compare/v1.16.0...v1.17.0) (2026-11-09)
 
 ### Features
