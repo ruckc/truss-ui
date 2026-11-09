@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-ol",
-	"version": "1.14.0",
+	"version": "1.15.0",
 	"description": "OpenLayers map styled with Truss UI",
 	"type": "module",
 	"license": "MIT",

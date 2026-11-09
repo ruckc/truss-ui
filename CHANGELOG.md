@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/ruckc/truss-ui/compare/v1.14.0...v1.15.0) (2026-11-09)
+
+### Features
+
+* **textarea:** mono variant and minRows/maxRows ([d320499](https://github.com/ruckc/truss-ui/commit/d320499ac348732723c21209e2e6534eee6a66ce)), closes [#120](https://github.com/ruckc/truss-ui/issues/120)
+
 ## [1.14.0](https://github.com/ruckc/truss-ui/compare/v1.13.0...v1.14.0) (2026-11-08)
 
 ### Features
