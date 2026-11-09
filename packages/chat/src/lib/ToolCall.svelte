@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, type Snippet } from 'svelte';
+	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, Dialog, Icon, Tooltip } from '@ruckc/truss-ui';
 	import { formatValue, previewInput } from './chat.js';
@@ -17,6 +17,9 @@
 		error,
 		open = $bindable(false),
 		details,
+		leading,
+		maxOutputLines,
+		inputOpen = true,
 		class: klass = '',
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
@@ -45,6 +48,12 @@
 		 * - A `Snippet` is a custom body (shown after the status line, before the Input, Output and Error sections) and uses the default mode for the variant.
 		 */
 		details?: 'dialog' | 'inline' | Snippet;
+		/** Content shown before the name, e.g. an icon per tool kind. Sits beside the status icon (the status stays visible, it is not replaced). */
+		leading?: Snippet;
+		/** Show at most this many lines of the Output and the Input, with a "Show all (N more lines)" button that toggles the rest (`aria-expanded`, linked to the text). Unset shows everything. */
+		maxOutputLines?: number;
+		/** Whether the Input section starts unfolded. With `false` it is a "Show input" / "Hide input" disclosure. */
+		inputOpen?: boolean;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
 	} = $props();
@@ -65,6 +74,15 @@
 			!!error && { key: 'error', title: 'Error', text: error }
 		].filter((s) => !!s)
 	);
+	const limit = $derived(maxOutputLines !== undefined && maxOutputLines >= 1 ? Math.floor(maxOutputLines) : undefined);
+	let expanded = $state<Record<string, boolean>>({});
+	let inputShown = $state(untrack(() => inputOpen));
+	const cut = (text: string, key: string) => {
+		const lines = text.split('\n');
+		if (limit === undefined || lines.length <= limit) return { text, hidden: 0, open: false };
+		const open = !!expanded[key];
+		return { text: open ? text : lines.slice(0, limit).join('\n'), hidden: lines.length - limit, open };
+	};
 	const hasBody = $derived(!!custom || sections.length > 0);
 	const preview = $derived(previewInput(input));
 	const tip = $derived(preview ? `${statusText}: ${preview}` : statusText);
@@ -98,16 +116,32 @@
 	<span class="icon"><Icon name={ICONS[status]} spin={status === 'in_progress'} /></span>
 {/snippet}
 
+{#snippet lead()}
+	{@render icon()}{#if leading}<span class="leading">{@render leading()}</span>{/if}
+{/snippet}
+
 {#snippet body()}
 	<p class="line">Status: <strong>{statusText}</strong></p>
 	{#if custom}{@render custom()}{/if}
 	{#each sections as s (s.key)}
+		{@const c = cut(s.text, s.key)}
+		{@const folded = s.key === 'input' && !inputShown}
 		<section class="sec" data-section={s.key}>
 			<div class="sec-head">
 				<span class="sec-title">{s.title}</span>
-				<Button variant="minimal" size="sm" icon={copied?.key === s.key && copied.ok ? 'tick' : 'copy'} aria-label="Copy {s.title.toLowerCase()}" onclick={() => copy(s.key, s.text)} />
+				<span class="sec-actions">
+					{#if s.key === 'input' && !inputOpen}
+						<Button variant="minimal" size="sm" aria-expanded={inputShown} aria-controls="{uid}-{s.key}" onclick={() => (inputShown = !inputShown)}>{inputShown ? 'Hide input' : 'Show input'}</Button>
+					{/if}
+					<Button variant="minimal" size="sm" icon={copied?.key === s.key && copied.ok ? 'tick' : 'copy'} aria-label="Copy {s.title.toLowerCase()}" onclick={() => copy(s.key, s.text)} />
+				</span>
 			</div>
-			<pre {@attach focusable} role="region" aria-label={s.title}>{s.text}</pre>
+			{#if !folded}
+				<pre id="{uid}-{s.key}" {@attach focusable} role="region" aria-label={s.title}>{c.text}</pre>
+				{#if c.hidden}
+					<Button variant="minimal" size="sm" aria-expanded={c.open} aria-controls="{uid}-{s.key}" onclick={() => (expanded[s.key] = !c.open)}>{c.open ? 'Show less' : `Show all (${c.hidden} more ${c.hidden === 1 ? 'line' : 'lines'})`}</Button>
+				{/if}
+			{/if}
 		</section>
 	{/each}
 	<span class="tr-visually-hidden" role="status" aria-live="polite">{copied ? (copied.ok ? 'Copied' : 'Copy failed') : ''}</span>
@@ -126,10 +160,10 @@
 					aria-controls={mode === 'inline' ? `${uid}-details` : undefined}
 					onclick={() => (open = !open)}
 				>
-					{@render icon()}<span class="name">{shown}</span>
+					{@render lead()}<span class="name">{shown}</span>
 				</button>
 			{:else}
-				<span class="chip" role="group" aria-label="{shown}, {statusText}">{@render icon()}<span class="name">{shown}</span></span>
+				<span class="chip" role="group" aria-label="{shown}, {statusText}">{@render lead()}<span class="name">{shown}</span></span>
 			{/if}
 		</Tooltip>
 	{:else if hasBody}
@@ -141,11 +175,11 @@
 			aria-controls={mode === 'inline' ? `${uid}-details` : undefined}
 			onclick={() => (open = !open)}
 		>
-			{@render icon()}<span class="name">{shown}</span><span class="status">{statusText}</span>
+			{@render lead()}<span class="name">{shown}</span><span class="status">{statusText}</span>
 			{#if mode === 'inline'}<span class="chev" data-open={open}><Icon name="chevron-down" /></span>{/if}
 		</button>
 	{:else}
-		<div class="row">{@render icon()}<span class="name">{shown}</span><span class="status">{statusText}</span></div>
+		<div class="row">{@render lead()}<span class="name">{shown}</span><span class="status">{statusText}</span></div>
 	{/if}
 	{#if hasBody && mode === 'inline' && open}
 		<div class="details" id="{uid}-details">{@render body()}</div>
@@ -166,6 +200,8 @@
 	button.row { cursor: pointer; border-radius: var(--tr-radius-md); }
 	button.row:hover { background: var(--tr-surface-container); }
 	button.row:focus-visible, button.chip:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	.leading { display: inline-flex; flex: none; color: var(--tr-on-surface-variant); }
+	.sec-actions { display: inline-flex; align-items: center; gap: var(--tr-space-1); }
 	.icon { display: inline-flex; flex: none; color: var(--tr-on-surface-variant); }
 	[data-status='completed'] .icon { color: var(--tr-success); }
 	[data-status='failed'] .icon { color: var(--tr-danger); }

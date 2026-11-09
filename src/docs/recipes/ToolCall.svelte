@@ -11,6 +11,11 @@
 <!-- expandable details: a disclosure button with aria-expanded -->
 <ToolCall name="read_file" status="completed" bind:open>
   {#snippet details()}<pre>{JSON.stringify(args, null, 2)}</pre>{/snippet}
+</ToolCall>
+
+<!-- a leading icon per tool kind, long output cut to 12 lines with a "Show all (N more lines)" toggle, Input folded at first -->
+<ToolCall name="Run tests" status="completed" output={out} maxOutputLines={12} inputOpen={false} input={args}>
+  {#snippet leading()}<Icon name="terminal" />{/snippet}
 </ToolCall>`;
 	const input = { path: 'src/auth.ts', options: { encoding: 'utf8', lines: [1, 80] } };
 	const chips = `<!-- a chip per call; wrap them in ToolCalls so they flow onto new lines in a narrow sidebar -->
@@ -44,6 +49,11 @@
 	<ToolCall name="mcp__repo__deploy" formatName={formatToolName} status="failed" labels={{ failed: 'Failed (exit 1)' }} />
 </div>
 <pre><code>{code}</code></pre>
+
+<p>
+	<code>leading</code> is a snippet placed after the status icon (the status stays visible). <code>maxOutputLines</code> cuts the Output (and Input) to that many lines behind a
+	<em>Show all (N more lines)</em> button with <code>aria-expanded</code> that points at the text; Copy always copies everything. <code>inputOpen={'{'}false{'}'}</code> starts the Input folded behind a <em>Show input</em> button.
+</p>
 
 <h3>Chips with a details dialog</h3>
 <p>
