@@ -609,3 +609,19 @@ test.describe('DiffFiles', () => {
 		await expect(tree.getByRole('treeitem', { name: /top\.txt/ })).toBeVisible();
 	});
 });
+
+test.describe('DiffView: stable expand ids', () => {
+	test('the Expand buttons carry test ids and the fold key and line count', async ({ h }) => {
+		const oldT = lines(30), newT = lines(30, { 2: 'two', 26: 'twenty six' });
+		await mount(h, {}, { old: oldT, new: newT, context: 1 });
+		const all = h.stage.getByTestId('diff-expand');
+		await expect(all).toHaveCount(2);
+		await expect(all.first()).toHaveAttribute('data-lines', '21');
+		await expect(all.first()).toHaveAttribute('data-fold', /^\d+$/);
+		await expect(h.stage.getByTestId('diff-expand-above')).toHaveCount(1);
+		await expect(h.stage.getByTestId('diff-expand-below')).toHaveCount(1);
+		await expect(h.stage.getByTestId('diff-expand-below')).toHaveAttribute('data-fold', (await all.first().getAttribute('data-fold')) as string);
+		await all.first().click();
+		await expect(all).toHaveCount(1);
+	});
+});

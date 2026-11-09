@@ -500,3 +500,74 @@ test.describe('syntax colours', () => {
 		await expect(h.stage.locator('tbody td.code .s-keyword').first()).toBeVisible({ timeout: 15000 });
 	});
 });
+
+test.describe('load', () => {
+	const TEXTS = `{ base: 'a\\nb\\nc\\n', ours: 'a\\nO\\nc\\n', theirs: 'a\\nT\\nc\\n' }`;
+	const mountLoad = async (h: Harness, load: string, props: Props = {}) => {
+		await h.page.evaluate(() => {
+			const w = window as any;
+			w.__gate = {};
+			w.calls = [];
+			w.gate = (k: string) => new Promise((resolve, reject) => { w.__gate[k] = { resolve, reject }; });
+		});
+		await h.mount('MergeView', { theme: 'light', narrow: false, sample: 'conflicts', language: 'none' }, { props: { base: undefined, ours: undefined, theirs: undefined, ...props }, fns: { load } });
+		await expect(h.stage.locator('.mv')).toBeVisible();
+	};
+	const gateLoad = `() => (side) => { window.calls.push(side); return window.gate(side); }`;
+	const release = (h: Harness, key: string, how: 'ok' | 'fail', v?: unknown) =>
+		h.page.evaluate(([k, w, x]) => (window as any).__gate[k][w === 'ok' ? 'resolve' : 'reject'](x), [key, how, v] as const);
+
+	test('missing sides are fetched together, the view is busy until they arrive, then it merges', async ({ h }) => {
+		await mountLoad(h, gateLoad);
+		await expect(status(h)).toHaveText('Loading...');
+		await expect(h.stage.locator('.mv')).toHaveAttribute('aria-busy', 'true');
+		expect(await h.page.evaluate(() => (window as any).calls)).toEqual(['base', 'ours', 'theirs']);
+		await release(h, 'base', 'ok', BASE);
+		await release(h, 'ours', 'ok', OURS);
+		await expect(status(h)).toHaveText('Loading...');
+		await release(h, 'theirs', 'ok', THEIRS);
+		await expect(status(h)).toHaveText('0 of 1 conflict resolved');
+		await expect(h.stage.locator('.mv')).not.toHaveAttribute('aria-busy');
+		await expect(hunks(h)).toHaveCount(1);
+		expect(await h.events('resolve')).toHaveLength(1);
+	});
+
+	test('a side passed as a prop is not fetched', async ({ h }) => {
+		await mountLoad(h, `() => async (side) => { window.calls.push(side); return (${TEXTS})[side]; }`, { base: BASE });
+		await expect(status(h)).toHaveText('0 of 1 conflict resolved');
+		expect(await h.page.evaluate(() => (window as any).calls)).toEqual(['ours', 'theirs']);
+	});
+
+	test('with every side given load is never called', async ({ h }) => {
+		await mountLoad(h, gateLoad, { base: BASE, ours: OURS, theirs: THEIRS });
+		await expect(status(h)).toHaveText('0 of 1 conflict resolved');
+		expect(await h.page.evaluate(() => (window as any).calls)).toEqual([]);
+	});
+
+	test('a rejection shows the error; Retry loads again', async ({ h }) => {
+		await mountLoad(h, gateLoad);
+		await release(h, 'base', 'fail', new Error('no base'));
+		await release(h, 'ours', 'ok', OURS);
+		await release(h, 'theirs', 'ok', THEIRS);
+		await expect(h.stage.getByTestId('load-error')).toContainText('Could not load the files: no base');
+		await h.page.evaluate(() => { (window as any).calls = []; });
+		await h.stage.getByTestId('load-retry').click();
+		await expect(h.stage.getByTestId('load-error')).toHaveCount(0);
+		await expect(status(h)).toHaveText('Loading...');
+		await release(h, 'base', 'ok', BASE);
+		await release(h, 'ours', 'ok', OURS);
+		await release(h, 'theirs', 'ok', THEIRS);
+		await expect(status(h)).toHaveText('0 of 1 conflict resolved');
+	});
+
+	test('a non-Error rejection is shown as text', async ({ h }) => {
+		await mountLoad(h, `() => async () => { throw 'denied'; }`);
+		await expect(h.stage.getByTestId('load-error')).toContainText('denied');
+	});
+
+	test('conflicts can be resolved in a loaded merge', async ({ h }) => {
+		await mountLoad(h, `() => async (side) => (${TEXTS})[side]`);
+		await btn(h, 'Accept ours (conflict 1)').click();
+		await expect.poll(() => result(h)).toBe(OURS);
+	});
+});

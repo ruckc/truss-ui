@@ -679,10 +679,10 @@
 				<span class="note">{e.f.count ? `${e.f.count} unchanged ${e.f.count === 1 ? 'line' : 'lines'} not in this patch` : 'Lines not in this patch'}</span>
 			{:else}
 				{#if !e.f.fixed && e.f.count > EXPAND}
-					<Button size="sm" variant="minimal" intent="neutral" aria-label="Show {EXPAND} more lines from above" onclick={() => grow(e.f, 'top')}>&darr; {EXPAND}</Button>
-					<Button size="sm" variant="minimal" intent="neutral" aria-label="Show {EXPAND} more lines from below" onclick={() => grow(e.f, 'bottom')}>&uarr; {EXPAND}</Button>
+					<Button size="sm" variant="minimal" intent="neutral" aria-label="Show {EXPAND} more lines from above" data-testid="diff-expand-above" data-fold={e.f.key} onclick={() => grow(e.f, 'top')}>&darr; {EXPAND}</Button>
+					<Button size="sm" variant="minimal" intent="neutral" aria-label="Show {EXPAND} more lines from below" data-testid="diff-expand-below" data-fold={e.f.key} onclick={() => grow(e.f, 'bottom')}>&uarr; {EXPAND}</Button>
 				{/if}
-				<Button size="sm" variant="minimal" intent="neutral" loading={busy === e.f.key} onclick={() => (e.f.fixed ? fill(e.f) : grow(e.f, 'all'))}>{failed?.key === e.f.key ? 'Retry' : `Expand ${e.f.count === 1 ? '1 line' : `${e.f.count} lines`}`}</Button>
+				<Button size="sm" variant="minimal" intent="neutral" data-testid="diff-expand" data-fold={e.f.key} data-lines={e.f.count} loading={busy === e.f.key} onclick={() => (e.f.fixed ? fill(e.f) : grow(e.f, 'all'))}>{failed?.key === e.f.key ? 'Retry' : `Expand ${e.f.count === 1 ? '1 line' : `${e.f.count} lines`}`}</Button>
 				{#if failed?.key === e.f.key}<span class="note err" role="alert">Could not load the file: {failed.message}</span>{/if}
 			{/if}
 		</td></tr>

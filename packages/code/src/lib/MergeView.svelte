@@ -24,9 +24,9 @@
 	}
 
 	let {
-		base = '',
-		ours = '',
-		theirs = '',
+		base: baseProp,
+		ours: oursProp,
+		theirs: theirsProp,
 		path,
 		language,
 		result = $bindable(''),
@@ -34,13 +34,14 @@
 		labels,
 		highlight: syntax = true,
 		label = 'Merge',
+		load,
 		onresolve
 	}: {
-		/** The common ancestor. */
+		/** The common ancestor. Omit it (with `load`) to have it fetched; without either it is empty. */
 		base?: string;
-		/** Our version (the left side of the merge). */
+		/** Our version (the left side of the merge). Omit it (with `load`) to have it fetched. */
 		ours?: string;
-		/** Their version (the side being merged in). */
+		/** Their version (the side being merged in). Omit it (with `load`) to have it fetched. */
 		theirs?: string;
 		/** File name: sets the language for syntax colours and the accessible name. */
 		path?: string;
@@ -55,6 +56,13 @@
 		/** Colour the code (only when the language is known): with Monaco's tokenizers when a Monaco loader is registered, else with the small built-in highlighter. */
 		highlight?: boolean;
 		label?: string;
+		/**
+		 * Fetches the whole text of a side you did not pass as a prop, e.g. when the app only has conflict regions and assembles
+		 * the files on demand (like `DiffFiles`' `load`). All missing sides are fetched together when the view mounts, and again when
+		 * `load` or the set of missing sides changes. While they load the view shows "Loading..." and reports no merge;
+		 * a rejection shows the error with a Retry button. A side passed as a prop is never fetched.
+		 */
+		load?: (side: 'base' | 'ours' | 'theirs') => Promise<string>;
 		/** Called whenever the merge changes: new inputs, or a conflict resolved, edited or reset. */
 		onresolve?: (state: MergeState) => void;
 	} = $props();
@@ -76,6 +84,35 @@
 	let hlResult = $state.raw<{ lang: string; text: string; rows: Seg[][] }>();
 
 	// ───── the merge, and what has been decided about its conflicts (kept per merge, so new inputs start afresh)
+	let loaded = $state.raw<Partial<Record<Col, string>>>({});
+	let loading = $state(false);
+	let loadError = $state<string>();
+	let attempt = $state(0);
+	const base = $derived(baseProp ?? loaded.base ?? '');
+	const ours = $derived(oursProp ?? loaded.ours ?? '');
+	const theirs = $derived(theirsProp ?? loaded.theirs ?? '');
+	$effect(() => {
+		const fetch = load;
+		void attempt;
+		const given = { base: baseProp, ours: oursProp, theirs: theirsProp };
+		const sides = COLS.filter((c) => given[c] === undefined);
+		untrack(() => { loading = !!fetch && sides.length > 0; loadError = undefined; });
+		if (!fetch || !sides.length) return;
+		let stale = false;
+		Promise.all(sides.map(async (side) => fetch(side))).then(
+			(texts) => {
+				if (stale) return;
+				loaded = { ...loaded, ...Object.fromEntries(sides.map((side, i) => [side, texts[i]])) };
+				loading = false;
+			},
+			(err) => {
+				if (stale) return;
+				loadError = err instanceof Error ? err.message : String(err);
+				loading = false;
+			}
+		);
+		return () => { stale = true; };
+	});
 	const merge = $derived(diff3(base, ours, theirs));
 	let decided = $state.raw<{ merge: Merge; list: (Resolution | undefined)[] }>();
 	const resolutions = $derived(decided?.merge === merge ? decided.list : []);
@@ -88,11 +125,13 @@
 	const name = $derived(path ?? '');
 
 	$effect.pre(() => {
+		if (loading) return;
 		result = out.text;
 		conflicts = out.conflicts;
 	});
 	$effect(() => {
 		const o = out;
+		if (untrack(() => loading)) return;
 		untrack(() => onresolve?.({ result: o.text, resolved: o.resolved, conflicts: o.conflicts }));
 	});
 	$effect.pre(() => {
@@ -100,7 +139,7 @@
 		untrack(() => { cur = -1; editing = null; announce = ''; });
 	});
 
-	const status = $derived(total ? `${out.resolved} of ${total} ${total === 1 ? 'conflict' : 'conflicts'} resolved` : 'No conflicts');
+	const status = $derived(loading ? 'Loading...' : total ? `${out.resolved} of ${total} ${total === 1 ? 'conflict' : 'conflicts'} resolved` : 'No conflicts');
 
 	function decide(c: number, res: Resolution | undefined) {
 		const list = [...resolutions];
@@ -245,13 +284,16 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div bind:this={root} class="mv" {style} role="group" aria-label={name ? `${label}: ${name}` : label} data-narrow={narrow} onkeydown={onkey} aria-describedby="{uid}-help">
+<div bind:this={root} class="mv" {style} role="group" aria-label={name ? `${label}: ${name}` : label} data-narrow={narrow} aria-busy={loading || undefined} onkeydown={onkey} aria-describedby="{uid}-help">
 	<div class="bar">
 		<span class="sum" role="status" data-testid="status" data-done={total > 0 && out.resolved === total}>{status}</span>
 		<span class="grow"></span>
 		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-up" aria-label="Previous conflict" shortcut="p" disabled={!total} onclick={prev} />
 		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-down" aria-label="Next conflict" shortcut="n" disabled={!total} onclick={next} />
 	</div>
+	{#if loadError}
+		<div class="load-err" role="alert" data-testid="load-error"><span>Could not load the files: {loadError}</span> <Button size="sm" variant="minimal" intent="neutral" data-testid="load-retry" onclick={() => attempt++}>Retry</Button></div>
+	{/if}
 	<div class="vh" id="{uid}-help">Three-way merge. Press n or F7 for the next conflict, p or Shift and F7 for the previous one. Each conflict has buttons to accept one side, both sides, the base, or to edit the result.</div>
 	<div class="vh" role="status" aria-live="polite" data-testid="announce">{announce}</div>
 	{#if narrow}
@@ -350,6 +392,7 @@
 {/snippet}
 
 <style>
+	.load-err { padding: 6px 10px; color: var(--tr-danger); font-size: 0.875rem; border-bottom: 1px solid var(--tr-outline-variant); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 	.mv {
 		--m-conflict: color-mix(in srgb, var(--tr-warning) 20%, var(--code-bg, var(--tr-surface)));
 		--m-conflict-strong: var(--tr-warning);
