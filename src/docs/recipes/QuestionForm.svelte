@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { QuestionForm, type QuestionAnswer } from '@ruckc/truss-chat';
+	import { QuestionForm, QuestionAnswers, type QuestionAnswer } from '@ruckc/truss-chat';
+	import { Icon } from '@ruckc/truss-ui';
 
 	const questions = [
 		{ header: 'Auth', question: 'Which sign-in method should I add?', options: [{ label: 'OAuth', description: 'Sign in with a provider' }, { label: 'Password' }, { label: 'Passkey', description: 'No password to remember' }] },
@@ -7,11 +8,12 @@
 		{ question: 'Anything else?', optional: true, options: [{ label: 'No' }, { label: 'Yes, ask me later' }] }
 	];
 
+	let stored = $state<QuestionAnswer[] | undefined>();
 	let result = $state('');
 	let key = $state(0);
-	const submit = (answers: QuestionAnswer[]) => (result = JSON.stringify(answers));
+	const submit = (answers: QuestionAnswer[]) => ((stored = answers), (result = JSON.stringify(answers)));
 	const skip = () => (result = 'skipped');
-	const again = () => { result = ''; key++; };
+	const again = () => { result = ''; stored = undefined; key++; };
 
 	const acp = `// An ACP form elicitation asks one string (single choice) or string[] (multiple choice) per question,
 // named question_0, question_1, ... plus an optional question_N_custom for free text.
@@ -34,6 +36,22 @@ function onskip() {
 // questions: { header?: string; question: string; options: { label: string; description?: string }[];
 //              multiSelect?: boolean; optional?: boolean }[]
 // answers[i]: { selected: string[]; other?: string }`;
+	const tabsUsage = `<!-- questions as tabs: Left/Right/Home/End move between them, an answered tab shows a tick,
+     Alt+Left/Right works from anywhere, 1-9 pick option N, Ctrl/Cmd+Enter submits -->
+<QuestionForm {questions} mode="tabs" numberKeys submitOnModEnter onsubmit={onsubmit} onskip={onskip} />
+
+// an option can be marked: { label: 'OAuth', recommended: true } shows "OAuth (Recommended)"`;
+	const answered = `<!-- while open: an attention frame, plus an optional header row -->
+<QuestionForm {questions} onsubmit={save}>
+  {#snippet header()}<Icon name="help" /> Claude needs your answer{/snippet}
+</QuestionForm>
+
+<!-- afterwards (also after a reload, from what onsubmit returned): read-only, like the user's reply -->
+<QuestionAnswers {questions} answers={saved} />
+<QuestionAnswers {questions} declined />   <!-- the form was skipped -->
+
+<!-- one question: no review page; a single-choice pick submits at once. review="always" | "never" overrides -->
+<QuestionForm questions={[one]} onsubmit={save} />`;
 </script>
 
 <h2>Recipe: asking the user questions</h2>
@@ -49,6 +67,30 @@ function onskip() {
 	{/if}
 </div>
 <pre><code>{usage}</code></pre>
+
+<h3>Open and answered in the thread</h3>
+<p>
+	An open form sits in an accent frame, and a <code>header</code> snippet adds a header row (an icon and "Claude needs your answer"). With exactly one question <code>review="auto"</code> (the default) skips the review page:
+	a single-choice pick submits at once (moving with the arrow keys only selects; <kbd>Enter</kbd> confirms), and multiple choice or <em>Other</em> ends in the Submit button. Use <code>review="always"</code> to keep the page or <code>"never"</code> to drop it for several questions.
+	<code>QuestionAnswers</code> shows the exchange afterwards, built from the same <code>Question[]</code> and <code>QuestionAnswer[]</code>.
+</p>
+<div class="demo">
+	{#key key}
+		<QuestionForm questions={questions.slice(0, 1)} onsubmit={submit} onskip={skip}>
+			{#snippet header()}<Icon name="help" /> Claude needs your answer{/snippet}
+		</QuestionForm>
+	{/key}
+	{#if stored}<QuestionAnswers questions={questions.slice(0, 1)} answers={stored} />{/if}
+</div>
+<pre><code>{answered}</code></pre>
+
+<h3>Tabs mode</h3>
+<p>
+	<code>mode="tabs"</code> shows every question as a tab (the ARIA tabs pattern) with a Submit button that is enabled once each required question is answered, and no review page. A tick marks answered tabs.
+	<code>numberKeys</code> makes <kbd>1</kbd> to <kbd>9</kbd> pick (or toggle) that option, except while typing in <em>Other</em>, and <code>submitOnModEnter</code> submits with <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Enter</kbd>.
+	The default is still <code>mode="wizard"</code>.
+</p>
+<pre><code>{tabsUsage}</code></pre>
 
 <h3>Mapping an ACP form elicitation</h3>
 <p>

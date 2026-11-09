@@ -334,6 +334,59 @@ test.describe('ToolCall', () => {
 		await expect(h.stage.getByTestId('details')).toHaveCount(0);
 	});
 
+	test('leading sits beside the status icon, which stays', async ({ h }) => {
+		await h.mount('ToolCall', { ...base, leading: true });
+		await expect(h.stage.getByTestId('leading')).toBeVisible();
+		expect(await h.stage.locator('.icon svg').count()).toBe(1);
+		await h.mount('ToolCall', { ...base, leading: true, variant: 'chip' });
+		await expect(h.stage.getByTestId('leading')).toBeVisible();
+	});
+
+	const lines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n');
+	const out = (h: any) => h.stage.locator('[data-section="output"] pre');
+	const more = (h: any, name: string | RegExp) => h.stage.getByRole('button', { name });
+
+	test('maxOutputLines cuts long output behind an accessible "Show all (N more lines)" toggle', async ({ h }) => {
+		await h.mount('ToolCall', { ...base, open: true }, { props: { output: lines(10), maxOutputLines: 4 } });
+		await expect(out(h)).toHaveText(lines(4));
+		const btn = more(h, 'Show all (6 more lines)');
+		await expect(btn).toHaveAttribute('aria-expanded', 'false');
+		expect(await btn.getAttribute('aria-controls')).toBe(await out(h).getAttribute('id'));
+		await btn.click();
+		await expect(out(h)).toHaveText(lines(10));
+		await expect(more(h, 'Show less')).toHaveAttribute('aria-expanded', 'true');
+		await more(h, 'Show less').click();
+		await expect(out(h)).toHaveText(lines(4));
+		// Copy still copies everything
+		expect(await h.audit()).toEqual([]);
+	});
+
+	test('no toggle when the output fits, singular wording for one hidden line, invalid limits ignored', async ({ h }) => {
+		await h.mount('ToolCall', { ...base, open: true }, { props: { output: lines(4), maxOutputLines: 4 } });
+		await expect(more(h, /Show all/)).toHaveCount(0);
+		await h.mount('ToolCall', { ...base, open: true }, { props: { output: lines(5), maxOutputLines: 4 } });
+		await expect(more(h, 'Show all (1 more line)')).toBeVisible();
+		await h.mount('ToolCall', { ...base, open: true }, { props: { output: lines(5), maxOutputLines: 0 } });
+		await expect(more(h, /Show all/)).toHaveCount(0);
+		await expect(out(h)).toHaveText(lines(5));
+	});
+
+	test('inputOpen={false} starts the Input section folded behind a disclosure', async ({ h }) => {
+		await h.mount('ToolCall', { ...base, open: true, data: 'input' }, { props: { inputOpen: false } });
+		const input = h.stage.locator('[data-section="input"] pre');
+		await expect(input).toHaveCount(0);
+		const btn = more(h, 'Show input');
+		await expect(btn).toHaveAttribute('aria-expanded', 'false');
+		await btn.click();
+		await expect(input).toBeVisible();
+		expect(await more(h, 'Hide input').getAttribute('aria-controls')).toBe(await input.getAttribute('id'));
+		await more(h, 'Hide input').click();
+		await expect(input).toHaveCount(0);
+		await h.mount('ToolCall', { ...base, open: true, data: 'input' });
+		await expect(h.stage.locator('[data-section="input"] pre')).toBeVisible();
+		await expect(more(h, /Show input/)).toHaveCount(0);
+	});
+
 	test('keyboard toggles the details and `open` is bindable', async ({ h }) => {
 		await h.mount('ToolCall', { ...base, details: true, open: true });
 		await expect(h.stage.getByTestId('details')).toBeVisible();
@@ -382,7 +435,7 @@ test.describe('ChatComposer', () => {
 		await box(h).type('world');
 		expect(await h.val('value')).toBe('  hello  \nworld');
 		await box(h).press('Enter');
-		expect((await h.events('send')).map((e: any) => e.args)).toEqual([['hello  \nworld']]);
+		expect((await h.events('send')).map((e: any) => e.args)).toEqual([['hello  \nworld', '  hello  \nworld']]);
 		expect(await h.val('value')).toBe('');
 		await expect(box(h)).toHaveValue('');
 	});
@@ -399,10 +452,65 @@ test.describe('ChatComposer', () => {
 		await expect(send).toBeEnabled();
 	});
 
+	test('onkeydown runs first; preventDefault skips the built-in send, otherwise Enter still sends', async ({ h }) => {
+		const fns = { onkeydown: "(ev) => (e) => { ev('key', e.key, e.isComposing); if (e.key === 'Enter' && e.altKey) e.preventDefault(); }" };
+		await h.mount('ChatComposer', base, { fns });
+		await box(h).fill('go');
+		await box(h).press('Alt+Enter');
+		expect(await h.events('send')).toHaveLength(0);
+		expect(await h.val('value')).toBe('go');
+		await box(h).press('Enter');
+		expect(await h.events('send')).toHaveLength(1);
+		expect((await h.events('key')).map((e: any) => e.args[0])).toEqual(['Alt', 'Enter', 'Enter']);
+	});
+
+	test('preventDefault in the hook leaves other keys alone', async ({ h }) => {
+		const fns = { onkeydown: "() => (e) => { if (e.key === 'ArrowUp') e.preventDefault(); }" };
+		await h.mount('ChatComposer', { ...base, sendOn: 'mod-enter', value: 'x' }, { fns });
+		await box(h).press('ArrowUp');
+		await box(h).press('Control+Enter');
+		expect(await h.events('send')).toHaveLength(1);
+	});
+
+	test('the hook still sees keys during IME composition, which never send', async ({ h }) => {
+		const fns = { onkeydown: "(ev) => (e) => ev('key', e.isComposing)" };
+		await h.mount('ChatComposer', { ...base, value: 'に' }, { fns });
+		await box(h).evaluate((el: any) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true })));
+		expect((await h.events('key')).map((e: any) => e.args)).toEqual([[true]]);
+		expect(await h.events('send')).toHaveLength(0);
+	});
+
+	test('trim={false} sends the draft untouched; the second argument is always the raw draft', async ({ h }) => {
+		const area = () => h.stage.getByRole('textbox', { name: 'Message' });
+		await h.mount('ChatComposerRef', { trim: false }, { props: { value: '  hi\n' } });
+		await area().press('Control+Enter');
+		await expect(h.stage.getByTestId('sent')).toHaveText(JSON.stringify(['  hi\n', '  hi\n']));
+		await h.mount('ChatComposerRef', { trim: true }, { props: { value: '  hi\n' } });
+		await area().press('Control+Enter');
+		await expect(h.stage.getByTestId('sent')).toHaveText(JSON.stringify(['hi', '  hi\n']));
+		await h.mount('ChatComposerRef', { trim: false }, { props: { value: ' \n ' } });
+		await area().press('Control+Enter');
+		await expect(h.stage.getByTestId('sent')).toHaveText('');
+	});
+
+	test('focus() and select() are exported', async ({ h }) => {
+		await h.mount('ChatComposerRef', {});
+		const area = h.stage.getByRole('textbox', { name: 'Message' });
+		const sel = () => area.evaluate((el: any) => [el.selectionStart, el.selectionEnd, document.activeElement === el]);
+		await h.stage.getByTestId('focus').click();
+		await expect(area).toBeFocused();
+		await h.stage.getByTestId('caret').click();
+		expect(await sel()).toEqual([2, 2, true]);
+		await h.stage.getByTestId('range').click();
+		expect(await sel()).toEqual([1, 4, true]);
+		await h.stage.getByTestId('end').click();
+		expect(await sel()).toEqual([11, 11, true]);
+	});
+
 	test('the send button sends too', async ({ h }) => {
 		await h.mount('ChatComposer', { ...base, value: 'hi' });
 		await h.stage.getByRole('button', { name: 'Send' }).click();
-		expect((await h.events('send')).map((e: any) => e.args)).toEqual([['hi']]);
+		expect((await h.events('send')).map((e: any) => e.args)).toEqual([['hi', 'hi']]);
 	});
 
 	test('mod-enter: Enter adds a newline, Ctrl+Enter and Cmd+Enter send', async ({ h }) => {
@@ -413,7 +521,7 @@ test.describe('ChatComposer', () => {
 		expect(await h.events('send')).toHaveLength(0);
 		expect(await h.val('value')).toBe('one\ntwo');
 		await box(h).press('Control+Enter');
-		expect((await h.events('send')).map((e: any) => e.args)).toEqual([['one\ntwo']]);
+		expect((await h.events('send')).map((e: any) => e.args)).toEqual([['one\ntwo', 'one\ntwo']]);
 		await box(h).fill('three');
 		await box(h).press('Meta+Enter');
 		expect(await h.events('send')).toHaveLength(2);
@@ -442,7 +550,7 @@ test.describe('ChatComposer', () => {
 		expect(await fire({ keyCode: 229 })).toBe(false);
 		expect(await h.events('send')).toHaveLength(0);
 		expect(await fire({})).toBe(true);
-		expect((await h.events('send')).map((e: any) => e.args)).toEqual([['にほん']]);
+		expect((await h.events('send')).map((e: any) => e.args)).toEqual([['にほん', 'にほん']]);
 	});
 
 	test('busy: spinner on the button, nothing sends, the text stays editable', async ({ h }) => {

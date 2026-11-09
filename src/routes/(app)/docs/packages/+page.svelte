@@ -227,6 +227,6 @@ async function expand(n) &#123;
 	<li><code>ToolCall</code>: a row, or with <code>variant="chip"</code> a compact pill coloured by status (icon and accessible status text too) with a tooltip showing the status and a one-line input preview. Give it <code>input</code>, <code>output</code> and <code>error</code>: click or Enter opens a dialog (<code>details="dialog"</code>, above any modal drawer or sheet) or unfolds them inline (<code>details="inline"</code>), pretty-printed in scrollable monospace blocks with Copy buttons. <code>ToolCalls</code> wraps chips so they flow in a narrow sidebar or on a phone.</li>
 	<li><code>ChatStatus</code>: "Thinking…" with a spinner, or an error (<code>role="alert"</code>).</li>
 	<li><code>ChatComposer</code>: an auto-growing message box. Enter sends, Shift+Enter adds a newline, and it never sends while an IME composition is in progress.</li>
-	<li><code>QuestionForm</code>: one question per page with a review step; see its page for mapping an ACP form elicitation onto it.</li>
+	<li><code>QuestionForm</code>: one question per page with a review step (skipped for a single question; or a tabbed, keyboard-driven mode); <code>QuestionAnswers</code> shows the answered state. See its page for mapping an ACP form elicitation onto it.</li>
 </ul>
 

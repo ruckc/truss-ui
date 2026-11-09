@@ -260,7 +260,8 @@ describe('server output shape', () => {
 		assert.match(msg, /aria-busy="true"/);
 		assert.match(mk('ChatStatus', { variant: 'error', label: true }), /role="alert"/);
 		assert.match(mk('ToolCall', { status: 'failed', name: 'mcp', format: true, details: false, open: false }), /create issue/);
-		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true }), /Question 1 of 3/);
+		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true, tabs: false }), /Question 1 of 3/);
+		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true, tabs: true }), /role="tablist"/);
 		assert.match(mk('ChatComposer', { sendOn: 'enter', busy: false, value: '', actions: false, maxRows: 8, disabled: false }), /textarea/);
 		assert.match(mk('ChatThread', { count: 2, streaming: false }), /role="log"/);
 	});
