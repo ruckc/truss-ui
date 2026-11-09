@@ -5919,7 +5919,7 @@
 		"name": "Tabs",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
-		"summary": "Line, pill or document tabs with arrow-key activation and lazy panels. The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.",
+		"summary": "Line, pill or document tabs with arrow-key activation and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.",
 		"notes": "Document variant: renders the tab as a real link (client routing, open in new tab).",
 		"extends": [],
 		"props": [
@@ -5987,6 +5987,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Headless only: the id of the element you render for a tab, used for its `aria-controls`. Give that element `role=\"tabpanel\"` and `aria-labelledby` the tab's id."
+			},
+			{
+				"name": "tabId",
+				"type": "(id: string) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The DOM id of each tab button, so your own panel (headless mode) can set `aria-labelledby` to it. Default: a generated, unique id. Return an id that is unique on the page."
 			},
 			{
 				"name": "label",
@@ -8363,6 +8372,231 @@
 			}
 		],
 		"source": "src/lib/components/ImageCompare.svelte"
+	},
+	{
+		"name": "ReorderList",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A list of pickable rows (aria-current) that reorder with Alt+Up/Down, move buttons or a drag handle, announced in a live region. Controlled: apply onreorder(from, to) to your array.",
+		"notes": "A list of rows that can be picked and reordered: a pick button per row (the selected row has `aria-current=\"true\"`), optional move up / move down buttons, a drag handle, and Alt+Up / Alt+Down on the focused row. Every move is announced in a live region. It is controlled: it never changes `items`. Apply the move in `onreorder(from, to)` (indexes into `items`; `to` is the row's new index). Rows are keyed by `getKey` (default `item.id`, else the item itself). The arrow keys move focus between rows.",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "T[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The rows, in order."
+			},
+			{
+				"name": "selected",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The key of the selected row (`aria-current=\"true\"`). Bindable."
+			},
+			{
+				"name": "getKey",
+				"type": "(item: T) => string",
+				"required": false,
+				"default": "(item: T) => String((item as { id?: unknown } | null)?.id ?? item)",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A stable key per item. Default: `item.id`, else `String(item)`."
+			},
+			{
+				"name": "getLabel",
+				"type": "(item: T) => string",
+				"required": false,
+				"default": "(item: T) => String((item as { label?: unknown; name?: unknown } | null)?.label ?? (item as { name?: unknown } | null)?.name ?? getKey(item))",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The row's name in announcements and button labels. Default: `item.label`, else `item.name`, else the key."
+			},
+			{
+				"name": "item",
+				"type": "Snippet<[item: T, index: number]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Row content, inside the pick button. Do not put buttons or links in it: it is inside a button."
+			},
+			{
+				"name": "onreorder",
+				"type": "(from: number, to: number) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The user moved a row (Alt+Up / Alt+Down, a move button, or a drag). Apply it to your array."
+			},
+			{
+				"name": "onselect",
+				"type": "(key: string, item: T) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The user picked a row (click, Enter / Space). Not called for programmatic changes to `selected`."
+			},
+			{
+				"name": "buttons",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show move up / move down buttons on each row."
+			},
+			{
+				"name": "handles",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a drag handle on each row."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Items'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The list's accessible name."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/ReorderList.svelte"
+	},
+	{
+		"name": "Table",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A static semantic table styled with tokens: caption, header columns with alignment, dense, striped, hover and border options, an optional sticky header, and horizontal scrolling on small screens. Rows are free-form; use DataTable for sorting, virtualization or a grid keyboard model.",
+		"notes": "A static, semantic `<table>` styled with tokens, for small read-only data that does not need `DataTable`'s virtualization, sorting or keyboard grid. `children` are free-form rows (`<tr>`, `<td>`...) rendered inside the `<tbody>`, so cells can hold buttons, inputs or any markup. `columns` renders the header row. A column is a string, or `{ header, align, width }`. `align` applies to the header and to the body cells of that column (up to 12 columns). For one cell, or for more columns, put `data-align=\"end\"` on the cell. The table scrolls horizontally inside a focusable region on narrow screens. Set `maxHeight` to scroll vertically as well, and `stickyHeader` to keep the header in view while doing so.",
+		"extends": [
+			"HTMLTableAttributes"
+		],
+		"props": [
+			{
+				"name": "caption",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The table's accessible name, rendered as a visible `<caption>`. It also names the scroll region."
+			},
+			{
+				"name": "columns",
+				"type": "(string | { header: string; align?: 'start' | 'center' | 'end'; width?: string })[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Header cells. A string, or `{ header, align?, width? }`."
+			},
+			{
+				"name": "dense",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Tighter cell padding and row height."
+			},
+			{
+				"name": "striped",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Alternate row shading."
+			},
+			{
+				"name": "hover",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Highlight the row under the pointer."
+			},
+			{
+				"name": "borders",
+				"type": "'rows' | 'all' | 'none'",
+				"required": false,
+				"default": "'rows'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`rows` (default) draws a line between rows, `all` adds column lines, `none` draws none."
+			},
+			{
+				"name": "stickyHeader",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keep the header visible while the table scrolls vertically (needs `maxHeight`, or a parent with a bounded height)."
+			},
+			{
+				"name": "maxHeight",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSS length; the table scrolls vertically past it."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The body rows."
+			}
+		],
+		"source": "src/lib/components/Table.svelte"
 	},
 	{
 		"name": "Tag",

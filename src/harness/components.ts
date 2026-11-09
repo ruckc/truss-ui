@@ -14,6 +14,7 @@ import ContainedChromeHarness from './ContainedChromeHarness.svelte';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
 import DescriptionListHarness from './DescriptionListHarness.svelte';
 import StepperHarness from './StepperHarness.svelte';
+import TableHarness from './TableHarness.svelte';
 import ListHarness from './ListHarness.svelte';
 import ScrollerHarness from './ScrollerHarness.svelte';
 import StatHarness from './StatHarness.svelte';
@@ -399,6 +400,46 @@ export const builders: Record<string, Builder> = {
 	DataTableCells: { component: DataTableCellHarness, props: (c) => ({ mode: c.mode }), settle: 30 },
 	DataTableEdit: { component: DataTableEditHarness, props: (c) => clean({ count: c.count, host: c.host, fill: c.fill, virtual: c.virtual, pagination: c.pagination, tree: c.tree, selectable: c.selectable, custom: c.custom, apply: c.apply, hostH: c.hostH }), settle: 30 },
 	DataTableOps: { component: DataTableOpsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, pagination: c.pagination, selectable: c.selectable, loading: c.loading, stale: c.stale, menu: c.menu, cancel: c.cancel, showStatus: c.showStatus }), settle: 30 },
+	Table: {
+		component: TableHarness,
+		props: (c) =>
+			clean({
+				caption: c.caption ? 'API keys' : undefined,
+				columns: c.columns === 'none' ? undefined : c.columns === 'aligned' ? ['Name', { header: 'Size', align: 'end' }, { header: 'State', align: 'center' }] : ['Name', 'Size', 'State'],
+				dense: c.dense,
+				striped: c.striped,
+				hover: c.hover,
+				borders: c.borders,
+				stickyHeader: c.sticky,
+				maxHeight: c.sticky ? '90px' : undefined,
+				rows: c.rows
+			})
+	},
+	ReorderList: {
+		component: K.ReorderList,
+		props: (c) =>
+			bind(
+				bind(
+					clean({
+						buttons: c.buttons,
+						handles: c.handles,
+						label: 'Modes',
+						item: rich((m: any) => `<span data-testid="item-${m.id}">${m.label}</span>`),
+						onselect: fn('select'),
+						onreorder: (from: number, to: number) => {
+							hs.event('reorder', [from, to]);
+							const next = [...hs.vals.items];
+							next.splice(to, 0, ...next.splice(from, 1));
+							hs.vals.items = next;
+						}
+					}),
+					'items',
+					['a', 'b', 'c'].slice(0, c.count).map((id) => ({ id, label: `Mode ${id.toUpperCase()}` }))
+				),
+				'selected',
+				opt(c.selected)
+			)
+	},
 	Timeline: { component: K.Timeline, props: (c) => clean({ items: Array.from({ length: c.count }, (_, i) => ({ id: `t${i}`, time: `0${i}:00`, title: `Event ${i + 1}`, kind: c.kinds ? (['primary', 'success', 'warning', 'danger', 'neutral'] as const)[i % 5] : undefined, icon: c.icons ? 'tick' : undefined, description: c.descriptions ? 'Details here' : undefined })), body: c.body ? rich((it) => `<em data-testid="tl-body">${it.id}</em>`) : undefined }) },
 	Tag: { component: K.Tag, props: (c) => clean({ intent: c.intent, variant: c.variant, size: c.size, icon: iconSrc(c.icon && !c.iconSnippet, c.iconKind, 'info'), iconSnippet: c.iconSnippet ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : undefined, ...(c.extras ? { class: 'x-extra', 'data-x': 'y', 'aria-label': 'Custom tag', title: 'Tip', removeLabel: 'Dismiss' } : {}), onremove: c.removable ? fn('remove') : undefined, onclick: c.clickable ? fn('click') : undefined, ...c.rest, children: text('Label') }) },
 	ToggleChip: { component: K.ToggleChip, props: (c) => bind(clean({ intent: c.intent, size: c.size, icon: c.icon ? 'info' : undefined, check: c.check, disabled: c.disabled, onchange: c.silent ? undefined : fn('change'), ...c.rest, children: c.empty ? undefined : text('Rust') }), 'pressed', c.pressed) },

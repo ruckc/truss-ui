@@ -20,6 +20,8 @@ export { default as Textarea } from './components/Textarea.svelte';
 export { default as NumberInput } from './components/NumberInput.svelte';
 export { default as Popover } from './components/Popover.svelte';
 export { default as Tabs } from './components/Tabs.svelte';
+export { default as Table } from './components/Table.svelte';
+export { default as ReorderList } from './components/ReorderList.svelte';
 export { default as Accordion } from './components/Accordion.svelte';
 export { default as SplitPane } from './components/SplitPane.svelte';
 export { default as Tooltip } from './components/Tooltip.svelte';
