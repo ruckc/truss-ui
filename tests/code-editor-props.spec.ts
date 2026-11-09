@@ -160,3 +160,27 @@ test.describe('auto-surround and auto-closing', () => {
 		expect(await opt(h, 'autoSurround')).toBe('never');
 	});
 });
+
+test.describe('configureCodeEditor defaults', () => {
+	const opt = (h: Harness, n: string) => ev(h, `return ed.getOption(m.editor.EditorOption.${n})`);
+	const configure = (h: Harness, d: Record<string, unknown>) => h.page.evaluate((x) => (window as any).__h.lib.codeEditorDefaults.configureCodeEditor(x), d);
+	test.afterEach(async ({ h }) => { await configure(h, {}); });
+
+	test('app-wide defaults apply, props win, options win over default options, and live editors follow', async ({ h }) => {
+		await configure(h, { autoSurround: 'never', autoClosingBrackets: 'never', autoClosingQuotes: 'always', wordWrap: true, lineNumbers: false, minimap: true, screenReader: 'off', options: { autoClosingBrackets: 'always', renderWhitespace: 'all' } });
+		await mountEditor(h, {}, { bind: ['autoSurround', 'options'], props: { options: undefined, value: '', autoSurround: undefined } });
+		expect(await opt(h, 'autoSurround')).toBe('never');
+		expect(await opt(h, 'autoClosingBrackets')).toBe('always'); // default `options` beat the default prop (same as `options` beat props)
+		expect(await opt(h, 'autoClosingQuotes')).toBe('always');
+		expect(await opt(h, 'wordWrap')).toBe('on');
+		expect(await opt(h, 'lineNumbers')).toMatchObject({ renderType: 0 });
+		expect(await opt(h, 'renderWhitespace')).toBe('all');
+		await h.set('autoSurround', 'quotes');
+		await expect.poll(() => opt(h, 'autoSurround')).toBe('quotes');
+		await h.set('options', { renderWhitespace: 'boundary' });
+		await expect.poll(() => opt(h, 'renderWhitespace')).toBe('boundary');
+		await configure(h, { wordWrap: false });
+		await expect.poll(() => opt(h, 'wordWrap')).toBe('off');
+		await expect.poll(() => opt(h, 'autoClosingQuotes')).toBe('languageDefined');
+	});
+});

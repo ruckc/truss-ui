@@ -25,6 +25,7 @@
 	import * as codeEditorUtil from '../../../packages/code/src/lib/editor-util';
 	import * as codeHighlight from '../../../packages/code/src/lib/highlight';
 	import * as codeMonaco from '../../../packages/code/src/lib/monaco';
+	import * as codeEditorDefaults from '../../../packages/code/src/lib/editor-defaults.svelte';
 	import * as codeMonacoDefault from '../../../packages/code/src/lib/monaco-default';
 	import * as codeFallback from '../../../packages/code/src/lib/fallback';
 	import * as codeSyntax from '../../../packages/code/src/lib/syntax';
@@ -98,7 +99,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, testing, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat }
+			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, testing, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };
