@@ -140,7 +140,7 @@ nodes = autoLayout(nodes, edges, &#123; direction: 'LR', gapX: 90, gapY: 28 &#12
 // The router behind &lt;Graph&gt;, usable on its own
 const &#123; d, mid &#125; = routeEdge('avoid', a, b, obstacles);   // an SVG path and its midpoint</code></pre>
 
-<h2 id="outside-clicks">Outside clicks</h2>
+<h2 id="outside-clicks">Layering: outside clicks and Escape</h2>
 <p>
 	Every floating surface that may render outside its trigger's DOM subtree carries <code>data-tr-popover</code> and <code>data-tr-owner</code>, the <code>id</code> of the trigger or owning component root:
 	Select listbox, Menu, ContextMenu, Popover (and so Combobox, MultiSelect, MenuButton, the date, time and range pickers, ColorPicker, DurationInput, HoverCard and the DataTable and Tree menus),
@@ -153,6 +153,16 @@ const &#123; d, mid &#125; = routeEdge('avoid', a, b, obstacles);   // an SVG pa
 <pre><code>import &#123; isInside &#125; from '@ruckc/truss-ui';
 
 window.addEventListener('pointerdown', (e) =&gt; &#123; if (!isInside(e.target, panelEl)) close(); &#125;);</code></pre>
+<p>
+	<strong>Escape closes only the topmost layer.</strong> A surface that uses an Escape keydown (Dialog, Popover and everything built on it, Select, Combobox, Menu inside a Popover, ContextMenu, Tooltip, Tour)
+	marks it as handled by calling <code>preventDefault()</code>. A layer underneath, such as a docked <code>Drawer</code> or the <code>Shell</code> sheet, ignores an Escape that is already marked, one that comes from
+	inside an open modal <code>&lt;dialog&gt;</code> and one that comes from inside a <code>data-tr-popover</code> surface. A native modal <code>&lt;dialog&gt;</code> closes itself on Escape, which a cancelled keydown would stop,
+	so Dialog leaves the event uncancelled and records it with <code>consumeEscape(e, true)</code>. Use <code>consumeEscape(e)</code> in your own layers and test <code>escapeConsumed(e)</code> in your own Escape handlers:
+</p>
+<pre><code>import &#123; consumeEscape, escapeConsumed &#125; from '@ruckc/truss-ui';
+
+menuEl.addEventListener('keydown', (e) =&gt; &#123; if (e.key === 'Escape') &#123; consumeEscape(e); close(); &#125; &#125;);
+window.addEventListener('keydown', (e) =&gt; &#123; if (e.key === 'Escape' &amp;&amp; !escapeConsumed(e)) closePanel(); &#125;);</code></pre>
 
 <h2>Dates and times (used by the pickers)</h2>
 <p>Dates are <code>YYYY-MM-DD</code> strings and times are <code>HH:MM</code>, so they compare lexicographically. The pickers also accept typed forms such as <code>3/5/2026</code>, <code>2:30 pm</code>, <code>9a</code> and <code>1430</code>, normalising them on commit.</p>

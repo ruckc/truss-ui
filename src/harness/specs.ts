@@ -160,6 +160,7 @@ export const specs: Record<string, Spec> = {
 	ChatMessage: { options: { role: ['user', 'assistant'], text: ['plain', 'rich', 'empty'], streaming: B, typing: B, tools: B, children: B, markdown: B, plain: B, reasoning: [N, 'plain', 'rich'], show: [N, true, false] }, mode: 'pairwise' },
 	ChatReasoning: { options: { shown: B, key: B, own: [N, true, false], streaming: B }, mode: 'full' },
 	ToolCalls: { options: { count: [1, 8, 20], variant: ['chip', 'row'], details: [N, 'dialog', 'inline'] }, mode: 'full' },
+	LayerSheet: { options: { host: ['shell', 'drawer'], kind: ['tool', 'select', 'menu', 'context', 'tooltip', 'nested', 'button-tip'] }, mode: 'full' },
 	ToolDrawer: { options: { position: ['bottom', 'right'], details: [N, 'dialog', 'inline'] }, mode: 'full' },
 	ToolCall: { options: { status: ['pending', 'in_progress', 'completed', 'failed'], name: ['plain', 'mcp'], format: B, details: B, open: B, variant: ['row', 'chip'], mode: [N, 'dialog', 'inline'], data: [N, 'input', 'full', 'error'] }, where: (c) => !c.open || !!c.details || c.data !== N, mode: 'pairwise' },
 	ChatComposer: { options: { sendOn: ['enter', 'mod-enter'], busy: B, value: ['', 'hi'], actions: B, maxRows: [3, 8], disabled: B }, mode: 'full' },

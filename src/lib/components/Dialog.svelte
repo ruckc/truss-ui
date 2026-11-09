@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
+	import { consumeEscape } from '../popover.js';
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<dialog>` element itself. */
 	let {
@@ -33,6 +34,14 @@
 	let el: HTMLDialogElement;
 	const uid = $props.id();
 	const sty = $derived([width && `--w:${width}`, userStyle].filter(Boolean).join(';') || undefined);
+
+	// the browser closes a modal dialog on Escape itself, so the keydown stays uncancelled but is marked as used up:
+	// a docked Drawer or Shell sheet that contains the dialog must not close as well
+	$effect(() => {
+		const onkey = (e: KeyboardEvent) => { if (e.key === 'Escape') consumeEscape(e, true); };
+		el.addEventListener('keydown', onkey);
+		return () => el.removeEventListener('keydown', onkey);
+	});
 
 	$effect(() => {
 		if (open && !el.open) el.showModal();

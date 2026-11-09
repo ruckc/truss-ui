@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import ToggleChip from './ToggleChip.svelte';
 	import TooltipTip from './TooltipTip.svelte';
+	import { consumeEscape } from '../popover.js';
 	import type { Intent, IconSource } from '../types.js';
 
 	type ChipOption = {
@@ -73,7 +74,7 @@
 				bubble = undefined;
 			};
 			const enter = () => show(false), focus = () => show(true);
-			const esc = (e: KeyboardEvent) => e.key === 'Escape' && hide();
+			const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && bubble) { consumeEscape(e); hide(); } };
 			node.addEventListener('pointerenter', enter);
 			node.addEventListener('pointerleave', hide);
 			node.addEventListener('pointerdown', hide);
