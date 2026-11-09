@@ -53,6 +53,7 @@ export { default as Container } from './components/Container.svelte';
 export { default as Stack } from './components/Stack.svelte';
 export { default as Cluster } from './components/Cluster.svelte';
 export { default as Grid } from './components/Grid.svelte';
+export { default as Scroller } from './components/Scroller.svelte';
 export { default as GridLayout } from './components/GridLayout.svelte';
 export type { GridItem } from './grid-layout';
 export { default as Band } from './components/Band.svelte';

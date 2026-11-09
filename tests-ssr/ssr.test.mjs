@@ -265,3 +265,24 @@ describe('server output shape', () => {
 		assert.match(mk('ChatThread', { count: 2, streaming: false }), /role="log"/);
 	});
 });
+
+describe('Scroller, Stat and Prose on the server', () => {
+	const base = { theme: 'light', density: 'default', narrow: false };
+	test('Scroller renders a named, unfocusable region and no buttons (overflow is only known in the browser)', () => {
+		const html = mk('Scroller', { ...base, snap: 'center', controls: true, fade: true, itemWidth: '160px', gap: 4, count: 5, wrapped: false });
+		assert.match(html, /role="region"/);
+		assert.match(html, /aria-label="Screenshots"/);
+		assert.doesNotMatch(html, /tabindex/);
+		assert.doesNotMatch(html, /<button/);
+		assert.match(html, /data-snap="center"/);
+		assert.match(html, /data-overflow="false"/);
+		assert.match(html, /--_item: 160px/);
+		assert.match(html, /--_gap: var\(--tr-space-4\)/);
+		assert.equal((html.match(/<img/g) ?? []).length, 5);
+	});
+	test('Scroller without itemWidth leaves the items at their natural width', () => {
+		const html = mk('Scroller', { ...base, theme: 'dark', density: 'compact', narrow: true, snap: 'none', controls: false, fade: false, itemWidth: 'none', gap: 1, count: 1, wrapped: true });
+		assert.doesNotMatch(html, /--_item/);
+		assert.doesNotMatch(html, /data-fixed/);
+		assert.match(html, /<figure/);
+	});
