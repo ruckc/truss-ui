@@ -2,7 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
-	import { consumeEscape } from '../popover.js';
+	import { consumeEscape, escapeConsumed } from '../popover.js';
+	import { openModal, closeModal } from '../env.js';
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<dialog>` element itself. */
 	let {
@@ -14,6 +15,10 @@
 		children,
 		footer,
 		onclose,
+		closable = true,
+		closeOnBackdrop = true,
+		closeOnEscape = true,
+		beforeclose,
 		class: cls,
 		style: userStyle,
 		...rest
@@ -29,23 +34,53 @@
 		children: Snippet;
 		footer?: Snippet;
 		onclose?: () => void;
+		/** Show the header close (X) button. Default true. Hide it for an `alert` dialog whose footer carries explicit actions. */
+		closable?: boolean;
+		/** Whether a click on the backdrop closes the dialog. Default true. */
+		closeOnBackdrop?: boolean;
+		/** Whether Escape closes the dialog. Default true. Either way the Escape is used up by the dialog, so a Drawer or Shell sheet underneath stays open (see `consumeEscape`). */
+		closeOnEscape?: boolean;
+		/** Asked before the user closes the dialog (Escape, the close button, a backdrop click): return `false` to veto it and keep the dialog open (no flicker, `open` stays true). Not asked when the owner sets `open = false` itself. */
+		beforeclose?: (reason: 'escape' | 'backdrop' | 'close-button') => boolean | void;
 	} & Omit<HTMLDialogAttributes, 'open' | 'title' | 'children' | 'role' | 'onclose' | 'onclick'> = $props();
 
 	let el: HTMLDialogElement;
 	const uid = $props.id();
 	const sty = $derived([width && `--w:${width}`, userStyle].filter(Boolean).join(';') || undefined);
 
-	// the browser closes a modal dialog on Escape itself, so the keydown stays uncancelled but is marked as used up:
-	// a docked Drawer or Shell sheet that contains the dialog must not close as well
+	/** A user-initiated close: the `beforeclose` veto is asked first. */
+	function requestClose(reason: 'escape' | 'backdrop' | 'close-button') {
+		if (beforeclose?.(reason) !== false) open = false;
+	}
+
+	// Escape: the browser closes a modal dialog itself (a `cancel` event, then `close`), and that native path must stay for
+	// the allowed case so layers around the dialog see the same sequence as before. A veto or `closeOnEscape={false}` is
+	// enforced on the keydown, because a native close that was cancelled once cannot be cancelled again without a user
+	// activation. Without native modal support (jsdom) the keydown closes the dialog itself. The keydown is always marked as
+	// used up, so a docked Drawer or Shell sheet around the dialog stays open; a layer inside the dialog (a Select listbox)
+	// that already used the Escape is left alone.
+	let nativeClose = false;
 	$effect(() => {
-		const onkey = (e: KeyboardEvent) => { if (e.key === 'Escape') consumeEscape(e, true); };
+		const onkey = (e: KeyboardEvent) => {
+			if (e.key !== 'Escape' || escapeConsumed(e)) return;
+			if (!closeOnEscape || beforeclose?.('escape') === false) {
+				consumeEscape(e);
+			} else if (typeof el.showModal === 'function') {
+				consumeEscape(e, true);
+				nativeClose = true;
+				setTimeout(() => (nativeClose = false));
+			} else {
+				consumeEscape(e);
+				open = false;
+			}
+		};
 		el.addEventListener('keydown', onkey);
 		return () => el.removeEventListener('keydown', onkey);
 	});
 
 	$effect(() => {
-		if (open && !el.open) el.showModal();
-		else if (!open && el.open) el.close();
+		if (open && !el.open) openModal(el);
+		else if (!open && el.open) closeModal(el);
 	});
 </script>
 
@@ -59,12 +94,13 @@
 	style={sty}
 	aria-labelledby="{uid}-title"
 	onclose={() => { if (el?.open) return; open = false; onclose?.(); }}
-	onclick={(e) => e.target === el && (open = false)}
+	oncancel={(e) => { if (nativeClose) nativeClose = false; else if (!closeOnEscape || beforeclose?.('escape') === false) e.preventDefault(); }}
+	onclick={(e) => { if (e.target === el && closeOnBackdrop) requestClose('backdrop'); }}
 >
 	<div class="frame">
 		<header>
 			<h2 id="{uid}-title">{title}</h2>
-			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Close dialog" onclick={() => (open = false)} />
+			{#if closable}<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Close dialog" onclick={() => requestClose('close-button')} />{/if}
 		</header>
 		<div class="body">{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}

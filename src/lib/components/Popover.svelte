@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { ensureId } from '../popover.js';
+	import { showTopLayer, observeResize } from '../env.js';
 
 	/**
 	 * Anchored surface. By default it is shown in the browser's top layer (`popover="manual"`) and positioned against the
@@ -55,7 +56,7 @@
 
 	$effect(() => {
 		if (!open || !el) return;
-		if (fixed) el.showPopover();
+		if (fixed) showTopLayer(el);
 		const host = fixed && anchor ? anchor : el.parentElement!;
 		ownerId = owner ?? ensureId(host, `${uid}-owner`);
 		const place = () => {
@@ -93,10 +94,9 @@
 		keyTarget.addEventListener('keydown', key as EventListener);
 		if (fixed) { window.addEventListener('scroll', place, true); window.addEventListener('resize', place); }
 		// Content that changes size while open (e.g. loaded asynchronously) moves the edge it grows from
-		const ro = fixed ? new ResizeObserver(place) : undefined;
-		ro?.observe(el);
+		const stopResize = fixed ? observeResize(el, place) : undefined;
 		return () => {
-			ro?.disconnect();
+			stopResize?.();
 			window.removeEventListener('pointerdown', down);
 			keyTarget.removeEventListener('keydown', key as EventListener);
 			if (fixed) { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); }

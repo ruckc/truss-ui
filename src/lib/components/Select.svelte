@@ -4,8 +4,13 @@
 	import Popover from './Popover.svelte';
 	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
+	import { scrollIntoViewIfPossible } from '../env.js';
 
 	type Option = { value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean };
+	/** A labelled set of options, rendered as `role="group"` with the label as its heading. Mix groups and plain options freely. */
+	type OptionGroup = { group: string; options: Option[]; /** Disables every option in the group. */ disabled?: boolean };
+	/** What the list renders: a group (with its options) or a single ungrouped option, each option with its index in the flat, filtered list (keyboard order). */
+	type Section = { group?: string; gi: number; items: { o: Option; i: number }[] };
 
 	let {
 		options,
@@ -29,12 +34,13 @@
 		fieldClass?: string;
 		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`. */
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
-		/** `description` is shown under the label in the list and linked with `aria-describedby`. */
-		options: Option[];
+		/** `description` is shown under the label in the list and linked with `aria-describedby`. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role="group"` labelled by its heading, and arrow keys skip the heading. */
+		options: (Option | OptionGroup)[];
 		/** The selected option value. `undefined` means nothing is selected (the placeholder shows); `null` is a real value, matching an option whose `value` is `null` (an explicit "None"). */
 		value?: V | null;
+		/** Visible caption above the control. It names the control unless `ariaLabel` is also set. */
 		label?: string;
-		/** Accessible name when no visible `label` is shown. */
+		/** Accessible name. Wins over `label` for the name (the `label` then stays as visible text only), so a caption can differ from the stable name that tests and assistive tech use. */
 		ariaLabel?: string;
 		placeholder?: string;
 		searchable?: boolean;
@@ -56,14 +62,28 @@
 	let inputEl = $state<HTMLInputElement>();
 	let listEl = $state<HTMLElement>();
 
-	const filtered = $derived(options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase())));
-	const selected = $derived(options.find((o) => o.value === value));
+	const isGroup = (e: Option | OptionGroup): e is OptionGroup => 'group' in e;
+	/** Every option in display order, group membership flattened (a group's `disabled` applied to each option). */
+	const all = $derived(options.flatMap((e) => (isGroup(e) ? e.options.map((o) => (e.disabled ? { ...o, disabled: true } : o)) : [e])));
+	const q = $derived(query.trim().toLowerCase());
+	const sections = $derived.by(() => {
+		const out: Section[] = [];
+		let i = 0;
+		options.forEach((e, gi) => {
+			const src = isGroup(e) ? e.options.map((o) => (e.disabled ? { ...o, disabled: true } : o)) : [e];
+			const items = src.filter((o) => o.label.toLowerCase().includes(q)).map((o) => ({ o, i: i++ }));
+			if (items.length) out.push({ group: isGroup(e) ? e.group : undefined, gi, items });
+		});
+		return out;
+	});
+	const filtered = $derived(sections.flatMap((s) => s.items.map((it) => it.o)));
+	const selected = $derived(all.find((o) => o.value === value));
 
 	async function show() {
 		if (disabled) return;
 		open = true;
 		query = '';
-		active = Math.max(0, options.findIndex((o) => o.value === value));
+		active = Math.max(0, all.findIndex((o) => o.value === value));
 		await tick();
 		(searchable ? inputEl : listEl)?.focus();
 	}
@@ -108,7 +128,7 @@
 		}
 	}
 	$effect(() => {
-		if (open) document.getElementById(`${uid}-opt-${active}`)?.scrollIntoView({ block: 'nearest' });
+		if (open) scrollIntoViewIfPossible(document.getElementById(`${uid}-opt-${active}`), { block: 'nearest' });
 	});
 </script>
 
@@ -126,8 +146,8 @@
 		aria-haspopup="listbox"
 		aria-expanded={open}
 		aria-controls="{uid}-list"
-		aria-label={label ? undefined : ariaLabel}
-		aria-labelledby={label ? `${uid}-label` : undefined}
+		aria-label={ariaLabel}
+		aria-labelledby={label && !ariaLabel ? `${uid}-label` : undefined}
 		onclick={() => (open ? close() : show())}
 		onkeydown={onTriggerKey}
 	>
@@ -159,24 +179,20 @@
 				role="listbox"
 				tabindex="-1"
 				bind:this={listEl}
-				aria-labelledby={label ? `${uid}-label` : undefined}
+				aria-label={ariaLabel}
+				aria-labelledby={label && !ariaLabel ? `${uid}-label` : undefined}
 			>
-				{#each filtered as o, i (o.value)}
-					<!-- svelte-ignore a11y_click_events_have_key_events -->
-					<li
-						id="{uid}-opt-{i}"
-						role="option"
-						aria-selected={o.value === value}
-						aria-disabled={o.disabled}
-						aria-describedby={o.description ? descId(i) : undefined}
-						data-active={i === active}
-						onpointermove={() => (active = i)}
-						onclick={() => choose(o)}
-					>
-						{#if o.icon}<Icon name={o.icon} />{/if}
-						<span class="text"><span>{o.label}</span>{#if o.description}<small id={descId(i)}>{o.description}</small>{/if}</span>
-						{#if o.value === value}<Icon name="tick" />{/if}
-					</li>
+				{#each sections as s (s.gi)}
+					{#if s.group !== undefined}
+						<li role="presentation" class="grp">
+							<ul role="group" aria-labelledby="{uid}-group-{s.gi}">
+								<li role="presentation" class="group-label" id="{uid}-group-{s.gi}">{s.group}</li>
+								{#each s.items as it (it.i)}{@render row(it.o, it.i)}{/each}
+							</ul>
+						</li>
+					{:else}
+						{@render row(s.items[0].o, s.items[0].i)}
+					{/if}
 				{:else}
 					<li class="empty" role="presentation">No matches</li>
 				{/each}
@@ -184,6 +200,24 @@
 		</div>
 	</Popover>
 </div>
+
+{#snippet row(o: Option, i: number)}
+	<!-- svelte-ignore a11y_click_events_have_key_events -->
+	<li
+		id="{uid}-opt-{i}"
+		role="option"
+		aria-selected={o.value === value}
+		aria-disabled={o.disabled}
+		aria-describedby={o.description ? descId(i) : undefined}
+		data-active={i === active}
+		onpointermove={() => (active = i)}
+		onclick={() => choose(o)}
+	>
+		{#if o.icon}<Icon name={o.icon} />{/if}
+		<span class="text"><span>{o.label}</span>{#if o.description}<small id={descId(i)}>{o.description}</small>{/if}</span>
+		{#if o.value === value}<Icon name="tick" />{/if}
+	</li>
+{/snippet}
 
 <style>
 	.tr-field { position: relative; }
@@ -218,5 +252,8 @@
 	li[data-active='true'] { background: var(--tr-surface-container-highest); }
 	li[aria-selected='true'] { color: var(--tr-primary-text, var(--tr-primary)); font-weight: 600; }
 	li[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+	.group-label { min-height: 0; padding: 8px 8px 4px; font-size: var(--tr-text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tr-on-surface-variant); cursor: default; }
+	li.grp { display: block; min-height: 0; padding: 0; cursor: default; }
+	ul[role='group'] { max-height: none; overflow: visible; padding: 0; }
 	li.empty { color: var(--tr-on-surface-variant); cursor: default; }
 </style>
