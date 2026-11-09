@@ -1,3 +1,13 @@
+## [1.16.0](https://github.com/ruckc/truss-ui/compare/v1.15.0...v1.16.0) (2026-11-09)
+
+### Features
+
+* **tour:** curved connectors, group targets, re-measuring, stepper and view switching ([c34e76d](https://github.com/ruckc/truss-ui/commit/c34e76de5499e841cb13415debab40100d933a0c)), closes [#122](https://github.com/ruckc/truss-ui/issues/122)
+
+### Bug Fixes
+
+* Escape closes only the topmost layer (docked Drawer and Shell sheet) ([63f696d](https://github.com/ruckc/truss-ui/commit/63f696df1fed1a089a4097f8b1e21cbb3dcd2770)), closes [#121](https://github.com/ruckc/truss-ui/issues/121)
+
 ## [1.15.0](https://github.com/ruckc/truss-ui/compare/v1.14.0...v1.15.0) (2026-11-09)
 
 ### Features
