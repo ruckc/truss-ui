@@ -10,10 +10,10 @@
 	const content: Record<string, string> = { a: 'export const answer = 42;', b: 'body { margin: 0; }', c: '# Notes' };
 
 	const headless = `<Tabs variant="document" bind:tabs={files} bind:value label="Open files"
-      controls={(id) => 'view-' + id} onclose={(id) => (files = files.filter((f) => f.id !== id))} />
+      controls={(id) => 'view-' + id} tabId={(id) => 'tab-' + id} onclose={(id) => (files = files.filter((f) => f.id !== id))} />
 
 {#key value}
-  <div role="tabpanel" id={'view-' + value} aria-label={labelOf(value)}>
+  <div role="tabpanel" id={'view-' + value} aria-labelledby={'tab-' + value}>
     <Editor file={value} />   <!-- your own content, keyed by the active tab -->
   </div>
 {/key}`;
@@ -45,13 +45,13 @@
 <p>
 	Leave out <code>panel</code> (or pass <code>panel={'{false}'}</code>) and only the strip renders, for an app that keeps its own content, such as an editor whose
 	buffers must stay mounted. Keyboard, close, reorder and overflow behave exactly as before. Without a panel the tabs have no <code>aria-controls</code> unless you
-	provide <code>controls</code>: return the id of the element you render for each tab, and give that element <code>role="tabpanel"</code> and a name (the tab's label).
+	provide <code>controls</code>: return the id of the element you render for each tab, and give that element <code>role="tabpanel"</code>. Name it with <code>aria-labelledby</code>: <code>tabId</code> sets the DOM id of each tab button, so you can point at it (the default ids are generated and not exposed).
 	Render only the active content, keyed by <code>value</code>, so the ids you return exist when they are referenced.
 </p>
 <div class="demo">
-	<Tabs variant="document" bind:tabs={files} bind:value label="Open files" controls={(id) => `demo-view-${id}`} onclose={(id) => (files = files.filter((f) => f.id !== id))} />
+	<Tabs variant="document" bind:tabs={files} bind:value label="Open files" controls={(id) => `demo-view-${id}`} tabId={(id) => `demo-tab-${id}`} onclose={(id) => (files = files.filter((f) => f.id !== id))} />
 	{#key value}
-		<div class="view" role="tabpanel" id={`demo-view-${value}`} aria-label={files.find((f) => f.id === value)?.label}>{content[value] ?? ''}</div>
+		<div class="view" role="tabpanel" id={`demo-view-${value}`} aria-labelledby={`demo-tab-${value}`}>{content[value] ?? ''}</div>
 	{/key}
 </div>
 <pre><code>{headless}</code></pre>

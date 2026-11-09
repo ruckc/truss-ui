@@ -26,6 +26,7 @@
 		panel,
 		fill = false,
 		controls,
+		tabId: tabIdOf,
 		label = 'Sections',
 		variant = 'line',
 		onclose,
@@ -52,6 +53,8 @@
 		fill?: boolean;
 		/** Headless only: the id of the element you render for a tab, used for its `aria-controls`. Give that element `role="tabpanel"` and `aria-labelledby` the tab's id. */
 		controls?: (id: string) => string | undefined;
+		/** The DOM id of each tab button, so your own panel (headless mode) can set `aria-labelledby` to it. Default: a generated, unique id. Return an id that is unique on the page. */
+		tabId?: (id: string) => string | undefined;
 		label?: string;
 		variant?: 'line' | 'pill' | 'document';
 		/** Document variant: a closable tab was asked to close (button, middle-click, Delete / Ctrl+W, context menu). Remove it from `tabs` in response. */
@@ -69,7 +72,7 @@
 	} = $props();
 
 	const uid = $props.id();
-	const tabId = (id: string) => `${uid}-tab-${id}`;
+	const tabId = (id: string) => tabIdOf?.(id) ?? `${uid}-tab-${id}`;
 	const panelId = (id: string) => `${uid}-panel-${id}`;
 	const ctl = (id: string) => (panel ? panelId(id) : controls?.(id));
 	const doc = $derived(variant === 'document');
