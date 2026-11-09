@@ -34,10 +34,11 @@ export const meta = {
 
 	// Choice
 	Select: ['Choice', 'A dropdown with a filterable listbox. No native <select>.'],
-	Combobox: ['Choice', 'Autocomplete input: local or async (debounced, abortable) suggestions, optional free text.'],
+	Combobox: ['Choice', 'Autocomplete input: local or async (debounced, abortable) suggestions, optional free text. bind:text, oninput and onkeydown expose the typed text.'],
 	MultiSelect: ['Choice', 'Tags with autocomplete, async options and on-the-fly creation.'],
-	TagInput: ['Choice', 'Free-form tags: Enter, comma or paste; validation and duplicate control.'],
+	TagInput: ['Choice', 'Free-form tags: Enter, comma or paste; validation, duplicate control, one-click suggestion chips and per-tag notes and warnings.'],
 	Checkbox: ['Choice', 'A checkbox with indeterminate state and an optional hint. Extra attributes go to the native input, which overlays the visible box so test tools can check() it directly.'],
+	CheckboxGroup: ['Choice', 'A labelled group of checkboxes in a fieldset with a legend, description and error. Bind an array of values; options take descriptions. Extra attributes go to the fieldset; an option\'s attrs go to its checkbox input.'],
 	RadioGroup: ['Choice', 'A group of radio buttons, vertical or horizontal. Extra attributes go to the fieldset; an option\'s attrs go to its native radio input, which overlays the visible dot.'],
 	Switch: ['Choice', 'An on/off toggle (role=switch). Extra attributes go to the native input, which overlays the visible track so test tools can check() it directly.'],
 	Slider: ['Choice', 'Single-value or dual-thumb range slider with steps, tick marks and keyboard control.'],

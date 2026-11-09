@@ -16,6 +16,7 @@ export { default as MultiSelect } from './components/MultiSelect.svelte';
 export { default as Checkbox } from './components/Checkbox.svelte';
 export { default as Switch } from './components/Switch.svelte';
 export { default as RadioGroup } from './components/RadioGroup.svelte';
+export { default as CheckboxGroup } from './components/CheckboxGroup.svelte';
 export { default as Textarea } from './components/Textarea.svelte';
 export { default as NumberInput } from './components/NumberInput.svelte';
 export { default as Popover } from './components/Popover.svelte';
