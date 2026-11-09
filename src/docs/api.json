@@ -338,6 +338,163 @@
 		"source": "src/lib/components/Overline.svelte"
 	},
 	{
+		"name": "Prose",
+		"package": "@ruckc/truss-ui",
+		"category": "Typography",
+		"summary": "A token-styled wrapper for raw HTML ({@html}, Markdown output): headings, paragraphs, lists, links, code, quotes, images and horizontally scrolling tables.",
+		"notes": "A token-styled wrapper for HTML you do not control: Markdown output, CMS content or `{@html}`. `base.css` leaves bare elements alone, so such markup would otherwise come out unstyled. Scoped descendant rules style `h1` to `h4`, `p`, `ul`/`ol` (as `List`), `a` (as `Link`), `strong`, `em`, `code`, `pre`, `blockquote`, `hr`, `img` and `table`, with vertical rhythm from the spacing scale and light and dark from the tokens. The component never inserts HTML itself: pass it as children, for example `<Prose>{@html html}</Prose>` (sanitise untrusted HTML first). A scrolling `pre` cannot be given `tabindex=\"0\"` from CSS, so add it in the source markup if keyboard users need to scroll it. Tables scroll sideways with `display: block`, which keeps their rows and cells in the accessibility tree.",
+		"extends": [],
+		"props": [
+			{
+				"name": "as",
+				"type": "string",
+				"required": false,
+				"default": "'div'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The element to render."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Body text size: `sm`, `md` or `lg` (`--tr-text-sm`, `--tr-text-md`, `--tr-text-lg`). Headings keep their own scale."
+			},
+			{
+				"name": "maxWidth",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A CSS length that caps the measure, for example `70ch`. Unset, the content fills its container."
+			},
+			{
+				"name": "wrap",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Wrap long lines in `pre` blocks instead of scrolling them sideways."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class names for the root element."
+			},
+			{
+				"name": "style",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Inline style for the root element, appended after the `maxWidth` declaration."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The content: elements, or `{@html}` output."
+			}
+		],
+		"source": "src/lib/components/Prose.svelte"
+	},
+	{
+		"name": "Stat",
+		"package": "@ruckc/truss-ui",
+		"category": "Typography",
+		"summary": "A marketing-style statistic: a large display-font value over a short label, bare so it fits in a Card or Grid. (StatTile in the chart package is the dashboard version.)",
+		"notes": "A marketing-style statistic: a large display-font value with a short label under it. A plain block with no surface and no role (put it in a `Card` or a `Grid`); the value comes first in reading order. For a dashboard tile with a delta and a sparkline, use `StatTile` from `@ruckc/truss-chart`.",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string | Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The big figure: a string, or a snippet for rich content such as `2,300<sup>+</sup>`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The short caption under the value. The children render in the same place and win over `label`."
+			},
+			{
+				"name": "tone",
+				"type": "'default' | 'primary'",
+				"required": false,
+				"default": "'default'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`primary` colours the value with `--tr-primary-text`; `default` uses `--tr-on-surface`."
+			},
+			{
+				"name": "size",
+				"type": "'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Value size: `md` uses `--tr-text-2xl`, `lg` uses `--tr-text-3xl`."
+			},
+			{
+				"name": "align",
+				"type": "'start' | 'center'",
+				"required": false,
+				"default": "'start'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text alignment of the value and label."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class names for the root element."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The label, as rich content."
+			}
+		],
+		"source": "src/lib/components/Stat.svelte"
+	},
+	{
 		"name": "Text",
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
@@ -3846,6 +4003,43 @@
 				"doc": "Allow more than one."
 			},
 			{
+				"name": "native",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Render each item as a native `<details><summary>`: the items open before hydration and without JavaScript (the server markup carries the `open` attribute), and browser find-in-page expands a closed item that contains a match. `open` and `ontoggle` stay in sync with the native toggle event."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Native mode, `multiple` false: the `name` that groups the `<details>` so the browser keeps one open. Defaults to a generated name."
+			},
+			{
+				"name": "ontoggle",
+				"type": "(id: string, open: boolean) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the item id and its new state when an item is opened or closed by the user."
+			},
+			{
+				"name": "title",
+				"type": "Snippet<[id: string]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Optional rich title for an item (both modes); falls back to the item's `title` string."
+			},
+			{
 				"name": "body",
 				"type": "Snippet<[id: string]>",
 				"required": true,
@@ -4948,6 +5142,114 @@
 			}
 		],
 		"source": "src/lib/components/Panel.svelte"
+	},
+	{
+		"name": "Scroller",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A horizontal strip of screenshots, media or cards that scrolls sideways with optional snapping, edge fades and previous/next buttons; a named, keyboard-focusable region only while it overflows.",
+		"notes": "A horizontal strip of media or cards that scrolls sideways, with optional scroll snapping. The scroll area is a `role=\"region\"` named by `label`. It joins the tab order (`tabindex=\"0\"`) only while its content overflows, so keyboard users can scroll it with the arrow keys and nothing is focusable when everything fits. Overflow is measured with a `ResizeObserver`, so the server render and the first paint show a plain, unfocusable region. Images inside the strip fill their item and take rounded corners from the radius tokens. With reduced motion, scrolling is instant.",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the scroll region, for example \"Library screenshots\"."
+			},
+			{
+				"name": "itemWidth",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A CSS length (`260px`, `70%`, `18rem`) applied to each direct child as a fixed `width`. Without it, children keep their natural width."
+			},
+			{
+				"name": "gap",
+				"type": "1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Space between items: a spacing token step, 1 to 12 (`--tr-space-N`)."
+			},
+			{
+				"name": "snap",
+				"type": "'start' | 'center' | 'none'",
+				"required": false,
+				"default": "'start'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where items settle after a scroll: against the `start` edge, in the `center`, or `none` for free scrolling."
+			},
+			{
+				"name": "controls",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show previous and next buttons while the content overflows. They sit over the strip and disable at each end."
+			},
+			{
+				"name": "fade",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fade the edges that have more content beyond them. Only applies while the content overflows."
+			},
+			{
+				"name": "prevLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Previous'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the previous button."
+			},
+			{
+				"name": "nextLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Next'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the next button."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class names for the root element."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The items. Each direct child is one item."
+			}
+		],
+		"source": "src/lib/components/Scroller.svelte"
 	},
 	{
 		"name": "Shell",
@@ -7819,20 +8121,20 @@
 			{
 				"name": "src",
 				"type": "string",
-				"required": true,
+				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Image URL. Falls back to initials if it fails to load."
+				"doc": "The image URL. Unused with `children`, which brings its own source."
 			},
 			{
 				"name": "alt",
 				"type": "string",
-				"required": true,
+				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Required. Pass `\"\"` only for purely decorative images."
+				"doc": "Required with `src`. Pass `\"\"` only for purely decorative images. Unused with `children`."
 			},
 			{
 				"name": "ratio",
@@ -7855,6 +8157,15 @@
 				"doc": ""
 			},
 			{
+				"name": "position",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSS `object-position` of the image inside the frame (e.g. `top` to crop a phone screenshot from the top). Default `center`."
+			},
+			{
 				"name": "loading",
 				"type": "'lazy' | 'eager'",
 				"required": false,
@@ -7871,7 +8182,16 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Shown until the image has loaded, and when it fails. Defaults to a Skeleton."
+				"doc": "Shown until the image has loaded, and when it fails. Defaults to a Skeleton. Appears only once the page is interactive and the image is not yet complete."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Replaces the built-in `<img>`, for example an `<enhanced:img>` (a `<picture>`). The component styles its descendant `img` (fill, `fit`, `position`) and watches its `load` and `error`. `src`, `alt`, `loading` and the rest props then go unused."
 			},
 			{
 				"name": "class",
