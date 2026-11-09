@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import type { IconSource } from '../types.js';
 	import Button from './Button.svelte';
@@ -9,21 +10,26 @@
 		title,
 		icon,
 		onclose,
+		role,
+		class: cls,
 		children,
-		actions
-	}: {
+		actions,
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'title'> & {
 		intent?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
 		title?: string;
 		icon?: IconSource;
 		/** Shows a dismiss button. */
 		onclose?: () => void;
+		/** Overrides the intent's default role (`alert` for `danger` / `warning`, `note` otherwise): `status` for transient, polite messages. Any other attribute (`data-*`, `id`, `aria-*`, ...) goes to the root `<div>`. */
+		role?: 'alert' | 'status' | 'note';
 		children?: Snippet;
 		actions?: Snippet;
 	} = $props();
 	const glyph = { primary: 'info', success: 'success', warning: 'warning', danger: 'error', neutral: 'info' } as const;
 </script>
 
-<div class="co" data-intent={intent} role={intent === 'danger' || intent === 'warning' ? 'alert' : 'note'}>
+<div {...rest} class={['co', cls]} data-intent={intent} role={role ?? (intent === 'danger' || intent === 'warning' ? 'alert' : 'note')}>
 	<span class="ic"><Icon name={icon ?? glyph[intent]} size={20} /></span>
 	<div class="body">
 		{#if title}<div class="title">{title}</div>{/if}
