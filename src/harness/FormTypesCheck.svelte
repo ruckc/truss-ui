@@ -66,17 +66,21 @@
 	bind:open
 	title="Invite"
 	size="xl"
+	testid="invite"
+	load={async () => ({ role: 'admin' as const, email: 'a@b.c' })}
 	submitAttrs={{ 'data-testid': 'send', 'aria-label': 'Send' }}
 	cancelAttrs={{ class: 'x' }}
 	fields={[
 		{ name: 'email', type: 'text', label: 'Email', inputType: 'email', required: true },
 		{ name: 'role', type: 'select', label: 'Role', options: [{ value: 'viewer', label: 'Viewer' }, { value: 'admin', label: 'Admin' }] },
+		{ name: 'must', type: 'select', label: 'Must', required: true, default: undefined, options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] },
 		{ name: 'notify', type: 'switch', label: 'Notify', visible: (all) => all.email !== '' }
 	]}
 	onsubmit={(v) => {
 		takeString(v.email);
 		takeBool(v.notify);
 		assert<Equal<typeof v.role, 'viewer' | 'admin' | undefined>>();
+		assert<Equal<typeof v.must, 'a' | 'b'>>();
 	}}
 	onclose={(v) => { if (v) takeString(v.email); }}
 />

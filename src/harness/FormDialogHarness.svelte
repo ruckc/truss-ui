@@ -14,6 +14,8 @@
 		size = 'md',
 		submitAttrs = undefined,
 		cancelAttrs = undefined,
+		testid = undefined,
+		load = undefined,
 		fields,
 		onsubmit
 	}: {
@@ -27,6 +29,8 @@
 		size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
 		submitAttrs?: Record<string, string>;
 		cancelAttrs?: Record<string, string>;
+		testid?: string;
+		load?: () => Promise<any>;
 		/** Replaces the built-in field list (tests pass their own, with callbacks, through the `fns` mount option). */
 		fields?: FormField[];
 		onsubmit?: (values: any) => unknown;
@@ -64,7 +68,7 @@
 		root.dataset.density = density;
 		if (mode === 'imperative') {
 			dialogs
-				.form({ title: 'Create token', description: description ? 'Tokens can be revoked at any time.' : undefined, fields: list, size, submitAttrs, cancelAttrs, onsubmit, custom: withCustom ? customBody : undefined })
+				.form({ title: 'Create token', description: description ? 'Tokens can be revoked at any time.' : undefined, fields: list, size, submitAttrs, cancelAttrs, testid, load, onsubmit, custom: withCustom ? customBody : undefined })
 				.then((v) => { if (!dead) result(v); });
 		}
 		return () => {
@@ -90,6 +94,8 @@
 		{size}
 		{submitAttrs}
 		{cancelAttrs}
+		{testid}
+		{load}
 		{onsubmit}
 		custom={withCustom ? customBody : undefined}
 		onclose={(v) => closed(v)}

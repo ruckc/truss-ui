@@ -32,7 +32,7 @@ type Common<V> = {
 	hint?: string;
 	/**
 	 * Value of `data-testid` on the field's control (the input, textarea, or the select / date / duration trigger button),
-	 * so `getByTestId` lands where you type. Defaults to `form-field-<name>`. A `custom` field gets it in `attrs`
+	 * so `getByTestId` lands where you type. Defaults to `<testid>-field-<name>` (the dialog's `testid`, else `form`). A `custom` field gets it in `attrs`
 	 * (`data-testid`) to spread onto your control. The wrapper keeps `data-field="<name>"` for locating the whole field.
 	 */
 	testid?: string;
@@ -50,7 +50,7 @@ export type TextField = Common<string> & { type: 'text'; default?: FormDefault<s
 export type TextareaField = Common<string> & { type: 'textarea'; default?: FormDefault<string>; placeholder?: string };
 /** A number field. Value: `number | null` (`null` when empty), or `number` when `required: true`. */
 export type NumberField = Common<number | null> & { type: 'number'; default?: FormDefault<number | null>; placeholder?: string; min?: number; max?: number; step?: number };
-/** A single choice from `options`. Value: the chosen option's `value`, or `undefined` while nothing is chosen (the placeholder shows; with `required` it must be chosen). `''` is an ordinary option value. */
+/** A single choice from `options`. Value: the chosen option's `value`, or `undefined` while nothing is chosen (the placeholder shows; with `required` it must be chosen before submit). So `default` may be `undefined` (or omitted) even on a `required` select; the submitted value is then always an option's `value`. `''` is an ordinary option value. */
 export type SelectField = Common<string> & { type: 'select'; options: readonly FormOption[]; default?: FormDefault<string>; placeholder?: string };
 /** A searchable text field with suggestions from `options`. Value: `string`. */
 export type ComboboxField = Common<string> & { type: 'combobox'; options: readonly FormOption[]; default?: FormDefault<string>; placeholder?: string; /** Accept free text as the value. */ allowCustom?: boolean };
@@ -140,6 +140,10 @@ export type FormOptions<F extends readonly FormField[] = readonly FormField[]> =
 	submitAttrs?: FormButtonAttrs;
 	/** Extra attributes for the cancel button, e.g. `{ 'data-testid': 'cancel' }`. */
 	cancelAttrs?: FormButtonAttrs;
+	/** Prefix for test ids: `new-branch` gives `new-branch-submit`, `new-branch-cancel` and `new-branch-field-<name>`. A field's `testid` or a `data-testid` in the button attrs wins. */
+	testid?: string;
+	/** Fetches defaults each time the dialog opens; fields and submit are disabled until it settles. Returned values (by field `name`) replace the synchronous defaults; a rejection shows as the form error. */
+	load?: () => Promise<Partial<FormValues<F>>>;
 	/**
 	 * Called with the validated values. May be async: the dialog then stays open and busy (fields, Cancel, Escape and the
 	 * close button disabled) until it settles. A thrown error, or a returned `{ fieldErrors, error }`, shows inline and keeps

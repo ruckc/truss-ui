@@ -6978,7 +6978,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
 		"summary": "A modal multi-field form declared by a fields array (text, textarea, number, select, combobox, multiselect, checkbox, switch, date, datetime, duration, tags, custom) with required, sync/async validation, visible/disabled, an async onsubmit that keeps the dialog busy, inline errors and a result type inferred from the fields. dialogs.form() is its promise-based form.",
-		"notes": "A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control (`text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`, `tags`, or `custom` through the `custom` snippet) with its label, hint and error. Submitting (the button, or Enter in a single-line field; Ctrl/Cmd+Enter in a textarea) validates visible, enabled fields (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the dialog stays open and busy; a throw or a returned `{ fieldErrors, error }` shows inline; otherwise the dialog closes and `onclose` receives the values. Cancel, Escape, the close button and a backdrop click close it with `null`. Values reset to each field's `default` whenever the dialog opens; a `default` may be a function, which runs on every open. Each field sits in a wrapper with `data-field=\"<name>\"`; its control carries `data-testid` (`testid`, else `form-field-<name>`). The description is linked with `aria-describedby`, controls get `aria-invalid`, `aria-required` and `aria-describedby` (hint, error), and a polite live region summarizes validation errors. Use `dialogs.form()` for the promise-based form of the same dialog.",
+		"notes": "A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control (`text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`, `tags`, or `custom` through the `custom` snippet) with its label, hint and error. Submitting (the button, or Enter in a single-line field; Ctrl/Cmd+Enter in a textarea) validates visible, enabled fields (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the dialog stays open and busy; a throw or a returned `{ fieldErrors, error }` shows inline; otherwise the dialog closes and `onclose` receives the values. Cancel, Escape, the close button and a backdrop click close it with `null`. Values reset to each field's `default` whenever the dialog opens; a `default` may be a function, which runs on every open, and `load` can then fill in asynchronously fetched defaults (the fields are disabled meanwhile). A `required` select with no `default` (or a `default` of `undefined`) starts with no option chosen: `undefined`, shown as the placeholder. Each field sits in a wrapper with `data-field=\"<name>\"`; its control carries `data-testid` (`testid`, else `form-field-<name>`). The description is linked with `aria-describedby`, controls get `aria-invalid`, `aria-required` and `aria-describedby` (hint, error), and a polite live region summarizes validation errors. Use `dialogs.form()` for the promise-based form of the same dialog.",
 		"extends": [],
 		"props": [
 			{
@@ -7075,6 +7075,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Extra attributes for the cancel button, e.g. `{ 'data-testid': 'cancel' }`."
+			},
+			{
+				"name": "testid",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Prefix for the test ids, so several dialogs on one page (closed ones stay in the DOM) can be told apart: `testid=\"new-branch\"` gives `new-branch-submit`, `new-branch-cancel` and `new-branch-field-<name>`. A field's own `testid`, and a `data-testid` in `submitAttrs` / `cancelAttrs`, win over the prefix. Without it the ids are `form-field-<name>`, and the buttons get none."
+			},
+			{
+				"name": "load",
+				"type": "() => Promise<Partial<FormValues<F>>>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Defaults fetched each time the dialog opens (the current branch head, a suggested name). Runs after the synchronous `default`s are applied; the fields and the submit button stay disabled while it is pending. The returned values (keyed by field `name`; `undefined` entries are ignored) replace those defaults. A rejection shows as the form error and leaves the synchronous defaults in place. Closing the dialog first discards a late result."
 			},
 			{
 				"name": "onsubmit",
@@ -11635,7 +11653,6 @@
 				"name": "minimap",
 				"type": "boolean",
 				"required": false,
-				"default": "false",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -11645,7 +11662,6 @@
 				"name": "lineNumbers",
 				"type": "boolean",
 				"required": false,
-				"default": "true",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -11655,7 +11671,6 @@
 				"name": "wordWrap",
 				"type": "boolean",
 				"required": false,
-				"default": "false",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -11675,7 +11690,6 @@
 				"name": "screenReader",
 				"type": "'auto' | 'on' | 'off'",
 				"required": false,
-				"default": "'auto'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -11714,7 +11728,6 @@
 				"name": "autoSurround",
 				"type": "'languageDefined' | 'quotes' | 'brackets' | 'never'",
 				"required": false,
-				"default": "'languageDefined'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -11724,7 +11737,6 @@
 				"name": "autoClosingBrackets",
 				"type": "'always' | 'languageDefined' | 'beforeWhitespace' | 'never'",
 				"required": false,
-				"default": "'languageDefined'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -11734,7 +11746,6 @@
 				"name": "autoClosingQuotes",
 				"type": "'always' | 'languageDefined' | 'beforeWhitespace' | 'never'",
 				"required": false,
-				"default": "'languageDefined'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -12513,31 +12524,28 @@
 				"name": "base",
 				"type": "string",
 				"required": false,
-				"default": "''",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The common ancestor."
+				"doc": "The common ancestor. Omit it (with `load`) to have it fetched; without either it is empty."
 			},
 			{
 				"name": "ours",
 				"type": "string",
 				"required": false,
-				"default": "''",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Our version (the left side of the merge)."
+				"doc": "Our version (the left side of the merge). Omit it (with `load`) to have it fetched."
 			},
 			{
 				"name": "theirs",
 				"type": "string",
 				"required": false,
-				"default": "''",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Their version (the side being merged in)."
+				"doc": "Their version (the side being merged in). Omit it (with `load`) to have it fetched."
 			},
 			{
 				"name": "path",
@@ -12605,6 +12613,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "load",
+				"type": "(side: 'base' | 'ours' | 'theirs') => Promise<string>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fetches the whole text of a side you did not pass as a prop, e.g. when the app only has conflict regions and assembles the files on demand (like `DiffFiles`' `load`). All missing sides are fetched together when the view mounts, and again when `load` or the set of missing sides changes. While they load the view shows \"Loading...\" and reports no merge; a rejection shows the error with a Retry button. A side passed as a prop is never fetched."
 			},
 			{
 				"name": "onresolve",

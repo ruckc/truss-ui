@@ -677,3 +677,105 @@ test.describe('dialogs.form()', () => {
 		await expect(d.getByLabel('Extra')).toHaveCount(1);
 	});
 });
+
+test.describe('FormDialog: testid prefix', () => {
+	const F = `() => [{ name: 'a', type: 'text', label: 'A' }, { name: 'b', type: 'text', label: 'B', testid: 'own-b' }, { name: 'r', type: 'select', label: 'R', required: true, options: [{ value: 'x', label: 'X' }] }]`;
+
+	test('the prefix scopes the buttons and the fields; explicit ids still win', async ({ h }) => {
+		await h.mount('FormDialog', BASE, { props: { testid: 'new-branch', cancelAttrs: { 'data-testid': 'custom-cancel' } }, fns: { fields: F } });
+		const d = dlg(h);
+		await expect(d.getByTestId('new-branch-submit')).toHaveText('Save');
+		await expect(d.getByTestId('custom-cancel')).toHaveText('Cancel');
+		await expect(d.getByTestId('new-branch-cancel')).toHaveCount(0);
+		await expect(d.getByTestId('new-branch-field-a')).toHaveJSProperty('tagName', 'INPUT');
+		await expect(d.getByTestId('own-b')).toHaveJSProperty('tagName', 'INPUT');
+		await expect(d.getByTestId('new-branch-field-r')).toHaveJSProperty('tagName', 'BUTTON');
+		await expect(d.getByTestId('form-field-a')).toHaveCount(0);
+	});
+
+	test('without a prefix the buttons carry no id and fields keep form-field-<name>', async ({ h }) => {
+		await h.mount('FormDialog', BASE, { fns: { fields: F } });
+		await expect(dlg(h).getByTestId('form-field-a')).toHaveCount(1);
+		await expect(dlg(h).locator('[data-submit]')).not.toHaveAttribute('data-testid');
+	});
+
+	test('dialogs.form() takes the prefix too', async ({ h }) => {
+		await h.mount('FormDialog', { ...BASE, mode: 'imperative' }, { props: { testid: 'inv' }, fns: { fields: F } });
+		await expect(dlg(h).getByTestId('inv-submit')).toBeVisible();
+		await expect(dlg(h).getByTestId('inv-cancel')).toBeVisible();
+		await expect(dlg(h).getByTestId('inv-field-a')).toBeVisible();
+	});
+});
+
+test.describe('FormDialog: load', () => {
+	const F = `() => [{ name: 'a', type: 'text', label: 'A', default: 'sync' }, { name: 'b', type: 'text', label: 'B', default: 'keep' }, { name: 't', type: 'tags', label: 'T' }]`;
+	const GATE = `() => () => window.gate('l')`;
+	const mountLoad = async (h: Harness, load: string, combo: Record<string, unknown> = {}) => {
+		await gates(h);
+		await h.mount('FormDialog', { ...BASE, ...combo }, { fns: { fields: F, load } });
+	};
+
+	test('fields and submit are disabled while loading, then the loaded values replace the defaults', async ({ h }) => {
+		await mountLoad(h, GATE);
+		const d = dlg(h);
+		await expect(d.getByTestId('form-field-a')).toBeDisabled();
+		await expect(d.getByTestId('form-field-a')).toHaveValue('sync');
+		await expect(save(h)).toBeDisabled();
+		await release(h, 'l', 'ok', { a: 'main@abc', t: ['x'], b: undefined, zzz: 1 });
+		await expect(d.getByTestId('form-field-a')).toBeEnabled();
+		await expect(d.getByTestId('form-field-a')).toHaveValue('main@abc');
+		await expect(d.getByTestId('form-field-a')).toBeFocused();
+		await expect(d.getByTestId('form-field-b')).toHaveValue('keep');
+		await save(h).click();
+		await expect.poll(() => closed(h)).toEqual([{ a: 'main@abc', b: 'keep', t: ['x'] }]);
+	});
+
+	test('a rejection shows as the form error and keeps the sync defaults editable', async ({ h }) => {
+		await mountLoad(h, GATE);
+		await release(h, 'l', 'fail', new Error('offline'));
+		await expect(dlg(h).getByRole('alert')).toContainText('offline');
+		await expect(dlg(h).getByTestId('form-field-a')).toBeEnabled();
+		await expect(dlg(h).getByTestId('form-field-a')).toHaveValue('sync');
+	});
+
+	test('a non-Error rejection is shown as text', async ({ h }) => {
+		await mountLoad(h, GATE);
+		await release(h, 'l', 'fail', 'nope');
+		await expect(dlg(h).getByRole('alert')).toHaveText('nope');
+	});
+
+	test('closing while loading discards the late result; reopening loads again', async ({ h }) => {
+		await mountLoad(h, GATE);
+		await dlg(h).getByRole('button', { name: 'Cancel' }).click();
+		await expect(dlg(h)).toBeHidden();
+		await release(h, 'l', 'ok', { a: 'late' });
+		await gates(h);
+		await h.stage.getByRole('button', { name: 'Reopen' }).click();
+		await expect(dlg(h).getByTestId('form-field-a')).toBeDisabled();
+		await expect(dlg(h).getByTestId('form-field-a')).toHaveValue('sync');
+		await release(h, 'l', 'ok', { a: 'second' });
+		await expect(dlg(h).getByTestId('form-field-a')).toHaveValue('second');
+	});
+
+	test('a stale failure after close is ignored', async ({ h }) => {
+		await mountLoad(h, GATE);
+		await dlg(h).getByRole('button', { name: 'Cancel' }).click();
+		await release(h, 'l', 'fail', new Error('late'));
+		await gates(h);
+		await h.stage.getByRole('button', { name: 'Reopen' }).click();
+		await expect(dlg(h).getByRole('alert')).toHaveCount(0);
+	});
+
+	test('load resolving to nothing keeps the defaults', async ({ h }) => {
+		await mountLoad(h, `() => async () => undefined`);
+		await expect(dlg(h).getByTestId('form-field-a')).toBeEnabled();
+		await expect(dlg(h).getByTestId('form-field-a')).toHaveValue('sync');
+	});
+
+	test('dialogs.form() supports load', async ({ h }) => {
+		await mountLoad(h, GATE, { mode: 'imperative' });
+		await expect(dlg(h).getByTestId('form-field-a')).toBeDisabled();
+		await release(h, 'l', 'ok', { a: 'viaform' });
+		await expect(dlg(h).getByTestId('form-field-a')).toHaveValue('viaform');
+	});
+});
