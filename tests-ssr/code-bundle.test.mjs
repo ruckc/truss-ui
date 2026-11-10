@@ -26,7 +26,7 @@ async function bundle(source) {
 	return { files, size, touchesMonaco };
 }
 
-const LIGHT = `import { DiffView, DiffFiles, CodeBlock, MergeView, diffLines } from '/packages/code/src/lib/lite.ts'; globalThis.x = [DiffView, DiffFiles, CodeBlock, MergeView, diffLines];`;
+const LIGHT = `import { DiffView, DiffFiles, CodeBlock, MergeView, diffLines, configureCodeEditor } from '/packages/code/src/lib/lite.ts'; configureCodeEditor({ autoSurround: 'never' }); globalThis.x = [DiffView, DiffFiles, CodeBlock, MergeView, diffLines];`;
 
 test('the lite entry (DiffView, DiffFiles, CodeBlock, MergeView, helpers) bundles no Monaco', async () => {
 	const { size, touchesMonaco, files } = await bundle(LIGHT);
@@ -46,4 +46,11 @@ test('an app that uses CodeEditor still bundles Monaco (lazily)', async () => {
 	const { size, touchesMonaco } = await bundle(`import { CodeEditor } from '/packages/code/src/lib/index.ts'; globalThis.x = CodeEditor;`);
 	assert.ok(touchesMonaco.length > 0, 'Monaco chunks exist');
 	console.log(`main entry with CodeEditor: ${size} bytes`);
+});
+
+test('configureCodeEditor is exported from /lite and, used alone, bundles no Monaco and no editor component', async () => {
+	const { size, touchesMonaco, files } = await bundle(`import { configureCodeEditor } from '/packages/code/src/lib/lite.ts'; configureCodeEditor({ autoSurround: 'never' });`);
+	assert.equal(touchesMonaco.length, 0, 'no chunk contains a monaco-editor module');
+	assert.ok(!files.some((f) => f.type === 'chunk' && Object.keys(f.modules).some((m) => m.endsWith('CodeEditor.svelte'))), 'the editor component is not pulled in');
+	assert.ok(size < 20_000, `the config module is tiny (${size} bytes)`);
 });

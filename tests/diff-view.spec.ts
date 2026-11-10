@@ -631,4 +631,16 @@ test.describe('DiffView: stable expand ids', () => {
 		await all.first().click();
 		await expect(all).toHaveCount(1);
 	});
+
+	test('every fold has its own id next to the shared test id (#154)', async ({ h }) => {
+		await mount(h, {}, { old: lines(30), new: lines(30, { 2: 'two', 26: 'twenty six' }), context: 1 });
+		const ids = await h.stage.getByTestId('diff-expand').evaluateAll((els) => els.map((e) => [e.getAttribute('data-fold'), e.getAttribute('data-fold-id')]));
+		expect(ids).toHaveLength(2);
+		for (const [fold, id] of ids) expect(id).toBe(`diff-expand-${fold}`);
+		expect(new Set(ids.map(([, id]) => id)).size).toBe(2);
+		const first = h.stage.locator(`[data-fold-id="${ids[0][1]}"]`);
+		await expect(first).toHaveCount(1);
+		await expect(h.stage.getByTestId('diff-expand-above')).toHaveAttribute('data-fold-id', /^diff-expand-above-\d+$/);
+		await expect(h.stage.getByTestId('diff-expand-below')).toHaveAttribute('data-fold-id', /^diff-expand-below-\d+$/);
+	});
 });

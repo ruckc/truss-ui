@@ -571,3 +571,150 @@ test.describe('load', () => {
 		await expect.poll(() => result(h)).toBe(OURS);
 	});
 });
+
+test.describe('loadAll (#153)', () => {
+	const mountAll = async (h: Harness, fn: string, props: Props = {}) => {
+		await h.page.evaluate(() => { (window as any).calls = 0; });
+		await h.mount('MergeView', { theme: 'light', narrow: false, sample: 'conflicts', language: 'none' }, { props: { base: undefined, ours: undefined, theirs: undefined, ...props }, fns: { loadAll: fn } });
+		await expect(h.stage.locator('.mv')).toBeVisible();
+	};
+	const ALL = `() => async () => { window.calls++; return { base: 'a\\nb\\nc\\n', ours: 'a\\nO\\nc\\n', theirs: 'a\\nT\\nc\\n' }; }`;
+
+	test('one request fetches all three sides', async ({ h }) => {
+		await mountAll(h, ALL);
+		await expect(status(h)).toHaveText('0 of 1 conflict resolved');
+		expect(await h.page.evaluate(() => (window as any).calls)).toBe(1);
+		await btn(h, 'Accept theirs (conflict 1)').click();
+		await expect.poll(() => result(h)).toBe(THEIRS);
+	});
+
+	test('a side passed as a prop wins over the loaded one; a rejection can be retried', async ({ h }) => {
+		await mountAll(h, ALL, { ours: lines('a', 'mine', 'c') });
+		await expect(status(h)).toHaveText('0 of 1 conflict resolved');
+		await btn(h, 'Accept ours (conflict 1)').click();
+		await expect.poll(() => result(h)).toBe(lines('a', 'mine', 'c'));
+		await mountAll(h, `() => async () => { window.calls++; throw new Error('boom'); }`);
+		await expect(h.stage.getByTestId('load-error')).toContainText('boom');
+		await h.stage.getByTestId('load-retry').click();
+		await expect.poll(() => h.page.evaluate(() => (window as any).calls)).toBe(2);
+	});
+
+	test('loadAll wins over load', async ({ h }) => {
+		await h.mount('MergeView', { theme: 'light', narrow: false, sample: 'conflicts', language: 'none' }, { props: { base: undefined, ours: undefined, theirs: undefined }, fns: { loadAll: ALL, load: `() => async () => { throw new Error('per-side'); }` } });
+		await expect(status(h)).toHaveText('0 of 1 conflict resolved');
+	});
+});
+
+test.describe('height, rest attributes, allResolved, delete and binary (#153)', () => {
+	type State = { result: string; resolved: number; conflicts: number; allResolved: boolean; resolution?: { kind: string; text?: string; side?: string } };
+	const last = async (h: Harness) => (await h.events('resolve')).at(-1)!.args[0] as State;
+	const big = lines(...Array.from({ length: 80 }, (_, i) => `line ${i}`));
+	const heights = (h: Harness) => h.stage.evaluate((st) => {
+		const q = (s: string) => st.querySelector<HTMLElement>(s)!;
+		return { root: q('.mv').getBoundingClientRect().height, scroll: q('.scroll').getBoundingClientRect().height, scrollFull: q('.scroll').scrollHeight, result: q('.result').getBoundingClientRect().height, resultFull: q('.result').scrollHeight };
+	});
+
+	test('by default the panes are capped (28rem and 20rem) and scroll', async ({ h }) => {
+		await mount(h, {}, { base: big, ours: big + 'x\n', theirs: big + 'y\n' });
+		const d = await heights(h);
+		expect(d.scroll).toBeLessThanOrEqual(448 + 1);
+		expect(d.result).toBeLessThanOrEqual(320 + 1);
+		expect(d.scrollFull).toBeGreaterThan(d.scroll);
+		await expect(h.stage.locator('.mv')).toHaveAttribute('data-height', 'capped');
+	});
+
+	test('height="auto" grows with the content: no pane scrolls', async ({ h }) => {
+		await mount(h, {}, { base: big, ours: big + 'x\n', theirs: big + 'y\n', height: 'auto' });
+		const d = await heights(h);
+		expect(d.scroll).toBeGreaterThan(449);
+		expect(d.scrollFull).toBeLessThanOrEqual(d.scroll + 1);
+		expect(d.result).toBeGreaterThan(321);
+		expect(d.resultFull).toBeLessThanOrEqual(d.result + 1);
+	});
+
+	test('a length (string or pixels) fixes the height; the panes scroll inside it', async ({ h }) => {
+		await mount(h, {}, { base: big, ours: big + 'x\n', theirs: big + 'y\n', height: '600px' });
+		const d = await heights(h);
+		expect(Math.round(d.root)).toBe(600);
+		expect(d.scrollFull).toBeGreaterThan(d.scroll);
+		expect(d.scroll + d.result).toBeLessThanOrEqual(600);
+		await mount(h, {}, { base: big, ours: big + 'x\n', theirs: big + 'y\n', height: 300 });
+		expect(Math.round((await heights(h)).root)).toBe(300);
+	});
+
+	test('height="fill" takes the height of its parent', async ({ h }) => {
+		await mount(h, {}, { base: big, ours: big + 'x\n', theirs: big + 'y\n', height: 'fill', boxHeight: '700px' });
+		const d = await heights(h);
+		// the wrapper is 700px tall with 8px padding
+		expect(Math.round(d.root)).toBe(684);
+		expect(d.scroll + d.result).toBeGreaterThan(550);
+		expect(d.scroll + d.result).toBeLessThanOrEqual(684);
+	});
+
+	test('rest attributes, class and style reach the root', async ({ h }) => {
+		await one(h, { 'data-testid': 'merge', class: 'extra', style: 'outline: 1px solid red', id: 'mv1' });
+		const root = h.stage.getByTestId('merge');
+		await expect(root).toHaveClass(/mv/);
+		await expect(root).toHaveClass(/extra/);
+		await expect(root).toHaveAttribute('id', 'mv1');
+		await expect(root).toHaveCSS('outline-style', 'solid');
+		await expect(root).toHaveAttribute('role', 'group');
+	});
+
+	test('onresolve reports allResolved and the text resolution', async ({ h }) => {
+		await one(h);
+		expect(await last(h)).toMatchObject({ allResolved: false, resolution: { kind: 'text' }, conflicts: 1, resolved: 0 });
+		await btn(h, 'Accept ours (conflict 1)').click();
+		await expect.poll(async () => (await last(h)).allResolved).toBe(true);
+		expect((await last(h)).resolution).toEqual({ kind: 'text', text: OURS });
+		await btn(h, 'Reset (conflict 1)').click();
+		await expect.poll(async () => (await last(h)).allResolved).toBe(false);
+		await mount(h, {}, { base: BASE, ours: BASE, theirs: THEIRS });
+		expect(await last(h)).toMatchObject({ allResolved: true, conflicts: 0 });
+	});
+
+	test('deletable: Delete file resolves the file to a deletion, and toggles back', async ({ h }) => {
+		await one(h, { deletable: true });
+		const del = h.stage.getByTestId('delete-file');
+		await expect(del).toHaveAttribute('aria-pressed', 'false');
+		await del.click();
+		await expect(del).toHaveAttribute('aria-pressed', 'true');
+		await expect(status(h)).toHaveText('The file will be deleted');
+		await expect(status(h)).toHaveAttribute('data-done', 'true');
+		await expect.poll(async () => (await last(h)).resolution).toEqual({ kind: 'delete' });
+		expect((await last(h)).allResolved).toBe(true);
+		await del.click();
+		await expect(status(h)).toHaveText('0 of 1 conflict resolved');
+		expect((await last(h)).resolution).toMatchObject({ kind: 'text' });
+		await one(h);
+		await expect(h.stage.getByTestId('delete-file')).toHaveCount(0);
+	});
+
+	test('binary: keep ours, keep theirs or delete; no diff is drawn', async ({ h }) => {
+		await mount(h, {}, { base: 'h0', ours: 'h1', theirs: 'h2', binary: true });
+		await expect(h.stage.getByTestId('binary')).toBeVisible();
+		await expect(h.stage.locator('table')).toHaveCount(0);
+		await expect(status(h)).toHaveText('Binary file: choose a version');
+		expect(await last(h)).toEqual({ result: '', resolved: 0, conflicts: 1, allResolved: false, resolution: undefined });
+		await h.stage.getByTestId('keep-ours').click();
+		await expect(status(h)).toHaveText('Keeping ours');
+		await expect.poll(async () => (await last(h)).resolution).toEqual({ kind: 'keep', side: 'ours' });
+		expect((await last(h)).allResolved).toBe(true);
+		await h.stage.getByTestId('keep-theirs').click();
+		await expect.poll(async () => (await last(h)).resolution).toEqual({ kind: 'keep', side: 'theirs' });
+		await h.stage.getByTestId('delete-file').click();
+		await expect(status(h)).toHaveText('The file will be deleted');
+		await expect.poll(async () => (await last(h)).resolution).toEqual({ kind: 'delete' });
+		await h.stage.getByTestId('delete-file').click();
+		await expect.poll(async () => (await last(h)).allResolved).toBe(false);
+		expect(await h.audit()).toEqual([]);
+	});
+
+	test('binary uses the labels and never calls load', async ({ h }) => {
+		await h.page.evaluate(() => { (window as any).calls = 0; });
+		await h.mount('MergeView', { theme: 'light', narrow: false, sample: 'conflicts', language: 'none' }, { props: { base: undefined, ours: undefined, theirs: undefined, binary: true, labels: { ours: 'Mine', theirs: 'Yours' } }, fns: { loadAll: `() => async () => { window.calls++; return { base: '', ours: '', theirs: '' }; }` } });
+		await expect(h.stage.getByTestId('keep-ours')).toHaveText('Keep mine');
+		await expect(h.stage.getByTestId('keep-theirs')).toHaveText('Keep yours');
+		expect(await h.page.evaluate(() => (window as any).calls)).toBe(0);
+	});
+});

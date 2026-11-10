@@ -779,3 +779,71 @@ test.describe('FormDialog: load', () => {
 		await expect(dlg(h).getByTestId('form-field-a')).toHaveValue('viaform');
 	});
 });
+
+test.describe('FormDialog: load sets options and descriptions (#154)', () => {
+	const F = `() => [
+		{ name: 'branch', type: 'select', label: 'Branch', default: 'main', hint: 'declared hint', options: [{ value: 'main', label: 'Main' }] },
+		{ name: 'tags', type: 'multiselect', label: 'Tags', options: [{ value: 'x', label: 'Old tag' }] },
+		{ name: 'name', type: 'text', label: 'Name', hint: 'text hint' },
+		{ name: 'ok', type: 'checkbox', label: 'OK', hint: 'check hint' }
+	]`;
+	const GATE = `() => () => window.gate('l')`;
+	const mountLoad = async (h: Harness, fields = F, combo: Record<string, unknown> = {}) => {
+		await gates(h);
+		await h.mount('FormDialog', { ...BASE, ...combo }, { fns: { fields, load: GATE } });
+	};
+
+	test('structured results replace options and hints (and values) for the dialog until it reopens', async ({ h }) => {
+		await mountLoad(h);
+		const d = dlg(h);
+		await expect(d.getByText('declared hint')).toBeVisible();
+		await release(h, 'l', 'ok', {
+			values: { branch: 'dev', name: 'fetched' },
+			fields: {
+				branch: { options: [{ value: 'main', label: 'Main' }, { value: 'dev', label: 'Develop' }], description: 'fetched hint' },
+				tags: { options: [{ value: 'y', label: 'New tag' }] },
+				name: { description: 'text fetched' },
+				ok: { description: 'check fetched' }
+			}
+		});
+		await expect(d.getByTestId('form-field-name')).toHaveValue('fetched');
+		await expect(d.getByText('fetched hint')).toBeVisible();
+		await expect(d.getByText('declared hint')).toHaveCount(0);
+		await expect(d.getByText('text fetched')).toBeVisible();
+		await expect(d.getByText('check fetched')).toBeVisible();
+		await expect(d.getByTestId('form-field-branch')).toContainText('Develop');
+		await d.getByRole('combobox', { name: 'Branch' }).click();
+		await expect(h.page.getByRole('option', { name: 'Develop' })).toBeVisible();
+		await h.page.keyboard.press('Escape');
+		await d.getByLabel('Tags', { exact: true }).click();
+		await expect(h.page.getByRole('option', { name: 'New tag' })).toBeVisible();
+		await expect(h.page.getByRole('option', { name: 'Old tag' })).toHaveCount(0);
+	});
+
+	test('a field patch without options keeps the declared ones; a patch for an unknown field is ignored', async ({ h }) => {
+		await mountLoad(h);
+		await release(h, 'l', 'ok', { fields: { name: { description: 'only this' }, nope: { description: 'x' } } });
+		await expect(dlg(h).getByText('only this')).toBeVisible();
+		await expect(dlg(h).getByText('declared hint')).toBeVisible();
+		await dlg(h).getByRole('combobox', { name: 'Branch' }).click();
+		await expect(h.page.getByRole('option', { name: 'Main' })).toBeVisible();
+	});
+
+	test('a plain values object still works, even with a key called like the structured ones when a field has that name', async ({ h }) => {
+		await mountLoad(h, `() => [{ name: 'values', type: 'text', label: 'Values' }, { name: 'fields', type: 'text', label: 'Fields' }]`);
+		await release(h, 'l', 'ok', { values: 'v1', fields: 'f1' });
+		await expect(dlg(h).getByTestId('form-field-values')).toHaveValue('v1');
+		await expect(dlg(h).getByTestId('form-field-fields')).toHaveValue('f1');
+	});
+
+	test('reopening starts from the declared options and hints again', async ({ h }) => {
+		await mountLoad(h);
+		await release(h, 'l', 'ok', { fields: { name: { description: 'first load' } } });
+		await expect(dlg(h).getByText('first load')).toBeVisible();
+		await dlg(h).getByRole('button', { name: 'Cancel' }).click();
+		await gates(h);
+		await h.stage.getByRole('button', { name: 'Reopen' }).click();
+		await expect(dlg(h).getByText('first load')).toHaveCount(0);
+		await expect(dlg(h).getByText('text hint')).toBeVisible();
+	});
+});

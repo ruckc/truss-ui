@@ -122,6 +122,23 @@ export type FormCustomContext = {
 	disabled: boolean;
 };
 
+/** What `load` may change about one field besides its value, once it has fetched it. */
+export type FormFieldPatch = {
+	/** Replaces the options of a `select`, `combobox` or `multiselect` field (fetched on open). Ignored for other types. */
+	options?: readonly FormOption[];
+	/** Replaces the field's `hint` (shown as its help text). */
+	description?: string;
+};
+
+/**
+ * The structured result of `load`: `values` replace the defaults, `fields` patches fields by `name`. A plain `{ [name]: value }` object
+ * is still accepted; it is read as structured only when it has a `values` or `fields` key and no field is named like that.
+ */
+export type FormLoadResult<F extends readonly FormField[] = readonly FormField[]> = {
+	values?: Partial<FormValues<F>>;
+	fields?: { [K in F[number]['name']]?: FormFieldPatch };
+};
+
 /** Options shared by `<FormDialog>` and `dialogs.form()`. */
 export type FormOptions<F extends readonly FormField[] = readonly FormField[]> = {
 	/** Heading of the dialog. */
@@ -142,8 +159,8 @@ export type FormOptions<F extends readonly FormField[] = readonly FormField[]> =
 	cancelAttrs?: FormButtonAttrs;
 	/** Prefix for test ids: `new-branch` gives `new-branch-submit`, `new-branch-cancel` and `new-branch-field-<name>`. A field's `testid` or a `data-testid` in the button attrs wins. */
 	testid?: string;
-	/** Fetches defaults each time the dialog opens; fields and submit are disabled until it settles. Returned values (by field `name`) replace the synchronous defaults; a rejection shows as the form error. */
-	load?: () => Promise<Partial<FormValues<F>>>;
+	/** Fetches defaults each time the dialog opens; fields and submit are disabled until it settles. Returned values (by field `name`) replace the synchronous defaults; `{ values, fields }` can also set per-field `options` and `description`; a rejection shows as the form error. */
+	load?: () => Promise<Partial<FormValues<F>> | FormLoadResult<F>>;
 	/**
 	 * Called with the validated values. May be async: the dialog then stays open and busy (fields, Cancel, Escape and the
 	 * close button disabled) until it settles. A thrown error, or a returned `{ fieldErrors, error }`, shows inline and keeps

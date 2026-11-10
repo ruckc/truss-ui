@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
+	import type { ClassValue } from 'svelte/elements';
 	import { Button, SegmentedControl, Textarea } from '@ruckc/truss-ui';
-	import { diff3, render, chosenLines, customResolution, linesText, type Choice, type Merge, type MergeLabels, type Resolution } from './merge.js';
+	import { diff3, render, chosenLines, customResolution, linesText, type Choice, type FileResolution, type Merge, type MergeLabels, type Resolution } from './merge.js';
 	import { splitDocument, type Line } from './diff.js';
 	import { paletteVars, segmentLine, type Seg } from './highlight.js';
 	import { highlightText } from './syntax.js';
@@ -21,6 +22,13 @@
 		resolved: number;
 		/** How many conflicts there are. */
 		conflicts: number;
+		/** Whether nothing is left to decide: every conflict has a resolution (or there are none), or the file is to be deleted, or a binary file has a choice. */
+		allResolved: boolean;
+		/**
+		 * What to do with the file: `{ kind: 'text', text }` write `text` (the merged text; it still holds conflict markers while `allResolved` is false),
+		 * `{ kind: 'delete' }` remove it, or in `binary` mode `{ kind: 'keep', side }` keep that version. `undefined` while a binary file is undecided.
+		 */
+		resolution: FileResolution | undefined;
 	}
 
 	let {
@@ -34,8 +42,15 @@
 		labels,
 		highlight: syntax = true,
 		label = 'Merge',
+		height,
+		binary = false,
+		deletable = false,
 		load,
-		onresolve
+		loadAll,
+		onresolve,
+		class: klass,
+		style: userStyle,
+		...rest
 	}: {
 		/** The common ancestor. Omit it (with `load`) to have it fetched; without either it is empty. */
 		base?: string;
@@ -57,14 +72,36 @@
 		highlight?: boolean;
 		label?: string;
 		/**
+		 * How tall the view is. Unset keeps the default: the three panes scroll within 28rem and the result within 20rem.
+		 * `'auto'` grows with the content and the page scrolls. `'fill'` takes the height of the parent (which needs one), splitting it between the
+		 * panes and the result, each scrolling inside. Any CSS length (`'32rem'`) or number of pixels does the same with a fixed height.
+		 */
+		height?: 'auto' | 'fill' | (string & {}) | number;
+		/**
+		 * The file cannot be merged as text (an image, an archive): no diff is drawn. The view is one unresolved conflict with the buttons
+		 * Keep ours, Keep theirs and Delete file (`onresolve` reports `resolution` `{ kind: 'keep', side }` or `{ kind: 'delete' }`).
+		 * `base`, `ours` and `theirs` are not shown, but a change to them starts the decision afresh; `load` is not called.
+		 */
+		binary?: boolean;
+		/** Offer "Delete file" for a text merge (a modify/delete conflict). While chosen, `onresolve` reports `resolution` `{ kind: 'delete' }` and `allResolved: true`. */
+		deletable?: boolean;
+		/**
 		 * Fetches the whole text of a side you did not pass as a prop, e.g. when the app only has conflict regions and assembles
 		 * the files on demand (like `DiffFiles`' `load`). All missing sides are fetched together when the view mounts, and again when
 		 * `load` or the set of missing sides changes. While they load the view shows "Loading..." and reports no merge;
 		 * a rejection shows the error with a Retry button. A side passed as a prop is never fetched.
 		 */
 		load?: (side: 'base' | 'ours' | 'theirs') => Promise<string>;
+		/**
+		 * Like `load`, but one request for everything: it is called once (without arguments) and returns all three texts, of which only the
+		 * sides you did not pass as props are used. Wins over `load` when both are given.
+		 */
+		loadAll?: () => Promise<{ base: string; ours: string; theirs: string }>;
 		/** Called whenever the merge changes: new inputs, or a conflict resolved, edited or reset. */
 		onresolve?: (state: MergeState) => void;
+		class?: ClassValue;
+		style?: string;
+		[attr: string]: unknown;
 	} = $props();
 
 	const uid = $props.id();
@@ -92,14 +129,16 @@
 	const ours = $derived(oursProp ?? loaded.ours ?? '');
 	const theirs = $derived(theirsProp ?? loaded.theirs ?? '');
 	$effect(() => {
-		const fetch = load;
+		const fetch = load, fetchAll = loadAll;
 		void attempt;
 		const given = { base: baseProp, ours: oursProp, theirs: theirsProp };
 		const sides = COLS.filter((c) => given[c] === undefined);
-		untrack(() => { loading = !!fetch && sides.length > 0; loadError = undefined; });
-		if (!fetch || !sides.length) return;
+		const fetching = !binary && (!!fetch || !!fetchAll) && sides.length > 0;
+		untrack(() => { loading = fetching; loadError = undefined; });
+		if (!fetching) return;
 		let stale = false;
-		Promise.all(sides.map(async (side) => fetch(side))).then(
+		const request = fetchAll ? fetchAll().then((all) => sides.map((side) => all[side])) : Promise.all(sides.map(async (side) => fetch!(side)));
+		request.then(
 			(texts) => {
 				if (stale) return;
 				loaded = { ...loaded, ...Object.fromEntries(sides.map((side, i) => [side, texts[i]])) };
@@ -124,22 +163,33 @@
 	const lang = $derived(resolveLanguage(language, path));
 	const name = $derived(path ?? '');
 
+	// the decision about the file as a whole: delete it (a text merge with `deletable`, or a binary file), or keep one side of a binary file
+	let fileChoice = $state.raw<{ merge: Merge; pick: 'ours' | 'theirs' | 'delete' } | undefined>();
+	const pick = $derived(fileChoice?.merge === merge ? fileChoice.pick : undefined);
+	const deleted = $derived(pick === 'delete' && (binary || deletable));
+	const shown = $derived<MergeState>(
+		binary
+			? { result: '', resolved: pick ? 1 : 0, conflicts: 1, allResolved: !!pick, resolution: pick === 'delete' ? { kind: 'delete' } : pick ? { kind: 'keep', side: pick } : undefined }
+			: { result: out.text, resolved: out.resolved, conflicts: out.conflicts, allResolved: deleted || out.resolved === out.conflicts, resolution: deleted ? { kind: 'delete' } : { kind: 'text', text: out.text } }
+	);
+	const choose = (p: 'ours' | 'theirs' | 'delete') => (fileChoice = pick === p ? undefined : { merge, pick: p });
+
 	$effect.pre(() => {
 		if (loading) return;
-		result = out.text;
-		conflicts = out.conflicts;
+		result = shown.result;
+		conflicts = shown.conflicts;
 	});
 	$effect(() => {
-		const o = out;
+		const s = shown;
 		if (untrack(() => loading)) return;
-		untrack(() => onresolve?.({ result: o.text, resolved: o.resolved, conflicts: o.conflicts }));
+		untrack(() => onresolve?.(s));
 	});
 	$effect.pre(() => {
 		merge;
 		untrack(() => { cur = -1; editing = null; announce = ''; });
 	});
 
-	const status = $derived(loading ? 'Loading...' : total ? `${out.resolved} of ${total} ${total === 1 ? 'conflict' : 'conflicts'} resolved` : 'No conflicts');
+	const status = $derived(loading ? 'Loading...' : binary ? (pick === 'delete' ? 'The file will be deleted' : pick ? `Keeping ${names[pick].toLowerCase()}` : 'Binary file: choose a version') : deleted ? 'The file will be deleted' : total ? `${out.resolved} of ${total} ${total === 1 ? 'conflict' : 'conflicts'} resolved` : 'No conflicts');
 
 	function decide(c: number, res: Resolution | undefined) {
 		const list = [...resolutions];
@@ -227,7 +277,12 @@
 		ro.observe(root);
 		return () => { stop(); ro.disconnect(); cancelAnimationFrame(frame); };
 	});
-	const style = $derived(theme ? paletteVars(theme.palette) + `;--mv-font:${theme.metrics.fontSize}px` : '');
+	const style = $derived(
+		(theme ? paletteVars(theme.palette) + `;--mv-font:${theme.metrics.fontSize}px` : '') +
+		(height != null && height !== 'auto' && height !== 'fill' ? `;height:${typeof height === 'number' ? height + 'px' : height}` : '') +
+		(userStyle ? `;${userStyle}` : '')
+	);
+	const sizing = $derived(height == null ? 'capped' : height === 'auto' || height === 'fill' ? height : 'fixed');
 
 	// ───── navigation
 	async function go(c: number) {
@@ -284,23 +339,35 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div bind:this={root} class="mv" {style} role="group" aria-label={name ? `${label}: ${name}` : label} data-narrow={narrow} aria-busy={loading || undefined} onkeydown={onkey} aria-describedby="{uid}-help">
+<div {...rest} bind:this={root} class={['mv', klass]} {style} role="group" aria-label={name ? `${label}: ${name}` : label} data-narrow={narrow} data-height={sizing} data-binary={binary || undefined} aria-busy={loading || undefined} onkeydown={onkey} aria-describedby="{uid}-help">
 	<div class="bar">
-		<span class="sum" role="status" data-testid="status" data-done={total > 0 && out.resolved === total}>{status}</span>
+		<span class="sum" role="status" data-testid="status" data-done={binary ? !!pick : deleted || (total > 0 && out.resolved === total)}>{status}</span>
 		<span class="grow"></span>
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-up" aria-label="Previous conflict" shortcut="p" disabled={!total} onclick={prev} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-down" aria-label="Next conflict" shortcut="n" disabled={!total} onclick={next} />
+		{#if deletable && !binary}
+			<Button variant="outlined" intent="danger" size="sm" pressed={deleted} data-testid="delete-file" onclick={() => choose('delete')}>Delete file</Button>
+		{/if}
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-up" aria-label="Previous conflict" shortcut="p" disabled={!total || binary} onclick={prev} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-down" aria-label="Next conflict" shortcut="n" disabled={!total || binary} onclick={next} />
 	</div>
 	{#if loadError}
 		<div class="load-err" role="alert" data-testid="load-error"><span>Could not load the files: {loadError}</span> <Button size="sm" variant="minimal" intent="neutral" data-testid="load-retry" onclick={() => attempt++}>Retry</Button></div>
 	{/if}
 	<div class="vh" id="{uid}-help">Three-way merge. Press n or F7 for the next conflict, p or Shift and F7 for the previous one. Each conflict has buttons to accept one side, both sides, the base, or to edit the result.</div>
 	<div class="vh" role="status" aria-live="polite" data-testid="announce">{announce}</div>
-	{#if narrow}
+	{#if binary}
+		<div class="bin" role="group" aria-label="Binary file" data-testid="binary">
+			<p class="bin-note">This file cannot be merged as text. Keep one version or delete it.</p>
+			<div class="acts">
+				<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'ours'} data-testid="keep-ours" onclick={() => choose('ours')}>Keep {names.ours.toLowerCase()}</Button>
+				<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'theirs'} data-testid="keep-theirs" onclick={() => choose('theirs')}>Keep {names.theirs.toLowerCase()}</Button>
+				<Button size="sm" variant="outlined" intent="danger" pressed={pick === 'delete'} data-testid="delete-file" onclick={() => choose('delete')}>Delete file</Button>
+			</div>
+		</div>
+	{:else if narrow}
 		<div class="tabs"><SegmentedControl size="sm" label="Merge pane" value={tab} onchange={(v) => (tab = v as Tab)} options={TABS} /></div>
 	{/if}
 
-	{#if showTable}
+	{#if showTable && !binary}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="scroll" role="region" aria-label="Base, ours and theirs" tabindex="0">
 			<table class="tbl" data-show={narrow ? tab : 'all'} aria-label={name ? `Versions of ${name}` : 'Versions'}>
@@ -355,7 +422,7 @@
 		</div>
 	{/if}
 
-	{#if showResult}
+	{#if showResult && !binary}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="result" role="region" aria-label="Result" tabindex="0">
 			<div class="rhead" aria-hidden="true">Result</div>
@@ -406,6 +473,13 @@
 	.sum[data-done='true'] { color: var(--tr-success); }
 	.tabs { padding: var(--tr-space-1) var(--tr-space-2); border-bottom: 1px solid var(--tr-outline-variant); }
 	.scroll { overflow: auto; max-height: 28rem; }
+	.bin { display: grid; gap: var(--tr-space-2); padding: var(--tr-space-3); font-family: var(--tr-font-sans); }
+	.bin-note { margin: 0; color: var(--tr-on-surface-variant); }
+	/* height: `auto` lets the page scroll; `fill` and a length make the view a column whose panes scroll inside it */
+	.mv[data-height='auto'] .scroll, .mv[data-height='auto'] .result { max-height: none; }
+	.mv[data-height='fill'], .mv[data-height='fixed'] { display: flex; flex-direction: column; min-height: 0; }
+	.mv[data-height='fill'] { height: 100%; }
+	.mv[data-height='fill'] .scroll, .mv[data-height='fixed'] .scroll, .mv[data-height='fill'] .result, .mv[data-height='fixed'] .result { max-height: none; min-height: 0; flex: 1 1 auto; }
 	.scroll:focus-visible, .result:focus-visible { outline: none; box-shadow: inset var(--tr-focus-ring); }
 	.tbl { border-collapse: collapse; width: 100%; table-layout: fixed; font-family: var(--tr-font-mono); font-size: var(--mv-font, var(--tr-text-sm)); line-height: 1.5; tab-size: 4; }
 	.c-no { width: 5ch; } .c-sym { width: 3ch; }
