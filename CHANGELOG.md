@@ -1,3 +1,9 @@
+## [1.21.0](https://github.com/ruckc/truss-ui/compare/v1.20.1...v1.21.0) (2026-11-10)
+
+### Features
+
+* **code:** MergeView height, delete and binary resolutions, loadAll; /lite configureCodeEditor; CodeBlock follow and maxLines; FormDialog load options; per-fold ids ([12b5225](https://github.com/ruckc/truss-ui/commit/12b5225dbcaa05d6a64f785b3ee7ede8da1fcd67)), closes [#153](https://github.com/ruckc/truss-ui/issues/153) [#154](https://github.com/ruckc/truss-ui/issues/154)
+
 ## [1.20.1](https://github.com/ruckc/truss-ui/compare/v1.20.0...v1.20.1) (2026-11-10)
 
 ### Bug Fixes
