@@ -15,6 +15,11 @@ const rows = (h: Harness) => h.stage.locator('tr.row');
 const active = (h: Harness) => h.stage.locator('tr.row[data-active="true"] .code');
 const live = (h: Harness) => h.stage.getByRole('status').filter({ hasText: /Change/ });
 const press = (h: Harness, key: string) => h.page.keyboard.press(key);
+/**
+ * These tests read the built-in highlighter's colours. The page is shared by a worker's tests, and some (code-lite) register Monaco and leave it
+ * registered, so a later test would tokenize through a slow Monaco load (late on CI): clear the loader to make the highlighting deterministic.
+ */
+const builtinHighlighter = (h: Harness) => h.page.evaluate(() => (window as any).__h.lib.codeMonaco.setMonacoLoader(undefined));
 const focusDiff = (h: Harness) => h.stage.locator('.dv').first().focus();
 
 test.describe('DiffView: unified', () => {
@@ -349,7 +354,8 @@ test.describe('DiffView: review hooks', () => {
 });
 
 test.describe('DiffView: syntax and theme', () => {
-	test('code is coloured by the same tokenizer as the editor, and tokenized as whole documents', async ({ h }) => {
+	test('code is coloured by the built-in tokenizer, and tokenized as whole documents', async ({ h }) => {
+		await builtinHighlighter(h);
 		await mount(h, { language: 'ts' });
 		await expect(h.stage.locator('.s-keyword').first()).toHaveText('const');
 		await expect(h.stage.locator('.s-number').first()).toBeVisible();
@@ -365,6 +371,7 @@ test.describe('DiffView: syntax and theme', () => {
 	});
 
 	test('colours reach 4.5:1 on added, removed and neutral rows in light and dark', async ({ h }) => {
+		await builtinHighlighter(h);
 		await mount(h, { language: 'ts' });
 		await expect(h.stage.locator('.s-keyword').first()).toBeVisible();
 		for (const mode of ['light', 'dark'] as const) {
