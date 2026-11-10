@@ -38,6 +38,7 @@ import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
 import RovingHarness from './RovingHarness.svelte';
 import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
+import NavbarMenuEndHarness from './NavbarMenuEndHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
 import ChatThreadHarness from './ChatThreadHarness.svelte';
 import ChatReasoningHarness from './ChatReasoningHarness.svelte';
@@ -377,6 +378,7 @@ export const builders: Record<string, Builder> = {
 	FooterLinks: { component: FooterLinksHarness, props: (c) => clean({ variant: c.variant, list: c.list }) },
 	ContainedChrome: { component: ContainedChromeHarness, props: (c) => clean({ size: c.size, sticky: c.sticky, variant: c.variant }) },
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
+	NavbarMenuEnd: { component: NavbarMenuEndHarness, props: (c) => clean({ collapseBelow: c.collapseBelow }) },
 	Navbar: { component: K.Navbar, props: (c) => clean({ brand: c.brand ? html('<strong>Acme</strong>') : undefined, sticky: c.sticky, variant: c.variant, elevated: c.elevated, class: 'extra', collapseBelow: c.collapseBelow, menuAlign: c.menuAlign, contained: c.contained, menu: c.menu ? html('<nav aria-label="Site"><ul style="display:flex;gap:8px;margin:0;padding:0;list-style:none"><li><a href="#alpha">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></nav>') : undefined, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
 	Sidebar: {
 		component: K.Sidebar,

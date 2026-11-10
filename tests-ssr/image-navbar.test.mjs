@@ -47,9 +47,9 @@ describe('Navbar on the server', () => {
 	test('with collapseBelow both the menu button and the links are rendered, with the media rule', () => {
 		const html = body(K.Navbar, { menu: mk(), collapseBelow: 700 });
 		assert.match(html, /aria-label="Menu"/);
-		assert.match(html, /<div class="xm[^"]*"><nav aria-label="Site">/);
-		assert.match(html, /<style>[^<]*@media \(max-width:700px\)\{[^}]*\.mb\{display:inline-flex\}[^}]*\.xm\{display:none\}\}<\/style>/);
-		assert.match(html, /\.mb\{display:none\}/);
+		assert.match(html, /<div class="tr-nb-xm[^"]*"><nav aria-label="Site">/);
+		assert.match(html, /<style>[^<]*@media \(max-width:700px\)\{[^}]*\.tr-nb-mb\{display:inline-flex\}[^}]*\.tr-nb-xm\{display:none\}\}<\/style>/);
+		assert.match(html, /\.tr-nb-mb\{display:none\}/);
 		assert.match(html, /<header[^>]* data-nb="/);
 		assert.doesNotMatch(html, /<dialog/);
 	});
@@ -63,13 +63,13 @@ describe('Navbar on the server', () => {
 	test('the rule is keyed to the instance and the links follow menuAlign', () => {
 		const html = body(K.Navbar, { menu: mk(), collapseBelow: 700, menuAlign: 'end' });
 		const id = /<header[^>]* data-nb="([^"]+)"/.exec(html)[1];
-		assert.ok(html.includes(`header[data-nb="${id}"] .mb`));
-		assert.match(html, /class="e[^"]*">(<!--[^>]*-->)*<div class="xm/);
+		assert.ok(html.includes(`header[data-nb="${id}"] .tr-nb-mb`));
+		assert.match(html, /class="e[^"]*">(<!--[^>]*-->)*<div class="tr-nb-xm/);
 	});
 
 	test('without collapseBelow there is no button, no wrapper and no style', () => {
 		const html = body(K.Navbar, { menu: mk() });
-		assert.doesNotMatch(html, /aria-label="Menu"|class="xm|<style|data-nb/);
+		assert.doesNotMatch(html, /aria-label="Menu"|class="tr-nb-xm|<style|data-nb/);
 		assert.match(html, /<nav aria-label="Site">/);
 	});
 

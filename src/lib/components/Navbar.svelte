@@ -66,7 +66,7 @@
 	const rule = $derived.by(() => {
 		const w = width.replace(/[^\w.%()+*/ -]/g, '');
 		const h = `header[data-nb="${uid}"]`;
-		return `${h} .mb{display:none}@media (max-width:${w}){${h} .mb{display:inline-flex}${h} .xm{display:none}}`;
+		return `${h} .tr-nb-mb{display:none}@media (max-width:${w}){${h} .tr-nb-mb{display:inline-flex}${h} .tr-nb-xm{display:none}}`;
 	});
 
 	$effect(() => {
@@ -97,7 +97,7 @@
 </script>
 
 {#snippet links()}
-	{#if collapsible}<div class="xm">{@render menu!()}</div>{:else}{@render menu!()}{/if}
+	{#if collapsible}<div class="tr-nb-xm">{@render menu!()}</div>{:else}{@render menu!()}{/if}
 {/snippet}
 
 {#if collapsible}<svelte:element this={'style'}>{rule}</svelte:element>{/if}
@@ -111,7 +111,7 @@
 		{#if menu && !collapsed && menuAlign === 'end'}{@render links()}{/if}
 		{#if end}{@render end()}{/if}
 		{#if collapsible}
-			<span class="mb" bind:this={trigger}>
+			<span class="tr-nb-mb" bind:this={trigger}>
 				<Button variant="minimal" intent="neutral" icon="menu" aria-label={menuLabel} aria-expanded={open} aria-controls="{uid}-menu" onclick={() => (open = !open)} />
 			</span>
 		{/if}
@@ -145,8 +145,8 @@
 	.brand { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--tr-on-surface); font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-lg); font-weight: 700; letter-spacing: var(--tr-display-tracking, normal); text-transform: var(--tr-display-transform, none); text-decoration: none; white-space: nowrap; }
 	a.brand:hover { color: var(--tr-primary-text, var(--tr-primary)); }
 	a.brand:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
-	.xm { display: contents; }
-	.mb { display: inline-flex; }
+	.tr-nb-xm { display: contents; }
+	.tr-nb-mb { display: inline-flex; }
 	.drawer-menu :global(ul) { flex-direction: column; align-items: stretch; }
 	.drawer-menu :global(a) { display: flex; }
 </style>
