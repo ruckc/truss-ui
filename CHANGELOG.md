@@ -1,3 +1,9 @@
+## [1.20.1](https://github.com/ruckc/truss-ui/compare/v1.20.0...v1.20.1) (2026-11-10)
+
+### Bug Fixes
+
+* **navbar:** stop the collapse rule hiding MenuButtons in the bar ([65d9d67](https://github.com/ruckc/truss-ui/commit/65d9d672f1c352619f395931adf75303467f31b4)), closes [#155](https://github.com/ruckc/truss-ui/issues/155)
+
 ## [1.20.0](https://github.com/ruckc/truss-ui/compare/v1.19.0...v1.20.0) (2026-11-09)
 
 ### Features
