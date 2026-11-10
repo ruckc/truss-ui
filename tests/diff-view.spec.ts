@@ -15,6 +15,11 @@ const rows = (h: Harness) => h.stage.locator('tr.row');
 const active = (h: Harness) => h.stage.locator('tr.row[data-active="true"] .code');
 const live = (h: Harness) => h.stage.getByRole('status').filter({ hasText: /Change/ });
 const press = (h: Harness, key: string) => h.page.keyboard.press(key);
+/**
+ * These tests read the built-in highlighter's colours. The page is shared by a worker's tests, and some (code-lite) register Monaco and leave it
+ * registered, so a later test would tokenize through a slow Monaco load (late on CI): clear the loader to make the highlighting deterministic.
+ */
+const builtinHighlighter = (h: Harness) => h.page.evaluate(() => (window as any).__h.lib.codeMonaco.setMonacoLoader(undefined));
 const focusDiff = (h: Harness) => h.stage.locator('.dv').first().focus();
 
 test.describe('DiffView: unified', () => {
@@ -349,7 +354,8 @@ test.describe('DiffView: review hooks', () => {
 });
 
 test.describe('DiffView: syntax and theme', () => {
-	test('code is coloured by the same tokenizer as the editor, and tokenized as whole documents', async ({ h }) => {
+	test('code is coloured by the built-in tokenizer, and tokenized as whole documents', async ({ h }) => {
+		await builtinHighlighter(h);
 		await mount(h, { language: 'ts' });
 		await expect(h.stage.locator('.s-keyword').first()).toHaveText('const');
 		await expect(h.stage.locator('.s-number').first()).toBeVisible();
@@ -365,6 +371,7 @@ test.describe('DiffView: syntax and theme', () => {
 	});
 
 	test('colours reach 4.5:1 on added, removed and neutral rows in light and dark', async ({ h }) => {
+		await builtinHighlighter(h);
 		await mount(h, { language: 'ts' });
 		await expect(h.stage.locator('.s-keyword').first()).toBeVisible();
 		for (const mode of ['light', 'dark'] as const) {
@@ -623,5 +630,17 @@ test.describe('DiffView: stable expand ids', () => {
 		await expect(h.stage.getByTestId('diff-expand-below')).toHaveAttribute('data-fold', (await all.first().getAttribute('data-fold')) as string);
 		await all.first().click();
 		await expect(all).toHaveCount(1);
+	});
+
+	test('every fold has its own id next to the shared test id (#154)', async ({ h }) => {
+		await mount(h, {}, { old: lines(30), new: lines(30, { 2: 'two', 26: 'twenty six' }), context: 1 });
+		const ids = await h.stage.getByTestId('diff-expand').evaluateAll((els) => els.map((e) => [e.getAttribute('data-fold'), e.getAttribute('data-fold-id')]));
+		expect(ids).toHaveLength(2);
+		for (const [fold, id] of ids) expect(id).toBe(`diff-expand-${fold}`);
+		expect(new Set(ids.map(([, id]) => id)).size).toBe(2);
+		const first = h.stage.locator(`[data-fold-id="${ids[0][1]}"]`);
+		await expect(first).toHaveCount(1);
+		await expect(h.stage.getByTestId('diff-expand-above')).toHaveAttribute('data-fold-id', /^diff-expand-above-\d+$/);
+		await expect(h.stage.getByTestId('diff-expand-below')).toHaveAttribute('data-fold-id', /^diff-expand-below-\d+$/);
 	});
 });

@@ -173,3 +173,67 @@ test.describe('PatchText', () => {
 		await expect(region.locator('[data-kind="add"]')).toContainText('only');
 	});
 });
+
+test.describe('CodeBlock: rest attributes, follow, maxLines and height (#154)', () => {
+	const LONG = Array.from({ length: 200 }, (_, i) => `line ${i}`).join('\n');
+	const grow = (n: number) => Array.from({ length: n }, (_, i) => `line ${i}`).join('\n');
+	const mountBlock = async (h: Harness, props: Record<string, unknown> = {}) => {
+		await h.page.evaluate(() => (window as any).__h.lib.codeMonaco.setMonacoLoader(undefined));
+		await h.mount('CodeBlock', { language: 'none', lineNumbers: false, wrap: false, maxHeight: false }, { props: { code: LONG, ...props }, bind: ['follow', 'code'].filter((k) => k in { code: 1, ...props }) });
+		await expect(h.stage.locator('pre.cb')).toBeVisible();
+	};
+	const tops = (h: Harness) => h.stage.locator('pre.cb').evaluate((e) => ({ top: e.scrollTop, max: e.scrollHeight - e.clientHeight, h: e.getBoundingClientRect().height }));
+
+	test('rest attributes, class and style reach the pre', async ({ h }) => {
+		await mountBlock(h, { code: 'a', 'data-testid': 'blk', class: 'mine', style: 'outline: 1px solid red', id: 'b1' });
+		const pre = h.stage.getByTestId('blk');
+		await expect(pre).toHaveClass(/cb/);
+		await expect(pre).toHaveClass(/mine/);
+		await expect(pre).toHaveAttribute('id', 'b1');
+		await expect(pre).toHaveCSS('outline-style', 'solid');
+		await expect(pre).toHaveAttribute('role', 'region');
+	});
+
+	test('maxLines shows that many lines then scrolls; height is exact and wins', async ({ h }) => {
+		await mountBlock(h, { maxLines: 5 });
+		await h.settle(100);
+		const lh = await h.stage.locator('pre.cb').evaluate((e) => parseFloat(getComputedStyle(e).lineHeight));
+		const d = await tops(h);
+		expect(d.max).toBeGreaterThan(0);
+		expect(Math.abs(d.h - (5 * lh + 2 * 12 + 2))).toBeLessThan(10); // five lines, the block's padding and border
+		await mountBlock(h, { maxLines: 5, height: 100 });
+		expect(Math.round((await tops(h)).h)).toBe(100);
+		await mountBlock(h, { code: 'one\ntwo', maxLines: 5 });
+		expect((await tops(h)).max).toBe(0);
+		await mountBlock(h, { height: '7rem', maxHeight: 20 });
+		expect(Math.round((await tops(h)).h)).toBe(112);
+	});
+
+	test('follow sticks to the end while the code grows, until the reader scrolls up', async ({ h }) => {
+		await mountBlock(h, { code: 'start', height: 120, follow: true });
+		for (let n = 1; n <= 40; n++) await h.set('code', grow(n * 5));
+		await expect.poll(async () => { const d = await tops(h); return d.max - d.top; }).toBeLessThanOrEqual(1);
+		expect(await h.val('follow')).toBe(true);
+		// a real upward scroll stops following
+		await h.stage.locator('pre.cb').evaluate((e) => { e.scrollTop = e.scrollTop - 200; });
+		await expect.poll(() => h.val('follow')).toBe(false);
+		const before = (await tops(h)).top;
+		await h.set('code', grow(400));
+		await h.settle(150);
+		expect((await tops(h)).top).toBe(before);
+		// reaching the bottom again resumes; setting it to true jumps
+		await h.stage.locator('pre.cb').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+		await expect.poll(() => h.val('follow')).toBe(true);
+		await h.set('follow', false);
+		await h.stage.locator('pre.cb').evaluate((e) => { e.scrollTop = 0; });
+		await h.set('follow', true);
+		await expect.poll(async () => { const d = await tops(h); return d.max - d.top; }).toBeLessThanOrEqual(1);
+	});
+
+	test('without follow the block stays at the top as the code grows', async ({ h }) => {
+		await mountBlock(h, { code: 'a', height: 100 });
+		await h.set('code', LONG);
+		await h.settle(150);
+		expect((await tops(h)).top).toBe(0);
+	});
+});

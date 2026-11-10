@@ -132,6 +132,8 @@ if (wanted('Drawer')) {
 
 if (wanted('Dialog')) {
 	test.describe('Dialog sizes', () => {
+		// the layout viewport minus a vertical scrollbar (CI browsers draw one): the dialog's cap is relative to this, not to the window size
+		const avail = async (h: any) => (await h.page.evaluate(() => document.documentElement.clientWidth)) - 32;
 		const dims = async (h: any) => {
 			await h.page.waitForTimeout(250);
 			const b = await box(h, 'dialog');
@@ -140,7 +142,7 @@ if (wanted('Dialog')) {
 
 		test('xl is 1100px, capped to the viewport', async ({ h }) => {
 			await h.mount('Dialog', { size: 'xl', footer: false, alert: false });
-			expect((await dims(h)).w).toBe(1100 - 32); // the 1100px test viewport leaves a 16px margin each side
+			expect((await dims(h)).w).toBe(await avail(h)); // a 16px margin each side of the viewport
 			await h.page.setViewportSize({ width: 1400, height: 900 });
 			expect((await dims(h)).w).toBe(1100);
 			await h.page.setViewportSize({ width: 1100, height: 900 });
@@ -149,7 +151,7 @@ if (wanted('Dialog')) {
 		test('full fills the viewport minus margins in both directions', async ({ h }) => {
 			await h.mount('Dialog', { size: 'full', footer: true, alert: false });
 			const d = await dims(h);
-			expect(d.w).toBe(1100 - 32);
+			expect(d.w).toBe(await avail(h));
 			expect(d.h).toBe(900 - 64);
 			// the footer stays pinned to the bottom edge of the dialog
 			const dlg = await box(h, 'dialog');
@@ -166,7 +168,7 @@ if (wanted('Dialog')) {
 			const d = await dims(h);
 			expect(d).toEqual({ w: 600, h: 900 - 64 });
 			await h.mount('Dialog', { size: 'md', footer: false, alert: false }, { props: { width: '5000px' } });
-			expect((await dims(h)).w).toBe(1100 - 32);
+			expect((await dims(h)).w).toBe(await avail(h));
 		});
 
 		test('the internal --w override and a style attribute keep working', async ({ h }) => {

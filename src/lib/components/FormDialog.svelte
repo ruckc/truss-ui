@@ -15,7 +15,7 @@
 	import TagInput from './TagInput.svelte';
 	import Textarea from './Textarea.svelte';
 	import type { DialogIntent } from '../dialogs.svelte.js';
-	import type { FormButtonAttrs, FormCustomContext, FormField, FormSubmitResult, FormValues } from '../form.js';
+	import type { FormButtonAttrs, FormCustomContext, FormField, FormLoadResult, FormOption, FormSubmitResult, FormValues } from '../form.js';
 
 	/**
 	 * A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control
@@ -84,8 +84,13 @@
 		 * `default`s are applied; the fields and the submit button stay disabled while it is pending. The returned values
 		 * (keyed by field `name`; `undefined` entries are ignored) replace those defaults. A rejection shows as the form
 		 * error and leaves the synchronous defaults in place. Closing the dialog first discards a late result.
+		 *
+		 * It may instead return `{ values, fields }`: `values` as above, and `fields` keyed by field `name` with `options` (for a
+		 * `select`, `combobox` or `multiselect`, e.g. fetched on open) and `description` (the field's help text), which replace the
+		 * declared ones until the dialog is reopened. A result is read this way only when it has a `values` or `fields` key and no
+		 * field is named `values` or `fields`.
 		 */
-		load?: () => Promise<Partial<FormValues<F>>>;
+		load?: () => Promise<Partial<FormValues<F>> | FormLoadResult<F>>;
 		/**
 		 * Called with the validated values. May be async: the dialog then stays open and busy (fields, Cancel, Escape and the
 		 * close button disabled) until it settles. A thrown error, or a returned `{ fieldErrors, error }`, shows inline and keeps
@@ -112,6 +117,7 @@
 	let formError = $state<string>();
 	let busy = $state(false);
 	let loading = $state(false);
+	let patches = $state.raw<Record<string, { options?: readonly FormOption[]; description?: string } | undefined>>({});
 	let gen = 0;
 	let root = $state<HTMLElement>();
 	let result: FormValues<F> | null = null;
@@ -129,14 +135,18 @@
 		formError = undefined;
 		busy = false;
 		loading = false;
+		patches = {};
 		const mine = ++gen;
 		if (load) {
 			loading = true;
 			load().then(
-				(got) => {
+				(res) => {
 					if (mine !== gen) return;
+					const structured = !!res && ('values' in res || 'fields' in res) && !fields.some((f) => f.name === 'values' || f.name === 'fields');
+					const got = (structured ? (res as FormLoadResult<F>).values : res) as Record<string, unknown> | null | undefined;
+					if (structured) patches = { ...(res as FormLoadResult<F>).fields };
 					for (const f of fields) {
-						const d = (got as Record<string, unknown> | null | undefined)?.[f.name];
+						const d = got?.[f.name];
 						if (d !== undefined) values[f.name] = Array.isArray(d) ? [...d] : d;
 					}
 					loading = false;
@@ -164,7 +174,8 @@
 	const unset = (f: FormField, v: unknown) => (f.type === 'select' ? v === undefined : empty(v));
 	const empty = (v: unknown) => v == null || v === false || (typeof v === 'string' ? !v.trim() : Array.isArray(v) && !v.length);
 	const label = (f: FormField) => (f.required ? `${f.label} *` : f.label);
-	const options = (f: { options: readonly { value: string; label: string; description?: string; disabled?: boolean }[] }) => [...f.options];
+	const options = (f: { name: string; options: readonly FormOption[] }) => [...(patches[f.name]?.options ?? f.options)];
+	const hintOf = (f: FormField) => patches[f.name]?.description ?? f.hint;
 	const testidOf = (f: FormField) => f.testid ?? `${testid ?? 'form'}-field-${f.name}`;
 
 	function set(name: string, v: unknown) {
@@ -295,15 +306,15 @@
 					{#if visible(f)}
 						<div class="ff" data-field={f.name} data-type={f.type}>
 							{#if f.type === 'text'}
-								<Input type={f.inputType ?? 'text'} label={label(f)} hint={f.hint} error={errors[f.name]} placeholder={f.placeholder} disabled={disabled(f)} bind:value={() => values[f.name], (v) => set(f.name, v)} />
+								<Input type={f.inputType ?? 'text'} label={label(f)} hint={hintOf(f)} error={errors[f.name]} placeholder={f.placeholder} disabled={disabled(f)} bind:value={() => values[f.name], (v) => set(f.name, v)} />
 							{:else if f.type === 'textarea'}
 								<Textarea
-									label={label(f)} hint={f.hint} error={errors[f.name]} placeholder={f.placeholder} disabled={disabled(f)}
+									label={label(f)} hint={hintOf(f)} error={errors[f.name]} placeholder={f.placeholder} disabled={disabled(f)}
 									bind:value={() => values[f.name], (v) => set(f.name, v)}
 									onkeydown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e); }}
 								/>
 							{:else if f.type === 'number'}
-								<NumberInput label={label(f)} hint={f.hint} error={errors[f.name]} placeholder={f.placeholder} min={f.min} max={f.max} step={f.step} disabled={disabled(f)} bind:value={() => values[f.name], (v) => set(f.name, v)} />
+								<NumberInput label={label(f)} hint={hintOf(f)} error={errors[f.name]} placeholder={f.placeholder} min={f.min} max={f.max} step={f.step} disabled={disabled(f)} bind:value={() => values[f.name], (v) => set(f.name, v)} />
 							{:else if f.type === 'select'}
 								<Select label={label(f)} error={errors[f.name]} placeholder={f.placeholder} options={options(f)} disabled={disabled(f)} bind:value={() => values[f.name], (v) => set(f.name, v)} />
 							{:else if f.type === 'combobox'}
@@ -311,9 +322,9 @@
 							{:else if f.type === 'multiselect'}
 								<MultiSelect label={label(f)} error={errors[f.name]} placeholder={f.placeholder} options={options(f)} allowCreate={f.allowCreate} disabled={disabled(f)} bind:value={() => values[f.name], (v) => set(f.name, v)} />
 							{:else if f.type === 'checkbox'}
-								<Checkbox label={label(f)} description={f.hint} disabled={disabled(f)} bind:checked={() => values[f.name], (v) => set(f.name, v)} />
+								<Checkbox label={label(f)} description={hintOf(f)} disabled={disabled(f)} bind:checked={() => values[f.name], (v) => set(f.name, v)} />
 							{:else if f.type === 'switch'}
-								<Switch label={label(f)} description={f.hint} disabled={disabled(f)} bind:checked={() => values[f.name], (v) => set(f.name, v)} />
+								<Switch label={label(f)} description={hintOf(f)} disabled={disabled(f)} bind:checked={() => values[f.name], (v) => set(f.name, v)} />
 							{:else if f.type === 'date'}
 								<DatePicker label={label(f)} error={errors[f.name]} placeholder={f.placeholder} min={f.min} max={f.max} disabled={disabled(f)} bind:value={() => values[f.name], (v) => set(f.name, v)} />
 							{:else if f.type === 'datetime'}
@@ -338,7 +349,7 @@
 									})}
 								</div>
 							{/if}
-							{#if f.hint && !['text', 'textarea', 'number', 'checkbox', 'switch'].includes(f.type)}<div class="tr-hint">{f.hint}</div>{/if}
+							{#if hintOf(f) && !['text', 'textarea', 'number', 'checkbox', 'switch'].includes(f.type)}<div class="tr-hint">{hintOf(f)}</div>{/if}
 							{#if errors[f.name] && ['checkbox', 'switch', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true">{errors[f.name]}</div>{/if}
 						</div>
 					{/if}

@@ -7087,12 +7087,12 @@
 			},
 			{
 				"name": "load",
-				"type": "() => Promise<Partial<FormValues<F>>>",
+				"type": "() => Promise<Partial<FormValues<F>> | FormLoadResult<F>>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Defaults fetched each time the dialog opens (the current branch head, a suggested name). Runs after the synchronous `default`s are applied; the fields and the submit button stay disabled while it is pending. The returned values (keyed by field `name`; `undefined` entries are ignored) replace those defaults. A rejection shows as the form error and leaves the synchronous defaults in place. Closing the dialog first discards a late result."
+				"doc": "Defaults fetched each time the dialog opens (the current branch head, a suggested name). Runs after the synchronous `default`s are applied; the fields and the submit button stay disabled while it is pending. The returned values (keyed by field `name`; `undefined` entries are ignored) replace those defaults. A rejection shows as the form error and leaves the synchronous defaults in place. Closing the dialog first discards a late result. It may instead return `{ values, fields }`: `values` as above, and `fields` keyed by field `name` with `options` (for a `select`, `combobox` or `multiselect`, e.g. fetched on open) and `description` (the field's help text), which replace the declared ones until the dialog is reopened. A result is read this way only when it has a `values` or `fields` key and no field is named `values` or `fields`."
 			},
 			{
 				"name": "onsubmit",
@@ -11563,6 +11563,52 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "A CSS length; the block scrolls beyond it."
+			},
+			{
+				"name": "maxLines",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show at most this many lines, then scroll: a compact block whose height follows the line height of the theme (the lines wrap with `wrap`, so each may take several rows)."
+			},
+			{
+				"name": "height",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A fixed CSS length (or pixels): the block is exactly this tall and scrolls. Wins over `maxHeight` and `maxLines`."
+			},
+			{
+				"name": "follow",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stick to the end while the content grows (a streaming log): the block scrolls to the last line when `code` changes or the block resizes. It turns `false` when the reader scrolls up and `true` again at the bottom, so setting it to `true` jumps to the end. Bindable."
+			},
+			{
+				"name": "class",
+				"type": "ClassValue",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "style",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			}
 		],
 		"source": "packages/code/src/lib/CodeBlock.svelte"
@@ -12517,7 +12563,7 @@
 		"package": "@ruckc/truss-code",
 		"category": "Code",
 		"summary": "A three-way merge: base, ours and theirs side by side with a result below, one-sided changes applied automatically, per-conflict accept / both / base / edit actions, bind:result with git-style markers and n/p navigation.",
-		"notes": "How many conflicts there are.",
+		"notes": "What to do with the file: `{ kind: 'text', text }` write `text` (the merged text; it still holds conflict markers while `allResolved` is false), `{ kind: 'delete' }` remove it, or in `binary` mode `{ kind: 'keep', side }` keep that version. `undefined` while a binary file is undecided.",
 		"extends": [],
 		"props": [
 			{
@@ -12615,6 +12661,35 @@
 				"doc": "Visible label shown above the control."
 			},
 			{
+				"name": "height",
+				"type": "'auto' | 'fill' | (string & {}) | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How tall the view is. Unset keeps the default: the three panes scroll within 28rem and the result within 20rem. `'auto'` grows with the content and the page scrolls. `'fill'` takes the height of the parent (which needs one), splitting it between the panes and the result, each scrolling inside. Any CSS length (`'32rem'`) or number of pixels does the same with a fixed height."
+			},
+			{
+				"name": "binary",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The file cannot be merged as text (an image, an archive): no diff is drawn. The view is one unresolved conflict with the buttons Keep ours, Keep theirs and Delete file (`onresolve` reports `resolution` `{ kind: 'keep', side }` or `{ kind: 'delete' }`). `base`, `ours` and `theirs` are not shown, but a change to them starts the decision afresh; `load` is not called."
+			},
+			{
+				"name": "deletable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Offer \"Delete file\" for a text merge (a modify/delete conflict). While chosen, `onresolve` reports `resolution` `{ kind: 'delete' }` and `allResolved: true`."
+			},
+			{
 				"name": "load",
 				"type": "(side: 'base' | 'ours' | 'theirs') => Promise<string>",
 				"required": false,
@@ -12624,6 +12699,15 @@
 				"doc": "Fetches the whole text of a side you did not pass as a prop, e.g. when the app only has conflict regions and assembles the files on demand (like `DiffFiles`' `load`). All missing sides are fetched together when the view mounts, and again when `load` or the set of missing sides changes. While they load the view shows \"Loading...\" and reports no merge; a rejection shows the error with a Retry button. A side passed as a prop is never fetched."
 			},
 			{
+				"name": "loadAll",
+				"type": "() => Promise<{ base: string; ours: string; theirs: string }>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Like `load`, but one request for everything: it is called once (without arguments) and returns all three texts, of which only the sides you did not pass as props are used. Wins over `load` when both are given."
+			},
+			{
 				"name": "onresolve",
 				"type": "(state: MergeState) => void",
 				"required": false,
@@ -12631,6 +12715,24 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called whenever the merge changes: new inputs, or a conflict resolved, edited or reset."
+			},
+			{
+				"name": "class",
+				"type": "ClassValue",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "style",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			}
 		],
 		"source": "packages/code/src/lib/MergeView.svelte"

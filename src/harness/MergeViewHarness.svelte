@@ -13,9 +13,12 @@
 		labels,
 		highlight,
 		load,
+		loadAll,
+		boxHeight,
 		result = $bindable(''),
 		conflicts = $bindable(0),
-		onresolve
+		onresolve,
+		...rest
 	}: {
 		theme?: 'light' | 'dark';
 		narrow?: boolean;
@@ -27,6 +30,10 @@
 		labels?: { base?: string; ours?: string; theirs?: string };
 		highlight?: boolean;
 		load?: (side: 'base' | 'ours' | 'theirs') => Promise<string>;
+		loadAll?: () => Promise<{ base: string; ours: string; theirs: string }>;
+		/** A fixed height for the wrapper (so `height="fill"` has a parent to fill). */
+		boxHeight?: string;
+		[attr: string]: unknown;
 		result?: string;
 		conflicts?: number;
 		onresolve?: (s: MergeState) => void;
@@ -39,6 +46,6 @@
 	export const goto = (where: number | 'first' | 'last') => view.goto(where);
 </script>
 
-<div data-theme={theme} style="width: {narrow ? 360 : 960}px; background: var(--tr-surface); color: var(--tr-on-surface); padding: 8px; box-sizing: border-box">
-	<MergeView bind:this={view} {base} {ours} {theirs} {path} {language} {labels} {highlight} {load} bind:result bind:conflicts {onresolve} />
+<div data-theme={theme} style="width: {narrow ? 360 : 960}px; background: var(--tr-surface); color: var(--tr-on-surface); padding: 8px; box-sizing: border-box{boxHeight ? `; height: ${boxHeight}` : ''}">
+	<MergeView bind:this={view} {base} {ours} {theirs} {path} {language} {labels} {highlight} {load} {loadAll} {...rest} bind:result bind:conflicts {onresolve} />
 </div>

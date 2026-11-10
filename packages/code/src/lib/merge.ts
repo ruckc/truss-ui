@@ -99,6 +99,12 @@ export type Choice = 'ours' | 'theirs' | 'ours-theirs' | 'theirs-ours' | 'base' 
 /** How one conflict was settled. `text` is the replacement for `custom`. */
 export interface Resolution { choice: Choice; text?: string }
 
+/**
+ * What to do with the file as a whole: write `text`, delete it (a modify/delete conflict), or, for a binary file that cannot be merged,
+ * keep one side's version.
+ */
+export type FileResolution = { kind: 'text'; text: string } | { kind: 'delete' } | { kind: 'keep'; side: 'ours' | 'theirs' };
+
 /** The lines a resolution puts into the result. */
 export function chosenLines(r: MergeRegion, res: Resolution): Line[] {
 	switch (res.choice) {
