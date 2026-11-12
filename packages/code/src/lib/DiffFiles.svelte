@@ -216,7 +216,7 @@
 {/snippet}
 
 <style>
-	.df { border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface); overflow: hidden; }
+	.df { border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface); overflow: hidden; flex-shrink: 0; }
 	.top { display: flex; align-items: center; gap: var(--tr-space-3); padding: var(--tr-space-2) var(--tr-space-3); background: var(--tr-surface-container-low); border-bottom: 1px solid var(--tr-outline-variant); font-size: var(--tr-text-sm); }
 	.grow { flex: 1; }
 	.sum, .stats { display: inline-flex; gap: var(--tr-space-2); align-items: baseline; }
