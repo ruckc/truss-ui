@@ -102,6 +102,8 @@
 	</DataTable>
 
 	<h2>Paginated · column filters</h2>
+	<Callout intent="primary">Drag a column's right edge (or focus it and press <kbd>←</kbd> / <kbd>→</kbd>, 12px a step) to resize it. A column stops at <code>minWidth</code> (default 60) and <code>maxWidth</code>; the handle exposes <code>aria-valuenow</code> / <code>aria-valuemin</code> / <code>aria-valuemax</code>. <code>bind:widths</code> holds the widths by column key (seed it to restore saved ones) and <code>oncolumnresize(key, width)</code> reports each change.</Callout>
+	<div class="gap"></div>
 	<DataTable caption="Services (paged)" {columns} rows={small} rowKey={(r) => String(r.id)} filterable pageSize={8} maxHeight="400px">
 		{#snippet cell(row, col)}{#if col.key === 'status'}<Badge intent={tone[row.status]}>{row.status}</Badge>{:else}{row[col.key]}{/if}{/snippet}
 	</DataTable>
