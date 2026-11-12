@@ -1,5 +1,6 @@
 <script lang="ts">
 	import NumberInput from './NumberInput.svelte';
+	import { startDrag } from '../drag.js';
 	import Switch from './Switch.svelte';
 
 	let {
@@ -88,17 +89,18 @@
 		return min + Math.min(1, Math.max(0, (x - r.left) / r.width)) * (max - min);
 	};
 	function down(e: PointerEvent) {
-		if (inert) return;
+		if (inert || e.button !== 0) return;
 		const v = fromX(e.clientX);
 		let i = 0;
 		if (vals.length > 1) i = vals[0] === vals[1] ? (v < vals[0] ? 0 : 1) : Math.abs(v - vals[0]) <= Math.abs(v - vals[1]) ? 0 : 1;
 		active = i; dragging = true;
 		setThumb(i, v);
-		track.setPointerCapture(e.pointerId);
+		stop?.();
+		stop = startDrag(e, { move: (ev) => setThumb(i, fromX(ev.clientX)), end: () => ((stop = undefined), (dragging = false)), cursor: 'grabbing' });
 		thumbs[i]?.focus();
 	}
-	const move = (e: PointerEvent) => dragging && active != null && setThumb(active, fromX(e.clientX));
-	const up = () => (dragging = false);
+	let stop: (() => void) | undefined;
+	$effect(() => () => stop?.());
 
 	function key(e: KeyboardEvent, i: number) {
 		const big = Math.max(step, (max - min) / 10);
@@ -123,7 +125,7 @@
 	{/if}
 	<div class="row">
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="track" bind:this={track} onpointerdown={down} onmousedown={(e) => !inert && e.preventDefault()} onpointermove={move} onpointerup={up} onpointercancel={up}>
+	<div class="track" bind:this={track} onpointerdown={down} onmousedown={(e) => !inert && e.preventDefault()}>
 		<div class="rail"></div>
 		<div class="fill" style:left={percent(from)} style:width="{to - from}%"></div>
 		{#each ticks as t}<span class="tick" style:left={percent(pct(t))}></span>{/each}

@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import { tick, type Snippet } from 'svelte';
+	import { startDrag } from '../drag.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 
@@ -50,7 +51,6 @@
 	let list = $state<HTMLUListElement>();
 	let announcement = $state('');
 	let drag = $state<{ from: number; ins: number } | null>(null);
-	let press: { from: number; y: number; started: boolean } | null = null;
 
 	const pickEl = (key: string) => list?.querySelector<HTMLElement>(`[data-pick="${CSS.escape(key)}"]`);
 
@@ -83,31 +83,26 @@
 		}
 	}
 
+	let stop: (() => void) | undefined;
+	$effect(() => () => stop?.());
 	function onHandleDown(e: PointerEvent, from: number) {
-		if (e.button !== 0) return;
-		press = { from, y: e.clientY, started: false };
+		stop = startDrag(e, { threshold: 4, cursor: 'grabbing', move: (ev) => onPointerMove(ev, from), end: endPointer });
 	}
-	function onPointerMove(e: PointerEvent) {
-		if (!press || !list) return;
-		if (!press.started) {
-			if (Math.abs(e.clientY - press.y) < 4) return;
-			press.started = true;
-			list.setPointerCapture(e.pointerId);
-		}
-		const mids = [...list.querySelectorAll<HTMLElement>(':scope > li')].map((n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; });
-		drag = { from: press.from, ins: mids.filter((m) => m < e.clientY).length };
+	function onPointerMove(e: PointerEvent, from: number) {
+		const mids = [...list!.querySelectorAll<HTMLElement>(':scope > li')].map((n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; });
+		drag = { from, ins: mids.filter((m) => m < e.clientY).length };
 	}
-	function endPointer() {
-		if (press?.started && drag) {
+	function endPointer(_: PointerEvent, cancelled: boolean) {
+		stop = undefined;
+		if (!cancelled && drag) {
 			const to = drag.from < drag.ins ? drag.ins - 1 : drag.ins;
 			move(drag.from, to, null);
 		}
-		press = null;
 		drag = null;
 	}
 </script>
 
-<ul {...rest} class="reorder {klass}" aria-label={label} bind:this={list} onkeydown={onKey} onpointermove={onPointerMove} onpointerup={endPointer} onpointercancel={endPointer}>
+<ul {...rest} class="reorder {klass}" aria-label={label} bind:this={list} onkeydown={onKey}>
 	{#each items as it, i (getKey(it))}
 		{@const key = getKey(it)}
 		<li data-selected={key === selected} data-dragging={drag?.from === i} data-drop={drag && drag.ins === i ? 'before' : drag && drag.ins === items.length && i === items.length - 1 ? 'after' : undefined}>
