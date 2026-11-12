@@ -1,3 +1,12 @@
+## [1.26.1](https://github.com/ruckc/truss-ui/compare/v1.26.0...v1.26.1) (2026-11-12)
+
+### Bug Fixes
+
+* **charts:** robust brush and pan drags ([a6b9275](https://github.com/ruckc/truss-ui/commit/a6b92753996ccf5e43fa7125af53bae8c3523be4))
+* **code:** robust DiffView overview ruler drag ([e6485c6](https://github.com/ruckc/truss-ui/commit/e6485c6f1a6312b8c09005114039a241ff30f6a9)), closes [#174](https://github.com/ruckc/truss-ui/issues/174)
+* **form-dialog:** server render with derive and rows fields together ([4dee7b0](https://github.com/ruckc/truss-ui/commit/4dee7b0206159994ee20003d0c6a7054ac7f6d1f)), closes [#176](https://github.com/ruckc/truss-ui/issues/176)
+* **graph:** robust pointer drags ([77ad252](https://github.com/ruckc/truss-ui/commit/77ad2526f03ddfac7b40b0d5f37d757108c09661))
+
 ## [1.26.0](https://github.com/ruckc/truss-ui/compare/v1.25.0...v1.26.0) (2026-11-12)
 
 ### Features
