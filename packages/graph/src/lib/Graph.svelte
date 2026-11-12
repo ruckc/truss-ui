@@ -245,9 +245,9 @@
 			if (big && (Math.max(a.x + W(a), b.x + W(b)) < vx0 || Math.min(a.x, b.x) > vx1 || Math.max(a.y + H(a), b.y + H(b)) < vy0 || Math.min(a.y, b.y) > vy1)) return [];
 			const pa = findPort(a, e.fromPort, 'out'), pb = findPort(b, e.toPort, 'in');
 			if (!pa || !pb) return [];
-			const r = routeEdge(routeType(e.type ?? edgeType), portAnchor(a, pa, portsOf(a)), portAnchor(b, pb, portsOf(b)), needsObstacles ? rects : []);
+			const r = routeEdge(routeType(e.type ?? edgeType), portAnchor(a, pa, portsOf(a)), portAnchor(b, pb, portsOf(b)), needsObstacles ? rects : [], labelSize(e, !!edgeLabel));
 			return [{ e, d: r.d, m: r.mid }];
-		}), (g) => labelSize(g.e, !!edgeLabel))
+		}), (g) => labelSize(g.e, !!edgeLabel), needsObstacles ? rects : [])
 	);
 	const toGraph = (cx: number, cy: number) => {
 		const r = root.getBoundingClientRect();
