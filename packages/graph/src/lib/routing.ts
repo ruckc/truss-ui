@@ -74,6 +74,25 @@ function midOf(pts: Pt[]): Pt {
 	return pts.at(-1)!;
 }
 
+type Box = { w: number; h: number };
+const overlaps = (c: Pt, s: Box, o: Rect) => Math.abs(c.x - (o.x + o.w / 2)) < (o.w + s.w) / 2 && Math.abs(c.y - (o.y + o.h / 2)) < (o.h + s.h) / 2;
+
+/**
+ * Where an orthogonal route's label goes: its midpoint, unless the label box there would cover a node (a self-loop or an
+ * aligned back-edge hugs its card). Then the label moves off the line, perpendicular to the segment, to whichever side
+ * (the outer one first) clears every node; it keeps the midpoint when neither does.
+ */
+function labelPoint(pts: Pt[], size: Box | null, obstacles: Rect[]): Pt {
+	const m = midOf(pts);
+	if (!size || !obstacles.some((o) => overlaps(m, size, o))) return m;
+	// the segment holding the midpoint is vertical when its ends share x (the midpoint always lies on a segment)
+	const k = pts.findIndex((p, i) => i > 0 && dist(pts[i - 1], m) + dist(m, p) < dist(pts[i - 1], p) + 0.01);
+	const vertical = Math.abs(pts[k].x - pts[k - 1].x) < 0.01;
+	const off = (vertical ? size.w : size.h) / 2 + 6;
+	const spots = [off, -off].map((d) => (vertical ? { x: m.x + d, y: m.y } : { x: m.x, y: m.y + d }));
+	return spots.find((c) => !obstacles.some((o) => overlaps(c, size, o))) ?? m;
+}
+
 const stubOf = (a: Anchor, s: number): Pt => ({ x: a.x + DIR[a.side].x * s, y: a.y + DIR[a.side].y * s });
 
 // ---------- routers
@@ -224,12 +243,14 @@ function clearPoints(a: Anchor, b: Anchor, obstacles: Rect[]): Pt[] {
  * its own height) until its box clears every label placed before it. `size` is null for an item without a label.
  * Pure and deterministic; an item that finds no free spot within 12 tries keeps its own midpoint.
  */
-export function spreadLabels<T extends { m: Pt }>(items: T[], size: (item: T) => { w: number; h: number } | null): T[] {
+export function spreadLabels<T extends { m: Pt }>(items: T[], size: (item: T) => { w: number; h: number } | null, obstacles: Rect[] = []): T[] {
 	const placed: { x: number; y: number; w: number; h: number }[] = [];
 	return items.map((item) => {
 		const s = size(item);
 		if (!s) return item;
-		const hit = (y: number) => placed.some((p) => Math.abs(p.x - item.m.x) < (p.w + s.w) / 2 && Math.abs(p.y - y) < (p.h + s.h) / 2);
+		// a slid label also steers clear of the nodes (a label kept at its routed midpoint is left as routed)
+		const hit = (y: number) => placed.some((p) => Math.abs(p.x - item.m.x) < (p.w + s.w) / 2 && Math.abs(p.y - y) < (p.h + s.h) / 2)
+			|| (y !== item.m.y && obstacles.some((o) => overlaps({ x: item.m.x, y }, s, o)));
 		let y = item.m.y;
 		for (let k = 0; k < 12 && hit(y); k++) y = item.m.y + (k % 2 ? -1 : 1) * Math.ceil((k + 1) / 2) * (s.h + 2);
 		if (hit(y)) y = item.m.y;
@@ -248,15 +269,15 @@ export function labelSize(edge: { label?: string }, snippet = false): { w: numbe
 }
 
 /** Route an edge between two anchors with the chosen method. `obstacles` is used by `avoid`, and by `step` / `smoothstep` to go around nodes. */
-export function routeEdge(type: EdgeType, a: Anchor, b: Anchor, obstacles: Rect[] = []): Routed {
+export function routeEdge(type: EdgeType, a: Anchor, b: Anchor, obstacles: Rect[] = [], label: Box | null = null): Routed {
 	switch (type) {
 		case 'straight':
 			return { d: `M${a.x},${a.y} L${b.x},${b.y}`, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
-		case 'step': { const p = clearPoints(a, b, obstacles); return { d: pathOf(p, 0), mid: midOf(p) }; }
-		case 'smoothstep': { const p = clearPoints(a, b, obstacles); return { d: pathOf(p, 12), mid: midOf(p) }; }
+		case 'step': { const p = clearPoints(a, b, obstacles); return { d: pathOf(p, 0), mid: labelPoint(p, label, obstacles) }; }
+		case 'smoothstep': { const p = clearPoints(a, b, obstacles); return { d: pathOf(p, 12), mid: labelPoint(p, label, obstacles) }; }
 		case 'avoid': {
 			const p = avoidPoints(a, b, obstacles) ?? orthogonalPoints(a, b);
-			return { d: pathOf(p, 10), mid: midOf(p) };
+			return { d: pathOf(p, 10), mid: labelPoint(p, label, obstacles) };
 		}
 		default:
 			return bezier(a, b);
