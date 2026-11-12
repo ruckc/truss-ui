@@ -1,3 +1,14 @@
+## [1.27.0](https://github.com/ruckc/truss-ui/compare/v1.26.1...v1.27.0) (2026-11-12)
+
+### Features
+
+* **form-dialog:** steps ([db22f4f](https://github.com/ruckc/truss-ui/commit/db22f4f81f3a26daf07007832961ca2bf2a6023d))
+* rest attributes on ProgressBar, EmptyState and MultiSelect ([3dd5fac](https://github.com/ruckc/truss-ui/commit/3dd5fac27dbdf17bf21578f98cc33278d7ac39d8))
+
+### Bug Fixes
+
+* **select:** accept aria-label, keep option descriptions out of option names ([ec80cb9](https://github.com/ruckc/truss-ui/commit/ec80cb941cee564fee60d872fd2df14c17c63d59)), closes [#176](https://github.com/ruckc/truss-ui/issues/176)
+
 ## [1.26.1](https://github.com/ruckc/truss-ui/compare/v1.26.0...v1.26.1) (2026-11-12)
 
 ### Bug Fixes
