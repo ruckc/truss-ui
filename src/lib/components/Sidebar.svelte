@@ -85,9 +85,11 @@
 
 <style>
 	.sb { display: flex; flex-direction: column; width: 232px; height: 100%; padding: 8px; background: var(--tr-surface-container-low); border-right: 1px solid var(--tr-outline-variant); transition: width var(--tr-dur) var(--tr-ease); overflow: hidden; }
-	.sb[data-collapsed='true'] { width: 56px; }
+	/* collapsed: 56px less a 1px border leaves 41px for the 40px items once the side padding is 7px */
+	.sb[data-collapsed='true'] { width: 56px; padding-inline: 7px; }
 	ul { margin: 0; padding: 0; list-style: none; }
-	.sb > ul { flex: 1; overflow-y: auto; }
+	/* overflow-y: auto alone makes the browser compute overflow-x as auto too, so a 1px rounding overflow showed a scrollbar */
+	.sb > ul { flex: 1; overflow-x: hidden; overflow-y: auto; }
 	.head { padding: 12px 10px 4px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	.rule { display: block; height: 1px; background: var(--tr-outline-variant); margin: 4px 4px; }
 	.item { display: flex; align-items: center; gap: 10px; width: 100%; height: calc(var(--tr-control-h) + 4px); padding: 0 10px; border: 0; border-radius: var(--tr-radius-pill); background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-md) var(--tr-font-sans); text-decoration: none; text-align: left; cursor: pointer; }
