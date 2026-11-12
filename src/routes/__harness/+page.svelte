@@ -15,6 +15,7 @@
 	import * as gridLayout from '#lib/grid-layout.js';
 	import * as popover from '#lib/popover.js';
 	import * as env from '#lib/env.js';
+	import * as drag from '#lib/drag.js';
 	import * as testing from '#lib/testing.js';
 	import * as tourGeometry from '#lib/tour-geometry.js';
 	import * as graphLayout from '../../../packages/graph/src/lib/layout';
@@ -99,7 +100,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, testing, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat }
+			lib: { date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, drag, testing, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };
