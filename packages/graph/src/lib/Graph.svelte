@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button } from '@ruckc/truss-ui';
 	import { autoLayout, forceLayout, radialLayout } from './layout.js';
-	import { defaultPorts, opposite, portAnchor, routeEdge, spreadLabels, type Anchor, type Rect } from './routing.js';
+	import { defaultPorts, opposite, portAnchor, routeEdge, spreadLabels, labelSize, type Anchor, type Rect } from './routing.js';
 	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphLayout, type GraphLayoutOptions, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeKind, type NodeRenderer } from './types.js';
 
 	let {
@@ -247,7 +247,7 @@
 			if (!pa || !pb) return [];
 			const r = routeEdge(routeType(e.type ?? edgeType), portAnchor(a, pa, portsOf(a)), portAnchor(b, pb, portsOf(b)), needsObstacles ? rects : []);
 			return [{ e, d: r.d, m: r.mid }];
-		}), (g) => (edgeLabel ? { w: 180, h: 32 } : g.e.label ? { w: g.e.label.length * 6.8 + 16, h: 20 } : null))
+		}), (g) => labelSize(g.e, !!edgeLabel))
 	);
 	const toGraph = (cx: number, cy: number) => {
 		const r = root.getBoundingClientRect();
@@ -271,13 +271,17 @@
 	}
 	// `fit="width"`: scale to the container's width and size the box to the content, so the page scrolls instead of the graph
 	const WIDTH_PAD = 16;
+	// the zoom controls float over the top-right corner (8px in, about 32px tall): an interactive width fit starts the content
+	// below them, so the last column never sits under the buttons. A static graph has no controls and needs no band.
+	const CONTROLS_BAND = 48;
 	let measured = $state(false);
 	const widthFit = $derived.by(() => {
 		if (fitMode !== 'width' || !live.length || !rw) return null;
 		const { x0, y0, x1, y1 } = bounds();
+		const top = WIDTH_PAD + (interactive ? CONTROLS_BAND : 0);
 		// until the container is measured (server render, first paint) `rw` is a guess: stay at full size, left-aligned
 		const s = measured ? Math.min(1, Math.max(minK, (rw - WIDTH_PAD * 2) / (x1 - x0))) : 1;
-		return { k: s, tx: measured ? (rw - (x1 - x0) * s) / 2 - x0 * s : WIDTH_PAD - x0, ty: WIDTH_PAD - y0 * s, h: Math.ceil((y1 - y0) * s + WIDTH_PAD * 2) };
+		return { k: s, tx: measured ? (rw - (x1 - x0) * s) / 2 - x0 * s : WIDTH_PAD - x0, ty: top - y0 * s, h: Math.ceil((y1 - y0) * s + top + WIDTH_PAD) };
 	});
 	// what is drawn: the width fit straight from the derived value (so server-rendered markup is already right), else the pan and zoom state
 	const view = $derived(widthFit ?? { k, tx, ty });
@@ -321,17 +325,17 @@
 	 * after adding nodes ("expand neighbours"): `g.layout({ pin: existingIds })`.
 	 */
 	export function layout(opts: GraphLayoutOptions = {}) {
-		nodes = computeLayout(opts.pin);
+		nodes = computeLayout(opts);
 		onchange?.();
 		// the graph may be gone by the next frame (navigating away right after pressing the button)
 		if (!opts.pin?.length) requestAnimationFrame(() => { if (root?.isConnected) fit(); });
 	}
-	function computeLayout(pin?: string[]): GraphNode[] {
+	function computeLayout({ pin, gapX, gapY }: GraphLayoutOptions = {}): GraphNode[] {
 		// the layout spaces nodes by their size: hand it the card heights (wrapped labels), then keep only the positions
 		const sizedIn = nodes.map(sized);
 		const out = layoutMode === 'force' ? forceLayout(sizedIn, edges, { pin })
 			: layoutMode === 'radial' ? radialLayout(sizedIn, edges, { root: selected[0], pin })
-			: autoLayout(sizedIn, edges, { direction, pin });
+			: autoLayout(sizedIn, edges, { direction, pin, gapX, gapY, edgeLabel: !!edgeLabel });
 		const orig = new Map(nodes.map((n) => [n.id, n]));
 		return out.map((o) => ({ ...orig.get(o.id)!, x: o.x, y: o.y }));
 	}
@@ -381,7 +385,7 @@
 	function bgDown(e: PointerEvent) {
 		if ((e.target as HTMLElement).closest('.node, .controls, .edge-hit, .elabel, .minimap, .legend, .trg-overlay')) return;
 		selected = []; selectedEdge = undefined;
-		root.focus({ preventScroll: !interactive }); // a tall static graph must not jump the page when tapped
+		root.focus({ preventScroll: !interactive || !!widthFit }); // a tall static or width-fitted graph must not jump the page when tapped
 		if (!interactive) return; // no pan: the browser scrolls the page
 		const sx = e.clientX, sy = e.clientY, tx0 = tx, ty0 = ty;
 		panning = true;

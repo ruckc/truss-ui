@@ -16,6 +16,10 @@ export type GraphLegend = {
 export type GraphLayoutOptions = {
 	/** Ids that keep their position; every other node is placed near its neighbours. No fit-to-view afterwards, so the viewport stays put. */
 	pin?: string[];
+	/** Minimum space between layers for the layered layout (default 90); a layer gap still grows to fit the edge labels crossing it. */
+	gapX?: number;
+	/** Space between nodes inside a layer for the layered layout (default 28). */
+	gapY?: number;
 };
 export type EdgeType ='bezier' | 'straight' | 'step' | 'smoothstep' | 'avoid';
 
