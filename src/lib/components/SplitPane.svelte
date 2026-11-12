@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getContext, setContext, untrack, type Snippet } from 'svelte';
+	import { startDrag } from '../drag.js';
 	import Icon from '../icons/Icon.svelte';
 
 	type Len = number | string;
@@ -113,12 +114,13 @@
 		} catch { /* storage unavailable: the size just isn't remembered */ }
 	});
 
+	let stop: (() => void) | undefined;
+	$effect(() => () => stop?.());
 	function onDown(e: PointerEvent) {
-		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-		dragging = true;
+		stop = startDrag(e, { move: onMove, end: () => ((stop = undefined), (dragging = false)), cursor: horiz ? 'col-resize' : 'row-resize' });
+		dragging = !!stop;
 	}
 	function onMove(e: PointerEvent) {
-		if (!dragging) return;
 		const r = root.getBoundingClientRect();
 		const at = horiz ? e.clientX - r.left - root.clientLeft : e.clientY - r.top - root.clientTop;
 		const { u } = cur;
@@ -156,7 +158,7 @@
 		<div
 			class="bar" role="separator" tabindex="0" aria-label={label} aria-orientation={horiz ? 'vertical' : 'horizontal'}
 			aria-valuenow={Math.round(vnow)} aria-valuemin={Math.round(vmin)} aria-valuemax={Math.round(vmax)}
-			onpointerdown={onDown} onpointermove={onMove} onpointerup={() => (dragging = false)} onpointercancel={() => (dragging = false)}
+			onpointerdown={onDown}
 			ondblclick={reset} onkeydown={onKey}
 		></div>
 		{#if collapsible}

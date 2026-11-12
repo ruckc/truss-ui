@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { startDrag } from '../drag.js';
 	import { compact, moveItem, resizeItem, colsFor, sameLayout, bottom, type GridItem } from '../grid-layout';
 
 	let {
@@ -86,20 +87,23 @@
 
 	const INTERACTIVE = 'button, a[href], input, select, textarea, [contenteditable="true"], [role="button"], [data-no-drag]';
 	function down(e: PointerEvent, item: GridItem) {
-		if (!editable || item.static || (e.pointerType === 'mouse' && e.button !== 0) || kb) return;
+		if (!editable || item.static || kb) return;
 		const t = e.target as Element;
 		const resize = !!t.closest('.rh');
 		const el = e.currentTarget as HTMLElement;
 		if (!resize) {
 			if (handle ? !t.closest(handle) || !el.contains(t.closest(handle)) : t.closest(INTERACTIVE) && t.closest(INTERACTIVE) !== el) return;
 		}
-		el.setPointerCapture(e.pointerId);
+		stopDrag = startDrag(e, { move, end: up, cursor: resize ? 'nwse-resize' : 'grabbing' });
+		if (!stopDrag) return;
 		const { stepX, stepY } = measure();
 		drag = { id: item.id, mode: resize ? 'resize' : 'move', x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, stepX, stepY, orig: find(shown, item.id), moved: false };
 		live = shown;
 		e.preventDefault();
 		el.focus({ preventScroll: true });
 	}
+	let stopDrag: (() => void) | undefined;
+	$effect(() => () => stopDrag?.());
 	function move(e: PointerEvent) {
 		if (!drag) return;
 		const d = drag;
@@ -112,14 +116,14 @@
 		const next = d.mode === 'move' ? moveItem(base, d.id, o.x + gx, o.y + gy, eff) : resizeItem(base, d.id, o.w + gx, o.h + gy, eff);
 		if (!sameLayout(next, live!)) live = next;
 	}
-	function up(e: PointerEvent) {
+	function up(_: PointerEvent, cancelled: boolean) {
+		stopDrag = undefined;
 		if (!drag) return;
 		const d = drag;
-		(e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
 		drag = null;
 		const layout = live!;
 		live = null;
-		if (!d.moved || e.type === 'pointercancel') return;
+		if (!d.moved || cancelled) return;
 		const it = find(layout, d.id);
 		if (commit(layout)) announcement = `${d.mode === 'move' ? 'Moved' : 'Resized'} ${itemLabel(it)} to ${pos(it)}, ${it.w} wide, ${it.h} tall.`;
 	}
@@ -130,7 +134,7 @@
 	const status = (it: GridItem) => `${pos(it)}, ${it.w} wide, ${it.h} tall.`;
 
 	function key(e: KeyboardEvent, item: GridItem) {
-		if (drag && e.key === 'Escape') { drag = null; live = null; announcement = 'Cancelled.'; return; }
+		if (drag && e.key === 'Escape') { stopDrag?.(); stopDrag = undefined; drag = null; live = null; announcement = 'Cancelled.'; return; }
 		if (!editable || item.static || e.target !== e.currentTarget || drag) return;
 		if (!kb) {
 			if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -199,8 +203,7 @@
 			data-id={item.id} data-static={item.static || undefined} data-picked={picked || undefined} data-active={active || undefined}
 			data-x={item.x} data-y={item.y} data-w={item.w} data-h={item.h}
 			style={style(item)}
-			onpointerdown={(e) => down(e, item)} onpointermove={move} onpointerup={up} onpointercancel={up}
-			onkeydown={(e) => key(e, item)} onfocusout={blur}
+			onpointerdown={(e) => down(e, item)} onkeydown={(e) => key(e, item)} onfocusout={blur}
 		>
 			<div class="body">{@render tile({ item })}</div>
 			{#if editable && !item.static}<span class="rh" aria-hidden="true"></span>{/if}

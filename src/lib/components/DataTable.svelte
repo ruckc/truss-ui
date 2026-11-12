@@ -15,6 +15,7 @@
 	import { toasts } from '../toast.svelte.js';
 	import { displayValue, titleValue, serializeRows, type ExportFormat, type ExportSerializer } from '../table-export.js';
 	import type { Column, ColumnFilters, MenuEntry, SortState } from '../types.js';
+	import { startDrag } from '../drag.js';
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, `style`, ...) is forwarded to the root `<div class="tr-table">` that wraps the toolbar, the scrolling grid and the pager. */
 	let {
@@ -432,19 +433,13 @@
 		oncolumnresize?.(c.key, v);
 	}
 	function startResize(e: PointerEvent, c: Column<T>) {
-		if (e.button > 0) return; // primary button, touch or pen contact only
-		const el = e.currentTarget as HTMLElement;
-		el.setPointerCapture(e.pointerId);
-		resizing = true; // user-select: none on the table for the length of the drag
-		const x0 = e.clientX, w0 = w(c);
-		const move = (ev: PointerEvent) => setWidth(c, w0 + ev.clientX - x0);
-		const end = () => {
-			resizing = false;
-			for (const t of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'] as const) el.removeEventListener(t, t === 'pointermove' ? move : end);
-		};
-		el.addEventListener('pointermove', move);
-		for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(t, end);
+		const w0 = w(c);
+		stopResize?.();
+		stopResize = startDrag(e, { move: (_, dx) => setWidth(c, w0 + dx), end: () => ((stopResize = undefined), (resizing = false)), cursor: 'col-resize' });
+		resizing = !!stopResize; // user-select: none on the table for the length of the drag
 	}
+	let stopResize: (() => void) | undefined;
+	$effect(() => () => stopResize?.());
 	function resizeKey(e: KeyboardEvent, c: Column<T>) {
 		const d = e.key === 'ArrowRight' ? 12 : e.key === 'ArrowLeft' ? -12 : 0;
 		if (d) { e.preventDefault(); setWidth(c, w(c) + d); }

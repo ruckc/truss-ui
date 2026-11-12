@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { startDrag } from '../drag.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import AspectRatio from './AspectRatio.svelte';
 	import SegmentedControl from './SegmentedControl.svelte';
@@ -57,20 +58,21 @@
 	const handleAt = $derived(horizontal ? `left:${pos}%` : `top:${pos}%`);
 	let dragging = $state(false);
 
-	function fromPointer(e: PointerEvent) {
-		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+	function fromPointer(e: PointerEvent, frame: HTMLElement) {
+		const r = frame.getBoundingClientRect();
 		const p = horizontal ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
 		position = clamp(Math.round(p * 1000) / 10);
 	}
 	function down(e: PointerEvent) {
 		const frame = e.currentTarget as HTMLElement;
+		stop = startDrag(e, { move: (ev) => fromPointer(ev, frame), end: () => ((stop = undefined), (dragging = false)), cursor: horizontal ? 'col-resize' : 'row-resize' });
+		if (!stop) return;
 		dragging = true;
-		frame.setPointerCapture(e.pointerId);
 		frame.querySelector<HTMLElement>('[role="slider"]')!.focus();
-		fromPointer(e);
+		fromPointer(e, frame);
 	}
-	const move = (e: PointerEvent) => dragging && fromPointer(e);
-	const up = () => (dragging = false);
+	let stop: (() => void) | undefined;
+	$effect(() => () => stop?.());
 	const steps: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, PageUp: -10, PageDown: 10 };
 	function key(e: KeyboardEvent) {
 		if (e.key === 'Home') position = 0;
@@ -101,7 +103,7 @@
 	{/if}
 	{#if mode === 'split'}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="frame" data-dragging={dragging} onmousedown={(e) => e.preventDefault()} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
+		<div class="frame" data-dragging={dragging} onmousedown={(e) => e.preventDefault()} onpointerdown={down}>
 			<AspectRatio {ratio}>
 				{@render pane(after, afterLabel, false)}
 				{@render pane(before, beforeLabel, true)}
