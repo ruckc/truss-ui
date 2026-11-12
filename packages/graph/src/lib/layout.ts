@@ -68,7 +68,7 @@ function placeAround(
 
 /**
  * Layered (Sugiyama-lite) auto layout: longest-path layering, one barycenter sweep to
- * reduce crossings, columns centred vertically. Cycle-safe. Returns new node objects.
+ * reduce crossings, columns centred vertically. Cycle-safe: back-edges (found by a depth-first walk in input order) are left out of the ranking, so loops keep the forward order. Returns new node objects.
  *
  * `pin` (node ids) makes it incremental: pinned nodes keep their exact position and every other node is placed
  * in the column after (or before) its placed neighbours, nudged along the column until it overlaps nothing.
@@ -99,17 +99,30 @@ export function autoLayout(
 		return placeAround(nodes, edges, pinned, want, probe, gapX);
 	}
 	const ids = new Set(nodes.map((n) => n.id));
+	// Cycles: a depth-first walk in input order (sources first, then whatever is left) finds the back-edges, those
+	// pointing at a node still on the walk's stack. Ranking ignores them, so the forward order stays intact and the
+	// layers do not shift; they are routed around the side by `routeEdge`.
+	const outs = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
+	const hasIn = new Set<string>();
+	for (const e of edges) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) { outs.get(e.from)!.push(e.to); hasIn.add(e.to); }
 	const preds = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
-	for (const e of edges) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) preds.get(e.to)!.push(e.from);
+	const state = new Map<string, 1 | 2>(); // 1 = on the stack, 2 = done
+	const walk = (id: string) => {
+		state.set(id, 1);
+		for (const to of outs.get(id)!) {
+			if (state.get(to) === 1) continue; // back-edge
+			preds.get(to)!.push(id);
+			if (!state.has(to)) walk(to);
+		}
+		state.set(id, 2);
+	};
+	for (const n of nodes) if (!hasIn.has(n.id) && !state.has(n.id)) walk(n.id);
+	for (const n of nodes) if (!state.has(n.id)) walk(n.id);
 
 	const layer = new Map<string, number>();
-	const visiting = new Set<string>();
 	const depth = (id: string): number => {
 		if (layer.has(id)) return layer.get(id)!;
-		if (visiting.has(id)) return 0; // break cycles
-		visiting.add(id);
 		const d = preds.get(id)!.reduce((m, p) => Math.max(m, depth(p) + 1), 0);
-		visiting.delete(id);
 		layer.set(id, d);
 		return d;
 	};
@@ -136,7 +149,7 @@ export function autoLayout(
 	const span = (col: GraphNode[]) => col.reduce((a, n) => a + (direction === 'LR' ? h(n) : w(n)) + gapY, -gapY);
 	const tallest = Math.max(0, ...cols.filter(Boolean).map(span));
 	let offset = 0;
-	cols.forEach((col) => { // forEach skips the holes a cycle can leave in `cols`
+	cols.forEach((col) => {
 		const colSize = col.reduce((m, n) => Math.max(m, direction === 'LR' ? w(n) : h(n)), 0);
 		let cursor = (tallest - span(col)) / 2;
 		for (const n of col) {

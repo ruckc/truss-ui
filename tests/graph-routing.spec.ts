@@ -110,6 +110,56 @@ test.describe('Graph TB routing (#166)', () => {
 	});
 });
 
+test.describe('autoLayout cycles (#167)', () => {
+	const rank = (laid: N[], dir: 'LR' | 'TB', id: string) => { const n = laid.find((m) => m.id === id)!; return dir === 'LR' ? n.x : n.y; };
+
+	for (const dir of ['LR', 'TB'] as const) {
+		test(`the issue's loop keeps the forward order a, check, decision, fix/push (${dir})`, async ({ h }) => {
+			const nodes = ['a', 'check', 'dec', 'fix', 'push'].map((id) => node(id));
+			const edges = [edge('a', 'check'), edge('check', 'dec'), edge('dec', 'fix'), edge('fix', 'check'), edge('dec', 'push')];
+			const laid = await h.lib<N[]>('graphLayout.autoLayout', nodes, edges, { direction: dir });
+			const r = (id: string) => rank(laid, dir, id);
+			expect(r('a')).toBeLessThan(r('check'));
+			expect(r('check')).toBeLessThan(r('dec'));
+			expect(r('dec')).toBeLessThan(r('fix'));
+			expect(r('fix')).toBe(r('push'));
+		});
+
+		test(`cycles of length 2 and 3, and a self-loop, rank by the forward order (${dir})`, async ({ h }) => {
+			const two = await h.lib<N[]>('graphLayout.autoLayout', ['p', 'q'].map((id) => node(id)), [edge('p', 'q'), edge('q', 'p')], { direction: dir });
+			expect(rank(two, dir, 'p')).toBeLessThan(rank(two, dir, 'q'));
+			// listed out of order: the walk starts at the first node, so the input order decides which edge is the back-edge
+			const flipped = await h.lib<N[]>('graphLayout.autoLayout', ['q', 'p'].map((id) => node(id)), [edge('p', 'q'), edge('q', 'p')], { direction: dir });
+			expect(rank(flipped, dir, 'q')).toBeLessThan(rank(flipped, dir, 'p'));
+			const three = await h.lib<N[]>('graphLayout.autoLayout', ['x', 'y', 'z'].map((id) => node(id)), [edge('x', 'y'), edge('y', 'z'), edge('z', 'x')], { direction: dir });
+			expect([rank(three, dir, 'x'), rank(three, dir, 'y'), rank(three, dir, 'z')]).toEqual([0, 1, 2].map((i) => rank(three, dir, 'x') + i * (rank(three, dir, 'y') - rank(three, dir, 'x'))));
+			expect(rank(three, dir, 'x')).toBeLessThan(rank(three, dir, 'y'));
+			expect(rank(three, dir, 'y')).toBeLessThan(rank(three, dir, 'z'));
+			const loop = await h.lib<N[]>('graphLayout.autoLayout', ['s', 't'].map((id) => node(id)), [edge('s', 's'), edge('s', 't')], { direction: dir });
+			expect(rank(loop, dir, 's')).toBeLessThan(rank(loop, dir, 't'));
+		});
+	}
+
+	test('a cycle hanging off a source ranks after the source, and the back-edge adds no layer', async ({ h }) => {
+		const nodes = ['m', 'a', 'b', 'c'].map((id) => node(id));
+		const edges = [edge('m', 'a'), edge('a', 'b'), edge('b', 'c'), edge('c', 'a')];
+		const laid = await h.lib<N[]>('graphLayout.autoLayout', nodes, edges);
+		expect(['m', 'a', 'b', 'c'].map((id) => rank(laid, 'LR', id))).toEqual([0, 270, 540, 810]);
+		// deterministic
+		expect(await h.lib('graphLayout.autoLayout', nodes, edges)).toEqual(laid);
+	});
+
+	test('the back-edge of a TB loop is routed round the side without crossing a node', async ({ h }) => {
+		const nodes = ['a', 'check', 'dec', 'fix', 'push'].map((id) => node(id));
+		const edges = [edge('a', 'check'), edge('check', 'dec'), edge('dec', 'fix'), edge('fix', 'check'), edge('dec', 'push')];
+		const { paths, rects } = await route(h, nodes, edges, 'TB');
+		const back = paths['fix-check'];
+		expect(back.pts.length).toBeGreaterThan(3); // out, up, back in: a loop
+		expect(crossings(back.pts, rects, ['fix', 'check'])).toEqual([]);
+		expect(paths['a-check'].pts).toHaveLength(2); // the entry edge is a straight line, not diverted to `push`
+	});
+});
+
 test.describe('mounted Graph geometry (#166, #167)', () => {
 	/** Edge paths of a mounted graph, in graph units. */
 	const paths = (h: Harness) => h.stage.locator('.edge .line').evaluateAll((els) => els.map((e) => e.getAttribute('d')!));
@@ -135,5 +185,16 @@ test.describe('mounted Graph geometry (#166, #167)', () => {
 			expect(ys, d).toEqual([...ys].sort((a, b) => a - b));
 			expect(crossings(p, rects, [edges[i].from, edges[i].to]), d).toEqual([]);
 		}
+	});
+
+	test('a loop-back edge is routed around the nodes in the mounted Graph', async ({ h }) => {
+		const nodes = ['a', 'check', 'dec', 'fix', 'push'].map((id) => node(id));
+		const edges = [edge('a', 'check'), edge('check', 'dec'), edge('dec', 'fix'), edge('fix', 'check'), edge('dec', 'push')];
+		const laid = await h.lib<N[]>('graphLayout.autoLayout', nodes, edges, { direction: 'TB' });
+		await h.mount('Graph', { direction: 'TB', edgeType: 'step' }, { props: { nodes: laid, edges } });
+		const rects = laid.map((n) => ({ id: n.id, x: n.x, y: n.y, w: W, h: H }));
+		const ds = await paths(h);
+		for (const [i, d] of ds.entries()) expect(crossings(points(d), rects, [edges[i].from, edges[i].to]), d).toEqual([]);
+		expect(points(ds[3]).length).toBeGreaterThan(3);
 	});
 });

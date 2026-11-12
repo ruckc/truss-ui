@@ -28,7 +28,7 @@ test.describe('layout and routing corners', () => {
 		// layer 0 is empty here (a hole in the column list): the other layers still line up left to right
 		const pair = await h.lib<N[]>('graphLayout.autoLayout', ['b', 'a'].map((id) => node(id, 0, 0)), [{ id: '1', from: 'a', to: 'b' }, { id: '2', from: 'b', to: 'a' }]);
 		expect(pair).toHaveLength(2);
-		expect(pair.find((n) => n.id === 'a')!.x).toBeLessThan(pair.find((n) => n.id === 'b')!.x);
+		expect(pair.find((n) => n.id === 'b')!.x).toBeLessThan(pair.find((n) => n.id === 'a')!.x); // the walk starts at the first node, `b`: a -> b is the back-edge
 	});
 
 	test('forceLayout: a lone node with no gravity stays put; a tiny spacing still separates coincident starts', async ({ h }) => {
