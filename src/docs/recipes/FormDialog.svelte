@@ -34,6 +34,38 @@ const values = await dialogs.form({
   onsubmit: (v) => git.createBranch(v.name, v.base, v.push)
 });
 if (values) toast(\`Created \${values.name}\`); // values is null when cancelled`;
+	const rows = `<FormDialog
+  bind:open
+  title="New project"
+  fields={[
+    { name: 'name', type: 'text', label: 'Name', required: true },
+    { name: 'members', type: 'rows', label: 'Members', rowLabel: 'member', addLabel: 'Add member', min: 1, max: 10,
+      fields: [
+        { name: 'user', type: 'combobox', label: 'User', required: true, options: [], loadOptions: (q, signal) => searchUsers(q, signal) },
+        { name: 'level', type: 'select', label: 'Level', required: true, options: [{ value: 'read', label: 'Read' }, { value: 'write', label: 'Write' }] }
+      ] }
+  ]}
+  load={async () => ({ values: { members: [{ user: 'ada', level: 'write' }] } })}
+  onsubmit={(v) => {
+    // v.members: Array<{ user: string; level: 'read' | 'write' }>
+  }}
+/>`;
+	const derive = `{ name: 'name', type: 'text', label: 'Name' },
+{ name: 'slug', type: 'text', label: 'Slug', derive: (all) => slugify(all.name) }
+// slug follows the name until the user edits it; "Reset to derived" then brings it back`;
+	const file = `{ name: 'avatar', type: 'file', label: 'Avatar', accept: 'image/*', maxSize: 2_000_000 },        // File | null (File when required)
+{ name: 'attachments', type: 'file', label: 'Attachments', multiple: true, maxFiles: 5 }                // File[]`;
+	const helpers = `import { defineField, defineFields } from '@ruckc/truss-ui';
+
+// shared helpers keep their literal types with defineField (or \`as const\`)
+const nameField = () => defineField({ name: 'name', type: 'text', label: 'Name', required: true });
+const visibility = () => defineFields([
+  nameField(),
+  { name: 'public', type: 'switch', label: 'Public' }
+]);
+
+<FormDialog bind:open title="New" fields={[...visibility(), { name: 'owner', type: 'text', label: 'Owner' }]}
+  onsubmit={(v) => { v.name; v.public; v.owner; /* typed: string, boolean, string */ }} />`;
 	const custom = `<FormDialog bind:open title="Colour" fields={[{ name: 'color', type: 'custom', label: 'Colour' }]} {onsubmit}>
   {#snippet custom({ id, value, set, attrs })}
     <input {id} type="color" value={value ?? '#000000'} oninput={(e) => set(e.currentTarget.value)} {...attrs} />
@@ -45,6 +77,8 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 //   select                                    the options' values | undefined   (undefined = not chosen; '' is just an option value)
 //   multiselect, tags                         string[]
 //   checkbox, switch                          boolean
+//   file                                      File | null   (File with required: true; File[] with multiple: true)
+//   rows                                      Array<{ ...sub-field values }>
 //   custom                                    unknown`;
 </script>
 
@@ -77,6 +111,37 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 	For defaults fetched when the dialog opens (the current branch head, a suggested name) pass <code>load: () =&gt; Promise&lt;Partial&lt;Values&gt;&gt;</code>. The synchronous defaults show first, the fields and the submit button are disabled while it is pending,
 	then the returned values (by field <code>name</code>) replace them. A rejection shows as the form error and keeps the synchronous defaults; closing the dialog first discards a late result.
 </p>
+
+<h3>Repeatable rows</h3>
+<p>
+	A <code>type: 'rows'</code> field repeats its <code>fields</code> (any type but <code>custom</code> and nested <code>rows</code>, including a <code>combobox</code> with <code>loadOptions</code> for async search). The value is an array with one object per row,
+	typed from the sub-fields. <code>min</code> rows are present from the start (Remove is disabled at it), <code>max</code> disables Add; <code>addLabel</code> and <code>rowLabel</code> name the buttons
+	("Add member", "Remove member 2"). Adding a row focuses its first control. Sub-fields validate per row and show their errors in the row; inside them <code>validate</code>, <code>visible</code>, <code>disabled</code>, <code>default</code> and <code>derive</code>
+	receive the row's values. <code>default</code> on the rows field takes partial rows; <code>load</code> may return rows in <code>values</code> and sub-field <code>options</code> / <code>description</code> under <code>fields.&lt;rows&gt;.fields</code>.
+	Test ids are <code>&lt;prefix&gt;-field-&lt;name&gt;-&lt;row&gt;-&lt;sub&gt;</code> (rows count from 0), plus <code>-add</code> and <code>-remove-&lt;row&gt;</code> on the buttons; an <code>onsubmit</code> <code>fieldErrors</code> key is <code>members.0.user</code>.
+</p>
+<pre><code>{rows}</code></pre>
+
+<h3>Derived fields</h3>
+<p>
+	<code>derive(values)</code> makes a field follow the other values (it is recomputed on every change, in field order) until the user edits it; after that it is left alone and a "Reset to derived" button appears.
+	A value that <code>load</code> provides for a derived field counts as an edit. It works the same in <code>dialogs.form()</code>, and in a row the values are the row's.
+</p>
+<pre><code>{derive}</code></pre>
+
+<h3>File fields</h3>
+<p>
+	<code>type: 'file'</code> renders a <code>FileUpload</code> drop zone (click, Enter or Space, drop) with <code>accept</code>, <code>multiple</code>, <code>maxSize</code> (bytes) and <code>maxFiles</code>. The value is <code>File | null</code> (<code>File</code> with <code>required</code>), or <code>File[]</code> with <code>multiple</code>.
+	Files that fail the checks are listed with their error and left out of the value, so <code>required</code> needs a valid file. It also works inside rows.
+</p>
+<pre><code>{file}</code></pre>
+
+<h3>Fields from shared helpers</h3>
+<p>
+	The value type is inferred from the literal <code>name</code> and <code>type</code> of the fields. A helper that returns a plain object literal widens them to <code>string</code>, so the values lose their keys.
+	Wrap the field in <code>defineField()</code> (or a list in <code>defineFields()</code>), or end the literal with <code>as const</code>; both are identity functions at runtime.
+</p>
+<pre><code>{helpers}</code></pre>
 
 <h3>Buttons and size</h3>
 <p>

@@ -2,7 +2,7 @@
 	import Kbd from './Kbd.svelte';
 	import type { MenuItem } from '../types.js';
 
-	let { item, id }: { item: Pick<MenuItem, 'label' | 'description' | 'meta' | 'shortcut'>; id: string } = $props();
+	let { item, id }: { item: Pick<MenuItem, 'label' | 'description' | 'meta' | 'shortcut' | 'tooltip'>; id: string } = $props();
 </script>
 
 <span class="text">
@@ -11,6 +11,7 @@
 </span>
 {#if item.meta}<span class="meta" id={id + "-m"}>{item.meta}</span>{/if}
 {#if item.shortcut}<Kbd keys={item.shortcut} />{/if}
+{#if item.tooltip}<span class="tr-visually-hidden" id={id + "-t"}>{item.tooltip}</span>{/if}
 
 <style>
 	.text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }

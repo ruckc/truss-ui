@@ -4,6 +4,7 @@
 	import MenuItemBody from './MenuItemBody.svelte';
 	import Icon from '../icons/Icon.svelte';
 	import Popover from './Popover.svelte';
+	import Tooltip from './Tooltip.svelte';
 
 	import type { IconSource, MenuItem } from '../types.js';
 
@@ -30,7 +31,7 @@
 	let menu = $state<HTMLUListElement>();
 	const uid = $props.id();
 
-	const enabled = () => [...(menu?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+	const enabled = () => [...(menu?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]; // a disabled item with a tooltip is aria-disabled, so it stays reachable
 
 	async function toggle(force?: boolean) {
 		open = force ?? !open;
@@ -77,17 +78,21 @@
 		<ul class="menu" id="{uid}-menu" role="menu" bind:this={menu} onkeydown={onMenuKey}>
 			{#each items as item, i}
 				<li role="none">
+					{#snippet entry()}
 					<button
 						type="button"
 						role="menuitem"
-						disabled={item.disabled}
+						disabled={item.disabled && !item.tooltip}
+						aria-disabled={item.disabled && item.tooltip ? true : undefined}
 						data-rich={item.description ? '' : undefined}
-						aria-labelledby={item.description || item.meta ? `${uid}-${i}-l` : undefined}
-						aria-describedby={item.description || item.meta ? [item.description && `${uid}-${i}-d`, item.meta && `${uid}-${i}-m`].filter(Boolean).join(' ') : undefined}
-						onclick={() => { open = false; item.onselect?.(); }}
+						aria-labelledby={item.description || item.meta || item.tooltip ? `${uid}-${i}-l` : undefined}
+						aria-describedby={item.description || item.meta || item.tooltip ? [item.description && `${uid}-${i}-d`, item.meta && `${uid}-${i}-m`, item.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined}
+						onclick={() => { if (item.disabled) return; open = false; item.onselect?.(); }}
 					>
 						{#if item.icon}<Icon name={item.icon} />{/if}<MenuItemBody {item} id="{uid}-{i}" />
 					</button>
+					{/snippet}
+					{#if item.tooltip}<Tooltip text={item.tooltip} block placement="right">{@render entry()}</Tooltip>{:else}{@render entry()}{/if}
 				</li>
 			{/each}
 		</ul>
@@ -111,6 +116,6 @@
 		color: var(--tr-on-surface); font: inherit; text-align: left; white-space: nowrap; cursor: pointer;
 	}
 	.menu button[data-rich] { height: auto; min-height: var(--tr-control-h); padding-block: 4px; }
-	.menu button:hover:not(:disabled), .menu button:focus-visible { outline: none; background: var(--tr-surface-container-highest); }
-	.menu button:disabled { opacity: 0.45; cursor: not-allowed; }
+	.menu button:hover:not(:disabled):not([aria-disabled='true']), .menu button:focus-visible { outline: none; background: var(--tr-surface-container-highest); }
+	.menu button:disabled, .menu button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 </style>

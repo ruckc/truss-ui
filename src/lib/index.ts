@@ -125,9 +125,10 @@ export type { PaletteItem, PaletteProvider } from './components/CommandPalette.s
 export type { Toast, ToastIntent, ToastAction, UndoableOptions } from './toast.svelte.js';
 export type { AlertOptions, ConfirmOptions, PromptOptions, DialogIntent, DialogKind } from './dialogs.svelte.js';
 export type {
-	FormField, FormFieldType, FormFieldPatch, FormLoadResult, FormOption, FormOptions, FormValues, FieldValue, FormAll, FormMessage, FormSubmitResult, FormCustomContext,
-	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, CustomField
+	FormField, RowField, RowsField, FormFieldType, FormFieldPatch, FormLoadResult, FormLoadValues, FormOption, FormOptions, FormValues, FieldValue, FormAll, FormMessage, FormSubmitResult, FormCustomContext,
+	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, FileField, CustomField
 } from './form.js';
+export { defineField, defineFields } from './form.js';
 export { parseDuration, formatDuration } from './duration.js';
 export type { DurationUnit } from './duration.js';
 export { parseHex, toHex, contrast } from './color.js';

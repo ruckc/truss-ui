@@ -3,6 +3,7 @@
 	import Icon from '../icons/Icon.svelte';
 	import MenuItemBody from './MenuItemBody.svelte';
 	import Menu from './Menu.svelte';
+	import Tooltip from './Tooltip.svelte';
 	import type { MenuEntry, MenuItem } from '../types.js';
 
 	let {
@@ -29,12 +30,13 @@
 	let root: HTMLUListElement;
 	let openSub = $state<number | null>(null);
 
-	const buttons = () => (root ? [...root.querySelectorAll<HTMLElement>(':scope > li > :is(button:not(:disabled), a[href])')] : []);
+	// a tooltip wraps its item in a host <span>
+	const buttons = () => (root ? [...root.querySelectorAll<HTMLElement>(':scope > li > :is(button:not(:disabled), a[href]), :scope > li > span > :is(button:not(:disabled), a[href])')] : []);
 	$effect(() => { if (autofocus) tick().then(() => buttons()[0]?.focus()); });
 
 	/** The name stays the label; description and meta describe it. */
-	const labelled = (it: MenuItem, i: number) => (it.description || it.meta ? `${uid}-${i}-l` : undefined);
-	const described = (it: MenuItem, i: number) => (it.description || it.meta ? [it.description && `${uid}-${i}-d`, it.meta && `${uid}-${i}-m`].filter(Boolean).join(' ') : undefined);
+	const labelled = (it: MenuItem, i: number) => (it.description || it.meta || it.tooltip ? `${uid}-${i}-l` : undefined);
+	const described = (it: MenuItem, i: number) => (it.description || it.meta || it.tooltip ? [it.description && `${uid}-${i}-d`, it.meta && `${uid}-${i}-m`, it.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined);
 
 	const isItem = (e: MenuEntry): e is MenuItem => 'label' in e;
 
@@ -44,6 +46,7 @@
 		root?.querySelector<HTMLButtonElement>(`:scope > li:nth-child(${i + 1}) .sub [role^='menuitem']:not(:disabled)`)?.focus();
 	}
 	function choose(it: MenuItem, i: number) {
+		if (it.disabled) return; // a disabled item with a tooltip stays focusable
 		if (it.items) return openSubmenu(i);
 		it.onselect?.();
 		onclose?.();
@@ -62,7 +65,7 @@
 		const idx = Number(cur.dataset.i);
 		const to = e.key === 'ArrowDown' ? (i + 1) % els.length : e.key === 'ArrowUp' ? (i - 1 + els.length) % els.length : e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : -1;
 		if (to >= 0) { e.preventDefault(); openSub = null; els[to].focus(); }
-		else if (e.key === 'ArrowRight' && (items[idx] as MenuItem)?.items) { e.preventDefault(); openSubmenu(idx); }
+		else if (e.key === 'ArrowRight' && (items[idx] as MenuItem)?.items && !(items[idx] as MenuItem).disabled) { e.preventDefault(); openSubmenu(idx); }
 		else if (e.key === 'ArrowLeft' && onback) { e.preventDefault(); onback(); }
 	}
 </script>
@@ -75,6 +78,7 @@
 			<li role="presentation" class="heading">{it.heading}</li>
 		{:else if isItem(it)}
 			<li role="none" onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
+				{#snippet entry()}
 				{#if it.href && !it.items && !it.disabled}
 					<a href={it.href} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={(e) => follow(e, it)}>
 						<span class="lead">{#if it.icon}<Icon name={it.icon} />{/if}</span>
@@ -84,13 +88,15 @@
 				<button
 					type="button" data-i={i} role={it.checked != null ? 'menuitemcheckbox' : 'menuitem'} aria-checked={it.checked}
 					aria-haspopup={it.items ? 'menu' : undefined} aria-expanded={it.items ? openSub === i : undefined}
-					disabled={it.disabled} data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={() => choose(it, i)}
+					disabled={it.disabled && !it.tooltip} aria-disabled={it.disabled && it.tooltip ? true : undefined} data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={() => choose(it, i)}
 				>
 					<span class="lead">{#if it.checked}<Icon name="tick" />{:else if it.icon}<Icon name={it.icon} />{/if}</span>
 						<MenuItemBody item={it} id="{uid}-{i}" />
 					{#if it.items}<Icon name="chevron-right" />{/if}
 				</button>
 				{/if}
+				{/snippet}
+				{#if it.tooltip}<Tooltip text={it.tooltip} block placement="right">{@render entry()}</Tooltip>{:else}{@render entry()}{/if}
 				{#if it.items && openSub === i}
 					<div class="sub">
 						<Menu items={it.items} label={it.label} {onclose} onback={() => { openSub = null; root?.querySelector<HTMLButtonElement>(`[data-i="${i}"]`)?.focus(); }} />
@@ -106,8 +112,8 @@
 	li { min-width: 0; }
 	li { position: relative; }
 	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
-	button:hover:not(:disabled), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
-	button:disabled { opacity: 0.45; cursor: not-allowed; }
+	button:hover:not(:disabled):not([aria-disabled='true']), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
+	button:disabled, button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 	button[data-danger='true'], a[data-danger='true'] { color: var(--tr-danger); }
 	.lead { display: inline-flex; width: 16px; flex: none; }
 	button[data-rich], a[data-rich] { height: auto; min-height: var(--tr-control-h); padding-block: 4px; }

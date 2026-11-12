@@ -7,7 +7,7 @@ const names = Object.keys(icons);
 // Built-in set expansion (#97, #93): every glyph renders and stays inside the 16×16 viewBox.
 test.describe('icons: full built-in set', () => {
 	test('has the expected glyphs', () => {
-		for (const n of ['cog', 'arrow-left', 'eye-off', 'grip', 'sparkles', 'zap', 'thumbs-down', 'layers', 'locate', 'compass', 'install', 'cloud-download', 'print', 'list']) {
+		for (const n of ['cog', 'arrow-left', 'eye-off', 'grip', 'sparkles', 'zap', 'thumbs-down', 'layers', 'locate', 'compass', 'install', 'cloud-download', 'print', 'list', 'folder-plus', 'file-plus']) {
 			expect(names).toContain(n);
 		}
 	});
@@ -30,6 +30,13 @@ test.describe('icons: full built-in set', () => {
 				expect(r.b, name).toBeLessThanOrEqual(15.25);
 			}
 		}
+	});
+
+	test('folder-plus and file-plus extend folder and file with a plus (#161)', () => {
+		expect(icons['folder-plus']).toContain(icons.folder);
+		expect(icons['file-plus']).toContain(icons.file);
+		expect(icons['folder-plus']).not.toBe(icons.folder);
+		expect(icons['file-plus']).not.toBe(icons.file);
 	});
 
 	test('mirror pairs differ', () => {

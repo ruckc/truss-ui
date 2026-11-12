@@ -10,6 +10,8 @@
   { label: 'Quarterly planning', meta: 'just now', description: 'Roadmap, hiring and the budget review' },
   { label: 'Release notes', meta: '2 days ago', shortcut: 'mod+r' }
 ]} />`;
+	const tip = `{ label: 'Delete', disabled: true, tooltip: 'You need write access' }`;
+	const withTip = [{ label: 'Rename' }, { label: 'Delete', disabled: true, tooltip: 'You need write access' }];
 </script>
 
 <h2>Recipe: secondary text on menu items</h2>
@@ -21,3 +23,11 @@
 </p>
 <div class="demo"><MenuButton label="Recent chats" items={chats} /></div>
 <pre><code>{code}</code></pre>
+
+<h3>Tooltips and disabled items</h3>
+<p>
+	<code>tooltip</code> shows a short text on hover and focus, for example why an item is disabled. It works in <code>Menu</code>, <code>MenuButton</code>, <code>ContextMenu</code> and <code>SplitButton</code> and is part of the item's accessible description.
+	A disabled item that has a <code>tooltip</code> stays focusable (<code>aria-disabled</code> instead of <code>disabled</code>, so the arrow keys reach it and the tooltip shows on focus) and does nothing when chosen; a disabled item without one is skipped as before.
+</p>
+<div class="demo"><MenuButton label="Actions" items={withTip} /></div>
+<pre><code>{tip}</code></pre>

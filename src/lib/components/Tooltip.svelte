@@ -10,6 +10,7 @@
 		shortcut,
 		placement = 'top',
 		delay = 350,
+		block = false,
 		children
 	}: {
 		/** Plain-text hint. Optional when `content` or `shortcut` is given. */
@@ -21,6 +22,8 @@
 		placement?: 'top' | 'bottom' | 'left' | 'right';
 		/** ms before showing on hover (focus shows immediately). */
 		delay?: number;
+		/** Fill the width of the container (a full-width menu row) instead of shrinking to the content. */
+		block?: boolean;
 		children: Snippet;
 	} = $props();
 
@@ -46,7 +49,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) { consumeEscape(e); hide(); } }} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<span class="host" bind:this={host} onpointerenter={() => show()} onpointerleave={hide} onfocusin={() => show(true)} onfocusout={hide} onpointerdown={hide} aria-describedby={open ? id : undefined}>
+<span class="host" bind:this={host} onpointerenter={() => show()} onpointerleave={hide} onfocusin={() => show(true)} onfocusout={hide} onpointerdown={hide} aria-describedby={open ? id : undefined} data-block={block || undefined}>
 	{@render children()}
 </span>
 {#if open}
@@ -55,4 +58,6 @@
 
 <style>
 	.host { display: inline-flex; }
+	.host[data-block] { display: flex; width: 100%; }
+	.host[data-block] > :global(*) { flex: 1 1 auto; min-width: 0; }
 </style>

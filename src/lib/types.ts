@@ -10,6 +10,11 @@ export type MenuItem = {
 	label: string;
 	icon?: IconSource;
 	disabled?: boolean;
+	/**
+	 * Short text shown in a tooltip on hover and focus, e.g. why the item is disabled. It is also the item's accessible description.
+	 * A disabled item with a `tooltip` stays focusable (`aria-disabled` instead of `disabled`, so arrow keys reach it and the tooltip can show) but does nothing when chosen.
+	 */
+	tooltip?: string;
 	/** Tint as a destructive action. */
 	danger?: boolean;
 	/** Right-aligned keyboard shortcut, e.g. "mod+k", rendered as keys (a space becomes "then"). For any other trailing text use `meta`. */
