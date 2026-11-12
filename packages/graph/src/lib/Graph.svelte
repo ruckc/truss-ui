@@ -271,13 +271,17 @@
 	}
 	// `fit="width"`: scale to the container's width and size the box to the content, so the page scrolls instead of the graph
 	const WIDTH_PAD = 16;
+	// the zoom controls float over the top-right corner (8px in, about 32px tall): an interactive width fit starts the content
+	// below them, so the last column never sits under the buttons. A static graph has no controls and needs no band.
+	const CONTROLS_BAND = 48;
 	let measured = $state(false);
 	const widthFit = $derived.by(() => {
 		if (fitMode !== 'width' || !live.length || !rw) return null;
 		const { x0, y0, x1, y1 } = bounds();
+		const top = WIDTH_PAD + (interactive ? CONTROLS_BAND : 0);
 		// until the container is measured (server render, first paint) `rw` is a guess: stay at full size, left-aligned
 		const s = measured ? Math.min(1, Math.max(minK, (rw - WIDTH_PAD * 2) / (x1 - x0))) : 1;
-		return { k: s, tx: measured ? (rw - (x1 - x0) * s) / 2 - x0 * s : WIDTH_PAD - x0, ty: WIDTH_PAD - y0 * s, h: Math.ceil((y1 - y0) * s + WIDTH_PAD * 2) };
+		return { k: s, tx: measured ? (rw - (x1 - x0) * s) / 2 - x0 * s : WIDTH_PAD - x0, ty: top - y0 * s, h: Math.ceil((y1 - y0) * s + top + WIDTH_PAD) };
 	});
 	// what is drawn: the width fit straight from the derived value (so server-rendered markup is already right), else the pan and zoom state
 	const view = $derived(widthFit ?? { k, tx, ty });
@@ -381,7 +385,7 @@
 	function bgDown(e: PointerEvent) {
 		if ((e.target as HTMLElement).closest('.node, .controls, .edge-hit, .elabel, .minimap, .legend, .trg-overlay')) return;
 		selected = []; selectedEdge = undefined;
-		root.focus({ preventScroll: !interactive }); // a tall static graph must not jump the page when tapped
+		root.focus({ preventScroll: !interactive || !!widthFit }); // a tall static or width-fitted graph must not jump the page when tapped
 		if (!interactive) return; // no pan: the browser scrolls the page
 		const sx = e.clientX, sy = e.clientY, tx0 = tx, ty0 = ty;
 		panning = true;
