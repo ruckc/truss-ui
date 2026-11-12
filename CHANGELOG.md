@@ -1,3 +1,14 @@
+## [1.22.0](https://github.com/ruckc/truss-ui/compare/v1.21.0...v1.22.0) (2026-11-12)
+
+### Features
+
+* **code:** MergeView modify/delete conflicts, deletable={false} in binary, auto height in flex parents ([d3a02dc](https://github.com/ruckc/truss-ui/commit/d3a02dc82fe55642748a0d3cf5c2017cf0e928a5)), closes [#156](https://github.com/ruckc/truss-ui/issues/156)
+
+### Bug Fixes
+
+* **datatable:** column resize ends on pointercancel/lost capture, exposes its value, gains maxWidth, bind:widths and oncolumnresize ([f65cf74](https://github.com/ruckc/truss-ui/commit/f65cf7489f792cd54de5a8c88e5d7b6808629519))
+* infer string for a select with empty or load-provided options ([9abb4f9](https://github.com/ruckc/truss-ui/commit/9abb4f9b16ebc1d4eaf6e5f1b4bcb7603fd50b29))
+
 ## [1.21.0](https://github.com/ruckc/truss-ui/compare/v1.20.1...v1.21.0) (2026-11-10)
 
 ### Features
