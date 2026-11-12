@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
-	import { Button, SegmentedControl } from '@ruckc/truss-ui';
+	import { Button, SegmentedControl, startDrag } from '@ruckc/truss-ui';
 	import {
 		diffLines, intraline, foldItems, expandFold, changeStarts, describeChange, diffStats, pairLines, inlineWords, hunkSpans, toHunks, formatHunks, hunkHeader,
 		sideIndex, firstAtLeast, lineNo, selectedLines, parseLineRef, locateLine,
@@ -157,7 +157,8 @@
 	let hitCur = $state(-1);
 	const heights = new Map<string, number>();
 	let anchor: { side: Side; n: number } | null = null;
-	let dragging = false;
+	let stopOv: (() => void) | undefined; // the running overview drag, abandoned if the view unmounts mid-drag
+	$effect(() => () => stopOv?.());
 	let raf = 0;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -547,6 +548,10 @@
 	// where the part in view sits on the ruler, as percentages (all of it before anything is measured)
 	const thumb = $derived<[number, number]>(content > 0 ? [(top / content) * 100, Math.min(100, (vh / content) * 100)] : [0, 100]);
 	const showOv = $derived(overview ?? content > vh + 1);
+	function ovDown(e: PointerEvent) {
+		stopOv = startDrag(e, { move: ovScroll, cursor: 'ns-resize', end: () => (stopOv = undefined) });
+		if (stopOv) ovScroll(e);
+	}
 	function ovScroll(e: PointerEvent) {
 		const r = ov!.getBoundingClientRect();
 		scroller!.scrollTop = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) * content - vh / 2;
@@ -649,10 +654,7 @@
 					aria-label={overviewText}
 					title={overviewText}
 					data-testid="overview"
-					onpointerdown={(e) => { dragging = true; ov!.setPointerCapture(e.pointerId); ovScroll(e); }}
-					onpointermove={(e) => dragging && ovScroll(e)}
-					onpointerup={() => (dragging = false)}
-					onpointercancel={() => (dragging = false)}
+					onpointerdown={ovDown}
 				>
 					{#each runs as r}<span class="mk {r.lane}" style:top="{r.from}%" style:height="{r.to - r.from}%"></span>{/each}
 					<span class="thumb" style:top="{thumb[0]}%" style:height="{thumb[1]}%"></span>
