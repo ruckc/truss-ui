@@ -226,8 +226,9 @@ async function installSpy(h: Harness) {
 		const cap = (o: unknown) => (typeof o === 'boolean' ? o : !!(o as any)?.capture);
 		let live: { t: unknown; type: string; fn: unknown; c: boolean }[] = [];
 		let base: typeof live = [];
+		const fromPlaywright = (type: string) => type.startsWith('__playwright') || /InjectedScript|UtilityScript|__playwright/.test(new Error().stack ?? '');
 		proto.addEventListener = function (type: string, fn: unknown, o: unknown) {
-			if (global(this) && fn && !live.some((e) => e.t === this && e.type === type && e.fn === fn && e.c === cap(o))) live.push({ t: this, type, fn, c: cap(o) });
+			if (global(this) && fn && !fromPlaywright(type) && !live.some((e) => e.t === this && e.type === type && e.fn === fn && e.c === cap(o))) live.push({ t: this, type, fn, c: cap(o) });
 			return add.call(this, type, fn, o);
 		};
 		proto.removeEventListener = function (type: string, fn: unknown, o: unknown) {
