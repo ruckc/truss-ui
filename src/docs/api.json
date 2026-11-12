@@ -12667,7 +12667,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "How tall the view is. Unset keeps the default: the three panes scroll within 28rem and the result within 20rem. `'auto'` grows with the content and the page scrolls. `'fill'` takes the height of the parent (which needs one), splitting it between the panes and the result, each scrolling inside. Any CSS length (`'32rem'`) or number of pixels does the same with a fixed height."
+				"doc": "How tall the view is. Unset keeps the default: the three panes scroll within 28rem and the result within 20rem. `'auto'` grows with the content and the page scrolls (it sets `flex-shrink: 0`, so it is not squeezed inside a flex column whose children can shrink; the parent must scroll or grow). `'fill'` takes the height of the parent (which needs one), splitting it between the panes and the result, each scrolling inside. Any CSS length (`'32rem'`) or number of pixels does the same with a fixed height."
 			},
 			{
 				"name": "binary",
@@ -12680,14 +12680,22 @@
 				"doc": "The file cannot be merged as text (an image, an archive): no diff is drawn. The view is one unresolved conflict with the buttons Keep ours, Keep theirs and Delete file (`onresolve` reports `resolution` `{ kind: 'keep', side }` or `{ kind: 'delete' }`). `base`, `ours` and `theirs` are not shown, but a change to them starts the decision afresh; `load` is not called."
 			},
 			{
-				"name": "deletable",
-				"type": "boolean",
+				"name": "deleted",
+				"type": "'ours' | 'theirs'",
 				"required": false,
-				"default": "false",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Offer \"Delete file\" for a text merge (a modify/delete conflict). While chosen, `onresolve` reports `resolution` `{ kind: 'delete' }` and `allResolved: true`."
+				"doc": "A modify/delete conflict: which side deleted the file (`'ours'` or `'theirs'`); the other side modified it. No diff is drawn (a deleted side would only be an empty column in a diff3 block); the view is one unresolved conflict with the buttons \"Keep modified\" (`onresolve` reports `resolution` `{ kind: 'keep', side }` with the modifying side) and \"Delete file\" (`{ kind: 'delete' }`), as in `binary` mode, which it also works with. Like `binary`, `base`, `ours` and `theirs` are not shown, `load` is not called, and a change to them starts the decision afresh. Pass the flag instead of an empty string for the missing side: a deleted file is not an empty file."
+			},
+			{
+				"name": "deletable",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Offer \"Delete file\". Defaults to on in `binary` and `deleted` mode and off for a text merge; for a text merge it is for a modify/delete conflict you cannot express with `deleted`. While chosen, `onresolve` reports `resolution` `{ kind: 'delete' }` and `allResolved: true`. `false` hides it in every mode (when the file must be kept)."
 			},
 			{
 				"name": "load",

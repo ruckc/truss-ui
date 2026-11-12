@@ -44,7 +44,8 @@
 		label = 'Merge',
 		height,
 		binary = false,
-		deletable = false,
+		deletable,
+		deleted: deletedSide,
 		load,
 		loadAll,
 		onresolve,
@@ -73,7 +74,7 @@
 		label?: string;
 		/**
 		 * How tall the view is. Unset keeps the default: the three panes scroll within 28rem and the result within 20rem.
-		 * `'auto'` grows with the content and the page scrolls. `'fill'` takes the height of the parent (which needs one), splitting it between the
+		 * `'auto'` grows with the content and the page scrolls (it sets `flex-shrink: 0`, so it is not squeezed inside a flex column whose children can shrink; the parent must scroll or grow). `'fill'` takes the height of the parent (which needs one), splitting it between the
 		 * panes and the result, each scrolling inside. Any CSS length (`'32rem'`) or number of pixels does the same with a fixed height.
 		 */
 		height?: 'auto' | 'fill' | (string & {}) | number;
@@ -83,7 +84,19 @@
 		 * `base`, `ours` and `theirs` are not shown, but a change to them starts the decision afresh; `load` is not called.
 		 */
 		binary?: boolean;
-		/** Offer "Delete file" for a text merge (a modify/delete conflict). While chosen, `onresolve` reports `resolution` `{ kind: 'delete' }` and `allResolved: true`. */
+		/**
+		 * A modify/delete conflict: which side deleted the file (`'ours'` or `'theirs'`); the other side modified it. No diff is drawn (a deleted side
+		 * would only be an empty column in a diff3 block); the view is one unresolved conflict with the buttons "Keep modified" (`onresolve`
+		 * reports `resolution` `{ kind: 'keep', side }` with the modifying side) and "Delete file" (`{ kind: 'delete' }`), as in `binary` mode, which it also
+		 * works with. Like `binary`, `base`, `ours` and `theirs` are not shown, `load` is not called, and a change to them starts the decision afresh.
+		 * Pass the flag instead of an empty string for the missing side: a deleted file is not an empty file.
+		 */
+		deleted?: 'ours' | 'theirs';
+		/**
+		 * Offer "Delete file". Defaults to on in `binary` and `deleted` mode and off for a text merge; for a text merge it is for a modify/delete conflict you
+		 * cannot express with `deleted`. While chosen, `onresolve` reports `resolution` `{ kind: 'delete' }` and `allResolved: true`.
+		 * `false` hides it in every mode (when the file must be kept).
+		 */
 		deletable?: boolean;
 		/**
 		 * Fetches the whole text of a side you did not pass as a prop, e.g. when the app only has conflict regions and assembles
@@ -133,7 +146,7 @@
 		void attempt;
 		const given = { base: baseProp, ours: oursProp, theirs: theirsProp };
 		const sides = COLS.filter((c) => given[c] === undefined);
-		const fetching = !binary && (!!fetch || !!fetchAll) && sides.length > 0;
+		const fetching = !whole && (!!fetch || !!fetchAll) && sides.length > 0;
 		untrack(() => { loading = fetching; loadError = undefined; });
 		if (!fetching) return;
 		let stale = false;
@@ -166,9 +179,14 @@
 	// the decision about the file as a whole: delete it (a text merge with `deletable`, or a binary file), or keep one side of a binary file
 	let fileChoice = $state.raw<{ merge: Merge; pick: 'ours' | 'theirs' | 'delete' } | undefined>();
 	const pick = $derived(fileChoice?.merge === merge ? fileChoice.pick : undefined);
-	const deleted = $derived(pick === 'delete' && (binary || deletable));
+	/** The file is decided as a whole (no diff): a binary file, or a modify/delete conflict. */
+	const whole = $derived(binary || !!deletedSide);
+	/** The side that modified the file in a modify/delete conflict. */
+	const modified = $derived<'ours' | 'theirs' | undefined>(deletedSide === 'ours' ? 'theirs' : deletedSide ? 'ours' : undefined);
+	const canDelete = $derived(whole ? deletable !== false : deletable === true);
+	const deleted = $derived(pick === 'delete' && canDelete);
 	const shown = $derived<MergeState>(
-		binary
+		whole
 			? { result: '', resolved: pick ? 1 : 0, conflicts: 1, allResolved: !!pick, resolution: pick === 'delete' ? { kind: 'delete' } : pick ? { kind: 'keep', side: pick } : undefined }
 			: { result: out.text, resolved: out.resolved, conflicts: out.conflicts, allResolved: deleted || out.resolved === out.conflicts, resolution: deleted ? { kind: 'delete' } : { kind: 'text', text: out.text } }
 	);
@@ -189,7 +207,7 @@
 		untrack(() => { cur = -1; editing = null; announce = ''; });
 	});
 
-	const status = $derived(loading ? 'Loading...' : binary ? (pick === 'delete' ? 'The file will be deleted' : pick ? `Keeping ${names[pick].toLowerCase()}` : 'Binary file: choose a version') : deleted ? 'The file will be deleted' : total ? `${out.resolved} of ${total} ${total === 1 ? 'conflict' : 'conflicts'} resolved` : 'No conflicts');
+	const status = $derived(loading ? 'Loading...' : whole ? (deleted ? 'The file will be deleted' : pick ? `Keeping ${names[pick as 'ours' | 'theirs'].toLowerCase()}` : deletedSide ? 'Modified and deleted: choose' : 'Binary file: choose a version') : deleted ? 'The file will be deleted' : total ? `${out.resolved} of ${total} ${total === 1 ? 'conflict' : 'conflicts'} resolved` : 'No conflicts');
 
 	function decide(c: number, res: Resolution | undefined) {
 		const list = [...resolutions];
@@ -339,35 +357,39 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div {...rest} bind:this={root} class={['mv', klass]} {style} role="group" aria-label={name ? `${label}: ${name}` : label} data-narrow={narrow} data-height={sizing} data-binary={binary || undefined} aria-busy={loading || undefined} onkeydown={onkey} aria-describedby="{uid}-help">
+<div {...rest} bind:this={root} class={['mv', klass]} {style} role="group" aria-label={name ? `${label}: ${name}` : label} data-narrow={narrow} data-height={sizing} data-binary={binary || undefined} data-deleted={deletedSide} aria-busy={loading || undefined} onkeydown={onkey} aria-describedby="{uid}-help">
 	<div class="bar">
-		<span class="sum" role="status" data-testid="status" data-done={binary ? !!pick : deleted || (total > 0 && out.resolved === total)}>{status}</span>
+		<span class="sum" role="status" data-testid="status" data-done={whole ? !!pick : deleted || (total > 0 && out.resolved === total)}>{status}</span>
 		<span class="grow"></span>
-		{#if deletable && !binary}
+		{#if canDelete && !whole}
 			<Button variant="outlined" intent="danger" size="sm" pressed={deleted} data-testid="delete-file" onclick={() => choose('delete')}>Delete file</Button>
 		{/if}
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-up" aria-label="Previous conflict" shortcut="p" disabled={!total || binary} onclick={prev} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-down" aria-label="Next conflict" shortcut="n" disabled={!total || binary} onclick={next} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-up" aria-label="Previous conflict" shortcut="p" disabled={!total || whole} onclick={prev} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-down" aria-label="Next conflict" shortcut="n" disabled={!total || whole} onclick={next} />
 	</div>
 	{#if loadError}
 		<div class="load-err" role="alert" data-testid="load-error"><span>Could not load the files: {loadError}</span> <Button size="sm" variant="minimal" intent="neutral" data-testid="load-retry" onclick={() => attempt++}>Retry</Button></div>
 	{/if}
 	<div class="vh" id="{uid}-help">Three-way merge. Press n or F7 for the next conflict, p or Shift and F7 for the previous one. Each conflict has buttons to accept one side, both sides, the base, or to edit the result.</div>
 	<div class="vh" role="status" aria-live="polite" data-testid="announce">{announce}</div>
-	{#if binary}
-		<div class="bin" role="group" aria-label="Binary file" data-testid="binary">
-			<p class="bin-note">This file cannot be merged as text. Keep one version or delete it.</p>
+	{#if whole}
+		<div class="bin" role="group" aria-label={modified ? 'Modify/delete conflict' : 'Binary file'} data-testid={modified ? 'modify-delete' : 'binary'}>
+			<p class="bin-note">{#if modified}{names[deletedSide!]} deleted this file and {names[modified].toLowerCase()} modified it. Keep the modified file or delete it.{:else}This file cannot be merged as text. Keep one version or delete it.{/if}</p>
 			<div class="acts">
-				<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'ours'} data-testid="keep-ours" onclick={() => choose('ours')}>Keep {names.ours.toLowerCase()}</Button>
-				<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'theirs'} data-testid="keep-theirs" onclick={() => choose('theirs')}>Keep {names.theirs.toLowerCase()}</Button>
-				<Button size="sm" variant="outlined" intent="danger" pressed={pick === 'delete'} data-testid="delete-file" onclick={() => choose('delete')}>Delete file</Button>
+				{#if modified}
+					<Button size="sm" variant="outlined" intent="neutral" pressed={pick === modified} data-testid="keep-modified" onclick={() => choose(modified)}>Keep modified</Button>
+				{:else}
+					<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'ours'} data-testid="keep-ours" onclick={() => choose('ours')}>Keep {names.ours.toLowerCase()}</Button>
+					<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'theirs'} data-testid="keep-theirs" onclick={() => choose('theirs')}>Keep {names.theirs.toLowerCase()}</Button>
+				{/if}
+				{#if canDelete}<Button size="sm" variant="outlined" intent="danger" pressed={pick === 'delete'} data-testid="delete-file" onclick={() => choose('delete')}>Delete file</Button>{/if}
 			</div>
 		</div>
 	{:else if narrow}
 		<div class="tabs"><SegmentedControl size="sm" label="Merge pane" value={tab} onchange={(v) => (tab = v as Tab)} options={TABS} /></div>
 	{/if}
 
-	{#if showTable && !binary}
+	{#if showTable && !whole}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="scroll" role="region" aria-label="Base, ours and theirs" tabindex="0">
 			<table class="tbl" data-show={narrow ? tab : 'all'} aria-label={name ? `Versions of ${name}` : 'Versions'}>
@@ -422,7 +444,7 @@
 		</div>
 	{/if}
 
-	{#if showResult && !binary}
+	{#if showResult && !whole}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="result" role="region" aria-label="Result" tabindex="0">
 			<div class="rhead" aria-hidden="true">Result</div>
@@ -476,6 +498,8 @@
 	.bin { display: grid; gap: var(--tr-space-2); padding: var(--tr-space-3); font-family: var(--tr-font-sans); }
 	.bin-note { margin: 0; color: var(--tr-on-surface-variant); }
 	/* height: `auto` lets the page scroll; `fill` and a length make the view a column whose panes scroll inside it */
+	/* `auto` must not shrink: in a flex column whose children can shrink (a Panel with `overflow: hidden`) the view would be cut off */
+	.mv[data-height='auto'] { flex-shrink: 0; }
 	.mv[data-height='auto'] .scroll, .mv[data-height='auto'] .result { max-height: none; }
 	.mv[data-height='fill'], .mv[data-height='fixed'] { display: flex; flex-direction: column; min-height: 0; }
 	.mv[data-height='fill'] { height: 100%; }
