@@ -1,3 +1,4 @@
+import { labelSize } from './routing.js';
 import { NODE_H, NODE_W, type GraphEdge, type GraphNode } from './types.js';
 
 /** Ids from `pin` that exist in `nodes`, or null when none do (the layout then runs from scratch). */
@@ -9,6 +10,8 @@ function pinnedIn(nodes: GraphNode[], pin?: Iterable<string>): Set<string> | nul
 }
 
 const PAD = 16;
+/** Clear space kept on each side of an edge label inside its rank gap. */
+const LABEL_MARGIN = 12;
 type Place = { x: number; y: number };
 
 /**
@@ -70,13 +73,18 @@ function placeAround(
  * Layered (Sugiyama-lite) auto layout: longest-path layering, one barycenter sweep to
  * reduce crossings, columns centred vertically. Cycle-safe: back-edges (found by a depth-first walk in input order) are left out of the ranking, so loops keep the forward order. Returns new node objects.
  *
+ * `gapX` is the minimum space between ranks (columns in LR, rows in TB), `gapY` the space between nodes inside a rank.
+ * A rank gap grows to fit the widest label of the edges crossing it (`labelSize`; pass `edgeLabel` when the graph
+ * renders an `edgeLabel` snippet), plus a margin; a gap no edge labels stays at `gapX`. A multi-rank edge counts in
+ * the middle gap it spans, where its label sits.
+ *
  * `pin` (node ids) makes it incremental: pinned nodes keep their exact position and every other node is placed
  * in the column after (or before) its placed neighbours, nudged along the column until it overlaps nothing.
  */
 export function autoLayout(
 	nodes: GraphNode[],
 	edges: GraphEdge[],
-	opts: { gapX?: number; gapY?: number; direction?: 'LR' | 'TB'; pin?: Iterable<string> } = {}
+	opts: { gapX?: number; gapY?: number; direction?: 'LR' | 'TB'; pin?: Iterable<string>; edgeLabel?: boolean } = {}
 ): GraphNode[] {
 	const { gapX = 90, gapY = 28, direction = 'LR' } = opts;
 	const pinned = pinnedIn(nodes, opts.pin);
@@ -145,18 +153,26 @@ export function autoLayout(
 
 	const w = (n: GraphNode) => n.width ?? NODE_W;
 	const h = (n: GraphNode) => n.height ?? NODE_H;
+	// rank gaps: gapX, or more where the labels of the edges crossing it need the room (their extent along the rank axis)
+	const need = new Array<number>(cols.length).fill(0);
+	for (const e of edges) {
+		const a = layer.get(e.from), b = layer.get(e.to), size = labelSize(e, opts.edgeLabel);
+		if (a == null || b == null || b <= a || !size) continue;
+		const g = Math.floor((a + b - 1) / 2);
+		need[g] = Math.max(need[g], (direction === 'LR' ? size.w : size.h) + LABEL_MARGIN * 2);
+	}
 	const pos = new Map<string, { x: number; y: number }>();
 	const span = (col: GraphNode[]) => col.reduce((a, n) => a + (direction === 'LR' ? h(n) : w(n)) + gapY, -gapY);
 	const tallest = Math.max(0, ...cols.filter(Boolean).map(span));
 	let offset = 0;
-	cols.forEach((col) => {
+	cols.forEach((col, ci) => {
 		const colSize = col.reduce((m, n) => Math.max(m, direction === 'LR' ? w(n) : h(n)), 0);
 		let cursor = (tallest - span(col)) / 2;
 		for (const n of col) {
 			pos.set(n.id, direction === 'LR' ? { x: offset, y: cursor } : { x: cursor, y: offset });
 			cursor += (direction === 'LR' ? h(n) : w(n)) + gapY;
 		}
-		offset += colSize + gapX;
+		offset += colSize + Math.max(gapX, need[ci]);
 	});
 	return nodes.map((n) => ({ ...n, ...pos.get(n.id)! }));
 }

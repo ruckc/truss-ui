@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button } from '@ruckc/truss-ui';
 	import { autoLayout, forceLayout, radialLayout } from './layout.js';
-	import { defaultPorts, opposite, portAnchor, routeEdge, spreadLabels, type Anchor, type Rect } from './routing.js';
+	import { defaultPorts, opposite, portAnchor, routeEdge, spreadLabels, labelSize, type Anchor, type Rect } from './routing.js';
 	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphLayout, type GraphLayoutOptions, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeKind, type NodeRenderer } from './types.js';
 
 	let {
@@ -247,7 +247,7 @@
 			if (!pa || !pb) return [];
 			const r = routeEdge(routeType(e.type ?? edgeType), portAnchor(a, pa, portsOf(a)), portAnchor(b, pb, portsOf(b)), needsObstacles ? rects : []);
 			return [{ e, d: r.d, m: r.mid }];
-		}), (g) => (edgeLabel ? { w: 180, h: 32 } : g.e.label ? { w: g.e.label.length * 6.8 + 16, h: 20 } : null))
+		}), (g) => labelSize(g.e, !!edgeLabel))
 	);
 	const toGraph = (cx: number, cy: number) => {
 		const r = root.getBoundingClientRect();
@@ -321,17 +321,17 @@
 	 * after adding nodes ("expand neighbours"): `g.layout({ pin: existingIds })`.
 	 */
 	export function layout(opts: GraphLayoutOptions = {}) {
-		nodes = computeLayout(opts.pin);
+		nodes = computeLayout(opts);
 		onchange?.();
 		// the graph may be gone by the next frame (navigating away right after pressing the button)
 		if (!opts.pin?.length) requestAnimationFrame(() => { if (root?.isConnected) fit(); });
 	}
-	function computeLayout(pin?: string[]): GraphNode[] {
+	function computeLayout({ pin, gapX, gapY }: GraphLayoutOptions = {}): GraphNode[] {
 		// the layout spaces nodes by their size: hand it the card heights (wrapped labels), then keep only the positions
 		const sizedIn = nodes.map(sized);
 		const out = layoutMode === 'force' ? forceLayout(sizedIn, edges, { pin })
 			: layoutMode === 'radial' ? radialLayout(sizedIn, edges, { root: selected[0], pin })
-			: autoLayout(sizedIn, edges, { direction, pin });
+			: autoLayout(sizedIn, edges, { direction, pin, gapX, gapY, edgeLabel: !!edgeLabel });
 		const orig = new Map(nodes.map((n) => [n.id, n]));
 		return out.map((o) => ({ ...orig.get(o.id)!, x: o.x, y: o.y }));
 	}

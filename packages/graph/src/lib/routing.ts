@@ -238,6 +238,15 @@ export function spreadLabels<T extends { m: Pt }>(items: T[], size: (item: T) =>
 	});
 }
 
+/**
+ * Estimated size of an edge's label box: 180 x 32 for an `edgeLabel` snippet (any edge), else the text's width
+ * (`len * 6.8 + 16`) by 20 for a plain `label`, or null when the edge has none. Shared by label spreading and the
+ * layered layout (which widens a rank gap to fit the labels crossing it).
+ */
+export function labelSize(edge: { label?: string }, snippet = false): { w: number; h: number } | null {
+	return snippet ? { w: 180, h: 32 } : edge.label ? { w: edge.label.length * 6.8 + 16, h: 20 } : null;
+}
+
 /** Route an edge between two anchors with the chosen method. `obstacles` is used by `avoid`, and by `step` / `smoothstep` to go around nodes. */
 export function routeEdge(type: EdgeType, a: Anchor, b: Anchor, obstacles: Rect[] = []): Routed {
 	switch (type) {
