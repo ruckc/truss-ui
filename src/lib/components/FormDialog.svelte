@@ -166,7 +166,8 @@
 		};
 		for (const f of fields) {
 			if (f.type !== 'rows') apply(values, f, f.name);
-			else (values[f.name] as Record<string, any>[]).forEach((row, i) => f.fields.forEach((sub) => apply(row, sub, `${f.name}.${i}.${sub.name}`)));
+			// before the first open (e.g. while rendering on the server) the rows are not built yet
+			else ((values[f.name] as Record<string, any>[] | undefined) ?? []).forEach((row, i) => f.fields.forEach((sub) => apply(row, sub, `${f.name}.${i}.${sub.name}`)));
 		}
 	}
 	function reset() {

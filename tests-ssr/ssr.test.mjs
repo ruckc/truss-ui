@@ -355,3 +355,26 @@ describe('Graph static mode on the server', () => {
 		assert.match(html, /data-id="a"[^>]*height: (?!56px)\d+px/);
 	});
 });
+
+describe('FormDialog with derive and rows on the server (#176)', () => {
+	const fields = [
+		{ name: 'name', type: 'text', label: 'Name' },
+		{ name: 'slug', type: 'text', label: 'Slug', derive: (v) => String(v.name ?? '').toLowerCase().replace(/\s+/g, '-') },
+		{ name: 'members', type: 'rows', label: 'Members', min: 1, fields: [
+			{ name: 'user', type: 'text', label: 'User' },
+			{ name: 'handle', type: 'text', label: 'Handle', derive: (r) => `@${r.user ?? ''}` },
+			{ name: 'level', type: 'select', label: 'Level', options: [{ value: 'dev', label: 'Developer' }, { value: 'own', label: 'Owner' }] },
+			{ name: 'who', type: 'combobox', label: 'Who', options: [{ value: 'a', label: 'Ann' }] }
+		] },
+		{ name: 'visibility', type: 'select', label: 'Visibility', options: [{ value: 'private', label: 'Private' }] },
+		{ name: 'tags', type: 'multiselect', label: 'Tags', options: [{ value: 't', label: 'T' }] },
+		{ name: 'archived', type: 'switch', label: 'Archived' },
+		{ name: 'when', type: 'date', label: 'When' }
+	];
+	test('renders closed and open without throwing', () => {
+		for (const open of [false, true]) {
+			const html = ssr(K.FormDialog, { open, title: 'New project', fields }).body;
+			assert.equal(typeof html, 'string');
+		}
+	});
+});
