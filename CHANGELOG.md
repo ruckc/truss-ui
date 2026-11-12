@@ -1,3 +1,13 @@
+## [1.23.0](https://github.com/ruckc/truss-ui/compare/v1.22.0...v1.23.0) (2026-11-12)
+
+### Features
+
+* **datatable:** persist column widths ([f151b27](https://github.com/ruckc/truss-ui/commit/f151b2780f9ff93ca0125c4e347a16563b5a838f)), closes [#159](https://github.com/ruckc/truss-ui/issues/159)
+
+### Bug Fixes
+
+* **panel:** do not shrink inside a scrolling flex column ([e1b23b9](https://github.com/ruckc/truss-ui/commit/e1b23b9bdcb6e357ca3175252d0d5da6125fbd9f))
+
 ## [1.22.0](https://github.com/ruckc/truss-ui/compare/v1.21.0...v1.22.0) (2026-11-12)
 
 ### Features
