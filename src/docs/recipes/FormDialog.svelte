@@ -55,6 +55,24 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 // slug follows the name until the user edits it; "Reset to derived" then brings it back`;
 	const file = `{ name: 'avatar', type: 'file', label: 'Avatar', accept: 'image/*', maxSize: 2_000_000 },        // File | null (File when required)
 { name: 'attachments', type: 'file', label: 'Attachments', multiple: true, maxFiles: 5 }                // File[]`;
+	const stepsCode = `<FormDialog
+  bind:open
+  title="Import data"
+  steps={[
+    { title: 'Source', fields: ['name', 'file'] },
+    { title: 'Mapping', fields: ['columns'] },
+    { title: 'Review', fields: ['notify'] }
+  ]}
+  fields={[
+    { name: 'name', type: 'text', label: 'Name', required: true },
+    { name: 'file', type: 'file', label: 'CSV', required: true },
+    { name: 'columns', type: 'rows', label: 'Columns', fields: [{ name: 'to', type: 'text', label: 'Column', required: true }] },
+    { name: 'notify', type: 'switch', label: 'Email me when done' }
+  ]}
+  onsubmit={(v) => api.import(v)}   // v is typed exactly as without steps
+/>
+
+// the same option works in dialogs.form({ title, steps, fields, onsubmit })`;
 	const helpers = `import { defineField, defineFields } from '@ruckc/truss-ui';
 
 // shared helpers keep their literal types with defineField (or \`as const\`)
@@ -135,6 +153,15 @@ const visibility = () => defineFields([
 	Files that fail the checks are listed with their error and left out of the value, so <code>required</code> needs a valid file. It also works inside rows.
 </p>
 <pre><code>{file}</code></pre>
+
+<h3>Multi-step forms</h3>
+<p>
+	<code>steps: {`{ title, description?, fields: string[] }[]`}</code> splits the fields over pages, with a step indicator (the core <code>Stepper</code>) above them. A field named in no step appears on the last one.
+	Next (or Enter in a single-line field) validates only the visible, enabled fields of the current step, focuses the first invalid one, and otherwise moves on and focuses the first field of the next step.
+	Back keeps every value; a finished step can also be clicked in the indicator. The last step shows the submit button, which validates every step, goes back to the first step with an error (marked in the indicator) and then runs <code>onsubmit</code>.
+	<code>nextLabel</code> and <code>backLabel</code> rename the buttons; with <code>testid</code> they get <code>-next</code> and <code>-back</code> suffixes. <code>derive</code>, <code>rows</code>, <code>file</code> and <code>load</code> work as in a single-step form, the value type is unchanged, and reopening starts at step 1.
+</p>
+<pre><code>{stepsCode}</code></pre>
 
 <h3>Fields from shared helpers</h3>
 <p>

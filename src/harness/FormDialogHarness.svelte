@@ -17,6 +17,9 @@
 		testid = undefined,
 		load = undefined,
 		fields,
+		steps = undefined,
+		nextLabel = undefined,
+		backLabel = undefined,
 		onsubmit
 	}: {
 		mode?: 'declarative' | 'imperative';
@@ -33,6 +36,9 @@
 		load?: () => Promise<any>;
 		/** Replaces the built-in field list (tests pass their own, with callbacks, through the `fns` mount option). */
 		fields?: FormField[];
+		nextLabel?: string;
+		backLabel?: string;
+		steps?: { title: string; description?: string; fields: string[] }[];
 		onsubmit?: (values: any) => unknown;
 	} = $props();
 
@@ -68,7 +74,7 @@
 		root.dataset.density = density;
 		if (mode === 'imperative') {
 			dialogs
-				.form({ title: 'Create token', description: description ? 'Tokens can be revoked at any time.' : undefined, fields: list, size, submitAttrs, cancelAttrs, testid, load, onsubmit, custom: withCustom ? customBody : undefined })
+				.form({ title: 'Create token', description: description ? 'Tokens can be revoked at any time.' : undefined, fields: list, steps, nextLabel, backLabel, size, submitAttrs, cancelAttrs, testid, load, onsubmit, custom: withCustom ? customBody : undefined })
 				.then((v) => { if (!dead) result(v); });
 		}
 		return () => {
@@ -91,6 +97,9 @@
 		title="Create token"
 		description={description ? 'Tokens can be revoked at any time.' : undefined}
 		fields={list}
+		{steps}
+		{nextLabel}
+		{backLabel}
 		{size}
 		{submitAttrs}
 		{cancelAttrs}

@@ -223,6 +223,15 @@ export type FormLoadResult<F extends readonly FormField[] = readonly FormField[]
 	fields?: { [K in F[number]['name']]?: FormFieldPatch };
 };
 
+/** One page of a multi-step form: the title shown in the step indicator and the `name`s of the fields on it. */
+export type FormStep = {
+	title: string;
+	/** Shown under the title in the step indicator. */
+	description?: string;
+	/** Field `name`s on this step, in the order the `fields` array gives. A field named in no step appears on the last one. */
+	fields: readonly string[];
+};
+
 /** Options shared by `<FormDialog>` and `dialogs.form()`. */
 export type FormOptions<F extends readonly FormField[] = readonly FormField[]> = {
 	/** Heading of the dialog. */
@@ -230,6 +239,17 @@ export type FormOptions<F extends readonly FormField[] = readonly FormField[]> =
 	/** Text above the fields, linked to the dialog with `aria-describedby`. */
 	description?: string;
 	fields: F;
+	/**
+	 * Split the fields over steps (see `FormStep`). A step indicator shows the progress; Back and Next move between steps (Enter in a
+	 * single-line field is Next), and Next validates only the visible, enabled fields of its step. The last step's button is the submit
+	 * button, which validates every step (and returns to the first step with an error) before `onsubmit`. Values, `derive`, `rows`, `file` and
+	 * `load` work as in a single-step form; the value type is unchanged. Closing the dialog and reopening it starts at step 1.
+	 */
+	steps?: readonly FormStep[];
+	/** Label of the Next button on every step but the last. Defaults to "Next". */
+	nextLabel?: string;
+	/** Label of the Back button. Defaults to "Back". */
+	backLabel?: string;
 	/** Label of the submit button. Defaults to "Save". */
 	submitLabel?: string;
 	/** Label of the cancel button. Defaults to "Cancel". */

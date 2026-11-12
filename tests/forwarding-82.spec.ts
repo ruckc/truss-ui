@@ -12,6 +12,9 @@ const cases: Case[] = [
 	{ name: 'DataTable', tag: 'div' },
 	{ name: 'FileUpload', tag: 'div' },
 	{ name: 'Dialog', tag: 'dialog' },
+	{ name: 'ProgressBar', combo: { value: 50 }, tag: 'div' },
+	{ name: 'EmptyState', tag: 'div' },
+	{ name: 'MultiSelect', combo: { value: [] }, tag: 'div' },
 	{ name: 'Tree', combo: { checkable: false, lazy: false, expanded: [], selected: null, icons: false, disabledNode: false }, tag: 'ul', role: 'tree' }
 ];
 
@@ -27,7 +30,7 @@ for (const c of cases)
 			await expect(el).toHaveAttribute('aria-describedby', 'desc-x');
 			await expect(el).toHaveClass(/fwd-x/);
 			// the component's own class is kept
-			await expect(el).toHaveClass(/(tr-bare|fg|tr-table|fu|tr-dialog|tree)/);
+			await expect(el).toHaveClass(/(tr-bare|fg|tr-table|fu|tr-dialog|tree|pb|es|tr-field)/);
 		});
 
 if (wanted('NumberInput'))
@@ -87,4 +90,27 @@ if (wanted('DataTableCells'))
 		await h.mount('DataTableCells', { mode: 'table' });
 		await expect(h.stage.getByTestId('tbl-cell').first()).toHaveText('Alpha?');
 		await expect(h.stage.getByRole('row').filter({ hasText: 'Alpha' })).not.toContainText('1,234.5');
+	});
+
+// ProgressBar, EmptyState and MultiSelect forward rest attributes to their root element (#176).
+for (const c of [
+	{ name: 'ProgressBar', combo: { value: 50 }, own: 'data-intent' },
+	{ name: 'EmptyState', combo: {}, own: 'data-intent' },
+	{ name: 'MultiSelect', combo: { value: [] }, own: 'class' }
+])
+	if (wanted(c.name))
+		test(`${c.name}: id and style reach the root, and the component's own attributes are kept`, async ({ h }) => {
+			await h.mount(c.name, c.combo, { props: { 'data-testid': 'root', id: 'my-root', style: 'outline: 2px solid red', 'data-intent': 'hijack' } });
+			const el = h.page.locator('#my-root');
+			await expect(el).toHaveCount(1);
+			await expect(el).toHaveAttribute('data-testid', 'root');
+			await expect(el).toHaveCSS('outline-style', 'solid');
+			if (c.own === 'data-intent') await expect(el).not.toHaveAttribute('data-intent', 'hijack');
+		});
+
+if (wanted('ProgressBar'))
+	test('ProgressBar: a forwarded aria-label stays on the root while the bar keeps its role and name', async ({ h }) => {
+		await h.mount('ProgressBar', { value: 40, label: true }, { props: { 'data-testid': 'root', 'aria-label': 'Upload area' } });
+		await expect(h.stage.getByTestId('root')).toHaveAttribute('aria-label', 'Upload area');
+		await expect(h.stage.getByRole('progressbar', { name: 'Uploading' })).toHaveAttribute('aria-valuenow', '40');
 	});

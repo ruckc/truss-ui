@@ -2306,7 +2306,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`description` is shown under the label in the list and linked with `aria-describedby`."
+				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name."
 			},
 			{
 				"name": "loadOptions",
@@ -2432,6 +2432,15 @@
 		"notes": "",
 		"extends": [],
 		"props": [
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the root `.tr-field` element. Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to that root `<div>`, not the input."
+			},
 			{
 				"name": "options",
 				"type": "Option[]",
@@ -2646,7 +2655,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`description` is shown under the label in the list and linked with `aria-describedby`. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role=\"group\"` labelled by its heading, and arrow keys skip the heading. Disables every option in the group."
+				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role=\"group\"` labelled by its heading, and arrow keys skip the heading. Disables every option in the group."
 			},
 			{
 				"name": "value",
@@ -2664,7 +2673,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible caption above the control. It names the control unless `ariaLabel` is also set."
+				"doc": "Visible caption above the control. It names the control unless `ariaLabel` or `aria-label` is also set."
 			},
 			{
 				"name": "ariaLabel",
@@ -2674,6 +2683,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Accessible name. Wins over `label` for the name (the `label` then stays as visible text only), so a caption can differ from the stable name that tests and assistive tech use."
+			},
+			{
+				"name": "aria-label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The standard attribute, the same as `ariaLabel`. When both are set, `ariaLabel` wins; either wins over `label` for the name."
 			},
 			{
 				"name": "placeholder",
@@ -6978,7 +6996,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
 		"summary": "A modal multi-field form declared by a fields array (text, textarea, number, select, combobox, multiselect, checkbox, switch, date, datetime, duration, tags, custom) with required, sync/async validation, visible/disabled, an async onsubmit that keeps the dialog busy, inline errors and a result type inferred from the fields. dialogs.form() is its promise-based form.",
-		"notes": "A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control (`text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`, `tags`, `file`, `rows` (repeatable rows of any of these), or `custom` through the `custom` snippet) with its label, hint and error. Submitting (the button, or Enter in a single-line field; Ctrl/Cmd+Enter in a textarea) validates visible, enabled fields (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the dialog stays open and busy; a throw or a returned `{ fieldErrors, error }` shows inline; otherwise the dialog closes and `onclose` receives the values. Cancel, Escape, the close button and a backdrop click close it with `null`. Values reset to each field's `default` whenever the dialog opens; a `default` may be a function, which runs on every open, and `load` can then fill in asynchronously fetched defaults (the fields are disabled meanwhile). A `required` select with no `default` (or a `default` of `undefined`) starts with no option chosen: `undefined`, shown as the placeholder. Each field sits in a wrapper with `data-field=\"<name>\"`; its control carries `data-testid` (`testid`, else `form-field-<name>`). The description is linked with `aria-describedby`, controls get `aria-invalid`, `aria-required` and `aria-describedby` (hint, error), and a polite live region summarizes validation errors. Use `dialogs.form()` for the promise-based form of the same dialog.",
+		"notes": "A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control (`text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`, `tags`, `file`, `rows` (repeatable rows of any of these), or `custom` through the `custom` snippet) with its label, hint and error. Submitting (the button, or Enter in a single-line field; Ctrl/Cmd+Enter in a textarea) validates visible, enabled fields (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the dialog stays open and busy; a throw or a returned `{ fieldErrors, error }` shows inline; otherwise the dialog closes and `onclose` receives the values. Cancel, Escape, the close button and a backdrop click close it with `null`. Values reset to each field's `default` whenever the dialog opens; a `default` may be a function, which runs on every open, and `load` can then fill in asynchronously fetched defaults (the fields are disabled meanwhile). A `required` select with no `default` (or a `default` of `undefined`) starts with no option chosen: `undefined`, shown as the placeholder. Each field sits in a wrapper with `data-field=\"<name>\"`; its control carries `data-testid` (`testid`, else `form-field-<name>`). The description is linked with `aria-describedby`, controls get `aria-invalid`, `aria-required` and `aria-describedby` (hint, error), and a polite live region summarizes validation errors. With `steps` the fields are split over pages with a step indicator and Back / Next (Enter in a single-line field is Next); Next validates its own step, and the last step submits after validating every step. Use `dialogs.form()` for the promise-based form of the same dialog.",
 		"extends": [],
 		"props": [
 			{
@@ -7017,6 +7035,35 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "The fields, in order. Declare the array in place (or `as const`) so the value type is inferred from it."
+			},
+			{
+				"name": "steps",
+				"type": "readonly FormStep[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Split the fields over steps with a step indicator and Back / Next. A field named in no step appears on the last one. Values and their types are unchanged."
+			},
+			{
+				"name": "nextLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Next'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label of the Next button on every step but the last. Defaults to \"Next\"."
+			},
+			{
+				"name": "backLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Back'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label of the Back button. Defaults to \"Back\"."
 			},
 			{
 				"name": "submitLabel",
@@ -9066,6 +9113,15 @@
 		"extends": [],
 		"props": [
 			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the root element (merged with `es`). Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to the root `<div>`."
+			},
+			{
 				"name": "title",
 				"type": "string",
 				"required": true,
@@ -9123,6 +9179,15 @@
 		"notes": "",
 		"extends": [],
 		"props": [
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the root element (merged with `pb`). Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to the root `<div>`; the inner bar keeps its own `role` and `aria-*`."
+			},
 			{
 				"name": "value",
 				"type": "number | null",

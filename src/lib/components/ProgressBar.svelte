@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { HTMLAttributes } from 'svelte/elements';
+
 	let {
 		value,
 		indeterminate = false,
@@ -7,8 +9,12 @@
 		showValue = false,
 		size = 'md',
 		role = 'progressbar',
-		valueText
-	}: {
+		valueText,
+		class: klass,
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role'> & {
+		/** Extra class for the root element (merged with `pb`). Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to the root `<div>`; the inner bar keeps its own `role` and `aria-*`. */
+		class?: string;
 		/** Percent complete (0-100, clamped). Unset or `null` means indeterminate. */
 		value?: number | null;
 		/** Explicit indeterminate state: an animated bar without `aria-valuenow` and with `aria-busy`. Wins over `value`. Under `prefers-reduced-motion` it is a static striped full-width fill instead of a sliding one. */
@@ -28,7 +34,7 @@
 	const id = $props.id();
 </script>
 
-<div class="pb" data-intent={intent} data-size={size}>
+<div {...rest} class={['pb', klass]} data-intent={intent} data-size={size}>
 	{#if label || showValue}
 		<div class="meta"><span id="{id}-l">{label}</span>{#if showValue && pct != null}<span class="num">{pctLabel(pct)}</span>{/if}</div>
 	{/if}

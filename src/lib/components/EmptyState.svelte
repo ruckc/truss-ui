@@ -2,17 +2,23 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 	import type { IconSource } from '../types.js';
+	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
 		title,
 		description,
 		icon = 'search',
 		intent = 'neutral',
-		actions
-	}: { title: string; description?: string; icon?: IconSource; intent?: 'neutral' | 'danger'; actions?: Snippet } = $props();
+		actions,
+		class: klass,
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'title'> & {
+		/** Extra class for the root element (merged with `es`). Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to the root `<div>`. */
+		class?: string;
+		title: string; description?: string; icon?: IconSource; intent?: 'neutral' | 'danger'; actions?: Snippet } = $props();
 </script>
 
-<div class="es" data-intent={intent}>
+<div {...rest} class={['es', klass]} data-intent={intent}>
 	<span class="ic"><Icon name={icon} /></span>
 	<div class="t">{title}</div>
 	{#if description}<p>{description}</p>{/if}

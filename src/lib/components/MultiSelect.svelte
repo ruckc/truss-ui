@@ -4,6 +4,7 @@
 	import Popover from './Popover.svelte';
 	import OptionList from './OptionList.svelte';
 	import type { Option } from '../types.js';
+	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
 		options = [],
@@ -15,8 +16,12 @@
 		allowCreate = false,
 		disabled = false,
 		error,
-		debounce = 200
-	}: {
+		debounce = 200,
+		class: klass,
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
+		/** Extra class for the root `.tr-field` element. Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to that root `<div>`, not the input. */
+		class?: string;
 		options?: Option[];
 		loadOptions?: (query: string, signal: AbortSignal) => Promise<Option[]>;
 		value?: string[];
@@ -95,7 +100,7 @@
 	}
 </script>
 
-<div class="tr-field">
+<div {...rest} class={['tr-field', klass]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-anchor">
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->

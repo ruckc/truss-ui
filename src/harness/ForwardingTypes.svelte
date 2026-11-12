@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Type-level check only (never mounted): `npm run check` fails here when a component stops accepting data-*, aria-*, id or class.
-	import { Checkbox, Switch, NumberInput, FormGroup, DataTable, FileUpload, Dialog, Tree, Tabs, DataTable as DT2, Select, Combobox, ChipGroup, SegmentedControl, ToggleChip, Tag } from '#lib';
+	import { Checkbox, Switch, NumberInput, FormGroup, DataTable, FileUpload, Dialog, Tree, Tabs, DataTable as DT2, Select, Combobox, ChipGroup, SegmentedControl, ToggleChip, Tag, ProgressBar, EmptyState, MultiSelect } from '#lib';
 	import { Graph } from '@ruckc/truss-graph';
 	import { CodeEditor } from '@ruckc/truss-code';
 
@@ -17,6 +17,9 @@
 <Dialog bind:open title="T" data-testid="t" aria-describedby="x" id="i" class="c">x</Dialog>
 <Tree nodes={[]} data-testid="t" aria-describedby="x" id="i" class="c" />
 <CodeEditor data-testid="t" aria-describedby="x" id="i" class="c" style="margin: 0" onchange={(v: string) => void v} completions={{ provide: () => [], triggerCharacters: ['.'] }} />
+<ProgressBar value={50} data-testid="t" aria-describedby="x" id="i" class="c" style="margin: 0" />
+<EmptyState title="T" data-testid="t" aria-describedby="x" id="i" class="c" style="margin: 0" />
+<MultiSelect options={[]} data-testid="t" aria-describedby="x" id="i" class="c" style="margin: 0" />
 <Graph legend legendAttrs={{ 'data-testid': 't', 'aria-describedby': 'x', id: 'i', class: 'c' }} />
 
 <!-- Plain (non-Event) callbacks must type-check for props named like a DOM handler (#99): the HTML type must omit them. -->

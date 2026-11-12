@@ -17,6 +17,7 @@
 		value = $bindable(),
 		label,
 		ariaLabel,
+		'aria-label': ariaLabelAttr,
 		placeholder = 'Select…',
 		searchable = true,
 		disabled = false,
@@ -27,21 +28,23 @@
 		fieldAttrs,
 		class: klass = '',
 		...rest
-	}: Omit<HTMLButtonAttributes, 'children' | 'type' | 'role' | 'disabled' | 'value' | 'class' | 'onchange' | 'onclick' | 'onkeydown' | 'aria-haspopup' | 'aria-expanded' | 'aria-controls' | 'aria-label' | 'aria-labelledby'> & {
+	}: Omit<HTMLButtonAttributes, 'children' | 'type' | 'role' | 'disabled' | 'value' | 'class' | 'onchange' | 'onclick' | 'onkeydown' | 'aria-haspopup' | 'aria-expanded' | 'aria-controls' | 'aria-labelledby'> & {
 		/** `class` and other attributes (`data-testid`, `id`, `aria-describedby`, ...) go to the trigger `<button>` (the control), not the wrapper; `class` is added to `trigger`. Use `fieldClass` / `fieldAttrs` for the outer `.tr-field` `<div>`. */
 		class?: string;
 		/** Extra class for the outer `.tr-field` wrapper `<div>` (added to `tr-field`). */
 		fieldClass?: string;
 		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`. */
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
-		/** `description` is shown under the label in the list and linked with `aria-describedby`. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role="group"` labelled by its heading, and arrow keys skip the heading. */
+		/** `description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role="group"` labelled by its heading, and arrow keys skip the heading. */
 		options: (Option | OptionGroup)[];
 		/** The selected option value. `undefined` means nothing is selected (the placeholder shows); `null` is a real value, matching an option whose `value` is `null` (an explicit "None"). */
 		value?: V | null;
-		/** Visible caption above the control. It names the control unless `ariaLabel` is also set. */
+		/** Visible caption above the control. It names the control unless `ariaLabel` or `aria-label` is also set. */
 		label?: string;
 		/** Accessible name. Wins over `label` for the name (the `label` then stays as visible text only), so a caption can differ from the stable name that tests and assistive tech use. */
 		ariaLabel?: string;
+		/** The standard attribute, the same as `ariaLabel`. When both are set, `ariaLabel` wins; either wins over `label` for the name. */
+		'aria-label'?: string;
 		placeholder?: string;
 		searchable?: boolean;
 		disabled?: boolean;
@@ -52,9 +55,11 @@
 	} = $props();
 
 	const uid = $props.id();
+	const name = $derived(ariaLabel ?? ariaLabelAttr);
 	const fieldId = $derived(fieldAttrs?.id ?? `${uid}-field`);
 	const triggerClass = $derived('trigger ' + klass);
 	const descId = (i: number) => `${uid}-desc-${i}`;
+	const nameId = (i: number) => `${uid}-name-${i}`;
 	let open = $state(false);
 	let query = $state('');
 	let active = $state(0);
@@ -146,8 +151,8 @@
 		aria-haspopup="listbox"
 		aria-expanded={open}
 		aria-controls="{uid}-list"
-		aria-label={ariaLabel}
-		aria-labelledby={label && !ariaLabel ? `${uid}-label` : undefined}
+		aria-label={name}
+		aria-labelledby={label && !name ? `${uid}-label` : undefined}
 		onclick={() => (open ? close() : show())}
 		onkeydown={onTriggerKey}
 	>
@@ -179,8 +184,8 @@
 				role="listbox"
 				tabindex="-1"
 				bind:this={listEl}
-				aria-label={ariaLabel}
-				aria-labelledby={label && !ariaLabel ? `${uid}-label` : undefined}
+				aria-label={name}
+				aria-labelledby={label && !name ? `${uid}-label` : undefined}
 			>
 				{#each sections as s (s.gi)}
 					{#if s.group !== undefined}
@@ -208,13 +213,14 @@
 		role="option"
 		aria-selected={o.value === value}
 		aria-disabled={o.disabled}
+		aria-labelledby={nameId(i)}
 		aria-describedby={o.description ? descId(i) : undefined}
 		data-active={i === active}
 		onpointermove={() => (active = i)}
 		onclick={() => choose(o)}
 	>
 		{#if o.icon}<Icon name={o.icon} />{/if}
-		<span class="text"><span>{o.label}</span>{#if o.description}<small id={descId(i)}>{o.description}</small>{/if}</span>
+		<span class="text"><span id={nameId(i)}>{o.label}</span>{#if o.description}<small id={descId(i)}>{o.description}</small>{/if}</span>
 		{#if o.value === value}<Icon name="tick" />{/if}
 	</li>
 {/snippet}
