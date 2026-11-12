@@ -160,6 +160,55 @@ test.describe('autoLayout cycles (#167)', () => {
 	});
 });
 
+test.describe('edge label overlap (#168)', () => {
+	const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+	const anyOverlap = (bs: { x: number; y: number; w: number; h: number }[]) => bs.some((a, i) => bs.slice(i + 1).some((b) => overlap(a, b)));
+	const small = { width: 90, height: 24 };
+
+	for (const n of [3, 4, 6]) {
+		test(`a fan-out of ${n} labelled edges: midpoints crowd, spreadLabels separates them and keeps them near their edge`, async ({ h }) => {
+			const kids = Array.from({ length: n }, (_, i) => `k${i}`);
+			const nodes = [node('src', small), ...kids.map((k) => node(k, small))];
+			const edges = kids.map((k, i) => edge('src', k, `label ${i}`));
+			const { at } = await route(h, nodes, edges, 'LR', { gapY: 2 });
+			const items: { m: Pt; id: string; w: number }[] = [];
+			for (const e of edges) {
+				const r = await h.lib<{ mid: Pt }>('routing.routeEdge', 'step', await portOf(h, at('src'), 'LR', 1), await portOf(h, at(e.to), 'LR', 0), []);
+				items.push({ m: r.mid, id: e.id, w: e.label!.length * 6.8 + 16 });
+			}
+			const box = (i: { m: Pt; w: number }) => ({ x: i.m.x, y: i.m.y, w: i.w, h: 20 });
+			expect(anyOverlap(items.map(box)), 'the raw midpoints overlap').toBe(true);
+			const out = await h.page.evaluate(([its]) => (window as any).__h.lib.routing.spreadLabels(its, (i: { w: number }) => ({ w: i.w, h: 20 })), [items] as const) as typeof items;
+			expect(anyOverlap(out.map(box))).toBe(false);
+			expect(out.map((o) => o.id)).toEqual(items.map((o) => o.id));
+			out.forEach((o, i) => { expect(o.m.x).toBe(items[i].m.x); expect(Math.abs(o.m.y - items[i].m.y)).toBeLessThanOrEqual(n * 22); });
+			// deterministic
+			expect(await h.page.evaluate(([its]) => (window as any).__h.lib.routing.spreadLabels(its, (i: { w: number }) => ({ w: i.w, h: 20 })), [items] as const)).toEqual(out);
+		});
+	}
+
+	test('spreadLabels leaves clear labels and unlabelled items alone, and gives up gracefully when no spot is free', async ({ h }) => {
+		const call = (items: unknown[], sized: boolean[], hh = 20) => h.page.evaluate(([its, sz, hgt]) => (window as any).__h.lib.routing.spreadLabels(its, (i: { n: number }) => ((sz as boolean[])[i.n] ? { w: 60, h: hgt as number } : null)), [items, sized, hh] as const) as Promise<{ n: number; m: Pt }[]>;
+		const far = [{ n: 0, m: { x: 0, y: 0 } }, { n: 1, m: { x: 500, y: 0 } }, { n: 2, m: { x: 0, y: 0 } }];
+		expect(await call(far, [true, true, false])).toEqual(far); // unlabelled item 2 sits on item 0 but is not a label
+		const stacked = Array.from({ length: 30 }, (_, n) => ({ n, m: { x: 0, y: 100 } }));
+		const out = await call(stacked, stacked.map(() => true));
+		expect(out).toHaveLength(30);
+		expect(new Set(out.slice(0, 13).map((o) => o.m.y)).size).toBe(13); // the first 13 are all distinct spots
+		expect(out.slice(13).every((o) => o.m.y === 100)).toBe(true); // out of room: back to the midpoint
+	});
+
+	test('mounted Graph: six labelled fan-out edges draw six separate label boxes', async ({ h }) => {
+		const kids = Array.from({ length: 6 }, (_, i) => `k${i}`);
+		const edges = kids.map((k, i) => edge('src', k, `branch ${i}`));
+		const laid = await h.lib<N[]>('graphLayout.autoLayout', [node('src', small), ...kids.map((k) => node(k, small))], edges, { gapY: 2 });
+		await h.mount('Graph', { edgeType: 'smoothstep' }, { props: { nodes: laid, edges } });
+		const boxes = await h.stage.locator('.lbl-bg').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; }));
+		expect(boxes).toHaveLength(6);
+		expect(anyOverlap(boxes)).toBe(false);
+	});
+});
+
 test.describe('mounted Graph geometry (#166, #167)', () => {
 	/** Edge paths of a mounted graph, in graph units. */
 	const paths = (h: Harness) => h.stage.locator('.edge .line').evaluateAll((els) => els.map((e) => e.getAttribute('d')!));

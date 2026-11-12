@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button } from '@ruckc/truss-ui';
 	import { autoLayout, forceLayout, radialLayout } from './layout.js';
-	import { defaultPorts, opposite, portAnchor, routeEdge, type Anchor, type Rect } from './routing.js';
+	import { defaultPorts, opposite, portAnchor, routeEdge, spreadLabels, type Anchor, type Rect } from './routing.js';
 	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphLayout, type GraphLayoutOptions, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeKind, type NodeRenderer } from './types.js';
 
 	let {
@@ -194,7 +194,7 @@
 		return ps.find((p) => p.kind === kind && (id == null || p.id === id)) ?? ps.find((p) => p.kind === kind);
 	};
 	const geo = $derived(
-		liveEdges.flatMap((e) => {
+		spreadLabels(liveEdges.flatMap((e) => {
 			const a = byId.get(e.from), b = byId.get(e.to);
 			if (!a || !b) return [];
 			if (big && (Math.max(a.x + W(a), b.x + W(b)) < vx0 || Math.min(a.x, b.x) > vx1 || Math.max(a.y + H(a), b.y + H(b)) < vy0 || Math.min(a.y, b.y) > vy1)) return [];
@@ -202,7 +202,7 @@
 			if (!pa || !pb) return [];
 			const r = routeEdge(routeType(e.type ?? edgeType), portAnchor(a, pa, portsOf(a)), portAnchor(b, pb, portsOf(b)), needsObstacles ? rects : []);
 			return [{ e, d: r.d, m: r.mid }];
-		})
+		}), (g) => (edgeLabel ? { w: 180, h: 32 } : g.e.label ? { w: g.e.label.length * 6.8 + 16, h: 20 } : null))
 	);
 	const toGraph = (cx: number, cy: number) => {
 		const r = root.getBoundingClientRect();

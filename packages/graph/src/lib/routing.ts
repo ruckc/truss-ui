@@ -218,6 +218,26 @@ function clearPoints(a: Anchor, b: Anchor, obstacles: Rect[]): Pt[] {
 	return obstacles.length && crossesAny(p, obstacles) ? avoidPoints(a, b, obstacles) ?? p : p;
 }
 
+/**
+ * Edge labels sit at the midpoint of their edge, and edges that fan out share their first segments, so the
+ * midpoints crowd together. Walks the items in order and slides each label along y (0, +1, -1, +2, ... steps of
+ * its own height) until its box clears every label placed before it. `size` is null for an item without a label.
+ * Pure and deterministic; an item that finds no free spot within 12 tries keeps its own midpoint.
+ */
+export function spreadLabels<T extends { m: Pt }>(items: T[], size: (item: T) => { w: number; h: number } | null): T[] {
+	const placed: { x: number; y: number; w: number; h: number }[] = [];
+	return items.map((item) => {
+		const s = size(item);
+		if (!s) return item;
+		const hit = (y: number) => placed.some((p) => Math.abs(p.x - item.m.x) < (p.w + s.w) / 2 && Math.abs(p.y - y) < (p.h + s.h) / 2);
+		let y = item.m.y;
+		for (let k = 0; k < 12 && hit(y); k++) y = item.m.y + (k % 2 ? -1 : 1) * Math.ceil((k + 1) / 2) * (s.h + 2);
+		if (hit(y)) y = item.m.y;
+		placed.push({ x: item.m.x, y, ...s });
+		return y === item.m.y ? item : { ...item, m: { x: item.m.x, y } };
+	});
+}
+
 /** Route an edge between two anchors with the chosen method. `obstacles` is used by `avoid`, and by `step` / `smoothstep` to go around nodes. */
 export function routeEdge(type: EdgeType, a: Anchor, b: Anchor, obstacles: Rect[] = []): Routed {
 	switch (type) {
