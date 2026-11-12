@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Type-level check only (never mounted): `npm run check` fails here when the value shape inferred from `fields` regresses.
-	import { FormDialog, dialogs, type FormValues } from '#lib';
+	import { FormDialog, dialogs, type FormField, type FormValues } from '#lib';
 
 	type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 	const assert = <T extends true>(): T | void => {};
@@ -48,6 +48,34 @@
 	] as const;
 	assert<Equal<FormValues<typeof loaded>, { env: string | undefined; envReq: string; lit: 'a' | undefined }>>();
 
+	// `rows` is an array of the sub-fields' values, typed from `fields`; sub-fields may use `derive` and `loadOptions`
+	const withRows = [
+		{ name: 'project', type: 'text', label: 'P' },
+		{ name: 'slug', type: 'text', label: 'S', derive: (all: Record<string, any>) => String(all.project).toLowerCase() },
+		{
+			name: 'members', type: 'rows', label: 'Members', min: 1, max: 5, addLabel: 'Add member', rowLabel: 'member',
+			fields: [
+				{ name: 'user', type: 'combobox', label: 'User', required: true, options: [], loadOptions: async () => [{ value: 'u', label: 'U' }] },
+				{ name: 'level', type: 'select', label: 'Level', required: true, options: [{ value: 'read', label: 'Read' }, { value: 'write', label: 'Write' }] },
+				{ name: 'notify', type: 'switch', label: 'Notify' },
+				{ name: 'n', type: 'number', label: 'N' }
+			]
+		}
+	] as const;
+	assert<Equal<FormValues<typeof withRows>, {
+		project: string; slug: string;
+		members: Array<{ user: string; level: 'read' | 'write'; notify: boolean; n: number | null }>;
+	}>>();
+	assert<Equal<FormValues<typeof withRows>['members'][number]['level'], 'read' | 'write'>>();
+	const requiredRows = [{ name: 'r', type: 'rows', label: 'R', fields: [{ name: 'a', type: 'number', label: 'A', required: true }] }] as const;
+	assert<Equal<FormValues<typeof requiredRows>, { r: Array<{ a: number }> }>>();
+	// @ts-expect-error a derive result must match the field's value type
+	const badDerive: FormField = { name: 'x', type: 'text', label: 'X', derive: () => 1 };
+	void badDerive;
+	// @ts-expect-error rows do not nest
+	const nested: FormField = { name: 'x', type: 'rows', label: 'X', fields: [{ name: 'y', type: 'rows', label: 'Y', fields: [] }] };
+	void nested;
+
 	// the declarative component infers it from `fields` written in place, so `onsubmit` is typed
 	const takeString = (_: string) => {};
 	const takeBool = (_: boolean) => {};
@@ -68,6 +96,20 @@
 		if (r) { takeString(r.branch); takeBool(r.push); }
 	}
 	void ask;
+	async function askRows() {
+		const r = await dialogs.form({
+			title: 'Team',
+			fields: [
+				{ name: 'name', type: 'text', label: 'Name' },
+				{ name: 'slug', type: 'text', label: 'Slug', derive: (all) => String(all.name).toLowerCase().replace(/\W+/g, '-') },
+				{ name: 'members', type: 'rows', label: 'Members', fields: [{ name: 'user', type: 'text', label: 'User' }, { name: 'admin', type: 'checkbox', label: 'Admin' }] }
+			],
+			load: async () => ({ values: { members: [{ user: 'ada' }] } }),
+			onsubmit: (v) => { assert<Equal<typeof v.members, Array<{ user: string; admin: boolean }>>>(); }
+		});
+		if (r) takeString(r.members[0].user);
+	}
+	void askRows;
 	async function askLoaded() {
 		const r = await dialogs.form({
 			title: 'Env',

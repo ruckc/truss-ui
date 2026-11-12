@@ -19,6 +19,8 @@ export const icons = {
 	upload: '<path d="M8 11V3M4.5 6.5L8 3l3.5 3.5M2.5 13.5h11"/>',
 	file: '<path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/>',
 	folder: '<path d="M1.5 3.5h5l1.5 2h6.5v8h-13z"/>',
+	'folder-plus': '<path d="M1.5 3.5h5l1.5 2h6.5v8h-13z"/><path d="M8 8v4M6 10h4"/>',
+	'file-plus': '<path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/><path d="M8 8v4.5M5.75 10.25h4.5"/>',
 	menu: '<path d="M2 4h12M2 8h12M2 12h12"/>',
 	home: '<path d="M2 8l6-5.5L14 8M3.5 7v6.5h9V7"/>',
 	user: '<circle cx="8" cy="5.5" r="2.75"/><path d="M2.5 14c0-3 2.5-4.5 5.5-4.5s5.5 1.5 5.5 4.5"/>',

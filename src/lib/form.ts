@@ -42,6 +42,12 @@ type Common<V> = {
 	disabled?: (all: FormAll) => boolean;
 	/** Return false to hide the field (it keeps its value, and is not validated). Re-evaluated whenever any value changes. */
 	visible?: (all: FormAll) => boolean;
+	/**
+	 * Makes the field follow other values: while the user has not edited it, its value is `derive(values)`, recomputed
+	 * whenever any value changes (a slug from the name). The first edit by the user (touched) stops this; a small "Reset to derived"
+	 * button then appears and restores it. A value provided by `load` counts as an edit. Inside a `rows` field `values` are the row's.
+	 */
+	derive?: (all: FormAll) => V;
 };
 
 /** A single-line text field. Value: `string`. */
@@ -53,7 +59,12 @@ export type NumberField = Common<number | null> & { type: 'number'; default?: Fo
 /** A single choice from `options`. Value: the chosen option's `value`, or `undefined` while nothing is chosen (the placeholder shows; with `required` it must be chosen before submit). So `default` may be `undefined` (or omitted) even on a `required` select; the submitted value is then always an option's `value`. `''` is an ordinary option value. */
 export type SelectField = Common<string> & { type: 'select'; options: readonly FormOption[]; default?: FormDefault<string>; placeholder?: string };
 /** A searchable text field with suggestions from `options`. Value: `string`. */
-export type ComboboxField = Common<string> & { type: 'combobox'; options: readonly FormOption[]; default?: FormDefault<string>; placeholder?: string; /** Accept free text as the value. */ allowCustom?: boolean };
+export type ComboboxField = Common<string> & {
+	type: 'combobox'; options: readonly FormOption[]; default?: FormDefault<string>; placeholder?: string;
+	/** Accept free text as the value. */ allowCustom?: boolean;
+	/** Async source (server search) instead of filtering `options`: receives the typed query and an `AbortSignal` for stale requests. */
+	loadOptions?: (query: string, signal: AbortSignal) => Promise<FormOption[]>;
+};
 /** Several choices from `options`. Value: `string[]` of option values. */
 export type MultiselectField = Common<string[]> & { type: 'multiselect'; options: readonly FormOption[]; default?: FormDefault<readonly string[]>; placeholder?: string; /** Offer to create new values from typed text. */ allowCreate?: boolean };
 /** A checkbox. Value: `boolean`. With `required` it must be checked. */
@@ -74,10 +85,38 @@ export type TagsField = Common<string[]> & { type: 'tags'; default?: FormDefault
  */
 export type CustomField = Common<unknown> & { type: 'custom'; default?: FormDefault<unknown> };
 
+/** The field kinds that may appear inside a `rows` field (anything but `custom` and nested `rows`). */
+export type RowField =
+	| TextField | TextareaField | NumberField | SelectField | ComboboxField | MultiselectField
+	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField;
+
+/**
+ * Repeatable rows: each row renders `fields` (any field type but `custom` and `rows`), with Add and Remove buttons.
+ * Value: an array with one object per row, keyed by the sub-fields' `name` (typed from `fields`).
+ * In a sub-field, `validate`, `visible`, `disabled`, `default` and `derive` receive the row's values as `all`.
+ * Sub-field errors are shown in their row; test ids are `<testid>-field-<name>-<row>-<sub>` (row from 0), and the buttons
+ * `<testid>-field-<name>-add` and `<testid>-field-<name>-remove-<row>`. `required` means at least one row; `validate` gets all the rows.
+ */
+export type RowsField<S extends readonly RowField[] = readonly RowField[]> = Omit<Common<Array<Record<string, any>>>, 'derive'> & {
+	type: 'rows';
+	/** The sub-fields of every row, in order. Declare in place (or `as const`) so the row type is inferred. */
+	fields: S;
+	/** Fewest rows: the form opens with at least this many, and Remove is disabled at it. Default 0. */
+	min?: number;
+	/** Most rows: Add is disabled at it. Default unlimited. */
+	max?: number;
+	/** Accessible name of the Add button. Defaults to `Add <rowLabel>`. */
+	addLabel?: string;
+	/** What one row is called in button names: Remove button reads `Remove <rowLabel> 2`. Defaults to `row`. */
+	rowLabel?: string;
+	/** Initial rows (each a partial row; missing keys take the sub-field's default), or a function returning them. Default: `min` blank rows. */
+	default?: FormDefault<ReadonlyArray<Record<string, any>>>;
+};
+
 /** One field of a form. `type` selects the control and the value type. */
 export type FormField =
 	| TextField | TextareaField | NumberField | SelectField | ComboboxField | MultiselectField
-	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField | CustomField;
+	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField | CustomField | RowsField;
 
 /** The `type` of every field kind. */
 export type FormFieldType = FormField['type'];
@@ -94,6 +133,7 @@ export type FieldValue<E extends FormField> =
 	: E extends { type: 'select'; options: infer O extends readonly { value: string }[] } ? Needed<E, OptionValue<O>, undefined>
 	: E extends { type: 'multiselect' | 'tags' } ? string[]
 	: E extends { type: 'checkbox' | 'switch' } ? boolean
+	: E extends { type: 'rows'; fields: infer S extends readonly RowField[] } ? Array<FormValues<S>>
 	: unknown;
 
 type Flat<T> = { [K in keyof T]: T[K] } & {};
@@ -103,6 +143,9 @@ type Flat<T> = { [K in keyof T]: T[K] } & {};
  * (see the field types). Infers literal names and option values from `fields` declared in place.
  */
 export type FormValues<F extends readonly FormField[]> = Flat<{ [E in F[number] as E['name']]: FieldValue<E> }>;
+
+/** Values `load` may provide: like `FormValues`, but a `rows` field takes partial rows (missing keys keep the sub-field's default). */
+export type FormLoadValues<F extends readonly FormField[]> = Flat<{ [E in F[number] as E['name']]?: E extends { type: 'rows'; fields: infer S extends readonly RowField[] } ? Array<Partial<FormValues<S>>> : FieldValue<E> }>;
 
 /** What `onsubmit` may return to keep the dialog open and show errors inline. Anything else (including nothing) closes it. */
 export type FormSubmitResult = { /** Messages by field `name`. */ fieldErrors?: Record<string, string>; /** A message for the form as a whole, shown above the footer. */ error?: string } | void | undefined | null;
@@ -131,6 +174,8 @@ export type FormFieldPatch = {
 	options?: readonly FormOption[];
 	/** Replaces the field's `hint` (shown as its help text). */
 	description?: string;
+	/** For a `rows` field: patches of its sub-fields by `name`, applied to every row. */
+	fields?: Record<string, Omit<FormFieldPatch, 'fields'>>;
 };
 
 /**
@@ -138,7 +183,7 @@ export type FormFieldPatch = {
  * is still accepted; it is read as structured only when it has a `values` or `fields` key and no field is named like that.
  */
 export type FormLoadResult<F extends readonly FormField[] = readonly FormField[]> = {
-	values?: Partial<FormValues<F>>;
+	values?: FormLoadValues<F>;
 	fields?: { [K in F[number]['name']]?: FormFieldPatch };
 };
 
@@ -163,7 +208,7 @@ export type FormOptions<F extends readonly FormField[] = readonly FormField[]> =
 	/** Prefix for test ids: `new-branch` gives `new-branch-submit`, `new-branch-cancel` and `new-branch-field-<name>`. A field's `testid` or a `data-testid` in the button attrs wins. */
 	testid?: string;
 	/** Fetches defaults each time the dialog opens; fields and submit are disabled until it settles. Returned values (by field `name`) replace the synchronous defaults; `{ values, fields }` can also set per-field `options` and `description`; a rejection shows as the form error. */
-	load?: () => Promise<Partial<FormValues<F>> | FormLoadResult<F>>;
+	load?: () => Promise<FormLoadValues<F> | FormLoadResult<F>>;
 	/**
 	 * Called with the validated values. May be async: the dialog then stays open and busy (fields, Cancel, Escape and the
 	 * close button disabled) until it settles. A thrown error, or a returned `{ fieldErrors, error }`, shows inline and keeps
