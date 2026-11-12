@@ -7,7 +7,7 @@
 	 * host: what contains the table (`plain` block, `card`, `dialog`, a modal `drawer`, a docked `aside` in a flex row).
 	 * wide: the columns add up to more than the host, so the table scrolls horizontally.
 	 */
-	let { host = 'plain', virtual = false, count = 60, wide = false, pagination = false }: { host?: 'plain' | 'card' | 'dialog' | 'drawer' | 'aside'; virtual?: boolean; count?: number; wide?: boolean; pagination?: boolean } = $props();
+	let { host = 'plain', virtual = false, count = 60, wide = false, pagination = false, persist, seed }: { persist?: string; seed?: Record<string, number>; host?: 'plain' | 'card' | 'dialog' | 'drawer' | 'aside'; virtual?: boolean; count?: number; wide?: boolean; pagination?: boolean } = $props();
 
 	// svelte-ignore state_referenced_locally
 	const rows: Row[] = Array.from({ length: count }, (_, i) => ({ id: i + 1, name: `row-${i + 1}`, team: ['red', 'green', 'blue'][i % 3], score: (i * 37) % 100, note: `note-${i + 1}`, extra: `x${i}` }));
@@ -21,18 +21,23 @@
 		{ key: 'note', header: 'Note', width: w },
 		{ key: 'extra', header: 'Extra', width: w }
 	];
-	let widths = $state<Record<string, number>>({});
+	// svelte-ignore state_referenced_locally
+	let widths = $state<Record<string, number>>({ ...seed });
+	// svelte-ignore state_referenced_locally
+	let key = $state(persist);
 	const onresize = fn('columnresize');
 </script>
 
 {#snippet table()}
 	<DataTable
 		caption="Resize table" {columns} {rows} rowKey={(r) => String(r.id)} {virtual} {pagination} pageSize={10} columnMenu filterable="row"
-		maxHeight="260px" bind:widths oncolumnresize={onresize}
+		maxHeight="260px" persist={key} bind:widths oncolumnresize={onresize}
 	/>
 {/snippet}
 
 <span data-testid="widths">{JSON.stringify(widths)}</span>
+<button type="button" data-testid="key-b" onclick={() => (key = `${persist}-b`)}>key b</button>
+<button type="button" data-testid="key-off" onclick={() => (key = undefined)}>key off</button>
 <button type="button" data-testid="reseed" onclick={() => (widths = { name: 333 })}>reseed</button>
 <div data-testid="host" style={host === 'aside' ? 'display:flex;width:100%;height:320px' : 'width:100%'}>
 	{#if host === 'card'}

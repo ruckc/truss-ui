@@ -28,6 +28,7 @@
 		checked = $bindable([]),
 		columnMenu = false,
 		widths = $bindable({}),
+		persist,
 		oncolumnresize,
 		toolbar,
 		caption,
@@ -92,6 +93,8 @@
 		columnMenu?: boolean;
 		/** Column widths in px by column key, set by resizing (drag or ArrowLeft/ArrowRight on the handle). Bindable; seed it to restore saved widths. A key that is absent uses `Column.width` (default 160). */
 		widths?: Record<string, number>;
+		/** localStorage key: column widths are restored on mount and written whenever they change, as JSON keyed by column key. Stale or unknown keys and invalid values are ignored; restored values are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one. Unavailable storage is ignored. */
+		persist?: string;
 		/** A resize changed a column's width (called on every step of a drag, and on each key press), with the clamped width in px. */
 		oncolumnresize?: (key: Column<T>['key'], width: number) => void;
 		toolbar?: Snippet;
@@ -396,10 +399,34 @@
 		else expanded.add(id);
 	}
 
+	// ---------- persisted widths: restore once per key (seeded `widths` win), then write every change
+	let restored: string | undefined;
+	$effect(() => {
+		const key = persist;
+		restored = key ? restored : undefined;
+		if (!key) return;
+		try {
+			if (restored !== key) {
+				restored = key;
+				const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+				if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+					for (const c of columns) {
+						const v = Object.hasOwn(saved, c.key) ? (saved as Record<string, unknown>)[c.key] : undefined;
+						if (widths[c.key] === undefined && typeof v === 'number' && Number.isFinite(v) && v > 0) widths[c.key] = clampWidth(c, v);
+					}
+				}
+			}
+			const out: Record<string, number> = {};
+			for (const c of columns) if (widths[c.key] !== undefined) out[c.key] = widths[c.key];
+			if (Object.keys(out).length) localStorage.setItem(key, JSON.stringify(out));
+		} catch { /* storage unavailable or unreadable: widths just aren't remembered */ }
+	});
+
 	// ---------- resize
 	let resizing = $state(false);
+	const clampWidth = (c: Column<T>, want: number) => Math.min(c.maxWidth ?? Infinity, Math.max(c.minWidth ?? 60, want));
 	function setWidth(c: Column<T>, want: number) {
-		const v = Math.min(c.maxWidth ?? Infinity, Math.max(c.minWidth ?? 60, want));
+		const v = clampWidth(c, want);
 		if (v === w(c)) return;
 		widths[c.key] = v;
 		oncolumnresize?.(c.key, v);

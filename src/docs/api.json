@@ -7942,6 +7942,15 @@
 				"doc": "Column widths in px by column key, set by resizing (drag or ArrowLeft/ArrowRight on the handle). Bindable; seed it to restore saved widths. A key that is absent uses `Column.width` (default 160)."
 			},
 			{
+				"name": "persist",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "localStorage key: column widths are restored on mount and written whenever they change, as JSON keyed by column key. Stale or unknown keys and invalid values are ignored; restored values are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one. Unavailable storage is ignored."
+			},
+			{
 				"name": "oncolumnresize",
 				"type": "(key: Column<T>['key'], width: number) => void",
 				"required": false,
