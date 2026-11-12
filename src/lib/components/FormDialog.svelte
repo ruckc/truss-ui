@@ -12,12 +12,13 @@
 	import MultiSelect from './MultiSelect.svelte';
 	import NumberInput from './NumberInput.svelte';
 	import Select from './Select.svelte';
+	import Stepper from './Stepper.svelte';
 	import Switch from './Switch.svelte';
 	import TagInput from './TagInput.svelte';
 	import Textarea from './Textarea.svelte';
 	import type { DialogIntent } from '../dialogs.svelte.js';
 	import type { UploadItem } from '../types.js';
-	import type { FormButtonAttrs, FormCustomContext, FormField, FormFieldPatch, FormLoadResult, FormLoadValues, FormSubmitResult, FormValues, RowField, RowsField } from '../form.js';
+	import type { FormButtonAttrs, FormCustomContext, FormField, FormFieldPatch, FormLoadResult, FormLoadValues, FormStep, FormSubmitResult, FormValues, RowField, RowsField } from '../form.js';
 
 	/**
 	 * A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control
@@ -36,6 +37,9 @@
 	 * is linked with `aria-describedby`, controls get `aria-invalid`, `aria-required` and `aria-describedby` (hint, error), and a
 	 * polite live region summarizes validation errors.
 	 *
+	 * With `steps` the fields are split over pages with a step indicator and Back / Next (Enter in a single-line field is Next); Next validates its own step,
+	 * and the last step submits after validating every step.
+	 *
 	 * Use `dialogs.form()` for the promise-based form of the same dialog.
 	 */
 	let {
@@ -43,6 +47,9 @@
 		title,
 		description,
 		fields,
+		steps,
+		nextLabel = 'Next',
+		backLabel = 'Back',
 		submitLabel = 'Save',
 		cancelLabel = 'Cancel',
 		intent = 'primary',
@@ -63,6 +70,12 @@
 		description?: string;
 		/** The fields, in order. Declare the array in place (or `as const`) so the value type is inferred from it. */
 		fields: F;
+		/** Split the fields over steps with a step indicator and Back / Next. A field named in no step appears on the last one. Values and their types are unchanged. */
+		steps?: readonly FormStep[];
+		/** Label of the Next button on every step but the last. Defaults to "Next". */
+		nextLabel?: string;
+		/** Label of the Back button. Defaults to "Back". */
+		backLabel?: string;
 		/** Label of the submit button. Defaults to "Save". */
 		submitLabel?: string;
 		/** Label of the cancel button. Defaults to "Cancel". */
@@ -134,6 +147,17 @@
 	let result: FormValues<F> | null = null;
 	let was: boolean | undefined;
 	let seq = 0;
+	// multi-step: the shown step; a field not named in any step belongs to the last one
+	let step = $state(0);
+	// bumped once the fields of a restarted form are on screen, so their attributes are applied (the form is rebuilt from step 1)
+	let painted = $state(0);
+	const last = $derived(steps ? steps.length - 1 : 0);
+	const stepOf = (name: string) => {
+		const i = steps?.findIndex((s) => s.fields.includes(name)) ?? -1;
+		return i < 0 ? last : i;
+	};
+	const onStep = (f: FormField) => !steps || stepOf(f.name) === step;
+	const stepErrors = (i: number) => Object.keys(errors).some((k) => stepOf(k.split('.')[0]) === i);
 
 	const copy = (d: unknown) => (Array.isArray(d) ? [...d] : d);
 	function initial(f: FormField | RowField, v: Record<string, unknown>) {
@@ -172,6 +196,8 @@
 	}
 	function reset() {
 		const v: Record<string, unknown> = {};
+		if (step) void tick().then(() => painted++);
+		step = 0;
 		touched = {};
 		rids = {};
 		uploads = {};
@@ -288,7 +314,7 @@
 	function entries(): Entry[] {
 		const out: Entry[] = [];
 		for (const f of fields) {
-			if (!visible(f)) continue;
+			if (!visible(f) || !onStep(f)) continue;
 			if (f.type !== 'rows') { out.push({ key: f.name, f, tid: testidOf(f), off: disabled(f) }); continue; }
 			out.push({ key: f.name, f, tid: testidOf(f), off: disabled(f), rows: true });
 			(values[f.name] as Record<string, any>[]).forEach((row, i) => {
@@ -313,6 +339,7 @@
 
 	// Not every input forwards ARIA attributes, so state, requiredness and hints are applied to the control here.
 	$effect(() => {
+		void painted;
 		for (const { key, f, tid, rows } of entries()) {
 			if (rows) continue;
 			const msg = errors[key];
@@ -353,33 +380,49 @@
 		(bad ? controlOf(bad.key) : root?.closest('dialog')?.querySelector<HTMLElement>('[data-submit]'))?.focus();
 	}
 
+	/** Messages for the visible, enabled fields that `which` selects: `required`, then `validate`. */
+	async function validate(which: (f: FormField) => boolean) {
+		const found: Record<string, string> = {};
+		const check = async (f: FormField | RowField, key: string, scope: Record<string, any>) => {
+			const v = scope[f.name];
+			if (f.required && unset(f, v)) found[key] = `${f.label} is required`;
+			else {
+				const m = await (f.validate as ((v: unknown, all: Record<string, unknown>) => unknown) | undefined)?.(v, scope);
+				if (m) found[key] = String(m);
+			}
+		};
+		await Promise.all(
+			fields.map(async (f) => {
+				if (!which(f) || !visible(f) || disabled(f)) return;
+				await check(f, f.name, values);
+				if (f.type !== 'rows') return;
+				await Promise.all((values[f.name] as Record<string, any>[]).flatMap((row, i) =>
+					f.fields.filter((sub) => rowVisible(sub, row) && !rowDisabled(sub, row)).map((sub) => check(sub, rowKey(f, i, sub), row))
+				));
+			})
+		);
+		return found;
+	}
+
+	/** Shows step `i` and puts focus on its first field. */
+	async function go(i: number) {
+		step = i;
+		await tick();
+		refocus();
+	}
+
 	async function submit(e?: Event) {
 		e?.preventDefault();
 		if (busy || loading) return;
 		busy = true;
 		formError = undefined;
-		const found: Record<string, string> = {};
+		let found: Record<string, string> = {};
 		let next: FormValues<F> | null = null;
+		const paging = !!steps && step < last;
 		try {
-			const check = async (f: FormField | RowField, key: string, scope: Record<string, any>) => {
-				const v = scope[f.name];
-				if (f.required && unset(f, v)) found[key] = `${f.label} is required`;
-				else {
-					const m = await (f.validate as ((v: unknown, all: Record<string, unknown>) => unknown) | undefined)?.(v, scope);
-					if (m) found[key] = String(m);
-				}
-			};
-			await Promise.all(
-				fields.map(async (f) => {
-					if (!visible(f) || disabled(f)) return;
-					await check(f, f.name, values);
-					if (f.type !== 'rows') return;
-					await Promise.all((values[f.name] as Record<string, any>[]).flatMap((row, i) =>
-						f.fields.filter((sub) => rowVisible(sub, row) && !rowDisabled(sub, row)).map((sub) => check(sub, rowKey(f, i, sub), row))
-					));
-				})
-			);
-			if (!Object.keys(found).length) {
+			// Next checks this step only; the submit checks every step
+			found = await validate(paging ? onStep : () => true);
+			if (!paging && !Object.keys(found).length) {
 				next = $state.snapshot(values) as FormValues<F>;
 				const r = (await onsubmit?.(next)) as FormSubmitResult;
 				Object.assign(found, r?.fieldErrors);
@@ -391,10 +434,14 @@
 		errors = found;
 		busy = false;
 		if (Object.keys(found).length || formError) {
+			// an error on an earlier step: go back to it
+			const bad = fields.find((f) => Object.keys(found).some((k) => k === f.name || k.startsWith(`${f.name}.`)));
+			if (bad && steps) step = stepOf(bad.name);
 			await tick();
 			focusInvalid();
 			return;
 		}
+		if (paging) return go(step + 1);
 		result = next;
 		open = false; // close natively first so focus returns to the opener; `onclose` then reports
 	}
@@ -494,10 +541,17 @@
 >
 	<div bind:this={root} class="body">
 		{#if description}<p class="desc" id={descId}>{description}</p>{/if}
+		{#if steps}
+			<Stepper
+				steps={steps.map((s, i) => ({ id: String(i), label: s.title, description: s.description, error: stepErrors(i) }))}
+				bind:current={() => step, (i) => void go(i)}
+				clickable={!busy && !loading}
+			/>
+		{/if}
 		<form id={formId} novalidate aria-busy={busy || loading || undefined} onsubmit={submit}>
 			<fieldset disabled={busy || loading}>
 				{#each fields as f (f.name)}
-					{#if visible(f)}
+					{#if visible(f) && onStep(f)}
 						{#if f.type === 'rows'}
 							{@const rl = rowName(f)}
 							{@const tid = testidOf(f)}
@@ -545,7 +599,14 @@
 	</div>
 	{#snippet footer()}
 		<Button data-testid={testid ? `${testid}-cancel` : undefined} {...cancelAttrs} variant="minimal" intent="neutral" disabled={busy} onclick={() => (open = false)}>{cancelLabel}</Button>
-		<Button data-testid={testid ? `${testid}-submit` : undefined} {...submitAttrs} type="submit" form={formId} loading={busy} disabled={loading} {intent} data-submit>{submitLabel}</Button>
+		{#if steps && step > 0}
+			<Button data-testid={testid ? `${testid}-back` : undefined} variant="outlined" intent="neutral" disabled={busy || loading} onclick={() => go(step - 1)}>{backLabel}</Button>
+		{/if}
+		{#if steps && step < last}
+			<Button data-testid={testid ? `${testid}-next` : undefined} type="submit" form={formId} loading={busy} disabled={loading} {intent} data-submit>{nextLabel}</Button>
+		{:else}
+			<Button data-testid={testid ? `${testid}-submit` : undefined} {...submitAttrs} type="submit" form={formId} loading={busy} disabled={loading} {intent} data-submit>{submitLabel}</Button>
+		{/if}
 	{/snippet}
 </Dialog>
 
