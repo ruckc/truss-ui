@@ -1,3 +1,14 @@
+## [1.26.0](https://github.com/ruckc/truss-ui/compare/v1.25.0...v1.26.0) (2026-11-12)
+
+### Features
+
+* shared startDrag helper ([12af49a](https://github.com/ruckc/truss-ui/commit/12af49a575cf6819606677a68bc7755f748f28c8)), closes [#174](https://github.com/ruckc/truss-ui/issues/174)
+
+### Bug Fixes
+
+* **graph:** keep back-edge and self-loop labels off the cards ([8bb58c5](https://github.com/ruckc/truss-ui/commit/8bb58c5d9c39a682fb1797af166ca4440cde790a)), closes [#175](https://github.com/ruckc/truss-ui/issues/175)
+* robust pointer drags in GridLayout, ReorderList, Tabs, Tree, SplitPane, ImageCompare, Slider, ColorPicker, Shell, FloatingPanel, DataTable ([ef7f6de](https://github.com/ruckc/truss-ui/commit/ef7f6de0ad95a09c77a8971c41c26c1470cb4d15)), closes [#174](https://github.com/ruckc/truss-ui/issues/174)
+
 ## [1.25.0](https://github.com/ruckc/truss-ui/compare/v1.24.0...v1.25.0) (2026-11-12)
 
 ### Features
