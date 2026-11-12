@@ -331,3 +331,27 @@ describe('Scroller, Stat and Prose on the server', () => {
 		assert.doesNotMatch(plain, /class="prose[^"]*"[^>]*style="max-width/);
 	});
 });
+
+describe('Graph static mode on the server', () => {
+	const nodes = [
+		{ id: 'a', label: 'Supply-chain review of everything', subtitle: 'Verify it all', x: 0, y: 0, width: 136 },
+		{ id: 'b', label: 'Done', x: 0, y: 200, width: 136 }
+	];
+	const render1 = (props) => ssr(builders.Graph.component, { nodes, edges: [{ id: 'e', from: 'a', to: 'b' }], ...props }).body;
+	test('interactive={false} with fit="width" renders the fitted box, no controls and no minimap, before any script runs', () => {
+		const html = render1({ interactive: false, fit: 'width', minimap: true });
+		assertSane(html, 'static graph');
+		assert.match(html, /data-static="true"/);
+		assert.doesNotMatch(html, /class="controls[ "]|class="minimap[ "]/);
+		// the box height comes from the content (wrapped card included), not the 480px default
+		const h = Number(/style="[^"]*height: (\d+)px/.exec(html)?.[1]);
+		assert.ok(h > 200 && h < 480, `height ${h}`);
+		assert.match(html, /class="viewport[^"]*"[^>]*transform: translate\(16px, 16px\) scale\(1\)/);  // before measuring, the content is left-aligned: no jump off a narrow screen
+	});
+	test('the default stays interactive with controls, and a wrapped card carries its taller height', () => {
+		const html = render1({});
+		assert.match(html, /class="controls[ "]/);
+		assert.match(html, /data-static="false"/);
+		assert.match(html, /data-id="a"[^>]*height: (?!56px)\d+px/);
+	});
+});
