@@ -287,7 +287,8 @@
 {/if}
 
 <style>
-	.list { display: flex; gap: 2px; border-bottom: 1px solid var(--tr-outline-variant); overflow-x: auto; }
+	/* the rule is an inset shadow over a 1px bottom padding, so the selected underline (bottom: -1px) ends on the padding edge instead of overflowing the scroller */
+	.list { display: flex; gap: 2px; padding-bottom: 1px; box-shadow: inset 0 -1px 0 var(--tr-outline-variant); overflow-x: auto; }
 	[role='tab'] {
 		position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; background: none;
 		color: var(--tr-on-surface-variant); font: 600 var(--tr-text-md) var(--tr-font-sans); white-space: nowrap; cursor: pointer; text-decoration: none;
@@ -303,14 +304,14 @@
 	.tabs[data-fill='true'] > :not(.panel) { flex: none; }
 	.tabs[data-fill='true'] > .panel { flex: 1; min-height: 0; padding: 0; overflow: auto; }
 	.panel:focus-visible { box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
-	[data-variant='pill'] .list { border: 0; gap: 4px; }
+	[data-variant='pill'] .list { padding-bottom: 0; box-shadow: none; gap: 4px; }
 	[data-variant='pill'] [role='tab'] { height: var(--tr-control-h); border-radius: var(--tr-radius-pill); }
 	[data-variant='pill'] [role='tab'][aria-selected='true'] { background: var(--tr-primary-container); color: var(--tr-on-primary-container); }
 	[data-variant='pill'] [role='tab'][aria-selected='true']::after { display: none; }
 
 	/* document variant */
 	.strip { display: flex; align-items: stretch; gap: 2px; border-bottom: 1px solid var(--tr-outline-variant); }
-	[data-variant='document'] .list { flex: 1; min-width: 0; border: 0; gap: 0; scrollbar-width: none; user-select: none; }
+	[data-variant='document'] .list { flex: 1; min-width: 0; padding-bottom: 0; box-shadow: none; gap: 0; scrollbar-width: none; user-select: none; }
 	[data-variant='document'] .list::-webkit-scrollbar { display: none; }
 	.tab { position: relative; display: inline-flex; flex: none; align-items: center; border: 1px solid transparent; border-bottom: 0; border-radius: var(--tr-radius-sm) var(--tr-radius-sm) 0 0; margin-bottom: -1px; }
 	.tab:hover { background: var(--tr-surface-container-high); }
