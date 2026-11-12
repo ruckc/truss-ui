@@ -82,13 +82,16 @@ export type FormField =
 /** The `type` of every field kind. */
 export type FormFieldType = FormField['type'];
 
+/** Option values of a `select`: the literal union when `options` lists some, else `string` (an empty array, e.g. options supplied by `load`, would infer `never`). */
+type OptionValue<O extends readonly { value: string }[]> = [O[number]['value']] extends [never] ? string : O[number]['value'];
+
 type Needed<E, V, Empty> = E extends { required: true } ? V : V | Empty;
 
 /** The value type a single field produces. */
 export type FieldValue<E extends FormField> =
 	E extends { type: 'text' | 'textarea' | 'combobox' | 'date' | 'datetime' } ? string
 	: E extends { type: 'number' | 'duration' } ? Needed<E, number, null>
-	: E extends { type: 'select'; options: infer O extends readonly { value: string }[] } ? Needed<E, O[number]['value'], undefined>
+	: E extends { type: 'select'; options: infer O extends readonly { value: string }[] } ? Needed<E, OptionValue<O>, undefined>
 	: E extends { type: 'multiselect' | 'tags' } ? string[]
 	: E extends { type: 'checkbox' | 'switch' } ? boolean
 	: unknown;
