@@ -1,3 +1,18 @@
+## [1.24.0](https://github.com/ruckc/truss-ui/compare/v1.23.1...v1.24.0) (2026-11-12)
+
+### Features
+
+* **graph:** static scroll-through mode, wrapped card text, small-screen minimap ([50f10b7](https://github.com/ruckc/truss-ui/commit/50f10b79f2e7014636ee0c31d591055cee5f0e29)), closes [#164](https://github.com/ruckc/truss-ui/issues/164) [#165](https://github.com/ruckc/truss-ui/issues/165) [#169](https://github.com/ruckc/truss-ui/issues/169)
+* **table:** sticky first column and header snippets ([8390acc](https://github.com/ruckc/truss-ui/commit/8390accb96edf31daa517b2afed553ad4f22a768)), closes [#170](https://github.com/ruckc/truss-ui/issues/170)
+
+### Bug Fixes
+
+* **code:** DiffFiles and DiffView roots no longer shrink in a scrolling flex column ([50f2965](https://github.com/ruckc/truss-ui/commit/50f2965ae5bcb2a84159c4fe4499582ed188a138)), closes [#159](https://github.com/ruckc/truss-ui/issues/159)
+* **graph:** autoLayout keeps the forward order through cycles ([37c3914](https://github.com/ruckc/truss-ui/commit/37c39143acaff2c5ec7eca8237a609388bdf3811)), closes [#167](https://github.com/ruckc/truss-ui/issues/167)
+* **graph:** spread edge labels so fan-outs do not overlap ([74d57e4](https://github.com/ruckc/truss-ui/commit/74d57e44ec9aef7b02e6a92c85cbfcd64e9bfdcb)), closes [#168](https://github.com/ruckc/truss-ui/issues/168)
+* **graph:** straight TB edges and obstacle-aware step routing ([2781e6d](https://github.com/ruckc/truss-ui/commit/2781e6d410aa9ca05034e2aa12aa7befed026187)), closes [#166](https://github.com/ruckc/truss-ui/issues/166)
+* **tabs:** line underline no longer overflows the tab list ([db3d970](https://github.com/ruckc/truss-ui/commit/db3d970bd5f2a6f498f95e0404c00c677c6b2dd3)), closes [#163](https://github.com/ruckc/truss-ui/issues/163) [#162](https://github.com/ruckc/truss-ui/issues/162)
+
 ## [1.23.1](https://github.com/ruckc/truss-ui/compare/v1.23.0...v1.23.1) (2026-11-12)
 
 ### Bug Fixes
