@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
+	import { startDrag } from '../drag.js';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
@@ -250,23 +251,17 @@
 
 	let cut = $state<string[]>([]);
 	let drag = $state<{ ids: string[]; x: number; y: number; over?: { id: string; pos: DropPosition } } | null>(null);
-	let pending: { id: string; x: number; y: number } | null = null;
+	let stop: (() => void) | undefined;
 	let suppressClick = false;
 
 	function pointerDown(e: PointerEvent, n: TreeNode) {
-		if (!draggable || e.button !== 0 || n.disabled || (e.target as Element).closest('.acts, .tw, .ck')) return;
-		pending = { id: n.id, x: e.clientX, y: e.clientY };
-		window.addEventListener('pointermove', pointerMove);
-		window.addEventListener('pointerup', pointerUp);
-		window.addEventListener('pointercancel', endDrag);
-		window.addEventListener('keydown', dragKey, true);
+		if (!draggable || n.disabled || (e.target as Element).closest('.acts, .tw, .ck')) return;
+		endDrag();
+		stop = startDrag(e, { threshold: 5, cursor: 'grabbing', move: (ev) => pointerMove(ev, n.id), end: (_, cancelled) => (cancelled ? endDrag() : pointerUp()) });
+		if (stop) window.addEventListener('keydown', dragKey, true);
 	}
-	function pointerMove(e: PointerEvent) {
-		if (!pending) return;
-		if (!drag) {
-			if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 5) return;
-			drag = { ids: sourcesFor(pending.id), x: e.clientX, y: e.clientY };
-		}
+	function pointerMove(e: PointerEvent, id: string) {
+		drag ??= { ids: sourcesFor(id), x: e.clientX, y: e.clientY };
 		let over: { id: string; pos: DropPosition } | undefined;
 		const li = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('li[role="treeitem"]');
 		if (li && root.contains(li) && li.dataset.id) {
@@ -293,11 +288,9 @@
 		if (e.key === 'Escape' && drag) { e.preventDefault(); e.stopPropagation(); swallowClick(); endDrag(); announce('Move cancelled'); }
 	}
 	function endDrag() {
-		pending = null;
+		stop?.();
+		stop = undefined;
 		drag = null;
-		window.removeEventListener('pointermove', pointerMove);
-		window.removeEventListener('pointerup', pointerUp);
-		window.removeEventListener('pointercancel', endDrag);
 		window.removeEventListener('keydown', dragKey, true);
 	}
 	$effect(() => endDrag);

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
+	import { startDrag } from '../drag.js';
 	import Icon from '../icons/Icon.svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import MenuButton from './MenuButton.svelte';
@@ -102,7 +103,6 @@
 	let canLeft = $state(false);
 	let canRight = $state(false);
 	let drag = $state<{ id: string; ins: number } | null>(null);
-	let press: { id: string; x: number; started: boolean } | null = null;
 
 	const tabEl = (id: string) => list?.querySelector<HTMLElement>(`[role="tab"][data-id="${CSS.escape(id)}"]`);
 
@@ -174,25 +174,21 @@
 	}
 
 	function onPointerDown(e: PointerEvent, id: string) {
-		if (e.button !== 0 || (e.target as HTMLElement).closest('.close')) return;
-		press = { id, x: e.clientX, started: false };
+		if ((e.target as HTMLElement).closest('.close')) return;
+		stop = startDrag(e, { threshold: 5, cursor: 'grabbing', move: (ev) => onPointerMove(ev, id), end: endPointer });
 	}
-	function onPointerMove(e: PointerEvent) {
-		if (!press || !list) return;
-		if (!press.started) {
-			if (Math.abs(e.clientX - press.x) < 5) return;
-			press.started = true;
-			list.setPointerCapture(e.pointerId);
-		}
-		const mids = [...list.querySelectorAll<HTMLElement>('.tab')].map((n) => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; });
-		drag = { id: press.id, ins: mids.filter((m) => m < e.clientX).length };
+	let stop: (() => void) | undefined;
+	$effect(() => () => stop?.());
+	function onPointerMove(e: PointerEvent, id: string) {
+		const mids = [...list!.querySelectorAll<HTMLElement>('.tab')].map((n) => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; });
+		drag = { id, ins: mids.filter((m) => m < e.clientX).length };
 	}
-	function endPointer() {
-		if (press?.started && drag) {
+	function endPointer(_: PointerEvent, cancelled: boolean) {
+		stop = undefined;
+		if (!cancelled && drag) {
 			const from = tabs.findIndex((t) => t.id === drag!.id);
 			move(drag.id, from < drag.ins ? drag.ins - 1 : drag.ins);
 		}
-		press = null;
 		drag = null;
 	}
 
@@ -235,7 +231,6 @@
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div
 				class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onDocKey} onscroll={measure}
-				onpointermove={onPointerMove} onpointerup={endPointer} onpointercancel={endPointer}
 			>
 				{#each tabs as t, i (t.id)}
 					<ContextMenu items={menuFor(t.id)} label="{t.label} actions">

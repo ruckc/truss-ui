@@ -112,6 +112,8 @@ export { dialogs } from './dialogs.svelte.js';
 export { hotkeys } from './hotkeys.svelte.js';
 export { commands, registerCommand, fuzzyScore } from './commands.svelte.js';
 export { parseCombo, matches, formatCombo, formatShortcut, ariaKeyShortcuts, isApple } from './keys.js';
+export { startDrag } from './drag.js';
+export type { DragOptions } from './drag.js';
 export { isInside, consumeEscape, escapeConsumed } from './popover.js';
 export { openModal, closeModal, showTopLayer, scrollIntoViewIfPossible, observeResize, mediaMatches, watchMedia } from './env.js';
 export type { IconName, IconDef } from './icons/paths.js';

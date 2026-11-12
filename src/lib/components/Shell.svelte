@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { startDrag } from '../drag.js';
 	import Drawer from './Drawer.svelte';
 	import SkipLink from './SkipLink.svelte';
 
@@ -177,15 +178,14 @@
 	});
 
 	function startSheetResize(e: PointerEvent) {
-		const el = e.currentTarget as HTMLElement;
-		el.setPointerCapture(e.pointerId);
-		resizing = true;
-		const y0 = e.clientY, h0 = sheetH;
-		const move = (ev: PointerEvent) => (asideHeight = Math.round(clampH(h0 - (ev.clientY - y0))));
-		const up = () => { resizing = false; el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
-		el.addEventListener('pointermove', move);
-		el.addEventListener('pointerup', up);
+		const h0 = sheetH;
+		stop?.();
+		stop = startDrag(e, { move: (_, __, dy) => (asideHeight = Math.round(clampH(h0 - dy))), end: endResize, cursor: 'row-resize' });
+		resizing = !!stop;
 	}
+	let stop: (() => void) | undefined;
+	$effect(() => () => stop?.());
+	function endResize() { stop = undefined; resizing = false; }
 	function sheetKey(e: KeyboardEvent) {
 		const d = e.key === 'ArrowUp' ? 16 : e.key === 'ArrowDown' ? -16 : 0;
 		if (!d) return;
@@ -195,14 +195,10 @@
 
 	let resizing = $state(false);
 	function startResize(e: PointerEvent) {
-		const el = e.currentTarget as HTMLElement;
-		el.setPointerCapture(e.pointerId);
-		resizing = true;
-		const x0 = e.clientX, w0 = asideWidth;
-		const move = (ev: PointerEvent) => (asideWidth = Math.round(clampW(w0 - (ev.clientX - x0))));
-		const up = () => { resizing = false; el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
-		el.addEventListener('pointermove', move);
-		el.addEventListener('pointerup', up);
+		const w0 = asideWidth;
+		stop?.();
+		stop = startDrag(e, { move: (_, dx) => (asideWidth = Math.round(clampW(w0 - dx))), end: endResize, cursor: 'col-resize' });
+		resizing = !!stop;
 	}
 	function resizeKey(e: KeyboardEvent) {
 		const d = e.key === 'ArrowLeft' ? 16 : e.key === 'ArrowRight' ? -16 : 0;

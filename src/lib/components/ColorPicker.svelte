@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { startDrag } from '../drag.js';
 	import Button from './Button.svelte';
 	import Popover from './Popover.svelte';
 	import { clamp, hsvToRgb, parseHex, rgbToHsv, toHex, type HSV } from '../color.js';
@@ -56,16 +57,16 @@
 
 	function drag(el: HTMLElement | undefined, e: PointerEvent, apply: (fx: number, fy: number) => void) {
 		if (!el || disabled) return;
-		el.setPointerCapture(e.pointerId);
 		const go = (ev: PointerEvent) => {
 			const r = el.getBoundingClientRect();
 			apply(clamp((ev.clientX - r.left) / r.width), clamp((ev.clientY - r.top) / r.height));
 		};
-		go(e);
-		const up = () => { el.removeEventListener('pointermove', go); el.removeEventListener('pointerup', up); };
-		el.addEventListener('pointermove', go);
-		el.addEventListener('pointerup', up);
+		stop?.();
+		stop = startDrag(e, { move: go, end: () => (stop = undefined), target: el, cursor: 'grabbing' });
+		if (stop) go(e);
 	}
+	let stop: (() => void) | undefined;
+	$effect(() => () => stop?.());
 	const step = (e: KeyboardEvent, small: number) => (e.shiftKey ? small * 10 : small);
 
 	function svKey(e: KeyboardEvent) {
