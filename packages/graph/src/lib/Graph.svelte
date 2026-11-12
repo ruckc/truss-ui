@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { Button } from '@ruckc/truss-ui';
+	import { Button, startDrag, type DragOptions } from '@ruckc/truss-ui';
 	import { autoLayout, forceLayout, radialLayout } from './layout.js';
 	import { defaultPorts, opposite, portAnchor, routeEdge, spreadLabels, labelSize, type Anchor, type Rect } from './routing.js';
 	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphLayout, type GraphLayoutOptions, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeKind, type NodeRenderer } from './types.js';
@@ -128,20 +128,24 @@
 		const sc = Math.min(MW / (x1 - x0), MH / (y1 - y0));
 		return { x0, y0, sc, w: (x1 - x0) * sc, h: (y1 - y0) * sc, view: { x: (vx - x0) * sc, y: (vy - y0) * sc, w: vw * sc, h: vh * sc } };
 	});
+	// every drag goes through startDrag; the ones still running are abandoned when the graph unmounts
+	const running = new Set<() => void>();
+	function begin(e: PointerEvent, o: Required<Pick<DragOptions, 'move' | 'end'>> & DragOptions): boolean {
+		const stop = startDrag(e, { ...o, end: (ev, cancelled) => { running.delete(stop!); o.end(ev, cancelled); } });
+		if (stop) running.add(stop);
+		return !!stop;
+	}
+	$effect(() => () => { for (const stop of running) stop(); running.clear(); });
 	function mmPan(e: PointerEvent) {
 		if (!mm) return;
 		const svg = e.currentTarget as SVGSVGElement;
-		svg.setPointerCapture(e.pointerId);
 		const to = (ev: PointerEvent) => {
 			const r = svg.getBoundingClientRect();
 			const gx = mm.x0 + (ev.clientX - r.left) / mm.sc, gy = mm.y0 + (ev.clientY - r.top) / mm.sc;
 			tx = rw / 2 - gx * k;
 			ty = rh / 2 - gy * k;
 		};
-		to(e);
-		const up = () => { svg.removeEventListener('pointermove', to); svg.removeEventListener('pointerup', up); };
-		svg.addEventListener('pointermove', to);
-		svg.addEventListener('pointerup', up);
+		if (begin(e, { move: to, end: () => {}, cursor: 'grabbing' })) to(e);
 	}
 
 	const W = (n: GraphNode) => n.width ?? NODE_W;
@@ -387,12 +391,8 @@
 		selected = []; selectedEdge = undefined;
 		root.focus({ preventScroll: !interactive || !!widthFit }); // a tall static or width-fitted graph must not jump the page when tapped
 		if (!interactive) return; // no pan: the browser scrolls the page
-		const sx = e.clientX, sy = e.clientY, tx0 = tx, ty0 = ty;
-		panning = true;
-		const move = (ev: PointerEvent) => { tx = tx0 + ev.clientX - sx; ty = ty0 + ev.clientY - sy; };
-		const up = () => { panning = false; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-		window.addEventListener('pointermove', move);
-		window.addEventListener('pointerup', up);
+		const tx0 = tx, ty0 = ty;
+		panning = begin(e, { move: (_, dx, dy) => { tx = tx0 + dx; ty = ty0 + dy; }, end: () => (panning = false), cursor: 'grabbing' });
 	}
 
 	// ---- nodes: select + drag. Controls inside custom nodes opt out of dragging.
@@ -406,28 +406,21 @@
 		if (e.shiftKey || e.ctrlKey || e.metaKey) selected = selected.includes(n.id) ? selected.filter((i) => i !== n.id) : [...selected, n.id];
 		else if (!selected.includes(n.id)) selected = [n.id];
 		if (!edit || t.closest(INTERACTIVE)) return;
-		const ids = [...selected], sx = e.clientX, sy = e.clientY;
-		let moved = false;
-		const move = (ev: PointerEvent) => {
-			const dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
-			if (!moved && Math.hypot(dx, dy) * k < 3) return;
-			moved = true;
-			drag = { ids, dx, dy };
-		};
-		const up = () => {
-			window.removeEventListener('pointermove', move);
-			window.removeEventListener('pointerup', up);
-			if (drag) {
+		const ids = [...selected];
+		begin(e, {
+			cursor: 'grabbing',
+			threshold: 3, // a click that barely moves is not a drag, and is not captured
+			move: (_, sx, sy) => { drag = { ids, dx: sx / k, dy: sy / k }; },
+			end: (_, cancelled) => {
 				const d = drag;
+				drag = null;
+				if (!d || cancelled) return;
 				suppressClick = true; // the click that ends a drag is not a node click
 				setTimeout(() => (suppressClick = false));
 				nodes = nodes.map((m) => (d.ids.includes(m.id) ? { ...m, x: Math.round(m.x + d.dx), y: Math.round(m.y + d.dy) } : m));
-				drag = null;
 				onchange?.();
 			}
-		};
-		window.addEventListener('pointermove', move);
-		window.addEventListener('pointerup', up);
+		});
 	}
 	let suppressClick = false, keyMenuAt = -Infinity;
 	// controls inside custom nodes and the node's own badges handle their own clicks
@@ -464,27 +457,26 @@
 		e.stopPropagation();
 		e.preventDefault();
 		const g0 = toGraph(e.clientX, e.clientY);
-		link = { from: n.id, port: p.id, x: g0.x, y: g0.y };
-		const move = (ev: PointerEvent) => {
-			const g = toGraph(ev.clientX, ev.clientY);
-			const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-port-in]');
-			const over = el ? { node: el.dataset.portIn!, port: el.dataset.portId! } : undefined;
-			link = { from: n.id, port: p.id, x: g.x, y: g.y, over: over && valid({ node: n.id, port: p.id }, over) ? over : undefined };
-		};
-		const up = () => {
-			window.removeEventListener('pointermove', move);
-			window.removeEventListener('pointerup', up);
-			const to = link?.over;
-			if (to && !edges.some((x) => x.from === n.id && x.to === to.node && (x.fromPort ?? p.id) === p.id && (x.toPort ?? to.port) === to.port)) {
-				const edge: GraphEdge = { id: `${n.id}.${p.id}->${to.node}.${to.port}`, from: n.id, to: to.node, fromPort: p.id, toPort: to.port };
-				edges = [...edges, edge];
-				onconnect?.(edge);
-				onchange?.();
+		const started = begin(e, {
+			cursor: 'crosshair',
+			move: (ev) => {
+				const g = toGraph(ev.clientX, ev.clientY);
+				const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-port-in]');
+				const over = el ? { node: el.dataset.portIn!, port: el.dataset.portId! } : undefined;
+				link = { from: n.id, port: p.id, x: g.x, y: g.y, over: over && valid({ node: n.id, port: p.id }, over) ? over : undefined };
+			},
+			end: (_, cancelled) => {
+				const to = cancelled ? undefined : link?.over;
+				if (to && !edges.some((x) => x.from === n.id && x.to === to.node && (x.fromPort ?? p.id) === p.id && (x.toPort ?? to.port) === to.port)) {
+					const edge: GraphEdge = { id: `${n.id}.${p.id}->${to.node}.${to.port}`, from: n.id, to: to.node, fromPort: p.id, toPort: to.port };
+					edges = [...edges, edge];
+					onconnect?.(edge);
+					onchange?.();
+				}
+				link = null;
 			}
-			link = null;
-		};
-		window.addEventListener('pointermove', move);
-		window.addEventListener('pointerup', up);
+		});
+		if (started) link = { from: n.id, port: p.id, x: g0.x, y: g0.y };
 	}
 	const linkRoute = $derived.by(() => {
 		if (!link) return null;
