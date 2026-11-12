@@ -231,7 +231,7 @@ test.describe('DiffView: virtual rendering', () => {
 		// a drag that is cancelled (the pointer was taken away) stops following the mouse
 		await h.page.mouse.move(box.x + 5, box.y + box.height * 0.3);
 		await h.page.mouse.down();
-		await ov.dispatchEvent('pointercancel');
+		await ov.evaluate((el) => el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })));
 		const before = await scroller(h).evaluate((el) => el.scrollTop);
 		await h.page.mouse.move(box.x + 5, box.y + box.height * 0.9);
 		expect(await scroller(h).evaluate((el) => el.scrollTop)).toBe(before);

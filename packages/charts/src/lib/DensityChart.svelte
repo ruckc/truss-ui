@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { startDrag } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
 	import { watchFill } from './fill.js';
 	import ColorScale from './ColorScale.svelte';
@@ -304,26 +305,33 @@
 	// ── pointers: drag pans, two pointers pinch
 	const ptrs = new Map<number, { x: number; y: number }>();
 	const spread = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+	const stops = new Map<number, () => void>(); // the running drags, abandoned if the chart unmounts mid-drag
+	$effect(() => () => { for (const stop of stops.values()) stop(); stops.clear(); });
 	function down(e: PointerEvent) {
-		ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		const id = e.pointerId;
+		const stop = startDrag(e, {
+			cursor: 'grabbing',
+			move: (ev) => {
+				const prev = ptrs.get(id)!;
+				if (ptrs.size === 1) {
+					pan(-(ev.clientX - prev.x) / pw, (ev.clientY - prev.y) / ph);
+					ptrs.set(id, { x: ev.clientX, y: ev.clientY });
+				} else {
+					const before = spread();
+					ptrs.set(id, { x: ev.clientX, y: ev.clientY });
+					const [a, b] = [...ptrs.values()];
+					const r = box!.getBoundingClientRect();
+					zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, spread() / (before || 1));
+				}
+			},
+			end: () => { ptrs.delete(id); stops.delete(id); }
+		});
+		if (!stop) return;
+		stops.set(id, stop);
+		ptrs.set(id, { x: e.clientX, y: e.clientY });
 		hover = null;
-		try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
 	}
-	function move(e: PointerEvent) {
-		const prev = ptrs.get(e.pointerId);
-		if (!prev) return hit(e);
-		if (ptrs.size === 1) {
-			pan(-(e.clientX - prev.x) / pw, (e.clientY - prev.y) / ph);
-			ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-		} else {
-			const before = spread();
-			ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-			const [a, b] = [...ptrs.values()];
-			const r = box!.getBoundingClientRect();
-			zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, spread() / (before || 1));
-		}
-	}
-	const up = (e: PointerEvent) => { ptrs.delete(e.pointerId); };
+	const move = (e: PointerEvent) => { if (!ptrs.has(e.pointerId)) hit(e); };
 
 	// ── hit testing: nearest marker when zoomed in, bin count when zoomed out
 	function hit(e: PointerEvent) {
@@ -412,7 +420,7 @@
 		<div
 			class="dc" role="group" tabindex="0" bind:this={box} bind:clientWidth={cw}
 			aria-label="{title ?? 'Density chart'}, {fmtValue(total)} points. Drag or arrow keys pan, wheel or plus and minus zoom, 0 resets the view."
-			onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}
+			onpointerdown={down} onpointermove={move}
 			onpointerleave={() => (hover = null)} onblur={() => (hover = null)} onkeydown={key}
 			ondblclick={(e) => { const r = box!.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); }}
 		>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { startDrag } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
@@ -37,6 +38,8 @@
 
 	let hover = $state<number | null>(null);
 	let drag = $state<{ a: number; b: number } | null>(null);
+	let stop: (() => void) | undefined; // the running brush, abandoned if the chart unmounts mid-drag
+	$effect(() => () => stop?.());
 
 	const clean = $derived(values.filter((v) => Number.isFinite(v)));
 	const want = $derived(bins === 'auto' ? Math.min(60, Math.max(5, Math.ceil(Math.log2(Math.max(clean.length, 1)) + 1))) : bins);
@@ -130,18 +133,25 @@
 				onpointermove={(e) => {
 					const px = e.clientX - e.currentTarget.getBoundingClientRect().left + m.left;
 					hover = Math.min(nb - 1, Math.max(0, Math.floor((toVal(px) - grid.min) / step)));
-					if (drag) drag = { ...drag, b: Math.min(grid.max, Math.max(grid.min, toVal(px))) };
 				}}
 				onpointerdown={(e) => {
-					e.currentTarget.setPointerCapture(e.pointerId);
-					const v = toVal(e.clientX - e.currentTarget.getBoundingClientRect().left + m.left);
-					drag = { a: v, b: v };
-				}}
-				onpointerup={() => {
-					if (!drag) return;
-					const lo = Math.min(drag.a, drag.b), hi = Math.max(drag.a, drag.b);
-					set(Math.abs(X(hi) - X(lo)) < 4 ? null : [snapLo(lo), snapHi(hi)]);
-					drag = null;
+					if (stop) return; // a second finger does not start a second brush
+					const rect = e.currentTarget;
+					const at = (ev: PointerEvent) => toVal(ev.clientX - rect.getBoundingClientRect().left + m.left);
+					const v = at(e);
+					stop = startDrag(e, {
+						cursor: 'col-resize',
+						move: (ev) => { drag = { a: v, b: Math.min(grid.max, Math.max(grid.min, at(ev))) }; },
+						end: (_, cancelled) => {
+							stop = undefined;
+							const d = drag;
+							drag = null;
+							if (!d || cancelled) return;
+							const lo = Math.min(d.a, d.b), hi = Math.max(d.a, d.b);
+							set(Math.abs(X(hi) - X(lo)) < 4 ? null : [snapLo(lo), snapHi(hi)]);
+						}
+					});
+					if (stop) drag = { a: v, b: v };
 				}}
 			/>
 		</svg>
