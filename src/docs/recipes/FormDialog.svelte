@@ -50,6 +50,9 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
     // v.members: Array<{ user: string; level: 'read' | 'write' }>
   }}
 />`;
+	const derive = `{ name: 'name', type: 'text', label: 'Name' },
+{ name: 'slug', type: 'text', label: 'Slug', derive: (all) => slugify(all.name) }
+// slug follows the name until the user edits it; "Reset to derived" then brings it back`;
 	const custom = `<FormDialog bind:open title="Colour" fields={[{ name: 'color', type: 'custom', label: 'Colour' }]} {onsubmit}>
   {#snippet custom({ id, value, set, attrs })}
     <input {id} type="color" value={value ?? '#000000'} oninput={(e) => set(e.currentTarget.value)} {...attrs} />
@@ -104,6 +107,13 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 	Test ids are <code>&lt;prefix&gt;-field-&lt;name&gt;-&lt;row&gt;-&lt;sub&gt;</code> (rows count from 0), plus <code>-add</code> and <code>-remove-&lt;row&gt;</code> on the buttons; an <code>onsubmit</code> <code>fieldErrors</code> key is <code>members.0.user</code>.
 </p>
 <pre><code>{rows}</code></pre>
+
+<h3>Derived fields</h3>
+<p>
+	<code>derive(values)</code> makes a field follow the other values (it is recomputed on every change, in field order) until the user edits it; after that it is left alone and a "Reset to derived" button appears.
+	A value that <code>load</code> provides for a derived field counts as an edit. It works the same in <code>dialogs.form()</code>, and in a row the values are the row's.
+</p>
+<pre><code>{derive}</code></pre>
 
 <h3>Buttons and size</h3>
 <p>
