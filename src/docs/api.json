@@ -2433,6 +2433,15 @@
 		"extends": [],
 		"props": [
 			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the root `.tr-field` element. Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to that root `<div>`, not the input."
+			},
+			{
 				"name": "options",
 				"type": "Option[]",
 				"required": false,
@@ -9095,6 +9104,15 @@
 		"extends": [],
 		"props": [
 			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the root element (merged with `es`). Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to the root `<div>`."
+			},
+			{
 				"name": "title",
 				"type": "string",
 				"required": true,
@@ -9152,6 +9170,15 @@
 		"notes": "",
 		"extends": [],
 		"props": [
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the root element (merged with `pb`). Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to the root `<div>`; the inner bar keeps its own `role` and `aria-*`."
+			},
 			{
 				"name": "value",
 				"type": "number | null",
