@@ -8,6 +8,11 @@
 	const sticky = `<Table caption="Rules" columns={['Tool', 'Mode']} stickyHeader maxHeight="240px">
   {#each rules as r}<tr><td>{r.tool}</td><td>{r.mode}</td></tr>{/each}
 </Table>`;
+	const matrix = `{#snippet run(i)}<a href="/runs/{i}">#{i}</a> <small>10:0{i}</small>{/snippet}
+
+<Table caption="Runs" columns={['Step', { header: run, align: 'end' }, { header: run }]} stickyFirstColumn stickyHeader maxHeight="240px">
+  {#each steps as s}<tr><th scope="row">{s.name}</th>{#each s.runs as r}<td>{r}</td>{/each}</tr>{/each}
+</Table>`;
 </script>
 
 <h2>Recipe: a small table with row actions</h2>
@@ -30,6 +35,15 @@
 	The table sits in a focusable, named region that scrolls horizontally on narrow screens. Set <code>maxHeight</code> with <code>stickyHeader</code> to scroll the rows under a fixed header.
 </p>
 <pre><code>{sticky}</code></pre>
+
+<h2>Recipe: a matrix with a pinned first column and header markup</h2>
+<p>
+	<code>stickyFirstColumn</code> pins the first column (use <code>&lt;th scope="row"&gt;</code> for the row headers) while the rest scrolls sideways; it gets an opaque
+	background and an edge shadow once scrolled, and with <code>stickyHeader</code> the corner cell stays above both axes. A column's <code>header</code> may be a snippet
+	that receives the column index, for a link or a second line; or pass a <code>head</code> snippet that renders every header cell from the column and its index. The cells
+	stay <code>&lt;th scope="col"&gt;</code>.
+</p>
+<pre><code>{matrix}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
