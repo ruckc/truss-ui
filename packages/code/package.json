@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-code",
-	"version": "1.23.0",
+	"version": "1.23.1",
 	"description": "Read-only code blocks, diff and merge views, plus an optional Monaco code editor, styled with Truss UI",
 	"type": "module",
 	"license": "MIT",

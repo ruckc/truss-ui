@@ -1,3 +1,9 @@
+## [1.23.1](https://github.com/ruckc/truss-ui/compare/v1.23.0...v1.23.1) (2026-11-12)
+
+### Bug Fixes
+
+* **sidebar:** no horizontal scrollbar when collapsed ([d2917f8](https://github.com/ruckc/truss-ui/commit/d2917f891ce9e3d4cb0c604b53c9b5e4be490ae9)), closes [#160](https://github.com/ruckc/truss-ui/issues/160)
+
 ## [1.23.0](https://github.com/ruckc/truss-ui/compare/v1.22.0...v1.23.0) (2026-11-12)
 
 ### Features
