@@ -40,6 +40,14 @@
 	] as const;
 	assert<Equal<FormValues<typeof withDefaults>['d'], '' | 'k' | undefined>>();
 
+	// an empty `options` (filled by `load`) infers `string`, not `never`; literal options keep their literals
+	const loaded = [
+		{ name: 'env', type: 'select', label: 'E', options: [] },
+		{ name: 'envReq', type: 'select', label: 'E', required: true, options: [] },
+		{ name: 'lit', type: 'select', label: 'L', options: [{ value: 'a', label: 'A' }] }
+	] as const;
+	assert<Equal<FormValues<typeof loaded>, { env: string | undefined; envReq: string; lit: 'a' | undefined }>>();
+
 	// the declarative component infers it from `fields` written in place, so `onsubmit` is typed
 	const takeString = (_: string) => {};
 	const takeBool = (_: boolean) => {};
@@ -60,6 +68,16 @@
 		if (r) { takeString(r.branch); takeBool(r.push); }
 	}
 	void ask;
+	async function askLoaded() {
+		const r = await dialogs.form({
+			title: 'Env',
+			fields: [{ name: 'env', type: 'select', label: 'Env', required: true, options: [] }],
+			load: async () => ({ values: { env: 'prod' }, fields: { env: { options: [{ value: 'prod', label: 'Prod' }] } } }),
+			onsubmit: (v) => { assert<Equal<typeof v.env, string>>(); }
+		});
+		if (r) takeString(r.env);
+	}
+	void askLoaded;
 </script>
 
 <FormDialog

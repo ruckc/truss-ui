@@ -710,6 +710,56 @@ test.describe('height, rest attributes, allResolved, delete and binary (#153)', 
 		expect(await h.audit()).toEqual([]);
 	});
 
+	test('height="auto" is not squeezed by a clipping flex column parent', async ({ h }) => {
+		await mount(h, {}, { base: big, ours: big + 'x\n', theirs: big + 'y\n', height: 'auto', boxHeight: '300px', flexColumn: true });
+		await expect(h.stage.locator('.mv')).toHaveCSS('flex-shrink', '0');
+		const d = await heights(h);
+		expect(d.root).toBeGreaterThan(500);
+		expect(Math.round(d.scroll)).toBe(Math.round(d.scrollFull));
+		// the other modes keep shrinking (they fill or cap themselves)
+		await mount(h, {}, { base: big, ours: big + 'x\n', theirs: big + 'y\n', boxHeight: '300px', flexColumn: true });
+		await expect(h.stage.locator('.mv')).toHaveCSS('flex-shrink', '1');
+	});
+
+	test('binary: deletable={false} hides Delete file', async ({ h }) => {
+		await mount(h, {}, { base: 'h0', ours: 'h1', theirs: 'h2', binary: true, deletable: false });
+		await expect(h.stage.getByTestId('keep-ours')).toBeVisible();
+		await expect(h.stage.getByTestId('delete-file')).toHaveCount(0);
+		await h.stage.getByTestId('keep-theirs').click();
+		await expect.poll(async () => (await last(h)).resolution).toEqual({ kind: 'keep', side: 'theirs' });
+	});
+
+	test('deleted: a modify/delete conflict offers only Keep modified and Delete file', async ({ h }) => {
+		await mount(h, {}, { base: BASE, ours: OURS, theirs: '', deleted: 'theirs' });
+		await expect(h.stage.getByTestId('modify-delete')).toBeVisible();
+		await expect(h.stage.locator('table')).toHaveCount(0);
+		await expect(h.stage.locator('tr.hunk')).toHaveCount(0);
+		await expect(h.stage.locator('.bin').getByRole('button')).toHaveText(['Keep modified', 'Delete file']);
+		await expect(h.stage.locator('.bin-note')).toHaveText('Theirs deleted this file and ours modified it. Keep the modified file or delete it.');
+		await expect(status(h)).toHaveText('Modified and deleted: choose');
+		expect(await last(h)).toEqual({ result: '', resolved: 0, conflicts: 1, allResolved: false, resolution: undefined });
+		await h.stage.getByTestId('keep-modified').click();
+		await expect(status(h)).toHaveText('Keeping ours');
+		await expect.poll(async () => (await last(h)).resolution).toEqual({ kind: 'keep', side: 'ours' });
+		expect((await last(h)).allResolved).toBe(true);
+		await h.stage.getByTestId('delete-file').click();
+		await expect.poll(async () => (await last(h)).resolution).toEqual({ kind: 'delete' });
+		await h.stage.getByTestId('delete-file').click();
+		await expect.poll(async () => (await last(h)).allResolved).toBe(false);
+		expect(await h.audit()).toEqual([]);
+	});
+
+	test('deleted by ours keeps theirs; labels are used; deletable={false} leaves only Keep modified; load is not called', async ({ h }) => {
+		await h.page.evaluate(() => { (window as any).calls = 0; });
+		await h.mount('MergeView', { theme: 'light', narrow: false, sample: 'conflicts', language: 'none' }, { props: { base: undefined, ours: undefined, theirs: undefined, deleted: 'ours', deletable: false, labels: { ours: 'Mine', theirs: 'Yours' } }, fns: { loadAll: `() => async () => { window.calls++; return { base: '', ours: '', theirs: '' }; }` } });
+		await expect(h.stage.locator('.bin-note')).toHaveText('Mine deleted this file and yours modified it. Keep the modified file or delete it.');
+		await expect(h.stage.locator('.bin').getByRole('button')).toHaveText(['Keep modified']);
+		await h.stage.getByTestId('keep-modified').click();
+		await expect(status(h)).toHaveText('Keeping yours');
+		await expect.poll(async () => (await last(h)).resolution).toEqual({ kind: 'keep', side: 'theirs' });
+		expect(await h.page.evaluate(() => (window as any).calls)).toBe(0);
+	});
+
 	test('binary uses the labels and never calls load', async ({ h }) => {
 		await h.page.evaluate(() => { (window as any).calls = 0; });
 		await h.mount('MergeView', { theme: 'light', narrow: false, sample: 'conflicts', language: 'none' }, { props: { base: undefined, ours: undefined, theirs: undefined, binary: true, labels: { ours: 'Mine', theirs: 'Yours' } }, fns: { loadAll: `() => async () => { window.calls++; return { base: '', ours: '', theirs: '' }; }` } });

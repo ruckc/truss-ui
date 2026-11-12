@@ -15,6 +15,7 @@
 		load,
 		loadAll,
 		boxHeight,
+		flexColumn = false,
 		result = $bindable(''),
 		conflicts = $bindable(0),
 		onresolve,
@@ -33,6 +34,8 @@
 		loadAll?: () => Promise<{ base: string; ours: string; theirs: string }>;
 		/** A fixed height for the wrapper (so `height="fill"` has a parent to fill). */
 		boxHeight?: string;
+		/** Make the wrapper a clipping flex column (as a Panel is), to test the view in a parent whose children can shrink. */
+		flexColumn?: boolean;
 		[attr: string]: unknown;
 		result?: string;
 		conflicts?: number;
