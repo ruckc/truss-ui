@@ -23,8 +23,12 @@
 		connectable = true,
 		editable = true,
 		fitOnMount = true,
+		fit: fitMode = 'both',
+		interactive = true,
+		labelLines = 2,
 		minimap = false,
 		minimapPosition = 'bottom-right',
+		minimapMinWidth = 480,
 		nodeTypes,
 		node,
 		body,
@@ -68,9 +72,17 @@
 		/** Allow moving and deleting. */
 		editable?: boolean;
 		fitOnMount?: boolean;
+		/** What `fit()` and `fitOnMount` fit. `both` (default) fits the whole graph into the box. `width` fits it to the container's width (never enlarging past 100%) and sizes the box's height to the content at that scale, ignoring `height`, so the page scrolls rather than the graph. Re-fits when the container is resized. */
+		fit?: 'both' | 'width';
+		/** Set false for a static, scroll-through graph: no pan, zoom, drag or connect, no controls or minimap, and `touch-action` is left to the browser, so touches and wheels scroll the page. Node clicks (`onnodeclick`), keyboard focus and Enter still work. Pair with `fit="width"` on touch screens. */
+		interactive?: boolean;
+		/** Lines the default card's label and subtitle wrap onto before an ellipsis (default 2; 1 truncates on one line). The card grows to fit, and the layout and edges follow, unless the node sets its own `height`. */
+		labelLines?: number;
 		/** Overview panel showing every node and the current viewport; click or drag it to pan. */
 		minimap?: boolean;
 		minimapPosition?: 'bottom-right' | 'bottom-left';
+		/** The minimap is hidden while the graph is narrower than this many pixels, so it does not cover nodes on phones (default 480). 0 always shows it. */
+		minimapMinWidth?: number;
 		/** Custom node components by `node.type`. Each is a snippet receiving `{ node, selected, dragging, update }` and draws the whole node. */
 		nodeTypes?: Record<string, NodeRenderer>;
 		/** Custom component for every node that has no matching `nodeTypes` entry. */
@@ -93,6 +105,8 @@
 		onnodecontextmenu?: (node: GraphNode, event: MouseEvent | KeyboardEvent) => void;
 	} = $props();
 
+	// a static graph never edits, whatever `editable` says
+	const edit = $derived(editable && interactive);
 	let root: HTMLDivElement;
 	let viewport: HTMLDivElement;
 	let overlay: HTMLDivElement;
@@ -106,7 +120,7 @@
 	// ---- minimap geometry: world bounds = nodes ∪ viewport (so the viewport box is always visible)
 	const MW = 184, MH = 124;
 	const mm = $derived.by(() => {
-		if (!minimap || !rw) return null;
+		if (!minimap || !interactive || !rw || rw < minimapMinWidth) return null;
 		const vx = -tx / k, vy = -ty / k, vw = rw / k, vh = rh / k;
 		let x0 = vx, y0 = vy, x1 = vx + vw, y1 = vy + vh;
 		for (const n of live) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + W(n)); y1 = Math.max(y1, n.y + H(n)); }
@@ -131,7 +145,36 @@
 	}
 
 	const W = (n: GraphNode) => n.width ?? NODE_W;
-	const H = (n: GraphNode) => n.height ?? NODE_H;
+	const H = (n: GraphNode) => n.height ?? autoH(n) ?? NODE_H;
+	// ---- default-card height: label and subtitle wrap to `labelLines` lines, so a long title needs a taller card. Estimated
+	// from character widths (no DOM measuring: SSR-safe, and the layout can use it before anything is rendered).
+	const LABEL_CH = 7.6, LABEL_LH = 18, SUB_CH = 6.4, SUB_LH = 16, CARD_PAD = 20, CARD_INSET = 28;
+	function wrapped(text: string, avail: number, ch: number): number {
+		const per = Math.max(1, Math.floor(avail / ch));
+		let lines = 1, used = 0;
+		for (const word of text.split(/\s+/).filter(Boolean)) {
+			const len = word.length;
+			if (len > per) { lines += used ? 1 : 0; lines += Math.ceil(len / per) - 1; used = len % per || per; }
+			else if (!used) used = len;
+			else if (used + 1 + len <= per) used += 1 + len;
+			else { lines++; used = len; }
+		}
+		return lines;
+	}
+	const heights = new Map<string, number>();
+	function autoH(n: GraphNode): number | undefined {
+		if (rendererOf(n) || (n.shape && n.shape !== 'rect')) return undefined;
+		const w = W(n), key = `${w}|${labelLines}|${n.label}|${n.subtitle ?? ''}`;
+		let h = heights.get(key);
+		if (h === undefined) {
+			const avail = w - CARD_INSET, max = Math.max(1, labelLines);
+			const text = Math.min(max, wrapped(n.label, avail, LABEL_CH)) * LABEL_LH + (n.subtitle ? Math.min(max, wrapped(n.subtitle, avail, SUB_CH)) * SUB_LH : 0);
+			h = Math.max(NODE_H, Math.ceil(text + CARD_PAD));
+			if (heights.size > 2000) heights.clear();
+			heights.set(key, h);
+		}
+		return h === NODE_H ? undefined : h;
+	}
 	const portsOf = (n: GraphNode): GraphPort[] => n.ports ?? defaultPorts(n, direction);
 	// ---- reachability, collapsing, edge-kind filter
 	const adjacency = (from: 'from' | 'to') => {
@@ -178,7 +221,9 @@
 	/** Zoomed far out on a big graph: nodes are drawn as plain tiles without content or ports. */
 	const lod = $derived(big && k < 0.3);
 
-	const shown = $derived(live.map((n) => (drag?.ids.includes(n.id) ? { ...n, x: n.x + drag.dx, y: n.y + drag.dy } : n)));
+	// cards that grew to fit their text carry that height, so edges, routing and the minimap meet the card
+	const sized = (n: GraphNode) => { const h = n.height == null ? autoH(n) : undefined; return h ? { ...n, height: h } : n; };
+	const shown = $derived(live.map((n) => sized(drag?.ids.includes(n.id) ? { ...n, x: n.x + drag.dx, y: n.y + drag.dy } : n)));
 	const byId = $derived(new Map(shown.map((n) => [n.id, n])));
 	const visible = $derived(big ? shown.filter((n) => n.x + W(n) >= vx0 && n.x <= vx1 && n.y + H(n) >= vy0 && n.y <= vy1) : shown);
 	const rects = $derived<Rect[]>(shown.map((n) => ({ id: n.id, x: n.x, y: n.y, w: W(n), h: H(n) })));
@@ -217,12 +262,26 @@
 	/** Zoom and pan so every visible node is in view. */
 	export function fit(padding = 48) {
 		if (!live.length || !root) return;
+		if (widthFit) { ({ k, tx, ty } = widthFit); return; }
 		const { x0, y0, x1, y1 } = bounds();
 		const { width, height: hh } = root.getBoundingClientRect();
 		k = Math.min(1.5, Math.max(minK, Math.min((width - padding * 2) / (x1 - x0), (hh - padding * 2) / (y1 - y0))));
 		tx = (width - (x1 - x0) * k) / 2 - x0 * k;
 		ty = (hh - (y1 - y0) * k) / 2 - y0 * k;
 	}
+	// `fit="width"`: scale to the container's width and size the box to the content, so the page scrolls instead of the graph
+	const WIDTH_PAD = 16;
+	let measured = $state(false);
+	const widthFit = $derived.by(() => {
+		if (fitMode !== 'width' || !live.length || !rw) return null;
+		const { x0, y0, x1, y1 } = bounds();
+		// until the container is measured (server render, first paint) `rw` is a guess: stay at full size, left-aligned
+		const s = measured ? Math.min(1, Math.max(minK, (rw - WIDTH_PAD * 2) / (x1 - x0))) : 1;
+		return { k: s, tx: measured ? (rw - (x1 - x0) * s) / 2 - x0 * s : WIDTH_PAD - x0, ty: WIDTH_PAD - y0 * s, h: Math.ceil((y1 - y0) * s + WIDTH_PAD * 2) };
+	});
+	// what is drawn: the width fit straight from the derived value (so server-rendered markup is already right), else the pan and zoom state
+	const view = $derived(widthFit ?? { k, tx, ty });
+	$effect(() => { if (widthFit) ({ k, tx, ty } = widthFit); });
 	/** Pan (keeping the zoom) so the middle of the graph is in the middle of the view. */
 	export function center() {
 		if (!live.length || !root) return;
@@ -268,11 +327,16 @@
 		if (!opts.pin?.length) requestAnimationFrame(() => { if (root?.isConnected) fit(); });
 	}
 	function computeLayout(pin?: string[]): GraphNode[] {
-		if (layoutMode === 'force') return forceLayout(nodes, edges, { pin });
-		if (layoutMode === 'radial') return radialLayout(nodes, edges, { root: selected[0], pin });
-		return autoLayout(nodes, edges, { direction, pin });
+		// the layout spaces nodes by their size: hand it the card heights (wrapped labels), then keep only the positions
+		const sizedIn = nodes.map(sized);
+		const out = layoutMode === 'force' ? forceLayout(sizedIn, edges, { pin })
+			: layoutMode === 'radial' ? radialLayout(sizedIn, edges, { root: selected[0], pin })
+			: autoLayout(sizedIn, edges, { direction, pin });
+		const orig = new Map(nodes.map((n) => [n.id, n]));
+		return out.map((o) => ({ ...orig.get(o.id)!, x: o.x, y: o.y }));
 	}
 	function zoomAt(factor: number, cx: number, cy: number) {
+		if (!interactive) return;
 		const nk = Math.min(2.5, Math.max(minK, k * factor));
 		tx = cx - (cx - tx) * (nk / k);
 		ty = cy - (cy - ty) * (nk / k);
@@ -288,7 +352,8 @@
 			const r = root.getBoundingClientRect();
 			zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
 		};
-		root.addEventListener('wheel', wheel, { passive: false });
+		measured = true;
+		if (interactive) root.addEventListener('wheel', wheel, { passive: false });
 		if (layoutMode !== 'layered' && nodes.length) nodes = computeLayout();
 		if (fitOnMount) fit();
 		// Popovers a node opens in `fixed` mode would sit inside the transformed canvas, which makes the canvas (not
@@ -316,7 +381,8 @@
 	function bgDown(e: PointerEvent) {
 		if ((e.target as HTMLElement).closest('.node, .controls, .edge-hit, .elabel, .minimap, .legend, .trg-overlay')) return;
 		selected = []; selectedEdge = undefined;
-		root.focus();
+		root.focus({ preventScroll: !interactive }); // a tall static graph must not jump the page when tapped
+		if (!interactive) return; // no pan: the browser scrolls the page
 		const sx = e.clientX, sy = e.clientY, tx0 = tx, ty0 = ty;
 		panning = true;
 		const move = (ev: PointerEvent) => { tx = tx0 + ev.clientX - sx; ty = ty0 + ev.clientY - sy; };
@@ -331,10 +397,11 @@
 		const t = e.target as HTMLElement;
 		if (t.closest('.port')) return;
 		e.stopPropagation();
+		if (!interactive) return; // static: a touch that starts a page scroll must not select; the click does (see nodeClick)
 		selectedEdge = undefined;
 		if (e.shiftKey || e.ctrlKey || e.metaKey) selected = selected.includes(n.id) ? selected.filter((i) => i !== n.id) : [...selected, n.id];
 		else if (!selected.includes(n.id)) selected = [n.id];
-		if (!editable || t.closest(INTERACTIVE)) return;
+		if (!edit || t.closest(INTERACTIVE)) return;
 		const ids = [...selected], sx = e.clientX, sy = e.clientY;
 		let moved = false;
 		const move = (ev: PointerEvent) => {
@@ -361,7 +428,11 @@
 	let suppressClick = false, keyMenuAt = -Infinity;
 	// controls inside custom nodes and the node's own badges handle their own clicks
 	const ownsEvent = (e: Event) => !!(e.target as HTMLElement).closest(`.port, .expander, ${INTERACTIVE}`);
-	function nodeClick(e: MouseEvent, n: GraphNode) { if (!suppressClick && !ownsEvent(e)) onnodeclick?.(n, e); }
+	function nodeClick(e: MouseEvent, n: GraphNode) {
+		if (suppressClick || ownsEvent(e)) return;
+		if (!interactive) { selected = [n.id]; selectedEdge = undefined; }
+		onnodeclick?.(n, e);
+	}
 	function nodeDblClick(e: MouseEvent, n: GraphNode) { if (!ownsEvent(e)) onnodedblclick?.(n, e); }
 	function nodeMenu(e: MouseEvent, n: GraphNode) {
 		if (!onnodecontextmenu || ownsEvent(e)) return;
@@ -385,7 +456,7 @@
 	const valid = (from: { node: string; port: string }, to: { node: string; port: string }) =>
 		from.node !== to.node && (isValidConnection?.(from, to) ?? true);
 	function portDown(e: PointerEvent, n: GraphNode, p: GraphPort) {
-		if (!connectable || !editable) return;
+		if (!connectable || !edit) return;
 		e.stopPropagation();
 		e.preventDefault();
 		const g0 = toGraph(e.clientX, e.clientY);
@@ -423,7 +494,7 @@
 	});
 
 	function remove() {
-		if (!editable) return;
+		if (!edit) return;
 		if (selectedEdge) edges = edges.filter((e) => e.id !== selectedEdge);
 		if (selected.length) {
 			edges = edges.filter((e) => !selected.includes(e.from) && !selected.includes(e.to));
@@ -471,10 +542,13 @@
 	}
 	function goTo(n: GraphNode) {
 		selected = [n.id]; selectedEdge = undefined;
+		if (interactive) panInto(n);
+		tick().then(() => root?.querySelector<HTMLElement>(`.node[data-id="${CSS.escape(n.id)}"]`)?.focus());
+	}
+	function panInto(n: GraphNode) {
 		const pad = 32, sx = n.x * k + tx, sy = n.y * k + ty, sw = W(n) * k, sh = H(n) * k;
 		if (sx < pad) tx += pad - sx; else if (sx + sw > rw - pad) tx -= sx + sw - (rw - pad);
 		if (sy < pad) ty += pad - sy; else if (sy + sh > rh - pad) ty -= sy + sh - (rh - pad);
-		tick().then(() => root?.querySelector<HTMLElement>(`.node[data-id="${CSS.escape(n.id)}"]`)?.focus());
 	}
 	function onKey(e: KeyboardEvent) {
 		if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"], .trg-overlay')) return; // typing inside a node, or a card lifted out of one
@@ -488,7 +562,7 @@
 		}
 		const step = e.shiftKey ? 32 : 8;
 		const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-		if (mv && !editable) {
+		if (mv && !edit) {
 			const cur = (e.target as HTMLElement).closest<HTMLElement>('.node')?.dataset.id ?? selected[0];
 			const next = neighbour(cur ? byId.get(cur) : undefined, e.key);
 			if (!next) return;
@@ -500,12 +574,12 @@
 			if (collapsed.includes(id)) expand(id);
 			else if (childrenOf.get(id)?.length) collapse(id);
 			else return;
-		} else if (mv && selected.length && editable) {
+		} else if (mv && selected.length && edit) {
 			nodes = nodes.map((n) => (selected.includes(n.id) ? { ...n, x: n.x + mv[0], y: n.y + mv[1] } : n));
 		} else if (e.key === 'Delete' || e.key === 'Backspace') remove();
-		else if (e.key === '+' || e.key === '=') zoomCenter(1.2);
-		else if (e.key === '-') zoomCenter(1 / 1.2);
-		else if (e.key === '0') fit();
+		else if (interactive && (e.key === '+' || e.key === '=')) zoomCenter(1.2);
+		else if (interactive && e.key === '-') zoomCenter(1 / 1.2);
+		else if (interactive && e.key === '0') fit();
 		else if (e.key === 'Escape') { selected = []; selectedEdge = undefined; }
 		else return;
 		e.preventDefault();
@@ -514,13 +588,13 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
-	{...rest} class={'trg ' + klass} bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning}
-	aria-label={rest['aria-label'] ?? (editable ? 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.' : 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.')}
-	style:height={typeof height === 'number' ? `${height}px` : height}
-	style:--tx={px(tx)} style:--ty={px(ty)} style:--k={k}
+	{...rest} class={'trg ' + klass} bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning} data-static={!interactive}
+	aria-label={rest['aria-label'] ?? (!interactive ? 'Graph. Arrow keys move between nodes, Enter collapses or expands.' : editable ? 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.' : 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.')}
+	style:height={widthFit ? px(widthFit.h) : typeof height === 'number' ? `${height}px` : height}
+	style:--tx={px(view.tx)} style:--ty={px(view.ty)} style:--k={view.k} style:--trg-lines={Math.max(1, labelLines)}
 	onpointerdown={bgDown} onkeydown={onKey}
 >
-	<div class="viewport" bind:this={viewport} style:transform="translate({tx}px, {ty}px) scale({k})">
+	<div class="viewport" bind:this={viewport} style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
 		<svg class="edges" width="1" height="1">
 			<defs>
 				<marker id="trg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -583,7 +657,7 @@
 						<span class="port" data-side={p.side} data-port-in={n.id} data-port-id={p.id} data-hot={link?.over?.node === n.id && link.over.port === p.id}
 							style:left="{a.x - n.x}px" style:top="{a.y - n.y}px"></span>
 					{:else}
-						<span class="port" role="presentation" data-side={p.side} data-connectable={connectable && editable} onpointerdown={(e) => portDown(e, n, p)}
+						<span class="port" role="presentation" data-side={p.side} data-connectable={connectable && edit} onpointerdown={(e) => portDown(e, n, p)}
 							style:left="{a.x - n.x}px" style:top="{a.y - n.y}px"></span>
 					{/if}
 					{#if p.label}<span class="plabel" data-side={p.side} style:left="{a.x - n.x}px" style:top="{a.y - n.y}px">{p.label}</span>{/if}
@@ -632,12 +706,14 @@
 	<!-- node-attached overlays (HoverCard, Popover) are lifted here, outside the transformed canvas -->
 	<div class="trg-overlay" bind:this={overlay}></div>
 
+	{#if interactive}
 	<div class="controls" role="toolbar" aria-label="Graph controls">
 		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Zoom in" onclick={() => zoomCenter(1.2)} />
 		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label="Zoom out" onclick={() => zoomCenter(1 / 1.2)} />
 		<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label="Fit to view" onclick={() => fit()} />
-		{#if editable}<Button variant="minimal" intent="neutral" size="sm" icon="refresh" aria-label="Auto layout" onclick={() => layout()} />{/if}
+		{#if edit}<Button variant="minimal" intent="neutral" size="sm" icon="refresh" aria-label="Auto layout" onclick={() => layout()} />{/if}
 	</div>
+	{/if}
 </div>
 
 <style>
@@ -664,6 +740,8 @@
 	}
 	.trg-overlay { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 	.trg[data-panning='true'] { cursor: grabbing; }
+	/* static: touches and wheels belong to the page, which scrolls through the graph */
+	.trg[data-static='true'] { touch-action: auto; cursor: default; }
 	.trg:focus-visible { box-shadow: var(--tr-focus-ring); border-color: var(--tr-primary); }
 	.viewport { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 	.edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
@@ -739,8 +817,9 @@
 	.custom { width: 100%; min-width: 0; }
 	.custom.fill { height: 100%; }
 	.content { flex: 1; min-width: 0; padding: 0 12px 0 16px; line-height: 1.25; }
-	.label { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tr-on-surface); }
-	.subtitle { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.label, .subtitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--trg-lines, 2); line-clamp: var(--trg-lines, 2); overflow: hidden; overflow-wrap: anywhere; }
+	.label { font-weight: 600; color: var(--tr-on-surface); }
+	.subtitle { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
 
 	.port { position: absolute; z-index: 3; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--tr-surface-container-highest); border: 2px solid var(--tr-outline); box-sizing: border-box; transition: transform var(--tr-dur-fast) var(--tr-ease); }
 	.port[data-connectable='true'] { cursor: crosshair; }

@@ -11291,6 +11291,36 @@
 				"doc": "Fit the whole graph into view when it first appears."
 			},
 			{
+				"name": "fit",
+				"type": "'both' | 'width'",
+				"required": false,
+				"default": "'both'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What `fit()` and `fitOnMount` fit. `both` (default) fits the whole graph into the box. `width` fits it to the container's width (never enlarging past 100%) and sizes the box's height to the content at that scale, ignoring `height`, so the page scrolls rather than the graph. Re-fits when the container is resized."
+			},
+			{
+				"name": "interactive",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Set false for a static, scroll-through graph: no pan, zoom, drag or connect, no controls or minimap, and `touch-action` is left to the browser, so touches and wheels scroll the page. Node clicks (`onnodeclick`), keyboard focus and Enter still work. Pair with `fit=\"width\"` on touch screens."
+			},
+			{
+				"name": "labelLines",
+				"type": "number",
+				"required": false,
+				"default": "2",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lines the default card's label and subtitle wrap onto before an ellipsis (default 2; 1 truncates on one line). The card grows to fit, and the layout and edges follow, unless the node sets its own `height`."
+			},
+			{
 				"name": "minimap",
 				"type": "boolean",
 				"required": false,
@@ -11309,6 +11339,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Corner for the minimap."
+			},
+			{
+				"name": "minimapMinWidth",
+				"type": "number",
+				"required": false,
+				"default": "480",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The minimap is hidden while the graph is narrower than this many pixels, so it does not cover nodes on phones (default 480). 0 always shows it."
 			},
 			{
 				"name": "nodeTypes",
