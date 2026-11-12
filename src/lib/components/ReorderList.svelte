@@ -10,6 +10,12 @@
 	 *
 	 * It is controlled: it never changes `items`. Apply the move in `onreorder(from, to)` (indexes into `items`; `to` is the row's new index).
 	 * Rows are keyed by `getKey` (default `item.id`, else the item itself). The arrow keys move focus between rows.
+	 *
+	 * With `reorderable={false}` it is a plain selectable list (a conversation list, a file list): no grip, move buttons, Alt+Arrow keys or live region.
+	 * Without an `item` snippet each row shows `getLabel`, then `getDescription` under it and `getMeta` at the end, all truncating with an ellipsis.
+	 * `actions` adds trailing buttons per row (delete, rename). They sit beside the pick button, never inside it, so they are separate Tab stops
+	 * and a click on one never selects the row. Give each an accessible name that includes the row, e.g. `aria-label={`Delete ${getLabel(it)}`}`.
+	 * `actionsOn="hover"` shows them only while the row is hovered or focused on a mouse; touch screens and keyboard focus always see them.
 	 */
 	let {
 		items,
@@ -17,6 +23,11 @@
 		getKey = (item: T) => String((item as { id?: unknown } | null)?.id ?? item),
 		getLabel = (item: T) => String((item as { label?: unknown; name?: unknown } | null)?.label ?? (item as { name?: unknown } | null)?.name ?? getKey(item)),
 		item: row,
+		actions,
+		getDescription,
+		getMeta,
+		reorderable = true,
+		actionsOn = 'always',
 		onreorder,
 		onselect,
 		buttons = true,
@@ -33,8 +44,18 @@
 		getKey?: (item: T) => string;
 		/** The row's name in announcements and button labels. Default: `item.label`, else `item.name`, else the key. */
 		getLabel?: (item: T) => string;
-		/** Row content, inside the pick button. Do not put buttons or links in it: it is inside a button. */
-		item: Snippet<[item: T, index: number]>;
+		/** Row content, inside the pick button. Do not put buttons or links in it: it is inside a button. Default: the label, description and meta. */
+		item?: Snippet<[item: T, index: number]>;
+		/** Trailing buttons per row, outside the pick button (so a click never selects). Name each one after the row. */
+		actions?: Snippet<[item: T, index: number]>;
+		/** Secondary text under the label (default rows only). Truncates. */
+		getDescription?: (item: T) => string | undefined;
+		/** Short text at the end of the row, before the actions (default rows only), e.g. the last activity. */
+		getMeta?: (item: T) => string | undefined;
+		/** Allow reordering: grip, move buttons, Alt+Arrow keys and `onreorder`. `false` makes a plain selectable list. */
+		reorderable?: boolean;
+		/** `hover`: on a mouse the actions show only while the row is hovered or focused (touch and keyboard focus always show them). */
+		actionsOn?: 'always' | 'hover';
 		/** The user moved a row (Alt+Up / Alt+Down, a move button, or a drag). Apply it to your array. */
 		onreorder?: (from: number, to: number) => void;
 		/** The user picked a row (click, Enter / Space). Not called for programmatic changes to `selected`. */
@@ -73,7 +94,7 @@
 		const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]');
 		if (!btn) return;
 		const i = items.findIndex((it) => getKey(it) === btn.dataset.pick);
-		if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+		if (reorderable && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
 			e.preventDefault();
 			move(i, i + (e.key === 'ArrowUp' ? -1 : 1), btn.dataset.pick!);
 		} else if (!e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
@@ -105,17 +126,25 @@
 <ul {...rest} class="reorder {klass}" aria-label={label} bind:this={list} onkeydown={onKey}>
 	{#each items as it, i (getKey(it))}
 		{@const key = getKey(it)}
-		<li data-selected={key === selected} data-dragging={drag?.from === i} data-drop={drag && drag.ins === i ? 'before' : drag && drag.ins === items.length && i === items.length - 1 ? 'after' : undefined}>
-			{#if handles}<span class="grip" aria-hidden="true" onpointerdown={(e) => onHandleDown(e, i)}><Icon name="grip" /></span>{/if}
-			<button type="button" class="pick" data-pick={key} aria-current={key === selected ? 'true' : undefined} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" onclick={() => pick(it)}>{@render row(it, i)}</button>
-			{#if buttons}
+		<li data-selected={key === selected} data-actions={actions ? actionsOn : undefined} data-dragging={drag?.from === i} data-drop={drag && drag.ins === i ? 'before' : drag && drag.ins === items.length && i === items.length - 1 ? 'after' : undefined}>
+			{#if reorderable && handles}<span class="grip" aria-hidden="true" onpointerdown={(e) => onHandleDown(e, i)}><Icon name="grip" /></span>{/if}
+			<button type="button" class="pick" data-pick={key} aria-current={key === selected ? 'true' : undefined} aria-keyshortcuts={reorderable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined} onclick={() => pick(it)}>
+				{#if row}{@render row(it, i)}{:else}
+					{@const desc = getDescription?.(it)}
+					{@const meta = getMeta?.(it)}
+					<span class="text"><span class="lbl">{getLabel(it)}</span>{#if desc}<span class="desc">{desc}</span>{/if}</span>
+					{#if meta}<span class="meta">{meta}</span>{/if}
+				{/if}
+			</button>
+			{#if actions}<span class="acts">{@render actions(it, i)}</span>{/if}
+			{#if reorderable && buttons}
 				<button type="button" class="mv" aria-label={`Move ${getLabel(it)} up`} disabled={i === 0} onclick={() => move(i, i - 1, null)}><Icon name="chevron-up" /></button>
 				<button type="button" class="mv" aria-label={`Move ${getLabel(it)} down`} disabled={i === items.length - 1} onclick={() => move(i, i + 1, null)}><Icon name="chevron-down" /></button>
 			{/if}
 		</li>
 	{/each}
 </ul>
-<div class="tr-visually-hidden" role="status" aria-live="polite">{announcement}</div>
+{#if reorderable}<div class="tr-visually-hidden" role="status" aria-live="polite">{announcement}</div>{/if}
 
 <style>
 	.reorder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; user-select: none; }
@@ -129,6 +158,16 @@
 		color: inherit; font: var(--tr-text-md) var(--tr-font-sans); text-align: start; cursor: pointer;
 	}
 	li:not([data-selected='true']) .pick:hover { background: var(--tr-surface-container-high); }
+	.text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+	.lbl, .desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.desc { font-size: var(--tr-text-xs); color: var(--tr-on-surface-variant); }
+	.meta { flex: none; font-size: var(--tr-text-xs); color: var(--tr-on-surface-variant); white-space: nowrap; }
+	li[data-selected='true'] .desc, li[data-selected='true'] .meta { color: inherit; opacity: 0.85; }
+	.acts { flex: none; display: inline-flex; align-items: center; gap: 2px; padding-inline-end: 4px; }
+	@media (hover: hover) and (pointer: fine) {
+		li[data-actions='hover'] .acts { opacity: 0; }
+		li[data-actions='hover']:hover .acts, li[data-actions='hover']:focus-within .acts { opacity: 1; }
+	}
 	.pick:focus-visible, .mv:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.grip { display: inline-flex; align-items: center; justify-content: center; width: 20px; align-self: stretch; color: var(--tr-on-surface-variant); cursor: grab; touch-action: none; }
 	.mv {

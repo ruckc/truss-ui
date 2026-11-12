@@ -8664,8 +8664,8 @@
 		"name": "ReorderList",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
-		"summary": "A list of pickable rows (aria-current) that reorder with Alt+Up/Down, move buttons or a drag handle, announced in a live region. Controlled: apply onreorder(from, to) to your array.",
-		"notes": "A list of rows that can be picked and reordered: a pick button per row (the selected row has `aria-current=\"true\"`), optional move up / move down buttons, a drag handle, and Alt+Up / Alt+Down on the focused row. Every move is announced in a live region. It is controlled: it never changes `items`. Apply the move in `onreorder(from, to)` (indexes into `items`; `to` is the row's new index). Rows are keyed by `getKey` (default `item.id`, else the item itself). The arrow keys move focus between rows.",
+		"summary": "A list of pickable rows (aria-current) that reorder with Alt+Up/Down, move buttons or a drag handle, announced in a live region. Controlled: apply onreorder(from, to) to your array. reorderable={false} makes a plain selectable list with description/meta text and per-row trailing actions (a conversation list).",
+		"notes": "A list of rows that can be picked and reordered: a pick button per row (the selected row has `aria-current=\"true\"`), optional move up / move down buttons, a drag handle, and Alt+Up / Alt+Down on the focused row. Every move is announced in a live region. It is controlled: it never changes `items`. Apply the move in `onreorder(from, to)` (indexes into `items`; `to` is the row's new index). Rows are keyed by `getKey` (default `item.id`, else the item itself). The arrow keys move focus between rows. With `reorderable={false}` it is a plain selectable list (a conversation list, a file list): no grip, move buttons, Alt+Arrow keys or live region. Without an `item` snippet each row shows `getLabel`, then `getDescription` under it and `getMeta` at the end, all truncating with an ellipsis. `actions` adds trailing buttons per row (delete, rename). They sit beside the pick button, never inside it, so they are separate Tab stops and a click on one never selects the row. Give each an accessible name that includes the row, e.g. `aria-label={`Delete ${getLabel(it)}`}`. `actionsOn=\"hover\"` shows them only while the row is hovered or focused on a mouse; touch screens and keyboard focus always see them.",
 		"extends": [],
 		"props": [
 			{
@@ -8709,11 +8709,58 @@
 			{
 				"name": "item",
 				"type": "Snippet<[item: T, index: number]>",
-				"required": true,
+				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Row content, inside the pick button. Do not put buttons or links in it: it is inside a button."
+				"doc": "Row content, inside the pick button. Do not put buttons or links in it: it is inside a button. Default: the label, description and meta."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet<[item: T, index: number]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Trailing buttons per row, outside the pick button (so a click never selects). Name each one after the row."
+			},
+			{
+				"name": "getDescription",
+				"type": "(item: T) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the label (default rows only). Truncates."
+			},
+			{
+				"name": "getMeta",
+				"type": "(item: T) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Short text at the end of the row, before the actions (default rows only), e.g. the last activity."
+			},
+			{
+				"name": "reorderable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allow reordering: grip, move buttons, Alt+Arrow keys and `onreorder`. `false` makes a plain selectable list."
+			},
+			{
+				"name": "actionsOn",
+				"type": "'always' | 'hover'",
+				"required": false,
+				"default": "'always'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`hover`: on a mouse the actions show only while the row is hovered or focused (touch and keyboard focus always show them)."
 			},
 			{
 				"name": "onreorder",

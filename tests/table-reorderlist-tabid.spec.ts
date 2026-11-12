@@ -77,8 +77,9 @@ if (wanted('ReorderList'))
 				const n = c.count as number;
 				await expect(h.stage.getByRole('list', { name: 'Modes' })).toHaveCount(1);
 				await expect(h.stage.locator('.pick')).toHaveCount(n);
-				await expect(h.stage.locator('.grip')).toHaveCount(c.handles ? n : 0);
-				await expect(h.stage.locator('.mv')).toHaveCount(c.buttons ? n * 2 : 0);
+				await expect(h.stage.locator('.grip')).toHaveCount(c.handles && c.reorderable ? n : 0);
+				await expect(h.stage.locator('.mv')).toHaveCount(c.buttons && c.reorderable ? n * 2 : 0);
+				await expect(h.stage.locator('.acts')).toHaveCount(c.actions ? n : 0);
 				if (c.selected === 'b') await expect(pick(h, 'b')).toHaveAttribute('aria-current', 'true');
 				else await expect(h.stage.locator('[aria-current]')).toHaveCount(0);
 				await pick(h, 'a').click();
@@ -168,6 +169,104 @@ if (wanted('ReorderList'))
 			await h.page.mouse.move(g0.x + 5, g0.y + 60, { steps: 3 });
 			await h.page.mouse.up({ button: 'right' });
 			expect(await h.events('reorder')).toHaveLength(2);
+		});
+
+		const sel = { buttons: false, handles: false, selected: 'none', count: 3, reorderable: false, details: true, actions: true, actionsOn: 'always' };
+
+		test('selectable rows: click and keyboard select with aria-current; actions never select; names include the row', async ({ h }) => {
+			await h.mount('ReorderList', sel);
+			await expect(h.stage.locator('.grip, .mv')).toHaveCount(0);
+			await expect(h.stage.getByRole('status')).toHaveCount(0);
+			await expect(pick(h, 'a')).not.toHaveAttribute('aria-keyshortcuts');
+			// a pick button never contains the action buttons
+			await expect(h.stage.locator('.pick button')).toHaveCount(0);
+			await expect(h.stage.getByRole('button', { name: 'Delete Mode B' })).toHaveCount(1);
+			await h.stage.getByRole('button', { name: 'Delete Mode B' }).click();
+			expect((await h.events('delete')).map((e) => e.args)).toEqual([['b']]);
+			await expect(h.stage.locator('[aria-current]')).toHaveCount(0);
+			expect(await h.events('select')).toHaveLength(0);
+			await pick(h, 'a').click();
+			await expect(pick(h, 'a')).toHaveAttribute('aria-current', 'true');
+			await h.stage.getByRole('button', { name: 'Delete Mode C' }).click();
+			await expect(pick(h, 'a')).toHaveAttribute('aria-current', 'true');
+			await expect(pick(h, 'c')).not.toHaveAttribute('aria-current');
+			// keyboard: arrows move, Enter and Space select, Tab reaches the action, Alt+Arrow does not reorder
+			await pick(h, 'a').focus();
+			await h.page.keyboard.press('ArrowDown');
+			await expect(pick(h, 'b')).toBeFocused();
+			await h.page.keyboard.press('Enter');
+			await expect(pick(h, 'b')).toHaveAttribute('aria-current', 'true');
+			await h.page.keyboard.press('ArrowDown');
+			await h.page.keyboard.press('Space');
+			await expect(pick(h, 'c')).toHaveAttribute('aria-current', 'true');
+			await h.page.keyboard.press('Alt+ArrowUp');
+			expect(await h.events('reorder')).toHaveLength(0);
+			await h.page.keyboard.press('Tab');
+			await expect(h.stage.getByRole('button', { name: 'Delete Mode C' })).toBeFocused();
+			await h.page.keyboard.press('Enter');
+			expect((await h.events('delete')).map((e) => e.args)).toEqual([['b'], ['c'], ['c']]);
+			await expect(pick(h, 'c')).toHaveAttribute('aria-current', 'true');
+			expect(await h.audit()).toEqual([]);
+		});
+
+		test('default row shows label, description and meta; long text truncates and actions stay visible at 320px', async ({ h }) => {
+			await h.mount('ReorderList', sel, { width: 320, props: { items: [{ id: 'a', label: 'A very long conversation title that cannot possibly fit on one line at this width' }, { id: 'b', label: 'Short' }] } });
+			const row = h.stage.locator('li').first();
+			await expect(row.locator('.lbl')).toHaveCSS('text-overflow', 'ellipsis');
+			await expect(row.locator('.desc')).toHaveCSS('text-overflow', 'ellipsis');
+			await expect(row.locator('.meta')).toHaveText('2h ago');
+			const over = (sel: string) => row.locator(sel).evaluate((e) => e.scrollWidth > e.clientWidth);
+			expect(await over('.lbl')).toBe(true);
+			expect(await over('.desc')).toBe(true);
+			const li = (await row.boundingBox())!;
+			const del = (await h.stage.getByTestId('del-a').boundingBox())!;
+			expect(del.x + del.width).toBeLessThanOrEqual(li.x + li.width + 0.5);
+			expect(del.x).toBeGreaterThanOrEqual(li.x);
+			await expect(h.stage.getByTestId('del-a')).toBeVisible();
+			expect(await h.stage.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+			expect(await h.audit()).toEqual([]);
+		});
+
+		test('the selected row is highlighted in light and dark themes, with a visible focus ring', async ({ h }) => {
+			await h.mount('ReorderList', { ...sel, selected: 'b' });
+			for (const t of ['light', 'dark'] as const) {
+				await h.theme(t);
+				const bg = (n: string) => h.stage.locator(`li:has([data-pick="${n}"])`).evaluate((e) => getComputedStyle(e).backgroundColor);
+				expect(await bg('b')).not.toBe(await bg('a'));
+				await pick(h, 'a').focus();
+				await h.page.keyboard.press('Shift+Tab');
+				await h.page.keyboard.press('Tab');
+				await expect(pick(h, 'a')).toHaveCSS('box-shadow', /rgb/);
+				expect(await h.audit()).toEqual([]);
+			}
+			await h.theme('system');
+		});
+
+		test('actionsOn="hover" hides actions until hover or focus, keyboard stays reachable', async ({ h }) => {
+			await h.mount('ReorderList', { ...sel, actionsOn: 'hover' });
+			const acts = h.stage.locator('.acts').first();
+			await expect(acts).toHaveCSS('opacity', '0');
+			await h.stage.locator('li').first().hover();
+			await expect(acts).toHaveCSS('opacity', '1');
+			await h.page.mouse.move(0, 0);
+			await expect(acts).toHaveCSS('opacity', '0');
+			await pick(h, 'a').focus();
+			await h.page.keyboard.press('Tab');
+			await expect(h.stage.getByTestId('del-a')).toBeFocused();
+			await expect(acts).toHaveCSS('opacity', '1');
+			// the default is always visible
+			await h.mount('ReorderList', sel);
+			await expect(h.stage.locator('.acts').first()).toHaveCSS('opacity', '1');
+		});
+
+		test('actionsOn="hover" still shows actions on touch screens', async ({ browser }) => {
+			const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 500, height: 700 } });
+			const page = await ctx.newPage();
+			await page.goto(`http://localhost:${process.env.PW_PORT ?? 5199}/__harness`);
+			await page.locator('#stage[data-ready="true"]').waitFor();
+			await page.evaluate((c) => (window as any).__h.mount('ReorderList', c, {}), { ...sel, actionsOn: 'hover' });
+			await expect(page.locator('.acts').first()).toHaveCSS('opacity', '1');
+			await ctx.close();
 		});
 
 		test('default key and label: items without id or label fall back to name, then to the item itself', async ({ h }) => {

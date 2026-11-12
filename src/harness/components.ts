@@ -434,8 +434,19 @@ export const builders: Record<string, Builder> = {
 					clean({
 						buttons: c.buttons,
 						handles: c.handles,
+						reorderable: c.reorderable,
+						actionsOn: c.actionsOn,
 						label: 'Modes',
-						item: rich((m: any) => `<span data-testid="item-${m.id}">${m.label}</span>`),
+						// `details` rows use the default body (label, description, meta); otherwise the caller's own row content
+						item: c.details ? undefined : rich((m: any) => `<span data-testid="item-${m.id}">${m.label}</span>`),
+						getDescription: c.details ? (m: any) => `${m.label} description that is long enough to need an ellipsis in a narrow list` : undefined,
+						getMeta: c.details ? () => '2h ago' : undefined,
+						actions: c.actions
+							? createRawSnippet((it: () => any) => ({
+									render: () => `<button type="button" data-testid="del-${it().id}" aria-label="Delete ${it().label}">x</button>`,
+									setup: (el: Element) => { const id = it().id; (el as HTMLElement).onclick = () => hs.event('delete', [id]); }
+								}))
+							: undefined,
 						onselect: fn('select'),
 						onreorder: (from: number, to: number) => {
 							hs.event('reorder', [from, to]);
