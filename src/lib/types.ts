@@ -40,7 +40,10 @@ export type Column<R> = {
 	/** Renders this column's cells (badges, links, buttons) and only this column's: every other column keeps its default text, with no fallback branch needed. Wins over the table-level `cell` (which replaces rendering for every column and gets the default `text` to fall back on). Display only: sorting, filtering and export keep using the raw value and `format`. */
 	cell?: Snippet<[row: R]>;
 	width?: number;
+	/** Smallest width in px a resize can reach (default 60). */
 	minWidth?: number;
+	/** Largest width in px a resize can reach (default unbounded). Exposed as `aria-valuemax` on the resize handle. */
+	maxWidth?: number;
 	/** Defaults to `end` for number, date and datetime columns. */
 	align?: 'start' | 'end';
 	sortable?: boolean;

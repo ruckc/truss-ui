@@ -111,6 +111,7 @@ export const specs: Record<string, Spec> = {
 		where: (c) => !(c.virtual && c.pagination) && !(c.infinite && c.pagination) && !(c.rows === 0 && (c.tree || c.infinite)),
 		mode: 'pairwise'
 	},
+	DataTableResize: { options: { host: ['plain', 'card', 'dialog', 'drawer', 'aside'], virtual: B, wide: B, pagination: B }, where: (c) => !(c.virtual && c.pagination), mode: 'pairwise' },
 	DataTableOps: { options: { virtual: B, pagination: B, selectable: B, loading: B, stale: B, menu: B, cancel: B, showStatus: B }, where: (c) => !(c.virtual && c.pagination), mode: 'pairwise' },
 	DataTableEdit: { options: { host: ['flex', 'grid', 'fixed'], fill: ['height', 'none'], virtual: B, tree: B, selectable: B, custom: B, count: [5, 200] }, where: (c) => !(c.virtual && c.count === 5), mode: 'pairwise' },
 	DataTableCells: { options: { mode: ['none', 'column', 'table', 'fallback', 'both'] }, mode: 'pairwise' },

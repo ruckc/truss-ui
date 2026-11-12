@@ -27,6 +27,8 @@
 		selectable = false,
 		checked = $bindable([]),
 		columnMenu = false,
+		widths = $bindable({}),
+		oncolumnresize,
 		toolbar,
 		caption,
 		maxHeight = '420px',
@@ -88,6 +90,10 @@
 		checked?: string[];
 		/** Show a column visibility menu. */
 		columnMenu?: boolean;
+		/** Column widths in px by column key, set by resizing (drag or ArrowLeft/ArrowRight on the handle). Bindable; seed it to restore saved widths. A key that is absent uses `Column.width` (default 160). */
+		widths?: Record<string, number>;
+		/** A resize changed a column's width (called on every step of a drag, and on each key press), with the clamped width in px. */
+		oncolumnresize?: (key: Column<T>['key'], width: number) => void;
 		toolbar?: Snippet;
 		caption: string;
 		/**
@@ -167,7 +173,6 @@
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'oncancel'> = $props();
 
 	// ---------- columns / widths
-	let widths = $state<Record<string, number>>({});
 	const w = (c: Column<T>) => widths[c.key] ?? c.width ?? 160;
 	let hidden = $state<string[]>([]);
 	let menuOpen = $state(false);
@@ -392,18 +397,30 @@
 	}
 
 	// ---------- resize
+	let resizing = $state(false);
+	function setWidth(c: Column<T>, want: number) {
+		const v = Math.min(c.maxWidth ?? Infinity, Math.max(c.minWidth ?? 60, want));
+		if (v === w(c)) return;
+		widths[c.key] = v;
+		oncolumnresize?.(c.key, v);
+	}
 	function startResize(e: PointerEvent, c: Column<T>) {
+		if (e.button > 0) return; // primary button, touch or pen contact only
 		const el = e.currentTarget as HTMLElement;
 		el.setPointerCapture(e.pointerId);
-		const x0 = e.clientX, w0 = w(c), min = c.minWidth ?? 60;
-		const move = (ev: PointerEvent) => (widths[c.key] = Math.max(min, w0 + ev.clientX - x0));
-		const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
+		resizing = true; // user-select: none on the table for the length of the drag
+		const x0 = e.clientX, w0 = w(c);
+		const move = (ev: PointerEvent) => setWidth(c, w0 + ev.clientX - x0);
+		const end = () => {
+			resizing = false;
+			for (const t of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'] as const) el.removeEventListener(t, t === 'pointermove' ? move : end);
+		};
 		el.addEventListener('pointermove', move);
-		el.addEventListener('pointerup', up);
+		for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(t, end);
 	}
 	function resizeKey(e: KeyboardEvent, c: Column<T>) {
 		const d = e.key === 'ArrowRight' ? 12 : e.key === 'ArrowLeft' ? -12 : 0;
-		if (d) { e.preventDefault(); widths[c.key] = Math.max(c.minWidth ?? 60, w(c) + d); }
+		if (d) { e.preventDefault(); setWidth(c, w(c) + d); }
 	}
 
 	// ---------- keyboard (index based so it works across the virtual window)
@@ -672,7 +689,7 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" style:max-height={height === 'fill' ? undefined : maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} onscroll={onScroll} data-virtual={virtual}>
+<div class="tr-table-wrap" style:max-height={height === 'fill' ? undefined : maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
 	<table style:width={`${total}px`} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
@@ -718,6 +735,9 @@
 								role="separator"
 								aria-orientation="vertical"
 								aria-label="Resize {c.header} column"
+								aria-valuenow={Math.round(w(c))}
+								aria-valuemin={c.minWidth ?? 60}
+								aria-valuemax={c.maxWidth}
 								tabindex="0"
 								onpointerdown={(e) => startResize(e, c)}
 								onkeydown={(e) => resizeKey(e, c)}
@@ -917,10 +937,13 @@
 	button.head { cursor: pointer; }
 	button.head:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: 2px; }
 	th[data-sortable='true']:hover { background: var(--tr-surface-container-high); }
-	.grip { position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; }
-	.grip::after { content: ''; position: absolute; top: 6px; bottom: 6px; right: 3px; width: 1px; background: var(--tr-outline-variant); }
-	.grip:hover::after, .grip:focus-visible::after { width: 2px; right: 3px; background: var(--tr-primary); }
-	.grip:focus-visible { outline: none; }
+	.tr-table-wrap[data-resizing] { user-select: none; -webkit-user-select: none; cursor: col-resize; }
+	.grip { --gx: 3px; position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+	.grip::after { content: ''; position: absolute; top: 6px; bottom: 6px; right: var(--gx); width: 1px; background: var(--tr-outline-variant); }
+	.grip:hover::after, .grip:focus-visible::after { width: 2px; background: var(--tr-primary); }
+	.grip:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; border-radius: 2px; }
+	/* a finger needs a wider target than a mouse */
+	@media (pointer: coarse) { .grip { --gx: 11px; width: 24px; } }
 
 	/* Heading cell: label + (optional) funnel that opens the column menu */
 	.hc { display: flex; align-items: center; gap: 2px; min-height: var(--tr-row-h-head, 28px); min-width: 0; }
