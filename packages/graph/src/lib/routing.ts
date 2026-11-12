@@ -89,6 +89,8 @@ function bezier(a: Anchor, b: Anchor): Routed {
 
 /** Orthogonal route with short stubs leaving/entering perpendicular to each node side. */
 function orthogonalPoints(a: Anchor, b: Anchor, stub = 24): Pt[] {
+	// facing sides with less than two stubs between them: shrink the stubs to fit, so the route never overshoots into a loop
+	if (a.side === opposite(b.side)) stub = Math.min(stub, Math.max(DIR[a.side].x * (b.x - a.x) + DIR[a.side].y * (b.y - a.y), 0) / 2);
 	const p1 = stubOf(a, stub), q1 = stubOf(b, stub);
 	const mid: Pt[] = [];
 	if (horiz(a.side) && horiz(b.side)) {
@@ -110,7 +112,7 @@ function orthogonalPoints(a: Anchor, b: Anchor, stub = 24): Pt[] {
 			const y = (p1.y + q1.y) / 2;
 			mid.push({ x: p1.x, y }, { x: q1.x, y });
 		} else {
-			const x = Math.abs(a.x - b.x) < 20 ? a.x + 90 : (a.x + b.x) / 2;
+			const x = Math.abs(a.x - b.x) < 20 ? Math.max(a.x, b.x) + 114 : (a.x + b.x) / 2; // aligned back edge: round the side of a default-width node
 			mid.push({ x, y: p1.y }, { x, y: q1.y });
 		}
 	} else if (horiz(a.side)) mid.push({ x: q1.x, y: p1.y });
@@ -200,13 +202,29 @@ function avoidPoints(a: Anchor, b: Anchor, obstacles: Rect[], margin = 14, stub 
 	return simplify([a, ...path.reverse(), b]);
 }
 
-/** Route an edge between two anchors with the chosen method. `obstacles` is only used by `avoid`. */
+/** True when any segment of the polyline passes through the inside of an obstacle (touching the border is fine). */
+function crossesAny(pts: Pt[], obstacles: Rect[]): boolean {
+	for (let i = 1; i < pts.length; i++) {
+		const x0 = Math.min(pts[i - 1].x, pts[i].x), x1 = Math.max(pts[i - 1].x, pts[i].x);
+		const y0 = Math.min(pts[i - 1].y, pts[i].y), y1 = Math.max(pts[i - 1].y, pts[i].y);
+		if (obstacles.some((o) => x1 > o.x + 1 && x0 < o.x + o.w - 1 && y1 > o.y + 1 && y0 < o.y + o.h - 1)) return true;
+	}
+	return false;
+}
+
+/** Orthogonal route that, given obstacles, is re-routed around them whenever the plain route would cross one. */
+function clearPoints(a: Anchor, b: Anchor, obstacles: Rect[]): Pt[] {
+	const p = orthogonalPoints(a, b);
+	return obstacles.length && crossesAny(p, obstacles) ? avoidPoints(a, b, obstacles) ?? p : p;
+}
+
+/** Route an edge between two anchors with the chosen method. `obstacles` is used by `avoid`, and by `step` / `smoothstep` to go around nodes. */
 export function routeEdge(type: EdgeType, a: Anchor, b: Anchor, obstacles: Rect[] = []): Routed {
 	switch (type) {
 		case 'straight':
 			return { d: `M${a.x},${a.y} L${b.x},${b.y}`, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
-		case 'step': { const p = orthogonalPoints(a, b); return { d: pathOf(p, 0), mid: midOf(p) }; }
-		case 'smoothstep': { const p = orthogonalPoints(a, b); return { d: pathOf(p, 12), mid: midOf(p) }; }
+		case 'step': { const p = clearPoints(a, b, obstacles); return { d: pathOf(p, 0), mid: midOf(p) }; }
+		case 'smoothstep': { const p = clearPoints(a, b, obstacles); return { d: pathOf(p, 12), mid: midOf(p) }; }
 		case 'avoid': {
 			const p = avoidPoints(a, b, obstacles) ?? orthogonalPoints(a, b);
 			return { d: pathOf(p, 10), mid: midOf(p) };

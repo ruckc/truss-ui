@@ -182,8 +182,8 @@
 	const byId = $derived(new Map(shown.map((n) => [n.id, n])));
 	const visible = $derived(big ? shown.filter((n) => n.x + W(n) >= vx0 && n.x <= vx1 && n.y + H(n) >= vy0 && n.y <= vy1) : shown);
 	const rects = $derived<Rect[]>(shown.map((n) => ({ id: n.id, x: n.x, y: n.y, w: W(n), h: H(n) })));
-	// obstacle-avoiding routing is O(nodes) per edge: large graphs fall back to the cheap smoothstep router
-	const needsObstacles = $derived(!big && (edgeType === 'avoid' || edges.some((e) => e.type === 'avoid')));
+	// obstacle-aware routing is O(nodes) per edge: large graphs fall back to the cheap, obstacle-blind routers
+	const needsObstacles = $derived(!big);
 	// strings built in script: interpolating them in markup would add unreachable `?? ''` branches
 	const px = (v: number) => `${v}px`;
 	const edgeAria = (e: GraphEdge) => `Edge ${e.from} to ${e.to}`;

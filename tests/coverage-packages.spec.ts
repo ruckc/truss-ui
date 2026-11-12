@@ -121,7 +121,7 @@ test.describe('routing corners', () => {
 		const level = await route(h, 'step', { x: 0, y: 0, side: 'right' }, { x: -100, y: 5, side: 'left' });
 		expect(level.d).toContain('-70');
 		const levelV = await route(h, 'step', { x: 0, y: 0, side: 'bottom' }, { x: 5, y: -100, side: 'top' });
-		expect(levelV.d).toContain('90');
+		expect(levelV.d).toContain('119'); // round the side of a default-width node
 		// a straight edge keeps its endpoints
 		expect((await route(h, 'straight', { x: 1, y: 2, side: 'right' }, { x: 9, y: 4, side: 'left' })).d).toBe('M1,2 L9,4');
 	});

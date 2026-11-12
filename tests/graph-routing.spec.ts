@@ -1,0 +1,139 @@
+import { test, expect, type Harness } from './fixtures';
+
+/** #166 TB routing, #167 cycle-aware layering, #168 edge label overlap: pure layout/routing plus the mounted Graph. */
+type N = { id: string; label: string; x: number; y: number; width?: number; height?: number };
+type E = { id: string; from: string; to: string; label?: string };
+type Anchor = { x: number; y: number; side: string };
+type Pt = { x: number; y: number };
+type Rect = { id?: string; x: number; y: number; w: number; h: number };
+
+const W = 180, H = 56;
+const node = (id: string, extra: Partial<N> = {}): N => ({ id, label: id, x: 0, y: 0, ...extra });
+const edge = (from: string, to: string, label?: string): E => ({ id: `${from}-${to}`, from, to, ...(label ? { label } : {}) });
+const chain = (...ids: string[]) => ids.slice(1).map((id, i) => edge(ids[i], id));
+
+/** Points of a `step` path (straight M/L only). */
+const points = (d: string): Pt[] => [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => ({ x: +m[1], y: +m[2] }));
+/** Segments that run through the inside of a rect (the border may be touched). */
+const crossings = (pts: Pt[], rects: Rect[], ignore: string[] = []) => {
+	const bad: string[] = [];
+	for (let i = 1; i < pts.length; i++) {
+		const x0 = Math.min(pts[i - 1].x, pts[i].x), x1 = Math.max(pts[i - 1].x, pts[i].x);
+		const y0 = Math.min(pts[i - 1].y, pts[i].y), y1 = Math.max(pts[i - 1].y, pts[i].y);
+		for (const r of rects) if (!ignore.includes(r.id!) && x1 > r.x + 1 && x0 < r.x + r.w - 1 && y1 > r.y + 1 && y0 < r.y + r.h - 1) bad.push(`${r.id}@${i}`);
+	}
+	return bad;
+};
+
+const portOf = (h: Harness, n: N, dir: 'LR' | 'TB', kind: 0 | 1) =>
+	h.page.evaluate(([nn, d, k]) => { const r = (window as any).__h.lib.routing; const ps = r.defaultPorts(nn, d); return r.portAnchor(nn, ps[k], ps); }, [n, dir, kind] as const) as Promise<Anchor>;
+
+/** Lay out, then route every edge as `step` with all nodes as obstacles; returns the node map, rects and routed points per edge. */
+async function route(h: Harness, nodes: N[], edges: E[], dir: 'LR' | 'TB', opts: { gapX?: number; gapY?: number } = {}) {
+	const laid = await h.lib<N[]>('graphLayout.autoLayout', nodes, edges, { direction: dir, ...opts });
+	const at = (id: string) => laid.find((n) => n.id === id)!;
+	const rects: Rect[] = laid.map((n) => ({ id: n.id, x: n.x, y: n.y, w: n.width ?? W, h: n.height ?? H }));
+	const paths: Record<string, { pts: Pt[]; d: string }> = {};
+	for (const e of edges) {
+		const d = (await h.lib<{ d: string }>('routing.routeEdge', 'step', await portOf(h, at(e.from), dir, 1), await portOf(h, at(e.to), dir, 0), rects)).d;
+		paths[e.id] = { pts: points(d), d };
+	}
+	return { laid, at, rects, paths };
+}
+
+test.describe('Graph TB routing (#166)', () => {
+	for (const gapX of [90, 40, 20]) {
+		test(`a straight TB chain draws straight lines down (rank gap ${gapX})`, async ({ h }) => {
+			const { paths, laid } = await route(h, ['a', 'b', 'c', 'd'].map((id) => node(id)), chain('a', 'b', 'c', 'd'), 'TB', { gapX });
+			expect(new Set(laid.map((n) => n.x)).size).toBe(1);
+			for (const p of Object.values(paths)) {
+				expect(p.pts).toHaveLength(2); // no stubs, bends or loops
+				expect(p.pts[0].x).toBe(p.pts[1].x);
+				expect(p.pts[1].y).toBeGreaterThan(p.pts[0].y);
+			}
+		});
+	}
+
+	test('the stubs shrink to fit a short rank gap: a straight edge in a 10 unit gap', async ({ h }) => {
+		const r = await h.lib<{ d: string }>('routing.routeEdge', 'smoothstep', { x: 50, y: 0, side: 'bottom' }, { x: 50, y: 10, side: 'top' });
+		expect(r.d).toBe('M50,0 L50,10');
+		const touching = await h.lib<{ d: string }>('routing.routeEdge', 'step', { x: 50, y: 0, side: 'bottom' }, { x: 80, y: 0, side: 'top' });
+		expect(points(touching.d).every((p) => p.y === 0)).toBe(true); // no gap at all: no overshoot either
+	});
+
+	for (const gapX of [90, 40]) {
+		test(`TB fan-out and fan-in go monotonically down with one jog (rank gap ${gapX})`, async ({ h }) => {
+			const fan = await route(h, ['d', 'e', 'f', 'g'].map((id) => node(id)), [edge('d', 'e'), edge('d', 'f'), edge('d', 'g')], 'TB', { gapX });
+			const join = await route(h, ['s', 't', 'u', 'v'].map((id) => node(id)), [edge('s', 'v'), edge('t', 'v'), edge('u', 'v')], 'TB', { gapX });
+			for (const { paths } of [fan, join])
+				for (const p of Object.values(paths)) {
+					const ys = p.pts.map((q) => q.y);
+					expect(ys, p.d).toEqual([...ys].sort((a, b) => a - b)); // never curls back up over a node
+					expect(p.pts.length, p.d).toBeLessThanOrEqual(4); // down, across, down
+				}
+			// the middle child sits straight below its parent
+			expect(fan.paths['d-f'].pts).toHaveLength(2);
+			expect(join.paths['t-v'].pts).toHaveLength(2);
+		});
+	}
+
+	test('no edge segment crosses a node, in LR and TB, with cycles and skip-level edges', async ({ h }) => {
+		const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'i'];
+		const nodes = ids.map((id) => node(id));
+		const edges = [chain(...ids.slice(0, 5)), [edge('a', 'd'), edge('a', 'f'), edge('b', 'g'), edge('e', 'b'), edge('g', 'a'), edge('f', 'i'), edge('i', 'c'), edge('c', 'g')]].flat();
+		for (const dir of ['LR', 'TB'] as const)
+			for (const gapX of [90, 40]) {
+				const { paths, rects } = await route(h, nodes, edges, dir, { gapX });
+				for (const e of edges) expect(crossings(paths[e.id].pts, rects, [e.from, e.to]), `${dir}/${gapX} ${e.id}: ${paths[e.id].d}`).toEqual([]);
+			}
+	});
+
+	test('step and smoothstep detour around an obstacle only when the plain route would cross it', async ({ h }) => {
+		const a = { x: 0, y: 0, side: 'bottom' }, b = { x: 0, y: 300, side: 'top' };
+		const wall = { id: 'w', x: -40, y: 100, w: 80, h: 60 };
+		for (const type of ['step', 'smoothstep']) {
+			const clear = await h.lib<{ d: string }>('routing.routeEdge', type, a, b, [{ id: 'far', x: 500, y: 100, w: 80, h: 60 }]);
+			expect(points(clear.d).every((p) => p.x === 0)).toBe(true);
+			const around = await h.lib<{ d: string }>('routing.routeEdge', type, a, b, [wall]);
+			expect(points(around.d).some((p) => p.x !== 0)).toBe(true);
+		}
+		const stepped = await h.lib<{ d: string }>('routing.routeEdge', 'step', a, b, [wall]);
+		expect(crossings(points(stepped.d), [wall])).toEqual([]);
+		// a sealed-in target has no clear route: the plain one is kept
+		const sealed = await h.lib<{ d: string }>('routing.routeEdge', 'step', a, b, [wall, { id: 's', x: -300, y: 276, w: 600, h: 48 }]);
+		expect(sealed.d).toMatch(/^M0,0/);
+	});
+
+	test('a TB back edge loops round the side of an aligned column instead of along the node border', async ({ h }) => {
+		const r = await h.lib<{ d: string }>('routing.routeEdge', 'step', { x: 0, y: 0, side: 'bottom' }, { x: 5, y: -100, side: 'top' });
+		expect(Math.max(...points(r.d).map((p) => p.x))).toBe(119);
+	});
+});
+
+test.describe('mounted Graph geometry (#166, #167)', () => {
+	/** Edge paths of a mounted graph, in graph units. */
+	const paths = (h: Harness) => h.stage.locator('.edge .line').evaluateAll((els) => els.map((e) => e.getAttribute('d')!));
+
+	test('direction="TB" with smoothstep: straight-down edges are exactly vertical lines', async ({ h }) => {
+		const nodes = ['a', 'b', 'c', 'd'].map((id) => node(id));
+		const edges = chain('a', 'b', 'c', 'd');
+		const laid = await h.lib<N[]>('graphLayout.autoLayout', nodes, edges, { direction: 'TB', gapX: 40 });
+		await h.mount('Graph', { direction: 'TB', edgeType: 'smoothstep' }, { props: { nodes: laid, edges } });
+		const ds = await paths(h);
+		expect(ds).toHaveLength(3);
+		for (const d of ds) { const p = points(d); expect(p).toHaveLength(2); expect(p[0].x).toBe(p[1].x); }
+	});
+
+	test('direction="TB" with a decision fan-out: no edge curls up, and none crosses a node', async ({ h }) => {
+		const nodes = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => node(id));
+		const edges = [...chain('a', 'b', 'c', 'd'), edge('d', 'e'), edge('d', 'f')];
+		const laid = await h.lib<N[]>('graphLayout.autoLayout', nodes, edges, { direction: 'TB', gapX: 40 });
+		await h.mount('Graph', { direction: 'TB', edgeType: 'step' }, { props: { nodes: laid, edges } });
+		const rects = laid.map((n) => ({ id: n.id, x: n.x, y: n.y, w: W, h: H }));
+		for (const [i, d] of (await paths(h)).entries()) {
+			const p = points(d), ys = p.map((q) => q.y);
+			expect(ys, d).toEqual([...ys].sort((a, b) => a - b));
+			expect(crossings(p, rects, [edges[i].from, edges[i].to]), d).toEqual([]);
+		}
+	});
+});
