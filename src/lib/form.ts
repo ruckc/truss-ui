@@ -85,10 +85,30 @@ export type TagsField = Common<string[]> & { type: 'tags'; default?: FormDefault
  */
 export type CustomField = Common<unknown> & { type: 'custom'; default?: FormDefault<unknown> };
 
+/**
+ * A file chooser backed by `FileUpload` (click, keyboard, drag and drop). Value: `File | null` (`File` when `required: true`), or `File[]` with `multiple: true`.
+ * Files that fail `accept`, `maxSize` or `maxFiles` are listed with their error and left out of the value. `required` needs at least one valid file.
+ */
+export type FileField = Common<File | File[] | null> & {
+	type: 'file';
+	/** A file field starts empty. */
+	default?: undefined;
+	/** Accepted types, e.g. `.csv,image/*,application/pdf`. */
+	accept?: string;
+	/** Allow several files; the value is then `File[]`. Default: one file, a new choice replacing the current one. */
+	multiple?: boolean;
+	/** Largest file, in bytes. */
+	maxSize?: number;
+	/** Most files (with `multiple`). */
+	maxFiles?: number;
+	/** Replaces the "Drop files here or browse" text. */
+	prompt?: string;
+};
+
 /** The field kinds that may appear inside a `rows` field (anything but `custom` and nested `rows`). */
 export type RowField =
 	| TextField | TextareaField | NumberField | SelectField | ComboboxField | MultiselectField
-	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField;
+	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField | FileField;
 
 /**
  * Repeatable rows: each row renders `fields` (any field type but `custom` and `rows`), with Add and Remove buttons.
@@ -113,10 +133,24 @@ export type RowsField<S extends readonly RowField[] = readonly RowField[]> = Omi
 	default?: FormDefault<ReadonlyArray<Record<string, any>>>;
 };
 
+/**
+ * Identity helper that keeps a field's literal `name`, `type` and option values, for fields built in shared helper functions:
+ * `const nameField = () => defineField({ name: 'name', type: 'text', label: 'Name', required: true })`.
+ * Without it (or `as const`) a returned object literal widens `name` to `string` and the inferred values lose their keys.
+ */
+export function defineField<const T extends FormField>(field: T): T {
+	return field;
+}
+
+/** `defineField` for a list: keeps the literal names and types, so `FormValues<typeof list>` is exact. Spread it into `fields`. */
+export function defineFields<const F extends readonly FormField[]>(fields: F): F {
+	return fields;
+}
+
 /** One field of a form. `type` selects the control and the value type. */
 export type FormField =
 	| TextField | TextareaField | NumberField | SelectField | ComboboxField | MultiselectField
-	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField | CustomField | RowsField;
+	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField | FileField | CustomField | RowsField;
 
 /** The `type` of every field kind. */
 export type FormFieldType = FormField['type'];
@@ -132,6 +166,8 @@ export type FieldValue<E extends FormField> =
 	: E extends { type: 'number' | 'duration' } ? Needed<E, number, null>
 	: E extends { type: 'select'; options: infer O extends readonly { value: string }[] } ? Needed<E, OptionValue<O>, undefined>
 	: E extends { type: 'multiselect' | 'tags' } ? string[]
+	: E extends { type: 'file'; multiple: true } ? File[]
+	: E extends { type: 'file' } ? Needed<E, File, null>
 	: E extends { type: 'checkbox' | 'switch' } ? boolean
 	: E extends { type: 'rows'; fields: infer S extends readonly RowField[] } ? Array<FormValues<S>>
 	: unknown;

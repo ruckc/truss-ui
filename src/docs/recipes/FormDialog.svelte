@@ -53,6 +53,19 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 	const derive = `{ name: 'name', type: 'text', label: 'Name' },
 { name: 'slug', type: 'text', label: 'Slug', derive: (all) => slugify(all.name) }
 // slug follows the name until the user edits it; "Reset to derived" then brings it back`;
+	const file = `{ name: 'avatar', type: 'file', label: 'Avatar', accept: 'image/*', maxSize: 2_000_000 },        // File | null (File when required)
+{ name: 'attachments', type: 'file', label: 'Attachments', multiple: true, maxFiles: 5 }                // File[]`;
+	const helpers = `import { defineField, defineFields } from '@ruckc/truss-ui';
+
+// shared helpers keep their literal types with defineField (or \`as const\`)
+const nameField = () => defineField({ name: 'name', type: 'text', label: 'Name', required: true });
+const visibility = () => defineFields([
+  nameField(),
+  { name: 'public', type: 'switch', label: 'Public' }
+]);
+
+<FormDialog bind:open title="New" fields={[...visibility(), { name: 'owner', type: 'text', label: 'Owner' }]}
+  onsubmit={(v) => { v.name; v.public; v.owner; /* typed: string, boolean, string */ }} />`;
 	const custom = `<FormDialog bind:open title="Colour" fields={[{ name: 'color', type: 'custom', label: 'Colour' }]} {onsubmit}>
   {#snippet custom({ id, value, set, attrs })}
     <input {id} type="color" value={value ?? '#000000'} oninput={(e) => set(e.currentTarget.value)} {...attrs} />
@@ -64,6 +77,7 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 //   select                                    the options' values | undefined   (undefined = not chosen; '' is just an option value)
 //   multiselect, tags                         string[]
 //   checkbox, switch                          boolean
+//   file                                      File | null   (File with required: true; File[] with multiple: true)
 //   rows                                      Array<{ ...sub-field values }>
 //   custom                                    unknown`;
 </script>
@@ -114,6 +128,20 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
 	A value that <code>load</code> provides for a derived field counts as an edit. It works the same in <code>dialogs.form()</code>, and in a row the values are the row's.
 </p>
 <pre><code>{derive}</code></pre>
+
+<h3>File fields</h3>
+<p>
+	<code>type: 'file'</code> renders a <code>FileUpload</code> drop zone (click, Enter or Space, drop) with <code>accept</code>, <code>multiple</code>, <code>maxSize</code> (bytes) and <code>maxFiles</code>. The value is <code>File | null</code> (<code>File</code> with <code>required</code>), or <code>File[]</code> with <code>multiple</code>.
+	Files that fail the checks are listed with their error and left out of the value, so <code>required</code> needs a valid file. It also works inside rows.
+</p>
+<pre><code>{file}</code></pre>
+
+<h3>Fields from shared helpers</h3>
+<p>
+	The value type is inferred from the literal <code>name</code> and <code>type</code> of the fields. A helper that returns a plain object literal widens them to <code>string</code>, so the values lose their keys.
+	Wrap the field in <code>defineField()</code> (or a list in <code>defineFields()</code>), or end the literal with <code>as const</code>; both are identity functions at runtime.
+</p>
+<pre><code>{helpers}</code></pre>
 
 <h3>Buttons and size</h3>
 <p>

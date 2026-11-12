@@ -6,6 +6,7 @@
 	import DatePicker from './DatePicker.svelte';
 	import DateTimePicker from './DateTimePicker.svelte';
 	import Dialog from './Dialog.svelte';
+	import FileUpload from './FileUpload.svelte';
 	import DurationInput from './DurationInput.svelte';
 	import Input from './Input.svelte';
 	import MultiSelect from './MultiSelect.svelte';
@@ -15,12 +16,13 @@
 	import TagInput from './TagInput.svelte';
 	import Textarea from './Textarea.svelte';
 	import type { DialogIntent } from '../dialogs.svelte.js';
+	import type { UploadItem } from '../types.js';
 	import type { FormButtonAttrs, FormCustomContext, FormField, FormFieldPatch, FormLoadResult, FormLoadValues, FormSubmitResult, FormValues, RowField, RowsField } from '../form.js';
 
 	/**
 	 * A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control
 	 * (`text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`,
-	 * `tags`, `rows` (repeatable rows of any of these), or `custom` through the `custom` snippet) with its label, hint and error.
+	 * `tags`, `file`, `rows` (repeatable rows of any of these), or `custom` through the `custom` snippet) with its label, hint and error.
 	 *
 	 * Submitting (the button, or Enter in a single-line field; Ctrl/Cmd+Enter in a textarea) validates visible, enabled fields
 	 * (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the
@@ -109,7 +111,7 @@
 
 	const blank: Record<FormField['type'], () => unknown> = {
 		text: () => '', textarea: () => '', number: () => null, select: () => undefined, combobox: () => '', multiselect: () => [],
-		checkbox: () => false, switch: () => false, date: () => '', datetime: () => '', duration: () => null, tags: () => [], custom: () => undefined, rows: () => []
+		checkbox: () => false, switch: () => false, date: () => '', datetime: () => '', duration: () => null, tags: () => [], file: () => null, custom: () => undefined, rows: () => []
 	};
 
 	type Entry = { key: string; f: FormField | RowField; tid: string; off: boolean; rows?: boolean };
@@ -125,6 +127,8 @@
 	let touched = $state<Record<string, true>>({});
 	let rids = $state<Record<string, number[]>>({});
 	let rid = 0;
+	// what each `file` field's FileUpload lists (including rejected files), by field key; the value holds only the valid ones
+	let uploads = $state<Record<string, UploadItem[]>>({});
 	let gen = 0;
 	let root = $state<HTMLElement>();
 	let result: FormValues<F> | null = null;
@@ -135,7 +139,7 @@
 	function initial(f: FormField | RowField, v: Record<string, unknown>) {
 		const d: unknown = typeof f.default === 'function' ? (f.default as (all: Record<string, unknown>) => unknown)(v) : f.default;
 		if (f.type === 'rows') return rowsOf(f, (d as Record<string, unknown>[] | undefined) ?? [], false);
-		return d === undefined ? blank[f.type]() : copy(d);
+		return d === undefined ? (f.type === 'file' && f.multiple ? [] : blank[f.type]()) : copy(d);
 	}
 	/** Rows from partial rows (missing keys take the sub-field defaults), padded to `min`; `given` marks provided derived values as edited. */
 	function rowsOf(f: RowsField, partial: readonly Record<string, unknown>[], given: boolean) {
@@ -150,7 +154,8 @@
 		for (const sub of f.fields) row[sub.name] = p?.[sub.name] !== undefined ? copy(p[sub.name]) : initial(sub, row);
 		return row;
 	}
-	const same = (a: unknown, b: unknown) => Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b);
+	const same = (a: unknown, b: unknown): boolean =>
+		Object.is(a, b) || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => (Array.isArray(x) ? same(x, b[i]) : Object.is(x, b[i]))));
 	/** Recomputes every derived field that the user has not edited (in field order, so one may derive from an earlier one). */
 	function sync() {
 		const apply = (scope: Record<string, any>, f: Exclude<FormField, RowsField> | RowField, key: string) => {
@@ -168,6 +173,7 @@
 		const v: Record<string, unknown> = {};
 		touched = {};
 		rids = {};
+		uploads = {};
 		for (const f of fields) v[f.name] = initial(f, v);
 		values = v;
 		sync();
@@ -256,7 +262,7 @@
 		if (!canRemove(f)) return;
 		(values[f.name] as unknown[]).splice(i, 1);
 		rids[f.name].splice(i, 1);
-		for (const rec of [errors, touched] as Record<string, unknown>[]) {
+		for (const rec of [errors, touched, uploads] as Record<string, unknown>[]) {
 			const moved = Object.entries(rec).filter(([k]) => k.startsWith(`${f.name}.`));
 			for (const [k] of moved) delete rec[k];
 			for (const [k, v] of moved) {
@@ -300,6 +306,7 @@
 	function controlOf(name: string): HTMLElement | undefined {
 		const w = root?.querySelector<HTMLElement>(`[data-field="${CSS.escape(name)}"]`);
 		if (w?.dataset.type === 'rows') return w.querySelector<HTMLElement>('[data-rows-add]') ?? undefined;
+		if (w?.dataset.type === 'file') return w.querySelector<HTMLElement>('[role=button]') ?? undefined;
 		return (w?.querySelector<HTMLElement>('input:not([type=hidden]), textarea') ?? w?.querySelector<HTMLElement>('button')) ?? undefined;
 	}
 
@@ -441,6 +448,18 @@
 			<DurationInput label={label(f)} error={err} placeholder={f.placeholder} min={f.min} max={f.max} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'tags'}
 			<TagInput label={label(f)} error={err} placeholder={f.placeholder} allowDuplicates={f.allowDuplicates} disabled={dis} bind:value={() => value, c.put} />
+		{:else if f.type === 'file'}
+			<div class="tr-field">
+				<div class="tr-label">{label(f)}</div>
+				<FileUpload
+					label={label(f)} {hint} accept={f.accept} multiple={f.multiple === true} maxSize={f.maxSize} maxFiles={f.maxFiles} prompt={f.prompt} disabled={dis}
+					bind:files={() => uploads[c.key] ?? [], (items) => {
+						uploads[c.key] = items;
+						const ok = items.filter((x) => x.status !== 'error').map((x) => x.file);
+						c.put(f.multiple ? ok : (ok[0] ?? null));
+					}}
+				/>
+			</div>
 		{:else if custom}
 			{@const cid = `${uid}-${f.name}`}
 			<div class="tr-field">
@@ -457,8 +476,8 @@
 				})}
 			</div>
 		{/if}
-		{#if hint && !['text', 'textarea', 'number', 'checkbox', 'switch'].includes(f.type)}<div class="tr-hint">{hint}</div>{/if}
-		{#if err && ['checkbox', 'switch', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true">{err}</div>{/if}
+		{#if hint && !['text', 'textarea', 'number', 'checkbox', 'switch', 'file'].includes(f.type)}<div class="tr-hint">{hint}</div>{/if}
+		{#if err && ['checkbox', 'switch', 'file', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true">{err}</div>{/if}
 		{#if f.derive && touched[c.key]}
 			<button type="button" class="reset" aria-label="Reset {f.label} to derived" data-testid="{c.tid}-reset" disabled={dis} onclick={c.reset}>Reset to derived</button>
 		{/if}
