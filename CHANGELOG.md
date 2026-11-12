@@ -1,3 +1,17 @@
+## [1.25.0](https://github.com/ruckc/truss-ui/compare/v1.24.0...v1.25.0) (2026-11-12)
+
+### Features
+
+* **form-dialog:** derived fields ([d430369](https://github.com/ruckc/truss-ui/commit/d430369d0d9e15d5ff319d4c5909afb75104ee87))
+* **form-dialog:** repeatable rows ([ce1d724](https://github.com/ruckc/truss-ui/commit/ce1d724c74a864b541c1b8670a68698bbcc4a6f6))
+* FormDialog file field, MenuItem tooltip, defineField helpers ([96a9659](https://github.com/ruckc/truss-ui/commit/96a96592320485c6c6b784bd2390bf9ecf33cb08)), closes [#171](https://github.com/ruckc/truss-ui/issues/171)
+* **graph:** layered layout widens rank gaps to fit edge labels, layout() takes gapX/gapY ([caee5cf](https://github.com/ruckc/truss-ui/commit/caee5cf69b13a7a7e7f2d0313565053e4be831f4)), closes [#172](https://github.com/ruckc/truss-ui/issues/172)
+* **icons:** folder-plus and file-plus ([43c998f](https://github.com/ruckc/truss-ui/commit/43c998f181a41a8acb49f8aa879dbcae51219c85)), closes [#161](https://github.com/ruckc/truss-ui/issues/161)
+
+### Bug Fixes
+
+* **graph:** keep the zoom controls off the nodes with fit="width" ([a99aa02](https://github.com/ruckc/truss-ui/commit/a99aa026b4652725add10a2e388e052d1d9d8312)), closes [#173](https://github.com/ruckc/truss-ui/issues/173)
+
 ## [1.24.0](https://github.com/ruckc/truss-ui/compare/v1.23.1...v1.24.0) (2026-11-12)
 
 ### Features
