@@ -2,8 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLTableAttributes } from 'svelte/elements';
 
-	type Column = string | { header: string; align?: 'start' | 'center' | 'end'; width?: string };
-	type Cell = { header: string; align?: 'start' | 'center' | 'end'; width?: string };
+	type Header = string | Snippet<[number]>;
+	type Column = string | { header: Header; align?: 'start' | 'center' | 'end'; width?: string };
+	type Cell = { header: Header; align?: 'start' | 'center' | 'end'; width?: string };
 
 	/**
 	 * A static, semantic `<table>` styled with tokens, for small read-only data that does not need `DataTable`'s
@@ -13,7 +14,13 @@
 	 * `columns` renders the header row. A column is a string, or `{ header, align, width }`. `align` applies to the header and to
 	 * the body cells of that column (up to 12 columns). For one cell, or for more columns, put `data-align="end"` on the cell.
 	 *
-	 * The table scrolls horizontally inside a focusable region on narrow screens. Set `maxHeight` to scroll vertically as well, and
+	 * A column's `header` may be a Snippet (receiving the column index) for markup such as a link or a second line, or pass `head` to
+ * render every header cell yourself (it receives the column and its index). Either way the cell stays a `<th scope="col">`.
+ *
+ * `stickyFirstColumn` pins the first column while the table scrolls sideways (the row headers of a matrix). With `stickyHeader` the
+ * corner cell sticks on both axes and stays above the rest.
+ *
+ * The table scrolls horizontally inside a focusable region on narrow screens. Set `maxHeight` to scroll vertically as well, and
 	 * `stickyHeader` to keep the header in view while doing so.
 	 */
 	let {
@@ -24,9 +31,11 @@
 		hover = false,
 		borders = 'rows',
 		stickyHeader = false,
+		stickyFirstColumn = false,
 		maxHeight,
 		class: klass = '',
 		children,
+		head,
 		...rest
 	}: {
 		/** The table's accessible name, rendered as a visible `<caption>`. It also names the scroll region. */
@@ -43,6 +52,10 @@
 		borders?: 'rows' | 'all' | 'none';
 		/** Keep the header visible while the table scrolls vertically (needs `maxHeight`, or a parent with a bounded height). */
 		stickyHeader?: boolean;
+		/** Pin the first column (header and body cells) while the table scrolls horizontally. It gets an opaque background, and an edge shadow once scrolled. */
+		stickyFirstColumn?: boolean;
+		/** Render each header cell's content: receives the column (`{ header, align?, width? }`) and its index. Overrides `header`. */
+		head?: Snippet<[Cell, number]>;
 		/** CSS length; the table scrolls vertically past it. */
 		maxHeight?: string;
 		class?: string;
@@ -51,20 +64,21 @@
 	} & Omit<HTMLTableAttributes, 'children' | 'class'> = $props();
 
 	const cols = $derived((columns ?? []).map((c): Cell => (typeof c === 'string' ? { header: c } : c)));
+	let scrolled = $state(false);
 	const style = $derived(
 		[...cols.slice(0, 12).flatMap((c, i) => (c.align ? [`--tr-table-a${i + 1}:${c.align}`] : [])), ...(maxHeight ? [`max-height:${maxHeight}`] : [])].join(';')
 	);
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class={["wrap", klass]} role="region" aria-label={caption} tabindex="0" {style} data-sticky={stickyHeader}>
+<div class={["wrap", klass]} role="region" aria-label={caption} tabindex="0" {style} data-sticky={stickyHeader} data-sticky-col={stickyFirstColumn} data-scrolled={stickyFirstColumn && scrolled} onscroll={(e) => (scrolled = e.currentTarget.scrollLeft !== 0)}>
 	<table {...rest} data-dense={dense} data-striped={striped} data-hover={hover} data-borders={borders}>
 		{#if caption}<caption>{caption}</caption>{/if}
 		{#if cols.length}
 			<thead>
 				<tr>
 					{#each cols as c, i (i)}
-						<th scope="col" data-align={c.align} style:width={c.width}>{c.header}</th>
+						<th scope="col" data-align={c.align} style:width={c.width}>{#if head}{@render head(c, i)}{:else if typeof c.header === 'string'}{c.header}{:else}{@render c.header(i)}{/if}</th>
 					{/each}
 				</tr>
 			</thead>
@@ -81,7 +95,14 @@
 	table :global(th), table :global(td) { padding: 0 12px; height: var(--tr-row-h, 32px); text-align: start; vertical-align: middle; }
 	[data-dense='true'] :global(th), [data-dense='true'] :global(td) { height: calc(var(--tr-row-h, 32px) - 8px); padding: 0 8px; }
 	thead th { height: var(--tr-row-h-head, 28px); background: var(--tr-surface-container); color: var(--tr-on-surface-variant); font-weight: 600; font-size: var(--tr-text-sm); white-space: nowrap; border-bottom: 1px solid var(--tr-outline-variant); }
-	[data-sticky='true'] thead th { position: sticky; top: 0; z-index: 1; }
+	[data-sticky='true'] thead th { position: sticky; top: 0; z-index: 2; }
+	/* sticky first column: opaque so scrolled content never shows through; the corner sits above both axes */
+	[data-sticky-col='true'] :global(tr > :first-child) { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--tr-surface); }
+	[data-sticky-col='true'] thead th:first-child { background: var(--tr-surface-container); z-index: 2; }
+	[data-sticky-col='true'][data-sticky='true'] thead th:first-child { z-index: 3; }
+	[data-sticky-col='true'][data-scrolled='true'] :global(tr > :first-child) { box-shadow: 1px 0 0 var(--tr-outline-variant), 4px 0 8px -2px color-mix(in srgb, var(--tr-on-surface) 25%, transparent); }
+	[data-sticky-col='true'] table[data-striped='true'] :global(tbody tr:nth-child(even) > :first-child) { background: var(--tr-surface-container-low, var(--tr-surface-container)); }
+	[data-sticky-col='true'] table[data-hover='true'] :global(tbody tr:hover > :first-child) { background: var(--tr-surface-container-high); }
 	[data-borders='rows'] :global(tbody tr + tr > *), [data-borders='all'] :global(tbody tr + tr > *) { border-top: 1px solid var(--tr-outline-variant); }
 	[data-borders='all'] :global(td + td), [data-borders='all'] :global(th + th) { border-inline-start: 1px solid var(--tr-outline-variant); }
 	[data-striped='true'] :global(tbody tr:nth-child(even)) { background: var(--tr-surface-container-low, var(--tr-surface-container)); }

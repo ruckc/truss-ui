@@ -8724,7 +8724,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
 		"summary": "A static semantic table styled with tokens: caption, header columns with alignment, dense, striped, hover and border options, an optional sticky header, and horizontal scrolling on small screens. Rows are free-form; use DataTable for sorting, virtualization or a grid keyboard model.",
-		"notes": "A static, semantic `<table>` styled with tokens, for small read-only data that does not need `DataTable`'s virtualization, sorting or keyboard grid. `children` are free-form rows (`<tr>`, `<td>`...) rendered inside the `<tbody>`, so cells can hold buttons, inputs or any markup. `columns` renders the header row. A column is a string, or `{ header, align, width }`. `align` applies to the header and to the body cells of that column (up to 12 columns). For one cell, or for more columns, put `data-align=\"end\"` on the cell. The table scrolls horizontally inside a focusable region on narrow screens. Set `maxHeight` to scroll vertically as well, and `stickyHeader` to keep the header in view while doing so.",
+		"notes": "A static, semantic `<table>` styled with tokens, for small read-only data that does not need `DataTable`'s virtualization, sorting or keyboard grid. `children` are free-form rows (`<tr>`, `<td>`...) rendered inside the `<tbody>`, so cells can hold buttons, inputs or any markup. `columns` renders the header row. A column is a string, or `{ header, align, width }`. `align` applies to the header and to the body cells of that column (up to 12 columns). For one cell, or for more columns, put `data-align=\"end\"` on the cell. A column's `header` may be a Snippet (receiving the column index) for markup such as a link or a second line, or pass `head` to render every header cell yourself (it receives the column and its index). Either way the cell stays a `<th scope=\"col\">`. `stickyFirstColumn` pins the first column while the table scrolls sideways (the row headers of a matrix). With `stickyHeader` the corner cell sticks on both axes and stays above the rest. The table scrolls horizontally inside a focusable region on narrow screens. Set `maxHeight` to scroll vertically as well, and `stickyHeader` to keep the header in view while doing so.",
 		"extends": [
 			"HTMLTableAttributes"
 		],
@@ -8740,12 +8740,12 @@
 			},
 			{
 				"name": "columns",
-				"type": "(string | { header: string; align?: 'start' | 'center' | 'end'; width?: string })[]",
+				"type": "(string | { header: (string | Snippet<[number]>); align?: 'start' | 'center' | 'end'; width?: string })[]",
 				"required": false,
 				"bindable": false,
-				"snippet": false,
+				"snippet": true,
 				"callback": false,
-				"doc": "Header cells. A string, or `{ header, align?, width? }`."
+				"doc": "(string | Snippet<[number]>) cells. A string, or `{ header, align?, width? }`."
 			},
 			{
 				"name": "dense",
@@ -8796,6 +8796,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Keep the header visible while the table scrolls vertically (needs `maxHeight`, or a parent with a bounded height)."
+			},
+			{
+				"name": "stickyFirstColumn",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pin the first column (header and body cells) while the table scrolls horizontally. It gets an opaque background, and an edge shadow once scrolled."
+			},
+			{
+				"name": "head",
+				"type": "Snippet<[({ header: (string | Snippet<[number]>); align?: 'start' | 'center' | 'end'; width?: string }), number]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Render each header cell's content: receives the column (`{ header, align?, width? }`) and its index. Overrides `header`."
 			},
 			{
 				"name": "maxHeight",
