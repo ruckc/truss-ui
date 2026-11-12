@@ -2306,7 +2306,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`description` is shown under the label in the list and linked with `aria-describedby`."
+				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name."
 			},
 			{
 				"name": "loadOptions",
@@ -2655,7 +2655,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`description` is shown under the label in the list and linked with `aria-describedby`. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role=\"group\"` labelled by its heading, and arrow keys skip the heading. Disables every option in the group."
+				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role=\"group\"` labelled by its heading, and arrow keys skip the heading. Disables every option in the group."
 			},
 			{
 				"name": "value",
@@ -2673,7 +2673,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible caption above the control. It names the control unless `ariaLabel` is also set."
+				"doc": "Visible caption above the control. It names the control unless `ariaLabel` or `aria-label` is also set."
 			},
 			{
 				"name": "ariaLabel",
@@ -2683,6 +2683,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Accessible name. Wins over `label` for the name (the `label` then stays as visible text only), so a caption can differ from the stable name that tests and assistive tech use."
+			},
+			{
+				"name": "aria-label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The standard attribute, the same as `ariaLabel`. When both are set, `ariaLabel` wins; either wins over `label` for the name."
 			},
 			{
 				"name": "placeholder",

@@ -32,7 +32,7 @@
 		fieldClass?: string;
 		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`. */
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
-		/** `description` is shown under the label in the list and linked with `aria-describedby`. */
+		/** `description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. */
 		options?: Option[];
 		/** Async source (server search). Receives the query and an AbortSignal for stale requests. */
 		loadOptions?: (query: string, signal: AbortSignal) => Promise<Option[]>;
