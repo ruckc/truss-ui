@@ -131,6 +131,7 @@ export type {
 	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, FileField, CustomField
 } from './form.js';
 export { defineField, defineFields } from './form.js';
+export type { FieldIssue } from './field.js';
 export { parseDuration, formatDuration } from './duration.js';
 export type { DurationUnit } from './duration.js';
 export { parseHex, toHex, contrast } from './color.js';

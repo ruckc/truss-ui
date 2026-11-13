@@ -2,6 +2,7 @@
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import Switch from './Switch.svelte';
+	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	/**
 	 * `class` and any other attribute (`data-*`, `aria-*`, `id`, `name`, ...) are forwarded to the `<input role="spinbutton">` (the control),
@@ -9,7 +10,7 @@
 	 * `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>` instead (its `role` and `aria-label` stay internal).
 	 */
 	let {
-		value = $bindable(null),
+		value: valueProp = $bindable(null),
 		min,
 		max,
 		step = 1,
@@ -17,6 +18,9 @@
 		ariaLabel,
 		hint,
 		error,
+		issues,
+		name,
+		type: _t,
 		placeholder,
 		disabled = false,
 		allowEmpty = true,
@@ -30,7 +34,8 @@
 		fieldAttrs,
 		...rest
 	}: {
-		value?: number | null;
+		/** A number or null. A numeric string (as a `.as('number')` spread provides) is read as that number. */
+		value?: number | string | null;
 		min?: number;
 		max?: number;
 		step?: number;
@@ -39,6 +44,12 @@
 		ariaLabel?: string;
 		hint?: string;
 		error?: string;
+		/** Validation issues (SvelteKit remote `form()`: `issues={f.x.issues()}`). Shown as the error text; the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set. */
+		issues?: FieldIssue[];
+		/** Form field name. A hidden `<input>` carries it with the committed value, so a native form post submits the value (not the display text). */
+		name?: string;
+		/** Ignored (a `.as('number')` spread carries it). */
+		type?: string;
 		placeholder?: string;
 		disabled?: boolean;
 		/** When false, clearing the field commits `min ?? 0` instead of `null`. Defaults to true. */
@@ -51,7 +62,7 @@
 		/** Text shown while a `nullable` field is off. Defaults to "Off". */
 		offLabel?: string;
 		/** What turning a `nullable` field on restores when there is no earlier number to return to. Falls back to `min ?? 0`. */
-		defaultValue?: number;
+		defaultValue?: number | string;
 		/** Fires when a change is committed (blur, Enter, arrow keys, the step buttons), not on every keystroke. */
 		onchange?: (value: number | null) => void;
 		/** Extra class for the outer `.tr-field` wrapper `<div>` (added to `tr-field`). */
@@ -60,7 +71,11 @@
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 	} & Omit<HTMLInputAttributes, 'value' | 'min' | 'max' | 'step' | 'placeholder' | 'disabled' | 'onchange' | 'role' | 'type' | 'onblur' | 'onkeydown' | 'inputmode' | 'bind:value' | 'children'> = $props();
 
+	const toNum = (v: unknown) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+	const value = $derived(toNum(valueProp));
 	const uid = $props.id();
+	const err = $derived(error ?? issueText(issues));
+	const invalid = $derived(!!err || ariaInvalid(rest['aria-invalid']));
 	const id = $derived(idProp ?? uid);
 	const decimals = $derived(String(step).split('.')[1]?.length ?? 0);
 	const norm = (n: number) => {
@@ -73,11 +88,11 @@
 	let last: number | null = null;
 	$effect(() => { text = shown(); });
 	$effect(() => { if (value != null) last = value; });
-	const toggle = (on: boolean) => set(on ? norm(last ?? defaultValue ?? min ?? 0) : null);
+	const toggle = (on: boolean) => set(on ? norm(last ?? toNum(defaultValue) ?? min ?? 0) : null);
 
 	function set(next: number | null) {
 		const changed = next !== value;
-		value = next;
+		valueProp = next;
 		if (changed) onchange?.(next);
 	}
 	function commit() {
@@ -100,9 +115,9 @@
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="nrow">
 	{#if nullable}<Switch bind:checked={() => !off, toggle} {disabled} aria-label="Enable {label ?? ariaLabel ?? 'value'}" />{/if}
-	<div class="tr-control" data-trail="true" data-invalid={!!error} data-disabled={disabled || off}>
+	<div class="tr-control" data-trail="true" data-invalid={invalid} data-disabled={disabled || off}>
 		<input
-			class={['tr-bare', cls]} {id} aria-label={label ? undefined : ariaLabel} {...rest} bind:value={text} {placeholder} disabled={disabled || off} inputmode="decimal" autocomplete="off"
+			class={['tr-bare', cls]} {id} aria-label={label ? undefined : ariaLabel} {...rest} aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], (err || hint) && `${id}-msg`)} bind:value={text} {placeholder} disabled={disabled || off} inputmode="decimal" autocomplete="off"
 			role="spinbutton" aria-valuenow={value ?? undefined} aria-valuetext={off ? offLabel : undefined} aria-valuemin={min} aria-valuemax={max}
 			onblur={commit}
 			onkeydown={(e) => {
@@ -115,7 +130,8 @@
 		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Increase" tabindex={-1} disabled={disabled || off || (max != null && (value ?? 0) >= max)} onclick={() => bump(1)} />
 	</div>
 	</div>
-	{#if error || hint}<div class="tr-hint" data-error={!!error}>{error ?? hint}</div>{/if}
+	{#if name}<input type="hidden" {name} value={value ?? ''} disabled={disabled || off} />{/if}
+	{#if err || hint}<div class="tr-hint" id="{id}-msg" data-error={!!err}>{err ?? hint}</div>{/if}
 </div>
 
 <style>

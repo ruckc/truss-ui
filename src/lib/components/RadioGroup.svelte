@@ -1,8 +1,16 @@
 <script lang="ts">
 	import type { HTMLFieldsetAttributes } from 'svelte/elements';
+	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 	let {
 		options,
 		value = $bindable(),
+		name: nameProp,
+		error,
+		issues,
+		multiple: _m,
+		'aria-invalid': ariaInv,
+		type: _t,
+		defaultValue: _dv,
 		label,
 		orientation = 'vertical',
 		disabled = false,
@@ -15,29 +23,45 @@
 		 */
 		options: { value: string; label: string; description?: string; disabled?: boolean; attrs?: Record<string, string> }[];
 		value?: string;
+		/** The shared `name` of the radios, so a native form post submits the chosen value. With a remote `form()`: `{...f.plan.as('select')}`. Defaults to a generated id. */
+		name?: string;
+		/** Error text under the options (also linked with `aria-describedby`); marks the group invalid. */
+		error?: string;
+		/** Validation issues (SvelteKit remote `form()`: `issues={f.plan.issues()}`). Shown as the error text; `error` wins when both are set. */
+		issues?: FieldIssue[];
+		/** Ignored (a `.as()` spread may carry it). */
+		multiple?: boolean;
+		type?: string;
+		defaultValue?: string;
 		label?: string;
 		orientation?: 'vertical' | 'horizontal';
 		disabled?: boolean;
 		/** Added to the `<fieldset>`. */
 		class?: string;
 	} & Omit<HTMLFieldsetAttributes, 'children' | 'disabled' | 'class'> = $props(); // other attributes (`data-testid`, `id`, ...) go to the `<fieldset>`
-	const name = $props.id();
+	const uid = $props.id();
+	const name = $derived(nameProp ?? uid);
+	const err = $derived(error ?? issueText(issues));
+	const invalid = $derived(!!err || ariaInvalid(ariaInv));
+	const fieldDesc = $derived(describe(rest['aria-describedby'], err && `${uid}-err`));
 	const rootClass = $derived('rg ' + klass);
-	const descId = (v: string) => `${name}-desc-${v}`;
+	const descId = (v: string) => `${uid}-desc-${v}`;
 	/** Our description link, appended to any `aria-describedby` the caller put in `attrs`. */
 	const describedBy = (o: { value: string; description?: string; attrs?: Record<string, string> }) =>
 		[o.attrs?.['aria-describedby'], o.description ? descId(o.value) : undefined].filter(Boolean).join(' ') || undefined;
 </script>
 
-<fieldset {...rest} class={rootClass} data-orientation={orientation} {disabled}>
+<fieldset {...rest} class={rootClass} data-orientation={orientation} data-invalid={invalid} aria-describedby={fieldDesc} {disabled}>
 	{#if label}<legend class="tr-label">{label}</legend>{/if}
 	{#each options as o (o.value)}
 		<label class="opt" data-disabled={o.disabled || disabled} data-desc={!!o.description}>
 			<!-- a template literal is known to be a string, so Svelte adds no unreachable `?? ''` fallback to `value` -->
-			<input {...o.attrs} aria-describedby={describedBy(o)} type="radio" class="native" {name} value={`${o.value}`} bind:group={value} disabled={o.disabled} />
+			<!-- svelte-ignore a11y_role_supports_aria_props_implicit -->
+			<input {...o.attrs} aria-invalid={invalid || undefined} aria-describedby={describedBy(o)} type="radio" class="native" {name} value={`${o.value}`} bind:group={value} disabled={o.disabled} />
 			<span class="dot"></span><span class="text">{o.label}{#if o.description}<small id={descId(o.value)}>{o.description}</small>{/if}</span>
 		</label>
 	{/each}
+	{#if err}<div class="tr-hint" id="{uid}-err" data-error="true">{err}</div>{/if}
 </fieldset>
 
 <style>
