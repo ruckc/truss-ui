@@ -495,7 +495,7 @@ export const builders: Record<string, Builder> = {
 	EmptyState: { component: K.EmptyState, props: (c) => clean({ title: 'Nothing here', icon: c.iconKind ? iconSrc(true, c.iconKind, 'search') : opt(c.icon), intent: c.intent, description: c.description ? 'Try something else.' : undefined, actions: c.actions ? html('<button type="button">Create</button>') : undefined }) },
 	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
 	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, size: c.size }), settle: 80 },
-	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count }), settle: 30 },
+	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count, nav: c.nav, dialog: c.dialog }), settle: 30 },
 
 	// ───────────── visualisation
 	LineChart: { component: LineChart, props: (c) => clean({ x: xs(10, c.dates), series: seriesN(c.series, 10, { nulls: c.nulls }), area: c.area, stacked: c.stacked, zeroBaseline: c.zeroBaseline, directLabels: c.directLabels, title: c.title ? 'Traffic' : undefined, subtitle: c.subtitle ? 'Daily' : undefined }) },
