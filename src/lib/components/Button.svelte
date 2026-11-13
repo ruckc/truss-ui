@@ -125,7 +125,7 @@
 		return () => mo.disconnect();
 	});
 	const collapseCss = $derived(
-		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}] .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }`
+		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}] .label { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }`
 	);
 	const nameAttrs = $derived(collapse ? { 'aria-label': labelText, title: shortcut ? undefined : labelText } : {});
 	const iconPx = $derived(size === 'lg' ? 20 : 16) as 16 | 20;

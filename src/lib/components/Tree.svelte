@@ -443,7 +443,7 @@
 	li > :global(.tr-badge) { flex: none; }
 	.acts { display: inline-flex; flex: none; align-items: center; gap: 2px; visibility: hidden; }
 	li:hover .acts, li:focus-within .acts { visibility: visible; }
-	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.ghost { position: fixed; z-index: 400; pointer-events: none; padding: 2px 10px; border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-highest); color: var(--tr-on-surface); box-shadow: 0 2px 8px rgb(0 0 0 / 0.3); font-size: 0.85em; white-space: nowrap; }
 	.ctxpt { position: fixed; width: 0; height: 0; pointer-events: none; }
 </style>
