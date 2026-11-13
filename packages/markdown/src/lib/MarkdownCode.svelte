@@ -37,7 +37,7 @@
 		<figcaption>
 			<span class="lang">{label}</span>
 			<Tooltip text="Copy code">
-				<Button variant="minimal" size="sm" icon={status === 'Copied' ? 'tick' : 'copy'} aria-label="Copy code" onclick={copy} />
+				<Button variant="minimal" size="sm" icon={status === 'Copied' ? 'tick' : 'copy'} aria-label="Copy code" tooltip={false} onclick={copy} />
 			</Tooltip>
 			<span class="tr-visually-hidden" role="status" aria-live="polite">{status}</span>
 		</figcaption>

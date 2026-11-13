@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Icon from '../icons/Icon.svelte';
+	import type { IconSource } from '../types.js';
 	import type { HTMLAnchorAttributes, HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
 	type Base = {
@@ -8,6 +10,12 @@
 		elevation?: 0 | 1 | 2 | 3;
 		/** Edge-to-edge content above the header and body (an image, video or map); clipped to the card's rounded top corners (the card itself does not clip, so popovers inside it are not cut off). */
 		media?: Snippet;
+		/**
+		 * Reserve the media area with a tinted panel and a centred icon while there is no `media` (an image that has not loaded, a card without a picture). `true` uses the `image` icon; an icon name, definition or snippet picks another. Ignored when `media` is set.
+		 */
+		mediaPlaceholder?: IconSource | true;
+		/** Aspect ratio of the `mediaPlaceholder` panel, as a number (`1.5`) or CSS ratio (`'4 / 3'`). Default `16 / 9`. */
+		mediaAspect?: number | string;
 		header?: Snippet;
 		footer?: Snippet;
 		/** A row of controls pinned to the bottom edge. Safe in a link card: they stay clickable and are not nested in the link. */
@@ -37,6 +45,8 @@
 		href,
 		onclick,
 		media,
+		mediaPlaceholder,
+		mediaAspect = '16 / 9',
 		header,
 		footer,
 		actions,
@@ -56,7 +66,8 @@
 </script>
 
 {#snippet inner()}
-	{#if media}<div class="media">{@render media()}</div>{/if}
+	{#if media}<div class="media">{@render media()}</div>
+	{:else if mediaPlaceholder}<div class="media ph" data-placeholder style:aspect-ratio={mediaAspect}><Icon name={mediaPlaceholder === true ? 'image' : mediaPlaceholder} size={24} /></div>{/if}
 	{#if header}<div class="hd">{@render header()}</div>{/if}
 	{#if children}<div class="bd" data-padding={padding}>{@render children()}</div>{/if}
 {/snippet}
@@ -99,7 +110,8 @@
 	.end :global(:is(a, button, input, select, textarea, summary, [tabindex])) { position: relative; z-index: 1; }
 
 	.media { flex: none; overflow: hidden; border-radius: calc(var(--tr-radius-md) - 1px) calc(var(--tr-radius-md) - 1px) 0 0; line-height: 0; background: var(--tr-surface-container); }
-	.media :global(:is(img, video, picture, canvas, svg)) { display: block; width: 100%; height: auto; }
+	.media :global(:is(img, video, picture, canvas, svg:not(.tr-icon))) { display: block; width: 100%; height: auto; }
+	.ph { display: flex; align-items: center; justify-content: center; color: var(--tr-on-surface-variant); line-height: normal; }
 	.hd, .ft { padding: 8px 12px; background: var(--tr-surface-container); }
 	.hd { border-bottom: 1px solid var(--tr-outline-variant); font-weight: 700; }
 	.ft { border-top: 1px solid var(--tr-outline-variant); }

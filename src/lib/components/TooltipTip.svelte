@@ -10,6 +10,7 @@
 		text,
 		content,
 		shortcut,
+		textHidden = false,
 		placement = 'top'
 	}: {
 		anchor: HTMLElement;
@@ -17,6 +18,8 @@
 		text?: string;
 		content?: Snippet;
 		shortcut?: string;
+		/** Hide `text` from assistive tech (it repeats the anchor's accessible name), so a description built from the tip reads only the rest. */
+		textHidden?: boolean;
 		placement?: 'top' | 'bottom' | 'left' | 'right';
 	} = $props();
 
@@ -45,7 +48,7 @@
 </script>
 
 <div class="tip" role="tooltip" {id} data-tr-popover data-tr-owner={owner} bind:this={tip} style:left="{x}px" style:top="{y}px" data-ready={ready}>
-	{#if text}<span class="txt">{text}</span>{/if}
+	{#if text}<span class="txt" aria-hidden={textHidden || undefined}>{text}</span>{/if}
 	{#if content}<span class="rich">{@render content()}</span>{/if}
 	{#if shortcut}<Kbd keys={shortcut} />{/if}
 </div>

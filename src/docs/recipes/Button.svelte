@@ -5,6 +5,9 @@
 	let tool = $state<'select' | 'draw'>('select');
 	let log = $state('');
 
+	const tipCode = `<Button icon="plus" aria-label="Add item" />            <!-- shows "Add item" on hover and focus -->
+<Button icon="plus" aria-label="Add item" tooltip={false} />  <!-- no tooltip -->
+<Button icon="plus" aria-label="Add" tooltip="Add a new item" shortcut="mod+n" />`;
 	const toggleCode = `<Button toggle variant="minimal" bind:pressed={bold} onpressedchange={(p) => save(p)}>Bold</Button>`;
 	const toolCode = `<!-- a single-choice tool strip: you control pressed, no toggle -->
 <Button variant="minimal" pressed={tool === 'select'} onclick={() => (tool = 'select')}>Select</Button>
@@ -32,6 +35,20 @@
 	</ButtonGroup>
 </div>
 <pre><code>{toolCode}</code></pre>
+
+<h2>Recipe: tooltips on icon-only buttons</h2>
+<p>
+	An icon-only button (an <code>icon</code> and no children) shows its accessible name (<code>aria-label</code>) as a tooltip on hover and focus, automatically. <code>tooltip="..."</code> shows other text on any
+	button (also <code>MenuButton</code>); <code>tooltip={'{false}'}</code> turns the automatic one off, and setting <code>title</code> yourself does too. It reuses the <code>shortcut</code> tooltip, so keys show beside the text.
+	A tooltip that only repeats the accessible name is hidden from screen readers (the button has no extra description); one that adds text becomes the button's accessible description.
+	With <code>collapseLabelBelow</code> the collapsed button keeps its native <code>title</code> and gets no second tooltip, unless you give a <code>tooltip</code>, which replaces the title.
+</p>
+<div class="demo">
+	<Button icon="plus" variant="outlined" aria-label="Add item" />
+	<Button icon="cog" variant="outlined" aria-label="Settings (no tooltip)" tooltip={false} />
+	<Button icon="cart-plus" variant="outlined" aria-label="Add to cart" tooltip="Add to your cart" shortcut="mod+k" />
+</div>
+<pre><code>{tipCode}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }

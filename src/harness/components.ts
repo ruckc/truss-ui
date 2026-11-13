@@ -46,6 +46,7 @@ import RovingHarness from './RovingHarness.svelte';
 import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
 import NavbarMenuEndHarness from './NavbarMenuEndHarness.svelte';
+import MenuButtonTriggerHarness from './MenuButtonTriggerHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
 import MapRefHarness from './MapRefHarness.svelte';
 import ChatThreadHarness from './ChatThreadHarness.svelte';
@@ -147,6 +148,7 @@ const uploaderFor = (k: unknown) =>
 
 const menuItems = (c: Combo) => {
 	const items: any[] = [];
+	if (c.header) items.push({ type: 'header', label: 'Ada Lovelace', description: 'ada@example.com', avatar: c.header === 'snippet' ? html('<span data-testid="hav">AL</span>') : c.header === 'plain' ? undefined : { name: 'Ada Lovelace', src: c.header === 'src' ? PIXEL : undefined } });
 	if (c.headings) items.push({ heading: 'File' });
 	items.push({ label: 'New', icon: iconSrc(c.icons, c.iconKind, 'plus'), shortcut: c.shortcuts ? '⌘N' : undefined, meta: c.meta ? 'just now' : undefined, description: c.descriptions ? 'Create a file' : undefined, onselect: fn('new') });
 	if (c.checked) items.push({ label: 'Auto-save', checked: true, onselect: fn('autosave') });
@@ -204,7 +206,7 @@ const providerFor = (p?: string): any => (p === 'acme' ? acme : p === 'tweaked' 
 
 export const builders: Record<string, Builder> = {
 	// ───────────── actions
-	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', shortcut: c.shortcut as string | undefined, collapseLabelBelow: c.collapse as number | true | undefined, 'aria-describedby': c.describedby as string | undefined, pressed: c.pressed && !c.href ? true : undefined, children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
+	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', shortcut: c.shortcut as string | undefined, collapseLabelBelow: c.collapse as number | true | undefined, 'aria-describedby': c.describedby as string | undefined, pressed: c.pressed && !c.href ? true : undefined, tooltip: c.tooltip as string | false | undefined, children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
 	ProviderButton: { component: K.ProviderButton, props: (c) => clean({ provider: providerFor(c.provider as string), theme: c.theme as string, shape: c.shape as string, text: c.text as string, iconOnly: c.iconOnly, loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, class: c.klass ? 'x-extra' : undefined, onclick: fn('click') }) },
 	ButtonGroup: { component: ButtonGroupHarness, props: (c) => ({ vertical: c.vertical, fill: c.fill, count: c.count, variant: c.variant }) },
 	SegmentedControl: {
@@ -213,7 +215,7 @@ export const builders: Record<string, Builder> = {
 	},
 	Toolbar: { component: ToolbarHarness, props: (c) => ({ orientation: c.orientation, disabledItem: c.disabledItem, input: c.input, segmented: c.segmented }) },
 	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'refresh'), collapseLabelBelow: c.collapse as number | true | undefined, onclick: fn('click'), items: [{ label: 'With debug', icon: c.itemIcons ? 'cog' : undefined, meta: c.meta ? 'just now' : undefined, description: c.descriptions ? 'Run with the debugger' : undefined, onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
-	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, collapseLabelBelow: c.collapse as number | true | undefined, align: c.align, icon: iconSrc(c.icon, c.iconKind, 'cog'), 'data-testid': 'mb', items: menuItems({ icons: true, nested: true, meta: c.meta, descriptions: c.descriptions }) }) },
+	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, collapseLabelBelow: c.collapse as number | true | undefined, align: c.align, icon: iconSrc(c.icon, c.iconKind, 'cog'), tooltip: c.tooltip as string | false | undefined, trigger: c.trigger ? html('<span data-testid="trig">AL</span>') as any : undefined, 'data-testid': 'mb', items: menuItems({ icons: true, nested: true, meta: c.meta, descriptions: c.descriptions, header: c.header }) }) },
 	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
 	ContextMenu: { component: K.ContextMenu, props: (c) => ({ items: menuItems({ nested: c.nested, icons: c.icons, disabled: c.disabled, meta: c.meta, descriptions: c.descriptions }), children: html('<div data-testid="ctx-target" tabindex="0" style="padding:30px;border:1px dashed gray">Right-click me</div>') }) },
 
@@ -268,7 +270,7 @@ export const builders: Record<string, Builder> = {
 	// ───────────── layout
 	Card: {
 		component: K.Card,
-		props: (c) => clean({ ...c.rest, padding: c.padding, elevation: c.elevation, href: c.kind === 'link' ? '#card' : undefined, 'aria-label': c.kind !== 'static' && !(c.header || c.children) ? 'Open card' : c.rest?.['aria-label'], /* a link with no text of its own needs a name */ onclick: c.kind === 'button' ? fn('click') : undefined, header: c.header ? html('<span>Header</span>') : undefined, footer: c.footer ? html('<span>Footer</span>') : undefined, children: c.children ? html('<span>Body</span>') : undefined, media: c.media ? html('<div data-testid="media" style="height:96px;background:var(--tr-primary-container)"></div>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">Edit</button>') : undefined })
+		props: (c) => clean({ ...c.rest, padding: c.padding, elevation: c.elevation, href: c.kind === 'link' ? '#card' : undefined, 'aria-label': c.kind !== 'static' && !(c.header || c.children) ? 'Open card' : c.rest?.['aria-label'], /* a link with no text of its own needs a name */ onclick: c.kind === 'button' ? fn('click') : undefined, header: c.header ? html('<span>Header</span>') : undefined, footer: c.footer ? html('<span>Footer</span>') : undefined, children: c.children ? html('<span>Body</span>') : undefined, mediaPlaceholder: c.placeholder === true ? true : (c.placeholder as string | undefined), mediaAspect: c.aspect as string | number | undefined, media: c.mediaIcon ? html('<svg class="tr-icon" data-testid="mi" width="16" height="16" viewBox="0 0 16 16"><path d="M2 8h12"/></svg>') : c.mediaSvg ? html('<svg data-testid="ms" viewBox="0 0 160 90"><rect width="160" height="90"/></svg>') : c.media ? html('<div data-testid="media" style="height:96px;background:var(--tr-primary-container)"></div>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">Edit</button>') : undefined })
 	},
 	CardGrid: { component: CardGridHarness, props: (c) => ({ href: c.href }) },
 	Panel: { component: K.Panel, props: (c) => bind(clean({ title: 'Details', subtitle: c.subtitle ? 'More info' : undefined, icon: iconSrc(c.icon, c.iconKind, 'info'), collapsible: c.collapsible, actions: c.actions ? html('<button type="button" aria-label="Add">+</button>') : undefined, children: html('<p data-testid="section-body">Body</p>') }), 'open', c.open) },
@@ -394,6 +396,7 @@ export const builders: Record<string, Builder> = {
 	FooterLinks: { component: FooterLinksHarness, props: (c) => clean({ variant: c.variant, list: c.list }) },
 	ContainedChrome: { component: ContainedChromeHarness, props: (c) => clean({ size: c.size, sticky: c.sticky, variant: c.variant }) },
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
+	MenuButtonTrigger: { component: MenuButtonTriggerHarness, props: (c) => clean({ tooltip: c.tooltip as string | undefined }) },
 	NavbarMenuEnd: { component: NavbarMenuEndHarness, props: (c) => clean({ collapseBelow: c.collapseBelow }) },
 	Navbar: { component: K.Navbar, props: (c) => clean({ brand: c.brand ? html('<strong>Acme</strong>') : undefined, sticky: c.sticky, variant: c.variant, elevated: c.elevated, class: 'extra', collapseBelow: c.collapseBelow, menuAlign: c.menuAlign, contained: c.contained, menu: c.menu ? html('<nav aria-label="Site"><ul style="display:flex;gap:8px;margin:0;padding:0;list-style:none"><li><a href="#alpha">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></nav>') : undefined, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
 	Sidebar: {

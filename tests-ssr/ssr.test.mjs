@@ -538,3 +538,48 @@ describe('form() field spreads and issues on the server (#183)', () => {
 		}
 	});
 });
+
+describe('MenuButton trigger, Menu header, Card placeholder, tooltips and icons on the server (#190)', () => {
+	test('MenuButton trigger renders inside a real button with menu ARIA and the label as its name', () => {
+		const html = mk('MenuButton', { trigger: true });
+		assert.match(html, /<button[^>]*class="tr-mb-trigger[^"]*"[^>]*>/);
+		assert.match(html, /aria-haspopup="menu"/);
+		assert.match(html, /aria-expanded="false"/);
+		assert.match(html, /aria-label="Actions"/);
+		assert.match(html, /data-testid="trig"/);
+		assert.doesNotMatch(html, /tr-btn/);
+	});
+	test('Menu header renders a presentation row with the avatar, label and description, and no focusable element', () => {
+		const html = mk('Menu', { header: true });
+		const row = /<li[^>]*data-header[^>]*>[\s\S]*?<\/li>/.exec(html)?.[0] ?? '';
+		assert.match(row, /role="presentation"/);
+		assert.match(row, /Ada Lovelace/);
+		assert.match(row, /ada@example\.com/);
+		assert.match(row, /class="av/);
+		assert.doesNotMatch(row, /<button|<a |tabindex/);
+		assert.match(mk('Menu', { header: 'snippet' }), /data-testid="hav"/);
+		assert.doesNotMatch(mk('Menu', { header: 'plain' }), /class="hav/);
+		assert.doesNotMatch(mk('Menu', {}), /data-header/);
+	});
+	test('Card mediaPlaceholder renders a sized panel with the image icon; media wins', () => {
+		const html = mk('Card', { kind: 'static', placeholder: true });
+		assert.match(html, /data-placeholder/);
+		assert.match(html, /aspect-ratio: 16 \/ 9/);
+		assert.match(html, /class="tr-icon /);
+		assert.match(mk('Card', { kind: 'static', placeholder: 'cart', aspect: '4 / 3' }), /aspect-ratio: 4 \/ 3/);
+		assert.doesNotMatch(mk('Card', { kind: 'static', placeholder: true, media: true }), /data-placeholder/);
+		assert.doesNotMatch(mk('Card', { kind: 'static' }), /data-placeholder/);
+	});
+	test('an icon-only Button server-renders its name and no tooltip markup', () => {
+		const html = mk('Button', { icon: true, label: false });
+		assert.match(html, /aria-label="Action"/);
+		assert.doesNotMatch(html, /role="tooltip"|aria-describedby|title=/);
+		assert.match(mk('Button', { icon: true, label: false, tooltip: 'Add' }), /aria-label="Action"/);
+	});
+	test('the new icons render, and select is the same glyph as checkbox-multiple', () => {
+		const body = (name) => ssr(K.Icon, { name }).body;
+		for (const n of ['checkbox-multiple', 'cart-plus', 'select']) assert.match(body(n), /<svg[^>]*viewBox="0 0 16 16"/);
+		assert.equal(body('select'), body('checkbox-multiple'));
+		assert.notEqual(body('cart-plus'), body('cart'));
+	});
+});

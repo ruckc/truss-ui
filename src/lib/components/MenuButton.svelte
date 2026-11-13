@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { attachTip } from '../tip.js';
 	import Button from './Button.svelte';
 	import Menu from './Menu.svelte';
 	import Popover from './Popover.svelte';
@@ -15,6 +17,8 @@
 		align = 'start',
 		iconOnly = false,
 		collapseLabelBelow,
+		tooltip,
+		trigger,
 		...rest
 	}: {
 		label: string;
@@ -28,22 +32,42 @@
 		iconOnly?: boolean;
 		/** Collapse to the icon below this viewport width in px (`true` = 640). Needs `icon`; see Button. */
 		collapseLabelBelow?: number | true;
+		/** Hover/focus tooltip for the trigger: a string shows that text, and an icon-only trigger (`iconOnly`) shows its label automatically unless this is `false`. See Button. */
+		tooltip?: string | false;
+		/**
+		 * Custom trigger content (an Avatar for an account menu, say), rendered inside the real button so `aria-haspopup`, `aria-expanded`, keyboard and focus stay as for any trigger.
+		 * It replaces the button's label, icon and chevron (`variant`, `intent`, `size`, `icon`, `iconOnly` and `collapseLabelBelow` do not apply). The button needs an accessible name: `label` is used unless you pass `aria-label`.
+		 */
+		trigger?: Snippet<[{ open: boolean }]>;
 	} & Omit<HTMLButtonAttributes, 'children' | 'onclick'> = $props(); // any other attribute (`data-testid`, `id`, `title`, ...) is forwarded to the trigger button, not the wrapper
 
 	let open = $state(false);
 	let host: HTMLDivElement;
-	const trigger = () => host?.querySelector<HTMLButtonElement>('button');
+	const triggerEl = () => host?.querySelector<HTMLButtonElement>('button');
+	const uid = $props.id();
+	let custom = $state<HTMLButtonElement>();
+	$effect(() => {
+		if (!custom || typeof tooltip !== 'string') return;
+		return attachTip(custom, { id: uid, text: () => tooltip as string });
+	});
 </script>
 
 <div class="tr-anchor mb" bind:this={host}>
-	{#if iconOnly}
-		<Button {...rest} {variant} {intent} {size} icon={icon ?? 'more'} aria-label={label} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)} />
+	{#if trigger}
+		<button bind:this={custom} type="button" {...rest} class={['tr-mb-trigger', rest.class]} aria-label={rest['aria-label'] ?? label} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>{@render trigger({ open })}</button>
+	{:else if iconOnly}
+		<Button {...rest} {variant} {intent} {size} {tooltip} icon={icon ?? 'more'} aria-label={label} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)} />
 	{:else}
-		<Button {...rest} {variant} {intent} {size} {icon} {collapseLabelBelow} rightIcon="chevron-down" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>{label}</Button>
+		<Button {...rest} {variant} {intent} {size} {tooltip} {icon} {collapseLabelBelow} rightIcon="chevron-down" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>{label}</Button>
 	{/if}
-	<Popover bind:open {align} onclose={(r) => r && trigger()?.focus()}>
-		<Menu {items} {label} autofocus onclose={() => { open = false; trigger()?.focus(); }} />
+	<Popover bind:open {align} onclose={(r) => r && triggerEl()?.focus()}>
+		<Menu {items} {label} autofocus onclose={() => { open = false; triggerEl()?.focus(); }} />
 	</Popover>
 </div>
 
-<style>.mb { display: inline-block; }</style>
+<style>
+	.mb { display: inline-block; }
+	.tr-mb-trigger { display: inline-flex; align-items: center; justify-content: center; padding: 2px; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; cursor: pointer; }
+	.tr-mb-trigger:hover { background: var(--tr-surface-container-high); }
+	.tr-mb-trigger:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+</style>

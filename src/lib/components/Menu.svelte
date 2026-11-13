@@ -4,7 +4,8 @@
 	import MenuItemBody from './MenuItemBody.svelte';
 	import Menu from './Menu.svelte';
 	import Tooltip from './Tooltip.svelte';
-	import type { MenuEntry, MenuItem } from '../types.js';
+	import Avatar from './Avatar.svelte';
+	import type { MenuEntry, MenuHeader, MenuItem } from '../types.js';
 
 	let {
 		items,
@@ -38,7 +39,8 @@
 	const labelled = (it: MenuItem, i: number) => (it.description || it.meta || it.tooltip ? `${uid}-${i}-l` : undefined);
 	const described = (it: MenuItem, i: number) => (it.description || it.meta || it.tooltip ? [it.description && `${uid}-${i}-d`, it.meta && `${uid}-${i}-m`, it.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined);
 
-	const isItem = (e: MenuEntry): e is MenuItem => 'label' in e;
+	const isHeader = (e: MenuEntry): e is MenuHeader => 'type' in e;
+	const isItem = (e: MenuEntry): e is MenuItem => 'label' in e && !('type' in e);
 
 	async function openSubmenu(i: number) {
 		openSub = i;
@@ -76,6 +78,11 @@
 			<li role="separator" class="sep"></li>
 		{:else if 'heading' in it}
 			<li role="presentation" class="heading">{it.heading}</li>
+		{:else if isHeader(it)}
+			<li role="presentation" class="hdr" data-header>
+				{#if it.avatar}<span class="hav" aria-hidden="true">{#if typeof it.avatar === 'function'}{@render it.avatar()}{:else}<Avatar name={it.avatar.name} src={it.avatar.src} />{/if}</span>{/if}
+				<span class="htext"><span class="hlbl">{it.label}</span>{#if it.description}<span class="hdesc">{it.description}</span>{/if}</span>
+			</li>
 		{:else if isItem(it)}
 			<li role="none" onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
 				{#snippet entry()}
@@ -118,6 +125,11 @@
 	.lead { display: inline-flex; width: 16px; flex: none; }
 	button[data-rich], a[data-rich] { height: auto; min-height: var(--tr-control-h); padding-block: 4px; }
 	.menu :global(.tr-kbd) { color: var(--tr-on-surface-variant); }
+	.hdr { display: flex; align-items: center; gap: 10px; padding: 8px; }
+	.hav { display: inline-flex; flex: none; }
+	.htext { display: flex; flex-direction: column; min-width: 0; }
+	.hlbl { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.hdesc { font-size: var(--tr-text-xs); color: var(--tr-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sep { height: 1px; margin: 4px 0; background: var(--tr-outline-variant); }
 	.heading { padding: 6px 8px 2px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	.sub { position: absolute; top: -5px; left: calc(100% + 2px); z-index: 60; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); }
