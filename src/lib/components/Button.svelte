@@ -6,6 +6,7 @@
 	import TooltipTip from './TooltipTip.svelte';
 	import { ariaKeyShortcuts } from '../keys.js';
 	import { consumeEscape } from '../popover.js';
+	import { NARROW_BREAKPOINT } from '../breakpoints.js';
 	import type { Intent, IconSource } from '../types.js';
 
 	type Common = {
@@ -111,8 +112,7 @@
 		};
 	});
 
-	const NARROW = 640; // TODO NARROW_BREAKPOINT (src/lib/breakpoints.ts)
-	const collapse = $derived(icon && children && collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? NARROW : collapseLabelBelow) : 0);
+	const collapse = $derived(icon && children && collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? NARROW_BREAKPOINT : collapseLabelBelow) : 0);
 	/** The label text, read from the rendered children so `aria-label` and `title` can name the button once the label is hidden. */
 	let labelText = $state<string>();
 	$effect(() => {
