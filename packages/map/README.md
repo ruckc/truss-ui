@@ -28,8 +28,17 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 <Map points={quakes} pointsMode="cluster" legend
      style={{ size: { by: 'mag', range: [2, 18] }, color: { by: 'depth', scale: 'sequential' } }} />
 
-<!-- density heatmap weighted by magnitude -->
-<Map points={quakes} pointsMode="heatmap" heatmap={{ weightBy: 'mag', radius: 8, blur: 12 }} />
+<!-- clusters sized by count and coloured by their strongest quake, with a legend -->
+<Map points={quakes} pointsMode="cluster" legend
+     clusterStyle={{ size: { by: 'count' }, color: { by: { agg: 'max', prop: 'mag' }, title: 'Peak magnitude', format: (v) => `M${v.toFixed(1)}` } }} />
+
+<!-- labels that never overlap, a hover tooltip and stable ids -->
+<Map points={quakes} declutter labelMinZoom={4} idBy="code"
+     featureStyle={(p) => (p.mag >= 6 ? { label: `M${p.mag}` } : undefined)}
+     tooltip={(f) => `${f.properties.place} · M${f.properties.mag}`} />
+
+<!-- density heatmap weighted by magnitude, with a legend -->
+<Map points={quakes} pointsMode="heatmap" legend heatmap={{ weightBy: 'mag', radius: 8, blur: 12, title: 'Energy' }} />
 ```
 
 ## Props
@@ -42,12 +51,15 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `geojson` | A GeoJSON Feature or FeatureCollection. |
 | `points` | A large point set: `{ lon, lat, ...properties }[]` or a GeoJSON FeatureCollection of points. |
 | `pointsMode` | `'auto'` (points up to 2,000, clusters beyond), `'points'`, `'cluster'`, `'heatmap'`. |
-| `clusterDistance`, `heatmap` | Cluster cell size in px; heatmap `radius`, `blur`, `weightBy`, `gradient`. |
-| `style`, `legend` | Data-driven size and colour from feature properties (spec or function); `legend` draws the key. |
+| `clusterDistance`, `heatmap` | Cluster cell size in px; heatmap `radius`, `blur`, `weightBy`, `gradient`, `title`. |
+| `style`, `clusterStyle`, `legend` | Data-driven size and colour from feature properties (spec or function); clusters size and colour from aggregates (`by: 'count'` or `{ agg: 'sum' \| 'mean' \| 'min' \| 'max', prop }`). Every spec takes `title` and `format` for the legend; `legend` draws the key, including a heatmap ramp. |
+| `declutter`, `labelMinZoom` | Labels on their own decluttered layer (the points always show); labels only from a zoom level. |
+| `tooltip`, `featureTooltip` | Hover tooltip for points and features: `true` (the name), a `(feature) => string` formatter, or a snippet. A `role="tooltip"` the map points `aria-describedby` at; `Escape` hides it. |
+| `idBy` | Stable ids for points and GeoJSON features: a property name or `(properties, index) => id`, instead of `pt:n` / `geo:n`. |
 | `featureStyle` | Per-feature GeoJSON styling by function. Features may also carry `style` / simplestyle properties. |
-| `selected` (bindable), `onselect` | Selection of a marker, GeoJSON feature or point, by click or keyboard. |
+| `selected` (bindable), `onselect` | Selection of a marker, GeoJSON feature or point, by click or keyboard. `onselect` and `featurePopup` receive the `geometryType` (`Point`, `Polygon`, ...). |
 | `popup`, `featurePopup`, `toolbar` | Snippets: marker popup body, feature popup body, extra toolbar controls. |
-| `fitOnLoad`, `fitOnDataChange`, `refitOnResize` | When the view fits the data. |
+| `fitOnLoad`, `fitOnDataChange`, `refitOnResize` | When the view fits the data. `center` and `zoom` are applied only when you change them, so their defaults never undo a fit. |
 | `height`, `onready` | Map height; `onready(api)` receives `{ map, fit, setView, getView, updateSize }`. |
 
 Methods (via `bind:this`): `fit(target?, { padding, duration, maxZoom })`, `setView({ center, zoom, duration })`, `getView()`, `updateSize()`.

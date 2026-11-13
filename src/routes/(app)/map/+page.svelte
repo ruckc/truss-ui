@@ -44,7 +44,8 @@
 				lon: belt ? -120 + rnd() * 60 + Math.sin(rnd() * 6) * 10 : rnd() * 360 - 180,
 				lat: belt ? 20 + rnd() * 40 : rnd() * 160 - 80,
 				mag: Math.round((2 + rnd() ** 2 * 6) * 10) / 10,
-				depth: Math.round(rnd() * 600)
+				depth: Math.round(rnd() * 600),
+				place: `${Math.round(rnd() * 900)} km from the ridge`
 			};
 		}
 		return out;
@@ -90,7 +91,7 @@
 	<p class="mono">Last click: {last || '—'}</p>
 
 	<h2>Large point sets</h2>
-	<p class="note">A synthetic catalogue drawn from typed arrays: clusters (click one to zoom in), a heatmap weighted by magnitude, or every point sized by magnitude and coloured by depth. A million points stay responsive; click a point (or focus the map and press Enter) for its properties.</p>
+	<p class="note">A synthetic catalogue drawn from typed arrays: clusters (click one to zoom in; sized by count, coloured by the strongest quake), a heatmap weighted by magnitude, or every point sized and coloured by magnitude with labels that never overlap. Hover a point for a tooltip. A million points stay responsive; click a point (or focus the map and press Enter) for its properties.</p>
 	<div class="bar">
 		{#each COUNTS as n (n)}
 			<Button variant={count === n ? 'tonal' : 'outlined'} intent="neutral" size="sm" onclick={() => (count = n)}>{n.toLocaleString()}</Button>
@@ -106,9 +107,15 @@
 		basemap="none"
 		points={catalogue}
 		{pointsMode}
-		legend={pointsMode !== 'heatmap'}
-		style={byData ? { size: { by: 'mag', range: [2, 14], domain: [2, 8], scale: 'sqrt' }, color: { by: 'depth', scale: 'sequential' }, opacity: 0.8 } : undefined}
-		heatmap={{ weightBy: 'mag' }}
+		legend
+		style={byData ? { size: { by: 'mag', range: [2, 14], domain: [2, 8], scale: 'sqrt', title: 'Magnitude', format: (v) => `M${v.toFixed(1)}` }, color: { by: 'mag', scale: 'sequential', domain: [2, 8], title: 'Magnitude', format: (v) => `M${v.toFixed(1)}` }, opacity: 0.8 } : undefined}
+		clusterStyle={{ size: { by: 'count', title: 'Quakes' }, color: { by: { agg: 'max', prop: 'mag' }, domain: [2, 8], title: 'Peak magnitude', format: (v) => `M${v.toFixed(1)}` } }}
+		heatmap={{ weightBy: 'mag', title: 'Magnitude-weighted density' }}
+		idBy="id"
+		declutter
+		labelMinZoom={3}
+		featureStyle={(p) => (Number(p.mag) >= 7 ? { label: `M${p.mag}` } : undefined)}
+		tooltip={(f) => `M${f.properties.mag} · ${f.properties.depth} km deep · ${f.properties.place}`}
 		bind:selected={quakeSel}
 		fitOnLoad
 		fitOnDataChange

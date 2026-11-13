@@ -15,7 +15,11 @@ export type SizeSpec = {
 	/** Input values mapped to the ends of `range`. Default: the data's min and max. Values outside are clamped. */
 	domain?: [number, number];
 	/** `sqrt` makes the marker's area, not its radius, proportional to the value. Default `linear`. */
-	scale?: 'linear' | 'sqrt';
+	scale?: 'linear' | 'sqrt' | 'log';
+	/** Legend heading. Default: the property name. */
+	title?: string;
+	/** Legend value formatter, e.g. `(v) => v.toFixed(1)`. Default: a short plain number. */
+	format?: (value: number) => string;
 };
 
 /** Colour from a property: a numeric ramp from the chart palette, or categories in the chart's series colours. */
@@ -32,7 +36,51 @@ export type ColorSpec = {
 	categories?: string[];
 	/** Your own colours, low to high (numeric scales) or one per category, replacing the chart palette. Any CSS hex colour. */
 	stops?: string[];
+	/** Legend heading. Default: the property name. */
+	title?: string;
+	/** Legend value formatter for numeric scales (the ends of the ramp). Default: a short plain number. */
+	format?: (value: number) => string;
 };
+
+/** An aggregate over a cluster's members: their `count`, or the `sum`, `mean`, `min` or `max` of a numeric property. */
+export type ClusterAgg = 'count' | 'sum' | 'mean' | 'min' | 'max';
+/** What a cluster is sized or coloured by: `'count'` (or `{ agg: 'count' }`), or `{ agg, prop }` over a numeric property. */
+export type ClusterBy = 'count' | { agg: ClusterAgg; prop?: string };
+
+export type ClusterSizeSpec = {
+	by: ClusterBy;
+	/** Output radii `[min, max]` in px. Default `[10, 32]`. */
+	range?: [number, number];
+	/** Aggregate values mapped to the ends of `range`. Default: derived from the whole data set, so sizes stay put while panning. */
+	domain?: [number, number];
+	/** Default `log` for `count` and `sum` (they span orders of magnitude), `linear` otherwise. */
+	scale?: 'linear' | 'sqrt' | 'log';
+	title?: string;
+	format?: (value: number) => string;
+};
+
+export type ClusterColorSpec = {
+	by: ClusterBy;
+	/** Colours low to high. Default: the sequential chart ramp. */
+	stops?: string[];
+	domain?: [number, number];
+	/** Default `log` for `count` and `sum`, `linear` otherwise. */
+	scale?: 'linear' | 'sqrt' | 'log';
+	title?: string;
+	format?: (value: number) => string;
+};
+
+/** Styling of clusters (`pointsMode: 'cluster'`) from aggregates of their members. Without it clusters grow with the log of their count in the primary colour. */
+export type ClusterStyle = {
+	size?: ClusterSizeSpec | number;
+	color?: ClusterColorSpec | string;
+	opacity?: number;
+};
+
+/** Sum, min, max and number of numeric values of one property over a cluster's members. */
+export type ClusterStat = { sum: number; min: number; max: number; n: number };
+/** What a cluster knows about its members: how many, and the stats of the properties the cluster style needs. */
+export type ClusterInfo = { count: number; stats?: Record<string, ClusterStat> };
 
 /** Data-driven styling for points and GeoJSON features. Each of `size` and `color` takes a spec, a constant, or a function of the feature's properties. */
 export type MapStyle = {
@@ -42,9 +90,16 @@ export type MapStyle = {
 	opacity?: number;
 };
 
+export type LegendSize = { by: string; title: string; domain: [number, number]; range: [number, number]; steps: { value: number; radius: number; label: string }[] };
+export type LegendColor = { by: string; title: string; scale: 'sequential' | 'diverging' | 'categorical'; domain?: [number, number]; labels?: [string, string]; gradient?: string; categories?: { label: string; color: string }[] };
 export type LegendInfo = {
-	size?: { by: string; domain: [number, number]; range: [number, number]; steps: { value: number; radius: number }[] };
-	color?: { by: string; scale: 'sequential' | 'diverging' | 'categorical'; domain?: [number, number]; gradient?: string; categories?: { label: string; color: string }[] };
+	size?: LegendSize;
+	color?: LegendColor;
+	/** Legend for cluster size / colour (aggregates). */
+	clusterSize?: LegendSize;
+	clusterColor?: LegendColor;
+	/** Heatmap ramp, low to high density. */
+	heatmap?: LegendColor;
 };
 
 /** The ramps used when the chart tokens are not defined; they match `charts.css` in light mode. */
@@ -107,12 +162,12 @@ export function extentOf(values: Iterable<unknown>): [number, number] | undefine
 }
 
 /** A function from a value to `range`: linear, or `sqrt` for area-proportional symbols. Clamped to the domain; a flat domain maps to the middle of the range; `NaN` maps to the low end. */
-export function scaleOf(domain: [number, number], range: [number, number], kind: 'linear' | 'sqrt' = 'linear'): (v: number) => number {
+export function scaleOf(domain: [number, number], range: [number, number], kind: 'linear' | 'sqrt' | 'log' = 'linear'): (v: number) => number {
 	const [d0, d1] = domain, [r0, r1] = range;
 	return (v) => {
 		if (d1 === d0) return (r0 + r1) / 2;
 		const t = Math.min(Math.max((v - d0) / (d1 - d0) || 0, 0), 1);
-		return r0 + (r1 - r0) * (kind === 'sqrt' ? Math.sqrt(t) : t);
+		return r0 + (r1 - r0) * (kind === 'sqrt' ? Math.sqrt(t) : kind === 'log' ? Math.log1p(t * (Math.E ** 4 - 1)) / 4 : t);
 	};
 }
 
@@ -151,7 +206,8 @@ export function compileStyle(style: MapStyle | undefined, rows: Iterable<Props>,
 		out.size = (p) => f(Number(p[sz.by]));
 		const mid = (domain[0] + domain[1]) / 2;
 		const values = domain[0] === domain[1] ? [domain[0]] : [domain[0], mid, domain[1]];
-		out.legend.size = { by: sz.by, domain, range, steps: values.map((value) => ({ value, radius: f(value) })) };
+		const fmt = sz.format ?? formatNumber;
+		out.legend.size = { by: sz.by, title: sz.title ?? sz.by, domain, range, steps: values.map((value) => ({ value, radius: f(value), label: fmt(value) })) };
 	}
 
 	const co = style.color;
@@ -164,7 +220,7 @@ export function compileStyle(style: MapStyle | undefined, rows: Iterable<Props>,
 			const pal = co.stops ?? palettes.categorical;
 			const colorOf = (c: string) => { const i = cats.indexOf(c); return i < 0 || i >= pal.length ? palettes.other : pal[i]; };
 			out.color = (p) => colorOf(String(p[co.by]));
-			out.legend.color = { by: co.by, scale, categories: cats.map((label) => ({ label, color: colorOf(label) })) };
+			out.legend.color = { by: co.by, title: co.title ?? co.by, scale, categories: cats.map((label) => ({ label, color: colorOf(label) })) };
 		} else {
 			const stops = co.stops && co.stops.length > 1 ? co.stops : scale === 'diverging' ? palettes.diverging : palettes.sequential;
 			const domain = co.domain ?? extentOf(list.map((r) => r[co.by])) ?? [0, 1];
@@ -176,7 +232,8 @@ export function compileStyle(style: MapStyle | undefined, rows: Iterable<Props>,
 				return v < mid ? (0.5 * (v - domain[0])) / (mid - domain[0]) : domain[1] === mid ? 0.5 : 0.5 + (0.5 * (v - mid)) / (domain[1] - mid);
 			};
 			out.color = (p) => rampColor(stops, t(Number(p[co.by])));
-			out.legend.color = { by: co.by, scale, domain, gradient: cssGradient(stops) };
+			const fmt = co.format ?? formatNumber;
+			out.legend.color = { by: co.by, title: co.title ?? co.by, scale, domain, labels: [fmt(domain[0]), fmt(domain[1])], gradient: cssGradient(stops) };
 		}
 	}
 	return out;
@@ -227,4 +284,79 @@ export function popupEntries(p: Props, max = 8): [string, string][] {
 		if (out.length === max) break;
 	}
 	return out;
+}
+
+/** The value of a cluster aggregate: its member count, or the sum/mean/min/max of `prop` over its numeric members (`NaN` when it has none). */
+export function clusterValue(by: ClusterBy, c: ClusterInfo): number {
+	const agg = by === 'count' ? 'count' : by.agg;
+	if (agg === 'count') return c.count;
+	const st = c.stats?.[(by as { prop?: string }).prop ?? ''];
+	if (!st || !st.n) return NaN;
+	return agg === 'sum' ? st.sum : agg === 'mean' ? st.sum / st.n : agg === 'min' ? st.min : st.max;
+}
+
+const byProp = (by: ClusterBy) => (by === 'count' ? undefined : by.agg === 'count' ? undefined : by.prop);
+const byLabel = (by: ClusterBy) => (by === 'count' || by.agg === 'count' ? 'Count' : `${by.agg[0].toUpperCase()}${by.agg.slice(1)} ${by.prop}`);
+
+/** Properties whose stats a cluster style needs (so clusters collect only those). */
+export function clusterProps(cs: ClusterStyle | undefined): string[] {
+	const out = new Set<string>();
+	for (const s of [cs?.size, cs?.color]) if (s && typeof s === 'object') { const p = byProp(s.by); if (p) out.add(p); }
+	return [...out];
+}
+
+export type CompiledCluster = {
+	/** Radius in px for a cluster, or `undefined` for the default (grows with the log of the count). */
+	size?: (c: ClusterInfo) => number;
+	/** Fill colour for a cluster, or `undefined` for the primary colour. */
+	color?: (c: ClusterInfo) => string;
+	opacity?: number;
+	legend: Pick<LegendInfo, 'clusterSize' | 'clusterColor'>;
+};
+
+/**
+ * Compiles a cluster style. `rows` are the point set's property objects, read once to find the default domains
+ * (the data's own extent of the aggregated property, `[2, n]` for count, `[min, total]` for sum), so a cluster keeps its
+ * size and colour while you pan and zoom.
+ */
+export function compileCluster(cs: ClusterStyle | undefined, rows: Props[], palettes: Palettes = DEFAULT_PALETTES): CompiledCluster {
+	const out: CompiledCluster = { opacity: cs?.opacity, legend: {} };
+	if (!cs) return out;
+	const domainOf = (by: ClusterBy, given?: [number, number]): [number, number] => {
+		if (given) return given;
+		const prop = byProp(by);
+		if (!prop) return [2, Math.max(rows.length, 3)];
+		const e = extentOf(rows.map((r) => r[prop])) ?? [0, 1];
+		if (by !== 'count' && by.agg === 'sum') { let t = 0; for (const r of rows) { const v = Number(r[prop]); if (Number.isFinite(v)) t += v; } return [Math.min(e[0], t), t]; }
+		return e;
+	};
+	const kindOf = (by: ClusterBy, k?: 'linear' | 'sqrt' | 'log') => k ?? (by === 'count' || by.agg === 'count' || by.agg === 'sum' ? 'log' : 'linear');
+
+	const sz = cs.size;
+	if (typeof sz === 'number') out.size = () => sz;
+	else if (sz) {
+		const range = sz.range ?? [10, 32], domain = domainOf(sz.by, sz.domain), kind = kindOf(sz.by, sz.scale), f = scaleOf(domain, range, kind);
+		out.size = (c) => f(clusterValue(sz.by, c));
+		const mid = kind === 'log' ? domain[0] + (domain[1] - domain[0]) * 0.1 : (domain[0] + domain[1]) / 2;
+		const fmt = sz.format ?? formatNumber;
+		const values = domain[0] === domain[1] ? [domain[0]] : [domain[0], mid, domain[1]];
+		out.legend.clusterSize = { by: byLabel(sz.by), title: sz.title ?? byLabel(sz.by), domain, range, steps: values.map((value) => ({ value, radius: f(value), label: fmt(value) })) };
+	}
+
+	const co = cs.color;
+	if (typeof co === 'string') out.color = () => co;
+	else if (co) {
+		const stops = co.stops && co.stops.length > 1 ? co.stops : palettes.sequential;
+		const domain = domainOf(co.by, co.domain), f = scaleOf(domain, [0, 1], kindOf(co.by, co.scale));
+		out.color = (c) => { const v = clusterValue(co.by, c); return rampColor(stops, Number.isFinite(v) ? f(v) : 0); };
+		const fmt = co.format ?? formatNumber;
+		out.legend.clusterColor = { by: byLabel(co.by), title: co.title ?? byLabel(co.by), scale: 'sequential', domain, labels: [fmt(domain[0]), fmt(domain[1])], gradient: cssGradient(stops) };
+	}
+	return out;
+}
+
+/** Whether `color` is light enough that dark text reads on it. Colours that can't be parsed count as dark. */
+export function isLight(color: string): boolean {
+	const c = parseColor(color);
+	return !!c && 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 160;
 }
