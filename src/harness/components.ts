@@ -196,10 +196,16 @@ const columns = (c: Combo) => [
 ];
 const makeRows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `row-${i + 1}`, team: ['red', 'green', 'blue'][i % 3], score: (i * 37) % 100, kids: i % 5 === 0 ? [{ id: 1000 + i, name: `kid-of-${i + 1}`, team: 'green', score: 1 }] : undefined }));
 
+/** Custom providers for the ProviderButton harness: a spec object with a snippet logo, one registered by id, and a tweaked built-in. */
+const acmeLogo = createRawSnippet(() => ({ render: () => '<svg class="acme-logo" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#e11d48"/></svg>' }));
+export const acme = { name: 'Acme', label: { signin: 'Log in with Acme SSO', signup: 'Register with Acme SSO', continue: 'Go on with Acme SSO' }, logo: acmeLogo, themes: { light: { bg: '#FFF7ED', border: '#C2410C', fg: '#7C2D12' }, dark: { bg: '#431407', border: '#FB923C', fg: '#FFEDD5' } }, font: "700 13px/16px Georgia, serif", radius: 2, height: 36, shapes: ['rectangular'] } as const;
+K.registerProvider('okta', { name: 'Okta', label: 'Sign in with Okta', logo: 'key', themes: { light: { bg: '#FFFFFF', border: '#007DC1', fg: '#00297A' }, dark: { bg: '#00297A', fg: '#FFFFFF' } } });
+const providerFor = (p?: string): any => (p === 'acme' ? acme : p === 'tweaked' ? { ...K.providers.github, label: 'Log in with GitHub', radius: 12 } : p ?? 'google');
+
 export const builders: Record<string, Builder> = {
 	// ───────────── actions
 	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', shortcut: c.shortcut as string | undefined, collapseLabelBelow: c.collapse as number | true | undefined, 'aria-describedby': c.describedby as string | undefined, pressed: c.pressed && !c.href ? true : undefined, children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
-	ProviderButton: { component: K.ProviderButton, props: (c) => clean({ provider: 'google', theme: c.theme as string, shape: c.shape as string, text: c.text as string, iconOnly: c.iconOnly, loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, class: c.klass ? 'x-extra' : undefined, onclick: fn('click') }) },
+	ProviderButton: { component: K.ProviderButton, props: (c) => clean({ provider: providerFor(c.provider as string), theme: c.theme as string, shape: c.shape as string, text: c.text as string, iconOnly: c.iconOnly, loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, class: c.klass ? 'x-extra' : undefined, onclick: fn('click') }) },
 	ButtonGroup: { component: ButtonGroupHarness, props: (c) => ({ vertical: c.vertical, fill: c.fill, count: c.count, variant: c.variant }) },
 	SegmentedControl: {
 		component: K.SegmentedControl,

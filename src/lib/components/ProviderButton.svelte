@@ -1,42 +1,159 @@
 <script lang="ts" module>
+	import type { Snippet } from 'svelte';
+	import type { IconSource } from '../types.js';
+	import { googleLogo, microsoftLogo, appleLogo, facebookLogo, githubLogo } from './ProviderLogos.svelte';
+	import type { LogoContext } from './ProviderLogos.svelte';
+
+	/** The colours of one theme: the button fill, an optional 1px inside border, the text colour and, if it differs, the logo colour. */
+	export type ProviderPalette = { bg: string; border?: string; fg: string; logo?: string };
+	export type { LogoContext };
+	/** A button's call-to-action wording: one string for every variant, or one per variant. */
+	export type ProviderLabels = string | Record<'signin' | 'signup' | 'continue', string>;
 	/**
-	 * One entry per provider, so Apple, Microsoft and GitHub can be added later as a new row: its name, the three
-	 * call-to-action texts and its fixed-colour theme palettes (the logo is the one Google-specific piece of markup below).
-	 * Only Google is defined today.
+	 * Everything that makes a provider button: its name, wording, logo, colours and metrics. The built-in {@link providers} are
+	 * plain `ProviderSpec`s, so a custom one has the same shape. The consumer is responsible for following the identity
+	 * provider's own brand rules when defining one.
 	 */
-	type Palette = { fill: string; stroke: string | null; text: string };
-	type ProviderDef = {
+	export type ProviderSpec = {
+		/** The provider's display name, e.g. `Okta` (also the lower-cased `data-provider` of a spec passed as an object). */
 		name: string;
-		texts: Record<'signin' | 'signup' | 'continue', string>;
-		themes: Record<'light' | 'dark' | 'neutral', Palette>;
+		/** The wording: a string used for all three variants, or `{ signin, signup, continue }`. */
+		label: ProviderLabels;
+		/**
+		 * The logo: a snippet that renders your own `<svg>` (given a {@link LogoContext}; never `{@html}`) or an icon source
+		 * (a built-in icon name or an `IconDef`, drawn in the logo colour). Omit it for a text-only button.
+		 */
+		logo?: Snippet<[LogoContext]> | IconSource;
+		/** Palettes for `light` and `dark`; `neutral` falls back to `light` when omitted. */
+		themes: { light: ProviderPalette; dark: ProviderPalette; neutral?: ProviderPalette };
+		/** What `theme="auto"` uses in the light and dark colour scheme: a theme name or an inline palette. Default `light` then `dark`. */
+		auto?: { light: 'light' | 'dark' | 'neutral' | ProviderPalette; dark: 'light' | 'dark' | 'neutral' | ProviderPalette };
+		/** The CSS `font` shorthand, e.g. `500 14px/20px Roboto, Arial, sans-serif`. Fonts are never bundled. Default `500 14px/20px` in the truss sans stack. */
+		font?: string;
+		/** The corner radius in px of a `rectangular` button (default 4). `pill` is always fully rounded. */
+		radius?: number;
+		/** The shapes the provider's guidelines allow (default both). Any other `shape` falls back to the first one listed. */
+		shapes?: readonly ('rectangular' | 'pill')[];
+		/** The button height in px (default 40). */
+		height?: number;
+		/** The logo box in px, as a size or `[width, height]` (default 20). */
+		logoSize?: number | readonly [number, number];
+		/** The logo box when `iconOnly` (default: `logoSize`). */
+		iconLogoSize?: number | readonly [number, number];
+		/** The space before the logo and after the text in px, as `[start, end]` (default `[12, 12]`). Includes the 1px border. */
+		padding?: readonly [number, number];
+		/** The space between the logo and the text in px (default 10). */
+		gap?: number;
 	};
+
+	/** The built-in providers. Spread one to tweak it, e.g. `{ ...providers.github, label: 'Log in with GitHub' }`. */
 	export const providers = {
 		google: {
 			name: 'Google',
-			texts: { signin: 'Sign in with Google', signup: 'Sign up with Google', continue: 'Continue with Google' },
+			label: { signin: 'Sign in with Google', signup: 'Sign up with Google', continue: 'Continue with Google' },
+			logo: googleLogo,
 			themes: {
-				light: { fill: '#FFFFFF', stroke: '#747775', text: '#1F1F1F' },
-				dark: { fill: '#131314', stroke: '#8E918F', text: '#E3E3E3' },
-				neutral: { fill: '#F2F2F2', stroke: null, text: '#1F1F1F' }
-			}
+				light: { bg: '#FFFFFF', border: '#747775', fg: '#1F1F1F' },
+				dark: { bg: '#131314', border: '#8E918F', fg: '#E3E3E3' },
+				neutral: { bg: '#F2F2F2', fg: '#1F1F1F' }
+			},
+			font: "500 14px/20px Roboto, 'Helvetica Neue', Arial, var(--tr-font-sans)"
+		},
+		microsoft: {
+			name: 'Microsoft',
+			// the guidelines allow only "Sign in with Microsoft" (or the short "Sign in"): sign up and continue use the sign-in wording
+			label: 'Sign in with Microsoft',
+			logo: microsoftLogo,
+			themes: {
+				light: { bg: '#FFFFFF', border: '#8C8C8C', fg: '#5E5E5E' },
+				dark: { bg: '#2F2F2F', fg: '#FFFFFF' }
+			},
+			font: "600 15px/20px 'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif",
+			radius: 0,
+			shapes: ['rectangular'],
+			height: 41,
+			logoSize: 21,
+			padding: [12, 12],
+			gap: 12
+		},
+		apple: {
+			name: 'Apple',
+			label: { signin: 'Sign in with Apple', signup: 'Sign up with Apple', continue: 'Continue with Apple' },
+			logo: appleLogo,
+			// the "white with outline" style is the light button and "black" the dark one; the plain white style is reached through `auto` on a dark page
+			themes: {
+				light: { bg: '#FFFFFF', border: '#000000', fg: '#000000' },
+				dark: { bg: '#000000', fg: '#FFFFFF' }
+			},
+			auto: { light: 'dark', dark: { bg: '#FFFFFF', fg: '#000000' } },
+			font: "500 19px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+			radius: 6,
+			height: 44,
+			logoSize: [24, 44],
+			iconLogoSize: 44,
+			padding: [0, 14],
+			gap: 0
+		},
+		facebook: {
+			name: 'Facebook',
+			// the login guidelines name only "Continue with Facebook" and "Login with Facebook"
+			label: { signin: 'Login with Facebook', signup: 'Continue with Facebook', continue: 'Continue with Facebook' },
+			logo: facebookLogo,
+			// Facebook blue with a white logo; black and white is the sanctioned fallback
+			themes: {
+				light: { bg: '#1877F2', fg: '#FFFFFF' },
+				dark: { bg: '#000000', fg: '#FFFFFF' }
+			},
+			auto: { light: 'light', dark: 'light' },
+			font: "600 14px/20px Helvetica, Arial, sans-serif",
+			logoSize: 20,
+			padding: [12, 12],
+			gap: 8
+		},
+		github: {
+			name: 'GitHub',
+			label: { signin: 'Sign in with GitHub', signup: 'Sign up with GitHub', continue: 'Continue with GitHub' },
+			logo: githubLogo,
+			// the Invertocat is only ever black or white: the highest-contrast one for the button
+			themes: {
+				light: { bg: '#FFFFFF', border: '#D1D9E0', fg: '#1F2328', logo: '#000000' },
+				dark: { bg: '#24292F', fg: '#FFFFFF', logo: '#FFFFFF' },
+				neutral: { bg: '#F6F8FA', border: '#D1D9E0', fg: '#1F2328', logo: '#000000' }
+			},
+			font: "500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif",
+			radius: 6,
+			logoSize: 20
 		}
-	} as const satisfies Record<string, ProviderDef>;
+	} as const satisfies Record<string, ProviderSpec>;
 	export type Provider = keyof typeof providers;
+
+	/** Specs registered with {@link registerProvider}: static, shared by every render (register at startup, before rendering). */
+	const registry: Record<string, ProviderSpec> = {};
+	/** Registers a custom provider app-wide, so `<ProviderButton provider="okta" />` works. Call it once at startup (it is just a static lookup, so SSR is unaffected). */
+	export function registerProvider(id: string, spec: ProviderSpec): void {
+		registry[id] = spec;
+	}
+	/** Resolves a built-in id, a registered id or a spec object. An unknown id gives a text-only button named after it. */
+	export function resolveProvider(p: string | ProviderSpec): ProviderSpec {
+		if (typeof p === 'object') return p;
+		return (providers as Record<string, ProviderSpec>)[p] ?? registry[p] ?? { name: p, label: `Sign in with ${p}`, themes: providers.google.themes };
+	}
 </script>
 
 <script lang="ts">
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
+	import Icon from '../icons/Icon.svelte';
 
 	type Common = {
-		/** The identity provider. Only `'google'` for now. */
-		provider?: Provider;
-		/** `light`, `dark` and `neutral` use Google's fixed colours; `auto` is `light` or `dark` following the truss colour scheme. */
+		/** A built-in (`google`, `microsoft`, `apple`, `facebook`, `github`), an id given to `registerProvider`, or a {@link ProviderSpec} object. */
+		provider?: Provider | (string & {}) | ProviderSpec;
+		/** `light`, `dark` and `neutral` use the provider's fixed colours; `auto` follows the truss colour scheme (each provider says which palette it picks). */
 		theme?: 'light' | 'dark' | 'neutral' | 'auto';
-		/** `rectangular` has a 4px radius; `pill` is fully rounded. With `iconOnly`, `rectangular` is a square and `pill` a circle. */
+		/** `rectangular` or `pill`; a provider whose guidelines forbid a shape falls back to the closest allowed one. With `iconOnly`, `rectangular` is a square and `pill` a circle. */
 		shape?: 'rectangular' | 'pill';
-		/** The wording: "Sign in with Google", "Sign up with Google" or "Continue with Google". */
+		/** The wording: "Sign in with X", "Sign up with X" or "Continue with X" (a provider that allows fewer variants falls back). */
 		text?: 'signin' | 'signup' | 'continue';
-		/** Show only the logo, in a 40px square (or circle). The wording becomes the `aria-label`. */
+		/** Show only the logo, in a square. The wording becomes the `aria-label`. */
 		iconOnly?: boolean;
 		/** Shows a spinner beside the logo and sets `aria-busy`; the button is not actionable while loading. */
 		loading?: boolean;
@@ -62,140 +179,92 @@
 	}: Props = $props();
 
 	const uid = $props.id();
-	const def = $derived(providers[provider]);
-	const label = $derived(def.texts[text]);
+	const def = $derived(resolveProvider(provider));
+	const label = $derived(typeof def.label === 'string' ? def.label : def.label[text]);
+	const eShape = $derived((def.shapes ?? ['rectangular', 'pill']).includes(shape) ? shape : (def.shapes ?? ['rectangular'])[0]);
 	const asLink = $derived(!!href && !disabled && !loading);
 	const anchorOnly = ['target', 'rel', 'download', 'hreflang', 'ping', 'referrerpolicy', 'media'];
 	const buttonRest = $derived(href ? Object.fromEntries(Object.entries(rest).filter(([k]) => !anchorOnly.includes(k))) : rest) as HTMLButtonAttributes;
 	const anchorRest = $derived(rest as HTMLAnchorAttributes);
 	const rel = $derived(anchorRest.rel ?? (anchorRest.target === '_blank' ? 'noopener noreferrer' : undefined));
+	const px = (n: number | readonly [number, number]) => (typeof n === 'number' ? [n, n] : n);
+	const h = $derived(def.height ?? 40);
+	const box = $derived(px((iconOnly ? def.iconLogoSize : undefined) ?? def.logoSize ?? 20));
+	/** The metrics as custom properties; the padding includes the 1px border, so the logo keeps its distance from the edge. */
+	const layout = $derived(
+		`--pb-h:${h}px;--pb-r:${def.radius ?? 4}px;--pb-ps:${def.padding?.[0] ?? 12}px;--pb-pe:${def.padding?.[1] ?? 12}px;--pb-gap:${def.gap ?? 10}px;--pb-lw:${box[0]}px;--pb-lh:${box[1]}px;--pb-font:${def.font ?? "500 14px/20px var(--tr-font-sans)"}`
+	);
 	/** The palette per theme is set as custom properties so `auto` can switch them in CSS (no JS, no flash on the server). */
-	const palette = (t: 'light' | 'dark' | 'neutral') => {
-		const p = def.themes[t];
-		return `--pb-fill:${p.fill};--pb-stroke:${p.stroke ?? 'transparent'};--pb-text:${p.text};--pb-bw:${p.stroke ? '1px' : '0px'}`;
-	};
-	const style = $derived(theme === 'auto' ? undefined : palette(theme));
-	const autoLight = $derived(palette('light'));
-	const autoDark = $derived(palette('dark'));
+	const colours = (p: ProviderPalette) => `--pb-fill:${p.bg};--pb-stroke:${p.border ?? 'transparent'};--pb-text:${p.fg};--pb-logo:${p.logo ?? p.fg};--pb-bw:${p.border ? '1px' : '0px'}`;
+	const pick = (t: 'light' | 'dark' | 'neutral' | ProviderPalette) => (typeof t === 'string' ? (def.themes[t] ?? def.themes.light) : t);
+	const palette = (t: 'light' | 'dark' | 'neutral') => colours(pick(t));
+	const style = $derived(layout + ';' + (theme === 'auto' ? '' : palette(theme)));
+	const autoLight = $derived(colours(pick(def.auto?.light ?? 'light')));
+	const autoDark = $derived(colours(pick(def.auto?.dark ?? 'dark')));
 	const cls = $derived('tr-pb ' + (klass || ''));
 	const nameAttrs = $derived(iconOnly ? { 'aria-label': label } : {});
+	const pid = $derived(typeof provider === 'string' ? provider : def.name.toLowerCase());
+	const sel = $derived(`.tr-pb[data-pb="${uid}"]`);
+	const ctx = $derived({ id: uid, iconOnly });
+	const logo = $derived(def.logo);
 </script>
 
 <svelte:head>
 	{#if theme === 'auto'}
-		<svelte:element this={'style'}>{`.tr-pb[data-theme=auto]{${autoLight}}@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tr-pb[data-theme=auto]{${autoDark}}}:root[data-theme=dark] .tr-pb[data-theme=auto]{${autoDark}}`}</svelte:element>
+		<svelte:element this={'style'}>{`${sel}{${autoLight}}@media (prefers-color-scheme: dark){:root:not([data-theme=light]) ${sel}{${autoDark}}}:root[data-theme=dark] ${sel}{${autoDark}}`}</svelte:element>
 	{/if}
 </svelte:head>
 
 {#snippet content()}
-	<!-- Google's G logo: the paths from the official sign-in asset bundle, unmodified. Decorative; the name is the text or aria-label. -->
-	<svg class="logo" width="20" height="20" viewBox="10 10 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-		<mask id="mask0_{uid}" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="10" y="10" width="20" height="20">
-		<path d="M29.3987 18.1814H19.9849V22.0445H25.3598C25.1286 23.294 24.4294 24.3596 23.3676 25.0712C22.4746 25.6716 21.3266 26.0211 19.9849 26.0211C17.3864 26.0211 15.1823 24.2666 14.3947 21.9004C14.1952 21.2989 14.0853 20.6599 14.0853 19.9983C14.0853 19.3367 14.1952 18.6966 14.3947 18.0962C15.1823 15.7311 17.3864 13.9755 19.9849 13.9755C21.4524 13.9755 22.767 14.4816 23.8039 15.4713L26.6653 12.6057C24.936 10.9908 22.6786 10 19.9849 10C16.0832 10 12.705 12.2414 11.0618 15.5076C10.383 16.8592 10 18.3834 10 19.9994C10 21.6155 10.383 23.1396 11.0618 24.4913C12.705 27.7597 16.0832 30 19.9849 30C22.6797 30 24.9485 29.1137 26.6018 27.5861C28.4887 25.8452 29.5732 23.2702 29.5732 20.2275C29.5732 19.5182 29.5131 18.835 29.3987 18.1825V18.1814Z" fill="#E94FFF"/>
-		</mask>
-		<g mask="url(#mask0_{uid})">
-		<g filter="url(#filter0_f_{uid})">
-		<g clip-path="url(#paint0_angular_{uid}_clip_path)"><g transform="matrix(0.00804129 -0.00805186 0.00804128 0.00805186 19.6819 19.7927)"><foreignObject x="-2105.64" y="-2105.64" width="4211.29" height="4211.29"><div style="background:conic-gradient(from 90deg,rgba(255, 70, 65, 1) 0deg,rgba(255, 70, 65, 1) 4.14555deg,rgba(49, 134, 255, 1) 39.154deg,rgba(49, 134, 255, 1) 72.0044deg,rgba(0, 165, 183, 1) 96.7463deg,rgba(14, 188, 95, 1) 120.897deg,rgba(14, 188, 95, 1) 154.722deg,rgba(108, 196, 0, 1) 179.136deg,rgba(255, 204, 0, 1) 203.588deg,rgba(255, 211, 20, 1) 226.915deg,rgba(255, 204, 0, 1) 251.688deg,rgba(255, 106, 43, 1) 273.129deg,rgba(253, 70, 65, 1) 289.305deg,rgba(255, 70, 65, 1) 359.593deg,rgba(255, 70, 65, 1) 360deg);height:100%;width:100%;opacity:1"></div></foreignObject></g></g><path d="M7.25922 19.7927C7.25922 12.6759 13.0209 6.90668 20.1283 6.90668C27.2357 6.90668 32.9973 12.6759 32.9973 19.7927C32.9973 26.9094 27.2357 32.6786 20.1283 32.6786C13.0209 32.6786 7.25921 26.9094 7.25922 19.7927Z"/>
-		</g>
-		<g filter="url(#filter1_f_{uid})">
-		<ellipse cx="20.0496" cy="20.2413" rx="5.39634" ry="2.83537" transform="rotate(24.4473 20.0496 20.2413)" fill="#3186FF"/>
-		</g>
-		<g filter="url(#filter2_f_{uid})">
-		<ellipse cx="33.3538" cy="18.2155" rx="7.43918" ry="3.09357" fill="#3186FF"/>
-		</g>
-		<g filter="url(#filter3_f_{uid})">
-		<ellipse cx="25.2744" cy="16.2195" rx="7.40854" ry="2.37805" fill="#FF4641"/>
-		</g>
-		<g filter="url(#filter4_f_{uid})">
-		<ellipse cx="29.5427" cy="12.9268" rx="7.40854" ry="2.37805" fill="#FF5B8B"/>
-		</g>
-		<g filter="url(#filter5_f_{uid})">
-		<ellipse cx="24.4817" cy="19.878" rx="8.5061" ry="3.10976" fill="#3186FF"/>
-		</g>
-		<g filter="url(#filter6_f_{uid})">
-		<ellipse cx="25.1842" cy="14.0197" rx="4.53882" ry="2.37805" transform="rotate(-28.6599 25.1842 14.0197)" fill="#FF4641"/>
-		</g>
-		</g>
-		<defs>
-		<filter id="filter0_f_{uid}" x="5.25922" y="4.90668" width="29.7381" height="29.772" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-		<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-		<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-		<feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur_{uid}"/>
-		</filter>
-		<clipPath id="paint0_angular_{uid}_clip_path"><path d="M7.25922 19.7927C7.25922 12.6759 13.0209 6.90668 20.1283 6.90668C27.2357 6.90668 32.9973 12.6759 32.9973 19.7927C32.9973 26.9094 27.2357 32.6786 20.1283 32.6786C13.0209 32.6786 7.25921 26.9094 7.25922 19.7927Z"/></clipPath><filter id="filter1_f_{uid}" x="12.9977" y="14.828" width="14.1038" height="10.8265" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-		<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-		<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-		<feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur_{uid}"/>
-		</filter>
-		<filter id="filter2_f_{uid}" x="23.9146" y="13.1219" width="18.8784" height="10.1871" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-		<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-		<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-		<feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur_{uid}"/>
-		</filter>
-		<filter id="filter3_f_{uid}" x="15.8659" y="11.8415" width="18.8171" height="8.7561" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-		<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-		<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-		<feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur_{uid}"/>
-		</filter>
-		<filter id="filter4_f_{uid}" x="20.1341" y="8.54878" width="18.8171" height="8.7561" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-		<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-		<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-		<feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur_{uid}"/>
-		</filter>
-		<filter id="filter5_f_{uid}" x="13.9756" y="14.7683" width="21.0122" height="10.2195" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-		<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-		<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-		<feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur_{uid}"/>
-		</filter>
-		<filter id="filter6_f_{uid}" x="19.0404" y="9.00419" width="12.2878" height="10.0309" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-		<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-		<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-		<feGaussianBlur stdDeviation="1" result="effect1_foregroundBlur_{uid}"/>
-		</filter>
-		</defs>
-	</svg>
+	{#if logo}
+		<span class="logo" aria-hidden="true">
+			{#if typeof logo === 'string' || (typeof logo === 'object' && logo !== null)}
+				<Icon name={logo} size={Math.min(box[0], box[1])} />
+			{:else}
+				{@render (logo as Snippet<[LogoContext]>)(ctx)}
+			{/if}
+		</span>
+	{/if}
 	{#if loading}<span class="spinner" aria-hidden="true"></span>{/if}
 	{#if !iconOnly}<span class="label">{label}</span>{/if}
 {/snippet}
 
 {#if asLink}
-	<a class={cls} {style} data-theme={theme} data-shape={shape} data-provider={provider} data-icon-only={iconOnly} {...nameAttrs} {...anchorRest} onclick={onclick as HTMLAnchorAttributes['onclick']} {href} {rel}>
+	<a class={cls} {style} data-pb={uid} data-theme={theme} data-shape={eShape} data-provider={pid} data-icon-only={iconOnly} {...nameAttrs} {...anchorRest} onclick={onclick as HTMLAnchorAttributes['onclick']} {href} {rel}>
 		{@render content()}
 	</a>
 {:else}
-	<button class={cls} {style} data-theme={theme} data-shape={shape} data-provider={provider} data-icon-only={iconOnly} {...nameAttrs} {type} disabled={disabled || loading} aria-busy={loading || undefined} {...buttonRest} onclick={onclick as HTMLButtonAttributes['onclick']}>
+	<button class={cls} {style} data-pb={uid} data-theme={theme} data-shape={eShape} data-provider={pid} data-icon-only={iconOnly} {...nameAttrs} {type} disabled={disabled || loading} aria-busy={loading || undefined} {...buttonRest} onclick={onclick as HTMLButtonAttributes['onclick']}>
 		{@render content()}
 	</button>
 {/if}
 
 <style>
-	/* Google's sign-in button: 40px tall, 12px before the 20px logo, 10px after it, 12px after the text, Roboto Medium 14/20. */
+	/* The metrics come from the provider spec as custom properties (Google: 40px tall, 12px before the 20px logo, 10px after it, 12px after the text, Roboto Medium 14/20). */
 	.tr-pb {
 		position: relative;
 		box-sizing: border-box;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 10px;
-		height: 40px;
-		min-width: 40px;
-		padding: 0 12px;
+		gap: var(--pb-gap);
+		height: var(--pb-h);
+		min-width: var(--pb-h);
+		padding: 0 max(0px, calc(var(--pb-pe) - var(--pb-bw, 1px))) 0 max(0px, calc(var(--pb-ps) - var(--pb-bw, 1px)));
 		border: var(--pb-bw, 1px) solid var(--pb-stroke);
-		border-radius: 4px;
+		border-radius: var(--pb-r);
 		background: var(--pb-fill);
 		color: var(--pb-text);
-		/* Roboto is not bundled: the app loads Roboto Medium (500), or the stack falls back. */
-		font: 500 14px / 20px Roboto, 'Helvetica Neue', Arial, var(--tr-font-sans);
+		/* the font is never bundled: the app loads it, or the stack falls back */
+		font: var(--pb-font);
 		text-decoration: none;
 		white-space: nowrap;
 		cursor: pointer;
 		user-select: none;
 		-webkit-tap-highlight-color: transparent;
 	}
-	/* the 1px inside stroke sits within the 12px padding, so the logo stays 12px from the edge */
-	.tr-pb:not([data-icon-only='true']) { padding: 0 calc(12px - var(--pb-bw, 1px)); }
-	.tr-pb[data-shape='pill'] { border-radius: 20px; }
-	.tr-pb[data-icon-only='true'] { width: 40px; padding: 0; }
+	.tr-pb[data-shape='pill'] { border-radius: calc(var(--pb-h) / 2); }
+	.tr-pb[data-icon-only='true'] { width: var(--pb-h); padding: 0; }
 	.tr-pb[data-icon-only='true'][data-shape='pill'] { border-radius: 50%; }
 	.tr-pb:hover:not(:disabled) { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--pb-text) 8%, transparent); }
 	.tr-pb:active:not(:disabled) { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--pb-text) 12%, transparent); }
@@ -203,7 +272,8 @@
 	/* disabled dims the text and the outline only; the logo is never recoloured */
 	.tr-pb:disabled { cursor: not-allowed; color: color-mix(in srgb, var(--pb-text) 38%, transparent); border-color: color-mix(in srgb, var(--pb-stroke) 38%, transparent); }
 	.tr-pb:disabled[aria-busy='true'] { cursor: progress; }
-	.logo { flex: none; display: block; }
+	.logo { flex: none; display: flex; align-items: center; justify-content: center; width: var(--pb-lw); height: var(--pb-lh); color: var(--pb-logo); }
+	.logo :global(svg) { display: block; width: 100%; height: 100%; }
 	.label { display: block; }
 	.spinner {
 		flex: none; width: 14px; height: 14px; border-radius: 50%;

@@ -176,7 +176,7 @@ describe('server output shape', () => {
 		assert.match(html, /Label/);
 	});
 	test('ProviderButton renders a link or a button with the exact wording, the logo and an auto-theme rule', () => {
-		const out = (over) => { const r = ssr(builders.ProviderButton.component, builders.ProviderButton.props(first('ProviderButton', { loading: false, disabled: false, ...over }))); return r.head + r.body; };
+		const out = (over) => { const r = ssr(builders.ProviderButton.component, builders.ProviderButton.props(first('ProviderButton', { provider: 'google', loading: false, disabled: false, ...over }))); return r.head + r.body; };
 		const link = out({ href: true, text: 'continue', theme: 'auto' });
 		assert.match(link, /<a[^>]*href="#go"/);
 		assert.match(link, /Continue with Google/);
@@ -186,6 +186,39 @@ describe('server output shape', () => {
 		assert.match(btn, /<button[^>]*aria-label="Sign up with Google"/);
 		assert.doesNotMatch(btn, /prefers-color-scheme/);
 		assert.match(out({ loading: true, href: false }), /aria-busy="true"/);
+	});
+	test('ProviderButton renders every built-in provider with its wording, logo and colours', () => {
+		const out = (over) => { const r = ssr(builders.ProviderButton.component, builders.ProviderButton.props(first('ProviderButton', { loading: false, disabled: false, href: false, ...over }))); return r.head + r.body; };
+		const want = { microsoft: ['Sign in with Microsoft', '#f25022', '--pb-fill:#FFFFFF'], apple: ['Sign up with Apple', 'M12.2337427', '--pb-fill:#FFFFFF'], facebook: ['Continue with Facebook', 'M 600 350', '--pb-fill:#1877F2'], github: ['Sign up with GitHub', 'M41.4395 69.3848', '--pb-fill:#FFFFFF'] };
+		for (const [provider, [wording, logo, fill]] of Object.entries(want)) {
+			const html = out({ provider, text: 'signup', theme: 'light' });
+			assert.match(html, new RegExp('<button[^>]*data-provider="' + provider + '"'));
+			assert.ok(html.includes(wording), provider + ' wording');
+			assert.ok(html.includes(logo), provider + ' logo');
+			assert.ok(html.includes(fill), provider + ' colours');
+			assert.match(html, /<svg[^>]*aria-hidden="true"/);
+			const link = out({ provider, href: true, iconOnly: true });
+			assert.match(link, /<a[^>]*href="#go"/);
+			assert.match(link, /aria-label="[^"]+"/);
+		}
+		// Apple's auto is black in a light scheme and plain white in a dark one, and the rule is scoped to this button
+		const auto = out({ provider: 'apple', theme: 'auto' });
+		assert.match(auto, /\.tr-pb\[data-pb="[^"]+"\]\{--pb-fill:#000000[^}]*\}@media \(prefers-color-scheme: dark\)/);
+		assert.match(auto, /prefers-color-scheme: dark\)\{[^}]*--pb-fill:#FFFFFF/);
+		assert.match(out({ provider: 'microsoft', shape: 'pill' }), /data-shape="rectangular"/);
+	});
+	test('ProviderButton accepts a custom spec, a registered id and a snippet logo', () => {
+		const out = (over) => { const r = ssr(builders.ProviderButton.component, builders.ProviderButton.props(first('ProviderButton', { loading: false, disabled: false, href: false, ...over }))); return r.head + r.body; };
+		const acme = out({ provider: 'acme', text: 'signin', theme: 'dark' });
+		assert.match(acme, /Log in with Acme SSO/);
+		assert.match(acme, /class="acme-logo"/);
+		assert.match(acme, /--pb-fill:#431407/);
+		assert.match(acme, /--pb-h:36px/);
+		const okta = out({ provider: 'okta', text: 'continue' });
+		assert.match(okta, /data-provider="okta"/);
+		assert.match(okta, /Sign in with Okta/);
+		assert.match(out({ provider: 'unregistered-id' }), /Sign in with unregistered-id/);
+		assert.doesNotMatch(out({ provider: 'unregistered-id' }), /<svg/);
 	});
 	test('Button collapseLabelBelow emits a scoped media rule only with an icon and a label', () => {
 		const out = (over) => { const r = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, ...over }))); return r.head + r.body; };
