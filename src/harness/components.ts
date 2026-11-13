@@ -20,6 +20,7 @@ import ListHarness from './ListHarness.svelte';
 import ScrollerHarness from './ScrollerHarness.svelte';
 import StatHarness from './StatHarness.svelte';
 import ProseHarness from './ProseHarness.svelte';
+import BottomNavFrameHarness from './BottomNavFrameHarness.svelte';
 import BottomNavShellHarness from './BottomNavShellHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
 import ToolbarHarness from './ToolbarHarness.svelte';
@@ -390,7 +391,7 @@ export const builders: Record<string, Builder> = {
 		component: K.Sidebar,
 		props: (c) => bind(bind({ items: [...(c.headings ? [{ heading: 'Main' }] : []), { id: 'a', label: 'Alpha', icon: 'home', shortcut: c.shortcut ? 'mod+k' : undefined, attrs: { 'data-testid': 'sb-a' }, href: c.hrefs ? '#a' : undefined, badge: c.badges ? 3 : undefined }, { id: 'b', label: 'Bravo', icon: 'file', href: c.hrefs ? '#b' : undefined }, ...(c.children ? [{ id: 'g', label: 'Group', icon: 'folder', children: [{ id: 'g1', label: 'Child 1' }, { id: 'g2', label: 'Child 2' }] }] : [])] }, 'active', opt(c.active)), 'collapsed', c.collapsed)
 	},
-	BottomNav: { component: K.BottomNav, props: (c) => { const all = [['Home', 'home'], ['Docs', 'book'], ['Cart', 'cart'], ['Account', 'user']] as const; return { 'data-x': 'y', showBelow: c.showBelow, items: all.slice(0, c.items).map(([label, icon], i) => ({ label, href: `#${label.toLowerCase()}`, icon: c.icons ? icon : undefined, current: c.current && i === 0 })) }; } },
+	BottomNav: { component: BottomNavFrameHarness, props: (c) => { const all = [['Home', 'home'], ['Docs', 'book'], ['Cart', 'cart'], ['Account', 'user']] as const; return { framed: c.framed ?? true, 'data-x': 'y', showBelow: c.showBelow, items: all.slice(0, c.items).map(([label, icon], i) => ({ label, href: `#${label.toLowerCase()}`, icon: c.icons ? icon : undefined, current: c.current && i === 0 })) }; } },
 	BottomNavShell: { component: BottomNavShellHarness, props: (c) => ({ ...c }) },
 	Shell: { component: ShellHarness, props: (c) => ({ ...c }), settle: 50 },
 
