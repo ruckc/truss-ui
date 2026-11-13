@@ -1,3 +1,12 @@
+## [1.29.0](https://github.com/ruckc/truss-ui/compare/v1.28.0...v1.29.0) (2026-11-13)
+
+### Features
+
+* **map:** data-driven styling and clustering/heatmap for large point sets ([c5f7b1b](https://github.com/ruckc/truss-ui/commit/c5f7b1bf61acd26a9e514c8d6b68ac037359b9ff))
+* **map:** per-feature GeoJSON styles, feature popups and selection ([5d3f406](https://github.com/ruckc/truss-ui/commit/5d3f4060b3f4f4e8419bf6af939962d442db7120))
+* **map:** README in the package, docs and demo for the new map features ([e372774](https://github.com/ruckc/truss-ui/commit/e3727748704e243e9d26d2739b6c0540a0924024))
+* **map:** regenerate API docs for the new truss-ol props ([e7aa1b1](https://github.com/ruckc/truss-ui/commit/e7aa1b1beb098255a8fc1c785e77d7e2507e9a3d)), closes [#178](https://github.com/ruckc/truss-ui/issues/178)
+
 ## [1.28.0](https://github.com/ruckc/truss-ui/compare/v1.27.0...v1.28.0) (2026-11-13)
 
 ### Features
