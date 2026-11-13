@@ -1,3 +1,10 @@
+## [1.30.0](https://github.com/ruckc/truss-ui/compare/v1.29.0...v1.30.0) (2026-11-13)
+
+### Features
+
+* **datatable:** inline header icon and header snippet (closes [#180](https://github.com/ruckc/truss-ui/issues/180)) ([08f383d](https://github.com/ruckc/truss-ui/commit/08f383dbc6a7f4d99f7781d37a2f20ac051c21d0))
+* **map:** fit-safe view props, label declutter, tooltips, cluster styling, legend titles, geometry type and idBy ([090124e](https://github.com/ruckc/truss-ui/commit/090124ee6f5d4d0a6773e0d36c4cae21b3c1a273)), closes [#179](https://github.com/ruckc/truss-ui/issues/179)
+
 ## [1.29.0](https://github.com/ruckc/truss-ui/compare/v1.28.0...v1.29.0) (2026-11-13)
 
 ### Features
