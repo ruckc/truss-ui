@@ -1,3 +1,13 @@
+## [1.33.0](https://github.com/ruckc/truss-ui/compare/v1.32.1...v1.33.0) (2026-11-13)
+
+### Features
+
+* **dialog:** keep Dialog, Drawer and FormDialog usable above the on-screen keyboard (closes [#188](https://github.com/ruckc/truss-ui/issues/188)) ([184d04f](https://github.com/ruckc/truss-ui/commit/184d04f7999f0833db2e626ecc8497eb6350762e))
+
+### Bug Fixes
+
+* **test:** keep each SSR test file's coverage instead of the last one's ([b9badf8](https://github.com/ruckc/truss-ui/commit/b9badf89fd0807bd7723a0c3c5b73628c0c03b50)), closes [#188](https://github.com/ruckc/truss-ui/issues/188)
+
 ## [1.32.1](https://github.com/ruckc/truss-ui/compare/v1.32.0...v1.32.1) (2026-11-13)
 
 ### Bug Fixes
