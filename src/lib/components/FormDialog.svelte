@@ -621,5 +621,5 @@
 	.cells > :global(.ff) { flex: 1 1 10rem; min-width: 0; }
 	.reset { align-self: flex-start; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--tr-primary, inherit); font: inherit; font-size: 0.8125rem; text-decoration: underline; cursor: pointer; }
 	.fail { margin: 12px 0 0; color: var(--tr-danger); font-size: 0.875rem; overflow-wrap: anywhere; }
-	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

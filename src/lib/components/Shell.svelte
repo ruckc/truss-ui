@@ -274,10 +274,10 @@
 	.hd { grid-area: hd; min-width: 0; }
 	.sb { grid-area: sb; min-height: 0; overflow: hidden; }
 	main[hidden] { display: none; }
-	main { grid-area: main; min-width: 0; min-height: 0; overflow: auto; outline: none; }
+	main { grid-area: main; position: relative; min-width: 0; min-height: 0; overflow: auto; outline: none; }
 	.as { grid-area: as; position: relative; width: var(--aside-w); min-height: 0; background: var(--tr-surface-container-low); border-left: 1px solid var(--tr-outline-variant); }
-	.as-panel { grid-area: main; min-width: 0; min-height: 0; background: var(--tr-surface-container-low); }
-	.as-body { height: 100%; overflow: auto; padding: 12px; }
+	.as-panel { grid-area: main; position: relative; min-width: 0; min-height: 0; background: var(--tr-surface-container-low); }
+	.as-body { position: relative; height: 100%; overflow: auto; padding: 12px; }
 	.as-body[data-flush='true'] { padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 	.ft { grid-area: ft; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: var(--tr-control-h-sm); padding: 0 var(--tr-space-3); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
 	.grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
