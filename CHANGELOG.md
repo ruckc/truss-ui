@@ -1,3 +1,9 @@
+## [1.32.1](https://github.com/ruckc/truss-ui/compare/v1.32.0...v1.32.1) (2026-11-13)
+
+### Bug Fixes
+
+* **shell:** contain absolute descendants of scroll panes and harden visually-hidden (closes [#186](https://github.com/ruckc/truss-ui/issues/186)) ([3ccfbdb](https://github.com/ruckc/truss-ui/commit/3ccfbdb843fb80a93d983fcb20e756c519f36b15))
+
 ## [1.32.0](https://github.com/ruckc/truss-ui/compare/v1.31.0...v1.32.0) (2026-11-13)
 
 ### Features
