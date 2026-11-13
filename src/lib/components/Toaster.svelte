@@ -54,7 +54,13 @@
 </div>
 
 <style>
-	.tr-toaster { position: fixed; z-index: 100; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
+	/* Clears BottomNav (--tr-bottomnav-h already includes the safe area while the bar shows; otherwise the safe area is added) and, while an overlay
+	   publishes the visual viewport (#188), sits above the on-screen keyboard. Fixed boxes lay out against the large viewport, hence 100lvh. */
+	.tr-toaster {
+		--_nav: max(var(--tr-bottomnav-h, 0px), env(safe-area-inset-bottom, 0px));
+		--_kb: calc(100lvh - var(--tr-vv-top, 0px) - var(--tr-vvh, 100lvh));
+		--_b: calc(max(var(--_nav), var(--_kb)) + 16px);
+		position: fixed; z-index: 100; bottom: var(--_b); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
 	.toast {
 		--c: var(--tr-primary);
 		pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 4px 4px 6px;
