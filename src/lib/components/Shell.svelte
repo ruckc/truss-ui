@@ -17,6 +17,7 @@
 		sidebar,
 		aside,
 		footer,
+		bottomNav,
 		children,
 		sidebarCollapsed = $bindable(false),
 		sidebarOpen = $bindable(false),
@@ -40,6 +41,8 @@
 		aside?: Snippet<[api: ShellApi]>;
 		/** Status bar. */
 		footer?: Snippet<[api: ShellApi]>;
+		/** A `<BottomNav>` (fixed to the viewport bottom on narrow screens). Rendered outside the grid; the shell reserves its height through `--tr-bottomnav-h`, so `main` and the footer end above the bar. */
+		bottomNav?: Snippet<[api: ShellApi]>;
 		children: Snippet;
 		sidebarCollapsed?: boolean;
 		/** Drawer state on narrow screens. */
@@ -246,12 +249,15 @@
 	{#if footer}<footer class="ft" bind:clientHeight={ftH}>{@render footer(api)}</footer>{/if}
 </div>
 
+{#if bottomNav}{@render bottomNav(api)}{/if}
+
 {#if sidebar && narrow}
 	<Drawer bind:open={sidebarOpen} title={navLabel} position="left" size="sm">{@render sidebar({ ...api, collapsed: false })}</Drawer>
 {/if}
 
 <style>
 	.shell {
+		box-sizing: border-box; padding-bottom: var(--tr-bottomnav-h, 0px);
 		display: grid; height: 100vh; height: 100dvh; min-height: 0; background: var(--tr-surface); color: var(--tr-on-surface);
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		grid-template-rows: auto minmax(0, 1fr) auto;

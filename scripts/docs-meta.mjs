@@ -79,7 +79,8 @@ export const meta = {
 	NavList: ['Navigation', 'A labelled nav landmark wrapping a list of links, horizontal or vertical; the inline variant is for footers.'],
 	Footer: ['Layout', 'A page footer (contentinfo landmark) with start, centre and end regions (or brand, meta and links) that stack on narrow widths; optionally aligned to the Container width.'],
 	SkipLink: ['Layout', 'A link, hidden until focused, that jumps keyboard users past repeated chrome to the main content (the target needs tabindex="-1").'],
-	Navbar: ['Layout', 'A top bar with a brand (optionally a home link), start, centre and end regions and a collapsible menu; optionally aligned to the Container width. Extra attributes go to the header; startAttrs, centerAttrs and endAttrs go to the regions.'],
+	BottomNav: ['Navigation', 'A fixed bottom tab bar for phones: icon and label destinations in a nav landmark with aria-current, 44px targets and safe-area padding. Shown below a breakpoint by CSS alone (no layout shift on the server render) and publishes its height as --tr-bottomnav-h so content and Shell are not hidden behind it.'],
+	Navbar: ['Layout', 'A top bar with a brand (optionally a home link), start, centre and end regions and a collapsible menu; optionally aligned to the Container width; menuHiddenBelow drops the menu and its button on phones when a BottomNav takes over. Extra attributes go to the header; startAttrs, centerAttrs and endAttrs go to the regions.'],
 	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. Extra attributes go to the nav element.'],
 
 	// Navigation

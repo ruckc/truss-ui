@@ -5091,7 +5091,7 @@
 		"name": "Navbar",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "A top bar with a brand (optionally a home link), start, centre and end regions and a collapsible menu; optionally aligned to the Container width. Extra attributes go to the header; startAttrs, centerAttrs and endAttrs go to the regions.",
+		"summary": "A top bar with a brand (optionally a home link), start, centre and end regions and a collapsible menu; optionally aligned to the Container width; menuHiddenBelow drops the menu and its button on phones when a BottomNav takes over. Extra attributes go to the header; startAttrs, centerAttrs and endAttrs go to the regions.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -5178,6 +5178,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which `menu` moves into a drawer behind a menu button."
+			},
+			{
+				"name": "menuHiddenBelow",
+				"type": "boolean | string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport width (px, or any CSS length) at or below which the `menu` region and the menu button are hidden entirely (no drawer), for pages that move primary navigation to a `BottomNav`: phones keep only the brand, `start`, `center` and `end`. Pure CSS (a generated media rule), so the server render matches the first paint with no layout shift. `true` means `NARROW_BREAKPOINT` (640), the same default as `BottomNav`'s `showBelow`."
 			},
 			{
 				"name": "menu",
@@ -5484,6 +5493,15 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Status bar. Narrow viewport: the sidebar lives in a drawer."
+			},
+			{
+				"name": "bottomNav",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; })]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "A `<BottomNav>` (fixed to the viewport bottom on narrow screens). Rendered outside the grid; the shell reserves its height through `--tr-bottomnav-h`, so `main` and the footer end above the bar. Narrow viewport: the sidebar lives in a drawer."
 			},
 			{
 				"name": "children",
@@ -5879,6 +5897,55 @@
 			}
 		],
 		"source": "src/lib/components/Stack.svelte"
+	},
+	{
+		"name": "BottomNav",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "A fixed bottom tab bar for phones: icon and label destinations in a nav landmark with aria-current, 44px targets and safe-area padding. Shown below a breakpoint by CSS alone (no layout shift on the server render) and publishes its height as --tr-bottomnav-h so content and Shell are not hidden behind it.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "{ label: string; href: string; icon?: IconSource; current?: boolean }[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Destinations, 2 to 5 for comfortable targets. `current` marks the page being viewed (`aria-current=\"page\"`)."
+			},
+			{
+				"name": "showBelow",
+				"type": "string | number",
+				"required": false,
+				"default": "NARROW_BREAKPOINT",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which the bar shows; wider, it is `display: none`. Pure CSS, so the server render has no layout shift."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the `<nav>` landmark."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/BottomNav.svelte"
 	},
 	{
 		"name": "Breadcrumbs",

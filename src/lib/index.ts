@@ -82,6 +82,8 @@ export { default as ContextMenu } from './components/ContextMenu.svelte';
 export { default as Alert } from './components/Alert.svelte';
 export { default as Drawer } from './components/Drawer.svelte';
 export { default as Breadcrumbs } from './components/Breadcrumbs.svelte';
+export { default as BottomNav } from './components/BottomNav.svelte';
+export { NARROW_BREAKPOINT } from './breakpoints.js';
 export { default as Navbar } from './components/Navbar.svelte';
 export { default as Sidebar } from './components/Sidebar.svelte';
 export { default as TagInput } from './components/TagInput.svelte';
