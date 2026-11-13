@@ -1,3 +1,13 @@
+## [1.28.0](https://github.com/ruckc/truss-ui/compare/v1.27.0...v1.28.0) (2026-11-13)
+
+### Features
+
+* selectable list rows with trailing actions ([e2e5b0a](https://github.com/ruckc/truss-ui/commit/e2e5b0ad618c027d0241e5d6f9ea04473c8a11cb)), closes [#177](https://github.com/ruckc/truss-ui/issues/177)
+
+### Bug Fixes
+
+* **form-dialog:** no derived reads after unmount ([47fea67](https://github.com/ruckc/truss-ui/commit/47fea676dead4341c37285ac87274cb96dc8cf33))
+
 ## [1.27.0](https://github.com/ruckc/truss-ui/compare/v1.26.1...v1.27.0) (2026-11-12)
 
 ### Features
