@@ -284,3 +284,44 @@ test.describe('geometry type and idBy', () => {
 		await expect(h.stage.getByTestId('feature-popup-body')).toHaveText('Q7');
 	});
 });
+
+test.describe('style helper edge cases', () => {
+	test('flat and empty domains, given domains, constants and missing aggregates', async ({ h }) => {
+		const out = await h.page.evaluate(() => {
+			const { compileStyle, compileCluster, clusterValue } = (window as any).__h.lib.mapUtil;
+			const st = (v: number) => ({ sum: v, min: v, max: v, n: 1 });
+			const flat = compileStyle({ color: { by: 'm', scale: 'sequential' } }, [{ m: 3 }, { m: 3 }]);
+			const empty = compileStyle({ color: { by: 'm', scale: 'sequential' } }, []);
+			const noProp = compileCluster({ size: { by: { agg: 'count' } } }, [{ m: 1 }, { m: 2 }, { m: 3 }]);
+			const given = compileCluster({ size: { by: { agg: 'max', prop: 'm' }, domain: [0, 10] }, color: { by: { agg: 'max', prop: 'm' }, domain: [0, 10], stops: ['#000000'] } }, []);
+			const textOnly = compileCluster({ size: { by: { agg: 'sum', prop: 'm' } }, color: { by: { agg: 'mean', prop: 'q' } } }, [{ m: 'a', q: 'b' }]);
+			const sums = compileCluster({ size: { by: { agg: 'sum', prop: 'm' } } }, [{ m: 2 }, { m: 'x' }, { m: 5 }]);
+			const flatSize = compileCluster({ size: { by: { agg: 'max', prop: 'm' } } }, [{ m: 4 }]);
+			const constants = compileCluster({ size: 12, color: '#abcdef' }, []);
+			const colorOnly = compileCluster({ color: { by: { agg: 'max', prop: 'm' }, domain: [0, 10] } }, []);
+			return {
+				flat: flat.color({ m: 3 }), empty: [empty.color({ m: 0 }), empty.color({ m: 1 })],
+				noProp: noProp.legend.clusterSize.domain, noPropTitle: noProp.legend.clusterSize.title,
+				given: [given.legend.clusterSize.domain, given.color({ count: 2, stats: { m: st(5) } })],
+				textOnly: [textOnly.legend.clusterSize.domain, textOnly.legend.clusterColor.domain, textOnly.color({ count: 2 })],
+				sums: sums.legend.clusterSize.domain,
+				flatSteps: flatSize.legend.clusterSize.steps.length,
+				constants: [constants.size({ count: 1 }), constants.color({ count: 1 }), constants.legend],
+				colorOnly: [colorOnly.size, colorOnly.color({ count: 2 })],
+				missing: [clusterValue({ agg: 'sum' }, { count: 2, stats: {} }), clusterValue({ agg: 'min', prop: 'm' }, { count: 2, stats: { m: { sum: 0, min: Infinity, max: -Infinity, n: 0 } } })]
+			};
+		});
+		expect(out.flat).toBe('#64a1ee');
+		expect(out.empty[0]).toBe('#eaf3fe');
+		expect(out.empty[1]).toBe('#10427b');
+		expect(out.noProp).toEqual([2, 3]);
+		expect(out.noPropTitle).toBe('Count');
+		expect(out.given[0]).toEqual([0, 10]);
+		expect(out.textOnly[0]).toEqual([0, 0]);
+		expect(out.sums).toEqual([2, 7]);
+		expect(out.flatSteps).toBe(1);
+		expect(out.constants).toEqual([12, '#abcdef', {}]);
+		expect(out.colorOnly[0]).toBeUndefined();
+		expect(out.missing).toEqual([NaN, NaN]);
+	});
+});
