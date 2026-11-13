@@ -1,3 +1,9 @@
+## [1.33.1](https://github.com/ruckc/truss-ui/compare/v1.33.0...v1.33.1) (2026-11-13)
+
+### Bug Fixes
+
+* **toaster:** clear BottomNav and the on-screen keyboard (closes [#189](https://github.com/ruckc/truss-ui/issues/189)) ([896e955](https://github.com/ruckc/truss-ui/commit/896e9556394f2166dad4733d1698989a073579fb))
+
 ## [1.33.0](https://github.com/ruckc/truss-ui/compare/v1.32.1...v1.33.0) (2026-11-13)
 
 ### Features
