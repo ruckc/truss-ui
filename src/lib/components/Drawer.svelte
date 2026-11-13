@@ -7,6 +7,8 @@
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
 	import { escapeConsumed } from '../popover.js';
+	import { trackOverlay } from '../viewport.js';
+	import { openModal, closeModal } from '../env.js';
 
 	let {
 		open = $bindable(false),
@@ -69,9 +71,12 @@
 
 	$effect(() => {
 		if (!modal || !el) return;
-		if (open && !el.open) el.showModal();
-		else if (!open && el.open) el.close();
+		if (open && !el.open) openModal(el);
+		else if (!open && el.open) closeModal(el);
 	});
+
+	// while a modal drawer is open: follow the visual viewport (on-screen keyboard) and keep the focused control visible
+	$effect(() => (modal && open && el ? trackOverlay(el) : undefined));
 
 	$effect(() => {
 		if (bottomBelow === undefined) { narrow = false; return; }
@@ -168,10 +173,17 @@
 	.docked[data-open='false'][data-pos='bottom'] { height: 0; }
 	header { display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
 	h2 { margin: 0; font-size: var(--tr-text-lg); }
-	.body { flex: 1; min-height: 0; padding: 16px; overflow: auto; }
+	.body { flex: 1; min-height: 0; padding: 16px; overflow: auto; overscroll-behavior: contain; }
 	.body[data-flush='true'] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 	footer { display: flex; justify-content: flex-end; gap: 8px; flex: none; padding: 10px 16px; background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); }
-	@keyframes in-r { from { transform: translateX(24px); opacity: 0; } }
+	/* Narrow screens: a modal drawer shrinks to the visual viewport (--tr-vvh / --tr-vv-top come from viewport.ts while open; 100dvh and 0 otherwise) */
+	@media (max-width: 600px) {
+		.tr-drawer:not(.docked) { max-height: calc(var(--tr-vvh, 100dvh) - env(safe-area-inset-top, 0px)); }
+		.tr-drawer:not(.docked)[data-pos='right'], .tr-drawer:not(.docked)[data-pos='left'] { top: var(--tr-vv-top, 0px); bottom: auto; height: var(--tr-vvh, 100dvh); }
+		.tr-drawer:not(.docked)[data-pos='bottom'] { bottom: max(0px, calc(100dvh - var(--tr-vvh, 100dvh) - var(--tr-vv-top, 0px))); height: min(var(--h, 320px), calc(var(--tr-vvh, 100dvh) - env(safe-area-inset-top, 0px))); }
+		.tr-drawer:not(.docked) footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+	}
+	@keyframes in-r{ from { transform: translateX(24px); opacity: 0; } }
 	@keyframes in-l { from { transform: translateX(-24px); opacity: 0; } }
 	@keyframes in-b { from { transform: translateY(24px); opacity: 0; } }
 	@media (prefers-reduced-motion: reduce) { .tr-drawer, .docked, .docked[data-open='false'] { animation: none; transition: none; } }

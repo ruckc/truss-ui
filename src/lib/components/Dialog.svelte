@@ -4,6 +4,7 @@
 	import Button from './Button.svelte';
 	import { consumeEscape, escapeConsumed } from '../popover.js';
 	import { openModal, closeModal } from '../env.js';
+	import { trackOverlay } from '../viewport.js';
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<dialog>` element itself. */
 	let {
@@ -82,6 +83,9 @@
 		if (open && !el.open) openModal(el);
 		else if (!open && el.open) closeModal(el);
 	});
+
+	// while open: follow the visual viewport (on-screen keyboard) and keep the focused control visible
+	$effect(() => (open ? trackOverlay(el) : undefined));
 </script>
 
 <!-- `close` fires asynchronously: when the dialog was reopened meanwhile, the event is stale and must not close it again -->
@@ -123,11 +127,21 @@
 	.tr-dialog[data-size='full'] .body { flex: 1; min-height: 0; }
 	.tr-dialog[open] { animation: pop var(--tr-dur) var(--tr-ease); }
 	.tr-dialog::backdrop { background: var(--tr-scrim); backdrop-filter: blur(4px); }
-	.frame { display: flex; flex-direction: column; max-height: calc(100vh - 64px); }
+	.frame { display: flex; flex-direction: column; max-height: var(--tr-max-h, calc(100vh - 64px)); }
 	/* Blueprint-style hard divisions between header / body / footer */
 	header { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
 	h2 { margin: 0; font-size: var(--tr-text-lg); font-weight: 600; }
-	.body { padding: 16px; overflow: auto; }
+	.body { padding: 16px; overflow: auto; overscroll-behavior: contain; }
 	footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); }
+	/* Narrow screens: sit inside the visual viewport (--tr-vvh / --tr-vv-top come from viewport.ts while open; 100dvh and 0 otherwise), so the on-screen keyboard does not cover the dialog */
+	@media (max-width: 600px) {
+		.tr-dialog {
+			--tr-max-h: calc(var(--tr-vvh, 100dvh) - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+			inset: var(--tr-vv-top, 0px) 0 max(0px, calc(100dvh - var(--tr-vvh, 100dvh) - var(--tr-vv-top, 0px))) 0;
+			margin: auto; height: fit-content; max-height: var(--tr-max-h);
+		}
+		.tr-dialog[data-size='full'] { height: var(--tr-max-h); }
+		footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+	}
 	@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 </style>
