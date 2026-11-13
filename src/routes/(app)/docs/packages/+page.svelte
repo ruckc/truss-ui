@@ -86,6 +86,46 @@ async function expand(n) &#123;
 <pre><code>import &#123; Map &#125; from '@ruckc/truss-ol';
 &lt;Map &#123;markers&#125; &#123;geojson&#125; basemap="none" bind:selected bind:center bind:zoom height=&#123;420&#125; /&gt;</code></pre>
 <p>Marker, line and polygon colours are read from the tokens at runtime and re-read when the theme changes. The <code>none</code> basemap draws a themed graticule and works offline; <code>osm</code> and custom XYZ tile URLs are dimmed and tinted in dark mode.</p>
+<p>The basemap is <code>'osm'</code> (shows the &quot;© OpenStreetMap contributors&quot; attribution), <code>'none'</code>, <code>&#123; url, attribution, maxZoom &#125;</code> for any XYZ source, or <code>&#123; osm: true, attribution, maxZoom &#125;</code> for OSM tiles with your own attribution or tile limit. <code>minZoom</code> (default 1) and <code>maxZoom</code> (default 19) bound the view for the buttons, the wheel, clusters and <code>fit</code>. Markers with an out-of-range coordinate are skipped.</p>
+
+<h3>Size and colour from data</h3>
+<p><code>style</code> maps feature properties to the look of GeoJSON features and <code>points</code>. Colours come from the chart palettes (<code>--trc-seq-*</code>, <code>--trc-div-*</code>, <code>--trc-s*</code>; import <code>@ruckc/truss-chart/charts.css</code> for the exact values, light and dark), so they follow the theme. <code>legend</code> draws the key.</p>
+<pre><code>&lt;Map &#123;geojson&#125; legend style=&#123;&#123;
+  size:  &#123; by: 'mag', range: [2, 18], domain: [2, 8], scale: 'sqrt' &#125;,        // radius in px; sqrt = area proportional
+  color: &#123; by: 'depth', scale: 'sequential' &#125;,                             // or 'diverging' (+ midpoint), or 'categorical'
+  opacity: 0.7
+&#125;&#125; /&gt;
+&lt;Map &#123;geojson&#125; style=&#123;&#123; size: (p) =&gt; Math.sqrt(p.pop) / 40, color: (p) =&gt; (p.ok ? '#1baf7a' : '#e34948') &#125;&#125; /&gt;</code></pre>
+<ul>
+	<li><code>size</code>: <code>&#123; by, range = [3, 14], domain = data min..max, scale = 'linear' | 'sqrt' &#125;</code>, a number, or a function of the properties. Values outside the domain clamp.</li>
+	<li><code>color</code>: <code>&#123; by, scale, domain, midpoint, categories, stops &#125;</code>, a colour, or a function. <code>scale</code> defaults to <code>sequential</code> for numeric properties and <code>categorical</code> otherwise; a diverging scale spends half the ramp on each side of <code>midpoint</code>; categorical uses the eight series colours in order, then grey. <code>stops</code> replaces the palette.</li>
+</ul>
+
+<h3>Per-feature GeoJSON styles</h3>
+<p>A feature may carry its own look in <code>properties</code>: a <code>style</code> object (<code>fill</code>, <code>opacity</code>, <code>stroke</code>, <code>strokeWidth</code>, <code>radius</code>, <code>label</code>) or simplestyle keys (<code>fill</code>, <code>fill-opacity</code>, <code>stroke</code>, <code>stroke-width</code>, <code>marker-size</code>, <code>title</code>). The <code>featureStyle(properties, &#123; id, type &#125;)</code> function returns the same fields and wins. Order of precedence: <code>featureStyle</code>, the feature's own properties, <code>style</code>, then <code>properties.kind</code>.</p>
+
+<h3>Large point sets: clusters and heatmaps</h3>
+<p><code>points</code> takes <code>&#123; lon, lat, ...properties &#125;[]</code> or a GeoJSON FeatureCollection of <code>Point</code>/<code>MultiPoint</code> features. It is held in typed arrays, not OpenLayers features, so a million points mount in about a second (measured: 1,000,000 points mount in 0.7 to 1.2 s and re-cluster in 20 to 90 ms per pan; 1M OL features alone would need about 2.6 s and 1.9 GB). Pass a plain array or <code>$state.raw</code>, never a deep <code>$state</code> proxy.</p>
+<pre><code>&lt;Map points=&#123;quakes&#125; pointsMode="cluster" clusterDistance=&#123;40&#125; /&gt;
+&lt;Map points=&#123;quakes&#125; pointsMode="heatmap" heatmap=&#123;&#123; weightBy: 'mag', radius: 8, blur: 12 &#125;&#125; /&gt;</code></pre>
+<ul>
+	<li><code>pointsMode</code>: <code>auto</code> (default: individual points up to 2,000, clusters beyond), <code>points</code> (at most 100,000, else clusters), <code>cluster</code> or <code>heatmap</code>.</li>
+	<li><code>cluster</code>: circles sized by the logarithm of the count and labelled with it (<code>1.2k</code>, <code>35k</code>). Up to 20,000 points use OpenLayers' <code>Cluster</code> source; larger sets use an equivalent grid pass over the typed arrays, recomputed for the visible area on every move. Clicking a cluster zooms to its members (or two levels in when they share one spot), never past <code>maxZoom</code>. <code>clusterDistance</code> is the cell size in px (default 40).</li>
+	<li><code>heatmap</code>: an <code>ol/layer/Heatmap</code> over density bins of about 4 px; <code>weightBy</code> sums a non-negative property per bin, and weights are scaled to the densest bin in view. <code>radius</code> 8, <code>blur</code> 12, and <code>gradient</code> (colours low to high; default the sequential ramp, transparent at the low end).</li>
+	<li>WebGL point layers (<code>ol/layer/WebGLPoints</code>) are not used: they need one OpenLayers feature per point, which is the cost the typed-array path avoids.</li>
+</ul>
+
+<h3>Popups and selection</h3>
+<p>Click a marker, GeoJSON feature or single point, or focus the map and press <kbd>Enter</kbd> (next visible feature), <kbd>Shift</kbd>+<kbd>Enter</kbd> (previous) and <kbd>Escape</kbd> (clear). The selection is announced to screen readers. <code>bind:selected</code> holds the id (a GeoJSON <code>id</code>, <code>properties.id</code>, or <code>geo:&lt;n&gt;</code>) and <code>onselect</code> receives <code>&#123; type: 'feature', id, properties &#125;</code>. The popup lists the feature's properties and takes a <code>featurePopup</code> snippet receiving <code>&#123; id, properties, lonLat &#125;</code>. The pointer cursor appears over any feature.</p>
+
+<h3>View control</h3>
+<pre><code>let map: Map;
+&lt;Map bind:this=&#123;map&#125; &#123;geojson&#125; fitOnDataChange refitOnResize onready=&#123;(api) =&gt; (ol = api.map)&#125; /&gt;
+map.fit();                                          // everything on the map
+map.fit([-10, 35, 30, 60], &#123; padding: 80, duration: 0 &#125;); // [west, south, east, north]; or points, or GeoJSON
+map.setView(&#123; center: [8, 47], zoom: 6, duration: 500 &#125;);
+const &#123; center, zoom, extent &#125; = map.getView();</code></pre>
+<p><code>fitOnLoad</code> now waits for the container to have a size, so a map in a pane that is still resizing starts framed correctly. The map calls <code>updateSize</code> when its container resizes; <code>refitOnResize</code> also refits and <code>fitOnDataChange</code> refits when <code>markers</code>, <code>geojson</code> or <code>points</code> change.</p>
 
 <h3>Controls on your own map</h3>
 <p>If your app already owns an OpenLayers <code>ol/Map</code>, the same token-styled chrome is available as standalone components that take it as a <code>map</code> prop. Place them inside the element that holds the map (it needs <code>position: relative</code>); each sits in a corner set by <code>position</code> (<code>top-left</code>, <code>top-right</code>, <code>bottom-left</code>, <code>bottom-right</code> or <code>none</code> to place it yourself). They follow view changes, including <code>map.setView</code>, and remove every listener when unmounted.</p>
