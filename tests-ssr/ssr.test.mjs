@@ -418,3 +418,78 @@ describe('BottomNav and Navbar menuHiddenBelow (#181)', () => {
 		assert.match(html, /@media \(max-width:640px\)\{header\[data-nb="[^"]+"\] \.tr-nb-xm,/);
 	});
 });
+
+describe('form() field spreads and issues on the server (#183)', () => {
+	const issues = [{ message: 'First problem.' }, { message: 'Second.' }];
+	const body = (C, props) => ssr(C, props).body;
+	const opts = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }];
+	const hidden = (html, name, value) =>
+		assert.match(html, new RegExp(`<input[^>]*type="hidden"[^>]*name="${name}"[^>]*value="${value}"|<input[^>]*name="${name}"[^>]*type="hidden"[^>]*value="${value}"|<input[^>]*name="${name}"[^>]*value="${value}"[^>]*type="hidden"`));
+
+	test('Input and Textarea: spread name/value/type, merged aria-invalid, issue text, no defaultValue attribute', () => {
+		for (const [C, tag] of [[K.Input, 'input'], [K.Textarea, 'textarea']]) {
+			const html = body(C, { label: 'T', name: 'title', value: 'Hi', defaultValue: 'Hi', 'aria-invalid': 'true' });
+			assert.match(html, /name="title"/);
+			assert.match(html, /aria-invalid="true"/);
+			assert.doesNotMatch(html, /defaultvalue/i);
+			const withIssues = body(C, { label: 'T', name: 'title', value: 'Hi', issues });
+			assert.match(withIssues, /First problem\. Second\./);
+			assert.match(withIssues, /aria-invalid="true"/);
+			assert.match(withIssues, new RegExp(`<${tag}[^>]*aria-describedby="[^"]+-msg"`));
+			assert.doesNotMatch(body(C, { label: 'T', name: 'title', value: 'Hi' }), /aria-invalid/);
+		}
+	});
+	test('Input renders a numeric spread value', () => {
+		const html = body(K.Input, { label: 'N', name: 'n', type: 'number', value: 4 });
+		assert.match(html, /type="number"/);
+		assert.match(html, /value="4"/);
+	});
+	test('Checkbox and Switch: spread checked/name, issues', () => {
+		for (const C of [K.Checkbox, K.Switch]) {
+			const html = body(C, { label: 'Agree', name: 'agree', checked: true, defaultChecked: true, issues });
+			assert.match(html, /name="agree"/);
+			assert.match(html, /checked/);
+			assert.match(html, /aria-invalid="true"/);
+			assert.match(html, /First problem\. Second\./);
+			assert.doesNotMatch(html, /defaultchecked/i);
+		}
+	});
+	test('Select submits through a hidden input, not the trigger', () => {
+		const html = body(K.Select, { options: opts, label: 'R', name: 'role', value: 'b', issues });
+		hidden(html, 'role', 'b');
+		assert.doesNotMatch(html, /<button[^>]*name="role"/);
+		assert.match(html, /aria-invalid="true"/);
+		assert.match(html, /First problem\./);
+		hidden(body(K.Select, { options: opts, name: 'role' }), 'role', '');
+	});
+	test('MultiSelect posts one hidden input per value', () => {
+		const html = body(K.MultiSelect, { options: opts, label: 'S', name: 'scopes', value: ['a', 'b'], issues });
+		hidden(html, 'scopes', 'a');
+		hidden(html, 'scopes', 'b');
+		assert.match(html, /aria-invalid="true"/);
+	});
+	test('Combobox hidden input carries the value, the visible input has no name', () => {
+		const html = body(K.Combobox, { options: opts, label: 'B', name: 'branch', value: 'a', issues });
+		hidden(html, 'branch', 'a');
+		assert.match(html, /aria-invalid="true"/);
+		assert.equal((html.match(/name="branch"/g) ?? []).length, 1);
+	});
+	test('CheckboxGroup and RadioGroup carry the name on every native input and show issues', () => {
+		const cg = body(K.CheckboxGroup, { options: opts, name: 'tags', value: ['a'], issues });
+		assert.equal((cg.match(/name="tags"/g) ?? []).length, 2);
+		assert.match(cg, /First problem\./);
+		const rg = body(K.RadioGroup, { options: opts, name: 'plan', value: 'b', issues });
+		assert.equal((rg.match(/name="plan"/g) ?? []).length, 2);
+		assert.match(rg, /First problem\./);
+		assert.match(rg, /aria-invalid="true"/);
+	});
+	test('NumberInput, DatePicker, TimePicker, DateTimePicker: hidden input with the committed value and issue text', () => {
+		hidden(body(K.NumberInput, { name: 'qty', value: '1234', type: 'number' }), 'qty', '1234');
+		hidden(body(K.DatePicker, { name: 'due', value: '2026-03-04', issues }), 'due', '2026-03-04');
+		hidden(body(K.TimePicker, { name: 'time', value: '07:08', issues }), 'time', '07:08');
+		hidden(body(K.DateTimePicker, { name: 'at', value: '2026-03-04T05:06', issues }), 'at', '2026-03-04T05:06');
+		for (const C of [K.NumberInput, K.DatePicker, K.TimePicker, K.DateTimePicker]) {
+			assert.match(body(C, { name: 'x', issues }), /First problem\./);
+		}
+	});
+});

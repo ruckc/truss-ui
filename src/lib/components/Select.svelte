@@ -5,6 +5,7 @@
 	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
 	import { scrollIntoViewIfPossible } from '../env.js';
+	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	type Option = { value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean };
 	/** A labelled set of options, rendered as `role="group"` with the label as its heading. Mix groups and plain options freely. */
@@ -22,6 +23,10 @@
 		searchable = true,
 		disabled = false,
 		error,
+		issues,
+		name: formName,
+		multiple: _m,
+		defaultValue: _dv,
 		size = 'md',
 		onchange,
 		fieldClass,
@@ -49,6 +54,14 @@
 		searchable?: boolean;
 		disabled?: boolean;
 		error?: string;
+		/** Validation issues (SvelteKit remote `form()`: `issues={f.role.issues()}`). Shown as the error text; the trigger gets `aria-invalid` and `aria-describedby`. `error` wins when both are set. */
+		issues?: FieldIssue[];
+		/** Form field name. A hidden `<input>` carrying it and the selected value is rendered, so a native form post submits the choice (the trigger itself never posts). Use with `{...f.role.as('select')}`. */
+		name?: string;
+		/** Ignored (a `.as()` spread may carry it). */
+		multiple?: boolean;
+		/** Ignored (a `.as()` spread may carry it). */
+		defaultValue?: unknown;
 		size?: 'sm' | 'md' | 'lg';
 		/** Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected. The parameter is `V`, which includes `null` only when an option's `value` is `null`. */
 		onchange?: (value: V) => void;
@@ -56,6 +69,8 @@
 
 	const uid = $props.id();
 	const name = $derived(ariaLabel ?? ariaLabelAttr);
+	const err = $derived(error ?? issueText(issues));
+	const invalid = $derived(!!err || ariaInvalid(rest['aria-invalid']));
 	const fieldId = $derived(fieldAttrs?.id ?? `${uid}-field`);
 	const triggerClass = $derived('trigger ' + klass);
 	const descId = (i: number) => `${uid}-desc-${i}`;
@@ -145,8 +160,10 @@
 		type="button"
 		class={triggerClass}
 		data-size={size}
-		data-invalid={!!error}
+		data-invalid={invalid}
 		{disabled}
+		aria-invalid={invalid || undefined}
+		aria-describedby={describe(rest['aria-describedby'], err && `${uid}-err`)}
 		role="combobox"
 		aria-haspopup="listbox"
 		aria-expanded={open}
@@ -160,7 +177,8 @@
 		<span class="value" data-placeholder={!selected}>{selected?.label ?? placeholder}</span>
 		<Icon name="chevron-down" />
 	</button>
-	{#if error}<div class="tr-hint" data-error="true">{error}</div>{/if}
+	{#if formName}<input type="hidden" name={formName} value={value == null ? '' : String(value)} {disabled} />{/if}
+	{#if err}<div class="tr-hint" id="{uid}-err" data-error="true">{err}</div>{/if}
 
 	<Popover bind:open fixed anchor={trigger} owner={fieldId} matchWidth minWidth={180} onclose={(r) => r && trigger?.focus()}>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->

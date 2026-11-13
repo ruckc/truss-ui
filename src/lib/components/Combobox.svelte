@@ -6,6 +6,7 @@
 	import { consumeEscape } from '../popover.js';
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import type { Option } from '../types.js';
+	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	let {
 		options = [],
@@ -20,6 +21,9 @@
 		allowCustom = false,
 		disabled = false,
 		error,
+		issues,
+		name,
+		defaultValue: _dv,
 		debounce = 200,
 		fieldClass,
 		fieldAttrs,
@@ -51,10 +55,18 @@
 		allowCustom?: boolean;
 		disabled?: boolean;
 		error?: string;
+		/** Validation issues (SvelteKit remote `form()`: `issues={f.branch.issues()}`). Shown as the error text; the input gets `aria-invalid` and `aria-describedby`. `error` wins when both are set. */
+		issues?: FieldIssue[];
+		/** Form field name. It goes to a hidden `<input>` carrying `value` (not the typed text), so a native form post submits the chosen value. */
+		name?: string;
+		/** Ignored (a `.as()` spread may carry it). */
+		defaultValue?: unknown;
 		debounce?: number;
 	} = $props();
 
 	const id = $props.id();
+	const err = $derived(error ?? issueText(issues));
+	const invalid = $derived(!!err || ariaInvalid(rest['aria-invalid']));
 	const inputClass = $derived('tr-bare ' + klass);
 	let open = $state(false);
 	let dirty = $state(false);
@@ -136,9 +148,10 @@
 <div {...fieldAttrs} class={['tr-field', fieldClass, fieldAttrs?.class]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-anchor">
-		<div class="tr-control" data-trail={!!value && !disabled} data-invalid={!!error} data-disabled={disabled}>
+		<div class="tr-control" data-trail={!!value && !disabled} data-invalid={invalid} data-disabled={disabled}>
 			<input
 				{...rest} class={inputClass} {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {placeholder} {disabled} autocomplete="off"
+				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`)}
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
 				aria-activedescendant={open && shown.length ? `${id}-list-opt-${active}` : undefined}
 				onclick={openList} oninput={onInput} onkeydown={onKey} onblur={settle}
@@ -153,5 +166,6 @@
 				emptyText={allowCustom ? 'Press Enter to use this text' : 'No matches'} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>
 	</div>
-	{#if error}<div class="tr-hint" data-error="true">{error}</div>{/if}
+	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}
+	{#if err}<div class="tr-hint" id="{id}-err" data-error="true">{err}</div>{/if}
 </div>

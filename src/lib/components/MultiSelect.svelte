@@ -5,6 +5,7 @@
 	import OptionList from './OptionList.svelte';
 	import type { Option } from '../types.js';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	let {
 		options = [],
@@ -16,6 +17,10 @@
 		allowCreate = false,
 		disabled = false,
 		error,
+		issues,
+		name,
+		multiple: _m,
+		'aria-invalid': ariaInv,
 		debounce = 200,
 		class: klass,
 		...rest
@@ -33,10 +38,18 @@
 		allowCreate?: boolean;
 		disabled?: boolean;
 		error?: string;
+		/** Validation issues (SvelteKit remote `form()`: `issues={f.scopes.issues()}`). Shown as the error text; the input gets `aria-invalid` and `aria-describedby`. `error` wins when both are set. */
+		issues?: FieldIssue[];
+		/** Form field name: one hidden `<input>` per selected value is rendered, so a native form post submits multiple entries. Use with `{...f.scopes.as('select multiple')}`. */
+		name?: string;
+		/** Ignored (a `.as()` spread may carry it). */
+		multiple?: boolean;
 		debounce?: number;
 	} = $props();
 
 	const id = $props.id();
+	const err = $derived(error ?? issueText(issues));
+	const invalid = $derived(!!err || ariaInvalid(ariaInv));
 	let open = $state(false);
 	let text = $state('');
 	let active = $state(0);
@@ -104,7 +117,7 @@
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-anchor">
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div class="tr-control multi" data-invalid={!!error} data-disabled={disabled} onclick={() => input.focus()}>
+		<div class="tr-control multi" data-invalid={invalid} data-disabled={disabled} onclick={() => input.focus()}>
 			{#each value as v (v)}
 				<span class="chip">
 					{nameOf(v)}
@@ -113,6 +126,7 @@
 			{/each}
 			<input
 				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} placeholder={value.length ? '' : placeholder} {disabled} autocomplete="off"
+				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`)}
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
 				aria-activedescendant={open && shown.length ? `${id}-list-opt-${active}` : undefined}
 				onfocus={openList} onclick={openList} oninput={onInput} onkeydown={onKey}
@@ -123,7 +137,8 @@
 				emptyText={allowCreate ? 'Type to create a tag' : 'No matches'} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>
 	</div>
-	{#if error}<div class="tr-hint" data-error="true">{error}</div>{/if}
+	{#if name}{#each value as v (v)}<input type="hidden" {name} value={v} {disabled} />{/each}{/if}
+	{#if err}<div class="tr-hint" id="{id}-err" data-error="true">{err}</div>{/if}
 </div>
 
 <style>

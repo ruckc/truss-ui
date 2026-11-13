@@ -15,6 +15,7 @@ import ContainedChromeHarness from './ContainedChromeHarness.svelte';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
 import DescriptionListHarness from './DescriptionListHarness.svelte';
 import StepperHarness from './StepperHarness.svelte';
+import FormSpreadHarness from './FormSpreadHarness.svelte';
 import TableHarness from './TableHarness.svelte';
 import ListHarness from './ListHarness.svelte';
 import ScrollerHarness from './ScrollerHarness.svelte';
@@ -370,6 +371,7 @@ export const builders: Record<string, Builder> = {
 	PaletteLab: { component: PaletteLabHarness, props: (c) => clean({ providers: c.providers, paletteShortcut: c.paletteShortcut, sheetShortcut: c.sheetShortcut, recents: c.recents, storageKey: c.storageKey, withCommands: c.withCommands, showShortcuts: c.showShortcuts, commandPrefix: c.commandPrefix, commandPlaceholder: c.commandPlaceholder }) },
 	ClipLab: { component: ClipLabHarness, props: (c) => clean({ host: c.host, comp: c.comp, pad: c.pad, hostH: c.hostH }) },
 	PopoverLab: { component: PopoverLabHarness, props: (c) => clean({ fixed: c.fixed, placement: c.placement, align: c.align, x: c.x, y: c.y, width: c.width, height: c.height, owner: c.owner }) },
+	FormSpread: { component: FormSpreadHarness, props: (c) => ({ kind: c.kind }), settle: 20 },
 	Stepper: { component: StepperHarness, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, withPanel: c.panel ? true : undefined }), 'current', c.current) },
 	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); if (c.lazy === 'fail') throw new Error('load failed'); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
 	Roving: { component: RovingHarness, props: (c) => clean({ orientation: c.orientation, wrap: c.wrap, selector: c.selector, rtl: c.rtl, bare: c.bare }) },

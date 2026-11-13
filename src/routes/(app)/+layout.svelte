@@ -19,6 +19,7 @@
 		{ id: '/docs/theming', label: 'Theming', icon: 'cog', href: '/docs/theming/' },
 		{ id: '/docs/accessibility', label: 'Accessibility', icon: 'info', href: '/docs/accessibility/' },
 		{ id: '/docs/packages', label: 'Packages', icon: 'menu', href: '/docs/packages/' },
+		{ id: '/docs/forms', label: 'Remote forms', icon: 'edit', href: '/docs/forms/' },
 		{ id: '/docs/utilities', label: 'Utilities', icon: 'refresh', href: '/docs/utilities/' },
 		{ id: '/docs/testing', label: 'Testing', icon: 'tick', href: '/docs/testing/' },
 		{ heading: 'Demos' },

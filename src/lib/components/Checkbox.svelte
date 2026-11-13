@@ -2,36 +2,42 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
+	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, `name`, `tabindex`, ...) is forwarded to the native `<input type="checkbox">`, not to the wrapping label. */
 	let {
 		checked = $bindable(false),
 		indeterminate = false,
+		defaultChecked: _dc,
 		disabled = false,
 		hint,
+		error,
+		issues,
 		label,
 		description,
 		onchange,
 		oncheckedchange,
 		children,
 		...rest
-	}: { checked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; /** Bold-ish text beside the box (rendered before `children`). */ label?: string; /** Muted secondary line under the label, linked to the checkbox with `aria-describedby`. */ description?: string; /** The native change event (unchanged). Read the state with `e.currentTarget.checked`. */ onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; /** Value form of `onchange`: called with the new `checked` state after the user toggles. Not called for programmatic changes. */ oncheckedchange?: (checked: boolean) => void; children?: Snippet } & Omit<HTMLInputAttributes, 'checked' | 'indeterminate' | 'disabled' | 'type' | 'onchange' | 'children' | 'bind:checked'> = $props();
+	}: { checked?: boolean; /** Ignored: a `.as()` spread carries it, but `checked` is the source of truth. */ defaultChecked?: boolean; indeterminate?: boolean; disabled?: boolean; hint?: string; /** Validation issues (SvelteKit remote `form()`: `issues={f.agree.issues()}`). Shown as error text under the label; the input gets `aria-invalid` and `aria-describedby`. `error` wins when both are set. */ issues?: FieldIssue[]; /** Error text under the label (red, linked with `aria-describedby`); marks the input invalid. */ error?: string; /** Bold-ish text beside the box (rendered before `children`). */ label?: string; /** Muted secondary line under the label, linked to the checkbox with `aria-describedby`. */ description?: string; /** The native change event (unchanged). Read the state with `e.currentTarget.checked`. */ onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void; /** Value form of `onchange`: called with the new `checked` state after the user toggles. Not called for programmatic changes. */ oncheckedchange?: (checked: boolean) => void; children?: Snippet } & Omit<HTMLInputAttributes, 'checked' | 'indeterminate' | 'disabled' | 'type' | 'onchange' | 'children' | 'bind:checked'> = $props();
 
 	// bound before any effect runs (bind:this is set during mount), so no null guard is needed
 	let el: HTMLInputElement;
 	const id = $props.id();
+	const err = $derived(error ?? issueText(issues));
+	const invalid = $derived(!!err || ariaInvalid(rest['aria-invalid']));
 	/** Our description link, appended to any `aria-describedby` the caller passed. */
-	const describedBy = $derived([rest['aria-describedby'], description ? `${id}-desc` : undefined].filter(Boolean).join(' ') || undefined);
+	const describedBy = $derived(describe(rest['aria-describedby'], description && `${id}-desc`, err && `${id}-err`));
 	$effect(() => { el.indeterminate = indeterminate; });
 </script>
 
-<label class="cb" data-disabled={disabled}>
-	<input bind:this={el} type="checkbox" class="native" bind:checked {disabled} onchange={(e) => { onchange?.(e); oncheckedchange?.(e.currentTarget.checked); }} {...rest} aria-describedby={describedBy} />
+<label class="cb" data-disabled={disabled} data-invalid={invalid}>
+	<input bind:this={el} type="checkbox" class="native" bind:checked {disabled} onchange={(e) => { onchange?.(e); oncheckedchange?.(e.currentTarget.checked); }} {...rest} aria-describedby={describedBy} aria-invalid={invalid || undefined} />
 	<span class="box" data-on={checked || indeterminate}>
 		{#if indeterminate}<Icon name="minus" />{:else if checked}<Icon name="tick" />{/if}
 	</span>
-	{#if label || description || children}
-		<span class="text">{#if label}<span class="lbl">{label}</span>{/if}{#if children}{@render children()}{/if}{#if hint}<small>{hint}</small>{/if}{#if description}<small id="{id}-desc">{description}</small>{/if}</span>
+	{#if label || description || children || err}
+		<span class="text">{#if label}<span class="lbl">{label}</span>{/if}{#if children}{@render children()}{/if}{#if hint}<small>{hint}</small>{/if}{#if description}<small id="{id}-desc">{description}</small>{/if}{#if err}<small class="err" id="{id}-err" data-error="true">{err}</small>{/if}</span>
 	{/if}
 </label>
 
@@ -47,5 +53,7 @@
 	input:focus-visible + .box { box-shadow: var(--tr-focus-ring); }
 	.text { display: flex; flex-direction: column; padding-top: 3px; }
 	.lbl { font-weight: 500; }
+	small.err { color: var(--tr-danger-text, var(--tr-danger)); }
+	.cb[data-invalid='true'] .box { border-color: var(--tr-danger); }
 	small { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
 </style>

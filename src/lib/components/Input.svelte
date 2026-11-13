@@ -3,12 +3,17 @@
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import type { IconSource } from '../types.js';
+	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	type Props = Omit<HTMLInputAttributes, 'size'> & {
 		value?: string | number | null;
+		/** Ignored: the spread from `.as()` carries it, but the current `value` already is the source of truth. */
+		defaultValue?: string | number | null;
 		label?: string;
 		hint?: string;
 		error?: string;
+		/** Validation issues (SvelteKit remote `form()`: `issues={f.title.issues()}`). Their messages show as the error text; the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set. */
+		issues?: FieldIssue[];
 		icon?: IconSource;
 		right?: Snippet;
 		size?: 'sm' | 'md' | 'lg';
@@ -16,20 +21,22 @@
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 	};
 
-	let { value = $bindable(), label, hint, error, icon, right, size = 'md', class: klass = '', fieldAttrs, ...rest }: Props = $props();
+	let { value = $bindable(), label, hint, error, issues, defaultValue: _dv, icon, right, size = 'md', class: klass = '', fieldAttrs, ...rest }: Props = $props();
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
 	const msgId = $derived(`${id}-msg`);
+	const err = $derived(error ?? issueText(issues));
+	const invalid = $derived(!!err || ariaInvalid(rest['aria-invalid']));
 </script>
 
 <div {...fieldAttrs} class={['tr-field', klass, fieldAttrs?.class]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
-	<div class="control" data-size={size} data-invalid={!!error} data-disabled={rest.disabled}>
+	<div class="control" data-size={size} data-invalid={invalid} data-disabled={rest.disabled}>
 		{#if icon}<span class="slot left"><Icon name={icon} /></span>{/if}
-		<input {...rest} {id} bind:value aria-invalid={!!error || undefined} aria-describedby={error || hint ? msgId : undefined} />
+		<input {...rest} {id} bind:value aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], (err || hint) && msgId)} />
 		{#if right}<span class="slot right">{@render right()}</span>{/if}
 	</div>
-	{#if error || hint}<div class="tr-hint" id={msgId} data-error={!!error}>{error ?? hint}</div>{/if}
+	{#if err || hint}<div class="tr-hint" id={msgId} data-error={!!err}>{err ?? hint}</div>{/if}
 </div>
 
 <style>

@@ -52,6 +52,15 @@ npm install @ruckc/truss-ui
 <Button onclick={() => toasts.success(`Saved ${name}`)}>Save</Button>
 ```
 
+With SvelteKit remote functions, controls take a `form()` field's `.as()` spread and its `issues()` (hidden inputs make `Select`, `MultiSelect`, `Combobox`, `NumberInput` and the pickers post natively):
+
+```svelte
+<form {...createTask}>
+  <Input label="Title" {...f.title.as('text')} issues={f.title.issues()} />
+  <Select label="Priority" options={priorities} {...f.priority.as('select')} issues={f.priority.issues()} />
+</form>
+```
+
 See **[Getting started](https://truss.ruck.io/docs/getting-started/)**, the **[component reference](https://truss.ruck.io/docs/)** (a live playground and generated API table for every component), **[Theming](https://truss.ruck.io/docs/theming/)** and **[Accessibility](https://truss.ruck.io/docs/accessibility/)**.
 
 ## Highlights

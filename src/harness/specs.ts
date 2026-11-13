@@ -93,6 +93,7 @@ export const specs: Record<string, Spec> = {
 	Tabs: { options: { variant: ['line', 'pill', 'document'], count: [2, 4], disabledTab: B, icons: B, value: [N, 'b'], closable: B, dirty: B }, where: (c) => c.variant === 'document' || (!c.closable && !c.dirty), mode: 'pairwise' },
 	Tour: { options: { mode: ['steps', 'overview'], missing: B, content: B, plain: B, intro: B, connector: [N, 'curve', 'straight', 'off'], markers: [true, false], group: B, stepper: [N, 'dots', 'segments'], stepTitles: B, overview: B, tourLabel: B, late: [N, 'sync', 'async'] }, mode: 'pairwise' },
 	HoverCard: { options: { placement: ['top', 'bottom', 'left', 'right'], load: B, timing: ['fast', 'default'] }, mode: 'pairwise' },
+	FormSpread: { options: { kind: ['input', 'input-number', 'textarea', 'select', 'multiselect', 'combobox', 'checkbox', 'checkboxgroup', 'radio', 'switch', 'number', 'date', 'time', 'datetime'] }, mode: 'pairwise' },
 	Stepper: { options: { orientation: ['horizontal', 'vertical'], clickable: B, current: [0, 1, 3], descriptions: B, optional: B, error: B, panel: B }, mode: 'pairwise' },
 	Tree: { options: { checkable: B, lazy: B, expanded: [[], ['a']], selected: [N, 'a1'], icons: B, disabledNode: B }, mode: 'pairwise' },
 	TreeAdvanced: { options: { virtual: B, multiple: B, draggable: B, menu: B, actions: B, activate: B }, mode: 'pairwise' },
