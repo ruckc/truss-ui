@@ -1,3 +1,12 @@
+## [1.31.0](https://github.com/ruckc/truss-ui/compare/v1.30.0...v1.31.0) (2026-11-13)
+
+### Features
+
+* **bottomnav:** BottomNav, Shell bottomNav slot, --tr-bottomnav-h, Navbar menuHiddenBelow, NARROW_BREAKPOINT, book and cart icons (closes [#181](https://github.com/ruckc/truss-ui/issues/181)) ([22ea497](https://github.com/ruckc/truss-ui/commit/22ea4979776bc8946b7733bdbf5461b397bf6f52))
+* **button:** collapseLabelBelow accepts true, no {[@html](https://github.com/html)}, passes through MenuButton and SplitButton (closes [#182](https://github.com/ruckc/truss-ui/issues/182)) ([d04e819](https://github.com/ruckc/truss-ui/commit/d04e81982414fa238c576a98a4c633dbaee302a9))
+* **button:** collapseLabelBelow collapses the label to an icon-only button on narrow viewports (closes [#182](https://github.com/ruckc/truss-ui/issues/182)) ([8e40d43](https://github.com/ruckc/truss-ui/commit/8e40d436e07232804d48d6edb4b82b3bc19cf42d))
+* **forms:** accept remote form() .as() spreads and an issues prop on form controls (closes [#183](https://github.com/ruckc/truss-ui/issues/183)) ([092612f](https://github.com/ruckc/truss-ui/commit/092612f3af7fa4e4bbcbc0fbeae4b7ca893a1487))
+
 ## [1.30.0](https://github.com/ruckc/truss-ui/compare/v1.29.0...v1.30.0) (2026-11-13)
 
 ### Features
