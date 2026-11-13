@@ -302,6 +302,31 @@ if (wanted('Button'))
 			await expect(h.stage.locator('a[data-testid="cb"]')).toHaveAttribute('title', 'Label');
 		});
 
+		test('true uses the 640px default', async ({ h }) => {
+			await h.page.setViewportSize({ width: 700, height: 700 });
+			await mountIt(h, { collapseLabelBelow: true });
+			expect((await labelBox(h))[0]).toBeGreaterThan(10);
+			await h.page.setViewportSize({ width: 600, height: 700 });
+			expect((await labelBox(h))[0]).toBeLessThanOrEqual(1);
+			await expect(btn(h)).toHaveAttribute('aria-label', 'Label');
+		});
+
+		test('MenuButton and SplitButton pass it through', async ({ h }) => {
+			await h.page.setViewportSize({ width: 900, height: 700 });
+			await h.mount('MenuButton', { icon: true }, { props: { collapseLabelBelow: 640 } });
+			const mb = h.stage.getByTestId('mb');
+			const wide = (await mb.boundingBox())!.width;
+			await h.mount('SplitButton', { icon: true }, { props: { collapseLabelBelow: 640 } });
+			const action = h.stage.locator('.tr-split-action');
+			const wideSplit = (await action.boundingBox())!.width;
+			await h.page.setViewportSize({ width: 500, height: 700 });
+			await expect(action).toHaveAttribute('aria-label', 'Run');
+			expect((await action.boundingBox())!.width).toBeLessThan(wideSplit - 20);
+			await h.mount('MenuButton', { icon: true }, { props: { collapseLabelBelow: 640 } });
+			expect((await mb.boundingBox())!.width).toBeLessThan(wide - 20);
+			await expect(mb).toHaveAttribute('aria-label', 'Actions');
+		});
+
 		test('an explicit aria-label and title are respected', async ({ h }) => {
 			await h.page.setViewportSize({ width: 500, height: 700 });
 			await mountIt(h, { 'aria-label': 'Custom', title: 'Tip' });

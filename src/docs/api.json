@@ -701,12 +701,12 @@
 			},
 			{
 				"name": "collapseLabelBelow",
-				"type": "number",
+				"type": "number | true | number | true",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Collapse to an icon-only button below this viewport width in px (`640` hides the label under 640px). The label stays in the DOM (visually hidden), `aria-label` and `title` are set from its text unless you pass your own, and it is plain CSS, so server rendering has no layout shift. Needs `icon` and a label; without them it is ignored."
+				"doc": "Collapse to an icon-only button below this viewport width in px (`640` hides the label under 640px; `true` uses the shared 640px default). The label stays in the DOM (visually hidden), `aria-label` and `title` are set from its text unless you pass your own, and it is plain CSS, so server rendering has no layout shift. Needs `icon` and a label; without them it is ignored."
 			},
 			{
 				"name": "children",
@@ -1044,6 +1044,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Show only the icon (label becomes the accessible name)."
+			},
+			{
+				"name": "collapseLabelBelow",
+				"type": "number | true",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Collapse to the icon below this viewport width in px (`true` = 640). Needs `icon`; see Button."
 			}
 		],
 		"source": "src/lib/components/MenuButton.svelte"
@@ -1199,6 +1208,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "collapseLabelBelow",
+				"type": "number | true",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Collapse the action to its icon below this viewport width in px (`true` = 640). Needs `icon`; see Button."
 			}
 		],
 		"source": "src/lib/components/SplitButton.svelte"

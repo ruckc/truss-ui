@@ -15,7 +15,8 @@
 		onclick,
 		variant = 'outlined',
 		intent = 'primary',
-		size = 'md'
+		size = 'md',
+		collapseLabelBelow
 	}: {
 		label: string;
 		icon?: IconSource;
@@ -24,6 +25,8 @@
 		variant?: 'filled' | 'tonal' | 'outlined';
 		intent?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger';
 		size?: 'sm' | 'md' | 'lg';
+		/** Collapse the action to its icon below this viewport width in px (`true` = 640). Needs `icon`; see Button. */
+		collapseLabelBelow?: number | true;
 	} = $props();
 
 	let open = $state(false);
@@ -60,7 +63,7 @@
 <svelte:window onpointerdown={(e) => open && !root.contains(e.target as Node) && (open = false)} />
 
 <div class="tr-split" id="{uid}-root" bind:this={root} data-variant={variant} data-intent={intent}>
-	<Button {variant} {intent} {size} {icon} {onclick} class="tr-split-action">{label}</Button>
+	<Button {variant} {intent} {size} {icon} {collapseLabelBelow} {onclick} class="tr-split-action">{label}</Button>
 	<Button
 		{variant}
 		{intent}

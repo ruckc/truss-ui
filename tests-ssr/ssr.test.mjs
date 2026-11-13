@@ -180,6 +180,13 @@ describe('server output shape', () => {
 		const on = out({ label: true, icon: true, collapse: 640 });
 		assert.match(on, /@media \(max-width: 639px\)/);
 		assert.match(on, /data-collapse="/);
+		assert.match(on, /<style>@media[^<]*\.label \{/); // plain text in the style element: nothing HTML-escaped inside the rule
+		assert.doesNotMatch(on, /&gt;|&quot;|&amp;/);
+		assert.match(out({ label: true, icon: true, collapse: true }), /@media \(max-width: 639px\)/); // true = the 640px default
+		const menu = ssr(builders.MenuButton.component, builders.MenuButton.props(first('MenuButton', { icon: true, collapse: 500 })));
+		assert.match(menu.head, /@media \(max-width: 499px\)/);
+		const split = ssr(builders.SplitButton.component, builders.SplitButton.props(first('SplitButton', { icon: true, collapse: 500 })));
+		assert.match(split.head, /@media \(max-width: 499px\)/);
 		assert.doesNotMatch(out({ label: true, icon: false, collapse: 640 }), /@media|data-collapse/);
 		assert.doesNotMatch(out({ label: false, icon: true, collapse: 640 }), /@media|data-collapse/);
 	});

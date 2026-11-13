@@ -14,6 +14,7 @@
 		size = 'md',
 		align = 'start',
 		iconOnly = false,
+		collapseLabelBelow,
 		...rest
 	}: {
 		label: string;
@@ -25,6 +26,8 @@
 		align?: 'start' | 'end';
 		/** Show only the icon (label becomes the accessible name). */
 		iconOnly?: boolean;
+		/** Collapse to the icon below this viewport width in px (`true` = 640). Needs `icon`; see Button. */
+		collapseLabelBelow?: number | true;
 	} & Omit<HTMLButtonAttributes, 'children' | 'onclick'> = $props(); // any other attribute (`data-testid`, `id`, `title`, ...) is forwarded to the trigger button, not the wrapper
 
 	let open = $state(false);
@@ -36,7 +39,7 @@
 	{#if iconOnly}
 		<Button {...rest} {variant} {intent} {size} icon={icon ?? 'more'} aria-label={label} aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)} />
 	{:else}
-		<Button {...rest} {variant} {intent} {size} {icon} rightIcon="chevron-down" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>{label}</Button>
+		<Button {...rest} {variant} {intent} {size} {icon} {collapseLabelBelow} rightIcon="chevron-down" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>{label}</Button>
 	{/if}
 	<Popover bind:open {align} onclose={(r) => r && trigger()?.focus()}>
 		<Menu {items} {label} autofocus onclose={() => { open = false; trigger()?.focus(); }} />
