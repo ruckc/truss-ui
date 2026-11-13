@@ -10,7 +10,7 @@ const heightOfVar = (h: any, fallback = '') =>
 if (wanted('BottomNav'))
 	test.describe('BottomNav', () => {
 		test('default showBelow is 640: visible at 640, hidden at 641', async ({ h }) => {
-			await h.mount('BottomNav', { items: 4, showBelow: undefined });
+			await h.mount('BottomNav', { framed: false, items: 4, showBelow: undefined });
 			await vp(h, 640);
 			await expect(nav(h)).toBeVisible();
 			await vp(h, 641);
@@ -18,7 +18,7 @@ if (wanted('BottomNav'))
 		});
 
 		test('narrow vs wide visibility follows showBelow, and the landmark is named', async ({ h }) => {
-			await h.mount('BottomNav', { showBelow: 400, items: 4 });
+			await h.mount('BottomNav', { framed: false, showBelow: 400, items: 4 });
 			await vp(h, 390);
 			await expect(h.page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
 			await vp(h, 800);
@@ -26,7 +26,7 @@ if (wanted('BottomNav'))
 		});
 
 		test('is fixed to the bottom, with 44px+ targets', async ({ h }) => {
-			await h.mount('BottomNav', { showBelow: 99999, items: 4, icons: true });
+			await h.mount('BottomNav', { framed: false, showBelow: 99999, items: 4, icons: true });
 			await vp(h, 360);
 			const n = (await nav(h).boundingBox())!;
 			expect(Math.round(n.y + n.height)).toBe(800);
@@ -40,15 +40,15 @@ if (wanted('BottomNav'))
 		});
 
 		test('aria-current marks only the current item', async ({ h }) => {
-			await h.mount('BottomNav', { showBelow: 99999, items: 4, current: true });
+			await h.mount('BottomNav', { framed: false, showBelow: 99999, items: 4, current: true });
 			await expect(nav(h).locator('[aria-current="page"]')).toHaveCount(1);
 			await expect(nav(h).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-			await h.mount('BottomNav', { showBelow: 99999, items: 4, current: false });
+			await h.mount('BottomNav', { framed: false, showBelow: 99999, items: 4, current: false });
 			await expect(nav(h).locator('[aria-current]')).toHaveCount(0);
 		});
 
 		test('safe-area inset is in the bar padding and in --tr-bottomnav-h (bar height + safe area)', async ({ h }) => {
-			await h.mount('BottomNav', { showBelow: 99999, items: 2 });
+			await h.mount('BottomNav', { framed: false, showBelow: 99999, items: 2 });
 			await vp(h, 360);
 			const css = await h.page.evaluate(() => [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].map((r) => r.cssText); } catch { return []; } }).join('\n'));
 			expect(css).toMatch(/padding:[^;]*env\(safe-area-inset-bottom/);
@@ -59,13 +59,13 @@ if (wanted('BottomNav'))
 		});
 
 		test('the variable is unset while the bar is hidden', async ({ h }) => {
-			await h.mount('BottomNav', { showBelow: 400, items: 2 });
+			await h.mount('BottomNav', { framed: false, showBelow: 400, items: 2 });
 			await vp(h, 800);
 			expect(await heightOfVar(h, ', 0px')).toBe('0px');
 		});
 
 		test('is hidden in print and releases the reserved space', async ({ h }) => {
-			await h.mount('BottomNav', { showBelow: 99999, items: 2 });
+			await h.mount('BottomNav', { framed: false, showBelow: 99999, items: 2 });
 			await vp(h, 360);
 			await expect(nav(h)).toBeVisible();
 			await h.page.emulateMedia({ media: 'print' });
@@ -76,9 +76,32 @@ if (wanted('BottomNav'))
 		});
 
 		test('forwards attributes and renders the book and cart icons', async ({ h }) => {
-			await h.mount('BottomNav', { showBelow: 99999, items: 4, icons: true });
+			await h.mount('BottomNav', { framed: false, showBelow: 99999, items: 4, icons: true });
 			await expect(nav(h)).toHaveAttribute('data-x', 'y');
 			await expect(nav(h).locator('svg')).toHaveCount(4);
+		});
+	});
+
+if (wanted('BottomNav'))
+	test.describe('BottomNav options', () => {
+		test('the docs playground frame contains the fixed bar instead of pinning it to the viewport', async ({ h }) => {
+			await h.mount('BottomNav', { showBelow: 99999, items: 4, icons: true });
+			await vp(h, 800);
+			const [bar, frame] = [(await nav(h).boundingBox())!, (await h.page.getByTestId('frame').boundingBox())!];
+			await expect(nav(h)).toBeVisible();
+			expect(Math.round(bar.y + bar.height)).toBe(Math.round(frame.y + frame.height - 1));
+			expect(bar.y + bar.height).toBeLessThan(800);
+		});
+
+		test('showBelow accepts a CSS length, label renames the landmark, and items without icons or current still render', async ({ h }) => {
+			await h.mount('BottomNav', { framed: false, items: 2 }, { props: { showBelow: '30rem', label: 'Tabs' } });
+			await vp(h, 480);
+			const tabs = h.page.getByRole('navigation', { name: 'Tabs' });
+			await expect(tabs).toBeVisible();
+			await expect(tabs.locator('svg')).toHaveCount(0);
+			await expect(tabs.locator('[aria-current]')).toHaveCount(0);
+			await vp(h, 481);
+			await expect(tabs).toBeHidden();
 		});
 	});
 
