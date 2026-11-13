@@ -3,7 +3,7 @@
  * clusters and the heatmap. Points live in typed arrays (no per-point OpenLayers objects), so a million points cost
  * a few tens of MB and one pass over the arrays per view change.
  */
-import type { Props } from './style.js';
+import type { ClusterStat, Props } from './style.js';
 
 export type PointInput = { lon: number; lat: number; [property: string]: unknown };
 export type PointsGeoJSON = { type: 'FeatureCollection'; features: { type?: 'Feature'; properties?: Props | null; geometry?: { type: string; coordinates?: unknown } | null }[] };
@@ -20,6 +20,8 @@ export type HeatmapOptions = {
 	weightBy?: string;
 	/** Colours low to high. Default: the sequential chart ramp. */
 	gradient?: string[];
+	/** Legend heading. Default: `weightBy`, else `Density`. */
+	title?: string;
 };
 
 /** Extent in EPSG:3857 metres, `[minX, minY, maxX, maxY]`. */
@@ -122,13 +124,31 @@ export type Cell = {
 	index: number;
 	/** Extent of the members. */
 	bbox: Extent;
+	/** Stats of the requested numeric properties over the members (see `aggregate`'s `values`). */
+	stats?: Record<string, ClusterStat>;
 };
+
+/** A property's numeric value per point (`NaN` where it isn't a number), for cluster aggregates. */
+export function numbersOf(store: PointStore, by: string): Float64Array {
+	const w = new Float64Array(store.n);
+	for (let i = 0; i < store.n; i++) { const v = store.props[i][by]; w[i] = typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN; }
+	return w;
+}
+
+export const newStat = (): ClusterStat => ({ sum: 0, min: Infinity, max: -Infinity, n: 0 });
+/** Folds a value into running stats; non-finite values are ignored. */
+export function addStat(s: ClusterStat, v: number): void {
+	if (!Number.isFinite(v)) return;
+	s.sum += v; s.n++;
+	if (v < s.min) s.min = v;
+	if (v > s.max) s.max = v;
+}
 
 /**
  * Bins the points inside `extent` into square cells of `cell` metres, aligned to a global grid so cells stay put while
  * panning. Returns one {@link Cell} per occupied bin. If the extent would need more than {@link MAX_CELLS} cells the cell size doubles until it fits.
  */
-export function aggregate(store: PointStore, extent: Extent, cell: number, weights?: Float64Array): Cell[] {
+export function aggregate(store: PointStore, extent: Extent, cell: number, weights?: Float64Array, values?: Record<string, Float64Array>): Cell[] {
 	let size = cell;
 	const dims = () => {
 		const x0 = Math.floor(extent[0] / size), y0 = Math.floor(extent[1] / size);
@@ -138,6 +158,7 @@ export function aggregate(store: PointStore, extent: Extent, cell: number, weigh
 	while (d.w * d.h > MAX_CELLS) { size *= 2; d = dims(); }
 	const grid = new Int32Array(d.w * d.h);
 	const cells: Cell[] = [];
+	const keys = values ? Object.keys(values) : [];
 	const { x, y } = store;
 	for (let i = 0; i < store.n; i++) {
 		const px = x[i], py = y[i];
@@ -145,11 +166,14 @@ export function aggregate(store: PointStore, extent: Extent, cell: number, weigh
 		const g = (Math.floor(py / size) - d.y0) * d.w + Math.floor(px / size) - d.x0;
 		const k = grid[g], wt = weights ? weights[i] : 1;
 		if (k === 0) {
-			cells.push({ x: px, y: py, count: 1, weight: wt, index: i, bbox: [px, py, px, py] });
+			const cell: Cell = { x: px, y: py, count: 1, weight: wt, index: i, bbox: [px, py, px, py] };
+			if (keys.length) { cell.stats = {}; for (const k of keys) addStat(cell.stats[k] = newStat(), values![k][i]); }
+			cells.push(cell);
 			grid[g] = cells.length;
 		} else {
 			const c = cells[k - 1], b = c.bbox;
 			c.x += px; c.y += py; c.count++; c.weight += wt;
+			if (c.stats) for (const k of keys) addStat(c.stats[k], values![k][i]);
 			if (px < b[0]) b[0] = px; else if (px > b[2]) b[2] = px;
 			if (py < b[1]) b[1] = py; else if (py > b[3]) b[3] = py;
 		}

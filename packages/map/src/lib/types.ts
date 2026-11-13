@@ -19,13 +19,15 @@ export type Basemap = 'osm' | 'none' | { url: string; attribution?: string; maxZ
 
 export type MapSelection =
 	| { type: 'marker'; marker: MapMarker }
-	| { type: 'feature'; id?: string | number; properties: Record<string, unknown> };
+	| { type: 'feature'; id?: string | number; properties: Record<string, unknown>; /** `Point`, `LineString`, `Polygon`, `MultiPolygon`, ... */ geometryType: string };
 
 /** A GeoJSON or point feature as the popup and selection report it. */
 export type MapFeatureInfo = {
-	/** The feature's `id` (GeoJSON `id`, `properties.id`, or a generated `geo:<n>` / `pt:<n>`). Selecting by it works through `selected`. */
+	/** The feature's `id` (GeoJSON `id`, `properties.id`, or what `idBy` returns, or a generated `geo:<n>` / `pt:<n>`). Selecting by it works through `selected`. */
 	id: string;
 	properties: Record<string, unknown>;
+	/** The GeoJSON geometry type: `Point` (all `points`), `MultiPoint`, `LineString`, `Polygon`, ... */
+	geometryType: string;
 	/** Where the popup is anchored. */
 	lonLat: [number, number];
 };

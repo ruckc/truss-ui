@@ -11679,6 +11679,62 @@
 				"doc": "Data-driven styling for `points` and `geojson` features. `size` maps a numeric property to a radius (`{ by, range, domain, scale }`) and `color` maps a property to the chart palette (`{ by, scale: 'sequential' | 'diverging' | 'categorical', domain, midpoint, categories, stops }`); either may be a constant or a function of the feature's properties. Ramps come from `--trc-seq-*`, `--trc-div-*` and `--trc-s*` (import the charts stylesheet for the exact palettes)."
 			},
 			{
+				"name": "clusterStyle",
+				"type": "ClusterStyle",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Style the clusters of `pointsMode: 'cluster'` from aggregates of their members: `size` and `color` each take `{ by, range, domain, scale, stops, title, format }` where `by` is `'count'` or `{ agg: 'count' | 'sum' | 'mean' | 'min' | 'max', prop }` (a numeric property). Domains default to the whole data set, so a cluster keeps its look while you pan. Without it clusters grow with the log of their count in the primary colour."
+			},
+			{
+				"name": "idBy",
+				"type": "string | ((properties: Props, index: number) => string | number | undefined)",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Stable ids for points and GeoJSON features: a property name, or a function of the feature's properties and its index returning a string or number. Wins over `properties.id`. Ids must be unique. Without it ids are `id`/`properties.id`, else `pt:<n>` / `geo:<n>`."
+			},
+			{
+				"name": "declutter",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Draw labels (`featureStyle`'s `label`, `title`) with OpenLayers' decluttering: where labels would overlap only the first is drawn, while the points themselves always show. Default false."
+			},
+			{
+				"name": "labelMinZoom",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Draw labels only from this zoom level up."
+			},
+			{
+				"name": "tooltip",
+				"type": "boolean | ((feature: MapFeatureInfo) => string | undefined)",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A hover tooltip for points and GeoJSON features: `true` shows the feature's name, a function returns the text (`undefined` for none). Use `featureTooltip` for custom content. The tooltip is a `role=\"tooltip\"` element the map points `aria-describedby` at while it shows; Escape hides it, and keyboard selection (Enter) opens the popup instead."
+			},
+			{
+				"name": "featureTooltip",
+				"type": "Snippet<[feature: MapFeatureInfo]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom tooltip content (implies `tooltip`)."
+			},
+			{
 				"name": "legend",
 				"type": "boolean",
 				"required": false,
@@ -11686,7 +11742,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Show a legend for the `size` and `color` scales of `style`."
+				"doc": "Show a legend for the `size` and `color` scales of `style` and `clusterStyle`, and for a heatmap. Titles and value formats come from each spec's `title` and `format`."
 			},
 			{
 				"name": "featureStyle",
