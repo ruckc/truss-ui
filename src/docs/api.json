@@ -11632,13 +11632,79 @@
 				"doc": "GeoJSON FeatureCollection/Feature. Optional `properties.kind` picks the intent color."
 			},
 			{
+				"name": "points",
+				"type": "PointsInput",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A (large) point set: an array of `{ lon, lat, ...properties }` or a GeoJSON FeatureCollection of `Point`/`MultiPoint` features. Points with an invalid coordinate are skipped. Held in typed arrays, so 10^6 points are fine; pass a plain array (or `$state.raw`), not a deeply reactive `$state` proxy."
+			},
+			{
+				"name": "pointsMode",
+				"type": "PointsMode",
+				"required": false,
+				"default": "'auto'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How `points` are drawn: `points` (every point, up to 100,000), `cluster` (circles with counts that split as you zoom in), `heatmap` (density), or `auto` (`points` up to 2,000, `cluster` beyond). Clusters of up to 20,000 points use OpenLayers' `Cluster` source; larger sets use an equivalent grid pass over typed arrays that stays fast at 10^6+ points."
+			},
+			{
+				"name": "clusterDistance",
+				"type": "number",
+				"required": false,
+				"default": "40",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Cluster cell size in px: points closer than this merge. Default 40."
+			},
+			{
+				"name": "heatmap",
+				"type": "HeatmapOptions",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heatmap options: `radius`, `blur`, `weightBy` (a numeric property, summed per area) and `gradient`."
+			},
+			{
+				"name": "style",
+				"type": "MapStyle",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Data-driven styling for `points` and `geojson` features. `size` maps a numeric property to a radius (`{ by, range, domain, scale }`) and `color` maps a property to the chart palette (`{ by, scale: 'sequential' | 'diverging' | 'categorical', domain, midpoint, categories, stops }`); either may be a constant or a function of the feature's properties. Ramps come from `--trc-seq-*`, `--trc-div-*` and `--trc-s*` (import the charts stylesheet for the exact palettes)."
+			},
+			{
+				"name": "legend",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a legend for the `size` and `color` scales of `style`."
+			},
+			{
+				"name": "featureStyle",
+				"type": "(properties: Props, feature: { id: string | number | undefined; type: string }) => FeatureStyle | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Per-feature GeoJSON styling by function: receives the feature's properties and returns any of `fill`, `opacity`, `stroke`, `strokeWidth`, `radius`, `label` (all optional). It wins over what the feature carries itself (a `style` property object or the simplestyle keys `fill`, `fill-opacity`, `stroke`, `stroke-width`, `marker-size`, `title`), which wins over `style` and `kind`."
+			},
+			{
 				"name": "selected",
 				"type": "string",
 				"required": false,
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Selected marker id."
+				"doc": "Id of the selected marker, GeoJSON feature (its `id`, `properties.id`, or `geo:<n>`) or point. Bindable; set it to select, `undefined` to clear."
 			},
 			{
 				"name": "height",
@@ -11648,7 +11714,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Height in pixels (or any CSS length)."
+				"doc": "Map height: px, or any CSS length. Default 420."
 			},
 			{
 				"name": "fitOnLoad",
@@ -11658,7 +11724,47 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Fit the view to markers/features on first load."
+				"doc": "Fit the view to markers/features/points on first load (once the container has a size)."
+			},
+			{
+				"name": "fitOnDataChange",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fit the view again whenever `markers`, `geojson` or `points` change. Default false."
+			},
+			{
+				"name": "refitOnResize",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Re-measure the map when its container resizes (always), and also refit to the data. Default false."
+			},
+			{
+				"name": "minZoom",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lowest zoom level the view allows. Default 1."
+			},
+			{
+				"name": "maxZoom",
+				"type": "number",
+				"required": false,
+				"default": "19",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Highest zoom level the view allows (zoom buttons, wheel, clusters and `fit` all respect it). Default 19."
 			},
 			{
 				"name": "popup",
@@ -11668,6 +11774,15 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Custom popup body for the selected marker."
+			},
+			{
+				"name": "featurePopup",
+				"type": "Snippet<[feature: MapFeatureInfo]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom popup body for a selected GeoJSON feature or point; without it the popup lists the feature's properties."
 			},
 			{
 				"name": "toolbar",
@@ -11686,6 +11801,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called when an item is chosen."
+			},
+			{
+				"name": "onready",
+				"type": "(api: MapApi) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`)."
 			}
 		],
 		"source": "packages/map/src/lib/Map.svelte"

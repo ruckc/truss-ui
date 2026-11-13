@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Map, ZoomControl, Compass, ScaleBar, Attribution, type MapMarker, type Basemap } from '@ruckc/truss-ol';
+	import { Map, ZoomControl, Compass, ScaleBar, Attribution, type MapMarker, type Basemap, type PointsMode } from '@ruckc/truss-ol';
 	import { Button, Badge } from '@ruckc/truss-ui';
 	import 'ol/ol.css';
 
@@ -25,6 +25,30 @@
 	let center = $state<[number, number]>([0, 20]);
 	let zoom = $state(2);
 	let last = $state('');
+
+	// A synthetic earthquake catalogue: dense belts plus scatter, with magnitude and depth
+	const COUNTS = [1_000, 50_000, 1_000_000];
+	let count = $state(50_000);
+	let pointsMode = $state<PointsMode>('cluster');
+	let byData = $state(true);
+	let quakeSel = $state<string>();
+	let big: Map | undefined = $state();
+	const catalogue = $derived.by(() => {
+		let seed = 42;
+		const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+		const out = new Array(count);
+		for (let i = 0; i < count; i++) {
+			const belt = rnd() < 0.7;
+			out[i] = {
+				id: `q${i}`,
+				lon: belt ? -120 + rnd() * 60 + Math.sin(rnd() * 6) * 10 : rnd() * 360 - 180,
+				lat: belt ? 20 + rnd() * 40 : rnd() * 160 - 80,
+				mag: Math.round((2 + rnd() ** 2 * 6) * 10) / 10,
+				depth: Math.round(rnd() * 600)
+			};
+		}
+		return out;
+	});
 
 	// An app-owned OpenLayers map (vector only, no tiles): the standalone controls attach to it
 	let own: HTMLDivElement;
@@ -65,6 +89,33 @@
 	<Map {markers} {geojson} {basemap} bind:selected bind:center bind:zoom height={540} onselect={(s) => (last = s ? (s.type === 'marker' ? s.marker.label ?? '' : String(s.properties.name ?? 'feature')) : '')} />
 	<p class="mono">Last click: {last || '—'}</p>
 
+	<h2>Large point sets</h2>
+	<p class="note">A synthetic catalogue drawn from typed arrays: clusters (click one to zoom in), a heatmap weighted by magnitude, or every point sized by magnitude and coloured by depth. A million points stay responsive; click a point (or focus the map and press Enter) for its properties.</p>
+	<div class="bar">
+		{#each COUNTS as n (n)}
+			<Button variant={count === n ? 'tonal' : 'outlined'} intent="neutral" size="sm" onclick={() => (count = n)}>{n.toLocaleString()}</Button>
+		{/each}
+		<span class="sp"></span>
+		{#each ['cluster', 'heatmap', 'points'] as m (m)}
+			<Button variant={pointsMode === m ? 'tonal' : 'outlined'} intent="neutral" size="sm" onclick={() => (pointsMode = m as PointsMode)}>{m}</Button>
+		{/each}
+		<Button variant="minimal" size="sm" onclick={() => big?.fit()}>Fit</Button>
+	</div>
+	<Map
+		bind:this={big}
+		basemap="none"
+		points={catalogue}
+		{pointsMode}
+		legend={pointsMode !== 'heatmap'}
+		style={byData ? { size: { by: 'mag', range: [2, 14], domain: [2, 8], scale: 'sqrt' }, color: { by: 'depth', scale: 'sequential' }, opacity: 0.8 } : undefined}
+		heatmap={{ weightBy: 'mag' }}
+		bind:selected={quakeSel}
+		fitOnLoad
+		fitOnDataChange
+		height={460}
+	/>
+	<p class="mono">{count.toLocaleString()} points{quakeSel ? ` · selected ${quakeSel}` : ''}</p>
+
 	<h2>Controls on your own map</h2>
 	<p class="note">The same chrome as standalone components for an <code>ol/Map</code> your app owns. Move the pointer towards the top-left corner (anywhere within 160px of it) to reveal the zoom buttons; rotate with Alt+Shift and drag, then click the compass.</p>
 	<div class="own">
@@ -87,5 +138,6 @@
 	h2 { font-size: var(--tr-text-lg); margin-top: 24px; }
 	.own { position: relative; height: 380px; overflow: hidden; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.olmap { position: absolute; inset: 0; }
+	.sp { flex: 1; }
 	.mono { font: var(--tr-text-sm) var(--tr-font-mono); color: var(--tr-on-surface-variant); }
 </style>

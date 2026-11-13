@@ -1,0 +1,230 @@
+/** Pure helpers for data-driven map styling: colour maths, scales, domains and the compiled style a layer calls per feature. */
+
+export type Props = Record<string, unknown>;
+export type Rgb = [number, number, number];
+
+/** Palettes for colour scales, resolved from the truss chart tokens (`--trc-seq-*`, `--trc-div-*`, `--trc-s*`). */
+export type Palettes = { sequential: string[]; diverging: string[]; categorical: string[]; other: string };
+
+/** Marker or point radius (px) from a numeric property. */
+export type SizeSpec = {
+	/** Property name. */
+	by: string;
+	/** Output radii `[min, max]` in px. Default `[3, 14]`. */
+	range?: [number, number];
+	/** Input values mapped to the ends of `range`. Default: the data's min and max. Values outside are clamped. */
+	domain?: [number, number];
+	/** `sqrt` makes the marker's area, not its radius, proportional to the value. Default `linear`. */
+	scale?: 'linear' | 'sqrt';
+};
+
+/** Colour from a property: a numeric ramp from the chart palette, or categories in the chart's series colours. */
+export type ColorSpec = {
+	/** Property name. */
+	by: string;
+	/** `sequential` (low to high), `diverging` (two poles around `midpoint`), or `categorical` (distinct values, series palette). Default: `sequential` for a numeric property, `categorical` otherwise. */
+	scale?: 'sequential' | 'diverging' | 'categorical';
+	/** Numeric scales: values mapped to the ends of the ramp. Default: the data's min and max. */
+	domain?: [number, number];
+	/** Diverging only: the value at the neutral centre. Default: the middle of `domain`. */
+	midpoint?: number;
+	/** Categorical only: the categories in palette order. Default: the distinct values in order of appearance. The ninth and later categories are neutral grey. */
+	categories?: string[];
+	/** Your own colours, low to high (numeric scales) or one per category, replacing the chart palette. Any CSS hex colour. */
+	stops?: string[];
+};
+
+/** Data-driven styling for points and GeoJSON features. Each of `size` and `color` takes a spec, a constant, or a function of the feature's properties. */
+export type MapStyle = {
+	size?: SizeSpec | number | ((properties: Props) => number);
+	color?: ColorSpec | string | ((properties: Props) => string);
+	/** Fill opacity 0 to 1. Default 0.85 for points, 0.14 for shapes. */
+	opacity?: number;
+};
+
+export type LegendInfo = {
+	size?: { by: string; domain: [number, number]; range: [number, number]; steps: { value: number; radius: number }[] };
+	color?: { by: string; scale: 'sequential' | 'diverging' | 'categorical'; domain?: [number, number]; gradient?: string; categories?: { label: string; color: string }[] };
+};
+
+/** The ramps used when the chart tokens are not defined; they match `charts.css` in light mode. */
+export const DEFAULT_PALETTES: Palettes = {
+	sequential: ['#eaf3fe', '#c5ddfc', '#97c1f7', '#64a1ee', '#3a81d7', '#1d60ad', '#10427b'],
+	diverging: ['#11458c', '#3c79d1', '#94b9f1', '#f0eeeb', '#ebaf86', '#d26c28', '#993e02'],
+	categorical: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
+	other: '#888888'
+};
+
+/** `#rgb`, `#rrggbb` or `rgb[a](r, g, b…)` to [r, g, b]; `undefined` for anything else (named colours, `var()`). */
+export function parseColor(s: string): Rgb | undefined {
+	const hex = /^#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-f])/i.exec(s.trim());
+	if (hex) {
+		const h = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
+		const n = parseInt(h, 16);
+		return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+	}
+	const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(s.trim());
+	return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : undefined;
+}
+
+/** `color` with an alpha channel. A colour that can't be parsed is returned unchanged. */
+export function withAlpha(color: string, a: number): string {
+	const c = parseColor(color);
+	return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
+/** The colour at `t` (0 to 1, clamped) along evenly spaced `stops`, linearly interpolated in sRGB, as `#rrggbb`. */
+export function rampColor(stops: string[], t: number): string {
+	const rgb = stops.map((s): Rgb => parseColor(s) ?? [136, 136, 136]);
+	if (rgb.length === 1) return toHex(rgb[0]);
+	const pos = Math.min(Math.max(Number.isFinite(t) ? t : 0, 0), 1) * (rgb.length - 1);
+	const i = Math.min(Math.floor(pos), rgb.length - 2), f = pos - i;
+	return toHex(rgb[i].map((v, k) => v + (rgb[i + 1][k] - v) * f) as unknown as Rgb);
+}
+
+const toHex = (c: Rgb) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+
+/** A number for a legend: whole numbers and values from 100 up as is, others to 3 significant figures. */
+export function formatNumber(v: number): string {
+	return Number.isInteger(v) || Math.abs(v) >= 100 ? String(Math.round(v * 100) / 100) : String(Number(v.toPrecision(3)));
+}
+
+/** A CSS `linear-gradient` over `stops`, left to right. */
+export function cssGradient(stops: string[]): string {
+	return `linear-gradient(to right, ${stops.join(', ')})`;
+}
+
+/** `[min, max]` of the finite numbers among `values` (numeric strings count), or `undefined` when there are none. */
+export function extentOf(values: Iterable<unknown>): [number, number] | undefined {
+	let lo = Infinity, hi = -Infinity;
+	for (const v of values) {
+		const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+		if (!Number.isFinite(n)) continue;
+		if (n < lo) lo = n;
+		if (n > hi) hi = n;
+	}
+	return lo <= hi ? [lo, hi] : undefined;
+}
+
+/** A function from a value to `range`: linear, or `sqrt` for area-proportional symbols. Clamped to the domain; a flat domain maps to the middle of the range; `NaN` maps to the low end. */
+export function scaleOf(domain: [number, number], range: [number, number], kind: 'linear' | 'sqrt' = 'linear'): (v: number) => number {
+	const [d0, d1] = domain, [r0, r1] = range;
+	return (v) => {
+		if (d1 === d0) return (r0 + r1) / 2;
+		const t = Math.min(Math.max((v - d0) / (d1 - d0) || 0, 0), 1);
+		return r0 + (r1 - r0) * (kind === 'sqrt' ? Math.sqrt(t) : t);
+	};
+}
+
+/** Distinct values of `by` in order of appearance. */
+export function categoriesOf(rows: Iterable<Props>, by: string): string[] {
+	const seen = new Set<string>();
+	for (const r of rows) { const v = r[by]; if (v !== undefined && v !== null) seen.add(String(v)); }
+	return [...seen];
+}
+
+export type Compiled = {
+	/** Radius in px for a feature's properties, or `undefined` when no size is configured. */
+	size?: (p: Props) => number;
+	/** Colour for a feature's properties, or `undefined` when no colour is configured. */
+	color?: (p: Props) => string;
+	opacity?: number;
+	legend: LegendInfo;
+};
+
+/**
+ * Turns a style into per-feature functions. `rows` are the features' property objects, read once to find each
+ * spec's domain or categories (not when given, nor for function and constant forms).
+ */
+export function compileStyle(style: MapStyle | undefined, rows: Iterable<Props>, palettes: Palettes = DEFAULT_PALETTES): Compiled {
+	const out: Compiled = { opacity: style?.opacity, legend: {} };
+	if (!style) return out;
+	const list = [...rows];
+
+	const sz = style.size;
+	if (typeof sz === 'function') out.size = sz;
+	else if (typeof sz === 'number') out.size = () => sz;
+	else if (sz) {
+		const range = sz.range ?? [3, 14];
+		const domain = sz.domain ?? extentOf(list.map((r) => r[sz.by])) ?? [0, 1];
+		const f = scaleOf(domain, range, sz.scale);
+		out.size = (p) => f(Number(p[sz.by]));
+		const mid = (domain[0] + domain[1]) / 2;
+		const values = domain[0] === domain[1] ? [domain[0]] : [domain[0], mid, domain[1]];
+		out.legend.size = { by: sz.by, domain, range, steps: values.map((value) => ({ value, radius: f(value) })) };
+	}
+
+	const co = style.color;
+	if (typeof co === 'function') out.color = co;
+	else if (typeof co === 'string') out.color = () => co;
+	else if (co) {
+		const scale = co.scale ?? (extentOf(list.map((r) => r[co.by])) ? 'sequential' : 'categorical');
+		if (scale === 'categorical') {
+			const cats = co.categories ?? categoriesOf(list, co.by);
+			const pal = co.stops ?? palettes.categorical;
+			const colorOf = (c: string) => { const i = cats.indexOf(c); return i < 0 || i >= pal.length ? palettes.other : pal[i]; };
+			out.color = (p) => colorOf(String(p[co.by]));
+			out.legend.color = { by: co.by, scale, categories: cats.map((label) => ({ label, color: colorOf(label) })) };
+		} else {
+			const stops = co.stops && co.stops.length > 1 ? co.stops : scale === 'diverging' ? palettes.diverging : palettes.sequential;
+			const domain = co.domain ?? extentOf(list.map((r) => r[co.by])) ?? [0, 1];
+			const mid = co.midpoint ?? (domain[0] + domain[1]) / 2;
+			// a diverging scale spends half the ramp on each side of the midpoint; a flat side collapses onto the centre
+			const t = (v: number) => {
+				if (isNaN(v)) return 0;
+				if (scale === 'sequential') return domain[1] === domain[0] ? 0.5 : (v - domain[0]) / (domain[1] - domain[0]);
+				return v < mid ? (0.5 * (v - domain[0])) / (mid - domain[0]) : domain[1] === mid ? 0.5 : 0.5 + (0.5 * (v - mid)) / (domain[1] - mid);
+			};
+			out.color = (p) => rampColor(stops, t(Number(p[co.by])));
+			out.legend.color = { by: co.by, scale, domain, gradient: cssGradient(stops) };
+		}
+	}
+	return out;
+}
+
+/** Per-feature drawing overrides. Any field left out keeps the feature's default (or data-driven) look. */
+export type FeatureStyle = {
+	/** Fill colour of polygons and points. */
+	fill?: string;
+	/** Fill opacity 0 to 1. */
+	opacity?: number;
+	/** Outline / line colour. */
+	stroke?: string;
+	/** Outline / line width in px. */
+	strokeWidth?: number;
+	/** Point radius in px. */
+	radius?: number;
+	/** Text drawn next to the feature. */
+	label?: string;
+};
+
+const SIMPLE: Record<string, keyof FeatureStyle> = { fill: 'fill', 'fill-opacity': 'opacity', stroke: 'stroke', 'stroke-width': 'strokeWidth', 'marker-size': 'radius', title: 'label' };
+
+/**
+ * The style a GeoJSON feature carries in its own properties: a `style` object (`{ fill, opacity, stroke, strokeWidth, radius, label }`)
+ * and/or the simplestyle keys `fill`, `fill-opacity`, `stroke`, `stroke-width`, `marker-size` (a radius in px here) and `title`. A `style` object wins over simplestyle keys.
+ */
+export function propertyStyle(p: Props): FeatureStyle {
+	const out: FeatureStyle = {};
+	for (const [k, to] of Object.entries(SIMPLE)) if (p[k] !== undefined && p[k] !== null) (out as Record<string, unknown>)[to] = p[k];
+	const s = p.style;
+	return s && typeof s === 'object' ? { ...out, ...(s as FeatureStyle) } : out;
+}
+
+/** A feature's heading for a popup: its `name`, `title`, `label`, or `id` property, else `Feature`. */
+export function featureTitle(p: Props): string {
+	for (const k of ['name', 'title', 'label', 'id']) if (p[k] !== undefined && p[k] !== null && p[k] !== '') return String(p[k]);
+	return 'Feature';
+}
+
+/** The properties a default popup lists: at most `max` entries, without styling keys, empty values and internals; objects as JSON. */
+export function popupEntries(p: Props, max = 8): [string, string][] {
+	const skip = new Set(['geometry', 'style', 'kind', ...Object.keys(SIMPLE), '_cluster']);
+	const out: [string, string][] = [];
+	for (const [k, v] of Object.entries(p)) {
+		if (skip.has(k) || v === undefined || v === null || v === '') continue;
+		out.push([k, typeof v === 'object' ? JSON.stringify(v) : String(v)]);
+		if (out.length === max) break;
+	}
+	return out;
+}

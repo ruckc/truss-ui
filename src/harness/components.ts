@@ -43,6 +43,7 @@ import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
 import NavbarMenuEndHarness from './NavbarMenuEndHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
+import MapRefHarness from './MapRefHarness.svelte';
 import ChatThreadHarness from './ChatThreadHarness.svelte';
 import ChatReasoningHarness from './ChatReasoningHarness.svelte';
 import ToolDrawerHarness from './ToolDrawerHarness.svelte';
@@ -569,6 +570,7 @@ export const builders: Record<string, Builder> = {
 			markers: c.markers ? [{ id: 'a', lon: -122.4, lat: 37.8, label: 'SF', description: 'West', kind: 'success' }, { id: 'b', lon: 2.35, lat: 48.85, label: 'Paris', kind: 'warning' }] : [],
 			geojson: c.geojson ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: 'Line', kind: 'primary' }, geometry: { type: 'LineString', coordinates: [[-10, 10], [20, 40]] } }, { type: 'Feature', properties: { name: 'Zone' }, geometry: { type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] } }] } : undefined,
 			popup: c.popup ? rich((m) => `<div data-testid="popup-body">${m.label}</div>`) : undefined,
+			featurePopup: c.popup ? rich((f) => `<div data-testid="feature-popup-body">${f.id}</div>`) : undefined,
 			toolbar: c.toolbar ? html('<button type="button" aria-label="Extra">x</button>') : undefined
 		}), 'selected', opt(c.selected)), 'center', [0, 20]),
 		settle: 700
@@ -613,6 +615,8 @@ export const builders: Record<string, Builder> = {
 	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
 	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, mode: c.tabs ? 'tabs' : undefined, review: opt(c.review), header: c.header ? html('<span data-testid="attn-icon">Needs your answer</span>') : undefined, numberKeys: c.tabs ? true : undefined, submitOnModEnter: c.tabs ? true : undefined, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
 	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ questions: questionSets[c.set], declined: c.declined }) },
+	/** The Map with its exported methods (fit, setView, getView, updateSize) reachable as window.__mapRef. */
+	MapRef: { component: MapRefHarness, props: () => ({ height: 320, basemap: 'none' }), settle: 500 },
 	MapControls: {
 		component: MapControlsHarness,
 		props: (c) => bind(bind(clean({ which: c.which, reveal: c.reveal, extra: c.extra, variant: c.segmented ? 'segmented' : undefined, showRatio: c.segmented, onstatus: fn('status') }), 'headingUp', false), 'hide', false),

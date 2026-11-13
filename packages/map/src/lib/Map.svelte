@@ -2,7 +2,13 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { Button } from '@ruckc/truss-ui';
 	import 'ol/ol.css';
-	import type { Basemap, MapMarker, MapSelection } from './types.js';
+	import type OLMap from 'ol/Map.js';
+	import type { Basemap, FitOptions, FitTarget, MapApi, MapFeatureInfo, MapMarker, MapSelection, MapViewState } from './types.js';
+	import {
+		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, autoMode, clusterRadius, compactCount, compileStyle, featureTitle, formatNumber,
+		lonLatExtent, popupEntries, propertyStyle, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
+		type Compiled, type FeatureStyle, type HeatmapOptions, type LegendInfo, type MapStyle, type Palettes, type PointStore, type PointsInput, type PointsMode, type Props
+	} from './util.js';
 
 	let {
 		center = $bindable([0, 20]),
@@ -10,12 +16,25 @@
 		basemap = 'osm',
 		markers = [],
 		geojson,
+		featureStyle,
+		featurePopup,
+		fitOnDataChange = false,
+		refitOnResize = false,
+		minZoom = 1,
+		maxZoom = 19,
+		points,
+		pointsMode = 'auto',
+		clusterDistance = 40,
+		heatmap,
+		style,
+		legend = false,
 		selected = $bindable(),
 		height = 420,
 		fitOnLoad = true,
 		popup,
 		toolbar,
-		onselect
+		onselect,
+		onready
 	}: {
 		/** [lon, lat] */
 		center?: [number, number];
@@ -24,24 +43,79 @@
 		markers?: MapMarker[];
 		/** GeoJSON FeatureCollection/Feature. Optional `properties.kind` picks the intent color. */
 		geojson?: object;
-		/** Selected marker id. */
+		/**
+		 * A (large) point set: an array of `{ lon, lat, ...properties }` or a GeoJSON FeatureCollection of `Point`/`MultiPoint` features.
+		 * Points with an invalid coordinate are skipped. Held in typed arrays, so 10^6 points are fine; pass a plain array
+		 * (or `$state.raw`), not a deeply reactive `$state` proxy.
+		 */
+		points?: PointsInput;
+		/**
+		 * How `points` are drawn: `points` (every point, up to 100,000), `cluster` (circles with counts that split as you zoom in),
+		 * `heatmap` (density), or `auto` (`points` up to 2,000, `cluster` beyond). Clusters of up to 20,000 points use OpenLayers'
+		 * `Cluster` source; larger sets use an equivalent grid pass over typed arrays that stays fast at 10^6+ points.
+		 */
+		pointsMode?: PointsMode;
+		/** Cluster cell size in px: points closer than this merge. Default 40. */
+		clusterDistance?: number;
+		/** Heatmap options: `radius`, `blur`, `weightBy` (a numeric property, summed per area) and `gradient`. */
+		heatmap?: HeatmapOptions;
+		/**
+		 * Data-driven styling for `points` and `geojson` features. `size` maps a numeric property to a radius
+		 * (`{ by, range, domain, scale }`) and `color` maps a property to the chart palette (`{ by, scale: 'sequential' | 'diverging' | 'categorical', domain, midpoint, categories, stops }`);
+		 * either may be a constant or a function of the feature's properties. Ramps come from `--trc-seq-*`, `--trc-div-*` and `--trc-s*` (import the charts stylesheet for the exact palettes).
+		 */
+		style?: MapStyle;
+		/** Show a legend for the `size` and `color` scales of `style`. */
+		legend?: boolean;
+		/**
+		 * Per-feature GeoJSON styling by function: receives the feature's properties and returns any of `fill`, `opacity`, `stroke`,
+		 * `strokeWidth`, `radius`, `label` (all optional). It wins over what the feature carries itself (a `style` property object or the
+		 * simplestyle keys `fill`, `fill-opacity`, `stroke`, `stroke-width`, `marker-size`, `title`), which wins over `style` and `kind`.
+		 */
+		featureStyle?: (properties: Props, feature: { id: string | number | undefined; type: string }) => FeatureStyle | undefined;
+		/** Id of the selected marker, GeoJSON feature (its `id`, `properties.id`, or `geo:<n>`) or point. Bindable; set it to select, `undefined` to clear. */
 		selected?: string;
+		/** Map height: px, or any CSS length. Default 420. */
 		height?: number | string;
-		/** Fit the view to markers/features on first load. */
+		/** Fit the view to markers/features/points on first load (once the container has a size). */
 		fitOnLoad?: boolean;
+		/** Fit the view again whenever `markers`, `geojson` or `points` change. Default false. */
+		fitOnDataChange?: boolean;
+		/** Re-measure the map when its container resizes (always), and also refit to the data. Default false. */
+		refitOnResize?: boolean;
+		/** Lowest zoom level the view allows. Default 1. */
+		minZoom?: number;
+		/** Highest zoom level the view allows (zoom buttons, wheel, clusters and `fit` all respect it). Default 19. */
+		maxZoom?: number;
 		/** Custom popup body for the selected marker. */
 		popup?: Snippet<[marker: MapMarker]>;
+		/** Custom popup body for a selected GeoJSON feature or point; without it the popup lists the feature's properties. */
+		featurePopup?: Snippet<[feature: MapFeatureInfo]>;
 		/** Extra controls appended to the toolbar. */
 		toolbar?: Snippet;
 		onselect?: (s: MapSelection | null) => void;
+		/** Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`). */
+		onready?: (api: MapApi) => void;
 	} = $props();
 
 	let el: HTMLDivElement;
 	let popupEl: HTMLDivElement;
 	let ready = $state(false);
-	let ctl: { zoomBy(d: number): void; fit(): void } | undefined;
-	let sync: { markers(): void; geo(): void; base(): void; style(): void; select(): void; view(): void } | undefined;
+	let ctl: { zoomBy(d: number): void; fit(target?: FitTarget, o?: FitOptions): void; setView(v: Partial<Pick<MapViewState, 'center' | 'zoom'>> & { duration?: number }): void; getView(): MapViewState; updateSize(): void } | undefined;
+	let fsel = $state.raw<MapFeatureInfo | null>(null);
+	let announce = $state('');
+
+	/** Fit the view to a lon/lat extent, `{ lon, lat }` points, GeoJSON, or (no argument) everything on the map. */
+	export function fit(target?: FitTarget, options?: FitOptions) { ctl?.fit(target, options); }
+	/** Move the view: `center` is `[lon, lat]`; with `duration` (ms) it animates. */
+	export function setView(v: Partial<Pick<MapViewState, 'center' | 'zoom'>> & { duration?: number }) { ctl?.setView(v); }
+	/** The current centre `[lon, lat]`, zoom and visible lon/lat extent. */
+	export function getView(): MapViewState | undefined { return ctl?.getView(); }
+	/** Re-measure the container (the map does this by itself when its container resizes). */
+	export function updateSize() { ctl?.updateSize(); }
+	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; style(): void; select(): void; view(): void } | undefined;
 	let failed = $state<string>();
+	let legendInfo = $state.raw<LegendInfo>({});
 
 	const sel = $derived(markers.find((m) => m.id === selected));
 
@@ -53,34 +127,56 @@
 			const [
 				{ default: OLMap }, { default: View }, { default: TileLayer }, { default: VectorLayer }, { default: VectorSource },
 				{ default: OSM }, { default: XYZ }, { default: Overlay }, { default: Feature }, { default: Point }, { default: GeoJSON },
-				{ Style, Circle: CircleStyle, Fill, Stroke, Text }, { fromLonLat, toLonLat }, { default: Attribution }, { default: ScaleLine },
-				{ default: Graticule }, { createEmpty, extend, isEmpty }
+				{ Style, Circle: CircleStyle, Fill, Stroke, Text }, { fromLonLat, toLonLat, transformExtent }, { default: Attribution }, { default: ScaleLine },
+				{ default: Graticule }, { createEmpty, extend, isEmpty, boundingExtent, getCenter, intersects }, { default: Cluster }, { default: Heatmap }
 			] = await Promise.all([
 				import('ol/Map.js'), import('ol/View.js'), import('ol/layer/Tile.js'), import('ol/layer/Vector.js'), import('ol/source/Vector.js'),
 				import('ol/source/OSM.js'), import('ol/source/XYZ.js'), import('ol/Overlay.js'), import('ol/Feature.js'), import('ol/geom/Point.js'), import('ol/format/GeoJSON.js'),
 				import('ol/style.js'), import('ol/proj.js'), import('ol/control/Attribution.js'), import('ol/control/ScaleLine.js'),
-				import('ol/layer/Graticule.js'), import('ol/extent.js')
+				import('ol/layer/Graticule.js'), import('ol/extent.js'), import('ol/source/Cluster.js'), import('ol/layer/Heatmap.js')
 			]);
 			if (dead) return;
 
 			// ---- design tokens → concrete colors for canvas styles
 			let T: Record<string, string> = {};
+			const P: Palettes = { ...DEFAULT_PALETTES };
 			const read = () => {
 				const cs = getComputedStyle(document.documentElement);
+				const tok = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
 				for (const n of ['primary', 'success', 'warning', 'danger', 'outline', 'surface', 'on-surface', 'surface-container-high', 'outline-variant'])
-					T[n] = cs.getPropertyValue(`--tr-${n}`).trim() || '#888888';
+					T[n] = tok(`--tr-${n}`, '#888888');
+				T['on-primary'] = tok('--tr-on-primary', '#ffffff');
+				// palettes: the chart tokens (charts.css), else the built-in light values
+				P.sequential = DEFAULT_PALETTES.sequential.map((d, i) => tok(`--trc-seq-${i + 1}`, d));
+				P.diverging = DEFAULT_PALETTES.diverging.map((d, i) => tok(`--trc-div-${i + 1}`, d));
+				P.categorical = DEFAULT_PALETTES.categorical.map((d, i) => tok(`--trc-s${i + 1}`, d));
+				P.other = T.outline;
 			};
-			const rgba = (hex: string, a: number) => {
-				const h = hex.replace('#', '');
-				const f = h.length === 3 ? h.replace(/./g, '$&$&') : h.slice(0, 6);
-				const n = parseInt(f, 16);
-				return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-			};
+			const rgba = withAlpha;
 			const tone = (kind?: string) => (kind && kind !== 'neutral' ? T[kind] ?? T.primary : kind === 'neutral' ? T.outline : T.primary);
 			read();
 
 			const markerSrc = new VectorSource();
 			const geoSrc = new VectorSource();
+			const ptSrc = new VectorSource(); // individual points (and the input of the native cluster source)
+			const aggSrc = new VectorSource(); // viewport-aggregated clusters / singles for large sets
+			const heatSrc = new VectorSource(); // viewport-aggregated density bins
+			let store: PointStore = EMPTY_STORE;
+			let mode: Exclude<PointsMode, 'auto'> = 'points';
+			let compiled: Compiled = compileStyle(undefined, []);
+			const recompile = () => {
+				compiled = compileStyle(style, [...geoSrc.getFeatures().map((f: any) => f.getProperties()), ...store.props], P);
+				legendInfo = compiled.legend;
+			};
+			const clusterStyles = new Map<number, any>();
+			const clusterStyle = (n: number) => {
+				let st = clusterStyles.get(n);
+				if (!st) clusterStyles.set(n, st = new Style({
+					image: new CircleStyle({ radius: clusterRadius(n), fill: new Fill({ color: rgba(T.primary, 0.88) }), stroke: new Stroke({ color: T.surface, width: 2 }) }),
+					text: new Text({ text: compactCount(n), font: '700 12px Inter Variable, system-ui, sans-serif', fill: new Fill({ color: T['on-primary'] }) })
+				}));
+				return st;
+			};
 
 			const markerStyle = (f: any) => {
 				const on = f.getId() === selected;
@@ -95,45 +191,113 @@
 					})
 				];
 			};
+			const isSel = (f: any) => selected !== undefined && String(f.getId()) === selected;
+			const labelText = (text: string | undefined, offsetY: number) => text === undefined ? undefined
+				: new Text({ text: String(text), offsetY, font: '600 12px Inter Variable, system-ui, sans-serif', fill: new Fill({ color: T['on-surface'] }), stroke: new Stroke({ color: T.surface, width: 3 }) });
+			/**
+			 * GeoJSON features and individual points. Precedence: `featureStyle` function, the feature's own `style`/simplestyle
+			 * properties, the data-driven `style`, then the `kind` tone. A selected feature gets a heavier outline (shapes) or a halo (points).
+			 */
 			const geoStyle = (f: any) => {
-				const c = tone(f.get('kind'));
+				const p: Props = f.getProperties();
 				const t = f.getGeometry()?.getType();
-				if (t === 'Point' || t === 'MultiPoint') return new Style({ image: new CircleStyle({ radius: 5, fill: new Fill({ color: c }), stroke: new Stroke({ color: T.surface, width: 2 }) }) });
-				return new Style({ stroke: new Stroke({ color: c, width: 2.5, lineCap: 'round', lineJoin: 'round' }), fill: new Fill({ color: rgba(c, 0.14) }) });
+				const o: FeatureStyle = { ...propertyStyle(p), ...featureStyle?.(p, { id: f.getId(), type: t }) };
+				const base = compiled.color?.(p) ?? tone(f.get('kind'));
+				const fillC = o.fill ?? base, op = o.opacity ?? compiled.opacity, on = isSel(f);
+				if (t === 'Point' || t === 'MultiPoint') {
+					const r = o.radius ?? compiled.size?.(p) ?? 5;
+					const dot = new Style({
+						image: new CircleStyle({ radius: on ? r + 2 : r, fill: new Fill({ color: op === undefined ? fillC : rgba(fillC, op) }), stroke: new Stroke({ color: o.stroke ?? T.surface, width: o.strokeWidth ?? 1.5 }) }),
+						text: labelText(o.label, r + 12)
+					});
+					return on ? [new Style({ image: new CircleStyle({ radius: r + 8, fill: new Fill({ color: rgba(fillC, 0.25) }) }) }), dot] : dot;
+				}
+				return new Style({
+					stroke: new Stroke({ color: o.stroke ?? base, width: (o.strokeWidth ?? 2.5) + (on ? 1.5 : 0), lineCap: 'round', lineJoin: 'round' }),
+					fill: new Fill({ color: rgba(fillC, Math.min(1, (op ?? 0.14) + (on ? 0.14 : 0))) }),
+					text: labelText(o.label, 0)
+				});
+			};
+			const pointStyle = (f: any) => {
+				const cl = f.get('_cluster');
+				return cl ? clusterStyle(cl.count) : geoStyle(f);
 			};
 
 			const markerLayer = new VectorLayer({ source: markerSrc, style: markerStyle, zIndex: 20 });
 			const geoLayer = new VectorLayer({ source: geoSrc, style: geoStyle, zIndex: 10 });
+			const clusterSrc = new Cluster({
+				source: ptSrc,
+				distance: clusterDistance,
+				// a lone point stays the original feature; a group becomes a cluster feature carrying its count and extent
+				createCluster: (point: any, members: any[]) => members.length === 1 ? members[0] : new Feature({
+					geometry: point,
+					_cluster: { count: members.length, bbox: boundingExtent(members.map((m) => m.getGeometry().getCoordinates())) }
+				})
+			});
+			const ptLayer = new VectorLayer({ source: ptSrc, style: pointStyle, zIndex: 15 });
+			const heatLayer = new Heatmap({ source: heatSrc, weight: 'w', visible: false, zIndex: 8 });
 
 			let baseLayers: any[] = [];
-			const view = new View({ center: fromLonLat(center), zoom, minZoom: 1, maxZoom: 19 });
+			const view = new View({ center: fromLonLat(center), zoom, minZoom, maxZoom });
 			const map = new OLMap({
 				target: el,
 				view,
-				layers: [markerLayer, geoLayer],
-				controls: [new Attribution({ collapsible: true }), new ScaleLine({ units: 'metric', minWidth: 64 })],
+				layers: [heatLayer, geoLayer, ptLayer, markerLayer],
+				controls: [new Attribution({ collapsible: true, collapsed: false }), new ScaleLine({ units: 'metric', minWidth: 64 })],
 				keyboardEventTarget: el
 			});
 
 			const overlay = new Overlay({ element: popupEl, positioning: 'bottom-center', offset: [0, -16], stopEvent: true });
 			map.addOverlay(overlay);
 
+			// ---- point sets: typed arrays + viewport aggregation
+			const viewExtent = (grow = 0.25) => {
+				const e = view.calculateExtent(map.getSize());
+				const w = (e[2] - e[0]) * grow, h = (e[3] - e[1]) * grow;
+				return [e[0] - w, e[1] - h, e[2] + w, e[3] + h] as [number, number, number, number];
+			};
+			const pointFeature = (i: number) => {
+				const f = new Feature({ ...store.props[i], geometry: new Point([store.x[i], store.y[i]]) });
+				f.setId(String(store.props[i].id ?? `pt:${i}`));
+				return f;
+			};
+			const refreshAgg = () => {
+				const res = view.getResolution()!;
+				const cells = aggregate(store, viewExtent(), clusterDistance * res);
+				aggSrc.clear(true);
+				aggSrc.addFeatures(cells.map((c) => c.count === 1 ? pointFeature(c.index) : new Feature({ geometry: new Point([c.x, c.y]), _cluster: { count: c.count, bbox: c.bbox } })));
+			};
+			const refreshHeat = () => {
+				const cells = aggregate(store, viewExtent(), 4 * view.getResolution()!, weightsOf(store, heatmap?.weightBy));
+				const peak = Math.max(...cells.map((c) => c.weight), 1e-9);
+				heatSrc.clear(true);
+				heatSrc.addFeatures(cells.map((c) => new Feature({ geometry: new Point([c.x, c.y]), w: c.weight / peak })));
+			};
+			const refreshView = () => { if (mode === 'heatmap') refreshHeat(); else if (mode === 'cluster' && store.n > NATIVE_CLUSTER_MAX) refreshAgg(); };
+			const heatGradient = () => {
+				const s = heatmap?.gradient ?? P.sequential.slice(1);
+				return [withAlpha(s[0], 0), ...s];
+			};
+
+			let clicked: { id: string; at: number[] } | undefined; // where a click landed, to anchor the popup of a shape
+
 			// ---- sync functions (called from effects)
 			sync = {
 				base() {
 					for (const l of baseLayers) map.removeLayer(l);
 					baseLayers = [];
-					if (basemap === 'osm') baseLayers = [new TileLayer({ source: new OSM(), className: 'tr-basemap', zIndex: 0 })];
+					const osm = basemap === 'osm' ? ({} as { attribution?: string; maxZoom?: number }) : typeof basemap === 'object' && 'osm' in basemap ? basemap : undefined;
+					if (osm) baseLayers = [new TileLayer({ source: new OSM({ attributions: osm.attribution, maxZoom: osm.maxZoom ?? 19 }), className: 'tr-basemap', zIndex: 0 })];
 					else if (basemap === 'none') {
 						baseLayers = [new Graticule({ strokeStyle: new Stroke({ color: rgba(T.outline, 0.45), width: 1 }), showLabels: true, wrapX: true, zIndex: 0,
 							latLabelStyle: new Text({ font: '11px Inter Variable, system-ui', fill: new Fill({ color: T.outline }) }),
 							lonLabelStyle: new Text({ font: '11px Inter Variable, system-ui', fill: new Fill({ color: T.outline }) }) })];
-					} else baseLayers = [new TileLayer({ source: new XYZ({ url: basemap.url, attributions: basemap.attribution, maxZoom: basemap.maxZoom ?? 19 }), className: 'tr-basemap', zIndex: 0 })];
+					} else if (typeof basemap === 'object' && 'url' in basemap) baseLayers = [new TileLayer({ source: new XYZ({ url: basemap.url, attributions: basemap.attribution, maxZoom: basemap.maxZoom ?? 19 }), className: 'tr-basemap', zIndex: 0 })];
 					for (const l of baseLayers) map.addLayer(l);
 				},
 				markers() {
 					markerSrc.clear();
-					markerSrc.addFeatures(markers.map((m) => {
+					markerSrc.addFeatures(markers.filter((m) => validLonLat(m.lon, m.lat)).map((m) => {
 						const f = new Feature({ geometry: new Point(fromLonLat([m.lon, m.lat])), label: m.label, kind: m.kind });
 						f.setId(m.id);
 						return f;
@@ -142,49 +306,135 @@
 				geo() {
 					geoSrc.clear();
 					if (geojson) geoSrc.addFeatures(new GeoJSON().readFeatures(geojson, { featureProjection: 'EPSG:3857' }));
+					// every feature gets a stable id so it can be selected: its GeoJSON id, properties.id, or its position
+					geoSrc.getFeatures().forEach((f: any, i: number) => { if (f.getId() === undefined) f.setId(String(f.get('id') ?? `geo:${i}`)); });
+					recompile();
+					geoLayer.changed();
 				},
-				style() { read(); markerLayer.changed(); geoLayer.changed(); this.base(); },
+				points() {
+					store = toStore(points);
+					mode = autoMode(store.n, pointsMode);
+					ptSrc.clear(true); aggSrc.clear(true); heatSrc.clear(true);
+					const native = mode === 'points' || (mode === 'cluster' && store.n <= NATIVE_CLUSTER_MAX);
+					if (native) { const fs = []; for (let i = 0; i < store.n; i++) fs.push(pointFeature(i)); ptSrc.addFeatures(fs); }
+					clusterSrc.setDistance(clusterDistance);
+					ptLayer.setSource(mode === 'cluster' ? (native ? clusterSrc : aggSrc) : ptSrc);
+					ptLayer.setVisible(mode !== 'heatmap');
+					heatLayer.setVisible(mode === 'heatmap');
+					heatLayer.setRadius(heatmap?.radius ?? 8);
+					heatLayer.setBlur(heatmap?.blur ?? 12);
+					heatLayer.setGradient(heatGradient());
+					clusterStyles.clear();
+					refreshView();
+					recompile();
+					ptLayer.changed();
+				},
+				style() { read(); clusterStyles.clear(); recompile(); heatLayer.setGradient(heatGradient()); markerLayer.changed(); geoLayer.changed(); ptLayer.changed(); this.base(); },
+				limits() { view.setMinZoom(minZoom); view.setMaxZoom(maxZoom); },
 				select() {
-					markerLayer.changed();
+					markerLayer.changed(); geoLayer.changed(); ptLayer.changed();
 					const m = markers.find((x) => x.id === selected);
-					overlay.setPosition(m ? fromLonLat([m.lon, m.lat]) : undefined);
+					const f: any = m || selected === undefined ? undefined : geoSrc.getFeatureById(selected) ?? ptSrc.getFeatureById(selected) ?? aggSrc.getFeatureById(selected);
+					if (f) {
+						const g = f.getGeometry();
+						const pos = clicked && clicked.id === selected ? clicked.at : g.getType() === 'Point' ? g.getCoordinates() : getCenter(g.getExtent());
+						const { geometry, ...properties } = f.getProperties();
+						fsel = { id: selected!, properties, lonLat: toLonLat(pos) as [number, number] };
+						announce = featureTitle(properties);
+						overlay.setPosition(pos);
+					} else {
+						fsel = null;
+						announce = m?.label ?? '';
+						overlay.setPosition(m ? fromLonLat([m.lon, m.lat]) : undefined);
+					}
 				},
 				view() {
 					const c = toLonLat(view.getCenter()!);
-					if (Math.abs(c[0] - center[0]) > 1e-6 || Math.abs(c[1] - center[1]) > 1e-6) view.animate({ center: fromLonLat(center), duration: 250 });
-					if (Math.abs((view.getZoom() ?? 0) - zoom) > 1e-6) view.animate({ zoom, duration: 250 });
+					// tolerances match the rounding moveend applies (5 and 2 decimals), so the view's own echo never re-animates it
+					if (Math.abs(c[0] - center[0]) > 1e-5 || Math.abs(c[1] - center[1]) > 1e-5) view.animate({ center: fromLonLat(center), duration: 250 });
+					if (Math.abs((view.getZoom() ?? 0) - zoom) > 0.01) view.animate({ zoom, duration: 250 });
 				}
 			};
 			ctl = {
-				zoomBy: (d) => view.animate({ zoom: (view.getZoom() ?? 0) + d, duration: 200 }),
-				fit: () => {
-					const ext = createEmpty();
-					for (const src of [markerSrc, geoSrc]) { const e = src.getExtent(); if (e) extend(ext, e); }
-					if (!isEmpty(ext)) view.fit(ext, { padding: [56, 56, 56, 56], maxZoom: 12, duration: 300 });
-				}
+				zoomBy: (d) => view.animate({ zoom: Math.min(Math.max((view.getZoom() ?? 0) + d, view.getMinZoom()), view.getMaxZoom()), duration: 200 }),
+				fit: (target, o = {}) => {
+					let ext = createEmpty();
+					if (target === undefined) {
+						for (const src of [markerSrc, geoSrc]) extend(ext, src.getExtent()!);
+						const pe = storeExtent(store);
+						if (pe) extend(ext, pe);
+					} else {
+						const ll = lonLatExtent(target);
+						if (ll) ext = transformExtent(ll, 'EPSG:4326', 'EPSG:3857');
+					}
+					if (isEmpty(ext)) return;
+					const pad = typeof o.padding === 'number' ? [o.padding, o.padding, o.padding, o.padding] : o.padding ?? [56, 56, 56, 56];
+					view.fit(ext, { padding: pad, maxZoom: o.maxZoom ?? 12, duration: o.duration ?? 300 });
+				},
+				setView: (v) => {
+					const to = { ...(v.center && { center: fromLonLat(v.center) }), ...(v.zoom !== undefined && { zoom: v.zoom }) };
+					if (v.duration) view.animate({ ...to, duration: v.duration });
+					else { if (to.center) view.setCenter(to.center); if (to.zoom !== undefined) view.setZoom(to.zoom); }
+				},
+				getView: () => ({
+					center: toLonLat(view.getCenter()!) as [number, number],
+					zoom: view.getZoom() ?? 0,
+					extent: transformExtent(view.calculateExtent(map.getSize()), 'EPSG:3857', 'EPSG:4326') as [number, number, number, number]
+				}),
+				updateSize: () => map.updateSize()
 			};
 
 			// ---- user interaction
+			/** Only data layers take part in hit tests: not the basemap (graticule lines are features) nor the heatmap. */
+			const hittable = (l: any) => l !== heatLayer && !baseLayers.includes(l);
 			map.on('moveend', () => {
 				const c = toLonLat(view.getCenter()!);
 				center = [Number(c[0].toFixed(5)), Number(c[1].toFixed(5))];
 				zoom = Number((view.getZoom() ?? 0).toFixed(2));
+				refreshView();
 			});
+			/** Select a feature (marker, GeoJSON feature or point) as a click or the keyboard would; `at` anchors the popup for shapes. */
+			const choose = (f: any, at?: number[]) => {
+				const id = String(f.getId());
+				clicked = at ? { id, at } : undefined;
+				selected = id;
+				sync!.select();
+				if (markerSrc.getFeatureById(id)) onselect?.({ type: 'marker', marker: markers.find((x) => x.id === id)! });
+				else onselect?.({ type: 'feature', id: f.getId(), properties: fsel!.properties });
+			};
+			const clear = () => { selected = undefined; sync!.select(); onselect?.(null); };
+			/** Features shown inside the current view, in a stable order, for keyboard selection. */
+			const visible = () => {
+				const ext = view.calculateExtent(map.getSize());
+				const out: any[] = [];
+				for (const src of [markerSrc, geoSrc, ptLayer.getSource()!]) for (const f of src.getFeatures() as any[]) if (!f.get('_cluster') && intersects(f.getGeometry().getExtent(), ext)) out.push(f);
+				return out;
+			};
+			const cycle = (dir: number) => {
+				const list = visible();
+				if (!list.length) return;
+				const at = list.findIndex((f) => String(f.getId()) === selected);
+				choose(list[at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + dir + list.length) % list.length]);
+			};
+			const onkey = (e: KeyboardEvent) => {
+				if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycle(e.shiftKey ? -1 : 1); }
+				else if (e.key === 'Escape' && selected !== undefined) clear();
+			};
+			el.addEventListener('keydown', onkey);
 			map.on('singleclick', (e) => {
-				const hit = map.forEachFeatureAtPixel(e.pixel, (f, l) => ({ f, l }), { hitTolerance: 6 });
-				if (hit && hit.l === markerLayer) {
-					selected = String(hit.f.getId());
-					const m = markers.find((x) => x.id === selected)!;
-					onselect?.({ type: 'marker', marker: m });
-				} else if (hit) {
-					selected = undefined;
-					const { geometry, ...properties } = hit.f.getProperties();
-					onselect?.({ type: 'feature', id: hit.f.getId(), properties });
-				} else { selected = undefined; onselect?.(null); }
+				const hit = map.forEachFeatureAtPixel(e.pixel, (f, l) => ({ f, l }), { hitTolerance: 6, layerFilter: hittable });
+				const cl = hit?.f.get('_cluster');
+				if (cl) {
+					// a cluster zooms in on its members (or two levels when they all sit on one spot)
+					const [x0, y0, x1, y1] = cl.bbox;
+					if (x1 - x0 < 1 && y1 - y0 < 1) view.animate({ center: [x0, y0], zoom: Math.min((view.getZoom() ?? 0) + 2, view.getMaxZoom()), duration: 300 });
+					else view.fit(cl.bbox, { padding: [60, 60, 60, 60], duration: 300, maxZoom: view.getMaxZoom() });
+				} else if (hit) choose(hit.f, e.coordinate);
+				else clear();
 			});
 			map.on('pointermove', (e) => {
 				if (e.dragging) return;
-				el.style.cursor = map.hasFeatureAtPixel(e.pixel, { hitTolerance: 6 }) ? 'pointer' : '';
+				el.style.cursor = map.hasFeatureAtPixel(e.pixel, { hitTolerance: 6, layerFilter: hittable }) ? 'pointer' : '';
 			});
 
 			// ---- follow theme (data-theme toggle or OS preference)
@@ -194,12 +444,22 @@
 			const mq = matchMedia('(prefers-color-scheme: dark)');
 			mq.addEventListener('change', restyle);
 
-			sync.base(); sync.markers(); sync.geo();
-			if (fitOnLoad && (markers.length || geojson)) ctl.fit();
+			// the container may not be laid out yet (a pane that is still sizing): fit once it has a size, and keep the map measured
+			let fitPending = fitOnLoad;
+			const ro = new ResizeObserver(() => {
+				map.updateSize();
+				if (!el.clientWidth || !el.clientHeight) return;
+				if (fitPending || refitOnResize) { fitPending = false; ctl!.fit(undefined, { duration: 0 }); }
+			});
+			ro.observe(el);
+
+			sync.base(); sync.markers(); sync.geo(); sync.points();
+			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; ctl.fit(undefined, { duration: 0 }); }
 			ready = true;
+			onready?.({ map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize });
 
 			dispose = () => {
-				mo.disconnect(); mq.removeEventListener('change', restyle);
+				mo.disconnect(); mq.removeEventListener('change', restyle); el.removeEventListener('keydown', onkey); ro.disconnect();
 				map.setTarget(undefined);
 			};
 		})().catch((e) => (failed = e instanceof Error ? e.message : String(e)));
@@ -207,8 +467,19 @@
 		return () => { dead = true; dispose(); };
 	});
 
-	$effect(() => { markers; if (ready) { sync?.markers(); sync?.select(); } });
-	$effect(() => { geojson; if (ready) sync?.geo(); });
+	// data changes: resync, then (opt-in) refit once per batch of changes
+	let refitQueued = false;
+	const refit = () => {
+		if (!fitOnDataChange || refitQueued) return;
+		refitQueued = true;
+		queueMicrotask(() => { refitQueued = false; ctl?.fit(); });
+	};
+	$effect(() => { markers; if (ready) { sync?.markers(); sync?.select(); refit(); } });
+	$effect(() => { geojson; if (ready) { sync?.geo(); sync?.select(); refit(); } });
+	$effect(() => { points; pointsMode; clusterDistance; heatmap; if (ready) { sync?.points(); refit(); } });
+	$effect(() => { featureStyle; if (ready) sync?.style(); });
+	$effect(() => { minZoom; maxZoom; if (ready) sync?.limits(); });
+	$effect(() => { style; if (ready) sync?.style(); });
 	$effect(() => { basemap; if (ready) sync?.base(); });
 	$effect(() => { selected; if (ready) sync?.select(); });
 	$effect(() => { center; zoom; if (ready) sync?.view(); });
@@ -218,7 +489,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="map" bind:this={el} tabindex="0" role="application" aria-label="Map. Arrow keys pan, plus and minus zoom."></div>
 
-	<div class="popup" bind:this={popupEl} hidden={!sel}>
+	<div class="popup" bind:this={popupEl} hidden={!sel && !fsel}>
 		{#if sel}
 			<div class="card" role="dialog" aria-label={sel.label ?? 'Location'}>
 				<button type="button" class="x" aria-label="Close" onclick={() => { selected = undefined; onselect?.(null); }}>×</button>
@@ -228,8 +499,19 @@
 					<div class="c">{sel.lat.toFixed(4)}, {sel.lon.toFixed(4)}</div>
 				{/if}
 			</div>
+		{:else if fsel}
+			<div class="card" role="dialog" aria-label={featureTitle(fsel.properties)}>
+				<button type="button" class="x" aria-label="Close" onclick={() => { selected = undefined; onselect?.(null); }}>×</button>
+				{#if featurePopup}{@render featurePopup(fsel)}{:else}
+					<div class="t">{featureTitle(fsel.properties)}</div>
+					<dl class="kv">
+						{#each popupEntries(fsel.properties) as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}
+					</dl>
+				{/if}
+			</div>
 		{/if}
 	</div>
+	<div class="sr" aria-live="polite">{announce}</div>
 
 	<div class="controls" role="toolbar" aria-label="Map controls">
 		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Zoom in" onclick={() => ctl?.zoomBy(1)} />
@@ -237,6 +519,28 @@
 		<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label="Fit to data" onclick={() => ctl?.fit()} />
 		{#if toolbar}{@render toolbar()}{/if}
 	</div>
+	{#if legend && (legendInfo.size || legendInfo.color)}
+		{@const lg = legendInfo}
+		<div class="legend" role="group" aria-label="Legend">
+			{#if lg.size}
+				<div class="lt">{lg.size.by}</div>
+				<div class="lsz">
+					{#each lg.size.steps as st (st.value)}
+						<span class="ls"><i style:width="{st.radius * 2}px" style:height="{st.radius * 2}px"></i>{formatNumber(st.value)}</span>
+					{/each}
+				</div>
+			{/if}
+			{#if lg.color}
+				<div class="lt">{lg.color.by}</div>
+				{#if lg.color.gradient}
+					<div class="lbar" style:background={lg.color.gradient} role="img" aria-label="{lg.color.by}: {formatNumber(lg.color.domain![0])} to {formatNumber(lg.color.domain![1])}"></div>
+					<div class="lends"><span>{formatNumber(lg.color.domain![0])}</span><span>{formatNumber(lg.color.domain![1])}</span></div>
+				{:else}
+					<ul class="lcat">{#each lg.color.categories! as c (c.label)}<li><i style:background={c.color}></i>{c.label}</li>{/each}</ul>
+				{/if}
+			{/if}
+		</div>
+	{/if}
 	{#if failed}<div class="err" role="alert">Map failed to load: {failed}</div>{/if}
 </div>
 
@@ -251,8 +555,23 @@
 	.t { font-weight: 700; }
 	.d { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); margin-top: 2px; }
 	.c { margin-top: 6px; color: var(--tr-on-surface-variant); font: var(--tr-text-xs) var(--tr-font-mono); }
+	.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0; font-size: var(--tr-text-sm); }
+	.kv dt { color: var(--tr-on-surface-variant); }
+	.kv dd { margin: 0; overflow-wrap: anywhere; }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); font-size: 16px; line-height: 1; cursor: pointer; }
 	.x:hover { background: var(--tr-surface-container-highest); }
+	.legend { position: absolute; z-index: 3; left: 8px; bottom: 8px; max-width: 220px; padding: 8px 10px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); color: var(--tr-on-surface-variant); font: var(--tr-text-xs) var(--tr-font-sans); }
+	.lt { color: var(--tr-on-surface); font-weight: 600; margin-top: 2px; }
+	.lt:not(:first-child) { margin-top: 8px; }
+	.lsz { display: flex; align-items: flex-end; gap: 10px; margin-top: 4px; }
+	.ls { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+	.ls i { display: block; border-radius: 50%; border: 1.5px solid var(--tr-on-surface-variant); }
+	.lbar { height: 8px; margin-top: 4px; border-radius: var(--tr-radius-pill); width: 160px; }
+	.lends { display: flex; justify-content: space-between; width: 160px; margin-top: 2px; }
+	.lcat { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+	.lcat li { display: flex; align-items: center; gap: 6px; }
+	.lcat i { display: block; width: 10px; height: 10px; border-radius: 50%; }
 	.err { position: absolute; inset: auto 8px 8px; padding: 8px 12px; border-radius: var(--tr-radius-md); background: var(--tr-danger-container); color: var(--tr-on-danger-container); }
 
 	/* Dark mode: tint raster tiles to the theme */

@@ -1108,7 +1108,7 @@ test.describe('Map interaction', () => {
 		const last = (await h.events('select')).at(-1)!.args[0] as any;
 		expect(last).toMatchObject({ type: 'feature', id: 'zone', properties: { name: 'Zone', kind: 'warning' } });
 		expect(last.properties.geometry).toBeUndefined();
-		expect(await h.val('selected')).toBeUndefined();
+		expect(await h.val('selected')).toBe('zone'); // features select too, since #178
 		// empty space
 		const box = (await h.stage.locator('.trm .map').boundingBox())!;
 		await h.set('geojson', undefined);

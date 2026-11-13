@@ -1,5 +1,8 @@
 import type OLMap from 'ol/Map.js';
 
+export * from './style.js';
+export * from './points.js';
+
 /** Where a standalone control sits inside its (positioned) parent. `none` leaves placement to you. */
 export type ControlPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'none';
 export type ScaleUnit = 'metric' | 'imperial';
