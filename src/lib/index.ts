@@ -1,5 +1,6 @@
 export { default as Button } from './components/Button.svelte';
 export { default as SplitButton } from './components/SplitButton.svelte';
+export { default as ProviderButton } from './components/ProviderButton.svelte';
 export { default as Input } from './components/Input.svelte';
 export { default as Select } from './components/Select.svelte';
 export { default as Calendar } from './components/Calendar.svelte';

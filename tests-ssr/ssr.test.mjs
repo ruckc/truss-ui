@@ -175,6 +175,18 @@ describe('server output shape', () => {
 		assert.match(html, /<button/);
 		assert.match(html, /Label/);
 	});
+	test('ProviderButton renders a link or a button with the exact wording, the logo and an auto-theme rule', () => {
+		const out = (over) => { const r = ssr(builders.ProviderButton.component, builders.ProviderButton.props(first('ProviderButton', { loading: false, disabled: false, ...over }))); return r.head + r.body; };
+		const link = out({ href: true, text: 'continue', theme: 'auto' });
+		assert.match(link, /<a[^>]*href="#go"/);
+		assert.match(link, /Continue with Google/);
+		assert.match(link, /<svg[^>]*aria-hidden="true"/);
+		assert.match(link, /prefers-color-scheme: dark/);
+		const btn = out({ href: false, text: 'signup', theme: 'dark', iconOnly: true });
+		assert.match(btn, /<button[^>]*aria-label="Sign up with Google"/);
+		assert.doesNotMatch(btn, /prefers-color-scheme/);
+		assert.match(out({ loading: true, href: false }), /aria-busy="true"/);
+	});
 	test('Button collapseLabelBelow emits a scoped media rule only with an icon and a label', () => {
 		const out = (over) => { const r = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, ...over }))); return r.head + r.body; };
 		const on = out({ label: true, icon: true, collapse: 640 });
