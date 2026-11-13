@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MenuButton } from '@ruckc/truss-ui';
+	import { MenuButton, Avatar } from '@ruckc/truss-ui';
 
 	const chats = [
 		{ label: 'Quarterly planning', meta: 'just now', description: 'Roadmap, hiring and the budget review' },
@@ -12,6 +12,20 @@
 ]} />`;
 	const tip = `{ label: 'Delete', disabled: true, tooltip: 'You need write access' }`;
 	const withTip = [{ label: 'Rename' }, { label: 'Delete', disabled: true, tooltip: 'You need write access' }];
+	const account = [
+		{ type: 'header', label: 'Ada Lovelace', description: 'ada@example.com', avatar: { name: 'Ada Lovelace' } },
+		{ label: 'Profile', icon: 'user' },
+		{ label: 'Settings', icon: 'cog' },
+		{ divider: true },
+		{ label: 'Sign out', icon: 'arrow-right' }
+	] as const;
+	const accountCode = `<MenuButton label="Account" items={[
+  { type: 'header', label: 'Ada Lovelace', description: 'ada@example.com', avatar: { name: 'Ada Lovelace' } },
+  { label: 'Profile' },
+  { label: 'Sign out' }
+]}>
+  {#snippet trigger({ open })}<Avatar name="Ada Lovelace" />{/snippet}
+</MenuButton>`;
 </script>
 
 <h2>Recipe: secondary text on menu items</h2>
@@ -31,3 +45,18 @@
 </p>
 <div class="demo"><MenuButton label="Actions" items={withTip} /></div>
 <pre><code>{tip}</code></pre>
+
+<h2>Recipe: an account menu with an avatar trigger</h2>
+<p>
+	<code>trigger</code> on <code>MenuButton</code> replaces the label, icon and chevron with your own content, rendered inside the real button, so
+	<code>aria-haspopup</code>, <code>aria-expanded</code>, keyboard and focus work as for any trigger. The snippet receives <code>{'{ open }'}</code>. The button needs
+	an accessible name: it uses <code>label</code> unless you pass <code>aria-label</code>. A <code>{'{ type: \'header\', label, description?, avatar? }'}</code> entry adds a non-interactive
+	row at the top of the menu: it is not focusable, arrow keys skip it, and <code>avatar</code> is <code>{'{ src?, name }'}</code> (rendered with <code>Avatar</code>) or a snippet.
+	Existing <code>{'{ heading }'}</code> entries are unchanged. <code>tooltip</code> adds a hover/focus hint to the trigger.
+</p>
+<div class="demo">
+	<MenuButton label="Account" items={account as any} tooltip="Your account">
+		{#snippet trigger()}<Avatar name="Ada Lovelace" />{/snippet}
+	</MenuButton>
+</div>
+<pre><code>{accountCode}</code></pre>

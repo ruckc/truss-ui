@@ -23,6 +23,10 @@ export const icons = {
 	'file-plus': '<path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/><path d="M8 8v4.5M5.75 10.25h4.5"/>',
 	book: '<path d="M3 2.5h8.5A1.5 1.5 0 0113 4v9.5H4.5A1.5 1.5 0 013 12zM3 12a1.5 1.5 0 011.5-1.5H13"/>',
 	cart: '<path d="M1.5 2.5h2l1.5 7.5h7l1.5-5H4.25"/><circle cx="6" cy="13" r="1"/><circle cx="11" cy="13" r="1"/>',
+	'cart-plus': '<path d="M1.5 2.5h2l1.5 7.5h7l1.5-5H4.25"/><path d="M8.5 6v3M7 7.5h3"/><circle cx="6" cy="13" r="1"/><circle cx="11" cy="13" r="1"/>',
+	'checkbox-multiple': '<path d="M5.5 5.5v-3h8v8h-3"/><rect x="2.5" y="5.5" width="8" height="8"/><path d="M4.5 9.5l1.75 1.75L8.5 8"/>',
+	/* the same glyph under the name a multi-select toggle reaches for */
+	select: '<path d="M5.5 5.5v-3h8v8h-3"/><rect x="2.5" y="5.5" width="8" height="8"/><path d="M4.5 9.5l1.75 1.75L8.5 8"/>',
 	menu: '<path d="M2 4h12M2 8h12M2 12h12"/>',
 	home: '<path d="M2 8l6-5.5L14 8M3.5 7v6.5h9V7"/>',
 	user: '<circle cx="8" cy="5.5" r="2.75"/><path d="M2.5 14c0-3 2.5-4.5 5.5-4.5s5.5 1.5 5.5 4.5"/>',

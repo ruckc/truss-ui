@@ -22,6 +22,10 @@
     <Card href={p.url}>…</Card>   <!-- footers line up, whatever the body length -->
   {/each}
 </Grid>`;
+	const placeholderCode = `<Card padding="none" mediaPlaceholder>
+  {#snippet header()}No image yet{/snippet}
+</Card>
+<Card mediaPlaceholder="cart" mediaAspect="4 / 3">…</Card>`;
 </script>
 
 <h2>Recipe: a link card with actions</h2>
@@ -57,6 +61,18 @@
 </div>
 <pre><code>{mediaOnly}</code></pre>
 
+<h2>Recipe: media placeholder</h2>
+<p>
+	<code>mediaPlaceholder</code> reserves the media area with a tinted panel and a centred icon while there is no <code>media</code> (an image that has not loaded, a card
+	without a picture). <code>true</code> uses the <code>image</code> icon, or pass an icon name. <code>mediaAspect</code> sets its ratio (default <code>16 / 9</code>).
+	An <code>Icon</code> placed inside <code>media</code> keeps its own size; only <code>img</code>, <code>video</code>, <code>picture</code>, <code>canvas</code> and non-icon <code>svg</code> stretch.
+</p>
+<div class="demo pair">
+	<div class="cell"><Card mediaPlaceholder>{#snippet header()}No image yet{/snippet}</Card></div>
+	<div class="cell"><Card mediaPlaceholder="cart" mediaAspect="4 / 3">{#snippet header()}Cart, 4 / 3{/snippet}</Card></div>
+</div>
+<pre><code>{placeholderCode}</code></pre>
+
 <h2>Recipe: body with its own spacing</h2>
 <p><code>padding="none"</code> with children also removes the body padding, so content placed under the media sets its own spacing, as in this example.</p>
 <div class="demo">
@@ -82,6 +98,7 @@
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.cell { max-width: 18rem; }
+	.pair { display: flex; flex-wrap: wrap; gap: 16px; }
 	.ph { height: 96px; background: var(--tr-primary-container); }
 	.intro { padding: 16px; }
 </style>

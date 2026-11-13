@@ -31,7 +31,12 @@ export type MenuItem = {
 	href?: string;
 	onselect?: () => void;
 };
-export type MenuEntry = MenuItem | { divider: true } | { heading: string };
+/**
+ * A non-interactive row at the top of a menu (an account menu's avatar, name and email). It is not focusable and arrow-key
+ * navigation skips it. `avatar` is `{ src?, name }` rendered with Avatar (initials when there is no `src`) or a snippet for anything else.
+ */
+export type MenuHeader = { type: 'header'; label: string; description?: string; avatar?: { src?: string; name: string } | Snippet };
+export type MenuEntry = MenuItem | MenuHeader | { divider: true } | { heading: string };
 
 export type ColumnType = 'text' | 'number' | 'date' | 'datetime' | 'boolean' | 'json';
 

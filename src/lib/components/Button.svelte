@@ -1,11 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
-	import { mount, unmount } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import TooltipTip from './TooltipTip.svelte';
+	import { attachTip } from '../tip.js';
 	import { ariaKeyShortcuts } from '../keys.js';
-	import { consumeEscape } from '../popover.js';
 	import { NARROW_BREAKPOINT } from '../breakpoints.js';
 	import type { Intent, IconSource } from '../types.js';
 
@@ -19,6 +17,12 @@
 		loading?: boolean;
 		/** A key combination (`mod+s`) shown in a hover/focus tooltip beside the label, never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`. */
 		shortcut?: string;
+		/**
+		 * A hover/focus tooltip. A string shows that text; an icon-only button (`icon`, no children) shows its accessible name (`aria-label`) automatically,
+		 * and `false` turns that automatic tooltip off (a `shortcut` tooltip still shows). A tooltip that repeats the accessible name is not read twice by
+		 * screen readers; one that adds text becomes the button's `aria-describedby`. Setting `title` yourself also stops the automatic tooltip.
+		 */
+		tooltip?: string | false;
 		/**
 		 * Collapse to an icon-only button below this viewport width in px (`640` hides the label under 640px; `true` uses the shared 640px default). The label stays in the DOM
 		 * (visually hidden), `aria-label` and `title` are set from its text unless you pass your own, and it is plain CSS, so server
@@ -51,6 +55,7 @@
 		rightIcon,
 		loading = false,
 		shortcut,
+		tooltip,
 		collapseLabelBelow,
 		href,
 		type = 'button',
@@ -66,50 +71,12 @@
 
 	const uid = $props.id();
 	let el = $state<HTMLElement>();
-	/**
-	 * The shortcut tooltip is mounted into <body> (or the enclosing <dialog>, which sits in the top layer) instead of wrapping the
-	 * button, so `.tr-btn` stays a direct child of ButtonGroup and InputGroup.
-	 */
+	/** The tooltip (the `tooltip` text, the accessible name of an icon-only button, or a `shortcut`) is mounted into <body> by `attachTip`, so `.tr-btn` stays a direct child of ButtonGroup and InputGroup. */
+	const tipOn = $derived(typeof tooltip === 'string' ? !!tooltip : !!shortcut || (tooltip !== false && !!icon && !children && !rest.title));
 	$effect(() => {
 		const node = el;
-		if (!shortcut || !node) return;
-		let timer: ReturnType<typeof setTimeout>;
-		let tip: ReturnType<typeof mount> | undefined;
-		let before: string | null = null;
-		const show = (now: boolean) => {
-			clearTimeout(timer);
-			timer = setTimeout(() => {
-				if (tip) return;
-				const text = node.getAttribute('aria-label') ?? node.textContent!.trim(); // an element's textContent is never null
-				before = node.getAttribute('aria-describedby');
-				node.setAttribute('aria-describedby', before ? `${before} ${uid}-tip` : `${uid}-tip`);
-				tip = mount(TooltipTip, { target: node.closest('dialog') ?? document.body, props: { anchor: node, id: `${uid}-tip`, text, shortcut } });
-			}, now ? 0 : 350);
-		};
-		const hide = () => {
-			clearTimeout(timer);
-			if (!tip) return;
-			unmount(tip);
-			tip = undefined;
-			if (before) node.setAttribute('aria-describedby', before); else node.removeAttribute('aria-describedby');
-		};
-		const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && tip) { consumeEscape(e); hide(); } };
-		const enter = () => show(false), focus = () => show(true);
-		node.addEventListener('pointerenter', enter);
-		node.addEventListener('pointerleave', hide);
-		node.addEventListener('pointerdown', hide);
-		node.addEventListener('focusin', focus);
-		node.addEventListener('focusout', hide);
-		addEventListener('keydown', esc);
-		return () => {
-			hide();
-			node.removeEventListener('pointerenter', enter);
-			node.removeEventListener('pointerleave', hide);
-			node.removeEventListener('pointerdown', hide);
-			node.removeEventListener('focusin', focus);
-			node.removeEventListener('focusout', hide);
-			removeEventListener('keydown', esc);
-		};
+		if (!tipOn || !node) return;
+		return attachTip(node, { id: uid, text: () => (typeof tooltip === 'string' ? tooltip : undefined), shortcut, keepEscape: typeof tooltip !== 'string' && !shortcut });
 	});
 
 	const collapse = $derived(icon && children && collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? NARROW_BREAKPOINT : collapseLabelBelow) : 0);
@@ -127,7 +94,7 @@
 	const collapseCss = $derived(
 		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}] .label { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }`
 	);
-	const nameAttrs = $derived(collapse ? { 'aria-label': labelText, title: shortcut ? undefined : labelText } : {});
+	const nameAttrs = $derived(collapse ? { 'aria-label': labelText, title: shortcut || typeof tooltip === 'string' ? undefined : labelText } : {});
 	const iconPx = $derived(size === 'lg' ? 20 : 16) as 16 | 20;
 	const asLink = $derived(!!href && !disabled && !loading);
 	/** Attributes that only make sense on an anchor are dropped when a disabled/loading link becomes a button. */

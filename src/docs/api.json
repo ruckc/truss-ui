@@ -700,6 +700,15 @@
 				"doc": "A key combination (`mod+s`) shown in a hover/focus tooltip beside the label, never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`."
 			},
 			{
+				"name": "tooltip",
+				"type": "string | false | string | false",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A hover/focus tooltip. A string shows that text; an icon-only button (`icon`, no children) shows its accessible name (`aria-label`) automatically, and `false` turns that automatic tooltip off (a `shortcut` tooltip still shows). A tooltip that repeats the accessible name is not read twice by screen readers; one that adds text becomes the button's `aria-describedby`. Setting `title` yourself also stops the automatic tooltip."
+			},
+			{
 				"name": "collapseLabelBelow",
 				"type": "number | true | number | true",
 				"required": false,
@@ -1053,6 +1062,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Collapse to the icon below this viewport width in px (`true` = 640). Needs `icon`; see Button."
+			},
+			{
+				"name": "tooltip",
+				"type": "string | false",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hover/focus tooltip for the trigger: a string shows that text, and an icon-only trigger (`iconOnly`) shows its label automatically unless this is `false`. See Button."
+			},
+			{
+				"name": "trigger",
+				"type": "Snippet<[{ open: boolean }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom trigger content (an Avatar for an account menu, say), rendered inside the real button so `aria-haspopup`, `aria-expanded`, keyboard and focus stay as for any trigger. It replaces the button's label, icon and chevron (`variant`, `intent`, `size`, `icon`, `iconOnly` and `collapseLabelBelow` do not apply). The button needs an accessible name: `label` is used unless you pass `aria-label`."
 			}
 		],
 		"source": "src/lib/components/MenuButton.svelte"
@@ -1070,13 +1097,13 @@
 		"props": [
 			{
 				"name": "provider",
-				"type": "Provider",
+				"type": "Provider | (string & {}) | ProviderSpec | Provider | (string & {}) | ProviderSpec",
 				"required": false,
 				"default": "'google'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The identity provider. Only `'google'` for now."
+				"doc": "A built-in (`google`, `microsoft`, `apple`, `facebook`, `github`), an id given to `registerProvider`, or a {@link ProviderSpec} object."
 			},
 			{
 				"name": "theme",
@@ -1086,7 +1113,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`light`, `dark` and `neutral` use Google's fixed colours; `auto` is `light` or `dark` following the truss colour scheme."
+				"doc": "`light`, `dark` and `neutral` use the provider's fixed colours; `auto` follows the truss colour scheme (each provider says which palette it picks)."
 			},
 			{
 				"name": "shape",
@@ -1096,7 +1123,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`rectangular` has a 4px radius; `pill` is fully rounded. With `iconOnly`, `rectangular` is a square and `pill` a circle."
+				"doc": "`rectangular` or `pill`; a provider whose guidelines forbid a shape falls back to the closest allowed one. With `iconOnly`, `rectangular` is a square and `pill` a circle."
 			},
 			{
 				"name": "text",
@@ -1106,7 +1133,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The wording: \"Sign in with Google\", \"Sign up with Google\" or \"Continue with Google\"."
+				"doc": "The wording: \"Sign in with X\", \"Sign up with X\" or \"Continue with X\" (a provider that allows fewer variants falls back)."
 			},
 			{
 				"name": "iconOnly",
@@ -1116,7 +1143,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Show only the logo, in a 40px square (or circle). The wording becomes the `aria-label`."
+				"doc": "Show only the logo, in a square. The wording becomes the `aria-label`."
 			},
 			{
 				"name": "loading",
@@ -4950,6 +4977,25 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Edge-to-edge content above the header and body (an image, video or map); clipped to the card's rounded top corners (the card itself does not clip, so popovers inside it are not cut off)."
+			},
+			{
+				"name": "mediaPlaceholder",
+				"type": "IconSource | true | IconSource | true | IconSource | true",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Reserve the media area with a tinted panel and a centred icon while there is no `media` (an image that has not loaded, a card without a picture). `true` uses the `image` icon; an icon name, definition or snippet picks another. Ignored when `media` is set."
+			},
+			{
+				"name": "mediaAspect",
+				"type": "number | string | number | string | number | string",
+				"required": false,
+				"default": "'16 / 9'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Aspect ratio of the `mediaPlaceholder` panel, as a number (`1.5`) or CSS ratio (`'4 / 3'`). Default `16 / 9`."
 			},
 			{
 				"name": "header",
