@@ -59,7 +59,8 @@ export async function stopCoverage() {
 	session.disconnect();
 	const mcr = new CoverageReport({
 		name: 'ssr',
-		outputDir: 'coverage/raw/ssr',
+		// one folder per test process: node --test runs the files in parallel and a shared folder keeps only the last one's coverage
+		outputDir: `coverage/raw/ssr-${process.pid}`,
 		reports: ['raw'],
 		sourceFilter: (p) => /(^|\/)(src|packages\/[^/]+\/src)\/lib\//.test(p) && !p.includes('node_modules')
 	});
