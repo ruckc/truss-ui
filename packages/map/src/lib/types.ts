@@ -1,3 +1,5 @@
+import type OLMap from 'ol/Map.js';
+
 export type MarkerKind = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
 export type MapMarker = {
@@ -9,9 +11,53 @@ export type MapMarker = {
 	kind?: MarkerKind;
 };
 
-/** Basemap: OpenStreetMap tiles, none (themed graticule — works offline), or any XYZ tile source. */
-export type Basemap = 'osm' | 'none' | { url: string; attribution?: string; maxZoom?: number };
+/**
+ * Basemap: OpenStreetMap tiles (`'osm'`), none (themed graticule, works offline), any XYZ tile source, or
+ * `{ osm: true }` for OSM tiles with your own `attribution` and/or `maxZoom`.
+ */
+export type Basemap = 'osm' | 'none' | { url: string; attribution?: string; maxZoom?: number } | { osm: true; attribution?: string; maxZoom?: number };
 
 export type MapSelection =
 	| { type: 'marker'; marker: MapMarker }
 	| { type: 'feature'; id?: string | number; properties: Record<string, unknown> };
+
+/** A GeoJSON or point feature as the popup and selection report it. */
+export type MapFeatureInfo = {
+	/** The feature's `id` (GeoJSON `id`, `properties.id`, or a generated `geo:<n>` / `pt:<n>`). Selecting by it works through `selected`. */
+	id: string;
+	properties: Record<string, unknown>;
+	/** Where the popup is anchored. */
+	lonLat: [number, number];
+};
+
+/** The view as `getView()` reports it and `setView()` accepts. */
+export type MapViewState = {
+	/** `[lon, lat]` */
+	center: [number, number];
+	zoom: number;
+	/** Visible lon/lat extent `[west, south, east, north]`. Read-only. */
+	extent?: [number, number, number, number];
+};
+
+export type FitOptions = {
+	/** Pixels kept free around the fitted extent. A number applies to all four sides. Default 56. */
+	padding?: number | [number, number, number, number];
+	/** Animation duration in ms; 0 jumps. Default 300. */
+	duration?: number;
+	/** Do not zoom closer than this. Default 12. */
+	maxZoom?: number;
+};
+
+/** What `fit()` accepts: a lon/lat extent `[west, south, east, north]`, an array of `{ lon, lat }` points (e.g. markers), or GeoJSON. Without an argument, everything on the map is fitted. */
+export type FitTarget = [number, number, number, number] | { lon: number; lat: number }[] | object;
+
+/** Imperative handle, passed to `onready` and available as methods on the component instance (`bind:this`). */
+export type MapApi = {
+	/** The underlying OpenLayers map. */
+	map: OLMap;
+	fit(target?: FitTarget, options?: FitOptions): void;
+	setView(view: Partial<Pick<MapViewState, 'center' | 'zoom'>> & { duration?: number }): void;
+	getView(): MapViewState;
+	/** Re-measure the container (call after resizing it yourself; the map already does this when its container resizes). */
+	updateSize(): void;
+};

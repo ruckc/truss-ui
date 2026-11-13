@@ -6,7 +6,7 @@ const BASE = `http://localhost:${process.env.PW_PORT ?? 5199}`;
 const VIEWPORT = { width: 1100, height: 900 };
 
 /** Console noise that is expected (intentionally broken image URLs, favicon, sandboxed network). */
-const IGNORE = [/willReadFrequently/, /Failed to load resource/, /favicon/, /ERR_CONNECTION/, /ERR_NAME_NOT_RESOLVED/, /ResizeObserver loop/, /net::ERR/];
+const IGNORE = [/willReadFrequently/, /Failed to load resource/, /favicon/, /ERR_CONNECTION/, /ERR_NAME_NOT_RESOLVED/, /ResizeObserver loop/, /net::ERR/, /GPU stall due to ReadPixels/];
 
 const COVERAGE = process.env.COVERAGE === '1';
 
