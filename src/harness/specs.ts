@@ -114,6 +114,7 @@ export const specs: Record<string, Spec> = {
 	DataTableResize: { options: { host: ['plain', 'card', 'dialog', 'drawer', 'aside'], virtual: B, wide: B, pagination: B }, where: (c) => !(c.virtual && c.pagination), mode: 'pairwise' },
 	DataTableOps: { options: { virtual: B, pagination: B, selectable: B, loading: B, stale: B, menu: B, cancel: B, showStatus: B }, where: (c) => !(c.virtual && c.pagination), mode: 'pairwise' },
 	DataTableEdit: { options: { host: ['flex', 'grid', 'fixed'], fill: ['height', 'none'], virtual: B, tree: B, selectable: B, custom: B, count: [5, 200] }, where: (c) => !(c.virtual && c.count === 5), mode: 'pairwise' },
+	DataTableHeader: { options: { mode: ['icons', 'snippet', 'extra', 'plain'] }, mode: 'pairwise' },
 	DataTableCells: { options: { mode: ['none', 'column', 'table', 'fallback', 'both'] }, mode: 'pairwise' },
 	Table: { options: { caption: B, columns: ['simple', 'aligned', 'none'], dense: B, striped: B, hover: B, borders: ['rows', 'all', 'none'], sticky: B, rows: [3, 8] }, mode: 'pairwise' },
 	ReorderList: { options: { buttons: B, handles: B, selected: [N, 'b'], count: [2, 3], reorderable: B, details: B, actions: B, actionsOn: ['always', 'hover'] }, mode: 'pairwise' },

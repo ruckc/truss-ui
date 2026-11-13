@@ -35,6 +35,7 @@ import CardGridHarness from './CardGridHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
 import PanelFlexHarness from './PanelFlexHarness.svelte';
 import DataTableResizeHarness from './DataTableResizeHarness.svelte';
+import DataTableHeaderHarness from './DataTableHeaderHarness.svelte';
 import DataTableCellHarness from './DataTableCellHarness.svelte';
 import DataTableEditHarness from './DataTableEditHarness.svelte';
 import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
@@ -406,6 +407,7 @@ export const builders: Record<string, Builder> = {
 			}), 'filters', {}), 'sort', null), 'checked', []), 'selected', undefined);
 		}
 	},
+	DataTableHeader: { component: DataTableHeaderHarness, props: (c) => ({ mode: c.mode }), settle: 30 },
 	DataTableCells: { component: DataTableCellHarness, props: (c) => ({ mode: c.mode }), settle: 30 },
 	DataTableEdit: { component: DataTableEditHarness, props: (c) => clean({ count: c.count, host: c.host, fill: c.fill, virtual: c.virtual, pagination: c.pagination, tree: c.tree, selectable: c.selectable, custom: c.custom, apply: c.apply, hostH: c.hostH }), settle: 30 },
 	DataTableResize: { component: DataTableResizeHarness, props: (c) => clean({ host: c.host, virtual: c.virtual, count: c.count, wide: c.wide, pagination: c.pagination, persist: c.persist, seed: c.seed }), settle: 30 },

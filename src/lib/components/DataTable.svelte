@@ -60,6 +60,7 @@
 		// formatting + export
 		locale,
 		headerExtra,
+		header,
 		exporters,
 		// column filtering / sorting
 		filterable = false,
@@ -154,7 +155,9 @@
 		oncommit?: (row: T, key: Column<T>['key'], value: unknown) => void;
 		/** BCP 47 locale for default number and date formatting (default: the runtime locale). */
 		locale?: string;
-		/** Rendered under each column's label, e.g. a type glyph, null % or a sparkline. */
+		/** Replaces each column's label text (the sort indicator, resize handle, column menu and keyboard handling stay). Keep it inline text-level content so the header stays one line; use `Column.icon` for a plain glyph. */
+		header?: Snippet<[column: Column<T>]>;
+		/** Rendered on its own line BELOW each column's label, for genuinely multi-line content such as null %, stats or a sparkline. This makes every header taller; for a single-line glyph use `Column.icon`. */
 		headerExtra?: Snippet<[column: Column<T>]>;
 		/** Extra entries in the toolbar's Copy / Export menu, e.g. SQL `VALUES`. */
 		exporters?: { label: string; serialize: ExportSerializer<T> }[];
@@ -733,14 +736,16 @@
 						oncontextmenu={(e) => onHeadContext(e, c)}
 						onkeydown={(e) => onHeadKey(e, c)}
 						aria-sort={sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : c.sortable ? 'none' : undefined}
+						aria-describedby={c.icon && c.iconLabel ? `${editId}-ic-${c.key}` : undefined}
 					>
 						<div class="hc">
 							{#if c.sortable}
 								<button type="button" class="head" onclick={() => toggleSort(c)}>
-									{c.header}
+									{@render label(c)}
 									{#if sort?.key === c.key}<Icon name={sort.dir === 1 ? 'sort-asc' : 'sort-desc'} />{/if}
 								</button>
-							{:else}<span class="head">{c.header}</span>{/if}
+							{:else}<span class="head">{@render label(c)}</span>{/if}
+							{#if c.icon && c.iconLabel}<span id="{editId}-ic-{c.key}" hidden>{c.iconLabel}</span>{/if}
 							{#if menuFilters && c.filter}
 								<button
 									type="button" class="hf" data-on={isActive(filters[c.key])} aria-haspopup="dialog" aria-expanded={headMenu?.key === c.key}
@@ -926,6 +931,11 @@
 {/if}
 </div>
 
+{#snippet label(c: Column<T>)}
+	{#if c.icon}<span class="hico" title={c.iconLabel} aria-hidden="true"><Icon name={c.icon} /></span>{/if}
+	{#if header}{@render header(c)}{:else}{c.header}{/if}
+{/snippet}
+
 <style>
 	.bar { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 6px; }
 	.grow { flex: 1; }
@@ -955,6 +965,7 @@
 	td[data-type='json'] { font-family: var(--tr-font-mono); font-size: var(--tr-text-sm); }
 	.hx { font-weight: 400; letter-spacing: 0; min-width: 0; padding-bottom: 4px; }
 	th[data-align='end'] .hx { display: flex; justify-content: flex-end; }
+	.hico { display: inline-flex; flex: none; color: var(--tr-on-surface-variant); }
 	.head { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; }
 	button.head { cursor: pointer; }
 	button.head:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: 2px; }

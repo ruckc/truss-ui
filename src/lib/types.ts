@@ -38,6 +38,10 @@ export type ColumnType = 'text' | 'number' | 'date' | 'datetime' | 'boolean' | '
 export type Column<R> = {
 	key: keyof R & string;
 	header: string;
+	/** A glyph rendered inline before the label (a data-type icon, say), on the same line, so the header stays one line tall. Decorative (`aria-hidden`) unless `iconLabel` is set. */
+	icon?: IconSource;
+	/** Tooltip for `icon`, also exposed as the header's accessible description. It never changes the header's accessible name. */
+	iconLabel?: string;
 	/** Data type: sets default alignment (numbers and dates end-align with tabular figures) and default cell and export formatting. */
 	type?: ColumnType;
 	/** Overrides the default cell text, and is used for CSV / TSV export. Return plain text. */

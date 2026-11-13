@@ -77,6 +77,12 @@
 		{ key: 'ok', header: 'OK', width: 80, type: 'boolean' },
 		{ key: 'tags', header: 'Tags', width: 120, type: 'json' }
 	];
+	const iconed: Column<Ev>[] = [
+		{ key: 'id', header: '#', width: 70, type: 'number', icon: 'info', iconLabel: 'Number' },
+		{ key: 'host', header: 'Host', width: 160, sortable: true, icon: 'search', iconLabel: 'Text' },
+		{ key: 'at', header: 'Day', width: 140, type: 'date', sortable: true, icon: 'calendar', iconLabel: 'Date' },
+		{ key: 'ms', header: 'Duration (ms)', width: 150, type: 'number', sortable: true }
+	];
 	let refreshing = $state(false);
 	let opened = $state('');
 	function refresh() { refreshing = true; setTimeout(() => (refreshing = false), 1500); }
@@ -121,6 +127,13 @@
 		{#snippet status({ count, loading })}{count.toLocaleString()} events{refreshing || loading ? ' · refreshing…' : ''}{/snippet}
 	</DataTable>
 	<p class="meta">Streaming: append new rows to <code>rows</code> (keep each row's key). Scroll position, focus and selection are preserved; use <code>stale</code> while a re-query loads, <code>status</code> for the row count text and <code>oncancel</code> for a Cancel button while <code>loading</code>.</p>
+
+	<h2>Header icons · header snippet</h2>
+	<Callout intent="primary"><code>Column.icon</code> renders a glyph inline before the label, so the header stays one line. It is decorative (hidden from assistive tech) unless you set <code>iconLabel</code>, which becomes its tooltip and the header's accessible description; the header's name is still just its label. The <code>header</code> snippet replaces the label text only (sort indicator, resize handle, column menu and keyboard keep working). <code>headerExtra</code> is different: it renders on its own line <em>below</em> the label, which makes every header taller, so keep it for multi-line content such as stats or a sparkline.</Callout>
+	<div class="gap"></div>
+	<DataTable caption="Events (icons)" columns={iconed} rows={events.slice(0, 6)} rowKey={(r) => String(r.id)} pagination={false} locale="en-US">
+		{#snippet header(c)}{#if c.key === 'ms'}<abbr title="Milliseconds">{c.header}</abbr>{:else}{c.header}{/if}{/snippet}
+	</DataTable>
 </div>
 
 <style>
