@@ -1058,6 +1058,144 @@
 		"source": "src/lib/components/MenuButton.svelte"
 	},
 	{
+		"name": "ProviderButton",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "A branded sign-in button (Google) that follows the provider's branding guidelines: light, dark, neutral and auto themes, rectangular or pill, icon-only, and a link or a button.",
+		"notes": "With `href` the button renders an `<a>`. A `disabled` or `loading` link falls back to a real `<button>`, as `Button` does.",
+		"extends": [
+			"HTMLAnchorAttributes",
+			"HTMLButtonAttributes"
+		],
+		"props": [
+			{
+				"name": "provider",
+				"type": "Provider",
+				"required": false,
+				"default": "'google'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The identity provider. Only `'google'` for now."
+			},
+			{
+				"name": "theme",
+				"type": "'light' | 'dark' | 'neutral' | 'auto' | 'light' | 'dark' | 'neutral' | 'auto'",
+				"required": false,
+				"default": "'light'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`light`, `dark` and `neutral` use Google's fixed colours; `auto` is `light` or `dark` following the truss colour scheme."
+			},
+			{
+				"name": "shape",
+				"type": "'rectangular' | 'pill' | 'rectangular' | 'pill'",
+				"required": false,
+				"default": "'rectangular'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`rectangular` has a 4px radius; `pill` is fully rounded. With `iconOnly`, `rectangular` is a square and `pill` a circle."
+			},
+			{
+				"name": "text",
+				"type": "'signin' | 'signup' | 'continue' | 'signin' | 'signup' | 'continue'",
+				"required": false,
+				"default": "'signin'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The wording: \"Sign in with Google\", \"Sign up with Google\" or \"Continue with Google\"."
+			},
+			{
+				"name": "iconOnly",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show only the logo, in a 40px square (or circle). The wording becomes the `aria-label`."
+			},
+			{
+				"name": "loading",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a spinner beside the logo and sets `aria-busy`; the button is not actionable while loading."
+			},
+			{
+				"name": "href",
+				"type": "string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Renders the element as a link to this URL."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "type",
+				"type": "undefined",
+				"required": false,
+				"default": "'button'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "target",
+				"type": "never",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "rel",
+				"type": "never",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "download",
+				"type": "never",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "hreflang",
+				"type": "never",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/ProviderButton.svelte"
+	},
+	{
 		"name": "SegmentedControl",
 		"package": "@ruckc/truss-ui",
 		"category": "Actions",
@@ -1446,6 +1584,15 @@
 				"doc": "The current value. Bind it with `bind:value`."
 			},
 			{
+				"name": "defaultValue",
+				"type": "string | number | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored: the spread from `.as()` carries it, but the current `value` already is the source of truth."
+			},
+			{
 				"name": "label",
 				"type": "string",
 				"required": false,
@@ -1471,6 +1618,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.title.issues()}`). Their messages show as the error text; the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
 			},
 			{
 				"name": "icon",
@@ -1630,13 +1786,13 @@
 		"props": [
 			{
 				"name": "value",
-				"type": "number | null",
+				"type": "number | string | null",
 				"required": false,
 				"default": "null",
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The current value. Bind it with `bind:value`."
+				"doc": "A number or null. A numeric string (as a `.as('number')` spread provides) is read as that number."
 			},
 			{
 				"name": "min",
@@ -1703,6 +1859,33 @@
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
 			},
 			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.x.issues()}`). Shown as the error text; the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carries it with the committed value, so a native form post submits the value (not the display text)."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as('number')` spread carries it)."
+			},
+			{
 				"name": "placeholder",
 				"type": "string",
 				"required": false,
@@ -1753,7 +1936,7 @@
 			},
 			{
 				"name": "defaultValue",
-				"type": "number",
+				"type": "number | string",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -1802,13 +1985,22 @@
 		"props": [
 			{
 				"name": "value",
-				"type": "string",
+				"type": "string | number | null",
 				"required": false,
 				"default": "''",
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The current value. Bind it with `bind:value`."
+				"doc": "A number (as `.as('text')` may type it) is shown as its text."
+			},
+			{
+				"name": "defaultValue",
+				"type": "string | number | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored: a `.as()` spread carries it, but `value` is the source of truth."
 			},
 			{
 				"name": "label",
@@ -1836,6 +2028,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.bio.issues()}`): their messages show as the error text and the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
 			},
 			{
 				"name": "rows",
@@ -1927,6 +2128,15 @@
 				"doc": "Whether it is checked. Bind it with `bind:checked`."
 			},
 			{
+				"name": "defaultChecked",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored: a `.as()` spread carries it, but `checked` is the source of truth."
+			},
+			{
 				"name": "indeterminate",
 				"type": "boolean",
 				"required": false,
@@ -1954,6 +2164,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.agree.issues()}`). Shown as error text under the label; the input gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error text under the label (red, linked with `aria-describedby`); marks the input invalid."
 			},
 			{
 				"name": "label",
@@ -2058,6 +2286,42 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error text under the options (also linked with `aria-describedby`); marks the group invalid."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.tags.issues()}`). Shown as the error text; `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`name` of every checkbox: a native form post submits one entry per checked option. With a remote `form()`: `{...f.tags.as('select multiple')}`."
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			},
 			{
 				"name": "orientation",
@@ -2439,6 +2703,33 @@
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
 			},
 			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.branch.issues()}`). Shown as the error text; the input gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. It goes to a hidden `<input>` carrying `value` (not the typed text), so a native form post submits the chosen value."
+			},
+			{
+				"name": "defaultValue",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
 				"name": "debounce",
 				"type": "number",
 				"required": false,
@@ -2555,6 +2846,33 @@
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
 			},
 			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.scopes.issues()}`). Shown as the error text; the input gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name: one hidden `<input>` per selected value is rendered, so a native form post submits multiple entries. Use with `{...f.scopes.as('select multiple')}`."
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
 				"name": "debounce",
 				"type": "number",
 				"required": false,
@@ -2594,6 +2912,60 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "The current value. Bind it with `bind:value`."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The shared `name` of the radios, so a native form post submits the chosen value. With a remote `form()`: `{...f.plan.as('select')}`. Defaults to a generated id."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error text under the options (also linked with `aria-describedby`); marks the group invalid."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.plan.issues()}`). Shown as the error text; `error` wins when both are set."
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "defaultValue",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			},
 			{
 				"name": "label",
@@ -2758,6 +3130,42 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.role.issues()}`). Shown as the error text; the trigger gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carrying it and the selected value is rendered, so a native form post submits the choice (the trigger itself never posts). Use with `{...f.role.as('select')}`."
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "defaultValue",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
 			},
 			{
 				"name": "size",
@@ -2958,6 +3366,15 @@
 				"doc": "Whether it is checked. Bind it with `bind:checked`."
 			},
 			{
+				"name": "defaultChecked",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored: a `.as()` spread carries it, but `checked` is the source of truth."
+			},
+			{
 				"name": "disabled",
 				"type": "boolean",
 				"required": false,
@@ -2966,6 +3383,24 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.agree.issues()}`). Shown as error text under the label; the input gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error text under the label (red, linked with `aria-describedby`); marks the input invalid."
 			},
 			{
 				"name": "label",
@@ -3326,12 +3761,12 @@
 		"props": [
 			{
 				"name": "value",
-				"type": "string",
+				"type": "string | number",
 				"required": false,
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The current value. Bind it with `bind:value`."
+				"doc": "An ISO date `YYYY-MM-DD` (a `.as('date')` spread types it `string | number`)."
 			},
 			{
 				"name": "label",
@@ -3397,6 +3832,51 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.x.issues()}`). Shown as the error text; `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carries it with the committed value, so a native form post submits it."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "defaultValue",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "aria-invalid",
+				"type": "boolean | 'true' | 'false'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			},
 			{
 				"name": "weekStart",
@@ -3528,12 +4008,12 @@
 		"props": [
 			{
 				"name": "value",
-				"type": "string",
+				"type": "string | number",
 				"required": false,
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Local date-time \"YYYY-MM-DDTHH:MM\"."
+				"doc": "Local date-time \"YYYY-MM-DDTHH:MM\" (a `.as('datetime-local')` spread types it `string | number`)."
 			},
 			{
 				"name": "label",
@@ -3609,6 +4089,51 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.at.issues()}`). Shown as the error text; `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carries it with the committed value, so a native form post submits it."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "defaultValue",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "aria-invalid",
+				"type": "boolean | 'true' | 'false'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			},
 			{
 				"name": "weekStart",
@@ -3866,12 +4391,12 @@
 		"props": [
 			{
 				"name": "value",
-				"type": "string",
+				"type": "string | number",
 				"required": false,
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "24h \"HH:MM\""
+				"doc": "24h \"HH:MM\" (a `.as('time')` spread types it `string | number`)."
 			},
 			{
 				"name": "label",
@@ -3929,6 +4454,51 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.x.issues()}`). Shown as the error text; `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carries it with the committed value, so a native form post submits it."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "defaultValue",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "aria-invalid",
+				"type": "boolean | 'true' | 'false'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
 			},
 			{
 				"name": "placeholder",

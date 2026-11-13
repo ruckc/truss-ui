@@ -14,6 +14,7 @@ export const CHAT = '@ruckc/truss-chat';
 export const meta = {
 	// Actions
 	Button: ['Actions', 'Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.'],
+	ProviderButton: ['Actions', "A branded sign-in button (Google) that follows the provider's branding guidelines: light, dark, neutral and auto themes, rectangular or pill, icon-only, and a link or a button."],
 	ButtonGroup: ['Actions', 'Joins buttons into one segmented bar, horizontal or vertical.'],
 	SegmentedControl: ['Actions', 'A compact single-choice switch (radiogroup) with arrow-key navigation.'],
 	Toolbar: ['Actions', 'An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators.'],
