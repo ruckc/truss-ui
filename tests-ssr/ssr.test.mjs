@@ -378,3 +378,28 @@ describe('FormDialog with derive and rows on the server (#176)', () => {
 		}
 	});
 });
+
+describe('BottomNav and Navbar menuHiddenBelow (#181)', () => {
+	const items = [{ label: 'Home', href: '/', icon: 'home', current: true }, { label: 'Cart', href: '/cart', icon: 'cart' }];
+	test('BottomNav renders the landmark, aria-current and the media rule on the server', () => {
+		const html = ssr(K.BottomNav, { items }).body;
+		assert.match(html, /<nav[^>]*aria-label="Primary"/);
+		assert.equal((html.match(/aria-current/g) ?? []).length, 1);
+		assert.match(html, /@media \(max-width:640px\)/);
+		assert.match(html, /--tr-bottomnav-h:calc\(56px \+ env\(safe-area-inset-bottom/);
+		assert.match(html, /@media print/);
+	});
+	test('showBelow accepts a number or a CSS length, and cannot break out of the rule', () => {
+		assert.match(ssr(K.BottomNav, { items, showBelow: 480 }).body, /max-width:480px/);
+		assert.match(ssr(K.BottomNav, { items, showBelow: '48rem' }).body, /max-width:48rem/);
+		assert.doesNotMatch(ssr(K.BottomNav, { items, showBelow: '1px){}body{x:y' }).body, /\}body\{x/);
+	});
+	test('NARROW_BREAKPOINT is 640 and exported', () => assert.equal(K.NARROW_BREAKPOINT, 640));
+	test('Navbar menuHiddenBelow renders the menu and a hide rule (true means 640)', async () => {
+		const { createRawSnippet } = await vite.ssrLoadModule('svelte');
+		const menu = createRawSnippet(() => ({ render: () => '<nav aria-label="Site"><a href="#a">A</a></nav>' }));
+		const html = ssr(K.Navbar, { menu, menuHiddenBelow: true }).body;
+		assert.match(html, /<a href="#a">A<\/a>/);
+		assert.match(html, /@media \(max-width:640px\)\{header\[data-nb="[^"]+"\] \.tr-nb-xm,/);
+	});
+});

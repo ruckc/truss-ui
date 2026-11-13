@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
+	import { NARROW_BREAKPOINT } from '../breakpoints.js';
 
 	let {
 		brand,
@@ -13,6 +14,7 @@
 		variant = 'solid',
 		elevated = true,
 		collapseBelow,
+		menuHiddenBelow,
 		menu,
 		menuAlign = 'center',
 		contained = false,
@@ -37,6 +39,12 @@
 		elevated?: boolean;
 		/** Viewport width (px, or any CSS length such as `48rem`) at or below which `menu` moves into a drawer behind a menu button. */
 		collapseBelow?: string | number;
+		/**
+		 * Viewport width (px, or any CSS length) at or below which the `menu` region and the menu button are hidden entirely (no drawer), for pages that move
+		 * primary navigation to a `BottomNav`: phones keep only the brand, `start`, `center` and `end`. Pure CSS (a generated media rule), so the server render
+		 * matches the first paint with no layout shift. `true` means `NARROW_BREAKPOINT` (640), the same default as `BottomNav`'s `showBelow`.
+		 */
+		menuHiddenBelow?: boolean | string | number;
 		/** Primary navigation (usually a `<NavList>`). Shown in the centre region (or at the end, see `menuAlign`) when wide, in a drawer when collapsed. */
 		menu?: Snippet;
 		/** Where `menu` sits when the bar is wide: the centre region, or at the trailing edge just before the `end` content. */
@@ -63,10 +71,16 @@
 	const width = $derived(typeof collapseBelow === 'number' ? `${collapseBelow}px` : String(collapseBelow ?? ''));
 	// The server cannot know the viewport, so it renders both the menu button and the links and a generated media rule shows one.
 	// Anything that could end the rule early is stripped from the length (it is also what `matchMedia` receives below).
+	const clean = (v: string) => v.replace(/[^\w.%()+*/ -]/g, '');
+	const hides = $derived(!!menuHiddenBelow && !!menu);
+	const hideAt = $derived(menuHiddenBelow === true ? NARROW_BREAKPOINT : menuHiddenBelow);
 	const rule = $derived.by(() => {
-		const w = width.replace(/[^\w.%()+*/ -]/g, '');
 		const h = `header[data-nb="${uid}"]`;
-		return `${h} .tr-nb-mb{display:none}@media (max-width:${w}){${h} .tr-nb-mb{display:inline-flex}${h} .tr-nb-xm{display:none}}`;
+		let css = '';
+		if (collapsible) { const w = clean(width); css += `${h} .tr-nb-mb{display:none}@media (max-width:${w}){${h} .tr-nb-mb{display:inline-flex}${h} .tr-nb-xm{display:none}}`; }
+		// last, so it wins over the collapse rule: no menu and no menu button at all
+		if (hides) { const w = clean(typeof hideAt === 'number' ? `${hideAt}px` : String(hideAt)); css += `@media (max-width:${w}){${h} .tr-nb-xm,${h} .tr-nb-mb{display:none}}`; }
+		return css;
 	});
 
 	$effect(() => {
@@ -97,11 +111,11 @@
 </script>
 
 {#snippet links()}
-	{#if collapsible}<div class="tr-nb-xm">{@render menu!()}</div>{:else}{@render menu!()}{/if}
+	{#if collapsible || hides}<div class="tr-nb-xm">{@render menu!()}</div>{:else}{@render menu!()}{/if}
 {/snippet}
 
-{#if collapsible}<svelte:element this={'style'}>{rule}</svelte:element>{/if}
-<header {...rest} class={['nb', klass]} data-nb={collapsible ? uid : undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
+{#if collapsible || hides}<svelte:element this={'style'}>{rule}</svelte:element>{/if}
+<header {...rest} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
 	<div {...startAttrs} class="s">
 		{#if brand}{#if brandHref}<a class="brand" href={brandHref}>{@render brand()}</a>{:else}<span class="brand">{@render brand()}</span>{/if}{/if}
 		{#if start}{@render start()}{/if}

@@ -103,6 +103,7 @@ export const specs: Record<string, Spec> = {
 	SkipLink: { options: { href: [N, '#content'], label: B }, mode: 'pairwise' },
 	Navbar: { options: { brand: B, start: B, center: B, end: B, sticky: B, variant: ['solid', 'translucent'], elevated: B, menu: B, menuAlign: ['center', 'end'], contained: B }, mode: 'pairwise' },
 	Sidebar: { options: { shortcut: B, collapsed: B, active: [N, 'b'], headings: B, children: B, badges: B, hrefs: B }, mode: 'pairwise' },
+	BottomNav: { options: { showBelow: [99999, 640, 400], current: B, icons: B, items: [2, 4] } },
 	Shell: { options: { header: B, sidebar: B, aside: B, footer: B, sidebarCollapsed: B, asideOpen: B, theme: ['system', 'light', 'dark'], narrow: B }, mode: 'pairwise' },
 
 	// ───────────── data & feedback
