@@ -210,3 +210,21 @@ export function propertyStyle(p: Props): FeatureStyle {
 	const s = p.style;
 	return s && typeof s === 'object' ? { ...out, ...(s as FeatureStyle) } : out;
 }
+
+/** A feature's heading for a popup: its `name`, `title`, `label`, or `id` property, else `Feature`. */
+export function featureTitle(p: Props): string {
+	for (const k of ['name', 'title', 'label', 'id']) if (p[k] !== undefined && p[k] !== null && p[k] !== '') return String(p[k]);
+	return 'Feature';
+}
+
+/** The properties a default popup lists: at most `max` entries, without styling keys, empty values and internals; objects as JSON. */
+export function popupEntries(p: Props, max = 8): [string, string][] {
+	const skip = new Set(['geometry', 'style', 'kind', ...Object.keys(SIMPLE), '_cluster']);
+	const out: [string, string][] = [];
+	for (const [k, v] of Object.entries(p)) {
+		if (skip.has(k) || v === undefined || v === null || v === '') continue;
+		out.push([k, typeof v === 'object' ? JSON.stringify(v) : String(v)]);
+		if (out.length === max) break;
+	}
+	return out;
+}
