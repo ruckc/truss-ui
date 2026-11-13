@@ -1,3 +1,10 @@
+## [1.32.0](https://github.com/ruckc/truss-ui/compare/v1.31.0...v1.32.0) (2026-11-13)
+
+### Features
+
+* **provider-button:** add Microsoft, Apple, Facebook and GitHub providers and custom provider specs (closes [#185](https://github.com/ruckc/truss-ui/issues/185)) ([92afea2](https://github.com/ruckc/truss-ui/commit/92afea28d8f21a1febb288c59dfcc620003de0ad))
+* **provider-button:** add ProviderButton with Google sign-in branding (closes [#184](https://github.com/ruckc/truss-ui/issues/184)) ([e217130](https://github.com/ruckc/truss-ui/commit/e2171302781913ea27a137e49d5bf6eabcf936b3))
+
 ## [1.31.0](https://github.com/ruckc/truss-ui/compare/v1.30.0...v1.31.0) (2026-11-13)
 
 ### Features
