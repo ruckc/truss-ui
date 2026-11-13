@@ -53,3 +53,8 @@ export function watchMedia(query: string, callback: (matches: boolean) => void):
 	mq.addEventListener('change', onchange);
 	return () => mq.removeEventListener('change', onchange);
 }
+
+/** `window.visualViewport` where it exists (not in jsdom, older engines or on the server), else `null`. */
+export function getVisualViewport(): VisualViewport | null {
+	return (typeof window !== "undefined" && window.visualViewport) || null;
+}
