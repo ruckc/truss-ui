@@ -175,6 +175,14 @@ describe('server output shape', () => {
 		assert.match(html, /<button/);
 		assert.match(html, /Label/);
 	});
+	test('Button collapseLabelBelow emits a scoped media rule only with an icon and a label', () => {
+		const out = (over) => { const r = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, ...over }))); return r.head + r.body; };
+		const on = out({ label: true, icon: true, collapse: 640 });
+		assert.match(on, /@media \(max-width: 639px\)/);
+		assert.match(on, /data-collapse="/);
+		assert.doesNotMatch(out({ label: true, icon: false, collapse: 640 }), /@media|data-collapse/);
+		assert.doesNotMatch(out({ label: false, icon: true, collapse: 640 }), /@media|data-collapse/);
+	});
 	test('Input keeps its label association and value', () => {
 		const html = mk('Input', { label: true, value: 'abc', error: true });
 		assert.match(html, /<label[^>]*for="([^"]+)"/);

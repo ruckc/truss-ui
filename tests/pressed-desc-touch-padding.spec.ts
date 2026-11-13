@@ -266,3 +266,56 @@ if (wanted('FloatingPanel'))
 			expect(await h.stage.locator('header').first().evaluate((e) => getComputedStyle(e).paddingLeft)).toBe('12px');
 		});
 	});
+
+// ───────────────────────────── #182 Button collapseLabelBelow
+if (wanted('Button'))
+	test.describe('Button collapseLabelBelow', () => {
+		const btn = (h: Harness) => h.stage.getByTestId('cb');
+		const mountIt = (h: Harness, props: Record<string, unknown> = {}, combo: Record<string, unknown> = { label: true, icon: true }) =>
+			h.mount('Button', combo, { props: { collapseLabelBelow: 640, 'data-testid': 'cb', ...props } });
+		const width = async (h: Harness) => (await btn(h).boundingBox())!.width;
+		const labelBox = (h: Harness) => btn(h).locator('.label').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.width, r.height]; });
+
+		test('wide viewport: label shown, normal width', async ({ h }) => {
+			await h.page.setViewportSize({ width: 900, height: 700 });
+			await mountIt(h);
+			expect((await labelBox(h))[0]).toBeGreaterThan(10);
+			expect(await width(h)).toBeGreaterThan(60);
+		});
+
+		test('narrow viewport: label hidden, width shrinks, accessible name and title kept', async ({ h }) => {
+			await h.page.setViewportSize({ width: 900, height: 700 });
+			await mountIt(h);
+			const wide = await width(h);
+			await h.page.setViewportSize({ width: 500, height: 700 });
+			expect(await width(h)).toBeLessThan(wide - 20);
+			expect((await labelBox(h))[0]).toBeLessThanOrEqual(1);
+			await expect(h.stage.getByRole('button', { name: 'Label' })).toBeVisible();
+			await expect(btn(h)).toHaveAttribute('aria-label', 'Label');
+			await expect(btn(h)).toHaveAttribute('title', 'Label');
+			await h.page.setViewportSize({ width: 900, height: 700 });
+			await expect(h.stage.getByRole('button', { name: 'Label' })).toBeVisible();
+		});
+
+		test('native title tooltip attribute exists on the collapsed link button', async ({ h }) => {
+			await mountIt(h, {}, { label: true, icon: true, href: true });
+			await expect(h.stage.locator('a[data-testid="cb"]')).toHaveAttribute('title', 'Label');
+		});
+
+		test('an explicit aria-label and title are respected', async ({ h }) => {
+			await h.page.setViewportSize({ width: 500, height: 700 });
+			await mountIt(h, { 'aria-label': 'Custom', title: 'Tip' });
+			await expect(btn(h)).toHaveAttribute('aria-label', 'Custom');
+			await expect(btn(h)).toHaveAttribute('title', 'Tip');
+		});
+
+		test('ignored without an icon or without a label', async ({ h }) => {
+			await h.page.setViewportSize({ width: 500, height: 700 });
+			await mountIt(h, {}, { label: true, icon: false });
+			expect((await labelBox(h))[0]).toBeGreaterThan(10);
+			await expect(btn(h)).not.toHaveAttribute('title');
+			await mountIt(h, {}, { label: false, icon: true });
+			await expect(btn(h)).toHaveAttribute('aria-label', 'Action');
+			await expect(btn(h)).not.toHaveAttribute('title');
+		});
+	});

@@ -45,6 +45,7 @@
 			<Button variant="minimal" icon="filter">Minimal</Button>
 			<Button intent="danger" variant="tonal">Delete</Button>
 			<Button loading>Saving</Button>
+			<Button variant="tonal" icon="download" collapseLabelBelow={640}>Download</Button>
 			<Button size="sm" variant="tonal" icon="download" aria-label="Download" />
 			<SplitButton label="Run" icon="refresh" items={[
 				{ label: 'Run with debug', onselect: () => toasts.push('Debug run queued') },

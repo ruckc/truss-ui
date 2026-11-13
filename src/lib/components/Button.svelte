@@ -18,6 +18,12 @@
 		loading?: boolean;
 		/** A key combination (`mod+s`) shown in a hover/focus tooltip beside the label, never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`. */
 		shortcut?: string;
+		/**
+		 * Collapse to an icon-only button below this viewport width in px (`640` hides the label under 640px). The label stays in the DOM
+		 * (visually hidden), `aria-label` and `title` are set from its text unless you pass your own, and it is plain CSS, so server
+		 * rendering has no layout shift. Needs `icon` and a label; without them it is ignored.
+		 */
+		collapseLabelBelow?: number;
 		children?: Snippet;
 	};
 	/**
@@ -44,6 +50,7 @@
 		rightIcon,
 		loading = false,
 		shortcut,
+		collapseLabelBelow,
 		href,
 		type = 'button',
 		disabled,
@@ -104,6 +111,22 @@
 		};
 	});
 
+	const collapse = $derived(icon && children && collapseLabelBelow && collapseLabelBelow > 0 ? Math.floor(collapseLabelBelow) : 0);
+	/** The label text, read from the rendered children so `aria-label` and `title` can name the button once the label is hidden. */
+	let labelText = $state<string>();
+	$effect(() => {
+		const node = el;
+		if (!collapse || !node) return;
+		const read = () => (labelText = node.querySelector('.label')?.textContent?.trim() || undefined);
+		read();
+		const mo = new MutationObserver(read);
+		mo.observe(node, { subtree: true, childList: true, characterData: true });
+		return () => mo.disconnect();
+	});
+	const collapseStyle = $derived(
+		`<style>@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse="${uid}"] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse="${uid}"] > .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }</style>`
+	);
+	const nameAttrs = $derived(collapse ? { 'aria-label': labelText, title: shortcut ? undefined : labelText } : {});
 	const iconPx = $derived(size === 'lg' ? 20 : 16) as 16 | 20;
 	const asLink = $derived(!!href && !disabled && !loading);
 	/** Attributes that only make sense on an anchor are dropped when a disabled/loading link becomes a button. */
@@ -123,6 +146,13 @@
 	const btnClass = $derived('tr-btn ' + (klass || ''));
 </script>
 
+<svelte:head>
+	{#if collapse}
+		<!-- CSS only: `collapse` is a floored number and `uid` is Svelte's generated id, so no user text reaches the markup. A <style> child would not interpolate. -->
+		{@html collapseStyle}
+	{/if}
+</svelte:head>
+
 {#snippet content()}
 	{#if loading}<span class="spinner" aria-hidden="true"></span>{:else if icon}<Icon name={icon} size={iconPx} />{/if}
 	{#if children}<span class="label">{@render children()}</span>{/if}
@@ -130,7 +160,7 @@
 {/snippet}
 
 {#if asLink}
-	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} onclick={onclick as HTMLAnchorAttributes["onclick"]} {href} {rel}>
+	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} data-collapse={collapse ? uid : undefined} {...nameAttrs} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} onclick={onclick as HTMLAnchorAttributes["onclick"]} {href} {rel}>
 		{@render content()}
 	</a>
 {:else}
@@ -141,6 +171,8 @@
 		data-intent={intent}
 		data-size={size}
 		data-icon-only={!children}
+		data-collapse={collapse ? uid : undefined}
+		{...nameAttrs}
 		{type}
 		disabled={disabled || loading}
 		aria-busy={loading || undefined}
