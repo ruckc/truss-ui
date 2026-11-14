@@ -68,7 +68,7 @@
 	--tr-dur: 160ms;
 
 	/* Color roles — light */
-	/* --tr-primary-text / --tr-secondary-text are optional: unset, text follows the fill colour (also on a re-themed subtree). Set them when a brand fill is too light for small text. */
+	/* --tr-primary-text / --tr-secondary-text / --tr-accent-text are optional: unset, text follows the fill colour (also on a re-themed subtree). Set them when a brand fill is too light for small text. */
 	--tr-primary: #1f5fbf;
 	--tr-on-primary: #ffffff;
 	--tr-primary-container: #d8e4ff;
@@ -78,6 +78,12 @@
 	--tr-on-secondary: #ffffff;
 	--tr-secondary-container: #9eeffd;
 	--tr-on-secondary-container: #001f24;
+
+	/* Accent (Material 3 "tertiary"): a brand highlight colour distinct from primary and secondary. --tr-accent-text is optional, like --tr-primary-text. */
+	--tr-accent: #8a3f7f;
+	--tr-on-accent: #ffffff;
+	--tr-accent-container: #ffd6f6;
+	--tr-on-accent-container: #3a0035;
 
 	--tr-success: #1b7a4b;
 	--tr-on-success: #ffffff;
@@ -120,6 +126,17 @@
 	--tr-syntax-attr: #00695c;
 	--tr-syntax-regexp: #8c3fa8;
 
+	/* Data-type colours (TypeGlyph, DataTable Column.dataType): always paired with a glyph, never colour alone. Each reaches 4.5:1 on --tr-surface through --tr-surface-container-highest (npm run check:contrast). */
+	--tr-type-string: #00704a;
+	--tr-type-number: #1f5fbf;
+	--tr-type-boolean: #8c3fa8;
+	--tr-type-datetime: #9a4400;
+	--tr-type-geo: #00687a;
+	--tr-type-json: #5a47d0;
+	--tr-type-ref: #a62b55;
+	--tr-type-vector: #7f5200;
+	--tr-type-sensitive: #b3261e;
+
 	--tr-shadow-color: 24 30 48;
 	--tr-elevation-1: 0 1px 2px rgb(var(--tr-shadow-color) / 0.14), 0 1px 3px 1px rgb(var(--tr-shadow-color) / 0.08);
 	--tr-elevation-2: 0 2px 6px 2px rgb(var(--tr-shadow-color) / 0.12), 0 1px 2px rgb(var(--tr-shadow-color) / 0.2);
@@ -141,6 +158,14 @@
 		--tr-on-secondary: #00363d;
 		--tr-secondary-container: #004f58;
 		--tr-on-secondary-container: #9eeffd;
+	--tr-accent: #f2b0e6;
+	--tr-on-accent: #521a4b;
+	--tr-accent-container: #6f2a66;
+	--tr-on-accent-container: #ffd6f6;
+		--tr-accent: #f2b0e6;
+		--tr-on-accent: #521a4b;
+		--tr-accent-container: #6f2a66;
+		--tr-on-accent-container: #ffd6f6;
 		--tr-success: #7fd7a3;
 		--tr-on-success: #00391d;
 		--tr-success-container: #0a5230;
@@ -178,6 +203,16 @@
 		--tr-syntax-tag: #ffb4ab;
 		--tr-syntax-attr: #7fd1c0;
 		--tr-syntax-regexp: #d9a8ee;
+		/* Data-type colours, dark values. */
+		--tr-type-string: #7fd7a3;
+		--tr-type-number: #a8c7ff;
+		--tr-type-boolean: #d9a8ee;
+		--tr-type-datetime: #ffb958;
+		--tr-type-geo: #82d3e0;
+		--tr-type-json: #b9aefc;
+		--tr-type-ref: #f4a3c0;
+		--tr-type-vector: #e6c06a;
+		--tr-type-sensitive: #ffb4ab;
 		--tr-shadow-color: 0 0 0;
 	}
 }
@@ -192,6 +227,10 @@
 	--tr-on-secondary: #00363d;
 	--tr-secondary-container: #004f58;
 	--tr-on-secondary-container: #9eeffd;
+	--tr-accent: #f2b0e6;
+	--tr-on-accent: #521a4b;
+	--tr-accent-container: #6f2a66;
+	--tr-on-accent-container: #ffd6f6;
 	--tr-success: #7fd7a3;
 	--tr-on-success: #00391d;
 	--tr-success-container: #0a5230;
@@ -229,6 +268,16 @@
 	--tr-syntax-tag: #ffb4ab;
 	--tr-syntax-attr: #7fd1c0;
 	--tr-syntax-regexp: #d9a8ee;
+	/* Data-type colours, dark values. */
+	--tr-type-string: #7fd7a3;
+	--tr-type-number: #a8c7ff;
+	--tr-type-boolean: #d9a8ee;
+	--tr-type-datetime: #ffb958;
+	--tr-type-geo: #82d3e0;
+	--tr-type-json: #b9aefc;
+	--tr-type-ref: #f4a3c0;
+	--tr-type-vector: #e6c06a;
+	--tr-type-sensitive: #ffb4ab;
 	--tr-shadow-color: 0 0 0;
 }
 

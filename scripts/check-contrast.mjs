@@ -7,9 +7,11 @@
  * Reads src/lib/styles/tokens.css and, optionally, a consumer stylesheet with
  * `--tr-*` overrides (`:root { ... }` for light, `:root[data-theme='dark']` or a
  * `prefers-color-scheme: dark` block for dark). For light and dark it computes the
- * ratio of --tr-primary-text and --tr-secondary-text on every surface role
+ * ratio of --tr-primary-text, --tr-secondary-text and --tr-accent-text on every surface role
  * (--tr-surface and the --tr-surface-container* family), prints a table and exits
  * with status 1 when any pairing is below 4.5:1 (WCAG AA, normal text).
+ *
+ * The data-type colours (--tr-type-*) are checked against the same surfaces.
  *
  * It then builds the @ruckc/truss-code editor palette from the same tokens (light and dark) and checks every Monaco theme text colour (syntax,
  * default text, line numbers, diagnostics, hover and suggest text) against the editor, current-line, selection and diff backgrounds.
@@ -20,9 +22,11 @@ import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MIN = 4.5;
-const TEXT = ['--tr-primary-text', '--tr-secondary-text'];
+const TEXT = ['--tr-primary-text', '--tr-secondary-text', '--tr-accent-text'];
 /** Syntax highlighting colours; they sit on code blocks, whose fill is --tr-surface-container (inline code uses -high). */
 const SYNTAX = ['keyword', 'string', 'number', 'comment', 'function', 'type', 'variable', 'constant', 'operator', 'punctuation', 'tag', 'attr', 'regexp'].map((n) => `--tr-syntax-${n}`);
+/** Data-type colours (TypeGlyph); they sit on any surface, header rows included. */
+const TYPES = ['string', 'number', 'boolean', 'datetime', 'geo', 'json', 'ref', 'vector', 'sensitive'].map((n) => `--tr-type-${n}`);
 const CODE_SURFACES = ['--tr-surface', '--tr-surface-container-low', '--tr-surface-container', '--tr-surface-container-high'];
 const SURFACES = ['--tr-surface', '--tr-surface-container-low', '--tr-surface-container', '--tr-surface-container-high', '--tr-surface-container-highest'];
 
@@ -90,7 +94,7 @@ const vars = collect(files);
 
 let failures = 0;
 const rows = [];
-const pairs = [...TEXT.map((t) => [t, SURFACES]), ...SYNTAX.map((t) => [t, CODE_SURFACES])];
+const pairs = [...TEXT.map((t) => [t, SURFACES]), ...SYNTAX.map((t) => [t, CODE_SURFACES]), ...TYPES.map((t) => [t, SURFACES])];
 for (const mode of ['light', 'dark']) {
 	for (const [t, surfaces] of pairs) {
 		for (const s of surfaces) {

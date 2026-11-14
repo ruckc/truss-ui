@@ -53,6 +53,7 @@
 	.chip[data-size='sm'] { height: 22px; padding: 0 8px; font-size: var(--tr-text-xs); }
 	.chip[data-intent='secondary'] { --cc: var(--tr-secondary-container); --on: var(--tr-on-secondary-container); }
 	.chip[data-intent='neutral'] { --cc: var(--tr-surface-container-highest); --on: var(--tr-on-surface); }
+	.chip[data-intent='accent'] { --cc: var(--tr-accent-container); --on: var(--tr-on-accent-container); }
 	.chip[data-intent='success'] { --cc: var(--tr-success-container); --on: var(--tr-on-success-container); }
 	.chip[data-intent='warning'] { --cc: var(--tr-warning-container); --on: var(--tr-on-warning-container); }
 	.chip[data-intent='danger'] { --cc: var(--tr-danger-container); --on: var(--tr-on-danger-container); }

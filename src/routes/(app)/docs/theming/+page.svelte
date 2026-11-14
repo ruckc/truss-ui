@@ -36,8 +36,17 @@
   --tr-on-secondary-container: #001f24;
 &#125;</code></pre>
 
+<h2>Accent colour</h2>
+<p>A third role, Material 3's "tertiary", holds a brand highlight colour that is neither primary nor secondary. It has the same four roles, for light and dark, plus the optional <code>--tr-accent-text</code> for small text. Button, Badge, Tag, ToggleChip, ChipGroup and Callout take <code>intent="accent"</code>.</p>
+<pre><code>:root &#123;
+  --tr-accent: #8a3f7f;
+  --tr-on-accent: #ffffff;
+  --tr-accent-container: #ffd6f6;
+  --tr-on-accent-container: #3a0035;
+&#125;</code></pre>
+
 <h2>Text colour roles and contrast</h2>
-<p>A brand colour is usually picked for fills: buttons, logos, focus rings. The same colour used as small text on a surface can fall below the 4.5:1 ratio WCAG AA requires. Two tokens separate the two jobs. <code>--tr-primary-text</code> and <code>--tr-secondary-text</code> fall back to <code>--tr-primary</code> and <code>--tr-secondary</code>, so nothing changes until you set them, and they colour only text: Link, Eyebrow, outlined Tag, outlined and minimal Button, the primary Text tone, the current-page NavLink, the checked SegmentedControl option, the hovered Breadcrumbs link, matched text in option lists (Select, Combobox, MultiSelect), the DataTable active-filter icon, selected Tab and Select options, and similar. Fills, borders and focus rings stay on the fill token.</p>
+<p>A brand colour is usually picked for fills: buttons, logos, focus rings. The same colour used as small text on a surface can fall below the 4.5:1 ratio WCAG AA requires. Two tokens separate the two jobs. <code>--tr-primary-text</code>, <code>--tr-secondary-text</code> and <code>--tr-accent-text</code> fall back to <code>--tr-primary</code>, <code>--tr-secondary</code> and <code>--tr-accent</code>, so nothing changes until you set them, and they colour only text: Link, Eyebrow, outlined Tag, outlined and minimal Button, the primary Text tone, the current-page NavLink, the checked SegmentedControl option, the hovered Breadcrumbs link, matched text in option lists (Select, Combobox, MultiSelect), the DataTable active-filter icon, selected Tab and Select options, and similar. Fills, borders and focus rings stay on the fill token.</p>
 <p>They are unset by default, so text follows the fill colour everywhere, including on a subtree where you re-theme <code>--tr-primary</code>. Once you set a text token, set it per mode, in the same blocks as your fill colours (a value that works on light surfaces is usually too dark for dark mode).</p>
 <h3>Required pairings</h3>
 <p>Each text token must reach <strong>4.5:1</strong> on every one of these surface roles, in light and in dark:</p>

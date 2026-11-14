@@ -16,7 +16,7 @@
 		actions,
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'title'> & {
-		intent?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+		intent?: 'primary' | 'accent' | 'success' | 'warning' | 'danger' | 'neutral';
 		title?: string;
 		icon?: IconSource;
 		/** Shows a dismiss button. */
@@ -26,7 +26,7 @@
 		children?: Snippet;
 		actions?: Snippet;
 	} = $props();
-	const glyph = { primary: 'info', success: 'success', warning: 'warning', danger: 'error', neutral: 'info' } as const;
+	const glyph = { primary: 'info', accent: 'info', success: 'success', warning: 'warning', danger: 'error', neutral: 'info' } as const;
 </script>
 
 <div {...rest} class={['co', cls]} data-intent={intent} role={role ?? (intent === 'danger' || intent === 'warning' ? 'alert' : 'note')}>
@@ -42,6 +42,7 @@
 <style>
 	.co { --c: var(--tr-primary); --cc: var(--tr-primary-container); --on: var(--tr-on-primary-container); display: flex; gap: 10px; padding: 10px 10px 10px 14px; position: relative; background: var(--cc); color: var(--on); border-radius: var(--tr-radius-md); overflow: hidden; }
 	.co::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+	.co[data-intent='accent'] { --c: var(--tr-accent); --cc: var(--tr-accent-container); --on: var(--tr-on-accent-container); }
 	.co[data-intent='success'] { --c: var(--tr-success); --cc: var(--tr-success-container); --on: var(--tr-on-success-container); }
 	.co[data-intent='warning'] { --c: var(--tr-warning); --cc: var(--tr-warning-container); --on: var(--tr-on-warning-container); }
 	.co[data-intent='danger'] { --c: var(--tr-danger); --cc: var(--tr-danger-container); --on: var(--tr-on-danger-container); }

@@ -498,7 +498,7 @@
 		"name": "Text",
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
-		"summary": "Body text with a size, tone and element of your choice.",
+		"summary": "Body text with a size, tone and element of your choice; mono for ids and hashes, numeric for tabular figures.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -531,6 +531,26 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "mono",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Monospace (`--tr-font-mono`): ids, hashes, hosts."
+			},
+			{
+				"name": "numeric",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Tabular figures, so digits line up in columns of numbers and counts."
 			},
 			{
 				"name": "class",
@@ -716,6 +736,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Collapse to an icon-only button below this viewport width in px (`640` hides the label under 640px; `true` uses the shared 640px default). The label stays in the DOM (visually hidden), `aria-label` and `title` are set from its text unless you pass your own, and it is plain CSS, so server rendering has no layout shift. Needs `icon` and a label; without them it is ignored."
+			},
+			{
+				"name": "count",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A count overlaid on the button's corner (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button."
 			},
 			{
 				"name": "children",
@@ -2709,6 +2738,26 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Accept free text as the value when nothing is picked."
+			},
+			{
+				"name": "showDetail",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the selected option's `description` under the field, and (with `allowCustom`) flag a value that is not one of the options with `unknownText`. Both lines are linked to the input with `aria-describedby`."
+			},
+			{
+				"name": "unknownText",
+				"type": "string",
+				"required": false,
+				"default": "'Not in the list'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Wording of the flag for a value that is not among the options (`showDetail` with `allowCustom`)."
 			},
 			{
 				"name": "disabled",
@@ -7606,6 +7655,59 @@
 		"source": "src/lib/components/CommandPalette.svelte"
 	},
 	{
+		"name": "CommandPaletteTrigger",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A search-field-looking button that opens a CommandPalette (bind:open) and shows its shortcut; collapses to an icon-only button on narrow screens.",
+		"notes": "",
+		"extends": [
+			"HTMLButtonAttributes"
+		],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Set to `true` on click: bind it to the `open` of a `CommandPalette` (`<CommandPaletteTrigger bind:open />`)."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"default": "'Search…'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The search-field text; also the button's accessible name unless you pass `aria-label`."
+			},
+			{
+				"name": "shortcut",
+				"type": "string | null",
+				"required": false,
+				"default": "'mod+k'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The key combination shown inside the button (display only; the palette binds the key itself). `null` hides it."
+			},
+			{
+				"name": "collapseBelow",
+				"type": "number",
+				"required": false,
+				"default": "NARROW_BREAKPOINT",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Collapse to an icon-only button below this viewport width in px (the text and shortcut stay in the DOM, visually hidden). `0` never collapses."
+			}
+		],
+		"source": "src/lib/components/CommandPaletteTrigger.svelte"
+	},
+	{
 		"name": "Dialog",
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
@@ -8821,7 +8923,7 @@
 		"name": "Badge",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
-		"summary": "A small status pill with an intent colour.",
+		"summary": "A small status pill with an intent colour, or a status word (failed, passed, running...) that picks the intent and is the label.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -8829,11 +8931,29 @@
 				"name": "intent",
 				"type": "Intent",
 				"required": false,
-				"default": "'neutral'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+				"doc": "Colour. Wins over the intent a `status` maps to; `neutral` when neither is set."
+			},
+			{
+				"name": "status",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A lifecycle word (`failed`, `passed`, `running`, `merged`...): sets the intent from `statusMap` (case-insensitive, `neutral` when unknown), shows the dot, and is the label when there are no children."
+			},
+			{
+				"name": "statusMap",
+				"type": "Record<string, Intent>",
+				"required": false,
+				"default": "statusIntents",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Status word to intent; replaces the built-in map (`statusIntents`), so spread it to extend it."
 			},
 			{
 				"name": "dot",
@@ -8866,7 +8986,7 @@
 			{
 				"name": "children",
 				"type": "Snippet",
-				"required": true,
+				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
@@ -10199,6 +10319,64 @@
 		"source": "src/lib/components/Timeline.svelte"
 	},
 	{
+		"name": "TypeGlyph",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A data-type glyph in its type colour (string, number, boolean, datetime, geo, json, ref, vector, sensitive), alone or with its name; kindOfType and kindOfValue map raw type names and values. DataTable columns take dataType.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "kind",
+				"type": "DataKind",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The data kind: picks the glyph and the `--tr-type-<kind>` colour. Wins over `type`."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A raw type name (`timestamptz`, `varchar(255)`, `int[]`) mapped to a kind with `kindOfType`; it is also the accessible name and the visible label. Without `kind` or `type` the kind is `string`."
+			},
+			{
+				"name": "typeMap",
+				"type": "Record<string, DataKind>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Overrides and extensions of the built-in type-name map, for `type`."
+			},
+			{
+				"name": "label",
+				"type": "boolean | string",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the name beside the glyph: `true` for the type name (or the kind), or a string of your own. Without it the glyph stands alone as an image named by the same text."
+			},
+			{
+				"name": "size",
+				"type": "number",
+				"required": false,
+				"default": "16",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Glyph size in px."
+			}
+		],
+		"source": "src/lib/components/TypeGlyph.svelte"
+	},
+	{
 		"name": "Callout",
 		"package": "@ruckc/truss-ui",
 		"category": "Feedback",
@@ -10208,7 +10386,7 @@
 		"props": [
 			{
 				"name": "intent",
-				"type": "'primary' | 'success' | 'warning' | 'danger' | 'neutral'",
+				"type": "'primary' | 'accent' | 'success' | 'warning' | 'danger' | 'neutral'",
 				"required": false,
 				"default": "'primary'",
 				"bindable": false,

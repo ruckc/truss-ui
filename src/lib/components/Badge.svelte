@@ -3,9 +3,12 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import type { Intent, IconSource } from '../types.js';
+	import { intentOfStatus, statusIntents } from '../status.js';
 
 	let {
-		intent = 'neutral',
+		intent,
+		status,
+		statusMap = statusIntents,
 		dot = true,
 		icon,
 		iconSnippet,
@@ -13,19 +16,24 @@
 		children,
 		...rest
 	}: Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
+		/** Colour. Wins over the intent a `status` maps to; `neutral` when neither is set. */
 		intent?: Intent;
+		/** A lifecycle word (`failed`, `passed`, `running`, `merged`...): sets the intent from `statusMap` (case-insensitive, `neutral` when unknown), shows the dot, and is the label when there are no children. */
+		status?: string;
+		/** Status word to intent; replaces the built-in map (`statusIntents`), so spread it to extend it. */
+		statusMap?: Record<string, Intent>;
 		/** Shows a status dot; hidden when an icon is given. */
 		dot?: boolean;
 		/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. Replaces the dot. */
 		icon?: IconSource;
 		/** Custom leading content (e.g. your own `<svg>`); replaces the dot and wins over `icon`. */
 		iconSnippet?: Snippet;
-		children: Snippet;
+		children?: Snippet;
 	} = $props();
 </script>
 
-<span {...rest} class="tr-badge {klass}" data-intent={intent}>
-	{#if iconSnippet}<Icon name={iconSnippet} />{:else if icon}<Icon name={icon} />{:else if dot}<span class="dot" aria-hidden="true"></span>{/if}{@render children()}
+<span {...rest} class="tr-badge {klass}" data-intent={intent ?? (status ? intentOfStatus(status, statusMap) : 'neutral')} data-status={status ? status.trim().toLowerCase() : undefined}>
+	{#if iconSnippet}<Icon name={iconSnippet} />{:else if icon}<Icon name={icon} />{:else if dot}<span class="dot" aria-hidden="true"></span>{/if}{#if children}{@render children()}{:else}{status}{/if}
 </span>
 
 <style>
@@ -40,6 +48,7 @@
 	.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
 	.tr-badge[data-intent='primary'] { --c: var(--tr-primary); --cc: var(--tr-primary-container); --on: var(--tr-on-primary-container); }
 	.tr-badge[data-intent='secondary'] { --c: var(--tr-secondary); --cc: var(--tr-secondary-container); --on: var(--tr-on-secondary-container); }
+	.tr-badge[data-intent='accent'] { --c: var(--tr-accent); --cc: var(--tr-accent-container); --on: var(--tr-on-accent-container); }
 	.tr-badge[data-intent='success'] { --c: var(--tr-success); --cc: var(--tr-success-container); --on: var(--tr-on-success-container); }
 	.tr-badge[data-intent='warning'] { --c: var(--tr-warning); --cc: var(--tr-warning-container); --on: var(--tr-on-warning-container); }
 	.tr-badge[data-intent='danger'] { --c: var(--tr-danger); --cc: var(--tr-danger-container); --on: var(--tr-on-danger-container); }

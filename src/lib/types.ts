@@ -1,7 +1,8 @@
 import type { Snippet } from 'svelte';
 import type { IconName, IconDef } from './icons/paths.js';
+import type { DataKind } from './datatypes.js';
 
-export type Intent = 'primary' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger';
+export type Intent = 'primary' | 'secondary' | 'accent' | 'neutral' | 'success' | 'warning' | 'danger';
 
 /** A built-in glyph name, a name registered with `registerIcons` (any string), a custom `{ path, viewBox? }` definition, or a snippet rendering your own icon. */
 export type IconSource = IconName | (string & {}) | IconDef | Snippet;
@@ -47,6 +48,8 @@ export type Column<R> = {
 	icon?: IconSource;
 	/** Tooltip for `icon`, also exposed as the header's accessible description. It never changes the header's accessible name. */
 	iconLabel?: string;
+	/** A data kind (`number`, `datetime`, `json`...): shows its glyph, in the type colour, in the header through the `icon` slot (with the kind as `iconLabel`), unless `icon` is set. A `number` or `datetime` kind also end-aligns the column when `type` and `align` are unset. */
+	dataType?: DataKind;
 	/** Data type: sets default alignment (numbers and dates end-align with tabular figures) and default cell and export formatting. */
 	type?: ColumnType;
 	/** Overrides the default cell text, and is used for CSV / TSV export. Return plain text. */

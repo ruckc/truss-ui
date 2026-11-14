@@ -588,10 +588,10 @@ describe('MenuButton trigger, Menu header, Card placeholder, tooltips and icons 
 		assert.doesNotMatch(mk('Card', { kind: 'static' }), /data-placeholder/);
 	});
 	test('an icon-only Button server-renders its name and no tooltip markup', () => {
-		const html = mk('Button', { icon: true, label: false });
+		const html = mk('Button', { icon: true, label: false, count: 'none' });
 		assert.match(html, /aria-label="Action"/);
 		assert.doesNotMatch(html, /role="tooltip"|aria-describedby|title=/);
-		assert.match(mk('Button', { icon: true, label: false, tooltip: 'Add' }), /aria-label="Action"/);
+		assert.match(mk('Button', { icon: true, label: false, tooltip: 'Add', count: 'none' }), /aria-label="Action"/);
 	});
 	test('the new icons render, and select is the same glyph as checkbox-multiple', () => {
 		const body = (name) => ssr(K.Icon, { name }).body;
@@ -671,5 +671,58 @@ describe('Page, PageHeader, IconTile and ItemList on the server (#203, #206)', (
 	});
 	test('IconTile is decorative', () => {
 		assert.match(mk('IconTile', { size: 'sm' }), /aria-hidden="true"/);
+	});
+});
+
+describe('accent, data types and small primitives (#187, #204, #205)', () => {
+	test('intent="accent" is carried to the markup', () => {
+		assert.match(mk('Badge', { intent: 'accent', dot: true }), /data-intent="accent"/);
+		assert.match(mk('Button', { intent: 'accent', variant: 'filled', label: true }), /data-intent="accent"/);
+		assert.match(mk('Callout', { intent: 'accent' }), /data-intent="accent"/);
+	});
+	test('Badge status maps the word to an intent and is its own label', () => {
+		const html = mk('Badge', { status: 'failed', intent: 'none', dot: true, bare: true });
+		assert.match(html, /data-intent="danger"/);
+		assert.match(html, /class="dot[ "]/);
+		assert.match(html, />failed</);
+		assert.match(mk('Badge', { status: 'whatever', intent: 'none', dot: true }), /data-intent="neutral"/);
+	});
+	test('Text mono and numeric', () => {
+		const html = mk('Text', { mono: true, numeric: true });
+		assert.match(html, /data-mono/);
+		assert.match(html, /data-numeric/);
+		assert.doesNotMatch(mk('Text', { mono: false, numeric: false }), /data-mono|data-numeric/);
+	});
+	test('Button count is part of the accessible name', () => {
+		assert.match(mk('Button', { icon: true, label: false, count: 120 }), /aria-label="Action, 99\+"/);
+		assert.match(mk('Button', { icon: true, label: false, count: 3 }), /class="count[ "][^>]*>3</);
+		assert.doesNotMatch(mk('Button', { icon: true, label: false, count: 0 }), /class="count[ "]/);
+		assert.match(mk('Button', { icon: true, label: true, count: 2 }), /tr-visually-hidden[^>]*>, 2</);
+	});
+	test('TypeGlyph and kinds', () => {
+		const html = mk('TypeGlyph', { kind: 'number', type: 'none', label: 'none', size: 16 });
+		assert.match(html, /role="img"/);
+		assert.match(html, /aria-label="number"/);
+		assert.match(html, /--tr-type-number/);
+		assert.match(mk('TypeGlyph', { type: 'timestamptz', label: true, size: 16 }), /data-kind="datetime"[^>]*>.*timestamptz/s);
+		assert.equal(K.kindOfType('varchar(20)'), 'string');
+		assert.equal(K.kindOfValue(null), undefined);
+		assert.equal(K.kindOfValue([1, 2]), 'vector');
+	});
+	test('CommandPaletteTrigger renders the placeholder and shortcut', () => {
+		const html = mk('CommandPaletteTrigger', { placeholder: true, shortcut: 'mod+k' });
+		assert.match(html, /Find anything/);
+		assert.match(html, /aria-haspopup="dialog"/);
+		assert.match(html, /<kbd/);
+		assert.doesNotMatch(mk('CommandPaletteTrigger', { shortcut: 'none' }), /<kbd/);
+	});
+	test('Combobox showDetail shows the selected option description and the unknown flag', () => {
+		assert.match(mk('Combobox', { showDetail: true, value: 'a', label: true }), /id="[^"]*-detail"[^>]*>First</);
+		assert.doesNotMatch(mk('Combobox', { showDetail: false, value: 'a', label: true }), /-detail/);
+		assert.match(ssr(K.Combobox, { options: [{ value: 'a', label: 'A' }], value: 'zz', allowCustom: true, showDetail: true }).body, /data-unknown[^>]*>Not in the list</);
+	});
+	test('DataTable header shows the data-type glyph', () => {
+		const html = mk('DataTableHeader', { mode: 'types' });
+		assert.match(html, /class="hico[^"]*"[^>]*title="string"/);
 	});
 });

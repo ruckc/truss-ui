@@ -19,6 +19,8 @@
 		ariaLabel,
 		placeholder = 'Type to search…',
 		allowCustom = false,
+		showDetail = false,
+		unknownText = 'Not in the list',
 		disabled = false,
 		error,
 		issues,
@@ -53,6 +55,10 @@
 		placeholder?: string;
 		/** Accept free text as the value when nothing is picked. */
 		allowCustom?: boolean;
+		/** Show the selected option's `description` under the field, and (with `allowCustom`) flag a value that is not one of the options with `unknownText`. Both lines are linked to the input with `aria-describedby`. */
+		showDetail?: boolean;
+		/** Wording of the flag for a value that is not among the options (`showDetail` with `allowCustom`). */
+		unknownText?: string;
 		disabled?: boolean;
 		error?: string;
 		/** Validation issues (SvelteKit remote `form()`: `issues={f.branch.issues()}`). Shown as the error text; the input gets `aria-invalid` and `aria-describedby`. `error` wins when both are set. */
@@ -74,10 +80,13 @@
 	let items = $state<Option[]>([]);
 	let loading = $state(false);
 	let input: HTMLInputElement;
-	const known = new SvelteMap<string, string>();
+	const known = new SvelteMap<string, Option>();
+	const picked = $derived(value ? (known.get(value) ?? options.find((o) => String(o.value) === value)) : undefined);
+	/** The line under the field: the selected option's description, or the unknown-value flag. */
+	const detail = $derived(!showDetail || !value || dirty ? undefined : picked ? picked.description : allowCustom ? unknownText : undefined);
 
-	const labelOf = (v: string) => known.get(v) ?? v;
-	$effect(() => { for (const o of options) known.set(String(o.value), o.label); });
+	const labelOf = (v: string) => known.get(v)?.label ?? v;
+	$effect(() => { for (const o of options) known.set(String(o.value), o); });
 	$effect(() => { if (!dirty) text = value ? labelOf(value) : ''; });
 
 	const shown = $derived(
@@ -98,7 +107,7 @@
 			const r = await loadOptions!(q, c.signal);
 			if (c.signal.aborted) return;
 			items = r;
-			for (const o of r) known.set(String(o.value), o.label);
+			for (const o of r) known.set(String(o.value), o);
 		} catch {
 			if (!c.signal.aborted) items = [];
 		} finally {
@@ -117,7 +126,7 @@
 		if (loadOptions && !dirty) run('');
 	}
 	function choose(o: Option) {
-		value = String(o.value); known.set(value, o.label);
+		value = String(o.value); known.set(value, o);
 		text = o.label; dirty = false; open = false;
 		if (loadOptions) { ctrl?.abort(); pending = false; items = []; } // the next open starts from the full list
 	}
@@ -151,7 +160,7 @@
 		<div class="tr-control" data-trail={!!value && !disabled} data-invalid={invalid} data-disabled={disabled}>
 			<input
 				{...rest} class={inputClass} {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {placeholder} {disabled} autocomplete="off"
-				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`)}
+				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`, detail && `${id}-detail`)}
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
 				aria-activedescendant={open && shown.length ? `${id}-list-opt-${active}` : undefined}
 				onclick={openList} oninput={onInput} onkeydown={onKey} onblur={settle}
@@ -167,5 +176,10 @@
 		</Popover>
 	</div>
 	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}
+	{#if detail}<div class="tr-hint" id="{id}-detail" data-unknown={!picked || undefined}>{detail}</div>{/if}
 	{#if err}<div class="tr-hint" id="{id}-err" data-error="true">{err}</div>{/if}
 </div>
+
+<style>
+	.tr-hint[data-unknown] { color: var(--tr-warning); }
+</style>
