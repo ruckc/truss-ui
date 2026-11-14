@@ -1,7 +1,10 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
+	import { Button, Tooltip } from '@ruckc/truss-ui';
 	import type { ClassValue } from 'svelte/elements';
-	import { highlightText } from './syntax.js';
+	import { highlightText, effectiveHighlighter } from './syntax.js';
+	import { isMonacoLoaded, onMonacoLoaded } from './monaco.js';
+	import type { Highlighter } from './editor-defaults.svelte.js';
 	import { segmentLine, splitLines, paletteVars, type Seg } from './highlight.js';
 	import { resolveLanguage, modelLanguage, type SqlDialect } from './lang.js';
 	import { readTheme, watchTheme, type Theme } from './theme.js';
@@ -18,6 +21,8 @@
 		maxLines,
 		height,
 		follow = $bindable(false),
+		copy = false,
+		highlighter,
 		class: klass,
 		style: userStyle,
 		...rest
@@ -45,6 +50,13 @@
 		 * It turns `false` when the reader scrolls up and `true` again at the bottom, so setting it to `true` jumps to the end. Bindable.
 		 */
 		follow?: boolean;
+		/** Show a Copy button in the corner that puts `code` on the clipboard; "Copied" or "Copy failed" is announced politely. */
+		copy?: boolean;
+		/**
+		 * Which tokenizer colours the code: `lite` is the small built-in one, `monaco` loads Monaco through the registered loader, and `auto` (the default,
+		 * unless `configureCodeEditor({ highlighter })` says otherwise) uses Monaco only when something else has already loaded it, so a read-only block never downloads it.
+		 */
+		highlighter?: Highlighter;
 		class?: ClassValue;
 		style?: string;
 		[attr: string]: unknown;
@@ -95,18 +107,57 @@
 		return watchTheme(el, () => (theme = readTheme(el)));
 	});
 
+	// `auto` colours with the built-in tokenizer, then again with Monaco if an editor loads it later
+	let monacoSeen = $state(isMonacoLoaded());
 	$effect(() => {
-		const text = code, language = lang;
+		const text = code, language = lang, mode = effectiveHighlighter(highlighter, 'auto');
+		if (mode === 'auto' && !monacoSeen) return onMonacoLoaded(() => (monacoSeen = true));
+	});
+	$effect(() => {
+		const text = code, language = lang, mode = effectiveHighlighter(highlighter, 'auto');
+		void monacoSeen;
 		let stale = false;
-		highlightText(text, language).then((segs) => { if (!stale) tokens = { code: text, lang: language, segs }; });
+		highlightText(text, language, mode).then((segs) => { if (!stale) tokens = { code: text, lang: language, segs }; });
 		return () => { stale = true; };
 	});
+
+	let status = $state('');
+	let timer: ReturnType<typeof setTimeout>;
+	onDestroy(() => clearTimeout(timer));
+	async function copyCode() {
+		try {
+			await navigator.clipboard.writeText(code);
+			status = 'Copied';
+		} catch {
+			status = 'Copy failed';
+		}
+		clearTimeout(timer);
+		timer = setTimeout(() => (status = ''), 2000);
+	}
 </script>
 
+{#snippet block()}
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <pre {...rest} bind:this={el} role="region" class={['cb', klass]} class:wrap class:nums={lineNumbers} {style} {onscroll} tabindex="0" aria-label={label}><code>{#each lines as segs, i (i)}<span class="ln">{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="tx">{#each segs as s}<span class={s.role ? `s-${s.role}` : undefined}>{s.text}</span>{/each}{'\n'}</span></span>{/each}</code></pre>
+{/snippet}
+
+{#if copy}
+	<div class="box">
+		{@render block()}
+		<span class="copy">
+			<Tooltip text="Copy code">
+				<Button variant="minimal" size="sm" icon={status === 'Copied' ? 'tick' : 'copy'} aria-label="Copy code" tooltip={false} onclick={copyCode} />
+			</Tooltip>
+		</span>
+		<span class="tr-visually-hidden" role="status" aria-live="polite">{status}</span>
+	</div>
+{:else}
+	{@render block()}
+{/if}
 
 <style>
+	.box { position: relative; }
+	.copy { position: absolute; top: var(--tr-space-1); inset-inline-end: var(--tr-space-1); }
 	.cb {
 		margin: 0; padding: var(--tr-space-3) var(--tr-space-4); overflow: auto; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md);
 		background: var(--code-bg, var(--tr-surface)); color: var(--code-fg, var(--tr-on-surface)); font-family: var(--tr-font-mono); font-size: var(--tr-text-md); line-height: 1.5; tab-size: 4;
