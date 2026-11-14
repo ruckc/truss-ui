@@ -74,7 +74,7 @@ export const meta = {
 	Band: ['Layout', 'A full-width page section on a tonal background (surface, container or primary) that wraps a Container.'],
 	Hero: ['Layout', 'A page-level hero: eyebrow, display-font title, lede, actions and media, left-aligned or centred.'],
 	GridLayout: ['Layout', 'A drag-and-resize tile grid for dashboards: snapping, vertical compaction, responsive columns and a full keyboard move/resize model with live-region announcements.'],
-	SplitPane: ['Layout', 'Two resizable panes by drag or keyboard; nests without double borders.'],
+	SplitPane: ['Layout', 'Two resizable panes by drag or keyboard; nests without double borders. On phones the panes can stack or show one pane at a time (narrow), by CSS alone.'],
 	Shell: ['Layout', 'The application frame: header, collapsible sidebar, resizable aside and status bar, responsive down to a drawer.'],
 	NavLink: ['Navigation', 'A link for navigation bars: aria-current="page" and an active style when current; a plain anchor, so client routers handle it. The inline variant drops the padding for compact link groups such as a footer.'],
 	NavList: ['Navigation', 'A labelled nav landmark wrapping a list of links, horizontal or vertical; the inline variant is for footers.'],

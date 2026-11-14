@@ -464,6 +464,31 @@ describe('BottomNav and Navbar menuHiddenBelow (#181)', () => {
 	});
 });
 
+describe('SplitPane narrow layout on the server (#191)', () => {
+	const pane = async (props) => {
+		const { createRawSnippet } = await vite.ssrLoadModule('svelte');
+		const s = (t) => createRawSnippet(() => ({ render: () => `<div>${t}</div>` }));
+		return ssr(K.SplitPane, { first: s('A'), second: s('B'), ...props }).body;
+	};
+	test('without `narrow` there is no media rule', async () => {
+		const html = await pane({});
+		assert.doesNotMatch(html, /@media/);
+		assert.doesNotMatch(html, /data-sp=/);
+	});
+	test('stack, first and second emit a media rule at NARROW_BREAKPOINT by default, in the first paint', async () => {
+		const stack = await pane({ narrow: 'stack' });
+		assert.match(stack, /@media \(max-width:640px\)\{\.split\[data-sp="[^"]+"\]\{display:flex;flex-direction:column/);
+		assert.match(stack, /class="split[^"]*"[^>]*data-sp="/);
+		assert.match(await pane({ narrow: 'first' }), /\.pane\.second\{display:none\}/);
+		assert.match(await pane({ narrow: 'second' }), /\.pane\.first\{display:none\}/);
+	});
+	test('breakpoint takes a number or a CSS length and cannot break out of the rule', async () => {
+		assert.match(await pane({ narrow: 'stack', breakpoint: 500 }), /max-width:500px/);
+		assert.match(await pane({ narrow: 'stack', breakpoint: '40rem' }), /max-width:40rem/);
+		assert.doesNotMatch(await pane({ narrow: 'stack', breakpoint: '1px){}body{x:y' }), /\}body\{x/);
+	});
+});
+
 describe('form() field spreads and issues on the server (#183)', () => {
 	const issues = [{ message: 'First problem.' }, { message: 'Second.' }];
 	const body = (C, props) => ssr(C, props).body;

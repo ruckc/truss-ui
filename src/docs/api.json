@@ -6352,7 +6352,7 @@
 		"name": "SplitPane",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "Two resizable panes by drag or keyboard; nests without double borders.",
+		"summary": "Two resizable panes by drag or keyboard; nests without double borders. On phones the panes can stack or show one pane at a time (narrow), by CSS alone.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -6442,6 +6442,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "narrow",
+				"type": "'stack' | 'first' | 'second'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at its natural height and without the divider; `'first'` or `'second'` shows only that pane (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width. Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched."
+			},
+			{
+				"name": "breakpoint",
+				"type": "number | string",
+				"required": false,
+				"default": "NARROW_BREAKPOINT",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to `NARROW_BREAKPOINT` (640), the width BottomNav and Navbar swap at."
 			},
 			{
 				"name": "first",

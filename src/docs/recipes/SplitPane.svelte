@@ -8,6 +8,9 @@
   {#snippet first()}<Sidebar />{/snippet}
   {#snippet second()}<Editor />{/snippet}
 </SplitPane>`;
+	const phone = `<!-- below NARROW_BREAKPOINT (640): stack the panes, or show one of them -->
+<SplitPane narrow="stack">...</SplitPane>
+<SplitPane narrow="first" breakpoint={767}>...</SplitPane>`;
 	const remember = `<SplitPane bind:size persist="app.sidebar" collapsible="first" bind:collapsed>
   ...
 </SplitPane>`;
@@ -41,6 +44,15 @@
 	</SplitPane>
 </div>
 <pre><code>{remember}</code></pre>
+
+<h2>Recipe: a phone layout</h2>
+<p>
+	A side-by-side split squeezes both panes on a phone. <code>narrow="stack"</code> puts the panes one above the other in a scrolling column, each at its natural height and without the divider;
+	<code>narrow="first"</code> or <code>"second"</code> shows only that pane (the other stays mounted and keeps its state, so a master pane can swap for a detail pane with an <code>if</code> block in your own code).
+	It applies at or below <code>breakpoint</code>, which defaults to <code>NARROW_BREAKPOINT</code> (640) so it swaps at the same width as BottomNav and Navbar; a number is pixels and a string is any CSS length.
+	The switch is a generated media rule, so the server render has no layout shift. <code>size</code>, <code>collapsed</code> and <code>persist</code> are not changed by it.
+</p>
+<pre><code>{phone}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; height: 160px; }
