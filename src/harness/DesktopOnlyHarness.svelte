@@ -3,7 +3,7 @@
 	import { createRawSnippet } from 'svelte';
 
 	/** gate: `auto` uses the device store's default (`device.compactEditing`); `on` / `off` force `when`. */
-	let { gate = 'auto', what, title, description, summary = false, flags = false }: { gate?: 'auto' | 'on' | 'off'; what?: string; title?: string; description?: string; summary?: boolean; flags?: boolean } = $props();
+	let { gate = 'auto', what, title, description, summary = false, flags = false, attrs = false }: { attrs?: boolean; gate?: 'auto' | 'on' | 'off'; what?: string; title?: string; description?: string; summary?: boolean; flags?: boolean } = $props();
 
 	// children count how often they mount, so a test can prove the gate never mounts them
 	const body = createRawSnippet(() => ({
@@ -20,5 +20,5 @@
 		{/each}
 	</ul>
 {/if}
-<DesktopOnly {what} {title} {description} when={gate === 'auto' ? undefined : gate === 'on'} summary={summary ? sum : undefined}>{@render body()}</DesktopOnly>
+<DesktopOnly {what} {title} {description} when={gate === 'auto' ? undefined : gate === 'on'} summary={summary ? sum : undefined} {...(attrs ? { 'data-testid': 'gate', copyAttrs: { 'data-testid': 'copy' }, shareAttrs: { 'data-testid': 'share' } } : {})}>{@render body()}</DesktopOnly>
 <Toaster />

@@ -31,10 +31,15 @@ const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'C
 type Snap = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
 const snap = (e: KeyboardEvent): Snap => ({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey });
 
-/** Whether keystrokes from this element are text entry. */
+/**
+ * Whether keystrokes from this element are text entry: a text field, a contenteditable, an element with `role="textbox"`,
+ * an EditContext host (`element.editContext`), anything inside a Monaco editor (0.57 types into a
+ * `div.native-edit-context[role=textbox]`, not a textarea), or anything inside an element marked `data-typing`.
+ */
 export function isTyping(t: EventTarget | null): boolean {
 	if (!(t instanceof HTMLElement)) return false;
-	if (t.isContentEditable) return true;
+	if (t.isContentEditable || (t as HTMLElement & { editContext?: unknown }).editContext) return true;
+	if (t.closest('[role="textbox"], .monaco-editor, [data-typing]')) return true;
 	if (t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return true;
 	return t instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image'].includes(t.type);
 }

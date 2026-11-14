@@ -21,6 +21,8 @@
 		item: row,
 		meta,
 		actions,
+		rowAttrs,
+		linkAttrs,
 		bordered = false,
 		dense = false,
 		empty,
@@ -44,6 +46,10 @@
 		meta?: Snippet<[item: T, index: number]>;
 		/** Trailing controls per row, outside the link. Name each one after the row. */
 		actions?: Snippet<[item: T, index: number]>;
+		/** Attributes per row's `<li>` (`data-testid`, ...). Return nothing for a row with none. */
+		rowAttrs?: (item: T, index: number) => Omit<HTMLAttributes<HTMLLIElement>, 'children'> | undefined;
+		/** Attributes per row's main link or button (or static text). */
+		linkAttrs?: (item: T, index: number) => Record<string, unknown> | undefined;
 		/** An outline around the list and dividers between rows. */
 		bordered?: boolean;
 		/** Rows exactly `--tr-row-h` high, with tighter padding. */
@@ -68,13 +74,15 @@
 		{#each items as it, i (getKey(it))}
 			{@const key = getKey(it)}
 			{@const to = href?.(it, i)}
-			<li data-interactive={!!to || !!onselect}>
+			{@const ra = rowAttrs?.(it, i)}
+			{@const la = linkAttrs?.(it, i)}
+			<li {...ra} data-interactive={!!to || !!onselect}>
 				{#if to}
-					<a class="main" href={to} onclick={() => onselect?.(key, it)}>{@render body(it, i)}</a>
+					<a {...la} class="main" href={to} onclick={() => onselect?.(key, it)}>{@render body(it, i)}</a>
 				{:else if onselect}
-					<button type="button" class="main" onclick={() => onselect(key, it)}>{@render body(it, i)}</button>
+					<button type="button" {...la} class="main" onclick={() => onselect(key, it)}>{@render body(it, i)}</button>
 				{:else}
-					<div class="main">{@render body(it, i)}</div>
+					<div {...la} class="main">{@render body(it, i)}</div>
 				{/if}
 				{#if actions}<span class="acts">{@render actions(it, i)}</span>{/if}
 			</li>
