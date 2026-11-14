@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-markdown",
-	"version": "1.33.1",
+	"version": "1.34.0",
 	"description": "A safe Markdown renderer for Truss UI: a typed AST rendered with Svelte components, never HTML strings",
 	"type": "module",
 	"license": "MIT",

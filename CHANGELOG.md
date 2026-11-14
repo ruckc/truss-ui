@@ -1,3 +1,9 @@
+## [1.34.0](https://github.com/ruckc/truss-ui/compare/v1.33.1...v1.34.0) (2026-11-13)
+
+### Features
+
+* MenuButton trigger, Menu header entry, Card media placeholder, auto tooltips on icon-only buttons and new icons (closes [#190](https://github.com/ruckc/truss-ui/issues/190)) ([fd1a26d](https://github.com/ruckc/truss-ui/commit/fd1a26d2f91c2a83e85788dafa73d298e9cff732))
+
 ## [1.33.1](https://github.com/ruckc/truss-ui/compare/v1.33.0...v1.33.1) (2026-11-13)
 
 ### Bug Fixes
