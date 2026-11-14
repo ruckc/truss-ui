@@ -1,0 +1,69 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import PageHeader from './PageHeader.svelte';
+	import type { IconSource } from '../types.js';
+
+	/**
+	 * An app page: a `PageHeader` over one body. It fills its parent (Shell's `main`, which scrolls and is `position: relative`):
+	 * the header stays put and the body takes the rest.
+	 *
+	 * The body is a padded, scrolling column with a `--tr-space-4` gap (`--tr-space-3` on phones); children keep their natural height.
+	 * With `fill` it has no padding and does not scroll: its children size themselves (a split pane, an editor, a table that
+	 * scrolls on its own) and should use `flex: 1; min-height: 0` or `height: 100%`.
+	 * Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page.
+	 */
+	let {
+		title,
+		subtitle,
+		icon,
+		compact = false,
+		fill = false,
+		level = 1,
+		meta,
+		actions,
+		toolbar,
+		class: klass = '',
+		children,
+		...rest
+	}: {
+		title: string;
+		subtitle?: string;
+		/** Drawn in a 36px tonal tile (28px when `compact`). */
+		icon?: IconSource;
+		/** Editor variant: title, toolbar and actions on one row. */
+		compact?: boolean;
+		/** Body with no padding and no scroll; the children size themselves. */
+		fill?: boolean;
+		level?: 1 | 2 | 3 | 4 | 5 | 6;
+		meta?: Snippet;
+		actions?: Snippet;
+		toolbar?: Snippet;
+		class?: string;
+		children?: Snippet;
+	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'title'> = $props();
+
+	const split = $derived.by(() => {
+		const data: Record<string, unknown> = {};
+		const root: Record<string, unknown> = {};
+		for (const [k, v] of Object.entries(rest)) (k.startsWith('data-') ? data : root)[k] = v;
+		return { data, root };
+	});
+</script>
+
+<div class="page {klass}" {...split.root}>
+	<PageHeader {title} {subtitle} {icon} {compact} {level} {meta} {actions} {toolbar} {...split.data} />
+	<div class="body" data-fill={fill}>{@render children?.()}</div>
+</div>
+
+<style>
+	.page { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+	.body { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; gap: var(--tr-space-4); padding: var(--tr-space-4); overflow: auto; }
+	.body > :global(*) { flex-shrink: 0; }
+	.body[data-fill='true'] { gap: 0; padding: 0; overflow: hidden; }
+	.body[data-fill='true'] > :global(*) { flex-shrink: 1; }
+	@media (max-width: 639px) {
+		.body { gap: var(--tr-space-3); padding: var(--tr-space-3); }
+		.body[data-fill='true'] { gap: 0; padding: 0; }
+	}
+</style>

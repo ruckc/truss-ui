@@ -5704,6 +5704,46 @@
 		"source": "src/lib/components/Hero.svelte"
 	},
 	{
+		"name": "IconTile",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A 36px (or 28px) tonal rounded square holding an icon: the lead of a page header or a side panel title.",
+		"notes": "A rounded tonal square holding an icon: the lead of a page header or a side panel's title. Decorative (`aria-hidden`); the title next to it names the content.",
+		"extends": [],
+		"props": [
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon to show."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`md` is a 36px tile, `sm` a 28px one."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/IconTile.svelte"
+	},
+	{
 		"name": "Navbar",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
@@ -5881,6 +5921,215 @@
 			}
 		],
 		"source": "src/lib/components/Navbar.svelte"
+	},
+	{
+		"name": "Page",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "An app page for Shell's main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.",
+		"notes": "An app page: a `PageHeader` over one body. It fills its parent (Shell's `main`, which scrolls and is `position: relative`): the header stays put and the body takes the rest. The body is a padded, scrolling column with a `--tr-space-4` gap (`--tr-space-3` on phones); children keep their natural height. With `fill` it has no padding and does not scroll: its children size themselves (a split pane, an editor, a table that scrolls on its own) and should use `flex: 1; min-height: 0` or `height: 100%`. Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page.",
+		"extends": [],
+		"props": [
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the title."
+			},
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Drawn in a 36px tonal tile (28px when `compact`)."
+			},
+			{
+				"name": "compact",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Editor variant: title, toolbar and actions on one row."
+			},
+			{
+				"name": "fill",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Body with no padding and no scroll; the children size themselves."
+			},
+			{
+				"name": "level",
+				"type": "1 | 2 | 3 | 4 | 5 | 6",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "meta",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "actions",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Action buttons, as a Svelte snippet."
+			},
+			{
+				"name": "toolbar",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Extra controls, as a Svelte snippet."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Page.svelte"
+	},
+	{
+		"name": "PageHeader",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "The header of an app page, usable on its own: an icon tile, a real heading, a subtitle, inline meta, right-aligned actions and a toolbar row; compact puts title, toolbar and actions on one truncating row. Reflows by container width.",
+		"notes": "The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges), right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body. It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element. The heading level defaults to 1: use 2 when the page sits under another h1.",
+		"extends": [],
+		"props": [
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A context line under the title (the repository and branch, say)."
+			},
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Drawn in a 36px tonal tile (28px when `compact`)."
+			},
+			{
+				"name": "compact",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "One row: tile, title, toolbar and actions; no subtitle line."
+			},
+			{
+				"name": "level",
+				"type": "1 | 2 | 3 | 4 | 5 | 6",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "meta",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Inline content after the title: status badges, a count."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Right-aligned controls."
+			},
+			{
+				"name": "toolbar",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "A row under the title (compact: beside it): tabs, filters. Give it its own accessible name."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/PageHeader.svelte"
 	},
 	{
 		"name": "Panel",

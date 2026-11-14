@@ -61,6 +61,9 @@ export const meta = {
 	// Layout
 	Card: ['Layout', 'A composable surface: media, header, body, footer and actions; can be a link (with valid inner actions) or a button.'],
 	Panel: ['Layout', 'A card with a titled header, actions, and optional collapsing. Formerly Section, which remains as a deprecated alias.'],
+	Page: ['Layout', 'An app page for Shell\'s main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.'],
+	PageHeader: ['Layout', 'The header of an app page, usable on its own: an icon tile, a real heading, a subtitle, inline meta, right-aligned actions and a toolbar row; compact puts title, toolbar and actions on one truncating row. Reflows by container width.'],
+	IconTile: ['Layout', 'A 36px (or 28px) tonal rounded square holding an icon: the lead of a page header or a side panel title.'],
 	FloatingPanel: ['Layout', 'A translucent panel floated over a full-bleed canvas at a corner: stacks with measured offsets, can fade while the pointer is in the centre (kept on hover, drag and focus), and tucks away with a touch toggle.'],
 	Accordion: ['Layout', 'Stacked collapsible panels, single or multiple open.'],
 	Divider: ['Layout', 'A horizontal or vertical rule, optionally labelled.'],

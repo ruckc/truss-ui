@@ -583,3 +583,25 @@ describe('MenuButton trigger, Menu header, Card placeholder, tooltips and icons 
 		assert.notEqual(body('cart-plus'), body('cart'));
 	});
 });
+
+describe('Page, PageHeader, IconTile on the server (#203)', () => {
+	test('Page renders the header, heading with data-testid and a body; fill is reflected', () => {
+		const html = mk('Page', { icon: true, subtitle: true, meta: true, actions: true, toolbar: true, compact: false, fill: false });
+		assert.match(html, /<header class="ph[^"]*"/);
+		assert.match(html, /<h1[^>]*data-testid="page-title"[^>]*>Datasets(<!---->)?<\/h1>/);
+		assert.match(html, /class="tile/);
+		assert.match(html, /acme \/ main/);
+		assert.match(html, /data-fill="false"/);
+		assert.match(mk('Page', { fill: true }), /data-fill="true"/);
+		assert.match(mk('Page', { level: 2 }), /<h2/);
+	});
+	test('compact PageHeader drops the subtitle and uses the small tile', () => {
+		const html = mk('PageHeader', { compact: true, icon: true, subtitle: true, toolbar: true });
+		assert.doesNotMatch(html, /class="sub[ "]/);
+		assert.match(html, /data-size="sm"/);
+		assert.match(html, /data-compact="true"/);
+	});
+	test('IconTile is decorative', () => {
+		assert.match(mk('IconTile', { size: 'sm' }), /aria-hidden="true"/);
+	});
+});
