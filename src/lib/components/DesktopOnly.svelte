@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import EmptyState from './EmptyState.svelte';
 	import Button from './Button.svelte';
 	import { device } from '../device.svelte.js';
@@ -11,7 +12,10 @@
 		title,
 		description = 'Open this page on a computer or a larger tablet to use it.',
 		children,
-		summary
+		summary,
+		copyAttrs,
+		shareAttrs,
+		...rest
 	}: {
 		/** What needs the larger screen, as a sentence subject: `"The SQL workbench"` gives "The SQL workbench needs a larger screen". */
 		what?: string;
@@ -28,7 +32,11 @@
 		children: Snippet;
 		/** An optional cheap, read-only view (a CodeBlock, an image) shown under the message while the gate is closed. */
 		summary?: Snippet;
-	} = $props();
+		/** Attributes for the Copy link button (`data-testid`, ...). */
+		copyAttrs?: Omit<HTMLButtonAttributes, 'children'>;
+		/** Attributes for the Share button. */
+		shareAttrs?: Omit<HTMLButtonAttributes, 'children'>;
+	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'title'> = $props();
 
 	// unset `when`: decided by the device store once it has read the browser; until then neither the gate nor the children
 	const closed = $derived(when ?? (device.settled ? device.compactEditing : undefined));
@@ -57,11 +65,11 @@
 </script>
 
 {#if closed}
-	<div class="gate" data-desktop-only>
+	<div {...rest} class={['gate', rest.class]} data-desktop-only>
 		<EmptyState title={title ?? `${what} needs a larger screen`} {description} icon="info">
 			{#snippet actions()}
-				<Button variant="outlined" icon="link" onclick={copyLink}>Copy link</Button>
-				<span hidden={!canShare}><Button variant="outlined" icon="share" onclick={share}>Share</Button></span>
+				<Button variant="outlined" icon="link" onclick={copyLink} {...copyAttrs}>Copy link</Button>
+				<span hidden={!canShare}><Button variant="outlined" icon="share" onclick={share} {...shareAttrs}>Share</Button></span>
 			{/snippet}
 		</EmptyState>
 		{#if summary}<div class="summary">{@render summary()}</div>{/if}

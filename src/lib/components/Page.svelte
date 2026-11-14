@@ -11,7 +11,7 @@
 	 * The body is a padded, scrolling column with a `--tr-space-4` gap (`--tr-space-3` on phones); children keep their natural height.
 	 * With `fill` it has no padding and does not scroll: its children size themselves (a split pane, an editor, a table that
 	 * scrolls on its own) and should use `flex: 1; min-height: 0` or `height: 100%`.
-	 * Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page.
+	 * Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page. `headerAttrs` and `bodyAttrs` put attributes (a `data-testid`) on the `<header>` and the scrolling body.
 	 */
 	let {
 		title,
@@ -23,6 +23,8 @@
 		meta,
 		actions,
 		toolbar,
+		headerAttrs,
+		bodyAttrs,
 		class: klass = '',
 		children,
 		...rest
@@ -39,6 +41,10 @@
 		meta?: Snippet;
 		actions?: Snippet;
 		toolbar?: Snippet;
+		/** Attributes for the header's `<header>` element. */
+		headerAttrs?: Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'>;
+		/** Attributes for the body `<div>` (`data-testid`, `aria-label`, ...). */
+		bodyAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 		class?: string;
 		children?: Snippet;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'title'> = $props();
@@ -52,8 +58,8 @@
 </script>
 
 <div class="page {klass}" {...split.root}>
-	<PageHeader {title} {subtitle} {icon} {compact} {level} {meta} {actions} {toolbar} {...split.data} />
-	<div class="body" data-fill={fill}>{@render children?.()}</div>
+	<PageHeader {title} {subtitle} {icon} {compact} {level} {meta} {actions} {toolbar} {headerAttrs} {...split.data} />
+	<div {...bodyAttrs} class={['body', bodyAttrs?.class]} data-fill={fill}>{@render children?.()}</div>
 </div>
 
 <style>
