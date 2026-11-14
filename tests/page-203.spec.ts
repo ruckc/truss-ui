@@ -35,8 +35,21 @@ if (wanted('Page'))
 			await h.mount('Page', {}, { props: { 'aria-label': 'Datasets page', class: 'extra' } });
 			await expect(h.stage.locator('.page.extra')).toHaveAttribute('aria-label', 'Datasets page');
 			await expect(h.stage.getByTestId('page-title')).toHaveCount(1);
-			await h.mount('PageHeader', {}, { props: { 'aria-label': 'Hdr', class: 'extra' } });
+			await h.mount('PageHeader', { icon: true }, { props: { 'aria-label': 'Hdr', class: 'extra' } });
 			await expect(h.stage.locator('header.extra')).toHaveAttribute('aria-label', 'Hdr');
+		});
+
+		test('a Page without children has an empty body; IconTile takes a class and attributes', async ({ h }) => {
+			await h.mount('Page', {}, { omit: ['children'] });
+			await expect(h.stage.locator('.body')).toBeEmpty();
+			await h.mount('IconTile', {}, { props: { class: 'extra', 'data-testid': 'tile' } });
+			await expect(h.stage.getByTestId('tile')).toHaveClass(/extra/);
+			await h.mount('IconTile', {}, { props: { class: null, 'data-testid': 'tile' } });
+			await expect(h.stage.getByTestId('tile')).toHaveClass(/^tile /);
+			await h.mount('PageHeader', {}, { props: { class: null } });
+			await expect(h.stage.locator('header.ph')).toHaveCount(1);
+			await h.mount('Page', {}, { props: { class: null } });
+			await expect(h.stage.locator('.page')).toHaveCount(1);
 		});
 
 		test('level changes the heading element', async ({ h }) => {
