@@ -26,6 +26,7 @@ import BottomNavShellHarness from './BottomNavShellHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
 import ToolbarHarness from './ToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
+import DesktopOnlyHarness from './DesktopOnlyHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import FormDialogHarness from './FormDialogHarness.svelte';
 import PaletteLabHarness from './PaletteLabHarness.svelte';
@@ -541,6 +542,7 @@ export const builders: Record<string, Builder> = {
 	EmptyState: { component: K.EmptyState, props: (c) => clean({ title: 'Nothing here', icon: c.iconKind ? iconSrc(true, c.iconKind, 'search') : opt(c.icon), intent: c.intent, description: c.description ? 'Try something else.' : undefined, actions: c.actions ? html('<button type="button">Create</button>') : undefined }) },
 	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
 	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, size: c.size }), settle: 80 },
+	DesktopOnly: { component: DesktopOnlyHarness, props: (c) => clean({ gate: c.gate, what: opt(c.what), title: c.title, description: c.description, summary: c.summary, flags: c.flags }) },
 	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count, nav: c.nav, dialog: c.dialog }), settle: 30 },
 
 	// ───────────── visualisation

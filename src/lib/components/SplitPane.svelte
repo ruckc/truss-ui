@@ -2,6 +2,7 @@
 	import { getContext, setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Icon from '../icons/Icon.svelte';
+	import { NARROW_BREAKPOINT } from '../breakpoints.js';
 
 	type Len = number | string;
 	type Unit = 'px' | '%';
@@ -16,6 +17,8 @@
 		collapsible,
 		collapsed = $bindable(false),
 		label = 'Resize panes',
+		narrow,
+		breakpoint = NARROW_BREAKPOINT,
 		first,
 		second
 	}: {
@@ -36,6 +39,14 @@
 		/** Whether the collapsible pane is collapsed. The size is kept, so expanding restores it. */
 		collapsed?: boolean;
 		label?: string;
+		/**
+		 * Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at its natural height and without the divider;
+		 * `'first'` or `'second'` shows only that pane (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width.
+		 * Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched.
+		 */
+		narrow?: 'stack' | 'first' | 'second';
+		/** Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to `NARROW_BREAKPOINT` (640), the width BottomNav and Navbar swap at. */
+		breakpoint?: number | string;
 		first: Snippet;
 		second: Snippet;
 	} = $props();
@@ -43,6 +54,18 @@
 	// Nested inside another SplitPane: drop our own frame so panes don't double up borders/corners.
 	const nested = getContext<boolean>('tr-split') === true;
 	setContext('tr-split', true);
+
+	const uid = $props.id();
+	// the server cannot know the viewport, so the phone layout is a generated media rule (anything that could end it early is stripped from the length)
+	const rule = $derived.by(() => {
+		if (!narrow) return '';
+		const w = (typeof breakpoint === 'number' ? `${breakpoint}px` : String(breakpoint)).replace(/[^\w.%()+*/ -]/g, '');
+		const n = `.split[data-sp="${uid}"]`;
+		const body = narrow === 'stack'
+			? `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.pane{flex:none;overflow:visible}${n}>.divider{display:none}`
+			: `${n}{display:block;overflow:auto}${n}>.divider,${n}>.pane.${narrow === 'first' ? 'second' : 'first'}{display:none}`;
+		return `@media (max-width:${w}){${body}}`;
+	});
 
 	const initial = untrack(() => size);
 	let root: HTMLDivElement;
@@ -151,7 +174,8 @@
 	const toggleLabel = $derived(`${shut ? 'Expand' : 'Collapse'} ${collapsible === 'second' ? 'second' : 'first'} pane`);
 </script>
 
-<div class="split" bind:this={root} data-orientation={orientation} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} style:--size={css}>
+{#if rule}<svelte:element this={'style'}>{rule}</svelte:element>{/if}
+<div class="split" bind:this={root} data-sp={narrow ? uid : undefined} data-orientation={orientation} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} style:--size={css}>
 	<div class="pane first" inert={shut && collapsible === 'first'}>{@render first()}</div>
 	<div class="divider">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->

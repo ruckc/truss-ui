@@ -6580,7 +6580,7 @@
 		"name": "Sidebar",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. Extra attributes go to the nav element.",
+		"summary": "Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. The collapse button can be hidden (collapsible), and it is hidden automatically in the narrow-layout drawer of a Shell. Extra attributes go to the nav element.",
 		"notes": "Extra attributes (`data-testid`, `title`, ...) spread onto the item's link or button.",
 		"extends": [],
 		"props": [
@@ -6621,6 +6621,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "collapsible",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the collapse button at the bottom. `false` hides it (the `collapsed` state still applies, so a fixed icon rail is possible). Inside a Shell's narrow-layout drawer it is hidden automatically: the drawer is always expanded."
 			}
 		],
 		"source": "src/lib/components/Sidebar.svelte"
@@ -6670,7 +6680,7 @@
 		"name": "SplitPane",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "Two resizable panes by drag or keyboard; nests without double borders.",
+		"summary": "Two resizable panes by drag or keyboard; nests without double borders. On phones the panes can stack or show one pane at a time (narrow), by CSS alone.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -6760,6 +6770,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "narrow",
+				"type": "'stack' | 'first' | 'second'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at its natural height and without the divider; `'first'` or `'second'` shows only that pane (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width. Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched."
+			},
+			{
+				"name": "breakpoint",
+				"type": "number | string",
+				"required": false,
+				"default": "NARROW_BREAKPOINT",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to `NARROW_BREAKPOINT` (640), the width BottomNav and Navbar swap at."
 			},
 			{
 				"name": "first",
@@ -8574,7 +8603,7 @@
 		"name": "Tooltip",
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
-		"summary": "A hover and focus hint that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.",
+		"summary": "A hover and focus hint (never opened by a tap on a touch screen) that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -8623,7 +8652,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "ms before showing on hover (focus shows immediately)."
+				"doc": "ms before showing on hover (focus shows immediately). A tap on a touch screen never opens the tip; keyboard focus still does."
 			},
 			{
 				"name": "block",
@@ -10504,6 +10533,73 @@
 			}
 		],
 		"source": "src/lib/components/Callout.svelte"
+	},
+	{
+		"name": "DesktopOnly",
+		"package": "@ruckc/truss-ui",
+		"category": "Feedback",
+		"summary": "A gate for complex editors on phones and small touch tablets: while the screen is unsupported (device.compactEditing by default) it never mounts its children, so heavy bundles are not loaded, and shows a larger-screen message with Copy link and Share (where the browser has it) and an optional read-only summary.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "what",
+				"type": "string",
+				"required": false,
+				"default": "'This'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What needs the larger screen, as a sentence subject: `\"The SQL workbench\"` gives \"The SQL workbench needs a larger screen\"."
+			},
+			{
+				"name": "when",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the gate is closed (the screen is unsupported). While it is true the children are never mounted, so heavy bundles (a code editor) are not loaded. Unset, it follows `device.compactEditing`, and the children wait for the device to settle (right after hydration): the server and the first client render show nothing in their place, so a phone never mounts them even briefly."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the whole heading (`what` is then ignored)."
+			},
+			{
+				"name": "description",
+				"type": "string",
+				"required": false,
+				"default": "'Open this page on a computer or a larger tablet to use it.'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The sentence under the heading."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The desktop content. Not mounted while `when` is true."
+			},
+			{
+				"name": "summary",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "An optional cheap, read-only view (a CodeBlock, an image) shown under the message while the gate is closed."
+			}
+		],
+		"source": "src/lib/components/DesktopOnly.svelte"
 	},
 	{
 		"name": "EmptyState",

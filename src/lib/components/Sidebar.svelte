@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import Badge from './Badge.svelte';
@@ -27,9 +28,17 @@
 		active = $bindable(),
 		collapsed = $bindable(false),
 		label = 'Primary',
+		collapsible = true,
 		class: klass,
 		...rest
-	}: { items: Entry[]; active?: string; collapsed?: boolean; label?: string } & Omit<HTMLAttributes<HTMLElement>, 'children'> = $props();
+	}: { items: Entry[]; active?: string; collapsed?: boolean; label?: string;
+		/** Show the collapse button at the bottom. `false` hides it (the `collapsed` state still applies, so a fixed icon rail is possible). Inside a Shell's narrow-layout drawer it is hidden automatically: the drawer is always expanded. */
+		collapsible?: boolean;
+	} & Omit<HTMLAttributes<HTMLElement>, 'children'> = $props();
+
+	// Shell shares whether the sidebar is currently in its narrow-layout drawer
+	const shell = getContext<{ readonly drawer: boolean } | undefined>('tr-shell');
+	const showToggle = $derived(collapsible && !shell?.drawer);
 
 	let expanded = $state<string[]>([]);
 	const uid = $props.id();
@@ -78,9 +87,11 @@
 			{/if}
 		{/each}
 	</ul>
-	<button type="button" class="collapse" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onclick={() => (collapsed = !collapsed)}>
-		<Icon name={collapsed ? 'chevrons-right' : 'chevrons-left'} />{#if !collapsed}<span>Collapse</span>{/if}
-	</button>
+	{#if showToggle}
+		<button type="button" class="collapse" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onclick={() => (collapsed = !collapsed)}>
+			<Icon name={collapsed ? 'chevrons-right' : 'chevrons-left'} />{#if !collapsed}<span>Collapse</span>{/if}
+		</button>
+	{/if}
 </nav>
 
 <style>

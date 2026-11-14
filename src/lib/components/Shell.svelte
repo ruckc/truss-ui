@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Drawer from './Drawer.svelte';
 	import SkipLink from './SkipLink.svelte';
@@ -102,6 +102,8 @@
 
 	const clampW = (n: number) => Math.min(720, Math.max(240, n));
 	let narrow = $state(false);
+	// a Sidebar reads this: below `breakpoint` it lives in an always-expanded drawer, so its collapse button is hidden
+	setContext('tr-shell', { get drawer() { return narrow; } });
 	/** Drawer mode closed the aside on narrowing; reopen it on widening. */
 	let reopenAside = false;
 	$effect(() => {

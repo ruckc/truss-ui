@@ -3,6 +3,7 @@
 	import TooltipTip from './TooltipTip.svelte';
 	import { ariaKeyShortcuts } from '../keys.js';
 	import { consumeEscape } from '../popover.js';
+	import { touchGuard } from '../tip.js';
 
 	let {
 		text,
@@ -20,7 +21,7 @@
 		/** A key combination (`mod+k`, `g h`) shown as keys inside the tip, so it is part of the accessible description. `mod` is ⌘ on Apple platforms and Ctrl elsewhere. */
 		shortcut?: string;
 		placement?: 'top' | 'bottom' | 'left' | 'right';
-		/** ms before showing on hover (focus shows immediately). */
+		/** ms before showing on hover (focus shows immediately). A tap on a touch screen never opens the tip; keyboard focus still does. */
 		delay?: number;
 		/** Fill the width of the container (a full-width menu row) instead of shrinking to the content. */
 		block?: boolean;
@@ -35,6 +36,8 @@
 	const show = (now = false) => { clearTimeout(timer); timer = setTimeout(() => (open = true), now ? 0 : delay); };
 	const hide = () => { clearTimeout(timer); open = false; };
 	$effect(() => () => clearTimeout(timer));
+	// a tap on a touch screen emulates hover and focuses the control; the tip would cover what the tap did, so touch never opens it
+	const touch = touchGuard();
 
 	// expose the shortcut to assistive tech on the wrapped control
 	$effect(() => {
@@ -46,10 +49,10 @@
 	});
 </script>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) { consumeEscape(e); hide(); } }} />
+<svelte:window onkeydown={(e) => { touch.key(); if (e.key === 'Escape' && open) { consumeEscape(e); hide(); } }} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<span class="host" bind:this={host} onpointerenter={() => show()} onpointerleave={hide} onfocusin={() => show(true)} onfocusout={hide} onpointerdown={hide} aria-describedby={open ? id : undefined} data-block={block || undefined}>
+<span class="host" bind:this={host} onpointerenter={(e) => { if (!touch.ignores(e)) show(); }} onpointerleave={hide} onfocusin={() => { if (!touch.ignores()) show(true); }} onfocusout={hide} onpointerdown={(e) => { touch.down(e); hide(); }} aria-describedby={open ? id : undefined} data-block={block || undefined}>
 	{@render children()}
 </span>
 {#if open}

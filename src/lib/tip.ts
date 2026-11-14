@@ -3,7 +3,24 @@ import TooltipTip from './components/TooltipTip.svelte';
 import { consumeEscape } from './popover.js';
 
 /**
- * Shows a TooltipTip beside `node` on hover (after a delay) and focus (at once), hides it on leave, blur, press and Escape.
+ * Tracks whether the last pointer press was a touch. A tap emulates hover and moves focus to the control, which would open a hint that covers
+ * what the tap just did (and shortcut hints mean nothing on a phone), so a tooltip ignores touch-sourced hover and focus. A key press, or a mouse or pen press,
+ * clears it again: a keyboard user on a touch screen still gets the hint on focus.
+ */
+export function touchGuard() {
+	let touched = false;
+	return {
+		/** A `pointerdown`: remembers whether it was a touch. */
+		down: (e: PointerEvent) => { touched = e.pointerType === 'touch'; },
+		/** Any key press. */
+		key: () => { touched = false; },
+		/** Whether hover or focus should be ignored right now (`e` is the `pointerenter` event, when that is what fired). */
+		ignores: (e?: PointerEvent) => touched || e?.pointerType === 'touch'
+	};
+}
+
+/**
+ * Shows a TooltipTip beside `node` on hover (after a delay) and focus (at once), hides it on leave, blur, press and Escape. Touch taps never open it (see `touchGuard`).
  * The tip is mounted into <body> (or the enclosing <dialog>, which sits in the top layer) instead of wrapping the node, so the
  * node keeps its place in the DOM (a direct child of ButtonGroup, say). Returns the cleanup.
  *
@@ -18,6 +35,7 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 	let tip: ReturnType<typeof mount> | undefined;
 	let before: string | null = null;
 	let describing = false;
+	const touch = touchGuard();
 	const show = (now: boolean) => {
 		clearTimeout(timer);
 		timer = setTimeout(() => {
@@ -42,11 +60,13 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 		if (!describing) return;
 		if (before) node.setAttribute('aria-describedby', before); else node.removeAttribute('aria-describedby');
 	};
-	const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && tip) { if (!o.keepEscape) consumeEscape(e); hide(); } };
-	const enter = () => show(false), focus = () => show(true);
+	const esc = (e: KeyboardEvent) => { touch.key(); if (e.key === 'Escape' && tip) { if (!o.keepEscape) consumeEscape(e); hide(); } };
+	const enter = (e: PointerEvent) => { if (!touch.ignores(e)) show(false); };
+	const focus = () => { if (!touch.ignores()) show(true); };
+	const down = (e: PointerEvent) => { touch.down(e); hide(); };
 	node.addEventListener('pointerenter', enter);
 	node.addEventListener('pointerleave', hide);
-	node.addEventListener('pointerdown', hide);
+	node.addEventListener('pointerdown', down);
 	node.addEventListener('focusin', focus);
 	node.addEventListener('focusout', hide);
 	addEventListener('keydown', esc);
@@ -54,7 +74,7 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 		hide();
 		node.removeEventListener('pointerenter', enter);
 		node.removeEventListener('pointerleave', hide);
-		node.removeEventListener('pointerdown', hide);
+		node.removeEventListener('pointerdown', down);
 		node.removeEventListener('focusin', focus);
 		node.removeEventListener('focusout', hide);
 		removeEventListener('keydown', esc);

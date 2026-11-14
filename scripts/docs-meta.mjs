@@ -77,7 +77,7 @@ export const meta = {
 	Band: ['Layout', 'A full-width page section on a tonal background (surface, container or primary) that wraps a Container.'],
 	Hero: ['Layout', 'A page-level hero: eyebrow, display-font title, lede, actions and media, left-aligned or centred.'],
 	GridLayout: ['Layout', 'A drag-and-resize tile grid for dashboards: snapping, vertical compaction, responsive columns and a full keyboard move/resize model with live-region announcements.'],
-	SplitPane: ['Layout', 'Two resizable panes by drag or keyboard; nests without double borders.'],
+	SplitPane: ['Layout', 'Two resizable panes by drag or keyboard; nests without double borders. On phones the panes can stack or show one pane at a time (narrow), by CSS alone.'],
 	Shell: ['Layout', 'The application frame: header, collapsible sidebar, resizable aside and status bar, responsive down to a drawer.'],
 	NavLink: ['Navigation', 'A link for navigation bars: aria-current="page" and an active style when current; a plain anchor, so client routers handle it. The inline variant drops the padding for compact link groups such as a footer.'],
 	NavList: ['Navigation', 'A labelled nav landmark wrapping a list of links, horizontal or vertical; the inline variant is for footers.'],
@@ -85,7 +85,7 @@ export const meta = {
 	SkipLink: ['Layout', 'A link, hidden until focused, that jumps keyboard users past repeated chrome to the main content (the target needs tabindex="-1").'],
 	BottomNav: ['Navigation', 'A fixed bottom tab bar for phones: icon and label destinations in a nav landmark with aria-current, 44px targets and safe-area padding. Shown below a breakpoint by CSS alone (no layout shift on the server render) and publishes its height as --tr-bottomnav-h so content and Shell are not hidden behind it.'],
 	Navbar: ['Layout', 'A top bar with a brand (optionally a home link), start, centre and end regions and a collapsible menu; optionally aligned to the Container width; menuHiddenBelow drops the menu and its button on phones when a BottomNav takes over. Extra attributes go to the header; startAttrs, centerAttrs and endAttrs go to the regions.'],
-	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. Extra attributes go to the nav element.'],
+	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. The collapse button can be hidden (collapsible), and it is hidden automatically in the narrow-layout drawer of a Shell. Extra attributes go to the nav element.'],
 
 	// Navigation
 	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
@@ -101,7 +101,7 @@ export const meta = {
 	Drawer: ['Overlays', 'A modal panel sliding from the left, right or bottom.'],
 	Popover: ['Overlays', 'The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.'],
 	FloatingTip: ['Overlays', 'A controlled tooltip that follows the pointer inside a container: for canvas and SVG marks, map features and any hover target you cannot wrap in a Tooltip. It flips at the container edges and never takes pointer events.'],
-	Tooltip: ['Overlays', 'A hover and focus hint that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.'],
+	Tooltip: ['Overlays', 'A hover and focus hint (never opened by a tap on a touch screen) that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.'],
 	Kbd: ['Overlays', 'Renders a key combination (mod+shift+p) as one kbd per key, with Cmd on Apple platforms and Ctrl elsewhere.'],
 	CommandPalette: ['Overlays', 'A modal fuzzy finder over registered commands and async providers, with groups, recents and full keyboard support.'],
 	CommandPaletteTrigger: ['Overlays', 'A search-field-looking button that opens a CommandPalette (bind:open) and shows its shortcut; collapses to an icon-only button on narrow screens.'],
@@ -143,6 +143,7 @@ export const meta = {
 	Spinner: ['Feedback', 'Indeterminate or determinate circular progress.'],
 	ProgressBar: ['Feedback', 'A linear progress bar, determinate or indeterminate.'],
 	Skeleton: ['Feedback', 'Shimmering placeholders for text, blocks and avatars, plus table, tree, card and page-header layout presets.'],
+	DesktopOnly: ['Feedback', 'A gate for complex editors on phones and small touch tablets: while the screen is unsupported (device.compactEditing by default) it never mounts its children, so heavy bundles are not loaded, and shows a larger-screen message with Copy link and Share (where the browser has it) and an optional read-only summary.'],
 	EmptyState: ['Feedback', 'A friendly “nothing here” with icon and actions.'],
 
 	// Chat
