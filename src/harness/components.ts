@@ -36,6 +36,7 @@ import InputGroupHarness from './InputGroupHarness.svelte';
 import FloatingPanelHarness from './FloatingPanelHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
+import DndHarness from './DndHarness.svelte';
 import PanelFlexHarness from './PanelFlexHarness.svelte';
 import DataTableResizeHarness from './DataTableResizeHarness.svelte';
 import DataTableHeaderHarness from './DataTableHeaderHarness.svelte';
@@ -429,6 +430,7 @@ export const builders: Record<string, Builder> = {
 	DataTableResize: { component: DataTableResizeHarness, props: (c) => clean({ host: c.host, virtual: c.virtual, count: c.count, wide: c.wide, pagination: c.pagination, persist: c.persist, seed: c.seed }), settle: 30 },
 	PanelFlex: { component: PanelFlexHarness, props: () => ({}), settle: 30 },
 	ScreenFlex: { component: ScreenFlexHarness, props: (c) => clean({ collapsible: c.collapsible, minHeight0: c.minHeight0 }), settle: 400 },
+	Dnd: { component: DndHarness, props: (c) => clean({ menu: c.menu, tree: c.tree, table: c.table, rowDrop: c.rowDrop, customPayload: c.customPayload }), settle: 30 },
 	DataTableOps: { component: DataTableOpsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, pagination: c.pagination, selectable: c.selectable, loading: c.loading, stale: c.stale, menu: c.menu, cancel: c.cancel, showStatus: c.showStatus }), settle: 30 },
 	Table: {
 		component: TableHarness,

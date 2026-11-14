@@ -247,6 +247,18 @@ describe('server output shape', () => {
 		assert.match(html, /row-1/);
 		assert.match(html, /row-7/);
 	});
+	test('a file browser (Tree + DataTable with drag and drop) renders on the server; the dnd helpers are inert without a DOM', () => {
+		const html = mk('Dnd', {});
+		assert.match(html, /role="tree"/);
+		assert.match(html, /a\.txt/);
+		assert.doesNotMatch(html, /data-drop|data-dragging|data-tr-drag-ghost/);
+		assert.doesNotThrow(() => K.announceDrop('nothing to announce on the server'));
+		assert.equal(K.peekCut(), null);
+		K.cutPayload({ type: 't', items: [], label: 'x' }, {});
+		assert.equal(K.peekCut().payload.label, 'x');
+		K.clearCut();
+		assert.equal(K.peekCut(), null);
+	});
 	test('chart packages render svg on the server', () => {
 		for (const n of ['LineChart', 'BarChart', 'DonutChart', 'Sparkline', 'ScatterChart', 'Histogram']) {
 			assert.match(mk(n), /<svg/, n);

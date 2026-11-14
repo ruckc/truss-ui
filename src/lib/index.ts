@@ -118,6 +118,8 @@ export { commands, registerCommand, fuzzyScore } from './commands.svelte.js';
 export { parseCombo, matches, formatCombo, formatShortcut, ariaKeyShortcuts, isApple } from './keys.js';
 export { startDrag } from './drag.js';
 export type { DragOptions } from './drag.js';
+export { startPayloadDrag, registerDropZone, cutPayload, peekCut, clearCut, announce as announceDrop } from './dnd.js';
+export type { DragPayload, DropPosition, DropHit, DropZone, PayloadDragOptions } from './dnd.js';
 export { isInside, consumeEscape, escapeConsumed } from './popover.js';
 export { openModal, closeModal, showTopLayer, scrollIntoViewIfPossible, observeResize, mediaMatches, watchMedia } from './env.js';
 export type { IconName, IconDef } from './icons/paths.js';

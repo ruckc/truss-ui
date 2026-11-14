@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
-	import { startDrag } from '../drag.js';
+	import { startPayloadDrag, registerDropZone, cutPayload, peekCut, clearCut, type DragPayload, type DropHit, type DropPosition } from '../dnd.js';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
@@ -10,8 +10,6 @@
 	import Menu from './Menu.svelte';
 	import Popover from './Popover.svelte';
 	import type { TreeNode, MenuEntry } from '../types.js';
-
-	type DropPosition = 'before' | 'after' | 'inside';
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<ul role="tree">` element, the one that receives focus and keyboard input. */
 	let {
@@ -35,6 +33,9 @@
 		draggable = false,
 		canDrop,
 		ondrop,
+		dragPayload,
+		canDropExternal,
+		ondropexternal,
 		class: cls,
 		...rest
 	}: {
@@ -73,6 +74,12 @@
 		canDrop?: (sources: TreeNode[], target: TreeNode, position: DropPosition) => boolean;
 		/** The tree does not rearrange `nodes`: update your data here. */
 		ondrop?: (sources: TreeNode[], target: TreeNode, position: DropPosition) => void;
+		/** What a drag (or Ctrl+X) of these nodes carries for other components, e.g. a DataTable. Default: `{ type: 'truss/tree-nodes', items: nodes, label }`. Return null to veto the drag. Needs `draggable`. */
+		dragPayload?: (nodes: TreeNode[]) => DragPayload | null;
+		/** Veto a payload dragged (or pasted) in from another component (a DataTable row, say). It is never asked about this tree's own nodes. */
+		canDropExternal?: (payload: DragPayload, target: TreeNode, position: DropPosition) => boolean;
+		/** A payload from another component was dropped on `target` (or pasted with Ctrl+V). Setting this makes the tree a drop target; update your data here. */
+		ondropexternal?: (payload: DragPayload, target: TreeNode, position: DropPosition) => void;
 	} & Omit<HTMLAttributes<HTMLUListElement>, 'children' | 'role' | 'ondrop' | 'draggable' | 'onselect'> = $props();
 
 	const uid = $props.id();
@@ -249,57 +256,86 @@
 		announce(`Moved ${nameOf(src)} ${pos === 'inside' ? 'into' : pos} "${t.label}"`);
 	}
 
+	const me = {}; // this tree's identity as a drag source
 	let cut = $state<string[]>([]);
-	let drag = $state<{ ids: string[]; x: number; y: number; over?: { id: string; pos: DropPosition } } | null>(null);
+	let drag = $state<{ ids: string[] } | null>(null);
+	let over = $state<{ id: string; pos: DropPosition } | null>(null);
 	let stop: (() => void) | undefined;
-	let suppressClick = false;
 
+	const payloadFor = (ids: string[]): DragPayload | null => {
+		const nodes = ids.map((s) => rowOf(s).node);
+		return dragPayload ? dragPayload(nodes) : { type: 'truss/tree-nodes', items: nodes, label: nodes.length === 1 ? nodes[0].label : `${nodes.length} items` };
+	};
 	function pointerDown(e: PointerEvent, n: TreeNode) {
 		if (!draggable || n.disabled || (e.target as Element).closest('.acts, .tw, .ck')) return;
 		endDrag();
-		stop = startDrag(e, { threshold: 5, cursor: 'grabbing', move: (ev) => pointerMove(ev, n.id), end: (_, cancelled) => (cancelled ? endDrag() : pointerUp()) });
-		if (stop) window.addEventListener('keydown', dragKey, true);
-	}
-	function pointerMove(e: PointerEvent, id: string) {
-		drag ??= { ids: sourcesFor(id), x: e.clientX, y: e.clientY };
-		let over: { id: string; pos: DropPosition } | undefined;
-		const li = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('li[role="treeitem"]');
-		if (li && root.contains(li) && li.dataset.id) {
-			const r = li.getBoundingClientRect(), f = (e.clientY - r.top) / r.height;
-			const pos: DropPosition = f < 0.25 ? 'before' : f > 0.75 ? 'after' : 'inside';
-			for (const p of [pos, f < 0.5 ? 'before' : 'after'] as DropPosition[]) // fall back to the nearest edge
-				if (allowed(drag.ids, li.dataset.id, p)) { over = { id: li.dataset.id, pos: p }; break; }
-		}
-		drag = { ...drag, x: e.clientX, y: e.clientY, over };
-		if (scroller) { // edge auto-scroll
-			const r = scroller.getBoundingClientRect();
-			if (e.clientY < r.top + 24) scroller.scrollTop -= 12;
-			else if (e.clientY > r.bottom - 24) scroller.scrollTop += 12;
-		}
-	}
-	function swallowClick() { suppressClick = true; setTimeout(() => (suppressClick = false)); }
-	function pointerUp() {
-		const d = drag;
-		if (d) swallowClick();
-		endDrag();
-		if (d?.over) drop(d.ids, d.over.id, d.over.pos);
-	}
-	function dragKey(e: KeyboardEvent) {
-		if (e.key === 'Escape' && drag) { e.preventDefault(); e.stopPropagation(); swallowClick(); endDrag(); announce('Move cancelled'); }
+		let ids: string[] = [];
+		stop = startPayloadDrag(e, {
+			source: me,
+			payload: () => payloadFor((ids = sourcesFor(n.id))),
+			onstart: () => (drag = { ids }),
+			onmove: (ev) => {
+				if (!scroller) return; // edge auto-scroll
+				const r = scroller.getBoundingClientRect();
+				if (ev.clientY < r.top + 24) scroller.scrollTop -= 12;
+				else if (ev.clientY > r.bottom - 24) scroller.scrollTop += 12;
+			},
+			onend: (_, cancelled) => { endDrag(); if (cancelled) announce('Move cancelled'); }
+		});
 	}
 	function endDrag() {
 		stop?.();
 		stop = undefined;
 		drag = null;
-		window.removeEventListener('keydown', dragKey, true);
+		over = null;
 	}
 	$effect(() => endDrag);
+
+	/** Is `payload` (ours, or foreign) welcome at `pos` on `id`? */
+	function accepts(payload: DragPayload, source: unknown, id: string, pos: DropPosition) {
+		if (source === me) return !!drag && allowed(drag.ids, id, pos);
+		const t = rowOf(id)?.node;
+		return !!ondropexternal && !!t && !t.disabled && canDropExternal?.(payload, t, pos) !== false;
+	}
+	$effect(() => {
+		if (!root || !(draggable || ondropexternal)) return;
+		return registerDropZone({
+			el: root,
+			hit(_x, y, under, payload, source): (DropHit & { position: DropPosition }) | null {
+				const li = under.closest<HTMLElement>('li[role="treeitem"]');
+				if (!li || !root.contains(li) || !li.dataset.id) return null;
+				const r = li.getBoundingClientRect(), f = (y - r.top) / r.height;
+				const pos: DropPosition = f < 0.25 ? 'before' : f > 0.75 ? 'after' : 'inside';
+				for (const p of [pos, f < 0.5 ? 'before' : 'after'] as DropPosition[]) // fall back to the nearest edge
+					if (accepts(payload, source, li.dataset.id, p)) return { key: li.dataset.id, position: p };
+				return null;
+			},
+			indicate: (h) => (over = h ? { id: h.key, pos: h.position as DropPosition } : null),
+			drop(payload, h, source) {
+				if (source === me) { if (drag) drop(drag.ids, h.key, h.position as DropPosition); return; }
+				const t = rowOf(h.key).node;
+				ondropexternal?.(payload, t, h.position as DropPosition);
+				announce(`Moved ${payload.label} ${h.position === 'inside' ? 'into' : h.position} "${t.label}"`);
+			}
+		});
+	});
 
 	function pasteOn(n: TreeNode, pos: DropPosition) {
 		const ids = cut.filter((s) => rowOf(s));
 		if (!allowed(ids, n.id, pos)) { announce(`Cannot move ${nameOf(ids.map((s) => rowOf(s).node))} here`); return; }
+		clearCut();
 		cut = [];
 		drop(ids, n.id, pos);
+	}
+
+	/** Ctrl+V of a payload cut in another component. */
+	function pasteExternal(n: TreeNode, pos: DropPosition) {
+		const c = peekCut();
+		if (!c || c.source === me || !ondropexternal) return;
+		if (!accepts(c.payload, c.source, n.id, pos)) { announce(`Cannot move ${c.payload.label} here`); return; }
+		clearCut();
+		ondropexternal(c.payload, n, pos);
+		announce(`Moved ${c.payload.label} ${pos === 'inside' ? 'into' : pos} "${n.label}"`);
 	}
 
 	function onKey(e: KeyboardEvent, i: number) {
@@ -325,10 +361,15 @@
 		else if (draggable && mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'x') {
 			if (n.disabled) return;
 			cut = sourcesFor(n.id);
+			const p = payloadFor(cut);
+			if (p) cutPayload(p, me, () => (cut = []));
 			announce(`${nameOf(cut.map((s) => rowOf(s).node))} cut. Move to a node and press Control V to move inside it.`);
 		}
-		else if (draggable && mod && e.key.toLowerCase() === 'v' && cut.length) pasteOn(n, e.altKey ? 'before' : e.shiftKey ? 'after' : 'inside');
-		else if (draggable && e.key === 'Escape' && cut.length) { cut = []; announce('Cut cancelled'); }
+		else if (mod && e.key.toLowerCase() === 'v' && ((draggable && cut.length) || (ondropexternal && peekCut() && peekCut()?.source !== me))) {
+			const pos = e.altKey ? 'before' : e.shiftKey ? 'after' : 'inside';
+			if (cut.length) pasteOn(n, pos); else pasteExternal(n, pos);
+		}
+		else if (draggable && e.key === 'Escape' && cut.length) { clearCut(); cut = []; announce('Cut cancelled'); }
 		else if (multiple && mod && !e.shiftKey && e.key.toLowerCase() === 'a') selectAll();
 		else if (e.key === 'ArrowDown') go(i + 1);
 		else if (e.key === 'ArrowUp') go(i - 1);
@@ -375,10 +416,10 @@
 					aria-expanded={expandable(n) ? openSet.has(n.id) : undefined} aria-selected={sel}
 					aria-disabled={n.disabled} aria-describedby={descId(n)} tabindex={n.id === tabbable ? 0 : -1} data-selected={sel}
 					data-cut={cut.includes(n.id) || (drag?.ids.includes(n.id) ?? false) || undefined}
-					data-drop={drag?.over?.id === n.id ? drag.over.pos : undefined}
+					data-drop={over?.id === n.id ? over.pos : undefined}
 					style:padding-inline-start="{r.depth * 18 + 4}px"
 					onkeydown={(e) => onKey(e, i)} onfocus={() => (focusId = n.id)}
-					onclick={(e) => { if (suppressClick) return; focusId = n.id; pick(n, { shift: e.shiftKey, mod: e.ctrlKey || e.metaKey }); }}
+					onclick={(e) => { focusId = n.id; pick(n, { shift: e.shiftKey, mod: e.ctrlKey || e.metaKey }); }}
 					ondblclick={() => { if (expandable(n)) toggle(n); activate(n); }}
 					oncontextmenu={(e) => onContext(e, n)}
 					onpointerdown={(e) => pointerDown(e, n)}
@@ -405,7 +446,6 @@
 		</ul>
 	</div>
 	<div class="sr" role="status" aria-live="polite">{live}</div>
-	{#if drag}<div class="ghost" aria-hidden="true" style:left="{drag.x + 12}px" style:top="{drag.y + 12}px">{drag.ids.length === 1 ? rowOf(drag.ids[0])?.node.label : `${drag.ids.length} items`}</div>{/if}
 </div>
 
 {#if ctx}
@@ -444,6 +484,5 @@
 	.acts { display: inline-flex; flex: none; align-items: center; gap: 2px; visibility: hidden; }
 	li:hover .acts, li:focus-within .acts { visibility: visible; }
 	.sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-	.ghost { position: fixed; z-index: 400; pointer-events: none; padding: 2px 10px; border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-highest); color: var(--tr-on-surface); box-shadow: 0 2px 8px rgb(0 0 0 / 0.3); font-size: 0.85em; white-space: nowrap; }
 	.ctxpt { position: fixed; width: 0; height: 0; pointer-events: none; }
 </style>

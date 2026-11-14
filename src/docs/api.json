@@ -7110,7 +7110,7 @@
 			},
 			{
 				"name": "canDrop",
-				"type": "(sources: TreeNode[], target: TreeNode, position: ('before' | 'after' | 'inside')) => boolean",
+				"type": "(sources: TreeNode[], target: TreeNode, position: DropPosition) => boolean",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -7119,12 +7119,39 @@
 			},
 			{
 				"name": "ondrop",
-				"type": "(sources: TreeNode[], target: TreeNode, position: ('before' | 'after' | 'inside')) => void",
+				"type": "(sources: TreeNode[], target: TreeNode, position: DropPosition) => void",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
 				"doc": "The tree does not rearrange `nodes`: update your data here."
+			},
+			{
+				"name": "dragPayload",
+				"type": "(nodes: TreeNode[]) => DragPayload | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What a drag (or Ctrl+X) of these nodes carries for other components, e.g. a DataTable. Default: `{ type: 'truss/tree-nodes', items: nodes, label }`. Return null to veto the drag. Needs `draggable`."
+			},
+			{
+				"name": "canDropExternal",
+				"type": "(payload: DragPayload, target: TreeNode, position: DropPosition) => boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Veto a payload dragged (or pasted) in from another component (a DataTable row, say). It is never asked about this tree's own nodes."
+			},
+			{
+				"name": "ondropexternal",
+				"type": "(payload: DragPayload, target: TreeNode, position: DropPosition) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "A payload from another component was dropped on `target` (or pasted with Ctrl+V). Setting this makes the tree a drop target; update your data here."
 			}
 		],
 		"source": "src/lib/components/Tree.svelte"
@@ -8906,6 +8933,33 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Context menu for a row: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu."
+			},
+			{
+				"name": "dragRows",
+				"type": "(rows: T[]) => DragPayload | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Makes rows draggable (pointer) and cuttable (Ctrl+X, then Ctrl+V on a target). Called with the rows being moved: the checked rows when the pressed row is one of them, else just that row. Return the payload they carry (`{ type, items, label }`), or null to veto. Drop it on a Tree node (`Tree.ondropexternal`) or on a row of any DataTable with `ondroprow`. For a \"Move to...\" alternative, offer an entry in `rowMenu`."
+			},
+			{
+				"name": "canDropOnRow",
+				"type": "(payload: DragPayload, row: T) => boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Veto dropping (or pasting) `payload` on `row`. This table's own dragged rows are never offered themselves. Default: every row accepts."
+			},
+			{
+				"name": "ondroprow",
+				"type": "(payload: DragPayload, row: T) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "`payload` was dropped on (or pasted onto) `row`. Setting this makes the rows drop targets; the table never moves data itself, so update yours here."
 			},
 			{
 				"name": "editCell",
