@@ -976,7 +976,8 @@
 	.grip:hover::after, .grip:focus-visible::after { width: 2px; background: var(--tr-primary); }
 	.grip:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; border-radius: 2px; }
 	/* a finger needs a wider target than a mouse */
-	@media (pointer: coarse) { .grip { --gx: 11px; width: 24px; } }
+	/* ...and its own room: the wider grip must not cover the header label, so a tap on a short label still reaches the sort button */
+	@media (pointer: coarse) { .grip { --gx: 11px; width: 24px; } thead th:has(> .grip) { padding-inline-end: 24px; } }
 
 	/* Heading cell: label + (optional) funnel that opens the column menu */
 	.hc { display: flex; align-items: center; gap: 2px; min-height: var(--tr-row-h-head, 28px); min-width: 0; }
