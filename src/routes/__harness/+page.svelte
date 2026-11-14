@@ -98,6 +98,10 @@
 				clear();
 				stage.style.cssText = 'padding: 24px; min-height: 200px;';
 				document.documentElement.removeAttribute('data-theme');
+				// tests stub navigator.clipboard / share as own properties, which shadow the real ones until the page reloads
+				for (const p of ['clipboard', 'share']) if (Object.prototype.hasOwnProperty.call(navigator, p)) delete (navigator as any)[p];
+				// drag-and-drop's page-wide live region outlives its test; dnd.ts recreates it on the next announcement
+				document.querySelectorAll('[data-tr-dnd-live]').forEach((n) => n.remove());
 				// a test that followed an in-page link leaves its #hash behind; drop it
 				// (a real hash navigation the router sees: replaceState would leave the router thinking it is still on that
 				// hash, so the next link to the same #hash would be a no-op)

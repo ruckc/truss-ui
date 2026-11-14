@@ -57,6 +57,7 @@ export function announce(message: string) {
 		region.setAttribute('role', 'status');
 		region.setAttribute('aria-live', 'polite');
 		region.className = 'tr-visually-hidden';
+		region.dataset.trDndLive = '';
 		region.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
 		document.body.append(region);
 	}

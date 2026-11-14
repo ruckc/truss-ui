@@ -17,7 +17,9 @@ if (wanted('Button'))
 				await expect(el).toHaveJSProperty('tagName', asLink ? 'A' : 'BUTTON');
 				if (asLink) await expect(el).toHaveAttribute('href', '#go');
 				// extra attributes must reach the element in *both* forms (regression: links used to drop aria-label)
-				if (!c.label) await expect(el).toHaveAttribute('aria-label', 'Action');
+				// a count (#205) is appended to the name: "Action, 3", capped at 99+
+				const count = typeof c.count === 'number' ? (c.count > 99 ? '99+' : String(c.count)) : '';
+				if (!c.label) await expect(el).toHaveAttribute('aria-label', count ? `Action, ${count}` : 'Action');
 				await expect(el).toHaveAttribute('data-variant', c.variant as string);
 				await expect(el).toHaveAttribute('data-intent', c.intent as string);
 				await expect(el).toHaveAttribute('data-size', c.size as string);
