@@ -1,7 +1,7 @@
 import type { Snippet } from 'svelte';
 import type { IconName, IconDef } from './icons/paths.js';
 
-export type Intent = 'primary' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger';
+export type Intent = 'primary' | 'secondary' | 'accent' | 'neutral' | 'success' | 'warning' | 'danger';
 
 /** A built-in glyph name, a custom `{ path, viewBox? }` definition, or a snippet rendering your own icon. */
 export type IconSource = IconName | IconDef | Snippet;

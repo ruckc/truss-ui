@@ -7,7 +7,7 @@
  * Reads src/lib/styles/tokens.css and, optionally, a consumer stylesheet with
  * `--tr-*` overrides (`:root { ... }` for light, `:root[data-theme='dark']` or a
  * `prefers-color-scheme: dark` block for dark). For light and dark it computes the
- * ratio of --tr-primary-text and --tr-secondary-text on every surface role
+ * ratio of --tr-primary-text, --tr-secondary-text and --tr-accent-text on every surface role
  * (--tr-surface and the --tr-surface-container* family), prints a table and exits
  * with status 1 when any pairing is below 4.5:1 (WCAG AA, normal text).
  *
@@ -20,7 +20,7 @@ import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MIN = 4.5;
-const TEXT = ['--tr-primary-text', '--tr-secondary-text'];
+const TEXT = ['--tr-primary-text', '--tr-secondary-text', '--tr-accent-text'];
 /** Syntax highlighting colours; they sit on code blocks, whose fill is --tr-surface-container (inline code uses -high). */
 const SYNTAX = ['keyword', 'string', 'number', 'comment', 'function', 'type', 'variable', 'constant', 'operator', 'punctuation', 'tag', 'attr', 'regexp'].map((n) => `--tr-syntax-${n}`);
 const CODE_SURFACES = ['--tr-surface', '--tr-surface-container-low', '--tr-surface-container', '--tr-surface-container-high'];

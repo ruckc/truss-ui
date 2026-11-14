@@ -68,7 +68,7 @@
 	--tr-dur: 160ms;
 
 	/* Color roles — light */
-	/* --tr-primary-text / --tr-secondary-text are optional: unset, text follows the fill colour (also on a re-themed subtree). Set them when a brand fill is too light for small text. */
+	/* --tr-primary-text / --tr-secondary-text / --tr-accent-text are optional: unset, text follows the fill colour (also on a re-themed subtree). Set them when a brand fill is too light for small text. */
 	--tr-primary: #1f5fbf;
 	--tr-on-primary: #ffffff;
 	--tr-primary-container: #d8e4ff;
@@ -78,6 +78,12 @@
 	--tr-on-secondary: #ffffff;
 	--tr-secondary-container: #9eeffd;
 	--tr-on-secondary-container: #001f24;
+
+	/* Accent (Material 3 "tertiary"): a brand highlight colour distinct from primary and secondary. --tr-accent-text is optional, like --tr-primary-text. */
+	--tr-accent: #8a3f7f;
+	--tr-on-accent: #ffffff;
+	--tr-accent-container: #ffd6f6;
+	--tr-on-accent-container: #3a0035;
 
 	--tr-success: #1b7a4b;
 	--tr-on-success: #ffffff;
@@ -120,6 +126,7 @@
 	--tr-syntax-attr: #00695c;
 	--tr-syntax-regexp: #8c3fa8;
 
+
 	--tr-shadow-color: 24 30 48;
 	--tr-elevation-1: 0 1px 2px rgb(var(--tr-shadow-color) / 0.14), 0 1px 3px 1px rgb(var(--tr-shadow-color) / 0.08);
 	--tr-elevation-2: 0 2px 6px 2px rgb(var(--tr-shadow-color) / 0.12), 0 1px 2px rgb(var(--tr-shadow-color) / 0.2);
@@ -141,6 +148,14 @@
 		--tr-on-secondary: #00363d;
 		--tr-secondary-container: #004f58;
 		--tr-on-secondary-container: #9eeffd;
+	--tr-accent: #f2b0e6;
+	--tr-on-accent: #521a4b;
+	--tr-accent-container: #6f2a66;
+	--tr-on-accent-container: #ffd6f6;
+		--tr-accent: #f2b0e6;
+		--tr-on-accent: #521a4b;
+		--tr-accent-container: #6f2a66;
+		--tr-on-accent-container: #ffd6f6;
 		--tr-success: #7fd7a3;
 		--tr-on-success: #00391d;
 		--tr-success-container: #0a5230;
@@ -192,6 +207,10 @@
 	--tr-on-secondary: #00363d;
 	--tr-secondary-container: #004f58;
 	--tr-on-secondary-container: #9eeffd;
+	--tr-accent: #f2b0e6;
+	--tr-on-accent: #521a4b;
+	--tr-accent-container: #6f2a66;
+	--tr-on-accent-container: #ffd6f6;
 	--tr-success: #7fd7a3;
 	--tr-on-success: #00391d;
 	--tr-success-container: #0a5230;
