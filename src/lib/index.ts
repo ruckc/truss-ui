@@ -72,6 +72,10 @@ export { default as SegmentedControl } from './components/SegmentedControl.svelt
 export { default as Toolbar } from './components/Toolbar.svelte';
 export { default as ToolbarSeparator } from './components/ToolbarSeparator.svelte';
 export { default as Card } from './components/Card.svelte';
+export { default as Page } from './components/Page.svelte';
+export { default as PageHeader } from './components/PageHeader.svelte';
+export { default as IconTile } from './components/IconTile.svelte';
+export { default as ItemList } from './components/ItemList.svelte';
 export { default as Panel } from './components/Panel.svelte';
 export { default as FloatingPanel } from './components/FloatingPanel.svelte';
 /** @deprecated use Panel */

@@ -37,6 +37,7 @@ import FloatingPanelHarness from './FloatingPanelHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
 import PanelFlexHarness from './PanelFlexHarness.svelte';
+import PageShellHarness from './PageShellHarness.svelte';
 import DataTableResizeHarness from './DataTableResizeHarness.svelte';
 import DataTableHeaderHarness from './DataTableHeaderHarness.svelte';
 import DataTableCellHarness from './DataTableCellHarness.svelte';
@@ -68,6 +69,9 @@ const iconSrc = (on: unknown, kind: unknown, name: string): any =>
 	!on ? undefined : kind === 'def' ? { path: CUSTOM_PATH, viewBox: '0 0 16 16' } : kind === 'snippet' ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : name;
 /** `n` labelled boxes for layout samples (a snippet needs one root, so they sit in a `display: contents` wrapper). */
 const boxes = (n: number) => html(`<span style="display:contents">${Array.from({ length: n }, (_, i) => `<span data-box style="display:block;padding:4px 8px;border:1px solid currentColor">Item ${i + 1}</span>`).join('')}</span>`);
+
+/** A row of buttons for the page header's toolbar slot. */
+const pageToolbar = html('<div role="group" aria-label="Views" style="display:flex;gap:6px"><button type="button" data-testid="tb1">Overview</button><button type="button">Schema</button><button type="button">Activity</button><button type="button">Settings</button></div>');
 
 type Combo = Record<string, any>;
 export type Builder = { component: Component<any>; props: (c: Combo) => Record<string, any>; /** ms to wait after mounting (async widgets). */ settle?: number };
@@ -272,6 +276,40 @@ export const builders: Record<string, Builder> = {
 	Card: {
 		component: K.Card,
 		props: (c) => clean({ ...c.rest, padding: c.padding, elevation: c.elevation, href: c.kind === 'link' ? '#card' : undefined, 'aria-label': c.kind !== 'static' && !(c.header || c.children) ? 'Open card' : c.rest?.['aria-label'], /* a link with no text of its own needs a name */ onclick: c.kind === 'button' ? fn('click') : undefined, header: c.header ? html('<span>Header</span>') : undefined, footer: c.footer ? html('<span>Footer</span>') : undefined, children: c.children ? html('<span>Body</span>') : undefined, mediaPlaceholder: c.placeholder === true ? true : (c.placeholder as string | undefined), mediaAspect: c.aspect as string | number | undefined, media: c.mediaIcon ? html('<svg class="tr-icon" data-testid="mi" width="16" height="16" viewBox="0 0 16 16"><path d="M2 8h12"/></svg>') : c.mediaSvg ? html('<svg data-testid="ms" viewBox="0 0 160 90"><rect width="160" height="90"/></svg>') : c.media ? html('<div data-testid="media" style="height:96px;background:var(--tr-primary-container)"></div>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">Edit</button>') : undefined })
+	},
+	Page: {
+		component: K.Page,
+		props: (c) => clean({ title: 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, fill: c.fill, level: opt(c.level) as 2 | undefined, meta: c.meta ? html('<span data-testid="meta">live</span>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title', children: html('<p data-testid="body">Body</p>') })
+	},
+	PageHeader: {
+		component: K.PageHeader,
+		props: (c) => clean({ title: c.longTitle ? 'A very long dataset title that has to truncate when the header is narrow and compact' : 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, level: opt(c.level) as 2 | undefined, meta: c.meta ? html('<span data-testid="meta">live</span>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title' })
+	},
+	PageShell: { component: PageShellHarness, props: (c) => ({ ...c }), settle: 50 },
+	IconTile: { component: K.IconTile, props: (c) => clean({ icon: iconSrc(true, c.iconKind, 'database'), size: c.size }) },
+	ItemList: {
+		component: K.ItemList,
+		props: (c) => {
+			const n = (c.count as number) ?? 3;
+			const items = Array.from({ length: n }, (_, i) => ({ id: `r${i + 1}`, title: `Review ${i + 1}`, note: `feature/${i + 1} -> main` }));
+			return clean({
+				items,
+				label: 'Reviews',
+				bordered: c.bordered,
+				dense: c.dense,
+				href: c.href ? (r: any, i: number) => (c.href === 'some' && i === 1 ? undefined : `#${r.id}`) : undefined,
+				onselect: c.onselect ? fn('select') : undefined,
+				item: c.rich ? rich((r: any) => `<span data-testid="item-${r.id}"><strong>${r.title}</strong> <span style="border:1px solid currentColor;padding:0 4px">passed</span></span>`) : undefined,
+				meta: c.meta ? rich((r: any) => `<span data-testid="meta-${r.id}">${r.note}</span>`) : undefined,
+				actions: c.actions
+					? createRawSnippet((it: () => any, i: () => number) => ({
+							render: () => `<button type="button" data-testid="act-${it().id}" data-index="${i()}" aria-label="Open ${it().title}">Open</button>`,
+							setup: (el: Element) => { const id = it().id; (el as HTMLElement).onclick = () => hs.event('action', [id]); }
+						}))
+					: undefined,
+				empty: c.empty === 'text' ? 'Nothing open.' : c.empty === 'snippet' ? html('<em data-testid="empty">Nothing open.</em>') : undefined
+			});
+		}
 	},
 	CardGrid: { component: CardGridHarness, props: (c) => ({ href: c.href }) },
 	Panel: { component: K.Panel, props: (c) => bind(clean({ title: 'Details', subtitle: c.subtitle ? 'More info' : undefined, icon: iconSrc(c.icon, c.iconKind, 'info'), collapsible: c.collapsible, actions: c.actions ? html('<button type="button" aria-label="Add">+</button>') : undefined, children: html('<p data-testid="section-body">Body</p>') }), 'open', c.open) },

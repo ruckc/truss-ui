@@ -1,0 +1,90 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { IconSource } from '../types.js';
+	import IconTile from './IconTile.svelte';
+
+	/**
+	 * The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges),
+	 * right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body.
+	 *
+	 * It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row
+	 * scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor
+	 * header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element.
+	 * The heading level defaults to 1: use 2 when the page sits under another h1.
+	 */
+	let {
+		title,
+		subtitle,
+		icon,
+		compact = false,
+		level = 1,
+		meta,
+		actions,
+		toolbar,
+		class: klass = '',
+		...rest
+	}: {
+		title: string;
+		/** A context line under the title (the repository and branch, say). */
+		subtitle?: string;
+		/** Drawn in a 36px tonal tile (28px when `compact`). */
+		icon?: IconSource;
+		/** One row: tile, title, toolbar and actions; no subtitle line. */
+		compact?: boolean;
+		level?: 1 | 2 | 3 | 4 | 5 | 6;
+		/** Inline content after the title: status badges, a count. */
+		meta?: Snippet;
+		/** Right-aligned controls. */
+		actions?: Snippet;
+		/** A row under the title (compact: beside it): tabs, filters. Give it its own accessible name. */
+		toolbar?: Snippet;
+		class?: string;
+	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'class' | 'title'> = $props();
+
+	const split = $derived.by(() => {
+		const data: Record<string, unknown> = {};
+		const root: Record<string, unknown> = {};
+		for (const [k, v] of Object.entries(rest)) (k.startsWith('data-') ? data : root)[k] = v;
+		return { data, root };
+	});
+</script>
+
+<header class="ph {klass}" data-compact={compact} {...split.root}>
+	<div class="row">
+		{#if icon}<IconTile {icon} size={compact ? 'sm' : 'md'} />{/if}
+		<div class="id">
+			<div class="line">
+				<svelte:element this={`h${level}`} class="title" {...split.data}>{title}</svelte:element>
+				{#if meta}<span class="meta">{@render meta()}</span>{/if}
+			</div>
+			{#if subtitle && !compact}<p class="sub">{subtitle}</p>{/if}
+		</div>
+		{#if compact && toolbar}<div class="tb">{@render toolbar()}</div>{/if}
+		{#if actions}<div class="act">{@render actions()}</div>{/if}
+	</div>
+	{#if toolbar && !compact}<div class="tb">{@render toolbar()}</div>{/if}
+</header>
+
+<style>
+	.ph { container-type: inline-size; flex: none; box-sizing: border-box; min-width: 0; padding: var(--tr-space-3) var(--tr-space-4); border-bottom: 1px solid var(--tr-outline-variant); background: var(--tr-surface); color: var(--tr-on-surface); }
+	.ph[data-compact='true'] { padding: var(--tr-space-2) var(--tr-space-3); }
+	.row { display: flex; align-items: center; gap: var(--tr-space-3); min-width: 0; }
+	.id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+	.line { display: flex; align-items: center; gap: var(--tr-space-2); min-width: 0; }
+	.title { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-xl); font-weight: 700; line-height: var(--tr-leading-tight, 1.2); }
+	.ph[data-compact='true'] .title { font-size: var(--tr-text-lg); }
+	.meta { flex: none; display: inline-flex; align-items: center; gap: var(--tr-space-1); }
+	.sub { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
+	.act { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--tr-space-2); margin-inline-start: auto; }
+	.tb { min-width: 0; margin-top: var(--tr-space-3); }
+	.ph[data-compact='true'] .tb { margin-top: 0; flex: 0 1 auto; }
+
+	@container (max-width: 767px) {
+		.row { flex-wrap: wrap; }
+		.act { flex: 1 1 100%; justify-content: flex-start; margin-inline-start: 0; }
+		.tb { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+		.tb > :global(*) { flex-wrap: nowrap; width: max-content; }
+		.ph[data-compact='true'] .tb { flex: 1 1 100%; margin-top: 0; }
+	}
+</style>
