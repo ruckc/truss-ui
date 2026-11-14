@@ -22,8 +22,10 @@ npm install monaco-editor   # only if you use the editors
 </script>
 
 <CodeEditor bind:value={sql} language="sql" height={240} />
-<CodeBlock code={sql} language="sql" />
+<CodeBlock code={sql} language="sql" copy />
 ```
+
+`CodeBlock` colours with the small built-in highlighter and only uses Monaco's tokenizers when something else (an editor on the page) has already loaded Monaco, so a read-only block never downloads it. Set `highlighter="monaco"` on a block, or `configureCodeEditor({ highlighter: 'monaco' })` for every read-only view, to always load Monaco for colouring, or `'lite'` to never use it. `copy` adds a Copy button; to render Markdown fences with it, pass `{#snippet code({ lang, text })}<CodeBlock code={text} language={lang} copy />{/snippet}` to `@ruckc/truss-markdown`'s `Markdown`. That package does not depend on this one.
 
 ## License
 

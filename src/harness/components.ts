@@ -653,7 +653,7 @@ export const builders: Record<string, Builder> = {
 	CodeTabs: { component: CodeTabsHarness, props: (c) => clean({ onsave: c.handlers ? fn('save') : undefined, onrun: c.handlers ? fn('run') : undefined }), settle: 800 },
 	CodeBlock: {
 		component: CodeBlock,
-		props: (c) => clean({ code: opt(c.language) === 'json' ? '{ "a": [1, 2, true] }' : 'SELECT id, "name" FROM users WHERE id = 42; -- done', language: opt(c.language), dialect: opt(c.dialect), lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined }),
+		props: (c) => clean({ code: opt(c.language) === 'json' ? '{ "a": [1, 2, true] }' : 'SELECT id, "name" FROM users WHERE id = 42; -- done', language: opt(c.language), dialect: opt(c.dialect), lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined, copy: c.copy || undefined }),
 		settle: 500
 	}	,
 	PatchText: {

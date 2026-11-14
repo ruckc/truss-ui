@@ -54,3 +54,15 @@ test('configureCodeEditor is exported from /lite and, used alone, bundles no Mon
 	assert.ok(!files.some((f) => f.type === 'chunk' && Object.keys(f.modules).some((m) => m.endsWith('CodeEditor.svelte'))), 'the editor component is not pulled in');
 	assert.ok(size < 20_000, `the config module is tiny (${size} bytes)`);
 });
+
+test('a CodeBlock with copy and the highlighter option, from the main entry, bundles no Monaco unless an editor is imported', async () => {
+	const { touchesMonaco } = await bundle(`import { CodeBlock, configureCodeEditor, isMonacoLoaded } from '/packages/code/src/lib/lite.ts'; configureCodeEditor({ highlighter: 'lite' }); globalThis.x = [CodeBlock, isMonacoLoaded];`);
+	assert.equal(touchesMonaco.length, 0);
+});
+
+test('importing CodeEditor next to CodeBlock registers Monaco only as a lazy chunk: the CodeBlock module itself never names it', async () => {
+	const { files } = await bundle(`import { CodeBlock, CodeEditor } from '/packages/code/src/lib/index.ts'; globalThis.x = [CodeBlock, CodeEditor];`);
+	const entry = files.find((f) => f.type === 'chunk' && f.isEntry);
+	assert.ok(entry.dynamicImports.length > 0, 'Monaco is behind a dynamic import, not in the entry chunk');
+	assert.ok(!Object.keys(entry.modules).some((m) => m.includes('/node_modules/monaco-editor/')), 'the entry chunk holds no Monaco module');
+});

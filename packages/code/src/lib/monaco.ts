@@ -13,6 +13,8 @@ export type LanguageSetup = (monaco: MonacoApi) => Promise<void>;
 
 let loader: MonacoLoader | undefined;
 let pending: Promise<MonacoApi> | undefined;
+let loaded = false;
+const loadedListeners = new Set<() => void>();
 const languageSetups = new Map<string, LanguageSetup>();
 
 /**
@@ -23,6 +25,16 @@ const languageSetups = new Map<string, LanguageSetup>();
 export function setMonacoLoader(next: MonacoLoader | undefined): void {
 	loader = next;
 	pending = undefined;
+	loaded = false;
+}
+
+/** Whether Monaco has finished loading (an editor mounted, or something called `loadMonaco`). The read-only views use it to highlight with Monaco only when that costs nothing. */
+export const isMonacoLoaded = (): boolean => loaded;
+
+/** Calls `fn` once Monaco has loaded (immediately never: check `isMonacoLoaded` first). Returns the function that cancels it. */
+export function onMonacoLoaded(fn: () => void): () => void {
+	loadedListeners.add(fn);
+	return () => void loadedListeners.delete(fn);
 }
 
 /** Monaco's worker label to the kind of worker that serves it. */
@@ -47,7 +59,12 @@ export function loadMonaco(): Promise<MonacoApi> {
 	if (!loader) return Promise.reject(new Error('@ruckc/truss-code: Monaco is not configured. Call setMonacoLoader(() => import("monaco-editor")) or useMonaco() from "@ruckc/truss-code/monaco".'));
 	if (!pending) {
 		const mine = (pending = loader());
-		mine.catch(() => { if (pending === mine) pending = undefined; }); // a failed load (offline, blocked chunk) can be retried by the next mount
+		mine.then(() => {
+			if (pending !== mine) return;
+			loaded = true;
+			for (const fn of [...loadedListeners]) fn();
+			loadedListeners.clear();
+		}, () => { if (pending === mine) pending = undefined; }); // a failed load (offline, blocked chunk) can be retried by the next mount
 	}
 	return pending;
 }

@@ -8,7 +8,7 @@ export { default as DiffFiles } from './DiffFiles.svelte';
 export { default as MergeView } from './MergeView.svelte';
 
 export { detectLanguage, resolveLanguage, modelLanguage } from './lang.js';
-export { setMonacoLoader, loadMonaco } from './monaco.js';
+export { setMonacoLoader, loadMonaco, isMonacoLoaded } from './monaco.js';
 export { fallbackHighlight } from './fallback.js';
 export { markLines } from './patch-text.js';
 // app-wide editor defaults: config only (its Monaco import is type-only), so calling it at startup pulls no editor code into the entry chunk
@@ -22,7 +22,7 @@ export { parsePatch, patchLines, layoutPatch, unquotePath, filePath } from './pa
 export { entriesFromPatch, buildTree } from './files.js';
 export { diff3, render as renderMerge, mergeText, chosenLines, customResolution } from './merge.js';
 
-export type { CodeEditorDefaults } from './editor-defaults.svelte.js';
+export type { CodeEditorDefaults, Highlighter } from './editor-defaults.svelte.js';
 export type { MonacoApi, MonacoLoader } from './monaco.js';
 export type { SqlDialect } from './lang.js';
 export type { CodeMarker, MarkerSeverity, CompletionItem, CompletionKind, CompletionContext, DiffAnnotation } from './types.js';

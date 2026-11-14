@@ -271,6 +271,13 @@ describe('server output shape', () => {
 		assert.match(html, /SELECT id/);
 		assert.match(html, /class="no /);
 	});
+	test('CodeBlock with copy renders the Copy button and a live region on the server; without it neither', () => {
+		const html = mk('CodeBlock', { language: 'sql', copy: true });
+		assert.match(html, /aria-label="Copy code"/);
+		assert.match(html, /role="status"/);
+		assert.match(html, /SELECT id/);
+		assert.doesNotMatch(mk('CodeBlock', { language: 'sql' }), /Copy code/);
+	});
 	test('DiffView renders the whole diff on the server: symbols, numbers and the collapsed regions', () => {
 		const html = mk('DiffView', { source: 'text', layout: 'unified', granularity: 'word', collapse: true, language: 'none', toolbar: true });
 		assert.match(html, /2 changes/);
