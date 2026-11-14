@@ -119,6 +119,26 @@ if (wanted('Accordion')) {
 			await expect.poll(() => h.val('open')).toEqual(['a', 'b']);
 		});
 
+		for (const native of [false, true]) {
+			test(`ArrowUp wraps, Home and End jump, other keys are left alone (${native ? 'native' : 'button'})`, async ({ h }) => {
+				await h.mount('Accordion', { native, multiple: true, open: [] });
+				const hd = h.stage.locator(native ? 'summary' : 'button.hd');
+				await hd.nth(0).focus();
+				await h.page.keyboard.press('ArrowUp');
+				await expect(hd.nth(2)).toBeFocused();
+				await h.page.keyboard.press('ArrowUp');
+				await expect(hd.nth(1)).toBeFocused();
+				await h.page.keyboard.press('Home');
+				await expect(hd.nth(0)).toBeFocused();
+				await h.page.keyboard.press('End');
+				await expect(hd.nth(2)).toBeFocused();
+				await h.page.keyboard.press('ArrowDown');
+				await expect(hd.nth(0)).toBeFocused();
+				await h.page.keyboard.press('PageDown');
+				await expect(hd.nth(0)).toBeFocused();
+			});
+		}
+
 		test('a disabled item cannot be opened by click or keyboard and is skipped by arrow keys', async ({ h }) => {
 			await h.mount('Accordion', { native: true, multiple: true, open: [], disabledItem: true });
 			const sm = h.stage.locator('summary');

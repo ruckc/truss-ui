@@ -705,6 +705,12 @@ describe('app plumbing on the server (#208)', () => {
 		s.reload();
 		const g = K.urlState({ q: '', sel: [] }, { url: () => new URL('http://x/?q=a&sel=1&sel=2'), debounce: 0, replace: () => {} });
 		assert.deepEqual(g.values, { q: 'a', sel: ['1', '2'] });
+		g.set({ q: 'b', sel: [] });
+		assert.deepEqual(g.values, { q: 'b', sel: [] });
+		// with a url but neither a replace callback nor a history, a write is a no-op
+		const h = K.urlState({ q: '' }, { url: () => new URL('http://x/'), debounce: 0 });
+		h.set({ q: 'z' });
+		assert.equal(h.values.q, 'z');
 	});
 	test('the clipboard helpers return false and an unknown icon name renders an empty svg', async () => {
 		assert.equal(await K.writeClipboard('x'), false);
