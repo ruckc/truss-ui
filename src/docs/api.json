@@ -8205,7 +8205,7 @@
 		"name": "Tooltip",
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
-		"summary": "A hover and focus hint that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.",
+		"summary": "A hover and focus hint (never opened by a tap on a touch screen) that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -8254,7 +8254,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "ms before showing on hover (focus shows immediately)."
+				"doc": "ms before showing on hover (focus shows immediately). A tap on a touch screen never opens the tip; keyboard focus still does."
 			},
 			{
 				"name": "block",

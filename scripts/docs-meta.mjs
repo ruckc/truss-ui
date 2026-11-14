@@ -98,7 +98,7 @@ export const meta = {
 	Drawer: ['Overlays', 'A modal panel sliding from the left, right or bottom.'],
 	Popover: ['Overlays', 'The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.'],
 	FloatingTip: ['Overlays', 'A controlled tooltip that follows the pointer inside a container: for canvas and SVG marks, map features and any hover target you cannot wrap in a Tooltip. It flips at the container edges and never takes pointer events.'],
-	Tooltip: ['Overlays', 'A hover and focus hint that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.'],
+	Tooltip: ['Overlays', 'A hover and focus hint (never opened by a tap on a touch screen) that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.'],
 	Kbd: ['Overlays', 'Renders a key combination (mod+shift+p) as one kbd per key, with Cmd on Apple platforms and Ctrl elsewhere.'],
 	CommandPalette: ['Overlays', 'A modal fuzzy finder over registered commands and async providers, with groups, recents and full keyboard support.'],
 	ShortcutSheet: ['Overlays', 'A dialog listing every registered shortcut, opened with ?.'],
