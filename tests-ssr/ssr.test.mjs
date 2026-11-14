@@ -489,6 +489,15 @@ describe('SplitPane narrow layout on the server (#191)', () => {
 	});
 });
 
+describe('Sidebar collapsible on the server (#192)', () => {
+	const items = [{ id: 'a', label: 'Alpha', icon: 'home' }];
+	test('the collapse button renders by default and is absent with collapsible={false}', () => {
+		assert.match(ssr(K.Sidebar, { items }).body, /aria-label="Collapse sidebar"/);
+		assert.doesNotMatch(ssr(K.Sidebar, { items, collapsible: false }).body, /sidebar"/);
+		assert.match(ssr(K.Sidebar, { items, collapsible: false }).body, /Alpha/);
+	});
+});
+
 describe('form() field spreads and issues on the server (#183)', () => {
 	const issues = [{ message: 'First problem.' }, { message: 'Second.' }];
 	const body = (C, props) => ssr(C, props).body;

@@ -82,7 +82,7 @@ export const meta = {
 	SkipLink: ['Layout', 'A link, hidden until focused, that jumps keyboard users past repeated chrome to the main content (the target needs tabindex="-1").'],
 	BottomNav: ['Navigation', 'A fixed bottom tab bar for phones: icon and label destinations in a nav landmark with aria-current, 44px targets and safe-area padding. Shown below a breakpoint by CSS alone (no layout shift on the server render) and publishes its height as --tr-bottomnav-h so content and Shell are not hidden behind it.'],
 	Navbar: ['Layout', 'A top bar with a brand (optionally a home link), start, centre and end regions and a collapsible menu; optionally aligned to the Container width; menuHiddenBelow drops the menu and its button on phones when a BottomNav takes over. Extra attributes go to the header; startAttrs, centerAttrs and endAttrs go to the regions.'],
-	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. Extra attributes go to the nav element.'],
+	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. The collapse button can be hidden (collapsible), and it is hidden automatically in the narrow-layout drawer of a Shell. Extra attributes go to the nav element.'],
 
 	// Navigation
 	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],

@@ -6262,7 +6262,7 @@
 		"name": "Sidebar",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. Extra attributes go to the nav element.",
+		"summary": "Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. The collapse button can be hidden (collapsible), and it is hidden automatically in the narrow-layout drawer of a Shell. Extra attributes go to the nav element.",
 		"notes": "Extra attributes (`data-testid`, `title`, ...) spread onto the item's link or button.",
 		"extends": [],
 		"props": [
@@ -6303,6 +6303,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "collapsible",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the collapse button at the bottom. `false` hides it (the `collapsed` state still applies, so a fixed icon rail is possible). Inside a Shell's narrow-layout drawer it is hidden automatically: the drawer is always expanded."
 			}
 		],
 		"source": "src/lib/components/Sidebar.svelte"
