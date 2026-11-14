@@ -2,8 +2,8 @@
 	import { ItemList, Badge, Tag, Button } from '@ruckc/truss-ui';
 
 	let reviews = $state([
-		{ id: 'r1', title: 'Add retry to the uploader', repo: 'web', status: 'passed', route: 'main <- feature/retry', href: '#r1' },
-		{ id: 'r2', title: 'Fix flaky dialog test', repo: 'truss', status: 'failed', route: 'main <- fix/dialog', href: '#r2' }
+		{ id: 'r1', title: 'Add retry to the uploader', repo: 'web', status: 'passed', route: 'main <- feature/retry', href: '/docs/badge/' },
+		{ id: 'r2', title: 'Fix flaky dialog test', repo: 'truss', status: 'failed', route: 'main <- fix/dialog', href: '/docs/tag/' }
 	]);
 
 	const code = `<ItemList items={reviews} getKey={(r) => r.id} href={(r) => r.href} bordered dense label="Open reviews" empty="Nothing open.">
