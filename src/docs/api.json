@@ -1713,6 +1713,16 @@
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
 			},
 			{
+				"name": "mono",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Monospace (`--tr-font-mono`) with tabular figures, like `Text` `mono`: cron expressions, ids, hashes. Spellcheck, autocorrect and autocapitalize are off unless you pass them."
+			},
+			{
 				"name": "fieldAttrs",
 				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
 				"required": false,
@@ -5976,7 +5986,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
 		"summary": "An app page for Shell's main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.",
-		"notes": "An app page: a `PageHeader` over one body. It fills its parent (Shell's `main`, which scrolls and is `position: relative`): the header stays put and the body takes the rest. The body is a padded, scrolling column with a `--tr-space-4` gap (`--tr-space-3` on phones); children keep their natural height. With `fill` it has no padding and does not scroll: its children size themselves (a split pane, an editor, a table that scrolls on its own) and should use `flex: 1; min-height: 0` or `height: 100%`. Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page.",
+		"notes": "An app page: a `PageHeader` over one body. It fills its parent (Shell's `main`, which scrolls and is `position: relative`): the header stays put and the body takes the rest. The body is a padded, scrolling column with a `--tr-space-4` gap (`--tr-space-3` on phones); children keep their natural height. With `fill` it has no padding and does not scroll: its children size themselves (a split pane, an editor, a table that scrolls on its own) and should use `flex: 1; min-height: 0` or `height: 100%`. Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page. `headerAttrs` and `bodyAttrs` put attributes (a `data-testid`) on the `<header>` and the scrolling body.",
 		"extends": [],
 		"props": [
 			{
@@ -6062,6 +6072,24 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Extra controls, as a Svelte snippet."
+			},
+			{
+				"name": "headerAttrs",
+				"type": "Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the header's `<header>` element."
+			},
+			{
+				"name": "bodyAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the body `<div>` (`data-testid`, `aria-label`, ...)."
 			},
 			{
 				"name": "class",
@@ -6166,6 +6194,15 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "A row under the title (compact: beside it): tabs, filters. Give it its own accessible name."
+			},
+			{
+				"name": "headerAttrs",
+				"type": "Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the `<header>` element (`data-testid`, `aria-label`, ...); `data-*` here stay on the header instead of going to the heading."
 			},
 			{
 				"name": "class",
@@ -6778,7 +6815,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at its natural height and without the divider; `'first'` or `'second'` shows only that pane (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width. Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched."
+				"doc": "Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at least `12rem` high (a fill-height pane such as a DataTable keeps a usable height; `narrowSize` sets the first pane's height) and without the divider; `'first'` or `'second'` shows only that pane (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width. Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched."
 			},
 			{
 				"name": "breakpoint",
@@ -6789,6 +6826,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to `NARROW_BREAKPOINT` (640), the width BottomNav and Navbar swap at."
+			},
+			{
+				"name": "narrowSize",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `narrow=\"stack\"`: the first pane's height when stacked, any CSS length (`60dvh`, `24rem`). Unset, each pane is at least `12rem` high and takes its natural height or its share of the free space, so a pane that fills its parent (a DataTable, a graph, a map) is never collapsed."
 			},
 			{
 				"name": "first",
@@ -9934,6 +9980,24 @@
 				"doc": "Trailing controls per row, outside the link. Name each one after the row."
 			},
 			{
+				"name": "rowAttrs",
+				"type": "(item: T, index: number) => Omit<HTMLAttributes<HTMLLIElement>, 'children'> | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes per row's `<li>` (`data-testid`, ...). Return nothing for a row with none."
+			},
+			{
+				"name": "linkAttrs",
+				"type": "(item: T, index: number) => Record<string, unknown> | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes per row's main link or button (or static text)."
+			},
+			{
 				"name": "bordered",
 				"type": "boolean",
 				"required": false,
@@ -10540,7 +10604,9 @@
 		"category": "Feedback",
 		"summary": "A gate for complex editors on phones and small touch tablets: while the screen is unsupported (device.compactEditing by default) it never mounts its children, so heavy bundles are not loaded, and shows a larger-screen message with Copy link and Share (where the browser has it) and an optional read-only summary.",
 		"notes": "",
-		"extends": [],
+		"extends": [
+			"HTMLButtonAttributes"
+		],
 		"props": [
 			{
 				"name": "what",
@@ -10597,6 +10663,24 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "An optional cheap, read-only view (a CodeBlock, an image) shown under the message while the gate is closed."
+			},
+			{
+				"name": "copyAttrs",
+				"type": "Omit<HTMLButtonAttributes, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the Copy link button (`data-testid`, ...)."
+			},
+			{
+				"name": "shareAttrs",
+				"type": "Omit<HTMLButtonAttributes, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the Share button."
 			}
 		],
 		"source": "src/lib/components/DesktopOnly.svelte"
@@ -13739,6 +13823,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Stick to the end while the content grows (a streaming log): the block scrolls to the last line when `code` changes or the block resizes. It turns `false` when the reader scrolls up and `true` again at the bottom, so setting it to `true` jumps to the end. Bindable."
+			},
+			{
+				"name": "copy",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a Copy button in the corner that puts `code` on the clipboard; \"Copied\" or \"Copy failed\" is announced politely."
+			},
+			{
+				"name": "highlighter",
+				"type": "Highlighter",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which tokenizer colours the code: `lite` is the small built-in one, `monaco` loads Monaco through the registered loader, and `auto` (the default, unless `configureCodeEditor({ highlighter })` says otherwise) uses Monaco only when something else has already loaded it, so a read-only block never downloads it."
 			},
 			{
 				"name": "class",

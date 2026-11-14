@@ -281,11 +281,11 @@ export const builders: Record<string, Builder> = {
 	},
 	Page: {
 		component: K.Page,
-		props: (c) => clean({ title: 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, fill: c.fill, level: opt(c.level) as 2 | undefined, meta: c.meta ? html('<span data-testid="meta">live</span>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title', children: html('<p data-testid="body">Body</p>') })
+		props: (c) => clean({ title: 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, fill: c.fill, level: opt(c.level) as 2 | undefined, meta: c.meta ? html('<span data-testid="meta">live</span>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title', headerAttrs: c.attrs ? { 'data-testid': 'hdr' } : undefined, bodyAttrs: c.attrs ? { 'data-testid': 'bdy', class: 'extra' } : undefined, children: html('<p data-testid="body">Body</p>') })
 	},
 	PageHeader: {
 		component: K.PageHeader,
-		props: (c) => clean({ title: c.longTitle ? 'A very long dataset title that has to truncate when the header is narrow and compact' : 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, level: opt(c.level) as 2 | undefined, meta: c.meta ? html('<span data-testid="meta">live</span>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title' })
+		props: (c) => clean({ title: c.longTitle ? 'A very long dataset title that has to truncate when the header is narrow and compact' : 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, level: opt(c.level) as 2 | undefined, meta: c.meta ? (c.manyMeta ? html('<span style="display:contents"><span data-testid="meta">live</span><span>Open</span><span>Unreviewed</span><span>3 conflicts</span></span>') : html('<span data-testid="meta">live</span>')) : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title', headerAttrs: c.attrs ? { 'data-testid': 'hdr', class: 'extra' } : undefined })
 	},
 	PageShell: { component: PageShellHarness, props: (c) => ({ ...c }), settle: 50 },
 	IconTile: { component: K.IconTile, props: (c) => clean({ icon: iconSrc(true, c.iconKind, 'database'), size: c.size }) },
@@ -299,6 +299,8 @@ export const builders: Record<string, Builder> = {
 				label: 'Reviews',
 				bordered: c.bordered,
 				dense: c.dense,
+				rowAttrs: c.attrs ? (r: any, i: number) => (i === 2 ? undefined : { 'data-testid': `row-${r.id}`, 'data-index': String(i) }) : undefined,
+				linkAttrs: c.attrs ? (r: any, i: number) => (i === 2 ? undefined : { 'data-testid': `link-${r.id}` }) : undefined,
 				href: c.href ? (r: any, i: number) => (c.href === 'some' && i === 1 ? undefined : `#${r.id}`) : undefined,
 				onselect: c.onselect ? fn('select') : undefined,
 				item: c.rich ? rich((r: any) => `<span data-testid="item-${r.id}"><strong>${r.title}</strong> <span style="border:1px solid currentColor;padding:0 4px">passed</span></span>`) : undefined,
@@ -337,7 +339,7 @@ export const builders: Record<string, Builder> = {
 	},
 	SplitPane: {
 		component: K.SplitPane,
-		props: (c) => bind(clean({ orientation: c.orientation, minFirst: c.minFirst, minSecond: 0, defaultSize: c.defaultSize, first: html('<div data-testid="first">First</div>'), second: c.nested ? html('<div data-testid="second">Second</div>') : html('<div data-testid="second">Second</div>') }), 'size', c.size)
+		props: (c) => bind(clean({ orientation: c.orientation, minFirst: c.minFirst, minSecond: 0, defaultSize: c.defaultSize, narrow: opt(c.narrow) as 'stack' | undefined, narrowSize: opt(c.narrowSize), first: c.fillFirst ? html('<div data-testid="first" style="height:100%">First</div>') : html('<div data-testid="first">First</div>'), second: c.nested ? html('<div data-testid="second">Second</div>') : html('<div data-testid="second">Second</div>') }), 'size', c.size)
 	},
 	Divider: { component: K.Divider, props: (c) => clean({ vertical: c.vertical, children: c.label ? text('or') : undefined }) },
 	Heading: { component: K.Heading, props: (c) => clean({ level: c.level, size: opt(c.size), ...c.rest, children: c.empty ? undefined : text('Heading') }) },
@@ -542,7 +544,7 @@ export const builders: Record<string, Builder> = {
 	EmptyState: { component: K.EmptyState, props: (c) => clean({ title: 'Nothing here', icon: c.iconKind ? iconSrc(true, c.iconKind, 'search') : opt(c.icon), intent: c.intent, description: c.description ? 'Try something else.' : undefined, actions: c.actions ? html('<button type="button">Create</button>') : undefined }) },
 	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
 	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, size: c.size }), settle: 80 },
-	DesktopOnly: { component: DesktopOnlyHarness, props: (c) => clean({ gate: c.gate, what: opt(c.what), title: c.title, description: c.description, summary: c.summary, flags: c.flags }) },
+	DesktopOnly: { component: DesktopOnlyHarness, props: (c) => clean({ gate: c.gate, what: opt(c.what), title: c.title, description: c.description, summary: c.summary, flags: c.flags, attrs: c.attrs }) },
 	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count, nav: c.nav, dialog: c.dialog }), settle: 30 },
 
 	// ───────────── visualisation

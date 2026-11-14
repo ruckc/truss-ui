@@ -511,6 +511,15 @@ describe('SplitPane narrow layout on the server (#191)', () => {
 		assert.match(await pane({ narrow: 'first' }), /\.pane\.second\{display:none\}/);
 		assert.match(await pane({ narrow: 'second' }), /\.pane\.first\{display:none\}/);
 	});
+	test('stack gives each pane a min-height and narrowSize sets the first pane height, sanitised', async () => {
+		const stack = await pane({ narrow: 'stack' });
+		assert.match(stack, /\.pane\{flex:1 0 auto;min-height:12rem/);
+		assert.doesNotMatch(stack, /\.pane\.first\{/);
+		assert.match(await pane({ narrow: 'stack', narrowSize: '60dvh' }), /\.pane\.first\{flex:none;height:60dvh;overflow:auto\}/);
+		assert.match(await pane({ narrow: 'stack', narrowSize: 300 }), /height:300px/);
+		assert.doesNotMatch(await pane({ narrow: 'stack', narrowSize: '1px;}body{x:y' }), /\}body\{x/);
+		assert.doesNotMatch(await pane({ narrow: 'stack', narrowSize: '' }), /\.pane\.first\{/);
+	});
 	test('breakpoint takes a number or a CSS length and cannot break out of the rule', async () => {
 		assert.match(await pane({ narrow: 'stack', breakpoint: 500 }), /max-width:500px/);
 		assert.match(await pane({ narrow: 'stack', breakpoint: '40rem' }), /max-width:40rem/);
@@ -751,6 +760,19 @@ describe('Page, PageHeader, IconTile and ItemList on the server (#203, #206)', (
 			assert.doesNotMatch(a.slice(2), /<a |<button/);
 			assert.match(r, /<span class="acts[^"]*"[\s\S]*<button/);
 		}
+	});
+	test('headerAttrs / bodyAttrs, rowAttrs / linkAttrs, DesktopOnly attrs and Input mono render on the server (#211)', () => {
+		const page = mk('Page', { attrs: true });
+		assert.match(page, /<header[^>]*data-testid="hdr"/);
+		assert.match(page, /<div data-testid="bdy" class="body extra/);
+		assert.match(mk('PageHeader', { attrs: true }), /<header[^>]*class="ph extra/);
+		const list = mk('ItemList', { href: 'all', onselect: false, count: 3, attrs: true });
+		assert.match(list, /<li[^>]*data-testid="row-r1"/);
+		assert.match(list, /<a[^>]*data-testid="link-r1"/);
+		assert.doesNotMatch(list, /row-r3/);
+		assert.match(mk('DesktopOnly', { gate: 'on', attrs: true }), /data-testid="gate"[\s\S]*data-testid="copy"[\s\S]*data-testid="share"/);
+		assert.match(ssr(K.Input, { mono: true, 'aria-label': 'x' }).body, /<input spellcheck="false"[^>]*class="[^"]*\bmono"/);
+		assert.doesNotMatch(ssr(K.Input, { 'aria-label': 'x' }).body, /class="[^"]*\bmono"/);
 	});
 	test('ItemList: button rows, static rows, undefined href and the empty states', () => {
 		assert.match(mk('ItemList', { href: false, onselect: true, count: 2, empty: 'none' }), /<button[^>]*class="main/);
