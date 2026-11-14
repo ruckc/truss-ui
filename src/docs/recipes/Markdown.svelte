@@ -5,9 +5,9 @@
 
 	const code = `<Markdown text={source} />
 
-<!-- swap the code block (for example for a different highlighter) or handle links yourself -->
+<!-- swap the code block (for example with CodeBlock from @ruckc/truss-code, which has the same Copy button and shares the editor theme) or handle links yourself -->
 <Markdown text={source} {code} {link} />
-{#snippet code({ lang, text })}<MyCodeBlock {lang} {text} />{/snippet}
+{#snippet code({ lang, text })}<CodeBlock code={text} language={lang} copy />{/snippet}
 {#snippet link({ href, children })}<a {href} onclick={navigate}>{@render children()}</a>{/snippet}`;
 </script>
 
