@@ -29,7 +29,8 @@ export function coverageReport(name: string) {
 	return mcr;
 }
 
-type Shared = { page: Page; errors: string[]; warnings: string[] };
+/** `timeOrigin` identifies the harness document: it changes when the page reloads or navigates away. */
+type Shared = { page: Page; errors: string[]; warnings: string[]; timeOrigin?: number };
 
 export class Harness {
 	constructor(private shared: Shared) {}
@@ -81,7 +82,7 @@ async function open(browser: Browser): Promise<Shared> {
 	if (COVERAGE) await page.coverage.startJSCoverage({ resetOnNavigation: false });
 	await page.goto(`${BASE}/__harness`);
 	await page.locator('#stage[data-ready="true"]').waitFor();
-	return { page, errors, warnings };
+	return { page, errors, warnings, timeOrigin: await page.evaluate(() => performance.timeOrigin) };
 }
 
 export const test = base.extend<{ h: Harness }, { shared: Shared }>({
@@ -101,6 +102,17 @@ export const test = base.extend<{ h: Harness }, { shared: Shared }>({
 	h: async ({ shared }, use, info) => {
 		const h = new Harness(shared);
 		await use(h);
+		// The shared page must stay one document for the whole worker: a reload or a navigation away throws out the
+		// V8 coverage recorded so far, so whichever worker ran that test lost its counts and the per-file floor
+		// failed on files whose tests had passed. Undo a test's stubs in place instead (see app-plumbing-208).
+		const origin = await shared.page.evaluate(() => performance.timeOrigin).catch(() => undefined);
+		if (origin !== shared.timeOrigin) {
+			// put the next test on a working harness document either way, then report it (unless the test already failed)
+			await shared.page.goto(`${BASE}/__harness`);
+			await shared.page.locator('#stage[data-ready="true"]').waitFor();
+			shared.timeOrigin = await shared.page.evaluate(() => performance.timeOrigin);
+			if (info.status === info.expectedStatus) throw new Error('The test reloaded or navigated the shared harness page; restore what it changed in place instead.');
+		}
 		// Every test that uses the harness implicitly asserts a clean console
 		if (info.status === info.expectedStatus) {
 			if (shared.errors.length) throw new Error(`Console/page errors:\n${shared.errors.join('\n')}`);

@@ -39,13 +39,23 @@ test.describe('Shell persistPrefs', () => {
 	});
 
 	test('survives unavailable storage', async ({ h }) => {
-		await h.page.evaluate(() => { Storage.prototype.getItem = () => { throw new Error('blocked'); }; Storage.prototype.setItem = () => { throw new Error('blocked'); }; });
+		await h.page.evaluate(() => {
+			const w = window as any;
+			w.__storage = { get: Storage.prototype.getItem, set: Storage.prototype.setItem };
+			Storage.prototype.getItem = () => { throw new Error('blocked'); };
+			Storage.prototype.setItem = () => { throw new Error('blocked'); };
+		});
 		try {
 			await h.mount('Shell', { persistPrefs: true, theme: 'dark' });
 			expect(await h.stage.getByTestId('pref-theme').textContent()).toBe('dark');
 		} finally {
-			await h.page.reload();
-			await h.page.locator('#stage[data-ready="true"]').waitFor();
+			// restore in place: reloading the shared page would drop the coverage this worker has recorded so far
+			await h.page.evaluate(() => {
+				const w = window as any;
+				Storage.prototype.getItem = w.__storage.get;
+				Storage.prototype.setItem = w.__storage.set;
+				delete w.__storage;
+			});
 		}
 	});
 });
