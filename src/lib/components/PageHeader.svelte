@@ -22,6 +22,7 @@
 		meta,
 		actions,
 		toolbar,
+		headerAttrs,
 		class: klass = '',
 		...rest
 	}: {
@@ -39,6 +40,8 @@
 		actions?: Snippet;
 		/** A row under the title (compact: beside it): tabs, filters. Give it its own accessible name. */
 		toolbar?: Snippet;
+		/** Attributes for the `<header>` element (`data-testid`, `aria-label`, ...); `data-*` here stay on the header instead of going to the heading. */
+		headerAttrs?: Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'>;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'class' | 'title'> = $props();
 
@@ -50,7 +53,7 @@
 	});
 </script>
 
-<header class="ph {klass}" data-compact={compact} {...split.root}>
+<header {...headerAttrs} class={['ph', klass, headerAttrs?.class]} data-compact={compact} {...split.root}>
 	<div class="row">
 		{#if icon}<IconTile {icon} size={compact ? 'sm' : 'md'} />{/if}
 		<div class="id">
@@ -74,13 +77,16 @@
 	.line { display: flex; align-items: center; gap: var(--tr-space-2); min-width: 0; }
 	.title { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-xl); font-weight: 700; line-height: var(--tr-leading-tight, 1.2); }
 	.ph[data-compact='true'] .title { font-size: var(--tr-text-lg); }
-	.meta { flex: none; display: inline-flex; align-items: center; gap: var(--tr-space-1); }
+	.meta { flex: none; min-width: 0; display: inline-flex; align-items: center; gap: var(--tr-space-1); }
 	.sub { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
 	.act { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--tr-space-2); margin-inline-start: auto; }
 	.tb { min-width: 0; margin-top: var(--tr-space-3); }
 	.ph[data-compact='true'] .tb { margin-top: 0; flex: 0 1 auto; }
 
 	@container (max-width: 767px) {
+		.line { flex-wrap: wrap; row-gap: var(--tr-space-1); }
+		.title { flex: 0 1 auto; max-width: 100%; }
+		.meta { flex: 0 1 auto; flex-wrap: wrap; }
 		.row { flex-wrap: wrap; }
 		.act { flex: 1 1 100%; justify-content: flex-start; margin-inline-start: 0; }
 		.tb { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
