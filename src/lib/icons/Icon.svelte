@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { icons, type IconName, type IconDef } from './paths.js';
+	import type { IconName, IconDef } from './paths.js';
+	import { resolveIcon } from './registry.svelte.js';
 
 	let {
 		name,
@@ -11,10 +12,10 @@
 		children
 	}: {
 		/**
-		 * A built-in glyph name, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`,
+		 * A built-in glyph name, a name added with `registerIcons`, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`,
 		 * so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element.
 		 */
-		name?: IconName | IconDef | Snippet;
+		name?: IconName | (string & {}) | IconDef | Snippet;
 		/**
 		 * Icon size in px: any positive number (16 and 20 are the usual sizes; 12, 14, 18, 24 and 32 work too). Zero,
 		 * negative or non-numeric values fall back to 16. Strokes stay a crisp 1.5px at 16px and grow gently with the
@@ -40,7 +41,7 @@
 	} = $props();
 
 	const custom = $derived(typeof name === 'function' ? name : name === undefined ? children : undefined);
-	const def = $derived(typeof name === 'string' ? { path: icons[name] } : typeof name === 'object' ? name : undefined);
+	const def = $derived(typeof name === 'string' ? resolveIcon(name) : typeof name === 'object' ? name : undefined);
 	const px = $derived(size > 0 ? size : 16);
 	const sizePx = $derived(`${px}px`);
 	const widthOf = (vb: string) => Number(vb.trim().split(/[\s,]+/)[2]);

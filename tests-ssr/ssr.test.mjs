@@ -583,3 +583,33 @@ describe('MenuButton trigger, Menu header, Card placeholder, tooltips and icons 
 		assert.notEqual(body('cart-plus'), body('cart'));
 	});
 });
+
+// #208: app plumbing is inert on the server.
+describe('app plumbing on the server (#208)', () => {
+	test('prefs and urlState fall back to defaults without a window', async () => {
+		assert.deepEqual(K.readPrefs(), {});
+		assert.equal(K.writePrefs({ theme: 'dark' }), false);
+		K.applyPrefs({ theme: 'dark' });
+		assert.deepEqual(K.restorePrefs(), {});
+		assert.match(K.prefsInitScript('k'), /localStorage\.getItem\("k"\)/);
+		const s = K.urlState({ q: 'd', n: 1 });
+		assert.equal(s.values.q, 'd');
+		s.set({ q: 'e' });
+		s.flush();
+		s.reset();
+		s.reload();
+		const g = K.urlState({ q: '', sel: [] }, { url: () => new URL('http://x/?q=a&sel=1&sel=2'), debounce: 0, replace: () => {} });
+		assert.deepEqual(g.values, { q: 'a', sel: ['1', '2'] });
+	});
+	test('the clipboard helpers return false and an unknown icon name renders an empty svg', async () => {
+		assert.equal(await K.writeClipboard('x'), false);
+		assert.equal(await K.shareOrCopy({ url: 'u' }), 'failed');
+		K.registerIcons({ ssrdataset: { path: '<path d="M0 0"/>' } });
+		assert.match(ssr(K.Icon, { name: 'ssrdataset' }).body, /<path d="M0 0"\/>/);
+		K.unregisterIcons('ssrdataset');
+		assert.match(ssr(K.Icon, { name: 'ssrdataset' }).body, /<svg/);
+	});
+	test('Shell with persistPrefs and touchTargets renders', () => {
+		assert.match(mk('Shell', { persistPrefs: true, touchTargets: true }), /<main/);
+	});
+});

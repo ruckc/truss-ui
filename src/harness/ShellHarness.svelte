@@ -19,8 +19,10 @@
 		asideHeight = undefined,
 		tall = false,
 		bare = false,
-		links = 0
-	}: {bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
+		links = 0,
+		persistPrefs = undefined,
+		touchTargets = false
+	}: {persistPrefs?: boolean | string; touchTargets?: boolean; bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
@@ -30,13 +32,15 @@
 	let th = $state(theme);
 	// svelte-ignore state_referenced_locally
 	let ah = $state<number | undefined>(asideHeight);
+	// svelte-ignore state_referenced_locally
+	let dens = $state(density);
 	let active = $state('home');
 	const items = [{ heading: 'Main' }, { id: 'home', label: 'Home', icon: 'home' as const }, { id: 'docs', label: 'Docs', icon: 'file' as const }];
 </script>
 
 <div style="{bare ? "display: contents;" : tall ? "position: fixed; inset: 0; z-index: 10; background: var(--tr-surface);" : "height: 520px; position: relative;"} overflow: hidden; contain: layout paint;">
 	<Shell
-		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} bind:asideHeight={ah} {asideFlush} {density} {asideNarrow} {storageKey}
+		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} bind:density={dens} bind:asideHeight={ah} {persistPrefs} {touchTargets} {asideFlush} {asideNarrow} {storageKey}
 		breakpoint={breakpoint ?? (narrow ? 99999 : 1)} {asideLabel}
 		header={header ? hdr : undefined} sidebar={sidebar ? sb : undefined} aside={aside ? asd : undefined} footer={footer ? ftr : undefined}
 	>
@@ -44,6 +48,8 @@
 		<button type="button" data-testid="open-aside" onclick={() => (open = true)}>Open aside</button>
 		<span data-testid="aside-state">{open}</span>
 		<span data-testid="aside-height">{ah}</span>
+		<span data-testid="pref-theme">{th}</span><span data-testid="pref-density">{dens}</span>
+		<button type="button" data-testid="set-density" onclick={() => (dens = 'compact')}>Compact</button>
 		{#if links}<div style="height:2000px"></div>{#each Array.from({ length: links }, (_, i) => i) as i (i)}<p><Link href="https://example.com/{i}" external>Ext {i}</Link></p>{/each}{/if}
 		{#if tall}<div style="height:2000px"></div><button type="button" data-testid="main-last">Last</button>{/if}
 	</Shell>

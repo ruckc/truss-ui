@@ -3,6 +3,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
+	import { writeClipboard } from '../clipboard.js';
 	import Button from './Button.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import Input from './Input.svelte';
@@ -616,23 +617,10 @@
 	export function exportRows(format: ExportFormat | ExportSerializer<T>, opts: { scope?: 'auto' | 'all'; header?: boolean } = {}): string {
 		return serializeRows(rowsFor(opts.scope ?? 'auto'), cols, format, { header: opts.header, locale });
 	}
-	async function writeClip(text: string) {
-		try { await navigator.clipboard.writeText(text); return true; }
-		catch {
-			const back = document.activeElement as HTMLElement | null;
-			const ta = document.createElement('textarea');
-			ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-			document.body.appendChild(ta); ta.select();
-			let ok = false;
-			try { ok = document.execCommand('copy'); } catch { /* unavailable */ }
-			ta.remove(); back?.focus();
-			return ok;
-		}
-	}
 	/** Copy rows to the clipboard (TSV by default) and confirm with a toast. Returns whether it worked. */
 	export async function copyRows(format: ExportFormat | ExportSerializer<T> = 'tsv', opts: { scope?: 'auto' | 'all'; header?: boolean; focus?: T } = {}): Promise<boolean> {
 		const picked = rowsFor(opts.scope ?? 'auto', opts.focus);
-		const ok = await writeClip(serializeRows(picked, cols, format, { header: opts.header, locale }));
+		const ok = await writeClipboard(serializeRows(picked, cols, format, { header: opts.header, locale }));
 		const name = typeof format === 'string' ? format.toUpperCase() : 'custom format';
 		if (ok) toasts.success(`Copied ${fmt(picked.length)} ${picked.length === 1 ? 'row' : 'rows'} as ${name}`);
 		else toasts.danger('Could not copy to the clipboard');

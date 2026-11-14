@@ -3,6 +3,7 @@
 	import { startDrag } from '../drag.js';
 	import Drawer from './Drawer.svelte';
 	import SkipLink from './SkipLink.svelte';
+	import { readPrefs, writePrefs, PREFS_KEY } from '../prefs.js';
 
 	export type ShellApi = {
 		/** Narrow viewport: the sidebar lives in a drawer. */
@@ -10,6 +11,8 @@
 		toggleSidebar: () => void;
 		theme: 'system' | 'light' | 'dark';
 		toggleTheme: () => void;
+		density: 'compact' | 'default' | 'comfortable' | undefined;
+		setDensity: (d: 'compact' | 'default' | 'comfortable') => void;
 	};
 
 	let {
@@ -26,7 +29,9 @@
 		asideHeight = $bindable(),
 		asideFlush = false,
 		theme = $bindable('system'),
-		density,
+		density = $bindable(),
+		touchTargets = false,
+		persistPrefs = false,
 		breakpoint = 840,
 		navLabel = 'Navigation',
 		asideLabel = 'Details',
@@ -70,6 +75,14 @@
 		theme?: 'system' | 'light' | 'dark';
 		/** Global density: sets `data-density` on <html>. Leave unset to keep the default (or your own attribute). */
 		density?: 'compact' | 'default' | 'comfortable';
+		/** Sets `data-touch-targets` on <html>: on coarse-pointer (touch) devices controls and rows grow to 44-48px whatever the density. Desktop is unchanged. */
+		touchTargets?: boolean;
+		/**
+		 * Remember `theme` and `density` across visits (localStorage, restored on mount). `true` uses the key `truss:prefs`; a string names the key.
+		 * To avoid a flash of the wrong theme before this runs, also apply them before first paint with `prefsInitScript()` (see the Utilities docs).
+		 * A saved value wins over the prop's initial value. Unavailable storage is ignored.
+		 */
+		persistPrefs?: boolean | string;
 		/** px below which the sidebar becomes a drawer. */
 		breakpoint?: number;
 		navLabel?: string;
@@ -129,6 +142,32 @@
 		} catch { /* storage unavailable: the width just isn't remembered */ }
 	});
 
+	// restore the saved theme and density on mount, then write every change
+	let prefsReady = false;
+	$effect(() => {
+		const key = persistPrefs === true ? PREFS_KEY : persistPrefs || undefined;
+		const t = theme;
+		const d = density;
+		if (!key) { prefsReady = false; return; }
+		if (!prefsReady) {
+			prefsReady = true;
+			const saved = readPrefs(key);
+			if ((saved.theme && saved.theme !== t) || (saved.density && saved.density !== d)) {
+				if (saved.theme) theme = saved.theme;
+				if (saved.density) density = saved.density;
+				return;
+			}
+		}
+		writePrefs(d ? { theme: t, density: d } : { theme: t }, key);
+	});
+
+	$effect(() => {
+		const el = document.documentElement;
+		if (!touchTargets) return;
+		el.dataset.touchTargets = '';
+		return () => { delete el.dataset.touchTargets; };
+	});
+
 	$effect(() => {
 		const el = document.documentElement;
 		if (theme === 'system') delete el.dataset.theme;
@@ -148,7 +187,7 @@
 		const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
 		theme = dark ? 'light' : 'dark';
 	};
-	const api = $derived<ShellApi>({ narrow, toggleSidebar, theme, toggleTheme });
+	const api = $derived<ShellApi>({ narrow, toggleSidebar, theme, toggleTheme, density, setDensity: (d) => (density = d) });
 	const panel = $derived(narrow && asideNarrow === 'panel' && !!aside && asideOpen);
 	const sheet = $derived(narrow && asideNarrow === 'sheet' && !!aside);
 	const gripLabel = $derived(`Resize ${asideLabel.toLowerCase()} panel`);

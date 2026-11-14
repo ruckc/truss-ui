@@ -564,12 +564,12 @@
 		"props": [
 			{
 				"name": "name",
-				"type": "IconName | IconDef | Snippet",
+				"type": "IconName | (string & {}) | IconDef | Snippet",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "A built-in glyph name, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`, so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element."
+				"doc": "A built-in glyph name, a name added with `registerIcons`, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`, so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element."
 			},
 			{
 				"name": "size",
@@ -6076,7 +6076,7 @@
 		"props": [
 			{
 				"name": "header",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
@@ -6085,7 +6085,7 @@
 			},
 			{
 				"name": "sidebar",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; }) & { collapsed: boolean }]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; }) & { collapsed: boolean }]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
@@ -6094,7 +6094,7 @@
 			},
 			{
 				"name": "aside",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
@@ -6103,7 +6103,7 @@
 			},
 			{
 				"name": "footer",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
@@ -6112,7 +6112,7 @@
 			},
 			{
 				"name": "bottomNav",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
@@ -6201,10 +6201,30 @@
 				"name": "density",
 				"type": "'compact' | 'default' | 'comfortable'",
 				"required": false,
-				"bindable": false,
+				"bindable": true,
 				"snippet": false,
 				"callback": false,
 				"doc": "Global density: sets `data-density` on <html>. Leave unset to keep the default (or your own attribute)."
+			},
+			{
+				"name": "touchTargets",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Sets `data-touch-targets` on <html>: on coarse-pointer (touch) devices controls and rows grow to 44-48px whatever the density. Desktop is unchanged."
+			},
+			{
+				"name": "persistPrefs",
+				"type": "boolean | string",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Remember `theme` and `density` across visits (localStorage, restored on mount). `true` uses the key `truss:prefs`; a string names the key. To avoid a flash of the wrong theme before this runs, also apply them before first paint with `prefsInitScript()` (see the Utilities docs). A saved value wins over the prop's initial value. Unavailable storage is ignored."
 			},
 			{
 				"name": "breakpoint",

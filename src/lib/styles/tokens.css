@@ -279,3 +279,20 @@
 	--tr-text-md: 15px;
 	--tr-text-lg: 17px;
 }
+
+/*
+ * Touch targets: opt in with <html data-touch-targets> (Shell `touchTargets`) or on any subtree. On coarse pointers
+ * (touch) controls and rows reach 44px (large controls 48px) whatever the density; fine pointers are untouched.
+ * data-touch-targets="off" opts a subtree back out.
+ */
+@media (pointer: coarse) {
+	[data-touch-targets]:not([data-touch-targets='off']),
+	[data-touch-targets]:not([data-touch-targets='off']) [data-density] {
+		--tr-control-h-sm: 44px;
+		--tr-control-h: 44px;
+		--tr-control-h-lg: 48px;
+		--tr-row-h: 44px;
+		--tr-row-h-head: 44px;
+		--tr-tree-row-h: 44px;
+	}
+}

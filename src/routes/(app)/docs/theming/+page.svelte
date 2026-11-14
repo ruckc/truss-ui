@@ -119,6 +119,26 @@ import '@ruckc/truss-ui/base.css';
 &lt;/html&gt;</code></pre>
 <p>A local override still wins: an <a href="/docs/input-group/">InputGroup</a> sets <code>--tr-control-h</code> from its own <code>size</code>, whatever the page density is.</p>
 
+<h2>Touch targets</h2>
+<p>Opt in with <code>data-touch-targets</code> on <code>&lt;html&gt;</code> (or any region), or pass <code>touchTargets</code> to <a href="/docs/shell/">Shell</a>. Under <code>@media (pointer: coarse)</code> it raises <code>--tr-control-h-sm</code>, <code>--tr-control-h</code>, <code>--tr-row-h</code>, <code>--tr-row-h-head</code> and <code>--tr-tree-row-h</code> to 44px and <code>--tr-control-h-lg</code> to 48px, whatever the density, including a <code>data-density</code> set on a nested element. With a mouse nothing changes. <code>data-touch-targets="off"</code> opts a region back out.</p>
+<pre><code>&lt;html data-touch-targets&gt;</code></pre>
+
+<h2>Remembering theme and density</h2>
+<p>Pass <code>persistPrefs</code> to <a href="/docs/shell/">Shell</a> (<code>true</code>, or a string for the localStorage key; the default is <code>truss:prefs</code>). The saved <code>theme</code> and <code>density</code> are restored on mount and written on every change; a saved value wins over the prop's initial value, and unavailable storage is ignored. Bind <code>theme</code> and <code>density</code>, or use <code>toggleTheme()</code> and <code>setDensity()</code> from the Shell snippet argument.</p>
+<p>Restoring on mount happens after first paint, which can flash the wrong theme. To avoid that, apply the saved values before paint with <code>prefsInitScript()</code>, which returns the source of a tiny script as a string. The library never injects markup itself; in SvelteKit put a placeholder in <code>app.html</code> and substitute it in the <code>handle</code> hook:</p>
+<pre><code>&lt;!-- src/app.html, inside &lt;head&gt; --&gt;
+%truss.prefs%
+
+// src/hooks.server.ts
+import &#123; prefsInitScript &#125; from '@ruckc/truss-ui';
+
+export const handle = (&#123; event, resolve &#125;) =>
+  resolve(event, &#123;
+    transformPageChunk: (&#123; html &#125;) =>
+      html.replace('%truss.prefs%', `&lt;script&gt;$&#123;prefsInitScript()&#125;&lt;/script&gt;`)
+  &#125;);</code></pre>
+<p>Without Shell, <code>readPrefs()</code>, <code>writePrefs(&#123; theme, density &#125;)</code>, <code>applyPrefs()</code> and <code>restorePrefs()</code> do the same jobs by hand, all with guarded storage access.</p>
+
 <h2>Text size on touch screens</h2>
 <p>iOS Safari zooms the page when a field with text smaller than 16px takes focus. <code>--tr-text-input-min</code> is the floor for the text of editable fields (Input, Textarea, NumberInput, the text inside Combobox, MultiSelect, TagInput, the date and time pickers, EditableText and the Select search box) and of the Select trigger beside them, so a row of controls stays one size. It is <code>0px</code> with a mouse and <code>16px</code> under <code>@media (pointer: coarse)</code>; field text is <code>max(inherited size, --tr-text-input-min)</code>, so the larger density sizes are untouched. Override it to change the floor, or set it to <code>0px</code> to opt out:</p>
 <pre><code>:root &#123; --tr-text-input-min: 0px; &#125;</code></pre>

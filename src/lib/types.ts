@@ -3,8 +3,8 @@ import type { IconName, IconDef } from './icons/paths.js';
 
 export type Intent = 'primary' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger';
 
-/** A built-in glyph name, a custom `{ path, viewBox? }` definition, or a snippet rendering your own icon. */
-export type IconSource = IconName | IconDef | Snippet;
+/** A built-in glyph name, a name registered with `registerIcons` (any string), a custom `{ path, viewBox? }` definition, or a snippet rendering your own icon. */
+export type IconSource = IconName | (string & {}) | IconDef | Snippet;
 
 export type MenuItem = {
 	label: string;

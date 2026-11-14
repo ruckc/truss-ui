@@ -164,5 +164,33 @@ window.addEventListener('pointerdown', (e) =&gt; &#123; if (!isInside(e.target, 
 menuEl.addEventListener('keydown', (e) =&gt; &#123; if (e.key === 'Escape') &#123; consumeEscape(e); close(); &#125; &#125;);
 window.addEventListener('keydown', (e) =&gt; &#123; if (e.key === 'Escape' &amp;&amp; !escapeConsumed(e)) closePanel(); &#125;);</code></pre>
 
+<h2>URL state</h2>
+<p><code>urlState(defaults, options?)</code> keeps filters, sort order, selection or a tab in the search params. The type of each default decides how its param is decoded: string, number, boolean, or <code>string[]</code> (repeated params). Values equal to their default are left out of the URL, params you do not own are preserved, and writes are debounced (<code>debounce</code>, 150ms; 0 writes at once). It does not import SvelteKit: writes go through <code>replace</code>, which defaults to <code>history.replaceState</code>.</p>
+<pre><code>import &#123; urlState &#125; from '@ruckc/truss-ui';
+import &#123; replaceState, afterNavigate &#125; from '$app/navigation';
+import &#123; page &#125; from '$app/state';
+
+const filters = urlState(
+  &#123; q: '', sort: 'name', page: 1, sel: [] as string[] &#125;,
+  &#123; replace: (url) => replaceState(url, page.state), url: () => page.url &#125;
+);
+
+filters.values.q;                  // reactive snapshot; read it in $derived or the template
+filters.set(&#123; q: 'abc', page: 1 &#125;);   // ?q=abc  (a function of the current values works too)
+filters.reset('q');                // one key, or all with no arguments
+filters.flush();                   // write a pending change now
+afterNavigate(() => filters.reload());   // re-read after a navigation changed the params</code></pre>
+<p>Passing <code>url: () => page.url</code> makes server rendering read the params too. Use <code>filters.values.sort</code> as the DataTable <code>sort</code> and <code>filters.set(...)</code> in its change callbacks, or the active Tabs value.</p>
+
+<h2>Named icons</h2>
+<p><code>registerIcons(&#123; name: &#123; path, viewBox? &#125; &#125;)</code> adds icons by name, so a plain string, such as one from an API, works anywhere an icon is accepted (<code>icon="dataset"</code>, <code>&lt;Icon name="dataset" /&gt;</code>) without wrapping it. <code>registerIconAliases(&#123; table: 'dataset' &#125;)</code> adds other names for a registered or built-in icon, and <code>unregisterIcons(...names)</code> removes them. A registered name wins over a built-in glyph of the same name; an unknown name draws nothing. Registering after an icon is on screen updates it. <code>resolveIcon(name)</code> returns the definition used. The <code>path</code> markup is injected as SVG, so only register trusted literals.</p>
+<pre><code>registerIcons(&#123; dataset: &#123; path: '&lt;path d="M2 4h12v8H2z"/&gt;' &#125; &#125;);
+registerIconAliases(&#123; table: 'dataset' &#125;);</code></pre>
+
+<h2>Copy and share</h2>
+<p><code>copyText(text, &#123; success, failure &#125;)</code> copies to the clipboard (falling back to a hidden-textarea copy where the Clipboard API is missing) and shows a toast; if copying is impossible it shows a toast that stays up with the text so the user can copy it by hand. It resolves whether the copy worked. <code>shareOrCopy(&#123; title, text, url &#125;)</code> opens the system share sheet where there is one, else copies the URL, and resolves <code>'shared'</code>, <code>'copied'</code>, <code>'cancelled'</code> or <code>'failed'</code>. <code>writeClipboard(text)</code> is the toast-free primitive, the same one <a href="/docs/datatable/">DataTable</a> uses for <code>copyRows</code>. Mount <a href="/docs/toaster/">&lt;Toaster /&gt;</a> to see the toasts.</p>
+<pre><code>await copyText(url, &#123; success: 'Link copied' &#125;);
+await shareOrCopy(&#123; title: report.name, url &#125;);</code></pre>
+
 <h2>Dates and times (used by the pickers)</h2>
 <p>Dates are <code>YYYY-MM-DD</code> strings and times are <code>HH:MM</code>, so they compare lexicographically. The pickers also accept typed forms such as <code>3/5/2026</code>, <code>2:30 pm</code>, <code>9a</code> and <code>1430</code>, normalising them on commit.</p>
