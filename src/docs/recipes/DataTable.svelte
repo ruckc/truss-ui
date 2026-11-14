@@ -66,6 +66,16 @@
     <button type="button" onclick={() => commit(null)}>Clear</button>
   {/snippet}
 </DataTable>`;
+	const dndCode = `<Tree nodes={folders} draggable bind:selected={current}
+  canDropExternal={(payload, folder) => !payload.items.some((f) => inside(folder.id, f.id))}
+  ondropexternal={(payload, folder) => move(payload.items, folder.id)}
+  ondrop={(nodes, folder) => move(nodes, folder.id)} />
+
+<DataTable caption="Files" {columns} {rows} {rowKey} selectable bind:checked
+  dragRows={(rows) => ({ type: 'files', items: rows, label: rows.length === 1 ? rows[0].name : rows.length + ' items' })}
+  canDropOnRow={(payload, row) => row.isFolder}
+  ondroprow={(payload, row) => move(payload.items, row.id)}
+  rowMenu={(row) => [{ label: 'Move to…', items: folders.map((f) => ({ label: f.name, onselect: () => move([row], f.id) })) }]} />`;
 	const dv = `import { displayValue } from '@ruckc/truss-ui';
 
 {displayValue(row, column, locale)}   // same text the table shows by default`;
@@ -133,6 +143,18 @@
 	focusable element in the snippet gets focus.
 </p>
 <pre><code>{editCellCode}</code></pre>
+
+<h2>Recipe: drag rows to a folder (file browser move)</h2>
+<p>
+	Rows and tree nodes share one drag payload, <code>{'{ type, items, label }'}</code> (<code>label</code> is the drag image text, such as "3 items").
+	<code>dragRows(rows)</code> makes rows draggable: it receives the checked rows when you press one of them, else just that row, and returns the
+	payload (or <code>null</code> to veto). Drop it on a <code>Tree</code> node (<code>ondropexternal</code>, vetoed by <code>canDropExternal</code>) or on a row of
+	any table with <code>ondroprow</code> (vetoed by <code>canDropOnRow</code>). A tree node dragged out of a <code>draggable</code> Tree carries its nodes the same way
+	(override with <code>Tree.dragPayload</code>). The target shows a highlight, Escape cancels, and the result is announced to screen readers. Neither component moves
+	data: apply the move in your callback. The keyboard alternative is Ctrl+X on a row or node, then Ctrl+V on a target, and the app can add a "Move to…" entry
+	to <code>rowMenu</code>. Touch: rows keep native scrolling, so use the menu or the keyboard keys there.
+</p>
+<pre><code>{dndCode}</code></pre>
 
 <h2>Recipe: displayValue</h2>
 <p>

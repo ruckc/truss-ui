@@ -18,6 +18,7 @@
 	import { displayValue, titleValue, serializeRows, type ExportFormat, type ExportSerializer } from '../table-export.js';
 	import type { Column, ColumnFilters, MenuEntry, SortState } from '../types.js';
 	import { startDrag } from '../drag.js';
+	import { startPayloadDrag, registerDropZone, cutPayload, peekCut, clearCut, announce, type DragPayload } from '../dnd.js';
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, `style`, ...) is forwarded to the root `<div class="tr-table">` that wraps the toolbar, the scrolling grid and the pager. */
 	let {
@@ -56,6 +57,9 @@
 		onactivate,
 		onfocusrow,
 		rowMenu,
+		dragRows,
+		canDropOnRow,
+		ondroprow,
 		// inline editing
 		editCell,
 		oncommit,
@@ -146,6 +150,16 @@
 		onfocusrow?: (row: T) => void;
 		/** Context menu for a row: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu. */
 		rowMenu?: (row: T) => MenuEntry[];
+		/**
+		 * Makes rows draggable (pointer) and cuttable (Ctrl+X, then Ctrl+V on a target). Called with the rows being moved: the checked rows when
+		 * the pressed row is one of them, else just that row. Return the payload they carry (`{ type, items, label }`), or null to veto.
+		 * Drop it on a Tree node (`Tree.ondropexternal`) or on a row of any DataTable with `ondroprow`. For a "Move to..." alternative, offer an entry in `rowMenu`.
+		 */
+		dragRows?: (rows: T[]) => DragPayload | null;
+		/** Veto dropping (or pasting) `payload` on `row`. This table's own dragged rows are never offered themselves. Default: every row accepts. */
+		canDropOnRow?: (payload: DragPayload, row: T) => boolean;
+		/** `payload` was dropped on (or pasted onto) `row`. Setting this makes the rows drop targets; the table never moves data itself, so update yours here. */
+		ondroprow?: (payload: DragPayload, row: T) => void;
 		/**
 		 * Custom editor for an editable cell (see `Column.editable`), replacing the default Input / NumberInput / Select.
 		 * `value` is the cell's current value; call `set(v)` as the user types so Enter, Tab and click-outside save it, or
@@ -561,6 +575,9 @@
 			e.preventDefault();
 			copyRows('tsv', { focus: f.row, header: false });
 		}
+		else if (dragRows && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'x') { e.preventDefault(); cutRows(f.row); }
+		else if (ondroprow && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && peekCut()) { e.preventDefault(); pasteOnRow(f.row); }
+		else if (e.key === 'Escape' && cutIds.length) { e.preventDefault(); clearCut(); announce('Cut cancelled'); }
 		else if (e.key === 'F2' && editing) { e.preventDefault(); startEdit(index, cols.findIndex((c) => isEditable(f.row, c))); }
 		else if (e.key === 'Enter') { e.preventDefault(); selected = id; onactivate?.(f.row); }
 		else if (e.key === ' ') { e.preventDefault(); selected = id; }
@@ -587,6 +604,76 @@
 		if (!rowMenu || inControl(e)) return;
 		if (openRowMenu(f.row, e.clientX, e.clientY, e.currentTarget as HTMLElement)) e.preventDefault();
 	}
+	// ---------- row drag and drop (see dnd.ts)
+	const me = {}; // this table's identity as a drag source
+	let dragging = $state<string[]>([]);
+	let dropId = $state<string>();
+	let stopRowDrag: (() => void) | undefined;
+	function payloadForRows(id: string): { ids: string[]; payload: DragPayload | null } {
+		const ids = checked.includes(id) ? flat.map((f) => rowKey(f.row)).filter((k) => checked.includes(k)) : [id];
+		return { ids, payload: dragRows!(flat.filter((f) => ids.includes(rowKey(f.row))).map((f) => f.row)) };
+	}
+	function rowPointerDown(e: PointerEvent, f: Flat) {
+		if (!dragRows || inControl(e) || (e.target as HTMLElement).closest('td[data-editing]')) return;
+		stopRowDrag?.();
+		let ids: string[] = [];
+		stopRowDrag = startPayloadDrag(e, {
+			source: me,
+			payload: () => { const r = payloadForRows(rowKey(f.row)); ids = r.ids; return r.payload; },
+			onstart: () => (dragging = ids),
+			onmove: (ev) => {
+				if (!wrap) return; // edge auto-scroll
+				const r = wrap.getBoundingClientRect();
+				if (ev.clientY < r.top + 24 + headH) wrap.scrollTop -= 12;
+				else if (ev.clientY > r.bottom - 24) wrap.scrollTop += 12;
+			},
+			onend: (_, cancelled) => { dragging = []; dropId = undefined; if (cancelled) announce('Move cancelled'); }
+		});
+	}
+	function rowAccepts(payload: DragPayload, row: T) {
+		return !!ondroprow && canDropOnRow?.(payload, row) !== false;
+	}
+	$effect(() => {
+		if (!wrap || !ondroprow) return;
+		const el = wrap;
+		const unregister = registerDropZone({
+			el,
+			hit(_x, _y, under, payload, source) {
+				const tr = under.closest<HTMLElement>('tbody tr[data-index]');
+				const row = tr ? list[Number(tr.dataset.index)]?.row : undefined;
+				if (!row || (source === me && dragging.includes(rowKey(row)))) return null;
+				return rowAccepts(payload, row) ? { key: rowKey(row), position: 'inside' as const } : null;
+			},
+			indicate: (h) => (dropId = h?.key),
+			drop(payload, h) {
+				const row = flat.find((f) => rowKey(f.row) === h.key)?.row;
+				if (row) dropOnRow(payload, row);
+			}
+		});
+		return () => { unregister(); dropId = undefined; };
+	});
+	$effect(() => () => stopRowDrag?.());
+	function dropOnRow(payload: DragPayload, row: T) {
+		ondroprow?.(payload, row);
+		announce(`Moved ${payload.label} into ${displayValue(row, cols[0], locale) || rowKey(row)}`);
+	}
+	let cutIds = $state<string[]>([]);
+	function cutRows(row: T) {
+		const { ids, payload } = payloadForRows(rowKey(row));
+		if (!payload) return;
+		cutIds = ids;
+		cutPayload(payload, me, () => (cutIds = []));
+		announce(`${payload.label} cut. Move to a target and press Control V to move it there.`);
+	}
+	function pasteOnRow(row: T) {
+		const c = peekCut();
+		if (!c || !ondroprow) return;
+		if (c.source === me && cutIds.includes(rowKey(row))) return;
+		if (!rowAccepts(c.payload, row)) { announce(`Cannot move ${c.payload.label} here`); return; }
+		clearCut();
+		dropOnRow(c.payload, row);
+	}
+
 	let ctx = $state<{ row: T; x: number; y: number; items: MenuEntry[]; opener: HTMLElement } | null>(null);
 	let ctxAnchor = $state<HTMLElement>();
 	function openRowMenu(row: T, x: number, y: number, opener: HTMLElement) {
@@ -797,6 +884,8 @@
 					tabindex="0"
 					data-index={index}
 					data-active={selected === id}
+					data-drop={dropId === id ? 'inside' : undefined}
+					data-dragging={dragging.includes(id) || cutIds.includes(id) || undefined}
 					aria-selected={selected === id}
 					aria-rowindex={virtual ? index + 2 : undefined}
 					aria-level={getChildren ? f.depth + 1 : undefined}
@@ -806,6 +895,7 @@
 					oncontextmenu={(e) => rowContext(e, f)}
 					onfocus={() => onfocusrow?.(f.row)}
 					onkeydown={(e) => rowKeydown(e, f, index)}
+					onpointerdown={(e) => rowPointerDown(e, f)}
 				>
 					{#if selectable}
 						<td class="chk" onclick={(e) => e.stopPropagation()}><Checkbox checked={checked.includes(id)} aria-label="Select row" onchange={() => toggleRow(id)} /></td>
@@ -1023,6 +1113,8 @@
 	tbody tr { cursor: default; transition: background-color var(--tr-dur-fast) var(--tr-ease); }
 	tbody tr:hover { background: var(--tr-surface-container-low); }
 	tbody tr:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
+	tbody tr[data-dragging] { opacity: 0.5; }
+	tbody tr[data-drop='inside'] { box-shadow: inset 0 0 0 2px var(--tr-primary); background: color-mix(in srgb, var(--tr-primary-container) 40%, transparent); }
 	tbody tr[data-active='true'] { background: color-mix(in srgb, var(--tr-primary-container) 55%, transparent); }
 	tbody tr[data-active='true'] td:first-child { box-shadow: inset 3px 0 0 var(--tr-primary); }
 
