@@ -12,7 +12,7 @@ const COVERAGE = process.env.COVERAGE === '1';
 
 /** V8 coverage of the library source, mapped back to the original files through Vite's inline source maps. */
 export function coverageReport(name: string) {
-	return new CoverageReport({
+	const mcr = new CoverageReport({
 		name,
 		outputDir: `coverage/raw/${name}`,
 		reports: ['raw'],
@@ -20,6 +20,12 @@ export function coverageReport(name: string) {
 		entryFilter: (e) => /\/(src|packages\/[^/]+\/src)\/lib\//.test(e.url) && !/node_modules|\/@vite\/|\/@fs\/.*node_modules/.test(e.url),
 		sourceFilter: (p) => /(^|\/)(src|packages\/[^/]+\/src)\/lib\//.test(p) && !p.includes('node_modules')
 	});
+	// Each dev server stamps its optimized-dependency imports with its own hash (`?v=c6ae5ee2`), so the same module arrives
+	// from different workers / CI shards as different sources, and the merge keeps one source's counts instead of adding
+	// them up. Replace the hash with a fixed one of the same length: the sources become identical and no offset moves.
+	const add = mcr.add.bind(mcr);
+	mcr.add = (entries) => add(([] as typeof entries).concat(entries).map((e) => (typeof e?.source === 'string' ? { ...e, source: e.source.replace(/([?&]v=)[0-9a-f]{8}\b/g, '$100000000') } : e)) as typeof entries);
+	return mcr;
 }
 
 type Shared = { page: Page; errors: string[]; warnings: string[] };
