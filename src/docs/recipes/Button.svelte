@@ -8,6 +8,7 @@
 	const tipCode = `<Button icon="plus" aria-label="Add item" />            <!-- shows "Add item" on hover and focus -->
 <Button icon="plus" aria-label="Add item" tooltip={false} />  <!-- no tooltip -->
 <Button icon="plus" aria-label="Add" tooltip="Add a new item" shortcut="mod+n" />`;
+	const countCode = `<Button icon="bell" count={3} aria-label="Notifications" />   <!-- name: "Notifications, 3"; 120 shows 99+ -->`;
 	const toggleCode = `<Button toggle variant="minimal" bind:pressed={bold} onpressedchange={(p) => save(p)}>Bold</Button>`;
 	const toolCode = `<!-- a single-choice tool strip: you control pressed, no toggle -->
 <Button variant="minimal" pressed={tool === 'select'} onclick={() => (tool = 'select')}>Select</Button>
@@ -49,6 +50,16 @@
 	<Button icon="cart-plus" variant="outlined" aria-label="Add to cart" tooltip="Add to your cart" shortcut="mod+k" />
 </div>
 <pre><code>{tipCode}</code></pre>
+
+<h2>Recipe: a count on an icon button</h2>
+<p>
+	<code>count</code> overlays a number on the corner (a notification bell), capped at <code>99+</code> and hidden at 0. It is added to the accessible name: <code>Notifications, 3</code>.
+</p>
+<div class="demo">
+	<Button icon="bell" variant="minimal" intent="neutral" count={3} aria-label="Notifications" />
+	<Button icon="bell" variant="minimal" intent="neutral" count={120} aria-label="Alerts" />
+</div>
+<pre><code>{countCode}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }

@@ -29,6 +29,8 @@
 		 * rendering has no layout shift. Needs `icon` and a label; without them it is ignored.
 		 */
 		collapseLabelBelow?: number | true;
+		/** A count overlaid on the button's corner (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button. */
+		count?: number;
 		children?: Snippet;
 	};
 	/**
@@ -57,6 +59,7 @@
 		shortcut,
 		tooltip,
 		collapseLabelBelow,
+		count,
 		href,
 		type = 'button',
 		disabled,
@@ -95,6 +98,10 @@
 		`@media (max-width: ${collapse - 1}px) { .tr-btn[data-collapse=${uid}] { padding: 0 !important; gap: 0; } .tr-btn[data-collapse=${uid}] .label { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }`
 	);
 	const nameAttrs = $derived(collapse ? { 'aria-label': labelText, title: shortcut || typeof tooltip === 'string' ? undefined : labelText } : {});
+	const countText = $derived(count !== undefined && count > 0 ? (count > 99 ? '99+' : String(Math.floor(count))) : undefined);
+	/** The name the count is appended to: an explicit `aria-label`, or the collapsed label. Without one, the count is hidden text in the content. */
+	const nameBase = $derived((rest as { 'aria-label'?: string })['aria-label'] ?? (collapse ? labelText : undefined));
+	const countAttrs = $derived(countText && nameBase ? { 'aria-label': `${nameBase}, ${countText}` } : {});
 	const iconPx = $derived(size === 'lg' ? 20 : 16) as 16 | 20;
 	const asLink = $derived(!!href && !disabled && !loading);
 	/** Attributes that only make sense on an anchor are dropped when a disabled/loading link becomes a button. */
@@ -124,10 +131,11 @@
 	{#if loading}<span class="spinner" aria-hidden="true"></span>{:else if icon}<Icon name={icon} size={iconPx} />{/if}
 	{#if children}<span class="label">{@render children()}</span>{/if}
 	{#if rightIcon}<Icon name={rightIcon} size={iconPx} />{/if}
+	{#if countText}<span class="count" aria-hidden="true">{countText}</span>{#if !nameBase}<span class="tr-visually-hidden">, {countText}</span>{/if}{/if}
 {/snippet}
 
 {#if asLink}
-	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} data-collapse={collapse ? uid : undefined} {...nameAttrs} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} onclick={onclick as HTMLAnchorAttributes["onclick"]} {href} {rel}>
+	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} data-collapse={collapse ? uid : undefined} {...nameAttrs} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {...countAttrs} onclick={onclick as HTMLAnchorAttributes["onclick"]} {href} {rel}>
 		{@render content()}
 	</a>
 {:else}
@@ -146,6 +154,7 @@
 		aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined}
 		aria-pressed={ariaPressed}
 		{...buttonRest}
+		{...countAttrs}
 		onclick={click}
 	>
 		{@render content()}
@@ -210,6 +219,12 @@
 	.tr-btn:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.tr-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
+	.count {
+		position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
+		display: grid; place-items: center; border-radius: var(--tr-radius-pill);
+		background: var(--tr-danger); color: var(--tr-on-danger); box-shadow: 0 0 0 2px var(--tr-surface);
+		font: 700 var(--tr-text-xs) / 1 var(--tr-font-sans); font-variant-numeric: tabular-nums; pointer-events: none;
+	}
 	.spinner {
 		width: 14px; height: 14px; border-radius: 50%;
 		border: 2px solid currentColor; border-right-color: transparent;
