@@ -19,6 +19,8 @@
 		tools,
 		reasoning,
 		showReasoning = $bindable(),
+		code,
+		link,
 		class: klass = '',
 		children,
 		...rest
@@ -51,6 +53,10 @@
 		 * Set it to `true` or `false` to control this message alone: the button then changes only this value. Precedence: this prop, then the thread's setting, then hidden.
 		 */
 		showReasoning?: boolean;
+		/** Renders a fenced code block of the Markdown (`text`, `reasoning`) in place of the default `<pre><code>`, e.g. with `truss-code`. Receives the language (empty when none) and the code. Defaults to the thread's `code`. */
+		code?: Snippet<[{ lang: string; text: string }]>;
+		/** Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. Only http, https and mailto links reach it; `children` is the link text. Defaults to the thread's `link`. */
+		link?: Snippet<[{ href: string; children: Snippet }]>;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<article>`. `class` is added to it. */
 		class?: string;
 		/** Show `text` as plain text even for an assistant message. */
@@ -63,6 +69,8 @@
 
 	const thread = useThread();
 	let body: HTMLDivElement;
+	const codeSnippet = $derived(code ?? thread?.code);
+	const linkSnippet = $derived(link ?? thread?.link);
 	const rich = $derived(!plain && (markdown ?? role === 'assistant'));
 	let localShow = $state(false);
 	const shown = $derived(showReasoning ?? (thread ? thread.showReasoning : localShow));
@@ -105,11 +113,11 @@
 				{shown ? 'Hide reasoning' : 'Show reasoning'}
 				{#if streaming && !shown}<span class="thinking">Thinking…</span>{/if}
 			</button>
-			<div class="rbody" id="{rid}-reasoning" hidden={!shown}>{#if shown}<Markdown text={reasoning} />{/if}</div>
+			<div class="rbody" id="{rid}-reasoning" hidden={!shown}>{#if shown}<Markdown text={reasoning} code={codeSnippet} link={linkSnippet} />{/if}</div>
 		</div>
 	{/if}
 	<div class="body" bind:this={body}>
-		{#if content}{@render content()}{:else if children}{@render children()}{:else if text}{#if rich}<Markdown {text} />{:else}<div class="plain">{text}</div>{/if}{/if}
+		{#if content}{@render content()}{:else if children}{@render children()}{:else if text}{#if rich}<Markdown {text} code={codeSnippet} link={linkSnippet} />{:else}<div class="plain">{text}</div>{/if}{/if}
 		{#if streaming && typing}<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
 	</div>
 	{#if tools}<div class="tools">{@render tools()}</div>{/if}

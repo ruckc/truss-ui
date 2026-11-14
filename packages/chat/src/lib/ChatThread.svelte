@@ -10,6 +10,8 @@
 		follow = $bindable(true),
 		showReasoning = $bindable(false),
 		reasoningStorageKey,
+		code,
+		link,
 		class: klass = '',
 		children,
 		...rest
@@ -30,6 +32,10 @@
 		 * Unavailable, blocked or throwing storage and unrecognised stored values are ignored. Changing `showReasoning` from code does not write to storage.
 		 */
 		reasoningStorageKey?: string;
+		/** The default for every `ChatMessage`'s `code` snippet: renders a fenced code block in its Markdown (assistant text, reasoning), e.g. with `truss-code` or a copy button. A message's own `code` wins. */
+		code?: Snippet<[{ lang: string; text: string }]>;
+		/** The default for every `ChatMessage`'s `link` snippet: renders a Markdown link, e.g. for client-side routing. A message's own `link` wins. */
+		link?: Snippet<[{ href: string; children: Snippet }]>;
 		/** Other attributes (`data-testid`, `id`, `style`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
 		/** The messages: `ChatMessage`, `ChatStatus` and anything else. A `ChatMessage` inside reports its finished reply to the thread's live region. */
@@ -47,6 +53,12 @@
 			live = '';
 			clearTimeout(timer);
 			timer = setTimeout(() => (live = text), 50);
+		},
+		get code() {
+			return code;
+		},
+		get link() {
+			return link;
 		},
 		get showReasoning() {
 			return showReasoning;
