@@ -57,6 +57,7 @@ import DrawerListHarness from './DrawerListHarness.svelte';
 import ToolCallsHarness from './ToolCallsHarness.svelte';
 import ChatKitHarness from './ChatKitHarness.svelte';
 import ChatComposerRefHarness from './ChatComposerRefHarness.svelte';
+import ChatSessionsHarness from './ChatSessionsHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { hs } from './state.svelte';
@@ -615,6 +616,7 @@ export const builders: Record<string, Builder> = {
 		props: (c) => bind(clean({
 			name: c.name === 'mcp' ? 'mcp__github__create_issue' : 'Read file',
 			status: c.status,
+			summary: c.summary ? '3 rows' : undefined,
 			variant: c.variant,
 			formatName: c.format ? C.formatToolName : undefined,
 			input: c.data === 'input' || c.data === 'full' ? toolInput : undefined,
@@ -628,8 +630,10 @@ export const builders: Record<string, Builder> = {
 	ChatComposerRef: { component: ChatComposerRefHarness, props: (c) => clean({ value: opt(c.value), trim: c.trim }) },
 	ChatComposer: {
 		component: C.ChatComposer,
-		props: (c) => bind(clean({ sendOn: c.sendOn, busy: c.busy, maxRows: c.maxRows, disabled: c.disabled, onsend: fn('send'), actions: c.actions ? html('<button type="button" aria-label="Attach">+</button>') : undefined }), 'value', c.value)
+		props: (c) => bind(clean({ sendOn: c.sendOn, busy: c.busy, minRows: c.minRows, maxRows: c.maxRows, disabled: c.disabled, onsend: fn('send'), actions: c.actions ? html('<button type="button" aria-label="Attach">+</button>') : undefined }), 'value', c.value)
 	},
+	ChatSessions: { component: ChatSessionsHarness, props: (c) => clean({ archived: c.archived, empty: c.empty, titleRow: c.titleRow }) },
+	ChatTitle: { component: C.ChatTitle, props: (c) => clean({ title: 'Untitled', actions: c.actions ? html('<button type="button">Share</button>') : undefined, onrename: c.rename ? fn('rename') : undefined }) },
 	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
 	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, mode: c.tabs ? 'tabs' : undefined, review: opt(c.review), header: c.header ? html('<span data-testid="attn-icon">Needs your answer</span>') : undefined, numberKeys: c.tabs ? true : undefined, submitOnModEnter: c.tabs ? true : undefined, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
 	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ questions: questionSets[c.set], declined: c.declined }) },

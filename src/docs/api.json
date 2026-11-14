@@ -10195,9 +10195,12 @@
 		"name": "ChatComposer",
 		"package": "@ruckc/truss-chat",
 		"category": "Chat",
-		"summary": "An auto-growing message box with a send button: Enter sends and Shift+Enter adds a newline (or Ctrl/Cmd+Enter to send), IME-safe, with a busy state and room for extra actions.",
+		"summary": "An auto-growing message box with a send button: Enter sends and Shift+Enter adds a newline (or Ctrl/Cmd+Enter to send), IME-safe, with a busy state, an optional Stop button, attributes for the field and send button, and room for extra actions.",
 		"notes": "",
-		"extends": [],
+		"extends": [
+			"HTMLTextareaAttributes",
+			"HTMLButtonAttributes"
+		],
 		"props": [
 			{
 				"name": "value",
@@ -10238,6 +10241,15 @@
 				"doc": "Trim the text passed to `onsend`. Set false to keep leading/trailing whitespace and newlines (the blank check still ignores whitespace-only drafts)."
 			},
 			{
+				"name": "onstop",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the user presses the Stop button, which replaces the send button while `busy` (see `onstop`)."
+			},
+			{
 				"name": "busy",
 				"type": "boolean",
 				"required": false,
@@ -10245,7 +10257,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "A reply is in progress: the send button shows a spinner and is disabled, and sending does nothing. The text stays editable."
+				"doc": "A reply is in progress: nothing is sent and the text stays editable. The send button shows a spinner and is disabled, or, when `onstop` is set, is replaced by an enabled Stop button."
 			},
 			{
 				"name": "sendOn",
@@ -10266,6 +10278,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "minRows",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The field is at least this many rows tall (default 1) and grows with its content up to `maxRows`."
 			},
 			{
 				"name": "maxRows",
@@ -10306,6 +10328,34 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Accessible name of the send button."
+			},
+			{
+				"name": "stopLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Stop'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the Stop button."
+			},
+			{
+				"name": "inputAttrs",
+				"type": "Omit<HTMLTextareaAttributes, 'value' | 'defaultValue' | 'rows' | 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the `<textarea>` (`data-testid`, `title`, `aria-keyshortcuts`, `name`, ...). `aria-label` here replaces `label`; `class` is added to the field's wrapper."
+			},
+			{
+				"name": "sendAttrs",
+				"type": "Omit<HTMLButtonAttributes, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the send button (`data-testid`, `title`, `aria-keyshortcuts`, ...). `aria-label` here replaces `sendLabel`. They also apply to the Stop button, except `onclick`, `disabled` and `aria-label`, which are owned by it."
 			},
 			{
 				"name": "actions",
@@ -10441,6 +10491,24 @@
 				"doc": "Whether the reasoning is shown. Bindable. Leave it `undefined` (the default) to follow the thread: `ChatThread`'s `showReasoning`, which is hidden unless set, and which this message's button updates for every message. Set it to `true` or `false` to control this message alone: the button then changes only this value. Precedence: this prop, then the thread's setting, then hidden."
 			},
 			{
+				"name": "code",
+				"type": "Snippet<[{ lang: string; text: string }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders a fenced code block of the Markdown (`text`, `reasoning`) in place of the default `<pre><code>`, e.g. with `truss-code`. Receives the language (empty when none) and the code. Defaults to the thread's `code`."
+			},
+			{
+				"name": "link",
+				"type": "Snippet<[{ href: string; children: Snippet }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. Only http, https and mailto links reach it; `children` is the link text. Defaults to the thread's `link`."
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -10480,6 +10548,162 @@
 			}
 		],
 		"source": "packages/chat/src/lib/ChatMessage.svelte"
+	},
+	{
+		"name": "ChatSessions",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "A conversation list: select, rename in place (double-click, F2 or the row menu), archive and unarchive, with a \"Show archived\" switch and an empty state.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "sessions",
+				"type": "ChatSession[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The conversations, in the order to show them."
+			},
+			{
+				"name": "selected",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `id` of the open conversation (`aria-current`). Bindable; set when the reader picks one."
+			},
+			{
+				"name": "showArchived",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether archived conversations are listed. Bindable, driven by the \"Show archived\" switch; the switch only appears when something is archived."
+			},
+			{
+				"name": "onselect",
+				"type": "(id: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The reader picked a conversation."
+			},
+			{
+				"name": "onrename",
+				"type": "(id: string, title: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The reader renamed a conversation, inline (double-click, F2) or from its menu. Receives the trimmed new title; a blank or unchanged title is dropped. You update `sessions`."
+			},
+			{
+				"name": "onarchive",
+				"type": "(id: string, archived: boolean) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The reader archived (`true`) or unarchived (`false`) a conversation from its menu. You update `sessions`; an archived one disappears unless `showArchived`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Conversations'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the list and its heading."
+			},
+			{
+				"name": "archivedLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Show archived'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text of the switch that includes archived conversations."
+			},
+			{
+				"name": "archivedText",
+				"type": "string",
+				"required": false,
+				"default": "'Archived'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Badge on an archived conversation."
+			},
+			{
+				"name": "renameLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Rename'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text of the Rename menu entry (and the name of the rename field)."
+			},
+			{
+				"name": "archiveLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Archive'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text of the Archive menu entry."
+			},
+			{
+				"name": "unarchiveLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Unarchive'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text of the Unarchive menu entry."
+			},
+			{
+				"name": "actionsLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Actions'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of each row's menu button, followed by the title."
+			},
+			{
+				"name": "empty",
+				"type": "string",
+				"required": false,
+				"default": "'No conversations'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shown when nothing is listed."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<section>`. `class` is added to it."
+			}
+		],
+		"source": "packages/chat/src/lib/ChatSessions.svelte"
 	},
 	{
 		"name": "ChatStatus",
@@ -10588,6 +10812,24 @@
 				"doc": "A `localStorage` key that remembers the reader's choice across visits. When set, a stored `\"true\"` or `\"false\"` replaces `showReasoning` after mount (so server-rendered HTML shows the default), and every toggle by the reader is stored. Unavailable, blocked or throwing storage and unrecognised stored values are ignored. Changing `showReasoning` from code does not write to storage."
 			},
 			{
+				"name": "code",
+				"type": "Snippet<[{ lang: string; text: string }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The default for every `ChatMessage`'s `code` snippet: renders a fenced code block in its Markdown (assistant text, reasoning), e.g. with `truss-code` or a copy button. A message's own `code` wins."
+			},
+			{
+				"name": "link",
+				"type": "Snippet<[{ href: string; children: Snippet }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The default for every `ChatMessage`'s `link` snippet: renders a Markdown link, e.g. for client-side routing. A message's own `link` wins."
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -10608,6 +10850,64 @@
 			}
 		],
 		"source": "packages/chat/src/lib/ChatThread.svelte"
+	},
+	{
+		"name": "ChatTitle",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "The open conversation's title row: a heading with an in-place rename (pencil button or double-click) and a slot for actions.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The conversation's title."
+			},
+			{
+				"name": "onrename",
+				"type": "(title: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The reader renamed it (the pencil button, a double-click on the title, or `rename()`). Receives the trimmed title; blank or unchanged is dropped. Without it the title is read-only and has no rename button."
+			},
+			{
+				"name": "renameLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Rename'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the rename button and field."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Buttons or a menu placed after the title (archive, share, ...)."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it."
+			}
+		],
+		"source": "packages/chat/src/lib/ChatTitle.svelte"
 	},
 	{
 		"name": "QuestionAnswers",
@@ -10810,7 +11110,7 @@
 		"name": "ToolCall",
 		"package": "@ruckc/truss-chat",
 		"category": "Chat",
-		"summary": "A compact row for a tool call with a status icon and text label (pending, in progress, completed, failed) and optional expandable details.",
+		"summary": "A compact row for a tool call with a status icon and text label (pending, awaiting confirmation, in progress, completed, failed), an ellipsised result summary and optional expandable details.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -10825,13 +11125,13 @@
 			},
 			{
 				"name": "status",
-				"type": "('pending' | 'in_progress' | 'completed' | 'failed')",
+				"type": "('pending' | 'awaiting' | 'in_progress' | 'completed' | 'failed')",
 				"required": false,
 				"default": "'pending'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Where the call is. Shown as an icon (a spinner while `in_progress`) and always as text (the row's label, the chip's accessible name and tooltip), never by colour alone."
+				"doc": "Where the call is: `pending` (queued), `awaiting` (waiting for the user to confirm or approve it), `in_progress`, `completed` or `failed`. Shown as an icon (a spinner while `in_progress`, a question mark while `awaiting`) and always as text (the row's label, the chip's accessible name and tooltip), never by colour alone."
 			},
 			{
 				"name": "variant",
@@ -10854,12 +11154,21 @@
 			},
 			{
 				"name": "labels",
-				"type": "Partial<Record<('pending' | 'in_progress' | 'completed' | 'failed'), string>>",
+				"type": "Partial<Record<('pending' | 'awaiting' | 'in_progress' | 'completed' | 'failed'), string>>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Replaces the status texts, e.g. for another language. Missing keys keep the defaults: Pending, Running, Done, Failed."
+				"doc": "Replaces the status texts, e.g. for another language. Missing keys keep the defaults: Pending, Awaiting confirmation, Running, Done, Failed."
+			},
+			{
+				"name": "summary",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A one-line result for the row, e.g. \"3 rows\" or the error message: shown between the name and the status, muted and cut with an ellipsis (the full text is its tooltip and is repeated in the details). In a chip it is added to the tooltip and the accessible name."
 			},
 			{
 				"name": "input",

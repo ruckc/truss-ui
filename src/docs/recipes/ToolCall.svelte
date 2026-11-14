@@ -13,6 +13,10 @@
   {#snippet details()}<pre>{JSON.stringify(args, null, 2)}</pre>{/snippet}
 </ToolCall>
 
+<!-- a one-line result next to the status (ellipsised), and a call waiting for the user -->
+<ToolCall name="run_query" status="completed" summary="3 rows" />
+<ToolCall name="delete_file" status="awaiting" labels={{ awaiting: 'Needs approval' }} />
+
 <!-- a leading icon per tool kind, long output cut to 12 lines with a "Show all (N more lines)" toggle, Input folded at first -->
 <ToolCall name="Run tests" status="completed" output={out} maxOutputLines={12} inputOpen={false} input={args}>
   {#snippet leading()}<Icon name="terminal" />{/snippet}
@@ -54,6 +58,16 @@
 	<code>leading</code> is a snippet placed after the status icon (the status stays visible). <code>maxOutputLines</code> cuts the Output (and Input) to that many lines behind a
 	<em>Show all (N more lines)</em> button with <code>aria-expanded</code> that points at the text; Copy always copies everything. <code>inputOpen={'{'}false{'}'}</code> starts the Input folded behind a <em>Show input</em> button.
 </p>
+
+<p>
+	<code>summary</code> is a one-line result (<code>3 rows</code>, the error message) shown between the name and the status, muted and cut with an ellipsis; the full text is its tooltip and is repeated in the details.
+	A chip adds it to its tooltip and accessible name. <code>status="awaiting"</code> is for a call waiting for the user to confirm it: a question-mark icon, the text <em>Awaiting confirmation</em> (change it with <code>labels</code>) and its own warning tint.
+</p>
+<div class="demo">
+	<ToolCall name="run_query" status="completed" summary="3 rows" />
+	<ToolCall name="read_file" status="failed" summary="ENOENT: no such file or directory, open 'src/missing.ts'" />
+	<ToolCall name="delete_file" status="awaiting" />
+</div>
 
 <h3>Chips with a details dialog</h3>
 <p>

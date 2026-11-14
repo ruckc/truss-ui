@@ -1,20 +1,25 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { HTMLAttributes } from 'svelte/elements';
+	import type { HTMLAttributes, HTMLButtonAttributes, HTMLTextareaAttributes } from 'svelte/elements';
 	import { Button, Textarea } from '@ruckc/truss-ui';
 
 	let {
 		value = $bindable(''),
 		onsend,
 		onkeydown: hook,
+		onstop,
 		trim = true,
 		busy = false,
 		sendOn = 'enter',
 		placeholder = 'Message',
+		minRows = 1,
 		maxRows = 8,
 		disabled = false,
 		label = 'Message',
 		sendLabel = 'Send',
+		stopLabel = 'Stop',
+		inputAttrs,
+		sendAttrs,
 		actions,
 		class: klass = '',
 		...rest
@@ -27,11 +32,15 @@
 		onkeydown?: (e: KeyboardEvent) => void;
 		/** Trim the text passed to `onsend`. Set false to keep leading/trailing whitespace and newlines (the blank check still ignores whitespace-only drafts). */
 		trim?: boolean;
-		/** A reply is in progress: the send button shows a spinner and is disabled, and sending does nothing. The text stays editable. */
+		/** Called when the user presses the Stop button, which replaces the send button while `busy` (see `onstop`). */
+		onstop?: () => void;
+		/** A reply is in progress: nothing is sent and the text stays editable. The send button shows a spinner and is disabled, or, when `onstop` is set, is replaced by an enabled Stop button. */
 		busy?: boolean;
 		/** `enter`: Enter sends and Shift+Enter adds a newline. `mod-enter`: Ctrl/Cmd+Enter sends and Enter adds a newline. Enter never sends while an IME composition is in progress. */
 		sendOn?: 'enter' | 'mod-enter';
 		placeholder?: string;
+		/** The field is at least this many rows tall (default 1) and grows with its content up to `maxRows`. */
+		minRows?: number;
 		/** The field grows with its content up to this many rows, then scrolls. */
 		maxRows?: number;
 		/** Disables the field and the send button. */
@@ -40,6 +49,12 @@
 		label?: string;
 		/** Accessible name of the send button. */
 		sendLabel?: string;
+		/** Accessible name of the Stop button. */
+		stopLabel?: string;
+		/** Attributes for the `<textarea>` (`data-testid`, `title`, `aria-keyshortcuts`, `name`, ...). `aria-label` here replaces `label`; `class` is added to the field's wrapper. */
+		inputAttrs?: Omit<HTMLTextareaAttributes, 'value' | 'defaultValue' | 'rows' | 'children'>;
+		/** Attributes for the send button (`data-testid`, `title`, `aria-keyshortcuts`, ...). `aria-label` here replaces `sendLabel`. They also apply to the Stop button, except `onclick`, `disabled` and `aria-label`, which are owned by it. */
+		sendAttrs?: Omit<HTMLButtonAttributes, 'children'>;
 		/** Extra buttons placed between the field and the send button (attach, stop, voice, ...). */
 		actions?: Snippet;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
@@ -82,9 +97,13 @@
 </script>
 
 <div {...rest} bind:this={root} class={['composer', klass]} aria-busy={busy}>
-	<Textarea bind:value minRows={1} {maxRows} autosize {placeholder} {disabled} aria-label={label} {onkeydown} class="field" />
+	<Textarea {...inputAttrs} bind:value {minRows} {maxRows} autosize {placeholder} {disabled} aria-label={inputAttrs?.['aria-label'] ?? label} {onkeydown} class={['field', inputAttrs?.class]} />
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}
-	<Button icon="send" aria-label={sendLabel} loading={busy} disabled={disabled || busy || empty} onclick={send} />
+	{#if busy && onstop}
+		<Button {...sendAttrs} icon="stop" aria-label={stopLabel} {disabled} onclick={() => onstop()} />
+	{:else}
+		<Button icon="send" aria-label={sendLabel} {...sendAttrs} loading={busy} disabled={disabled || busy || empty} onclick={send} />
+	{/if}
 </div>
 
 <style>
