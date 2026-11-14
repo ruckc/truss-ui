@@ -19,6 +19,7 @@
 		label = 'Resize panes',
 		narrow,
 		breakpoint = NARROW_BREAKPOINT,
+		narrowSize,
 		first,
 		second
 	}: {
@@ -40,13 +41,15 @@
 		collapsed?: boolean;
 		label?: string;
 		/**
-		 * Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at its natural height and without the divider;
+		 * Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at least `12rem` high (a fill-height pane such as a DataTable keeps a usable height; `narrowSize` sets the first pane's height) and without the divider;
 		 * `'first'` or `'second'` shows only that pane (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width.
 		 * Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched.
 		 */
 		narrow?: 'stack' | 'first' | 'second';
 		/** Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to `NARROW_BREAKPOINT` (640), the width BottomNav and Navbar swap at. */
 		breakpoint?: number | string;
+		/** With `narrow="stack"`: the first pane's height when stacked, any CSS length (`60dvh`, `24rem`). Unset, each pane is at least `12rem` high and takes its natural height or its share of the free space, so a pane that fills its parent (a DataTable, a graph, a map) is never collapsed. */
+		narrowSize?: number | string;
 		first: Snippet;
 		second: Snippet;
 	} = $props();
@@ -59,10 +62,12 @@
 	// the server cannot know the viewport, so the phone layout is a generated media rule (anything that could end it early is stripped from the length)
 	const rule = $derived.by(() => {
 		if (!narrow) return '';
-		const w = (typeof breakpoint === 'number' ? `${breakpoint}px` : String(breakpoint)).replace(/[^\w.%()+*/ -]/g, '');
+		const len = (v: number | string) => (typeof v === 'number' ? `${v}px` : String(v)).replace(/[^\w.%()+*/ -]/g, '');
+		const w = len(breakpoint);
+		const h = narrowSize === undefined || narrowSize === '' ? '' : `height:${len(narrowSize)};`;
 		const n = `.split[data-sp="${uid}"]`;
 		const body = narrow === 'stack'
-			? `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.pane{flex:none;overflow:visible}${n}>.divider{display:none}`
+			? `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.pane{flex:1 0 auto;min-height:12rem;overflow:visible}${h ? `${n}>.pane.first{flex:none;${h}overflow:auto}` : ''}${n}>.divider{display:none}`
 			: `${n}{display:block;overflow:auto}${n}>.divider,${n}>.pane.${narrow === 'first' ? 'second' : 'first'}{display:none}`;
 		return `@media (max-width:${w}){${body}}`;
 	});
