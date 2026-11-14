@@ -288,9 +288,8 @@
 	{/if}
 
 	{#if footer}<footer class="ft" bind:clientHeight={ftH}>{@render footer(api)}</footer>{/if}
+	{#if bottomNav}{@render bottomNav(api)}{/if}
 </div>
-
-{#if bottomNav}{@render bottomNav(api)}{/if}
 
 {#if sidebar && narrow}
 	<Drawer bind:open={sidebarOpen} title={navLabel} position="left" size="sm">{@render sidebar({ ...api, collapsed: false })}</Drawer>

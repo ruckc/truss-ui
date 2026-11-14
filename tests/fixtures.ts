@@ -24,7 +24,8 @@ export function coverageReport(name: string) {
 	// from different workers / CI shards as different sources, and the merge keeps one source's counts instead of adding
 	// them up. Replace the hash with a fixed one of the same length: the sources become identical and no offset moves.
 	const add = mcr.add.bind(mcr);
-	mcr.add = (entries) => add(([] as typeof entries).concat(entries).map((e) => (typeof e?.source === 'string' ? { ...e, source: e.source.replace(/([?&]v=)[0-9a-f]{8}\b/g, '$100000000') } : e)) as typeof entries);
+	type Entry = { source?: unknown; [k: string]: unknown };
+	mcr.add = (entries) => add(([] as Entry[]).concat(entries as Entry[]).map((e) => (typeof e?.source === 'string' ? { ...e, source: e.source.replace(/([?&]v=)[0-9a-f]{8}\b/g, '$100000000') } : e)) as unknown as typeof entries);
 	return mcr;
 }
 
