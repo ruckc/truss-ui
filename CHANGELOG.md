@@ -1,3 +1,15 @@
+## [1.36.0](https://github.com/ruckc/truss-ui/compare/v1.35.0...v1.36.0) (2026-11-14)
+
+### Features
+
+* **attrs:** Page bodyAttrs/headerAttrs, DesktopOnly rest + copyAttrs/shareAttrs, ItemList rowAttrs/linkAttrs, Input mono (closes [#211](https://github.com/ruckc/truss-ui/issues/211)) ([ab08ae2](https://github.com/ruckc/truss-ui/commit/ab08ae290cd5de7361baa883619a9bef76fe7845))
+
+### Bug Fixes
+
+* **hotkeys:** treat role=textbox, EditContext hosts and Monaco as text entry; tests for [#210](https://github.com/ruckc/truss-ui/issues/210)-[#213](https://github.com/ruckc/truss-ui/issues/213) (closes [#213](https://github.com/ruckc/truss-ui/issues/213)) ([f3a419a](https://github.com/ruckc/truss-ui/commit/f3a419a1ca871435776b96927006d54674c8cae2))
+* **page-header:** wrap the meta row and title line on phones, add headerAttrs (closes [#210](https://github.com/ruckc/truss-ui/issues/210)) ([8817cee](https://github.com/ruckc/truss-ui/commit/8817cee4915d2033f978f4f61c9ef0361348fca0))
+* **split-pane:** stacked panes share the height, narrowSize for the first pane (closes [#212](https://github.com/ruckc/truss-ui/issues/212)) ([15b71ab](https://github.com/ruckc/truss-ui/commit/15b71abe1c69afa152cf238da6592792da8c8bbe))
+
 ## [1.35.0](https://github.com/ruckc/truss-ui/compare/v1.34.0...v1.35.0) (2026-11-14)
 
 ### Features
