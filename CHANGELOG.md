@@ -1,3 +1,33 @@
+## [1.35.0](https://github.com/ruckc/truss-ui/compare/v1.34.0...v1.35.0) (2026-11-14)
+
+### Features
+
+* **chat:** ChatComposer inputAttrs, sendAttrs, onstop and minRows (closes [#198](https://github.com/ruckc/truss-ui/issues/198)) ([14f570a](https://github.com/ruckc/truss-ui/commit/14f570ab02f7b7fb7d180442fdca217afbaf595b))
+* **chat:** ChatSessions conversation list and ChatTitle row (closes [#201](https://github.com/ruckc/truss-ui/issues/201)) ([2694944](https://github.com/ruckc/truss-ui/commit/269494411c1b57b48565a40ef6e84fee4753fa7b))
+* **chat:** forward Markdown code and link snippets from ChatMessage and ChatThread (closes [#200](https://github.com/ruckc/truss-ui/issues/200)) ([2d3904e](https://github.com/ruckc/truss-ui/commit/2d3904eab3b51e6b01954ac490663b6516f524e3))
+* **chat:** ToolCall summary and awaiting status (closes [#199](https://github.com/ruckc/truss-ui/issues/199)) ([28f0fda](https://github.com/ruckc/truss-ui/commit/28f0fda6dba2064228bd4589ea6c996a0f5231bb))
+* **code:** optional Copy button on CodeBlock and Markdown fences through it (closes [#197](https://github.com/ruckc/truss-ui/issues/197)) ([776f05a](https://github.com/ruckc/truss-ui/commit/776f05a2c8ef7fb210a0168326af26764083775f))
+* **device:** device capability store and DesktopOnly gate for complex editors on phones (closes [#202](https://github.com/ruckc/truss-ui/issues/202)) ([497643a](https://github.com/ruckc/truss-ui/commit/497643a78bfa8f7d5f7d154dbb64127e7cebad42))
+* **dnd:** drag between DataTable rows and Tree nodes with a shared payload protocol (closes [#207](https://github.com/ruckc/truss-ui/issues/207)) ([62bd28f](https://github.com/ruckc/truss-ui/commit/62bd28f09daf89bda40c658fdf2bacdff5ee9c05))
+* **item-list:** ItemList, a bordered list of link rows with badges, meta and actions (closes [#206](https://github.com/ruckc/truss-ui/issues/206)) ([43d5207](https://github.com/ruckc/truss-ui/commit/43d520778fc22638ebf9151c65c9a7b3fa0771fa))
+* **page:** Page, PageHeader and IconTile for the app page anatomy (closes [#203](https://github.com/ruckc/truss-ui/issues/203)) ([84e3005](https://github.com/ruckc/truss-ui/commit/84e3005ddf7900b227c20adfe9cc5ee1bd87112a))
+* **primitives:** Text mono/numeric, Badge status, Button count, CommandPaletteTrigger, Combobox showDetail (closes [#205](https://github.com/ruckc/truss-ui/issues/205)) ([ad9eabd](https://github.com/ruckc/truss-ui/commit/ad9eabdff0f6c3af671ef9594148612d00cd5ad5)), closes [#187](https://github.com/ruckc/truss-ui/issues/187) [#204](https://github.com/ruckc/truss-ui/issues/204)
+* **shell:** persisted theme/density, touch targets, urlState, icon registry, copy/share helpers (closes [#208](https://github.com/ruckc/truss-ui/issues/208)) ([f8401b6](https://github.com/ruckc/truss-ui/commit/f8401b6f7369afb9f92df0036c7a7ec581552c9e))
+* **sidebar:** collapsible prop, hidden automatically in Shell's narrow-layout drawer (closes [#192](https://github.com/ruckc/truss-ui/issues/192)) ([6d8fed9](https://github.com/ruckc/truss-ui/commit/6d8fed922e46cb4cf08b2c5bfce78bd30dc09eaf))
+* **split-pane:** phone layout, stack or show one pane below a breakpoint (closes [#191](https://github.com/ruckc/truss-ui/issues/191)) ([a1b86eb](https://github.com/ruckc/truss-ui/commit/a1b86ebb779d8b427e080025ba452e7dda795e2f))
+* **tokens:** accent (tertiary) colour role, --tr-accent* and intent="accent" (closes [#187](https://github.com/ruckc/truss-ui/issues/187)) ([dc7d6d5](https://github.com/ruckc/truss-ui/commit/dc7d6d543cddf854507478f073373e59b4b3b4b6))
+* **typeglyph:** TypeGlyph, --tr-type-* colour tokens, kindOfType/kindOfValue and DataTable Column.dataType (closes [#204](https://github.com/ruckc/truss-ui/issues/204)) ([2d84dd7](https://github.com/ruckc/truss-ui/commit/2d84dd7afc6608923ccbdd7677a0719f2284259f))
+
+### Bug Fixes
+
+* **code:** CodeBlock colours with the built-in highlighter unless Monaco is already loaded (closes [#196](https://github.com/ruckc/truss-ui/issues/196)) ([22b41f9](https://github.com/ruckc/truss-ui/commit/22b41f95a9f9490c4a3a11bc78451b05396a71bb))
+* **datatable:** keep the coarse-pointer resize grip off the header label (closes [#194](https://github.com/ruckc/truss-ui/issues/194)) ([c8f0464](https://github.com/ruckc/truss-ui/commit/c8f04641c1853177fe8c3717fba23abb320e2ba7))
+* **dnd:** tag the live region; test isolation for clipboard stubs and the Button count name ([7de7a02](https://github.com/ruckc/truss-ui/commit/7de7a02bd8035c1c89986dabd556df5623a76522)), closes [#205](https://github.com/ruckc/truss-ui/issues/205)
+* **docs:** DataTable link on the utilities page; coverage merges across dev servers ([6edc86a](https://github.com/ruckc/truss-ui/commit/6edc86a9fdc31dd91a584b936fa7257bfa9829a8))
+* **docs:** ItemList demo rows link to real pages ([52486f6](https://github.com/ruckc/truss-ui/commit/52486f642f3f6c71c1e83f35b8091bdc47feba0d)), closes [#r1](https://github.com/ruckc/truss-ui/issues/r1) [#r2](https://github.com/ruckc/truss-ui/issues/r2)
+* **shell:** render the bottomNav snippet inside .shell; type the coverage normalizer ([fd2ab4c](https://github.com/ruckc/truss-ui/commit/fd2ab4c34fb8ba4eee40923bdc66824143575694))
+* **tooltip:** do not open on tap on touch screens, including icon-only button tips (closes [#193](https://github.com/ruckc/truss-ui/issues/193)) ([fa71d55](https://github.com/ruckc/truss-ui/commit/fa71d552baa5f3363c5bcb3320185b97433393d6))
+
 ## [1.34.0](https://github.com/ruckc/truss-ui/compare/v1.33.1...v1.34.0) (2026-11-13)
 
 ### Features
