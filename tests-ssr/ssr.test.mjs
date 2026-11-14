@@ -498,6 +498,48 @@ describe('Sidebar collapsible on the server (#192)', () => {
 	});
 });
 
+describe('device store and DesktopOnly on the server (#202)', () => {
+	const snip = async (html) => {
+		const { createRawSnippet } = await vite.ssrLoadModule('svelte');
+		return createRawSnippet(() => ({ render: () => html }));
+	};
+	test('the store is a desktop with a mouse and never settles on the server', () => {
+		assert.equal(K.device.phone, false);
+		assert.equal(K.device.narrow, false);
+		assert.equal(K.device.coarse, false);
+		assert.equal(K.device.touch, false);
+		assert.equal(K.device.reducedMotion, false);
+		assert.equal(K.device.compactEditing, false);
+		assert.equal(K.device.fine, true);
+		assert.equal(K.device.hover, true);
+		assert.equal(K.device.settled, false);
+		K.configureDevice({ phone: '(max-width: 1px)' });
+		K.resetDevice();
+	});
+	test('DesktopOnly with no `when` renders neither the children nor the gate, so a phone never receives the editor markup', async () => {
+		const html = ssr(K.DesktopOnly, { children: await snip('<p>EDITOR</p>') }).body;
+		assert.doesNotMatch(html, /EDITOR/);
+		assert.doesNotMatch(html, /needs a larger screen/);
+	});
+	test('when={true} renders the message, Copy link and the summary, but not the children, and keeps Share hidden', async () => {
+		const html = ssr(K.DesktopOnly, { when: true, what: 'The SQL workbench', children: await snip('<p>EDITOR</p>'), summary: await snip('<pre>select 1</pre>') }).body;
+		assert.match(html, /The SQL workbench needs a larger screen/);
+		assert.match(html, /Copy link/);
+		assert.match(html, /select 1/);
+		assert.doesNotMatch(html, /EDITOR/);
+		assert.match(html, /<span hidden="">[^]*Share/); // Share is in the markup but hidden until the browser says it can share
+	});
+	test('a custom title and description replace the wording, and with no summary only the message renders', async () => {
+		const html = ssr(K.DesktopOnly, { when: true, title: 'Use a laptop', description: 'Sorry.', children: await snip('<p>EDITOR</p>') }).body;
+		assert.match(html, /Use a laptop/);
+		assert.match(html, /Sorry\./);
+		assert.doesNotMatch(html, /summary|needs a larger screen/);
+	});
+	test('when={false} renders the children', async () => {
+		assert.match(ssr(K.DesktopOnly, { when: false, children: await snip('<p>EDITOR</p>') }).body, /EDITOR/);
+	});
+});
+
 describe('form() field spreads and issues on the server (#183)', () => {
 	const issues = [{ message: 'First problem.' }, { message: 'Second.' }];
 	const body = (C, props) => ssr(C, props).body;

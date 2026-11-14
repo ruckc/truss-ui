@@ -137,6 +137,7 @@ export const meta = {
 	Spinner: ['Feedback', 'Indeterminate or determinate circular progress.'],
 	ProgressBar: ['Feedback', 'A linear progress bar, determinate or indeterminate.'],
 	Skeleton: ['Feedback', 'Shimmering placeholders for text, blocks and avatars, plus table, tree, card and page-header layout presets.'],
+	DesktopOnly: ['Feedback', 'A gate for complex editors on phones and small touch tablets: while the screen is unsupported (device.compactEditing by default) it never mounts its children, so heavy bundles are not loaded, and shows a larger-screen message with Copy link and Share (where the browser has it) and an optional read-only summary.'],
 	EmptyState: ['Feedback', 'A friendly “nothing here” with icon and actions.'],
 
 	// Chat

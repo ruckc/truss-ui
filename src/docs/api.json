@@ -9900,6 +9900,73 @@
 		"source": "src/lib/components/Callout.svelte"
 	},
 	{
+		"name": "DesktopOnly",
+		"package": "@ruckc/truss-ui",
+		"category": "Feedback",
+		"summary": "A gate for complex editors on phones and small touch tablets: while the screen is unsupported (device.compactEditing by default) it never mounts its children, so heavy bundles are not loaded, and shows a larger-screen message with Copy link and Share (where the browser has it) and an optional read-only summary.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "what",
+				"type": "string",
+				"required": false,
+				"default": "'This'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What needs the larger screen, as a sentence subject: `\"The SQL workbench\"` gives \"The SQL workbench needs a larger screen\"."
+			},
+			{
+				"name": "when",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the gate is closed (the screen is unsupported). While it is true the children are never mounted, so heavy bundles (a code editor) are not loaded. Unset, it follows `device.compactEditing`, and the children wait for the device to settle (right after hydration): the server and the first client render show nothing in their place, so a phone never mounts them even briefly."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the whole heading (`what` is then ignored)."
+			},
+			{
+				"name": "description",
+				"type": "string",
+				"required": false,
+				"default": "'Open this page on a computer or a larger tablet to use it.'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The sentence under the heading."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The desktop content. Not mounted while `when` is true."
+			},
+			{
+				"name": "summary",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "An optional cheap, read-only view (a CodeBlock, an image) shown under the message while the gate is closed."
+			}
+		],
+		"source": "src/lib/components/DesktopOnly.svelte"
+	},
+	{
 		"name": "EmptyState",
 		"package": "@ruckc/truss-ui",
 		"category": "Feedback",
