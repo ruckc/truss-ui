@@ -104,6 +104,32 @@ test.describe('Tooltip on touch (#193)', () => {
 	});
 });
 
+test.describe('touch-sourced events on a desktop page (#193)', () => {
+	const tip = (h: any) => h.page.locator('[role="tooltip"]');
+	for (const name of ['Button', 'Tooltip'] as const)
+		test(`${name}: touch hover and a focus after a touch press are ignored; a key press or mouse press re-enables them`, async ({ h }) => {
+			if (name === 'Button') await h.mount('Button', { icon: true }); else await h.mount('Tooltip', { delay: 0 });
+			const el = h.stage.locator(name === 'Button' ? 'button' : '[data-testid="tip-target"]');
+			await el.dispatchEvent('pointerenter', { pointerType: 'touch' });
+			await h.settle(500);
+			await expect(tip(h)).toHaveCount(0);
+			await el.dispatchEvent('pointerdown', { pointerType: 'touch' });
+			await el.evaluate((e: HTMLElement) => e.focus());
+			await h.settle(300);
+			await expect(tip(h)).toHaveCount(0);
+			await el.evaluate((e: HTMLElement) => e.blur());
+			await h.page.keyboard.press('Shift');
+			await el.evaluate((e: HTMLElement) => e.focus());
+			await expect(tip(h)).toHaveCount(1, { timeout: 1000 });
+			await el.evaluate((e: HTMLElement) => e.blur());
+			await expect(tip(h)).toHaveCount(0);
+			await el.dispatchEvent('pointerdown', { pointerType: 'touch' });
+			await el.dispatchEvent('pointerdown', { pointerType: 'mouse' });
+			await el.evaluate((e: HTMLElement) => e.focus());
+			await expect(tip(h)).toHaveCount(1, { timeout: 1000 });
+		});
+});
+
 test.describe('Tooltip with a mouse (#193 regression)', () => {
 	test('hover and focus still open it on a fine pointer', async ({ h }) => {
 		await h.mount('Tooltip', { delay: 0 });
