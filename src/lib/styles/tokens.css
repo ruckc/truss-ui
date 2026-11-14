@@ -126,6 +126,16 @@
 	--tr-syntax-attr: #00695c;
 	--tr-syntax-regexp: #8c3fa8;
 
+	/* Data-type colours (TypeGlyph, DataTable Column.dataType): always paired with a glyph, never colour alone. Each reaches 4.5:1 on --tr-surface through --tr-surface-container-highest (npm run check:contrast). */
+	--tr-type-string: #00704a;
+	--tr-type-number: #1f5fbf;
+	--tr-type-boolean: #8c3fa8;
+	--tr-type-datetime: #9a4400;
+	--tr-type-geo: #00687a;
+	--tr-type-json: #5a47d0;
+	--tr-type-ref: #a62b55;
+	--tr-type-vector: #7f5200;
+	--tr-type-sensitive: #b3261e;
 
 	--tr-shadow-color: 24 30 48;
 	--tr-elevation-1: 0 1px 2px rgb(var(--tr-shadow-color) / 0.14), 0 1px 3px 1px rgb(var(--tr-shadow-color) / 0.08);
@@ -193,6 +203,16 @@
 		--tr-syntax-tag: #ffb4ab;
 		--tr-syntax-attr: #7fd1c0;
 		--tr-syntax-regexp: #d9a8ee;
+		/* Data-type colours, dark values. */
+		--tr-type-string: #7fd7a3;
+		--tr-type-number: #a8c7ff;
+		--tr-type-boolean: #d9a8ee;
+		--tr-type-datetime: #ffb958;
+		--tr-type-geo: #82d3e0;
+		--tr-type-json: #b9aefc;
+		--tr-type-ref: #f4a3c0;
+		--tr-type-vector: #e6c06a;
+		--tr-type-sensitive: #ffb4ab;
 		--tr-shadow-color: 0 0 0;
 	}
 }
@@ -248,6 +268,16 @@
 	--tr-syntax-tag: #ffb4ab;
 	--tr-syntax-attr: #7fd1c0;
 	--tr-syntax-regexp: #d9a8ee;
+	/* Data-type colours, dark values. */
+	--tr-type-string: #7fd7a3;
+	--tr-type-number: #a8c7ff;
+	--tr-type-boolean: #d9a8ee;
+	--tr-type-datetime: #ffb958;
+	--tr-type-geo: #82d3e0;
+	--tr-type-json: #b9aefc;
+	--tr-type-ref: #f4a3c0;
+	--tr-type-vector: #e6c06a;
+	--tr-type-sensitive: #ffb4ab;
 	--tr-shadow-color: 0 0 0;
 }
 

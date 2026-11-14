@@ -2,8 +2,8 @@
 	import { DataTable, type Column } from '#lib';
 
 	type Row = { id: number; name: string; team: string; score: number };
-	/** icons: Column.icon (+ iconLabel on Team); snippet: header snippet on Name; extra: headerExtra for comparison; plain: neither. */
-	let { mode = 'icons' }: { mode?: 'icons' | 'snippet' | 'extra' | 'plain' } = $props();
+	/** types: Column.dataType (Name string, Team geo with its own icon, Score number with an iconLabel, Id datetime). icons: Column.icon (+ iconLabel on Team); snippet: header snippet on Name; extra: headerExtra for comparison; plain: neither. */
+	let { mode = 'icons' }: { mode?: 'icons' | 'snippet' | 'extra' | 'plain' | 'types' } = $props();
 
 	const rows: Row[] = [
 		{ id: 1, name: 'Alpha', team: 'Red', score: 3 },
@@ -18,7 +18,14 @@
 	const columns = $derived(
 		mode === 'icons'
 			? base.map((c) => (c.key === 'name' ? { ...c, icon: 'search' as const } : c.key === 'team' ? { ...c, icon: 'info' as const, iconLabel: 'Text column' } : c))
-			: base
+			: mode === 'types'
+				? [
+						{ ...base[0], dataType: 'string' as const },
+						{ ...base[1], dataType: 'geo' as const, icon: 'info' as const },
+						{ ...base[2], type: undefined, dataType: 'number' as const, iconLabel: 'Count' },
+						{ key: 'id' as const, header: 'Id', dataType: 'datetime' as const }
+					]
+				: base
 	);
 	let sort = $state<{ key: string; dir: 1 | -1 } | null>(null);
 </script>

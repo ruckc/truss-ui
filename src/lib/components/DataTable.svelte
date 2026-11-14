@@ -3,6 +3,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
+	import { kindColor, kindIcons } from '../datatypes.js';
 	import Button from './Button.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import Input from './Input.svelte';
@@ -186,7 +187,10 @@
 	const cols = $derived(columns.filter((c) => !hidden.includes(c.key)));
 	const total = $derived(cols.reduce((a, c) => a + w(c), selectable ? 40 : 0));
 	const toggleCol = (key: string) => (hidden = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]);
-	const alignOf = (c: Column<T>) => c.align ?? (c.type === 'number' || c.type === 'date' || c.type === 'datetime' ? 'end' : 'start');
+	const alignOf = (c: Column<T>) => c.align ?? (c.type === 'number' || c.type === 'date' || c.type === 'datetime' || (!c.type && (c.dataType === 'number' || c.dataType === 'datetime')) ? 'end' : 'start');
+	/** The header glyph: `Column.icon`, else the glyph of `Column.dataType` (labelled with the kind). */
+	const hicon = (c: Column<T>) => c.icon ?? (c.dataType ? kindIcons[c.dataType] : undefined);
+	const hlabel = (c: Column<T>) => c.iconLabel ?? (c.icon ? undefined : c.dataType);
 	const ncols = $derived(cols.length + (selectable ? 1 : 0));
 	const rowFilters = $derived(filterable === true || filterable === 'row' || filterable === 'both');
 	const menuFilters = $derived(filterable === 'menu' || filterable === 'both');
@@ -736,7 +740,7 @@
 						oncontextmenu={(e) => onHeadContext(e, c)}
 						onkeydown={(e) => onHeadKey(e, c)}
 						aria-sort={sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : c.sortable ? 'none' : undefined}
-						aria-describedby={c.icon && c.iconLabel ? `${editId}-ic-${c.key}` : undefined}
+						aria-describedby={hlabel(c) && hicon(c) ? `${editId}-ic-${c.key}` : undefined}
 					>
 						<div class="hc">
 							{#if c.sortable}
@@ -745,7 +749,7 @@
 									{#if sort?.key === c.key}<Icon name={sort.dir === 1 ? 'sort-asc' : 'sort-desc'} />{/if}
 								</button>
 							{:else}<span class="head">{@render label(c)}</span>{/if}
-							{#if c.icon && c.iconLabel}<span id="{editId}-ic-{c.key}" hidden>{c.iconLabel}</span>{/if}
+							{#if hlabel(c) && hicon(c)}<span id="{editId}-ic-{c.key}" hidden>{hlabel(c)}</span>{/if}
 							{#if menuFilters && c.filter}
 								<button
 									type="button" class="hf" data-on={isActive(filters[c.key])} aria-haspopup="dialog" aria-expanded={headMenu?.key === c.key}
@@ -932,7 +936,7 @@
 </div>
 
 {#snippet label(c: Column<T>)}
-	{#if c.icon}<span class="hico" title={c.iconLabel} aria-hidden="true"><Icon name={c.icon} /></span>{/if}
+	{#if hicon(c)}<span class="hico" title={hlabel(c)} style:color={!c.icon && c.dataType ? kindColor(c.dataType) : undefined} aria-hidden="true"><Icon name={hicon(c)!} /></span>{/if}
 	{#if header}{@render header(c)}{:else}{c.header}{/if}
 {/snippet}
 
