@@ -301,8 +301,8 @@ export const builders: Record<string, Builder> = {
 				item: c.rich ? rich((r: any) => `<span data-testid="item-${r.id}"><strong>${r.title}</strong> <span style="border:1px solid currentColor;padding:0 4px">passed</span></span>`) : undefined,
 				meta: c.meta ? rich((r: any) => `<span data-testid="meta-${r.id}">${r.note}</span>`) : undefined,
 				actions: c.actions
-					? createRawSnippet((it: () => any) => ({
-							render: () => `<button type="button" data-testid="act-${it().id}" aria-label="Open ${it().title}">Open</button>`,
+					? createRawSnippet((it: () => any, i: () => number) => ({
+							render: () => `<button type="button" data-testid="act-${it().id}" data-index="${i()}" aria-label="Open ${it().title}">Open</button>`,
 							setup: (el: Element) => { const id = it().id; (el as HTMLElement).onclick = () => hs.event('action', [id]); }
 						}))
 					: undefined,

@@ -90,6 +90,40 @@ if (wanted('ItemList'))
 			expect(await h.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 		});
 
+		test('defaults: keys and labels come from id, label, title, name or the item itself; class goes to the list and the empty text', async ({ h }) => {
+			await h.mount('ItemList', {}, { props: { items: ['plain', { id: 'a', label: 'L' }, { id: 'b', title: 'T' }, { id: 'c', name: 'N' }, { id: 'only-id' }], class: 'extra' } });
+			await expect(h.stage.locator('li')).toHaveText(['plain', 'L', 'T', 'N', 'only-id']);
+			await expect(h.stage.locator('ul.extra')).toHaveCount(1);
+			await h.mount('ItemList', { count: 0, empty: 'text' }, { props: { class: 'extra' } });
+			await expect(h.stage.locator('p.empty.extra')).toHaveCount(1);
+		});
+
+		test('rows update in place when an item changes, in link, button and static modes', async ({ h }) => {
+			for (const combo of [{ href: 'all', actions: true }, { onselect: true, actions: true }, {}]) {
+				await h.mount('ItemList', combo, { props: { items: [{ id: 'a', label: 'One' }, { id: 'b', label: 'Two' }] }, bind: ['items'] });
+				await expect(h.stage.locator('li').first()).toContainText('One');
+				await h.set('items', [{ id: 'a', label: 'Uno' }, { id: 'b', label: 'Two' }]);
+				await expect(h.stage.locator('li').first()).toContainText('Uno');
+				await h.set('items', [{ id: 'b', label: 'Two' }]);
+				await expect(h.stage.locator('li')).toHaveCount(1);
+			}
+		});
+
+		test('item, meta and actions snippets get the row index in every mode', async ({ h }) => {
+			for (const combo of [{ href: 'all' }, { onselect: true }, {}]) {
+				await h.mount('ItemList', { ...combo, rich: true, meta: true, actions: true });
+				await expect(h.stage.getByTestId('item-r2')).toBeVisible();
+				await expect(h.stage.getByTestId('act-r3')).toHaveAttribute('data-index', '2');
+			}
+		});
+
+		test('a null class renders no class text', async ({ h }) => {
+			await h.mount('ItemList', {}, { props: { class: null } });
+			await expect(h.stage.locator('ul')).toHaveClass(/^il /);
+			await h.mount('ItemList', { count: 0, empty: 'text' }, { props: { class: null } });
+			await expect(h.stage.locator('p.empty')).toHaveCount(1);
+		});
+
 		test('empty: text or snippet replaces the list; rows win when present', async ({ h }) => {
 			await h.mount('ItemList', { count: 0, empty: 'text', bordered: true });
 			await expect(h.stage.getByText('Nothing open.')).toBeVisible();
