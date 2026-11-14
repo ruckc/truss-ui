@@ -1,0 +1,45 @@
+<script lang="ts">
+	import { ChatSessions, ChatTitle, type ChatSession } from '@ruckc/truss-chat';
+	import { Button } from '@ruckc/truss-ui';
+
+	let sessions = $state<ChatSession[]>([
+		{ id: 'a', title: 'Fix the sign-in bug', meta: '2 hours ago' },
+		{ id: 'b', title: 'Plan the release', meta: 'Yesterday' },
+		{ id: 'c', title: 'Old experiment', archived: true }
+	]);
+	let selected = $state<string | undefined>('a');
+	let showArchived = $state(false);
+	const current = $derived(sessions.find((s) => s.id === selected));
+	const rename = (id: string, title: string) => (sessions.find((s) => s.id === id)!.title = title);
+	const archive = (id: string, archived: boolean) => (sessions.find((s) => s.id === id)!.archived = archived);
+	const code = `<ChatTitle title={current.title} onrename={(t) => rename(current.id, t)}>
+  {#snippet actions()}<Button variant="minimal" icon="share" aria-label="Share" />{/snippet}
+</ChatTitle>
+
+<ChatSessions {sessions} bind:selected bind:showArchived
+  onselect={(id) => open(id)}
+  onrename={(id, title) => save(id, { title })}
+  onarchive={(id, archived) => save(id, { archived })} />`;
+</script>
+
+<h2>Recipe: conversation list</h2>
+<p>
+	<code>ChatSessions</code> lists <code>{'{'} id, title, archived?, meta? {'}'}</code> items. Picking one sets the bindable <code>selected</code> (marked with <code>aria-current</code>) and calls <code>onselect</code>.
+	Double-click, <kbd>F2</kbd> or the row's menu starts an inline rename: <kbd>Enter</kbd> or leaving the field commits the trimmed title through <code>onrename</code>, <kbd>Escape</kbd> cancels, and a blank or unchanged title is dropped.
+	The menu also archives or unarchives (<code>onarchive</code>). Archived conversations are hidden until the bindable <code>showArchived</code> is on; the <em>Show archived</em> switch appears only when something is archived.
+	The list never changes <code>sessions</code> itself: update your data in the callbacks. <code>ChatTitle</code> is the title row for the open conversation, with the same inline rename and an <code>actions</code> slot.
+	The exported <code>rename(id)</code> methods start editing from your own shortcut. All texts can be replaced (<code>label</code>, <code>archivedLabel</code>, <code>renameLabel</code>, <code>archiveLabel</code>, <code>empty</code>, ...).
+</p>
+<div class="demo">
+	{#if current}
+		<ChatTitle title={current.title} onrename={(t) => rename(current.id, t)}>
+			{#snippet actions()}<Button variant="minimal" size="sm" icon="share" aria-label="Share" />{/snippet}
+		</ChatTitle>
+	{/if}
+	<ChatSessions {sessions} bind:selected bind:showArchived onrename={rename} onarchive={archive} />
+</div>
+<pre><code>{code}</code></pre>
+
+<style>
+	.demo { display: flex; flex-direction: column; gap: 12px; max-width: 320px; margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+</style>

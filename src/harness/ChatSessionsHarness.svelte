@@ -1,0 +1,54 @@
+<script lang="ts">
+	import { ChatSessions, ChatTitle, type ChatSession } from '@ruckc/truss-chat';
+	import { untrack } from 'svelte';
+	import { fn } from './kit';
+
+	let { archived = true, empty = false, titleRow = true }: { archived?: boolean; empty?: boolean; titleRow?: boolean } = $props();
+
+	let sessions = $state<ChatSession[]>(untrack(() =>
+		empty
+			? []
+			: [
+					{ id: 'a', title: 'Fix the login bug', meta: '2 hours ago' },
+					{ id: 'b', title: 'Plan the release' },
+					...(archived ? [{ id: 'c', title: 'Old experiment', archived: true }] : [])
+				]
+	));
+	let selected = $state<string | undefined>('a');
+	let showArchived = $state(false);
+	const current = $derived(sessions.find((s) => s.id === selected));
+	const events = { select: fn('select'), rename: fn('rename'), archive: fn('archive') };
+	let list: ChatSessions;
+</script>
+
+<div style="width: 320px" data-testid="host">
+	{#if titleRow && current}
+		<ChatTitle
+			title={current.title}
+			onrename={(t) => {
+				events.rename(current.id, t);
+				current.title = t;
+			}}
+			data-testid="title"
+		>
+			{#snippet actions()}<button type="button" data-testid="action">Share</button>{/snippet}
+		</ChatTitle>
+	{/if}
+	<ChatSessions
+		bind:this={list}
+		{sessions}
+		bind:selected
+		bind:showArchived
+		onselect={(id) => events.select(id)}
+		onrename={(id, t) => {
+			events.rename(id, t);
+			sessions.find((s) => s.id === id)!.title = t;
+		}}
+		onarchive={(id, a) => {
+			events.archive(id, a);
+			sessions.find((s) => s.id === id)!.archived = a;
+		}}
+		data-testid="sessions"
+	/>
+	<button type="button" data-testid="start" onclick={() => list.rename('b')}>start rename</button>
+</div>

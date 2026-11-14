@@ -324,6 +324,16 @@ describe('server output shape', () => {
 		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true, tabs: true }), /role="tablist"/);
 		assert.match(mk('ChatComposer', { sendOn: 'enter', busy: false, value: '', actions: false, maxRows: 8, disabled: false }), /textarea/);
 		assert.match(mk('ChatThread', { count: 2, streaming: false }), /role="log"/);
+		const tool = mk('ToolCall', { status: 'awaiting', summary: true, name: 'plain', format: false, details: false, open: false, variant: 'row' });
+		assert.match(tool, /Awaiting confirmation/);
+		assert.match(tool, /class="summary[^"]*" title="3 rows">3 rows/);
+		assert.match(mk('MarkdownOverrides', { via: 'thread' }), /data-testid="custom-link"/);
+		const list = mk('ChatSessions', { archived: true, empty: false, titleRow: true });
+		assert.match(list, /aria-current="true"/);
+		assert.match(list, /Show archived/);
+		assert.doesNotMatch(list, /Old experiment/);
+		assert.match(list, /Fix the login bug/);
+		assert.match(mk('ChatSessions', { archived: false, empty: true, titleRow: false }), /No conversations/);
 	});
 });
 
