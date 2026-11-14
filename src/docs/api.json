@@ -9629,6 +9629,140 @@
 		"source": "src/lib/components/ImageCompare.svelte"
 	},
 	{
+		"name": "ItemList",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A list of rows that are links (or buttons, or static) with inline badges and tags, a meta line and trailing actions. The link is a stretched-link, so actions stay outside it and nothing interactive is nested; optional border, dense rows and an empty text.",
+		"notes": "A list of rows, each one a link (or a button, or static text) with inline content, a meta line and trailing actions. Unlike `ReorderList`, a row's content is not inside a pick button, so it can hold badges and tags. `href` makes the row's main area an `a` (stretched-link pattern: its `::after` covers the whole row, so the whole row is clickable). `actions` sit beside it, never inside it, so a row with a link and buttons has no nested interactive elements and each action is its own Tab stop. Without `href`, an `onselect` makes the main area a `button`; with neither, rows are static. Name each action after its row, e.g. `aria-label={`Open ${it.title}`}`. The link's accessible name is its content (`item` and `meta`). Rows wrap their meta under the content on narrow widths.",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "T[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The rows, in order."
+			},
+			{
+				"name": "getKey",
+				"type": "(item: T) => string",
+				"required": false,
+				"default": "(item: T) => String((item as { id?: unknown } | null)?.id ?? item)",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A stable key per item. Default: `item.id`, else `String(item)`."
+			},
+			{
+				"name": "getLabel",
+				"type": "(item: T) => string",
+				"required": false,
+				"default": "(item: T) => String((item as { label?: unknown } | null)?.label ?? (item as { title?: unknown } | null)?.title ?? (item as { name?: unknown } | null)?.name ?? getKey(item))",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The row text when there is no `item` snippet. Default: `item.label`, `item.title`, `item.name`, else the key."
+			},
+			{
+				"name": "href",
+				"type": "(item: T, index: number) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The row's link target; return `undefined` for a row that is not a link."
+			},
+			{
+				"name": "onselect",
+				"type": "(key: string, item: T) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The row was activated (click, Enter, Space on a button row; click on a link row)."
+			},
+			{
+				"name": "item",
+				"type": "Snippet<[item: T, index: number]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Row content: text, badges, tags. Inside the link or button, so no interactive elements in it. Default: the label."
+			},
+			{
+				"name": "meta",
+				"type": "Snippet<[item: T, index: number]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Secondary text after the content (wraps under it on narrow widths). Inside the link."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet<[item: T, index: number]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Trailing controls per row, outside the link. Name each one after the row."
+			},
+			{
+				"name": "bordered",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "An outline around the list and dividers between rows."
+			},
+			{
+				"name": "dense",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Rows exactly `--tr-row-h` high, with tighter padding."
+			},
+			{
+				"name": "empty",
+				"type": "string | Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shown instead of the list when `items` is empty."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Items'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The list's accessible name."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/ItemList.svelte"
+	},
+	{
 		"name": "ReorderList",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",

@@ -286,6 +286,30 @@ export const builders: Record<string, Builder> = {
 	},
 	PageShell: { component: PageShellHarness, props: (c) => ({ ...c }), settle: 50 },
 	IconTile: { component: K.IconTile, props: (c) => clean({ icon: iconSrc(true, c.iconKind, 'database'), size: c.size }) },
+	ItemList: {
+		component: K.ItemList,
+		props: (c) => {
+			const n = (c.count as number) ?? 3;
+			const items = Array.from({ length: n }, (_, i) => ({ id: `r${i + 1}`, title: `Review ${i + 1}`, note: `feature/${i + 1} -> main` }));
+			return clean({
+				items,
+				label: 'Reviews',
+				bordered: c.bordered,
+				dense: c.dense,
+				href: c.href ? (r: any, i: number) => (c.href === 'some' && i === 1 ? undefined : `#${r.id}`) : undefined,
+				onselect: c.onselect ? fn('select') : undefined,
+				item: c.rich ? rich((r: any) => `<span data-testid="item-${r.id}"><strong>${r.title}</strong> <span style="border:1px solid currentColor;padding:0 4px">passed</span></span>`) : undefined,
+				meta: c.meta ? rich((r: any) => `<span data-testid="meta-${r.id}">${r.note}</span>`) : undefined,
+				actions: c.actions
+					? createRawSnippet((it: () => any) => ({
+							render: () => `<button type="button" data-testid="act-${it().id}" aria-label="Open ${it().title}">Open</button>`,
+							setup: (el: Element) => { const id = it().id; (el as HTMLElement).onclick = () => hs.event('action', [id]); }
+						}))
+					: undefined,
+				empty: c.empty === 'text' ? 'Nothing open.' : c.empty === 'snippet' ? html('<em data-testid="empty">Nothing open.</em>') : undefined
+			});
+		}
+	},
 	CardGrid: { component: CardGridHarness, props: (c) => ({ href: c.href }) },
 	Panel: { component: K.Panel, props: (c) => bind(clean({ title: 'Details', subtitle: c.subtitle ? 'More info' : undefined, icon: iconSrc(c.icon, c.iconKind, 'info'), collapsible: c.collapsible, actions: c.actions ? html('<button type="button" aria-label="Add">+</button>') : undefined, children: html('<p data-testid="section-body">Body</p>') }), 'open', c.open) },
 	Accordion: {

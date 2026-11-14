@@ -584,7 +584,7 @@ describe('MenuButton trigger, Menu header, Card placeholder, tooltips and icons 
 	});
 });
 
-describe('Page, PageHeader, IconTile on the server (#203)', () => {
+describe('Page, PageHeader, IconTile and ItemList on the server (#203, #206)', () => {
 	test('Page renders the header, heading with data-testid and a body; fill is reflected', () => {
 		const html = mk('Page', { icon: true, subtitle: true, meta: true, actions: true, toolbar: true, compact: false, fill: false });
 		assert.match(html, /<header class="ph[^"]*"/);
@@ -600,6 +600,27 @@ describe('Page, PageHeader, IconTile on the server (#203)', () => {
 		assert.doesNotMatch(html, /class="sub[ "]/);
 		assert.match(html, /data-size="sm"/);
 		assert.match(html, /data-compact="true"/);
+	});
+	test('ItemList link rows keep actions outside the link and nest nothing', () => {
+		const html = mk('ItemList', { href: 'all', onselect: false, rich: true, meta: true, actions: true, count: 3, empty: 'none' });
+		const rows = html.match(/<li[\s\S]*?<\/li>/g);
+		assert.equal(rows.length, 3);
+		for (const r of rows) {
+			const a = /<a[\s\S]*?<\/a>/.exec(r)[0];
+			assert.doesNotMatch(a.slice(2), /<a |<button/);
+			assert.match(r, /<span class="acts[^"]*"[\s\S]*<button/);
+		}
+	});
+	test('ItemList: button rows, static rows, undefined href and the empty states', () => {
+		assert.match(mk('ItemList', { href: false, onselect: true, count: 2, empty: 'none' }), /<button[^>]*class="main/);
+		const stat = mk('ItemList', { href: false, onselect: false, count: 2, empty: 'none' });
+		assert.doesNotMatch(stat, /<a |<button/);
+		assert.match(stat, /data-interactive="false"/);
+		const some = mk('ItemList', { href: 'some', onselect: false, count: 3, empty: 'none' });
+		assert.equal((some.match(/<a /g) ?? []).length, 2);
+		assert.match(mk('ItemList', { count: 0, empty: 'text' }), /<p class="empty[^"]*"[^>]*>(<!--\[0-->)?Nothing open\./);
+		assert.match(mk('ItemList', { count: 0, empty: 'snippet' }), /data-testid="empty"/);
+		assert.doesNotMatch(mk('ItemList', { count: 0, empty: 'none' }), /class="empty/);
 	});
 	test('IconTile is decorative', () => {
 		assert.match(mk('IconTile', { size: 'sm' }), /aria-hidden="true"/);
