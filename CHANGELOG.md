@@ -1,3 +1,11 @@
+## [1.37.1](https://github.com/ruckc/truss-ui/compare/v1.37.0...v1.37.1) (2026-11-15)
+
+### Bug Fixes
+
+* **chat:** Jump to latest steps aside for a QuestionForm card (closes [#219](https://github.com/ruckc/truss-ui/issues/219)) ([1312975](https://github.com/ruckc/truss-ui/commit/1312975056d780d8b1909c6696604136561195ae))
+* **page-header:** compact title keeps priority over a Toolbar overflow menu; add titleMin ([b2d8577](https://github.com/ruckc/truss-ui/commit/b2d8577c5d6def31bacbd1ecc099f88a8a9b81fd))
+* **split-pane:** defaultSize applies when size is unset (both sizeFrom modes, SSR first paint) ([68a005f](https://github.com/ruckc/truss-ui/commit/68a005fde552cd1fb56e242daa0a371067eea481))
+
 ## [1.37.0](https://github.com/ruckc/truss-ui/compare/v1.36.1...v1.37.0) (2026-11-15)
 
 ### Features
