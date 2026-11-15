@@ -171,3 +171,31 @@ if (wanted('SplitPane') || wanted('BottomNav') || wanted('Navbar'))
 			await h.page.evaluate(() => (window as any).__h.lib.deviceMod.resetDevice());
 		});
 	});
+
+if (wanted('SplitPane'))
+	test.describe('breakpoints module', () => {
+		test('ignores invalid and unchanged widths, notifies subscribers once per change, and unsubscribes', async ({ h }) => {
+			const r = await h.page.evaluate(() => {
+				const m = (window as any).__h.lib.breakpointsMod;
+				let calls = 0;
+				const off = m.onBreakpointsChange(() => calls++);
+				m.configureBreakpoints({});
+				m.configureBreakpoints({ narrow: 0 });
+				m.configureBreakpoints({ narrow: -5 });
+				m.configureBreakpoints({ narrow: NaN });
+				m.configureBreakpoints({ narrow: Infinity });
+				m.configureBreakpoints({ narrow: m.NARROW_BREAKPOINT });
+				const untouched = [m.narrowBreakpoint(), calls];
+				m.configureBreakpoints({ narrow: 900 });
+				const changed = [m.narrowBreakpoint(), calls];
+				m.resetBreakpoints();
+				const reset = [m.narrowBreakpoint(), calls];
+				off();
+				m.configureBreakpoints({ narrow: 700 });
+				const afterOff = [m.narrowBreakpoint(), calls];
+				m.resetBreakpoints();
+				return { untouched, changed, reset, afterOff };
+			});
+			expect(r).toEqual({ untouched: [640, 0], changed: [900, 1], reset: [640, 2], afterOff: [700, 2] });
+		});
+	});
