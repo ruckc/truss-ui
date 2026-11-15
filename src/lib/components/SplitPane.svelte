@@ -2,7 +2,7 @@
 	import { getContext, setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Icon from '../icons/Icon.svelte';
-	import { NARROW_BREAKPOINT } from '../breakpoints.js';
+	import { narrowBreakpoint } from '../breakpoints.js';
 
 	type Len = number | string;
 	type Unit = 'px' | '%';
@@ -10,6 +10,8 @@
 	let {
 		orientation = 'horizontal',
 		size = $bindable(50),
+		sizeFrom = 'first',
+		max,
 		minFirst = 120,
 		minSecond = 120,
 		defaultSize,
@@ -18,18 +20,25 @@
 		collapsed = $bindable(false),
 		label = 'Resize panes',
 		narrow,
-		breakpoint = NARROW_BREAKPOINT,
+		breakpoint = narrowBreakpoint(),
 		narrowSize,
 		first,
 		second
 	}: {
 		/** horizontal = side by side (vertical divider); vertical = stacked. */
 		orientation?: 'horizontal' | 'vertical';
-		/** Size of the first pane: a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it. */
+		/** Size of the pane named by `sizeFrom` (the first by default): a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it. */
 		size?: Len;
-		/** Smallest first pane: a number is pixels; a string is `'200px'` or `'20%'`. */
+		/**
+		 * Which pane `size` (and `defaultSize`, `max`, `persist`, the separator's value and the arrow keys' step) belongs to. With `'second'` a right-hand (or bottom) sidebar keeps its px width while the container resizes,
+		 * the persisted value is the second pane's size, and the first pane takes the rest. Arrow keys still move the divider the way they point. Pure CSS sizing, so there is no layout shift on the server.
+		 */
+		sizeFrom?: 'first' | 'second';
+		/** Largest size of the pane named by `sizeFrom`: a number is pixels; a string is `'480px'` or `'40%'`. Its smallest is `minFirst` or `minSecond`. Unset, only the other pane's minimum limits it. */
+		max?: Len;
+		/** Smallest first pane (with `sizeFrom="first"`, the smallest `size`): a number is pixels; a string is `'200px'` or `'20%'`. */
 		minFirst?: Len;
-		/** Smallest second pane, same units as `minFirst`. */
+		/** Smallest second pane (with `sizeFrom="second"`, the smallest `size`), same units as `minFirst`. */
 		minSecond?: Len;
 		/** Size that double-click restores (same units as `size`). Defaults to the size the pane had when it mounted, before any persisted value was applied. */
 		defaultSize?: Len;
@@ -46,7 +55,7 @@
 		 * Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched.
 		 */
 		narrow?: 'stack' | 'first' | 'second';
-		/** Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to `NARROW_BREAKPOINT` (640), the width BottomNav and Navbar swap at. */
+		/** Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to the app-wide narrow breakpoint (`NARROW_BREAKPOINT`, 640, unless `configureBreakpoints` changed it), the width BottomNav and Navbar swap at. */
 		breakpoint?: number | string;
 		/** With `narrow="stack"`: the first pane's height when stacked, any CSS length (`60dvh`, `24rem`). Unset, each pane is at least `12rem` high and takes its natural height or its share of the free space, so a pane that fills its parent (a DataTable, a graph, a map) is never collapsed. */
 		narrowSize?: number | string;
@@ -89,9 +98,12 @@
 
 	const cur = $derived(parse(size, '%'));
 	const shut = $derived(!!collapsible && collapsed);
-	const lo = $derived(toPx(parse(minFirst, 'px').n, parse(minFirst, 'px').u));
-	// the 1px divider is part of what the second pane gives up
-	const hi = $derived(total - 1 - toPx(parse(minSecond, 'px').n, parse(minSecond, 'px').u));
+	const own = $derived(sizeFrom === 'second' ? 1 : 0); // the sized pane
+	const sgn = $derived(own ? -1 : 1); // moving the divider forward grows the first pane and shrinks the second
+	const minPx = (v: Len) => { const p = parse(v, 'px'); return toPx(p.n, p.u); };
+	const lo = $derived(minPx(own ? minSecond : minFirst));
+	// the 1px divider is part of what the other pane gives up
+	const hi = $derived(Math.min(total - 1 - minPx(own ? minFirst : minSecond), max === undefined ? Infinity : minPx(max)));
 
 	/** Keep `n` (in unit `u`) within the minimums; with no measurable container there is nothing to clamp against. */
 	function clamp(n: number, u: Unit) {
@@ -109,7 +121,7 @@
 
 	// keep the size within the minimums when the container (or the minimums) change
 	$effect(() => {
-		minFirst; minSecond; horiz;
+		minFirst; minSecond; max; horiz; own;
 		const fit = () => {
 			total = (horiz ? root.clientWidth : root.clientHeight) || 0;
 			const { n, u } = untrack(() => cur);
@@ -152,35 +164,39 @@
 		const r = root.getBoundingClientRect();
 		const at = horiz ? e.clientX - r.left - root.clientLeft : e.clientY - r.top - root.clientTop;
 		const { u } = cur;
-		put(u === '%' ? (at / total) * 100 : at, u);
+		const px = own ? total - at : at;
+		put(u === '%' ? (px / total) * 100 : px, u);
 	}
 	function onKey(e: KeyboardEvent) {
 		const { n, u } = cur;
 		const dec = horiz ? 'ArrowLeft' : 'ArrowUp';
 		const inc = horiz ? 'ArrowRight' : 'ArrowDown';
 		const step = (u === '%' ? 2 : 16) * (e.shiftKey ? 5 : 1);
-		if (e.key === dec) put(n - step, u);
-		else if (e.key === inc) put(n + step, u);
-		else if (e.key === 'Home') put(0, u);
-		else if (e.key === 'End') put(u === '%' ? 100 : total, u);
+		const all = u === '%' ? 100 : total;
+		if (e.key === dec) put(n - sgn * step, u);
+		else if (e.key === inc) put(n + sgn * step, u);
+		else if (e.key === 'Home') put(own ? all : 0, u);
+		else if (e.key === 'End') put(own ? 0 : all, u);
 		else if (e.key === 'Enter') { if (collapsible) collapsed = !collapsed; else reset(); }
 		else return;
 		e.preventDefault();
 	}
 
-	const css = $derived(shut ? (collapsible === 'first' ? '0px' : 'calc(100% - 1px)') : `${cur.n}${cur.u}`);
+	// the pane that is being sized is the one that collapses to 0; collapsing the other gives the sized pane everything but the divider
+	const sizedShut = $derived(shut && (collapsible === 'second') === !!own);
+	const css = $derived(shut ? (sizedShut ? '0px' : 'calc(100% - 1px)') : `${cur.n}${cur.u}`);
 	// separator values use the unit of `size`: percent, or pixels
 	const full = $derived(Math.max(cur.u === '%' ? 100 : total, cur.n));
-	const vmin = $derived((shut && collapsible === 'first') || !total ? 0 : fromPx(lo, cur.u));
-	const vmax = $derived((shut && collapsible === 'second') || !total ? full : Math.max(vmin, fromPx(hi, cur.u)));
-	const vnow = $derived(shut ? (collapsible === 'first' ? 0 : vmax) : cur.n);
+	const vmin = $derived(sizedShut || !total ? 0 : fromPx(lo, cur.u));
+	const vmax = $derived((shut && !sizedShut) || !total ? full : Math.max(vmin, fromPx(hi, cur.u)));
+	const vnow = $derived(shut ? (sizedShut ? 0 : vmax) : cur.n);
 	// the chevron points the way the collapsing pane moves (or, once collapsed, the way it comes back)
 	const arrow = $derived((collapsible !== 'second') !== shut ? (horiz ? 'chevron-left' : 'chevron-up') : horiz ? 'chevron-right' : 'chevron-down');
 	const toggleLabel = $derived(`${shut ? 'Expand' : 'Collapse'} ${collapsible === 'second' ? 'second' : 'first'} pane`);
 </script>
 
 {#if rule}<svelte:element this={'style'}>{rule}</svelte:element>{/if}
-<div class="split" bind:this={root} data-sp={narrow ? uid : undefined} data-orientation={orientation} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} style:--size={css}>
+<div class="split" bind:this={root} data-sp={narrow ? uid : undefined} data-orientation={orientation} data-sized={sizeFrom} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} style:--size={css}>
 	<div class="pane first" inert={shut && collapsible === 'first'}>{@render first()}</div>
 	<div class="divider">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -205,6 +221,8 @@
 	.split[data-nested='true'] { border: 0; border-radius: 0; background: transparent; }
 	.split[data-orientation='horizontal'] { grid-template-columns: var(--size) 1px minmax(0, 1fr); }
 	.split[data-orientation='vertical'] { grid-template-rows: var(--size) 1px minmax(0, 1fr); }
+	.split[data-sized='second'][data-orientation='horizontal'] { grid-template-columns: minmax(0, 1fr) 1px var(--size); }
+	.split[data-sized='second'][data-orientation='vertical'] { grid-template-rows: minmax(0, 1fr) 1px var(--size); }
 	.pane { min-width: 0; min-height: 0; overflow: auto; }
 
 	/* 1px hairline with a generous invisible hit area; accent line appears on hover/focus/drag */

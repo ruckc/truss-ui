@@ -4,6 +4,10 @@
 	let size = $state<number | string>('220px');
 	let collapsed = $state(false);
 
+	const right = `<SplitPane sizeFrom="second" size="320px" minSecond="240px" max="480px" persist="inspector-width">
+  {#snippet first()}<Editor />{/snippet}
+  {#snippet second()}<Inspector />{/snippet}
+</SplitPane>`;
 	const px = `<SplitPane size="280px" minFirst="200px" minSecond="30%">
   {#snippet first()}<Sidebar />{/snippet}
   {#snippet second()}<Editor />{/snippet}
@@ -31,6 +35,14 @@
 </div>
 <pre><code>{px}</code></pre>
 
+<h2>Recipe: a right-hand sidebar</h2>
+<p>
+	<code>sizeFrom="second"</code> makes <code>size</code> the second pane's, in pixels or a percentage, with <code>minSecond</code> as its smallest and <code>max</code> as its largest (<code>max</code> also works for the first pane).
+	The sidebar keeps its width when the container resizes, <code>persist</code> stores the second pane's size, and the sizing is CSS, so the server render has no layout shift.
+	Arrow keys still move the divider the way they point (Left grows a right-hand sidebar); Home and End go to the divider's extremes, and collapsing works for either pane.
+</p>
+<pre><code>{right}</code></pre>
+
 <h2>Recipe: remembered and collapsible</h2>
 <p>
 	<code>persist</code> is a localStorage key: the size is read when the pane mounts and written when it changes (a blocked or full store is ignored).
@@ -49,7 +61,7 @@
 <p>
 	A side-by-side split squeezes both panes on a phone. <code>narrow="stack"</code> puts the panes one above the other in a scrolling column, each at its natural height and without the divider;
 	<code>narrow="first"</code> or <code>"second"</code> shows only that pane (the other stays mounted and keeps its state, so a master pane can swap for a detail pane with an <code>if</code> block in your own code).
-	It applies at or below <code>breakpoint</code>, which defaults to <code>NARROW_BREAKPOINT</code> (640) so it swaps at the same width as BottomNav and Navbar; a number is pixels and a string is any CSS length.
+	It applies at or below <code>breakpoint</code>, which defaults to the app-wide narrow breakpoint (<code>NARROW_BREAKPOINT</code>, 640, unless you call <code>configureBreakpoints</code>) so it swaps at the same width as BottomNav and Navbar; a number is pixels and a string is any CSS length.
 	The switch is a generated media rule, so the server render has no layout shift. <code>size</code>, <code>collapsed</code> and <code>persist</code> are not changed by it.
 </p>
 <pre><code>{phone}</code></pre>
