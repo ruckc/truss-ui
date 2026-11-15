@@ -16,7 +16,13 @@ export interface DragOptions {
 	 * Until then nothing is captured and the text stays selectable, so a plain click still reaches the element under the pointer.
 	 */
 	threshold?: number;
-	/** The element that captures the pointer; defaults to `e.currentTarget`. */
+	/**
+	 * The element that captures the pointer. Pass it explicitly (the element your handler is attached to): with Svelte 5 event delegation, or a handler
+	 * forwarded through a wrapper component, `e.currentTarget` can be an ancestor like `document` or a different element than the one you meant.
+	 * When omitted it is `e.currentTarget` if that is an Element, else the element the press landed on (`e.target`).
+	 * Only losing the capture on this element cancels the drag; the implicit capture a touch gives the pressed child (a Button's label or icon)
+	 * is released when this element takes over, and that handoff is ignored.
+	 */
 	target?: Element | null;
 }
 
@@ -48,7 +54,8 @@ function unlock() {
  */
 export function startDrag(e: PointerEvent, o: DragOptions): (() => void) | undefined {
 	if (e.button !== 0) return undefined;
-	const target = o.target ?? (e.currentTarget as Element | null);
+	const ct = e.currentTarget;
+	const target = o.target ?? (ct instanceof Element ? ct : (e.target as Element | null));
 	const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, threshold = o.threshold ?? 0;
 	let running = false, done = false;
 
@@ -65,6 +72,8 @@ export function startDrag(e: PointerEvent, o: DragOptions): (() => void) | undef
 	};
 	const onEvent = (ev: PointerEvent) => {
 		if (ev.pointerId !== id) return;
+		// only losing the capture on our own element is a real cancel; the touched child's implicit capture is handed over to `target` and fires its own lostpointercapture first
+		if (ev.type === 'lostpointercapture' && target && ev.target !== target) return;
 		if (ev.type === 'pointermove') {
 			const dx = ev.clientX - x0, dy = ev.clientY - y0;
 			if (!running) {

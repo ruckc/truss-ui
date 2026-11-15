@@ -263,7 +263,8 @@ for (const rig of rigs.filter((r) => ['Graph pan', 'Graph node drag'].includes(r
 			await t('touchEnd');
 			await expect.poll(() => root(h)).toEqual({ select: '', cursor: '' });
 			const s2 = await rig.state(h);
-			await t('touchStart', c);
+			// the first drag really moved what it dragged (a touch drag survives the implicit capture, #216), so a node is now somewhere else
+			await t('touchStart', rig.revert ? (await rig.points(h)).from : c);
 			await t('touchMove', rig.revert ? m1 : m2);
 			await expect.poll(() => rig.state(h)).not.toBe(s2);
 			const s3 = await rig.state(h);
