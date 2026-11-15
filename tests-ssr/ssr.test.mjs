@@ -842,3 +842,18 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 		assert.match(html, /class="hico[^"]*"[^>]*title="string"/);
 	});
 });
+
+describe('Toolbar overflow on the server (#218)', () => {
+	test('wrap renders no menu; scroll and menu are reflected, menu has a hidden More button and all items', () => {
+		assert.match(mk('Toolbar', { overflow: 'wrap', many: true }), /data-overflow="wrap"/);
+		assert.doesNotMatch(mk('Toolbar', { overflow: 'wrap', many: true }), /More actions/);
+		assert.match(mk('Toolbar', { overflow: 'scroll' }), /data-overflow="scroll"/);
+		const html = mk('Toolbar', { overflow: 'menu', many: true });
+		assert.match(html, /data-overflow="menu"/);
+		assert.match(html, /<div class="more[^"]*" hidden[^>]*>/);
+		assert.match(html, /aria-label="More actions"/);
+		assert.match(html, /Pinned/);
+		assert.match(html, /data-menu-label="Toggle bold"/);
+		assert.match(mk('Toolbar', { overflow: 'menu', orientation: 'vertical' }), /data-overflow="wrap"/);
+	});
+});

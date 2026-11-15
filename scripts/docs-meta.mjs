@@ -17,7 +17,7 @@ export const meta = {
 	ProviderButton: ['Actions', "A branded sign-in button (Google) that follows the provider's branding guidelines: light, dark, neutral and auto themes, rectangular or pill, icon-only, and a link or a button."],
 	ButtonGroup: ['Actions', 'Joins buttons into one segmented bar, horizontal or vertical.'],
 	SegmentedControl: ['Actions', 'A compact single-choice switch (radiogroup) with arrow-key navigation.'],
-	Toolbar: ['Actions', 'An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators.'],
+	Toolbar: ['Actions', 'An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators. Wraps by default; overflow scroll keeps one scrolling row, and overflow menu moves what does not fit into a more menu.'],
 	ToolbarSeparator: ['Actions', 'A separator between groups of controls in a Toolbar.'],
 	SplitButton: ['Actions', 'A primary action with a dropdown of related actions, Blueprint-style.'],
 	MenuButton: ['Actions', 'A button that opens a menu (with nested submenus) and returns focus when it closes. Extra attributes such as data-testid go to the trigger button.'],

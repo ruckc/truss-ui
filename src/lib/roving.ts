@@ -17,7 +17,7 @@ const FOCUSABLE =
 const COMPOSITE = '[role="radiogroup"], [role="tablist"], [role="listbox"]';
 
 const usable = (el: HTMLElement) =>
-	!el.matches(':disabled, [aria-disabled="true"], [data-roving-skip], [inert] *, [hidden] *') && !el.hidden && el.getClientRects().length > 0;
+	!el.matches(':disabled, [aria-disabled="true"], [data-roving-skip], [inert] *, [hidden] *, [data-tr-popover] *') && !el.hidden && el.getClientRects().length > 0;
 
 /** The items in DOM order. */
 export function rovingItems(root: HTMLElement, o: RovingOptions = {}): HTMLElement[] {

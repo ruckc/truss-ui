@@ -21,7 +21,7 @@ export const specs: Record<string, Spec> = {
 	ProviderButton: { options: { provider: ['google', 'microsoft', 'apple', 'facebook', 'github', 'acme', 'okta', 'tweaked'], theme: ['light', 'dark', 'neutral', 'auto'], shape: ['rectangular', 'pill'], text: ['signin', 'signup', 'continue'], iconOnly: B, loading: B, disabled: B, href: B }, mode: 'pairwise' },
 	ButtonGroup: { options: { vertical: B, fill: B, count: [1, 2, 3], variant: ['filled', 'outlined'] }, mode: 'pairwise' },
 	SegmentedControl: { options: { size: sizes2, fill: B, icons: B, labels: B, value: [N, 'b'], disabledOption: B }, where: (c) => !!(c.icons || c.labels), mode: 'pairwise' },
-	Toolbar: { options: { orientation: ['horizontal', 'vertical'], disabledItem: B, input: B, segmented: B }, mode: 'pairwise' },
+	Toolbar: { options: { orientation: ['horizontal', 'vertical'], overflow: ['wrap', 'scroll', 'menu'], disabledItem: B, input: B, segmented: B }, mode: 'pairwise' },
 	SplitButton: { options: { variant: ['filled', 'tonal', 'outlined'], intent: intents5, size: sizes3, icon: B, disabledItem: B, meta: B, descriptions: B }, mode: 'pairwise' },
 	MenuButton: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: ['neutral', 'primary', 'danger'], size: sizes3, iconOnly: B, align: ['start', 'end'], icon: B, meta: B, descriptions: B }, mode: 'pairwise' },
 	Menu: { options: { icons: B, shortcuts: B, nested: B, checked: B, disabled: B, danger: B, dividers: B, headings: B, meta: B, descriptions: B }, mode: 'pairwise' },
