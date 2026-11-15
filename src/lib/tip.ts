@@ -24,9 +24,9 @@ function install() {
  * clears it again: a keyboard user on a touch screen still gets the hint on focus.
  * `onTouch` runs on every touch press anywhere (a tip that is somehow open closes on the next tap); the returned `dispose` removes it.
  */
-export function touchGuard(onTouch?: () => void) {
+export function touchGuard(onTouch: () => void) {
 	install();
-	if (onTouch) listeners.add(onTouch);
+	listeners.add(onTouch);
 	return {
 		/** A `pointerdown` on the control (the window listener has seen it already; kept for a press dispatched without reaching the window). */
 		down: (e: PointerEvent) => { touched = e.pointerType === 'touch'; },
@@ -34,7 +34,7 @@ export function touchGuard(onTouch?: () => void) {
 		key: () => { touched = false; },
 		/** Whether hover or focus should be ignored right now (`e` is the `pointerenter` event, when that is what fired). */
 		ignores: (e?: PointerEvent) => touched || e?.pointerType === 'touch',
-		dispose: () => { if (onTouch) listeners.delete(onTouch); }
+		dispose: () => { listeners.delete(onTouch); }
 	};
 }
 
