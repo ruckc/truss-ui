@@ -5,6 +5,8 @@
 	import ContextMenu from './ContextMenu.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import { rovingTarget } from '../roving.js';
+	import { attachTip } from '../tip.js';
+	import { NARROW_BREAKPOINT } from '../breakpoints.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { MenuEntry, IconSource } from '../types.js';
 
@@ -34,6 +36,10 @@
 		onreorder,
 		tabExtra,
 		tabExtraLabel,
+		iconOnly = false,
+		collapseLabelBelow,
+		overflow = 'scroll',
+		moreLabel = 'More tabs',
 		onchange,
 		class: klass = '',
 		...rest
@@ -70,6 +76,21 @@
 		tabExtra?: Snippet<[tab: Tab]>;
 		/** Document variant: text appended to the tab's accessible name (visually hidden), e.g. `3 collaborators`. Empty or undefined adds nothing. */
 		tabExtraLabel?: (tab: Tab) => string | undefined;
+		/**
+		 * Tabs that have an `icon` show only the icon; the label stays as the tab's accessible name (visually hidden) and appears in a tooltip on hover and focus.
+		 * Tabs without an icon keep their label.
+		 */
+		iconOnly?: boolean;
+		/** Icon-only below this viewport width in px (`true` = 640), like `iconOnly` but responsive: plain CSS, so server rendering has no layout shift. Needs `icon` on the tab. */
+		collapseLabelBelow?: number | true;
+		/**
+		 * What the line and pill variants do when the tabs do not fit. `scroll` (default): the list scrolls sideways. `menu`: the tabs that do not fit
+		 * (the selected tab always stays) move into a "more" menu button after the tab list, measured with a `ResizeObserver`; choosing an entry selects that tab.
+		 * The menu button sits outside the `tablist`, so the tab pattern stays valid. The document variant has its own scroll buttons and "All tabs" menu and ignores this.
+		 */
+		overflow?: 'scroll' | 'menu';
+		/** `overflow="menu"`: accessible name of the menu button. */
+		moreLabel?: string;
 	} = $props();
 
 	const uid = $props.id();
@@ -80,6 +101,28 @@
 	const current = $derived(doc ? (tabs.some((t) => t.id === value) ? value : tabs.find((t) => !t.disabled)?.id) : (value ?? tabs.find((t) => !t.disabled)?.id));
 	let list = $state<HTMLDivElement>();
 	const rootClass = $derived('tabs ' + klass);
+	const collapse = $derived(collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? NARROW_BREAKPOINT : collapseLabelBelow) : 0);
+	const collapseCss = $derived(
+		`@media (max-width: ${collapse - 1}px) { .tabs[data-collapse=${uid}] [role=tab][data-icon] .lbl { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tabs[data-collapse=${uid}] [role=tab][data-icon] { gap: 0; padding-inline: 10px; } }`
+	);
+	// whether the labels are hidden right now (the tooltip stands in for them): always, or below the viewport width
+	let narrow = $state(false);
+	$effect(() => {
+		if (!collapse) { narrow = false; return; }
+		const mq = matchMedia(`(max-width: ${collapse - 1}px)`);
+		const sync = () => (narrow = mq.matches);
+		sync();
+		mq.addEventListener('change', sync);
+		return () => mq.removeEventListener('change', sync);
+	});
+	const labelsHidden = $derived(iconOnly || narrow);
+	/** A tooltip with the tab's name while its label is hidden. */
+	function tabTip(node: HTMLElement, p: { on: boolean; id: string }) {
+		let off: (() => void) | undefined;
+		const set = (q: { on: boolean; id: string }) => { off?.(); off = q.on ? attachTip(node, { id: q.id, keepEscape: true }) : undefined; };
+		set(p);
+		return { update: set, destroy: () => off?.() };
+	}
 	/** A user selection: updates `value` and reports it when it changed. */
 	function pick(id: string) {
 		const changed = id !== current;
@@ -88,7 +131,7 @@
 	}
 
 	function onKey(e: KeyboardEvent) {
-		const btns = [...list!.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')];
+		const btns = [...list!.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled):not([hidden])')];
 		const i = btns.indexOf(document.activeElement as HTMLButtonElement);
 		const to = e.key === 'ArrowRight' ? (i + 1) % btns.length : e.key === 'ArrowLeft' ? (i - 1 + btns.length) % btns.length : e.key === 'Home' ? 0 : e.key === 'End' ? btns.length - 1 : -1;
 		if (to < 0) return;
@@ -96,6 +139,57 @@
 		btns[to].focus();
 		pick(btns[to].dataset.id!); // automatic activation
 	}
+
+	// ───────────── overflow="menu" (line and pill): tabs that do not fit move into a menu button after the tab list
+	const menuMode = $derived(overflow === 'menu' && !doc);
+	let bar = $state<HTMLDivElement>();
+	let more = $state<HTMLDivElement>();
+	let moved = $state<Tab[]>([]);
+	let hiddenTabs: HTMLElement[] = [];
+	function layout() {
+		// only runs from the effect below, once the elements are bound
+		const bar_ = bar!, more_ = more!, list_ = list!;
+		for (const el of hiddenTabs) el.hidden = false;
+		hiddenTabs = [];
+		const els = [...list_.querySelectorAll<HTMLElement>('[role="tab"]')];
+		const gap = parseFloat(getComputedStyle(list_).columnGap);
+		const w = els.map((el) => el.getBoundingClientRect().width);
+		const room = bar_.clientWidth + 0.5;
+		const total = w.reduce((n, x) => n + x, 0) + gap * Math.max(0, els.length - 1);
+		let out: Tab[] = [];
+		if (total > room) {
+			more_.hidden = false; // measure the button the menu needs
+			const cur = els.findIndex((el) => el.dataset.id === current);
+			let used = more_.getBoundingClientRect().width + gap + (cur >= 0 ? w[cur] + gap : 0); // the selected tab always stays
+			let cut = false;
+			els.forEach((el, i) => {
+				if (i === cur) return;
+				if (!cut && used + w[i] + gap <= room) used += w[i] + gap;
+				else { cut = true; el.hidden = true; hiddenTabs.push(el); }
+			});
+			out = hiddenTabs.map((el) => tabs.find((t) => t.id === el.dataset.id)!);
+		}
+		more_.hidden = !out.length;
+		moved = out;
+	}
+	$effect(() => {
+		if (!menuMode || !bar) return;
+		void tabs.map((t) => t.label + (t.icon ? '+' : '') + (t.disabled ? '-' : '')).join();
+		void current;
+		void labelsHidden;
+		layout();
+		const ro = new ResizeObserver(layout);
+		ro.observe(bar);
+		return () => {
+			ro.disconnect();
+			for (const el of hiddenTabs) el.hidden = false;
+			hiddenTabs = [];
+			moved = [];
+		};
+	});
+	const moreItems = $derived<MenuEntry[]>(
+		moved.map((t) => ({ label: t.label, icon: t.icon, disabled: t.disabled, onselect: () => { pick(t.id); tick().then(() => tabEl(t.id)?.focus()); } }))
+	);
 
 	// ───────────── document variant
 	let announcement = $state('');
@@ -208,8 +302,14 @@
 	);
 </script>
 
+<svelte:head>
+	{#if collapse}
+		<svelte:element this={'style'}>{collapseCss}</svelte:element>
+	{/if}
+</svelte:head>
+
 {#snippet tabBody(t: Tab)}
-	{#if t.icon}<Icon name={t.icon} />{/if}{t.label}{#if t.dirty}<span class="dot" aria-hidden="true"></span><span class="tr-visually-hidden">, unsaved changes</span>{/if}
+	{#if t.icon}<Icon name={t.icon} />{/if}<span class={['lbl', iconOnly && t.icon && 'tr-visually-hidden']}>{t.label}</span>{#if t.dirty}<span class="dot" aria-hidden="true"></span><span class="tr-visually-hidden">, unsaved changes</span>{/if}
 	{#if doc && tabExtra}<span class="extra" aria-hidden="true" inert>{@render tabExtra(t)}</span>{/if}
 	{@const extra = tabExtraLabel?.(t)}{#if extra}<span class="tr-visually-hidden">{`, ${extra}`}</span>{/if}
 {/snippet}
@@ -223,7 +323,7 @@
 {/snippet}
 
 {#if doc}
-	<div {...rest} class={rootClass} data-variant="document" data-fill={fill && !!panel}>
+	<div {...rest} class={rootClass} data-variant="document" data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
 		<div class="strip">
 			{#if overflowing}
 				<button type="button" class="scroll" aria-label="Scroll tabs left" tabindex="-1" disabled={!canLeft} onclick={() => scrollBy(-1)}><Icon name="chevron-left" /></button>
@@ -245,7 +345,8 @@
 							<svelte:element
 								this={t.href && !t.disabled ? 'a' : 'button'} class="main" role="tab" id={tabId(t.id)} data-id={t.id}
 								type={t.href && !t.disabled ? undefined : 'button'} href={t.href && !t.disabled ? t.href : undefined} disabled={t.disabled || undefined}
-								aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1}
+								aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1} data-icon={t.icon ? '' : undefined}
+								use:tabTip={{ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}` }}
 								onclick={(e: MouseEvent) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) pick(t.id); }}
 							>{@render tabBody(t)}</svelte:element>
 							{#if t.closable}
@@ -264,19 +365,30 @@
 		{@render panelView()}
 	</div>
 {:else}
-	<div {...rest} class={rootClass} data-variant={variant} data-fill={fill && !!panel}>
-		<!-- svelte-ignore a11y_interactive_supports_focus -->
-		<div class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onKey}>
-			{#each tabs as t (t.id)}
-				<button
-					type="button" role="tab" id={tabId(t.id)} data-id={t.id} disabled={t.disabled}
-					aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1}
-					onclick={() => pick(t.id)}
-				>
-					{#if t.icon}<Icon name={t.icon} />{/if}{t.label}
-				</button>
-			{/each}
-		</div>
+	<div {...rest} class={rootClass} data-variant={variant} data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
+		{#snippet tabList()}
+			<!-- svelte-ignore a11y_interactive_supports_focus -->
+			<div class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onKey}>
+				{#each tabs as t (t.id)}
+					<button
+						type="button" role="tab" id={tabId(t.id)} data-id={t.id} disabled={t.disabled} data-icon={t.icon ? '' : undefined}
+						aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1}
+						use:tabTip={{ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}` }}
+						onclick={() => pick(t.id)}
+					>
+						{#if t.icon}<Icon name={t.icon} />{/if}<span class={['lbl', iconOnly && t.icon && 'tr-visually-hidden']}>{t.label}</span>
+					</button>
+				{/each}
+			</div>
+		{/snippet}
+		{#if menuMode}
+			<div class="bar" bind:this={bar}>
+				{@render tabList()}
+				<div class="more" bind:this={more} hidden><MenuButton label={moreLabel} iconOnly variant="minimal" size="sm" align="end" items={moreItems} /></div>
+			</div>
+		{:else}
+			{@render tabList()}
+		{/if}
 		{@render panelView()}
 	</div>
 {/if}
@@ -294,6 +406,13 @@
 	[role='tab']:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
 	[role='tab'][aria-selected='true'] { color: var(--tr-primary-text, var(--tr-primary)); }
 	[role='tab'][aria-selected='true']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--tr-primary); }
+	.bar { display: flex; align-items: stretch; box-shadow: inset 0 -1px 0 var(--tr-outline-variant); }
+	.bar .list { flex: 1; min-width: 0; box-shadow: none; overflow: hidden; }
+	.bar > .more { flex: none; align-self: center; margin-bottom: 1px; }
+	.bar > .more[hidden], [role='tab'][hidden] { display: none; }
+	[data-variant='pill'] .bar { box-shadow: none; }
+	[data-variant='pill'] .bar > .more { margin-bottom: 0; }
+	.tabs[data-icon-only='true'] [role='tab'][data-icon] { padding-inline: 10px; gap: 0; }
 	.panel { padding: 16px 4px; outline: none; }
 	.tabs[data-fill='true'] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 	.tabs[data-fill='true'] > :not(.panel) { flex: none; }

@@ -12,12 +12,17 @@
 	 * scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor
 	 * header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element.
 	 * The heading level defaults to 1: use 2 when the page sits under another h1.
+	 *
+	 * The inner padding follows the page body, so the title lines up with the content below: inside a `Page` the header's side padding is the body's
+	 * (`--tr-space-4`, `--tr-space-3` on phones). `inset` changes it: `none` removes the padding (the header sits flush in a card or panel that pads itself),
+	 * `sm` is `--tr-space-2`, `md` (the default) is the standard padding. For any other value set the CSS variable `--tr-page-header-pad` (a `padding` shorthand) on the header or an ancestor.
 	 */
 	let {
 		title,
 		subtitle,
 		icon,
 		compact = false,
+		inset = 'md',
 		level = 1,
 		meta,
 		actions,
@@ -33,6 +38,8 @@
 		icon?: IconSource;
 		/** One row: tile, title, toolbar and actions; no subtitle line. */
 		compact?: boolean;
+		/** Inner padding: `md` (default; matches a `Page` body), `sm`, or `none` (flush, for a header inside something that already pads). */
+		inset?: 'none' | 'sm' | 'md';
 		level?: 1 | 2 | 3 | 4 | 5 | 6;
 		/** Inline content after the title: status badges, a count. */
 		meta?: Snippet;
@@ -53,7 +60,7 @@
 	});
 </script>
 
-<header {...headerAttrs} class={['ph', klass, headerAttrs?.class]} data-compact={compact} {...split.root}>
+<header {...headerAttrs} class={['ph', klass, headerAttrs?.class]} data-compact={compact} data-inset={inset} {...split.root}>
 	<div class="row">
 		{#if icon}<IconTile {icon} size={compact ? 'sm' : 'md'} />{/if}
 		<div class="id">
@@ -70,8 +77,10 @@
 </header>
 
 <style>
-	.ph { container-type: inline-size; flex: none; box-sizing: border-box; min-width: 0; padding: var(--tr-space-3) var(--tr-space-4); border-bottom: 1px solid var(--tr-outline-variant); background: var(--tr-surface); color: var(--tr-on-surface); }
-	.ph[data-compact='true'] { padding: var(--tr-space-2) var(--tr-space-3); }
+	.ph { container-type: inline-size; flex: none; box-sizing: border-box; min-width: 0; padding: var(--tr-page-header-pad, var(--tr-space-3) var(--tr-page-pad, var(--tr-space-4))); border-bottom: 1px solid var(--tr-outline-variant); background: var(--tr-surface); color: var(--tr-on-surface); }
+	.ph[data-compact='true'] { padding: var(--tr-page-header-pad, var(--tr-space-2) var(--tr-space-3)); }
+	.ph[data-inset='sm'] { padding: var(--tr-space-2); }
+	.ph[data-inset='none'] { padding: 0; }
 	.row { display: flex; align-items: center; gap: var(--tr-space-3); min-width: 0; }
 	.id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 	.line { display: flex; align-items: center; gap: var(--tr-space-2); min-width: 0; }

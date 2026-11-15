@@ -13,6 +13,11 @@
   {#snippet actions()}<Button size="sm">Save</Button>{/snippet}
   <CodeEditor ... />   <!-- fill: no padding, no scroll; the editor sizes itself -->
 </Page>`;
+	const insetCode = `<!-- the title lines up with the content below: the header's side padding is the page body's -->
+<Page title="Datasets" inset="none">...</Page>
+<PageHeader title="Details" inset="sm" />
+<!-- or any padding, from CSS -->
+<div style="--tr-page-header-pad: 4px 8px"><PageHeader title="Details" /></div>`;
 	const tileCode = `<PageHeader title="Details" subtitle="Dataset 42" icon="info" level={2} />
 <IconTile icon="info" size="sm" />`;
 </script>
@@ -45,6 +50,15 @@
 	</Page>
 </div>
 <pre><code>{fillCode}</code></pre>
+
+<h2>Recipe: header padding</h2>
+<p>
+	Inside a <code>Page</code> the header's side padding is the body's (16px, 12px on phones), so the title lines up with the content under it.
+	<code>inset</code> changes the header's inner padding: <code>none</code> removes it (a header inside a card or panel that already pads itself),
+	<code>sm</code> is 8px, <code>md</code> is the default. For any other value set <code>--tr-page-header-pad</code> (a <code>padding</code> shorthand) on the header or an ancestor.
+</p>
+<div class="demo"><PageHeader title="Details" subtitle="Flush: inset none" inset="none" level={2} /></div>
+<pre><code>{insetCode}</code></pre>
 
 <h2>Recipe: a side panel header</h2>
 <p><code>PageHeader</code> works on its own (use <code>level</code> to fit the outline), and <code>IconTile</code> is the tile by itself.</p>

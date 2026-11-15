@@ -26,6 +26,16 @@
 ]}>
   {#snippet trigger({ open })}<Avatar name="Ada Lovelace" />{/snippet}
 </MenuButton>`;
+
+	const layerNames = ['Roads', 'Rivers', 'Parcels'];
+	let layers = $state<Record<string, boolean>>({ Roads: true, Rivers: false, Parcels: false });
+	const layerItems = $derived(layerNames.map((l) => ({ label: l, checked: layers[l], keepOpen: true, onselect: () => (layers[l] = !layers[l]) })));
+	const layersCode = `let layers = $state({ Roads: true, Rivers: false, Parcels: false });
+const items = $derived(
+  Object.keys(layers).map((l) => ({ label: l, checked: layers[l], keepOpen: true, onselect: () => (layers[l] = !layers[l]) }))
+);
+
+<MenuButton label="Layers" icon="layers" {items} />`;
 </script>
 
 <h2>Recipe: secondary text on menu items</h2>
@@ -60,3 +70,12 @@
 	</MenuButton>
 </div>
 <pre><code>{accountCode}</code></pre>
+
+<h2>Recipe: a multi-select layers menu</h2>
+<p>
+	An item with <code>checked</code> is a checkbox item (<code>role="menuitemcheckbox"</code>, <code>aria-checked</code>). Choosing an item closes the menu, which is right for a
+	single choice; set <code>keepOpen</code> on the item to leave the menu open (focus stays on the item, Space and Enter toggle it, Escape closes the menu and returns focus to the trigger) so several can be toggled in one visit.
+	With a boolean record, map it to items and flip the key in <code>onselect</code>: the menu re-renders with the new <code>checked</code> values. It works in <code>MenuButton</code>, <code>ContextMenu</code> and <code>Menu</code>.
+</p>
+<div class="demo"><MenuButton label="Layers" icon="layers" items={layerItems} /> <span>On: {layerNames.filter((l) => layers[l]).join(', ') || 'none'}</span></div>
+<pre><code>{layersCode}</code></pre>

@@ -51,7 +51,7 @@
 		if (it.disabled) return; // a disabled item with a tooltip stays focusable
 		if (it.items) return openSubmenu(i);
 		it.onselect?.();
-		onclose?.();
+		if (!it.keepOpen) onclose?.();
 	}
 	function follow(e: MouseEvent, it: MenuItem) {
 		// a handler claims plain clicks (client routing); modified / middle clicks keep the native link behaviour

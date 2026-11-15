@@ -52,6 +52,7 @@ import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
 import NavbarMenuEndHarness from './NavbarMenuEndHarness.svelte';
 import MenuButtonTriggerHarness from './MenuButtonTriggerHarness.svelte';
+import MenuLayersHarness from './MenuLayersHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
 import MapRefHarness from './MapRefHarness.svelte';
 import ChatThreadHarness from './ChatThreadHarness.svelte';
@@ -222,7 +223,7 @@ export const builders: Record<string, Builder> = {
 		component: K.SegmentedControl,
 		props: (c) => bind({ size: c.size, fill: c.fill, label: 'View', options: [{ value: 'a', label: c.labels ? 'Alpha' : undefined, icon: iconSrc(c.icons, c.iconKind, 'menu') }, { value: 'b', label: c.labels ? 'Bravo' : undefined, icon: c.icons ? 'filter' : undefined }, { value: 'c', label: c.labels ? 'Charlie' : undefined, icon: c.icons ? 'cog' : undefined, disabled: !!c.disabledOption }].map((o) => clean({ ...o })) }, 'value', opt(c.value))
 	},
-	Toolbar: { component: ToolbarHarness, props: (c) => ({ orientation: c.orientation, disabledItem: c.disabledItem, input: c.input, segmented: c.segmented }) },
+	Toolbar: { component: ToolbarHarness, props: (c) => ({ orientation: c.orientation, overflow: c.overflow, many: c.many, disabledItem: c.disabledItem, input: c.input, segmented: c.segmented }) },
 	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'refresh'), collapseLabelBelow: c.collapse as number | true | undefined, onclick: fn('click'), items: [{ label: 'With debug', icon: c.itemIcons ? 'cog' : undefined, meta: c.meta ? 'just now' : undefined, description: c.descriptions ? 'Run with the debugger' : undefined, onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
 	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, collapseLabelBelow: c.collapse as number | true | undefined, align: c.align, icon: iconSrc(c.icon, c.iconKind, 'cog'), tooltip: c.tooltip as string | false | undefined, trigger: c.trigger ? html('<span data-testid="trig">AL</span>') as any : undefined, 'data-testid': 'mb', items: menuItems({ icons: true, nested: true, meta: c.meta, descriptions: c.descriptions, header: c.header }) }) },
 	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
@@ -283,11 +284,11 @@ export const builders: Record<string, Builder> = {
 	},
 	Page: {
 		component: K.Page,
-		props: (c) => clean({ title: 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, fill: c.fill, level: opt(c.level) as 2 | undefined, meta: c.meta ? html('<span data-testid="meta">live</span>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title', headerAttrs: c.attrs ? { 'data-testid': 'hdr' } : undefined, bodyAttrs: c.attrs ? { 'data-testid': 'bdy', class: 'extra' } : undefined, children: html('<p data-testid="body">Body</p>') })
+		props: (c) => clean({ title: 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, inset: (c.inset === 'zero' ? 'none' : opt(c.inset)) as 'none' | 'sm' | undefined, fill: c.fill, level: opt(c.level) as 2 | undefined, meta: c.meta ? html('<span data-testid="meta">live</span>') : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title', headerAttrs: c.attrs ? { 'data-testid': 'hdr' } : undefined, bodyAttrs: c.attrs ? { 'data-testid': 'bdy', class: 'extra' } : undefined, children: html('<p data-testid="body">Body</p>') })
 	},
 	PageHeader: {
 		component: K.PageHeader,
-		props: (c) => clean({ title: c.longTitle ? 'A very long dataset title that has to truncate when the header is narrow and compact' : 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, level: opt(c.level) as 2 | undefined, meta: c.meta ? (c.manyMeta ? html('<span style="display:contents"><span data-testid="meta">live</span><span>Open</span><span>Unreviewed</span><span>3 conflicts</span></span>') : html('<span data-testid="meta">live</span>')) : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title', headerAttrs: c.attrs ? { 'data-testid': 'hdr', class: 'extra' } : undefined })
+		props: (c) => clean({ title: c.longTitle ? 'A very long dataset title that has to truncate when the header is narrow and compact' : 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, inset: (c.inset === 'zero' ? 'none' : opt(c.inset)) as 'none' | 'sm' | undefined, level: opt(c.level) as 2 | undefined, meta: c.meta ? (c.manyMeta ? html('<span style="display:contents"><span data-testid="meta">live</span><span>Open</span><span>Unreviewed</span><span>3 conflicts</span></span>') : html('<span data-testid="meta">live</span>')) : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title', headerAttrs: c.attrs ? { 'data-testid': 'hdr', class: 'extra' } : undefined })
 	},
 	PageShell: { component: PageShellHarness, props: (c) => ({ ...c }), settle: 50 },
 	IconTile: { component: K.IconTile, props: (c) => clean({ icon: iconSrc(true, c.iconKind, 'database'), size: c.size }) },
@@ -396,6 +397,9 @@ export const builders: Record<string, Builder> = {
 				bind(
 					clean({
 						variant: c.variant,
+						iconOnly: c.iconOnly,
+						collapseLabelBelow: c.collapse as number | true | undefined,
+						overflow: opt(c.overflow) as 'menu' | undefined,
 						panel: rich((id) => `<p data-testid="panel-${id}">Panel ${id}</p>`),
 						onclose: (id: string) => { hs.event('close', [id]); hs.vals.tabs = hs.vals.tabs.filter((t: any) => (c.closeAll ? false : t.id !== id)); },
 						onreorder: fn('reorder'),
@@ -403,7 +407,7 @@ export const builders: Record<string, Builder> = {
 						tabExtraLabel: c.extraLabel ? (t: any) => (t.id === 'a' ? '3 collaborators' : '') : undefined
 					}),
 					'tabs',
-					['a', 'b', 'c', 'd'].slice(0, c.count).map((id, i) => ({ id, label: `Tab ${id.toUpperCase()}`, icon: c.icons ? 'info' : undefined, disabled: !!c.disabledTab && i === 1, closable: !!c.closable, dirty: !!c.dirty && i === 0, href: c.href ? `#tab-${id}` : undefined }))
+					['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].slice(0, c.count).map((id, i) => ({ id, label: `Tab ${id.toUpperCase()}`, icon: c.icons ? 'info' : undefined, disabled: !!c.disabledTab && i === 1, closable: !!c.closable, dirty: !!c.dirty && i === 0, href: c.href ? `#tab-${id}` : undefined }))
 				),
 				'value',
 				opt(c.value)
@@ -442,6 +446,7 @@ export const builders: Record<string, Builder> = {
 	FooterLinks: { component: FooterLinksHarness, props: (c) => clean({ variant: c.variant, list: c.list }) },
 	ContainedChrome: { component: ContainedChromeHarness, props: (c) => clean({ size: c.size, sticky: c.sticky, variant: c.variant }) },
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
+	MenuLayers: { component: MenuLayersHarness, props: (c) => clean({ keepOpen: c.keepOpen }) },
 	MenuButtonTrigger: { component: MenuButtonTriggerHarness, props: (c) => clean({ tooltip: c.tooltip as string | undefined }) },
 	NavbarMenuEnd: { component: NavbarMenuEndHarness, props: (c) => clean({ collapseBelow: c.collapseBelow }) },
 	Navbar: { component: K.Navbar, props: (c) => clean({ brand: c.brand ? html('<strong>Acme</strong>') : undefined, sticky: c.sticky, variant: c.variant, elevated: c.elevated, class: 'extra', collapseBelow: c.collapseBelow, menuAlign: c.menuAlign, contained: c.contained, menu: c.menu ? html('<nav aria-label="Site"><ul style="display:flex;gap:8px;margin:0;padding:0;list-style:none"><li><a href="#alpha">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></nav>') : undefined, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
@@ -529,7 +534,7 @@ export const builders: Record<string, Builder> = {
 				opt(c.selected)
 			)
 	},
-	Timeline: { component: K.Timeline, props: (c) => clean({ items: Array.from({ length: c.count }, (_, i) => ({ id: `t${i}`, time: `0${i}:00`, title: `Event ${i + 1}`, kind: c.kinds ? (['primary', 'success', 'warning', 'danger', 'neutral'] as const)[i % 5] : undefined, icon: c.icons ? 'tick' : undefined, description: c.descriptions ? 'Details here' : undefined })), body: c.body ? rich((it) => `<em data-testid="tl-body">${it.id}</em>`) : undefined }) },
+	Timeline: { component: K.Timeline, props: (c) => clean({ timeWidth: opt(c.timeWidth) as string | number | undefined, items: Array.from({ length: c.count }, (_, i) => ({ id: `t${i}`, time: c.longTime ? `2026-11-14 10:0${i}:00 UTC` : `0${i}:00`, title: `Event ${i + 1}`, kind: c.kinds ? (['primary', 'success', 'warning', 'danger', 'neutral'] as const)[i % 5] : undefined, icon: c.icons ? 'tick' : undefined, description: c.descriptions ? 'Details here' : undefined })), body: c.body ? rich((it) => `<em data-testid="tl-body">${it.id}</em>`) : undefined }) },
 	Tag: { component: K.Tag, props: (c) => clean({ intent: c.intent, variant: c.variant, size: c.size, icon: iconSrc(c.icon && !c.iconSnippet, c.iconKind, 'info'), iconSnippet: c.iconSnippet ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : undefined, ...(c.extras ? { class: 'x-extra', 'data-x': 'y', 'aria-label': 'Custom tag', title: 'Tip', removeLabel: 'Dismiss' } : {}), onremove: c.removable ? fn('remove') : undefined, onclick: c.clickable ? fn('click') : undefined, ...c.rest, children: text('Label') }) },
 	ToggleChip: { component: K.ToggleChip, props: (c) => bind(clean({ intent: c.intent, size: c.size, icon: c.icon ? 'info' : undefined, check: c.check, disabled: c.disabled, onchange: c.silent ? undefined : fn('change'), ...c.rest, children: c.empty ? undefined : text('Rust') }), 'pressed', c.pressed) },
 	ChipGroup: {

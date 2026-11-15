@@ -767,7 +767,7 @@ describe('app plumbing on the server (#208)', () => {
 
 describe('Page, PageHeader, IconTile and ItemList on the server (#203, #206)', () => {
 	test('Page renders the header, heading with data-testid and a body; fill is reflected', () => {
-		const html = mk('Page', { icon: true, subtitle: true, meta: true, actions: true, toolbar: true, compact: false, fill: false });
+		const html = mk('Page', { icon: true, subtitle: true, meta: true, actions: true, toolbar: true, compact: false, fill: false, level: 'none', inset: 'none' });
 		assert.match(html, /<header class="ph[^"]*"/);
 		assert.match(html, /<h1[^>]*data-testid="page-title"[^>]*>Datasets(<!---->)?<\/h1>/);
 		assert.match(html, /class="tile/);
@@ -894,5 +894,56 @@ describe('BottomSheet and useVisualViewport (#215)', () => {
 		const release = K.useVisualViewport();
 		release();
 		release.destroy();
+	});
+});
+
+describe('Timeline timeWidth on the server (#218)', () => {
+	test('timeWidth becomes the column variable: a length, px for a number, fit-content for auto, none by default', () => {
+		assert.match(mk('Timeline', { count: 2, timeWidth: '140px' }), /<ol[^>]*style="[^"]*--tl-time: 140px/);
+		assert.match(mk('Timeline', { count: 2, timeWidth: 120 }), /--tl-time: 120px/);
+		assert.match(mk('Timeline', { count: 2, timeWidth: 'auto' }), /--tl-time: fit-content\(50%\)/);
+		assert.doesNotMatch(mk('Timeline', { count: 2, timeWidth: 'none' }), /--tl-time/);
+	});
+});
+
+describe('PageHeader inset on the server (#218)', () => {
+	test('inset is reflected on the header and passed through Page', () => {
+		assert.match(mk('PageHeader', { inset: 'zero' }), /<header[^>]*data-inset="none"/);
+		assert.match(mk('PageHeader', { inset: 'sm' }), /data-inset="sm"/);
+		assert.match(mk('PageHeader', { inset: 'none' }), /data-inset="md"/);
+		assert.match(mk('Page', { inset: 'zero' }), /<header[^>]*data-inset="none"/);
+	});
+});
+
+describe('Tabs icon-only and overflow menu on the server (#218)', () => {
+	test('iconOnly hides the label of icon tabs only; collapseLabelBelow adds a media rule; menu renders every tab and a hidden More button', () => {
+		const icon = mk('Tabs', { variant: 'line', icons: true, iconOnly: true, count: 2 });
+		assert.match(icon, /<span class="lbl tr-visually-hidden[^"]*">Tab A<\/span>/);
+		assert.match(icon, /data-icon-only="true"/);
+		assert.doesNotMatch(mk('Tabs', { variant: 'line', icons: false, iconOnly: true, overflow: 'none', count: 2 }), /lbl tr-visually-hidden/);
+		const t = ssr(builders.Tabs.component, builders.Tabs.props(first('Tabs', { variant: 'line', icons: true, collapse: true, overflow: 'none', count: 2 })));
+		assert.match(t.head, /@media \(max-width: 639px\)/);
+		assert.match(t.body, /data-collapse=/);
+		const menu = mk('Tabs', { variant: 'pill', overflow: 'menu', count: 4 });
+		assert.match(menu, /class="bar/);
+		assert.match(menu, /<div class="more[^"]*" hidden/);
+		assert.equal((menu.match(/role="tab"/g) ?? []).length, 4);
+		assert.match(menu, /aria-label="More tabs"/);
+		assert.doesNotMatch(mk('Tabs', { variant: 'document', overflow: 'menu', count: 2 }), /More tabs/);
+	});
+});
+
+describe('Toolbar overflow on the server (#218)', () => {
+	test('wrap renders no menu; scroll and menu are reflected, menu has a hidden More button and all items', () => {
+		assert.match(mk('Toolbar', { overflow: 'wrap', many: true }), /data-overflow="wrap"/);
+		assert.doesNotMatch(mk('Toolbar', { overflow: 'wrap', many: true }), /More actions/);
+		assert.match(mk('Toolbar', { overflow: 'scroll' }), /data-overflow="scroll"/);
+		const html = mk('Toolbar', { overflow: 'menu', many: true });
+		assert.match(html, /data-overflow="menu"/);
+		assert.match(html, /<div class="more[^"]*" hidden[^>]*>/);
+		assert.match(html, /aria-label="More actions"/);
+		assert.match(html, /Pinned/);
+		assert.match(html, /data-menu-label="Toggle bold"/);
+		assert.match(mk('Toolbar', { overflow: 'menu', orientation: 'vertical' }), /data-overflow="wrap"/);
 	});
 });

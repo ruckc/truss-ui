@@ -17,7 +17,7 @@ export const meta = {
 	ProviderButton: ['Actions', "A branded sign-in button (Google) that follows the provider's branding guidelines: light, dark, neutral and auto themes, rectangular or pill, icon-only, and a link or a button."],
 	ButtonGroup: ['Actions', 'Joins buttons into one segmented bar, horizontal or vertical.'],
 	SegmentedControl: ['Actions', 'A compact single-choice switch (radiogroup) with arrow-key navigation.'],
-	Toolbar: ['Actions', 'An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators.'],
+	Toolbar: ['Actions', 'An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators. Wraps by default; overflow scroll keeps one scrolling row, and overflow menu moves what does not fit into a more menu.'],
 	ToolbarSeparator: ['Actions', 'A separator between groups of controls in a Toolbar.'],
 	SplitButton: ['Actions', 'A primary action with a dropdown of related actions, Blueprint-style.'],
 	MenuButton: ['Actions', 'A button that opens a menu (with nested submenus) and returns focus when it closes. Extra attributes such as data-testid go to the trigger button.'],
@@ -61,7 +61,7 @@ export const meta = {
 	// Layout
 	Card: ['Layout', 'A composable surface: media, header, body, footer and actions; can be a link (with valid inner actions) or a button.'],
 	Panel: ['Layout', 'A card with a titled header, actions, and optional collapsing. Formerly Section, which remains as a deprecated alias.'],
-	Page: ['Layout', 'An app page for Shell\'s main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.'],
+	Page: ['Layout', 'An app page for Shell\'s main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row, an inset for its padding) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.'],
 	PageHeader: ['Layout', 'The header of an app page, usable on its own: an icon tile, a real heading, a subtitle, inline meta, right-aligned actions and a toolbar row; compact puts title, toolbar and actions on one truncating row. Reflows by container width.'],
 	IconTile: ['Layout', 'A 36px (or 28px) tonal rounded square holding an icon: the lead of a page header or a side panel title.'],
 	FloatingPanel: ['Layout', 'A translucent panel floated over a full-bleed canvas at a corner: stacks with measured offsets, can fade while the pointer is in the centre (kept on hover, drag and focus), and tucks away with a touch toggle.'],
@@ -88,7 +88,7 @@ export const meta = {
 	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. The collapse button can be hidden (collapsible), and it is hidden automatically in the narrow-layout drawer of a Shell. Extra attributes go to the nav element.'],
 
 	// Navigation
-	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
+	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation, icon-only and responsive collapse, a priority-plus more menu and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
 	Breadcrumbs: ['Navigation', 'A trail that collapses its middle into a menu when long.'],
 	Stepper: ['Navigation', 'A multi-step progress indicator, horizontal or vertical.'],
 	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes, lazy children, multi-select, virtualization, drag-and-drop moves and node menus.'],
@@ -112,7 +112,7 @@ export const meta = {
 
 	// Data display
 	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading, typed columns, row actions, copy and export.'],
-	Timeline: ['Data display', 'A vertical sequence of timestamped events.'],
+	Timeline: ['Data display', 'A vertical sequence of timestamped events; the time column is configurable or auto-sized.'],
 	Table: ['Data display', 'A static semantic table styled with tokens: caption, header columns with alignment, dense, striped, hover and border options, an optional sticky header, and horizontal scrolling on small screens. Rows are free-form; use DataTable for sorting, virtualization or a grid keyboard model.'],
 	ReorderList: ['Data display', 'A list of pickable rows (aria-current) that reorder with Alt+Up/Down, move buttons or a drag handle, announced in a live region. Controlled: apply onreorder(from, to) to your array. reorderable={false} makes a plain selectable list with description/meta text and per-row trailing actions (a conversation list).'],
 	ItemList: ['Data display', 'A list of rows that are links (or buttons, or static) with inline badges and tags, a meta line and trailing actions. The link is a stretched-link, so actions stay outside it and nothing interactive is nested; optional border, dense rows and an empty text.'],

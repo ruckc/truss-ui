@@ -1419,7 +1419,7 @@
 		"name": "Toolbar",
 		"package": "@ruckc/truss-ui",
 		"category": "Actions",
-		"summary": "An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators.",
+		"summary": "An ARIA toolbar: one tab stop with arrow-key roving focus across buttons, selects and segmented controls, plus separators. Wraps by default; overflow scroll keeps one scrolling row, and overflow menu moves what does not fit into a more menu.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -1441,6 +1441,26 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Layout direction."
+			},
+			{
+				"name": "overflow",
+				"type": "'wrap' | 'scroll' | 'menu'",
+				"required": false,
+				"default": "'wrap'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What a horizontal toolbar does when its items do not fit. - `wrap` (default): the items wrap onto more rows. - `scroll`: one row that scrolls sideways; arrow-key focus scrolls the focused item into view. - `menu`: items that do not fit move, in order, into a trailing \"more\" menu button (priority-plus), measured with a `ResizeObserver`. Every direct child is one item. A child with a `data-menu-label=\"Cut\"` attribute, or a plain button or link (`<Button>`, `<a href>`) with an `aria-label` or text, can move into the menu under that name; choosing the entry clicks the original control, so its `onclick` runs as usual and `aria-pressed` shows as a checked entry. A separator becomes a divider. Any other child (an input, a select, a segmented control) or one with `data-menu-pin` always stays in the bar. Vertical toolbars always wrap (they do not overflow sideways)."
+			},
+			{
+				"name": "moreLabel",
+				"type": "string",
+				"required": false,
+				"default": "'More'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`overflow=\"menu\"`: accessible name of the menu button."
 			},
 			{
 				"name": "children",
@@ -5985,7 +6005,7 @@
 		"name": "Page",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "An app page for Shell's main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.",
+		"summary": "An app page for Shell's main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row, an inset for its padding) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.",
 		"notes": "An app page: a `PageHeader` over one body. It fills its parent (Shell's `main`, which scrolls and is `position: relative`): the header stays put and the body takes the rest. The body is a padded, scrolling column with a `--tr-space-4` gap (`--tr-space-3` on phones); children keep their natural height. With `fill` it has no padding and does not scroll: its children size themselves (a split pane, an editor, a table that scrolls on its own) and should use `flex: 1; min-height: 0` or `height: 100%`. Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page. `headerAttrs` and `bodyAttrs` put attributes (a `data-testid`) on the `<header>` and the scrolling body.",
 		"extends": [],
 		"props": [
@@ -6025,6 +6045,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Editor variant: title, toolbar and actions on one row."
+			},
+			{
+				"name": "inset",
+				"type": "'none' | 'sm' | 'md'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The header's inner padding (see `PageHeader`): `md` (default) lines the title up with the body, `sm`, or `none`."
 			},
 			{
 				"name": "fill",
@@ -6118,7 +6147,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
 		"summary": "The header of an app page, usable on its own: an icon tile, a real heading, a subtitle, inline meta, right-aligned actions and a toolbar row; compact puts title, toolbar and actions on one truncating row. Reflows by container width.",
-		"notes": "The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges), right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body. It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element. The heading level defaults to 1: use 2 when the page sits under another h1.",
+		"notes": "The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges), right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body. It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element. The heading level defaults to 1: use 2 when the page sits under another h1. The inner padding follows the page body, so the title lines up with the content below: inside a `Page` the header's side padding is the body's (`--tr-space-4`, `--tr-space-3` on phones). `inset` changes it: `none` removes the padding (the header sits flush in a card or panel that pads itself), `sm` is `--tr-space-2`, `md` (the default) is the standard padding. For any other value set the CSS variable `--tr-page-header-pad` (a `padding` shorthand) on the header or an ancestor.",
 		"extends": [],
 		"props": [
 			{
@@ -6157,6 +6186,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "One row: tile, title, toolbar and actions; no subtitle line."
+			},
+			{
+				"name": "inset",
+				"type": "'none' | 'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Inner padding: `md` (default; matches a `Page` body), `sm`, or `none` (flush, for a header inside something that already pads)."
 			},
 			{
 				"name": "level",
@@ -7204,7 +7243,7 @@
 		"name": "Tabs",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
-		"summary": "Line, pill or document tabs with arrow-key activation and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.",
+		"summary": "Line, pill or document tabs with arrow-key activation, icon-only and responsive collapse, a priority-plus more menu and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.",
 		"notes": "Document variant: renders the tab as a real link (client routing, open in new tab).",
 		"extends": [],
 		"props": [
@@ -7337,6 +7376,45 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Document variant: text appended to the tab's accessible name (visually hidden), e.g. `3 collaborators`. Empty or undefined adds nothing. Document variant: shows a close button (and enables Delete / Ctrl+W, middle-click and the context-menu entries). Document variant: unsaved changes (a dot, plus \"unsaved changes\" in the accessible name). Document variant: renders the tab as a real link (client routing, open in new tab)."
+			},
+			{
+				"name": "iconOnly",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Tabs that have an `icon` show only the icon; the label stays as the tab's accessible name (visually hidden) and appears in a tooltip on hover and focus. Tabs without an icon keep their label."
+			},
+			{
+				"name": "collapseLabelBelow",
+				"type": "number | true",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Icon-only below this viewport width in px (`true` = 640), like `iconOnly` but responsive: plain CSS, so server rendering has no layout shift. Needs `icon` on the tab."
+			},
+			{
+				"name": "overflow",
+				"type": "'scroll' | 'menu'",
+				"required": false,
+				"default": "'scroll'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What the line and pill variants do when the tabs do not fit. `scroll` (default): the list scrolls sideways. `menu`: the tabs that do not fit (the selected tab always stays) move into a \"more\" menu button after the tab list, measured with a `ResizeObserver`; choosing an entry selects that tab. The menu button sits outside the `tablist`, so the tab pattern stays valid. The document variant has its own scroll buttons and \"All tabs\" menu and ignores this."
+			},
+			{
+				"name": "moreLabel",
+				"type": "string",
+				"required": false,
+				"default": "'More tabs'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`overflow=\"menu\"`: accessible name of the menu button."
 			}
 		],
 		"source": "src/lib/components/Tabs.svelte"
@@ -10548,7 +10626,7 @@
 		"name": "Timeline",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
-		"summary": "A vertical sequence of timestamped events.",
+		"summary": "A vertical sequence of timestamped events; the time column is configurable or auto-sized.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -10569,6 +10647,15 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Custom body under each title."
+			},
+			{
+				"name": "timeWidth",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Width of the time column: a CSS length (`'8rem'`), a number of px, or `'auto'` to size it to the widest timestamp (shared by every row, capped at half the width) so long timestamps never wrap. Default `96px`; the `--tr-timeline-time-width` CSS variable sets the default for a whole app. The connector line follows the column."
 			}
 		],
 		"source": "src/lib/components/Timeline.svelte"
