@@ -11,6 +11,8 @@
 	 * It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row
 	 * scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor
 	 * header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element.
+	 * In `compact` mode with a `toolbar`, the title has priority: it keeps its natural width (at most `--tr-page-header-title-max`, default 60% of the row) and the toolbar region shrinks first, so a
+	 * `<Toolbar overflow="menu">` moves items into its menu before the title ellipsises. The title never shrinks below `titleMin` (default `12rem`).
 	 * The heading level defaults to 1: use 2 when the page sits under another h1.
 	 *
 	 * The inner padding follows the page body, so the title lines up with the content below: inside a `Page` the header's side padding is the body's
@@ -22,6 +24,7 @@
 		subtitle,
 		icon,
 		compact = false,
+		titleMin,
 		inset = 'md',
 		level = 1,
 		meta,
@@ -38,6 +41,8 @@
 		icon?: IconSource;
 		/** One row: tile, title, toolbar and actions; no subtitle line. */
 		compact?: boolean;
+		/** `compact` with a `toolbar`: the narrowest the title may get (any CSS length, default `12rem`) before it is the title, not the toolbar, that gives way. Sets `--tr-page-header-title-min`. */
+		titleMin?: string;
 		/** Inner padding: `md` (default; matches a `Page` body), `sm`, or `none` (flush, for a header inside something that already pads). */
 		inset?: 'none' | 'sm' | 'md';
 		level?: 1 | 2 | 3 | 4 | 5 | 6;
@@ -60,7 +65,7 @@
 	});
 </script>
 
-<header {...headerAttrs} class={['ph', klass, headerAttrs?.class]} data-compact={compact} data-inset={inset} {...split.root}>
+<header {...headerAttrs} class={['ph', klass, headerAttrs?.class]} data-compact={compact} data-inset={inset} data-tb={compact && toolbar ? '' : undefined} style:--tr-page-header-title-min={titleMin} {...split.root}>
 	<div class="row">
 		{#if icon}<IconTile {icon} size={compact ? 'sm' : 'md'} />{/if}
 		<div class="id">
@@ -91,15 +96,19 @@
 	.act { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--tr-space-2); margin-inline-start: auto; }
 	.tb { min-width: 0; margin-top: var(--tr-space-3); }
 	.ph[data-compact='true'] .tb { margin-top: 0; flex: 0 1 auto; }
+	/* compact with a toolbar: the title keeps its natural width (within bounds); the toolbar takes the rest and shrinks first */
+	.ph[data-tb] .id { flex: 0 1 auto; min-width: min(var(--tr-page-header-title-min, 12rem), 100%); max-width: var(--tr-page-header-title-max, 60%); }
+	.ph[data-tb] .tb { flex: 1 1 0; }
 
 	@container (max-width: 767px) {
 		.line { flex-wrap: wrap; row-gap: var(--tr-space-1); }
 		.title { flex: 0 1 auto; max-width: 100%; }
 		.meta { flex: 0 1 auto; flex-wrap: wrap; }
 		.row { flex-wrap: wrap; }
+		.ph[data-tb] .id { flex: 1 1 auto; min-width: 0; max-width: none; }
 		.act { flex: 1 1 100%; justify-content: flex-start; margin-inline-start: 0; }
 		.tb { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-		.tb > :global(*) { flex-wrap: nowrap; width: max-content; }
+		.tb > :global(:not([data-overflow='menu'])) { flex-wrap: nowrap; width: max-content; }
 		.ph[data-compact='true'] .tb { flex: 1 1 100%; margin-top: 0; }
 	}
 </style>

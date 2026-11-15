@@ -26,6 +26,7 @@ import BottomNavShellHarness from './BottomNavShellHarness.svelte';
 import BottomSheetHarness from './BottomSheetHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
 import ToolbarHarness from './ToolbarHarness.svelte';
+import PageHeaderToolbarHarness from './PageHeaderToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
 import DesktopOnlyHarness from './DesktopOnlyHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
@@ -223,6 +224,7 @@ export const builders: Record<string, Builder> = {
 		component: K.SegmentedControl,
 		props: (c) => bind({ size: c.size, fill: c.fill, label: 'View', options: [{ value: 'a', label: c.labels ? 'Alpha' : undefined, icon: iconSrc(c.icons, c.iconKind, 'menu') }, { value: 'b', label: c.labels ? 'Bravo' : undefined, icon: c.icons ? 'filter' : undefined }, { value: 'c', label: c.labels ? 'Charlie' : undefined, icon: c.icons ? 'cog' : undefined, disabled: !!c.disabledOption }].map((o) => clean({ ...o })) }, 'value', opt(c.value))
 	},
+	PageHeaderToolbar: { component: PageHeaderToolbarHarness, props: (c) => clean({ title: c.title, compact: c.compact, titleMin: c.titleMin }), settle: 50 },
 	Toolbar: { component: ToolbarHarness, props: (c) => ({ orientation: c.orientation, overflow: c.overflow, many: c.many, disabledItem: c.disabledItem, input: c.input, segmented: c.segmented }) },
 	SplitButton: { component: K.SplitButton, props: (c) => ({ label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'refresh'), collapseLabelBelow: c.collapse as number | true | undefined, onclick: fn('click'), items: [{ label: 'With debug', icon: c.itemIcons ? 'cog' : undefined, meta: c.meta ? 'just now' : undefined, description: c.descriptions ? 'Run with the debugger' : undefined, onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
 	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, collapseLabelBelow: c.collapse as number | true | undefined, align: c.align, icon: iconSrc(c.icon, c.iconKind, 'cog'), tooltip: c.tooltip as string | false | undefined, trigger: c.trigger ? html('<span data-testid="trig">AL</span>') as any : undefined, 'data-testid': 'mb', items: menuItems({ icons: true, nested: true, meta: c.meta, descriptions: c.descriptions, header: c.header }) }) },
