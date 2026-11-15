@@ -103,6 +103,34 @@
 		pin(log);
 	};
 
+	// The pill floats over the bottom of the log. A QuestionForm card there has interactive content (the options) under it, and
+	// on a phone a card taller than the log leaves nowhere else for the pill to go: so it steps aside while focus is inside a
+	// card or a card reaches the pill's strip. It comes back as soon as the cards are out of the strip, e.g. once scrolled past.
+	const FORM = '[data-tr-question-form]';
+	const STRIP = 64; // the pill's height plus its bottom offset, with some slack
+	let formFocus = $state(false);
+	let formNear = $state(false);
+	const stepAside = $derived(formFocus || formNear);
+	function measure() {
+		if (!log) return; // an observer callback queued before the thread went away
+		const r = log.getBoundingClientRect();
+		formNear = [...log.querySelectorAll(FORM)].some((f) => {
+			const b = f.getBoundingClientRect();
+			return b.height > 0 && b.bottom > r.bottom - STRIP && b.top < r.bottom;
+		});
+	}
+	const infocus = (e: FocusEvent) => (formFocus = !!(e.target as Element).closest(FORM));
+	const outfocus = (e: FocusEvent) => (formFocus = !!(e.relatedTarget as Element | null)?.closest(FORM));
+	$effect(() => {
+		measure();
+		const ro = new ResizeObserver(measure);
+		ro.observe(content);
+		ro.observe(log);
+		const mo = new MutationObserver(measure);
+		mo.observe(content, { childList: true, subtree: true });
+		return () => { ro.disconnect(); mo.disconnect(); };
+	});
+
 	// following: scroll now (mount, jump, `follow` set from outside) and again whenever the content or the viewport resizes
 	$effect(() => {
 		if (follow) pin(log);
@@ -118,10 +146,10 @@
 
 <div {...rest} class={['thread', klass]}>
 	<!-- aria-live="off": a log is implicitly polite, which would announce every streamed token; finished replies go through the live region below instead -->
-	<div class="log" role="log" aria-live="off" aria-label={label} bind:this={log} {onscroll}>
+	<div class="log" role="log" aria-live="off" aria-label={label} bind:this={log} onscroll={(e) => { onscroll(e); measure(); }} onfocusin={infocus} onfocusout={outfocus}>
 		<div class="content" bind:this={content}>{@render children()}</div>
 	</div>
-	{#if !follow}
+	{#if !follow && !stepAside}
 		<div class="jump"><Button size="sm" variant="tonal" icon="arrow-down" onclick={jump}>{jumpLabel}</Button></div>
 	{/if}
 	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{live}</div>

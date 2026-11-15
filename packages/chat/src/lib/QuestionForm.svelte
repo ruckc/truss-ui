@@ -222,7 +222,7 @@
 {/snippet}
 
 <!-- the keydown handler lives on the wrapper so Enter and Escape work from any control inside -->
-<div {...rest} class={['qf', klass]} role="group" aria-label="Questions" {onkeydown} onkeyup={() => (arrowed = false)}>
+<div {...rest} data-tr-question-form class={['qf', klass]} role="group" aria-label="Questions" {onkeydown} onkeyup={() => (arrowed = false)}>
 	{#if header}<div class="attn">{@render header()}</div>{/if}
 	{#if tabs}
 		<div class="tabs" role="tablist" aria-label="Questions" aria-orientation="horizontal">

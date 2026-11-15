@@ -556,6 +556,14 @@ describe('app-wide narrow breakpoint and SplitPane sizeFrom on the server (#217)
 		assert.match(html, /--size: 280px/);
 		assert.match(ssr(K.SplitPane, { first: await s('A'), second: await s('B') }).body, /data-sized="first"/);
 	});
+	test('with no size, defaultSize is the first paint (no 50% flash), in both modes (#219)', async () => {
+		for (const sizeFrom of ['second', 'first']) {
+			const html = ssr(K.SplitPane, { first: await s('A'), second: await s('B'), sizeFrom, defaultSize: '420px', persist: 'k' }).body;
+			assert.match(html, /--size: 420px/);
+			assert.doesNotMatch(html, /--size: 50%/);
+		}
+		assert.match(ssr(K.SplitPane, { first: await s('A'), second: await s('B') }).body, /--size: 50%/);
+	});
 });
 
 describe('Sidebar collapsible on the server (#192)', () => {

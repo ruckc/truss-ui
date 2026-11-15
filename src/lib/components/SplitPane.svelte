@@ -9,7 +9,7 @@
 
 	let {
 		orientation = 'horizontal',
-		size = $bindable(50),
+		size = $bindable(),
 		sizeFrom = 'first',
 		max,
 		minFirst = 120,
@@ -27,7 +27,7 @@
 	}: {
 		/** horizontal = side by side (vertical divider); vertical = stacked. */
 		orientation?: 'horizontal' | 'vertical';
-		/** Size of the pane named by `sizeFrom` (the first by default): a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it. */
+		/** Size of the pane named by `sizeFrom` (the first by default; unset, `defaultSize` or 50%): a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it. */
 		size?: Len;
 		/**
 		 * Which pane `size` (and `defaultSize`, `max`, `persist`, the separator's value and the arrow keys' step) belongs to. With `'second'` a right-hand (or bottom) sidebar keeps its px width while the container resizes,
@@ -40,7 +40,7 @@
 		minFirst?: Len;
 		/** Smallest second pane (with `sizeFrom="second"`, the smallest `size`), same units as `minFirst`. */
 		minSecond?: Len;
-		/** Size that double-click restores (same units as `size`). Defaults to the size the pane had when it mounted, before any persisted value was applied. */
+		/** Size used when `size` is unset (and nothing persisted), and that double-click restores (same units as `size`). Defaults to the size the pane had when it mounted, before any persisted value was applied. */
 		defaultSize?: Len;
 		/** localStorage key: the size is read on mount and written whenever it changes. Unavailable storage is ignored. */
 		persist?: string;
@@ -81,7 +81,9 @@
 		return `@media (max-width:${w}){${body}}`;
 	});
 
-	const initial = untrack(() => size);
+	// `size` unset: `defaultSize` (else 50%) applies from the first render, so the server paint has no 50% flash
+	const eff = $derived<Len>(size ?? defaultSize ?? 50);
+	const initial = untrack(() => eff);
 	let root: HTMLDivElement;
 	let total = $state(0);
 	let dragging = $state(false);
@@ -96,7 +98,7 @@
 	const fromPx = (p: number, u: Unit) => (u === '%' ? (p / total) * 100 : p);
 	const write = (n: number, u: Unit): Len => (u === '%' ? n : `${Math.round(n * 100) / 100}px`);
 
-	const cur = $derived(parse(size, '%'));
+	const cur = $derived(parse(eff, '%'));
 	const shut = $derived(!!collapsible && collapsed);
 	const own = $derived(sizeFrom === 'second' ? 1 : 0); // the sized pane
 	const sgn = $derived(own ? -1 : 1); // moving the divider forward grows the first pane and shrinks the second
@@ -138,7 +140,7 @@
 	let restored: string | undefined;
 	$effect(() => {
 		const key = persist;
-		const now = size;
+		const now = eff;
 		restored = key ? restored : undefined;
 		if (!key) return;
 		try {

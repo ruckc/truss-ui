@@ -97,6 +97,28 @@ if (wanted('SplitPane'))
 			await ls(h).del(key);
 		});
 
+		test('#219: defaultSize applies when size is unset, with persist: empty storage first, then a stored value', async ({ h }) => {
+			const key = 'sp219';
+			for (const sizeFrom of ['second', 'first'] as const) {
+				await ls(h).del(key);
+				await h.mount('SplitPane', { orientation: 'horizontal' }, { omit: ['size'], props: { minFirst: 100, minSecond: 100, sizeFrom, defaultSize: '420px', persist: key } });
+				await expect.poll(() => w(h, sizeFrom)).toBeCloseTo(420, 0);
+				expect(await attr(h, 'aria-valuenow')).toBe(420);
+				await expect.poll(() => ls(h).get(key)).toBe('420px');
+				await ls(h).set(key, '300px');
+				await h.mount('SplitPane', { orientation: 'horizontal' }, { omit: ['size'], props: { minFirst: 100, minSecond: 100, sizeFrom, defaultSize: '420px', persist: key } });
+				await expect.poll(() => w(h, sizeFrom)).toBeCloseTo(300, 0);
+				await sep(h).dblclick();
+				await expect.poll(() => w(h, sizeFrom)).toBeCloseTo(420, 0);
+				await ls(h).del(key);
+			}
+		});
+
+		test('#219: with neither size nor defaultSize the split is 50%', async ({ h }) => {
+			await h.mount('SplitPane', { orientation: 'horizontal' }, { omit: ['size'], props: { minFirst: 100, minSecond: 100 } });
+			expect(await attr(h, 'aria-valuenow')).toBe(50);
+		});
+
 		test('collapsing either pane works, and the separator values follow', async ({ h }) => {
 			await mount(h, { sizeFrom: 'second', size: '280px', collapsible: 'second' });
 			await sep(h).focus();
