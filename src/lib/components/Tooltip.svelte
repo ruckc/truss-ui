@@ -37,7 +37,8 @@
 	const hide = () => { clearTimeout(timer); open = false; };
 	$effect(() => () => clearTimeout(timer));
 	// a tap on a touch screen emulates hover and focuses the control; the tip would cover what the tap did, so touch never opens it
-	const touch = touchGuard();
+	const touch = touchGuard(hide);
+	$effect(() => touch.dispose);
 
 	// expose the shortcut to assistive tech on the wrapped control
 	$effect(() => {

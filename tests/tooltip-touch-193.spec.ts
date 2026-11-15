@@ -104,6 +104,60 @@ test.describe('Tooltip on touch (#193)', () => {
 	});
 });
 
+// #216: the remaining paths on 1.36.1
+test.describe('Tooltip on touch (#216)', () => {
+	test('a tap that opens a MenuButton, then a tap on an item, leaves no tip when focus returns to the trigger', async ({ browser }) => {
+		const { ctx, page, mount } = await phone(browser);
+		await mount('MenuButton', { trigger: true });
+		const trigger = page.getByRole('button').first();
+		await trigger.tap();
+		await expect(page.getByRole('menu')).toBeVisible();
+		await page.getByRole('menuitem').first().tap();
+		await expect(page.getByRole('menu')).toHaveCount(0);
+		await page.waitForTimeout(500);
+		await expect(tips(page)).toHaveCount(0);
+		await trigger.tap();
+		await page.waitForTimeout(500);
+		await expect(tips(page)).toHaveCount(0);
+		await ctx.close();
+	});
+
+	test('a tap elsewhere followed by focus landing on a tip target (focus handed back) does not open the tip', async ({ browser }) => {
+		const { ctx, page, mount } = await phone(browser);
+		await mount('Button', { icon: true });
+		const btn = page.getByRole('button', { name: 'Action' });
+		await btn.evaluate((e: HTMLElement) => e.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true })));
+		await page.locator('body').tap({ position: { x: 5, y: 5 } }); // a touch on something else: the button never sees it
+		await btn.evaluate((e: HTMLElement) => e.focus());
+		await page.waitForTimeout(400);
+		await expect(tips(page)).toHaveCount(0);
+		await ctx.close();
+	});
+
+	test('a tip opened by the keyboard closes on the next tap anywhere', async ({ browser }) => {
+		const { ctx, page, mount } = await phone(browser);
+		await mount('Button', { icon: true });
+		const btn = page.getByRole('button', { name: 'Action' });
+		await page.keyboard.press('Shift');
+		await btn.evaluate((e: HTMLElement) => e.focus());
+		await expect(tips(page)).toHaveCount(1, { timeout: 500 });
+		await page.locator('body').tap({ position: { x: 5, y: 5 } });
+		await expect(tips(page)).toHaveCount(0);
+		await ctx.close();
+	});
+
+	test('a Tooltip opened by the keyboard closes on a tap elsewhere', async ({ browser }) => {
+		const { ctx, page, mount } = await phone(browser);
+		await mount('Tooltip', { delay: 0 });
+		await page.keyboard.press('Shift');
+		await page.getByTestId('tip-target').evaluate((e: HTMLElement) => e.focus());
+		await expect(tips(page)).toHaveCount(1, { timeout: 500 });
+		await page.locator('body').tap({ position: { x: 5, y: 5 } });
+		await expect(tips(page)).toHaveCount(0);
+		await ctx.close();
+	});
+});
+
 test.describe('touch-sourced events on a desktop page (#193)', () => {
 	const tip = (h: any) => h.page.locator('[role="tooltip"]');
 	for (const name of ['Button', 'Tooltip'] as const)

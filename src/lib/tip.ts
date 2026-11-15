@@ -2,20 +2,39 @@ import { mount, unmount } from 'svelte';
 import TooltipTip from './components/TooltipTip.svelte';
 import { consumeEscape } from './popover.js';
 
+// The last pointer press, page-wide: a tap on one element (a menu item, the page behind a closing popover) followed by a focus that lands on another
+// (a menu giving focus back to its trigger) must still count as touch, so the state cannot live on the single tooltip target that saw the press.
+let touched = false;
+const listeners = new Set<() => void>();
+let installed = false;
+function install() {
+	if (installed || typeof window === 'undefined') return;
+	installed = true;
+	// capture phase on the window, so a handler that stops propagation cannot hide a press from it
+	addEventListener('pointerdown', (e) => {
+		touched = e.pointerType === 'touch';
+		if (touched) for (const f of [...listeners]) f();
+	}, true);
+	addEventListener('keydown', () => { touched = false; }, true);
+}
+
 /**
- * Tracks whether the last pointer press was a touch. A tap emulates hover and moves focus to the control, which would open a hint that covers
+ * Tracks whether the last pointer press anywhere on the page was a touch. A tap emulates hover and moves focus to the control, which would open a hint that covers
  * what the tap just did (and shortcut hints mean nothing on a phone), so a tooltip ignores touch-sourced hover and focus. A key press, or a mouse or pen press,
  * clears it again: a keyboard user on a touch screen still gets the hint on focus.
+ * `onTouch` runs on every touch press anywhere (a tip that is somehow open closes on the next tap); the returned `dispose` removes it.
  */
-export function touchGuard() {
-	let touched = false;
+export function touchGuard(onTouch?: () => void) {
+	install();
+	if (onTouch) listeners.add(onTouch);
 	return {
-		/** A `pointerdown`: remembers whether it was a touch. */
+		/** A `pointerdown` on the control (the window listener has seen it already; kept for a press dispatched without reaching the window). */
 		down: (e: PointerEvent) => { touched = e.pointerType === 'touch'; },
 		/** Any key press. */
 		key: () => { touched = false; },
 		/** Whether hover or focus should be ignored right now (`e` is the `pointerenter` event, when that is what fired). */
-		ignores: (e?: PointerEvent) => touched || e?.pointerType === 'touch'
+		ignores: (e?: PointerEvent) => touched || e?.pointerType === 'touch',
+		dispose: () => { if (onTouch) listeners.delete(onTouch); }
 	};
 }
 
@@ -36,7 +55,7 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 	let before: string | null = null;
 	let describing = false;
 	let watch: MutationObserver | undefined;
-	const touch = touchGuard();
+	const touch = touchGuard(() => hide());
 	const show = (now: boolean) => {
 		clearTimeout(timer);
 		timer = setTimeout(() => {
@@ -84,5 +103,6 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 		node.removeEventListener('focusin', focus);
 		node.removeEventListener('focusout', hide);
 		removeEventListener('keydown', esc);
+		touch.dispose();
 	};
 }
