@@ -4,10 +4,24 @@
 	import type { IconSource } from '../types.js';
 
 	type Item = { id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource };
-	let { items, body }: { items: Item[]; /** Custom body under each title. */ body?: Snippet<[item: Item]> } = $props();
+	let {
+		items,
+		body,
+		timeWidth
+	}: {
+		items: Item[];
+		/** Custom body under each title. */
+		body?: Snippet<[item: Item]>;
+		/**
+		 * Width of the time column: a CSS length (`'8rem'`), a number of px, or `'auto'` to size it to the widest timestamp (shared by every row, capped at half the width)
+		 * so long timestamps never wrap. Default `96px`; the `--tr-timeline-time-width` CSS variable sets the default for a whole app. The connector line follows the column.
+		 */
+		timeWidth?: string | number;
+	} = $props();
+	const col = $derived(timeWidth === 'auto' ? 'fit-content(50%)' : typeof timeWidth === 'number' ? `${timeWidth}px` : timeWidth);
 </script>
 
-<ol class="tl" aria-label="Timeline">
+<ol class="tl" aria-label="Timeline" style:--tl-time={col}>
 	{#each items as it (it.id)}
 		<li data-kind={it.kind ?? 'neutral'}>
 			<time class="when">{it.time}</time>
@@ -22,17 +36,26 @@
 </ol>
 
 <style>
-	.tl { margin: 0; padding: 0; list-style: none; }
-	li { --c: var(--tr-outline); position: relative; display: grid; grid-template-columns: 96px 20px minmax(0, 1fr); gap: 12px; padding-bottom: 18px; }
+	.tl { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: var(--tl-time, var(--tr-timeline-time-width, 96px)) 20px minmax(0, 1fr); column-gap: 12px; }
+	li { --c: var(--tr-outline); display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; padding-bottom: 18px; }
 	li[data-kind='primary'] { --c: var(--tr-primary); }
 	li[data-kind='success'] { --c: var(--tr-success); }
 	li[data-kind='warning'] { --c: var(--tr-warning); }
 	li[data-kind='danger'] { --c: var(--tr-danger); }
-	li:not(:last-child)::before { content: ''; position: absolute; left: calc(96px + 12px + 9px); top: 20px; bottom: 0; width: 2px; background: var(--tr-outline-variant); }
-	.when { text-align: right; padding-top: 1px; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
-	.mk { z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 3px solid var(--tr-surface); box-shadow: 0 0 0 1px var(--c); color: var(--tr-surface); }
+	/* the connector is a grid item in the marker's column, so it follows the time column's width */
+	li:not(:last-child)::before { content: ''; grid-column: 2; grid-row: 1; justify-self: center; align-self: stretch; margin: 20px 0 -18px; width: 2px; background: var(--tr-outline-variant); }
+	.when { grid-column: 1; grid-row: 1; text-align: right; padding-top: 1px; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
+	.mk { grid-column: 2; grid-row: 1; align-self: start; z-index: 1; position: relative; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 3px solid var(--tr-surface); box-shadow: 0 0 0 1px var(--c); color: var(--tr-surface); }
 	.mk :global(svg) { width: 12px; height: 12px; stroke-width: 2; }
+	.what { grid-column: 3; grid-row: 1; min-width: 0; }
 	.t { font-weight: 600; }
 	.d { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); margin-top: 2px; }
-	@media (max-width: 520px) { li { grid-template-columns: 20px minmax(0, 1fr); } .when { grid-column: 2; text-align: left; order: 3; } li:not(:last-child)::before { left: 9px; } }
+	@media (max-width: 520px) {
+		.tl { display: block; }
+		li { grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; }
+		li:not(:last-child)::before { grid-column: 1; }
+		.mk { grid-column: 1; }
+		.what { grid-column: 2; }
+		.when { grid-column: 2; grid-row: 2; text-align: left; }
+	}
 </style>

@@ -10518,7 +10518,7 @@
 		"name": "Timeline",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
-		"summary": "A vertical sequence of timestamped events.",
+		"summary": "A vertical sequence of timestamped events; the time column is configurable or auto-sized.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -10539,6 +10539,15 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Custom body under each title."
+			},
+			{
+				"name": "timeWidth",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Width of the time column: a CSS length (`'8rem'`), a number of px, or `'auto'` to size it to the widest timestamp (shared by every row, capped at half the width) so long timestamps never wrap. Default `96px`; the `--tr-timeline-time-width` CSS variable sets the default for a whole app. The connector line follows the column."
 			}
 		],
 		"source": "src/lib/components/Timeline.svelte"

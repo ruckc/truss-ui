@@ -111,7 +111,7 @@ export const meta = {
 
 	// Data display
 	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading, typed columns, row actions, copy and export.'],
-	Timeline: ['Data display', 'A vertical sequence of timestamped events.'],
+	Timeline: ['Data display', 'A vertical sequence of timestamped events; the time column is configurable or auto-sized.'],
 	Table: ['Data display', 'A static semantic table styled with tokens: caption, header columns with alignment, dense, striped, hover and border options, an optional sticky header, and horizontal scrolling on small screens. Rows are free-form; use DataTable for sorting, virtualization or a grid keyboard model.'],
 	ReorderList: ['Data display', 'A list of pickable rows (aria-current) that reorder with Alt+Up/Down, move buttons or a drag handle, announced in a live region. Controlled: apply onreorder(from, to) to your array. reorderable={false} makes a plain selectable list with description/meta text and per-row trailing actions (a conversation list).'],
 	ItemList: ['Data display', 'A list of rows that are links (or buttons, or static) with inline badges and tags, a meta line and trailing actions. The link is a stretched-link, so actions stay outside it and nothing interactive is nested; optional border, dense rows and an empty text.'],

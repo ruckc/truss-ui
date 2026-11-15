@@ -126,7 +126,7 @@ export const specs: Record<string, Spec> = {
 	DataTableCells: { options: { mode: ['none', 'column', 'table', 'fallback', 'both'] }, mode: 'pairwise' },
 	Table: { options: { caption: B, columns: ['simple', 'aligned', 'none'], dense: B, striped: B, hover: B, borders: ['rows', 'all', 'none'], sticky: B, rows: [3, 8] }, mode: 'pairwise' },
 	ReorderList: { options: { buttons: B, handles: B, selected: [N, 'b'], count: [2, 3], reorderable: B, details: B, actions: B, actionsOn: ['always', 'hover'] }, mode: 'pairwise' },
-	Timeline: { options: { kinds: B, icons: B, descriptions: B, body: B, count: [0, 1, 5] }, mode: 'pairwise' },
+	Timeline: { options: { timeWidth: [N, 'auto', '140px', 120], longTime: B, kinds: B, icons: B, descriptions: B, body: B, count: [0, 1, 5] }, mode: 'pairwise' },
 	Tag: { options: { intent: ['neutral', ...intents4, 'secondary', 'accent'], variant: ['tonal', 'outlined'], size: sizes2, icon: B, removable: B, clickable: B, extras: B }, mode: 'pairwise' },
 	ToggleChip: { options: { intent: ['primary', 'secondary', 'accent', 'neutral', 'success', 'warning', 'danger'], size: sizes2, pressed: B, icon: B, check: B, disabled: B }, mode: 'pairwise' },
 	ChipGroup: { options: { multiple: B, allowEmpty: [N, true, false], value: [N, 'rust'], icons: B, check: B, size: sizes2, disabledOption: B, desc: [N, 'inline', 'list'] }, where: (c) => c.desc === N || (c.size === 'md' && !c.check), mode: 'pairwise' },

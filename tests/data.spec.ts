@@ -227,7 +227,7 @@ if (wanted('Timeline'))
 				await expect(items).toHaveCount(c.count as number);
 				if (!c.count) return;
 				await expect(h.stage.getByRole('list', { name: 'Timeline' })).toHaveCount(1);
-				await expect(items.first().locator('time')).toHaveText('00:00');
+				await expect(items.first().locator('time')).toHaveText(c.longTime ? '2026-11-14 10:00:00 UTC' : '00:00');
 				await expect(items.first()).toHaveAttribute('data-kind', c.kinds ? 'primary' : 'neutral');
 				await expect(h.stage.locator('.mk svg')).toHaveCount(c.icons ? (c.count as number) : 0);
 				await expect(h.stage.getByText('Details here')).toHaveCount(c.descriptions ? (c.count as number) : 0);

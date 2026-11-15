@@ -843,6 +843,15 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 	});
 });
 
+describe('Timeline timeWidth on the server (#218)', () => {
+	test('timeWidth becomes the column variable: a length, px for a number, fit-content for auto, none by default', () => {
+		assert.match(mk('Timeline', { count: 2, timeWidth: '140px' }), /<ol[^>]*style="[^"]*--tl-time: 140px/);
+		assert.match(mk('Timeline', { count: 2, timeWidth: 120 }), /--tl-time: 120px/);
+		assert.match(mk('Timeline', { count: 2, timeWidth: 'auto' }), /--tl-time: fit-content\(50%\)/);
+		assert.doesNotMatch(mk('Timeline', { count: 2, timeWidth: 'none' }), /--tl-time/);
+	});
+});
+
 describe('PageHeader inset on the server (#218)', () => {
 	test('inset is reflected on the header and passed through Page', () => {
 		assert.match(mk('PageHeader', { inset: 'zero' }), /<header[^>]*data-inset="none"/);
