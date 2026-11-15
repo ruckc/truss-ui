@@ -35,6 +35,7 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 	let tip: ReturnType<typeof mount> | undefined;
 	let before: string | null = null;
 	let describing = false;
+	let watch: MutationObserver | undefined;
 	const touch = touchGuard();
 	const show = (now: boolean) => {
 		clearTimeout(timer);
@@ -49,11 +50,16 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 				before = node.getAttribute('aria-describedby');
 				node.setAttribute('aria-describedby', before ? `${before} ${o.id}-tip` : `${o.id}-tip`);
 			}
+			// the tip's text is fixed when it opens: if the node is reused for other content (an unkeyed `{#each}`), reopen it with the new name
+			watch = new MutationObserver(() => { hide(); if (node.matches(':hover, :focus-visible, :focus')) show(true); });
+			watch.observe(node, { attributes: true, attributeFilter: ['aria-label'] });
 			tip = mount(TooltipTip, { target: node.closest('dialog') ?? document.body, props: { anchor: node, id: `${o.id}-tip`, text: text || undefined, shortcut: o.shortcut, textHidden: sameAsName } });
 		}, now ? 0 : 350);
 	};
 	const hide = () => {
 		clearTimeout(timer);
+		watch?.disconnect();
+		watch = undefined;
 		if (!tip) return;
 		unmount(tip);
 		tip = undefined;

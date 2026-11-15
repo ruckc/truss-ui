@@ -46,6 +46,13 @@
 	const triggerEl = () => host?.querySelector<HTMLButtonElement>('button');
 	const uid = $props.id();
 	let custom = $state<HTMLButtonElement>();
+	// An unkeyed `{#each}` reuses this instance for a different item when the list changes: an open menu would then stay open over
+	// (and act on) another item's trigger, so a change of `label` (the item's identity) closes it.
+	let shownFor: string | undefined;
+	$effect.pre(() => {
+		if (shownFor !== undefined && label !== shownFor) open = false;
+		shownFor = label;
+	});
 	$effect(() => {
 		if (!custom || typeof tooltip !== 'string') return;
 		return attachTip(custom, { id: uid, text: () => tooltip as string });

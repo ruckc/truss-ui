@@ -36,6 +36,7 @@ import KeysCommandsHarness from './KeysCommandsHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import FloatingPanelHarness from './FloatingPanelHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
+import CardEachHarness from './CardEachHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
 import DndHarness from './DndHarness.svelte';
 import PanelFlexHarness from './PanelFlexHarness.svelte';
@@ -315,6 +316,7 @@ export const builders: Record<string, Builder> = {
 			});
 		}
 	},
+	CardEach: { component: CardEachHarness, props: (c) => ({ keyed: c.keyed, selecting: c.selecting }) },
 	CardGrid: { component: CardGridHarness, props: (c) => ({ href: c.href }) },
 	Panel: { component: K.Panel, props: (c) => bind(clean({ title: 'Details', subtitle: c.subtitle ? 'More info' : undefined, icon: iconSrc(c.icon, c.iconKind, 'info'), collapsible: c.collapsible, actions: c.actions ? html('<button type="button" aria-label="Add">+</button>') : undefined, children: html('<p data-testid="section-body">Body</p>') }), 'open', c.open) },
 	Accordion: {
