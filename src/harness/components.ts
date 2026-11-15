@@ -63,6 +63,7 @@ import LayerSheetHarness from './LayerSheetHarness.svelte';
 import DrawerListHarness from './DrawerListHarness.svelte';
 import ToolCallsHarness from './ToolCallsHarness.svelte';
 import ChatKitHarness from './ChatKitHarness.svelte';
+import ChatQuestionHarness from './ChatQuestionHarness.svelte';
 import ChatComposerRefHarness from './ChatComposerRefHarness.svelte';
 import ChatSessionsHarness from './ChatSessionsHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
@@ -654,6 +655,7 @@ export const builders: Record<string, Builder> = {
 	Markdown: { component: Markdown, props: (c) => clean({ text: MD[c.sample], headingOffset: c.offset }) },
 	MarkdownOverrides: { component: MarkdownOverridesHarness, props: (c) => ({ text: MD.rich, via: c.via }) },
 	ChatThread: { component: ChatThreadHarness, props: (c) => bind(bind(bind({ count: c.count, onfinish: fn('finish') } as Record<string, any>, 'tail', c.streaming ? 'Streaming…' : 'Done.'), 'streaming', c.streaming), 'follow', true), settle: 30 },
+	ChatQuestion: { component: ChatQuestionHarness, props: (c) => bind(clean({ height: c.height, options: c.options, before: c.before, after: c.after }), 'follow', c.follow ?? true), settle: 50 },
 	ChatKit: { component: ChatKitHarness, props: (c) => ({ theme: c.theme, density: c.density, narrow: c.narrow }) },
 	ChatMessage: {
 		component: C.ChatMessage,

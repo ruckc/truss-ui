@@ -114,6 +114,11 @@ if (wanted('SplitPane'))
 			}
 		});
 
+		test('#219: with neither size nor defaultSize the split is 50%', async ({ h }) => {
+			await h.mount('SplitPane', { orientation: 'horizontal' }, { omit: ['size'], props: { minFirst: 100, minSecond: 100 } });
+			expect(await attr(h, 'aria-valuenow')).toBe(50);
+		});
+
 		test('collapsing either pane works, and the separator values follow', async ({ h }) => {
 			await mount(h, { sizeFrom: 'second', size: '280px', collapsible: 'second' });
 			await sep(h).focus();
