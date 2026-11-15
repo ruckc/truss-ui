@@ -7636,6 +7636,95 @@
 		"source": "src/lib/components/Alert.svelte"
 	},
 	{
+		"name": "BottomSheet",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A non-modal sheet over the page with snap points (peek, half, full): drag the handle (velocity snapping), tap it to cycle, or use the arrow keys; Escape lowers one snap. Aware of the safe area and the on-screen keyboard, renders at its snap without JavaScript, and publishes its visible height and inset (bind:height, bind:inset) so the content behind can add padding.",
+		"notes": "A snap point: a number is px, `\"50%\"` a share of the room above the keyboard and below the top safe area.",
+		"extends": [],
+		"props": [
+			{
+				"name": "snap",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Index into `snaps` the sheet rests at. Dragging, tapping the handle, the arrow keys and Escape change it."
+			},
+			{
+				"name": "snaps",
+				"type": "(number | `${number}%`)[]",
+				"required": false,
+				"default": "[120, '50%', '100%']",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Resting heights, smallest first: px numbers or percentage strings (of the visible viewport minus the top safe area). The first is the peek."
+			},
+			{
+				"name": "height",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Output: the sheet's visible height in px, following the drag and the animation."
+			},
+			{
+				"name": "inset",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Output: px the sheet covers from the bottom of the layout viewport (its height plus the on-screen keyboard), for padding the content behind it."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Sheet'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the sheet region."
+			},
+			{
+				"name": "handleLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Resize sheet'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the drag handle button."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/BottomSheet.svelte"
+	},
+	{
 		"name": "CommandPalette",
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",

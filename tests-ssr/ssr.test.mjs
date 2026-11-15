@@ -842,3 +842,26 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 		assert.match(html, /class="hico[^"]*"[^>]*title="string"/);
 	});
 });
+
+describe('BottomSheet and useVisualViewport (#215)', () => {
+	let children;
+	before(async () => { children = (await vite.ssrLoadModule('/src/harness/kit.ts')).html('<p>Body</p>'); });
+	test('renders at the initial snap without JavaScript, with the handle wired up', () => {
+		const html = ssr(K.BottomSheet, { children, snap: 1, label: 'Chat' }).body;
+		assert.match(html, /<section[^>]*aria-label="Chat"/);
+		assert.match(html, /--h:\s*calc\(var\(--avail\) \* 0\.5\)/);
+		assert.match(html, /<button[^>]*aria-expanded="true"[^>]*aria-controls="[^"]+-body"/);
+		assert.match(html, /<div class="body[^"]*" id="[^"]+-body">/);
+		assertSane(html, 'BottomSheet');
+	});
+	test('the peek is px, an out-of-range snap clamps, and the handle is collapsed at the first snap', () => {
+		assert.match(ssr(K.BottomSheet, { children, snap: 0 }).body, /--h:\s*min\(120px, var\(--avail\)\)/);
+		assert.match(ssr(K.BottomSheet, { children, snap: 0 }).body, /aria-expanded="false"/);
+		assert.match(ssr(K.BottomSheet, { children, snaps: [80, '30%'], snap: 5 }).body, /--h:\s*calc\(var\(--avail\) \* 0\.3\)/);
+	});
+	test('useVisualViewport does nothing on the server', () => {
+		const release = K.useVisualViewport();
+		release();
+		release.destroy();
+	});
+});
