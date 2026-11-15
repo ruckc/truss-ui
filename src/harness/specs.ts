@@ -96,7 +96,7 @@ export const specs: Record<string, Spec> = {
 	Alert: { options: { intent: ['primary', 'warning', 'danger'], cancelLabel: B, confirmLabel: B }, mode: 'pairwise' },
 	Drawer: { options: { position: ['left', 'right', 'bottom'], size: sizes3, footer: B }, mode: 'pairwise' },
 	Tooltip: { options: { placement: ['top', 'bottom', 'left', 'right'], delay: [0, 200], shortcut: B, rich: B }, mode: 'pairwise' },
-	Tabs: { options: { variant: ['line', 'pill', 'document'], count: [2, 4], disabledTab: B, icons: B, value: [N, 'b'], closable: B, dirty: B }, where: (c) => c.variant === 'document' || (!c.closable && !c.dirty), mode: 'pairwise' },
+	Tabs: { options: { variant: ['line', 'pill', 'document'], count: [2, 4], iconOnly: B, overflow: [N, 'menu'], disabledTab: B, icons: B, value: [N, 'b'], closable: B, dirty: B }, where: (c) => c.variant === 'document' || (!c.closable && !c.dirty), mode: 'pairwise' },
 	Tour: { options: { mode: ['steps', 'overview'], missing: B, content: B, plain: B, intro: B, connector: [N, 'curve', 'straight', 'off'], markers: [true, false], group: B, stepper: [N, 'dots', 'segments'], stepTitles: B, overview: B, tourLabel: B, late: [N, 'sync', 'async'] }, mode: 'pairwise' },
 	HoverCard: { options: { placement: ['top', 'bottom', 'left', 'right'], load: B, timing: ['fast', 'default'] }, mode: 'pairwise' },
 	FormSpread: { options: { kind: ['input', 'input-number', 'textarea', 'select', 'multiselect', 'combobox', 'checkbox', 'checkboxgroup', 'radio', 'switch', 'number', 'date', 'time', 'datetime'] }, mode: 'pairwise' },

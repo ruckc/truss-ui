@@ -7205,7 +7205,7 @@
 		"name": "Tabs",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
-		"summary": "Line, pill or document tabs with arrow-key activation and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.",
+		"summary": "Line, pill or document tabs with arrow-key activation, icon-only and responsive collapse, a priority-plus more menu and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.",
 		"notes": "Document variant: renders the tab as a real link (client routing, open in new tab).",
 		"extends": [],
 		"props": [
@@ -7338,6 +7338,45 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Document variant: text appended to the tab's accessible name (visually hidden), e.g. `3 collaborators`. Empty or undefined adds nothing. Document variant: shows a close button (and enables Delete / Ctrl+W, middle-click and the context-menu entries). Document variant: unsaved changes (a dot, plus \"unsaved changes\" in the accessible name). Document variant: renders the tab as a real link (client routing, open in new tab)."
+			},
+			{
+				"name": "iconOnly",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Tabs that have an `icon` show only the icon; the label stays as the tab's accessible name (visually hidden) and appears in a tooltip on hover and focus. Tabs without an icon keep their label."
+			},
+			{
+				"name": "collapseLabelBelow",
+				"type": "number | true",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Icon-only below this viewport width in px (`true` = 640), like `iconOnly` but responsive: plain CSS, so server rendering has no layout shift. Needs `icon` on the tab."
+			},
+			{
+				"name": "overflow",
+				"type": "'scroll' | 'menu'",
+				"required": false,
+				"default": "'scroll'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What the line and pill variants do when the tabs do not fit. `scroll` (default): the list scrolls sideways. `menu`: the tabs that do not fit (the selected tab always stays) move into a \"more\" menu button after the tab list, measured with a `ResizeObserver`; choosing an entry selects that tab. The menu button sits outside the `tablist`, so the tab pattern stays valid. The document variant has its own scroll buttons and \"All tabs\" menu and ignores this."
+			},
+			{
+				"name": "moreLabel",
+				"type": "string",
+				"required": false,
+				"default": "'More tabs'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`overflow=\"menu\"`: accessible name of the menu button."
 			}
 		],
 		"source": "src/lib/components/Tabs.svelte"

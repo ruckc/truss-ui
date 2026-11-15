@@ -88,7 +88,7 @@ export const meta = {
 	Sidebar: ['Layout', 'Vertical navigation with headings, groups, badges, per-item shortcut tooltips, custom icons and attrs, and an icon-only collapsed mode. The collapse button can be hidden (collapsible), and it is hidden automatically in the narrow-layout drawer of a Shell. Extra attributes go to the nav element.'],
 
 	// Navigation
-	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
+	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation, icon-only and responsive collapse, a priority-plus more menu and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
 	Breadcrumbs: ['Navigation', 'A trail that collapses its middle into a menu when long.'],
 	Stepper: ['Navigation', 'A multi-step progress indicator, horizontal or vertical.'],
 	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes, lazy children, multi-select, virtualization, drag-and-drop moves and node menus.'],

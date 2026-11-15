@@ -7,6 +7,18 @@
 		{ id: 'c', label: 'notes.md', closable: true }
 	]);
 	let value = $state('a');
+	const sections = [
+		{ id: 'overview', label: 'Overview', icon: 'info' as const },
+		{ id: 'schema', label: 'Schema', icon: 'list' as const },
+		{ id: 'activity', label: 'Activity', icon: 'clock' as const },
+		{ id: 'settings', label: 'Settings', icon: 'cog' as const }
+	];
+	let section = $state('overview');
+	const narrowCode = `<!-- icon-only below 640px (or always, with iconOnly); the label is the accessible name and the tooltip -->
+<Tabs tabs={sections} bind:value={section} collapseLabelBelow />
+
+<!-- priority-plus: what does not fit moves into a "More tabs" menu; the selected tab always stays -->
+<Tabs tabs={sections} bind:value={section} overflow="menu" />`;
 	const content: Record<string, string> = { a: 'export const answer = 42;', b: 'body { margin: 0; }', c: '# Notes' };
 
 	const headless = `<Tabs variant="document" bind:tabs={files} bind:value label="Open files"
@@ -56,6 +68,18 @@
 </div>
 <pre><code>{headless}</code></pre>
 
+<h2>Recipe: tabs on a phone</h2>
+<p>
+	Four tabs barely fit at 390px. <code>iconOnly</code> shows only the icon of every tab that has one; <code>collapseLabelBelow</code> does it below a viewport width
+	(<code>true</code> is 640px; plain CSS, so no layout shift on the server). The label stays as the tab's accessible name and appears as a tooltip on hover and focus.
+	Or keep the labels and set <code>overflow="menu"</code>: the tabs that do not fit move, from the end, into a "More tabs" menu button after the tab list
+	(outside the <code>tablist</code>, so the tab pattern stays valid); the selected tab always stays visible, and choosing a menu entry selects it. Resize the frame below.
+</p>
+<div class="demo narrow">
+	<Tabs tabs={sections} bind:value={section} overflow="menu" label="Dataset sections" />
+</div>
+<pre><code>{narrowCode}</code></pre>
+
 <h2>Recipe: a panel that fills its parent</h2>
 <p>
 	With <code>fill</code> the component is a flex column as tall as its parent, and the panel is a flex child with no padding that takes the remaining height
@@ -65,5 +89,6 @@
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+	.narrow { resize: horizontal; overflow: hidden; width: 300px; max-width: 100%; }
 	.view { padding: 12px; font-family: var(--tr-font-mono, monospace); }
 </style>

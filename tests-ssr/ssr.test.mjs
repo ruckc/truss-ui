@@ -843,6 +843,24 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 	});
 });
 
+describe('Tabs icon-only and overflow menu on the server (#218)', () => {
+	test('iconOnly hides the label of icon tabs only; collapseLabelBelow adds a media rule; menu renders every tab and a hidden More button', () => {
+		const icon = mk('Tabs', { variant: 'line', icons: true, iconOnly: true, count: 2 });
+		assert.match(icon, /<span class="lbl tr-visually-hidden[^"]*">Tab A<\/span>/);
+		assert.match(icon, /data-icon-only="true"/);
+		assert.doesNotMatch(mk('Tabs', { variant: 'line', icons: false, iconOnly: true, overflow: 'none', count: 2 }), /lbl tr-visually-hidden/);
+		const t = ssr(builders.Tabs.component, builders.Tabs.props(first('Tabs', { variant: 'line', icons: true, collapse: true, overflow: 'none', count: 2 })));
+		assert.match(t.head, /@media \(max-width: 639px\)/);
+		assert.match(t.body, /data-collapse=/);
+		const menu = mk('Tabs', { variant: 'pill', overflow: 'menu', count: 4 });
+		assert.match(menu, /class="bar/);
+		assert.match(menu, /<div class="more[^"]*" hidden/);
+		assert.equal((menu.match(/role="tab"/g) ?? []).length, 4);
+		assert.match(menu, /aria-label="More tabs"/);
+		assert.doesNotMatch(mk('Tabs', { variant: 'document', overflow: 'menu', count: 2 }), /More tabs/);
+	});
+});
+
 describe('Toolbar overflow on the server (#218)', () => {
 	test('wrap renders no menu; scroll and menu are reflected, menu has a hidden More button and all items', () => {
 		assert.match(mk('Toolbar', { overflow: 'wrap', many: true }), /data-overflow="wrap"/);
