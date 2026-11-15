@@ -1,3 +1,22 @@
+## [1.37.0](https://github.com/ruckc/truss-ui/compare/v1.36.1...v1.37.0) (2026-11-15)
+
+### Features
+
+* **bottom-sheet:** non-modal snap-point BottomSheet, public useVisualViewport() and --tr-keyboard-inset (closes [#215](https://github.com/ruckc/truss-ui/issues/215)) ([28c9bad](https://github.com/ruckc/truss-ui/commit/28c9bad1f79e0bbd9d83a9eb6aa00f4802d7e6f2))
+* **breakpoints:** app-wide narrow breakpoint via configureBreakpoints (closes [#217](https://github.com/ruckc/truss-ui/issues/217)) ([a8991a0](https://github.com/ruckc/truss-ui/commit/a8991a0874827bf53ca9aaea90858f2d5d46f4c3))
+* **menu:** keepOpen on checkbox items for multi-select menus (closes [#218](https://github.com/ruckc/truss-ui/issues/218)) ([c6ba8c3](https://github.com/ruckc/truss-ui/commit/c6ba8c305c82067d7a3fe54a6e70b8cfc56bd5d6))
+* **page-header:** inset prop and --tr-page-header-pad, header padding follows the Page body ([ab71b22](https://github.com/ruckc/truss-ui/commit/ab71b22796f30d59c204cc28cae141703b839207))
+* **split-pane:** sizeFrom="second" and max, sizing a right-hand pane ([14ead6a](https://github.com/ruckc/truss-ui/commit/14ead6abf7cbbca7e1222c226c8c96e08c74beac))
+* **tabs:** iconOnly, collapseLabelBelow and a priority-plus overflow menu ([e128681](https://github.com/ruckc/truss-ui/commit/e128681096a7911a1634dd4152cfb2821af856f6))
+* **timeline:** timeWidth prop, auto sizing via subgrid and --tr-timeline-time-width ([ad8caf7](https://github.com/ruckc/truss-ui/commit/ad8caf7ed3bc5b1d03f9cde7c3f11ce3258204f1))
+* **toolbar:** overflow wrap, scroll or menu (priority-plus more menu) ([8faed48](https://github.com/ruckc/truss-ui/commit/8faed485fb3cd5f03ad6d98214e6218aa8e863e7))
+
+### Bug Fixes
+
+* **drag:** ignore the implicit-capture handoff on touch and document the target option ([f898142](https://github.com/ruckc/truss-ui/commit/f89814223e79824ecd125d4a2818bbda01ed77bd))
+* **toolbar,tabs:** count separator margins when measuring overflow, widen test coverage (closes [#218](https://github.com/ruckc/truss-ui/issues/218)) ([747b8f2](https://github.com/ruckc/truss-ui/commit/747b8f2dfdc76dfeb4a62966c8d5e4c9b137f4dc))
+* **tooltip:** track touch page-wide and close on any tap (closes [#216](https://github.com/ruckc/truss-ui/issues/216)) ([db6d4ae](https://github.com/ruckc/truss-ui/commit/db6d4ae0180455249264e691896b9d469fdeb48e))
+
 ## [1.36.1](https://github.com/ruckc/truss-ui/compare/v1.36.0...v1.36.1) (2026-11-15)
 
 ### Bug Fixes
