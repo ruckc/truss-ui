@@ -6005,7 +6005,7 @@
 		"name": "Page",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "An app page for Shell's main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.",
+		"summary": "An app page for Shell's main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row, an inset for its padding) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.",
 		"notes": "An app page: a `PageHeader` over one body. It fills its parent (Shell's `main`, which scrolls and is `position: relative`): the header stays put and the body takes the rest. The body is a padded, scrolling column with a `--tr-space-4` gap (`--tr-space-3` on phones); children keep their natural height. With `fill` it has no padding and does not scroll: its children size themselves (a split pane, an editor, a table that scrolls on its own) and should use `flex: 1; min-height: 0` or `height: 100%`. Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page. `headerAttrs` and `bodyAttrs` put attributes (a `data-testid`) on the `<header>` and the scrolling body.",
 		"extends": [],
 		"props": [
@@ -6045,6 +6045,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Editor variant: title, toolbar and actions on one row."
+			},
+			{
+				"name": "inset",
+				"type": "'none' | 'sm' | 'md'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The header's inner padding (see `PageHeader`): `md` (default) lines the title up with the body, `sm`, or `none`."
 			},
 			{
 				"name": "fill",
@@ -6138,7 +6147,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
 		"summary": "The header of an app page, usable on its own: an icon tile, a real heading, a subtitle, inline meta, right-aligned actions and a toolbar row; compact puts title, toolbar and actions on one truncating row. Reflows by container width.",
-		"notes": "The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges), right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body. It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element. The heading level defaults to 1: use 2 when the page sits under another h1.",
+		"notes": "The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges), right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body. It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element. The heading level defaults to 1: use 2 when the page sits under another h1. The inner padding follows the page body, so the title lines up with the content below: inside a `Page` the header's side padding is the body's (`--tr-space-4`, `--tr-space-3` on phones). `inset` changes it: `none` removes the padding (the header sits flush in a card or panel that pads itself), `sm` is `--tr-space-2`, `md` (the default) is the standard padding. For any other value set the CSS variable `--tr-page-header-pad` (a `padding` shorthand) on the header or an ancestor.",
 		"extends": [],
 		"props": [
 			{
@@ -6177,6 +6186,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "One row: tile, title, toolbar and actions; no subtitle line."
+			},
+			{
+				"name": "inset",
+				"type": "'none' | 'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Inner padding: `md` (default; matches a `Page` body), `sm`, or `none` (flush, for a header inside something that already pads)."
 			},
 			{
 				"name": "level",

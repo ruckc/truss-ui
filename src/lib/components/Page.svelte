@@ -18,6 +18,7 @@
 		subtitle,
 		icon,
 		compact = false,
+		inset,
 		fill = false,
 		level = 1,
 		meta,
@@ -35,6 +36,8 @@
 		icon?: IconSource;
 		/** Editor variant: title, toolbar and actions on one row. */
 		compact?: boolean;
+		/** The header's inner padding (see `PageHeader`): `md` (default) lines the title up with the body, `sm`, or `none`. */
+		inset?: 'none' | 'sm' | 'md';
 		/** Body with no padding and no scroll; the children size themselves. */
 		fill?: boolean;
 		level?: 1 | 2 | 3 | 4 | 5 | 6;
@@ -58,18 +61,19 @@
 </script>
 
 <div class="page {klass}" {...split.root}>
-	<PageHeader {title} {subtitle} {icon} {compact} {level} {meta} {actions} {toolbar} {headerAttrs} {...split.data} />
+	<PageHeader {title} {subtitle} {icon} {compact} {inset} {level} {meta} {actions} {toolbar} {headerAttrs} {...split.data} />
 	<div {...bodyAttrs} class={['body', bodyAttrs?.class]} data-fill={fill}>{@render children?.()}</div>
 </div>
 
 <style>
-	.page { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; min-height: 0; }
-	.body { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; gap: var(--tr-space-4); padding: var(--tr-space-4); overflow: auto; }
+	.page { --tr-page-pad: var(--tr-space-4); display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+	.body { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; gap: var(--tr-space-4); padding: var(--tr-page-pad); overflow: auto; }
 	.body > :global(*) { flex-shrink: 0; }
 	.body[data-fill='true'] { gap: 0; padding: 0; overflow: hidden; }
 	.body[data-fill='true'] > :global(*) { flex-shrink: 1; }
 	@media (max-width: 639px) {
-		.body { gap: var(--tr-space-3); padding: var(--tr-space-3); }
+		.page { --tr-page-pad: var(--tr-space-3); }
+		.body { gap: var(--tr-space-3); }
 		.body[data-fill='true'] { gap: 0; padding: 0; }
 	}
 </style>

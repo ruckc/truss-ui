@@ -843,6 +843,15 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 	});
 });
 
+describe('PageHeader inset on the server (#218)', () => {
+	test('inset is reflected on the header and passed through Page', () => {
+		assert.match(mk('PageHeader', { inset: 'zero' }), /<header[^>]*data-inset="none"/);
+		assert.match(mk('PageHeader', { inset: 'sm' }), /data-inset="sm"/);
+		assert.match(mk('PageHeader', { inset: 'none' }), /data-inset="md"/);
+		assert.match(mk('Page', { inset: 'zero' }), /<header[^>]*data-inset="none"/);
+	});
+});
+
 describe('Tabs icon-only and overflow menu on the server (#218)', () => {
 	test('iconOnly hides the label of icon tabs only; collapseLabelBelow adds a media rule; menu renders every tab and a hidden More button', () => {
 		const icon = mk('Tabs', { variant: 'line', icons: true, iconOnly: true, count: 2 });
