@@ -1,3 +1,9 @@
+## [1.36.1](https://github.com/ruckc/truss-ui/compare/v1.36.0...v1.36.1) (2026-11-15)
+
+### Bug Fixes
+
+* **menu,tooltip:** reset open menu and stale tooltip when an unkeyed each reuses the instance ([aa57713](https://github.com/ruckc/truss-ui/commit/aa577139af79ca82fb6539532a886d5c4f337e2c))
+
 ## [1.36.0](https://github.com/ruckc/truss-ui/compare/v1.35.0...v1.36.0) (2026-11-14)
 
 ### Features
