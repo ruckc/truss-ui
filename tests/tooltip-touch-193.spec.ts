@@ -184,6 +184,17 @@ test.describe('touch-sourced events on a desktop page (#193)', () => {
 		});
 });
 
+test.describe('a focused icon-only Button whose name changes while its tip is open', () => {
+	test('the tip reopens with the new name', async ({ h }) => {
+		await h.mount('Button', { icon: true });
+		const btn = h.stage.locator('button');
+		await btn.focus();
+		await expect(h.page.locator('[role="tooltip"]')).toHaveText('Action', { timeout: 500 });
+		await btn.evaluate((e: HTMLElement) => e.setAttribute('aria-label', 'Renamed'));
+		await expect(h.page.locator('[role="tooltip"]')).toHaveText('Renamed', { timeout: 500 });
+	});
+});
+
 test.describe('Tooltip with a mouse (#193 regression)', () => {
 	test('hover and focus still open it on a fine pointer', async ({ h }) => {
 		await h.mount('Tooltip', { delay: 0 });
