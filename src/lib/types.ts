@@ -24,8 +24,13 @@ export type MenuItem = {
 	meta?: string;
 	/** A muted second line under the label. Announced as part of the item's description, not its name. Long labels and descriptions truncate with an ellipsis so `meta` and `shortcut` stay visible. */
 	description?: string;
-	/** When set, renders as a checkbox menu item. */
+	/** When set, renders as a checkbox menu item (`role="menuitemcheckbox"`). Choosing it closes the menu unless `keepOpen` is set. */
 	checked?: boolean;
+	/**
+	 * Keep the menu open after this item is chosen, so several checkbox items can be toggled in one visit (a layers menu). `onselect` still runs and focus stays on the item.
+	 * Only for items with `onselect`; a link (`href`) or a submenu (`items`) always behaves as before.
+	 */
+	keepOpen?: boolean;
 	/** Nested submenu. */
 	items?: MenuEntry[];
 	/** Renders the item as a real link, so client routers and middle-click / open-in-new-tab work. If `onselect` is also set, a plain click runs it instead of following the link. */
