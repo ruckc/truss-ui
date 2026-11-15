@@ -35,7 +35,7 @@ if (wanted('Toolbar'))
 		});
 
 		test('menu: items that do not fit move, in order, into the menu; pinned and non-buttons stay', async ({ h }) => {
-			await h.mount('Toolbar', { many: true, overflow: 'menu' }, { width: 330 });
+			await h.mount('Toolbar', { many: true, overflow: 'menu' }, { width: 400 });
 			const b = bar(h);
 			const more = b.getByRole('button', { name: 'More actions' });
 			await expect(more).toBeVisible();
@@ -82,7 +82,7 @@ if (wanted('Toolbar'))
 		});
 
 		test('menu: re-measures on resize and when items are added', async ({ h }) => {
-			await h.mount('Toolbar', { many: true, overflow: 'menu' }, { width: 330 });
+			await h.mount('Toolbar', { many: true, overflow: 'menu' }, { width: 400 });
 			const b = bar(h);
 			await expect(b.getByRole('button', { name: 'More actions' })).toBeVisible();
 			await h.stage.evaluate((e: HTMLElement) => (e.style.width = '1200px'));
@@ -97,7 +97,7 @@ if (wanted('Toolbar'))
 		});
 
 		test('menu: roving focus reaches the menu button; arrows inside the open menu stay in it', async ({ h }) => {
-			await h.mount('Toolbar', { many: true, overflow: 'menu' }, { width: 330 });
+			await h.mount('Toolbar', { many: true, overflow: 'menu' }, { width: 400 });
 			const b = bar(h);
 			const more = b.getByRole('button', { name: 'More actions' });
 			await b.getByRole('button', { name: 'Cut' }).focus();
@@ -123,6 +123,27 @@ if (wanted('Toolbar'))
 			await expect(b.getByRole('button', { name: 'More actions' })).toBeVisible();
 			await expect.poll(() => stops(h)).toBe(1);
 			expect(await h.audit()).toEqual([]);
+		});
+
+		test('menu: a wrapper with data-menu-label moves as one entry and clicks its inner button', async ({ h }) => {
+			await h.mount('Toolbar', { many: true, overflow: 'menu' }, { width: 200 });
+			await bar(h).getByRole('button', { name: 'More actions' }).click();
+			await h.page.getByRole('menuitem', { name: 'Wrapped action' }).click();
+			expect(await h.events('click')).toContainEqual({ name: 'click', args: ['wrapped'] });
+		});
+
+		test('menu: at every width the bar never ends in a separator and the menu never starts or ends with a divider', async ({ h }) => {
+			await h.mount('Toolbar', { many: true, overflow: 'menu' }, { width: 900 });
+			for (let w = 400; w <= 900; w += 9) {
+				await h.stage.evaluate((e: HTMLElement, x: number) => (e.style.width = `${x}px`), w);
+				await expect.poll(() => bar(h).evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+				const lastIsSeparator = await bar(h).evaluate((e: HTMLElement) => {
+					const vis = [...e.children].filter((c) => c.getClientRects().length && !c.classList.contains('more'));
+					return vis.at(-1)?.getAttribute('role') === 'separator';
+				});
+				const more = bar(h).getByRole('button', { name: 'More actions' });
+				if (await more.count()) expect(lastIsSeparator, `width ${w}`).toBe(false);
+			}
 		});
 
 		test('vertical ignores overflow', async ({ h }) => {

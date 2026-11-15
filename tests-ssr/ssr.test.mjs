@@ -736,7 +736,7 @@ describe('app plumbing on the server (#208)', () => {
 
 describe('Page, PageHeader, IconTile and ItemList on the server (#203, #206)', () => {
 	test('Page renders the header, heading with data-testid and a body; fill is reflected', () => {
-		const html = mk('Page', { icon: true, subtitle: true, meta: true, actions: true, toolbar: true, compact: false, fill: false });
+		const html = mk('Page', { icon: true, subtitle: true, meta: true, actions: true, toolbar: true, compact: false, fill: false, level: 'none', inset: 'none' });
 		assert.match(html, /<header class="ph[^"]*"/);
 		assert.match(html, /<h1[^>]*data-testid="page-title"[^>]*>Datasets(<!---->)?<\/h1>/);
 		assert.match(html, /class="tile/);

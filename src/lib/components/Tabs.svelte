@@ -147,19 +147,20 @@
 	let moved = $state<Tab[]>([]);
 	let hiddenTabs: HTMLElement[] = [];
 	function layout() {
-		if (!bar || !more || !list) return;
+		// only runs from the effect below, once the elements are bound
+		const bar_ = bar!, more_ = more!, list_ = list!;
 		for (const el of hiddenTabs) el.hidden = false;
 		hiddenTabs = [];
-		const els = [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
-		const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+		const els = [...list_.querySelectorAll<HTMLElement>('[role="tab"]')];
+		const gap = parseFloat(getComputedStyle(list_).columnGap);
 		const w = els.map((el) => el.getBoundingClientRect().width);
-		const room = bar.clientWidth + 0.5;
+		const room = bar_.clientWidth + 0.5;
 		const total = w.reduce((n, x) => n + x, 0) + gap * Math.max(0, els.length - 1);
 		let out: Tab[] = [];
 		if (total > room) {
-			more.hidden = false; // measure the button the menu needs
+			more_.hidden = false; // measure the button the menu needs
 			const cur = els.findIndex((el) => el.dataset.id === current);
-			let used = more.getBoundingClientRect().width + gap + (cur >= 0 ? w[cur] + gap : 0); // the selected tab always stays
+			let used = more_.getBoundingClientRect().width + gap + (cur >= 0 ? w[cur] + gap : 0); // the selected tab always stays
 			let cut = false;
 			els.forEach((el, i) => {
 				if (i === cur) return;
@@ -168,7 +169,7 @@
 			});
 			out = hiddenTabs.map((el) => tabs.find((t) => t.id === el.dataset.id)!);
 		}
-		more.hidden = !out.length;
+		more_.hidden = !out.length;
 		moved = out;
 	}
 	$effect(() => {

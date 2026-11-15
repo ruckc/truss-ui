@@ -39,8 +39,12 @@ if (wanted('Tabs'))
 				expect(await labelHidden(h, 'Tab A')).toBe(false);
 				await h.page.setViewportSize({ width: 390, height: 900 });
 				await expect.poll(() => labelHidden(h, 'Tab A')).toBe(true);
-				await h.stage.getByRole('tab', { name: 'Tab A' }).focus();
-				await expect(h.page.getByRole('tooltip')).toHaveText('Tab A');
+				// the tooltip attaches once the media query change reaches the component
+				await expect(async () => {
+					await h.stage.getByRole('tab', { name: 'Tab A' }).blur();
+					await h.stage.getByRole('tab', { name: 'Tab A' }).focus();
+					await expect(h.page.getByRole('tooltip')).toHaveText('Tab A', { timeout: 800 });
+				}).toPass();
 				expect(await h.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 				expect(await h.audit()).toEqual([]);
 				await h.page.setViewportSize({ width: 1100, height: 900 });

@@ -27,6 +27,7 @@
 		<Button variant="minimal" icon="cog" aria-label="Bold" data-menu-label="Toggle bold" pressed={bold} onclick={() => { bold = !bold; click('bold'); }} />
 		<Button variant="minimal" disabled data-testid="dis">Locked</Button>
 		{#each extra as e (e)}<Button variant="minimal" onclick={() => click(e.toLowerCase())}>{e}</Button>{/each}
+		<span data-menu-label="Wrapped action"><Button variant="minimal" onclick={() => click('wrapped')}>Wrap</Button></span>
 		<Button variant="minimal" data-menu-pin onclick={() => click('pinned')}>Pinned</Button>
 		<Button variant="minimal" onclick={() => (extra = [...extra, 'Added'])} data-testid="add">Add</Button>
 	{/if}
