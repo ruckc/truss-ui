@@ -27,5 +27,5 @@
 <h2>Recipe: no layout shift</h2>
 <p>
 	The server cannot know the viewport, so the bar and the variable come from a generated <code>@media (max-width: …)</code> rule rather than from JavaScript. The first paint is correct at any width and without JavaScript.
-	<code>showBelow</code> defaults to <code>NARROW_BREAKPOINT</code> (640), the same default as Navbar's <code>menuHiddenBelow</code>, so the top menu and the bottom bar swap at one width.
+	<code>showBelow</code> defaults to the app-wide narrow breakpoint (<code>NARROW_BREAKPOINT</code>, 640, unless you call <code>configureBreakpoints(&#123; narrow &#125;)</code> once at startup), the same default as Navbar's <code>menuHiddenBelow</code>, so the top menu and the bottom bar swap at one width.
 </p>

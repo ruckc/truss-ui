@@ -23,6 +23,7 @@
 	import * as urlStateMod from '#lib/url-state.svelte.js';
 	import * as iconRegistry from '#lib/icons/registry.svelte.js';
 	import * as deviceMod from '#lib/device.svelte.js';
+	import * as breakpointsMod from '#lib/breakpoints.js';
 	import * as drag from '#lib/drag.js';
 	import * as testing from '#lib/testing.js';
 	import * as form from '#lib/form.js';
@@ -113,7 +114,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { deviceMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat }
+			lib: { deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };

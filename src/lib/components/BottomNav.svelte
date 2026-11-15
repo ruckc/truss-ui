@@ -2,18 +2,18 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import type { IconSource } from '../types.js';
-	import { NARROW_BREAKPOINT } from '../breakpoints.js';
+	import { narrowBreakpoint } from '../breakpoints.js';
 
 	let {
 		items,
-		showBelow = NARROW_BREAKPOINT,
+		showBelow = narrowBreakpoint(),
 		label = 'Primary',
 		class: klass,
 		...rest
 	}: {
 		/** Destinations, 2 to 5 for comfortable targets. `current` marks the page being viewed (`aria-current="page"`). */
 		items: { label: string; href: string; icon?: IconSource; current?: boolean }[];
-		/** Viewport width (px, or any CSS length such as `48rem`) at or below which the bar shows; wider, it is `display: none`. Pure CSS, so the server render has no layout shift. */
+		/** Viewport width (px, or any CSS length such as `48rem`) at or below which the bar shows; wider, it is `display: none`. Defaults to the app-wide narrow breakpoint (640 unless `configureBreakpoints` changed it). Pure CSS, so the server render has no layout shift. */
 		showBelow?: string | number;
 		/** Accessible name of the `<nav>` landmark. */
 		label?: string;

@@ -735,7 +735,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Collapse to an icon-only button below this viewport width in px (`640` hides the label under 640px; `true` uses the shared 640px default). The label stays in the DOM (visually hidden), `aria-label` and `title` are set from its text unless you pass your own, and it is plain CSS, so server rendering has no layout shift. Needs `icon` and a label; without them it is ignored."
+				"doc": "Collapse to an icon-only button below this viewport width in px (`640` hides the label under 640px; `true` uses the app-wide narrow breakpoint, 640px unless `configureBreakpoints` changed it). The label stays in the DOM (visually hidden), `aria-label` and `title` are set from its text unless you pass your own, and it is plain CSS, so server rendering has no layout shift. Needs `icon` and a label; without them it is ignored."
 			},
 			{
 				"name": "count",
@@ -1090,7 +1090,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Collapse to the icon below this viewport width in px (`true` = 640). Needs `icon`; see Button."
+				"doc": "Collapse to the icon below this viewport width in px (`true` = the app-wide narrow breakpoint, 640 by default). Needs `icon`; see Button."
 			},
 			{
 				"name": "tooltip",
@@ -1410,7 +1410,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Collapse the action to its icon below this viewport width in px (`true` = 640). Needs `icon`; see Button."
+				"doc": "Collapse the action to its icon below this viewport width in px (`true` = the app-wide narrow breakpoint, 640 by default). Needs `icon`; see Button."
 			}
 		],
 		"source": "src/lib/components/SplitButton.svelte"
@@ -5901,7 +5901,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Viewport width (px, or any CSS length) at or below which the `menu` region and the menu button are hidden entirely (no drawer), for pages that move primary navigation to a `BottomNav`: phones keep only the brand, `start`, `center` and `end`. Pure CSS (a generated media rule), so the server render matches the first paint with no layout shift. `true` means `NARROW_BREAKPOINT` (640), the same default as `BottomNav`'s `showBelow`."
+				"doc": "Viewport width (px, or any CSS length) at or below which the `menu` region and the menu button are hidden entirely (no drawer), for pages that move primary navigation to a `BottomNav`: phones keep only the brand, `start`, `center` and `end`. Pure CSS (a generated media rule), so the server render matches the first paint with no layout shift. `true` means the app-wide narrow breakpoint (`NARROW_BREAKPOINT`, 640, unless `configureBreakpoints` changed it), the same default as `BottomNav`'s `showBelow`."
 			},
 			{
 				"name": "menu",
@@ -6739,7 +6739,26 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Size of the first pane: a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it."
+				"doc": "Size of the pane named by `sizeFrom` (the first by default): a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it."
+			},
+			{
+				"name": "sizeFrom",
+				"type": "'first' | 'second'",
+				"required": false,
+				"default": "'first'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which pane `size` (and `defaultSize`, `max`, `persist`, the separator's value and the arrow keys' step) belongs to. With `'second'` a right-hand (or bottom) sidebar keeps its px width while the container resizes, the persisted value is the second pane's size, and the first pane takes the rest. Arrow keys still move the divider the way they point. Pure CSS sizing, so there is no layout shift on the server."
+			},
+			{
+				"name": "max",
+				"type": "(number | string)",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Largest size of the pane named by `sizeFrom`: a number is pixels; a string is `'480px'` or `'40%'`. Its smallest is `minFirst` or `minSecond`. Unset, only the other pane's minimum limits it."
 			},
 			{
 				"name": "minFirst",
@@ -6749,7 +6768,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Smallest first pane: a number is pixels; a string is `'200px'` or `'20%'`."
+				"doc": "Smallest first pane (with `sizeFrom=\"first\"`, the smallest `size`): a number is pixels; a string is `'200px'` or `'20%'`."
 			},
 			{
 				"name": "minSecond",
@@ -6759,7 +6778,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Smallest second pane, same units as `minFirst`."
+				"doc": "Smallest second pane (with `sizeFrom=\"second\"`, the smallest `size`), same units as `minFirst`."
 			},
 			{
 				"name": "defaultSize",
@@ -6821,11 +6840,11 @@
 				"name": "breakpoint",
 				"type": "number | string",
 				"required": false,
-				"default": "NARROW_BREAKPOINT",
+				"default": "narrowBreakpoint()",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to `NARROW_BREAKPOINT` (640), the width BottomNav and Navbar swap at."
+				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to the app-wide narrow breakpoint (`NARROW_BREAKPOINT`, 640, unless `configureBreakpoints` changed it), the width BottomNav and Navbar swap at."
 			},
 			{
 				"name": "narrowSize",
@@ -6928,11 +6947,11 @@
 				"name": "showBelow",
 				"type": "string | number",
 				"required": false,
-				"default": "NARROW_BREAKPOINT",
+				"default": "narrowBreakpoint()",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which the bar shows; wider, it is `display: none`. Pure CSS, so the server render has no layout shift."
+				"doc": "Viewport width (px, or any CSS length such as `48rem`) at or below which the bar shows; wider, it is `display: none`. Defaults to the app-wide narrow breakpoint (640 unless `configureBreakpoints` changed it). Pure CSS, so the server render has no layout shift."
 			},
 			{
 				"name": "label",
@@ -7800,11 +7819,11 @@
 				"name": "collapseBelow",
 				"type": "number",
 				"required": false,
-				"default": "NARROW_BREAKPOINT",
+				"default": "narrowBreakpoint()",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Collapse to an icon-only button below this viewport width in px (the text and shortcut stay in the DOM, visually hidden). `0` never collapses."
+				"doc": "Collapse to an icon-only button below this viewport width in px (the text and shortcut stay in the DOM, visually hidden). `0` never collapses. Defaults to the app-wide narrow breakpoint (640 unless `configureBreakpoints` changed it)."
 			}
 		],
 		"source": "src/lib/components/CommandPaletteTrigger.svelte"

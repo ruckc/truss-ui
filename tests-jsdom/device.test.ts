@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
-import { DesktopOnly, device, configureDevice, resetDevice, toasts } from '#lib';
+import { DesktopOnly, device, configureDevice, resetDevice, configureBreakpoints, resetBreakpoints, toasts } from '#lib';
 
 // #202: the device store is a desktop where there are no media queries (jsdom), reads and follows them where there are,
 // and DesktopOnly never mounts its children while closed.
@@ -72,6 +72,23 @@ describe('device with media queries', () => {
 		expect(device.compactEditing).toBe(true);
 		resetDevice();
 		expect(device.phone).toBe(false);
+	});
+
+	it('configureBreakpoints moves the phone and narrow queries, which then re-read; a configureDevice override is kept (#217)', async () => {
+		fakeMatchMedia(['(max-width: 768px)']);
+		device.phone;
+		await tick();
+		expect(device.phone).toBe(false);
+		configureBreakpoints({ narrow: 768 });
+		expect(device.phone).toBe(true);
+		expect(device.narrow).toBe(true);
+		configureDevice({ narrow: '(max-width: 500px)' });
+		expect(device.narrow).toBe(false);
+		resetBreakpoints();
+		expect(device.phone).toBe(false);
+		expect(device.narrow).toBe(false); // still the override
+		resetDevice();
+		resetBreakpoints();
 	});
 
 	it('configureDevice before anything has read the store applies when it starts', async () => {

@@ -131,6 +131,16 @@ parseHex('#f008');                          // 4-digit shorthand with alpha
 toHex(&#123; r: 255, g: 0, b: 0 &#125;, 0.5);        // '#ff000080'
 contrast(rgbA, rgbB);                       // WCAG contrast ratio, 1–21</code></pre>
 
+<h2 id="breakpoints">App-wide narrow breakpoint</h2>
+<p>
+	BottomNav <code>showBelow</code>, Navbar <code>menuHiddenBelow</code>, Button <code>collapseLabelBelow</code>, CommandPaletteTrigger <code>collapseBelow</code>, SplitPane <code>breakpoint</code> and the <code>device.phone</code> / <code>device.narrow</code> queries
+	all default to one "narrow" width, <code>NARROW_BREAKPOINT</code> (640, still exported). Set it once at startup, in the root layout script or a hook, so the server and the client render the same media rules; a component's own prop still wins.
+	<code>device</code> follows it unless <code>configureDevice</code> overrode <code>phone</code> or <code>narrow</code>. It is static app configuration, not per-request state.
+</p>
+<pre><code>import &#123; configureBreakpoints &#125; from '@ruckc/truss-ui';
+
+configureBreakpoints(&#123; narrow: 768 &#125;);   // before the first render, on server and client</code></pre>
+
 <h2>Graph</h2>
 <pre><code>import &#123; autoLayout, routeEdge, portAnchor, defaultPorts &#125; from '@ruckc/truss-graph';
 

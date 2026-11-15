@@ -4,7 +4,7 @@
 	import Icon from '../icons/Icon.svelte';
 	import { attachTip } from '../tip.js';
 	import { ariaKeyShortcuts } from '../keys.js';
-	import { NARROW_BREAKPOINT } from '../breakpoints.js';
+	import { narrowBreakpoint } from '../breakpoints.js';
 	import type { Intent, IconSource } from '../types.js';
 
 	type Common = {
@@ -24,7 +24,7 @@
 		 */
 		tooltip?: string | false;
 		/**
-		 * Collapse to an icon-only button below this viewport width in px (`640` hides the label under 640px; `true` uses the shared 640px default). The label stays in the DOM
+		 * Collapse to an icon-only button below this viewport width in px (`640` hides the label under 640px; `true` uses the app-wide narrow breakpoint, 640px unless `configureBreakpoints` changed it). The label stays in the DOM
 		 * (visually hidden), `aria-label` and `title` are set from its text unless you pass your own, and it is plain CSS, so server
 		 * rendering has no layout shift. Needs `icon` and a label; without them it is ignored.
 		 */
@@ -82,7 +82,7 @@
 		return attachTip(node, { id: uid, text: () => (typeof tooltip === 'string' ? tooltip : undefined), shortcut, keepEscape: typeof tooltip !== 'string' && !shortcut });
 	});
 
-	const collapse = $derived(icon && children && collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? NARROW_BREAKPOINT : collapseLabelBelow) : 0);
+	const collapse = $derived(icon && children && collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? narrowBreakpoint() : collapseLabelBelow) : 0);
 	/** The label text, read from the rendered children so `aria-label` and `title` can name the button once the label is hidden. */
 	let labelText = $state<string>();
 	$effect(() => {

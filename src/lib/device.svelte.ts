@@ -1,4 +1,4 @@
-import { NARROW_BREAKPOINT } from './breakpoints.js';
+import { narrowBreakpoint, onBreakpointsChange } from './breakpoints.js';
 import { mediaMatches, watchMedia } from './env.js';
 
 /** The media query behind each flag of `device`. Override any of them once with `configureDevice`. */
@@ -21,9 +21,10 @@ export type DeviceQueries = {
 	reducedMotion: string;
 };
 
+/** `phone` and `narrow` follow the app-wide narrow breakpoint (`configureBreakpoints`) unless `configureDevice` overrode them. */
 const DEFAULTS: DeviceQueries = {
-	phone: `(max-width: ${NARROW_BREAKPOINT}px)`,
-	narrow: `(max-width: ${NARROW_BREAKPOINT}px)`,
+	get phone() { return `(max-width: ${narrowBreakpoint()}px)`; },
+	get narrow() { return `(max-width: ${narrowBreakpoint()}px)`; },
 	compact: '(max-width: 1023px)',
 	coarse: '(pointer: coarse)',
 	fine: '(pointer: fine)',
@@ -36,12 +37,18 @@ const KEYS = Object.keys(DEFAULTS) as (keyof DeviceQueries)[];
 const DESKTOP: Record<keyof DeviceQueries, boolean> = { phone: false, narrow: false, compact: false, coarse: false, fine: true, hover: true, touch: false, reducedMotion: false };
 
 class Device {
-	#queries: DeviceQueries = { ...DEFAULTS };
+	#over: Partial<DeviceQueries> = {};
+	/** The query in force: an override from `configureDevice`, else the default (which follows `configureBreakpoints`). */
+	#q(k: keyof DeviceQueries): string { return this.#over[k] ?? DEFAULTS[k]; }
 	#on = $state({ ...DESKTOP });
 	#ready = $state(false);
 	#started = false;
 	#stops: (() => void)[] = [];
 
+	constructor() {
+		// the default narrow breakpoint changed: re-read the queries that follow it
+		onBreakpointsChange(() => { if (this.#started) this.#listen(); });
+	}
 	#start() {
 		this.#started = true;
 		// after the current (hydration) render, so the first client render matches the server markup and the flags then settle
@@ -53,8 +60,8 @@ class Device {
 		this.#ready = true;
 		if (typeof matchMedia !== 'function') return; // no media queries here (jsdom): stay a desktop
 		for (const k of KEYS) {
-			this.#on[k] = mediaMatches(this.#queries[k]);
-			this.#stops.push(watchMedia(this.#queries[k], (m) => (this.#on[k] = m)));
+			this.#on[k] = mediaMatches(this.#q(k));
+			this.#stops.push(watchMedia(this.#q(k), (m) => (this.#on[k] = m)));
 		}
 	}
 	#get(k: keyof DeviceQueries) {
@@ -83,12 +90,12 @@ class Device {
 
 	/** Replaces the media query of any flag, then re-reads them all (see `configureDevice`). */
 	configure(queries: Partial<DeviceQueries>) {
-		for (const k of KEYS) if (queries[k]) this.#queries[k] = queries[k];
+		for (const k of KEYS) if (queries[k]) this.#over[k] = queries[k];
 		if (this.#started) this.#listen();
 	}
 	/** Restores the default queries (for tests). */
 	reset() {
-		this.#queries = { ...DEFAULTS };
+		this.#over = {};
 		for (const k of KEYS) this.#on[k] = DESKTOP[k];
 		this.#ready = false;
 		for (const stop of this.#stops) stop();

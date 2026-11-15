@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
-	import { NARROW_BREAKPOINT } from '../breakpoints.js';
+	import { narrowBreakpoint } from '../breakpoints.js';
 
 	let {
 		brand,
@@ -42,7 +42,7 @@
 		/**
 		 * Viewport width (px, or any CSS length) at or below which the `menu` region and the menu button are hidden entirely (no drawer), for pages that move
 		 * primary navigation to a `BottomNav`: phones keep only the brand, `start`, `center` and `end`. Pure CSS (a generated media rule), so the server render
-		 * matches the first paint with no layout shift. `true` means `NARROW_BREAKPOINT` (640), the same default as `BottomNav`'s `showBelow`.
+		 * matches the first paint with no layout shift. `true` means the app-wide narrow breakpoint (`NARROW_BREAKPOINT`, 640, unless `configureBreakpoints` changed it), the same default as `BottomNav`'s `showBelow`.
 		 */
 		menuHiddenBelow?: boolean | string | number;
 		/** Primary navigation (usually a `<NavList>`). Shown in the centre region (or at the end, see `menuAlign`) when wide, in a drawer when collapsed. */
@@ -73,7 +73,7 @@
 	// Anything that could end the rule early is stripped from the length (it is also what `matchMedia` receives below).
 	const clean = (v: string) => v.replace(/[^\w.%()+*/ -]/g, '');
 	const hides = $derived(!!menuHiddenBelow && !!menu);
-	const hideAt = $derived(menuHiddenBelow === true ? NARROW_BREAKPOINT : menuHiddenBelow);
+	const hideAt = $derived(menuHiddenBelow === true ? narrowBreakpoint() : menuHiddenBelow);
 	const rule = $derived.by(() => {
 		const h = `header[data-nb="${uid}"]`;
 		let css = '';

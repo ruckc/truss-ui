@@ -8,7 +8,7 @@
 </DesktopOnly>`;
 	const store = `import { device, configureDevice } from '@ruckc/truss-ui';
 
-device.phone;          // viewport at or below NARROW_BREAKPOINT (640)
+device.phone;          // viewport at or below the narrow breakpoint (640, or configureBreakpoints)
 device.narrow;         // the same width query, whatever the device
 device.coarse;         // (pointer: coarse): the primary pointer is a finger
 device.fine;           // (pointer: fine)

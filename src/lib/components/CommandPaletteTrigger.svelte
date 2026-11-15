@@ -2,14 +2,14 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import Kbd from './Kbd.svelte';
-	import { NARROW_BREAKPOINT } from '../breakpoints.js';
+	import { narrowBreakpoint } from '../breakpoints.js';
 	import { ariaKeyShortcuts } from '../keys.js';
 
 	let {
 		open = $bindable(false),
 		placeholder = 'Search…',
 		shortcut = 'mod+k',
-		collapseBelow = NARROW_BREAKPOINT,
+		collapseBelow = narrowBreakpoint(),
 		class: klass = '',
 		onclick,
 		...rest
@@ -20,7 +20,7 @@
 		placeholder?: string;
 		/** The key combination shown inside the button (display only; the palette binds the key itself). `null` hides it. */
 		shortcut?: string | null;
-		/** Collapse to an icon-only button below this viewport width in px (the text and shortcut stay in the DOM, visually hidden). `0` never collapses. */
+		/** Collapse to an icon-only button below this viewport width in px (the text and shortcut stay in the DOM, visually hidden). `0` never collapses. Defaults to the app-wide narrow breakpoint (640 unless `configureBreakpoints` changed it). */
 		collapseBelow?: number;
 	} = $props();
 

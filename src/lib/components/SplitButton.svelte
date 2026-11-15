@@ -25,7 +25,7 @@
 		variant?: 'filled' | 'tonal' | 'outlined';
 		intent?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger';
 		size?: 'sm' | 'md' | 'lg';
-		/** Collapse the action to its icon below this viewport width in px (`true` = 640). Needs `icon`; see Button. */
+		/** Collapse the action to its icon below this viewport width in px (`true` = the app-wide narrow breakpoint, 640 by default). Needs `icon`; see Button. */
 		collapseLabelBelow?: number | true;
 	} = $props();
 

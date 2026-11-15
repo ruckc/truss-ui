@@ -30,7 +30,7 @@
 		align?: 'start' | 'end';
 		/** Show only the icon (label becomes the accessible name). */
 		iconOnly?: boolean;
-		/** Collapse to the icon below this viewport width in px (`true` = 640). Needs `icon`; see Button. */
+		/** Collapse to the icon below this viewport width in px (`true` = the app-wide narrow breakpoint, 640 by default). Needs `icon`; see Button. */
 		collapseLabelBelow?: number | true;
 		/** Hover/focus tooltip for the trigger: a string shows that text, and an icon-only trigger (`iconOnly`) shows its label automatically unless this is `false`. See Button. */
 		tooltip?: string | false;

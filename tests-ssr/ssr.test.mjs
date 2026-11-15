@@ -527,6 +527,37 @@ describe('SplitPane narrow layout on the server (#191)', () => {
 	});
 });
 
+describe('app-wide narrow breakpoint and SplitPane sizeFrom on the server (#217)', () => {
+	const items = [{ label: 'Home', href: '/', icon: 'home', current: true }];
+	const s = async (t) => (await vite.ssrLoadModule('svelte')).createRawSnippet(() => ({ render: () => `<div>${t}</div>` }));
+	test('configureBreakpoints changes the rendered default of every component, a prop still overrides it, and reset restores 640', async () => {
+		try {
+			K.configureBreakpoints({ narrow: 768 });
+			assert.match(ssr(K.BottomNav, { items }).body, /@media \(max-width:768px\)/);
+			assert.match(ssr(K.BottomNav, { items, showBelow: 500 }).body, /max-width:500px/);
+			assert.match(ssr(K.SplitPane, { first: await s('A'), second: await s('B'), narrow: 'stack' }).body, /@media \(max-width:768px\)/);
+			const menu = (await vite.ssrLoadModule('svelte')).createRawSnippet(() => ({ render: () => '<nav><a href="#a">A</a></nav>' }));
+			assert.match(ssr(K.Navbar, { menu, menuHiddenBelow: true }).body, /@media \(max-width:768px\)/);
+			const b = ssr(builders.Button.component, builders.Button.props(first('Button', { loading: false, label: true, icon: true, collapse: true })));
+			assert.match(b.head + b.body, /@media \(max-width: 767px\)/);
+			assert.equal(K.NARROW_BREAKPOINT, 640);
+		} finally { K.resetBreakpoints(); }
+		assert.match(ssr(K.BottomNav, { items }).body, /@media \(max-width:640px\)/);
+	});
+	test('configureBreakpoints ignores invalid widths', () => {
+		K.configureBreakpoints({ narrow: -1 });
+		K.configureBreakpoints({ narrow: NaN });
+		K.configureBreakpoints({});
+		assert.match(ssr(K.BottomNav, { items }).body, /@media \(max-width:640px\)/);
+	});
+	test('sizeFrom="second" sizes the second pane by CSS in the server markup', async () => {
+		const html = ssr(K.SplitPane, { first: await s('A'), second: await s('B'), sizeFrom: 'second', size: '280px' }).body;
+		assert.match(html, /data-sized="second"/);
+		assert.match(html, /--size: 280px/);
+		assert.match(ssr(K.SplitPane, { first: await s('A'), second: await s('B') }).body, /data-sized="first"/);
+	});
+});
+
 describe('Sidebar collapsible on the server (#192)', () => {
 	const items = [{ id: 'a', label: 'Alpha', icon: 'home' }];
 	test('the collapse button renders by default and is absent with collapsible={false}', () => {
