@@ -87,7 +87,7 @@
     "test": "playwright test",
     "test:coverage": "rm -rf coverage && COVERAGE=1 playwright test && COVERAGE=1 node --test tests-ssr/ && node scripts/coverage-report.mjs",
     "test:ssr": "node --test tests-ssr/",
-    "test:jsdom": "vitest run",
+    "test:jsdom": "vitest run && vitest run -c vitest.async.config.ts",
     "test:quick": "playwright test tests/lib.spec.ts tests/inputs.spec.ts tests/misc.spec.ts"
   },
   "sideEffects": [
