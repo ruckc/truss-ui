@@ -99,6 +99,7 @@ export const meta = {
 	FormDialog: ['Overlays', 'A modal multi-field form declared by a fields array (text, textarea, number, select, combobox, multiselect, checkbox, switch, date, datetime, duration, tags, custom) with required, sync/async validation, visible/disabled, an async onsubmit that keeps the dialog busy, inline errors and a result type inferred from the fields. dialogs.form() is its promise-based form.'],
 	Alert: ['Overlays', 'A confirmation dialog (role=alertdialog) with intent and Cancel/Confirm.'],
 	Drawer: ['Overlays', 'A modal panel sliding from the left, right or bottom.'],
+	BottomSheet: ['Overlays', 'A non-modal sheet over the page with snap points (peek, half, full): drag the handle (velocity snapping), tap it to cycle, or use the arrow keys; Escape lowers one snap. Aware of the safe area and the on-screen keyboard, renders at its snap without JavaScript, and publishes its visible height and inset (bind:height, bind:inset) so the content behind can add padding.'],
 	Popover: ['Overlays', 'The anchored surface behind every dropdown: flips, closes on outside press and Escape, optionally viewport-fixed.'],
 	FloatingTip: ['Overlays', 'A controlled tooltip that follows the pointer inside a container: for canvas and SVG marks, map features and any hover target you cannot wrap in a Tooltip. It flips at the container edges and never takes pointer events.'],
 	Tooltip: ['Overlays', 'A hover and focus hint (never opened by a tap on a touch screen) that flips to stay on screen; can show a shortcut as keys or rich, non-interactive content.'],
