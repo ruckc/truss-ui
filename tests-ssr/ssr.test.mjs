@@ -255,6 +255,14 @@ describe('server output shape', () => {
 		assert.match(html, /notes for item-00/);
 		assert.match(mk('DataTableGroup', { mode: 'span', detail: 'expand', virtual: false, byFn: true, custom: false, count: 6 }), /data-gspan="first"/);
 	});
+	test('DataTable width="fill" renders min-width 100% on the server; EditableText renders its affordance', () => {
+		const html = mk('DataTableResize', { host: 'plain', virtual: false, count: 5, wide: false, pagination: false, fill: true, flex: 'ratio' });
+		assert.match(html, /<table[^>]*min-width:\s*100%/);
+		assert.match(html, /data-fill/);
+		assert.doesNotMatch(mk('DataTableResize', { host: 'plain', count: 5, fill: false }), /data-fill/);
+		assert.match(mk('EditableText', { value: 'abc', affordance: 'icon' }), /data-affordance="icon"/);
+		assert.doesNotMatch(mk('EditableText', { value: 'abc', affordance: 'underline' }), /<svg/);
+	});
 	test('a file browser (Tree + DataTable with drag and drop) renders on the server; the dnd helpers are inert without a DOM', () => {
 		const html = mk('Dnd', {});
 		assert.match(html, /role="tree"/);
