@@ -19,11 +19,11 @@ const onSolid = (bg: RGB) => (contrast(BLACK, bg) >= contrast(WHITE, bg) ? BLACK
 function readable(fg: RGB, bg: RGB): RGB {
 	if (contrast(fg, bg) >= MIN) return round(fg);
 	const to = onSolid(bg);
-	for (let t = 0.05; t < 1; t += 0.05) {
-		const c = round(mix(fg, to, t));
+	// black or white reads at 4.58:1 or better on any background, so the walk always ends by t = 1
+	for (let t = 0.05; ; t += 0.05) {
+		const c = round(mix(fg, to, Math.min(t, 1)));
 		if (contrast(c, bg) >= MIN) return c;
 	}
-	return to;
 }
 
 /** The parsed colour, or `undefined` for anything that is not a 3 or 6 digit hex colour. */

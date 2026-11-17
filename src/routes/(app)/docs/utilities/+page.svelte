@@ -136,6 +136,22 @@ parseDuration('90', ['m', 's']);    // 90     (a bare number uses the smallest e
 parseDuration('banana');            // null
 formatDuration(5400, ['d', 'h', 'm']);   // '1h 30m'</code></pre>
 
+<h2>Relative time</h2>
+<pre><code>import &#123; relativeTime, absoluteTime &#125; from '@ruckc/truss-ui';
+
+relativeTime(Date.now() - 3 * 86400_000);                   // '3 days ago'
+relativeTime('2026-11-14T09:30:00Z', &#123; now: Date.now(), locale: 'fr' &#125;);
+relativeTime(then, &#123; numeric: 'always' &#125;);                // '1 day ago' instead of 'yesterday'
+absoluteTime(then);                                          // 'Nov 14, 2026, 09:30 AM EST'</code></pre>
+<p><code>relativeTime(value, &#123; now?, locale?, numeric? &#125;)</code> picks the largest unit the difference fills (seconds, minutes, hours, days, weeks, months, years), truncating toward zero, and formats it with <code>Intl.RelativeTimeFormat</code>; an invalid date gives <code>''</code>. It reads the clock when <code>now</code> is omitted, so for server rendering pass <code>now</code> or use the <code>RelativeTime</code> component, which handles hydration.</p>
+
+<h2>Word diff</h2>
+<pre><code>import &#123; diffWords &#125; from '@ruckc/truss-ui';
+
+diffWords('the quick fox', 'the slow fox');
+// [&#123; type: 'eq', text: 'the ' &#125;, &#123; type: 'del', text: 'quick' &#125;, &#123; type: 'ins', text: 'slow' &#125;, &#123; type: 'eq', text: ' fox' &#125;]</code></pre>
+<p><code>diffWords(old, new)</code> returns <code>&#123; type: 'eq' | 'ins' | 'del', text &#125;</code> tokens from a word-level longest-common-subsequence diff. Joining the <code>eq</code> and <code>del</code> tokens gives <code>old</code>; joining <code>eq</code> and <code>ins</code> gives <code>new</code>. The <code>TextDiff</code> component renders them.</p>
+
 <h2>Colour</h2>
 <pre><code>import &#123; parseHex, toHex, contrast &#125; from '@ruckc/truss-ui';
 

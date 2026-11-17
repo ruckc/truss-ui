@@ -10262,6 +10262,66 @@
 		"source": "src/lib/components/ItemList.svelte"
 	},
 	{
+		"name": "RelativeTime",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A <time> showing \"3 days ago\" from Intl.RelativeTimeFormat, with the absolute localised time as its title. Hydration-safe: pass now, or the server and first client render show a stable UTC time until mounted; optional live refresh sized to the unit.",
+		"notes": "",
+		"extends": [
+			"HTMLTimeAttributes"
+		],
+		"props": [
+			{
+				"name": "value",
+				"type": "TimeValue",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The instant to describe: a `Date`, epoch ms or an ISO string. An invalid value renders an empty `<time>`."
+			},
+			{
+				"name": "now",
+				"type": "Date | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The reference time for \"ago\". Pass it for text that is identical on the server and in the browser (it is also the initial text when hydrating). Without `now`, the server and the first client render show the absolute time in UTC, and the relative text replaces it once mounted."
+			},
+			{
+				"name": "locale",
+				"type": "string | string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A BCP 47 locale for the relative text and the title. Defaults to the browser's (after mount); the stable server text uses `en-US` when unset."
+			},
+			{
+				"name": "numeric",
+				"type": "'auto' | 'always'",
+				"required": false,
+				"default": "'auto'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`auto` (default) says \"yesterday\"; `always` says \"1 day ago\"."
+			},
+			{
+				"name": "live",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Re-render on a timer sized to the unit (every second, 30 seconds, minute, then hour) and stop on unmount. With `now`, the clock takes over from it after mount."
+			}
+		],
+		"source": "src/lib/components/RelativeTime.svelte"
+	},
+	{
 		"name": "ReorderList",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
@@ -10656,6 +10716,46 @@
 			}
 		],
 		"source": "src/lib/components/Tag.svelte"
+	},
+	{
+		"name": "TextDiff",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A lightweight word-level diff of two strings (or precomputed tokens) as ins and del elements, underlined and struck through so colour is never the only cue, with no editor dependency. diffWords is the exported pure helper.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "old",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The original text."
+			},
+			{
+				"name": "new",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The changed text. A word-level diff of `old` and `new` is computed with `diffWords`."
+			},
+			{
+				"name": "tokens",
+				"type": "DiffToken[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A precomputed diff (from a server or your own algorithm). When set, `old` and `new` are ignored."
+			}
+		],
+		"source": "src/lib/components/TextDiff.svelte"
 	},
 	{
 		"name": "Timeline",
