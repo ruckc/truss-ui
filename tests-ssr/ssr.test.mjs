@@ -247,6 +247,14 @@ describe('server output shape', () => {
 		assert.match(html, /row-1/);
 		assert.match(html, /row-7/);
 	});
+	test('DataTable renders group headers and detail rows on the server', () => {
+		const html = mk('DataTableGroup', { mode: 'header', detail: 'always', virtual: false, byFn: false, custom: false, count: 12 });
+		assert.match(html, /class="group[^"]*"/);
+		assert.match(html, /aria-expanded="true"/);
+		assert.match(html, /Oslo/);
+		assert.match(html, /notes for item-00/);
+		assert.match(mk('DataTableGroup', { mode: 'span', detail: 'expand', virtual: false, byFn: true, custom: false, count: 6 }), /data-gspan="first"/);
+	});
 	test('a file browser (Tree + DataTable with drag and drop) renders on the server; the dnd helpers are inert without a DOM', () => {
 		const html = mk('Dnd', {});
 		assert.match(html, /role="tree"/);
