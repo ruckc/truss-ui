@@ -38,7 +38,8 @@ describe.each([false, true])('fuzz wrap=%s', (wrap) => {
 			await settle(150);
 			expect(titles(), `round ${round} last=${last}`).toEqual(want(last));
 		}
-	});
+		// 25 rounds that each wait 150 ms or more add up to ~4.5 s, too close to the 5 s default on a slow CI runner
+	}, 30_000);
 });
 
 describe.each([false, true])('replica wrap=%s', (wrap) => {
