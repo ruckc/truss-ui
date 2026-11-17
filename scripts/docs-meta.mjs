@@ -13,7 +13,7 @@ export const CHAT = '@ruckc/truss-chat';
 /** [category, summary, package?, file?] */
 export const meta = {
 	// Actions
-	Button: ['Actions', 'Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.'],
+	Button: ['Actions', 'Filled, tonal, outlined, minimal and fab (a round, elevated, icon-only floating action button) buttons with intents, sizes, icons and a loading state. Renders a link when given an href.'],
 	ProviderButton: ['Actions', "A branded sign-in button (Google) that follows the provider's branding guidelines: light, dark, neutral and auto themes, rectangular or pill, icon-only, and a link or a button."],
 	ButtonGroup: ['Actions', 'Joins buttons into one segmented bar, horizontal or vertical.'],
 	SegmentedControl: ['Actions', 'A compact single-choice switch (radiogroup) with arrow-key navigation.'],
@@ -116,9 +116,11 @@ export const meta = {
 	Table: ['Data display', 'A static semantic table styled with tokens: caption, header columns with alignment, dense, striped, hover and border options, an optional sticky header, and horizontal scrolling on small screens. Rows are free-form; use DataTable for sorting, virtualization or a grid keyboard model.'],
 	ReorderList: ['Data display', 'A list of pickable rows (aria-current) that reorder with Alt+Up/Down, move buttons or a drag handle, announced in a live region. Controlled: apply onreorder(from, to) to your array. reorderable={false} makes a plain selectable list with description/meta text and per-row trailing actions (a conversation list).'],
 	ItemList: ['Data display', 'A list of rows that are links (or buttons, or static) with inline badges and tags, a meta line and trailing actions. The link is a stretched-link, so actions stay outside it and nothing interactive is nested; optional border, dense rows and an empty text.'],
-	Tag: ['Data display', 'A removable or clickable chip.'],
-	ToggleChip: ['Choice', 'A pill button with a pressed state (aria-pressed), for filters and toggles.'],
-	ChipGroup: ['Choice', 'A wrapping group of toggle chips: single or multi-select, with an optional empty state.'],
+	RelativeTime: ['Data display', 'A <time> showing "3 days ago" from Intl.RelativeTimeFormat, with the absolute localised time as its title. Hydration-safe: pass now, or the server and first client render show a stable UTC time until mounted; optional live refresh sized to the unit.'],
+	TextDiff: ['Data display', 'A lightweight word-level diff of two strings (or precomputed tokens) as ins and del elements, underlined and struck through so colour is never the only cue, with no editor dependency. diffWords is the exported pure helper.'],
+	Tag: ['Data display', 'A removable or clickable chip, by intent or any #rrggbb colour (tonal or outlined, with text kept at 4.5:1 in light and dark).'],
+	ToggleChip: ['Choice', 'A pill button with a pressed state (aria-pressed), for filters and toggles; the pressed colour is an intent or any #rrggbb colour.'],
+	ChipGroup: ['Choice', 'A wrapping group of toggle chips: single or multi-select, with an optional empty state and a group or per-option #rrggbb colour.'],
 	Badge: ['Data display', 'A small status pill with an intent colour, or a status word (failed, passed, running...) that picks the intent and is the label.'],
 	TypeGlyph: ['Data display', 'A data-type glyph in its type colour (string, number, boolean, datetime, geo, json, ref, vector, sensitive), alone or with its name; kindOfType and kindOfValue map raw type names and values. DataTable columns take dataType.'],
 	Avatar: ['Data display', 'An image or initials with a stable colour and optional status dot.'],

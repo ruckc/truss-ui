@@ -645,7 +645,7 @@
 		"name": "Button",
 		"package": "@ruckc/truss-ui",
 		"category": "Actions",
-		"summary": "Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.",
+		"summary": "Filled, tonal, outlined, minimal and fab (a round, elevated, icon-only floating action button) buttons with intents, sizes, icons and a loading state. Renders a link when given an href.",
 		"notes": "Called with the new state when a click toggles the button. Not called for programmatic changes to `pressed`.",
 		"extends": [
 			"HTMLAnchorAttributes",
@@ -654,13 +654,13 @@
 		"props": [
 			{
 				"name": "variant",
-				"type": "'filled' | 'tonal' | 'outlined' | 'minimal' | 'filled' | 'tonal' | 'outlined' | 'minimal'",
+				"type": "'filled' | 'tonal' | 'outlined' | 'minimal' | 'fab' | 'filled' | 'tonal' | 'outlined' | 'minimal' | 'fab'",
 				"required": false,
 				"default": "'filled'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visual style of the control."
+				"doc": "`fab` is a floating action button: round, lifted with the elevation tokens, icon-only (it needs an `icon` and an `aria-label`; children are not rendered) and sized by `size` like any button. It does not position itself: place it with your own CSS (`position: absolute; right: 16px; bottom: 16px` inside a positioned container, or `position: fixed` for the viewport)."
 			},
 			{
 				"name": "intent",
@@ -2446,18 +2446,18 @@
 		"name": "ChipGroup",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
-		"summary": "A wrapping group of toggle chips: single or multi-select, with an optional empty state.",
-		"notes": "Secondary text. Shown in a tooltip (`layout=\"inline\"`) or under the chip (`layout=\"list\"`); linked with `aria-describedby` either way.",
+		"summary": "A wrapping group of toggle chips: single or multi-select, with an optional empty state and a group or per-option #rrggbb colour.",
+		"notes": "A custom `#rrggbb` colour for this chip when pressed; wins over the group's `color`.",
 		"extends": [],
 		"props": [
 			{
 				"name": "options",
-				"type": "({ value: string; label: string; icon?: IconSource; description?: string; disabled?: boolean; })[]",
+				"type": "({ value: string; label: string; icon?: IconSource; description?: string; disabled?: boolean; color?: string; })[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Secondary text. Shown in a tooltip (`layout=\"inline\"`) or under the chip (`layout=\"list\"`); linked with `aria-describedby` either way."
+				"doc": "Secondary text. Shown in a tooltip (`layout=\"inline\"`) or under the chip (`layout=\"list\"`); linked with `aria-describedby` either way. A custom `#rrggbb` colour for this chip when pressed; wins over the group's `color`."
 			},
 			{
 				"name": "multiple",
@@ -2516,6 +2516,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "color",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A custom `#rrggbb` colour for the pressed chips; it overrides `intent`, and an option's own `color` overrides it. Text is chosen to read at 4.5:1."
 			},
 			{
 				"name": "check",
@@ -3676,7 +3685,7 @@
 		"name": "ToggleChip",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
-		"summary": "A pill button with a pressed state (aria-pressed), for filters and toggles.",
+		"summary": "A pill button with a pressed state (aria-pressed), for filters and toggles; the pressed colour is an intent or any #rrggbb colour.",
 		"notes": "",
 		"extends": [
 			"HTMLButtonAttributes"
@@ -3720,6 +3729,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Colour role of the pressed state."
+			},
+			{
+				"name": "color",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A custom colour as `#rrggbb` (or `#rgb`) for the pressed state; it overrides `intent`. The pressed chip is filled with it and its text is black or white, whichever reads at 4.5:1. Anything that is not a hex colour is ignored."
 			},
 			{
 				"name": "icon",
@@ -6147,7 +6165,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
 		"summary": "The header of an app page, usable on its own: an icon tile, a real heading, a subtitle, inline meta, right-aligned actions and a toolbar row; compact puts title, toolbar and actions on one truncating row. Reflows by container width.",
-		"notes": "The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges), right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body. It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element. The heading level defaults to 1: use 2 when the page sits under another h1. The inner padding follows the page body, so the title lines up with the content below: inside a `Page` the header's side padding is the body's (`--tr-space-4`, `--tr-space-3` on phones). `inset` changes it: `none` removes the padding (the header sits flush in a card or panel that pads itself), `sm` is `--tr-space-2`, `md` (the default) is the standard padding. For any other value set the CSS variable `--tr-page-header-pad` (a `padding` shorthand) on the header or an ancestor.",
+		"notes": "The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges), right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body. It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element. In `compact` mode with a `toolbar`, the title has priority: it keeps its natural width (at most `--tr-page-header-title-max`, default 60% of the row) and the toolbar region shrinks first, so a `<Toolbar overflow=\"menu\">` moves items into its menu before the title ellipsises. The title never shrinks below `titleMin` (default `12rem`). The heading level defaults to 1: use 2 when the page sits under another h1. The inner padding follows the page body, so the title lines up with the content below: inside a `Page` the header's side padding is the body's (`--tr-space-4`, `--tr-space-3` on phones). `inset` changes it: `none` removes the padding (the header sits flush in a card or panel that pads itself), `sm` is `--tr-space-2`, `md` (the default) is the standard padding. For any other value set the CSS variable `--tr-page-header-pad` (a `padding` shorthand) on the header or an ancestor.",
 		"extends": [],
 		"props": [
 			{
@@ -6186,6 +6204,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "One row: tile, title, toolbar and actions; no subtitle line."
+			},
+			{
+				"name": "titleMin",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`compact` with a `toolbar`: the narrowest the title may get (any CSS length, default `12rem`) before it is the title, not the toolbar, that gives way. Sets `--tr-page-header-title-min`."
 			},
 			{
 				"name": "inset",
@@ -6774,11 +6801,10 @@
 				"name": "size",
 				"type": "(number | string)",
 				"required": false,
-				"default": "50",
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Size of the pane named by `sizeFrom` (the first by default): a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it."
+				"doc": "Size of the pane named by `sizeFrom` (the first by default; unset, `defaultSize` or 50%): a number is a percentage (0-100); a string is `'280px'` or `'30%'`. The unit you give is the unit written back when you bind it."
 			},
 			{
 				"name": "sizeFrom",
@@ -6826,7 +6852,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Size that double-click restores (same units as `size`). Defaults to the size the pane had when it mounted, before any persisted value was applied."
+				"doc": "Size used when `size` is unset (and nothing persisted), and that double-click restores (same units as `size`). Defaults to the size the pane had when it mounted, before any persisted value was applied."
 			},
 			{
 				"name": "persist",
@@ -7758,7 +7784,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Resting heights, smallest first: px numbers or percentage strings (of the visible viewport minus the top safe area). The first is the peek."
+				"doc": "Resting heights, smallest first (at least one): px numbers or percentage strings (of the visible viewport minus the top safe area). The first is the peek."
 			},
 			{
 				"name": "height",
@@ -7812,7 +7838,7 @@
 			{
 				"name": "children",
 				"type": "Snippet",
-				"required": false,
+				"required": true,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
@@ -10236,6 +10262,66 @@
 		"source": "src/lib/components/ItemList.svelte"
 	},
 	{
+		"name": "RelativeTime",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A <time> showing \"3 days ago\" from Intl.RelativeTimeFormat, with the absolute localised time as its title. Hydration-safe: pass now, or the server and first client render show a stable UTC time until mounted; optional live refresh sized to the unit.",
+		"notes": "",
+		"extends": [
+			"HTMLTimeAttributes"
+		],
+		"props": [
+			{
+				"name": "value",
+				"type": "TimeValue",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The instant to describe: a `Date`, epoch ms or an ISO string. An invalid value renders an empty `<time>`."
+			},
+			{
+				"name": "now",
+				"type": "Date | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The reference time for \"ago\". Pass it for text that is identical on the server and in the browser (it is also the initial text when hydrating). Without `now`, the server and the first client render show the absolute time in UTC, and the relative text replaces it once mounted."
+			},
+			{
+				"name": "locale",
+				"type": "string | string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A BCP 47 locale for the relative text and the title. Defaults to the browser's (after mount); the stable server text uses `en-US` when unset."
+			},
+			{
+				"name": "numeric",
+				"type": "'auto' | 'always'",
+				"required": false,
+				"default": "'auto'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`auto` (default) says \"yesterday\"; `always` says \"1 day ago\"."
+			},
+			{
+				"name": "live",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Re-render on a timer sized to the unit (every second, 30 seconds, minute, then hour) and stop on unmount. With `now`, the clock takes over from it after mount."
+			}
+		],
+		"source": "src/lib/components/RelativeTime.svelte"
+	},
+	{
 		"name": "ReorderList",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
@@ -10530,7 +10616,7 @@
 		"name": "Tag",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
-		"summary": "A removable or clickable chip.",
+		"summary": "A removable or clickable chip, by intent or any #rrggbb colour (tonal or outlined, with text kept at 4.5:1 in light and dark).",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -10553,6 +10639,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Visual style of the control."
+			},
+			{
+				"name": "color",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A custom colour as `#rrggbb` (or `#rgb`); it overrides `intent`. Tonal gets a tint of it, outlined a border in it, and the text is adjusted to read at 4.5:1 in light and dark themes. Anything that is not a hex colour is ignored. Set through inline CSS variables, so it renders on the server."
 			},
 			{
 				"name": "icon",
@@ -10621,6 +10716,46 @@
 			}
 		],
 		"source": "src/lib/components/Tag.svelte"
+	},
+	{
+		"name": "TextDiff",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A lightweight word-level diff of two strings (or precomputed tokens) as ins and del elements, underlined and struck through so colour is never the only cue, with no editor dependency. diffWords is the exported pure helper.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "old",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The original text."
+			},
+			{
+				"name": "new",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The changed text. A word-level diff of `old` and `new` is computed with `diffWords`."
+			},
+			{
+				"name": "tokens",
+				"type": "DiffToken[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A precomputed diff (from a server or your own algorithm). When set, `old` and `new` are ignored."
+			}
+		],
+		"source": "src/lib/components/TextDiff.svelte"
 	},
 	{
 		"name": "Timeline",

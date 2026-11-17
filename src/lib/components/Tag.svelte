@@ -2,11 +2,13 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
+	import { chipHex, chipStyle } from '../chipcolor.js';
 	import type { Intent, IconSource } from '../types.js';
 
 	let {
 		intent = 'neutral',
 		variant = 'tonal',
+		color,
 		icon,
 		iconSnippet,
 		size = 'md',
@@ -19,6 +21,11 @@
 	}: Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'onclick'> & {
 		intent?: Intent;
 		variant?: 'tonal' | 'outlined';
+		/**
+		 * A custom colour as `#rrggbb` (or `#rgb`); it overrides `intent`. Tonal gets a tint of it, outlined a border in it, and the text is
+		 * adjusted to read at 4.5:1 in light and dark themes. Anything that is not a hex colour is ignored. Set through inline CSS variables, so it renders on the server.
+		 */
+		color?: string;
 		/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. */
 		icon?: IconSource;
 		/** Custom leading content (e.g. your own `<svg>`); wins over `icon`. */
@@ -34,7 +41,7 @@
 	} = $props();
 </script>
 
-<span {...rest} class="tag {klass}" data-intent={intent} data-variant={variant} data-size={size}>
+<span {...rest} class="tag {klass}" data-intent={intent} data-variant={variant} data-size={size} data-color={chipHex(color) ? '' : undefined} style={chipStyle(color, rest.style)}>
 	{#snippet inner()}{#if iconSnippet}<Icon name={iconSnippet} />{:else if icon}<Icon name={icon} />{/if}<span class="t">{@render children()}</span>{/snippet}
 	{#if onclick}<button type="button" class="main" {onclick}>{@render inner()}</button>{:else}{@render inner()}{/if}
 	{#if onremove}
@@ -51,6 +58,7 @@
 	.tag[data-intent='success'] { --c: var(--tr-success); --ct: var(--tr-success); --cc: var(--tr-success-container); --on: var(--tr-on-success-container); }
 	.tag[data-intent='warning'] { --c: var(--tr-warning); --ct: var(--tr-warning); --cc: var(--tr-warning-container); --on: var(--tr-on-warning-container); }
 	.tag[data-intent='danger'] { --c: var(--tr-danger); --ct: var(--tr-danger); --cc: var(--tr-danger-container); --on: var(--tr-on-danger-container); }
+	.tag[data-color] { --c: var(--chip-c); --ct: var(--chip-ot); --cc: var(--chip-tint); --on: var(--chip-text); }
 	.tag[data-variant='outlined'] { background: transparent; box-shadow: inset 0 0 0 1px var(--c); color: var(--ct); }
 	.main { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 	.tag:has(.main:hover) { background: color-mix(in srgb, var(--on) 10%, var(--cc)); }

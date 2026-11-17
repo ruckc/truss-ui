@@ -963,3 +963,73 @@ describe('Toolbar overflow on the server (#218)', () => {
 		assert.match(mk('Toolbar', { overflow: 'menu', orientation: 'vertical' }), /data-overflow="wrap"/);
 	});
 });
+
+describe('custom chip colours (#224)', () => {
+	test('Tag, ToggleChip and ChipGroup render the colour as inline variables on the server', () => {
+		const tag = mk('Tag', { color: '#e11d48' });
+		assert.match(tag, /<span[^>]*data-color[^>]*style="--chip-c:#e11d48;--chip-tint:light-dark\(#[0-9a-f]{6},#[0-9a-f]{6}\)/);
+		assert.match(mk('ToggleChip', { color: '#0ea5e9', pressed: true }), /<button[^>]*data-color[^>]*style="--chip-c:#0ea5e9;[^"]*--chip-on:#000000/);
+		const group = mk('ChipGroup', { color: '#7c3aed', optionColor: '#e11d48' });
+		assert.match(group, /--chip-c:#e11d48/);
+		assert.match(group, /--chip-c:#7c3aed/);
+		assertSane(tag, 'Tag colour');
+	});
+	test('anything that is not a hex colour renders no style and no data-color', () => {
+		for (const color of ['red', 'url(x)', '#fff;background:red', '#12']) {
+			const html = mk('Tag', { color });
+			assert.doesNotMatch(html, /data-color|--chip-/);
+		}
+	});
+});
+
+describe('Button variant fab (#224)', () => {
+	test('renders a round icon-only button without its children and keeps the accessible name', () => {
+		const html = mk('Button', { variant: 'fab', icon: true, label: false, href: false, count: 'none', anchor: 'none' });
+		assert.match(html, /<button[^>]*data-variant="fab"[^>]*data-icon-only="true"/);
+		assert.match(html, /aria-label="Action"/);
+		const withKids = mk('Button', { variant: 'fab', icon: true, label: true, href: false, count: 'none', anchor: 'none' });
+		assert.doesNotMatch(withKids, /class="label"/);
+		assertSane(html, 'fab');
+	});
+});
+
+describe('RelativeTime and TextDiff (#224)', () => {
+	const T = Date.UTC(2026, 10, 14, 9, 30), NOW = Date.UTC(2026, 10, 17, 9, 30);
+	test('with now, the server renders the relative text, datetime and a stable UTC title', () => {
+		const html = ssr(K.RelativeTime, { value: T, now: NOW, locale: 'en-US' }).body;
+		assert.match(html, /<time[^>]*title="Nov 14, 2026, 09:30 AM UTC"[^>]*datetime="2026-11-14T09:30:00\.000Z"[^>]*>3 days ago<\/time>/);
+		assertSane(html, 'RelativeTime');
+	});
+	test('without now, the server text is the stable absolute time and does not depend on the clock', () => {
+		const realNow = Date.now;
+		try {
+			Date.now = () => NOW;
+			const a = ssr(K.RelativeTime, { value: T }).body;
+			Date.now = () => NOW + 365 * 86400_000;
+			const b = ssr(K.RelativeTime, { value: T }).body;
+			assert.equal(a, b);
+			assert.match(a, />Nov 14, 2026, 09:30 AM UTC<\/time>/);
+			assert.match(a, /title="Nov 14, 2026, 09:30 AM UTC"/);
+		} finally {
+			Date.now = realNow;
+		}
+	});
+	test('live does not start a timer on the server, and an invalid value renders an empty time', () => {
+		assert.match(ssr(K.RelativeTime, { value: T, now: NOW, live: true, locale: 'en-US' }).body, />3 days ago</);
+		const bad = ssr(K.RelativeTime, { value: 'nope' }).body;
+		assert.doesNotMatch(bad, /datetime|title/);
+	});
+	test('TextDiff renders ins and del with hidden cues and escapes text', () => {
+		const html = ssr(K.TextDiff, { old: 'a <b>x</b> c', new: 'a y c' }).body;
+		assert.match(html, /<del[^>]*>&lt;b>x&lt;\/b><\/del>/);
+		assert.match(html, /<ins[^>]*>y<\/ins>/);
+		assert.match(html, /tr-visually-hidden[^>]*> deleted: /);
+		assert.match(html, /tr-visually-hidden[^>]*> inserted: /);
+		assertSane(html, 'TextDiff');
+		assert.match(ssr(K.TextDiff, { tokens: [{ type: 'ins', text: 'z' }] }).body, /<ins[^>]*>z<\/ins>/);
+	});
+	test('diffWords is exported', () => {
+		assert.deepEqual(K.diffWords('a b', 'a c'), [{ type: 'eq', text: 'a ' }, { type: 'del', text: 'b' }, { type: 'ins', text: 'c' }]);
+		assert.equal(K.relativeTime(T, { now: NOW, locale: 'en-US' }), '3 days ago');
+	});
+});

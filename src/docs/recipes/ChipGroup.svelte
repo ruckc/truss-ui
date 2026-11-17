@@ -28,6 +28,16 @@
 </div>
 <pre><code>{code}</code></pre>
 
+<h2>Recipe: colours</h2>
+<p>
+	<code>color="#rrggbb"</code> on the group colours every pressed chip; an option's own <code>color</code> wins. Text stays at 4.5:1 (see the Tag recipe).
+</p>
+<div class="demo">
+	<ChipGroup multiple label="Labels" value={['bug', 'ui']} options={[{ value: 'bug', label: 'Bug', color: '#e11d48' }, { value: 'ui', label: 'UI', color: '#7c3aed' }, { value: 'docs', label: 'Docs' }]} color="#0ea5e9" />
+</div>
+<pre><code>{`<ChipGroup multiple label="Labels" bind:value color="#0ea5e9"
+  options={[{ value: 'bug', label: 'Bug', color: '#e11d48' }, { value: 'docs', label: 'Docs' }]} />`}</code></pre>
+
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 </style>

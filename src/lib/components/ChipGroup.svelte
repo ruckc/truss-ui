@@ -13,6 +13,8 @@
 		/** Secondary text. Shown in a tooltip (`layout="inline"`) or under the chip (`layout="list"`); linked with `aria-describedby` either way. */
 		description?: string;
 		disabled?: boolean;
+		/** A custom `#rrggbb` colour for this chip when pressed; wins over the group's `color`. */
+		color?: string;
 	};
 
 	let {
@@ -23,6 +25,7 @@
 		label = 'Options',
 		size = 'md',
 		intent = 'primary',
+		color,
 		check = false,
 		layout = 'inline',
 		onchange,
@@ -40,6 +43,8 @@
 		label?: string;
 		size?: 'sm' | 'md';
 		intent?: Intent;
+		/** A custom `#rrggbb` colour for the pressed chips; it overrides `intent`, and an option's own `color` overrides it. Text is chosen to read at 4.5:1. */
+		color?: string;
 		/** Show a check mark on pressed chips. */
 		check?: boolean;
 		/** `inline` wraps the chips in a row (descriptions appear in a tooltip); `list` stacks them and shows each description under its chip. */
@@ -108,7 +113,7 @@
 
 {#snippet chip(o: ChipOption)}
 	<!-- function binding: the chip always reads the group's state, so a refused toggle (last chip, !allowEmpty) snaps back -->
-	<ToggleChip bind:pressed={() => selected.includes(o.value), (p) => set(o.value, p)} {size} {intent} {check} icon={o.icon} disabled={o.disabled} data-v={o.value} aria-describedby={o.description ? descId(o.value) : undefined}>{o.label}</ToggleChip>
+	<ToggleChip bind:pressed={() => selected.includes(o.value), (p) => set(o.value, p)} {size} {intent} color={o.color ?? color} {check} icon={o.icon} disabled={o.disabled} data-v={o.value} aria-describedby={o.description ? descId(o.value) : undefined}>{o.label}</ToggleChip>
 {/snippet}
 
 <div {...rest} class={rootClass} role="group" aria-label={label} data-layout={layout}>
