@@ -955,3 +955,21 @@ describe('Toolbar overflow on the server (#218)', () => {
 		assert.match(mk('Toolbar', { overflow: 'menu', orientation: 'vertical' }), /data-overflow="wrap"/);
 	});
 });
+
+describe('custom chip colours (#224)', () => {
+	test('Tag, ToggleChip and ChipGroup render the colour as inline variables on the server', () => {
+		const tag = mk('Tag', { color: '#e11d48' });
+		assert.match(tag, /<span[^>]*data-color[^>]*style="--chip-c:#e11d48; --chip-tint: light-dark\(#[0-9a-f]{6},#[0-9a-f]{6}\)/);
+		assert.match(mk('ToggleChip', { color: '#0ea5e9', pressed: true }), /<button[^>]*data-color[^>]*style="--chip-c:#0ea5e9;[^"]*--chip-on:#000000/);
+		const group = mk('ChipGroup', { color: '#7c3aed', optionColor: '#e11d48' });
+		assert.match(group, /--chip-c:#e11d48/);
+		assert.match(group, /--chip-c:#7c3aed/);
+		assertSane(tag, 'Tag colour');
+	});
+	test('anything that is not a hex colour renders no style and no data-color', () => {
+		for (const color of ['red', 'url(x)', '#fff;background:red', '#12']) {
+			const html = mk('Tag', { color });
+			assert.doesNotMatch(html, /data-color|--chip-/);
+		}
+	});
+});

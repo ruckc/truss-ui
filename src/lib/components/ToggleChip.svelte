@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
+	import { chipHex, chipStyle } from '../chipcolor.js';
 	import type { Intent, IconSource } from '../types.js';
 
 	let {
@@ -9,6 +10,7 @@
 		onchange,
 		size = 'md',
 		intent = 'primary',
+		color,
 		icon,
 		check = false,
 		disabled = false,
@@ -22,6 +24,8 @@
 		size?: 'sm' | 'md';
 		/** Colour role of the pressed state. */
 		intent?: Intent;
+		/** A custom colour as `#rrggbb` (or `#rgb`) for the pressed state; it overrides `intent`. The pressed chip is filled with it and its text is black or white, whichever reads at 4.5:1. Anything that is not a hex colour is ignored. */
+		color?: string;
 		/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. */
 		icon?: IconSource;
 		/** Shows a check mark while pressed (replaces `icon`). */
@@ -35,7 +39,7 @@
 	}
 </script>
 
-<button {...rest} type="button" class="chip {klass}" aria-pressed={pressed} data-intent={intent} data-size={size} {disabled} onclick={toggle}>
+<button {...rest} type="button" class="chip {klass}" aria-pressed={pressed} data-intent={intent} data-size={size} data-color={chipHex(color) ? '' : undefined} style={chipStyle(color, rest.style)} {disabled} onclick={toggle}>
 	{#if check && pressed}<Icon name="tick" />{:else if icon}<Icon name={icon} />{/if}
 	{#if children}<span class="t">{@render children()}</span>{/if}
 </button>
@@ -57,6 +61,7 @@
 	.chip[data-intent='success'] { --cc: var(--tr-success-container); --on: var(--tr-on-success-container); }
 	.chip[data-intent='warning'] { --cc: var(--tr-warning-container); --on: var(--tr-on-warning-container); }
 	.chip[data-intent='danger'] { --cc: var(--tr-danger-container); --on: var(--tr-on-danger-container); }
+	.chip[data-color] { --cc: var(--chip-c); --on: var(--chip-on); }
 	.chip:hover:not(:disabled) { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
 	.chip[aria-pressed='true'] { background: var(--cc); color: var(--on); border-color: transparent; }
 	.chip[aria-pressed='true']:hover:not(:disabled) { background: color-mix(in srgb, var(--on) 10%, var(--cc)); color: var(--on); }
