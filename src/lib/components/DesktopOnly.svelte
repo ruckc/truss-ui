@@ -38,8 +38,13 @@
 		shareAttrs?: Omit<HTMLButtonAttributes, 'children'>;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'title'> = $props();
 
-	// unset `when`: decided by the device store once it has read the browser; until then neither the gate nor the children
-	const closed = $derived(when ?? (device.settled ? device.compactEditing : undefined));
+	// Set in an effect, so the first client render (which may be a hydration) never reads the device store: the store can already
+	// be settled by then (a page that awaited data first), and the server rendered it unsettled, which would mismatch.
+	let mounted = $state(false);
+	$effect(() => { mounted = true; });
+
+	// unset `when`: decided by the device store once it has read the browser and the component has mounted; until then neither the gate nor the children
+	const closed = $derived(when ?? (mounted && device.settled ? device.compactEditing : undefined));
 
 	// the children only once the device is known to be supported: neither the gate nor the children before that
 	const shown = $derived(closed === false ? children : undefined);
