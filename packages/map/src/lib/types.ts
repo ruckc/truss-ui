@@ -9,6 +9,12 @@ export type MapMarker = {
 	label?: string;
 	description?: string;
 	kind?: MarkerKind;
+	/** Draw a pie instead of the dot: one colour is a filled circle, two to six are equal slices from 12 o'clock, clockwise. Any CSS colour. */
+	colors?: string[];
+	/** Pie radius in px. Default 7. */
+	radius?: number;
+	/** Pie outline. Default black, 1px. */
+	stroke?: { color: string; width: number };
 };
 
 /**
@@ -16,6 +22,9 @@ export type MapMarker = {
  * `{ osm: true }` for OSM tiles with your own `attribution` and/or `maxZoom`.
  */
 export type Basemap = 'osm' | 'none' | { url: string; attribution?: string; maxZoom?: number } | { osm: true; attribution?: string; maxZoom?: number };
+
+/** What `onviewchange` receives, and what `bind:extent` holds: the view after the map moved. */
+export type MapViewChange = { center: [number, number]; zoom: number; extent: [number, number, number, number] };
 
 export type MapSelection =
 	| { type: 'marker'; marker: MapMarker }

@@ -3,9 +3,9 @@
 	import { Button } from '@ruckc/truss-ui';
 	import 'ol/ol.css';
 	import type OLMap from 'ol/Map.js';
-	import type { Basemap, FitOptions, FitTarget, MapApi, MapFeatureInfo, MapMarker, MapSelection, MapViewState } from './types.js';
+	import type { Basemap, FitOptions, FitTarget, MapApi, MapFeatureInfo, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
 	import {
-		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, addStat, autoMode, clusterProps, clusterRadius, compactCount, compileCluster, compileStyle, cssGradient, featureTitle,
+		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, drawPie, pieKey, pieStroke, addStat, autoMode, clusterProps, clusterRadius, compactCount, compileCluster, compileStyle, cssGradient, featureTitle,
 		isLight, lonLatExtent, newStat, numbersOf, popupEntries, propertyStyle, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
 		type ClusterInfo, type ClusterStyle, type Compiled, type CompiledCluster, type FeatureStyle, type HeatmapOptions, type LegendInfo, type MapStyle, type Palettes, type PointStore, type PointsInput, type PointsMode, type Props
 	} from './util.js';
@@ -35,11 +35,13 @@
 		featureTooltip,
 		legend = false,
 		selected = $bindable(),
+		extent = $bindable(),
 		height = 420,
 		fitOnLoad = true,
 		popup,
 		toolbar,
 		onselect,
+		onviewchange,
 		onready
 	}: {
 		/** [lon, lat] */
@@ -106,6 +108,8 @@
 		featureStyle?: (properties: Props, feature: { id: string | number | undefined; type: string }) => FeatureStyle | undefined;
 		/** Id of the selected marker, GeoJSON feature (its `id`, `properties.id`, or `geo:<n>`) or point. Bindable; set it to select, `undefined` to clear. */
 		selected?: string;
+		/** The visible lon/lat extent `[west, south, east, north]`, updated whenever the map moves. Bindable, read-only output: setting it does nothing. */
+		extent?: [number, number, number, number];
 		/** Map height: px, or any CSS length. Default 420. */
 		height?: number | string;
 		/** Fit the view to markers/features/points on first load (once the container has a size). */
@@ -125,6 +129,8 @@
 		/** Extra controls appended to the toolbar. */
 		toolbar?: Snippet;
 		onselect?: (s: MapSelection | null) => void;
+		/** Fired when the map has moved (`moveend`) and once after the initial load and fit: the centre `[lon, lat]`, zoom and visible extent `[west, south, east, north]`. Not fired for a move that changed nothing. */
+		onviewchange?: (v: MapViewChange) => void;
 		/** Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`). */
 		onready?: (api: MapApi) => void;
 	} = $props();
@@ -166,7 +172,7 @@
 			const [
 				{ default: OLMap }, { default: View }, { default: TileLayer }, { default: VectorLayer }, { default: VectorSource },
 				{ default: OSM }, { default: XYZ }, { default: Overlay }, { default: Feature }, { default: Point }, { default: GeoJSON },
-				{ Style, Circle: CircleStyle, Fill, Stroke, Text }, { fromLonLat, toLonLat, transformExtent }, { default: Attribution }, { default: ScaleLine },
+				{ Style, Circle: CircleStyle, Fill, Stroke, Text, Icon }, { fromLonLat, toLonLat, transformExtent }, { default: Attribution }, { default: ScaleLine },
 				{ default: Graticule }, { createEmpty, extend, isEmpty, boundingExtent, getCenter, intersects }, { default: Cluster }, { default: Heatmap }
 			] = await Promise.all([
 				import('ol/Map.js'), import('ol/View.js'), import('ol/layer/Tile.js'), import('ol/layer/Vector.js'), import('ol/source/Vector.js'),
@@ -238,9 +244,35 @@
 				return v === undefined || v === null || v === '' ? undefined : String(v);
 			};
 
+			/** Pie icons by colours, radius and outline: one canvas per distinct look, however many features share it. */
+			const pies = new Map<string, any>();
+			const pieIcon = (colors: string[], radius: number, stroke: ReturnType<typeof pieStroke>) => {
+				const key = pieKey(colors, radius, stroke);
+				let ic = pies.get(key);
+				if (!ic) {
+					const ratio = Math.ceil(window.devicePixelRatio);
+					const cv = drawPie(colors, radius, stroke, ratio);
+					pies.set(key, ic = new Icon({ img: cv, scale: 1 / ratio }));
+				}
+				return ic;
+			};
+			/** The selected pie: a primary ring and halo around it, beneath the pie. */
+			const pieRing = (r: number) => new Style({ image: new CircleStyle({ radius: r + 6, fill: new Fill({ color: rgba(T.primary, 0.25) }), stroke: new Stroke({ color: T.primary, width: 2.5 }) }) });
+
 			const markerStyle = (f: any) => {
 				const on = f.getId() === selected;
 				const c = tone(f.get('kind'));
+				const colors: string[] | undefined = f.get('colors');
+				if (colors?.length) {
+					const r = f.get('radius') ?? 7;
+					return [
+						...(on ? [pieRing(r)] : []),
+						new Style({
+							image: pieIcon(colors, r, pieStroke(f.get('stroke'))),
+							text: f.get('label') ? new Text({ text: f.get('label'), offsetY: r + 11, font: '600 12px Inter Variable, system-ui, sans-serif', fill: new Fill({ color: T['on-surface'] }), stroke: new Stroke({ color: T.surface, width: 3 }) }) : undefined
+						})
+					];
+				}
 				return [
 					...(on ? [new Style({ image: new CircleStyle({ radius: 14, fill: new Fill({ color: rgba(c, 0.25) }) }) })] : []),
 					new Style({
@@ -265,16 +297,21 @@
 				const o: FeatureStyle = { ...propertyStyle(p), ...featureStyle?.(p, { id: f.getId(), type: t }) };
 				const base = compiled.color?.(p) ?? tone(f.get('kind'));
 				const fillC = o.fill ?? base, op = o.opacity ?? compiled.opacity, on = isSel(f);
+				const strokeC = typeof o.stroke === 'object' ? o.stroke.color : o.stroke, strokeW = typeof o.stroke === 'object' ? o.stroke.width : undefined;
 				if (t === 'Point' || t === 'MultiPoint') {
 					const r = o.radius ?? compiled.size?.(p) ?? 5;
+					if (o.colors?.length) {
+						const pie = new Style({ image: pieIcon(o.colors, r, pieStroke(o.stroke, o.strokeWidth)), text: labelText(o.label, r + 12) });
+						return on ? [pieRing(r), pie] : pie;
+					}
 					const dot = new Style({
-						image: new CircleStyle({ radius: on ? r + 2 : r, fill: new Fill({ color: op === undefined ? fillC : rgba(fillC, op) }), stroke: new Stroke({ color: o.stroke ?? T.surface, width: o.strokeWidth ?? 1.5 }) }),
+						image: new CircleStyle({ radius: on ? r + 2 : r, fill: new Fill({ color: op === undefined ? fillC : rgba(fillC, op) }), stroke: new Stroke({ color: strokeC ?? T.surface, width: o.strokeWidth ?? strokeW ?? 1.5 }) }),
 						text: labelText(o.label, r + 12)
 					});
 					return on ? [new Style({ image: new CircleStyle({ radius: r + 8, fill: new Fill({ color: rgba(fillC, 0.25) }) }) }), dot] : dot;
 				}
 				return new Style({
-					stroke: new Stroke({ color: o.stroke ?? base, width: (o.strokeWidth ?? 2.5) + (on ? 1.5 : 0), lineCap: 'round', lineJoin: 'round' }),
+					stroke: new Stroke({ color: strokeC ?? base, width: (o.strokeWidth ?? strokeW ?? 2.5) + (on ? 1.5 : 0), lineCap: 'round', lineJoin: 'round' }),
 					fill: new Fill({ color: rgba(fillC, Math.min(1, (op ?? 0.14) + (on ? 0.14 : 0))) }),
 					text: labelText(o.label, 0)
 				});
@@ -357,6 +394,16 @@
 				heatSrc.clear(true);
 				heatSrc.addFeatures(cells.map((c) => new Feature({ geometry: new Point([c.x, c.y]), w: c.weight / peak })));
 			};
+			let lastView = '';
+			/** Tell the consumer where the map is now, unless it is where we last said. */
+			const emitView = () => {
+				const v = ctl!.getView() as MapViewChange;
+				const key = `${v.center}|${v.zoom}|${v.extent}`;
+				if (key === lastView) return;
+				lastView = key;
+				extent = v.extent;
+				onviewchange?.(v);
+			};
 			const refreshView = () => { if (mode === 'heatmap') refreshHeat(); else if (mode === 'cluster' && store.n > NATIVE_CLUSTER_MAX) refreshAgg(); };
 			const heatGradient = () => {
 				const s = heatmap?.gradient ?? P.sequential.slice(1);
@@ -382,7 +429,7 @@
 				markers() {
 					markerSrc.clear();
 					markerSrc.addFeatures(markers.filter((m) => validLonLat(m.lon, m.lat)).map((m) => {
-						const f = new Feature({ geometry: new Point(fromLonLat([m.lon, m.lat])), label: m.label, kind: m.kind });
+						const f = new Feature({ geometry: new Point(fromLonLat([m.lon, m.lat])), label: m.label, kind: m.kind, colors: m.colors, radius: m.radius, stroke: m.stroke });
 						f.setId(m.id);
 						return f;
 					}));
@@ -485,6 +532,7 @@
 				zoom = Number((view.getZoom() ?? 0).toFixed(2));
 				seenC = [center[0], center[1]]; seenZ = zoom;
 				refreshView();
+				emitView();
 			});
 			/** Select a feature (marker, GeoJSON feature or point) as a click or the keyboard would; `at` anchors the popup for shapes. */
 			const choose = (f: any, at?: number[]) => {
@@ -562,6 +610,7 @@
 			sync.base(); sync.markers(); sync.geo(); sync.points();
 			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; ctl.fit(undefined, { duration: 0 }); }
 			ready = true;
+			emitView();
 			onready?.({ map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize });
 
 			dispose = () => {
