@@ -239,18 +239,70 @@ export function compileStyle(style: MapStyle | undefined, rows: Iterable<Props>,
 	return out;
 }
 
+/** The outline of a pie marker. Default: black, 1px. */
+export type PieStroke = { color: string; width: number };
+
+export const PIE_MAX = 6;
+
+/** The pie outline `stroke` describes (a colour string, an object, or nothing for the default), width falling back to `width` then 1. */
+export function pieStroke(stroke: string | Partial<PieStroke> | undefined, width?: number): PieStroke {
+	if (stroke && typeof stroke === 'object') return { color: stroke.color ?? '#000000', width: stroke.width ?? width ?? 1 };
+	return { color: stroke || '#000000', width: width ?? 1 };
+}
+
+/** The cache key of a pie icon: its (at most six) colours, radius and outline. */
+export function pieKey(colors: string[], radius: number, stroke: PieStroke): string {
+	return `${colors.slice(0, PIE_MAX).join(',')}|${radius}|${stroke.color}|${stroke.width}`;
+}
+
+/**
+ * Draw a pie marker to a canvas: `colors` (1 to 6) as equal slices from 12 o'clock, clockwise, outlined by `stroke`.
+ * The canvas is `ratio` times larger than the marker's CSS size (`2 * radius + stroke width + 2` px square); the marker is centred.
+ */
+export function drawPie(colors: string[], radius: number, stroke: PieStroke, ratio = 1, doc: Document = document): HTMLCanvasElement {
+	const cols = colors.slice(0, PIE_MAX);
+	const size = Math.ceil(2 * radius + stroke.width + 2);
+	const cv = doc.createElement('canvas');
+	cv.width = cv.height = Math.ceil(size * ratio);
+	const g = cv.getContext('2d')!;
+	g.scale(ratio, ratio);
+	const c = size / 2;
+	g.lineJoin = 'round';
+	g.strokeStyle = stroke.color;
+	g.lineWidth = stroke.width;
+	if (cols.length === 1) {
+		g.beginPath(); g.arc(c, c, radius, 0, Math.PI * 2);
+		g.fillStyle = cols[0]; g.fill();
+		if (stroke.width > 0) g.stroke();
+		return cv;
+	}
+	const step = (Math.PI * 2) / cols.length;
+	cols.forEach((col, i) => {
+		const a0 = -Math.PI / 2 + i * step;
+		g.beginPath(); g.moveTo(c, c); g.arc(c, c, radius, a0, a0 + step); g.closePath();
+		g.fillStyle = col; g.fill();
+		if (stroke.width > 0) g.stroke();
+	});
+	return cv;
+}
+
 /** Per-feature drawing overrides. Any field left out keeps the feature's default (or data-driven) look. */
 export type FeatureStyle = {
 	/** Fill colour of polygons and points. */
 	fill?: string;
 	/** Fill opacity 0 to 1. */
 	opacity?: number;
-	/** Outline / line colour. */
-	stroke?: string;
+	/** Outline / line colour. For a pie (`colors`) the outline as `{ color, width }`; a plain colour string works there too. */
+	stroke?: string | PieStroke;
 	/** Outline / line width in px. */
 	strokeWidth?: number;
 	/** Point radius in px. */
 	radius?: number;
+	/**
+	 * Points only: draw a pie marker instead of a dot. One colour is a filled circle; two to six (extra ones are ignored) are equal slices
+	 * starting at 12 o'clock and running clockwise. Any CSS colour, e.g. hex strings straight from your data. Wins over `fill`.
+	 */
+	colors?: string[];
 	/** Text drawn next to the feature. */
 	label?: string;
 };

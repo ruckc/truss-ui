@@ -47,7 +47,7 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | --- | --- |
 | `center` (bindable), `zoom` (bindable), `minZoom`, `maxZoom` | The view. `center` is `[lon, lat]`; zoom limits default to 1 and 19. |
 | `basemap` | `'osm'`, `'none'` (themed graticule, works offline), `{ url, attribution?, maxZoom? }` or `{ osm: true, attribution?, maxZoom? }`. |
-| `markers` | `{ id, lon, lat, label?, description?, kind? }[]`. Invalid coordinates are skipped. |
+| `markers` | `{ id, lon, lat, label?, description?, kind?, colors?, radius?, stroke? }[]`. Invalid coordinates are skipped. |
 | `geojson` | A GeoJSON Feature or FeatureCollection. |
 | `points` | A large point set: `{ lon, lat, ...properties }[]` or a GeoJSON FeatureCollection of points. |
 | `pointsMode` | `'auto'` (points up to 2,000, clusters beyond), `'points'`, `'cluster'`, `'heatmap'`. |
@@ -56,13 +56,28 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `declutter`, `labelMinZoom` | Labels on their own decluttered layer (the points always show); labels only from a zoom level. |
 | `tooltip`, `featureTooltip` | Hover tooltip for points and features: `true` (the name), a `(feature) => string` formatter, or a snippet. A `role="tooltip"` the map points `aria-describedby` at; `Escape` hides it. |
 | `idBy` | Stable ids for points and GeoJSON features: a property name or `(properties, index) => id`, instead of `pt:n` / `geo:n`. |
-| `featureStyle` | Per-feature GeoJSON styling by function. Features may also carry `style` / simplestyle properties. |
+| `featureStyle` | Per-feature styling by function (`fill`, `opacity`, `stroke`, `strokeWidth`, `radius`, `label`, `colors`). Features may also carry `style` / simplestyle properties. `colors: string[]` draws a pie marker, see below. |
+| `onviewchange`, `extent` (bindable) | `onviewchange({ center, zoom, extent })` fires on `moveend` and once after the initial load and fit; `extent` is `[west, south, east, north]`. `bind:extent` is a read-only output. Neither fires when the view did not change, so applying `center`/`zoom` does not loop. |
 | `selected` (bindable), `onselect` | Selection of a marker, GeoJSON feature or point, by click or keyboard. `onselect` and `featurePopup` receive the `geometryType` (`Point`, `Polygon`, ...). |
 | `popup`, `featurePopup`, `toolbar` | Snippets: marker popup body, feature popup body, extra toolbar controls. |
 | `fitOnLoad`, `fitOnDataChange`, `refitOnResize` | When the view fits the data. `center` and `zoom` are applied only when you change them, so their defaults never undo a fit. |
 | `height`, `onready` | Map height; `onready(api)` receives `{ map, fit, setView, getView, updateSize }`. |
 
 Methods (via `bind:this`): `fit(target?, { padding, duration, maxZoom })`, `setView({ center, zoom, duration })`, `getView()`, `updateSize()`.
+
+### Pie markers
+
+`featureStyle` may return `{ colors, radius?, stroke?: { color, width } }` for a point. One colour is a filled circle; two to six are equal slices from 12 o'clock, clockwise (more than six are ignored); colours are any CSS colours, so hex strings from your data work. The outline defaults to black, 1px. Icons are drawn once to a canvas and cached by colours, radius and outline. A selected pie keeps its slices and gains a ring. `markers` accept `colors`, `radius` and `stroke` directly.
+
+Supported: `geojson` points, `markers`, `points` in `'points'` mode, and the single points in `'cluster'` mode (OpenLayers clustering and the viewport grid above 20,000 points). Not applicable: clusters, which keep their count styling (`clusterStyle`), and the heatmap. Pies are bitmap icons, so favour clusters for very large sets.
+
+```svelte
+<Map {points} pointsMode="points" idBy="code" featureStyle={(p) => ({ colors: p.status.map((s) => COLORS[s]), radius: 9 })} />
+```
+
+### Basemap and selection
+
+`basemap={{ url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' }}` creates an XYZ source with that template. Changing `basemap` at runtime swaps only the tile layer: the map instance and the view are kept. A click on empty map clears the selection and calls `onselect(null)`.
 
 ### Large point sets
 
