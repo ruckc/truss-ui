@@ -1,3 +1,13 @@
+## [1.38.0](https://github.com/ruckc/truss-ui/compare/v1.37.2...v1.38.0) (2026-11-17)
+
+### Features
+
+* **button:** variant="fab", a round elevated icon-only floating action button ([9f6d34c](https://github.com/ruckc/truss-ui/commit/9f6d34c19f4ba4f703625d4236c17804234eedbb))
+* **chips:** color="[#rrggbb](https://github.com/ruckc/truss-ui/issues/rrggbb)" on Tag, ToggleChip and ChipGroup with 4.5:1 text in light and dark ([79d83aa](https://github.com/ruckc/truss-ui/commit/79d83aa9831c8bea1f919409763dce129cac6628))
+* **datatable:** groupBy header/span grouping and detail rows (closes [#225](https://github.com/ruckc/truss-ui/issues/225)) ([d9b6208](https://github.com/ruckc/truss-ui/commit/d9b62083871cad46fd2d993e44a8cc29f537f37b))
+* **map:** multi-colour pie markers, onviewchange/extent, basemap and empty-click tests (closes [#223](https://github.com/ruckc/truss-ui/issues/223)) ([127287c](https://github.com/ruckc/truss-ui/commit/127287cc36594f96b01499d3391bc93dc5e4a438))
+* **time-diff:** RelativeTime with relativeTime(), and TextDiff with diffWords() (closes [#224](https://github.com/ruckc/truss-ui/issues/224)) ([46ce88b](https://github.com/ruckc/truss-ui/commit/46ce88b6620b63538d801b73e372b2a096597ea2))
+
 ## [1.37.2](https://github.com/ruckc/truss-ui/compare/v1.37.1...v1.37.2) (2026-11-17)
 
 ### Bug Fixes
