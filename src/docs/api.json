@@ -645,7 +645,7 @@
 		"name": "Button",
 		"package": "@ruckc/truss-ui",
 		"category": "Actions",
-		"summary": "Filled, tonal, outlined and minimal buttons with intents, sizes, icons and a loading state. Renders a link when given an href.",
+		"summary": "Filled, tonal, outlined, minimal and fab (a round, elevated, icon-only floating action button) buttons with intents, sizes, icons and a loading state. Renders a link when given an href.",
 		"notes": "Called with the new state when a click toggles the button. Not called for programmatic changes to `pressed`.",
 		"extends": [
 			"HTMLAnchorAttributes",
@@ -654,13 +654,13 @@
 		"props": [
 			{
 				"name": "variant",
-				"type": "'filled' | 'tonal' | 'outlined' | 'minimal' | 'filled' | 'tonal' | 'outlined' | 'minimal'",
+				"type": "'filled' | 'tonal' | 'outlined' | 'minimal' | 'fab' | 'filled' | 'tonal' | 'outlined' | 'minimal' | 'fab'",
 				"required": false,
 				"default": "'filled'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visual style of the control."
+				"doc": "`fab` is a floating action button: round, lifted with the elevation tokens, icon-only (it needs an `icon` and an `aria-label`; children are not rendered) and sized by `size` like any button. It does not position itself: place it with your own CSS (`position: absolute; right: 16px; bottom: 16px` inside a positioned container, or `position: fixed` for the viewport)."
 			},
 			{
 				"name": "intent",

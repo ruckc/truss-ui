@@ -8,7 +8,12 @@
 	import type { Intent, IconSource } from '../types.js';
 
 	type Common = {
-		variant?: 'filled' | 'tonal' | 'outlined' | 'minimal';
+		/**
+		 * `fab` is a floating action button: round, lifted with the elevation tokens, icon-only (it needs an `icon` and an `aria-label`; children are not rendered)
+		 * and sized by `size` like any button. It does not position itself: place it with your own CSS (`position: absolute; right: 16px; bottom: 16px` inside a
+		 * positioned container, or `position: fixed` for the viewport).
+		 */
+		variant?: 'filled' | 'tonal' | 'outlined' | 'minimal' | 'fab';
 		intent?: Intent;
 		size?: 'sm' | 'md' | 'lg';
 		/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. */
@@ -118,6 +123,10 @@
 		pressed = !pressed;
 		onpressedchange?.(pressed);
 	};
+	const fab = $derived(variant === 'fab');
+	$effect(() => {
+		if (fab && (!icon || !(rest as { 'aria-label'?: string })['aria-label'])) console.warn('[truss] <Button variant="fab"> is icon-only: it needs an `icon` and an `aria-label`.');
+	});
 	const btnClass = $derived('tr-btn ' + (klass || ''));
 </script>
 
@@ -129,13 +138,13 @@
 
 {#snippet content()}
 	{#if loading}<span class="spinner" aria-hidden="true"></span>{:else if icon}<Icon name={icon} size={iconPx} />{/if}
-	{#if children}<span class="label">{@render children()}</span>{/if}
+	{#if children && !fab}<span class="label">{@render children()}</span>{/if}
 	{#if rightIcon}<Icon name={rightIcon} size={iconPx} />{/if}
 	{#if countText}<span class="count" aria-hidden="true">{countText}</span>{#if !nameBase}<span class="tr-visually-hidden">, {countText}</span>{/if}{/if}
 {/snippet}
 
 {#if asLink}
-	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children} data-collapse={collapse ? uid : undefined} {...nameAttrs} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {...countAttrs} onclick={onclick as HTMLAnchorAttributes["onclick"]} {href} {rel}>
+	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children || fab} data-collapse={collapse ? uid : undefined} {...nameAttrs} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {...countAttrs} onclick={onclick as HTMLAnchorAttributes["onclick"]} {href} {rel}>
 		{@render content()}
 	</a>
 {:else}
@@ -145,7 +154,7 @@
 		data-variant={variant}
 		data-intent={intent}
 		data-size={size}
-		data-icon-only={!children}
+		data-icon-only={!children || fab}
 		data-collapse={collapse ? uid : undefined}
 		{...nameAttrs}
 		{type}
@@ -210,6 +219,16 @@
 	.tr-btn[data-variant='outlined']:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 8%, transparent); }
 	.tr-btn[data-variant='minimal'] { color: var(--ct); background: transparent; }
 	.tr-btn[data-variant='minimal']:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 10%, transparent); }
+
+	/* FAB: round, lifted, icon-only; the consumer positions it */
+	.tr-btn[data-variant='fab'] { padding: 0; border-radius: 50%; background: var(--cc); color: var(--on-cc); box-shadow: var(--tr-elevation-3); }
+	.tr-btn[data-variant='fab'][data-size='sm'] { width: var(--tr-control-h-sm); }
+	.tr-btn[data-variant='fab']:not([data-size='sm']):not([data-size='lg']) { width: var(--tr-control-h); }
+	.tr-btn[data-variant='fab'][data-size='lg'] { width: var(--tr-control-h-lg); }
+	.tr-btn[data-variant='fab']:hover:not(:disabled) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); box-shadow: var(--tr-elevation-4); }
+	.tr-btn[data-variant='fab']:focus-visible { box-shadow: var(--tr-elevation-3), var(--tr-focus-ring); }
+	.tr-btn[data-variant='fab'][aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--c), var(--tr-elevation-3); }
+	.tr-btn[data-variant='fab'][aria-pressed='true']:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--c), var(--tr-elevation-4); }
 
 	/* Pressed: the intent's container with a 2px intent ring, the same on every variant (a filled button flips to it, tonal gains the ring) */
 	.tr-btn[aria-pressed='true'][data-variant] { background: var(--cc); color: var(--on-cc); border-color: transparent; box-shadow: inset 0 0 0 2px var(--c); }

@@ -8,6 +8,13 @@
 	const tipCode = `<Button icon="plus" aria-label="Add item" />            <!-- shows "Add item" on hover and focus -->
 <Button icon="plus" aria-label="Add item" tooltip={false} />  <!-- no tooltip -->
 <Button icon="plus" aria-label="Add" tooltip="Add a new item" shortcut="mod+n" />`;
+	const fabCode = `<!-- the map container is the positioning context; the FAB itself has no position -->
+<div class="map" style="position: relative">
+  <Map ... />
+  <Button variant="fab" size="lg" icon="plus" aria-label="Add marker"
+    style="position: absolute; right: 16px; bottom: 16px" onclick={addMarker} />
+</div>
+<!-- over the whole page: position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)) -->`;
 	const countCode = `<Button icon="bell" count={3} aria-label="Notifications" />   <!-- name: "Notifications, 3"; 120 shows 99+ -->`;
 	const toggleCode = `<Button toggle variant="minimal" bind:pressed={bold} onpressedchange={(p) => save(p)}>Bold</Button>`;
 	const toolCode = `<!-- a single-choice tool strip: you control pressed, no toggle -->
@@ -51,6 +58,18 @@
 </div>
 <pre><code>{tipCode}</code></pre>
 
+<h2>Recipe: a floating action button</h2>
+<p>
+	<code>variant="fab"</code> is a round, elevated, icon-only button for the main action of a screen. It requires an <code>icon</code> and an <code>aria-label</code> (a console warning says so in the browser, and children are not rendered),
+	follows <code>size</code> (<code>sm</code>, <code>md</code>, <code>lg</code>) and <code>intent</code>, shows the usual icon-only tooltip, and lifts one elevation step on hover. It does not position itself, so you
+	float it where you need it: <code>position: absolute</code> inside a <code>position: relative</code> container (a map, a card), or <code>position: fixed</code> for the viewport.
+</p>
+<div class="demo fabdemo">
+	<span>A map-like area</span>
+	<Button variant="fab" size="lg" icon="plus" aria-label="Add marker" class="fab" />
+</div>
+<pre><code>{fabCode}</code></pre>
+
 <h2>Recipe: a count on an icon button</h2>
 <p>
 	<code>count</code> overlays a number on the corner (a notification bell), capped at <code>99+</code> and hidden at 0. It is added to the accessible name: <code>Notifications, 3</code>.
@@ -62,5 +81,7 @@
 <pre><code>{countCode}</code></pre>
 
 <style>
+	.fabdemo { position: relative; height: 160px; background: var(--tr-surface-container); }
+	.fabdemo :global(.fab) { position: absolute; right: 16px; bottom: 16px; }
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 </style>

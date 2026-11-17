@@ -959,7 +959,7 @@ describe('Toolbar overflow on the server (#218)', () => {
 describe('custom chip colours (#224)', () => {
 	test('Tag, ToggleChip and ChipGroup render the colour as inline variables on the server', () => {
 		const tag = mk('Tag', { color: '#e11d48' });
-		assert.match(tag, /<span[^>]*data-color[^>]*style="--chip-c:#e11d48; --chip-tint: light-dark\(#[0-9a-f]{6},#[0-9a-f]{6}\)/);
+		assert.match(tag, /<span[^>]*data-color[^>]*style="--chip-c:#e11d48;--chip-tint:light-dark\(#[0-9a-f]{6},#[0-9a-f]{6}\)/);
 		assert.match(mk('ToggleChip', { color: '#0ea5e9', pressed: true }), /<button[^>]*data-color[^>]*style="--chip-c:#0ea5e9;[^"]*--chip-on:#000000/);
 		const group = mk('ChipGroup', { color: '#7c3aed', optionColor: '#e11d48' });
 		assert.match(group, /--chip-c:#e11d48/);
@@ -971,5 +971,16 @@ describe('custom chip colours (#224)', () => {
 			const html = mk('Tag', { color });
 			assert.doesNotMatch(html, /data-color|--chip-/);
 		}
+	});
+});
+
+describe('Button variant fab (#224)', () => {
+	test('renders a round icon-only button without its children and keeps the accessible name', () => {
+		const html = mk('Button', { variant: 'fab', icon: true, label: false, href: false, count: 'none', anchor: 'none' });
+		assert.match(html, /<button[^>]*data-variant="fab"[^>]*data-icon-only="true"/);
+		assert.match(html, /aria-label="Action"/);
+		const withKids = mk('Button', { variant: 'fab', icon: true, label: true, href: false, count: 'none', anchor: 'none' });
+		assert.doesNotMatch(withKids, /class="label"/);
+		assertSane(html, 'fab');
 	});
 });
