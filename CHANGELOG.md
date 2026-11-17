@@ -1,3 +1,9 @@
+## [1.37.2](https://github.com/ruckc/truss-ui/compare/v1.37.1...v1.37.2) (2026-11-17)
+
+### Bug Fixes
+
+* **desktop-only:** render the server markup on the hydrating pass, then the settled device (closes [#221](https://github.com/ruckc/truss-ui/issues/221)) ([e201160](https://github.com/ruckc/truss-ui/commit/e20116080ac6d5a44fdad23e129564d7a575509b))
+
 ## [1.37.1](https://github.com/ruckc/truss-ui/compare/v1.37.0...v1.37.1) (2026-11-15)
 
 ### Bug Fixes
