@@ -62,6 +62,8 @@ export type Column<R> = {
 	/** Renders this column's cells (badges, links, buttons) and only this column's: every other column keeps its default text, with no fallback branch needed. Wins over the table-level `cell` (which replaces rendering for every column and gets the default `text` to fall back on). Display only: sorting, filtering and export keep using the raw value and `format`. */
 	cell?: Snippet<[row: R]>;
 	width?: number;
+	/** With `DataTable width="fill"`: this column takes a share of the leftover space, in proportion to `flex` (`flex: 2` gets twice the share of `flex: 1`). Without any `flex` column, every column shares the leftover in proportion to its width. Ignored with `width="auto"` and for a column the user resized. */
+	flex?: number;
 	/** Smallest width in px a resize can reach (default 60). */
 	minWidth?: number;
 	/** Largest width in px a resize can reach (default unbounded). Exposed as `aria-valuemax` on the resize handle. */
