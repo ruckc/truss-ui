@@ -1,3 +1,10 @@
+## [1.39.0](https://github.com/ruckc/truss-ui/compare/v1.38.0...v1.39.0) (2026-11-17)
+
+### Features
+
+* **datatable:** width="fill" and Column.flex distribute leftover container width ([c2039e0](https://github.com/ruckc/truss-ui/commit/c2039e07cba749c43fc2f7618fa5572a8c7f10a3))
+* **editable-text:** at-rest affordance (icon | underline | none) (closes [#226](https://github.com/ruckc/truss-ui/issues/226)) ([494528c](https://github.com/ruckc/truss-ui/commit/494528cfad0a5be1504382e80a42ecfc3085837a))
+
 ## [1.38.0](https://github.com/ruckc/truss-ui/compare/v1.37.2...v1.38.0) (2026-11-17)
 
 ### Features
