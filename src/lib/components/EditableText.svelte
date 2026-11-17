@@ -9,6 +9,7 @@
 		selectAll = true,
 		disabled = false,
 		label = 'Edit text',
+		affordance = 'icon',
 		onconfirm
 	}: {
 		value?: string;
@@ -19,6 +20,12 @@
 		disabled?: boolean;
 		/** Accessible name of the edit control. */
 		label?: string;
+		/**
+		 * What marks the text as editable while at rest (visible without hover, so it works on touch). `'icon'` (default): a small pencil
+		 * after the text, subtle until hover or focus. `'underline'`: a dotted underline under the text. `'none'`: nothing at rest (the pencil only
+		 * appears on hover or focus). Not shown when `disabled`. The pencil is decorative (`aria-hidden`); the button's name and role are unchanged.
+		 */
+		affordance?: 'icon' | 'underline' | 'none';
 		onconfirm?: (value: string) => void;
 	} = $props();
 
@@ -55,9 +62,9 @@
 		<input class="ed" bind:this={field} bind:value={draft} aria-label={label} onkeydown={onKey} onblur={commit} />
 	{/if}
 {:else}
-	<button type="button" class="view" {disabled} aria-label={viewLabel} onclick={start}>
+	<button type="button" class="view" data-affordance={affordance} {disabled} aria-label={viewLabel} onclick={start}>
 		<span class="tx" data-empty={!value}>{value || placeholder}</span>
-		{#if !disabled}<Icon name="edit" />{/if}
+		{#if !disabled && affordance !== 'underline'}<Icon name="edit" />{/if}
 	</button>
 {/if}
 
@@ -67,7 +74,9 @@
 	.view:hover:not(:disabled) { background: var(--tr-surface-container-high); }
 	.view:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.view :global(svg) { opacity: 0; color: var(--tr-on-surface-variant); flex: none; transition: opacity var(--tr-dur) var(--tr-ease); }
-	.view:hover :global(svg), .view:focus-visible :global(svg) { opacity: 1; }
+	.view[data-affordance='icon'] :global(svg) { opacity: 0.45; }
+	.view:hover :global(svg), .view:focus-visible :global(svg) { opacity: 1 }
+	.view[data-affordance='underline']:not(:disabled) .tx { text-decoration: underline dotted; text-decoration-color: var(--tr-outline); text-underline-offset: 3px; }
 	.tx { white-space: pre-wrap; overflow-wrap: break-word; }
 	.tx[data-empty='true'] { color: var(--tr-placeholder); font-style: italic; }
 	.ed { width: 100%; min-height: calc(var(--tr-control-h) - 4px); padding: 2px 6px; margin: 0 -6px; box-sizing: content-box; border: 1px solid var(--tr-primary); border-radius: var(--tr-radius-sm); background: var(--tr-surface-container); color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); outline: none; box-shadow: inset 0 -2px 0 var(--tr-primary), var(--tr-focus-ring); }

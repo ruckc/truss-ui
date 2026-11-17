@@ -43,6 +43,7 @@
 		caption,
 		maxHeight = '420px',
 		height = 'auto',
+		width = 'auto',
 		// pagination vs. continuous
 		pagination = true,
 		pageSize = 10,
@@ -145,6 +146,14 @@
 		 * `height: 100%` chain up to a sized ancestor. Works with `virtual`: the window follows the parent as it resizes.
 		 */
 		height?: 'auto' | 'fill';
+		/**
+		 * `'auto'` (default): the table is exactly as wide as its columns (`Column.width`, default 160), which can leave blank space on the right of a wider container.
+		 * `'fill'`: the table is at least as wide as its container (measured with a ResizeObserver) and the leftover space is shared out. Which columns take it:
+		 * the columns with `Column.flex`, in proportion to `flex`; if none has `flex`, every column in proportion to its width. A column you resized (a key in `widths`, also a restored `persist` or seeded one) is pinned
+		 * to that width and no longer takes leftover (if every column is pinned, the last one does); `minWidth` / `maxWidth` are respected. Resizing a column gives to or takes from the flexible columns. When the columns are wider
+		 * than the container the table scrolls horizontally as usual. Until measured (SSR) the table is `min-width: 100%`, so it already fills.
+		 */
+		width?: 'auto' | 'fill';
 
 		/** Page the rows with a floating pager. Turn off for one continuous (optionally virtual) list. */
 		pagination?: boolean;
@@ -226,7 +235,41 @@
 	let hidden = $state<string[]>([]);
 	let menuOpen = $state(false);
 	const cols = $derived(columns.filter((c) => !hidden.includes(c.key)));
-	const total = $derived(cols.reduce((a, c) => a + w(c), selectable ? 40 : 0));
+	let avail = $state(0);
+	/** Rendered widths: `w` plus, with `width="fill"`, the share of the leftover space (see the `width` prop). */
+	const eff = $derived.by(() => {
+		const out: Record<string, number> = {};
+		for (const c of cols) out[c.key] = w(c);
+		if (width !== 'fill' || !avail || !cols.length) return out;
+		let left = avail - (selectable ? 40 : 0) - cols.reduce((a, c) => a + out[c.key], 0);
+		if (left <= 0) return out;
+		const free = cols.filter((c) => widths[c.key] === undefined);
+		const flexy = free.filter((c) => (c.flex ?? 0) > 0);
+		let pool = flexy.length ? flexy : free;
+		const weight = (c: Column<T>) => (flexy.length ? c.flex! : out[c.key]);
+		if (!pool.length) pool = [cols[cols.length - 1]];
+		while (left >= 1 && pool.length) {
+			const sum = pool.reduce((a, c) => a + weight(c), 0);
+			const next: Column<T>[] = [];
+			let given = 0;
+			for (const c of pool) {
+				const want = Math.floor((left * weight(c)) / sum);
+				const room = (c.maxWidth ?? Infinity) - out[c.key];
+				const add = Math.min(want, room);
+				out[c.key] += add; given += add;
+				if (add < room) next.push(c);
+			}
+			if (given === 0) { // rounding remainder goes to the last column that can still grow
+				const c = next[next.length - 1];
+				if (c) out[c.key] += Math.min(left, (c.maxWidth ?? Infinity) - out[c.key]);
+				break;
+			}
+			left -= given; pool = next;
+		}
+		return out;
+	});
+	const ew = (c: Column<T>) => eff[c.key] ?? w(c);
+	const total = $derived(cols.reduce((a, c) => a + ew(c), selectable ? 40 : 0));
 	const toggleCol = (key: string) => (hidden = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]);
 	const alignOf = (c: Column<T>) => c.align ?? (c.type === 'number' || c.type === 'date' || c.type === 'datetime' || (!c.type && (c.dataType === 'number' || c.dataType === 'datetime')) ? 'end' : 'start');
 	/** The header glyph: `Column.icon`, else the glyph of `Column.dataType` (labelled with the kind). */
@@ -506,12 +549,12 @@
 	const clampWidth = (c: Column<T>, want: number) => Math.min(c.maxWidth ?? Infinity, Math.max(c.minWidth ?? 60, want));
 	function setWidth(c: Column<T>, want: number) {
 		const v = clampWidth(c, want);
-		if (v === w(c)) return;
+		if (v === ew(c)) return;
 		widths[c.key] = v;
 		oncolumnresize?.(c.key, v);
 	}
 	function startResize(e: PointerEvent, c: Column<T>) {
-		const w0 = w(c);
+		const w0 = ew(c);
 		stopResize?.();
 		stopResize = startDrag(e, { move: (_, dx) => setWidth(c, w0 + dx), end: () => ((stopResize = undefined), (resizing = false)), cursor: 'col-resize' });
 		resizing = !!stopResize; // user-select: none on the table for the length of the drag
@@ -520,7 +563,7 @@
 	$effect(() => () => stopResize?.());
 	function resizeKey(e: KeyboardEvent, c: Column<T>) {
 		const d = e.key === 'ArrowRight' ? 12 : e.key === 'ArrowLeft' ? -12 : 0;
-		if (d) { e.preventDefault(); setWidth(c, w(c) + d); }
+		if (d) { e.preventDefault(); setWidth(c, ew(c) + d); }
 	}
 
 	// ---------- keyboard (index based so it works across the virtual window)
@@ -861,12 +904,12 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" style:max-height={height === 'fill' ? undefined : maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
-	<table style:width={`${total}px`} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
+<div class="tr-table-wrap" style:max-height={height === 'fill' ? undefined : maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
+	<table style:width={`${total}px`} style:min-width={width === 'fill' ? '100%' : undefined} data-fill={width === 'fill' || undefined} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
 			{#if selectable}<col style:width="40px" />{/if}
-			{#each cols as c (c.key)}<col style:width="{w(c)}px" />{/each}
+			{#each cols as c (c.key)}<col style:width="{ew(c)}px" />{/each}
 		</colgroup>
 		<thead bind:clientHeight={headH}>
 			<tr bind:clientHeight={headRowH}>
@@ -909,7 +952,7 @@
 								role="separator"
 								aria-orientation="vertical"
 								aria-label="Resize {c.header} column"
-								aria-valuenow={Math.round(w(c))}
+								aria-valuenow={Math.round(ew(c))}
 								aria-valuemin={c.minWidth ?? 60}
 								aria-valuemax={c.maxWidth}
 								tabindex="0"

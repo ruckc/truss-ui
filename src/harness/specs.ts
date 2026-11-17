@@ -31,7 +31,7 @@ export const specs: Record<string, Spec> = {
 	Input: { options: { label: B, hint: B, error: B, icon: B, right: B, size: sizes3, disabled: B, placeholder: B, value: ['', 'abc'] }, mode: 'pairwise' },
 	Textarea: { options: { label: B, hint: B, error: B, autosize: B, rows: [2, 5], mono: B, minRows: [N, 1, 6], maxRows: [N, 4], disabled: B, value: ['', 'one\ntwo'] }, mode: 'pairwise' },
 	NumberInput: { options: { label: B, hint: B, error: B, min: [N, 0], max: [N, 10], step: [1, 0.5], disabled: B, placeholder: B, value: [null, 5] }, mode: 'pairwise' },
-	EditableText: { options: { multiline: B, selectAll: B, disabled: B, placeholder: B, value: ['', 'hello world'] }, mode: 'pairwise' },
+	EditableText: { options: { affordance: ['icon', 'underline', 'none'], multiline: B, selectAll: B, disabled: B, placeholder: B, value: ['', 'hello world'] }, mode: 'pairwise' },
 	InputGroup: { options: { kind: ['input-button', 'addon-input-addon', 'select-input', 'number-select', 'combobox-button', 'multiselect-button', 'taginput-button', 'date-time', 'daterange-button', 'time-time', 'datetime', 'duration-menu', 'color-input', 'split-input', 'segmented-input', 'textarea-button', 'buttons'], label: B, hint: B, error: B, size: sizes3, vertical: B, disabled: B }, mode: 'pairwise' },
 	FormGroup: { options: { labelFor: B, helper: B, error: B, required: B, inline: B }, mode: 'pairwise' },
 
