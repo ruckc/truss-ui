@@ -67,3 +67,92 @@ test.describe('TextDiff content', () => {
 		await expect(h.page.locator('.tr-text-diff')).toContainText('<i>y</i>');
 	});
 });
+
+// the pure helpers, called through the harness lib
+const NOW = Date.UTC(2026, 10, 17, 12, 0, 0);
+const rt = (h: any, secondsAgo: number, o: Record<string, unknown> = {}) => h.lib('relativeTimeMod.relativeTime', NOW - secondsAgo * 1000, { now: NOW, locale: 'en-US', ...o });
+test.describe('relativeTime helpers', () => {
+	test('every unit, past and future, and the numeric option', async ({ h }) => {
+		const D = 86400;
+		const cases: [number, string][] = [[0, 'now'], [5, '5 seconds ago'], [-5, 'in 5 seconds'], [60, '1 minute ago'], [-600, 'in 10 minutes'], [3 * 3600, '3 hours ago'], [-2 * 3600, 'in 2 hours'], [3 * D, '3 days ago'], [-3 * D, 'in 3 days'], [14 * D, '2 weeks ago'], [-21 * D, 'in 3 weeks'], [60 * D, '2 months ago'], [-90 * D, 'in 3 months'], [800 * D, '2 years ago'], [-800 * D, 'in 2 years']];
+		for (const [s, text] of cases) expect(await rt(h, s), String(s)).toBe(text);
+		expect(await rt(h, D)).toBe('yesterday');
+		expect(await rt(h, D, { numeric: 'always' })).toBe('1 day ago');
+		expect(await rt(h, 0, { numeric: 'always' })).toBe('in 0 seconds');
+		expect(await rt(h, 3 * D, { locale: 'fr' })).toBe('il y a 3 jours');
+	});
+	test('value kinds, invalid input and the default clock', async ({ h }) => {
+		expect(await h.lib('relativeTimeMod.relativeTime', new Date(NOW - 300_000).toISOString(), { now: NOW, locale: 'en-US' })).toBe('5 minutes ago');
+		expect(await h.lib('relativeTimeMod.relativeTime', 'nope')).toBe('');
+		expect(await h.lib('relativeTimeMod.relativeTime', NOW, { now: 'nope' })).toBe('');
+		expect(await h.lib('relativeTimeMod.relativeTime', NOW - 1000, { now: NOW })).toBeTruthy();
+		expect(await h.page.evaluate(() => (window as any).__h.lib.relativeTimeMod.relativeTime(new Date(Date.now() - 3 * 3600_000), { locale: 'en-US' }))).toBe('3 hours ago');
+		expect(await h.page.evaluate(() => (window as any).__h.lib.relativeTimeMod.relativeTime(Date.now() - 3 * 3600_000, { now: new Date(Date.now()), locale: 'en-US' }))).toBe('3 hours ago');
+		expect(await h.page.evaluate(() => (window as any).__h.lib.relativeTimeMod.timeOf(null))).toBeNaN();
+		expect(await h.lib('relativeTimeMod.timeOf', 5)).toBe(5);
+	});
+	test('absoluteTime and relativeRefresh', async ({ h }) => {
+		expect(await h.lib('relativeTimeMod.absoluteTime', NOW, undefined, true)).toBe('Nov 17, 2026, 12:00 PM UTC');
+		expect(await h.lib('relativeTimeMod.absoluteTime', NOW, 'de', true)).toContain('2026');
+		expect(await h.lib('relativeTimeMod.absoluteTime', NOW, 'en-US')).toContain('2026');
+		expect(await h.lib('relativeTimeMod.absoluteTime', 'x')).toBe('');
+		for (const [s, ms] of [[10, 1000], [600, 30_000], [7200, 60_000], [3 * 86400, 3_600_000]]) expect(await h.lib('relativeTimeMod.relativeRefresh', NOW - s * 1000, NOW)).toBe(ms);
+		expect(await h.lib('relativeTimeMod.relativeRefresh', Date.now() - 10_000)).toBe(1000);
+	});
+	test('diffWords: identical, empty, all new, all gone, replaced, null and rejoining', async ({ h }) => {
+		const d = (a: string | null, b: string | null) => h.lib('diffWordsMod.diffWords', a, b);
+		expect(await d('a b', 'a b')).toEqual([{ type: 'eq', text: 'a b' }]);
+		expect(await d('', '')).toEqual([]);
+		expect(await d(null, null)).toEqual([]);
+		expect(await d('', 'new text')).toEqual([{ type: 'ins', text: 'new text' }]);
+		expect(await d('old text', '')).toEqual([{ type: 'del', text: 'old text' }]);
+		expect(await d('hello world', 'hello there')).toEqual([{ type: 'eq', text: 'hello ' }, { type: 'del', text: 'world' }, { type: 'ins', text: 'there' }]);
+		expect(await d('the big cat', 'the cat')).toEqual([{ type: 'eq', text: 'the ' }, { type: 'del', text: 'big ' }, { type: 'eq', text: 'cat' }]);
+		expect(await d('the cat', 'the big cat')).toEqual([{ type: 'eq', text: 'the ' }, { type: 'ins', text: 'big ' }, { type: 'eq', text: 'cat' }]);
+		for (const [a, b] of [['a b  c\nd', 'b c d e'], ['one two three four', 'four three two one']]) {
+			const t = (await d(a, b)) as { type: string; text: string }[];
+			expect(t.filter((x) => x.type !== 'ins').map((x) => x.text).join('')).toBe(a);
+			expect(t.filter((x) => x.type !== 'del').map((x) => x.text).join('')).toBe(b);
+		}
+	});
+});
+
+test.describe('RelativeTime component branches', () => {
+	test('an invalid value renders an empty time; a caller title and class are kept', async ({ h }) => {
+		await h.mount('RelativeTime', { now: true, rest: { title: 'mine', class: 'k' } });
+		await expect(h.page.locator('time')).toHaveAttribute('title', 'mine');
+		await expect(h.page.locator('time')).toHaveClass('k');
+		await h.mount('RelativeTime', { now: true, value: 'garbage' });
+		const t = h.page.locator('time');
+		await expect(t).toHaveText('');
+		await expect(t).not.toHaveAttribute('datetime', /.*/);
+		await expect(t).not.toHaveAttribute('title', /.*/);
+	});
+	test('live with now lets the clock take over, and tears down when the stage is cleared', async ({ h }) => {
+		await h.mount('RelativeTime', { now: true, live: true, value: Date.now() - 3 * 3600_000 });
+		await expect(h.page.locator('time')).toHaveText('3 hours ago');
+		await h.clear();
+		await expect(h.page.locator('time')).toHaveCount(0);
+	});
+});
+
+test.describe('TextDiff component branches', () => {
+	test('re-renders in place when old and new change', async ({ h }) => {
+		await h.mount('TextDiff', { source: 'strings' }, { bind: ['old', 'new'] });
+		const r = h.page.locator('.tr-text-diff');
+		await expect(r.locator('ins')).toHaveCount(2);
+		await h.set('new', 'the quick brown fox jumps');
+		await expect(r.locator('ins')).toHaveCount(1);
+		await expect(r.locator('del')).toHaveCount(0);
+		await h.set('old', 'x');
+		await h.set('new', 'x');
+		await expect(r.locator('ins, del')).toHaveCount(0);
+	});
+	test('no props is an empty diff, and class and attributes reach the root', async ({ h }) => {
+		await h.mount('TextDiff', { source: 'empty', rest: { class: 'k', 'data-x': 'y' } });
+		const r = h.page.locator('.tr-text-diff');
+		await expect(r).toHaveText('');
+		await expect(r).toHaveClass(/k/);
+		await expect(r).toHaveAttribute('data-x', 'y');
+	});
+});

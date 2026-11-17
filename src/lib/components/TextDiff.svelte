@@ -17,10 +17,11 @@
 		tokens?: DiffToken[];
 	} = $props();
 
+	const rootClass = $derived('tr-text-diff ' + klass);
 	const parts = $derived(tokens ?? diffWords(old, next));
 </script>
 
-<span {...rest} class="tr-text-diff {klass}">{#each parts as p, i (i)}{#if p.type === 'ins'}<span class="tr-visually-hidden">{' inserted: '}</span><ins>{p.text}</ins>{:else if p.type === 'del'}<span class="tr-visually-hidden">{' deleted: '}</span><del>{p.text}</del>{:else}{p.text}{/if}{/each}</span>
+<span {...rest} class={rootClass}>{#each parts as p, i (i)}{#if p.type === 'ins'}<span class="tr-visually-hidden">{' inserted: '}</span><ins>{p.text}</ins>{:else if p.type === 'del'}<span class="tr-visually-hidden">{' deleted: '}</span><del>{p.text}</del>{:else}{p.text}{/if}{/each}</span>
 
 <style>
 	.tr-text-diff { white-space: pre-wrap; overflow-wrap: anywhere; }
