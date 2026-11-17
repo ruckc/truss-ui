@@ -40,6 +40,7 @@ import FloatingPanelHarness from './FloatingPanelHarness.svelte';
 import CardGridHarness from './CardGridHarness.svelte';
 import CardEachHarness from './CardEachHarness.svelte';
 import DataTableOpsHarness from './DataTableOpsHarness.svelte';
+import DataTableGroupHarness from './DataTableGroupHarness.svelte';
 import DndHarness from './DndHarness.svelte';
 import PanelFlexHarness from './PanelFlexHarness.svelte';
 import PageShellHarness from './PageShellHarness.svelte';
@@ -485,6 +486,7 @@ export const builders: Record<string, Builder> = {
 	PanelFlex: { component: PanelFlexHarness, props: () => ({}), settle: 30 },
 	ScreenFlex: { component: ScreenFlexHarness, props: (c) => clean({ collapsible: c.collapsible, minHeight0: c.minHeight0 }), settle: 400 },
 	Dnd: { component: DndHarness, props: (c) => clean({ menu: c.menu, tree: c.tree, table: c.table, rowDrop: c.rowDrop, customPayload: c.customPayload }), settle: 30 },
+	DataTableGroup: { component: DataTableGroupHarness, props: (c) => clean({ mode: c.mode, detail: c.detail, virtual: c.virtual, byFn: c.byFn, count: c.count, custom: c.custom }), settle: 30 },
 	DataTableOps: { component: DataTableOpsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, pagination: c.pagination, selectable: c.selectable, loading: c.loading, stale: c.stale, menu: c.menu, cancel: c.cancel, showStatus: c.showStatus }), settle: 30 },
 	Table: {
 		component: TableHarness,

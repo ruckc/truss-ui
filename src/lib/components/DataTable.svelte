@@ -26,6 +26,11 @@
 		rows,
 		rowKey,
 		getChildren,
+		groupBy,
+		groupMode = 'header',
+		group,
+		detail,
+		detailMode = 'always',
 		cell,
 		selected = $bindable(),
 		selectable = false,
@@ -83,6 +88,27 @@
 		rowKey: (row: T) => string;
 		/** Provide to render a tree-grid; first column gets indentation + expander. */
 		getChildren?: (row: T) => T[] | undefined;
+		/**
+		 * Group the rows by a column key or a function returning the group label. Applied after sorting and filtering: groups appear in the order
+		 * their first row appears, rows keep their sort order inside a group. With `getChildren`, only the top-level rows are grouped (children stay under their parent).
+		 * Export, copy, drag and select-all see the plain rows (headers are never exported; a collapsed group's rows are still exported).
+		 */
+		groupBy?: keyof T | ((row: T) => string);
+		/**
+		 * `'header'` (default): a full-width, collapsible header row (label and count) before each group; keyboard: focus it, then Enter / Space toggles, ArrowRight expands, ArrowLeft collapses.
+		 * `'span'`: no header row; the group's column (the `groupBy` key, or the first column when `groupBy` is a function) shows its value only on the first row of each group (and on the first row of the
+		 * rendered window or page), with the separators between the group's cells removed. This is CSS, not a real rowspan, so sticky headers and virtualization keep working; continuation cells keep the value for screen readers as hidden text.
+		 */
+		groupMode?: 'header' | 'span';
+		/** Content of a group header (`groupMode="header"`): the group label and its top-level rows. Default: the label and the row count. */
+		group?: Snippet<[key: string, rows: T[]]>;
+		/**
+		 * Renders an extra full-width row under each record (a multi-line record layout). With `virtual` the row is exactly one row tall (content is clipped), otherwise it grows with its content.
+		 * It is a row of the grid: focusable, in `aria-rowcount`, counted by pagination.
+		 */
+		detail?: Snippet<[row: T]>;
+		/** `'always'` (default): every record shows its detail row. `'expand'`: a toggle in the first column (and ArrowRight / ArrowLeft on the row) shows or hides it. */
+		detailMode?: 'always' | 'expand';
 		/**
 		 * Table-level cell renderer: it replaces the rendering of EVERY column (columns without their own `cell`), so a column it does not handle
 		 * renders nothing unless the snippet falls back to `{text}`. To customise a single column, set `Column.cell` instead: that affects only
@@ -337,19 +363,49 @@
 		const { key, dir } = sort;
 		return [...list].sort((a, b) => (a[key] > b[key] ? dir : a[key] < b[key] ? -dir : 0));
 	}
-	type Flat = { row: T; depth: number; expandable: boolean };
-	const flat = $derived.by(() => {
+	type Flat = { key: string; kind: 'row' | 'group' | 'detail'; row: T; depth: number; expandable: boolean; detailable?: boolean; gk?: string; groupRows?: T[] };
+	const groupKeyOf = (row: T) => (typeof groupBy === 'function' ? groupBy(row) : String(row[groupBy as keyof T] ?? ''));
+	const grouped = $derived(!!groupBy && groupMode === 'header');
+	const spanKey = $derived(!groupBy || groupMode !== 'span' ? undefined : typeof groupBy === 'function' ? cols[0]?.key : String(groupBy));
+	const collapsedGroups = new SvelteSet<string>();
+	const openDetail = new SvelteSet<string>();
+	/** The records in display order (grouped, tree-expanded); group collapse is not applied, so export and drag still see every row. */
+	const flatRows = $derived.by(() => {
 		const out: Flat[] = [];
 		const kidsOf = (row: T) => (kept ? kept.kids.get(rowKey(row)) : getChildren?.(row));
-		const walk = (list: T[], depth: number) => {
-			for (const row of sorted(list)) {
+		const detailable = !!detail && detailMode === 'expand';
+		let top = sorted(kept ? kept.roots : rows);
+		const gkOf = new Map<T, string>();
+		if (groupBy) {
+			const buckets = new Map<string, T[]>();
+			for (const row of top) { const g = groupKeyOf(row); gkOf.set(row, g); (buckets.get(g) ?? buckets.set(g, []).get(g)!).push(row); }
+			top = [...buckets.values()].flat();
+		}
+		const walk = (list: T[], depth: number, gk?: string) => {
+			for (const row of depth ? sorted(list) : list) {
 				const kids = kidsOf(row);
 				const expandable = !!kids?.length;
-				out.push({ row, depth, expandable });
-				if (expandable && (expanded.has(rowKey(row)) || !!kept)) walk(kids!, depth + 1);
+				const g = depth ? gk : gkOf.get(row);
+				out.push({ key: rowKey(row), kind: 'row', row, depth, expandable, detailable, gk: g });
+				if (expandable && (expanded.has(rowKey(row)) || !!kept)) walk(kids!, depth + 1, g);
 			}
 		};
-		walk(kept ? kept.roots : rows, 0);
+		walk(top, 0);
+		return out;
+	});
+	/** What the grid renders: the records plus group headers and detail rows. */
+	const flat = $derived.by(() => {
+		if (!grouped && !detail) return flatRows;
+		const members = new Map<string, T[]>();
+		if (grouped) for (const f of flatRows) if (!f.depth) (members.get(f.gk!) ?? members.set(f.gk!, []).get(f.gk!)!).push(f.row);
+		const out: Flat[] = [];
+		let prev: string | undefined;
+		for (const f of flatRows) {
+			if (grouped && !f.depth && f.gk !== prev) { prev = f.gk; out.push({ key: `\0g:${f.gk}`, kind: 'group', row: f.row, depth: 0, expandable: false, gk: f.gk, groupRows: members.get(f.gk!) }); }
+			if (grouped && collapsedGroups.has(f.gk!)) continue;
+			out.push(f);
+			if (detail && (detailMode === 'always' || openDetail.has(f.key))) out.push({ key: `${f.key}\0d`, kind: 'detail', row: f.row, depth: f.depth, expandable: false, gk: f.gk });
+		}
 		return out;
 	});
 
@@ -406,7 +462,7 @@
 	});
 
 	// ---------- selection
-	const scopeIds = $derived(list.map((f) => rowKey(f.row)));
+	const scopeIds = $derived(list.filter((f) => f.kind === 'row').map((f) => f.key));
 	const allOn = $derived(scopeIds.length > 0 && scopeIds.every((id) => checked.includes(id)));
 	const someOn = $derived(scopeIds.some((id) => checked.includes(id)));
 	function toggleAll(on: boolean) {
@@ -417,10 +473,10 @@
 	function toggleSort(c: Column<T>) {
 		sort = sort?.key !== c.key ? { key: c.key, dir: 1 } : sort.dir === 1 ? { key: c.key, dir: -1 } : null;
 	}
-	function toggleExpand(id: string) {
-		if (expanded.has(id)) expanded.delete(id);
-		else expanded.add(id);
-	}
+	const flip = (set: SvelteSet<string>, id: string) => (set.has(id) ? set.delete(id) : set.add(id));
+	const toggleExpand = (id: string) => flip(expanded, id);
+	const toggleDetail = (id: string) => flip(openDetail, id);
+	const toggleGroup = (gk: string) => flip(collapsedGroups, gk);
 
 	// ---------- persisted widths: restore once per key (seeded `widths` win), then write every change
 	let restored: string | undefined;
@@ -497,7 +553,7 @@
 
 	async function startEdit(i: number, ci: number) {
 		const f = list[i], c = cols[ci];
-		if (!f || !c || !isEditable(f.row, c)) return;
+		if (!f || f.kind !== 'row' || !c || !isEditable(f.row, c)) return;
 		const raw = f.row[c.key];
 		edit = { id: rowKey(f.row), ci, draft: c.type === 'number' ? (raw == null || raw === '' ? null : Number(raw)) : asSelect(c) ? raw : raw == null ? '' : String(raw) };
 		editNote = `Editing ${c.header}. Enter saves, Escape cancels, Tab moves to the next editable cell.`;
@@ -512,7 +568,7 @@
 		const e = edit;
 		if (!e) return null;
 		(document.activeElement as HTMLElement | null)?.blur(); // lets a NumberInput commit its pending text first
-		const index = list.findIndex((f) => rowKey(f.row) === e.id);
+		const index = list.findIndex((f) => f.key === e.id);
 		const c = cols[e.ci];
 		const next = value === undefined ? edit?.draft : value;
 		edit = null;
@@ -533,7 +589,7 @@
 		const n = cols.length;
 		for (let p = at.index * n + at.ci + dir; p >= 0 && p < list.length * n; p += dir) {
 			const i = Math.floor(p / n), ci = p % n;
-			if (isEditable(list[i].row, cols[ci])) { await startEdit(i, ci); return; }
+			if (list[i].kind === 'row' && isEditable(list[i].row, cols[ci])) { await startEdit(i, ci); return; }
 		}
 		await tick();
 		focusIndex(at.index, at.ci);
@@ -564,7 +620,6 @@
 		if (e.target !== e.currentTarget && e.target !== cellEl) return; // ignore keys from inner controls (checkbox, twisty, editors)
 		if (cellEl && cellKeydown(e, f, index, Number(cellEl.dataset.ci))) return;
 		const id = rowKey(f.row);
-		const page_ = Math.max(1, Math.floor((viewH - headH) / rowH) - 1);
 		if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
 			if (!rowMenu) return;
 			const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -583,13 +638,25 @@
 		else if (e.key === ' ') { e.preventDefault(); selected = id; }
 		else if (f.expandable && e.key === 'ArrowRight' && !expanded.has(id)) toggleExpand(id);
 		else if (f.expandable && e.key === 'ArrowLeft' && expanded.has(id)) toggleExpand(id);
+		else if (f.detailable && e.key === 'ArrowRight' && !openDetail.has(id)) toggleDetail(id);
+		else if (f.detailable && e.key === 'ArrowLeft' && openDetail.has(id)) toggleDetail(id);
 		else if (editing && e.key === 'ArrowRight') { e.preventDefault(); focusIndex(index, 0); }
-		else if (e.key === 'ArrowDown') { e.preventDefault(); focusIndex(index + 1); }
-		else if (e.key === 'ArrowUp') { e.preventDefault(); focusIndex(index - 1); }
-		else if (e.key === 'PageDown') { e.preventDefault(); focusIndex(Math.min(list.length - 1, index + page_)); }
-		else if (e.key === 'PageUp') { e.preventDefault(); focusIndex(Math.max(0, index - page_)); }
-		else if (e.key === 'Home') { e.preventDefault(); focusIndex(0); }
-		else if (e.key === 'End') { e.preventDefault(); focusIndex(list.length - 1); }
+		else moveKey(e, index);
+	}
+	/** Row-to-row movement, shared by records, group headers and detail rows. */
+	function moveKey(e: KeyboardEvent, index: number) {
+		const page_ = Math.max(1, Math.floor((viewH - headH) / rowH) - 1);
+		const to = e.key === 'ArrowDown' ? index + 1 : e.key === 'ArrowUp' ? index - 1 : e.key === 'PageDown' ? Math.min(list.length - 1, index + page_) : e.key === 'PageUp' ? Math.max(0, index - page_) : e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : -1;
+		if (to < 0) return;
+		e.preventDefault();
+		focusIndex(to);
+	}
+	/** Keys on a group header or detail row (only when the row itself has focus, not a control inside it). */
+	function groupKeydown(e: KeyboardEvent, f: Flat, index: number) {
+		if (e.target !== e.currentTarget) return;
+		const closed = collapsedGroups.has(f.gk!);
+		if (f.kind === 'group' && (e.key === 'Enter' || e.key === ' ' || (e.key === 'ArrowRight' && closed) || (e.key === 'ArrowLeft' && !closed))) { e.preventDefault(); toggleGroup(f.gk!); }
+		else moveKey(e, index);
 	}
 
 	// ---------- row events: focus, double-click, context menu
@@ -610,8 +677,8 @@
 	let dropId = $state<string>();
 	let stopRowDrag: (() => void) | undefined;
 	function payloadForRows(id: string): { ids: string[]; payload: DragPayload | null } {
-		const ids = checked.includes(id) ? flat.map((f) => rowKey(f.row)).filter((k) => checked.includes(k)) : [id];
-		return { ids, payload: dragRows!(flat.filter((f) => ids.includes(rowKey(f.row))).map((f) => f.row)) };
+		const ids = checked.includes(id) ? flatRows.map((f) => f.key).filter((k) => checked.includes(k)) : [id];
+		return { ids, payload: dragRows!(flatRows.filter((f) => ids.includes(f.key)).map((f) => f.row)) };
 	}
 	function rowPointerDown(e: PointerEvent, f: Flat) {
 		if (!dragRows || inControl(e) || (e.target as HTMLElement).closest('td[data-editing]')) return;
@@ -640,13 +707,14 @@
 			el,
 			hit(_x, _y, under, payload, source) {
 				const tr = under.closest<HTMLElement>('tbody tr[data-index]');
-				const row = tr ? list[Number(tr.dataset.index)]?.row : undefined;
+				const hit = tr ? list[Number(tr.dataset.index)] : undefined;
+				const row = hit?.kind === 'row' ? hit.row : undefined;
 				if (!row || (source === me && dragging.includes(rowKey(row)))) return null;
 				return rowAccepts(payload, row) ? { key: rowKey(row), position: 'inside' as const } : null;
 			},
 			indicate: (h) => (dropId = h?.key),
 			drop(payload, h) {
-				const row = flat.find((f) => rowKey(f.row) === h.key)?.row;
+				const row = flatRows.find((f) => f.key === h.key)?.row;
 				if (row) dropOnRow(payload, row);
 			}
 		});
@@ -692,13 +760,13 @@
 	// ---------- copy + export
 	/** Rows an export covers: the checked rows, else (for `focus` / the selected row) that row, else every row in the current filter and sort. */
 	function rowsFor(scope: 'auto' | 'all', focus?: T): T[] {
-		if (scope === 'all') return flat.map((f) => f.row);
+		if (scope === 'all') return flatRows.map((f) => f.row);
 		if (checked.length) {
 			const ids = new Set(checked);
-			return flat.filter((f) => ids.has(rowKey(f.row))).map((f) => f.row);
+			return flatRows.filter((f) => ids.has(f.key)).map((f) => f.row);
 		}
-		const one = focus ?? (selected != null ? flat.find((f) => rowKey(f.row) === selected)?.row : undefined);
-		return one ? [one] : flat.map((f) => f.row);
+		const one = focus ?? (selected != null ? flatRows.find((f) => f.key === selected)?.row : undefined);
+		return one ? [one] : flatRows.map((f) => f.row);
 	}
 	/**
 	 * Serialize rows to text without touching the clipboard. `scope: 'auto'` (default) uses the checked rows, else the
@@ -768,9 +836,9 @@
 			<Button variant="minimal" intent="neutral" size="sm" icon="cross" onclick={clearFilters}>Clear {activeCount === 1 ? 'filter' : `${activeCount} filters`}</Button>
 		{/if}
 		{#if status}
-			<span class="rows" aria-live="polite">{@render status({ count: flat.length, hasMore, loading })}</span>
+			<span class="rows" aria-live="polite">{@render status({ count: flatRows.length, hasMore, loading })}</span>
 		{:else if !pagination}
-			<span class="rows" aria-live="polite">{fmt(flat.length)}{hasMore ? '+' : ''} rows</span>
+			<span class="rows" aria-live="polite">{fmt(flatRows.length)}{hasMore ? '+' : ''} rows</span>
 		{/if}
 		<div class="tr-anchor">
 			<Button variant="minimal" intent="neutral" size="sm" icon="copy" aria-haspopup="menu" aria-expanded={copyOpen} onclick={() => (copyOpen = !copyOpen)}>Copy / Export</Button>
@@ -877,9 +945,30 @@
 			{#if virtual && start > 0}
 				<tr class="spacer" aria-hidden="true" style:height="{start * rowH}px"><td colspan={ncols} style:height="{start * rowH}px"></td></tr>
 			{/if}
-			{#each shown as f, k (rowKey(f.row))}
-				{@const id = rowKey(f.row)}
+			{#each shown as f, k (f.key)}
+				{@const id = f.key}
 				{@const index = start + k}
+				{@const lvl = f.depth + 1 + (grouped ? 1 : 0)}
+				{#if f.kind === 'group'}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events -->
+					<tr
+						class="group" tabindex="0" data-index={index} data-collapsed={collapsedGroups.has(f.gk!) || undefined}
+						aria-expanded={!collapsedGroups.has(f.gk!)} aria-rowindex={virtual ? index + 2 : undefined} aria-level={getChildren ? 1 : undefined}
+						onclick={() => toggleGroup(f.gk!)} onkeydown={(e) => groupKeydown(e, f, index)}
+					>
+						<td colspan={ncols}>
+							<div class="cell">
+								<Icon name={collapsedGroups.has(f.gk!) ? 'chevron-right' : 'chevron-down'} />
+								{#if group}{@render group(f.gk!, f.groupRows!)}{:else}<span class="glabel">{f.gk || '(empty)'}</span><span class="gcount">{f.groupRows!.length}</span>{/if}
+							</div>
+						</td>
+					</tr>
+				{:else if f.kind === 'detail'}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<tr class="detail" tabindex="0" data-index={index} aria-rowindex={virtual ? index + 2 : undefined} aria-level={getChildren ? lvl + 1 : undefined} onkeydown={(e) => groupKeydown(e, f, index)}>
+						<td colspan={ncols}><div class="cell">{@render detail!(f.row)}</div></td>
+					</tr>
+				{:else}
 				<tr
 					tabindex="0"
 					data-index={index}
@@ -888,8 +977,8 @@
 					data-dragging={dragging.includes(id) || cutIds.includes(id) || undefined}
 					aria-selected={selected === id}
 					aria-rowindex={virtual ? index + 2 : undefined}
-					aria-level={getChildren ? f.depth + 1 : undefined}
-					aria-expanded={f.expandable ? expanded.has(id) || !!kept : undefined}
+					aria-level={getChildren ? lvl : undefined}
+					aria-expanded={f.expandable ? expanded.has(id) || !!kept : f.detailable ? openDetail.has(id) : undefined}
 					onclick={() => (selected = id)}
 					ondblclick={(e) => rowDblclick(e, f, index)}
 					oncontextmenu={(e) => rowContext(e, f)}
@@ -902,8 +991,15 @@
 					{/if}
 					{#each cols as c, ci (c.key)}
 						{@const editingHere = edit?.id === id && edit.ci === ci}
-						<td data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined}>
+						{@const spanned = c.key === spanKey}
+						{@const spanFirst = spanned && (index === 0 || list[index - 1].gk !== f.gk || k === 0)}
+						<td data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined} data-gspan={spanned ? (spanFirst ? 'first' : 'rest') : undefined} data-gend={(spanned && list[index + 1]?.gk !== f.gk) || undefined}>
 							<div class="cell" title={cell || c.cell || editingHere ? undefined : titleValue(f.row, c)} style:padding-inline-start={ci === 0 && getChildren ? `${f.depth * 20}px` : undefined}>
+								{#if ci === 0 && f.detailable}
+									<button type="button" class="twisty" aria-label={openDetail.has(id) ? 'Hide details' : 'Show details'} onclick={(e) => { e.stopPropagation(); toggleDetail(id); }}>
+										<Icon name={openDetail.has(id) ? 'chevron-down' : 'chevron-right'} />
+									</button>
+								{/if}
 								{#if ci === 0 && getChildren}
 									{#if f.expandable}
 										<button
@@ -929,11 +1025,13 @@
 											<Input size="sm" aria-label={c.header} bind:value={() => edit?.draft as string, setDraft} />
 										{/if}
 									</div>
+								{:else if spanned && !spanFirst}<span class="tr-visually-hidden">{displayValue(f.row, c, locale)}</span>
 								{:else if c.cell}{@render c.cell(f.row)}{:else if cell}{@render cell(f.row, c, displayValue(f.row, c, locale))}{:else}{displayValue(f.row, c, locale)}{/if}
 							</div>
 						</td>
 					{/each}
 				</tr>
+				{/if}
 			{/each}
 			{#if virtual && end < list.length}
 				<tr class="spacer" aria-hidden="true" style:height="{(list.length - end) * rowH}px"><td colspan={ncols} style:height="{(list.length - end) * rowH}px"></td></tr>
@@ -1109,6 +1207,18 @@
 	.editor :global(.tr-field) { margin: 0; }
 	.twisty { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); cursor: pointer; }
 	button.twisty:hover { background: var(--tr-surface-container-highest); }
+
+	/* grouping: the header is a full-width row; detail rows grow with their content unless virtual (then exactly one row) */
+	tbody tr.group { cursor: pointer; background: var(--tr-surface-container); font-weight: 600; }
+	tbody tr.group:hover { background: var(--tr-surface-container-high); }
+	tbody tr.group td, tbody tr.detail td { padding-inline: 8px; }
+	.gcount { font-weight: 400; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
+	tbody tr.detail td { height: auto; min-height: var(--rh); white-space: normal; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
+	tbody tr.detail .cell { display: block; }
+	.tr-table-wrap[data-virtual='true'] tbody tr.detail td { height: var(--rh); white-space: nowrap; }
+	tbody tr.detail:hover { background: none; }
+	/* span mode: only the group's last row keeps the separator under the spanned cell */
+	tbody td[data-gspan]:not([data-gend]) { border-bottom-color: transparent; }
 
 	/* Material tonal hover; active row = left accent bar + soft tonal highlight */
 	tbody tr { cursor: default; transition: background-color var(--tr-dur-fast) var(--tr-ease); }
