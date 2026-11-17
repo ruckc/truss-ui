@@ -1553,6 +1553,16 @@
 				"doc": "Accessible name of the edit control."
 			},
 			{
+				"name": "affordance",
+				"type": "'icon' | 'underline' | 'none'",
+				"required": false,
+				"default": "'icon'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What marks the text as editable while at rest (visible without hover, so it works on touch). `'icon'` (default): a small pencil after the text, subtle until hover or focus. `'underline'`: a dotted underline under the text. `'none'`: nothing at rest (the pencil only appears on hover or focus). Not shown when `disabled`. The pencil is decorative (`aria-hidden`); the button's name and role are unchanged."
+			},
+			{
 				"name": "onconfirm",
 				"type": "(value: string) => void",
 				"required": false,
@@ -9354,6 +9364,53 @@
 				"doc": "Provide to render a tree-grid; first column gets indentation + expander."
 			},
 			{
+				"name": "groupBy",
+				"type": "keyof T | ((row: T) => string)",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Group the rows by a column key or a function returning the group label. Applied after sorting and filtering: groups appear in the order their first row appears, rows keep their sort order inside a group. With `getChildren`, only the top-level rows are grouped (children stay under their parent). Export, copy, drag and select-all see the plain rows (headers are never exported; a collapsed group's rows are still exported)."
+			},
+			{
+				"name": "groupMode",
+				"type": "'header' | 'span'",
+				"required": false,
+				"default": "'header'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`'header'` (default): a full-width, collapsible header row (label and count) before each group; keyboard: focus it, then Enter / Space toggles, ArrowRight expands, ArrowLeft collapses. `'span'`: no header row; the group's column (the `groupBy` key, or the first column when `groupBy` is a function) shows its value only on the first row of each group (and on the first row of the rendered window or page), with the separators between the group's cells removed. This is CSS, not a real rowspan, so sticky headers and virtualization keep working; continuation cells keep the value for screen readers as hidden text."
+			},
+			{
+				"name": "group",
+				"type": "Snippet<[key: string, rows: T[]]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content of a group header (`groupMode=\"header\"`): the group label and its top-level rows. Default: the label and the row count."
+			},
+			{
+				"name": "detail",
+				"type": "Snippet<[row: T]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders an extra full-width row under each record (a multi-line record layout). With `virtual` the row is exactly one row tall (content is clipped), otherwise it grows with its content. It is a row of the grid: focusable, in `aria-rowcount`, counted by pagination."
+			},
+			{
+				"name": "detailMode",
+				"type": "'always' | 'expand'",
+				"required": false,
+				"default": "'always'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`'always'` (default): every record shows its detail row. `'expand'`: a toggle in the first column (and ArrowRight / ArrowLeft on the row) shows or hides it."
+			},
+			{
 				"name": "cell",
 				"type": "Snippet<[row: T, column: Column<T>, text: string]>",
 				"required": false,
@@ -9466,6 +9523,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "`'auto'` (default): as tall as the rows, up to `maxHeight`. `'fill'`: the table takes the full height of its parent (`maxHeight` is ignored) and the rows scroll inside it, also when the content is shorter. The parent needs a definite height: a fixed size, a flex or grid item that is sized by its container (give a flex item `min-height: 0`), or a `height: 100%` chain up to a sized ancestor. Works with `virtual`: the window follows the parent as it resizes."
+			},
+			{
+				"name": "width",
+				"type": "'auto' | 'fill'",
+				"required": false,
+				"default": "'auto'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`'auto'` (default): the table is exactly as wide as its columns (`Column.width`, default 160), which can leave blank space on the right of a wider container. `'fill'`: the table is at least as wide as its container (measured with a ResizeObserver) and the leftover space is shared out. Which columns take it: the columns with `Column.flex`, in proportion to `flex`; if none has `flex`, every column in proportion to its width. A column you resized (a key in `widths`, also a restored `persist` or seeded one) is pinned to that width and no longer takes leftover (if every column is pinned, the last one does); `minWidth` / `maxWidth` are respected. Resizing a column gives to or takes from the flexible columns. When the columns are wider than the container the table scrolls horizontally as usual. Until measured (SSR) the table is `min-width: 100%`, so it already fills."
 			},
 			{
 				"name": "pagination",
@@ -13936,6 +14003,15 @@
 				"doc": "Id of the selected marker, GeoJSON feature (its `id`, `properties.id`, or `geo:<n>`) or point. Bindable; set it to select, `undefined` to clear."
 			},
 			{
+				"name": "extent",
+				"type": "[number, number, number, number]",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The visible lon/lat extent `[west, south, east, north]`, updated whenever the map moves. Bindable, read-only output: setting it does nothing."
+			},
+			{
 				"name": "height",
 				"type": "number | string",
 				"required": false,
@@ -14030,6 +14106,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called when an item is chosen."
+			},
+			{
+				"name": "onviewchange",
+				"type": "(v: MapViewChange) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Fired when the map has moved (`moveend`) and once after the initial load and fit: the centre `[lon, lat]`, zoom and visible extent `[west, south, east, north]`. Not fired for a move that changed nothing."
 			},
 			{
 				"name": "onready",
