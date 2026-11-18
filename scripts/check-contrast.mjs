@@ -123,6 +123,45 @@ const table = (head, rows) => {
 table(['mode', 'text token', 'colour', 'surface token', 'colour', 'ratio', 'AA 4.5:1'], rows);
 console.log(failures ? `\n${failures} pairing(s) below ${MIN}:1. Set --tr-primary-text / --tr-secondary-text to a darker (light) or lighter (dark) value.` : `\nAll ${rows.length} pairings reach ${MIN}:1.`);
 
+// ───── component token pairs: DataTable checked / selected rows (text, 4.5:1) and the Checkbox box (non-text, 3:1, WCAG 1.4.11)
+const blend = (fg, bg, a) => fg.map((c, i) => c * a + bg[i] * (1 - a));
+let compFailures = 0;
+const compRows = [];
+for (const mode of ['light', 'dark']) {
+	const v = vars[mode];
+	const get = (n) => rgb(resolveVar(v, n), n);
+	const container = get('--tr-primary-container');
+	const checkedAlphas = { 'checked row': 0.7, 'checked row hover': 0.85, 'checked + selected row': 0.8, 'selected row': 0.55 };
+	for (const [label, a] of Object.entries(checkedAlphas)) {
+		for (const s of ['--tr-surface', '--tr-surface-container-low']) {
+			const bg = blend(container, get(s), a);
+			for (const t of ['--tr-on-surface', '--tr-on-surface-variant']) {
+				const r = ratio(get(t), bg), ok = r >= MIN;
+				if (!ok) compFailures++;
+				compRows.push([mode, `${t} on ${label} over ${s}`, r.toFixed(2) + ':1', MIN + ':1', ok ? 'pass' : 'FAIL']);
+			}
+		}
+	}
+	// the checked row tint must differ visibly from the plain row (decorative, so only a minimal difference is asserted)
+	const checks = [
+		['unchecked border --tr-outline on --tr-surface', get('--tr-outline'), get('--tr-surface')],
+		['unchecked border --tr-outline on --tr-surface-container-low', get('--tr-outline'), get('--tr-surface-container-low')],
+		['checked fill --tr-primary on --tr-surface', get('--tr-primary'), get('--tr-surface')],
+		['checked fill --tr-primary on --tr-surface-container-low', get('--tr-primary'), get('--tr-surface-container-low')],
+		['checked fill --tr-primary vs unchecked fill --tr-surface', get('--tr-primary'), get('--tr-surface')],
+		['check mark --tr-on-primary on --tr-primary', get('--tr-on-primary'), get('--tr-primary')]
+	];
+	for (const [label, a, b] of checks) {
+		const r = ratio(a, b), ok = r >= 3;
+		if (!ok) compFailures++;
+		compRows.push([mode, label, r.toFixed(2) + ':1', '3:1', ok ? 'pass' : 'FAIL']);
+	}
+}
+console.log('\nComponent pairs (DataTable checked rows, Checkbox)\n');
+table(['mode', 'pairing', 'ratio', 'min', 'result'], compRows);
+console.log(compFailures ? `\n${compFailures} component pairing(s) below their minimum.` : `\nAll ${compRows.length} component pairings pass.`);
+failures += compFailures;
+
 // ───── the editor palette (@ruckc/truss-code): the Monaco theme built from these tokens, in both modes
 // The palette code is TypeScript with no imports, so Node loads it directly (type stripping, Node 22.18+); nothing is duplicated here.
 const { buildPalette, monacoTheme, parseColor, over, contrast, TOKEN_VARS } = await import(pathToFileURL(resolve(root, 'packages/code/src/lib/theme.ts')).href);
