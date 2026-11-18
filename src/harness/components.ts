@@ -31,6 +31,7 @@ import ToasterHarness from './ToasterHarness.svelte';
 import DesktopOnlyHarness from './DesktopOnlyHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import FormDialogHarness from './FormDialogHarness.svelte';
+import SchemaFormHarness from './SchemaFormHarness.svelte';
 import PaletteLabHarness from './PaletteLabHarness.svelte';
 import PopoverLabHarness from './PopoverLabHarness.svelte';
 import ClipLabHarness from './ClipLabHarness.svelte';
@@ -561,6 +562,7 @@ export const builders: Record<string, Builder> = {
 	Skeleton: { component: K.Skeleton, props: (c) => clean({ variant: c.variant, lines: c.lines, rows: opt(c.rows as any), cols: opt(c.cols as any), label: c.label as any, width: c.width ? 120 : undefined, height: c.height ? 24 : undefined }) },
 	EmptyState: { component: K.EmptyState, props: (c) => clean({ title: 'Nothing here', icon: c.iconKind ? iconSrc(true, c.iconKind, 'search') : opt(c.icon), intent: c.intent, description: c.description ? 'Try something else.' : undefined, actions: c.actions ? html('<button type="button">Create</button>') : undefined }) },
 	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
+	SchemaForm: { component: SchemaFormHarness, props: () => ({ schema: { type: 'object', properties: {} } }), settle: 80 },
 	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, size: c.size }), settle: 80 },
 	DesktopOnly: { component: DesktopOnlyHarness, props: (c) => clean({ gate: c.gate, what: opt(c.what), title: c.title, description: c.description, summary: c.summary, flags: c.flags, attrs: c.attrs }) },
 	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count, nav: c.nav, dialog: c.dialog }), settle: 30 },

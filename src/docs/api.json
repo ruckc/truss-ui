@@ -6909,7 +6909,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at least `12rem` high (a fill-height pane such as a DataTable keeps a usable height; `narrowSize` sets the first pane's height) and without the divider; `'first'` or `'second'` shows only that pane (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width. Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched."
+				"doc": "Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at least `12rem` high (a fill-height pane such as a DataTable keeps a usable height; `narrowSize` sets the first pane's height) and without the divider; `'first'` or `'second'` shows only that pane, filling the SplitPane's height so a fill-height child such as a DataTable has room (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width. Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched."
 			},
 			{
 				"name": "breakpoint",
@@ -8572,6 +8572,15 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Renders the control of every `type: 'custom'` field: put `id` on the control and spread `attrs` onto it."
+			},
+			{
+				"name": "jsonEditor",
+				"type": "Snippet<[JsonEditorContext]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The code editor of every `type: 'json'` field on desktop (wire `text` / `onchange`, put `id` on the editor and spread `attrs`); without it, or on a phone, those fields use a monospace textarea."
 			}
 		],
 		"source": "src/lib/components/FormDialog.svelte"
@@ -8825,6 +8834,162 @@
 			}
 		],
 		"source": "src/lib/components/Popover.svelte"
+	},
+	{
+		"name": "SchemaForm",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A modal form generated from a JSON Schema: strings, numbers, booleans, enums, arrays and nested objects become fields (sections, tags, rows, selects), anything else a JSON editor you can plug a code editor into. Edits a plain nested object and validates it against the schema on submit.",
+		"notes": "A modal form generated from a JSON Schema (draft 2020-12 / draft-07 subset), editing a plain nested object: `value` goes in, the edited object comes out of `onsubmit` / `onclose`. The fields come from `schemaToFields` (see it for the mapping: strings, numbers, booleans, enums, arrays, nested objects as sections, arrays of objects as rows, and a JSON editor for whatever cannot be a field). On submit the object is rebuilt (an optional field left empty is left out, `null` stays `null` where the value had it) and checked with `validateSchema`; problems show on their fields (`config.url`, `steps.0.name`), or as the form error when no field shows them. Then `onsubmit(value)` runs; like `FormDialog` it may return `{ fieldErrors, error }` (keyed by the same dotted paths) to keep the dialog open. Plug a code editor into the JSON fields with the `jsonEditor` snippet; on a phone (`device.compactEditing`) they are monospace textareas.",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the dialog is shown. Bindable."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading of the dialog."
+			},
+			{
+				"name": "schema",
+				"type": "JsonSchema",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The JSON Schema describing the value. Its `title` / `description` per property become labels and hints."
+			},
+			{
+				"name": "value",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current value: it fills the form each time the dialog opens, and keys the schema does not describe are kept in the result."
+			},
+			{
+				"name": "options",
+				"type": "Omit<SchemaFieldsOptions, 'value'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Options of `schemaToFields` (e.g. `omit`)."
+			},
+			{
+				"name": "description",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text above the fields."
+			},
+			{
+				"name": "submitLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label of the submit button. Defaults to \"Save\"."
+			},
+			{
+				"name": "cancelLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label of the cancel button. Defaults to \"Cancel\"."
+			},
+			{
+				"name": "intent",
+				"type": "DialogIntent",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg' | 'xl' | 'full'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Dialog width. Defaults to `md`."
+			},
+			{
+				"name": "submitAttrs",
+				"type": "FormButtonAttrs",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "cancelAttrs",
+				"type": "FormButtonAttrs",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "testid",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Prefix for test ids: `<testid>-field-<dotted.path>`, `<testid>-submit`, `<testid>-cancel`."
+			},
+			{
+				"name": "onsubmit",
+				"type": "(value: any) => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the validated value (the nested object). May be async and may return `{ fieldErrors, error }`."
+			},
+			{
+				"name": "onclose",
+				"type": "(value: any) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called after the dialog closed: the submitted value, or `null` when dismissed."
+			},
+			{
+				"name": "jsonEditor",
+				"type": "Snippet<[JsonEditorContext]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The code editor for JSON fields on desktop (see `FormDialog`'s `jsonEditor`)."
+			}
+		],
+		"source": "src/lib/components/SchemaForm.svelte"
 	},
 	{
 		"name": "ShortcutSheet",

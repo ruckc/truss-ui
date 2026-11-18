@@ -119,6 +119,7 @@ export { default as DataTable } from './components/DataTable.svelte';
 export { default as Dialog } from './components/Dialog.svelte';
 export { default as Toaster } from './components/Toaster.svelte';
 export { default as FormDialog } from './components/FormDialog.svelte';
+export { default as SchemaForm } from './components/SchemaForm.svelte';
 export { default as DialogHost } from './components/DialogHost.svelte';
 export { default as CommandPalette } from './components/CommandPalette.svelte';
 export { default as CommandPaletteTrigger } from './components/CommandPaletteTrigger.svelte';
@@ -162,9 +163,11 @@ export type { Toast, ToastIntent, ToastAction, UndoableOptions } from './toast.s
 export type { AlertOptions, ConfirmOptions, PromptOptions, DialogIntent, DialogKind } from './dialogs.svelte.js';
 export type {
 	FormField, RowField, RowsField, FormFieldType, FormFieldPatch, FormLoadResult, FormLoadValues, FormOption, FormOptions, FormStep, FormValues, FieldValue, FormAll, FormMessage, FormSubmitResult, FormCustomContext,
-	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, FileField, CustomField
+	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, FileField, CustomField, JsonField, JsonEditorContext
 } from './form.js';
 export { defineField, defineFields } from './form.js';
+export { schemaToFields, validateSchema, fieldKeyFor } from './schema.js';
+export type { JsonSchema, SchemaIssue, SchemaFields, SchemaFieldsOptions } from './schema.js';
 export type { FieldIssue } from './field.js';
 export { parseDuration, formatDuration } from './duration.js';
 export type { DurationUnit } from './duration.js';

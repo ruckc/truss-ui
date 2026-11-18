@@ -1,0 +1,405 @@
+import type { FormField, FormOption, RowField } from './form.js';
+
+/** A JSON Schema (draft 2020-12 / draft-07 subset) as a plain object. */
+export type JsonSchema = { [key: string]: any };
+
+/** One validation problem: `path` is the dotted path of the value (`config.url`, `items.0.name`; `''` for the root). */
+export type SchemaIssue = { path: string; message: string };
+
+const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const dig = (o: unknown, path: readonly string[]): unknown => path.reduce<any>((a, k) => (a == null ? undefined : a[k]), o);
+const has = (o: unknown, path: readonly string[]): boolean => dig(o, path) !== undefined;
+
+/** Follows a local `$ref` (`#/$defs/x`, `#/definitions/x`, `#/a/b`); `undefined` when it does not resolve. Sibling keywords of the `$ref` win. */
+function deref(schema: unknown, root: JsonSchema, depth = 0): JsonSchema | undefined {
+	if (!isObj(schema)) return undefined;
+	const ref = schema.$ref;
+	if (typeof ref !== 'string') return schema;
+	if (depth > 20 || !ref.startsWith('#')) return undefined;
+	const path = ref.slice(1).split('/').filter(Boolean).map((p) => decodeURIComponent(p).replace(/~1/g, '/').replace(/~0/g, '~'));
+	const target = deref(dig(root, path), root, depth + 1);
+	if (!target) return undefined;
+	const { $ref: _ref, ...rest } = schema;
+	return { ...target, ...rest };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// validator
+
+const FORMATS: Record<string, [RegExp, string]> = {
+	date: [/^\d{4}-\d{2}-\d{2}$/, 'Must be a date (YYYY-MM-DD)'],
+	'date-time': [/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/, 'Must be a date and time'],
+	email: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Must be an email address'],
+	uri: [/^[a-z][a-z0-9+.-]*:[^\s]+$/i, 'Must be a URI'],
+	url: [/^[a-z][a-z0-9+.-]*:[^\s]+$/i, 'Must be a URL']
+};
+
+const typeOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+const isType = (v: unknown, t: string) => {
+	const a = typeOf(v);
+	return t === a || (t === 'integer' && a === 'number' && Number.isInteger(v)) || (t === 'number' && a === 'number');
+};
+const equal = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Validates `value` against `schema` and returns every problem (none: valid). Supports `type` (also a list), `enum`, `const`, `required`,
+ * `properties`, `additionalProperties`, `items`, `minItems`, `maxItems`, `uniqueItems`, `minLength`, `maxLength`, `pattern`, `format`
+ * (date, date-time, email, uri), `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `anyOf`, `oneOf`, `allOf`
+ * and local `$ref`. Other keywords are ignored. A `$ref` that does not resolve accepts anything.
+ */
+export function validateSchema(schema: JsonSchema, value: unknown): SchemaIssue[] {
+	const out: SchemaIssue[] = [];
+	const add = (path: string[], message: string): void => { out.push({ path: path.join('.'), message }); };
+	const check = (raw: unknown, v: unknown, path: string[], sink: typeof add): void => {
+		const s = deref(raw, schema);
+		if (!s) return;
+		if (s.type !== undefined) {
+			const types: string[] = Array.isArray(s.type) ? s.type : [s.type];
+			if (!types.some((t) => isType(v, t))) return sink(path, `Must be ${types.join(' or ')}`);
+		}
+		if (Array.isArray(s.enum) && !s.enum.some((e: unknown) => equal(e, v))) return sink(path, 'Must be one of the allowed values');
+		if ('const' in s && !equal(s.const, v)) return sink(path, `Must be ${JSON.stringify(s.const)}`);
+		if (typeof v === 'string') {
+			if (typeof s.minLength === 'number' && v.length < s.minLength) sink(path, `Must be at least ${s.minLength} characters`);
+			if (typeof s.maxLength === 'number' && v.length > s.maxLength) sink(path, `Must be at most ${s.maxLength} characters`);
+			if (typeof s.pattern === 'string') {
+				let ok = true;
+				try { ok = new RegExp(s.pattern, 'u').test(v); } catch { /* an invalid pattern accepts anything */ }
+				if (!ok) sink(path, 'Does not match the required format');
+			}
+			const f = FORMATS[s.format];
+			if (f && v !== '' && !f[0].test(v)) sink(path, f[1]);
+		}
+		if (typeof v === 'number') {
+			if (typeof s.minimum === 'number' && v < s.minimum) sink(path, `Must be at least ${s.minimum}`);
+			if (typeof s.maximum === 'number' && v > s.maximum) sink(path, `Must be at most ${s.maximum}`);
+			if (typeof s.exclusiveMinimum === 'number' && v <= s.exclusiveMinimum) sink(path, `Must be greater than ${s.exclusiveMinimum}`);
+			if (typeof s.exclusiveMaximum === 'number' && v >= s.exclusiveMaximum) sink(path, `Must be less than ${s.exclusiveMaximum}`);
+			if (typeof s.multipleOf === 'number' && s.multipleOf > 0) {
+				const q = v / s.multipleOf;
+				if (Math.abs(q - Math.round(q)) > 1e-9) sink(path, `Must be a multiple of ${s.multipleOf}`);
+			}
+		}
+		if (Array.isArray(v)) {
+			if (typeof s.minItems === 'number' && v.length < s.minItems) sink(path, `Add at least ${s.minItems}`);
+			if (typeof s.maxItems === 'number' && v.length > s.maxItems) sink(path, `Add at most ${s.maxItems}`);
+			if (s.uniqueItems && v.some((x, i) => v.findIndex((y) => equal(x, y)) !== i)) sink(path, 'Items must be unique');
+			if (isObj(s.items)) v.forEach((x, i) => check(s.items, x, [...path, String(i)], sink));
+		}
+		if (isObj(v)) {
+			for (const k of Array.isArray(s.required) ? s.required : []) if (v[k] === undefined) sink([...path, k], 'Required');
+			const props = isObj(s.properties) ? s.properties : {};
+			for (const k of Object.keys(v)) {
+				if (k in props) check(props[k], v[k], [...path, k], sink);
+				else if (s.additionalProperties === false) sink([...path, k], 'Unexpected property');
+				else if (isObj(s.additionalProperties)) check(s.additionalProperties, v[k], [...path, k], sink);
+			}
+		}
+		const fails = (sub: unknown) => { const n: SchemaIssue[] = []; check(sub, v, path, (p, m) => n.push({ path: p.join('.'), message: m })); return n; };
+		if (Array.isArray(s.allOf)) for (const sub of s.allOf) check(sub, v, path, sink);
+		if (Array.isArray(s.anyOf) && !s.anyOf.some((sub: unknown) => !fails(sub).length)) sink(path, 'Does not match any allowed shape');
+		if (Array.isArray(s.oneOf) && s.oneOf.filter((sub: unknown) => !fails(sub).length).length !== 1) sink(path, 'Must match exactly one allowed shape');
+	};
+	check(schema, value, [], add);
+	return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// schema -> fields
+
+/** Options of `schemaToFields`. */
+export type SchemaFieldsOptions = {
+	/** The current value: it becomes the fields' defaults (over the schema's own `default`s), and `toValue` keeps the keys of it that the schema does not describe. */
+	value?: unknown;
+	/** Fields to leave out, by dotted name. */
+	omit?: readonly string[];
+};
+
+/** The result of `schemaToFields`. */
+export type SchemaFields = {
+	/** The fields for `<FormDialog>`: nested objects become dotted names (`config.url`) under a `section` heading. */
+	fields: FormField[];
+	/** Rebuilds the nested value from the (flat) form values. An optional field left empty is left out, unless `original` had `null` there; keys of `original` the schema does not describe are kept. */
+	toValue: (flat: Record<string, any>, original?: unknown) => unknown;
+	/** The reverse: the flat form values for a nested value (what the defaults come from). */
+	toFlat: (value: unknown) => Record<string, any>;
+};
+
+type Conv = {
+	/** JSON value -> form value (`undefined`: no default). */
+	from: (v: unknown) => unknown;
+	/** form value -> JSON value (`undefined`: unset); `orig` is what the original value had at this place. */
+	to: (flat: unknown, orig: unknown) => unknown;
+};
+type Leaf = { name: string; path: string[]; field: FormField; conv: Conv };
+
+const humanType = (s: JsonSchema): string | undefined => (Array.isArray(s.type) ? s.type.find((t: string) => t !== 'null') : (s.type ?? (s.properties ? 'object' : s.items ? 'array' : undefined)));
+
+/** Strips `[X, null]` unions: returns the X schema (the outer title, description and default kept) and whether `null` was allowed. */
+function unwrap(s: JsonSchema, root: JsonSchema): { s: JsonSchema; nullable: boolean } {
+	for (const key of ['anyOf', 'oneOf'] as const) {
+		const alts = s[key];
+		if (Array.isArray(alts) && alts.length === 2) {
+			const nulls = alts.filter((a) => isObj(a) && a.type === 'null');
+			const rest = alts.filter((a) => !(isObj(a) && a.type === 'null'));
+			const inner = nulls.length === 1 && rest.length === 1 ? deref(rest[0], root) : undefined;
+			if (inner) {
+				const { [key]: _alts, ...outer } = s;
+				return { s: { ...inner, ...outer }, nullable: true };
+			}
+		}
+	}
+	if (Array.isArray(s.type) && s.type.includes('null')) {
+		const types = s.type.filter((t: string) => t !== 'null');
+		return { s: { ...s, type: types.length === 1 ? types[0] : types }, nullable: true };
+	}
+	return { s, nullable: false };
+}
+
+/** `enum` / `const` / `oneOf` of `const`s as options, or `undefined` when the schema is not a choice list. */
+function choices(s: JsonSchema): { options: FormOption[]; values: Map<string, unknown> } | undefined {
+	let list: { value: unknown; label?: string; description?: string }[] | undefined;
+	if (Array.isArray(s.enum)) list = s.enum.filter((v: unknown) => v !== null).map((value: unknown) => ({ value }));
+	else if ('const' in s) list = [{ value: s.const }];
+	else if (Array.isArray(s.oneOf) && s.oneOf.length && s.oneOf.every((o: unknown) => isObj(o) && 'const' in o))
+		list = s.oneOf.map((o: JsonSchema) => ({ value: o.const, label: o.title, description: o.description }));
+	if (!list?.length || !list.every((x) => ['string', 'number', 'boolean'].includes(typeof x.value))) return undefined;
+	const values = new Map<string, unknown>();
+	const options = list.map((x) => {
+		const key = String(x.value);
+		values.set(key, x.value);
+		const o: FormOption = { value: key, label: x.label ?? key };
+		if (x.description) o.description = x.description;
+		return o;
+	});
+	return { options, values };
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
+const same: Conv = { from: (v) => v, to: (v) => v };
+const emptyToUnset = (v: unknown) => (v === '' || v === null || v === undefined ? undefined : v);
+
+/** Whether a missing optional array should become `[]` rather than be left out: the schema requires items, or the original had one. */
+const listOut = (list: unknown[], orig: unknown, min: number) => (list.length || min > 0 || Array.isArray(orig) ? list : undefined);
+
+type Ctx = { root: JsonSchema; value: unknown };
+
+/** The field for one non-object schema (`rows` sub-fields use it too, passing `inRow`). */
+function leafOf(raw: JsonSchema, name: string, key: string, required: boolean, ctx: Ctx, inRow: boolean): { field: FormField; conv: Conv } {
+	const { s } = unwrap(raw, ctx.root);
+	const label: string = typeof s.title === 'string' ? s.title : key;
+	const base = { name, label, ...(typeof s.description === 'string' ? { hint: s.description } : {}), ...(s.readOnly === true ? { disabled: () => true } : {}) };
+	const json = (): { field: FormField; conv: Conv } => ({
+		field: { ...base, type: 'json', required, ...('$ref' in s ? {} : { schema: s }) },
+		conv: same
+	});
+	const t = humanType(s);
+	const pick = choices(s);
+	const min = (n: unknown) => (typeof n === 'number' ? n : undefined);
+	let out: { field: FormField; conv: Conv };
+
+	if (pick) {
+		out = {
+			field: { ...base, type: 'select', options: pick.options, required },
+			conv: { from: (v) => (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v) : undefined), to: (v) => (typeof v === 'string' ? pick.values.get(v) : undefined) }
+		};
+	} else if (Array.isArray(s.anyOf) || Array.isArray(s.oneOf) || Array.isArray(s.allOf) || '$ref' in s || Array.isArray(s.type) || t === undefined) {
+		out = json();
+	} else if (t === 'string') {
+		const long = s.format === 'textarea' || s['x-truss-control'] === 'textarea' || (typeof s.maxLength === 'number' && s.maxLength > 200);
+		const date = s.format === 'date';
+		const dt = s.format === 'date-time';
+		const inputType = s.format === 'email' ? 'email' : s.format === 'uri' || s.format === 'url' ? 'url' : s['x-truss-control'] === 'password' || s.format === 'password' ? 'password' : 'text';
+		const field: FormField = date ? { ...base, type: 'date', required } : dt ? { ...base, type: 'datetime', required } : long ? { ...base, type: 'textarea', required } : { ...base, type: 'text', inputType, required };
+		out = { field, conv: { from: dt ? (v) => text(v)?.slice(0, 16) : text, to: emptyToUnset } };
+	} else if (t === 'number' || t === 'integer') {
+		out = {
+			field: { ...base, type: 'number', required, min: min(s.minimum), max: min(s.maximum), step: t === 'integer' ? Math.max(1, Math.round(min(s.multipleOf) ?? 1)) : min(s.multipleOf) },
+			conv: { from: (v) => (typeof v === 'number' ? v : undefined), to: emptyToUnset }
+		};
+	} else if (t === 'boolean') {
+		out = {
+			field: { ...base, type: s['x-truss-control'] === 'checkbox' ? 'checkbox' : 'switch' },
+			// a switch cannot be "unset": it is left out only while off, optional, without default, and absent from the original
+			conv: { from: (v) => (typeof v === 'boolean' ? v : undefined), to: (v, orig) => (v === true || required || orig !== undefined || s.default !== undefined ? v : undefined) }
+		};
+	} else if (t === 'array' && !inRow) {
+		out = arrayOf(s, base, required, ctx) ?? json();
+	} else {
+		out = json();
+	}
+	const dflt = s.default;
+	if (dflt !== undefined && out.field.type !== 'json') {
+		const flat = out.conv.from(dflt);
+		if (flat !== undefined) (out.field as { default?: unknown }).default = flat;
+	}
+	return out;
+}
+
+function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean, ctx: Ctx): { field: FormField; conv: Conv } | undefined {
+	const items = deref(s.items, ctx.root);
+	if (!items) return undefined;
+	const minItems = typeof s.minItems === 'number' ? s.minItems : 0;
+	const need = required && minItems > 0;
+	const unwrapped = unwrap(items, ctx.root).s;
+	const pick = choices(unwrapped);
+	if (pick) {
+		return {
+			field: { ...base, type: 'multiselect', label: base.label as string, name: base.name as string, options: pick.options, required: need },
+			conv: {
+				from: (v) => (Array.isArray(v) ? v.map(String) : undefined),
+				to: (v, orig) => listOut(((v as string[]) ?? []).map((x) => pick.values.get(x)), orig, minItems)
+			}
+		};
+	}
+	if (humanType(unwrapped) === 'string' && !('$ref' in unwrapped) && !Array.isArray(unwrapped.anyOf)) {
+		return {
+			field: { ...base, type: 'tags', label: base.label as string, name: base.name as string, required: need, allowDuplicates: s.uniqueItems !== true },
+			conv: { from: (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined), to: (v, orig) => listOut((v as string[]) ?? [], orig, minItems) }
+		};
+	}
+	if (humanType(unwrapped) === 'object' && isObj(unwrapped.properties) && Object.keys(unwrapped.properties).length) {
+		const req: string[] = Array.isArray(unwrapped.required) ? unwrapped.required : [];
+		const subs = Object.entries(unwrapped.properties).map(([k, p]) => {
+			const sub = deref(p, ctx.root) ?? (isObj(p) ? p : {});
+			const { field, conv } = leafOf(sub, k, k, req.includes(k), ctx, true);
+			return { k, field: field as RowField, conv };
+		});
+		const toRow = (row: Record<string, unknown>, orig: unknown) => {
+			const o: Record<string, unknown> = isObj(orig) ? { ...orig } : {};
+			for (const { k, conv } of subs) {
+				const was = isObj(orig) ? orig[k] : undefined;
+				const j = conv.to(row[k], was) ?? (was === null ? null : undefined);
+				if (j === undefined) delete o[k]; else o[k] = j;
+			}
+			return o;
+		};
+		return {
+			field: {
+				...base, type: 'rows', label: base.label as string, name: base.name as string, required: need, fields: subs.map((x) => x.field),
+				min: minItems || undefined, max: typeof s.maxItems === 'number' ? s.maxItems : undefined, rowLabel: (typeof unwrapped.title === 'string' ? unwrapped.title : 'row').toLowerCase()
+			},
+			conv: {
+				from: (v) => (Array.isArray(v) ? v.filter(isObj).map((r) => Object.fromEntries(subs.flatMap(({ k, conv }) => { const f = conv.from(r[k]); return f === undefined ? [] : [[k, f]]; }))) : undefined),
+				to: (v, orig) => listOut(((v as Record<string, unknown>[]) ?? []).map((row, i) => toRow(row, Array.isArray(orig) ? orig[i] : undefined)), orig, minItems)
+			}
+		};
+	}
+	return undefined;
+}
+
+/**
+ * Maps a JSON Schema (draft 2020-12 / draft-07 subset) to `<FormDialog>` fields, plus `toValue` / `toFlat` to convert between the nested
+ * value and the form's flat values. Pure: nothing is rendered.
+ *
+ * - `string` -> text (`format: email` / `uri` set the input type, `password`; `date` -> date, `date-time` -> datetime; `format: textarea`, `x-truss-control: "textarea"` or `maxLength > 200` -> textarea)
+ * - `number` / `integer` -> number (`minimum`, `maximum`, `multipleOf` as the step; integers step by 1); `boolean` -> switch (`x-truss-control: "checkbox"` -> checkbox)
+ * - `enum`, `const`, `oneOf` of `const`s (with `title`) -> select; `array` of those -> multiselect; `array` of strings -> tags
+ * - `array` of objects with `properties` -> rows (`minItems`, `maxItems`); sub-properties that are not simple values become JSON sub-fields
+ * - `object` with `properties` -> its fields with dotted names (`config.url`) under a `section` heading; scalars come before nested objects at each level
+ * - `anyOf` / `oneOf` of `[X, null]` and `type: [X, "null"]` -> X, optional; `required`, `title`, `description`, `default` and `readOnly` (disabled) are carried over
+ * - anything else (other `anyOf` / `oneOf` / `allOf`, an unresolved `$ref`, a free-form map, an unknown or missing `type`, arrays of anything else) -> a `json` field
+ *
+ * Local `$ref`s (`#/$defs/x`, `#/definitions/x`) are followed. Every field also gets a `validate` for its own constraints; `validateSchema` checks the whole value.
+ */
+export function schemaToFields(schema: JsonSchema, options: SchemaFieldsOptions = {}): SchemaFields {
+	const root = schema;
+	const ctx: Ctx = { root, value: options.value };
+	const omit = new Set(options.omit);
+	const leaves: Leaf[] = [];
+	const objects: { path: string[]; required: boolean }[] = [];
+
+	const addLeaf = (raw: JsonSchema, path: string[], key: string, required: boolean, section: string | undefined) => {
+		const name = path.join('.') || 'value';
+		if (omit.has(name)) return;
+		const { field, conv } = leafOf(raw, name, key, required, ctx, false);
+		const given = conv.from(dig(options.value, path));
+		const f = field as FormField & { default?: unknown; section?: string; validate?: unknown };
+		if (given !== undefined) f.default = given;
+		if (section) f.section = section;
+		const { s } = unwrap(raw, root);
+		if (f.type !== 'json' && f.type !== 'rows') {
+			f.validate = (v: unknown) => {
+				const j = conv.to(v, undefined);
+				return j === undefined ? undefined : validateSchema(s, j)[0]?.message;
+			};
+		}
+		leaves.push({ name, path, field: f, conv });
+	};
+
+	const walk = (raw: JsonSchema, path: string[], required: boolean, sections: string[]) => {
+		const resolved = deref(raw, root);
+		const { s } = resolved ? unwrap(resolved, root) : { s: undefined };
+		if (s && humanType(s) === 'object' && isObj(s.properties) && Object.keys(s.properties).length && !Array.isArray(s.anyOf) && !Array.isArray(s.oneOf)) {
+			objects.push({ path, required });
+			const req: string[] = Array.isArray(s.required) ? s.required : [];
+			const entries = Object.entries(s.properties).map(([k, p]) => ({ k, p: deref(p, root) ?? (isObj(p) ? p : undefined) }));
+			const isObject = (p: JsonSchema | undefined) => !!p && humanType(unwrap(p, root).s) === 'object' && isObj(unwrap(p, root).s.properties) && Object.keys(unwrap(p, root).s.properties).length > 0;
+			const scalars = entries.filter((e) => !isObject(e.p));
+			const nested = entries.filter((e) => isObject(e.p));
+			for (const { k, p } of [...scalars, ...nested]) {
+				const child = [...path, k];
+				const isReq = required && req.includes(k);
+				if (isObject(p)) {
+					const t = typeof p!.title === 'string' ? p!.title : k;
+					walk(p!, child, isReq, [...sections, t]);
+				} else addLeaf(p ?? {}, child, k, isReq, sections.join(' / ') || undefined);
+			}
+			return;
+		}
+		addLeaf(resolved ?? raw, path, path[path.length - 1] ?? 'value', required, sections.join(' / ') || undefined);
+	};
+	walk(schema, [], true, []);
+
+	const toFlat = (value: unknown) => {
+		const flat: Record<string, any> = {};
+		for (const l of leaves) {
+			const f = l.conv.from(dig(value, l.path));
+			if (f !== undefined) flat[l.name] = f;
+		}
+		return flat;
+	};
+	const toValue = (flat: Record<string, any>, original?: unknown) => {
+		const rootLeaf = leaves.length === 1 && leaves[0].path.length === 0 ? leaves[0] : undefined;
+		if (rootLeaf) {
+			const j = rootLeaf.conv.to(flat[rootLeaf.name], original);
+			return j === undefined && original === null ? null : j;
+		}
+		const out: Record<string, any> = isObj(original) ? JSON.parse(JSON.stringify(original)) : {};
+		for (const l of leaves) {
+			const orig = dig(original, l.path);
+			let j = l.conv.to(flat[l.name], orig);
+			if (j === undefined && orig === null) j = null;
+			const parent = l.path.slice(0, -1).reduce<Record<string, any>>((a, k) => (isObj(a[k]) ? a[k] : (a[k] = {})), out);
+			const last = l.path[l.path.length - 1];
+			if (j === undefined) delete parent[last]; else parent[last] = j;
+		}
+		// optional nested objects that ended up empty (and were not there before) are left out, deepest first
+		for (const o of [...objects].sort((a, b) => b.path.length - a.path.length)) {
+			if (!o.path.length || o.required || has(original, o.path)) continue;
+			const node = dig(out, o.path);
+			if (isObj(node) && !Object.keys(node).length) delete (dig(out, o.path.slice(0, -1)) as Record<string, any>)[o.path[o.path.length - 1]];
+		}
+		return out;
+	};
+
+	return { fields: leaves.map((l) => l.field), toValue, toFlat };
+}
+
+/**
+ * The form field name an issue belongs to: the longest prefix of `path` that is a field (`config.url`), or a sub-field of a row (`steps.0.name`).
+ * `undefined` when no field shows it.
+ */
+export function fieldKeyFor(fields: readonly FormField[], path: string): string | undefined {
+	const parts = path.split('.');
+	for (let n = parts.length; n > 0; n--) {
+		const k = parts.slice(0, n).join('.');
+		if (fields.some((f) => f.name === k)) return k;
+		const row = fields.find((f) => f.type === 'rows' && k.startsWith(`${f.name}.`));
+		if (row && row.type === 'rows') {
+			const rest = k.slice(row.name.length + 1).split('.');
+			if (rest.length === 2 && /^\d+$/.test(rest[0]) && row.fields.some((s) => s.name === rest[1])) return k;
+		}
+	}
+	return undefined;
+}
