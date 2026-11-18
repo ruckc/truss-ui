@@ -28,7 +28,8 @@ if (wanted('SplitPane'))
 			expect(await w(h, 'first')).toBeCloseTo(t - 1 - 280, 0);
 			expect(await attr(h, 'aria-valuenow')).toBe(280);
 			expect(await attr(h, 'aria-valuemin')).toBe(100);
-			expect(await attr(h, 'aria-valuemax')).toBe(t - 101);
+			// the max follows the container through a ResizeObserver, a frame or more after the resize
+			await expect.poll(() => attr(h, 'aria-valuemax')).toBe(t - 101);
 		});
 
 		test('the default (first) is unchanged: the first pane keeps its px', async ({ h }) => {

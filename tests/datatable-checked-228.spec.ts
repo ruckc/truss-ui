@@ -4,7 +4,11 @@ import type { Locator } from '@playwright/test';
 import { wanted } from './helpers';
 
 // DataTable selectable: checked rows have a visual state; Checkbox checked vs unchecked contrast (#228).
-const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+/** rgb()/rgba() give 0–255 channels; color-mix results come back as `color(srgb r g b / a)` with 0–1 channels. */
+const parse = (c: string) => {
+	const n = (c.match(/[\d.]+/g) ?? []).map(Number);
+	return c.trim().startsWith('color(') ? [n[0] * 255, n[1] * 255, n[2] * 255, ...n.slice(3)] : n;
+};
 const lum = ([r, g, b]: number[]) => { const f = (x: number) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 /** Composite a possibly translucent rgba over an opaque rgb. */
@@ -42,11 +46,11 @@ if (wanted('DataTableGroup'))
 			await expect(second).not.toHaveAttribute('data-checked', /.*/);
 			await expect(second).toHaveAttribute('aria-selected', 'false');
 			await expect.poll(() => bg(first)).not.toBe(rowBefore);
+			// the row background transitions in: poll until the settled tint keeps 4.5:1 (row composited over the surface)
+			const textRatio = async () => ratio(parse(await css(first.locator('td[data-ci="1"]'), 'color')), over(parse(await bg(first)), surface));
+			await expect.poll(textRatio).toBeGreaterThanOrEqual(4.5);
 			const rowAfter = await bg(first);
 			expect(rowAfter).not.toBe(await bg(second));
-			// text on the checked row keeps 4.5:1 (row background composited over the surface)
-			const fill = over(parse(rowAfter), surface);
-			expect(ratio(parse(await css(first.locator('td[data-ci="1"]'), 'color')), fill)).toBeGreaterThanOrEqual(4.5);
 			// hover and focus combine with the checked state
 			await first.hover();
 			await expect(first).toHaveAttribute('data-checked', 'true');
