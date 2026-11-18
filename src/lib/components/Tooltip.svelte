@@ -50,7 +50,8 @@
 	});
 </script>
 
-<svelte:window onkeydown={(e) => { touch.key(); if (e.key === 'Escape' && open) { consumeEscape(e); hide(); } }} />
+<!-- Escape closes an open tip (and is consumed), and also cancels one still waiting out its delay, which would otherwise open afterwards (not consumed: nothing visible closed) -->
+<svelte:window onkeydown={(e) => { touch.key(); if (e.key !== 'Escape') return; if (open) { consumeEscape(e); hide(); } else clearTimeout(timer); }} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="host" bind:this={host} onpointerenter={(e) => { if (!touch.ignores(e)) show(); }} onpointerleave={hide} onfocusin={() => { if (!touch.ignores()) show(true); }} onfocusout={hide} onpointerdown={(e) => { touch.down(e); hide(); }} aria-describedby={open ? id : undefined} data-block={block || undefined}>

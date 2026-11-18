@@ -93,3 +93,15 @@ test.describe('MenuItem tooltip (#171)', () => {
 		await expect(h.page.getByRole('menu')).toBeHidden();
 	});
 });
+
+test.describe('Tooltip Escape during the open delay', () => {
+	test('Escape pressed before the delay elapses cancels the pending tooltip', async ({ h }) => {
+		await h.mount('Menu', {}, { fns: { items: ITEMS } });
+		const share = h.stage.getByRole('menuitem', { name: 'Share' });
+		await share.hover();
+		await h.page.keyboard.press('Escape'); // within the 350 ms delay: nothing is open yet
+		await h.page.waitForTimeout(600);
+		await expect(h.page.getByRole('tooltip')).toHaveCount(0);
+		await h.page.mouse.move(0, 0);
+	});
+});
