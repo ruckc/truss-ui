@@ -1,3 +1,14 @@
+## [1.40.0](https://github.com/ruckc/truss-ui/compare/v1.39.1...v1.40.0) (2026-11-18)
+
+### Features
+
+* **forms:** SchemaForm and schemaToFields build a FormDialog from a JSON Schema (closes [#229](https://github.com/ruckc/truss-ui/issues/229)) ([224b9d5](https://github.com/ruckc/truss-ui/commit/224b9d5bdd8e26d7734620292c7d6f2da592b51b))
+
+### Bug Fixes
+
+* **datatable,checkbox:** checked rows get a selected style and aria-selected; checkbox boxes keep 3:1 in both states (closes [#228](https://github.com/ruckc/truss-ui/issues/228)) ([5275a5a](https://github.com/ruckc/truss-ui/commit/5275a5a61b8a8afc5c96728ecdea4f7ca085394c))
+* **tooltip:** Escape cancels a tooltip still waiting out its open delay ([aa43e26](https://github.com/ruckc/truss-ui/commit/aa43e26d61cebf7fbfb7ccbaf01d6bf3865b9c30))
+
 ## [1.39.1](https://github.com/ruckc/truss-ui/compare/v1.39.0...v1.39.1) (2026-11-18)
 
 ### Bug Fixes
