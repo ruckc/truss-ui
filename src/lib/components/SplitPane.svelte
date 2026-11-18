@@ -51,7 +51,7 @@
 		label?: string;
 		/**
 		 * Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at least `12rem` high (a fill-height pane such as a DataTable keeps a usable height; `narrowSize` sets the first pane's height) and without the divider;
-		 * `'first'` or `'second'` shows only that pane (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width.
+		 * `'first'` or `'second'` shows only that pane, filling the SplitPane's height so a fill-height child such as a DataTable has room (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width.
 		 * Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched.
 		 */
 		narrow?: 'stack' | 'first' | 'second';
@@ -77,7 +77,7 @@
 		const n = `.split[data-sp="${uid}"]`;
 		const body = narrow === 'stack'
 			? `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.pane{flex:1 0 auto;min-height:12rem;overflow:visible}${h ? `${n}>.pane.first{flex:none;${h}overflow:auto}` : ''}${n}>.divider{display:none}`
-			: `${n}{display:block;overflow:auto}${n}>.divider,${n}>.pane.${narrow === 'first' ? 'second' : 'first'}{display:none}`;
+			: `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.divider,${n}>.pane.${narrow === 'first' ? 'second' : 'first'}{display:none}${n}>.pane.${narrow}{flex:1 1 auto;min-height:0}`;
 		return `@media (max-width:${w}){${body}}`;
 	});
 

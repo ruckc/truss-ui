@@ -45,6 +45,7 @@ import DndHarness from './DndHarness.svelte';
 import PanelFlexHarness from './PanelFlexHarness.svelte';
 import PageShellHarness from './PageShellHarness.svelte';
 import DataTableResizeHarness from './DataTableResizeHarness.svelte';
+import SplitFillHarness from './SplitFillHarness.svelte';
 import DataTableHeaderHarness from './DataTableHeaderHarness.svelte';
 import DataTableCellHarness from './DataTableCellHarness.svelte';
 import DataTableEditHarness from './DataTableEditHarness.svelte';
@@ -349,6 +350,7 @@ export const builders: Record<string, Builder> = {
 		component: K.SplitPane,
 		props: (c) => bind(clean({ orientation: c.orientation, minFirst: c.minFirst, minSecond: 0, defaultSize: c.defaultSize, narrow: opt(c.narrow) as 'stack' | undefined, narrowSize: opt(c.narrowSize), first: c.fillFirst ? html('<div data-testid="first" style="height:100%">First</div>') : html('<div data-testid="first">First</div>'), second: c.nested ? html('<div data-testid="second">Second</div>') : html('<div data-testid="second">Second</div>') }), 'size', c.size)
 	},
+	SplitFill: { component: SplitFillHarness, props: (c) => clean({ narrow: c.narrow, boxH: c.boxH }) },
 	Divider: { component: K.Divider, props: (c) => clean({ vertical: c.vertical, children: c.label ? text('or') : undefined }) },
 	Heading: { component: K.Heading, props: (c) => clean({ level: c.level, size: opt(c.size), ...c.rest, children: c.empty ? undefined : text('Heading') }) },
 	Text: { component: K.Text, props: (c) => clean({ size: c.size, tone: c.tone, as: c.as, mono: c.mono, numeric: c.numeric, ...c.rest, children: c.empty ? undefined : text('Body text') }) },
