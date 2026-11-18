@@ -1041,3 +1041,30 @@ describe('RelativeTime and TextDiff (#224)', () => {
 		assert.equal(K.relativeTime(T, { now: NOW, locale: 'en-US' }), '3 days ago');
 	});
 });
+
+describe('SchemaForm on the server (#229)', () => {
+	const schema = {
+		type: 'object', required: ['name'],
+		properties: {
+			name: { type: 'string', title: 'Name' }, kind: { enum: ['a', 'b'] },
+			config: { type: 'object', title: 'Connection', properties: { url: { type: 'string' } } },
+			steps: { type: 'array', items: { type: 'object', properties: { op: { type: 'string' } } } },
+			payload: { anyOf: [{ type: 'string' }, { type: 'object' }], title: 'Payload' }
+		}
+	};
+	test('renders the sections, the rows and a monospace textarea for the JSON fallback', () => {
+		const html = ssr(K.SchemaForm, { open: true, title: 'Review', schema, value: { name: 'x', payload: { a: 1 } } }).body;
+		assert.match(html, /Connection/);
+		assert.match(html, /data-section="Connection"/);
+		assert.match(html, /data-json="textarea"/);
+		assert.match(html, /Add row/);
+	});
+	test('renders closed', () => {
+		assert.equal(typeof ssr(K.SchemaForm, { open: false, title: 'Review', schema }).body, 'string');
+	});
+	test('schemaToFields runs without a DOM', () => {
+		const { fields, toValue } = K.schemaToFields(schema);
+		assert.deepEqual(fields.map((f) => f.name), ['name', 'kind', 'steps', 'payload', 'config.url']);
+		assert.deepEqual(toValue({ name: 'n' }), { name: 'n' });
+	});
+});

@@ -30,6 +30,8 @@ type Common<V> = {
 	required?: boolean;
 	/** Help text under the field (the description of a `checkbox`/`switch`), linked to the control with `aria-describedby`. */
 	hint?: string;
+	/** Group heading: a heading with this text is shown above the first of a run of top-level fields that share it (nested objects of a JSON Schema). Ignored in a `rows` sub-field. */
+	section?: string;
 	/**
 	 * Value of `data-testid` on the field's control (the input, textarea, or the select / date / duration trigger button),
 	 * so `getByTestId` lands where you type. Defaults to `<testid>-field-<name>` (the dialog's `testid`, else `form`). A `custom` field gets it in `attrs`
@@ -86,6 +88,36 @@ export type TagsField = Common<string[]> & { type: 'tags'; default?: FormDefault
 export type CustomField = Common<unknown> & { type: 'custom'; default?: FormDefault<unknown> };
 
 /**
+ * A JSON value edited as text: the editor from the `jsonEditor` snippet of `<FormDialog>` on desktop, else a monospace textarea (a phone, or when no editor is given).
+ * The text is parsed as you type and an invalid document shows an inline error and blocks the submit. Value: the parsed JSON (`undefined` while the text is empty; with `required` it must not be).
+ */
+export type JsonField = Common<unknown> & {
+	type: 'json';
+	default?: FormDefault<unknown>;
+	placeholder?: string;
+	/** Passed to the `jsonEditor` snippet (a JSON Schema for diagnostics and completion in the editor). */
+	schema?: object;
+};
+
+/** What the `jsonEditor` snippet receives for each `type: 'json'` field. Wire `text` to the editor and call `onchange` with every edit. */
+export type JsonEditorContext = {
+	field: JsonField;
+	/** The current text (formatted JSON, or whatever the user typed while it does not parse). */
+	text: string;
+	/** Report the editor's new text. */
+	onchange: (text: string) => void;
+	/** The error to show: the parse error, else the field's own error. */
+	error: string | undefined;
+	/** Put on the editor's focusable element: the label points at it. */
+	id: string;
+	/** `data-testid`, `aria-invalid`, `aria-describedby`, `aria-required` and `disabled` for the editor's element. */
+	attrs: { 'data-testid': string; 'aria-invalid'?: true; 'aria-describedby'?: string; 'aria-required'?: true; disabled?: true };
+	disabled: boolean;
+	/** The accessible name. */
+	label: string;
+};
+
+/**
  * A file chooser backed by `FileUpload` (click, keyboard, drag and drop). Value: `File | null` (`File` when `required: true`), or `File[]` with `multiple: true`.
  * Files that fail `accept`, `maxSize` or `maxFiles` are listed with their error and left out of the value. `required` needs at least one valid file.
  */
@@ -108,7 +140,7 @@ export type FileField = Common<File | File[] | null> & {
 /** The field kinds that may appear inside a `rows` field (anything but `custom` and nested `rows`). */
 export type RowField =
 	| TextField | TextareaField | NumberField | SelectField | ComboboxField | MultiselectField
-	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField | FileField;
+	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField | FileField | JsonField;
 
 /**
  * Repeatable rows: each row renders `fields` (any field type but `custom` and `rows`), with Add and Remove buttons.
@@ -150,7 +182,7 @@ export function defineFields<const F extends readonly FormField[]>(fields: F): F
 /** One field of a form. `type` selects the control and the value type. */
 export type FormField =
 	| TextField | TextareaField | NumberField | SelectField | ComboboxField | MultiselectField
-	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField | FileField | CustomField | RowsField;
+	| CheckboxField | SwitchField | DateField | DateTimeField | DurationField | TagsField | FileField | JsonField | CustomField | RowsField;
 
 /** The `type` of every field kind. */
 export type FormFieldType = FormField['type'];
@@ -169,6 +201,7 @@ export type FieldValue<E extends FormField> =
 	: E extends { type: 'file'; multiple: true } ? File[]
 	: E extends { type: 'file' } ? Needed<E, File, null>
 	: E extends { type: 'checkbox' | 'switch' } ? boolean
+	: E extends { type: 'json' } ? unknown
 	: E extends { type: 'rows'; fields: infer S extends readonly RowField[] } ? Array<FormValues<S>>
 	: unknown;
 
@@ -273,4 +306,6 @@ export type FormOptions<F extends readonly FormField[] = readonly FormField[]> =
 	onsubmit?: (values: FormValues<F>) => unknown;
 	/** Renders the control of every `type: 'custom'` field. */
 	custom?: Snippet<[FormCustomContext]>;
+	/** The code editor for `type: 'json'` fields on desktop (see `JsonEditorContext`); without it, or on a phone, a monospace textarea. */
+	jsonEditor?: Snippet<[JsonEditorContext]>;
 };

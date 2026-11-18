@@ -1,0 +1,130 @@
+<script lang="ts">
+	const schema = `const proposal = {
+  type: 'object',
+  required: ['name', 'kind', 'config'],
+  properties: {
+    name: { type: 'string', title: 'Name', minLength: 3, description: 'Shown in the sources list' },
+    kind: { enum: ['postgres', 's3', 'http'], title: 'Kind' },
+    schedule: { anyOf: [{ type: 'string', format: 'date-time' }, { type: 'null' }], title: 'Next run' },
+    enabled: { type: 'boolean', default: true },
+    labels: { type: 'array', items: { type: 'string' } },
+    config: {
+      type: 'object', title: 'Connection', required: ['url'],
+      properties: {
+        url: { type: 'string', format: 'uri', title: 'URL' },
+        timeout: { type: 'number', minimum: 1, multipleOf: 0.5 },
+        headers: { type: 'object', additionalProperties: { type: 'string' } }
+      }
+    },
+    steps: {
+      type: 'array', minItems: 1,
+      items: { type: 'object', title: 'Step', required: ['op'], properties: { op: { enum: ['copy', 'sql'] }, sql: { type: 'string' } } }
+    }
+  }
+};`;
+	const usage = `<script lang="ts">
+  import { SchemaForm } from '@ruckc/truss-ui';
+  let open = $state(false);
+  let current = { name: 'Orders', kind: 'postgres', schedule: null, config: { url: 'postgres://db/orders' } };
+<\/script>
+
+<SchemaForm
+  bind:open
+  title="Review proposed source"
+  schema={proposal}
+  value={current}
+  submitLabel="Approve"
+  onsubmit={async (value) => {
+    // value is the nested object, not dotted keys:
+    // { name, kind, schedule: null, enabled: true, config: { url, headers? }, steps: [{ op, sql? }] }
+    const res = await api.approve(value);
+    // server errors by JSON path land on their fields
+    if (!res.ok) return { fieldErrors: { 'config.url': 'Host is unreachable' } };
+  }}
+/>`;
+	const fieldsApi = `import { schemaToFields, validateSchema } from '@ruckc/truss-ui';
+
+// the pure parts, for your own FormDialog
+const { fields, toValue, toFlat } = schemaToFields(proposal, { value: current, omit: ['enabled'] });
+// <FormDialog {fields} onsubmit={(flat) => save(toValue(flat, current))} />
+
+const issues = validateSchema(proposal, edited); // [{ path: 'config.url', message: 'Must be a URI' }]`;
+	const editor = `<script lang="ts">
+  import { SchemaForm, type JsonEditorContext } from '@ruckc/truss-ui';
+  import { CodeEditor } from '@ruckc/truss-code/monaco';
+<\/script>
+
+{#snippet json(ctx: JsonEditorContext)}
+  <CodeEditor
+    language="json"
+    label={ctx.label}
+    value={ctx.text}
+    schema={ctx.field.schema}
+    readonly={ctx.disabled}
+    height={180}
+    onchange={ctx.onchange}
+    data-testid={ctx.attrs['data-testid']}
+  />
+{/snippet}
+
+<SchemaForm bind:open title="Review" {schema} {value} jsonEditor={json} />`;
+</script>
+
+<h2>Recipe: a form for an agent tool call</h2>
+<p>
+	An agent proposes arguments for a tool described by a JSON Schema; the user edits them and approves. <code>SchemaForm</code> renders the schema as a
+	<code>FormDialog</code>, takes the proposed arguments as <code>value</code>, and gives back a plain nested object. Take this tool schema for creating a data source:
+</p>
+<pre><code>{schema}</code></pre>
+<pre><code>{usage}</code></pre>
+<p>
+	Required properties are required fields, <code>title</code> is the label (the key when there is none), <code>description</code> is the hint, and <code>readOnly</code> disables the field.
+	An optional field left empty is left out of the result, not sent as <code>""</code>; if the original value had <code>null</code> there, it stays <code>null</code>.
+	Keys the schema does not describe are kept from <code>value</code>. On submit the result is checked against the schema as a whole, and each problem shows on its field
+	(<code>config.url</code>, <code>steps.0.op</code>); a problem that no field shows becomes the form error.
+</p>
+
+<h2>Schema to field mapping</h2>
+<table class="map">
+	<thead><tr><th>Schema</th><th>Field</th></tr></thead>
+	<tbody>
+		<tr><td><code>string</code></td><td>text; <code>minLength</code>, <code>maxLength</code> and <code>pattern</code> are checked. <code>format: email</code> or <code>uri</code> set the input type; <code>maxLength</code> over 200, <code>format: textarea</code> or <code>x-truss-control: "textarea"</code> give a textarea; <code>x-truss-control: "password"</code> hides the text</td></tr>
+		<tr><td><code>string</code> with <code>format: date</code> / <code>date-time</code></td><td>date picker / date and time picker (the value is the picker's local <code>YYYY-MM-DDTHH:MM</code>)</td></tr>
+		<tr><td><code>number</code>, <code>integer</code></td><td>number input with <code>minimum</code>, <code>maximum</code>; step is <code>multipleOf</code>, or 1 for an integer</td></tr>
+		<tr><td><code>boolean</code></td><td>switch (<code>x-truss-control: "checkbox"</code> for a checkbox); left out while off unless it is required, has a default, or the original had it</td></tr>
+		<tr><td><code>enum</code>, <code>const</code>, <code>oneOf</code> of <code>const</code>s</td><td>select (the <code>title</code> of a <code>oneOf</code> branch is the option label)</td></tr>
+		<tr><td><code>array</code> of <code>enum</code></td><td>multiselect</td></tr>
+		<tr><td><code>array</code> of <code>string</code></td><td>tag input</td></tr>
+		<tr><td><code>array</code> of <code>object</code> with <code>properties</code></td><td>rows, one sub-field per property (<code>minItems</code> and <code>maxItems</code> bound the rows); a property that is not a simple value is a JSON sub-field</td></tr>
+		<tr><td><code>object</code> with <code>properties</code></td><td>its fields under a section heading, named by dotted path (<code>config.url</code>); simple fields come before nested objects at each level</td></tr>
+		<tr><td><code>anyOf</code> / <code>oneOf</code> of <code>[X, null]</code>, <code>type: [X, "null"]</code></td><td>an optional X</td></tr>
+		<tr><td>local <code>$ref</code> (<code>#/$defs/x</code>, <code>#/definitions/x</code>)</td><td>followed</td></tr>
+		<tr><td>other <code>anyOf</code> / <code>oneOf</code> / <code>allOf</code>, an unresolved <code>$ref</code>, objects without <code>properties</code> (maps), arrays of anything else, a missing or unknown <code>type</code></td><td>JSON field (raw JSON text)</td></tr>
+	</tbody>
+</table>
+<p>
+	The validator covers <code>type</code>, <code>enum</code>, <code>const</code>, <code>required</code>, <code>properties</code>, <code>additionalProperties</code>, <code>items</code>, <code>minItems</code>,
+	<code>maxItems</code>, <code>uniqueItems</code>, the string and number constraints above, <code>format</code> (date, date-time, email, uri), <code>anyOf</code>, <code>oneOf</code>, <code>allOf</code> and local <code>$ref</code>;
+	other keywords are ignored. It is small on purpose: for the full specification validate again on the server and return <code>fieldErrors</code> by path.
+</p>
+
+<h2>Build the fields yourself</h2>
+<p>
+	<code>schemaToFields</code> and <code>validateSchema</code> are pure and exported, so you can feed the fields to your own <code>FormDialog</code> or <code>dialogs.form()</code>.
+	<code>toValue(flat, original)</code> turns the flat values back into the nested object, and <code>toFlat(value)</code> does the reverse.
+</p>
+<pre><code>{fieldsApi}</code></pre>
+
+<h2>JSON fields and the code editor</h2>
+<p>
+	What no control can show is a <code>type: 'json'</code> field. The text is parsed as you type: an invalid document shows <code>Invalid JSON: …</code> under the field and blocks the submit;
+	an empty one is unset (an error when required). By default (and always when <code>device.compactEditing</code> is true: a phone, or a touch screen on a tablet) it is a monospace textarea.
+	The UI package does not depend on the code package, so a code editor is injected with the <code>jsonEditor</code> snippet of <code>SchemaForm</code> and <code>FormDialog</code>; on a desktop it replaces the textarea.
+	Wire <code>text</code> and <code>onchange</code> to the editor; the snippet also gets the field's <code>schema</code> (when it has one), <code>error</code>, <code>disabled</code> and <code>attrs</code>.
+</p>
+<pre><code>{editor}</code></pre>
+
+<style>
+	.map { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.875rem; }
+	.map th, .map td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--tr-outline-variant); }
+</style>

@@ -9,6 +9,7 @@
 	import FileUpload from './FileUpload.svelte';
 	import DurationInput from './DurationInput.svelte';
 	import Input from './Input.svelte';
+	import JsonControl from './JsonControl.svelte';
 	import MultiSelect from './MultiSelect.svelte';
 	import NumberInput from './NumberInput.svelte';
 	import Select from './Select.svelte';
@@ -18,7 +19,7 @@
 	import Textarea from './Textarea.svelte';
 	import type { DialogIntent } from '../dialogs.svelte.js';
 	import type { UploadItem } from '../types.js';
-	import type { FormButtonAttrs, FormCustomContext, FormField, FormFieldPatch, FormLoadResult, FormLoadValues, FormStep, FormSubmitResult, FormValues, RowField, RowsField } from '../form.js';
+	import type { FormButtonAttrs, FormCustomContext, JsonEditorContext, FormField, FormFieldPatch, FormLoadResult, FormLoadValues, FormStep, FormSubmitResult, FormValues, RowField, RowsField } from '../form.js';
 
 	/**
 	 * A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control
@@ -60,7 +61,8 @@
 		load,
 		onsubmit,
 		onclose,
-		custom
+		custom,
+		jsonEditor
 	}: {
 		/** Whether the dialog is shown. Bindable; values reset to the defaults each time it opens. */
 		open?: boolean;
@@ -116,6 +118,8 @@
 		onclose?: (values: FormValues<F> | null) => void;
 		/** Renders the control of every `type: 'custom'` field: put `id` on the control and spread `attrs` onto it. */
 		custom?: Snippet<[FormCustomContext]>;
+		/** The code editor of every `type: 'json'` field on desktop (wire `text` / `onchange`, put `id` on the editor and spread `attrs`); without it, or on a phone, those fields use a monospace textarea. */
+		jsonEditor?: Snippet<[JsonEditorContext]>;
 	} = $props();
 
 	const uid = $props.id();
@@ -124,7 +128,7 @@
 
 	const blank: Record<FormField['type'], () => unknown> = {
 		text: () => '', textarea: () => '', number: () => null, select: () => undefined, combobox: () => '', multiselect: () => [],
-		checkbox: () => false, switch: () => false, date: () => '', datetime: () => '', duration: () => null, tags: () => [], file: () => null, custom: () => undefined, rows: () => []
+		checkbox: () => false, switch: () => false, date: () => '', datetime: () => '', duration: () => null, tags: () => [], file: () => null, json: () => undefined, custom: () => undefined, rows: () => []
 	};
 
 	type Entry = { key: string; f: FormField | RowField; tid: string; off: boolean; rows?: boolean };
@@ -132,6 +136,10 @@
 
 	let values = $state<Record<string, any>>({});
 	let errors = $state<Record<string, string>>({});
+	// keys of `json` fields whose text does not parse (the field holds its last valid value meanwhile)
+	let jsonBad = $state<Record<string, string>>({});
+	// bumped on every reset: the JSON controls start over (text the user typed that does not parse is not in the values)
+	let epoch = $state(0);
 	let formError = $state<string>();
 	let busy = $state(false);
 	let loading = $state(false);
@@ -205,6 +213,8 @@
 		values = v;
 		sync();
 		errors = {};
+		jsonBad = {};
+		epoch++;
 		formError = undefined;
 		busy = false;
 		loading = false;
@@ -249,7 +259,7 @@
 	const rowVisible = (f: RowField, row: Record<string, any>) => f.visible?.(row) !== false;
 	const rowDisabled = (f: RowField, row: Record<string, any>) => f.disabled?.(row) === true;
 	// a select is empty until an option is chosen, and `''` can be an option
-	const unset = (f: FormField | RowField, v: unknown) => (f.type === 'select' ? v === undefined : empty(v));
+	const unset = (f: FormField | RowField, v: unknown) => (f.type === 'select' || f.type === 'json' ? v === undefined : empty(v));
 	const empty = (v: unknown) => v == null || v === false || (typeof v === 'string' ? !v.trim() : Array.isArray(v) && !v.length);
 	const label = (f: FormField | RowField) => (f.required ? `${f.label} *` : f.label);
 	const options = (f: { options: readonly { value: string; label: string; description?: string; disabled?: boolean }[] }, patch?: FormFieldPatch) => [...(patch?.options ?? f.options)];
@@ -289,7 +299,7 @@
 		if (!canRemove(f)) return;
 		(values[f.name] as unknown[]).splice(i, 1);
 		rids[f.name].splice(i, 1);
-		for (const rec of [errors, touched, uploads] as Record<string, unknown>[]) {
+		for (const rec of [errors, touched, uploads, jsonBad] as Record<string, unknown>[]) {
 			const moved = Object.entries(rec).filter(([k]) => k.startsWith(`${f.name}.`));
 			for (const [k] of moved) delete rec[k];
 			for (const [k, v] of moved) {
@@ -323,6 +333,18 @@
 		}
 		return out;
 	}
+
+	// the fields that open a new `section` (a heading is shown above them)
+	const headings = $derived.by(() => {
+		const out = new Set<string>();
+		let prev: string | undefined;
+		for (const f of fields) {
+			if (!visible(f) || !onStep(f)) continue;
+			if (f.section && f.section !== prev) out.add(f.name);
+			prev = f.section;
+		}
+		return out;
+	});
 
 	const announcement = $derived.by(() => {
 		const list = Object.values(errors);
@@ -385,7 +407,8 @@
 		const found: Record<string, string> = {};
 		const check = async (f: FormField | RowField, key: string, scope: Record<string, any>) => {
 			const v = scope[f.name];
-			if (f.required && unset(f, v)) found[key] = `${f.label} is required`;
+			if (jsonBad[key]) found[key] = jsonBad[key];
+			else if (f.required && unset(f, v)) found[key] = `${f.label} is required`;
 			else {
 				const m = await (f.validate as ((v: unknown, all: Record<string, unknown>) => unknown) | undefined)?.(v, scope);
 				if (m) found[key] = String(m);
@@ -508,6 +531,13 @@
 					}}
 				/>
 			</div>
+		{:else if f.type === 'json'}
+			{#key epoch}<JsonControl
+				field={f} label={label(f)} {hint} error={err} disabled={dis} {value} put={c.put} id="{uid}-{c.key}"
+				bad={(m) => { if (m) { jsonBad[c.key] = m; errors[c.key] = m; } else { delete jsonBad[c.key]; delete errors[c.key]; } }}
+				attrs={{ 'data-testid': c.tid, 'aria-invalid': err ? true : undefined, 'aria-required': f.required ? true : undefined, disabled: dis ? true : undefined }}
+				editor={jsonEditor}
+			/>{/key}
 		{:else if custom}
 			{@const cid = `${uid}-${f.name}`}
 			<div class="tr-field">
@@ -524,7 +554,7 @@
 				})}
 			</div>
 		{/if}
-		{#if hint && !['text', 'textarea', 'number', 'checkbox', 'switch', 'file'].includes(f.type)}<div class="tr-hint">{hint}</div>{/if}
+		{#if hint && !['text', 'textarea', 'number', 'checkbox', 'switch', 'file', 'json'].includes(f.type)}<div class="tr-hint">{hint}</div>{/if}
 		{#if err && ['checkbox', 'switch', 'file', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true">{err}</div>{/if}
 		{#if f.derive && touched[c.key]}
 			<button type="button" class="reset" aria-label="Reset {f.label} to derived" data-testid="{c.tid}-reset" disabled={dis} onclick={c.reset}>Reset to derived</button>
@@ -552,6 +582,7 @@
 			<fieldset disabled={busy || loading}>
 				{#each fields as f (f.name)}
 					{#if visible(f) && onStep(f)}
+						{#if headings.has(f.name)}<h3 class="sec" data-section={f.section}>{f.section}</h3>{/if}
 						{#if f.type === 'rows'}
 							{@const rl = rowName(f)}
 							{@const tid = testidOf(f)}
@@ -615,6 +646,7 @@
 	.desc { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
 	form { min-width: 0; }
 	fieldset { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
+	.sec { margin: 6px 0 -4px; font-size: 0.9375rem; font-weight: 600; }
 	.rows { display: flex; flex-direction: column; gap: 8px; }
 	.row { display: flex; gap: 8px; align-items: flex-end; padding: 8px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.cells { display: flex; flex: 1; flex-wrap: wrap; gap: 10px; min-width: 0; }
