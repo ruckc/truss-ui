@@ -1018,7 +1018,8 @@
 					data-active={selected === id}
 					data-drop={dropId === id ? 'inside' : undefined}
 					data-dragging={dragging.includes(id) || cutIds.includes(id) || undefined}
-					aria-selected={selected === id}
+					data-checked={selectable && checked.includes(id) || undefined}
+					aria-selected={selected === id || (selectable && checked.includes(id))}
 					aria-rowindex={virtual ? index + 2 : undefined}
 					aria-level={getChildren ? lvl : undefined}
 					aria-expanded={f.expandable ? expanded.has(id) || !!kept : f.detailable ? openDetail.has(id) : undefined}
@@ -1269,6 +1270,10 @@
 	tbody tr:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
 	tbody tr[data-dragging] { opacity: 0.5; }
 	tbody tr[data-drop='inside'] { box-shadow: inset 0 0 0 2px var(--tr-primary); background: color-mix(in srgb, var(--tr-primary-container) 40%, transparent); }
+	/* checked rows (selectable): a stronger tint than hover, no accent bar (that marks the single selected row); combines with hover, focus and the selected row */
+	tbody tr[data-checked] { background: color-mix(in srgb, var(--tr-primary-container) 70%, transparent); }
+	tbody tr[data-checked]:hover { background: color-mix(in srgb, var(--tr-primary-container) 85%, transparent); }
+	tbody tr[data-checked][data-active='true'] { background: color-mix(in srgb, var(--tr-primary-container) 80%, transparent); }
 	tbody tr[data-active='true'] { background: color-mix(in srgb, var(--tr-primary-container) 55%, transparent); }
 	tbody tr[data-active='true'] td:first-child { box-shadow: inset 3px 0 0 var(--tr-primary); }
 
