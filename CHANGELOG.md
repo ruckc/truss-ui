@@ -1,3 +1,9 @@
+## [1.39.1](https://github.com/ruckc/truss-ui/compare/v1.39.0...v1.39.1) (2026-11-18)
+
+### Bug Fixes
+
+* **split-pane:** narrow first/second fills the container height so fill-height children work (closes [#227](https://github.com/ruckc/truss-ui/issues/227)) ([19f4649](https://github.com/ruckc/truss-ui/commit/19f464960444e76ad46cffbb3963f48b04de9621))
+
 ## [1.39.0](https://github.com/ruckc/truss-ui/compare/v1.38.0...v1.39.0) (2026-11-17)
 
 ### Features
