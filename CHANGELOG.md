@@ -1,3 +1,18 @@
+## [1.42.0](https://github.com/ruckc/truss-ui/compare/v1.41.0...v1.42.0) (2026-11-19)
+
+### Features
+
+* **charts:** ScatterChart xScale/yScale log, yFormat/xFormat on axis ticks (closes [#230](https://github.com/ruckc/truss-ui/issues/230)) ([603d703](https://github.com/ruckc/truss-ui/commit/603d703d7056e26782b07416ae874d5b693d11e5))
+* **chat:** ToolCall status="skipped" (not run) with a reason (closes [#240](https://github.com/ruckc/truss-ui/issues/240)) ([d2f0cd9](https://github.com/ruckc/truss-ui/commit/d2f0cd9b48485f0a0a4cfcc1a8bee31e31c3b335))
+* **navbar:** menuPosition left drawer with start-side menu button, menuFooter (closes [#231](https://github.com/ruckc/truss-ui/issues/231)) ([8e813ce](https://github.com/ruckc/truss-ui/commit/8e813ce1227110adcc7776f5af3fb38e58e9fbf6))
+
+### Bug Fixes
+
+* **docs:** keep the navbar-left test route out of the prerendered site ([c7f6c70](https://github.com/ruckc/truss-ui/commit/c7f6c708a2533dddbc56a64a52b620ae65c49bcc)), closes [#231](https://github.com/ruckc/truss-ui/issues/231) [#alpha](https://github.com/ruckc/truss-ui/issues/alpha)
+* **gantt:** keyboard navigation into a not-yet-rendered row scrolls both panes together, then focuses it ([dd6f917](https://github.com/ruckc/truss-ui/commit/dd6f9174b02817e6f83de74e0ef87ecf9e66ba8a))
+* **lightbox:** onclose runs exactly once for every way of closing ([61bbecd](https://github.com/ruckc/truss-ui/commit/61bbecd885b6c8efafe4b40830bd175874218175))
+* **virtual:** keep a scrollToIndex target until measurements go quiet, and make the layout tests wait for the settled layout ([f0436ea](https://github.com/ruckc/truss-ui/commit/f0436ea5a89d0486dd2cabf551c2698325f0340a))
+
 ## [1.41.0](https://github.com/ruckc/truss-ui/compare/v1.40.0...v1.41.0) (2026-11-19)
 
 ### Features

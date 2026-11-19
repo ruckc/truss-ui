@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-chat",
-	"version": "1.41.0",
+	"version": "1.42.0",
 	"description": "Chat building blocks for Truss UI: thread, messages, tool calls, composer, status line and a question form",
 	"type": "module",
 	"license": "MIT",
@@ -27,7 +27,7 @@
 		"@ruckc/truss-ui": "^1.0.0"
 	},
 	"dependencies": {
-		"@ruckc/truss-markdown": "^1.41.0"
+		"@ruckc/truss-markdown": "^1.42.0"
 	},
 	"author": "Curtis Ruck",
 	"homepage": "https://truss.ruck.io",
