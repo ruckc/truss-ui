@@ -7948,6 +7948,25 @@
 				"doc": "Accessible name of the menu button and the drawer title."
 			},
 			{
+				"name": "menuPosition",
+				"type": "'left' | 'right'",
+				"required": false,
+				"default": "'right'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which side the collapsed menu's drawer opens from, and where the menu button sits. `right` (default): the drawer opens at the trailing side and the button is in the end region. `left`: the drawer opens from the start side and the button sits at the start of the bar, before the brand (the usual hamburger layout). In a right-to-left page `left` means the start side, so the drawer and button mirror to the right. Close-on-navigate, focus return to the button and its `aria-expanded`/`aria-controls` are the same either way."
+			},
+			{
+				"name": "menuFooter",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shown at the bottom of the collapsed menu's drawer (account or theme controls on phones)."
+			},
+			{
 				"name": "startAttrs",
 				"type": "HTMLAttributes<HTMLElement>",
 				"required": false,

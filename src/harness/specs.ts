@@ -135,7 +135,7 @@ export const specs: Record<string, Spec> = {
 	NavList: { options: { orientation: ['horizontal', 'vertical'], items: B, variant: ['default', 'inline'] }, mode: 'pairwise' },
 	Footer: { options: { variant: ['plain', 'bordered'], start: B, center: B, end: B, free: B, brand: B, meta: B, links: B, contained: B }, where: (c) => (!c.free || (!c.start && !c.center && !c.end && !c.brand && !c.meta && !c.links)) && (!(c.brand || c.meta || c.links) || (!c.start && !c.center && !c.end)), mode: 'pairwise' },
 	SkipLink: { options: { href: [N, '#content'], label: B }, mode: 'pairwise' },
-	Navbar: { options: { brand: B, start: B, center: B, end: B, sticky: B, variant: ['solid', 'translucent'], elevated: B, menu: B, menuAlign: ['center', 'end'], contained: B }, mode: 'pairwise' },
+	Navbar: { options: { brand: B, start: B, center: B, end: B, sticky: B, variant: ['solid', 'translucent'], elevated: B, menu: B, menuAlign: ['center', 'end'], menuPosition: ['left', 'right'], menuFooter: B, contained: B }, mode: 'pairwise' },
 	Sidebar: { options: { shortcut: B, collapsed: B, active: [N, 'b'], headings: B, children: B, badges: B, hrefs: B }, mode: 'pairwise' },
 	BottomNav: { options: { showBelow: [99999, 640, 400], current: B, icons: B, items: [2, 4] } },
 	BottomSheet: { options: { snaps: [N, 'px'], snap: [0, 1, 2], field: B } },
