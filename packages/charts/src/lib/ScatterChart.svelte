@@ -3,7 +3,7 @@
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import type { ScatterPoint } from './types.js';
-	import { fmtAxis, fmtValue, linear, niceTicks, seriesColor, MAX_SERIES } from './util.js';
+	import { fmtAxis, fmtValue, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, MAX_SERIES } from './util.js';
 
 	let {
 		points,
@@ -14,9 +14,11 @@
 		yLabel,
 		sizeLabel = 'Size',
 		sizeRange = [8, 24],
-		xFormat = fmtValue,
-		yFormat = fmtValue,
-		sizeFormat = fmtValue
+		xFormat,
+		yFormat,
+		sizeFormat = fmtValue,
+		xScale: xScaleKind = 'linear',
+		yScale: yScaleKind = 'linear'
 	}: {
 		/** `size` encodes a third value as marker diameter; `group` picks the (fixed-order, max 8) palette colour and legend entry. */
 		points: ScatterPoint[];
@@ -34,10 +36,25 @@
 		sizeLabel?: string;
 		/** Marker diameter in px for the smallest and largest `size`. Never drawn below 8px. */
 		sizeRange?: [number, number];
+		/** Formats x values for axis ticks, tooltip, table and the screen-reader readout. Default: compact ticks (1.2K), plain numbers elsewhere. */
 		xFormat?: (n: number) => string;
+		/** Formats y values for axis ticks, tooltip, table and the screen-reader readout. Default: compact ticks (1.2K), plain numbers elsewhere. */
 		yFormat?: (n: number) => string;
 		sizeFormat?: (n: number) => string;
+		/** `'log'` plots x on a base-10 log axis with ticks at powers of 10. Points with x <= 0 are dropped (not drawn, not in the tooltip or table). */
+		xScale?: 'linear' | 'log';
+		/** `'log'` plots y on a base-10 log axis with ticks at powers of 10. Points with y <= 0 are dropped (not drawn, not in the tooltip or table). */
+		yScale?: 'linear' | 'log';
 	} = $props();
+
+	const xLog = $derived(xScaleKind === 'log');
+	const yLog = $derived(yScaleKind === 'log');
+	const xTick = $derived(xFormat ?? fmtAxis);
+	const yTick = $derived(yFormat ?? fmtAxis);
+	const fx = $derived(xFormat ?? fmtValue);
+	const fy = $derived(yFormat ?? fmtValue);
+	/** A log axis can only place positive values; the others are dropped. */
+	const placeable = (p: { x: number; y: number }) => (!xLog || isPos(p.x)) && (!yLog || isPos(p.y));
 
 	let hidden = $state<string[]>([]);
 	let active = $state<number | null>(null);
@@ -52,7 +69,7 @@
 	const vis = $derived(
 		points
 			.map((p, idx) => ({ ...p, idx }))
-			.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && !(p.group != null && hidden.includes(p.group)))
+			.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && placeable(p) && !(p.group != null && hidden.includes(p.group)))
 			.sort((a, b) => a.x - b.x || a.y - b.y)
 	);
 	const sizes = $derived(vis.map((p) => p.size).filter((v): v is number => v != null && Number.isFinite(v)));
@@ -64,11 +81,13 @@
 		return lo + (sMax === sMin ? 0.5 : (s - sMin) / (sMax - sMin)) * (hi - lo);
 	};
 
-	const xScale = $derived(vis.length ? niceTicks(Math.min(...vis.map((p) => p.x)), Math.max(...vis.map((p) => p.x)), 6) : niceTicks(0, 1, 5));
-	const yScale = $derived(vis.length ? niceTicks(Math.min(...vis.map((p) => p.y)), Math.max(...vis.map((p) => p.y)), 5) : niceTicks(0, 1, 5));
+	const axis = (vals: number[], log: boolean, count: number) =>
+		vals.length ? (log ? logTicks(Math.min(...vals), Math.max(...vals)) : niceTicks(Math.min(...vals), Math.max(...vals), count)) : log ? logTicks(1, 10) : niceTicks(0, 1, 5);
+	const xAx = $derived(axis(vis.map((p) => p.x), xLog, 6));
+	const yAx = $derived(axis(vis.map((p) => p.y), yLog, 5));
 	const cur = $derived(active != null ? (vis[active] ?? null) : null);
 	const readout = (p: (typeof vis)[number]) =>
-		`${p.label ?? 'Point'}${p.group ? `, ${p.group}` : ''}: ${xLabel ?? 'x'} ${xFormat(p.x)}, ${yLabel ?? 'y'} ${yFormat(p.y)}${p.size != null ? `, ${sizeLabel.toLowerCase()} ${sizeFormat(p.size)}` : ''}`;
+		`${p.label ?? 'Point'}${p.group ? `, ${p.group}` : ''}: ${xLabel ?? 'x'} ${fx(p.x)}, ${yLabel ?? 'y'} ${fy(p.y)}${p.size != null ? `, ${sizeLabel.toLowerCase()} ${sizeFormat(p.size)}` : ''}`;
 
 	// height='fill': plot = container height minus the frame's own chrome (title, legend, key, padding)
 	let wrap = $state<HTMLElement>();
@@ -86,8 +105,8 @@
 	{#snippet plot(w)}
 		{@const height = H}
 		{@const m = { top: 14, right: 16, bottom: xLabel ? 44 : 28, left: yLabel ? 62 : 48 }}
-		{@const X = linear(xScale.min, xScale.max, m.left, w - m.right)}
-		{@const Y = linear(yScale.min, yScale.max, height - m.bottom, m.top)}
+		{@const X = (xLog ? logLinear : linear)(xAx.min, xAx.max, m.left, w - m.right)}
+		{@const Y = (yLog ? logLinear : linear)(yAx.min, yAx.max, height - m.bottom, m.top)}
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
@@ -114,12 +133,12 @@
 				e.preventDefault();
 			}}
 		>
-			{#each yScale.ticks as t}
+			{#each yAx.ticks as t}
 				<line class="grid" x1={m.left} x2={w - m.right} y1={Y(t)} y2={Y(t)} />
-				<text class="tick" x={m.left - 8} y={Y(t)} text-anchor="end" dominant-baseline="middle">{fmtAxis(t)}</text>
+				<text class="tick" x={m.left - 8} y={Y(t)} text-anchor="end" dominant-baseline="middle">{yTick(t)}</text>
 			{/each}
-			{#each xScale.ticks as t}
-				<text class="tick" x={X(t)} y={height - m.bottom + 16} text-anchor="middle">{fmtAxis(t)}</text>
+			{#each xAx.ticks as t}
+				<text class="tick" x={X(t)} y={height - m.bottom + 16} text-anchor="middle">{xTick(t)}</text>
 			{/each}
 			{#if xLabel}<text class="axis" x={(m.left + w - m.right) / 2} y={height - 6} text-anchor="middle">{xLabel}</text>{/if}
 			{#if yLabel}<text class="axis" transform="translate(12 {(m.top + height - m.bottom) / 2}) rotate(-90)" text-anchor="middle">{yLabel}</text>{/if}
@@ -136,8 +155,8 @@
 		{#if cur}
 			<Tooltip x={X(cur.x)} y={Y(cur.y)} width={w}>
 				<div class="head">{cur.label ?? 'Point'}{#if cur.group} · {cur.group}{/if}</div>
-				<div class="row"><b>{xFormat(cur.x)}</b><span class="name">{xLabel ?? 'x'}</span></div>
-				<div class="row"><b>{yFormat(cur.y)}</b><span class="name">{yLabel ?? 'y'}</span></div>
+				<div class="row"><b>{fx(cur.x)}</b><span class="name">{xLabel ?? 'x'}</span></div>
+				<div class="row"><b>{fy(cur.y)}</b><span class="name">{yLabel ?? 'y'}</span></div>
 				{#if cur.size != null}<div class="row"><b>{sizeFormat(cur.size)}</b><span class="name">{sizeLabel}</span></div>{/if}
 			</Tooltip>
 		{/if}
@@ -147,8 +166,8 @@
 		<table>
 			<thead><tr><th>Point</th>{#if groups.length}<th>Group</th>{/if}<th>{xLabel ?? 'X'}</th><th>{yLabel ?? 'Y'}</th>{#if hasSize}<th>{sizeLabel}</th>{/if}</tr></thead>
 			<tbody>
-				{#each points as p}
-					<tr><td>{p.label ?? '—'}</td>{#if groups.length}<td>{p.group ?? '—'}</td>{/if}<td>{xFormat(p.x)}</td><td>{yFormat(p.y)}</td>{#if hasSize}<td>{p.size == null ? '—' : sizeFormat(p.size)}</td>{/if}</tr>
+				{#each points.filter(placeable) as p}
+					<tr><td>{p.label ?? '—'}</td>{#if groups.length}<td>{p.group ?? '—'}</td>{/if}<td>{fx(p.x)}</td><td>{fy(p.y)}</td>{#if hasSize}<td>{p.size == null ? '—' : sizeFormat(p.size)}</td>{/if}</tr>
 				{/each}
 			</tbody>
 		</table>

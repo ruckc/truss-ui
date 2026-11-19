@@ -4,7 +4,7 @@
 	import { Button, Dialog, Icon, Tooltip } from '@ruckc/truss-ui';
 	import { formatValue, previewInput } from './chat.js';
 
-	type Status = 'pending' | 'awaiting' | 'in_progress' | 'completed' | 'failed';
+	type Status = 'pending' | 'awaiting' | 'in_progress' | 'completed' | 'failed' | 'skipped';
 
 	let {
 		name,
@@ -13,6 +13,7 @@
 		formatName,
 		labels,
 		summary,
+		reason,
 		input,
 		output,
 		error,
@@ -26,16 +27,18 @@
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
 		/** The tool's display name. Pass a raw identifier together with `formatName` to tidy it. */
 		name: string;
-		/** Where the call is: `pending` (queued), `awaiting` (waiting for the user to confirm or approve it), `in_progress`, `completed` or `failed`. Shown as an icon (a spinner while `in_progress`, a question mark while `awaiting`) and always as text (the row's label, the chip's accessible name and tooltip), never by colour alone. */
+		/** Where the call is: `pending` (queued), `awaiting` (waiting for the user to confirm or approve it), `in_progress`, `completed` `failed` or `skipped` (not run: nothing executed, so neither a failure nor still waiting; shown muted with a ban icon). Shown as an icon (a spinner while `in_progress`, a question mark while `awaiting`) and always as text (the row's label, the chip's accessible name and tooltip), never by colour alone. */
 		status?: Status;
 		/** `row` (default) is a full-width line with the status text, for a list of calls. `chip` is a compact pill coloured by status with a tooltip, for many calls side by side (wrap them in `ToolCalls`). */
 		variant?: 'row' | 'chip';
 		/** Turns `name` into what is displayed, e.g. `formatToolName`, which strips an `mcp__server__` prefix and replaces underscores with spaces (`mcp__github__create_issue` becomes `create issue`). */
 		formatName?: (name: string) => string;
-		/** Replaces the status texts, e.g. for another language. Missing keys keep the defaults: Pending, Awaiting confirmation, Running, Done, Failed. */
+		/** Replaces the status texts, e.g. for another language. Missing keys keep the defaults: Pending, Awaiting confirmation, Running, Done, Failed, Not run. */
 		labels?: Partial<Record<Status, string>>;
 		/** A one-line result for the row, e.g. "3 rows" or the error message: shown between the name and the status, muted and cut with an ellipsis (the full text is its tooltip and is repeated in the details). In a chip it is added to the tooltip and the accessible name. */
 		summary?: string;
+		/** Why the call did not run, for `status="skipped"`, e.g. "depends on a denied change". Takes the place of `summary`: shown in the row beside the status, added to the chip's tooltip and accessible name, and repeated as "Reason" in the details. */
+		reason?: string;
 		/** What the tool was called with: a string or any JSON-able value. Shown as a one-line preview in the chip's tooltip (see `previewInput`) and in full, pretty-printed, in the details. */
 		input?: unknown;
 		/** What the tool returned: a string or any JSON-able value. Pretty-printed in the details. */
@@ -62,8 +65,8 @@
 	} = $props();
 
 	const uid = $props.id();
-	const DEFAULTS: Record<Status, string> = { pending: 'Pending', awaiting: 'Awaiting confirmation', in_progress: 'Running', completed: 'Done', failed: 'Failed' };
-	const ICONS = { pending: 'clock', awaiting: 'help', in_progress: 'refresh', completed: 'success', failed: 'error' } as const;
+	const DEFAULTS: Record<Status, string> = { pending: 'Pending', awaiting: 'Awaiting confirmation', in_progress: 'Running', completed: 'Done', failed: 'Failed', skipped: 'Not run' };
+	const ICONS = { pending: 'clock', awaiting: 'help', in_progress: 'refresh', completed: 'success', failed: 'error', skipped: 'ban' } as const;
 	const shown = $derived(formatName ? formatName(name) : name);
 	const statusText = $derived(labels?.[status] ?? DEFAULTS[status]);
 
@@ -88,8 +91,9 @@
 	};
 	const hasBody = $derived(!!custom || sections.length > 0);
 	const preview = $derived(previewInput(input));
-	const tip = $derived(summary ? `${statusText}: ${summary}` : preview ? `${statusText}: ${preview}` : statusText);
-	const spoken = $derived(summary ? `${shown}, ${statusText}, ${summary}` : `${shown}, ${statusText}`);
+	const line = $derived(reason || summary);
+	const tip = $derived(line ? `${statusText}: ${line}` : preview ? `${statusText}: ${preview}` : statusText);
+	const spoken = $derived(line ? `${shown}, ${statusText}, ${line}` : `${shown}, ${statusText}`);
 
 	// the dialog is created on first use, so a long list of calls does not render every call's details up front
 	let mounted = $state(false);
@@ -126,7 +130,7 @@
 
 {#snippet body()}
 	<p class="line">Status: <strong>{statusText}</strong></p>
-	{#if summary}<p class="line">Result: <strong>{summary}</strong></p>{/if}
+	{#if line}<p class="line">{reason ? 'Reason' : 'Result'}: <strong>{line}</strong></p>{/if}
 	{#if custom}{@render custom()}{/if}
 	{#each sections as s (s.key)}
 		{@const c = cut(s.text, s.key)}
@@ -180,11 +184,11 @@
 			aria-controls={mode === 'inline' ? `${uid}-details` : undefined}
 			onclick={() => (open = !open)}
 		>
-			{@render lead()}<span class="name">{shown}</span>{#if summary}<span class="summary" title={summary}>{summary}</span>{/if}<span class="status">{statusText}</span>
+			{@render lead()}<span class="name">{shown}</span>{#if line}<span class="summary" title={line}>{line}</span>{/if}<span class="status">{statusText}</span>
 			{#if mode === 'inline'}<span class="chev" data-open={open}><Icon name="chevron-down" /></span>{/if}
 		</button>
 	{:else}
-		<div class="row">{@render lead()}<span class="name">{shown}</span>{#if summary}<span class="summary" title={summary}>{summary}</span>{/if}<span class="status">{statusText}</span></div>
+		<div class="row">{@render lead()}<span class="name">{shown}</span>{#if line}<span class="summary" title={line}>{line}</span>{/if}<span class="status">{statusText}</span></div>
 	{/if}
 	{#if hasBody && mode === 'inline' && open}
 		<div class="details" id="{uid}-details">{@render body()}</div>
@@ -233,6 +237,7 @@
 	[data-status='completed'] .chip { background: var(--tr-success-container); color: var(--tr-on-success-container); border-color: transparent; }
 	[data-status='failed'] .chip { background: var(--tr-danger-container); color: var(--tr-on-danger-container); border-color: transparent; }
 	[data-status='awaiting'] .chip { background: var(--tr-warning-container); color: var(--tr-on-warning-container); border-color: transparent; }
+	[data-status='skipped'] .chip { background: var(--tr-surface-container-high); color: var(--tr-on-surface-variant); border-color: transparent; }
 	[data-status='pending'] .chip { color: var(--tr-on-surface-variant); border-style: dashed; }
 
 	.line { margin: 0 0 var(--tr-space-2); color: var(--tr-on-surface-variant); }

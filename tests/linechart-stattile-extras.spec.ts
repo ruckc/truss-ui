@@ -138,6 +138,20 @@ if (wanted('LineChart'))
 			expect(await h.stage.locator('svg[role=group]').getAttribute('height')).toBe('300');
 		});
 
+		test('yFormat is used by the y ticks (linear and log), and the default ticks are unchanged', async ({ h }) => {
+			const series = [{ name: 'Load', values: [1, 10, 100, 1000, 5000, 20, 30, 40] }];
+			await mount(h, { series });
+			expect(await ticks(h)).toContain('1K');
+			await mount(h, { series }, { yFormat: '() => (v) => `${v} h`' });
+			expect(await ticks(h)).toContain('1000 h');
+			await mount(h, { yScale: 'log', series }, { yFormat: '() => (v) => `${v} h`' });
+			const t = await ticks(h);
+			expect(t).toContain('10 h');
+			expect(t).not.toContain('1K');
+			await readout(h);
+			await expect(h.stage.locator('.tip')).toContainText('1 h');
+		});
+
 		test('log y: ticks at powers of 10, non-positive values are gaps', async ({ h }) => {
 			await mount(h, { yScale: 'log', series: [{ name: 'Load', values: [1, 10, 0, 1000, -5, 50000, 300, 20] }], area: true });
 			const t = await ticks(h);

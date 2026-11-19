@@ -22,6 +22,18 @@ if (wanted('BarChart'))
 			await expect(h.stage.locator('text.tick', { hasText: /^80$/ })).toHaveCount(1);
 		});
 
+		test('yFormat formats the value-axis ticks (both orientations); the default stays compact', async ({ h }) => {
+			const big = [{ name: 'Revenue', values: [1000, 2000, 3000] }];
+			await h.mount('BarChart', barCombo, { props: { categories, series: big } });
+			expect(await h.stage.locator('text.tick').allTextContents()).toContain('2K');
+			for (const horizontal of [false, true]) {
+				await h.mount('BarChart', { ...barCombo, horizontal }, { props: { categories, series: big }, fns: { yFormat: '() => (v) => `${v} h`' } });
+				const t = await h.stage.locator('text.tick').allTextContents();
+				expect(t).toContain('2000 h');
+				expect(t).not.toContain('2K');
+			}
+		});
+
 		test('several references, one unlabelled; horizontal bars get vertical lines', async ({ h }) => {
 			await h.mount('BarChart', { ...barCombo, horizontal: true }, { props: { categories, series, reference: [{ value: 25, label: 'Goal' }, { value: -5 }] } });
 			const lines = h.stage.locator('line.ref');

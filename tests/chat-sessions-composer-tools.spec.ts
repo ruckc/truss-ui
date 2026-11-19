@@ -136,6 +136,41 @@ test.describe('ToolCall · summary and awaiting', () => {
 		await h.mount('ToolCall', { ...base, status: 'awaiting', summary: false }, { props: { labels: { awaiting: 'Needs approval' } } });
 		await expect(h.stage.locator('.status')).toHaveText('Needs approval');
 	});
+
+	for (const variant of ['row', 'chip'])
+		test(`skipped (${variant}) is neutral, has its own icon and label, and shows the reason`, async ({ h }) => {
+			await h.mount('ToolCall', { ...base, variant, status: 'skipped', summary: true });
+			await expect(h.stage.locator('.tool')).toHaveAttribute('data-status', 'skipped');
+			if (variant === 'row') {
+				await expect(h.stage.locator('.status')).toHaveText('Not run');
+				await expect(h.stage.locator('.summary')).toHaveText('depends on a denied change');
+			} else {
+				await expect(h.stage.locator('.chip')).toHaveAccessibleName('Read file, Not run, depends on a denied change');
+				await h.stage.locator('.chip').hover();
+				await expect(h.page.getByRole('tooltip')).toContainText('Not run: depends on a denied change');
+			}
+			const paint = async (status: string) => {
+				await h.mount('ToolCall', { ...base, variant, status, summary: false });
+				return h.stage.locator('.icon svg').evaluate((e: any) => e.innerHTML);
+			};
+			const icon = await paint('skipped');
+			for (const o of ['pending', 'failed', 'awaiting', 'completed']) expect(icon).not.toBe(await paint(o));
+			await h.mount('ToolCall', { ...base, variant, status: 'skipped', summary: false });
+			expect(await h.audit()).toEqual([]);
+		});
+
+	test('skipped chips differ from every other status, the reason is in the details, and the label can be changed', async ({ h }) => {
+		const bgs: string[] = [];
+		for (const status of ['pending', 'awaiting', 'in_progress', 'completed', 'failed', 'skipped']) {
+			await h.mount('ToolCall', { ...base, variant: 'chip', status, summary: false });
+			bgs.push(await h.stage.locator('.chip').evaluate((el: any) => getComputedStyle(el).backgroundColor));
+		}
+		expect(new Set(bgs).size).toBe(6);
+		await h.mount('ToolCall', { ...base, status: 'skipped', data: 'full', open: true });
+		await expect(h.stage.locator('.details')).toContainText('Reason: depends on a denied change');
+		await h.mount('ToolCall', { ...base, status: 'skipped', summary: false }, { props: { labels: { skipped: 'Übersprungen' } } });
+		await expect(h.stage.locator('.status')).toHaveText('Übersprungen');
+	});
 });
 
 test.describe('ChatMessage / ChatThread · code and link snippets', () => {

@@ -41,6 +41,7 @@ export const icons = {
 	info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.25v4.25M8 4.75v.5"/>',
 	warning: '<path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5v3.25M8 11.75v.25"/>',
 	error: '<circle cx="8" cy="8" r="6"/><path d="M5.75 5.75l4.5 4.5M10.25 5.75l-4.5 4.5"/>',
+	ban: '<circle cx="8" cy="8" r="6"/><path d="M3.75 12.25l8.5-8.5"/>',
 	success: '<circle cx="8" cy="8" r="6"/><path d="M5 8.25l2 2 3.75-4"/>',
 	'sort-asc': '<path d="M8 13V3M4 7l4-4 4 4"/>',
 	'sort-desc': '<path d="M8 3v10M4 9l4 4 4-4"/>',

@@ -15,7 +15,7 @@
 		stacked = false,
 		zeroBaseline = false,
 		directLabels = 'auto',
-		yFormat = fmtValue,
+		yFormat: yFormatProp,
 		xFormat,
 		band,
 		referenceLines = [],
@@ -47,6 +47,7 @@
 		 * legend-only. The label text uses a text token; a series-colour marker links it to its line.
 		 */
 		directLabels?: boolean | 'auto';
+		/** Formats y values for axis ticks, tooltip, table and reference lines. Default: compact ticks (1.2K), plain numbers elsewhere. */
 		yFormat?: (n: number) => string;
 		/** Formats x values (a Date when `x` holds Dates) for axis ticks, tooltip and table. Default: number or date-aware short format. */
 		xFormat?: (x: number | Date) => string;
@@ -71,6 +72,9 @@
 		 */
 		yScale?: 'linear' | 'log';
 	} = $props();
+
+	const yFormat = $derived(yFormatProp ?? fmtValue);
+	const yTick = $derived(yFormatProp ?? fmtAxis);
 
 	let hidden = $state<string[]>([]);
 	let hover = $state<number | null>(null);
@@ -212,7 +216,7 @@
 		>
 			{#each yDom.ticks as t}
 				<line class="grid" x1={m.left} x2={w - m.right} y1={Y(t)} y2={Y(t)} />
-				<text class="tick" x={m.left - 8} y={Y(t)} text-anchor="end" dominant-baseline="middle">{fmtAxis(t)}</text>
+				<text class="tick" x={m.left - 8} y={Y(t)} text-anchor="end" dominant-baseline="middle">{yTick(t)}</text>
 			{/each}
 			{#each xTicks as t}
 				<text class="tick" x={X(t)} y={height - 8} text-anchor="middle">{fx(t)}</text>
