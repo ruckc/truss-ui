@@ -1068,3 +1068,36 @@ describe('SchemaForm on the server (#229)', () => {
 		assert.deepEqual(toValue({ name: 'n' }), { name: 'n' });
 	});
 });
+
+describe('small primitives on the server (#232)', () => {
+	test('Pagination renders the pages, the summary and the current page', () => {
+		const html = ssr(K.Pagination, { total: 250, page: 5, pageSizes: [10, 25], label: 'Rows' }).body;
+		assert.match(html, /aria-label="Rows"/);
+		assert.match(html, /41–50 of 250/);
+		assert.match(html, /aria-current="page"/);
+		assert.match(html, /aria-label="Page 25"/);
+		assert.doesNotMatch(ssr(K.Pagination, { total: 250, compact: true, pageSizes: [10, 25] }).body, /<ol/);
+	});
+	test('SearchField and PasswordInput render the field and its buttons', () => {
+		assert.match(ssr(K.SearchField, { value: 'abc', landmark: true }).body, /role="search"/);
+		assert.match(ssr(K.SearchField, { value: 'abc' }).body, /aria-label="Clear search"/);
+		const pw = ssr(K.PasswordInput, { value: 'abc', strength: true }).body;
+		assert.match(pw, /type="password"/);
+		assert.match(pw, /aria-label="Show password"/);
+		assert.match(pw, /role="meter"/);
+	});
+	test('CopyButton, ShowMore and ConfirmPopover render closed and without a toggle', () => {
+		assert.match(ssr(K.CopyButton, { text: 'x', iconOnly: true }).body, /aria-label="Copy"/);
+		const sm = ssr(K.ShowMore, { text: 'long text', lines: 2 }).body;
+		assert.match(sm, /long text/);
+		assert.doesNotMatch(sm, /<button/);
+		const cp = ssr(builders.ConfirmPopover.component, builders.ConfirmPopover.props({})).body;
+		assert.match(cp, /aria-haspopup="dialog"/);
+		assert.doesNotMatch(cp, /role="dialog"/);
+		assert.match(ssr(builders.ConfirmPopover.component, builders.ConfirmPopover.props({ open: true })).body, /Delete this file\?/);
+	});
+	test('the pure helpers run on the server', () => {
+		assert.deepEqual(K.pageItems(1, 3), [1, 2, 3]);
+		assert.equal(K.passwordStrength('').label, 'Too weak');
+	});
+});

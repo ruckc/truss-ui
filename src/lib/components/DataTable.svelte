@@ -6,6 +6,7 @@
 	import { writeClipboard } from '../clipboard.js';
 	import { kindColor, kindIcons } from '../datatypes.js';
 	import Button from './Button.svelte';
+	import Pagination from './Pagination.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import Input from './Input.svelte';
 	import Menu from './Menu.svelte';
@@ -453,7 +454,6 @@
 	});
 
 	const pages = $derived(Math.max(1, Math.ceil(flat.length / pageSize)));
-	const pageLabel = $derived(`${flat.length ? page * pageSize + 1 : 0}–${Math.min((page + 1) * pageSize, flat.length)} of ${flat.length}`);
 	const list = $derived(pagination ? flat.slice(page * pageSize, (page + 1) * pageSize) : flat);
 	$effect(() => { if (page >= pages) page = pages - 1; });
 
@@ -1090,11 +1090,7 @@
 
 	<!-- Floating pagination (Material elevation) pinned to the scroll viewport -->
 	{#if pagination}
-		<nav class="pager" aria-label="Pagination">
-			<span class="count">{pageLabel}</span>
-			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-left" aria-label="Previous page" disabled={page === 0} onclick={() => page--} />
-			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-right" aria-label="Next page" disabled={page >= pages - 1} onclick={() => page++} />
-		</nav>
+		<Pagination compact class="pager" total={flat.length} {pageSize} bind:page={() => page + 1, (v) => (page = v - 1)} />
 	{/if}
 </div>
 
@@ -1277,11 +1273,10 @@
 	tbody tr[data-active='true'] { background: color-mix(in srgb, var(--tr-primary-container) 55%, transparent); }
 	tbody tr[data-active='true'] td:first-child { box-shadow: inset 3px 0 0 var(--tr-primary); }
 
-	.pager {
+	.tr-table-wrap > :global(.pager) {
 		position: sticky; bottom: 12px; left: 100%; z-index: 3; width: max-content; margin: 12px 12px 12px auto;
-		display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 12px;
+		padding: 2px 4px 2px 12px; flex-wrap: nowrap;
 		background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant);
 		border-radius: var(--tr-radius-pill); box-shadow: var(--tr-elevation-3);
 	}
-	.count { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); margin-right: 4px; font-variant-numeric: tabular-nums; }
 </style>

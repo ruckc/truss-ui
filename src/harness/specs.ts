@@ -30,6 +30,12 @@ export const specs: Record<string, Spec> = {
 	// ───────────── text & numbers
 	Input: { options: { label: B, hint: B, error: B, icon: B, right: B, size: sizes3, disabled: B, placeholder: B, value: ['', 'abc'] }, mode: 'pairwise' },
 	Textarea: { options: { label: B, hint: B, error: B, autosize: B, rows: [2, 5], mono: B, minRows: [N, 1, 6], maxRows: [N, 4], disabled: B, value: ['', 'one\ntwo'] }, mode: 'pairwise' },
+	SearchField: { options: { label: B, disabled: B, landmark: B, size: sizes3, value: ['', 'abc'] }, mode: 'pairwise' },
+	PasswordInput: { options: { strength: B, hint: B, disabled: B, capsLockHint: B, size: sizes3, value: ['', 'Tr0ub4dor&3'], visible: B }, mode: 'pairwise' },
+	CopyButton: { options: { iconOnly: B, toast: B, variant: ['minimal', 'outlined', 'filled'], size: sizes3 }, mode: 'pairwise' },
+	Pagination: { options: { total: [0, 7, 250], compact: B, sizes: B, size: sizes2, siblings: [1, 2], page: [1, 5] }, mode: 'pairwise' },
+	ShowMore: { options: { lines: [1, 3], long: B, rich: B, expanded: B }, mode: 'pairwise' },
+	ConfirmPopover: { options: { intent: ['primary', 'warning', 'danger'], placement: ['top', 'bottom', 'left', 'right'], open: B }, mode: 'pairwise' },
 	NumberInput: { options: { label: B, hint: B, error: B, min: [N, 0], max: [N, 10], step: [1, 0.5], disabled: B, placeholder: B, value: [null, 5] }, mode: 'pairwise' },
 	EditableText: { options: { affordance: ['icon', 'underline', 'none'], multiline: B, selectAll: B, disabled: B, placeholder: B, value: ['', 'hello world'] }, mode: 'pairwise' },
 	InputGroup: { options: { kind: ['input-button', 'addon-input-addon', 'select-input', 'number-select', 'combobox-button', 'multiselect-button', 'taginput-button', 'date-time', 'daterange-button', 'time-time', 'datetime', 'duration-menu', 'color-input', 'split-input', 'segmented-input', 'textarea-button', 'buttons'], label: B, hint: B, error: B, size: sizes3, vertical: B, disabled: B }, mode: 'pairwise' },
