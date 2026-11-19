@@ -20,6 +20,7 @@ import TableHarness from './TableHarness.svelte';
 import ListHarness from './ListHarness.svelte';
 import ScrollerHarness from './ScrollerHarness.svelte';
 import StatHarness from './StatHarness.svelte';
+import DashboardHarness from './DashboardHarness.svelte';
 import ProseHarness from './ProseHarness.svelte';
 import BottomNavFrameHarness from './BottomNavFrameHarness.svelte';
 import BottomNavShellHarness from './BottomNavShellHarness.svelte';
@@ -396,6 +397,25 @@ export const builders: Record<string, Builder> = {
 		}), 'items', [
 			{ id: 'a', x: 0, y: 0, w: 4, h: 2 }, { id: 'b', x: 4, y: 0, w: 4, h: 2, static: !!c.withStatic }, { id: 'c', x: 8, y: 0, w: 4, h: 2, minW: 2, maxW: 6, minH: 1 }, { id: 'd', x: 0, y: 2, w: 6, h: 2 }
 		].map((i) => ({ ...i, x: Math.min(i.x, c.cols - i.w) })))
+	},
+	Dashboard: {
+		component: DashboardHarness,
+		props: (c) => bind(bind(clean({ mode: c.mode, unit: 16, persist: c.persist ? 'harness-dashboard' : undefined, chartState: c.state, gap: c.mode === 'slots' ? 8 : undefined }), 'layout', c.mode === 'slots'
+			? [{ id: 'stat-1', type: 'stat', x: 0, y: 0, w: 1, h: 1, shape: '1x1', settings: { value: '2,300' } }, { id: 'chart-1', type: 'chart', x: 1, y: 0, w: 2, h: 1, shape: '2x1' }, { id: 'list-1', type: 'list', x: 0, y: 1, w: 1, h: 2, shape: '1x2' }]
+			: [{ id: 'stat-1', type: 'stat', x: 0, y: 0, w: 20, h: 8, settings: { value: '2,300' } }, { id: 'chart-1', type: 'chart', x: 20, y: 0, w: 24, h: 12 }, { id: 'list-1', type: 'list', x: 0, y: 8, w: 20, h: 12 }]), 'editing', c.editing),
+		settle: 30
+	},
+	Widget: {
+		component: K.Widget,
+		props: (c) => clean({
+			title: 'Tasks', icon: c.icon ? 'list' : undefined, subtitle: c.subtitle ? 'Last 30 days' : undefined, editing: c.editing, collapsible: c.collapsible, expandable: c.expandable,
+			settings: c.settings === 'popover' || c.settings === 'drawer' ? html('<p data-testid="wsettings">Settings body</p>') : undefined, settingsIn: c.settings === 'drawer' ? 'drawer' : undefined,
+			onsettings: c.settings === 'callback' ? fn('settings') : undefined, help: c.help === 'text' ? 'Help text' : c.help === 'snippet' ? html('<p data-testid="whelp">Rich help</p>') : undefined,
+			removable: c.removable, onremove: fn('remove'), confirmRemove: c.confirm === false ? false : undefined,
+			actions: c.actions ? [{ id: 'ping', label: 'Ping', icon: 'bell', onselect: fn('ping') }, { id: 'text', label: 'Text only', onselect: fn('text') }] : undefined,
+			loading: c.state === 'loading', error: c.state === 'error' ? 'It failed.' : undefined, onretry: fn('retry'), empty: c.state === 'empty', compactBelow: c.narrow ? 100000 : undefined,
+			extra: c.extra ? html('<span data-testid="wextra">Extra</span>') : undefined, children: html('<p data-testid="wbody">Body</p>')
+		})
 	},
 	Band: { component: K.Band, props: (c) => clean({ background: c.background, padding: c.padding, size: c.size, as: c.as, ...c.rest, 'data-testid': 'band', children: c.empty ? undefined : html('<p data-testid=\"band-body\">Band content</p>') }) },
 	Hero: { component: K.Hero, props: (c) => clean({ align: c.align, level: c.level, as: c.as, ...c.rest, 'data-testid': 'hero', title: text('Ship the interface'), eyebrow: c.eyebrow ? text('New release') : undefined, lede: c.lede ? text('A short supporting sentence.') : undefined, actions: c.actions ? html('<span style=\"display:contents\"><button type=\"button\">Start</button><a href=\"#docs\">Docs</a></span>') : undefined, media: c.media ? html('<div data-testid=\"hero-media\" style=\"height:200px;background:var(--tr-primary-container)\"></div>') : undefined }) },

@@ -1,0 +1,201 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import Button from './Button.svelte';
+	import EmptyState from './EmptyState.svelte';
+	import GridLayout from './GridLayout.svelte';
+	import MenuButton from './MenuButton.svelte';
+	import Widget from './Widget.svelte';
+	import { bottom, nearestSize, type GridItem } from '../grid-layout';
+	import {
+		DEFAULT_SHAPES, DEFAULT_SLOTS, firstFree, fromGrid, moveBy, nextId, parseLayout, parseShape, removeItem, shapeKey, shapeSizes, slotFor, toGridItem, unitCols,
+		type DashboardItem, type SlotConfig, type WidgetContext, type WidgetDef
+	} from '../dashboard';
+	import type { MenuEntry } from '../types.js';
+
+	/**
+	 * An editable dashboard of widgets on a drag-and-resize grid, in two variants. `mode="unit"` is a fine grid (`unit` px): widgets snap to the unit
+	 * in both axes and the column count follows the container width. `mode="slots"` is a coarse grid of slots where a widget has one of a few
+	 * shapes (`shapes`): dragging moves it between slots and resizing cycles through the shapes. The layout is a bindable, JSON-serialisable array.
+	 */
+	let {
+		mode = 'unit',
+		layout = $bindable([]),
+		widgets,
+		editing = $bindable(false),
+		unit = 16,
+		shapes = DEFAULT_SHAPES,
+		slots = DEFAULT_SLOTS,
+		gap,
+		guides,
+		persist,
+		toolbar = true,
+		phoneBelow = 560,
+		collapsedHeight = 40,
+		label = 'Dashboard',
+		onchange
+	}: {
+		/** `unit`: a fine pixel grid with free sizes. `slots`: coarse slots with a few allowed shapes. */
+		mode?: 'unit' | 'slots';
+		/** The widgets on the dashboard. Bound: dragging, resizing, adding, removing, collapsing and settings write back. */
+		layout?: DashboardItem[];
+		/** The registry: the widget types that can be shown and added. A layout item whose `type` is not listed is kept but not shown. */
+		widgets: WidgetDef[];
+		/** Edit mode: drag handles, resizing, the keyboard model, remove and the add menu. Bound. */
+		editing?: boolean;
+		/** Unit grid: the cell size in px (8, 16...). Rows are one unit tall; columns are the container width divided by it. */
+		unit?: number;
+		/** Preset slots: the allowed shapes as `"<w>x<h>"`. Resizing cycles through them. */
+		shapes?: string[];
+		/** Preset slots: slot columns and slot height (px) for container widths, e.g. `{ 0: { cols: 2, size: 160 }, 900: { cols: 4, size: 200 } }`. */
+		slots?: SlotConfig;
+		/** Space between slots in px (preset slots). Defaults to the `--tr-gap` token. The unit grid has no gap: widgets are inset 4px inside their cells. */
+		gap?: number;
+		/** Grid lines while editing: `drag` only during a drag (the unit grid default), `edit` the whole time (the slots default), or `none`. */
+		guides?: 'none' | 'drag' | 'edit';
+		/** A localStorage key: the layout is restored from it after mount and saved on every change. Storage that is unavailable is ignored. */
+		persist?: string;
+		/** Show the edit toggle and the add menu. Turn it off to drive `editing` and the layout yourself. */
+		toolbar?: boolean;
+		/** Below this container width in px the dashboard is a single column with no dragging; in edit mode each widget gets move up and move down buttons. */
+		phoneBelow?: number;
+		/** Unit grid: the height in px a collapsed widget shrinks to. */
+		collapsedHeight?: number;
+		/** Accessible name of the dashboard. */
+		label?: string;
+		/** Called with the new layout after the user changes it (a drop, add, remove, collapse or settings change). */
+		onchange?: (layout: DashboardItem[]) => void;
+	} = $props();
+
+	let root: HTMLDivElement;
+	let width = $state(0);
+	let announcement = $state('');
+
+	$effect(() => {
+		const el = root;
+		const ro = new ResizeObserver(() => (width = el.clientWidth));
+		width = el.clientWidth;
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+
+	const slotMode = $derived(mode === 'slots');
+	const phone = $derived(width > 0 && width < phoneBelow);
+	const slot = $derived(slotFor(width, slots));
+	const cols = $derived(phone ? 1 : slotMode ? slot.cols : unitCols(width, unit));
+	const rowHeight = $derived(slotMode ? slot.size : unit);
+	const sizes = $derived(slotMode ? shapeSizes(shapes) : undefined);
+	/** Unit grid: a collapsed widget is its header plus the 8px inset, rounded up to whole units. */
+	const collapsedRows = $derived(slotMode ? undefined : Math.max(1, Math.ceil((collapsedHeight + 8) / unit)));
+	const defs = $derived(new Map(widgets.map((w) => [w.type, w])));
+	const shown = $derived(layout.filter((i) => defs.has(i.type)));
+	const grid = $derived(shown.map((i) => toGridItem(i, { sizes, collapsedRows, min: (it) => defs.get(it.type)?.minSize })));
+	const byId = $derived(new Map(layout.map((i) => [i.id, i])));
+	const guideMode = $derived(!editing ? 'none' : (guides ?? (slotMode ? 'edit' : 'drag')));
+	const minRows = $derived(editing ? Math.max(Math.ceil(320 / rowHeight), bottom(grid) + (slotMode ? 1 : Math.ceil(96 / unit))) : 0);
+	/** The unit grid is exactly `cols` units wide, so tiles land on whole units. */
+	const gridWidth = $derived(!slotMode && !phone && width > 0 ? `${cols * unit}px` : undefined);
+	const titleOf = (id: string) => defs.get(byId.get(id)!.type)!.title;
+
+	function set(next: DashboardItem[], say?: string) {
+		layout = next;
+		onchange?.(next);
+		if (say) announcement = say;
+	}
+	const patch = (id: string, f: (i: DashboardItem) => DashboardItem) => layout.map((i) => (i.id === id ? f(i) : i));
+
+	function gridChange(g: GridItem[]) {
+		set(fromGrid(layout, g, grid, cols, { slots: slotMode, collapsedRows }));
+	}
+
+	function add(def: WidgetDef) {
+		const want = parseShape(def.defaultShape) ?? sizes?.[0];
+		const size = sizes && want ? nearestSize(sizes, want.w, want.h) : (def.defaultSize ?? { w: Math.ceil(320 / unit), h: Math.ceil(224 / unit) });
+		const at = firstFree(grid, size.w, size.h, cols);
+		const item: DashboardItem = { id: nextId(layout, def.type), type: def.type, ...at, w: size.w, h: size.h };
+		if (sizes) item.shape = shapeKey(size);
+		if (def.defaultSettings !== undefined) item.settings = def.defaultSettings;
+		set([...layout, item], `Added ${def.title}.`);
+	}
+
+	async function remove(id: string) {
+		const title = titleOf(id);
+		set(removeItem(layout, id), `Removed ${title}.`);
+		await tick();
+		root?.querySelector<HTMLElement>('.bar button')?.focus();
+	}
+
+	const reorder = (id: string, dir: 1 | -1) => set(moveBy(layout, id, dir), `Moved ${titleOf(id)} ${dir < 0 ? 'up' : 'down'}.`);
+	const order = $derived(grid.map((g) => g.id).sort((a, b) => (byId.get(a)!.y - byId.get(b)!.y) || layout.indexOf(byId.get(a)!) - layout.indexOf(byId.get(b)!)));
+
+	function toggleEditing() {
+		editing = !editing;
+		announcement = editing ? 'Editing on. Add, move, resize or remove widgets.' : 'Editing off.';
+	}
+
+	const entries = $derived<MenuEntry[]>(widgets.map((w) => ({ label: w.title, icon: w.icon, description: w.description, onselect: () => add(w) })));
+
+	// ───────────── persistence: restore once per key (after mount, so server and first client render agree), then save every change
+	let restored: string | undefined;
+	$effect(() => {
+		const key = persist;
+		restored = key ? restored : undefined;
+		if (!key) return;
+		try {
+			if (restored !== key) {
+				restored = key;
+				const raw = localStorage.getItem(key);
+				const saved = raw === null ? undefined : parseLayout(JSON.parse(raw));
+				if (saved) { layout = saved; return; }
+			}
+			localStorage.setItem(key, JSON.stringify(layout));
+		} catch { /* storage unavailable or unreadable: the layout just is not remembered */ }
+	});
+</script>
+
+<div bind:this={root} class="db" data-mode={mode} data-editing={editing || undefined} data-phone={phone || undefined} role="group" aria-label={label}>
+	{#if toolbar}
+		<div class="bar" role="toolbar" aria-label="{label} actions">
+			<Button variant={editing ? 'tonal' : 'outlined'} intent="neutral" size="sm" icon="edit" pressed={editing} onclick={toggleEditing}>Edit layout</Button>
+			{#if editing}<MenuButton label="Add widget" icon="plus" variant="filled" intent="primary" size="sm" align="end" items={entries} />{/if}
+		</div>
+	{/if}
+	{#if shown.length === 0}
+		<EmptyState icon="grid" title="No widgets yet" description={editing ? 'Use Add widget to place one.' : 'Turn on Edit layout to add widgets.'} />
+	{:else}
+		<div class="grid" style:width={gridWidth}>
+			<GridLayout
+				items={grid} {cols} {rowHeight} gap={slotMode ? gap : 0} {sizes} {minRows} guides={guideMode} editable={editing && !phone}
+				handle="[data-widget-handle]" label="{label} layout" itemLabel={(g) => `${titleOf(g.id)} widget`} onchange={gridChange}
+			>
+				{#snippet tile({ item: g })}
+					{@const it = byId.get(g.id)!}
+					{@const def = defs.get(it.type)!}
+					{@const st = def.status?.(it)}
+					{@const ctx = { item: it, update: (s: unknown) => set(patch(it.id, (i) => ({ ...i, settings: s }))) } satisfies WidgetContext}
+					{#snippet body()}{@render def.render(ctx)}{/snippet}
+					{#snippet editor()}{@render def.settings!(ctx)}{/snippet}
+					<div class="cell">
+						<Widget
+							title={def.title} icon={def.icon} subtitle={typeof def.subtitle === 'function' ? def.subtitle(it) : def.subtitle}
+							{editing} draggable={!phone} collapsible={def.collapsible ?? true} bind:collapsed={() => !!it.collapsed, (c) => set(patch(it.id, (i) => ({ ...i, collapsed: c || undefined })), `${titleOf(it.id)} ${c ? 'collapsed' : 'expanded'}.`)}
+							expandable={def.expandable} settings={def.settings ? editor : undefined} settingsIn={def.settingsIn} help={def.help}
+							removable={def.removable ?? true} onremove={() => remove(it.id)} actions={typeof def.actions === 'function' ? def.actions(it) : def.actions}
+							onmoveup={editing && phone ? () => reorder(it.id, -1) : undefined} onmovedown={editing && phone ? () => reorder(it.id, 1) : undefined}
+							first={order[0] === it.id} last={order[order.length - 1] === it.id}
+							loading={st?.loading} error={st?.error} onretry={def.onretry ? () => def.onretry!(it) : undefined} empty={st?.empty}
+						>{@render body()}</Widget>
+					</div>
+				{/snippet}
+			</GridLayout>
+		</div>
+	{/if}
+	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
+</div>
+
+<style>
+	.db { width: 100%; min-width: 0; }
+	.bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; }
+	.grid { max-width: 100%; }
+	.cell { box-sizing: border-box; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+	.db[data-mode='unit'] .cell { padding: 4px; }
+</style>

@@ -5490,6 +5490,162 @@
 		"source": "src/lib/components/Container.svelte"
 	},
 	{
+		"name": "Dashboard",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "An editable dashboard on GridLayout in two variants: a fine unit grid (widgets snap to 8 or 16px) and coarse preset slots with a few allowed shapes. Edit mode, an add-widget menu over a widget registry, remove, a bindable JSON layout with optional persistence, keyboard move and resize, and a single-column phone layout.",
+		"notes": "An editable dashboard of widgets on a drag-and-resize grid, in two variants. `mode=\"unit\"` is a fine grid (`unit` px): widgets snap to the unit in both axes and the column count follows the container width. `mode=\"slots\"` is a coarse grid of slots where a widget has one of a few shapes (`shapes`): dragging moves it between slots and resizing cycles through the shapes. The layout is a bindable, JSON-serialisable array.",
+		"extends": [],
+		"props": [
+			{
+				"name": "mode",
+				"type": "'unit' | 'slots'",
+				"required": false,
+				"default": "'unit'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`unit`: a fine pixel grid with free sizes. `slots`: coarse slots with a few allowed shapes."
+			},
+			{
+				"name": "layout",
+				"type": "DashboardItem[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The widgets on the dashboard. Bound: dragging, resizing, adding, removing, collapsing and settings write back."
+			},
+			{
+				"name": "widgets",
+				"type": "WidgetDef[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The registry: the widget types that can be shown and added. A layout item whose `type` is not listed is kept but not shown."
+			},
+			{
+				"name": "editing",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Edit mode: drag handles, resizing, the keyboard model, remove and the add menu. Bound."
+			},
+			{
+				"name": "unit",
+				"type": "number",
+				"required": false,
+				"default": "16",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Unit grid: the cell size in px (8, 16...). Rows are one unit tall; columns are the container width divided by it."
+			},
+			{
+				"name": "shapes",
+				"type": "string[]",
+				"required": false,
+				"default": "DEFAULT_SHAPES",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Preset slots: the allowed shapes as `\"<w>x<h>\"`. Resizing cycles through them."
+			},
+			{
+				"name": "slots",
+				"type": "SlotConfig",
+				"required": false,
+				"default": "DEFAULT_SLOTS",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Preset slots: slot columns and slot height (px) for container widths, e.g. `{ 0: { cols: 2, size: 160 }, 900: { cols: 4, size: 200 } }`."
+			},
+			{
+				"name": "gap",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Space between slots in px (preset slots). Defaults to the `--tr-gap` token. The unit grid has no gap: widgets are inset 4px inside their cells."
+			},
+			{
+				"name": "guides",
+				"type": "'none' | 'drag' | 'edit'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Grid lines while editing: `drag` only during a drag (the unit grid default), `edit` the whole time (the slots default), or `none`."
+			},
+			{
+				"name": "persist",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A localStorage key: the layout is restored from it after mount and saved on every change. Storage that is unavailable is ignored."
+			},
+			{
+				"name": "toolbar",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the edit toggle and the add menu. Turn it off to drive `editing` and the layout yourself."
+			},
+			{
+				"name": "phoneBelow",
+				"type": "number",
+				"required": false,
+				"default": "560",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Below this container width in px the dashboard is a single column with no dragging; in edit mode each widget gets move up and move down buttons."
+			},
+			{
+				"name": "collapsedHeight",
+				"type": "number",
+				"required": false,
+				"default": "40",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Unit grid: the height in px a collapsed widget shrinks to."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Dashboard'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the dashboard."
+			},
+			{
+				"name": "onchange",
+				"type": "(layout: DashboardItem[]) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new layout after the user changes it (a drop, add, remove, collapse or settings change)."
+			}
+		],
+		"source": "src/lib/components/Dashboard.svelte"
+	},
+	{
 		"name": "Divider",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
@@ -5910,6 +6066,35 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "CSS selector of the element inside a tile that starts a drag. Omit to drag by the whole tile."
+			},
+			{
+				"name": "sizes",
+				"type": "Size[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allowed tile sizes (e.g. 1×1, 1×2, 2×1). A resize then snaps to the closest allowed size (pointer) or cycles to the next or previous one (Shift plus arrow keys: right and down go forward, left and up go back) instead of changing by one cell."
+			},
+			{
+				"name": "guides",
+				"type": "'none' | 'drag' | 'edit'",
+				"required": false,
+				"default": "'none'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Grid lines behind the tiles: only while a tile is being dragged (`drag`), whenever the grid is editable (`edit`), or never."
+			},
+			{
+				"name": "minRows",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keep at least this many rows of height (and grid lines), so there is room to drop a tile below the last one."
 			},
 			{
 				"name": "label",
@@ -7306,6 +7491,294 @@
 			}
 		],
 		"source": "src/lib/components/Stack.svelte"
+	},
+	{
+		"name": "Widget",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "A dashboard panel: a labelled region with a title, icon, subtitle and drag handle, built-in collapse, settings, help, fullscreen and remove actions (an overflow menu when narrow), custom actions, and loading, error and empty body states.",
+		"notes": "A dashboard panel: a labelled region with a header (drag handle in edit mode, optional icon, title, subtitle and actions) and a body with loading, error and empty states. Built-in actions switch on with their props; they collapse into an overflow menu when the widget is narrow. It works on its own and inside `Dashboard`, which wires it up for every layout item.",
+		"extends": [],
+		"props": [
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading text."
+			},
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A glyph name, an icon definition or a snippet, shown before the title."
+			},
+			{
+				"name": "subtitle",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Secondary text under the title."
+			},
+			{
+				"name": "editing",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Edit mode: shows the drag handle (the part of the header that starts a drag in a Dashboard) and the remove action."
+			},
+			{
+				"name": "draggable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Edit mode with a drag handle. Turn it off where dragging is not available (a single column) to keep the other edit actions."
+			},
+			{
+				"name": "collapsible",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the collapse/expand action. A collapsed widget hides its body and shrinks to the header."
+			},
+			{
+				"name": "collapsed",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is collapsed to its compact form. Bind it with `bind:collapsed`."
+			},
+			{
+				"name": "expandable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the fullscreen action: the widget fills the window until it is exited (the button or Escape)."
+			},
+			{
+				"name": "fullscreen",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "settings",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The settings editor, shown in a popover or a drawer from the settings action. Settings need this or `onsettings`."
+			},
+			{
+				"name": "onsettings",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called by the settings action instead of opening `settings`."
+			},
+			{
+				"name": "settingsIn",
+				"type": "'popover' | 'drawer'",
+				"required": false,
+				"default": "'popover'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "help",
+				"type": "string | Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Help text, or a snippet, shown in a popover from the help action."
+			},
+			{
+				"name": "removable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the remove action (in edit mode only)."
+			},
+			{
+				"name": "onremove",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the remove button is activated."
+			},
+			{
+				"name": "confirmRemove",
+				"type": "boolean | string",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ask for confirmation before removing: `true`, or the question to ask. `false` removes at once."
+			},
+			{
+				"name": "actions",
+				"type": "WidgetAction[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Custom header actions, as buttons (and overflow menu items)."
+			},
+			{
+				"name": "extra",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom header content for anything an action cannot express; it never moves into the overflow menu."
+			},
+			{
+				"name": "onmoveup",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Shown in edit mode when set: buttons that move the widget one place earlier or later (the reorder control for a single-column layout)."
+			},
+			{
+				"name": "onmovedown",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": ""
+			},
+			{
+				"name": "first",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The widget is already the first or last one, so the matching move button is disabled."
+			},
+			{
+				"name": "last",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "loading",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a spinner and blocks interaction."
+			},
+			{
+				"name": "error",
+				"type": "string | boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "An error message (or `true` for a generic one); the body shows it with a Retry button when `onretry` is set."
+			},
+			{
+				"name": "onretry",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": ""
+			},
+			{
+				"name": "empty",
+				"type": "boolean | string",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the empty state instead of the body. A string is its description."
+			},
+			{
+				"name": "compactBelow",
+				"type": "number",
+				"required": false,
+				"default": "260",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Below this widget width in px the actions move into one overflow menu."
+			},
+			{
+				"name": "level",
+				"type": "2 | 3 | 4 | 5 | 6",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading level of the title."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"source": "src/lib/components/Widget.svelte"
 	},
 	{
 		"name": "BottomNav",
