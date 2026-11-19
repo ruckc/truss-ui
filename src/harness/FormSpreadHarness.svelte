@@ -1,13 +1,15 @@
 <script lang="ts">
 	// A real <form> around one Truss control fed a hand-built object shaped like SvelteKit's `field.as(...)` (getter/setter value
 	// or checked, name, aria-invalid, defaultValue) plus `issues`. Buttons repopulate/reset the backing state like a remote form does.
-	import { Input, Textarea, Select, MultiSelect, Combobox, Checkbox, CheckboxGroup, RadioGroup, Switch, NumberInput, DatePicker, TimePicker, DateTimePicker } from '#lib';
+	import { Input, Textarea, Select, MultiSelect, Combobox, Checkbox, CheckboxGroup, RadioGroup, Switch, NumberInput, DatePicker, TimePicker, DateTimePicker, PhoneInput, CurrencyInput, CardInput, TreeSelect, TransferList } from '#lib';
+	import { places } from './components';
 
 	let { kind, onsubmit }: { kind: string; onsubmit?: (entries: [string, string][]) => void } = $props();
 
-	const INIT = { title: 'Hello', bio: 'Long text', role: 'b', scopes: ['a'], branch: 'x', agree: false, on: true, plan: 'pro', tags: ['t1'], qty: 3, due: '2026-03-04', at: '2026-03-04T05:06', time: '07:08' };
-	const ALT = { title: 'Changed', bio: 'Other text', role: 'c', scopes: ['b', 'c'], branch: 'y', agree: true, on: false, plan: 'free', tags: ['t2', 't3'], qty: 9, due: '2027-01-02', at: '2027-01-02T03:04', time: '15:30' };
-	let s = $state<Record<string, any>>({ ...INIT, scopes: [...INIT.scopes], tags: [...INIT.tags] });
+	const INIT = { title: 'Hello', bio: 'Long text', role: 'b', scopes: ['a'], branch: 'x', agree: false, on: true, plan: 'pro', tags: ['t1'], qty: 3, due: '2026-03-04', at: '2026-03-04T05:06', time: '07:08', phone: '+15551234567', price: 1234.5, card: '4242424242424242', place: 'fr', where: ['paris'], roles: ['b'] };
+	const ALT = { title: 'Changed', bio: 'Other text', role: 'c', scopes: ['b', 'c'], branch: 'y', agree: true, on: false, plan: 'free', tags: ['t2', 't3'], qty: 9, due: '2027-01-02', at: '2027-01-02T03:04', time: '15:30', phone: '+442071838750', price: 99, card: '378282246310005', place: 'tokyo', where: ['berlin', 'tokyo'], roles: ['a', 'd'] };
+	const fresh = (o: typeof INIT) => ({ ...o, scopes: [...o.scopes], tags: [...o.tags], where: [...o.where], roles: [...o.roles] });
+	let s = $state<Record<string, any>>(fresh(INIT));
 	let bad = $state(false);
 	let aria = $state(false);
 	const issues = $derived(bad ? [{ message: 'First problem.' }, { message: 'Second problem.' }] : undefined);
@@ -55,11 +57,17 @@
 	{:else if kind === 'date'}<DatePicker label="Due" {...valueAs('due', { type: 'date' })} {issues} />
 	{:else if kind === 'time'}<TimePicker label="Time" {...valueAs('time', { type: 'time' })} {issues} />
 	{:else if kind === 'datetime'}<DateTimePicker label="At" {...valueAs('at', { type: 'datetime-local' })} {issues} />
+	{:else if kind === 'phone'}<PhoneInput label="Phone" {...valueAs('phone', { type: 'tel' })} {issues} />
+	{:else if kind === 'currency'}<CurrencyInput label="Price" {...valueAs('price', { type: 'number' })} {issues} />
+	{:else if kind === 'card'}<CardInput label="Card" {...valueAs('card', { type: 'text' })} {issues} />
+	{:else if kind === 'treeselect'}<TreeSelect label="Place" nodes={places} {...valueAs('place')} {issues} />
+	{:else if kind === 'treeselect-multi'}<TreeSelect label="Where" nodes={places} {...valueAs('where', { multiple: true })} {issues} />
+	{:else if kind === 'transfer'}<TransferList label="Roles" options={[{ value: 'a', label: 'Admin' }, { value: 'b', label: 'Billing' }, { value: 'c', label: 'Custom' }, { value: 'd', label: 'Dev' }]} {...valueAs('roles', { multiple: true })} {issues} />
 	{/if}
 	<div style="display:flex;gap:8px">
 		<button type="submit">Send</button>
-		<button type="button" data-testid="repopulate" onclick={() => { s = { ...ALT, scopes: [...ALT.scopes], tags: [...ALT.tags] }; }}>Repopulate</button>
-		<button type="button" data-testid="reset" onclick={() => { s = { ...INIT, scopes: [...INIT.scopes], tags: [...INIT.tags] }; }}>Reset</button>
+		<button type="button" data-testid="repopulate" onclick={() => { s = fresh(ALT); }}>Repopulate</button>
+		<button type="button" data-testid="reset" onclick={() => { s = fresh(INIT); }}>Reset</button>
 		<button type="button" data-testid="bad" onclick={() => (bad = !bad)}>Issues</button>
 		<button type="button" data-testid="aria" onclick={() => (aria = !aria)}>Aria</button>
 	</div>

@@ -32,6 +32,7 @@ import DesktopOnlyHarness from './DesktopOnlyHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import FormDialogHarness from './FormDialogHarness.svelte';
 import SchemaFormHarness from './SchemaFormHarness.svelte';
+import MaskHarness from './MaskHarness.svelte';
 import PaletteLabHarness from './PaletteLabHarness.svelte';
 import PopoverLabHarness from './PopoverLabHarness.svelte';
 import ClipLabHarness from './ClipLabHarness.svelte';
@@ -199,6 +200,18 @@ function cloud(n: number, groups: number) {
 const lorem = Array.from({ length: 200 }, (_, i) => ((i * 7919) % 1000) / 10);
 
 // ───────────── generic pieces for composite components
+/** A small place hierarchy for TreeSelect. */
+export const places = [
+	{ id: 'eu', label: 'Europe', children: [{ id: 'fr', label: 'France', children: [{ id: 'paris', label: 'Paris' }, { id: 'lyon', label: 'Lyon' }] }, { id: 'de', label: 'Germany', children: [{ id: 'berlin', label: 'Berlin' }] }] },
+	{ id: 'as', label: 'Asia', children: [{ id: 'jp', label: 'Japan', children: [{ id: 'tokyo', label: 'Tokyo' }] }] },
+	{ id: 'aq', label: 'Antarctica' }
+];
+const transferItems = (c: Combo) => [
+	{ value: 'a', label: 'Alpha', description: c.descriptions ? 'First' : undefined },
+	{ value: 'b', label: 'Bravo' },
+	{ value: 'c', label: 'Charlie', disabled: !!c.optionDisabled },
+	{ value: 'd', label: 'Delta' }
+];
 const treeNodes = (c: Combo) => [
 	{ id: 'a', label: 'Alpha', icon: c.icons ? 'home' : undefined, children: [{ id: 'a1', label: 'Alpha 1', badge: c.meta ? 12 : undefined, description: c.meta ? 'First child' : undefined }, { id: 'a2', label: 'Alpha 2', disabled: !!c.disabledNode }] },
 	{ id: 'b', label: 'Bravo', hasChildren: !!c.lazy },
@@ -242,6 +255,9 @@ export const builders: Record<string, Builder> = {
 	Input: { component: K.Input, props: (c) => bind(clean({ label: c.label ? 'Name' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Bad value' : undefined, icon: iconSrc(c.icon, c.iconKind, 'search'), right: c.right ? html('<span data-testid="right-slot">R</span>') : undefined, size: c.size, disabled: c.disabled, placeholder: c.placeholder ? 'Type…' : undefined, 'aria-label': c.label ? undefined : 'Field' }), 'value', c.value) },
 	Textarea: { component: K.Textarea, props: (c) => bind(clean({ label: c.label ? 'Notes' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Bad' : undefined, autosize: c.autosize, rows: c.rows, mono: c.mono, minRows: c.minRows === 'none' ? undefined : c.minRows, maxRows: c.maxRows === 'none' ? undefined : c.maxRows, disabled: c.disabled, 'aria-label': c.label ? undefined : 'Notes' }), 'value', c.value) },
 	NumberInput: { component: K.NumberInput, props: (c) => bind(clean({ label: c.label ? 'Count' : undefined, ariaLabel: c.label ? undefined : 'Count', hint: c.hint ? 'Hint' : undefined, error: c.error ? 'Bad' : undefined, min: opt(c.min), max: opt(c.max), step: c.step, disabled: c.disabled, placeholder: c.placeholder ? '0' : undefined }), 'value', c.value) },
+	PhoneInput: { component: K.PhoneInput, props: (c) => bind(clean({ label: c.label ? 'Phone' : undefined, ariaLabel: c.label ? undefined : 'Phone', hint: c.hint ? 'Include area code' : undefined, error: c.error ? 'Bad number' : undefined, disabled: c.disabled, size: c.size, country: c.country }), 'value', c.value) },
+	CurrencyInput: { component: K.CurrencyInput, props: (c) => bind(clean({ label: c.label ? 'Amount' : undefined, ariaLabel: c.label ? undefined : 'Amount', hint: c.hint ? 'Before tax' : undefined, error: c.error ? 'Too low' : undefined, disabled: c.disabled, size: c.size, currency: c.currency, locale: c.locale }), 'value', c.value) },
+	CardInput: { component: K.CardInput, props: (c) => bind(bind(clean({ label: c.label ? 'Card number' : undefined, ariaLabel: c.label ? undefined : 'Card number', hint: c.hint ? 'No spaces needed' : undefined, error: c.error ? 'Declined' : undefined, disabled: c.disabled, size: c.size }), 'value', c.value), 'brand', 'unknown') },
 	EditableText: { component: K.EditableText, props: (c) => bind({ multiline: c.multiline, selectAll: c.selectAll, disabled: c.disabled, placeholder: c.placeholder ? 'Click to edit' : '', label: 'Title', affordance: c.affordance, onconfirm: fn('confirm') }, 'value', c.value) },
 	InputGroup: { component: InputGroupHarness, props: (c) => clean({ kind: c.kind, label: c.label ? 'Connection' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Something is wrong' : undefined, size: c.size, vertical: c.vertical, disabled: c.disabled }), settle: 20 },
 	InputAddon: { component: K.InputAddon, props: (c) => clean({ icon: c.icon ? 'info' : undefined, children: c.empty ? undefined : text('https://') }) },
@@ -441,6 +457,8 @@ export const builders: Record<string, Builder> = {
 	FormSpread: { component: FormSpreadHarness, props: (c) => ({ kind: c.kind }), settle: 20 },
 	Stepper: { component: StepperHarness, props: (c) => bind(clean({ steps: ['One', 'Two', 'Three', 'Four'].map((label, i) => ({ id: `s${i}`, label, description: c.descriptions ? `About ${label}` : undefined, optional: !!c.optional && i === 2, error: !!c.error && i === 1 })), orientation: c.orientation, clickable: c.clickable, withPanel: c.panel ? true : undefined }), 'current', c.current) },
 	Tree: { component: K.Tree, props: (c) => bind(bind(bind(clean({ nodes: treeNodes(c), checkable: c.checkable, label: 'Files', loadChildren: c.lazy ? async (n: any) => { await sleep(10); if (c.lazy === 'fail') throw new Error('load failed'); return [{ id: `${n.id}-x`, label: `${n.label} child` }]; } : undefined }), 'expanded', c.expanded), 'selected', opt(c.selected)), 'checked', []) },
+	TreeSelect: { component: K.TreeSelect, props: (c) => bind(clean({ nodes: places, multiple: c.multiple, leafOnly: c.leafOnly, clearable: c.clearable, disabled: c.disabled, label: c.label ? 'Place' : undefined, ariaLabel: c.label ? undefined : 'Place', error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Pick a place' : undefined, fullPath: c.fullPath }), 'value', c.multiple ? (c.value === 'none' ? [] : ['paris']) : opt(c.value)), settle: 20 },
+	TransferList: { component: K.TransferList, props: (c) => bind(clean({ options: transferItems(c), label: c.label ? 'Roles' : undefined, hint: c.hint ? 'Pick roles' : undefined, error: c.error ? 'Required' : undefined, disabled: c.disabled, searchable: c.searchable }), 'value', c.value) },
 	Roving: { component: RovingHarness, props: (c) => clean({ orientation: c.orientation, wrap: c.wrap, selector: c.selector, rtl: c.rtl, bare: c.bare }) },
 	TreeAdvanced: { component: TreeAdvancedHarness, props: (c) => clean({ folders: c.folders, per: c.per, expandAll: c.expandAll, virtual: c.virtual, multiple: c.multiple, draggable: c.draggable, menu: c.menu, actions: c.actions, activate: c.activate, rowHeight: c.rowHeight, height: c.height, selected0: c.selected0, menuEmpty: c.menuEmpty, meta: c.meta, canDropAll: c.canDropAll }), settle: 30 },
 	Breadcrumbs: {
@@ -562,6 +580,7 @@ export const builders: Record<string, Builder> = {
 	Skeleton: { component: K.Skeleton, props: (c) => clean({ variant: c.variant, lines: c.lines, rows: opt(c.rows as any), cols: opt(c.cols as any), label: c.label as any, width: c.width ? 120 : undefined, height: c.height ? 24 : undefined }) },
 	EmptyState: { component: K.EmptyState, props: (c) => clean({ title: 'Nothing here', icon: c.iconKind ? iconSrc(true, c.iconKind, 'search') : opt(c.icon), intent: c.intent, description: c.description ? 'Try something else.' : undefined, actions: c.actions ? html('<button type="button">Create</button>') : undefined }) },
 	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
+	Mask: { component: MaskHarness, props: (c) => bind(clean({ value: c.value, type: c.type }), 'pattern', c.pattern ?? '(999) 999-9999') },
 	SchemaForm: { component: SchemaFormHarness, props: () => ({ schema: { type: 'object', properties: {} } }), settle: 80 },
 	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, size: c.size }), settle: 80 },
 	DesktopOnly: { component: DesktopOnlyHarness, props: (c) => clean({ gate: c.gate, what: opt(c.what), title: c.title, description: c.description, summary: c.summary, flags: c.flags, attrs: c.attrs }) },

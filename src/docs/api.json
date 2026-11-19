@@ -1485,6 +1485,341 @@
 		"source": "src/lib/components/ToolbarSeparator.svelte"
 	},
 	{
+		"name": "CardInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "A card number field: digits grouped by the detected brand (Visa, Mastercard, American Express, ...), brand shown and bindable, Luhn check after blur. The number lives only in the bound value: never logged, stored or persisted.",
+		"notes": "A card number field: digits are grouped by the detected brand and the caret stays put while typing. The number lives only in `value` (and in the hidden input when `name` is set): nothing is logged, stored, put in an attribute or persisted. In production prefer a payment provider's hosted fields, which keep card data off your page. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`.",
+		"extends": [
+			"HTMLInputAttributes"
+		],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The card number as digits only (no spaces). Bindable."
+			},
+			{
+				"name": "brand",
+				"type": "CardBrand",
+				"required": false,
+				"default": "'unknown'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The brand the leading digits identify. Output only (bindable): `visa`, `mastercard`, `amex`, `discover`, `diners`, `jcb`, `unionpay` or `unknown`."
+			},
+			{
+				"name": "checkDigit",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "After the field loses focus, mark a number that fails the Luhn check or has a length no brand uses as invalid (\"Check the card number\"). Defaults to true."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.card.issues()}`). Shown as the error text; the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carries it with the digits, so a native form post submits that rather than the grouped text."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"default": "'1234 5678 9012 3456'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the digits after each edit that changes them."
+			},
+			{
+				"name": "fieldClass",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the outer `.tr-field` wrapper `<div>`."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>`."
+			}
+		],
+		"source": "src/lib/components/CardInput.svelte"
+	},
+	{
+		"name": "CurrencyInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "An amount field formatted with Intl for a locale and currency: live digit grouping with the locale separators while typing (caret-safe), the full currency format on blur, decimals limited to the currency, min/max clamping. The value is a plain number.",
+		"notes": "`class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
+		"extends": [
+			"HTMLInputAttributes"
+		],
+		"props": [
+			{
+				"name": "value",
+				"type": "number | string | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The amount as a number (major units, `1234.5`), or null while empty. A numeric string (as a `.as('number')` spread provides) is read as that number. Bindable."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "BCP 47 locale for the separators and the blurred display (`de-DE`: `1.234,50 €`). Defaults to `en-US` (never the browser's, so the server and client render alike)."
+			},
+			{
+				"name": "currency",
+				"type": "string",
+				"required": false,
+				"default": "'USD'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "ISO 4217 currency code; it sets the symbol and how many decimals are allowed (`JPY` none, `USD` two). Defaults to `USD`."
+			},
+			{
+				"name": "min",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The amount is raised to this when the field loses focus."
+			},
+			{
+				"name": "max",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The amount is lowered to this when the field loses focus."
+			},
+			{
+				"name": "allowNegative",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When false the minus sign is ignored. Defaults to true."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.price.issues()}`). Shown as the error text; the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carries it with the plain number (`1234.5`), so a native form post submits that rather than the display text."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: number | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new amount after each edit that changes it (and when `min` / `max` clamps on blur)."
+			},
+			{
+				"name": "fieldClass",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the outer `.tr-field` wrapper `<div>`."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>`."
+			}
+		],
+		"source": "src/lib/components/CurrencyInput.svelte"
+	},
+	{
 		"name": "EditableText",
 		"package": "@ruckc/truss-ui",
 		"category": "Text & numbers",
@@ -2068,6 +2403,149 @@
 			}
 		],
 		"source": "src/lib/components/NumberInput.svelte"
+	},
+	{
+		"name": "PhoneInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "A phone field that groups digits as you type ((555) 123-4567, or +CC for international) with the caret kept in place, and holds an E.164 value. Takes a form() spread and posts the E.164 value through a hidden input.",
+		"notes": "`class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
+		"extends": [
+			"HTMLInputAttributes"
+		],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The number in E.164 form (`+15551234567`), or `''` while empty. Bindable. A typed national number gets the `country` calling code; a typed `+` starts an international number."
+			},
+			{
+				"name": "country",
+				"type": "string",
+				"required": false,
+				"default": "'1'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Calling code assumed for a number typed without `+` (digits only). Under `1` numbers are grouped `(555) 123-4567`, otherwise in threes. Defaults to `'1'`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.phone.issues()}`). Shown as the error text; the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carries it with the E.164 value, so a native form post submits that rather than the display text."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new E.164 value after each edit that changes it."
+			},
+			{
+				"name": "fieldClass",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the outer `.tr-field` wrapper `<div>`."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>`."
+			}
+		],
+		"source": "src/lib/components/PhoneInput.svelte"
 	},
 	{
 		"name": "Textarea",
@@ -3779,6 +4257,442 @@
 			}
 		],
 		"source": "src/lib/components/ToggleChip.svelte"
+	},
+	{
+		"name": "TransferList",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A dual list box: move items between Available and Selected with buttons, double-click or the keyboard (arrows, Space, Shift+arrows, Enter), with a filter on each list. Posts one hidden input per selected value.",
+		"notes": "`class` and any other attribute (`data-testid`, `id`, `aria-describedby`, ...) go to the `role=\"group\"` that holds both lists; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
+		"extends": [],
+		"props": [
+			{
+				"name": "options",
+				"type": "({ value: string; label: string; description?: string; disabled?: boolean })[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Every item, in the order the source list shows them."
+			},
+			{
+				"name": "value",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `value`s in the target list, in the order they were moved there. Bindable."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible caption; it names the group."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Help text under the lists, linked with `aria-describedby`."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.roles.issues()}`). Shown as the error text; the target list gets `aria-invalid`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. One hidden `<input>` per value in the target list, so a native form post submits one entry per item. Use with `{...f.roles.as('select multiple')}`."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "searchable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A filter box above each list. Defaults to true."
+			},
+			{
+				"name": "sourceLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Available'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading of the source list."
+			},
+			{
+				"name": "targetLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Selected'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading of the target list."
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "defaultValue",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "aria-invalid",
+				"type": "boolean | 'true' | 'false' | 'grammar' | 'spelling'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string[]) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new target `value` after items are moved."
+			},
+			{
+				"name": "fieldClass",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/TransferList.svelte"
+	},
+	{
+		"name": "TreeSelect",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A dropdown that picks from a hierarchy (a cascader): single or multiple choice, leaf-only mode, path labels, lazy children. The trigger is a combobox with aria-haspopup=tree and the list is a Tree in a Popover. Takes a form() spread and a hidden input per value.",
+		"notes": "`class` and any other attribute (`data-testid`, `id`, `aria-describedby`, ...) go to the trigger `<button>` (the control), not the wrapper; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
+		"extends": [
+			"HTMLButtonAttributes"
+		],
+		"props": [
+			{
+				"name": "nodes",
+				"type": "TreeNode[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The hierarchy, as for `Tree`. Disabled nodes cannot be chosen."
+			},
+			{
+				"name": "value",
+				"type": "string | string[] | null",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Single mode: the chosen node's id (`undefined` while nothing is chosen). With `multiple`: the ids of the chosen leaf nodes. Bindable."
+			},
+			{
+				"name": "expanded",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The ids of the open branches (bindable). The branches above the chosen node open themselves when the list opens."
+			},
+			{
+				"name": "multiple",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Choose several: every node has a tri-state checkbox (checking a branch checks the leaves below it) and the list stays open. `value` is then an array of leaf ids. A `.as('select multiple')` spread sets it."
+			},
+			{
+				"name": "leafOnly",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Single mode: only a node without children can be chosen (a cascader); picking a branch opens or closes it instead."
+			},
+			{
+				"name": "clearable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a clear button while something is chosen. Defaults to true."
+			},
+			{
+				"name": "fullPath",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Single mode: show the chosen node with the labels of the branches above it (`Europe / France`). Defaults to true."
+			},
+			{
+				"name": "separator",
+				"type": "string",
+				"required": false,
+				"default": "' / '",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Between the labels of a path. Defaults to ` / `."
+			},
+			{
+				"name": "loadChildren",
+				"type": "(node: TreeNode) => Promise<TreeNode[]>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lazy children for nodes with `hasChildren`, as for `Tree`. A node loaded this way is shown by its own label once chosen."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name. Wins over `label` for the name."
+			},
+			{
+				"name": "aria-label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The standard attribute, the same as `ariaLabel`."
+			},
+			{
+				"name": "treeLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the tree in the dropdown. Defaults to the control's name."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"default": "'Select…'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.place.issues()}`). Shown as the error text; the trigger gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. Hidden `<input>`s carry the chosen id (one per id with `multiple`), so a native form post submits the choice (the trigger itself never posts). Use with `{...f.place.as('select')}`."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "defaultValue",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string | string[] | undefined) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new value after a user change."
+			},
+			{
+				"name": "fieldClass",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the outer `.tr-field` wrapper `<div>`."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>`."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/TreeSelect.svelte"
 	},
 	{
 		"name": "Calendar",

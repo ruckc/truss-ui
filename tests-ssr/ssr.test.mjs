@@ -1068,3 +1068,60 @@ describe('SchemaForm on the server (#229)', () => {
 		assert.deepEqual(toValue({ name: 'n' }), { name: 'n' });
 	});
 });
+
+describe('formatted inputs, TreeSelect and TransferList on the server (#234)', () => {
+	const body = (C, props) => ssr(C, props).body;
+	const hiddenValue = (html, name, value) => assert.match(html, new RegExp(`<input[^>]*name="${name}"[^>]*type="hidden"[^>]*value="${value}"|<input[^>]*type="hidden"[^>]*name="${name}"[^>]*value="${value}"`));
+	const nodes = [{ id: 'eu', label: 'Europe', children: [{ id: 'fr', label: 'France', children: [{ id: 'paris', label: 'Paris' }] }] }, { id: 'aq', label: 'Antarctica' }];
+
+	test('PhoneInput renders the formatted number and posts the E.164 value', () => {
+		const html = body(K.PhoneInput, { value: '+15551234567', name: 'tel', label: 'Phone' });
+		assert.match(html, /value="\(555\) 123-4567"/);
+		assert.match(html, /type="tel"/);
+		hiddenValue(html, 'tel', '\\+15551234567');
+		assert.match(body(K.PhoneInput, { value: '+442071838750', country: '44' }), /value="207 183 875 0"/);
+		assert.match(body(K.PhoneInput, { value: '' }), /placeholder="\(555\) 123-4567"/);
+	});
+	test('CurrencyInput renders the Intl format of the locale and the plain number', () => {
+		assert.match(body(K.CurrencyInput, { value: 1234.5, name: 'p' }), /value="\$1,234.50"/);
+		hiddenValue(body(K.CurrencyInput, { value: 1234.5, name: 'p' }), 'p', '1234.5');
+		assert.match(body(K.CurrencyInput, { value: '12.5', locale: 'de-DE', currency: 'EUR' }), /value="12,50\s?€"/);
+		assert.match(body(K.CurrencyInput, { value: null }), /placeholder="\$0.00"/);
+	});
+	test('CardInput groups the digits and names the brand', () => {
+		const html = body(K.CardInput, { value: '378282246310005', name: 'card', label: 'Card' });
+		assert.match(html, /value="3782 822463 10005"/);
+		assert.match(html, /American Express/);
+		assert.match(html, /autocomplete="cc-number"/);
+		hiddenValue(html, 'card', '378282246310005');
+		assert.doesNotMatch(body(K.CardInput, { value: '' }), /data-brand/);
+	});
+	test('TreeSelect renders a combobox trigger with the path, and a hidden input per value', () => {
+		const one = body(K.TreeSelect, { nodes, value: 'paris', name: 'place', label: 'Place' });
+		assert.match(one, /role="combobox"/);
+		assert.match(one, /aria-haspopup="tree"/);
+		assert.match(one, /Europe \/ France \/ Paris/);
+		hiddenValue(one, 'place', 'paris');
+		hiddenValue(body(K.TreeSelect, { nodes, name: 'place' }), 'place', '');
+		const many = body(K.TreeSelect, { nodes, value: ['paris', 'aq'], multiple: true, name: 'where', ariaLabel: 'Where' });
+		assert.equal((many.match(/name="where"/g) ?? []).length, 2);
+		assert.match(many, /Paris, Antarctica/);
+		assert.match(body(K.TreeSelect, { nodes, placeholder: 'Pick', ariaLabel: 'x' }), /Pick/);
+	});
+	test('TransferList renders both lists with the chosen items in the target', () => {
+		const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }];
+		const html = body(K.TransferList, { options, value: ['b'], name: 'r', label: 'Roles', hint: 'Pick', error: 'Bad' });
+		assert.equal((html.match(/role="listbox"/g) ?? []).length, 2);
+		assert.match(html, /Move all to Selected/);
+		hiddenValue(html, 'r', 'b');
+		assert.match(html, /Pick/);
+		assert.match(html, /aria-invalid="true"/);
+	});
+	test('the helpers run without a DOM', () => {
+		assert.equal(K.applyMask('5551234567', '(999) 999-9999').text, '(555) 123-4567');
+		assert.equal(K.formatCard('4242424242424242'), '4242 4242 4242 4242');
+		assert.equal(K.detectCardBrand('4242'), 'visa');
+		assert.equal(K.phoneText('+15551234567'), '(555) 123-4567');
+		assert.equal(K.formatCurrency(5, 'en-US', 'USD'), '$5.00');
+	});
+});

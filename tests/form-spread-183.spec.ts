@@ -28,7 +28,14 @@ const cases: Case[] = [
 	{ kind: 'number', initial: [['qty', '3']], repopulated: [['qty', '9']], control: (h) => h.stage.getByRole('spinbutton') },
 	{ kind: 'date', initial: [['due', '2026-03-04']], repopulated: [['due', '2027-01-02']], control: (h) => h.stage.getByLabel('Due') },
 	{ kind: 'time', initial: [['time', '07:08']], repopulated: [['time', '15:30']], control: (h) => h.stage.getByLabel('Time', { exact: true }) },
-	{ kind: 'datetime', initial: [['at', '2026-03-04T05:06']], repopulated: [['at', '2027-01-02T03:04']], control: (h) => h.stage.getByRole('textbox', { name: 'At: date' }) }
+	{ kind: 'datetime', initial: [['at', '2026-03-04T05:06']], repopulated: [['at', '2027-01-02T03:04']], control: (h) => h.stage.getByRole('textbox', { name: 'At: date' }) },
+	// #234
+	{ kind: 'phone', initial: [['phone', '+15551234567']], repopulated: [['phone', '+442071838750']], control: (h) => h.stage.getByLabel('Phone') },
+	{ kind: 'currency', initial: [['price', '1234.5']], repopulated: [['price', '99']], control: (h) => h.stage.getByLabel('Price') },
+	{ kind: 'card', initial: [['card', '4242424242424242']], repopulated: [['card', '378282246310005']], control: (h) => h.stage.getByLabel('Card') },
+	{ kind: 'treeselect', initial: [['place', 'fr']], repopulated: [['place', 'tokyo']], control: (h) => h.stage.getByRole('combobox', { name: 'Place' }) },
+	{ kind: 'treeselect-multi', initial: [['where', 'paris']], repopulated: [['where', 'berlin'], ['where', 'tokyo']], control: (h) => h.stage.getByRole('combobox', { name: 'Where' }) },
+	{ kind: 'transfer', initial: [['roles', 'b']], repopulated: [['roles', 'a'], ['roles', 'd']], control: (h) => h.stage.getByRole('listbox', { name: 'Selected' }) }
 ];
 
 for (const c of cases) {
