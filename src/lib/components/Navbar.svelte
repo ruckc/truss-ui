@@ -19,6 +19,8 @@
 		menuAlign = 'center',
 		contained = false,
 		menuLabel = 'Menu',
+		menuPosition = 'right',
+		menuFooter,
 		startAttrs,
 		centerAttrs,
 		endAttrs,
@@ -53,6 +55,14 @@
 		contained?: boolean | 'sm' | 'md' | 'lg';
 		/** Accessible name of the menu button and the drawer title. */
 		menuLabel?: string;
+		/**
+		 * Which side the collapsed menu's drawer opens from, and where the menu button sits. `right` (default): the drawer opens at the trailing side and the button is in the end region.
+		 * `left`: the drawer opens from the start side and the button sits at the start of the bar, before the brand (the usual hamburger layout). In a right-to-left page `left`
+		 * means the start side, so the drawer and button mirror to the right. Close-on-navigate, focus return to the button and its `aria-expanded`/`aria-controls` are the same either way.
+		 */
+		menuPosition?: 'left' | 'right';
+		/** Shown at the bottom of the collapsed menu's drawer (account or theme controls on phones). */
+		menuFooter?: Snippet;
 		/** Extra attributes for the start, centre and end region wrappers (e.g. `data-testid`). Attributes on the component itself go to the `<header>`. */
 		startAttrs?: HTMLAttributes<HTMLElement>;
 		centerAttrs?: HTMLAttributes<HTMLElement>;
@@ -64,6 +74,9 @@
 	let collapsed = $state(false);
 	let open = $state(false);
 	let trigger = $state<HTMLElement>();
+	// The drawer's physical side: `left` is the start side, so it flips in a right-to-left page (read when the menu opens).
+	let rtl = $state(false);
+	const side = $derived(menuPosition === 'left' ? (rtl ? 'right' : 'left') : 'right');
 	// The Drawer is fetched the first time the menu opens collapsed, so a bar that never collapses (or is never opened) ships none of it.
 	let Drawer = $state<(typeof import('./Drawer.svelte'))['default']>();
 
@@ -91,6 +104,7 @@
 		mq.addEventListener('change', sync);
 		return () => mq.removeEventListener('change', sync);
 	});
+	$effect(() => { if (open && trigger) rtl = getComputedStyle(trigger).direction === 'rtl'; });
 	$effect(() => {
 		if (open && collapsed && !Drawer) import('./Drawer.svelte').then((m) => (Drawer = m.default));
 	});
@@ -110,6 +124,12 @@
 	});
 </script>
 
+{#snippet menuBtn()}
+	<span class="tr-nb-mb" bind:this={trigger}>
+		<Button variant="minimal" intent="neutral" icon="menu" aria-label={menuLabel} aria-expanded={open} aria-controls="{uid}-menu" onclick={() => (open = !open)} />
+	</span>
+{/snippet}
+
 {#snippet links()}
 	{#if collapsible || hides}<div class="tr-nb-xm">{@render menu!()}</div>{:else}{@render menu!()}{/if}
 {/snippet}
@@ -117,6 +137,7 @@
 {#if collapsible || hides}<svelte:element this={'style'}>{rule}</svelte:element>{/if}
 <header {...rest} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
 	<div {...startAttrs} class="s">
+		{#if collapsible && menuPosition === 'left'}{@render menuBtn()}{/if}
 		{#if brand}{#if brandHref}<a class="brand" href={brandHref}>{@render brand()}</a>{:else}<span class="brand">{@render brand()}</span>{/if}{/if}
 		{#if start}{@render start()}{/if}
 	</div>
@@ -124,16 +145,12 @@
 	<div {...endAttrs} class="e">
 		{#if menu && !collapsed && menuAlign === 'end'}{@render links()}{/if}
 		{#if end}{@render end()}{/if}
-		{#if collapsible}
-			<span class="tr-nb-mb" bind:this={trigger}>
-				<Button variant="minimal" intent="neutral" icon="menu" aria-label={menuLabel} aria-expanded={open} aria-controls="{uid}-menu" onclick={() => (open = !open)} />
-			</span>
-		{/if}
+		{#if collapsible && menuPosition !== 'left'}{@render menuBtn()}{/if}
 	</div>
 </header>
 
 {#if collapsible && collapsed && Drawer}
-	<Drawer bind:open title={menuLabel} position="right" size="sm" onclose={() => trigger?.querySelector('button')?.focus()}>
+	<Drawer bind:open title={menuLabel} position={side} size="sm" footer={menuFooter} onclose={() => trigger?.querySelector('button')?.focus()}>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div id="{uid}-menu" class="drawer-menu" onclick={onMenuClick}>{@render menu!()}</div>
 	</Drawer>
