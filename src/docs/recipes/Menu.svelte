@@ -27,6 +27,16 @@
   {#snippet trigger({ open })}<Avatar name="Ada Lovelace" />{/snippet}
 </MenuButton>`;
 
+	let convos = $state(['Weekly headcount', 'Budget review', 'Roadmap']);
+	const convoItems = $derived(convos.map((c) => ({ label: c, meta: '3h ago', action: { icon: 'archive', label: 'Archive', onselect: () => (convos = convos.filter((x) => x !== c)) } })));
+	const actionCode = `const items = $derived(convos.map((c) => ({
+  label: c,
+  meta: '3h ago',
+  action: { icon: 'archive', label: 'Archive', onselect: () => (convos = convos.filter((x) => x !== c)) }
+})));
+
+<MenuButton label="Conversations" icon="chat" {items} />`;
+
 	const layerNames = ['Roads', 'Rivers', 'Parcels'];
 	let layers = $state<Record<string, boolean>>({ Roads: true, Rivers: false, Parcels: false });
 	const layerItems = $derived(layerNames.map((l) => ({ label: l, checked: layers[l], keepOpen: true, onselect: () => (layers[l] = !layers[l]) })));
@@ -79,3 +89,14 @@ const items = $derived(
 </p>
 <div class="demo"><MenuButton label="Layers" icon="layers" items={layerItems} /> <span>On: {layerNames.filter((l) => layers[l]).join(', ') || 'none'}</span></div>
 <pre><code>{layersCode}</code></pre>
+
+<h2>Recipe: a secondary action on a row</h2>
+<p>
+	<code>action</code> adds a small icon button at the trailing edge of a row, after <code>meta</code> and <code>shortcut</code>, for something you do to the row without choosing it (Archive, Remove).
+	It is <code>{'{ icon, label, onselect, danger?, keepOpen? }'}</code>. On a mouse it appears on hover and on the focused row; on a touch screen it is always visible. It sits in space reserved on the row, so showing it never widens the row.
+	With the keyboard, ArrowRight on a row moves to its action, ArrowLeft returns, Enter or Space runs it, and Delete or Backspace on the row runs it without leaving the row. The action is a menu item of its own, a sibling of the row
+	(nothing is nested), named <code>Archive, Weekly headcount</code>, and running it does not select the row. <code>keepOpen</code> defaults to <code>true</code> here, so several rows can be handled in one visit and focus moves to the next row when this one
+	leaves <code>items</code>; <code>keepOpen: false</code> closes the menu. A disabled item or one with a submenu has no action. It works in <code>MenuButton</code>, <code>ContextMenu</code> and <code>Menu</code>.
+</p>
+<div class="demo"><MenuButton label="Conversations" icon="chat" items={convoItems} /> <span>{convos.length} left</span></div>
+<pre><code>{actionCode}</code></pre>

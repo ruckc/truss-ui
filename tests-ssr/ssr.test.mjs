@@ -1464,3 +1464,16 @@ describe('GanttChart on the server (#239)', () => {
 		assert.deepEqual(K.GANTT_ZOOMS, ['day', 'week', 'month', 'quarter']);
 	});
 });
+
+describe('MenuItem action on the server (#242)', () => {
+	test('a row action renders as a sibling menu item named by its label and the row label; none on a disabled item or a submenu', () => {
+		const html = mk('MenuAction', {});
+		const lis = html.match(/<li role="none"[\s\S]*?<\/li>/g) ?? [];
+		const danger = lis.find((l) => l.includes('Danger')) ?? '';
+		assert.match(danger, /class="act[^"]*" role="menuitem" tabindex="-1" data-act="3" data-danger="true" aria-label="Remove, Danger"/);
+		assert.match(danger, /data-has-act/);
+		assert.equal((html.match(/class="act/g) ?? []).length, 1);
+		assert.doesNotMatch(lis.find((l) => l.includes('Locked')) ?? '', /class="act/);
+		assert.doesNotMatch(lis.find((l) => l.includes('More')) ?? '', /class="act/);
+	});
+});

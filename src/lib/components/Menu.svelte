@@ -5,7 +5,7 @@
 	import Menu from './Menu.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import Avatar from './Avatar.svelte';
-	import type { MenuEntry, MenuHeader, MenuItem } from '../types.js';
+	import type { MenuEntry, MenuHeader, MenuItem, MenuItemAction } from '../types.js';
 
 	let {
 		items,
@@ -32,12 +32,28 @@
 	let openSub = $state<number | null>(null);
 
 	// a tooltip wraps its item in a host <span>
-	const buttons = () => (root ? [...root.querySelectorAll<HTMLElement>(':scope > li > :is(button:not(:disabled), a[href]), :scope > li > span > :is(button:not(:disabled), a[href])')] : []);
+	const buttons = () => (root ? [...root.querySelectorAll<HTMLElement>(':scope > li > :is(button:not(:disabled):not(.act), a[href]), :scope > li > span > :is(button:not(:disabled):not(.act), a[href])')] : []);
 	$effect(() => { if (autofocus) tick().then(() => buttons()[0]?.focus()); });
 
 	/** The name stays the label; description and meta describe it. */
 	const labelled = (it: MenuItem, i: number) => (it.description || it.meta || it.tooltip ? `${uid}-${i}-l` : undefined);
 	const described = (it: MenuItem, i: number) => (it.description || it.meta || it.tooltip ? [it.description && `${uid}-${i}-d`, it.meta && `${uid}-${i}-m`, it.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined);
+
+	/** The row's secondary action (see `MenuItemAction`): not on a disabled item or a submenu. */
+	const actionOf = (it: MenuItem) => (it.disabled || it.items ? undefined : it.action);
+	const actEl = (idx: number) => root?.querySelector<HTMLButtonElement>(`:scope > li > [data-act="${idx}"]`);
+	async function runAction(a: MenuItemAction, idx: number) {
+		const pos = Math.max(0, buttons().findIndex((b) => b.dataset.i === String(idx)));
+		const name = actEl(idx)?.getAttribute('aria-label');
+		a.onselect();
+		if (a.keepOpen === false) return onclose?.();
+		await tick();
+		// the row left `items` (archived): focus fell to <body>, or stayed on the action of whichever row now sits in its place (an unkeyed list reuses the element), so move it to that row
+		const at = document.activeElement as HTMLElement | null;
+		if (root?.contains(at) && (at!.dataset.act === undefined || at!.getAttribute('aria-label') === name)) return;
+		const rest = buttons();
+		if (rest.length) rest[Math.min(pos, rest.length - 1)].focus(); else onclose?.();
+	}
 
 	const isHeader = (e: MenuEntry): e is MenuHeader => 'type' in e;
 	const isItem = (e: MenuEntry): e is MenuItem => 'label' in e && !('type' in e);
@@ -61,10 +77,19 @@
 	}
 	function onKey(e: KeyboardEvent) {
 		const els = buttons();
-		const cur = document.activeElement as HTMLElement;
+		let cur = document.activeElement as HTMLElement;
+		const onAct = cur.dataset.act !== undefined && cur.closest('ul') === root;
+		if (onAct) { // the action belongs to its row: Up/Down leave from the row, ArrowLeft returns to it
+			cur = els.find((b) => b.dataset.i === cur.dataset.act)!;
+			if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); cur.focus(); return; }
+			if (e.key === 'ArrowRight') { e.preventDefault(); return; }
+		}
 		const i = els.indexOf(cur);
 		if (i < 0) return; // key came from a nested submenu
 		const idx = Number(cur.dataset.i);
+		const act = actionOf(items[idx] as MenuItem);
+		if (act && !onAct && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); runAction(act, idx); return; }
+		if (act && !onAct && e.key === 'ArrowRight') { e.preventDefault(); actEl(idx)?.focus(); return; }
 		const to = e.key === 'ArrowDown' ? (i + 1) % els.length : e.key === 'ArrowUp' ? (i - 1 + els.length) % els.length : e.key === 'Home' ? 0 : e.key === 'End' ? els.length - 1 : -1;
 		if (to >= 0) { e.preventDefault(); openSub = null; els[to].focus(); }
 		else if (e.key === 'ArrowRight' && (items[idx] as MenuItem)?.items && !(items[idx] as MenuItem).disabled) { e.preventDefault(); openSubmenu(idx); }
@@ -84,7 +109,7 @@
 				<span class="htext"><span class="hlbl">{it.label}</span>{#if it.description}<span class="hdesc">{it.description}</span>{/if}</span>
 			</li>
 		{:else if isItem(it)}
-			<li role="none" onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
+			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
 				{#snippet entry()}
 				{#if it.href && !it.items && !it.disabled}
 					<a href={it.href} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={(e) => follow(e, it)}>
@@ -104,6 +129,12 @@
 				{/if}
 				{/snippet}
 				{#if it.tooltip}<Tooltip text={it.tooltip} block placement="right">{@render entry()}</Tooltip>{:else}{@render entry()}{/if}
+				{#if actionOf(it)}
+					{@const a = actionOf(it)!}
+					<button type="button" class="act" role="menuitem" tabindex="-1" data-act={i} data-danger={a.danger} aria-label="{a.label}, {it.label}" onclick={() => runAction(a, i)}>
+						<Icon name={a.icon} />
+					</button>
+				{/if}
 				{#if it.items && openSub === i}
 					<div class="sub">
 						<Menu items={it.items} label={it.label} {onclose} onback={() => { openSub = null; root?.querySelector<HTMLButtonElement>(`[data-i="${i}"]`)?.focus(); }} />
@@ -122,6 +153,14 @@
 	button:hover:not(:disabled):not([aria-disabled='true']), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
 	button:disabled, button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 	button[data-danger='true'], a[data-danger='true'] { color: var(--tr-danger); }
+	/* the action sits in space reserved at the row's trailing edge, so revealing it never widens the row or moves the meta */
+	li[data-has-act] > button:not(.act), li[data-has-act] > a, li[data-has-act] > :global(span) > :global(button), li[data-has-act] > :global(span) > :global(a) { padding-right: 36px; }
+	.act { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); width: 28px; height: 28px; padding: 0; justify-content: center; opacity: 0; color: var(--tr-on-surface-variant); }
+	.act[data-danger='true'] { color: var(--tr-danger); }
+	.act:hover:not(:disabled), .act:focus-visible { opacity: 1; background: var(--tr-surface-container-highest); }
+	.act:focus-visible { box-shadow: var(--tr-focus-ring); }
+	li:hover > .act, li:focus-within > .act { opacity: 1; }
+	@media (pointer: coarse) { .act { opacity: 1; width: 36px; height: 36px; right: 2px; } li[data-has-act] > button:not(.act), li[data-has-act] > a, li[data-has-act] > :global(span) > :global(button), li[data-has-act] > :global(span) > :global(a) { padding-right: 44px; } }
 	.lead { display: inline-flex; width: 16px; flex: none; }
 	button[data-rich], a[data-rich] { height: auto; min-height: var(--tr-control-h); padding-block: 4px; }
 	.menu :global(.tr-kbd) { color: var(--tr-on-surface-variant); }
