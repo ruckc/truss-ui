@@ -22,6 +22,7 @@
 		multiple: _m,
 		'aria-invalid': ariaInv,
 		debounce = 200,
+		virtualizeAbove = 100,
 		class: klass,
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
@@ -45,6 +46,8 @@
 		/** Ignored (a `.as()` spread may carry it). */
 		multiple?: boolean;
 		debounce?: number;
+		/** Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off. */
+		virtualizeAbove?: number;
 	} = $props();
 
 	const id = $props.id();
@@ -133,7 +136,7 @@
 			/>
 		</div>
 		<Popover bind:open>
-			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} {loading}
+			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} {loading} {virtualizeAbove}
 				emptyText={allowCreate ? 'Type to create a tag' : 'No matches'} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>
 	</div>
