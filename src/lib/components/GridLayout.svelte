@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
-	import { compact, moveItem, resizeItem, colsFor, sameLayout, bottom, type GridItem } from '../grid-layout';
+	import { compact, moveItem, resizeItem, colsFor, sameLayout, bottom, nearestSize, cycleSize, type GridItem, type Size } from '../grid-layout';
 
 	let {
 		items = $bindable([]),
@@ -11,6 +11,9 @@
 		editable = true,
 		breakpoints,
 		handle,
+		sizes,
+		guides = 'none',
+		minRows = 0,
 		label = 'Dashboard layout',
 		itemLabel = (item: GridItem) => `Tile ${item.id}`,
 		onchange,
@@ -30,6 +33,15 @@
 		breakpoints?: Record<number, number>;
 		/** CSS selector of the element inside a tile that starts a drag. Omit to drag by the whole tile. */
 		handle?: string;
+		/**
+		 * Allowed tile sizes (e.g. 1×1, 1×2, 2×1). A resize then snaps to the closest allowed size (pointer) or cycles to the next or previous one
+		 * (Shift plus arrow keys: right and down go forward, left and up go back) instead of changing by one cell.
+		 */
+		sizes?: Size[];
+		/** Grid lines behind the tiles: only while a tile is being dragged (`drag`), whenever the grid is editable (`edit`), or never. */
+		guides?: 'none' | 'drag' | 'edit';
+		/** Keep at least this many rows of height (and grid lines), so there is room to drop a tile below the last one. */
+		minRows?: number;
 		/** Accessible name of the grid. */
 		label?: string;
 		/** Accessible name of a tile. */
@@ -50,11 +62,10 @@
 	let live = $state<GridItem[] | null>(null);
 	const base = $derived(compact(items, eff));
 	const shown = $derived(live ?? base);
-	const rows = $derived(bottom(shown));
+	const rows = $derived(Math.max(bottom(shown), minRows));
 	let announcement = $state('');
 
 	$effect(() => {
-		if (!root) return;
 		const ro = new ResizeObserver(() => (width = root.clientWidth));
 		width = root.clientWidth;
 		ro.observe(root);
@@ -113,7 +124,8 @@
 		d.moved = true;
 		const gx = Math.round(d.dx / d.stepX), gy = Math.round(d.dy / d.stepY);
 		const o = d.orig;
-		const next = d.mode === 'move' ? moveItem(base, d.id, o.x + gx, o.y + gy, eff) : resizeItem(base, d.id, o.w + gx, o.h + gy, eff);
+		const to = d.mode === 'resize' && sizes ? nearestSize(sizes, o.w + gx, o.h + gy, eff - o.x) : { w: o.w + gx, h: o.h + gy };
+		const next = d.mode === 'move' ? moveItem(base, d.id, o.x + gx, o.y + gy, eff) : resizeItem(base, d.id, to.w, to.h, eff);
 		if (!sameLayout(next, live!)) live = next;
 	}
 	function up(_: PointerEvent, cancelled: boolean) {
@@ -162,7 +174,8 @@
 		} else if (ARROWS[e.key]) {
 			e.preventDefault();
 			const [dx, dy] = ARROWS[e.key];
-			const next = e.shiftKey ? resizeItem(live!, item.id, cur.w + dx, cur.h + dy, eff) : moveItem(live!, item.id, cur.x + dx, cur.y + dy, eff);
+			const to = e.shiftKey && sizes ? cycleSize(sizes, cur.w, cur.h, dx + dy > 0 ? 1 : -1, eff - cur.x) : { w: cur.w + dx, h: cur.h + dy };
+			const next = e.shiftKey ? resizeItem(live!, item.id, to.w, to.h, eff) : moveItem(live!, item.id, cur.x + dx, cur.y + dy, eff);
 			const it = find(next, item.id);
 			if (it.x === cur.x && it.y === cur.y && it.w === cur.w && it.h === cur.h) announcement = `Cannot ${e.shiftKey ? 'resize' : 'move'} further. ${status(it)}`;
 			else { live = next; announcement = `${e.shiftKey ? 'Resized' : 'Moved'} to ${status(it)}`; }
@@ -189,8 +202,8 @@
 
 <div
 	bind:this={root} class="gl" role="group" aria-label={label} aria-describedby="{uid}-hint"
-	data-editable={editable} data-dragging={!!drag} data-cols={eff} data-animate={animate}
-	style="--_gap: {gap == null ? 'var(--tr-gap)' : `${gap}px`}; --_rh: {rowHeight == null ? 'calc(var(--tr-row-h) * 2)' : `${rowHeight}px`}; height: calc((var(--_rh) + var(--_gap)) * {rows} - var(--_gap));"
+	data-editable={editable} data-dragging={!!drag || !!kb} data-guides={guides} data-cols={eff} data-animate={animate}
+	style="--_cols: {eff}; --_gap: {gap == null ? 'var(--tr-gap)' : `${gap}px`}; --_rh: {rowHeight == null ? 'calc(var(--tr-row-h) * 2)' : `${rowHeight}px`}; height: calc((var(--_rh) + var(--_gap)) * {rows} - var(--_gap));"
 >
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
 	{#each shown as item (item.id)}
@@ -230,6 +243,11 @@
 	.tile[data-picked] { box-shadow: 0 0 0 2px var(--tr-primary), var(--tr-elevation-3); z-index: 3; }
 	.tile[data-active], .gl[data-animate='true'] .tile[data-active] { z-index: 4; transition: none; box-shadow: var(--tr-elevation-4); cursor: grabbing; }
 	.gl[data-dragging='true'] { user-select: none; }
+	.gl[data-guides='edit'][data-editable='true'], .gl[data-guides='drag'][data-dragging='true'] {
+		background-image: linear-gradient(to right, var(--_gc) 1px, transparent 1px), linear-gradient(to bottom, var(--_gc) 1px, transparent 1px);
+		background-size: calc((100% + var(--_gap)) / var(--_cols)) calc(var(--_rh) + var(--_gap));
+	}
+	.gl { --_gc: color-mix(in srgb, var(--tr-on-surface) 14%, transparent); }
 	.ph {
 		position: absolute; box-sizing: border-box; border-radius: var(--tr-radius-md); z-index: 0; pointer-events: none;
 		background: color-mix(in srgb, var(--tr-primary) 12%, transparent); border: 2px dashed var(--tr-primary);

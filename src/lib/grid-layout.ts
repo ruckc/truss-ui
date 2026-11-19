@@ -121,3 +121,30 @@ export function colsFor(width: number, breakpoints: Record<number, number> | und
 export function sameLayout(a: GridItem[], b: GridItem[]): boolean {
 	return a.length === b.length && a.every((i, n) => i.id === b[n].id && i.x === b[n].x && i.y === b[n].y && i.w === b[n].w && i.h === b[n].h);
 }
+
+/** A width and height in cells. */
+export type Size = { w: number; h: number };
+
+/** The sizes that fit in `room` columns; when none does, all of them. */
+const fitting = (sizes: Size[], room: number) => {
+	const fit = sizes.filter((s) => s.w <= room);
+	return fit.length ? fit : sizes;
+};
+
+/** The allowed size closest to w by h (straight-line distance, the earlier one on a tie), preferring sizes that fit in `room` columns. */
+export function nearestSize(sizes: Size[], w: number, h: number, room = Infinity): Size {
+	let best = sizes[0];
+	let bestD = Infinity;
+	for (const s of fitting(sizes, room)) {
+		const d = Math.hypot(s.w - w, s.h - h);
+		if (d < bestD) { best = s; bestD = d; }
+	}
+	return best;
+}
+
+/** The allowed size after (`dir` 1) or before (`dir` -1) the one closest to w by h, wrapping around: resizing by cycling shapes. */
+export function cycleSize(sizes: Size[], w: number, h: number, dir: 1 | -1, room = Infinity): Size {
+	const list = fitting(sizes, room);
+	const now = nearestSize(list, w, h);
+	return list[(list.indexOf(now) + dir + list.length) % list.length];
+}
