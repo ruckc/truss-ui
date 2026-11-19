@@ -345,7 +345,9 @@ test.describe('GanttChart', () => {
 		await expect(row(h, 't0')).toBeFocused();
 		await expect.poll(() => h.stage.locator('.tl').evaluate((e) => e.scrollTop)).toBe(0);
 		await h.page.keyboard.press('PageDown');
-		const page = Math.floor((348 - 48 - 0) / 32) - 1;
+		// a page is the rows that fit in the scroller under its 48px sticky header (32px rows), less one
+		const view = await h.stage.locator('.tl').evaluate((e) => e.clientHeight);
+		const page = Math.floor((view - 48) / 32) - 1;
 		await expect(row(h, `t${page}`)).toBeFocused();
 		await h.page.keyboard.press('PageUp');
 		await expect(row(h, 't0')).toBeFocused();
