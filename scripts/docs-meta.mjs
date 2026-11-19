@@ -49,6 +49,7 @@ export const meta = {
 	ColorPicker: ['Choice', 'Saturation/brightness square, hue and opacity rails, hex entry, swatches and an eyedropper.'],
 
 	// Date & time
+	EventCalendar: ['Date & time', 'A schedule of events in a month grid, a week with a time axis (overlapping events side by side) or an agenda list, with timed and all-day events, locale-aware labels, and drag (or Alt+Arrow) to move and drag the bottom edge to resize. Bindable events, date and view; onchange reports each edit. Not the Calendar date picker.'],
 	Calendar: ['Date & time', 'A month grid for a single date or a range, with bounds, disabled dates and full keyboard navigation.'],
 	DatePicker: ['Date & time', 'A text field with a calendar popover. Accepts typed ISO and US dates.'],
 	DateRangePicker: ['Date & time', 'Start and end dates in one control, with presets and a range calendar.'],
@@ -123,6 +124,7 @@ export const meta = {
 	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading, typed columns, row actions, copy and export.'],
 	Timeline: ['Data display', 'A vertical sequence of timestamped events; the time column is configurable or auto-sized.'],
 	Table: ['Data display', 'A static semantic table styled with tokens: caption, header columns with alignment, dense, striped, hover and border options, an optional sticky header, and horizontal scrolling on small screens. Rows are free-form; use DataTable for sorting, virtualization or a grid keyboard model.'],
+	KanbanBoard: ['Data display', 'A board of columns of draggable cards on the shared drag-and-drop module: drop between columns or reorder, Ctrl+X / Ctrl+V and Alt+Arrow as the keyboard alternative, announced moves, card and column snippets, WIP limits (advisory or strict), collapsible columns and horizontal scrolling on narrow screens. Bindable columns; onmove reports each move.'],
 	ReorderList: ['Data display', 'A list of pickable rows (aria-current) that reorder with Alt+Up/Down, move buttons or a drag handle, announced in a live region. Controlled: apply onreorder(from, to) to your array. reorderable={false} makes a plain selectable list with description/meta text and per-row trailing actions (a conversation list).'],
 	ItemList: ['Data display', 'A list of rows that are links (or buttons, or static) with inline badges and tags, a meta line and trailing actions. The link is a stretched-link, so actions stay outside it and nothing interactive is nested; optional border, dense rows and an empty text.'],
 	RelativeTime: ['Data display', 'A <time> showing "3 days ago" from Intl.RelativeTimeFormat, with the absolute localised time as its title. Hydration-safe: pass now, or the server and first client render show a stable UTC time until mounted; optional live refresh sized to the unit.'],

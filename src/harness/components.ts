@@ -35,6 +35,8 @@ import FormDialogHarness from './FormDialogHarness.svelte';
 import SchemaFormHarness from './SchemaFormHarness.svelte';
 import ConfirmPopoverHarness from './ConfirmPopoverHarness.svelte';
 import ShowMoreHarness from './ShowMoreHarness.svelte';
+import KanbanHarness from './KanbanHarness.svelte';
+import EventCalendarHarness from './EventCalendarHarness.svelte';
 import PaletteLabHarness from './PaletteLabHarness.svelte';
 import PopoverLabHarness from './PopoverLabHarness.svelte';
 import ClipLabHarness from './ClipLabHarness.svelte';
@@ -516,6 +518,8 @@ export const builders: Record<string, Builder> = {
 	DataTableResize: { component: DataTableResizeHarness, props: (c) => clean({ host: c.host, virtual: c.virtual, count: c.count, wide: c.wide, pagination: c.pagination, persist: c.persist, seed: c.seed, fill: c.fill, hostW: c.hostW, flex: c.flex, selectable: c.selectable }), settle: 30 },
 	PanelFlex: { component: PanelFlexHarness, props: () => ({}), settle: 30 },
 	ScreenFlex: { component: ScreenFlexHarness, props: (c) => clean({ collapsible: c.collapsible, minHeight0: c.minHeight0 }), settle: 400 },
+	KanbanBoard: { component: KanbanHarness, props: (c) => clean({ limits: c.limits, strict: c.strict, collapsed: c.collapsed, draggable: c.draggable, veto: c.veto, custom: c.custom, collapsible: c.collapsible, narrow: c.narrow, plain: c.plain }), settle: 30 },
+	EventCalendar: { component: EventCalendarHarness, props: (c) => clean({ withToday: c.withToday, view: c.view, date: opt(c.date as any), weekStart: c.weekStart, locale: c.locale, editable: c.editable, hour12: opt(c.hour12 as any), custom: c.custom, veto: c.veto, crowded: c.crowded, hours: c.hours }), settle: 30 },
 	Dnd: { component: DndHarness, props: (c) => clean({ menu: c.menu, tree: c.tree, table: c.table, rowDrop: c.rowDrop, customPayload: c.customPayload }), settle: 30 },
 	DataTableGroup: { component: DataTableGroupHarness, props: (c) => clean({ mode: c.mode, detail: c.detail, virtual: c.virtual, byFn: c.byFn, count: c.count, custom: c.custom, fill: c.fill }), settle: 30 },
 	DataTableOps: { component: DataTableOpsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, pagination: c.pagination, selectable: c.selectable, loading: c.loading, stale: c.stale, menu: c.menu, cancel: c.cancel, showStatus: c.showStatus }), settle: 30 },

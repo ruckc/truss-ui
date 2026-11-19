@@ -4744,6 +4744,192 @@
 		"source": "src/lib/components/DurationInput.svelte"
 	},
 	{
+		"name": "EventCalendar",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "A schedule of events in a month grid, a week with a time axis (overlapping events side by side) or an agenda list, with timed and all-day events, locale-aware labels, and drag (or Alt+Arrow) to move and drag the bottom edge to resize. Bindable events, date and view; onchange reports each edit. Not the Calendar date picker.",
+		"notes": "A schedule of events in a month grid, a week with a time axis, or an agenda list. It is distinct from `Calendar`, the date picker. Events are `{ id, title, start, end?, allDay?, color? }` with local ISO strings: `YYYY-MM-DD` for an all-day event (its end day is inclusive) and `YYYY-MM-DDTHH:MM` for a timed one. Overlapping events in the week view sit side by side. With `editable`, drag an event to move it (to another day, and in the week view to another time) or drag the bottom edge of a timed event to resize it; the data is bindable and `onchange` reports every move and resize. `date` is the focused day (bindable) and `view` the current view (bindable). Keyboard: Tab reaches the day buttons (one tab stop) and then the events of the focused day. On a day button the arrows move the day, Home / End go to the start / end of the week and Page Up / Page Down to the previous / next month (week view: week). On an event, Alt+Arrow moves it (Left / Right by a day; Up / Down by a week in the month view, by `step` minutes in the week view) and Alt+Shift+Up / Down resizes a timed event. Moves are announced. Pass `date` for a render that is identical on the server and in the browser (the default is today).",
+		"extends": [],
+		"props": [
+			{
+				"name": "events",
+				"type": "CalendarEvent[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The events. Bindable: a move or resize replaces the changed event."
+			},
+			{
+				"name": "view",
+				"type": "('month' | 'week' | 'agenda')",
+				"required": false,
+				"default": "'month'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which view shows. Bindable."
+			},
+			{
+				"name": "date",
+				"type": "string",
+				"required": false,
+				"default": "today()",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The focused day, `YYYY-MM-DD`; the view shows the month or week that contains it. Bindable."
+			},
+			{
+				"name": "weekStart",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "First day of the week: 0 = Sunday ... 6 = Saturday."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Locale of the month, weekday and time labels."
+			},
+			{
+				"name": "hour12",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Force a 12 or 24 hour clock; by default the locale's."
+			},
+			{
+				"name": "startHour",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "First hour the week view shows (0-23)."
+			},
+			{
+				"name": "endHour",
+				"type": "number",
+				"required": false,
+				"default": "24",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The hour the week view ends at (1-24)."
+			},
+			{
+				"name": "hourHeight",
+				"type": "number",
+				"required": false,
+				"default": "44",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pixels per hour in the week view."
+			},
+			{
+				"name": "step",
+				"type": "number",
+				"required": false,
+				"default": "15",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minutes a move or resize snaps to in the week view."
+			},
+			{
+				"name": "maxPerDay",
+				"type": "number",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Events a month cell shows before \"+N more\"."
+			},
+			{
+				"name": "editable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allow dragging and Alt+Arrow to move and resize events."
+			},
+			{
+				"name": "event",
+				"type": "Snippet<[event: CalendarEvent, view: ('month' | 'week' | 'agenda')]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Replaces an event's text in every view."
+			},
+			{
+				"name": "canChange",
+				"type": "(event: CalendarEvent, previous: CalendarEvent, type: ('move' | 'resize')) => boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Return `false` to refuse a move or resize. Called while the pointer moves, so keep it cheap and free of side effects."
+			},
+			{
+				"name": "onchange",
+				"type": "(change: ({ event: CalendarEvent; previous: CalendarEvent; type: ('move' | 'resize') })) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "An event was moved or resized; `events` already holds the result."
+			},
+			{
+				"name": "onselect",
+				"type": "(event: CalendarEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "An event was activated (click, Enter or Space)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Calendar'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The calendar's accessible name."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/EventCalendar.svelte"
+	},
+	{
 		"name": "TimePicker",
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",
@@ -11523,6 +11709,151 @@
 			}
 		],
 		"source": "src/lib/components/ItemList.svelte"
+	},
+	{
+		"name": "KanbanBoard",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A board of columns of draggable cards on the shared drag-and-drop module: drop between columns or reorder, Ctrl+X / Ctrl+V and Alt+Arrow as the keyboard alternative, announced moves, card and column snippets, WIP limits (advisory or strict), collapsible columns and horizontal scrolling on narrow screens. Bindable columns; onmove reports each move.",
+		"notes": "A board of columns of cards. Drag a card (mouse, pen, or the grip on a touch screen) to another column or to another place in its own column; on the keyboard, Ctrl+X cuts the focused card and Ctrl+V pastes it before the focused card (Shift+Ctrl+V after it) or, from a column's collapse button, at the end of that column, and Alt+Arrow moves it one step (Up / Down within the column, Left / Right to the neighbouring column). Plain arrows move focus between cards. Every move is announced. The data is bindable: a move writes a new `columns` array (the cards themselves are not copied) and calls `onmove`. A column's `limit` is a work-in-progress limit: the header shows `count/limit` and turns warning at the limit and danger above it. It is advisory unless `strictLimits` refuses moves into a full column. `canMove` vetoes a single move. Columns collapse to a narrow rail (`collapsed` holds their ids; bindable); a collapsed column still accepts drops, at its end. The board scrolls horizontally when its columns do not fit; give it a height (`style` or `class`) to make the columns scroll inside it.",
+		"extends": [],
+		"props": [
+			{
+				"name": "columns",
+				"type": "KanbanColumn<T>[]",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The columns and their cards, left to right. Bindable: a move replaces the array."
+			},
+			{
+				"name": "collapsed",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ids of the collapsed columns. Bindable."
+			},
+			{
+				"name": "getKey",
+				"type": "(item: T) => string",
+				"required": false,
+				"default": "(item: T) => String((item as { id?: unknown } | null)?.id ?? item)",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A stable key per card. Default: `item.id`, else `String(item)`."
+			},
+			{
+				"name": "getLabel",
+				"type": "(item: T) => string",
+				"required": false,
+				"default": "(item: T) => String((item as { label?: unknown; title?: unknown; name?: unknown } | null)?.label ?? (item as { title?: unknown } | null)?.title ?? (item as { name?: unknown } | null)?.name ?? getKey(item))",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The card's name in announcements and the default card. Default: `item.label`, else `item.title`, else `item.name`, else the key."
+			},
+			{
+				"name": "card",
+				"type": "Snippet<[item: T, column: KanbanColumn<T>]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The card's content. Buttons and links inside it stay clickable (pressing them never starts a drag)."
+			},
+			{
+				"name": "column",
+				"type": "Snippet<[column: KanbanColumn<T>]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The column's title area (replaces the title text; the count and collapse button stay)."
+			},
+			{
+				"name": "empty",
+				"type": "Snippet<[column: KanbanColumn<T>]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "What an empty column shows."
+			},
+			{
+				"name": "draggable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allow moving cards (drag, Ctrl+X / Ctrl+V and Alt+Arrow)."
+			},
+			{
+				"name": "collapsible",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a collapse button on each column."
+			},
+			{
+				"name": "strictLimits",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Refuse a move into a column that is already at its `limit` (reordering inside it is always fine)."
+			},
+			{
+				"name": "canMove",
+				"type": "(move: KanbanMove<T>) => boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Return `false` to refuse a move. Called for every drop target the pointer passes over, so keep it cheap and free of side effects."
+			},
+			{
+				"name": "onmove",
+				"type": "(move: KanbanMove<T>) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "A card was moved: `{ item, key, from, to, fromIndex, toIndex }`. `columns` already holds the result."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Board'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The board's accessible name."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/KanbanBoard.svelte"
 	},
 	{
 		"name": "RelativeTime",
