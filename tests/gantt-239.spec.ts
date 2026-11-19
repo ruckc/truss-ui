@@ -339,13 +339,20 @@ test.describe('GanttChart', () => {
 		await expect(row(h, 't0')).toHaveCount(0);
 		await expect(row(h, 't999')).toHaveAttribute('aria-rowindex', '1001');
 		expect(await rows.count()).toBeLessThan(60);
-		// keyboard navigation scrolls the focused row into view
+		// keyboard navigation renders the row, scrolls it into view and focuses it
 		await row(h, 't999').focus();
 		await h.page.keyboard.press('Home');
 		await expect(row(h, 't0')).toBeFocused();
+		await expect.poll(() => h.stage.locator('.tl').evaluate((e) => e.scrollTop)).toBe(0);
+		await h.page.keyboard.press('PageDown');
+		const page = Math.floor((348 - 48 - 0) / 32) - 1;
+		await expect(row(h, `t${page}`)).toBeFocused();
+		await h.page.keyboard.press('PageUp');
+		await expect(row(h, 't0')).toBeFocused();
 		await h.page.keyboard.press('End');
 		await expect(row(h, 't999')).toBeFocused();
-		expect(await h.stage.locator('.tl').evaluate((e) => e.scrollTop)).toBeGreaterThan(30000);
+		await expect.poll(() => h.stage.locator('.tl').evaluate((e) => e.scrollTop)).toBeGreaterThan(30000);
+		await expect.poll(() => h.stage.locator('.tbl').evaluate((e) => e.scrollTop)).toBeGreaterThan(30000);
 		// one tab stop, even after the focused row scrolls out
 		await h.stage.locator('.tl').evaluate((e) => (e.scrollTop = 0));
 		await expect(h.stage.locator('[data-row][tabindex="0"]')).toHaveCount(1);
