@@ -3,6 +3,7 @@
 
 	import { FloatingTip } from '#lib';
 	let hoverBox = $state<HTMLDivElement>();
+	let picked = $state('');
 	let hoverOpen = $state(false), hx = $state(0), hy = $state(0);
 	const day = 864e5, t0 = Date.UTC(2026, 9, 1);
 	const x = Array.from({ length: 30 }, (_, i) => new Date(t0 + i * day));
@@ -78,6 +79,7 @@
 		<LineChart title="Traffic mix" subtitle="100% stacked area" area stacked="percent" {x} series={req} />
 		<BarChart title="Revenue by region" subtitle="Grouped" categories={q} series={rev} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Revenue vs target" subtitle="Reference line · per-quarter details" reference={{ value: 200, label: 'Target' }} details={['Launch quarter', 'Seasonal dip', 'Campaign in May', 'Holiday peak']} categories={q} series={[rev[0]]} yFormat={(n) => `$${n}k`} />
+		<BarChart title="Drill down" subtitle={picked || 'Click a bar, or focus one and press Enter'} categories={q} series={rev} onselect={(d) => (picked = `${d.series} · ${d.category}: ${d.value}`)} />
 		<BarChart title="Revenue by region" subtitle="Stacked" stacked categories={q} series={rev} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Horizontal" subtitle="Grouped · value labels" horizontal showValues categories={regions} series={rev.map((r) => ({ ...r, values: [...r.values, 90] }))} yFormat={(n) => `$${n}k`} />
 		<BarChart title="Horizontal stacked" subtitle="Totals at the end" horizontal stacked showValues categories={regions} series={rev.map((r) => ({ ...r, values: [...r.values, 90] }))} yFormat={(n) => `$${n}k`} />

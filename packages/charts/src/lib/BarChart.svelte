@@ -2,8 +2,8 @@
 	import ChartFrame from './ChartFrame.svelte';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
-	import type { Series } from './types.js';
-	import { fmtAxis, fmtValue, linear, str, niceTicks, seriesColor, MAX_SERIES } from './util.js';
+	import type { ChartSelection, Series } from './types.js';
+	import { activate, fmtAxis, fmtValue, linear, str, niceTicks, seriesColor, MAX_SERIES } from './util.js';
 
 	let {
 		categories,
@@ -16,7 +16,8 @@
 		showValues = false,
 		reference,
 		details,
-		yFormat: yFormatProp
+		yFormat: yFormatProp,
+		onselect
 	}: {
 		categories: string[];
 		/** Up to 8 series (fixed-order palette). Negative values are allowed everywhere, including stacked bars. */
@@ -41,6 +42,8 @@
 		details?: string[];
 		/** Formats values for the value-axis ticks, labels, tooltip and table. Default: compact ticks (1.2K), plain numbers elsewhere. */
 		yFormat?: (n: number) => string;
+		/** Called with the bar's `category`, `series`, category `index` and raw `value` when a bar is clicked or activated with Enter / Space (bars are focusable). Also makes the table view's value cells buttons. Sets a pointer cursor on the bars. */
+		onselect?: (d: ChartSelection) => void;
 	} = $props();
 
 	type Ref = { value: number; label?: string };
@@ -116,6 +119,8 @@
 	const barLabel = (cat: string, name: string, v: number, share: number) => `${cat}, ${name}: ${str(yFormat(v))}${percent ? ` (${fmtValue(share)}%)` : ''}`;
 	const tipName = (t: Tip) => `${t.name}${t.share != null ? ` · ${fmtValue(t.share)}%` : ''}`;
 
+	const pick = (c: number, name: string, v: number) => onselect?.({ index: c, category: categories[c], series: name, value: v });
+
 	const GAP = 1; // each side of a shared edge yields a 2px surface gap
 	const labelWidth = $derived(Math.min(168, Math.max(48, Math.max(0, ...categories.map((c) => c.length)) * 6.4 + 14)));
 	const trunc = (s: string, px: number) => (s.length * 6.4 > px ? `${s.slice(0, Math.max(1, Math.floor(px / 6.4) - 1))}…` : s);
@@ -184,12 +189,14 @@
 				{#if d}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
-						class="bar" fill={ser.color} role="img" tabindex="0" data-cat={categories[s.c]} data-series={ser.name}
+						class="bar" class:act={!!onselect} fill={ser.color} role={onselect ? 'button' : 'img'} tabindex="0" data-cat={categories[s.c]} data-series={ser.name}
 						aria-label={barLabel(categories[s.c], ser.name, s.v, Math.abs(s.hi - s.lo))}
 						{d}
 						onpointermove={() => (tip = tipFor(s, ser, tx, ty))}
 						onfocus={() => (tip = tipFor(s, ser, tx, ty))}
 						onblur={() => (tip = null)}
+						onclick={onselect && (() => pick(s.c, ser.name, s.v))}
+						onkeydown={onselect && activate(() => pick(s.c, ser.name, s.v))}
 					/>
 				{/if}
 			{/each}
@@ -235,7 +242,7 @@
 			<thead><tr><th>Category</th>{#each all as s}<th>{s.name}</th>{/each}{#if details}<th>Details</th>{/if}</tr></thead>
 			<tbody>
 				{#each categories as c, i}
-					<tr><td>{c}</td>{#each all as s}<td>{s.values[i] == null ? '—' : yFormat(s.values[i]!)}</td>{/each}{#if details}<td>{details[i] ?? ''}</td>{/if}</tr>
+					<tr><td>{c}</td>{#each all as s}<td>{#if s.values[i] == null}—{:else if onselect}<button type="button" class="act" onclick={() => pick(i, s.name, s.values[i]!)}>{yFormat(s.values[i]!)}</button>{:else}{yFormat(s.values[i]!)}{/if}</td>{/each}{#if details}<td>{details[i] ?? ''}</td>{/if}</tr>
 				{/each}
 			</tbody>
 			{#if refs.length}
@@ -262,6 +269,7 @@
 	.tick { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
 	.val { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.bar { outline: none; transition: filter var(--tr-dur-fast) var(--tr-ease); }
+	.bar.act { cursor: pointer; }
 	.bar:hover, .bar:focus-visible { filter: brightness(1.12) saturate(1.1); }
 	.bar:focus-visible { stroke: var(--tr-on-surface); stroke-width: 2; }
 	.ref { stroke: var(--tr-on-surface); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }

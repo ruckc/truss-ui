@@ -280,6 +280,16 @@ describe('server output shape', () => {
 			assert.match(mk(n), /<svg/, n);
 		}
 	});
+	test('charts with onselect render their interactive marks on the server (#241)', () => {
+		const onselect = () => {};
+		const bar = ssr(builders.BarChart.component, { categories: ['a', 'b'], series: [{ name: 's', values: [1, 2] }], onselect }).body;
+		assert.match(bar, /<path[^>]*class="bar[^"]*act[^>]*role="button"|<path[^>]*role="button"[^>]*class="bar[^"]*act/);
+		assert.match(ssr(builders.BarChart.component, { categories: ['a'], series: [{ name: 's', values: [1] }] }).body, /role="img"[^>]*data-cat|data-cat[^>]*role="img"/);
+		assert.match(ssr(builders.DonutChart.component, { slices: [{ name: 'a', value: 1 }], onselect }).body, /role="button"/);
+		assert.match(ssr(builders.LineChart.component, { x: [1, 2], series: [{ name: 'a', values: [1, 2] }], onselect }).body, /<svg[^>]*class="[^"]*act/);
+		assert.match(ssr(builders.ScatterChart.component, { points: [{ x: 1, y: 1 }], onselect }).body, /<svg[^>]*class="[^"]*act/);
+		assert.match(ssr(builders.Histogram.component, { values: [1, 2, 3], onselect }).body, /<rect[^>]*class="hit[^"]*act/);
+	});
 	test('log scales and axis formatters render on the server', () => {
 		const pts = [{ x: 0.1, y: 0.5 }, { x: 10, y: 400 }, { x: 1000, y: 90000 }, { x: -1, y: 5 }, { x: 5, y: 0 }];
 		const scatter = ssr(builders.ScatterChart.component, { points: pts, xScale: 'log', yScale: 'log', yFormat: (n) => `${n}u`, xFormat: (n) => `${n}x` }).body;

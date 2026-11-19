@@ -16934,6 +16934,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Formats values for the value-axis ticks, labels, tooltip and table. Default: compact ticks (1.2K), plain numbers elsewhere."
+			},
+			{
+				"name": "onselect",
+				"type": "(d: ChartSelection) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the bar's `category`, `series`, category `index` and raw `value` when a bar is clicked or activated with Enter / Space (bars are focusable). Also makes the table view's value cells buttons. Sets a pointer cursor on the bars."
 			}
 		],
 		"source": "packages/charts/src/lib/BarChart.svelte"
@@ -17325,6 +17334,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Caption under the total in the centre."
+			},
+			{
+				"name": "onselect",
+				"type": "(d: ChartSelection) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the slice (`category` = its name, `index` into `slices`, `value`) when it is clicked or activated with Enter / Space (slices are focusable). Also makes the table view's slice names buttons. Sets a pointer cursor on the slices."
 			}
 		],
 		"source": "packages/charts/src/lib/DonutChart.svelte"
@@ -17431,6 +17449,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called when the brushed range changes."
+			},
+			{
+				"name": "onselect",
+				"type": "(d: ChartSelection) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the bin (`index`, `x0` / `x1` = its range, `x` = `x0`, `value` = its count) when a bin is clicked (a click without drag, which still clears the brush) or Enter / Space is pressed on the bin reached with the arrow keys (Enter still brushes it too). Also makes the table view's ranges buttons. Sets a pointer cursor on the plot."
 			}
 		],
 		"source": "packages/charts/src/lib/Histogram.svelte"
@@ -17585,6 +17612,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "`'log'` plots y on a base-10 log axis with ticks at powers of 10. Values <= 0 (including band and reference values) are treated as missing and shown as an em dash; area fills run down to the axis minimum. `stacked` is ignored (series draw independently)."
+			},
+			{
+				"name": "onselect",
+				"type": "(d: ChartSelection) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the nearest `x` / `index`, the `series` and its raw `value` when the plot is clicked (the series nearest the pointer) or Enter / Space is pressed on a position reached with the arrow keys (the first visible series with a value). Also makes the table view's value cells buttons. Sets a pointer cursor on the plot."
 			}
 		],
 		"source": "packages/charts/src/lib/LineChart.svelte"
@@ -17719,6 +17755,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "`'log'` plots y on a base-10 log axis with ticks at powers of 10. Points with y <= 0 are dropped (not drawn, not in the tooltip or table)."
+			},
+			{
+				"name": "onselect",
+				"type": "(d: ChartSelection) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the point (`index` into `points`, `x`, `y`, `value` = y, `group`, `label`) when it is clicked (the nearest point within 28px) or Enter / Space is pressed on the point reached with the arrow keys. Also makes the table view's rows buttons. Sets a pointer cursor on the plot."
 			}
 		],
 		"source": "packages/charts/src/lib/ScatterChart.svelte"

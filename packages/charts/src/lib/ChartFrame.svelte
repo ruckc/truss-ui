@@ -69,5 +69,8 @@
 	.tbl :global(table) { width: 100%; border-collapse: collapse; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
 	.tbl :global(th), .tbl :global(td) { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--tr-outline-variant); }
 	.tbl :global(th:first-child), .tbl :global(td:first-child) { text-align: left; }
+	.tbl :global(button.act) { padding: 0; border: 0; border-radius: var(--tr-radius-sm); background: none; color: inherit; font: inherit; font-variant-numeric: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+	.tbl :global(button.act:hover) { color: var(--tr-primary); }
+	.tbl :global(button.act:focus-visible) { outline: none; box-shadow: var(--tr-focus-ring); }
 	.tbl :global(th) { position: sticky; top: 0; background: var(--tr-surface-container); color: var(--tr-on-surface-variant); }
 </style>
