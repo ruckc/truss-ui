@@ -1,0 +1,210 @@
+import { test, expect, type Harness } from './fixtures';
+
+// Carousel (#237): the WAI-ARIA carousel pattern on a scroll-snap strip.
+
+const mount = (h: Harness, props: Record<string, unknown> = {}, combo: Record<string, unknown> = {}) => h.mount('Carousel', { count: 4, dots: true, arrows: true, loop: true, autoplay: false, linked: true, ...combo }, { props });
+const region = (h: Harness) => h.stage.getByRole('region', { name: 'Stories' });
+const strip = (h: Harness) => region(h).locator('.vp');
+const dots = (h: Harness) => region(h).getByRole('group', { name: 'Choose a slide' }).getByRole('button');
+const next = (h: Harness) => region(h).getByRole('button', { name: 'Next slide' });
+const prev = (h: Harness) => region(h).getByRole('button', { name: 'Previous slide' });
+const current = async (h: Harness) => (await dots(h).evaluateAll((els) => els.findIndex((e) => e.getAttribute('aria-current') === 'true')));
+/** The strip has finished scrolling to slide `i`. */
+const settledAt = (h: Harness, i: number) =>
+	expect.poll(() => strip(h).evaluate((el) => Math.round(el.scrollLeft / el.clientWidth))).toBe(i);
+
+test.describe('Carousel', () => {
+	test('follows the WAI-ARIA carousel pattern', async ({ h }) => {
+		await mount(h);
+		await expect(region(h)).toHaveAttribute('aria-roledescription', 'carousel');
+		const slides = region(h).locator('[aria-roledescription="slide"]');
+		await expect(slides).toHaveCount(4);
+		await expect(slides.nth(0)).toHaveAttribute('role', 'group');
+		await expect(slides.nth(0)).toHaveAttribute('aria-label', '1 of 4');
+		await expect(slides.nth(3)).toHaveAttribute('aria-label', '4 of 4');
+		await expect(strip(h)).toHaveAttribute('aria-live', 'polite');
+		await expect(strip(h)).toHaveAttribute('tabindex', '0');
+		await expect(dots(h)).toHaveCount(4);
+		await expect(dots(h).nth(0)).toHaveAttribute('aria-current', 'true');
+		await expect(dots(h).nth(1)).not.toHaveAttribute('aria-current', /.*/);
+		await expect(dots(h).nth(1)).toHaveAccessibleName('Go to slide 2');
+		// only the current slide is interactive
+		expect(await slides.evaluateAll((els) => els.map((e) => (e as HTMLElement).inert))).toEqual([false, true, true, true]);
+		expect(await h.audit()).toEqual([]);
+	});
+
+	test('next, previous and the dots move the strip and report the change', async ({ h }) => {
+		await mount(h);
+		await next(h).click();
+		await settledAt(h, 1);
+		expect(await current(h)).toBe(1);
+		await dots(h).nth(3).click();
+		await settledAt(h, 3);
+		expect(await current(h)).toBe(3);
+		await prev(h).click();
+		await settledAt(h, 2);
+		expect(await region(h).locator('[aria-roledescription="slide"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).inert))).toEqual([true, true, false, true]);
+		expect((await h.events('change')).map((e) => e.args[0])).toEqual([1, 3, 2]);
+		// the focus moved to a clickable control on the new slide
+		await region(h).locator('a[data-link="3"]').focus();
+		await expect(region(h).locator('a[data-link="3"]')).toBeFocused();
+	});
+
+	test('loop wraps from the last slide to the first and back; without it the buttons disable at the ends', async ({ h }) => {
+		await mount(h, {}, { loop: true });
+		await prev(h).click();
+		await settledAt(h, 3);
+		await next(h).click();
+		await settledAt(h, 0);
+		await mount(h, {}, { loop: false });
+		await expect(prev(h)).toBeDisabled();
+		await dots(h).nth(3).click();
+		await settledAt(h, 3);
+		await expect(next(h)).toBeDisabled();
+		await expect(prev(h)).toBeEnabled();
+	});
+
+	test('arrow keys, Home and End on the strip move between slides', async ({ h }) => {
+		await mount(h);
+		await strip(h).focus();
+		await strip(h).press('ArrowRight');
+		await settledAt(h, 1);
+		await strip(h).press('End');
+		await settledAt(h, 3);
+		await strip(h).press('ArrowLeft');
+		await settledAt(h, 2);
+		await strip(h).press('Home');
+		await settledAt(h, 0);
+		await strip(h).press('Control+ArrowRight');
+		await strip(h).press('a');
+		await settledAt(h, 0);
+		expect(await current(h)).toBe(0);
+	});
+
+	test('a swipe (a scroll that settles on another slide) updates the current slide', async ({ h }) => {
+		await mount(h);
+		await strip(h).evaluate((el) => el.scrollTo({ left: el.clientWidth * 2, behavior: 'instant' }));
+		await expect.poll(() => current(h)).toBe(2);
+		expect((await h.events('change')).map((e) => e.args[0])).toEqual([2]);
+		// a scroll that comes back to the same slide changes nothing
+		await strip(h).evaluate((el) => el.scrollBy({ left: 10, behavior: 'instant' }));
+		await strip(h).evaluate((el) => el.scrollTo({ left: el.clientWidth * 2, behavior: 'instant' }));
+		await h.settle(200);
+		expect((await h.events('change')).length).toBe(1);
+	});
+
+	test('starts on the given slide; jumping to the current slide does nothing', async ({ h }) => {
+		await mount(h, { index: 2 });
+		expect(await current(h)).toBe(2);
+		await settledAt(h, 2);
+		await dots(h).nth(2).click();
+		await strip(h).press('Home');
+		await settledAt(h, 0);
+		await strip(h).press('Home');
+		await h.settle(150);
+		expect((await h.events('change')).map((e) => e.args[0])).toEqual([0]);
+	});
+
+	test('a single slide has no buttons, dots or autoplay control', async ({ h }) => {
+		await mount(h, { autoplay: true }, { count: 1 });
+		await expect(region(h).getByRole('button')).toHaveCount(0);
+		await expect(region(h).locator('a[data-link]')).toHaveCount(1);
+	});
+
+	test('dots and arrows can be switched off, and a ratio fixes the height', async ({ h }) => {
+		await mount(h, { ratio: 2 }, { dots: false, arrows: false });
+		await expect(dots(h)).toHaveCount(0);
+		await expect(prev(h)).toHaveCount(0);
+		const box = (await strip(h).boundingBox())!;
+		expect(box.width / box.height).toBeCloseTo(2, 1);
+	});
+
+	test.describe('autoplay', () => {
+		test('rotates, shows a stop button, and stops and restarts from it', async ({ h }) => {
+			await mount(h, { autoplay: true, interval: 250 });
+			await expect(strip(h)).toHaveAttribute('aria-live', 'off');
+			await expect(region(h)).toHaveAttribute('data-rotating', 'true');
+			await expect.poll(() => current(h)).toBe(1);
+			await expect.poll(() => current(h)).toBe(2);
+			const stop = region(h).getByRole('button', { name: 'Stop automatic slide show' });
+			await stop.click();
+			await expect(region(h)).toHaveAttribute('data-rotating', 'false');
+			await expect(strip(h)).toHaveAttribute('aria-live', 'polite');
+			const at = await current(h);
+			await h.settle(700);
+			expect(await current(h)).toBe(at);
+			// pressing Start runs it even though the pointer and focus are inside
+			await region(h).getByRole('button', { name: 'Start automatic slide show' }).click();
+			await expect(region(h)).toHaveAttribute('data-rotating', 'true');
+			await expect.poll(() => current(h)).not.toBe(at);
+			// and Stop clears that again
+			await region(h).getByRole('button', { name: 'Stop automatic slide show' }).click();
+			await expect(region(h)).toHaveAttribute('data-rotating', 'false');
+		});
+
+		test('pauses while the pointer is over it and while focus is inside it', async ({ h }) => {
+			await mount(h, { autoplay: true, interval: 250 });
+			await region(h).hover();
+			await expect(region(h)).toHaveAttribute('data-rotating', 'false');
+			const at = await current(h);
+			await h.settle(700);
+			expect(await current(h)).toBe(at);
+			await h.page.mouse.move(0, 0);
+			await expect(region(h)).toHaveAttribute('data-rotating', 'true');
+			await dots(h).first().focus();
+			await expect(region(h)).toHaveAttribute('data-rotating', 'false');
+			// moving focus between controls inside keeps it paused
+			await next(h).focus();
+			await expect(region(h)).toHaveAttribute('data-rotating', 'false');
+			await h.stage.getByTestId('outside').focus();
+			await expect(region(h)).toHaveAttribute('data-rotating', 'true');
+		});
+
+		test('pauses while the tab is hidden', async ({ h }) => {
+			await mount(h, { autoplay: true, interval: 250 });
+			await h.page.evaluate(() => {
+				Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+				document.dispatchEvent(new Event('visibilitychange'));
+			});
+			await expect(region(h)).toHaveAttribute('data-rotating', 'false');
+			await h.page.evaluate(() => {
+				delete (document as any).hidden;
+				document.dispatchEvent(new Event('visibilitychange'));
+			});
+			await expect(region(h)).toHaveAttribute('data-rotating', 'true');
+		});
+
+		test('is off under reduced motion, also when the preference changes while it runs', async ({ h }) => {
+			try {
+				await h.page.emulateMedia({ reducedMotion: 'reduce' });
+				await mount(h, { autoplay: true, interval: 250 });
+				await expect(region(h).getByRole('button', { name: /automatic slide show/ })).toHaveCount(0);
+				await expect(region(h)).toHaveAttribute('data-rotating', 'false');
+				await expect(strip(h)).toHaveAttribute('aria-live', 'polite');
+				await expect(strip(h)).toHaveCSS('scroll-behavior', 'auto');
+				await h.settle(600);
+				expect(await current(h)).toBe(0);
+				await h.page.emulateMedia({ reducedMotion: 'no-preference' });
+				await expect(region(h).getByRole('button', { name: 'Stop automatic slide show' })).toBeVisible();
+				await expect.poll(() => current(h)).toBe(1);
+				await h.page.emulateMedia({ reducedMotion: 'reduce' });
+				await expect(region(h).getByRole('button', { name: /automatic slide show/ })).toHaveCount(0);
+			} finally {
+				await h.page.emulateMedia({ reducedMotion: 'no-preference' });
+			}
+		});
+
+		test('holds at the last slide when it does not loop', async ({ h }) => {
+			await mount(h, { autoplay: true, interval: 200 }, { loop: false, count: 2 });
+			await expect.poll(() => current(h)).toBe(1);
+			await h.settle(600);
+			expect(await current(h)).toBe(1);
+		});
+	});
+
+	test('light and dark themes have no violations', async ({ h }) => {
+		await mount(h, { autoplay: true });
+		await h.theme('dark');
+		expect(await h.audit()).toEqual([]);
+	});
+});

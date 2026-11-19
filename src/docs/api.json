@@ -9485,6 +9485,182 @@
 		"source": "src/lib/components/Badge.svelte"
 	},
 	{
+		"name": "Carousel",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A one-slide-at-a-time carousel following the WAI-ARIA carousel pattern: slides in a scroll-snap strip (native swipe), previous/next buttons, dots, an optional autoplay that pauses on hover, focus or a hidden tab and never runs under reduced motion, and a live region that switches off while it rotates.",
+		"notes": "A one-slide-at-a-time carousel after the WAI-ARIA carousel pattern: a `region` with `aria-roledescription=\"carousel\"`, each slide a `group` with `aria-roledescription=\"slide\"` named \"2 of 5\", previous and next buttons, a row of dots, and a live region that is `off` while the carousel rotates by itself and `polite` otherwise. The slides sit in a scroll-snap strip, so a touch swipe or a trackpad scrolls natively; only the current slide is interactive (the others are `inert`). Automatic rotation (`autoplay`) shows a pause/start button, stops while the pointer is over the carousel or focus is inside it, stops while the tab is hidden, and never runs under `prefers-reduced-motion`. Scrolling between slides is instant under reduced motion.",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "T[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "One entry per slide; each is passed to `slide`."
+			},
+			{
+				"name": "slide",
+				"type": "Snippet<[T, number]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders a slide from its item and index."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the carousel, for example \"Featured stories\"."
+			},
+			{
+				"name": "index",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current slide (0-based). Bindable; follows buttons, dots, swipes and autoplay."
+			},
+			{
+				"name": "loop",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Wrap from the last slide to the first and back (the buttons never disable). Off holds at both ends."
+			},
+			{
+				"name": "autoplay",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Rotate by itself. A start/stop button appears. Off under `prefers-reduced-motion`."
+			},
+			{
+				"name": "interval",
+				"type": "number",
+				"required": false,
+				"default": "5000",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Milliseconds each slide stays when `autoplay` runs."
+			},
+			{
+				"name": "dots",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a dot per slide to jump to it."
+			},
+			{
+				"name": "arrows",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the previous and next buttons."
+			},
+			{
+				"name": "ratio",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fix the slide height with an aspect ratio (width over height). Without it the slides are as tall as their content."
+			},
+			{
+				"name": "prevLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Previous slide'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "nextLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Next slide'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "pauseLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Stop automatic slide show'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "playLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Start automatic slide show'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "slideLabel",
+				"type": "(i: number, n: number) => string",
+				"required": false,
+				"default": "(i: number, n: number) => `${i + 1} of ${n}`",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The accessible name of slide `i` of `n` (0-based)."
+			},
+			{
+				"name": "onchange",
+				"type": "(index: number) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new index when the user (or autoplay) moves to another slide."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Carousel.svelte"
+	},
+	{
 		"name": "DataTable",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
@@ -10105,6 +10281,114 @@
 		"source": "src/lib/components/DescriptionTerm.svelte"
 	},
 	{
+		"name": "Gallery",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A responsive grid of thumbnail buttons that opens a Lightbox at the picture you pick, with optional captions; closing the viewer returns focus to the thumbnail.",
+		"notes": "A grid of thumbnails that open a Lightbox at the picture you pick. Each thumbnail is a button named by its picture's `alt` (else its caption, else \"Image 3\"); closing the viewer puts focus back on the thumbnail that opened it. The viewer's index is the grid's too, so paging in the viewer and closing leaves `index` on the last picture seen.",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "GalleryItem[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The items to render."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the list of thumbnails, for example \"Trip photos\"."
+			},
+			{
+				"name": "columns",
+				"type": "string",
+				"required": false,
+				"default": "'10rem'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The smallest thumbnail width, any CSS length. Thumbnails share the row equally."
+			},
+			{
+				"name": "ratio",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Thumbnail aspect ratio (width over height). Pictures are cropped to fill it."
+			},
+			{
+				"name": "captions",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show each caption under its thumbnail."
+			},
+			{
+				"name": "loop",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Passed to the viewer: wrap from the last picture to the first."
+			},
+			{
+				"name": "zoomable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Passed to the viewer: allow zooming."
+			},
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the viewer is open. Bindable."
+			},
+			{
+				"name": "index",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The picture the viewer shows or last showed. Bindable."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Gallery.svelte"
+	},
+	{
 		"name": "Image",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
@@ -10342,6 +10626,143 @@
 		"source": "src/lib/components/ImageCompare.svelte"
 	},
 	{
+		"name": "ImageCropper",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A client-side image cropper: drag the box or its handles, pick an aspect ratio, nudge and resize from the keyboard, and receive the cropped canvas and Blob through a callback. Nothing leaves the page.",
+		"notes": "Crops an image in the browser: drag the box to move it, drag a handle to resize it, pick an aspect ratio, or use the keyboard (the box is a focus stop: arrow keys move it, Shift with an arrow resizes it, `+` and `-` grow and shrink it). The result comes out as a canvas and a Blob through `oncrop`; nothing leaves the page. Cropping reads the image's pixels, so a picture from another origin needs CORS (`crossorigin=\"anonymous\"` here and the right headers there), otherwise `crop()` fails and the cropper says so. Same-origin, `data:` and `blob:` URLs always work.",
+		"extends": [],
+		"props": [
+			{
+				"name": "src",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The image to crop: a URL, a `data:` URL or a `blob:` URL."
+			},
+			{
+				"name": "alt",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text alternative of the picture. The crop box has its own name (`label`)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Crop area'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the crop box."
+			},
+			{
+				"name": "aspect",
+				"type": "number | undefined",
+				"required": false,
+				"default": "undefined",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The box's aspect ratio (width over height); `undefined` is free-form. Bindable; the presets set it."
+			},
+			{
+				"name": "aspects",
+				"type": "AspectPreset[]",
+				"required": false,
+				"default": "DEFAULT_ASPECTS",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The ratios offered above the picture. An empty list hides them (set `aspect` yourself)."
+			},
+			{
+				"name": "value",
+				"type": "CropRect | undefined",
+				"required": false,
+				"default": "undefined",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The crop box in source-image pixels (not rounded). Bindable. Starts centred once the image loads; set it to start elsewhere."
+			},
+			{
+				"name": "minSize",
+				"type": "number",
+				"required": false,
+				"default": "16",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The smallest box side, in source pixels."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"default": "'image/png'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The Blob's MIME type: `image/png` (default), `image/jpeg` or `image/webp`."
+			},
+			{
+				"name": "quality",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Encoder quality, 0 to 1, for `image/jpeg` and `image/webp`."
+			},
+			{
+				"name": "crossorigin",
+				"type": "'anonymous' | 'use-credentials'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`anonymous` or `use-credentials`, for a cross-origin image served with CORS headers."
+			},
+			{
+				"name": "actions",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the Crop and Reset buttons. Off for a design that calls `crop()` itself."
+			},
+			{
+				"name": "oncrop",
+				"type": "(result: CropResult) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the cropped canvas and Blob when the Crop button is pressed or `crop()` is called."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/ImageCropper.svelte"
+	},
+	{
 		"name": "ItemList",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
@@ -10492,6 +10913,282 @@
 			}
 		],
 		"source": "src/lib/components/ItemList.svelte"
+	},
+	{
+		"name": "Lightbox",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A full-screen picture viewer on a native modal dialog: arrow keys, swipe and buttons to move between pictures, wheel, pinch, double-click and +/- to zoom, drag or arrow keys to pan, captions announced as they change, Escape or swipe down to close, and focus returned to what opened it.",
+		"notes": "A full-screen picture viewer on a native modal `<dialog>`: the page behind is inert, focus stays inside and returns to whatever opened it, and Escape (or the close button, or a swipe down) closes it. Arrow keys, a swipe or the buttons move between pictures; the mouse wheel, a pinch, double-click, the zoom buttons and `+`, `-` and `0` zoom, and a zoomed picture is dragged or moved with the arrow keys. The picture, its position and the caption are announced as it changes. Nothing is rendered or loaded while it is closed.",
+		"extends": [
+			"HTMLDialogAttributes"
+		],
+		"props": [
+			{
+				"name": "items",
+				"type": "LightboxItem[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The pictures. One picture hides the counter and the previous and next buttons."
+			},
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the viewer is open. Bindable."
+			},
+			{
+				"name": "index",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The shown picture (0-based). Bindable; follows arrow keys, swipes and the buttons."
+			},
+			{
+				"name": "loop",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Wrap around from the last picture to the first and back."
+			},
+			{
+				"name": "zoomable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allow zooming and panning. Off hides the zoom buttons and ignores the wheel, pinch and double-click."
+			},
+			{
+				"name": "maxZoom",
+				"type": "number",
+				"required": false,
+				"default": "4",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The largest zoom, as a multiple of the fitted size."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Image viewer'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the dialog."
+			},
+			{
+				"name": "prevLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Previous image'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "nextLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Next image'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "closeLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Close viewer'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "onclose",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called after the viewer has closed (Escape, the close button, a swipe down or the owner setting `open = false`)."
+			},
+			{
+				"name": "onchange",
+				"type": "(index: number) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new index when the user moves to another picture."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Lightbox.svelte"
+	},
+	{
+		"name": "MediaPlayer",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A styled audio or video player with accessible custom controls (play, seek, time, mute and volume, captions, fullscreen) that falls back to the native controls on the server, before it mounts, or when asked.",
+		"notes": "A styled audio or video player with its own controls: play and pause, a seek slider, the elapsed time, mute and a volume slider, a captions toggle (or a menu with several tracks) and, for video, fullscreen. The sliders are native range inputs, so arrow keys, Page Up and Page Down and Home and End work and screen readers read \"1:05 of 3:20\". The server render, and the browser until the component has mounted, show the media element's own native controls; `native` keeps them for good, so a page without JavaScript still plays.",
+		"extends": [],
+		"props": [
+			{
+				"name": "src",
+				"type": "string | MediaSource[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "One URL, or several formats of the same media (the browser plays the first it supports)."
+			},
+			{
+				"name": "kind",
+				"type": "'video' | 'audio'",
+				"required": false,
+				"default": "'video'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`video` shows the picture above the controls; `audio` is the controls bar alone."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the player and its media, for example \"Product tour\"."
+			},
+			{
+				"name": "tracks",
+				"type": "MediaTrack[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Caption or subtitle tracks (WebVTT). They are offered by the captions button."
+			},
+			{
+				"name": "poster",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The image shown before a video plays."
+			},
+			{
+				"name": "loop",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "muted",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "autoplay",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Start playing when ready. Browsers allow this only for a muted player."
+			},
+			{
+				"name": "preload",
+				"type": "'none' | 'metadata' | 'auto'",
+				"required": false,
+				"default": "'metadata'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "native",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keep the browser's own controls and show none of ours."
+			},
+			{
+				"name": "ratio",
+				"type": "number",
+				"required": false,
+				"default": "16 / 9",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The video frame's aspect ratio (width over height). Unused for `audio`."
+			},
+			{
+				"name": "crossorigin",
+				"type": "'anonymous' | 'use-credentials'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`anonymous` or `use-credentials`, for media (or caption files) on another origin."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/MediaPlayer.svelte"
 	},
 	{
 		"name": "RelativeTime",

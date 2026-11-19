@@ -19,6 +19,10 @@ import FormSpreadHarness from './FormSpreadHarness.svelte';
 import TableHarness from './TableHarness.svelte';
 import ListHarness from './ListHarness.svelte';
 import ScrollerHarness from './ScrollerHarness.svelte';
+import LightboxHarness from './LightboxHarness.svelte';
+import CarouselHarness from './CarouselHarness.svelte';
+import MediaPlayerHarness from './MediaPlayerHarness.svelte';
+import { pic, quadrants } from './media-fixtures';
 import StatHarness from './StatHarness.svelte';
 import ProseHarness from './ProseHarness.svelte';
 import BottomNavFrameHarness from './BottomNavFrameHarness.svelte';
@@ -368,6 +372,18 @@ export const builders: Record<string, Builder> = {
 			orientation: c.orientation, checkerboard: c.checkerboard, toolbar: c.toolbar, fit: c.fit, mode: c.mode, ratio: opt(c.ratio), ...c.rest
 		}), 'position', 50)
 	},
+	Lightbox: { component: LightboxHarness, props: (c) => clean({ count: c.count, captions: c.captions, open: c.open, index: c.start, loop: c.loop, zoomable: c.zoomable, ...c.rest }), settle: 40 },
+	Gallery: { component: K.Gallery, props: (c) => bind(clean({ items: Array.from({ length: c.count as number }, (_, i) => ({ src: pic(i + 1), alt: `Picture ${i + 1}`, caption: c.captions ? `Caption ${i + 1}` : undefined })), label: 'Trip photos', captions: c.captions, ratio: c.ratio, loop: c.loop, zoomable: c.zoomable, columns: opt(c.columns), ...c.rest }), 'open', false), settle: 40 },
+	Carousel: { component: CarouselHarness, props: (c) => clean({ count: c.count, dots: c.dots, arrows: c.arrows, loop: c.loop, autoplay: c.autoplay, linked: c.linked, ratio: opt(c.ratio), interval: c.interval, ...c.rest }), settle: 40 },
+	ImageCropper: {
+		component: K.ImageCropper,
+		props: (c) => bind(bind(clean({
+			src: c.source === 'broken' ? '/__missing__.png' : quadrants(), alt: 'Sample', aspects: c.aspects === 'none' ? [] : undefined, actions: c.actions,
+			minSize: c.minSize, type: c.type, oncrop: (r: K.CropResult) => hs.event('crop', [{ w: r.canvas.width, h: r.canvas.height, rect: r.rect, type: r.blob?.type, size: r.blob?.size, px: Array.from(r.canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data) }]), ...c.rest
+		}), 'value', undefined), 'aspect', opt(c.aspect)),
+		settle: 60
+	},
+	MediaPlayer: { component: MediaPlayerHarness, props: (c) => clean({ kind: c.kind, tracks: c.tracks, sources: c.sources, poster: c.poster, loop: c.loop, muted: c.muted, native: c.native, ...c.rest }), settle: 60 },
 	FloatingPanel: { component: FloatingPanelHarness, props: (c) => clean({ anchor: c.anchor, stack: c.stack, autohide: c.autohide, title: c.title, withActions: c.withActions, toggle: c.toggle, open: c.open, padding: c.padding, count: c.count, edge: c.edge, position: c.position, ...c.rest }) },
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
 	// standalone item: `lead` is a string, a snippet, an empty string or absent (combo keys are not in specs.ts on purpose)
