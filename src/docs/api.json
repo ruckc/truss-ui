@@ -9809,6 +9809,16 @@
 				"doc": "Height in px of anything fixed over the top of the scroller (a sticky header): a heading counts as reached this far below the top."
 			},
 			{
+				"name": "activeZone",
+				"type": "number",
+				"required": false,
+				"default": "0.25",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How far down the visible area (a fraction of its height, below `offset`) a heading may sit and still count as the one being read: the section whose heading has entered the top quarter is current, not the one before it. 0 means only once it reaches the top."
+			},
+			{
 				"name": "active",
 				"type": "string",
 				"required": false,
