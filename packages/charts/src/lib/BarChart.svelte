@@ -16,7 +16,7 @@
 		showValues = false,
 		reference,
 		details,
-		yFormat = fmtValue
+		yFormat: yFormatProp
 	}: {
 		categories: string[];
 		/** Up to 8 series (fixed-order palette). Negative values are allowed everywhere, including stacked bars. */
@@ -39,10 +39,14 @@
 		reference?: Ref | Ref[];
 		/** Extra text per category (same order as `categories`), shown under the category name in the tooltip and as a Details column in the table view. */
 		details?: string[];
+		/** Formats values for the value-axis ticks, labels, tooltip and table. Default: compact ticks (1.2K), plain numbers elsewhere. */
 		yFormat?: (n: number) => string;
 	} = $props();
 
 	type Ref = { value: number; label?: string };
+	const yFormat = $derived(yFormatProp ?? fmtValue);
+	const yTick = $derived(yFormatProp ?? fmtAxis);
+
 	let hidden = $state<string[]>([]);
 	type Tip = { x: number; y: number; cat: string; name: string; value: number; color: string; share?: number; detail?: string };
 	let tip = $state<Tip | null>(null);
@@ -146,10 +150,10 @@
 			{#each scale.ticks as t}
 				{#if horizontal}
 					<line class="grid" x1={V(t)} x2={V(t)} y1={m.top} y2={plotH - m.bottom} data-zero={t === 0} />
-					<text class="tick" x={V(t)} y={plotH - 8} text-anchor="middle">{percent ? `${t}%` : fmtAxis(t)}</text>
+					<text class="tick" x={V(t)} y={plotH - 8} text-anchor="middle">{percent ? `${t}%` : yTick(t)}</text>
 				{:else}
 					<line class="grid" x1={m.left} x2={w - m.right} y1={V(t)} y2={V(t)} data-zero={t === 0} />
-					<text class="tick" x={m.left - 8} y={V(t)} text-anchor="end" dominant-baseline="middle">{percent ? `${t}%` : fmtAxis(t)}</text>
+					<text class="tick" x={m.left - 8} y={V(t)} text-anchor="end" dominant-baseline="middle">{percent ? `${t}%` : yTick(t)}</text>
 				{/if}
 			{/each}
 

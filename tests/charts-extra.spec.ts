@@ -102,6 +102,53 @@ if (wanted('ScatterChart'))
 			expect(Math.max(...rs)).toBeCloseTo(12, 1);
 		});
 
+		test.describe('log scales and tick formats', () => {
+			const combo = { points: 1, groups: 0, size: false, labels: false, axisLabels: false, title: false };
+			const pts = [{ x: 0.1, y: 0.2 }, { x: 10, y: 15 }, { x: 1000, y: 3000 }, { x: -4, y: 7 }, { x: 5, y: 0 }, { x: 50, y: 800 }];
+			const mountS = (h: Harness, props: Record<string, unknown>, fns?: Record<string, string>) => h.mount('ScatterChart', combo, { props: { points: pts, ...props }, fns });
+			const ticks = (h: Harness) => h.stage.locator('svg text.tick').allTextContents();
+
+			test('linear is the default and keeps the compact tick text', async ({ h }) => {
+				await mountS(h, {});
+				await expect(h.stage.locator('circle.pt')).toHaveCount(6);
+				expect(await ticks(h)).toContain('1K');
+			});
+			test('yScale log: ticks at powers of 10, non-positive y dropped everywhere', async ({ h }) => {
+				await mountS(h, { yScale: 'log' });
+				const t = await ticks(h);
+				for (const p of ['1', '10', '100', '1K']) expect(t).toContain(p);
+				await expect(h.stage.locator('circle.pt')).toHaveCount(5);
+				const ys = await h.stage.locator('circle.pt').evaluateAll((els) => els.map((e) => +e.getAttribute('cy')!));
+				expect(ys.every(Number.isFinite)).toBe(true);
+				await h.stage.getByRole('button', { name: 'Table' }).click();
+				await expect(h.stage.locator('tbody tr')).toHaveCount(5);
+			});
+			test('xScale log drops x <= 0; both log together', async ({ h }) => {
+				await mountS(h, { xScale: 'log' });
+				await expect(h.stage.locator('circle.pt')).toHaveCount(5);
+				await mountS(h, { xScale: 'log', yScale: 'log' });
+				await expect(h.stage.locator('circle.pt')).toHaveCount(4);
+				await h.stage.locator('svg[role=group]').focus();
+				await h.stage.locator('svg[role=group]').press('ArrowRight');
+				await expect(h.stage.locator('.tip')).toBeVisible();
+				await mountS(h, { xScale: 'log', yScale: 'log', points: [{ x: -1, y: -1 }] });
+				await expect(h.stage.locator('circle.pt')).toHaveCount(0);
+				expect((await ticks(h)).length).toBeGreaterThan(1);
+			});
+			test('xFormat and yFormat apply to axis ticks, tooltip and table', async ({ h }) => {
+				await mountS(h, { yScale: 'log' }, { yFormat: '() => (v) => `${v} h`', xFormat: '() => (v) => `d${v}`' });
+				const t = await ticks(h);
+				expect(t).toContain('10 h');
+				expect(t.some((s) => /^d\d/.test(s))).toBe(true);
+				expect(t).not.toContain('1K');
+				await h.stage.locator('svg[role=group]').focus();
+				await h.stage.locator('svg[role=group]').press('ArrowRight');
+				await expect(h.stage.locator('.tip')).toContainText(' h');
+				await h.stage.getByRole('button', { name: 'Table' }).click();
+				await expect(h.stage.locator('tbody tr td').nth(2)).toContainText(' h');
+			});
+		});
+
 		test('hover shows a tooltip', async ({ h }) => {
 			await h.mount('ScatterChart', { points: 12, groups: 3, size: true, labels: true, axisLabels: true, title: false });
 			const c = (await h.stage.locator('circle.pt').first().boundingBox())!;
