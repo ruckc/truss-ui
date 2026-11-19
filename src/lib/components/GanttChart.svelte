@@ -170,11 +170,18 @@
 		const top = r.index * rowHeight;
 		const room = viewH - HEAD - sbH;
 		const sc = tl.scrollTop;
-		if (top < sc) tl.scrollTop = top;
-		else if (top + rowHeight > sc + room) tl.scrollTop = top + rowHeight - room;
+		const to = top < sc ? top : top + rowHeight > sc + room ? top + rowHeight - room : sc;
+		// move both scrollers now, not through their (later) scroll events: a stale event from one would copy its old position over the other and undo the jump
+		tl.scrollTop = tbl.scrollTop = to;
 		scrollTop = tl.scrollTop;
-		await tick();
-		tbl.querySelector<HTMLElement>(`[data-row="${CSS.escape(r.id)}"]`)?.focus({ preventScroll: true });
+		// the window renders the row on the next flush; focus it, and look again after a frame if the flush had not landed
+		for (let tries = 0; tries < 2; tries++) {
+			await tick();
+			const el = tbl.querySelector<HTMLElement>(`[data-row="${CSS.escape(r.id)}"]`);
+			el?.focus({ preventScroll: true });
+			if (document.activeElement === el) return;
+			await new Promise((res) => requestAnimationFrame(res));
+		}
 	}
 
 	function toggle(id: string) {
@@ -203,6 +210,7 @@
 		else if (k === 'ArrowUp') void focusRow(i - 1);
 		else if (k === 'Home') void focusRow(0);
 		else if (k === 'End') void focusRow(rows.length - 1);
+		else if (k === 'PageDown' || k === 'PageUp') void focusRow(i + (k === 'PageDown' ? 1 : -1) * Math.max(1, Math.floor((viewH - HEAD - sbH) / rowHeight) - 1));
 		else if (k === 'ArrowRight') { if (r.summary && !r.expanded) toggle(r.id); else if (r.expanded) void focusRow(i + 1); else return; }
 		else if (k === 'ArrowLeft') {
 			if (r.expanded) toggle(r.id);
