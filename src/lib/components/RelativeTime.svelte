@@ -7,6 +7,7 @@
 		now,
 		locale,
 		numeric = 'auto',
+		format = 'long',
 		live = false,
 		class: klass = '',
 		...rest
@@ -22,6 +23,8 @@
 		locale?: string | string[];
 		/** `auto` (default) says "yesterday"; `always` says "1 day ago". */
 		numeric?: 'auto' | 'always';
+		/** `long` (default) is "3 days ago"; `narrow` is the compact largest unit ("now", "5m", "3h", "2d", "3w", "2mo", "1y"). The title still shows the absolute time. */
+		format?: 'long' | 'narrow';
 		/** Re-render on a timer sized to the unit (every second, 30 seconds, minute, then hour) and stop on unmount. With `now`, the clock takes over from it after mount. */
 		live?: boolean;
 	} = $props();
@@ -35,14 +38,14 @@
 	});
 	$effect(() => {
 		if (!live || clock === undefined) return;
-		const id = setTimeout(() => (clock = Date.now()), relativeRefresh(value, clock));
+		const id = setTimeout(() => (clock = Date.now()), relativeRefresh(value, clock, format));
 		return () => clearTimeout(id);
 	});
 
 	const ref = $derived(clock ?? now);
 	const t = $derived(timeOf(value));
 	const valid = $derived(!Number.isNaN(t));
-	const text = $derived(!valid ? '' : ref === undefined ? absoluteTime(value, locale, true) : relativeTime(value, { now: ref, locale, numeric }));
+	const text = $derived(!valid ? '' : ref === undefined ? absoluteTime(value, locale, true) : relativeTime(value, { now: ref, locale, numeric, style: format }));
 	const title = $derived(!valid ? undefined : absoluteTime(value, locale, !mounted));
 	const iso = $derived(valid ? new Date(t).toISOString() : undefined);
 </script>

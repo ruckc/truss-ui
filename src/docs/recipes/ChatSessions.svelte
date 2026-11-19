@@ -3,10 +3,15 @@
 	import { Button } from '@ruckc/truss-ui';
 
 	let sessions = $state<ChatSession[]>([
-		{ id: 'a', title: 'Fix the sign-in bug', meta: '2 hours ago' },
-		{ id: 'b', title: 'Plan the release', meta: 'Yesterday' },
+		{ id: 'a', title: 'Fix the sign-in bug', meta: 'Reviewing the stack trace', time: 0 },
+		{ id: 'b', title: 'Plan the release', meta: 'Yesterday', time: 0 },
 		{ id: 'c', title: 'Old experiment', archived: true }
 	]);
+	// Relative to the browser clock, so set after mount (the server renders the stable absolute time).
+	$effect(() => {
+		sessions[0].time = Date.now() - 2 * 3_600_000;
+		sessions[1].time = Date.now() - 26 * 3_600_000;
+	});
 	let selected = $state<string | undefined>('a');
 	let showArchived = $state(false);
 	const current = $derived(sessions.find((s) => s.id === selected));
@@ -24,9 +29,10 @@
 
 <h2>Recipe: conversation list</h2>
 <p>
-	<code>ChatSessions</code> lists <code>{'{'} id, title, archived?, meta? {'}'}</code> items. Picking one sets the bindable <code>selected</code> (marked with <code>aria-current</code>) and calls <code>onselect</code>.
+	<code>ChatSessions</code> lists <code>{'{'} id, title, archived?, meta?, time? {'}'}</code> items. Picking one sets the bindable <code>selected</code> (marked with <code>aria-current</code>) and calls <code>onselect</code>.
 	Double-click, <kbd>F2</kbd> or the row's menu starts an inline rename: <kbd>Enter</kbd> or leaving the field commits the trimmed title through <code>onrename</code>, <kbd>Escape</kbd> cancels, and a blank or unchanged title is dropped.
 	The menu also archives or unarchives (<code>onarchive</code>). Archived conversations are hidden until the bindable <code>showArchived</code> is on; the <em>Show archived</em> switch appears only when something is archived.
+	<code>meta</code> is a muted second line; <code>time</code> (a <code>Date</code>, epoch ms or ISO string) is a right-aligned, live, narrow <code>RelativeTime</code> ("5m", "3h", "2d") on the title line, whose title attribute holds the absolute time.
 	The list never changes <code>sessions</code> itself: update your data in the callbacks. <code>ChatTitle</code> is the title row for the open conversation, with the same inline rename and an <code>actions</code> slot.
 	The exported <code>rename(id)</code> methods start editing from your own shortcut. All texts can be replaced (<code>label</code>, <code>archivedLabel</code>, <code>renameLabel</code>, <code>archiveLabel</code>, <code>empty</code>, ...).
 </p>

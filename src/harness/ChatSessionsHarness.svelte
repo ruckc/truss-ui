@@ -3,14 +3,14 @@
 	import { untrack } from 'svelte';
 	import { fn } from './kit';
 
-	let { archived = true, empty = false, titleRow = true }: { archived?: boolean; empty?: boolean; titleRow?: boolean } = $props();
+	let { archived = true, empty = false, titleRow = true, timed = false }: { archived?: boolean; empty?: boolean; titleRow?: boolean; timed?: boolean } = $props();
 
 	let sessions = $state<ChatSession[]>(untrack(() =>
 		empty
 			? []
 			: [
-					{ id: 'a', title: 'Fix the login bug', meta: '2 hours ago' },
-					{ id: 'b', title: 'Plan the release' },
+					{ id: 'a', title: 'Fix the login bug', meta: '2 hours ago', ...(timed ? { time: Date.now() - 5 * 60_000 } : {}) },
+					{ id: 'b', title: 'Plan the release', ...(timed ? { time: Date.now() - 59_500 } : {}) },
 					...(archived ? [{ id: 'c', title: 'Old experiment', archived: true }] : [])
 				]
 	));
