@@ -15,6 +15,8 @@ import ContainedChromeHarness from './ContainedChromeHarness.svelte';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
 import DescriptionListHarness from './DescriptionListHarness.svelte';
 import StepperHarness from './StepperHarness.svelte';
+import TocHarness from './TocHarness.svelte';
+import WizardHarness from './WizardHarness.svelte';
 import FormSpreadHarness from './FormSpreadHarness.svelte';
 import TableHarness from './TableHarness.svelte';
 import ListHarness from './ListHarness.svelte';
@@ -561,6 +563,10 @@ export const builders: Record<string, Builder> = {
 	ProgressBar: { component: K.ProgressBar, props: (c) => clean({ value: opt(c.value), indeterminate: c.indeterminate || undefined, intent: c.intent, label: c.label ? 'Uploading' : undefined, showValue: c.showValue, size: c.size }) },
 	Skeleton: { component: K.Skeleton, props: (c) => clean({ variant: c.variant, lines: c.lines, rows: opt(c.rows as any), cols: opt(c.cols as any), label: c.label as any, width: c.width ? 120 : undefined, height: c.height ? 24 : undefined }) },
 	EmptyState: { component: K.EmptyState, props: (c) => clean({ title: 'Nothing here', icon: c.iconKind ? iconSrc(true, c.iconKind, 'search') : opt(c.icon), intent: c.intent, description: c.description ? 'Try something else.' : undefined, actions: c.actions ? html('<button type="button">Create</button>') : undefined }) },
+	TableOfContents: { component: TocHarness, props: (c) => bind(clean({ explicit: c.explicit, pageScroll: c.pageScroll, scroller: opt(c.scroller as any), container: opt(c.container as any), offset: c.offset, title: c.title ? 'Contents' : undefined, minItems: opt(c.minItems as any) }), 'active', undefined), settle: 60 },
+	Wizard: { component: WizardHarness, props: (c) => bind(clean({ orientation: c.orientation, cancel: c.cancel, initial: c.initial ? { name: 'Ada' } : undefined }), 'current', 0), settle: 60 },
+	PinInput: { component: K.PinInput, props: (c) => bind(clean({ length: c.length, type: c.type, mask: c.mask, label: c.label ? 'Verification code' : undefined, hint: c.hint ? 'Sent by SMS' : undefined, error: c.error ? 'Wrong code' : undefined, disabled: c.disabled, name: c.name ? 'code' : undefined, size: c.size, onchange: fn('change'), oncomplete: fn('complete') }), 'value', c.value) },
+	Rating: { component: K.Rating, props: (c) => bind(clean({ half: c.half, readonly: c.readonly, disabled: c.disabled, size: c.size, max: c.max, clearable: c.clearable, label: c.label ? 'Quality' : undefined, name: c.name ? 'stars' : undefined, onchange: fn('change') }), 'value', c.value) },
 	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
 	SchemaForm: { component: SchemaFormHarness, props: () => ({ schema: { type: 'object', properties: {} } }), settle: 80 },
 	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, size: c.size }), settle: 80 },

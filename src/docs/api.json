@@ -3011,6 +3011,160 @@
 		"source": "src/lib/components/MultiSelect.svelte"
 	},
 	{
+		"name": "PinInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A one-time-code / PIN field of split boxes: typing advances, Backspace steps back, arrows move, a paste or an SMS autofill (autocomplete=\"one-time-code\") spreads over the boxes; numeric, alphanumeric or any characters, optional masking, oncomplete, and a plain string value.",
+		"notes": "A one-time-code / PIN field: one box per character, in a `role=\"group\"`. Typing fills a box and moves on, Backspace clears it and steps back, the arrow keys, Home and End move between boxes, and a paste (or the one-time code your phone offers from an SMS, which arrives in the focused box) spreads over the boxes. Characters the `type` does not accept are dropped. The value is a plain string of up to `length` characters; `oncomplete` fires once every box is filled. Every box has `autocomplete=\"one-time-code\"` and, for `numeric`, a numeric keyboard (`inputmode`). With `mask` the characters are hidden like a password. With `name` a hidden input carries the value into a native form. The server render shows the value in its boxes.",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The characters entered so far (at most `length`). Bindable."
+			},
+			{
+				"name": "length",
+				"type": "number",
+				"required": false,
+				"default": "6",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Number of boxes."
+			},
+			{
+				"name": "type",
+				"type": "PinType",
+				"required": false,
+				"default": "'numeric'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accepted characters: digits, letters and digits, or anything but whitespace."
+			},
+			{
+				"name": "mask",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hide the characters (`type=\"password\"` boxes)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label, also the name of the group. Without it the group is named \"Code\"."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`). Their messages show as the error text; `error` wins when both are set."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "autofocus",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Focus the first empty box when the component mounts."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a hidden input that submits the value with a native form."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "oncomplete",
+				"type": "(value: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the full code as soon as every box is filled."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new value after the user edits it."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/PinInput.svelte"
+	},
+	{
 		"name": "RadioGroup",
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
@@ -3133,6 +3287,125 @@
 			}
 		],
 		"source": "src/lib/components/RadioGroup.svelte"
+	},
+	{
+		"name": "Rating",
+		"package": "@ruckc/truss-ui",
+		"category": "Choice",
+		"summary": "A star rating as a slider (arrow keys, Home/End, Page Up/Down) with optional half steps, pointer preview, clearing, a readonly role=\"img\" mode that draws fractional averages, and a hidden input for native forms.",
+		"notes": "A star rating. Interactive, it is one `role=\"slider\"` (0 to `max`, in steps of 1 or, with `half`, 0.5) so a screen reader announces \"3.5 of 5\": Left / Right / Up / Down change it by a step, Page Up / Page Down by a whole star, Home clears it and End gives the most. Click or tap a star (its left half with `half`) to choose; clicking the current value again clears it (`clearable`). The pointer previews the value while it hovers. `readonly` renders a non-interactive `role=\"img\"` that shows any fractional value exactly (an average of 4.3); `disabled` dims it and takes it out of the tab order. A right-to-left page mirrors the stars. With `name` a hidden input carries the value into a native form. The server render is complete, with no pointer state.",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The rating, `0` for none. Bindable; snapped to a step on change."
+			},
+			{
+				"name": "max",
+				"type": "number",
+				"required": false,
+				"default": "5",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Number of stars."
+			},
+			{
+				"name": "half",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Allow half stars."
+			},
+			{
+				"name": "readonly",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Display only: not focusable, any fractional value is drawn as is."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "clearable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Clicking the current value sets it back to 0."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Rating'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a hidden input that submits the value with a native form."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: number) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new value after the user changes it."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Rating.svelte"
 	},
 	{
 		"name": "Select",
@@ -7276,6 +7549,112 @@
 		"source": "src/lib/components/Stepper.svelte"
 	},
 	{
+		"name": "TableOfContents",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "An \"On this page\" list of links to headings (given, or collected from the page) with scroll-spy: an IntersectionObserver marks the heading being read with aria-current=\"location\", works inside a scrolling container such as the Shell main area, and scrolls smoothly (instantly with reduced motion).",
+		"notes": "An \"On this page\" list of links to headings, with scroll-spy: the link of the heading you are reading has `aria-current=\"location\"`. Give `items`, or leave them out and the headings matching `selector` inside `container` are collected when the page mounts (a heading without an id gets one from its text), so the server render is empty and the list appears on hydration. Spying uses an `IntersectionObserver` on the headings (plus the scroller's scroll, which catches the end of the page, where a short last section never reaches the top) and works in the page's own scroller, such as `Shell`'s main area: it finds the nearest scrolling ancestor of the headings, or take `scroller`. A link scrolls to its heading smoothly (instantly with reduced motion) and keeps a plain `#id` href for open-in-new-tab and no-JS. Make it sticky with `class`.",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "readonly TocItem[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The entries to list. Without it the headings matching `selector` are used."
+			},
+			{
+				"name": "selector",
+				"type": "string",
+				"required": false,
+				"default": "'h2, h3'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSS selector of the headings to collect when `items` is not given."
+			},
+			{
+				"name": "container",
+				"type": "string | HTMLElement",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where to look for them: a CSS selector or an element (default: the whole document)."
+			},
+			{
+				"name": "scroller",
+				"type": "string | HTMLElement",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The scrolling element the headings are in: a CSS selector or an element (default: their nearest scrolling ancestor, else the page)."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"default": "'On this page'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Heading of the list, and its accessible name."
+			},
+			{
+				"name": "offset",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height in px of anything fixed over the top of the scroller (a sticky header): a heading counts as reached this far below the top."
+			},
+			{
+				"name": "active",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The id of the heading being read. Bindable."
+			},
+			{
+				"name": "minItems",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the list only with at least this many entries."
+			},
+			{
+				"name": "onselect",
+				"type": "(id: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the id after the user follows a link."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/TableOfContents.svelte"
+	},
+	{
 		"name": "Tabs",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
@@ -7681,6 +8060,161 @@
 			}
 		],
 		"source": "src/lib/components/Tree.svelte"
+	},
+	{
+		"name": "Wizard",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "A multi-step form on the page built on the FormDialog field model: fields split over steps with a Stepper, per-step validation on Next (required, sync/async validate, visible/disabled), Back, a final submit that re-checks every step, an async onsubmit with inline errors, and a result type inferred from the fields.",
+		"notes": "A multi-step form on the page (not a dialog): the same field model as `FormDialog` (`fields` with `required`, `validate`, `visible`, `disabled`, `default`; the kinds `text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`, `tags` and `custom`), split over `steps` (each lists the field names it holds; a field in no step is on the last). A `Stepper` shows the progress and lets you jump back to a finished step. Next validates only the current step's visible, enabled fields and stays put, focusing the first invalid one, until they pass; Back never validates. The last step's button submits: it validates every step (returning to the first one with an error) and then calls `onsubmit(values)`, which may be async (the form stays busy) and may return `{ fieldErrors, error }` or throw to show errors inline. Enter in a single-line field is Next; Ctrl/Cmd+Enter does it in a textarea. Steps with an error are marked in the Stepper, and a polite live region summarizes the errors. The first step renders on the server. Each field has `data-field=\"<name>\"` and its control `data-testid=\"<testid>-field-<name>\"`.",
+		"extends": [],
+		"props": [
+			{
+				"name": "fields",
+				"type": "F",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The fields, declared in place (or `as const`) so the value type is inferred."
+			},
+			{
+				"name": "steps",
+				"type": "readonly FormStep[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The pages: a title, an optional description (shown in the Stepper) and the field `name`s on it."
+			},
+			{
+				"name": "initial",
+				"type": "Partial<FormValues<F>>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Starting values by field name, taking the place of a field's `default`."
+			},
+			{
+				"name": "current",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Zero-based shown step. Bindable."
+			},
+			{
+				"name": "onsubmit",
+				"type": "(values: FormValues<F>) => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the validated values from the last step. May be async; return `{ fieldErrors, error }` (or throw) to show errors and stay."
+			},
+			{
+				"name": "oncancel",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Adds a Cancel button that calls this."
+			},
+			{
+				"name": "nextLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Next'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "backLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Back'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "submitLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Submit'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "cancelLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Cancel'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "orientation",
+				"type": "'horizontal' | 'vertical'",
+				"required": false,
+				"default": "'horizontal'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Direction of the step indicator."
+			},
+			{
+				"name": "intent",
+				"type": "'primary' | 'success' | 'danger' | 'neutral'",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "testid",
+				"type": "string",
+				"required": false,
+				"default": "'wizard'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Prefix of the test ids: `<testid>-field-<name>`, `-next`, `-back`, `-submit`, `-cancel`."
+			},
+			{
+				"name": "custom",
+				"type": "Snippet<[FormCustomContext]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders the control of every `type: 'custom'` field: put `id` on the control and spread `attrs` onto it."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Wizard.svelte"
 	},
 	{
 		"name": "Alert",

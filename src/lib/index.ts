@@ -101,6 +101,10 @@ export { default as Sidebar } from './components/Sidebar.svelte';
 export { default as TagInput } from './components/TagInput.svelte';
 export { default as Tree } from './components/Tree.svelte';
 export { default as Stepper } from './components/Stepper.svelte';
+export { default as TableOfContents } from './components/TableOfContents.svelte';
+export { default as Wizard } from './components/Wizard.svelte';
+export { default as PinInput } from './components/PinInput.svelte';
+export { default as Rating } from './components/Rating.svelte';
 export { default as EditableText } from './components/EditableText.svelte';
 export { default as FileUpload } from './components/FileUpload.svelte';
 export { default as Timeline } from './components/Timeline.svelte';
@@ -166,6 +170,9 @@ export type {
 	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, FileField, CustomField, JsonField, JsonEditorContext
 } from './form.js';
 export { defineField, defineFields } from './form.js';
+export type { WizardField } from './wizard.js';
+export type { TocItem } from './toc.js';
+export type { PinType } from './pin.js';
 export { schemaToFields, validateSchema, fieldKeyFor } from './schema.js';
 export type { JsonSchema, SchemaIssue, SchemaFields, SchemaFieldsOptions } from './schema.js';
 export type { FieldIssue } from './field.js';

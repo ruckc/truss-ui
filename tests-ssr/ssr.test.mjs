@@ -1068,3 +1068,55 @@ describe('SchemaForm on the server (#229)', () => {
 		assert.deepEqual(toValue({ name: 'n' }), { name: 'n' });
 	});
 });
+
+describe('TableOfContents, Wizard, PinInput and Rating on the server (#233)', () => {
+	test('TableOfContents renders given items with plain hrefs and nothing when it has to collect them', () => {
+		const items = [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta', level: 2 }];
+		const html = ssr(K.TableOfContents, { items, title: 'Contents' }).body;
+		assert.match(html, /aria-labelledby/);
+		assert.match(html, /href="#a"/);
+		assert.match(html, /--lv: 1/);
+		assert.doesNotMatch(html, /aria-current/);
+		assert.doesNotMatch(ssr(K.TableOfContents, {}).body, /<nav/);
+		assert.doesNotMatch(ssr(K.TableOfContents, { items, minItems: 3 }).body, /<nav/);
+	});
+	test('Wizard renders the first step with its Stepper and a Next button, no Back', () => {
+		const fields = [
+			{ name: 'a', type: 'text', label: 'Alpha', required: true, default: 'x' },
+			{ name: 'b', type: 'select', label: 'Beta', options: [{ value: 'o', label: 'O' }] },
+			{ name: 'c', type: 'switch', label: 'Gamma' }
+		];
+		const steps = [{ title: 'One', fields: ['a'] }, { title: 'Two', fields: ['b', 'c'] }];
+		const html = ssr(K.Wizard, { fields, steps, initial: { a: 'given' }, current: 0 }).body;
+		assert.match(html, /<legend[^>]*>One<\/legend>/);
+		assert.match(html, /Alpha/);
+		assert.match(html, /value="given"/);
+		assert.doesNotMatch(html, /Beta/);
+		assert.match(html, /aria-current="step"/);
+		assert.match(html, /wizard-next/);
+		assert.doesNotMatch(html, /wizard-back/);
+		const last = ssr(K.Wizard, { fields, steps, current: 5 }).body;
+		assert.match(last, /<legend[^>]*>Two<\/legend>/);
+		assert.match(last, /wizard-submit/);
+		assert.match(last, /wizard-back/);
+	});
+	test('PinInput renders every box with the value and the one-time-code attributes', () => {
+		const html = ssr(K.PinInput, { value: '12', length: 4, label: 'Code', name: 'otp', hint: 'help' }).body;
+		assert.equal((html.match(/class="box/g) ?? []).length, 4);
+		assert.match(html, /autocomplete="one-time-code"/);
+		assert.match(html, /value="1"/);
+		assert.match(html, /name="otp"/);
+		assert.match(html, /role="group"/);
+		assert.match(ssr(K.PinInput, {}).body, /aria-label="Code"/);
+	});
+	test('Rating renders a slider, a read-only image, and the hidden input', () => {
+		const html = ssr(K.Rating, { value: 3.5, half: true, name: 'r' }).body;
+		assert.match(html, /role="slider"/);
+		assert.match(html, /aria-valuenow="3.5"/);
+		assert.match(html, /width: 50%/);
+		assert.match(html, /name="r"/);
+		const ro = ssr(K.Rating, { value: 4.3, readonly: true }).body;
+		assert.match(ro, /role="img"/);
+		assert.match(ro, /Rating: 4.3 of 5/);
+	});
+});
