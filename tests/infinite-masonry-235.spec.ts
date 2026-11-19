@@ -182,14 +182,14 @@ test.describe('Masonry', () => {
 	});
 	test('reflows when an item changes height', async ({ h }) => {
 		await h.mount('Masonry', { count: 6, columns: 3 });
-		await expect.poll(async () => (await rects(h))[3].t).toBeGreaterThan(0);
-		const before = (await rects(h)).map((r) => r.t - (0));
+		const tops = (tall: number[]) => h.page.evaluate((hs) => (window as any).__h.lib.masonryMod.placeMasonry(hs, 3, 12).items.map((i: { top: number }) => i.top), heightsOf(6, tall));
+		const placed = async () => { const got = await rects(h); return got.map((r) => r.t - got[0].t); };
+		// items are measured in stages: wait for the whole layout, not for the first change
+		await expect.poll(placed).toEqual(await tops([]));
 		await h.page.evaluate(() => (window as any).__h.call('grow', 0));
 		// item 0 is 100px taller, so item 3 (which sat under item 0) moves to the next shortest column
-		await expect.poll(async () => (await rects(h))[3].t).not.toBe(before[3]);
-		const got = await rects(h);
-		const want = await h.page.evaluate((hs) => (window as any).__h.lib.masonryMod.placeMasonry(hs, 3, 12), heightsOf(6, [0]));
-		got.forEach((r, i) => expect(r.t - got[0].t).toBe(want.items[i].top));
+		await expect.poll(placed).toEqual(await tops([0]));
+		expect(await tops([0])).not.toEqual(await tops([]));
 	});
 	test('the gap token sets the space between columns', async ({ h }) => {
 		await h.mount('Masonry', { count: 4, columns: 2, gap: 5 });

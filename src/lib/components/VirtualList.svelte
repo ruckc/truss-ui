@@ -113,6 +113,8 @@
 	let target: { i: number; align: ScrollAlign } | undefined;
 	let settle: ReturnType<typeof setTimeout> | undefined;
 	function realign() {
+		// every measurement restarts the quiet period, so a slow machine keeps the target until the rows really settle
+		if (target) { clearTimeout(settle); settle = setTimeout(release, 400); }
 		if (target) scrollTop = scroller!.scrollTop = scrollTopFor(offsets, target.i, target.align, scroller!.scrollTop, scroller!.clientHeight || viewport);
 	}
 	const release = () => { target = undefined; clearTimeout(settle); };

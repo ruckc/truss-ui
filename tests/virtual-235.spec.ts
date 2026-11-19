@@ -129,10 +129,12 @@ test.describe('VirtualList', () => {
 		// 500 rows at the 40px estimate would be 20000px: the measured heights (24 to 80) replace it
 		await expect.poll(() => spacer.evaluate((e) => e.getBoundingClientRect().height)).not.toBe(20000);
 		await h.page.evaluate(() => (window as any).__h.call('scrollTo', 300, 'start'));
-		await expect.poll(() => rowTop(h, 300)).toBe(0);
-		// the rows are the heights the harness gave them
-		const hs = await rows(h).evaluateAll((els) => els.map((e) => [Number((e as HTMLElement).dataset.vindex), Math.round(e.getBoundingClientRect().height)]));
-		for (const [i, ht] of hs) expect(ht).toBe(24 + (i % 5) * 14);
+		// the rows are the heights the harness gave them, and row 300 settles at the top once its neighbours are measured
+		await expect(async () => {
+			expect(await rowTop(h, 300)).toBe(0);
+			const hs = await rows(h).evaluateAll((els) => els.map((e) => [Number((e as HTMLElement).dataset.vindex), Math.round(e.getBoundingClientRect().height)]));
+			for (const [i, ht] of hs) expect(ht).toBe(24 + (i % 5) * 14);
+		}).toPass({ timeout: 8000 });
 		// a row that is hidden measures 0 and is ignored
 		await vl(h).locator('[data-vindex="305"]').evaluate((e) => { e.style.display = 'none'; });
 		await h.page.waitForTimeout(100);
