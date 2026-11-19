@@ -88,6 +88,8 @@ export const specs: Record<string, Spec> = {
 	Stack: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'stretch'], as: ['div', 'section'] }, mode: 'pairwise' },
 	Cluster: { options: { gap: [1, 4, 8], align: ['start', 'center', 'end', 'baseline', 'stretch'], justify: ['start', 'center', 'end', 'between'] }, mode: 'pairwise' },
 	Grid: { options: { min: ['8rem', '16rem'], gap: [2, 6], as: ['div', 'section'] }, mode: 'pairwise' },
+	Dashboard: { options: { mode: ['unit', 'slots'], editing: B, state: ['ok', 'loading', 'error', 'empty'], persist: B }, mode: 'pairwise' },
+	Widget: { options: { icon: B, subtitle: B, editing: B, collapsible: B, expandable: B, settings: ['none', 'popover', 'drawer', 'callback'], help: ['none', 'text', 'snippet'], removable: B, actions: B, state: ['ok', 'loading', 'error', 'empty'], narrow: B }, mode: 'pairwise' },
 	GridLayout: { options: { cols: [12, 6], editable: B, handle: B, breakpoints: B, withStatic: B }, mode: 'pairwise' },
 	Band: { options: { background: ['surface', 'container', 'primary'], padding: [6, 10], size: ['md', 'full'] }, mode: 'pairwise' },
 	Hero: { options: { eyebrow: B, lede: B, actions: B, media: B, align: ['start', 'center'], level: [1, 2] }, mode: 'pairwise' },

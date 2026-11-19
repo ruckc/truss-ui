@@ -1068,3 +1068,49 @@ describe('SchemaForm on the server (#229)', () => {
 		assert.deepEqual(toValue({ name: 'n' }), { name: 'n' });
 	});
 });
+
+describe('Dashboard and Widget on the server', () => {
+	const dash = (over) => mk('Dashboard', { mode: 'unit', editing: false, state: 'ok', persist: true, ...over });
+	test('a unit grid renders every widget as a named region in view mode, with no edit controls', () => {
+		const html = dash({});
+		assert.equal((html.match(/<section[^>]*class="w[ "]/g) ?? []).length, 3);
+		assert.match(html, /aria-label="Dashboard"/);
+		assert.match(html, /<h3[^>]*>Active users(<!---->)?<\/h3>/);
+		assert.match(html, /aria-pressed="false"/);
+		assert.doesNotMatch(html, /data-widget-handle/);
+		assert.doesNotMatch(html, /Add widget/);
+		assert.doesNotMatch(html, /tabindex/);
+		assert.match(html, /data-cols="60"/); // the container is unmeasured on the server: 960px of 16px units
+		assert.doesNotMatch(html, /data-phone/);
+	});
+	test('edit mode adds the handles, the add menu, remove and the grid guides', () => {
+		const html = dash({ editing: true });
+		assert.equal((html.match(/data-widget-handle/g) ?? []).length, 3);
+		assert.match(html, /Add widget/);
+		assert.match(html, /aria-label="Remove"/);
+		assert.match(html, /data-guides="drag"/);
+		assert.match(html, /tabindex="0"/);
+	});
+	test('preset slots use their own columns and shapes', () => {
+		const html = dash({ mode: 'slots', editing: true });
+		assert.match(html, /data-guides="edit"/);
+		assert.match(html, /data-cols="2"/); // unmeasured: the smallest breakpoint
+		assert.match(html, /data-w="2" data-h="1"/);
+	});
+	test('body states render on the server', () => {
+		assert.match(dash({ state: 'loading' }), /role="progressbar"[^>]*aria-label="Loading Signups"/);
+		assert.match(dash({ state: 'error' }), /role="alert"/);
+		assert.match(dash({ state: 'empty' }), /No signups yet\./);
+	});
+	test('Widget renders its region, actions and body', () => {
+		const html = mk('Widget', { icon: true, subtitle: true, editing: true, collapsible: true, expandable: true, settings: 'drawer', help: 'text', removable: true, actions: true, state: 'ok', narrow: false });
+		assert.match(html, /<section[^>]*aria-labelledby="[^"]+"/);
+		for (const n of ['Help', 'Settings', 'Fullscreen', 'Collapse', 'Remove', 'Ping']) assert.match(html, new RegExp(`aria-label="${n}"`));
+		assert.match(html, /data-widget-handle/);
+		assert.match(html, /Body/);
+	});
+	test('a collapsed or loading Widget hides or replaces its body', () => {
+		assert.match(ssr(K.Widget, { title: 'T', collapsed: true, collapsible: true }).body, /data-collapsed/);
+		assert.match(mk('Widget', { state: 'loading', icon: false, subtitle: false, editing: false, collapsible: false, expandable: false, settings: 'none', help: 'none', removable: false, actions: false, narrow: false }), /aria-busy="true"/);
+	});
+});
