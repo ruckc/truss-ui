@@ -32,6 +32,8 @@ import DesktopOnlyHarness from './DesktopOnlyHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import FormDialogHarness from './FormDialogHarness.svelte';
 import SchemaFormHarness from './SchemaFormHarness.svelte';
+import ConfirmPopoverHarness from './ConfirmPopoverHarness.svelte';
+import ShowMoreHarness from './ShowMoreHarness.svelte';
 import PaletteLabHarness from './PaletteLabHarness.svelte';
 import PopoverLabHarness from './PopoverLabHarness.svelte';
 import ClipLabHarness from './ClipLabHarness.svelte';
@@ -241,6 +243,12 @@ export const builders: Record<string, Builder> = {
 	// ───────────── text & numbers
 	Input: { component: K.Input, props: (c) => bind(clean({ label: c.label ? 'Name' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Bad value' : undefined, icon: iconSrc(c.icon, c.iconKind, 'search'), right: c.right ? html('<span data-testid="right-slot">R</span>') : undefined, size: c.size, disabled: c.disabled, placeholder: c.placeholder ? 'Type…' : undefined, 'aria-label': c.label ? undefined : 'Field' }), 'value', c.value) },
 	Textarea: { component: K.Textarea, props: (c) => bind(clean({ label: c.label ? 'Notes' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Bad' : undefined, autosize: c.autosize, rows: c.rows, mono: c.mono, minRows: c.minRows === 'none' ? undefined : c.minRows, maxRows: c.maxRows === 'none' ? undefined : c.maxRows, disabled: c.disabled, 'aria-label': c.label ? undefined : 'Notes' }), 'value', c.value) },
+	SearchField: { component: K.SearchField, props: (c) => bind(clean({ label: c.label ? 'Find' : undefined, disabled: c.disabled, landmark: c.landmark, size: c.size, debounce: c.debounce, onsearch: fn('search'), onclear: fn('clear') }), 'value', c.value ?? '') },
+	PasswordInput: { component: K.PasswordInput, props: (c) => bind(bind(clean({ label: 'Password', strength: c.strength, hint: c.hint ? 'At least 8 characters' : undefined, disabled: c.disabled, capsLockHint: c.capsLockHint, size: c.size }), 'value', c.value ?? ''), 'visible', c.visible ?? false) },
+	CopyButton: { component: K.CopyButton, props: (c) => clean({ text: 'hello world', iconOnly: c.iconOnly, toast: c.toast, timeout: c.timeout, variant: c.variant, size: c.size, oncopy: fn('copy') }) },
+	Pagination: { component: K.Pagination, props: (c) => bind(bind(clean({ total: c.total, pageCount: opt(c.pageCount as any), pageSizes: c.sizes ? [10, 25, 50] : undefined, compact: c.compact, size: c.size, siblings: c.siblings, boundary: c.boundary, label: 'Results pages', onpagechange: fn('page'), onpagesizechange: fn('size') }), 'page', c.page ?? 1), 'pageSize', c.pageSize ?? 10) },
+	ShowMore: { component: ShowMoreHarness, props: (c) => clean({ lines: c.lines, long: c.long, rich: c.rich, expanded: c.expanded }), settle: 60 },
+	ConfirmPopover: { component: ConfirmPopoverHarness, props: (c) => clean({ intent: c.intent, placement: c.placement, slow: c.slow, fail: c.fail, open: c.open }), settle: 60 },
 	NumberInput: { component: K.NumberInput, props: (c) => bind(clean({ label: c.label ? 'Count' : undefined, ariaLabel: c.label ? undefined : 'Count', hint: c.hint ? 'Hint' : undefined, error: c.error ? 'Bad' : undefined, min: opt(c.min), max: opt(c.max), step: c.step, disabled: c.disabled, placeholder: c.placeholder ? '0' : undefined }), 'value', c.value) },
 	EditableText: { component: K.EditableText, props: (c) => bind({ multiline: c.multiline, selectAll: c.selectAll, disabled: c.disabled, placeholder: c.placeholder ? 'Click to edit' : '', label: 'Title', affordance: c.affordance, onconfirm: fn('confirm') }, 'value', c.value) },
 	InputGroup: { component: InputGroupHarness, props: (c) => clean({ kind: c.kind, label: c.label ? 'Connection' : undefined, hint: c.hint ? 'A hint' : undefined, error: c.error ? 'Something is wrong' : undefined, size: c.size, vertical: c.vertical, disabled: c.disabled }), settle: 20 },

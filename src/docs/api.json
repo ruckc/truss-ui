@@ -930,6 +930,85 @@
 		"source": "src/lib/components/ContextMenu.svelte"
 	},
 	{
+		"name": "CopyButton",
+		"package": "@ruckc/truss-ui",
+		"category": "Actions",
+		"summary": "Copies text (or a value read at click time) with copyText, then says Copied and announces it for a moment. Text or icon-only; a failed copy toasts the text so it can be copied by hand.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "text",
+				"type": "string | (() => string)",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What to copy: a string, or a function called at the moment of the click (the current value of something)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Copy'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The button's text (its accessible name when `iconOnly`)."
+			},
+			{
+				"name": "copiedLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Copied'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What it says, and announces, after a successful copy."
+			},
+			{
+				"name": "iconOnly",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show only the icon; the label becomes the accessible name and the tooltip."
+			},
+			{
+				"name": "timeout",
+				"type": "number",
+				"required": false,
+				"default": "2000",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Milliseconds the Copied state stays; 0 keeps it until the next click."
+			},
+			{
+				"name": "toast",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Also show the success toast of `copyText`. Off by default: the button itself says Copied and announces it. A failure always toasts the text so it can be copied by hand."
+			},
+			{
+				"name": "oncopy",
+				"type": "(ok: boolean) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with whether the copy worked."
+			}
+		],
+		"source": "src/lib/components/CopyButton.svelte"
+	},
+	{
 		"name": "Menu",
 		"package": "@ruckc/truss-ui",
 		"category": "Actions",
@@ -2068,6 +2147,155 @@
 			}
 		],
 		"source": "src/lib/components/NumberInput.svelte"
+	},
+	{
+		"name": "PasswordInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "A password field with a show/hide toggle button, an optional strength meter and a polite Caps Lock warning while it has focus.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The password. Bindable."
+			},
+			{
+				"name": "visible",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the text is shown in the clear. Bindable."
+			},
+			{
+				"name": "strength",
+				"type": "boolean | ((password: string) => PasswordStrength)",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a strength meter under the field. `true` uses the built-in estimate (`passwordStrength`); a function supplies your own score (0 to 4) and label."
+			},
+			{
+				"name": "capsLockHint",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Warn while Caps Lock is on and the field has focus (announced politely, and shown as the hint)."
+			},
+			{
+				"name": "showLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Show password'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the show/hide toggle, which is a pressed-state toggle button."
+			},
+			{
+				"name": "capsLockText",
+				"type": "string",
+				"required": false,
+				"default": "'Caps Lock is on'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			}
+		],
+		"source": "src/lib/components/PasswordInput.svelte"
+	},
+	{
+		"name": "SearchField",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "A search input with a magnifier, a clear button, Enter and optional debounced onsearch, and Escape to clear (a parent dialog keeps its Escape while there is text). Optional role=search landmark.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The text. Bindable."
+			},
+			{
+				"name": "onsearch",
+				"type": "(value: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the text on Enter, after `debounce` ms of typing when that is set, and when the field is cleared."
+			},
+			{
+				"name": "onclear",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the clear button or Escape empties the field."
+			},
+			{
+				"name": "debounce",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Milliseconds of typing pause before `onsearch` fires on its own; 0 (the default) searches on Enter only."
+			},
+			{
+				"name": "landmark",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Wrap the field in a `role=\"search\"` landmark named by its label (or the placeholder)."
+			},
+			{
+				"name": "clearLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Clear search'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/SearchField.svelte"
 	},
 	{
 		"name": "Textarea",
@@ -6690,6 +6918,84 @@
 		"source": "src/lib/components/Shell.svelte"
 	},
 	{
+		"name": "ShowMore",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "Clamps text to a number of lines with a Show more / Show less toggle that appears only when the text is actually cut off.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "lines",
+				"type": "number",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lines shown while collapsed."
+			},
+			{
+				"name": "expanded",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the full text shows. Bindable."
+			},
+			{
+				"name": "moreLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Show more'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "lessLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Show less'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "text",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Plain text to clamp; `children` is used instead when given."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/ShowMore.svelte"
+	},
+	{
 		"name": "Sidebar",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
@@ -7215,6 +7521,151 @@
 			}
 		],
 		"source": "src/lib/components/NavList.svelte"
+	},
+	{
+		"name": "Pagination",
+		"package": "@ruckc/truss-ui",
+		"category": "Navigation",
+		"summary": "Page navigation: numbered buttons with ellipses, previous and next, an item summary and a page-size select. A compact form is what DataTable uses for its pager.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "page",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current page, 1-based. Bindable; clamped to the page count."
+			},
+			{
+				"name": "pageSize",
+				"type": "number",
+				"required": false,
+				"default": "10",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Items per page. Bindable. Changing it keeps the first item of the current page in view."
+			},
+			{
+				"name": "total",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Number of items. With it the page count is `ceil(total / pageSize)` and the summary (`1–10 of 123`) shows."
+			},
+			{
+				"name": "pageCount",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The number of pages when you have no `total`. Wins over `total`."
+			},
+			{
+				"name": "pageSizes",
+				"type": "number[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Page sizes to offer in a \"Rows per page\" select; omit for none."
+			},
+			{
+				"name": "siblings",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pages shown either side of the current one."
+			},
+			{
+				"name": "boundary",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pages always shown at each end."
+			},
+			{
+				"name": "compact",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Only the summary and the previous/next buttons (no page numbers or page-size select): the pager of a data grid."
+			},
+			{
+				"name": "summary",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the item range when `total` is known."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Pagination'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the navigation landmark. Give each pager on a page its own."
+			},
+			{
+				"name": "onpagechange",
+				"type": "(page: number) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": ""
+			},
+			{
+				"name": "onpagesizechange",
+				"type": "(pageSize: number) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": ""
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Pagination.svelte"
 	},
 	{
 		"name": "Stepper",
@@ -8030,6 +8481,113 @@
 			}
 		],
 		"source": "src/lib/components/CommandPaletteTrigger.svelte"
+	},
+	{
+		"name": "ConfirmPopover",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "A small inline yes/no anchored to a trigger: a dialog named by its question, Cancel and Confirm, focus on the safe button, Escape and focus-out dismiss. An async onconfirm keeps it busy.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the question shows. Bindable."
+			},
+			{
+				"name": "message",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The question, e.g. `Delete this file?`. It is the dialog's accessible name."
+			},
+			{
+				"name": "confirmLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Confirm'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label of the confirm button."
+			},
+			{
+				"name": "cancelLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Cancel'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "intent",
+				"type": "'primary' | 'warning' | 'danger'",
+				"required": false,
+				"default": "'primary'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`danger` and `warning` tint the confirm button and put focus on Cancel; `primary` focuses Confirm."
+			},
+			{
+				"name": "placement",
+				"type": "'top' | 'bottom' | 'left' | 'right'",
+				"required": false,
+				"default": "'bottom'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Preferred side; flips automatically when there is no room."
+			},
+			{
+				"name": "align",
+				"type": "'start' | 'end'",
+				"required": false,
+				"default": "'start'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Alignment (`start` or `end`)."
+			},
+			{
+				"name": "onconfirm",
+				"type": "() => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Runs on Confirm. May return a Promise: the button shows busy until it settles, then the popover closes (a rejection keeps it open)."
+			},
+			{
+				"name": "oncancel",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Runs when the question is dismissed with Cancel, Escape or by moving focus or the pointer away."
+			},
+			{
+				"name": "trigger",
+				"type": "Snippet<[ConfirmTriggerProps]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The control the question hangs from: `{#snippet trigger(p)}<Button {...p}>Delete</Button>{/snippet}`."
+			}
+		],
+		"source": "src/lib/components/ConfirmPopover.svelte"
 	},
 	{
 		"name": "Dialog",

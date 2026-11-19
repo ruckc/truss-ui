@@ -22,6 +22,7 @@ export const meta = {
 	SplitButton: ['Actions', 'A primary action with a dropdown of related actions, Blueprint-style.'],
 	MenuButton: ['Actions', 'A button that opens a menu (with nested submenus) and returns focus when it closes. Extra attributes such as data-testid go to the trigger button.'],
 	Menu: ['Actions', 'A keyboard-navigable menu with icons, shortcuts, checkable items, dividers, headings and nested submenus.'],
+	CopyButton: ['Actions', 'Copies text (or a value read at click time) with copyText, then says Copied and announces it for a moment. Text or icon-only; a failed copy toasts the text so it can be copied by hand.'],
 	ContextMenu: ['Actions', 'A menu opened by right-click, long-press or Shift+F10 on any content.'],
 
 	// Text & numbers
@@ -31,6 +32,8 @@ export const meta = {
 	EditableText: ['Text & numbers', 'Inline click-to-edit text, single or multi-line.'],
 	FormGroup: ['Text & numbers', 'Label, helper text, error and required marker around any control; stacked or inline.'],
 	InputGroup: ['Text & numbers', 'Joins inputs, selects, pickers and buttons into one seamless control with shared borders and corners.'],
+	SearchField: ['Text & numbers', 'A search input with a magnifier, a clear button, Enter and optional debounced onsearch, and Escape to clear (a parent dialog keeps its Escape while there is text). Optional role=search landmark.'],
+	PasswordInput: ['Text & numbers', 'A password field with a show/hide toggle button, an optional strength meter and a polite Caps Lock warning while it has focus.'],
 	InputAddon: ['Text & numbers', 'Static text or an icon attached to an input inside an InputGroup (e.g. https://, $, .com).'],
 
 	// Choice
@@ -60,6 +63,7 @@ export const meta = {
 
 	// Layout
 	Card: ['Layout', 'A composable surface: media, header, body, footer and actions; can be a link (with valid inner actions) or a button.'],
+	ShowMore: ['Layout', 'Clamps text to a number of lines with a Show more / Show less toggle that appears only when the text is actually cut off.'],
 	Panel: ['Layout', 'A card with a titled header, actions, and optional collapsing. Formerly Section, which remains as a deprecated alias.'],
 	Page: ['Layout', 'An app page for Shell\'s main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row, an inset for its padding) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.'],
 	PageHeader: ['Layout', 'The header of an app page, usable on its own: an icon tile, a real heading, a subtitle, inline meta, right-aligned actions and a toolbar row; compact puts title, toolbar and actions on one truncating row. Reflows by container width.'],
@@ -89,6 +93,7 @@ export const meta = {
 
 	// Navigation
 	Tabs: ['Navigation', 'Line, pill or document tabs with arrow-key activation, icon-only and responsive collapse, a priority-plus more menu and lazy panels (or headless: controls and tabId wire your own panel). The document variant adds closable, dirty and link tabs, drag and keyboard reordering (Ctrl+Shift+Arrow), overflow scrolling with an all-tabs menu, and a context menu.'],
+	Pagination: ['Navigation', 'Page navigation: numbered buttons with ellipses, previous and next, an item summary and a page-size select. A compact form is what DataTable uses for its pager.'],
 	Breadcrumbs: ['Navigation', 'A trail that collapses its middle into a menu when long.'],
 	Stepper: ['Navigation', 'A multi-step progress indicator, horizontal or vertical.'],
 	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes, lazy children, multi-select, virtualization, drag-and-drop moves and node menus.'],
@@ -98,6 +103,7 @@ export const meta = {
 	DialogHost: ['Overlays', 'Premade replacements for the browser\'s alert(), confirm() and prompt(), plus multi-field forms: mount once, then await dialogs.alert/confirm/prompt/form() anywhere.'],
 	FormDialog: ['Overlays', 'A modal multi-field form declared by a fields array (text, textarea, number, select, combobox, multiselect, checkbox, switch, date, datetime, duration, tags, custom) with required, sync/async validation, visible/disabled, an async onsubmit that keeps the dialog busy, inline errors and a result type inferred from the fields. dialogs.form() is its promise-based form.'],
 	SchemaForm: ['Overlays', 'A modal form generated from a JSON Schema: strings, numbers, booleans, enums, arrays and nested objects become fields (sections, tags, rows, selects), anything else a JSON editor you can plug a code editor into. Edits a plain nested object and validates it against the schema on submit.'],
+	ConfirmPopover: ['Overlays', 'A small inline yes/no anchored to a trigger: a dialog named by its question, Cancel and Confirm, focus on the safe button, Escape and focus-out dismiss. An async onconfirm keeps it busy.'],
 	Alert: ['Overlays', 'A confirmation dialog (role=alertdialog) with intent and Cancel/Confirm.'],
 	Drawer: ['Overlays', 'A modal panel sliding from the left, right or bottom.'],
 	BottomSheet: ['Overlays', 'A non-modal sheet over the page with snap points (peek, half, full): drag the handle (velocity snapping), tap it to cycle, or use the arrow keys; Escape lowers one snap. Aware of the safe area and the on-screen keyboard, renders at its snap without JavaScript, and publishes its visible height and inset (bind:height, bind:inset) so the content behind can add padding.'],
