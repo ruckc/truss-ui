@@ -29,6 +29,9 @@ export const meta = {
 	Input: ['Text & numbers', 'A 32px text field with label, hint, error, icon and trailing slots.'],
 	Textarea: ['Text & numbers', 'A multi-line field that can auto-grow with its content.'],
 	NumberInput: ['Text & numbers', 'A numeric field with steppers, min/max clamping and arrow-key stepping.'],
+	PhoneInput: ['Text & numbers', 'A phone field that groups digits as you type ((555) 123-4567, or +CC for international) with the caret kept in place, and holds an E.164 value. Takes a form() spread and posts the E.164 value through a hidden input.'],
+	CurrencyInput: ['Text & numbers', 'An amount field formatted with Intl for a locale and currency: live digit grouping with the locale separators while typing (caret-safe), the full currency format on blur, decimals limited to the currency, min/max clamping. The value is a plain number.'],
+	CardInput: ['Text & numbers', 'A card number field: digits grouped by the detected brand (Visa, Mastercard, American Express, ...), brand shown and bindable, Luhn check after blur. The number lives only in the bound value: never logged, stored or persisted.'],
 	EditableText: ['Text & numbers', 'Inline click-to-edit text, single or multi-line.'],
 	FormGroup: ['Text & numbers', 'Label, helper text, error and required marker around any control; stacked or inline.'],
 	InputGroup: ['Text & numbers', 'Joins inputs, selects, pickers and buttons into one seamless control with shared borders and corners.'],
@@ -105,6 +108,8 @@ export const meta = {
 	Wizard: ['Navigation', 'A multi-step form on the page built on the FormDialog field model: fields split over steps with a Stepper, per-step validation on Next (required, sync/async validate, visible/disabled), Back, a final submit that re-checks every step, an async onsubmit with inline errors, and a result type inferred from the fields.'],
 	TableOfContents: ['Navigation', 'An "On this page" list of links to headings (given, or collected from the page) with scroll-spy: an IntersectionObserver marks the heading being read with aria-current="location", works inside a scrolling container such as the Shell main area, and scrolls smoothly (instantly with reduced motion).'],
 	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes, lazy children, multi-select, virtualization, drag-and-drop moves and node menus.'],
+	TreeSelect: ['Choice', 'A dropdown that picks from a hierarchy (a cascader): single or multiple choice, leaf-only mode, path labels, lazy children. The trigger is a combobox with aria-haspopup=tree and the list is a Tree in a Popover. Takes a form() spread and a hidden input per value.'],
+	TransferList: ['Choice', 'A dual list box: move items between Available and Selected with buttons, double-click or the keyboard (arrows, Space, Shift+arrows, Enter), with a filter on each list. Posts one hidden input per selected value.'],
 
 	// Overlays
 	Dialog: ['Overlays', 'A modal dialog on the native <dialog> element with header/body/footer divisions.'],
