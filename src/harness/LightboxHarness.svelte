@@ -8,6 +8,8 @@
 	let isOpen = $state(open);
 	// svelte-ignore state_referenced_locally
 	let at = $state(index);
+	// a test can drive `open` from outside (bound through `__h.set`)
+	$effect(() => { isOpen = open; });
 	const items = $derived(Array.from({ length: count }, (_, i) => ({ src: pic(i + 1), alt: `Picture ${i + 1}`, caption: captions ? `Caption ${i + 1}` : undefined })));
 	const closed = fn('close');
 	const changed = fn('change');

@@ -19,7 +19,7 @@
 
 	/**
 	 * A full-screen picture viewer on a native modal `<dialog>`: the page behind is inert, focus stays inside and returns to whatever opened it,
-	 * and Escape (or the close button, or a swipe down) closes it. Arrow keys, a swipe or the buttons move between pictures; the mouse wheel,
+	 * and Escape (or the close button, or a swipe down) closes it. `onclose` runs once per close, whichever way it happened, after the dialog has closed. Arrow keys, a swipe or the buttons move between pictures; the mouse wheel,
 	 * a pinch, double-click, the zoom buttons and `+`, `-` and `0` zoom, and a zoomed picture is dragged or moved with the arrow keys.
 	 * The picture, its position and the caption are announced as it changes. Nothing is rendered or loaded while it is closed.
 	 */
@@ -85,8 +85,14 @@
 			openModal(el);
 		} else if (!open && el.open) closeModal(el);
 	});
+	// Every way of closing (Escape, the close button, a swipe down, the owner setting `open = false`) ends in the dialog's one `close` event, so
+	// `onclose` runs exactly once per close, from here. It is asynchronous: the dialog is already hidden when it arrives.
 	function closed() {
-		if (el.open) return;
+		if (el.open) {
+			// a close that was queued before the viewer was reopened: it did happen (so `onclose` runs), but the viewer is open again and stays so
+			onclose?.();
+			return;
+		}
 		const o = opener;
 		opener = null;
 		open = false;

@@ -14273,7 +14273,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
 		"summary": "A full-screen picture viewer on a native modal dialog: arrow keys, swipe and buttons to move between pictures, wheel, pinch, double-click and +/- to zoom, drag or arrow keys to pan, captions announced as they change, Escape or swipe down to close, and focus returned to what opened it.",
-		"notes": "A full-screen picture viewer on a native modal `<dialog>`: the page behind is inert, focus stays inside and returns to whatever opened it, and Escape (or the close button, or a swipe down) closes it. Arrow keys, a swipe or the buttons move between pictures; the mouse wheel, a pinch, double-click, the zoom buttons and `+`, `-` and `0` zoom, and a zoomed picture is dragged or moved with the arrow keys. The picture, its position and the caption are announced as it changes. Nothing is rendered or loaded while it is closed.",
+		"notes": "A full-screen picture viewer on a native modal `<dialog>`: the page behind is inert, focus stays inside and returns to whatever opened it, and Escape (or the close button, or a swipe down) closes it. `onclose` runs once per close, whichever way it happened, after the dialog has closed. Arrow keys, a swipe or the buttons move between pictures; the mouse wheel, a pinch, double-click, the zoom buttons and `+`, `-` and `0` zoom, and a zoomed picture is dragged or moved with the arrow keys. The picture, its position and the caption are announced as it changes. Nothing is rendered or loaded while it is closed.",
 		"extends": [
 			"HTMLDialogAttributes"
 		],
@@ -16683,13 +16683,13 @@
 			},
 			{
 				"name": "status",
-				"type": "('pending' | 'awaiting' | 'in_progress' | 'completed' | 'failed')",
+				"type": "('pending' | 'awaiting' | 'in_progress' | 'completed' | 'failed' | 'skipped')",
 				"required": false,
 				"default": "'pending'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Where the call is: `pending` (queued), `awaiting` (waiting for the user to confirm or approve it), `in_progress`, `completed` or `failed`. Shown as an icon (a spinner while `in_progress`, a question mark while `awaiting`) and always as text (the row's label, the chip's accessible name and tooltip), never by colour alone."
+				"doc": "Where the call is: `pending` (queued), `awaiting` (waiting for the user to confirm or approve it), `in_progress`, `completed` `failed` or `skipped` (not run: nothing executed, so neither a failure nor still waiting; shown muted with a ban icon). Shown as an icon (a spinner while `in_progress`, a question mark while `awaiting`) and always as text (the row's label, the chip's accessible name and tooltip), never by colour alone."
 			},
 			{
 				"name": "variant",
@@ -16712,12 +16712,12 @@
 			},
 			{
 				"name": "labels",
-				"type": "Partial<Record<('pending' | 'awaiting' | 'in_progress' | 'completed' | 'failed'), string>>",
+				"type": "Partial<Record<('pending' | 'awaiting' | 'in_progress' | 'completed' | 'failed' | 'skipped'), string>>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Replaces the status texts, e.g. for another language. Missing keys keep the defaults: Pending, Awaiting confirmation, Running, Done, Failed."
+				"doc": "Replaces the status texts, e.g. for another language. Missing keys keep the defaults: Pending, Awaiting confirmation, Running, Done, Failed, Not run."
 			},
 			{
 				"name": "summary",
@@ -16727,6 +16727,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "A one-line result for the row, e.g. \"3 rows\" or the error message: shown between the name and the status, muted and cut with an ellipsis (the full text is its tooltip and is repeated in the details). In a chip it is added to the tooltip and the accessible name."
+			},
+			{
+				"name": "reason",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Why the call did not run, for `status=\"skipped\"`, e.g. \"depends on a denied change\". Takes the place of `summary`: shown in the row beside the status, added to the chip's tooltip and accessible name, and repeated as \"Reason\" in the details."
 			},
 			{
 				"name": "input",
@@ -16921,11 +16930,10 @@
 				"name": "yFormat",
 				"type": "(n: number) => string",
 				"required": false,
-				"default": "fmtValue",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Formats value-axis numbers and tooltip values."
+				"doc": "Formats values for the value-axis ticks, labels, tooltip and table. Default: compact ticks (1.2K), plain numbers elsewhere."
 			}
 		],
 		"source": "packages/charts/src/lib/BarChart.svelte"
@@ -17525,11 +17533,10 @@
 				"name": "yFormat",
 				"type": "(n: number) => string",
 				"required": false,
-				"default": "fmtValue",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Formats value-axis numbers and tooltip values."
+				"doc": "Formats y values for axis ticks, tooltip, table and reference lines. Default: compact ticks (1.2K), plain numbers elsewhere."
 			},
 			{
 				"name": "xFormat",
@@ -17669,21 +17676,19 @@
 				"name": "xFormat",
 				"type": "(n: number) => string",
 				"required": false,
-				"default": "fmtValue",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Formats x-axis numbers."
+				"doc": "Formats x values for axis ticks, tooltip, table and the screen-reader readout. Default: compact ticks (1.2K), plain numbers elsewhere."
 			},
 			{
 				"name": "yFormat",
 				"type": "(n: number) => string",
 				"required": false,
-				"default": "fmtValue",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Formats value-axis numbers and tooltip values."
+				"doc": "Formats y values for axis ticks, tooltip, table and the screen-reader readout. Default: compact ticks (1.2K), plain numbers elsewhere."
 			},
 			{
 				"name": "sizeFormat",
@@ -17694,6 +17699,26 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "xScale",
+				"type": "'linear' | 'log'",
+				"required": false,
+				"default": "'linear'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`'log'` plots x on a base-10 log axis with ticks at powers of 10. Points with x <= 0 are dropped (not drawn, not in the tooltip or table)."
+			},
+			{
+				"name": "yScale",
+				"type": "'linear' | 'log'",
+				"required": false,
+				"default": "'linear'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`'log'` plots y on a base-10 log axis with ticks at powers of 10. Points with y <= 0 are dropped (not drawn, not in the tooltip or table)."
 			}
 		],
 		"source": "packages/charts/src/lib/ScatterChart.svelte"

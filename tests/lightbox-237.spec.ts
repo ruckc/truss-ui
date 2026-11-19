@@ -117,7 +117,31 @@ test.describe('Lightbox', () => {
 		await dlg(h).getByRole('button', { name: 'Close viewer' }).click();
 		await expect(dlg(h)).toBeHidden();
 		await expect(h.stage.getByTestId('opener')).toBeFocused();
-		expect((await h.events('close')).length).toBe(2);
+		await expect.poll(async () => (await h.events('close')).length).toBe(2);
+	});
+
+	test('onclose runs exactly once for every way of closing', async ({ h }) => {
+		const closes = async () => (await h.events('close')).length;
+		const settled = async (n: number) => { await expect.poll(closes).toBe(n); await h.settle(120); expect(await closes()).toBe(n); };
+		await open(h);
+		await dlg(h).press('Escape');
+		await settled(1);
+		await h.stage.getByTestId('opener').click();
+		await dlg(h).getByRole('button', { name: 'Close viewer' }).click();
+		await settled(2);
+		await h.stage.getByTestId('opener').click();
+		await swipe(h, 5, 220);
+		await settled(3);
+		await h.stage.getByTestId('opener').click();
+		const b = await stageBox(h);
+		await h.page.mouse.click(b.x + 4, b.y + 4);
+		await settled(4);
+		// the owner setting open = false from outside
+		await h.mount('Lightbox', { count: 3, captions: true }, { bind: ['open'], props: { open: true } });
+		await expect(dlg(h)).toBeVisible();
+		await h.set('open', false);
+		await expect(dlg(h)).toBeHidden();
+		await settled(1);
 	});
 
 	test('a click on the empty stage closes it; a click on the picture does not', async ({ h }) => {
