@@ -1,0 +1,297 @@
+<script lang="ts" module>
+	export interface LightboxItem {
+		/** The full-size image URL. */
+		src: string;
+		/** The image's text alternative. Falls back to the caption. Pass `""` only for a purely decorative picture. */
+		alt?: string;
+		/** Shown under the picture and announced when it changes. */
+		caption?: string;
+	}
+</script>
+
+<script lang="ts">
+	import type { HTMLDialogAttributes } from 'svelte/elements';
+	import Button from './Button.svelte';
+	import { startDrag } from '../drag.js';
+	import { consumeEscape } from '../popover.js';
+	import { openModal, closeModal } from '../env.js';
+	import { HOME, clampView, stepIndex, swipeIntent, pinchScale, zoomAt, type View } from '../media.js';
+
+	/**
+	 * A full-screen picture viewer on a native modal `<dialog>`: the page behind is inert, focus stays inside and returns to whatever opened it,
+	 * and Escape (or the close button, or a swipe down) closes it. Arrow keys, a swipe or the buttons move between pictures; the mouse wheel,
+	 * a pinch, double-click, the zoom buttons and `+`, `-` and `0` zoom, and a zoomed picture is dragged or moved with the arrow keys.
+	 * The picture, its position and the caption are announced as it changes. Nothing is rendered or loaded while it is closed.
+	 */
+	let {
+		items,
+		open = $bindable(false),
+		index = $bindable(0),
+		loop = false,
+		zoomable = true,
+		maxZoom = 4,
+		label = 'Image viewer',
+		prevLabel = 'Previous image',
+		nextLabel = 'Next image',
+		closeLabel = 'Close viewer',
+		onclose,
+		onchange,
+		class: klass = '',
+		...rest
+	}: {
+		/** The pictures. One picture hides the counter and the previous and next buttons. */
+		items: LightboxItem[];
+		/** Whether the viewer is open. Bindable. */
+		open?: boolean;
+		/** The shown picture (0-based). Bindable; follows arrow keys, swipes and the buttons. */
+		index?: number;
+		/** Wrap around from the last picture to the first and back. */
+		loop?: boolean;
+		/** Allow zooming and panning. Off hides the zoom buttons and ignores the wheel, pinch and double-click. */
+		zoomable?: boolean;
+		/** The largest zoom, as a multiple of the fitted size. */
+		maxZoom?: number;
+		/** Accessible name of the dialog. */
+		label?: string;
+		prevLabel?: string;
+		nextLabel?: string;
+		closeLabel?: string;
+		/** Called after the viewer has closed (Escape, the close button, a swipe down or the owner setting `open = false`). */
+		onclose?: () => void;
+		/** Called with the new index when the user moves to another picture. */
+		onchange?: (index: number) => void;
+		class?: string;
+	} & Omit<HTMLDialogAttributes, 'open' | 'children' | 'onclose' | 'onchange' | 'role'> = $props();
+
+	let el: HTMLDialogElement;
+	let stage = $state<HTMLElement>();
+	let view = $state<View>(HOME);
+	let swipe = $state({ x: 0, y: 0 });
+	let opener: Element | null = null;
+
+	const count = $derived(items.length);
+	const at = $derived(stepIndex(index, 0, count, false));
+	const item = $derived(items[at]);
+	const many = $derived(count > 1);
+	const alt = $derived(item?.alt ?? item?.caption ?? '');
+	const status = $derived(`Image ${at + 1} of ${count}${items[at]?.caption ? `: ${items[at].caption}` : ''}`);
+	const zoomed = $derived(view.scale > 1);
+	const size = () => [stage!.clientWidth, stage!.clientHeight] as const;
+
+	// open and close the native dialog; remember what had focus so it can be restored
+	$effect(() => {
+		if (open && !el.open) {
+			opener = document.activeElement;
+			openModal(el);
+		} else if (!open && el.open) closeModal(el);
+	});
+	function closed() {
+		if (el.open) return;
+		const o = opener;
+		opener = null;
+		open = false;
+		view = HOME;
+		onclose?.();
+		if (o instanceof HTMLElement && o.isConnected) o.focus();
+	}
+
+	// a new picture starts unzoomed
+	$effect(() => {
+		at;
+		open;
+		view = HOME;
+		swipe = { x: 0, y: 0 };
+	});
+
+	function go(step: number) {
+		const next = stepIndex(at, step, count, loop);
+		if (next === at) return;
+		index = next;
+		onchange?.(next);
+	}
+	function goTo(i: number) {
+		if (i === at) return;
+		index = i;
+		onchange?.(i);
+	}
+	function zoomTo(scale: number, px = 0, py = 0) {
+		if (!zoomable) return;
+		const [w, h] = size();
+		view = zoomAt(view, scale, px, py, w, h, maxZoom);
+	}
+	function pan(dx: number, dy: number) {
+		const [w, h] = size();
+		view = clampView({ ...view, x: view.x + dx, y: view.y + dy }, w, h, maxZoom);
+	}
+	/** Pointer position measured from the stage centre. */
+	function local(x: number, y: number) {
+		const r = stage!.getBoundingClientRect();
+		return [x - (r.left + r.width / 2), y - (r.top + r.height / 2)] as const;
+	}
+
+	function key(e: KeyboardEvent) {
+		if (e.key === 'Escape') {
+			// the native close does the work; mark the key as used so a Drawer or Shell sheet underneath stays open
+			consumeEscape(e, true);
+			return;
+		}
+		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		const step = 48;
+		if (e.key === '+' || e.key === '=') zoomTo(view.scale * 1.5);
+		else if (e.key === '-' || e.key === '_') zoomTo(view.scale / 1.5);
+		else if (e.key === '0') zoomTo(1);
+		else if (e.key === 'Home' && many) goTo(0);
+		else if (e.key === 'End' && many) goTo(count - 1);
+		else if (e.key === 'ArrowLeft') zoomed ? pan(step, 0) : go(-1);
+		else if (e.key === 'ArrowRight') zoomed ? pan(-step, 0) : go(1);
+		else if (e.key === 'ArrowUp' && zoomed) pan(0, step);
+		else if (e.key === 'ArrowDown' && zoomed) pan(0, -step);
+		else return;
+		e.preventDefault();
+	}
+
+	// ── pointer: one finger swipes (or pans a zoomed picture), two fingers pinch
+	const pts = new Map<number, { x: number; y: number }>();
+	let pinch: { d0: number; s0: number } | undefined;
+	let last: { dx: number; dy: number } | undefined;
+	let base: View | undefined;
+	let moved = false;
+	const stops = new Set<() => void>();
+
+	function distance() {
+		const [a, b] = [...pts.values()];
+		return Math.hypot(a.x - b.x, a.y - b.y);
+	}
+	function down(e: PointerEvent) {
+		if (e.button !== 0) return;
+		pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		if (pts.size === 2 && zoomable) {
+			pinch = { d0: distance(), s0: view.scale };
+			swipe = { x: 0, y: 0 };
+		}
+		if (pts.size === 1) {
+			moved = false;
+			last = undefined;
+			base = view;
+		}
+		const id = e.pointerId;
+		const stop = startDrag(e, {
+			target: stage,
+			threshold: 4,
+			move: (ev, dx, dy) => {
+				moved = true;
+				pts.set(id, { x: ev.clientX, y: ev.clientY });
+				if (pts.size >= 2) {
+					if (!pinch) return;
+					const [a, b] = [...pts.values()];
+					const [mx, my] = local((a.x + b.x) / 2, (a.y + b.y) / 2);
+					zoomTo(pinchScale(pinch.s0, pinch.d0, distance()), mx, my);
+					return;
+				}
+				last = { dx, dy };
+				if (zoomed) {
+					const [w, h] = size();
+					view = clampView({ ...base!, x: base!.x + dx, y: base!.y + dy }, w, h, maxZoom);
+				} else swipe = { x: dx, y: Math.abs(dy) > Math.abs(dx) ? Math.max(0, dy) : 0 };
+			},
+			end: (_ev, cancelled) => {
+				stops.delete(stop!);
+				const single = pts.size === 1;
+				pts.delete(id);
+				if (!pts.size) pinch = undefined;
+				swipe = { x: 0, y: 0 };
+				if (cancelled || !single || zoomed || !last) return;
+				const intent = swipeIntent(last.dx, last.dy);
+				if (intent === 'close') open = false;
+				else if (intent) go(intent === 'next' ? 1 : -1);
+			}
+		});
+		stops.add(stop!);
+	}
+	$effect(() => () => { for (const s of stops) s(); stops.clear(); pts.clear(); });
+
+	// the wheel zooms about the pointer; the listener is not passive so the page behind does not scroll
+	$effect(() => {
+		const s = stage;
+		if (!s || !zoomable) return;
+		const wheel = (e: WheelEvent) => {
+			e.preventDefault();
+			const [px, py] = local(e.clientX, e.clientY);
+			zoomTo(view.scale * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), px, py);
+		};
+		s.addEventListener('wheel', wheel, { passive: false });
+		return () => s.removeEventListener('wheel', wheel);
+	});
+
+	function dbl(e: MouseEvent) {
+		if (zoomed) zoomTo(1);
+		else {
+			const [px, py] = local(e.clientX, e.clientY);
+			zoomTo(2, px, py);
+		}
+	}
+	function backdrop(e: MouseEvent) {
+		if (e.target === stage && !moved) open = false;
+	}
+</script>
+
+<dialog
+	bind:this={el}
+	class={['tr-lightbox', klass]}
+	{...rest}
+	aria-label={label}
+	onclose={closed}
+	onkeydown={key}
+>
+	{#if open && item}
+		<div class="bar">
+			{#if many}<span class="count" aria-hidden="true">{at + 1} / {count}</span>{/if}
+			<span class="grow"></span>
+			{#if zoomable}
+				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-out" aria-label="Zoom out" disabled={!zoomed} onclick={() => zoomTo(view.scale / 1.5)} />
+				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-in" aria-label="Zoom in" disabled={view.scale >= maxZoom} onclick={() => zoomTo(view.scale * 1.5)} />
+			{/if}
+			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={closeLabel} onclick={() => (open = false)} />
+		</div>
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div class="stage" bind:this={stage} data-zoomed={zoomed} data-swiping={swipe.x !== 0 || swipe.y !== 0} onpointerdown={down} ondblclick={zoomable ? dbl : undefined} onclick={backdrop}>
+			<img
+				class="pic" src={item.src} {alt} draggable="false"
+				style:transform="translate({view.x + swipe.x}px, {view.y + swipe.y}px) scale({view.scale})"
+			/>
+		</div>
+		{#if many}
+			<div class="nav prev"><Button variant="tonal" size="sm" icon="chevron-left" aria-label={prevLabel} disabled={!loop && at === 0} onclick={() => go(-1)} /></div>
+			<div class="nav next"><Button variant="tonal" size="sm" icon="chevron-right" aria-label={nextLabel} disabled={!loop && at === count - 1} onclick={() => go(1)} /></div>
+		{/if}
+		<p class="cap" data-empty={!item.caption}>{item.caption ?? ''}</p>
+		<span class="tr-visually-hidden" role="status">{status}</span>
+	{/if}
+</dialog>
+
+<style>
+	.tr-lightbox {
+		position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; max-height: none; margin: 0; padding: 0; border: 0;
+		background: color-mix(in srgb, var(--tr-surface) 94%, transparent); color: var(--tr-on-surface);
+		overflow: hidden;
+	}
+	.tr-lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; animation: fade var(--tr-dur) var(--tr-ease); }
+	.tr-lightbox::backdrop { background: var(--tr-scrim); }
+	.bar { display: flex; align-items: center; gap: var(--tr-space-1); padding: var(--tr-space-2) var(--tr-space-3); }
+	.grow { flex: 1; }
+	.count { font: 600 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-on-surface-variant); }
+	.stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; touch-action: none; user-select: none; cursor: zoom-in; }
+	.stage[data-zoomed='true'] { cursor: grab; }
+	.pic { max-width: 100%; max-height: 100%; display: block; object-fit: contain; will-change: transform; }
+	.stage:not([data-swiping='true']) .pic { transition: transform var(--tr-dur-fast) var(--tr-ease); }
+	.nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; }
+	.prev { inset-inline-start: var(--tr-space-3); }
+	.next { inset-inline-end: var(--tr-space-3); }
+	.cap { margin: 0; padding: var(--tr-space-3) var(--tr-space-5); min-height: 1.5em; text-align: center; font: 400 var(--tr-text-md, 14px) var(--tr-font-sans); }
+	.cap[data-empty='true'] { padding-block: var(--tr-space-2); }
+	@keyframes fade { from { opacity: 0; } }
+	@media (prefers-reduced-motion: reduce) {
+		.tr-lightbox[open] { animation: none; }
+		.stage:not([data-swiping='true']) .pic { transition: none; }
+	}
+</style>

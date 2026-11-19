@@ -1,0 +1,212 @@
+<script lang="ts" generics="T">
+	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import Button from './Button.svelte';
+	import { mediaMatches, watchMedia } from '../env.js';
+	import { stepIndex } from '../media.js';
+
+	/**
+	 * A one-slide-at-a-time carousel after the WAI-ARIA carousel pattern: a `region` with `aria-roledescription="carousel"`, each slide a
+	 * `group` with `aria-roledescription="slide"` named "2 of 5", previous and next buttons, a row of dots, and a live region that is
+	 * `off` while the carousel rotates by itself and `polite` otherwise. The slides sit in a scroll-snap strip, so a touch swipe or a
+	 * trackpad scrolls natively; only the current slide is interactive (the others are `inert`).
+	 *
+	 * Automatic rotation (`autoplay`) shows a pause/start button, stops while the pointer is over the carousel or focus is inside it,
+	 * stops while the tab is hidden, and never runs under `prefers-reduced-motion`. Scrolling between slides is instant under reduced motion.
+	 */
+	let {
+		items,
+		slide,
+		label,
+		index = $bindable(0),
+		loop = true,
+		autoplay = false,
+		interval = 5000,
+		dots = true,
+		arrows = true,
+		ratio,
+		prevLabel = 'Previous slide',
+		nextLabel = 'Next slide',
+		pauseLabel = 'Stop automatic slide show',
+		playLabel = 'Start automatic slide show',
+		slideLabel = (i: number, n: number) => `${i + 1} of ${n}`,
+		onchange,
+		class: klass = '',
+		...rest
+	}: {
+		/** One entry per slide; each is passed to `slide`. */
+		items: T[];
+		/** Renders a slide from its item and index. */
+		slide: Snippet<[T, number]>;
+		/** Accessible name of the carousel, for example "Featured stories". */
+		label: string;
+		/** The current slide (0-based). Bindable; follows buttons, dots, swipes and autoplay. */
+		index?: number;
+		/** Wrap from the last slide to the first and back (the buttons never disable). Off holds at both ends. */
+		loop?: boolean;
+		/** Rotate by itself. A start/stop button appears. Off under `prefers-reduced-motion`. */
+		autoplay?: boolean;
+		/** Milliseconds each slide stays when `autoplay` runs. */
+		interval?: number;
+		/** Show a dot per slide to jump to it. */
+		dots?: boolean;
+		/** Show the previous and next buttons. */
+		arrows?: boolean;
+		/** Fix the slide height with an aspect ratio (width over height). Without it the slides are as tall as their content. */
+		ratio?: number;
+		prevLabel?: string;
+		nextLabel?: string;
+		pauseLabel?: string;
+		playLabel?: string;
+		/** The accessible name of slide `i` of `n` (0-based). */
+		slideLabel?: (i: number, n: number) => string;
+		/** Called with the new index when the user (or autoplay) moves to another slide. */
+		onchange?: (index: number) => void;
+		class?: string;
+	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'onchange' | 'role'> = $props();
+
+	let vp = $state<HTMLElement>();
+	let hover = $state(false);
+	let inside = $state(false);
+	let hidden = $state(false);
+	let reduced = $state(false);
+	let stopped = $state(false);
+	/** The visitor pressed Start: rotation then runs even over a hovered or focused carousel (they just used a control in it). */
+	let forced = $state(false);
+	let settle: ReturnType<typeof setTimeout> | undefined;
+
+	const count = $derived(items.length);
+	const at = $derived(stepIndex(index, 0, count, false));
+	const auto = $derived(autoplay && !reduced && count > 1);
+	const rotating = $derived(auto && !stopped);
+	const running = $derived(rotating && !hidden && (forced || (!hover && !inside)));
+
+	$effect(() => {
+		reduced = mediaMatches('(prefers-reduced-motion: reduce)');
+		const off = watchMedia('(prefers-reduced-motion: reduce)', (m) => (reduced = m));
+		hidden = document.hidden;
+		const vis = () => (hidden = document.hidden);
+		document.addEventListener('visibilitychange', vis);
+		return () => { off(); document.removeEventListener('visibilitychange', vis); clearTimeout(settle); };
+	});
+
+	function go(step: number) {
+		const next = stepIndex(at, step, count, loop);
+		if (next === at) return;
+		index = next;
+		onchange?.(next);
+	}
+	function jump(i: number) {
+		if (i === at) return;
+		index = i;
+		onchange?.(i);
+	}
+
+	// the strip follows `index` (first paint instantly, later moves smoothly unless reduced motion says otherwise: the CSS decides)
+	let placed = false;
+	$effect(() => {
+		const v = vp!;
+		const target = at;
+		// a settle timer from an earlier scroll must not undo this move
+		clearTimeout(settle);
+		const left = target * v.clientWidth;
+		if (Math.abs(v.scrollLeft - left) < 1) { placed = true; return; }
+		v.scrollTo({ left, behavior: placed ? 'auto' : 'instant' });
+		placed = true;
+	});
+	// and `index` follows the strip once a swipe or a scroll has settled
+	function scrolled() {
+		clearTimeout(settle);
+		settle = setTimeout(() => {
+			// the strip can be gone by now (NaN fails the range check)
+			const i = Math.round(Number(vp?.scrollLeft) / Math.max(1, Number(vp?.clientWidth)));
+			if (i !== at && i >= 0 && i < count) jump(i);
+		}, 90);
+	}
+
+	// autoplay: one timer per slide, restarted by every change of slide or pause state
+	$effect(() => {
+		at;
+		if (!running) return;
+		const t = setTimeout(() => go(1), interval);
+		return () => clearTimeout(t);
+	});
+
+	function key(e: KeyboardEvent) {
+		if (e.altKey || e.ctrlKey || e.metaKey) return;
+		if (e.key === 'ArrowLeft') go(-1);
+		else if (e.key === 'ArrowRight') go(1);
+		else if (e.key === 'Home') jump(0);
+		else if (e.key === 'End') jump(count - 1);
+		else return;
+		e.preventDefault();
+	}
+</script>
+
+<section
+	class="car {klass}"
+	{...rest}
+	aria-roledescription="carousel"
+	aria-label={label}
+	data-rotating={running}
+	onpointerenter={() => (hover = true)}
+	onpointerleave={() => (hover = false)}
+	onfocusin={() => (inside = true)}
+	onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) inside = false; }}
+>
+	<div class="top">
+		{#if auto}
+			<Button variant="minimal" intent="neutral" size="sm" icon={stopped ? 'play' : 'pause'} aria-label={stopped ? playLabel : pauseLabel} onclick={() => { stopped = !stopped; forced = !stopped; }} />
+		{/if}
+	</div>
+	<div class="frame">
+		<!-- the strip scrolls sideways, so it takes focus (arrow keys move between slides) -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
+		<div
+			bind:this={vp} class="vp" tabindex="0" aria-live={rotating ? 'off' : 'polite'} aria-atomic="false"
+			style:aspect-ratio={ratio} onscroll={scrolled} onkeydown={key}
+		>
+			{#each items as item, i (i)}
+				<div class="sl" role="group" aria-roledescription="slide" aria-label={slideLabel(i, count)} inert={i !== at} data-current={i === at}>
+					{@render slide(item, i)}
+				</div>
+			{/each}
+		</div>
+		{#if arrows && count > 1}
+			<div class="btn prev"><Button variant="tonal" size="sm" icon="chevron-left" aria-label={prevLabel} disabled={!loop && at === 0} onclick={() => go(-1)} /></div>
+			<div class="btn next"><Button variant="tonal" size="sm" icon="chevron-right" aria-label={nextLabel} disabled={!loop && at === count - 1} onclick={() => go(1)} /></div>
+		{/if}
+	</div>
+	{#if dots && count > 1}
+		<div class="dots" role="group" aria-label="Choose a slide">
+			{#each items as _, i (i)}
+				<button type="button" class="dot" aria-label="Go to slide {i + 1}" aria-current={i === at ? 'true' : undefined} onclick={() => jump(i)}></button>
+			{/each}
+		</div>
+	{/if}
+</section>
+
+<style>
+	.car { display: flex; flex-direction: column; gap: var(--tr-space-2); min-width: 0; }
+	.top:empty { display: none; }
+	.top { display: flex; justify-content: flex-end; }
+	.frame { position: relative; min-width: 0; }
+	.vp {
+		display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; overscroll-behavior-x: contain;
+		scrollbar-width: none; border-radius: var(--tr-radius-md);
+	}
+	.vp::-webkit-scrollbar { display: none; }
+	.vp:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: 2px; }
+	.sl { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+	.btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; }
+	.prev { inset-inline-start: var(--tr-space-2); }
+	.next { inset-inline-end: var(--tr-space-2); }
+	.dots { display: flex; justify-content: center; gap: var(--tr-space-1); }
+	/* the dot is a small circle inside a 24px square hit area */
+	.dot { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+	.dot::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--tr-outline); transition: background var(--tr-dur) var(--tr-ease), transform var(--tr-dur) var(--tr-ease); }
+	.dot:hover::before { background: var(--tr-on-surface-variant); }
+	.dot[aria-current='true']::before { background: var(--tr-primary); transform: scale(1.25); }
+	.dot:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
+	@media (prefers-reduced-motion: reduce) { .vp { scroll-behavior: auto; } .dot::before { transition: none; } }
+</style>

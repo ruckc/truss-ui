@@ -1237,3 +1237,77 @@ describe('TableOfContents, Wizard, PinInput and Rating on the server (#233)', ()
 		assert.match(ro, /Rating: 4.3 of 5/);
 	});
 });
+
+describe('Lightbox, Gallery, Carousel, ImageCropper and MediaPlayer on the server (#237)', () => {
+	const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
+	const items = [{ src: gif, alt: 'One', caption: 'First' }, { src: gif, alt: 'Two' }];
+	test('Lightbox renders a named, empty dialog: nothing is loaded while it is closed', () => {
+		const html = ssr(K.Lightbox, { items, open: false }).body;
+		assert.match(html, /<dialog/);
+		assert.match(html, /aria-label="Image viewer"/);
+		assert.doesNotMatch(html, /<img/);
+	});
+	test('Lightbox opened on the server still renders the picture and caption', () => {
+		const html = ssr(K.Lightbox, { items, open: true, index: 0 }).body;
+		assert.match(html, /<img[^>]*alt="One"/);
+		assert.match(html, /First/);
+		assert.match(html, /Image 1 of 2: First/);
+		assert.match(ssr(K.Lightbox, { items, open: true, index: 1, zoomable: false }).body, /alt="Two"/);
+		assert.doesNotMatch(ssr(K.Lightbox, { items, open: true, zoomable: false }).body, /Zoom in/);
+		assert.equal(typeof ssr(K.Lightbox, { items: [], open: true }).body, 'string');
+	});
+	test('Gallery renders a named list of thumbnail buttons and a closed viewer', () => {
+		const html = ssr(K.Gallery, { items, label: 'Trip', captions: true }).body;
+		assert.match(html, /<ul[^>]*aria-label="Trip"/);
+		assert.equal((html.match(/aria-haspopup="dialog"/g) ?? []).length, 2);
+		assert.match(html, /aria-label="One"/);
+		assert.match(html, /aria-label="Two"/);
+		assert.match(html, /First/);
+		assert.match(ssr(K.Gallery, { items: [{ src: gif }], label: 'Trip' }).body, /aria-label="Image 1"/);
+	});
+	test('Carousel renders the carousel region, numbered slides, only the first interactive, and the controls', () => {
+		const html = mk('Carousel', { count: 3, dots: true, arrows: true, loop: true, autoplay: true, linked: true, ratio: 2 });
+		assert.match(html, /aria-roledescription="carousel"/);
+		assert.match(html, /aria-label="1 of 3"/);
+		assert.match(html, /aria-label="3 of 3"/);
+		assert.equal((html.match(/inert/g) ?? []).length, 2);
+		assert.match(html, /aria-current="true"/);
+		assert.match(html, /Go to slide 3/);
+		assert.match(html, /Next slide/);
+		// reduced motion is only known in the browser: the server shows the rotation control and a live region that is off
+		assert.match(html, /Stop automatic slide show/);
+		assert.match(html, /aria-live="off"/);
+		assert.match(html, /aspect-ratio/);
+	});
+	test('Carousel with one slide has no dots or buttons', () => {
+		const html = mk('Carousel', { count: 1, dots: true, arrows: true, loop: false, autoplay: false, linked: false });
+		assert.doesNotMatch(html, /Go to slide/);
+		assert.doesNotMatch(html, /Next slide/);
+	});
+	test('ImageCropper renders the picture and the presets but no crop box (its size is only known once loaded)', () => {
+		const html = mk('ImageCropper', { source: 'ok', aspects: 'default', aspect: 'none', actions: true });
+		assert.match(html, /<img/);
+		assert.match(html, /role="radiogroup"/);
+		assert.doesNotMatch(html, /aria-roledescription/);
+		assert.match(html, /Crop/);
+		assert.match(html, /disabled/);
+		assert.doesNotMatch(mk('ImageCropper', { source: 'ok', aspects: 'none', aspect: 1, actions: false }), /radiogroup|Reset/);
+	});
+	test('MediaPlayer renders the media element with its native controls, sources and tracks, and none of its own', () => {
+		const html = mk('MediaPlayer', { kind: 'video', tracks: 2, sources: 'multiple', poster: true, loop: true, muted: false, native: false });
+		assert.match(html, /<video/);
+		assert.match(html, / controls/);
+		assert.match(html, /<source/);
+		assert.equal((html.match(/<track/g) ?? []).length, 2);
+		assert.doesNotMatch(html, /Media controls/);
+		const audio = mk('MediaPlayer', { kind: 'audio', tracks: 0, sources: 'single', poster: false, loop: false, muted: true, native: true });
+		assert.match(audio, /<audio/);
+		assert.match(audio, / controls/);
+	});
+	test('the media helpers run without a DOM', async () => {
+		const M = await vite.ssrLoadModule('/src/lib/media.ts');
+		assert.equal(M.formatTime(65), '1:05');
+		assert.equal(M.stepIndex(2, 1, 3, true), 0);
+		assert.deepEqual(M.initialCrop(200, 100, 1), { x: 60, y: 10, width: 80, height: 80 });
+	});
+});
