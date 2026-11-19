@@ -2,7 +2,7 @@
 	import ChartFrame from './ChartFrame.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import { watchFill } from './fill.js';
-	import type { Series, Band, ReferenceLine } from './types.js';
+	import type { Series, Band, ReferenceLine, ChartSelection } from './types.js';
 	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES } from './util.js';
 
 	let {
@@ -20,7 +20,8 @@
 		band,
 		referenceLines = [],
 		xScale = 'linear',
-		yScale: yScaleKind = 'linear'
+		yScale: yScaleKind = 'linear',
+		onselect
 	}: {
 		/** Shared x positions: numbers or Dates. */
 		x: (number | Date)[];
@@ -71,6 +72,8 @@
 		 * minimum. `stacked` is ignored (series draw independently).
 		 */
 		yScale?: 'linear' | 'log';
+		/** Called with the nearest `x` / `index`, the `series` and its raw `value` when the plot is clicked (the series nearest the pointer) or Enter / Space is pressed on a position reached with the arrow keys (the first visible series with a value). Also makes the table view's value cells buttons. Sets a pointer cursor on the plot. */
+		onselect?: (d: ChartSelection) => void;
 	} = $props();
 
 	const yFormat = $derived(yFormatProp ?? fmtValue);
@@ -151,6 +154,11 @@
 		document.fonts.ready.then(measure);
 		return () => (live = false);
 	});
+	/** Reports position `i` (into the kept x) for the series called `name`. */
+	const choose = (i: number, name: string) => {
+		const v = all.find((s) => s.name === name)?.values[i];
+		if (v != null) onselect?.({ index: ix[i], x: x[ix[i]], series: name, value: v });
+	};
 	const items = $derived(all.map((s) => ({ name: s.name, color: s.color, hidden: hidden.includes(s.name) })));
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);
 
@@ -196,7 +204,7 @@
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
-			bind:this={svgEl} width={w} {height} role="group" tabindex="0"
+			bind:this={svgEl} width={w} {height} role="group" tabindex="0" class:act={!!onselect}
 			aria-label="{title ?? 'Line chart'}. Use left and right arrow keys to read values.{refsText && ` Reference lines: ${refsText}.`}"
 			onpointermove={(e) => {
 				const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
@@ -204,12 +212,22 @@
 				for (let i = 1; i < xs.length; i++) if (Math.abs(X(xs[i]) - px) < Math.abs(X(xs[best]) - px)) best = i;
 				hover = best;
 			}}
+			onclick={onselect && ((e) => {
+				const r = e.currentTarget.getBoundingClientRect();
+				const px = e.clientX - r.left, py = e.clientY - r.top;
+				let best = 0;
+				for (let i = 1; i < xs.length; i++) if (Math.abs(X(xs[i]) - px) < Math.abs(X(xs[best]) - px)) best = i;
+				let k = -1;
+				vis.forEach((s, si) => { if (bands[si][best] != null && (k < 0 || Math.abs(Y(bands[si][best]!.hi) - py) < Math.abs(Y(bands[k][best]!.hi) - py))) k = si; });
+				if (k >= 0) choose(best, vis[k].name);
+			})}
 			onpointerleave={() => (hover = null)}
 			onblur={() => (hover = null)}
 			onkeydown={(e) => {
 				if (e.key === 'ArrowRight') hover = Math.min(xs.length - 1, (hover ?? -1) + 1);
 				else if (e.key === 'ArrowLeft') hover = Math.max(0, (hover ?? xs.length) - 1);
 				else if (e.key === 'Escape') hover = null;
+				else if ((e.key === 'Enter' || e.key === ' ') && onselect && hover != null) { const s = vis.find((q) => q.values[hover!] != null); if (s) choose(hover, s.name); }
 				else return;
 				e.preventDefault();
 			}}
@@ -282,7 +300,7 @@
 			<thead><tr><th>{isDate ? 'Date' : 'X'}</th>{#each all as s}<th>{s.name}</th>{/each}{#if bandData}<th>{bandLabel}</th>{/if}</tr></thead>
 			<tbody>
 				{#each xs as v, i}
-					<tr><td>{fx(v)}</td>{#each all as s}<td>{cellText(s, i)}</td>{/each}{#if bandData}<td>{bandAt(i) ? rangeText(bandAt(i)!) : '—'}</td>{/if}</tr>
+					<tr><td>{fx(v)}</td>{#each all as s}<td>{#if onselect && s.values[i] != null}<button type="button" class="act" onclick={() => choose(i, s.name)}>{cellText(s, i)}</button>{:else}{cellText(s, i)}{/if}</td>{/each}{#if bandData}<td>{bandAt(i) ? rangeText(bandAt(i)!) : '—'}</td>{/if}</tr>
 				{/each}
 			</tbody>
 			{#if refs.length}
@@ -303,6 +321,7 @@
 
 <style>
 	svg { display: block; outline: none; overflow: visible; }
+	svg.act { cursor: pointer; }
 	svg:focus-visible { border-radius: var(--tr-radius-sm); box-shadow: var(--tr-focus-ring); }
 	.grid { stroke: var(--tr-outline-variant); stroke-opacity: 0.6; stroke-width: 1; }
 	.tick { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }

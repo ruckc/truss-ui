@@ -100,3 +100,10 @@ export function barPath(x: number, y0: number, y1: number, w: number, r: number,
 		? `M${x},${y0}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + w - rr}Q${x + w},${top} ${x + w},${top + rr}V${y0}Z`
 		: `M${x},${y0}V${top + h - rr}Q${x},${top + h} ${x + rr},${top + h}H${x + w - rr}Q${x + w},${top + h} ${x + w},${top + h - rr}V${y0}Z`;
 }
+
+/** A keydown handler that runs `fn` on Enter or Space (and stops the page scrolling on Space). */
+export const activate = (fn: () => void) => (e: KeyboardEvent) => {
+	if (e.key !== 'Enter' && e.key !== ' ') return;
+	e.preventDefault();
+	fn();
+};

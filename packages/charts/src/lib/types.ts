@@ -13,3 +13,26 @@ export type ScatterPoint = { x: number; y: number; size?: number; group?: string
 /** Shaded envelope for `LineChart`: `lo`/`hi` align with `x` by index, `null` leaves a gap. */
 export type Band = { lo: (number | null)[]; hi: (number | null)[]; color?: string; label?: string };
 export type ReferenceLine = { value: number; label?: string; axis?: 'y' };
+/**
+ * What `onselect` reports when a bar, point, slice, histogram bin or line position is clicked, or activated with
+ * Enter / Space from the keyboard focus. `index` and `value` are always set; the rest depends on the chart:
+ * - `BarChart`: `category` and `series` of the bar, `index` = the category's index, `value` = the raw value.
+ * - `LineChart`: `x` (a Date when `x` holds Dates) and `index` of the nearest x, `series` = the series whose point
+ *   is nearest the pointer (the first visible series with a value, from the keyboard), `value` = its raw value.
+ * - `ScatterChart`: `index` into `points`, `x`, `y` (also `value`), `group` and `label` of the point.
+ * - `DonutChart`: `category` = the slice name, `index` into `slices` (the folded "Other" slice reports the index
+ *   it takes in the chart, 7), `value` = the slice value.
+ * - `Histogram`: `index` of the bin, `x0` / `x1` = its range, `x` = `x0`, `value` = its count.
+ */
+export type ChartSelection = {
+	index: number;
+	value: number;
+	series?: string;
+	category?: string;
+	x?: number | Date;
+	y?: number;
+	group?: string;
+	label?: string;
+	x0?: number;
+	x1?: number;
+};

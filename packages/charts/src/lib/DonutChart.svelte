@@ -1,7 +1,8 @@
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
 	import { watchFill } from './fill.js';
-	import { fmtValue, seriesColor, str, MAX_SERIES } from './util.js';
+	import type { ChartSelection } from './types.js';
+	import { activate, fmtValue, seriesColor, str, MAX_SERIES } from './util.js';
 
 	let {
 		slices,
@@ -10,7 +11,8 @@
 		size = 200,
 		height,
 		format = fmtValue,
-		centerLabel = 'Total'
+		centerLabel = 'Total',
+		onselect
 	}: {
 		slices: { name: string; value: number }[];
 		title?: string;
@@ -26,6 +28,8 @@
 		height?: number | 'fill';
 		format?: (n: number) => string;
 		centerLabel?: string;
+		/** Called with the slice (`category` = its name, `index` into `slices`, `value`) when it is clicked or activated with Enter / Space (slices are focusable). Also makes the table view's slice names buttons. Sets a pointer cursor on the slices. */
+		onselect?: (d: ChartSelection) => void;
 	} = $props();
 
 	let hidden = $state<string[]>([]);
@@ -72,6 +76,7 @@
 			return { ...s, d };
 		});
 };
+	const pick = (s: { name: string; value: number; i: number }) => onselect?.({ index: s.i, category: s.name, value: s.value });
 	const focus = $derived(vis.find((s) => s.name === active));
 	/** Share of the visible total; 0 (not NaN) when everything visible is 0. */
 	const pct = (v: number) => (total ? Math.round((v / total) * 100) : 0);
@@ -89,10 +94,12 @@
 				{#each arcs as a (a.name)}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
-						role="img" d={a.d} fill={a.color} fill-rule="evenodd" class="slice" data-dim={active != null && active !== a.name} tabindex="0"
+						role={onselect ? 'button' : 'img'} d={a.d} fill={a.color} fill-rule="evenodd" class="slice" class:act={!!onselect} data-dim={active != null && active !== a.name} tabindex="0"
 						aria-label={sliceLabel(a)}
 						onpointerenter={() => (active = a.name)} onpointerleave={() => (active = null)}
 						onfocus={() => (active = a.name)} onblur={() => (active = null)}
+						onclick={onselect && (() => pick(a))}
+						onkeydown={onselect && activate(() => pick(a))}
 					/>
 				{/each}
 				<text class="big" x={size / 2} y={size / 2 - 2} text-anchor="middle">{format(focus?.value ?? total)}</text>
@@ -107,7 +114,7 @@
 		<table>
 			<thead><tr><th>Slice</th><th>Value</th><th>Share</th></tr></thead>
 			<tbody>
-				{#each base as s}<tr><td>{s.name}</td><td>{format(s.value)}</td><td>{`${Math.round((s.value / (base.reduce((a, q) => a + q.value, 0) || 1)) * 100)}%`}</td></tr>{/each}
+				{#each base as s}<tr><td>{#if onselect}<button type="button" class="act" onclick={() => pick(s)}>{s.name}</button>{:else}{s.name}{/if}</td><td>{format(s.value)}</td><td>{`${Math.round((s.value / (base.reduce((a, q) => a + q.value, 0) || 1)) * 100)}%`}</td></tr>{/each}
 			</tbody>
 		</table>
 	{/snippet}
@@ -125,6 +132,7 @@
 	.wrap { display: flex; justify-content: center; padding: 8px 0; }
 	/* 2px surface gap between adjacent fills */
 	.slice { stroke: var(--tr-surface-container-low); stroke-width: 2; outline: none; transition: opacity var(--tr-dur-fast) var(--tr-ease); }
+	.slice.act { cursor: pointer; }
 	.slice[data-dim='true'] { opacity: 0.4; }
 	.slice:focus-visible { stroke: var(--tr-on-surface); }
 	.big { fill: var(--tr-on-surface); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }

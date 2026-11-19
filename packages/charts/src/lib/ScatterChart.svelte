@@ -2,7 +2,7 @@
 	import ChartFrame from './ChartFrame.svelte';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
-	import type { ScatterPoint } from './types.js';
+	import type { ChartSelection, ScatterPoint } from './types.js';
 	import { fmtAxis, fmtValue, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, MAX_SERIES } from './util.js';
 
 	let {
@@ -18,7 +18,8 @@
 		yFormat,
 		sizeFormat = fmtValue,
 		xScale: xScaleKind = 'linear',
-		yScale: yScaleKind = 'linear'
+		yScale: yScaleKind = 'linear',
+		onselect
 	}: {
 		/** `size` encodes a third value as marker diameter; `group` picks the (fixed-order, max 8) palette colour and legend entry. */
 		points: ScatterPoint[];
@@ -45,6 +46,8 @@
 		xScale?: 'linear' | 'log';
 		/** `'log'` plots y on a base-10 log axis with ticks at powers of 10. Points with y <= 0 are dropped (not drawn, not in the tooltip or table). */
 		yScale?: 'linear' | 'log';
+		/** Called with the point (`index` into `points`, `x`, `y`, `value` = y, `group`, `label`) when it is clicked (the nearest point within 28px) or Enter / Space is pressed on the point reached with the arrow keys. Also makes the table view's rows buttons. Sets a pointer cursor on the plot. */
+		onselect?: (d: ChartSelection) => void;
 	} = $props();
 
 	const xLog = $derived(xScaleKind === 'log');
@@ -89,6 +92,8 @@
 	const readout = (p: (typeof vis)[number]) =>
 		`${p.label ?? 'Point'}${p.group ? `, ${p.group}` : ''}: ${xLabel ?? 'x'} ${fx(p.x)}, ${yLabel ?? 'y'} ${fy(p.y)}${p.size != null ? `, ${sizeLabel.toLowerCase()} ${sizeFormat(p.size)}` : ''}`;
 
+	const pick = (p: ScatterPoint, index: number) => onselect?.({ index, x: p.x, y: p.y, value: p.y, group: p.group, label: p.label });
+
 	// height='fill': plot = container height minus the frame's own chrome (title, legend, key, padding)
 	let wrap = $state<HTMLElement>();
 	let fillH = $state(280);
@@ -110,7 +115,7 @@
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
-			width={w} {height} role="group" tabindex="0"
+			width={w} {height} role="group" tabindex="0" class:act={!!onselect}
 			aria-label="{title ?? 'Scatter chart'}, {vis.length} points. Use arrow keys to move between points."
 			onpointermove={(e) => {
 				const r = e.currentTarget.getBoundingClientRect();
@@ -119,6 +124,7 @@
 				vis.forEach((p, i) => { const d = (X(p.x) - px) ** 2 + (Y(p.y) - py) ** 2; if (d < bd) { bd = d; best = i; } });
 				active = best < 0 ? null : best;
 			}}
+			onclick={onselect && (() => { if (cur) pick(cur, cur.idx); })}
 			onpointerleave={() => (active = null)}
 			onblur={() => (active = null)}
 			onkeydown={(e) => {
@@ -129,6 +135,7 @@
 				else if (e.key === 'Home') active = 0;
 				else if (e.key === 'End') active = n - 1;
 				else if (e.key === 'Escape') active = null;
+				else if ((e.key === 'Enter' || e.key === ' ') && onselect && cur) pick(cur, cur.idx);
 				else return;
 				e.preventDefault();
 			}}
@@ -166,8 +173,8 @@
 		<table>
 			<thead><tr><th>Point</th>{#if groups.length}<th>Group</th>{/if}<th>{xLabel ?? 'X'}</th><th>{yLabel ?? 'Y'}</th>{#if hasSize}<th>{sizeLabel}</th>{/if}</tr></thead>
 			<tbody>
-				{#each points.filter(placeable) as p}
-					<tr><td>{p.label ?? '—'}</td>{#if groups.length}<td>{p.group ?? '—'}</td>{/if}<td>{fx(p.x)}</td><td>{fy(p.y)}</td>{#if hasSize}<td>{p.size == null ? '—' : sizeFormat(p.size)}</td>{/if}</tr>
+				{#each points.map((p, i) => ({ p, i })).filter((r) => placeable(r.p)) as { p, i }}
+					<tr><td>{#if onselect}<button type="button" class="act" onclick={() => pick(p, i)}>{p.label ?? '—'}</button>{:else}{p.label ?? '—'}{/if}</td>{#if groups.length}<td>{p.group ?? '—'}</td>{/if}<td>{fx(p.x)}</td><td>{fy(p.y)}</td>{#if hasSize}<td>{p.size == null ? '—' : sizeFormat(p.size)}</td>{/if}</tr>
 				{/each}
 			</tbody>
 		</table>
@@ -184,6 +191,7 @@
 <style>
 	.fillwrap { height: 100%; min-height: 0; overflow: hidden; }
 	svg { display: block; outline: none; overflow: visible; }
+	svg.act { cursor: pointer; }
 	svg:focus-visible { border-radius: var(--tr-radius-sm); box-shadow: var(--tr-focus-ring); }
 	.grid { stroke: var(--tr-outline-variant); stroke-opacity: 0.6; stroke-width: 1; }
 	.tick { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }

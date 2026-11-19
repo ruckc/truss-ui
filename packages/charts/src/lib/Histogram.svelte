@@ -3,7 +3,8 @@
 	import ChartFrame from './ChartFrame.svelte';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
-	import { barPath, fmtAxis, fmtValue, linear, niceTicks, seriesColor, str } from './util.js';
+	import type { ChartSelection } from './types.js';
+	import { activate, barPath, fmtAxis, fmtValue, linear, niceTicks, seriesColor, str } from './util.js';
 
 	let {
 		values,
@@ -15,7 +16,8 @@
 		color = seriesColor(0),
 		xFormat = fmtValue,
 		range = $bindable(null),
-		onbrush
+		onbrush,
+		onselect
 	}: {
 		values: number[];
 		/** Approximate bin count, or 'auto' (Sturges). Edges snap to nice numbers. */
@@ -34,6 +36,8 @@
 		/** Brushed selection [from, to] on the value axis (snaps to bin edges). Drag to select, click to clear. */
 		range?: [number, number] | null;
 		onbrush?: (range: [number, number] | null) => void;
+		/** Called with the bin (`index`, `x0` / `x1` = its range, `x` = `x0`, `value` = its count) when a bin is clicked (a click without drag, which still clears the brush) or Enter / Space is pressed on the bin reached with the arrow keys (Enter still brushes it too). Also makes the table view's ranges buttons. Sets a pointer cursor on the plot. */
+		onselect?: (d: ChartSelection) => void;
 	} = $props();
 
 	let hover = $state<number | null>(null);
@@ -65,6 +69,7 @@
 		range = r;
 		onbrush?.(r);
 	}
+	const pick = (i: number) => onselect?.({ index: i, x: edges[i], x0: edges[i], x1: edges[i + 1], value: counts[i] });
 	// built in script: interpolating in markup would add unreachable `?? ''` branches
 	const share = (c: number) => (total ? Math.round((c / total) * 100) : 0);
 	const span = (i: number) => `${str(xFormat(edges[i]))} – ${str(xFormat(edges[i + 1]))}`;
@@ -102,7 +107,8 @@
 			onkeydown={(e) => {
 				if (e.key === 'ArrowRight') hover = Math.min(nb - 1, (hover ?? -1) + 1);
 				else if (e.key === 'ArrowLeft') hover = Math.max(0, (hover ?? nb) - 1);
-				else if (e.key === 'Enter' && hover != null) set(e.shiftKey && range ? [Math.min(range[0], edges[hover]), Math.max(range[1], edges[hover + 1])] : [edges[hover], edges[hover + 1]]);
+				else if (e.key === ' ' && onselect && hover != null) pick(hover);
+				else if (e.key === 'Enter' && hover != null) { if (onselect) pick(hover); set(e.shiftKey && range ? [Math.min(range[0], edges[hover]), Math.max(range[1], edges[hover + 1])] : [edges[hover], edges[hover + 1]]); }
 				else if (e.key === 'Escape') set(null);
 				else return;
 				e.preventDefault();
@@ -129,7 +135,7 @@
 			<!-- hit layer: hover for tooltip, drag to brush -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<rect
-				class="hit" x={m.left} y={m.top} width={w - m.left - m.right} height={height - m.top - m.bottom}
+				class="hit" class:act={!!onselect} x={m.left} y={m.top} width={w - m.left - m.right} height={height - m.top - m.bottom}
 				onpointermove={(e) => {
 					const px = e.clientX - e.currentTarget.getBoundingClientRect().left + m.left;
 					hover = Math.min(nb - 1, Math.max(0, Math.floor((toVal(px) - grid.min) / step)));
@@ -148,7 +154,9 @@
 							drag = null;
 							if (!d || cancelled) return;
 							const lo = Math.min(d.a, d.b), hi = Math.max(d.a, d.b);
-							set(Math.abs(X(hi) - X(lo)) < 4 ? null : [snapLo(lo), snapHi(hi)]);
+							const click = Math.abs(X(hi) - X(lo)) < 4;
+							if (click) pick(Math.min(nb - 1, Math.max(0, Math.floor((d.a - grid.min) / step))));
+							set(click ? null : [snapLo(lo), snapHi(hi)]);
 						}
 					});
 					if (stop) drag = { a: v, b: v };
@@ -169,7 +177,7 @@
 			<thead><tr><th>Range</th><th>Count</th><th>Share</th></tr></thead>
 			<tbody>
 				{#each counts as c, i}
-					<tr><td>{span(i)}</td><td>{c}</td><td>{`${share(c)}%`}</td></tr>
+					<tr><td>{#if onselect}<button type="button" class="act" onclick={() => pick(i)}>{span(i)}</button>{:else}{span(i)}{/if}</td><td>{c}</td><td>{`${share(c)}%`}</td></tr>
 				{/each}
 			</tbody>
 		</table>
@@ -195,6 +203,7 @@
 	.brush { fill: var(--tr-primary); fill-opacity: 0.1; pointer-events: none; }
 	.edge { stroke: var(--tr-primary); stroke-width: 1.5; pointer-events: none; }
 	.hit { fill: transparent; cursor: crosshair; touch-action: none; }
+	.hit.act { cursor: pointer; }
 	.head { color: var(--tr-on-surface-variant); margin-bottom: 4px; }
 	.row { display: flex; align-items: baseline; gap: 8px; }
 	.row b { color: var(--tr-on-surface); font-variant-numeric: tabular-nums; }
