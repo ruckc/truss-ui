@@ -45,6 +45,8 @@ export const meta = {
 	CheckboxGroup: ['Choice', 'A labelled group of checkboxes in a fieldset with a legend, description and error. Bind an array of values; options take descriptions. Extra attributes go to the fieldset; an option\'s attrs go to its checkbox input.'],
 	RadioGroup: ['Choice', 'A group of radio buttons, vertical or horizontal. Extra attributes go to the fieldset; an option\'s attrs go to its native radio input, which overlays the visible dot.'],
 	Switch: ['Choice', 'An on/off toggle (role=switch). Extra attributes go to the native input, which overlays the visible track so test tools can check() it directly.'],
+	PinInput: ['Choice', 'A one-time-code / PIN field of split boxes: typing advances, Backspace steps back, arrows move, a paste or an SMS autofill (autocomplete="one-time-code") spreads over the boxes; numeric, alphanumeric or any characters, optional masking, oncomplete, and a plain string value.'],
+	Rating: ['Choice', 'A star rating as a slider (arrow keys, Home/End, Page Up/Down) with optional half steps, pointer preview, clearing, a readonly role="img" mode that draws fractional averages, and a hidden input for native forms.'],
 	Slider: ['Choice', 'Single-value or dual-thumb range slider with steps, tick marks and keyboard control.'],
 	ColorPicker: ['Choice', 'Saturation/brightness square, hue and opacity rails, hex entry, swatches and an eyedropper.'],
 
@@ -99,6 +101,8 @@ export const meta = {
 	Pagination: ['Navigation', 'Page navigation: numbered buttons with ellipses, previous and next, an item summary and a page-size select. A compact form is what DataTable uses for its pager.'],
 	Breadcrumbs: ['Navigation', 'A trail that collapses its middle into a menu when long.'],
 	Stepper: ['Navigation', 'A multi-step progress indicator, horizontal or vertical.'],
+	Wizard: ['Navigation', 'A multi-step form on the page built on the FormDialog field model: fields split over steps with a Stepper, per-step validation on Next (required, sync/async validate, visible/disabled), Back, a final submit that re-checks every step, an async onsubmit with inline errors, and a result type inferred from the fields.'],
+	TableOfContents: ['Navigation', 'An "On this page" list of links to headings (given, or collected from the page) with scroll-spy: an IntersectionObserver marks the heading being read with aria-current="location", works inside a scrolling container such as the Shell main area, and scrolls smoothly (instantly with reduced motion).'],
 	Tree: ['Navigation', 'A keyboard-complete tree with tri-state checkboxes, lazy children, multi-select, virtualization, drag-and-drop moves and node menus.'],
 
 	// Overlays

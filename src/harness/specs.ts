@@ -50,6 +50,8 @@ export const specs: Record<string, Spec> = {
 	Checkbox: { options: { checked: B, indeterminate: B, disabled: B, hint: B, children: B, label: B, description: B }, mode: 'pairwise' },
 	Switch: { options: { checked: B, disabled: B, children: B, label: B, description: B }, mode: 'pairwise' },
 	RadioGroup: { options: { label: B, orientation: ['vertical', 'horizontal'], disabled: B, optionDisabled: B, value: [N, 'b'], descriptions: B }, mode: 'pairwise' },
+	PinInput: { options: { length: [4, 6], type: ['numeric', 'alphanumeric', 'text'], mask: B, label: B, hint: B, error: B, disabled: B, name: B, size: sizes3, value: ['', '12'] }, mode: 'pairwise' },
+	Rating: { options: { half: B, readonly: B, disabled: B, size: sizes3, max: [3, 5, 10], clearable: B, label: B, name: B, value: [0, 3, 2.5] }, mode: 'pairwise' },
 	Slider: { options: { range: B, nullable: B, marks: B, disabled: B, label: B, step: [1, 5, 0.5], format: B, bounds: ['0-100', '-50-50'] }, mode: 'pairwise' },
 	ColorPicker: { options: { label: B, alpha: B, disabled: B, error: B, swatches: B, value: ['#1f5fbf', '#e87ba4cc'] }, mode: 'pairwise' },
 
@@ -110,6 +112,8 @@ export const specs: Record<string, Spec> = {
 	Tour: { options: { mode: ['steps', 'overview'], missing: B, content: B, plain: B, intro: B, connector: [N, 'curve', 'straight', 'off'], markers: [true, false], group: B, stepper: [N, 'dots', 'segments'], stepTitles: B, overview: B, tourLabel: B, late: [N, 'sync', 'async'] }, mode: 'pairwise' },
 	HoverCard: { options: { placement: ['top', 'bottom', 'left', 'right'], load: B, timing: ['fast', 'default'] }, mode: 'pairwise' },
 	FormSpread: { options: { kind: ['input', 'input-number', 'textarea', 'select', 'multiselect', 'combobox', 'checkbox', 'checkboxgroup', 'radio', 'switch', 'number', 'date', 'time', 'datetime'] }, mode: 'pairwise' },
+	TableOfContents: { options: { explicit: B, pageScroll: B, scroller: [N, 'selector', 'element'], container: [N, 'selector', 'element'], offset: [0, 40], title: B, minItems: [N, 3] }, mode: 'pairwise' },
+	Wizard: { options: { orientation: ['horizontal', 'vertical'], cancel: B, initial: B }, mode: 'pairwise' },
 	Stepper: { options: { orientation: ['horizontal', 'vertical'], clickable: B, current: [0, 1, 3], descriptions: B, optional: B, error: B, panel: B }, mode: 'pairwise' },
 	Tree: { options: { checkable: B, lazy: B, expanded: [[], ['a']], selected: [N, 'a1'], icons: B, disabledNode: B }, mode: 'pairwise' },
 	TreeAdvanced: { options: { virtual: B, multiple: B, draggable: B, menu: B, actions: B, activate: B }, mode: 'pairwise' },
