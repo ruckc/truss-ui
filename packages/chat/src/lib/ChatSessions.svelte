@@ -110,7 +110,7 @@
 						<RenameField value={s.title} label={renameLabel} oncommit={(t) => stop(s.id, t)} oncancel={() => stop(s.id)} />
 					{:else}
 						<button type="button" class="pick" aria-current={selected === s.id ? 'true' : undefined} onclick={() => pick(s.id)} ondblclick={() => (editing = s.id)} onkeydown={(e) => key(e, s.id)}>
-							<span class="line"><span class="title">{s.title}</span>{#if s.time !== undefined}<RelativeTime value={s.time} style="narrow" live class="time" />{/if}</span>
+							<span class="line"><span class="title">{s.title}</span>{#if s.time !== undefined}<RelativeTime value={s.time} format="narrow" live class="time" />{/if}</span>
 							{#if s.meta || s.archived}<span class="meta">{[s.archived && archivedText, s.meta].filter(Boolean).join(' · ')}</span>{/if}
 						</button>
 						<MenuButton

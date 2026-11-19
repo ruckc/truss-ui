@@ -1044,8 +1044,8 @@ describe('RelativeTime and TextDiff (#224)', () => {
 		assert.doesNotMatch(bad, /datetime|title/);
 	});
 	test('narrow (#243): with now the server renders the compact text, without now the stable absolute time', () => {
-		assert.match(ssr(K.RelativeTime, { value: T, now: NOW, locale: 'en-US', style: 'narrow' }).body, /title="Nov 14, 2026, 09:30 AM UTC"[^>]*datetime="2026-11-14T09:30:00\.000Z"[^>]*>3d<\/time>/);
-		assert.match(ssr(K.RelativeTime, { value: T, style: 'narrow' }).body, />Nov 14, 2026, 09:30 AM UTC<\/time>/);
+		assert.match(ssr(K.RelativeTime, { value: T, now: NOW, locale: 'en-US', format: 'narrow' }).body, /title="Nov 14, 2026, 09:30 AM UTC"[^>]*datetime="2026-11-14T09:30:00\.000Z"[^>]*>3d<\/time>/);
+		assert.match(ssr(K.RelativeTime, { value: T, format: 'narrow' }).body, />Nov 14, 2026, 09:30 AM UTC<\/time>/);
 	});
 	test('TextDiff renders ins and del with hidden cues and escapes text', () => {
 		const html = ssr(K.TextDiff, { old: 'a <b>x</b> c', new: 'a y c' }).body;

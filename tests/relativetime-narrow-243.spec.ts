@@ -37,21 +37,25 @@ test.describe('relativeTime narrow', () => {
 
 test.describe('RelativeTime style="narrow"', () => {
 	test('shows the compact text while the title is still the absolute time', async ({ h }) => {
-		await h.mount('RelativeTime', { now: true, nowAt: Date.UTC(2026, 0, 1, 9, 35) }, { props: { style: 'narrow' } });
+		await h.mount('RelativeTime', { now: true, nowAt: Date.UTC(2026, 0, 1, 9, 35) }, { props: { format: 'narrow' } });
 		const t = h.page.locator('time');
 		await expect(t).toHaveText('5m');
 		await expect(t).toHaveAttribute('datetime', '2026-01-01T09:30:00.000Z');
 		const expected = await h.page.evaluate((v: number) => new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(v), Date.UTC(2026, 0, 1, 9, 30));
 		await expect(t).toHaveAttribute('title', expected);
 	});
+	test('an inline style still reaches the time element', async ({ h }) => {
+		await h.mount('RelativeTime', { now: true }, { props: { format: 'narrow', style: 'color: rgb(255, 0, 0)' } });
+		await expect(h.page.locator('time')).toHaveCSS('color', 'rgb(255, 0, 0)');
+	});
 	test('a future value and a locale', async ({ h }) => {
-		await h.mount('RelativeTime', { now: true, nowAt: Date.UTC(2025, 11, 30, 9, 30) }, { props: { style: 'narrow' } });
+		await h.mount('RelativeTime', { now: true, nowAt: Date.UTC(2025, 11, 30, 9, 30) }, { props: { format: 'narrow' } });
 		await expect(h.page.locator('time')).toHaveText('2d');
-		await h.mount('RelativeTime', { now: true, nowAt: Date.UTC(2026, 0, 1, 9, 30, 10), locale: 'de' }, { props: { style: 'narrow' } });
+		await h.mount('RelativeTime', { now: true, nowAt: Date.UTC(2026, 0, 1, 9, 30, 10), locale: 'de' }, { props: { format: 'narrow' } });
 		await expect(h.page.locator('time')).toHaveText('jetzt');
 	});
 	test('without now it becomes the narrow text once mounted, and live moves on from "now"', async ({ h }) => {
-		await h.mount('RelativeTime', { now: false, live: true, value: Date.now() - 59_000 }, { props: { style: 'narrow' } });
+		await h.mount('RelativeTime', { now: false, live: true, value: Date.now() - 59_000 }, { props: { format: 'narrow' } });
 		await expect(h.page.locator('time')).toHaveText('1m', { timeout: 8000 });
 	});
 });
