@@ -9,6 +9,7 @@
 		scroller = undefined,
 		container = undefined,
 		offset = 0,
+		activeZone,
 		minItems = undefined,
 		title = undefined,
 		ghost = undefined,
@@ -21,6 +22,7 @@
 		scroller?: 'selector' | 'element';
 		container?: 'selector' | 'element';
 		offset?: number;
+		activeZone?: number;
 		minItems?: number;
 		title?: string;
 		/** An item whose heading does not exist: with `only` it is the whole list. */
@@ -67,6 +69,7 @@
 			scroller={pickScroller}
 			container={pickContainer}
 			{offset}
+			{activeZone}
 			{minItems}
 			{title}
 			bind:active

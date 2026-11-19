@@ -67,11 +67,21 @@ test.describe('TableOfContents', () => {
 	}
 
 	test('a heading counts as reached an offset below the top', async ({ h }) => {
-		await h.mount('TableOfContents', { ...BASE, explicit: true, offset: 100 });
+		await h.mount('TableOfContents', { ...BASE, explicit: true, offset: 100, activeZone: 0 });
 		const y = await h.page.evaluate(() => document.getElementById('details')!.offsetTop - (document.querySelector('[data-testid=scroller]') as HTMLElement).offsetTop);
 		await scrollBox(h, y - 80); // 80px above the top: inside the 100px offset
 		await expect(current(h)).toHaveText('Details');
 		await scrollBox(h, y - 120);
+		await expect(current(h)).toHaveText('Overview');
+	});
+
+	test('by default a heading in the top quarter of the view is current, not the section before it', async ({ h }) => {
+		await h.mount('TableOfContents', { ...BASE, explicit: true });
+		const view = await h.page.evaluate(() => (document.querySelector('[data-testid=scroller]') as HTMLElement).clientHeight);
+		const y = await h.page.evaluate(() => document.getElementById('details')!.offsetTop - (document.querySelector('[data-testid=scroller]') as HTMLElement).offsetTop);
+		await scrollBox(h, y - Math.round(view * 0.15)); // the heading sits 15% down: inside the default 25% zone
+		await expect(current(h)).toHaveText('Details');
+		await scrollBox(h, y - Math.round(view * 0.4)); // 40% down: the previous section is still being read
 		await expect(current(h)).toHaveText('Overview');
 	});
 

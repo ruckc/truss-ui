@@ -18,6 +18,7 @@
 		scroller,
 		title = 'On this page',
 		offset = 0,
+		activeZone = 0.25,
 		active = $bindable(),
 		minItems = 1,
 		onselect,
@@ -35,6 +36,8 @@
 		title?: string;
 		/** Height in px of anything fixed over the top of the scroller (a sticky header): a heading counts as reached this far below the top. */
 		offset?: number;
+		/** How far down the visible area (a fraction of its height, below `offset`) a heading may sit and still count as the one being read: the section whose heading has entered the top quarter is current, not the one before it. 0 means only once it reaches the top. */
+		activeZone?: number;
 		/** The id of the heading being read. Bindable. */
 		active?: string;
 		/** Show the list only with at least this many entries. */
@@ -69,7 +72,8 @@
 			const view = root ? root.clientHeight : innerHeight;
 			const atEnd = el.scrollHeight > view + 2 && (root ? root.scrollTop : scrollY) + view >= el.scrollHeight - 2;
 			const tops = els.map((e) => (e ? e.getBoundingClientRect().top : Infinity));
-			active = ids[activeIndex(tops, (root ? root.getBoundingClientRect().top : 0) + offset + 1, atEnd)];
+			const zone = Math.max(1, view * Math.min(Math.max(activeZone, 0), 1));
+			active = ids[activeIndex(tops, (root ? root.getBoundingClientRect().top : 0) + offset + zone, atEnd)];
 		};
 		let raf = 0;
 		const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(compute); };
