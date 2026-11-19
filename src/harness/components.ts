@@ -800,7 +800,7 @@ export const builders: Record<string, Builder> = {
 		component: C.ChatComposer,
 		props: (c) => bind(clean({ sendOn: c.sendOn, busy: c.busy, minRows: c.minRows, maxRows: c.maxRows, disabled: c.disabled, onsend: fn('send'), actions: c.actions ? html('<button type="button" aria-label="Attach">+</button>') : undefined }), 'value', c.value)
 	},
-	ChatSessions: { component: ChatSessionsHarness, props: (c) => clean({ archived: c.archived, empty: c.empty, titleRow: c.titleRow }) },
+	ChatSessions: { component: ChatSessionsHarness, props: (c) => clean({ archived: c.archived, empty: c.empty, titleRow: c.titleRow, timed: c.timed }) },
 	ChatTitle: { component: C.ChatTitle, props: (c) => clean({ title: 'Untitled', actions: c.actions ? html('<button type="button">Share</button>') : undefined, onrename: c.rename ? fn('rename') : undefined }) },
 	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
 	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, mode: c.tabs ? 'tabs' : undefined, review: opt(c.review), header: c.header ? html('<span data-testid="attn-icon">Needs your answer</span>') : undefined, numberKeys: c.tabs ? true : undefined, submitOnModEnter: c.tabs ? true : undefined, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },

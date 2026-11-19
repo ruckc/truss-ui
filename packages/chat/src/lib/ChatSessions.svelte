@@ -1,4 +1,6 @@
 <script lang="ts" module>
+	import type { TimeValue } from '@ruckc/truss-ui';
+
 	export type ChatSession = {
 		/** A stable identifier, passed back to every callback and used for `selected`. */
 		id: string;
@@ -7,13 +9,15 @@
 		archived?: boolean;
 		/** A muted second line, e.g. "2 hours ago" or the last message. */
 		meta?: string;
+		/** When the conversation was last active: shown as a right-aligned, live, narrow relative time ("5m", "3h", "2d") on the title line. */
+		time?: TimeValue;
 	};
 </script>
 
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { MenuButton, Switch } from '@ruckc/truss-ui';
+	import { MenuButton, RelativeTime, Switch } from '@ruckc/truss-ui';
 	import RenameField from './internal/RenameField.svelte';
 
 	let {
@@ -106,7 +110,7 @@
 						<RenameField value={s.title} label={renameLabel} oncommit={(t) => stop(s.id, t)} oncancel={() => stop(s.id)} />
 					{:else}
 						<button type="button" class="pick" aria-current={selected === s.id ? 'true' : undefined} onclick={() => pick(s.id)} ondblclick={() => (editing = s.id)} onkeydown={(e) => key(e, s.id)}>
-							<span class="title">{s.title}</span>
+							<span class="line"><span class="title">{s.title}</span>{#if s.time !== undefined}<RelativeTime value={s.time} style="narrow" live class="time" />{/if}</span>
 							{#if s.meta || s.archived}<span class="meta">{[s.archived && archivedText, s.meta].filter(Boolean).join(' · ')}</span>{/if}
 						</button>
 						<MenuButton
@@ -140,6 +144,10 @@
 	li[data-selected='true'] { background: var(--tr-primary-container); color: var(--tr-on-primary-container); }
 	.pick { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: var(--tr-space-1) var(--tr-space-2); border: 0; border-radius: var(--tr-radius-md); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 	.pick:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	.line { align-self: stretch; display: flex; align-items: baseline; justify-content: space-between; gap: var(--tr-space-2); min-width: 0; }
+	.line .title { flex: 1; min-width: 0; }
+	.line :global(.time) { flex: none; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
+	li[data-selected='true'] .line :global(.time) { color: inherit; }
 	.title, .meta { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.meta { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
 	li[data-selected='true'] .meta { color: inherit; }
