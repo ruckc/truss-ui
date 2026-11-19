@@ -248,6 +248,18 @@ export const acme = { name: 'Acme', label: { signin: 'Log in with Acme SSO', sig
 K.registerProvider('okta', { name: 'Okta', label: 'Sign in with Okta', logo: 'key', themes: { light: { bg: '#FFFFFF', border: '#007DC1', fg: '#00297A' }, dark: { bg: '#00297A', fg: '#FFFFFF' } } });
 const providerFor = (p?: string): any => (p === 'acme' ? acme : p === 'tweaked' ? { ...K.providers.github, label: 'Log in with GitHub', radius: 12 } : p ?? 'google');
 
+/** A small plan: two summaries, a dependency of each type and a milestone. */
+const ganttSample = () => [
+	{ id: 'design', name: 'Design', start: '2026-11-02', end: '2026-11-13' },
+	{ id: 'spec', name: 'Write spec', start: '2026-11-02', end: '2026-11-06', progress: 100, parent: 'design' },
+	{ id: 'mock', name: 'Mockups', start: '2026-11-09', end: '2026-11-13', progress: 60, parent: 'design', dependencies: [{ id: 'spec', type: 'FS' }] },
+	{ id: 'build', name: 'Build', start: '2026-11-16', end: '2026-11-27' },
+	{ id: 'api', name: 'API', start: '2026-11-16', end: '2026-11-27', progress: 20, parent: 'build', dependencies: [{ id: 'mock', type: 'FS' }] },
+	{ id: 'ui', name: 'UI', start: '2026-11-16', end: '2026-11-25', progress: 0, parent: 'build', dependencies: [{ id: 'api', type: 'SS' }] },
+	{ id: 'qa', name: 'QA', start: '2026-11-30', end: '2026-12-02', dependencies: [{ id: 'api', type: 'FF' }, { id: 'ui', type: 'SF' }] },
+	{ id: 'launch', name: 'Launch', start: '2026-12-03', end: '2026-12-03', milestone: true, dependencies: [{ id: 'qa', type: 'FS' }] }
+];
+
 export const builders: Record<string, Builder> = {
 	// ───────────── actions
 	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', shortcut: c.shortcut as string | undefined, collapseLabelBelow: c.collapse as number | true | undefined, count: opt(c.count), 'aria-describedby': c.describedby as string | undefined, pressed: c.pressed && !c.href ? true : undefined, tooltip: c.tooltip as string | false | undefined, children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
@@ -645,6 +657,11 @@ export const builders: Record<string, Builder> = {
 	Rating: { component: K.Rating, props: (c) => bind(clean({ half: c.half, readonly: c.readonly, disabled: c.disabled, size: c.size, max: c.max, clearable: c.clearable, label: c.label ? 'Quality' : undefined, name: c.name ? 'stars' : undefined, onchange: fn('change') }), 'value', c.value) },
 	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
 	Mask: { component: MaskHarness, props: (c) => bind(clean({ value: c.value, type: c.type }), 'pattern', c.pattern ?? '(999) 999-9999') },
+	GanttChart: {
+		component: K.GanttChart,
+		props: (c) => ({ tasks: ganttSample(), today: '2026-11-18', zoom: c.zoom ?? 'week', collapsed: c.collapsed ? ['design'] : [], readonly: !!c.readonly, toolbar: c.toolbar !== false, height: '24rem', onchange: fn('change') }),
+		settle: 60
+	},
 	SchemaForm: { component: SchemaFormHarness, props: () => ({ schema: { type: 'object', properties: {} } }), settle: 80 },
 	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, size: c.size }), settle: 80 },
 	DesktopOnly: { component: DesktopOnlyHarness, props: (c) => clean({ gate: c.gate, what: opt(c.what), title: c.title, description: c.description, summary: c.summary, flags: c.flags, attrs: c.attrs }) },

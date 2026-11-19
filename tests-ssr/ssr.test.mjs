@@ -1421,3 +1421,33 @@ describe('formatted inputs, TreeSelect and TransferList on the server (#234)', (
 		assert.equal(K.formatCurrency(5, 'en-US', 'USD'), '$5.00');
 	});
 });
+
+describe('GanttChart on the server (#239)', () => {
+	const tasks = [
+		{ id: 's', name: 'Design', start: '2026-11-02', end: '2026-11-13' },
+		{ id: 'a', name: 'Spec', start: '2026-11-02', end: '2026-11-06', progress: 100, parent: 's' },
+		{ id: 'b', name: 'Mockups', start: '2026-11-09', end: '2026-11-13', progress: 60, parent: 's', dependencies: [{ id: 'a', type: 'FS' }] },
+		{ id: 'm', name: 'Launch', start: '2026-12-03', end: '2026-12-03', milestone: true, dependencies: [{ id: 'b' }] }
+	];
+	test('renders the grid, the header, the bars and the arrows without JavaScript', () => {
+		const html = ssr(K.GanttChart, { tasks, today: '2026-11-18' }).body;
+		assert.match(html, /role="treegrid"/);
+		assert.match(html, /Mockups/);
+		assert.match(html, /data-kind="milestone"/);
+		assert.match(html, /data-kind="summary"/);
+		assert.match(html, /data-dep="a&gt;b"|data-dep="a>b"/);
+		assert.match(html, /class="today/);
+		assert.match(html, /Nov 2026/);
+	});
+	test('has no today marker without a date, and renders an empty plan and the other zooms', () => {
+		assert.doesNotMatch(ssr(K.GanttChart, { tasks }).body, /class="today/);
+		for (const zoom of ['day', 'week', 'month', 'quarter']) assert.match(ssr(K.GanttChart, { tasks, zoom, collapsed: ['s'] }).body, /role="treegrid"/);
+		assert.match(ssr(K.GanttChart, { tasks: [], toolbar: false }).body, /role="treegrid"/);
+	});
+	test('the helpers run without a DOM', () => {
+		assert.equal(K.ganttRows(tasks).rows.length, 4);
+		assert.deepEqual([...K.ganttReschedule(tasks).keys()], []);
+		assert.deepEqual([...K.ganttReschedule([tasks[1], { ...tasks[2], start: '2026-11-02' }]).keys()], ['b']);
+		assert.deepEqual(K.GANTT_ZOOMS, ['day', 'week', 'month', 'quarter']);
+	});
+});

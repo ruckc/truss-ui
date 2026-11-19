@@ -44,6 +44,7 @@
 	import * as media from '#lib/media.js';
 	import * as maskMod from '#lib/mask.js';
 	import * as formatted from '#lib/formatted.js';
+	import * as gantt from '#lib/gantt.js';
 	import * as tourGeometry from '#lib/tour-geometry.js';
 	import * as graphLayout from '../../../packages/graph/src/lib/layout';
 	import * as chartUtil from '../../../packages/charts/src/lib/util';
@@ -131,7 +132,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, media, virtualMod, masonryMod, maskMod, formatted }
+			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, media, virtualMod, masonryMod, maskMod, formatted, gantt }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };

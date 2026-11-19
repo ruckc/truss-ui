@@ -132,6 +132,7 @@ export const meta = {
 
 	// Data display
 	DataTable: ['Data display', 'Sortable, resizable, filterable grid with selection, tree rows, pagination or virtual scrolling with infinite loading, typed columns, row actions, copy and export.'],
+	GanttChart: ['Data display', 'A project plan: a task table (name, start, end, duration; summary tasks collapse and roll up) beside a day, week, month or quarter timeline with progress bars, milestones, dependency arrows, a today marker and shaded weekends. Drag to move, resize or set progress (or Alt+arrows), snapped to the zoom unit; virtualized, with a resizable split and synced scroll.'],
 	Timeline: ['Data display', 'A vertical sequence of timestamped events; the time column is configurable or auto-sized.'],
 	Table: ['Data display', 'A static semantic table styled with tokens: caption, header columns with alignment, dense, striped, hover and border options, an optional sticky header, and horizontal scrolling on small screens. Rows are free-form; use DataTable for sorting, virtualization or a grid keyboard model.'],
 	KanbanBoard: ['Data display', 'A board of columns of draggable cards on the shared drag-and-drop module: drop between columns or reorder, Ctrl+X / Ctrl+V and Alt+Arrow as the keyboard alternative, announced moves, card and column snippets, WIP limits (advisory or strict), collapsible columns and horizontal scrolling on narrow screens. Bindable columns; onmove reports each move.'],
