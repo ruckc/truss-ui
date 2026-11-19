@@ -280,6 +280,16 @@ describe('server output shape', () => {
 			assert.match(mk(n), /<svg/, n);
 		}
 	});
+	test('log scales and axis formatters render on the server', () => {
+		const pts = [{ x: 0.1, y: 0.5 }, { x: 10, y: 400 }, { x: 1000, y: 90000 }, { x: -1, y: 5 }, { x: 5, y: 0 }];
+		const scatter = ssr(builders.ScatterChart.component, { points: pts, xScale: 'log', yScale: 'log', yFormat: (n) => `${n}u`, xFormat: (n) => `${n}x` }).body;
+		assert.match(scatter, />10000u</);
+		assert.match(scatter, /<text class="tick[^>]*>1000x</);
+		assert.match(scatter, /3 points/);
+		assert.match(ssr(builders.ScatterChart.component, { points: [{ x: -1, y: -1 }], xScale: 'log', yScale: 'log' }).body, /0 points/);
+		assert.match(ssr(builders.LineChart.component, { x: [1, 2, 3], series: [{ name: 'a', values: [1, 10, 100] }], yScale: 'log', yFormat: (n) => `${n}h` }).body, />100h</);
+		assert.match(ssr(builders.BarChart.component, { categories: ['a', 'b'], series: [{ name: 's', values: [1, 2] }], yFormat: (n) => `${n}h` }).body, /<text class="tick[^>]*>2h</);
+	});
 	test('DensityChart renders its canvas shell on the server without touching the browser', () => {
 		const html = mk('DensityChart', { points: 500, typed: true });
 		assert.match(html, /<canvas/);
@@ -362,6 +372,9 @@ describe('server output shape', () => {
 		const tool = mk('ToolCall', { status: 'awaiting', summary: true, name: 'plain', format: false, details: false, open: false, variant: 'row' });
 		assert.match(tool, /Awaiting confirmation/);
 		assert.match(tool, /class="summary[^"]*" title="3 rows">3 rows/);
+		const skipped = mk('ToolCall', { status: 'skipped', summary: true, name: 'plain', format: false, details: false, open: false, variant: 'row' });
+		assert.match(skipped, /Not run/);
+		assert.match(skipped, /title="depends on a denied change"/);
 		assert.match(mk('MarkdownOverrides', { via: 'thread' }), /data-testid="custom-link"/);
 		const list = mk('ChatSessions', { archived: true, empty: false, titleRow: true });
 		assert.match(list, /aria-current="true"/);

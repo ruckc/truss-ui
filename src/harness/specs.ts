@@ -216,7 +216,7 @@ export const specs: Record<string, Spec> = {
 	ToolCalls: { options: { count: [1, 8, 20], variant: ['chip', 'row'], details: [N, 'dialog', 'inline'] }, mode: 'pairwise' },
 	LayerSheet: { options: { host: ['shell', 'drawer'], kind: ['tool', 'select', 'menu', 'context', 'tooltip', 'nested', 'button-tip'] }, mode: 'pairwise' },
 	ToolDrawer: { options: { position: ['bottom', 'right'], details: [N, 'dialog', 'inline'] }, mode: 'pairwise' },
-	ToolCall: { options: { status: ['pending', 'awaiting', 'in_progress', 'completed', 'failed'], summary: B, name: ['plain', 'mcp'], format: B, details: B, open: B, variant: ['row', 'chip'], mode: [N, 'dialog', 'inline'], data: [N, 'input', 'full', 'error'], leading: B }, where: (c) => !c.open || !!c.details || c.data !== N, mode: 'pairwise' },
+	ToolCall: { options: { status: ['pending', 'awaiting', 'in_progress', 'completed', 'failed', 'skipped'], summary: B, name: ['plain', 'mcp'], format: B, details: B, open: B, variant: ['row', 'chip'], mode: [N, 'dialog', 'inline'], data: [N, 'input', 'full', 'error'], leading: B }, where: (c) => !c.open || !!c.details || c.data !== N, mode: 'pairwise' },
 	ChatComposerRef: { options: { trim: [true, false] }, mode: 'pairwise' },
 	ChatComposer: { options: { sendOn: ['enter', 'mod-enter'], busy: B, minRows: [1, 3], value: ['', 'hi'], actions: B, maxRows: [3, 8], disabled: B }, mode: 'pairwise' },
 	ChatSessions: { options: { archived: B, empty: B, titleRow: B }, mode: 'pairwise' },

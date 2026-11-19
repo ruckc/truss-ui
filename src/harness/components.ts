@@ -784,6 +784,7 @@ export const builders: Record<string, Builder> = {
 			name: c.name === 'mcp' ? 'mcp__github__create_issue' : 'Read file',
 			status: c.status,
 			summary: c.summary ? '3 rows' : undefined,
+			reason: c.status === 'skipped' && c.summary ? 'depends on a denied change' : undefined,
 			variant: c.variant,
 			formatName: c.format ? C.formatToolName : undefined,
 			input: c.data === 'input' || c.data === 'full' ? toolInput : undefined,

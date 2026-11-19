@@ -17,6 +17,9 @@
 <ToolCall name="run_query" status="completed" summary="3 rows" />
 <ToolCall name="delete_file" status="awaiting" labels={{ awaiting: 'Needs approval' }} />
 
+<!-- not run (neither done nor failed): a muted row with an optional reason -->
+<ToolCall name="apply_patch" status="skipped" reason="depends on a denied change" />
+
 <!-- a leading icon per tool kind, long output cut to 12 lines with a "Show all (N more lines)" toggle, Input folded at first -->
 <ToolCall name="Run tests" status="completed" output={out} maxOutputLines={12} inputOpen={false} input={args}>
   {#snippet leading()}<Icon name="terminal" />{/snippet}
@@ -40,7 +43,7 @@
 
 <h2>Recipe: tool calls</h2>
 <p>
-	The status is always shown as an icon <em>and</em> a text label (Pending, Running, Done, Failed), never by colour alone. <code>name</code> is displayed as given; pass
+	The status is always shown as an icon <em>and</em> a text label (Pending, Running, Done, Failed, Not run), never by colour alone. <code>name</code> is displayed as given; pass
 	<code>formatName</code> to tidy raw identifiers. The exported <code>formatToolName</code> drops an <code>mcp__server__</code> prefix and replaces underscores with spaces, so
 	<code>mcp__github__create_issue</code> reads <code>create issue</code>. Give a call a <code>details</code> snippet and the row becomes a disclosure button.
 </p>
@@ -51,6 +54,7 @@
 		{#snippet details()}<code>npm test: 42 passed</code>{/snippet}
 	</ToolCall>
 	<ToolCall name="mcp__repo__deploy" formatName={formatToolName} status="failed" labels={{ failed: 'Failed (exit 1)' }} />
+	<ToolCall name="mcp__repo__publish" formatName={formatToolName} status="skipped" reason="depends on a denied change" />
 </div>
 <pre><code>{code}</code></pre>
 
