@@ -153,7 +153,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
 		"summary": "A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.",
-		"notes": "A prose list: a real `ul` (or `ol` when `ordered`) with spacing and marker styling from tokens. Markers: `disc` (default) and `ordered` numbering use native `list-style-type`, so they are drawn by the browser. `check` and `dash` hide the native marker and draw one with `::before`. `none` removes it. Ordered lists always number their items; `marker=\"none\"` removes the numbers. When the marker is removed or replaced (`check`, `dash`, `none`), `role=\"list\"` is set so Safari and VoiceOver still announce the list. Customise with CSS custom properties on the list or any ancestor: `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`; with `marker=\"none\"` the indent defaults to 0, and setting `--tr-list-indent` overrides it). The default marker colour is the primary token, which reaches at least 3:1 contrast against `--tr-surface` in both the light and the dark theme. A custom colour must meet that bar too. `ListItem`s can open with a bold lead-in (`lead`). `leadWeight` sets its weight, and `--tr-list-lead-color` (default `--tr-on-surface`) sets its colour.",
+		"notes": "A prose list: a real `ul` (or `ol` when `ordered`) with spacing and marker styling from tokens. Markers: `disc` (default) and `ordered` numbering use native `list-style-type`, so they are drawn by the browser. `check` and `dash` hide the native marker and draw one with `::before`. `none` removes it. Ordered lists always number their items; `marker=\"none\"` removes the numbers. When the marker is removed or replaced (`check`, `dash`, `none`), `role=\"list\"` is set so Safari and VoiceOver still announce the list. Customise with CSS custom properties on the list or any ancestor: `--tr-list-marker-color` (default `--tr-primary`) and `--tr-list-indent` (default `1.25rem`; with `marker=\"none\"` the indent defaults to 0, and setting `--tr-list-indent` overrides it). The default marker colour is the primary token, which reaches at least 3:1 contrast against `--tr-surface` in both the light and the dark theme. A custom colour must meet that bar too. Data-driven lists: pass `items` and a `row` snippet and each item becomes an `li` (ordered lists number them). Past `virtualizeAbove` items (default 100), or with `virtual`, only the rows in view are rendered by a `VirtualList` (a `role=\"list\"` whose rows carry `aria-setsize` and `aria-posinset`), with the same markers, numbering, gap and sizes. Without `itemHeight` each row is measured. `ListItem`s can open with a bold lead-in (`lead`). `leadWeight` sets its weight, and `--tr-list-lead-color` (default `--tr-on-surface`) sets its colour.",
 		"extends": [],
 		"props": [
 			{
@@ -205,6 +205,70 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Weight of `ListItem` lead-ins: `medium` (500), `semibold` (600, the default) or `bold` (700)."
+			},
+			{
+				"name": "items",
+				"type": "T[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The data for a list rendered from `items` and `row` instead of `children`."
+			},
+			{
+				"name": "row",
+				"type": "Snippet<[item: T, index: number]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders the content of one item of `items` (inside its `li`)."
+			},
+			{
+				"name": "virtual",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Force windowing on or off for `items`. Unset, it turns on past `virtualizeAbove` items."
+			},
+			{
+				"name": "virtualizeAbove",
+				"type": "number",
+				"required": false,
+				"default": "100",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `items` and `virtual` unset, window the list when it has more items than this."
+			},
+			{
+				"name": "itemHeight",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A windowed list only: every item is this tall (px). Leave it out and each row is measured."
+			},
+			{
+				"name": "height",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A windowed list only: its scroll height, a number (px) or CSS length. Defaults to a cap of 24rem."
+			},
+			{
+				"name": "overscan",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A windowed list only: rows rendered beyond each edge of the viewport."
 			},
 			{
 				"name": "class",
@@ -2863,6 +2927,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Milliseconds to wait after typing before querying `loadOptions`."
+			},
+			{
+				"name": "virtualizeAbove",
+				"type": "number",
+				"required": false,
+				"default": "100",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off."
 			}
 		],
 		"source": "src/lib/components/Combobox.svelte"
@@ -3006,6 +3080,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Milliseconds to wait after typing before querying `loadOptions`."
+			},
+			{
+				"name": "virtualizeAbove",
+				"type": "number",
+				"required": false,
+				"default": "100",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off."
 			}
 		],
 		"source": "src/lib/components/MultiSelect.svelte"
@@ -3301,6 +3385,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "virtualizeAbove",
+				"type": "number",
+				"required": false,
+				"default": "100",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Render only the visible options once more than this many match (a virtualized listbox whose options carry `aria-setsize` / `aria-posinset`, the active one always mounted). Applies to lists without groups; a grouped list renders every option. `Infinity` turns it off."
 			},
 			{
 				"name": "onchange",
@@ -5849,6 +5943,83 @@
 			}
 		],
 		"source": "src/lib/components/IconTile.svelte"
+	},
+	{
+		"name": "Masonry",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "Items of different heights packed into columns with no gaps beneath short ones. CSS multi-columns until the script runs (and without JavaScript), then a measured grid that puts each item in the shortest column in source order and reflows on resize or when an item changes height; browsers with grid-template-rows: masonry pack it natively.",
+		"notes": "A masonry layout: items of different heights packed into columns with no gaps beneath short ones. It is plain CSS until the script runs. The server render, and browsers without JavaScript, use CSS multi-columns (`column-width` from `minColumnWidth`, or `column-count` when `columns` is set), which already packs the items with no layout script, though it reads down each column. Once mounted, the list becomes a CSS grid: every item is measured with a `ResizeObserver` and placed in the currently shortest column, so the reading order follows the source order left to right and the layout reflows when the container, the column count or an item's height changes. Where the browser supports `grid-template-rows: masonry`, the browser itself does the packing and the measured placement is ignored. The DOM order is always the order of `items`, so tab order and screen readers read the source order. It is a list (`ul` of `li`), each item one `li`.",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "T[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The data."
+			},
+			{
+				"name": "item",
+				"type": "Snippet<[item: T, index: number]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders the content of one item."
+			},
+			{
+				"name": "columns",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A fixed number of columns. Leave it out to fit as many as `minColumnWidth` allows."
+			},
+			{
+				"name": "minColumnWidth",
+				"type": "number",
+				"required": false,
+				"default": "240",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The narrowest a column may get, in px, when `columns` is not set."
+			},
+			{
+				"name": "gap",
+				"type": "1 | 2 | 3 | 4 | 5 | 6",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Space between columns and between items: a spacing token step, 1 to 6 (`--tr-space-N`)."
+			},
+			{
+				"name": "itemKey",
+				"type": "(item: T, index: number) => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A stable identity per item, so its DOM follows it when the data reorders. Defaults to the index."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/Masonry.svelte"
 	},
 	{
 		"name": "Navbar",
@@ -10342,6 +10513,154 @@
 		"source": "src/lib/components/ImageCompare.svelte"
 	},
 	{
+		"name": "InfiniteScroll",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "Loads the next page when an IntersectionObserver sentinel nears the end of a list or scroller, restarting after each load so short pages keep filling. A Load more button (a link with href) is rendered by the server and stays as the fallback and as Try again after an error; a live region announces loading, loaded, error and end.",
+		"notes": "Loads the next page when you scroll to the end of a list: put it after the last item. An `IntersectionObserver` watches an invisible sentinel and calls `onload` while it is within `rootMargin` of the viewport (or of `root`, a scrolling container). After each load the observation restarts, so a page that is still too short to fill the view keeps loading until it does. It stops while `loading`, after an error, and when `hasMore` is false. Accessible by default. A \"Load more\" button is the fallback for what scrolling cannot do: it is rendered by the server, stays when the browser has no `IntersectionObserver`, and returns as \"Try again\" when `onload` throws. `button=\"always\"` keeps it next to the automatic loading for keyboard and switch users, `\"never\"` removes it. With an `href` the button is a link, so the next page works without JavaScript (the click is intercepted once the script runs). A polite live region announces \"Loading…\", \"More items loaded\", the error and \"No more items\", because the new rows arrive somewhere the reader is not looking. `onload` returns a promise: `loading` is set while it is pending. If it does not return one, clear `loading` yourself (bind it) when the data has arrived.",
+		"extends": [],
+		"props": [
+			{
+				"name": "onload",
+				"type": "() => void | Promise<unknown>",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Fetch and append the next page. Return the promise so `loading` follows it; a rejection shows the retry button."
+			},
+			{
+				"name": "hasMore",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`false` when everything is loaded: observing stops and `endLabel` is shown and announced."
+			},
+			{
+				"name": "loading",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "True while a page is loading. Bindable: set by the component around a returned promise, or by you."
+			},
+			{
+				"name": "root",
+				"type": "Element | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The scrolling container whose edge is watched (for example a `VirtualList`'s `scroller`). Defaults to the viewport."
+			},
+			{
+				"name": "rootMargin",
+				"type": "string",
+				"required": false,
+				"default": "'200px'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How early to load: a CSS margin around the root, e.g. `'400px'`."
+			},
+			{
+				"name": "button",
+				"type": "'fallback' | 'always' | 'never'",
+				"required": false,
+				"default": "'fallback'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`fallback` shows the button when automatic loading is unavailable (and after an error), `always` shows it too while loading automatically, `never` leaves only the retry after an error."
+			},
+			{
+				"name": "href",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A link to the next page (`?page=2`): the button becomes an anchor that works without JavaScript."
+			},
+			{
+				"name": "loadLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Load more'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "loadingLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Loading…'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "loadedLabel",
+				"type": "string",
+				"required": false,
+				"default": "'More items loaded'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Announced when a page arrived and more can follow."
+			},
+			{
+				"name": "errorLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Could not load more items'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Announced when `onload` threw."
+			},
+			{
+				"name": "retryLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Try again'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The button's label after an error."
+			},
+			{
+				"name": "endLabel",
+				"type": "string",
+				"required": false,
+				"default": "'No more items'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shown and announced when `hasMore` is false. An empty string shows and announces nothing."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/InfiniteScroll.svelte"
+	},
+	{
 		"name": "ItemList",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
@@ -11084,6 +11403,156 @@
 			}
 		],
 		"source": "src/lib/components/TypeGlyph.svelte"
+	},
+	{
+		"name": "VirtualList",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A windowed list: only the rows in view are in the DOM, for fixed or measured variable row heights, with overscan, aria-setsize/aria-posinset on every row, focus kept on a row scrolled out of the window, a pinned row for aria-activedescendant, and scrollToIndex(index, { align, focus }). List, Select, Combobox and MultiSelect use it past 100 options.",
+		"notes": "A windowed list: only the rows in (and just outside) the viewport are in the DOM, so a list of any length stays fast. Give every row the same `itemHeight` for exact, measurement-free math, or leave it out and rows of any height are measured with a `ResizeObserver` (`estimatedHeight` stands in until a row has been seen). Rows are absolutely positioned inside a spacer the height of the whole list, so the scrollbar is the real one. Accessibility: the scroller is a `role=\"list\"` (or `listbox`) with one row element per item carrying `aria-setsize` and `aria-posinset`, so assistive tech announces \"item 40 of 5000\" although only a few rows exist. The scroller is focusable (`tabindex=\"0\"`) so the keyboard can scroll it; pass `tabindex=\"-1\"` when something else owns focus (a combobox input). A row that holds focus, and the `pinned` row, stay mounted even when scrolled out of the window, so focus is never lost and `aria-activedescendant` always points at a real element. Server-rendered and first-client output are the same: the first rows that fit `height` / `maxHeight` (or 320px), then the real viewport is measured. Call `scrollToIndex(index, { align, focus })` (through `bind:this`) to bring a row into view.",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "T[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The data."
+			},
+			{
+				"name": "row",
+				"type": "Snippet<[item: T, index: number]>",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders one row's content. The row element (with its role, position and `aria-setsize` / `aria-posinset`) is provided."
+			},
+			{
+				"name": "itemHeight",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Every row is exactly this tall, in px. Leave it out for variable-height rows, which are measured."
+			},
+			{
+				"name": "estimatedHeight",
+				"type": "number",
+				"required": false,
+				"default": "40",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Variable heights only: the assumed row height in px until a row has been rendered and measured."
+			},
+			{
+				"name": "overscan",
+				"type": "number",
+				"required": false,
+				"default": "4",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Rows rendered beyond each edge of the viewport."
+			},
+			{
+				"name": "height",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A fixed height for the scroll area: a number (px) or a CSS length."
+			},
+			{
+				"name": "maxHeight",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A height cap: the list is as tall as its rows, up to this. Use one of `height` or `maxHeight`; with neither the list is 20rem tall."
+			},
+			{
+				"name": "itemKey",
+				"type": "(item: T, index: number) => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A stable identity per item, so measured heights follow an item when the data reorders. Defaults to the index."
+			},
+			{
+				"name": "role",
+				"type": "'list' | 'listbox' | 'none'",
+				"required": false,
+				"default": "'list'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The scroller's role: a `list` of `listitem` rows (default), a `listbox` of `option` rows, or `none`."
+			},
+			{
+				"name": "rowRole",
+				"type": "'listitem' | 'option' | 'none'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The role of each row element. Defaults to the one that belongs to `role`; `none` leaves the row element presentational, for a `row` snippet that renders its own `option` (or other) element."
+			},
+			{
+				"name": "pinned",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "An index that is always rendered, even outside the window: the active option of a combobox, for `aria-activedescendant`."
+			},
+			{
+				"name": "scroller",
+				"type": "HTMLElement",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The scrolling element, for `bind:this`-style access (an `IntersectionObserver` root, scroll restoration)."
+			},
+			{
+				"name": "footer",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Rendered after the rows, inside the scroller: a loading row, an `InfiniteScroll`."
+			},
+			{
+				"name": "rowStyle",
+				"type": "(item: T, index: number) => string | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "An inline style for a row element, e.g. a marker counter."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/VirtualList.svelte"
 	},
 	{
 		"name": "Callout",

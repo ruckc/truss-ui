@@ -18,6 +18,11 @@ import StepperHarness from './StepperHarness.svelte';
 import FormSpreadHarness from './FormSpreadHarness.svelte';
 import TableHarness from './TableHarness.svelte';
 import ListHarness from './ListHarness.svelte';
+import VirtualListHarness from './VirtualListHarness.svelte';
+import InfiniteHarness from './InfiniteHarness.svelte';
+import MasonryHarness from './MasonryHarness.svelte';
+import LargeChoiceHarness from './LargeChoiceHarness.svelte';
+import ListItemsHarness from './ListItemsHarness.svelte';
 import ScrollerHarness from './ScrollerHarness.svelte';
 import StatHarness from './StatHarness.svelte';
 import ProseHarness from './ProseHarness.svelte';
@@ -372,6 +377,11 @@ export const builders: Record<string, Builder> = {
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
 	// standalone item: `lead` is a string, a snippet, an empty string or absent (combo keys are not in specs.ts on purpose)
 	ListItem: { component: K.ListItem, props: (c) => clean({ lead: c.lead === 'snippet' ? html('<em data-testid="rich-lead">Rich lead</em>') : c.lead === 'text' ? 'Tight scope.' : c.lead === 'empty' ? '' : undefined, children: c.body === false ? undefined : text('Item body') }) },
+	VirtualList: { component: VirtualListHarness, props: (c) => clean({ count: c.count, variable: c.variable, itemHeight: c.itemHeight, overscan: c.overscan, role: c.role, buttons: c.buttons, pinned: opt(c.pinned), infinite: c.infinite, keyed: c.keyed, height: c.height === 'none' ? null : c.height, maxHeight: opt(c.maxHeight), estimatedHeight: c.estimatedHeight }) },
+	InfiniteScroll: { component: InfiniteHarness, props: (c) => clean({ pageSize: c.pageSize, max: c.max, button: c.button, href: opt(c.href), failTimes: c.failTimes, sync: c.sync, inScroller: c.inScroller, rootMargin: c.rootMargin, endLabel: opt(c.endLabel), delay: c.delay }) },
+	Masonry: { component: MasonryHarness, props: (c) => clean({ count: c.count, columns: opt(c.columns), minColumnWidth: c.minColumnWidth, gap: c.gap, keyed: c.keyed }) },
+	LargeChoice: { component: LargeChoiceHarness, props: (c) => bind(clean({ kind: c.kind, count: c.count, described: c.described, grouped: c.grouped, virtualizeAbove: c.virtualizeAbove }), 'value', c.kind === 'multiselect' ? [] : undefined) },
+	ListItems: { component: ListItemsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, ordered: c.ordered, marker: c.marker, itemHeight: c.itemHeight, variable: c.variable, height: opt(c.height) }) },
 	List: { component: ListHarness, props: (c) => ({ ordered: c.ordered, marker: c.marker, gap: c.gap, size: c.size, plain: c.plain, lead: typeof c.lead === 'string' ? c.lead : c.lead ? 'Tight scope.' : undefined, leadWeight: c.leadWeight }) },
 	Scroller: { component: ScrollerHarness, props: (c) => clean({ ...c.rest, theme: c.theme, density: c.density, narrow: c.narrow, count: c.count, wrapped: c.wrapped, empty: c.empty, snap: c.snap, controls: c.controls, fade: c.fade, gap: c.gap, itemWidth: opt(c.itemWidth) }) },
 	Stat: { component: StatHarness, props: (c) => clean({ ...c.rest, theme: c.theme, density: c.density, narrow: c.narrow, content: c.content, tone: c.tone, size: c.size, align: c.align }) },

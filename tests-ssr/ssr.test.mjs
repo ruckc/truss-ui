@@ -1068,3 +1068,56 @@ describe('SchemaForm on the server (#229)', () => {
 		assert.deepEqual(toValue({ name: 'n' }), { name: 'n' });
 	});
 });
+
+describe('VirtualList, InfiniteScroll and Masonry on the server (#235)', () => {
+	test('VirtualList renders the first screenful with ARIA position and no measuring', () => {
+		const html = ssr(builders.VirtualList.component, builders.VirtualList.props({ count: 1000, itemHeight: 32, overscan: 2, role: 'list', buttons: true })).body;
+		assert.match(html, /role="list"/);
+		assert.match(html, /aria-setsize="1000"/);
+		assert.match(html, /aria-posinset="1"/);
+		assert.match(html, /Row 0/);
+		assert.doesNotMatch(html, /Row 400\b/);
+		const rows = html.match(/class="tr-vrow/g).length;
+		assert.ok(rows > 5 && rows < 20, `${rows} rows`);
+	});
+	test('VirtualList variable height and listbox roles', () => {
+		const html = ssr(builders.VirtualList.component, builders.VirtualList.props({ count: 200, variable: true, role: 'listbox', buttons: false, height: 'none', maxHeight: 200 })).body;
+		assert.match(html, /role="listbox"/);
+		assert.match(html, /role="option"/);
+		assert.match(html, /data-variable="true"/);
+	});
+	test('List with items windows past the threshold and renders plain li below it', () => {
+		const big = ssr(builders.ListItems.component, builders.ListItems.props({ count: 500, ordered: true })).body;
+		assert.match(big, /tr-vlist/);
+		assert.match(big, /counter-set: list-item 1/);
+		const small = ssr(builders.ListItems.component, builders.ListItems.props({ count: 3 })).body;
+		assert.match(small, /<li>/);
+		assert.doesNotMatch(small, /tr-vlist/);
+	});
+	test('large Select, Combobox and MultiSelect render closed on the server', () => {
+		for (const kind of ['select', 'combobox', 'multiselect']) assert.equal(typeof ssr(builders.LargeChoice.component, builders.LargeChoice.props({ kind, count: 500 })).body, 'string');
+	});
+	test('InfiniteScroll server-renders the Load more button and an empty live region', () => {
+		const html = ssr(builders.InfiniteScroll.component, builders.InfiniteScroll.props({ pageSize: 10, max: 30, button: 'fallback', failTimes: 0 })).body;
+		assert.match(html, /Load more/);
+		assert.match(html, /role="status"/);
+		const link = ssr(K.InfiniteScroll, { onload() {}, href: '?page=2' }).body;
+		assert.match(link, /href="\?page=2"/);
+		const end = ssr(K.InfiniteScroll, { onload() {}, hasMore: false }).body;
+		assert.match(end, /No more items/);
+		assert.doesNotMatch(end, /Load more/);
+	});
+	test('Masonry server-renders CSS multi-columns in source order', () => {
+		const html = ssr(builders.Masonry.component, builders.Masonry.props({ count: 6, columns: 3, minColumnWidth: 200, gap: 3 })).body;
+		assert.match(html, /data-mode="columns"/);
+		assert.match(html, /--cc: 3/);
+		assert.ok(html.indexOf('Card 0') < html.indexOf('Card 5'));
+		const fit = ssr(builders.Masonry.component, builders.Masonry.props({ count: 2, minColumnWidth: 240, gap: 3 })).body;
+		assert.match(fit, /--mw: 240px/);
+	});
+	test('the pure helpers run without a DOM', () => {
+		assert.deepEqual(K.visibleRange(K.prefixOffsets(100, () => 10), 100, 50, 1), { start: 9, end: 17 });
+		assert.equal(K.placeMasonry([10, 20], 2, 0).height, 20);
+		assert.equal(K.columnCount(500, 100, 0), 5);
+	});
+});
