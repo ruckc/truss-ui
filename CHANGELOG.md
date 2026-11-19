@@ -1,3 +1,29 @@
+## [1.41.0](https://github.com/ruckc/truss-ui/compare/v1.40.0...v1.41.0) (2026-11-19)
+
+### Features
+
+* **calendar:** EventCalendar with month, week and agenda views, overlap layout and drag to move and resize (closes [#236](https://github.com/ruckc/truss-ui/issues/236)) ([64d52c6](https://github.com/ruckc/truss-ui/commit/64d52c6d1cea90d334922461a3ed7fad76506394))
+* **components:** Pagination, SearchField, PasswordInput, CopyButton, ShowMore and ConfirmPopover (closes [#232](https://github.com/ruckc/truss-ui/issues/232)) ([b3fb21a](https://github.com/ruckc/truss-ui/commit/b3fb21a714586247a8341e93be085317b20d3736))
+* **dashboard:** Dashboard and Widget components ([81f41d9](https://github.com/ruckc/truss-ui/commit/81f41d9bde898e88d40fa51e0ecb083e56d93d8c))
+* **dashboard:** docs recipe, harness and tests (closes [#238](https://github.com/ruckc/truss-ui/issues/238)) ([f3b16fd](https://github.com/ruckc/truss-ui/commit/f3b16fdff2b96335a569167818fb56d288f9485a))
+* **forms:** caret-safe masks, PhoneInput, CurrencyInput, CardInput, TreeSelect and TransferList (closes [#234](https://github.com/ruckc/truss-ui/issues/234)) ([50fea2e](https://github.com/ruckc/truss-ui/commit/50fea2e99695fd4640505cde132c4ef450f72c43))
+* **gantt:** GanttChart with task table, timeline, drag edit, dependencies and keyboard editing (closes [#239](https://github.com/ruckc/truss-ui/issues/239)) ([fb04b5b](https://github.com/ruckc/truss-ui/commit/fb04b5b5baa4423a1e7c82c9f52ce5c3ca4ab6d9))
+* **grid-layout:** allowed tile sizes, grid guides and a minimum row count ([fcaabc4](https://github.com/ruckc/truss-ui/commit/fcaabc448299e7528f13759febd216e2b76c792d))
+* **infinite-scroll:** InfiniteScroll loads the next page from an IntersectionObserver sentinel ([e83da02](https://github.com/ruckc/truss-ui/commit/e83da023db2ef95ff84f0b8873cb421105c48bba))
+* **kanban:** KanbanBoard with drag-and-drop, keyboard moves, WIP limits and collapsible columns ([4024253](https://github.com/ruckc/truss-ui/commit/4024253414509bde0bda3fc75ebe46194d19cdb3))
+* **masonry:** Masonry layout, exports, docs and tests for VirtualList, InfiniteScroll and Masonry (closes [#235](https://github.com/ruckc/truss-ui/issues/235)) ([b817f15](https://github.com/ruckc/truss-ui/commit/b817f1542b29f004bababbf89df9292588337818))
+* **media:** Lightbox, Gallery, Carousel, ImageCropper and MediaPlayer (closes [#237](https://github.com/ruckc/truss-ui/issues/237)) ([474e5c8](https://github.com/ruckc/truss-ui/commit/474e5c892612eb912062399c3cd683c0a63f6e1b))
+* **media:** pure helpers for zoom, swipe, crop geometry and media time, plus volume, captions, zoom and crop icons ([c0db8ed](https://github.com/ruckc/truss-ui/commit/c0db8edf220ae90104c300ad50675726cee8b3ac))
+* **pin-input:** PinInput split one-time-code boxes with paste, autofill and SSR-safe markup ([3675469](https://github.com/ruckc/truss-ui/commit/3675469b72239f105a3a7414f33a5c743c3d80a9))
+* **rating:** star Rating slider with half steps, readonly average display and keyboard support ([482adab](https://github.com/ruckc/truss-ui/commit/482adab0862ff93064f9f02a67d735978c39a116))
+* **toc:** TableOfContents with scroll-spy, docs-site on-this-page list, exports, docs and tests (closes [#233](https://github.com/ruckc/truss-ui/issues/233)) ([3524476](https://github.com/ruckc/truss-ui/commit/3524476233478b070db4afce7a506d395e5f857d))
+* **virtual-list:** VirtualList, and windowed List, OptionList, Select, Combobox and MultiSelect ([8625097](https://github.com/ruckc/truss-ui/commit/8625097fdb8a8acf968e39b904b597d4a7bd4eda))
+* **wizard:** multi-step Wizard on the FormDialog field model with per-step validation and Stepper ([3ec3d2c](https://github.com/ruckc/truss-ui/commit/3ec3d2ca32f2cd3063bb149cdc4f96cd0edb8124))
+
+### Bug Fixes
+
+* **toc:** a heading in the top quarter of the view is the current section ([edd3390](https://github.com/ruckc/truss-ui/commit/edd33904773657fd4657fd2355fbd272529f6270))
+
 ## [1.40.0](https://github.com/ruckc/truss-ui/compare/v1.39.1...v1.40.0) (2026-11-18)
 
 ### Features
