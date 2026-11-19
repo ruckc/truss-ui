@@ -10105,6 +10105,202 @@
 		"source": "src/lib/components/DescriptionTerm.svelte"
 	},
 	{
+		"name": "GanttChart",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A project plan: a task table (name, start, end, duration; summary tasks collapse and roll up) beside a day, week, month or quarter timeline with progress bars, milestones, dependency arrows, a today marker and shaded weekends. Drag to move, resize or set progress (or Alt+arrows), snapped to the zoom unit; virtualized, with a resizable split and synced scroll.",
+		"notes": "Pixels. The name column fills the rest when it has none.",
+		"extends": [],
+		"props": [
+			{
+				"name": "tasks",
+				"type": "GanttTask[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The plan. Dates are `YYYY-MM-DD` and `end` is the last day, included. A task with children is a summary: its bar and progress are rolled up from them. The chart applies each edit to its own copy, so `bind:tasks` (or the `onchange` callback) keeps yours in step."
+			},
+			{
+				"name": "zoom",
+				"type": "GanttZoom",
+				"required": false,
+				"default": "'week'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Time scale: `day`, `week`, `month` or `quarter`. Sets the pixels per day and the size of a drag step."
+			},
+			{
+				"name": "columns",
+				"type": "(('name' | 'start' | 'end' | 'duration' | 'progress' | 'dependencies') | GanttColumn)[]",
+				"required": false,
+				"default": "['name', 'start', 'end', 'duration']",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The table's columns, in order: `name`, `start`, `end`, `duration`, `progress`, `dependencies`; or `{ key, label?, width? }` to relabel or resize one."
+			},
+			{
+				"name": "size",
+				"type": "number | string",
+				"required": false,
+				"default": "'38%'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Width of the table pane (a number is a percentage; `'320px'` or `'30%'`). Bindable; the divider resizes it."
+			},
+			{
+				"name": "collapsed",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The ids of the collapsed summary tasks."
+			},
+			{
+				"name": "selected",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The id of the selected task."
+			},
+			{
+				"name": "rowHeight",
+				"type": "number",
+				"required": false,
+				"default": "32",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Row height in pixels."
+			},
+			{
+				"name": "height",
+				"type": "number | string",
+				"required": false,
+				"default": "'30rem'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Height of the whole chart (CSS length or pixels)."
+			},
+			{
+				"name": "readonly",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "No dragging and no Alt+arrow editing."
+			},
+			{
+				"name": "autoSchedule",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When a task moves or is resized, push later every task that now breaks one of its dependencies (keeping its length), and report each through `onchange`. Off by default: dependencies are drawn but never change dates by themselves."
+			},
+			{
+				"name": "snap",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Days one drag step (and one Alt+arrow) moves. Defaults to 1 at `day`, 7 at `week`, 30 at `month` and 91 at `quarter`."
+			},
+			{
+				"name": "weekStart",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "First day of the week in the header and the week zoom: 0 Sunday, 1 Monday."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Locale of the month names in the header."
+			},
+			{
+				"name": "today",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The date the today marker sits on (`YYYY-MM-DD`). Without it the marker is the browser's local date, and so only appears after hydration."
+			},
+			{
+				"name": "range",
+				"type": "{ start: string; end: string }",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fix the visible days (`YYYY-MM-DD`, both included) instead of fitting the tasks."
+			},
+			{
+				"name": "toolbar",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the zoom switch and the Today button above the chart."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Project plan'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the task grid."
+			},
+			{
+				"name": "onchange",
+				"type": "(task: GanttTask, patch: GanttPatch) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called once for each task a user edit changed (a drag, an Alt+arrow, or a task moved by `autoSchedule`), with the updated task and what changed: new `start` and `end` dates, or `progress`."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"source": "src/lib/components/GanttChart.svelte"
+	},
+	{
 		"name": "Image",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
