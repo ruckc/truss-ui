@@ -493,6 +493,7 @@ export const builders: Record<string, Builder> = {
 						iconOnly: c.iconOnly,
 						collapseLabelBelow: c.collapse as number | true | undefined,
 						overflow: opt(c.overflow) as 'menu' | undefined,
+						maxTabWidth: opt(c.maxw) as number | undefined,
 						panel: rich((id) => `<p data-testid="panel-${id}">Panel ${id}</p>`),
 						onclose: (id: string) => { hs.event('close', [id]); hs.vals.tabs = hs.vals.tabs.filter((t: any) => (c.closeAll ? false : t.id !== id)); },
 						onreorder: fn('reorder'),
@@ -500,7 +501,7 @@ export const builders: Record<string, Builder> = {
 						tabExtraLabel: c.extraLabel ? (t: any) => (t.id === 'a' ? '3 collaborators' : '') : undefined
 					}),
 					'tabs',
-					['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].slice(0, c.count).map((id, i) => ({ id, label: `Tab ${id.toUpperCase()}`, icon: c.icons ? 'info' : undefined, disabled: !!c.disabledTab && i === 1, closable: !!c.closable, dirty: !!c.dirty && i === 0, href: c.href ? `#tab-${id}` : undefined }))
+					['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].slice(0, c.count).map((id, i) => ({ id, label: `Tab ${id.toUpperCase()}${c.long === 'many' || (c.long === 'one' && id === 'a') ? ' with a very long descriptive label that cannot possibly fit in a narrow tab strip' : ''}`, icon: c.icons ? 'info' : undefined, disabled: !!c.disabledTab && i === 1, closable: !!c.closable, dirty: !!c.dirty && i === 0, href: c.href ? `#tab-${id}` : undefined }))
 				),
 				'value',
 				opt(c.value)

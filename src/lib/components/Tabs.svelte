@@ -40,6 +40,7 @@
 		collapseLabelBelow,
 		overflow = 'scroll',
 		moreLabel = 'More tabs',
+		maxTabWidth,
 		onchange,
 		class: klass = '',
 		...rest
@@ -91,6 +92,11 @@
 		overflow?: 'scroll' | 'menu';
 		/** `overflow="menu"`: accessible name of the menu button. */
 		moreLabel?: string;
+		/**
+		 * The widest a tab may grow, a number (px) or any CSS length. A longer label is cut with an ellipsis and its full text shows in a tooltip (only when it is actually cut);
+		 * the accessible name stays the full label. Default: 20rem (line, pill) and 15rem (document). Also settable with the `--tr-tab-max-width` custom property.
+		 */
+		maxTabWidth?: number | string;
 	} = $props();
 
 	const uid = $props.id();
@@ -101,6 +107,7 @@
 	const current = $derived(doc ? (tabs.some((t) => t.id === value) ? value : tabs.find((t) => !t.disabled)?.id) : (value ?? tabs.find((t) => !t.disabled)?.id));
 	let list = $state<HTMLDivElement>();
 	const rootClass = $derived('tabs ' + klass);
+	const rootStyle = $derived(maxTabWidth === undefined ? rest.style : `--tr-tab-max-width: ${typeof maxTabWidth === 'number' ? maxTabWidth + 'px' : maxTabWidth};${rest.style ? ' ' + rest.style : ''}`);
 	const collapse = $derived(collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? NARROW_BREAKPOINT : collapseLabelBelow) : 0);
 	const collapseCss = $derived(
 		`@media (max-width: ${collapse - 1}px) { .tabs[data-collapse=${uid}] [role=tab][data-icon] .lbl { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tabs[data-collapse=${uid}] [role=tab][data-icon] { gap: 0; padding-inline: 10px; } }`
@@ -116,10 +123,17 @@
 		return () => mq.removeEventListener('change', sync);
 	});
 	const labelsHidden = $derived(iconOnly || narrow);
-	/** A tooltip with the tab's name while its label is hidden. */
-	function tabTip(node: HTMLElement, p: { on: boolean; id: string }) {
+	/**
+	 * A tooltip with the tab's name while its label is hidden (`on`), otherwise with the full label, but only while the label is cut by the ellipsis
+	 * (checked each time the tooltip would open, so it follows resizes and content changes).
+	 */
+	function tabTip(node: HTMLElement, p: { on: boolean; id: string; label: string }) {
 		let off: (() => void) | undefined;
-		const set = (q: { on: boolean; id: string }) => { off?.(); off = q.on ? attachTip(node, { id: q.id, keepEscape: true }) : undefined; };
+		const cut = (q: { label: string }) => () => {
+			const l = node.querySelector<HTMLElement>('.lbl');
+			return l && l.scrollWidth > l.clientWidth ? q.label : '';
+		};
+		const set = (q: { on: boolean; id: string; label: string }) => { off?.(); off = attachTip(node, q.on ? { id: q.id, keepEscape: true } : { id: q.id, keepEscape: true, text: cut(q) }); };
 		set(p);
 		return { update: set, destroy: () => off?.() };
 	}
@@ -323,7 +337,7 @@
 {/snippet}
 
 {#if doc}
-	<div {...rest} class={rootClass} data-variant="document" data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
+	<div {...rest} style={rootStyle} class={rootClass} data-variant="document" data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
 		<div class="strip">
 			{#if overflowing}
 				<button type="button" class="scroll" aria-label="Scroll tabs left" tabindex="-1" disabled={!canLeft} onclick={() => scrollBy(-1)}><Icon name="chevron-left" /></button>
@@ -346,7 +360,7 @@
 								this={t.href && !t.disabled ? 'a' : 'button'} class="main" role="tab" id={tabId(t.id)} data-id={t.id}
 								type={t.href && !t.disabled ? undefined : 'button'} href={t.href && !t.disabled ? t.href : undefined} disabled={t.disabled || undefined}
 								aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1} data-icon={t.icon ? '' : undefined}
-								use:tabTip={{ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}` }}
+								use:tabTip={{ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}`, label: t.label }}
 								onclick={(e: MouseEvent) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) pick(t.id); }}
 							>{@render tabBody(t)}</svelte:element>
 							{#if t.closable}
@@ -365,7 +379,7 @@
 		{@render panelView()}
 	</div>
 {:else}
-	<div {...rest} class={rootClass} data-variant={variant} data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
+	<div {...rest} style={rootStyle} class={rootClass} data-variant={variant} data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
 		{#snippet tabList()}
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onKey}>
@@ -373,7 +387,7 @@
 					<button
 						type="button" role="tab" id={tabId(t.id)} data-id={t.id} disabled={t.disabled} data-icon={t.icon ? '' : undefined}
 						aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1}
-						use:tabTip={{ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}` }}
+						use:tabTip={{ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}`, label: t.label }}
 						onclick={() => pick(t.id)}
 					>
 						{#if t.icon}<Icon name={t.icon} />{/if}<span class={['lbl', iconOnly && t.icon && 'tr-visually-hidden']}>{t.label}</span>
@@ -399,8 +413,12 @@
 	[role='tab'] {
 		position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; background: none;
 		color: var(--tr-on-surface-variant); font: 600 var(--tr-text-md) var(--tr-font-sans); white-space: nowrap; cursor: pointer; text-decoration: none;
+		max-width: min(var(--tr-tab-max-width, 20rem), 100%);
 		border-radius: var(--tr-radius-sm) var(--tr-radius-sm) 0 0; transition: background-color var(--tr-dur) var(--tr-ease), color var(--tr-dur) var(--tr-ease);
 	}
+	/* a long label is cut with an ellipsis; icons stay whole */
+	.lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	[role='tab'] > :not(.lbl) { flex: none; }
 	[role='tab']:hover:not(:disabled) { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
 	[role='tab']:disabled { opacity: 0.45; cursor: not-allowed; }
 	[role='tab']:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
@@ -427,14 +445,14 @@
 	.strip { display: flex; align-items: stretch; gap: 2px; border-bottom: 1px solid var(--tr-outline-variant); }
 	[data-variant='document'] .list { flex: 1; min-width: 0; padding-bottom: 0; box-shadow: none; gap: 0; scrollbar-width: none; user-select: none; }
 	[data-variant='document'] .list::-webkit-scrollbar { display: none; }
-	.tab { position: relative; display: inline-flex; flex: none; align-items: center; border: 1px solid transparent; border-bottom: 0; border-radius: var(--tr-radius-sm) var(--tr-radius-sm) 0 0; margin-bottom: -1px; }
+	.tab { position: relative; display: inline-flex; flex: none; max-width: min(var(--tr-tab-max-width, 15rem), 100%); align-items: center; border: 1px solid transparent; border-bottom: 0; border-radius: var(--tr-radius-sm) var(--tr-radius-sm) 0 0; margin-bottom: -1px; }
 	.tab:hover { background: var(--tr-surface-container-high); }
 	.tab[data-active='true'] { background: var(--tr-surface); border-color: var(--tr-outline-variant); }
 	.tab[data-active='true']::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--tr-primary); }
 	.tab[data-dragging='true'] { opacity: 0.55; }
 	.tab[data-drop='before'] { box-shadow: inset 2px 0 0 var(--tr-primary); }
 	.tab[data-drop='after'] { box-shadow: inset -2px 0 0 var(--tr-primary); }
-	[data-variant='document'] .main { height: 34px; padding: 0 8px 0 12px; border-radius: 0; background: none; max-width: 240px; }
+	[data-variant='document'] .main { height: 34px; padding: 0 8px 0 12px; border-radius: 0; background: none; max-width: none; min-width: 0; }
 	[data-variant='document'] .tab:not(:has(.close)) .main { padding-right: 12px; }
 	[data-variant='document'] .main:hover:not(:disabled) { background: none; }
 	[data-variant='document'] .main[aria-selected='true']::after { display: none; }
