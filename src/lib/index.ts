@@ -70,6 +70,9 @@ export { default as Stack } from './components/Stack.svelte';
 export { default as Cluster } from './components/Cluster.svelte';
 export { default as Grid } from './components/Grid.svelte';
 export { default as Scroller } from './components/Scroller.svelte';
+export { default as Masonry } from './components/Masonry.svelte';
+export { default as VirtualList } from './components/VirtualList.svelte';
+export { default as InfiniteScroll } from './components/InfiniteScroll.svelte';
 export { default as Stat } from './components/Stat.svelte';
 export { default as Prose } from './components/Prose.svelte';
 export { default as GridLayout } from './components/GridLayout.svelte';
@@ -209,4 +212,8 @@ export type { JsonSchema, SchemaIssue, SchemaFields, SchemaFieldsOptions } from 
 export type { FieldIssue } from './field.js';
 export { parseDuration, formatDuration } from './duration.js';
 export type { DurationUnit } from './duration.js';
+export { prefixOffsets, indexAt, visibleRange, scrollTopFor, renderedIndices } from './virtual.js';
+export type { ScrollAlign } from './virtual.js';
+export { columnCount, placeMasonry } from './masonry.js';
+export type { MasonryPlacement } from './masonry.js';
 export { parseHex, toHex, contrast } from './color.js';

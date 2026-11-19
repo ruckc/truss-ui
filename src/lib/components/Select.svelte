@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 	import Popover from './Popover.svelte';
+	import VirtualList from './VirtualList.svelte';
 	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
 	import { scrollIntoViewIfPossible } from '../env.js';
@@ -28,6 +29,7 @@
 		multiple: _m,
 		defaultValue: _dv,
 		size = 'md',
+		virtualizeAbove = 100,
 		onchange,
 		fieldClass,
 		fieldAttrs,
@@ -63,6 +65,8 @@
 		/** Ignored (a `.as()` spread may carry it). */
 		defaultValue?: unknown;
 		size?: 'sm' | 'md' | 'lg';
+		/** Render only the visible options once more than this many match (a virtualized listbox whose options carry `aria-setsize` / `aria-posinset`, the active one always mounted). Applies to lists without groups; a grouped list renders every option. `Infinity` turns it off. */
+		virtualizeAbove?: number;
 		/** Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected. The parameter is `V`, which includes `null` only when an option's `value` is `null`. */
 		onchange?: (value: V) => void;
 	} = $props();
@@ -98,6 +102,8 @@
 	});
 	const filtered = $derived(sections.flatMap((s) => s.items.map((it) => it.o)));
 	const selected = $derived(all.find((o) => o.value === value));
+	const virtual = $derived(filtered.length > virtualizeAbove && !options.some(isGroup));
+	let vlist = $state<{ scrollToIndex: (i: number) => void }>();
 
 	async function show() {
 		if (disabled) return;
@@ -148,7 +154,9 @@
 		}
 	}
 	$effect(() => {
-		if (open) scrollIntoViewIfPossible(document.getElementById(`${uid}-opt-${active}`), { block: 'nearest' });
+		if (!open) return;
+		if (virtual) vlist?.scrollToIndex(active);
+		else scrollIntoViewIfPossible(document.getElementById(`${uid}-opt-${active}`), { block: 'nearest' });
 	});
 </script>
 
@@ -197,42 +205,68 @@
 					/>
 				</div>
 			{/if}
-			<ul
-				id="{uid}-list"
-				role="listbox"
-				tabindex="-1"
-				bind:this={listEl}
-				aria-label={name}
-				aria-labelledby={label && !name ? `${uid}-label` : undefined}
-			>
-				{#each sections as s (s.gi)}
-					{#if s.group !== undefined}
-						<li role="presentation" class="grp">
-							<ul role="group" aria-labelledby="{uid}-group-{s.gi}">
-								<li role="presentation" class="group-label" id="{uid}-group-{s.gi}">{s.group}</li>
-								{#each s.items as it (it.i)}{@render row(it.o, it.i)}{/each}
-							</ul>
-						</li>
+			{#if virtual}
+				<VirtualList
+					bind:this={vlist}
+					bind:scroller={listEl}
+					id="{uid}-list"
+					role="listbox"
+					rowRole="none"
+					items={filtered}
+					itemKey={(o) => o.value}
+					row={vrow}
+					estimatedHeight={36}
+					maxHeight={240}
+					pinned={active}
+					tabindex={-1}
+					aria-label={name}
+					aria-labelledby={label && !name ? `${uid}-label` : undefined}
+					class="opts"
+				/>
+			{:else}
+				<ul
+					id="{uid}-list"
+					role="listbox"
+					tabindex="-1"
+					bind:this={listEl}
+					aria-label={name}
+					aria-labelledby={label && !name ? `${uid}-label` : undefined}
+				>
+					{#each sections as s (s.gi)}
+						{#if s.group !== undefined}
+							<li role="presentation" class="grp">
+								<ul role="group" aria-labelledby="{uid}-group-{s.gi}">
+									<li role="presentation" class="group-label" id="{uid}-group-{s.gi}">{s.group}</li>
+									{#each s.items as it (it.i)}{@render row(it.o, it.i)}{/each}
+								</ul>
+							</li>
+						{:else}
+							{@render row(s.items[0].o, s.items[0].i)}
+						{/if}
 					{:else}
-						{@render row(s.items[0].o, s.items[0].i)}
-					{/if}
-				{:else}
-					<li class="empty" role="presentation">No matches</li>
-				{/each}
-			</ul>
+						<li class="empty" role="presentation">No matches</li>
+					{/each}
+				</ul>
+			{/if}
 		</div>
 	</Popover>
 </div>
 
+{#snippet vrow(o: Option, i: number)}{@render row(o, i)}{/snippet}
+
 {#snippet row(o: Option, i: number)}
-	<!-- svelte-ignore a11y_click_events_have_key_events -->
-	<li
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus, a11y_no_noninteractive_element_interactions, a11y_no_static_element_interactions -->
+	<svelte:element
+		this={virtual ? 'div' : 'li'}
+		class="opt"
 		id="{uid}-opt-{i}"
 		role="option"
 		aria-selected={o.value === value}
 		aria-disabled={o.disabled}
 		aria-labelledby={nameId(i)}
 		aria-describedby={o.description ? descId(i) : undefined}
+		aria-setsize={virtual ? filtered.length : undefined}
+		aria-posinset={virtual ? i + 1 : undefined}
 		data-active={i === active}
 		onpointermove={() => (active = i)}
 		onclick={() => choose(o)}
@@ -240,7 +274,7 @@
 		{#if o.icon}<Icon name={o.icon} />{/if}
 		<span class="text"><span id={nameId(i)}>{o.label}</span>{#if o.description}<small id={descId(i)}>{o.description}</small>{/if}</span>
 		{#if o.value === value}<Icon name="tick" />{/if}
-	</li>
+	</svelte:element>
 {/snippet}
 
 <style>
@@ -269,13 +303,13 @@
 	.filter { display: flex; align-items: center; gap: 6px; height: var(--tr-control-h); padding: 0 10px; border-bottom: 1px solid var(--tr-outline-variant); color: var(--tr-on-surface-variant); }
 	.filter input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); }
 	.filter input::placeholder { color: var(--tr-placeholder); }
-	ul { margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; outline: none; }
-	li { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-sm); cursor: pointer; }
-	li .text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+	ul, :global(.opts) { margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; outline: none; }
+	li, .opt { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-sm); cursor: pointer; }
+	.opt .text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 	small { color: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-weight: 400; }
-	li[data-active='true'] { background: var(--tr-surface-container-highest); }
-	li[aria-selected='true'] { color: var(--tr-primary-text, var(--tr-primary)); font-weight: 600; }
-	li[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+	.opt[data-active='true'] { background: var(--tr-surface-container-highest); }
+	.opt[aria-selected='true'] { color: var(--tr-primary-text, var(--tr-primary)); font-weight: 600; }
+	.opt[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 	.group-label { min-height: 0; padding: 8px 8px 4px; font-size: var(--tr-text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tr-on-surface-variant); cursor: default; }
 	li.grp { display: block; min-height: 0; padding: 0; cursor: default; }
 	ul[role='group'] { max-height: none; overflow: visible; padding: 0; }

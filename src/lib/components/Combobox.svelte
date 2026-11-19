@@ -27,6 +27,7 @@
 		name,
 		defaultValue: _dv,
 		debounce = 200,
+		virtualizeAbove = 100,
 		fieldClass,
 		fieldAttrs,
 		class: klass = '',
@@ -68,6 +69,8 @@
 		/** Ignored (a `.as()` spread may carry it). */
 		defaultValue?: unknown;
 		debounce?: number;
+		/** Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off. */
+		virtualizeAbove?: number;
 	} = $props();
 
 	const id = $props.id();
@@ -171,7 +174,7 @@
 			{/if}
 		</div>
 		<Popover bind:open>
-			<OptionList id="{id}-list" options={shown} {active} selected={value ? [value] : []} query={dirty ? text.trim() : ''} {loading}
+			<OptionList id="{id}-list" options={shown} {active} selected={value ? [value] : []} query={dirty ? text.trim() : ''} {loading} {virtualizeAbove}
 				emptyText={allowCustom ? 'Press Enter to use this text' : 'No matches'} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>
 	</div>

@@ -30,6 +30,8 @@
 	import * as drag from '#lib/drag.js';
 	import * as testing from '#lib/testing.js';
 	import * as form from '#lib/form.js';
+	import * as virtualMod from '#lib/virtual.js';
+	import * as masonryMod from '#lib/masonry.js';
 	import * as schema from '#lib/schema.js';
 	import * as pagination from '#lib/pagination.js';
 	import * as password from '#lib/password.js';
@@ -127,7 +129,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, media }
+			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, media, virtualMod, masonryMod }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };
