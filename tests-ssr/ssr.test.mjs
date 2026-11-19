@@ -1068,3 +1068,41 @@ describe('SchemaForm on the server (#229)', () => {
 		assert.deepEqual(toValue({ name: 'n' }), { name: 'n' });
 	});
 });
+
+describe('KanbanBoard and EventCalendar on the server (#236)', () => {
+	const columns = [
+		{ id: 'todo', title: 'To do', items: [{ id: 'a', title: 'Write' }, { id: 'b', title: 'Review' }] },
+		{ id: 'doing', title: 'Doing', limit: 1, items: [{ id: 'c', title: 'Build' }, { id: 'd', title: 'Fix' }] },
+		{ id: 'done', title: 'Done', items: [] }
+	];
+	test('the board renders its columns, WIP counts, one tab stop and an empty column', () => {
+		const html = ssr(K.KanbanBoard, { columns, collapsed: ['done'] }).body;
+		assert.match(html, /data-col="todo"/);
+		assert.match(html, /over the limit/);
+		assert.match(html, /data-wip="over"/);
+		assert.equal((html.match(/tabindex="0"/g) ?? []).length, 1);
+		assert.match(html, /data-collapsed="true"/);
+		assert.ok(!/No cards/.test(html), 'a collapsed column renders no body');
+		assert.match(ssr(K.KanbanBoard, { columns, draggable: false, collapsible: false }).body, /No cards/);
+	});
+	test('the calendar renders each view without a today marker or a client-only value', () => {
+		const events = [{ id: 'm', title: 'Meet', start: '2026-03-11T09:00', end: '2026-03-11T10:00' }, { id: 'h', title: 'Away', start: '2026-03-12', allDay: true }];
+		const month = ssr(K.EventCalendar, { events, date: '2026-03-11' }).body;
+		assert.match(month, /March 2026/);
+		assert.match(month, /role="grid"/);
+		assert.ok(!/data-today="true"/.test(month));
+		const week = ssr(K.EventCalendar, { events, date: '2026-03-11', view: 'week', locale: 'de-DE' }).body;
+		assert.match(week, /data-timed/);
+		assert.match(week, /Meet/);
+		const agenda = ssr(K.EventCalendar, { events, date: '2026-03-11', view: 'agenda' }).body;
+		assert.match(agenda, /Wednesday, March 11/);
+		assert.match(ssr(K.EventCalendar, { events: [], date: '2026-03-11', view: 'agenda' }).body, /No events this month/);
+		assert.equal(ssr(K.EventCalendar, { date: '2026-03-11' }).body, ssr(K.EventCalendar, { date: '2026-03-11' }).body, 'the markup is deterministic for a given date');
+	});
+	test('the pure helpers run without a DOM', () => {
+		assert.equal(K.wipState(2, 2), 'full');
+		assert.equal(K.moveCard(columns, 'a', 'done', 0, (i) => i.id).move.to, 'done');
+		assert.equal(K.shiftEvent({ id: 'x', title: 'X', start: '2026-03-11T23:00' }, 0, 90).start, '2026-03-12T00:30');
+		assert.deepEqual(K.layoutDay([{ id: 'a', from: 0, to: 60 }, { id: 'b', from: 30, to: 90 }]).map((p) => p.col), [0, 1]);
+	});
+});

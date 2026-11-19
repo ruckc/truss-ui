@@ -48,6 +48,8 @@ export const specs: Record<string, Spec> = {
 	ColorPicker: { options: { label: B, alpha: B, disabled: B, error: B, swatches: B, value: ['#1f5fbf', '#e87ba4cc'] }, mode: 'pairwise' },
 
 	// ───────────── date & time
+	KanbanBoard: { options: { limits: B, strict: B, collapsed: B, draggable: B, veto: B, custom: B, collapsible: B, narrow: B, plain: B }, mode: 'pairwise' },
+	EventCalendar: { options: { view: ['month', 'week', 'agenda'], date: [N, '2026-03-11'], weekStart: [0, 1], locale: ['en-US', 'de-DE'], editable: B, hour12: [N, true, false], custom: B, crowded: B, hours: B, withToday: B }, mode: 'pairwise' },
 	Calendar: { options: { mode: ['single', 'range'], min: B, max: B, weekStart: [0, 1, 6], disabledDate: B, locale: ['en-US', 'de-DE'], value: [N, 'set'] }, mode: 'pairwise' },
 	DatePicker: { options: { label: B, min: B, max: B, disabled: B, error: B, weekStart: [0, 1], value: [N, '2026-03-15'], placeholder: B }, mode: 'pairwise' },
 	DateRangePicker: { options: { label: B, min: B, max: B, presets: B, disabled: B, error: B, value: [{}, { start: '2026-03-10', end: '2026-03-20' }] }, mode: 'pairwise' },
