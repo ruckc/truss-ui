@@ -1,9 +1,14 @@
 <script lang="ts">
-	import { Button, ButtonGroup } from '@ruckc/truss-ui';
+	import { Button, ButtonGroup, MenuButton } from '@ruckc/truss-ui';
 
 	let bold = $state(true);
 	let tool = $state<'select' | 'draw'>('select');
 	let log = $state('');
+	const truncCode = `<!-- a dock header: the title shrinks and ends in an ellipsis, the chevron and the icon buttons stay whole -->
+<div style="display: flex; gap: 4px; width: 390px">
+  <MenuButton label={conversation.title} items={items} />
+  <Button icon="plus" aria-label="New" variant="minimal" />
+</div>`;
 
 	const tipCode = `<Button icon="plus" aria-label="Add item" />            <!-- shows "Add item" on hover and focus -->
 <Button icon="plus" aria-label="Add item" tooltip={false} />  <!-- no tooltip -->
@@ -57,6 +62,18 @@
 	<Button icon="cart-plus" variant="outlined" aria-label="Add to cart" tooltip="Add to your cart" shortcut="mod+k" />
 </div>
 <pre><code>{tipCode}</code></pre>
+
+<h2>Recipe: long labels truncate</h2>
+<p>
+	In a constrained container (a flex row, a <code>max-width</code>) the label of a <code>Button</code> or <code>MenuButton</code> shrinks and ends in an ellipsis, while the icon, the <code>rightIcon</code> (a menu's chevron) and the
+	<code>count</code> keep their size. The accessible name stays the full label. While the label is cut, hover or focus shows the full text as a tooltip (none when it fits); <code>tooltip="..."</code> replaces that text, and
+	<code>tooltip={'{false}'}</code> or your own <code>title</code> turns it off. A <code>MenuButton</code> wrapper shrinks the same way inside a flex row.
+</p>
+<div class="demo" style="display: flex; gap: 4px; width: 260px; max-width: 100%">
+	<MenuButton label="A very long conversation title that cannot possibly fit" items={[{ label: 'Open' }]} />
+	<Button icon="plus" aria-label="New" variant="minimal" />
+</div>
+<pre><code>{truncCode}</code></pre>
 
 <h2>Recipe: a floating action button</h2>
 <p>

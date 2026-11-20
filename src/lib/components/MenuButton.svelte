@@ -73,7 +73,7 @@
 </div>
 
 <style>
-	.mb { display: inline-block; }
+	.mb { display: inline-block; min-width: 0; max-width: 100%; }
 	.tr-mb-trigger { display: inline-flex; align-items: center; justify-content: center; padding: 2px; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; cursor: pointer; }
 	.tr-mb-trigger:hover { background: var(--tr-surface-container-high); }
 	.tr-mb-trigger:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }

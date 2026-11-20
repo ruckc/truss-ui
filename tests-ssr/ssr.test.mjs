@@ -1465,6 +1465,15 @@ describe('GanttChart on the server (#239)', () => {
 	});
 });
 
+describe('Button and MenuButton label truncation on the server (#244)', () => {
+	test('the label is its own span inside the button, with the chevron beside it, and no tooltip markup', () => {
+		const html = mk('Truncate', { width: 390 });
+		assert.match(html, /<button[^>]*aria-haspopup="menu"[^>]*>[\s\S]*?<span class="label[^"]*"[^>]*>(?:<!---->)?[\s\S]*?A very long conversation title[\s\S]*?<\/span>[\s\S]*?<svg/);
+		assert.match(html, /data-testid="btn"[\s\S]*?<span class="label/);
+		assert.doesNotMatch(html, /role="tooltip"/);
+	});
+});
+
 describe('MenuItem action on the server (#242)', () => {
 	test('a row action renders as a sibling menu item named by its label and the row label; none on a disabled item or a submenu', () => {
 		const html = mk('MenuAction', {});
