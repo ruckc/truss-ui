@@ -10054,6 +10054,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "`overflow=\"menu\"`: accessible name of the menu button."
+			},
+			{
+				"name": "maxTabWidth",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The widest a tab may grow, a number (px) or any CSS length. A longer label is cut with an ellipsis and its full text shows in a tooltip (only when it is actually cut); the accessible name stays the full label. Default: 20rem (line, pill) and 15rem (document). Also settable with the `--tr-tab-max-width` custom property."
 			}
 		],
 		"source": "src/lib/components/Tabs.svelte"
@@ -14590,6 +14599,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "`auto` (default) says \"yesterday\"; `always` says \"1 day ago\"."
+			},
+			{
+				"name": "format",
+				"type": "'long' | 'narrow'",
+				"required": false,
+				"default": "'long'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`long` (default) is \"3 days ago\"; `narrow` is the compact largest unit (\"now\", \"5m\", \"3h\", \"2d\", \"3w\", \"2mo\", \"1y\"). The title still shows the absolute time."
 			},
 			{
 				"name": "live",
