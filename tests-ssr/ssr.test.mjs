@@ -548,7 +548,8 @@ describe('SplitPane narrow layout on the server (#191)', () => {
 	});
 	test('stack, first and second emit a media rule at NARROW_BREAKPOINT by default, in the first paint', async () => {
 		const stack = await pane({ narrow: 'stack' });
-		assert.match(stack, /@media \(max-width:640px\)\{\.split\[data-sp="[^"]+"\]\{display:flex;flex-direction:column/);
+		// the attribute is repeated to out-rank the scoped .split rule whatever the stylesheet order (#247)
+		assert.match(stack, /@media \(max-width:640px\)\{\.split(\[data-sp="[^"]+"\])+\{display:flex;flex-direction:column/);
 		assert.match(stack, /class="split[^"]*"[^>]*data-sp="/);
 		assert.match(await pane({ narrow: 'first' }), /\.pane\.second\{display:none\}/);
 		assert.match(await pane({ narrow: 'second' }), /\.pane\.first\{display:none\}/);
