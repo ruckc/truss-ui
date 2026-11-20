@@ -26,7 +26,7 @@
 
 	const uid = $props.id();
 	const collapseCss = $derived(
-		`@media (max-width: ${Math.floor(collapseBelow) - 1}px) { .tr-cpt[data-collapse=${uid}] { width: var(--tr-control-h); min-width: 0; padding: 0; justify-content: center; } .tr-cpt[data-collapse=${uid}] .text, .tr-cpt[data-collapse=${uid}] .kbd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }`
+		`@media (max-width: ${Math.floor(collapseBelow) - 1}px) { .tr-cpt[data-collapse=${uid}][data-collapse=${uid}] { width: var(--tr-control-h); min-width: 0; padding: 0; justify-content: center; } .tr-cpt[data-collapse=${uid}][data-collapse=${uid}] .text, .tr-cpt[data-collapse=${uid}][data-collapse=${uid}] .kbd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }`
 	);
 	const click = (e: MouseEvent & { currentTarget: HTMLButtonElement }) => {
 		(onclick as ((e: MouseEvent) => void) | undefined)?.(e);
