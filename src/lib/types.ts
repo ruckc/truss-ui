@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte';
 import type { IconName, IconDef } from './icons/paths.js';
 import type { DataKind } from './datatypes.js';
+import type { TimeValue } from './relativetime.js';
 
 export type Intent = 'primary' | 'secondary' | 'accent' | 'neutral' | 'success' | 'warning' | 'danger';
 
@@ -38,6 +39,8 @@ export type MenuItem = {
 	shortcut?: string;
 	/** Right-aligned, muted plain text such as a time ("3h ago"), a count or a status. Never rendered as keys; shown before `shortcut` when both are set. Announced as part of the item's description, not its name. */
 	meta?: string;
+	/** When the item last happened (a `Date`, epoch ms or ISO string), shown as a live, right-aligned, narrow relative time ("now", "5m", "3h"), like `ChatSession.time`, and kept current without rebuilding `items`. Order along the row: `meta`, `time`, `shortcut`, then the `action`. The visible text is hidden from assistive tech; the description announces the long relative time ("5 minutes ago") instead, and the title is the absolute time. Server-rendered it shows the absolute UTC time until mounted (see `RelativeTime`). */
+	time?: TimeValue;
 	/** A muted second line under the label. Announced as part of the item's description, not its name. Long labels and descriptions truncate with an ellipsis so `meta` and `shortcut` stay visible. */
 	description?: string;
 	/** When set, renders as a checkbox menu item (`role="menuitemcheckbox"`). Choosing it closes the menu unless `keepOpen` is set. */

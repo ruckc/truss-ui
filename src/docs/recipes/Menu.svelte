@@ -37,6 +37,15 @@
 
 <MenuButton label="Conversations" icon="chat" {items} />`;
 
+	const NOW = Date.now();
+	const recentItems = [{ label: 'Weekly headcount', time: NOW - 5 * 60_000 }, { label: 'Budget review', time: NOW - 3 * 3_600_000, meta: 'draft' }, { label: 'Roadmap', time: NOW - 2 * 86_400_000, shortcut: 'mod+r' }];
+	const recentCode = `const items = [
+  { label: 'Weekly headcount', time: lastUsed },   // "5m", live
+  { label: 'Budget review', time: lastUsed, meta: 'draft' }
+];
+
+<MenuButton label="Recent" icon="clock" {items} />`;
+
 	const layerNames = ['Roads', 'Rivers', 'Parcels'];
 	let layers = $state<Record<string, boolean>>({ Roads: true, Rivers: false, Parcels: false });
 	const layerItems = $derived(layerNames.map((l) => ({ label: l, checked: layers[l], keepOpen: true, onselect: () => (layers[l] = !layers[l]) })));
@@ -100,3 +109,13 @@ const items = $derived(
 </p>
 <div class="demo"><MenuButton label="Conversations" icon="chat" items={convoItems} /> <span>{convos.length} left</span></div>
 <pre><code>{actionCode}</code></pre>
+
+<h2>Recipe: a live relative time on a row</h2>
+<p>
+	<code>time</code> takes a <code>Date</code>, epoch milliseconds or an ISO string and shows it right-aligned as a narrow relative time ("now", "5m", "3h", "2d"), like <code>ChatSession.time</code>. It keeps itself current, so a menu of recent files or
+	conversations does not need a clock of its own that rebuilds <code>items</code>. Along the row the order is <code>meta</code>, <code>time</code>, <code>shortcut</code>, then the secondary <code>action</code>. The time has a minimum width and tabular figures,
+	so a tick from "9m" to "10m" never widens the row; its title is the absolute time. Assistive technology skips the short text and announces the long form ("5 minutes ago") as part of the item's description, not its name. Rendered on the server it shows the absolute
+	UTC time until the page is mounted, as <code>RelativeTime</code> does. It works in <code>MenuButton</code>, <code>ContextMenu</code> and <code>Menu</code>.
+</p>
+<div class="demo"><MenuButton label="Recent" icon="clock" items={recentItems} /></div>
+<pre><code>{recentCode}</code></pre>

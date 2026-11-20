@@ -36,8 +36,8 @@
 	$effect(() => { if (autofocus) tick().then(() => buttons()[0]?.focus()); });
 
 	/** The name stays the label; description and meta describe it. */
-	const labelled = (it: MenuItem, i: number) => (it.description || it.meta || it.tooltip ? `${uid}-${i}-l` : undefined);
-	const described = (it: MenuItem, i: number) => (it.description || it.meta || it.tooltip ? [it.description && `${uid}-${i}-d`, it.meta && `${uid}-${i}-m`, it.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined);
+	const labelled = (it: MenuItem, i: number) => (it.description || it.meta || it.time !== undefined || it.tooltip ? `${uid}-${i}-l` : undefined);
+	const described = (it: MenuItem, i: number) => (it.description || it.meta || it.time !== undefined || it.tooltip ? [it.description && `${uid}-${i}-d`, it.meta && `${uid}-${i}-m`, it.time !== undefined && `${uid}-${i}-r`, it.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined);
 
 	/** The row's secondary action (see `MenuItemAction`): not on a disabled item or a submenu. */
 	const actionOf = (it: MenuItem) => (it.disabled || it.items ? undefined : it.action);
