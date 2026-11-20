@@ -110,7 +110,7 @@
 	const rootStyle = $derived(maxTabWidth === undefined ? rest.style : `--tr-tab-max-width: ${typeof maxTabWidth === 'number' ? maxTabWidth + 'px' : maxTabWidth};${rest.style ? ' ' + rest.style : ''}`);
 	const collapse = $derived(collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? NARROW_BREAKPOINT : collapseLabelBelow) : 0);
 	const collapseCss = $derived(
-		`@media (max-width: ${collapse - 1}px) { .tabs[data-collapse=${uid}] [role=tab][data-icon] .lbl { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tabs[data-collapse=${uid}] [role=tab][data-icon] { gap: 0; padding-inline: 10px; } }`
+		`@media (max-width: ${collapse - 1}px) { .tabs[data-collapse=${uid}][data-collapse=${uid}] [role=tab][data-icon] .lbl { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tabs[data-collapse=${uid}][data-collapse=${uid}] [role=tab][data-icon] { gap: 0; padding-inline: 10px; } }`
 	);
 	// whether the labels are hidden right now (the tooltip stands in for them): always, or below the viewport width
 	let narrow = $state(false);

@@ -74,7 +74,7 @@
 		const len = (v: number | string) => (typeof v === 'number' ? `${v}px` : String(v)).replace(/[^\w.%()+*/ -]/g, '');
 		const w = len(breakpoint);
 		const h = narrowSize === undefined || narrowSize === '' ? '' : `height:${len(narrowSize)};`;
-		const n = `.split[data-sp="${uid}"]`;
+		const n = `.split[data-sp="${uid}"][data-sp="${uid}"]`;
 		const body = narrow === 'stack'
 			? `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.pane{flex:1 0 auto;min-height:12rem;overflow:visible}${h ? `${n}>.pane.first{flex:none;${h}overflow:auto}` : ''}${n}>.divider{display:none}`
 			: `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.divider,${n}>.pane.${narrow === 'first' ? 'second' : 'first'}{display:none}${n}>.pane.${narrow}{flex:1 1 auto;min-height:0}`;
