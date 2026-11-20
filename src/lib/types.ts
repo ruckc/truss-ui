@@ -7,6 +7,22 @@ export type Intent = 'primary' | 'secondary' | 'accent' | 'neutral' | 'success' 
 /** A built-in glyph name, a name registered with `registerIcons` (any string), a custom `{ path, viewBox? }` definition, or a snippet rendering your own icon. */
 export type IconSource = IconName | (string & {}) | IconDef | Snippet;
 
+/**
+ * A secondary action on a menu row (Archive, Remove): a small icon button at the trailing edge, after `meta` and `shortcut`. It is revealed on row hover and focus (and
+ * for the active row) on fine pointers and always visible on coarse pointers (touch). Keyboard: ArrowRight on the item focuses it, ArrowLeft returns, Enter or Space runs it;
+ * Delete or Backspace on the item runs it too. It is a separate menu item (a sibling of the row, never nested in it) named `label, item label`, and running it never selects the item.
+ */
+export type MenuItemAction = {
+	icon: IconSource;
+	/** The action's name ("Archive"); the accessible name is `Archive, <item label>`. */
+	label: string;
+	onselect: () => void;
+	/** Tint as a destructive action. */
+	danger?: boolean;
+	/** Keep the menu open after the action runs (default `true`, so several rows can be handled in one visit; focus moves to the next row when this one leaves `items`). `false` closes the menu. */
+	keepOpen?: boolean;
+};
+
 export type MenuItem = {
 	label: string;
 	icon?: IconSource;
@@ -31,6 +47,8 @@ export type MenuItem = {
 	 * Only for items with `onselect`; a link (`href`) or a submenu (`items`) always behaves as before.
 	 */
 	keepOpen?: boolean;
+	/** A secondary action button on the row (see `MenuItemAction`). Not rendered on a disabled item or one with a submenu (`items`). */
+	action?: MenuItemAction;
 	/** Nested submenu. */
 	items?: MenuEntry[];
 	/** Renders the item as a real link, so client routers and middle-click / open-in-new-tab work. If `onselect` is also set, a plain click runs it instead of following the link. */

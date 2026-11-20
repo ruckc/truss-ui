@@ -46,10 +46,11 @@ export function touchGuard(onTouch: () => void) {
  * Escape hides the tip and is consumed (it does not also close an enclosing dialog), unless `keepEscape` is set: the automatic name-only tooltip of an
  * icon-only button (a dialog's close button has focus when it opens) must not swallow the Escape that closes the dialog.
  *
+ * `when` is checked each time the tip is about to open: return false to skip it (a label tip that only shows while the label is cut). `duplicatesName` marks the text as a repeat of the node's accessible name (hidden from assistive tech, no `aria-describedby`).
  * `text` is read each time the tip opens. When it is the node's own accessible name the name is not read twice: the tip's text is
  * hidden from assistive tech, and the node only gets `aria-describedby` (pointing at the keys) when there is a `shortcut` to describe.
  */
-export function attachTip(node: HTMLElement, o: { id: string; text?: () => string | undefined; shortcut?: string; keepEscape?: boolean }): () => void {
+export function attachTip(node: HTMLElement, o: { id: string; text?: () => string | undefined; shortcut?: string; keepEscape?: boolean; when?: () => boolean; duplicatesName?: boolean }): () => void {
 	let timer: ReturnType<typeof setTimeout>;
 	let tip: ReturnType<typeof mount> | undefined;
 	let before: string | null = null;
@@ -59,11 +60,11 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 	const show = (now: boolean) => {
 		clearTimeout(timer);
 		timer = setTimeout(() => {
-			if (tip) return;
+			if (tip || (o.when && !o.when())) return;
 			const name = node.getAttribute('aria-label') ?? node.textContent!.trim(); // an element's textContent is never null
 			const text = o.text?.() ?? name;
 			if (!text && !o.shortcut) return;
-			const sameAsName = text === name;
+			const sameAsName = !!o.duplicatesName || text === name;
 			describing = !sameAsName || !!o.shortcut;
 			if (describing) {
 				before = node.getAttribute('aria-describedby');

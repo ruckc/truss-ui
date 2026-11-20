@@ -74,6 +74,8 @@ import TourHarness from './TourHarness.svelte';
 import NavbarMenuEndHarness from './NavbarMenuEndHarness.svelte';
 import MenuButtonTriggerHarness from './MenuButtonTriggerHarness.svelte';
 import MenuLayersHarness from './MenuLayersHarness.svelte';
+import MenuActionHarness from './MenuActionHarness.svelte';
+import TruncateHarness from './TruncateHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
 import MapRefHarness from './MapRefHarness.svelte';
 import ChatThreadHarness from './ChatThreadHarness.svelte';
@@ -542,6 +544,8 @@ export const builders: Record<string, Builder> = {
 	FooterLinks: { component: FooterLinksHarness, props: (c) => clean({ variant: c.variant, list: c.list }) },
 	ContainedChrome: { component: ContainedChromeHarness, props: (c) => clean({ size: c.size, sticky: c.sticky, variant: c.variant }) },
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
+	Truncate: { component: TruncateHarness, props: (c) => clean({ width: c.width, label: c.label, tooltip: c.tooltip as string | false | undefined }) },
+	MenuAction: { component: MenuActionHarness, props: (c) => clean({ keepOpen: c.keepOpen }) },
 	MenuLayers: { component: MenuLayersHarness, props: (c) => clean({ keepOpen: c.keepOpen }) },
 	MenuButtonTrigger: { component: MenuButtonTriggerHarness, props: (c) => clean({ tooltip: c.tooltip as string | undefined }) },
 	NavbarMenuEnd: { component: NavbarMenuEndHarness, props: (c) => clean({ collapseBelow: c.collapseBelow }) },

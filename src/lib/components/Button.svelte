@@ -87,6 +87,23 @@
 		return attachTip(node, { id: uid, text: () => (typeof tooltip === 'string' ? tooltip : undefined), shortcut, keepEscape: typeof tooltip !== 'string' && !shortcut });
 	});
 
+	const fab = $derived(variant === 'fab');
+	/** A visible label with no other tooltip gets its full text as one while it is cut off by a narrow container (`tooltip={false}`, a `title` or an icon-only button opt out). */
+	const cutTip = $derived(!tipOn && tooltip !== false && !!children && !fab && !rest.title);
+	let labelEl = $state<HTMLElement>();
+	$effect(() => {
+		const node = el;
+		if (!cutTip || !node) return;
+		return attachTip(node, {
+			id: uid,
+			text: () => labelEl!.textContent!.trim(),
+			duplicatesName: true,
+			keepEscape: true,
+			// the collapsed label is a 1px clip box (its own name is the button's title), not a cut one
+			when: () => labelEl!.clientWidth > 1 && labelEl!.scrollWidth > labelEl!.clientWidth
+		});
+	});
+
 	const collapse = $derived(icon && children && collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? narrowBreakpoint() : collapseLabelBelow) : 0);
 	/** The label text, read from the rendered children so `aria-label` and `title` can name the button once the label is hidden. */
 	let labelText = $state<string>();
@@ -123,7 +140,6 @@
 		pressed = !pressed;
 		onpressedchange?.(pressed);
 	};
-	const fab = $derived(variant === 'fab');
 	$effect(() => {
 		if (fab && (!icon || !(rest as { 'aria-label'?: string })['aria-label'])) console.warn('[truss] <Button variant="fab"> is icon-only: it needs an `icon` and an `aria-label`.');
 	});
@@ -138,7 +154,7 @@
 
 {#snippet content()}
 	{#if loading}<span class="spinner" aria-hidden="true"></span>{:else if icon}<Icon name={icon} size={iconPx} />{/if}
-	{#if children && !fab}<span class="label">{@render children()}</span>{/if}
+	{#if children && !fab}<span class="label" bind:this={labelEl}>{@render children()}</span>{/if}
 	{#if rightIcon}<Icon name={rightIcon} size={iconPx} />{/if}
 	{#if countText}<span class="count" aria-hidden="true">{countText}</span>{#if !nameBase}<span class="tr-visually-hidden">, {countText}</span>{/if}{/if}
 {/snippet}
@@ -184,6 +200,7 @@
 		gap: 6px;
 		height: var(--tr-control-h);
 		min-width: var(--tr-control-h);
+		max-width: 100%;
 		padding: 0 12px;
 		border: 1px solid transparent;
 		border-radius: var(--tr-radius-sm);
@@ -197,6 +214,9 @@
 			box-shadow var(--tr-dur) var(--tr-ease),
 			transform var(--tr-dur-fast) var(--tr-ease);
 	}
+	/* a constrained button shrinks: the label ends in an ellipsis and the icons stay whole */
+	.label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.tr-btn > :global(svg), .tr-btn > :global(.tr-icon), .spinner { flex: none; }
 	.tr-btn[data-size='sm'] { height: var(--tr-control-h-sm); min-width: var(--tr-control-h-sm); padding: 0 8px; font-size: var(--tr-text-sm); }
 	.tr-btn[data-size='lg'] { height: var(--tr-control-h-lg); min-width: var(--tr-control-h-lg); padding: 0 16px; font-size: var(--tr-text-lg); }
 	.tr-btn[data-icon-only='true'] { padding: 0; }
