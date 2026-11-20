@@ -1,3 +1,18 @@
+## [1.43.0](https://github.com/ruckc/truss-ui/compare/v1.42.0...v1.43.0) (2026-11-20)
+
+### Features
+
+* **button:** Button and MenuButton labels truncate with an ellipsis, with a tooltip while cut (closes [#244](https://github.com/ruckc/truss-ui/issues/244)) ([08e280c](https://github.com/ruckc/truss-ui/commit/08e280c9bb20df320102c5980788d527544ba43d))
+* **charts:** onselect callback on bar, line, scatter, donut and histogram charts (closes [#241](https://github.com/ruckc/truss-ui/issues/241)) ([f0a3a8d](https://github.com/ruckc/truss-ui/commit/f0a3a8ddced4a80c934ea1b79065592c5d68088d))
+* **chat:** ChatSessions time, a right-aligned live narrow relative time on the title line (closes [#243](https://github.com/ruckc/truss-ui/issues/243)) ([1bc9b93](https://github.com/ruckc/truss-ui/commit/1bc9b939b1bb5f99e921e7751d4bfd16eb06ec3b))
+* **menu:** a secondary action button on a menu row, shown on hover and focus, always on touch (closes [#242](https://github.com/ruckc/truss-ui/issues/242)) ([d4a39f0](https://github.com/ruckc/truss-ui/commit/d4a39f0bf8396f959dbec37575ddea363d99e4db))
+* **time:** narrow style for relativeTime and RelativeTime (now, 5m, 3h, 2d, 3w, 2mo, 1y), localised through Intl.NumberFormat ([c871072](https://github.com/ruckc/truss-ui/commit/c871072b2f654b5321e663e9918c51f62308fa22))
+
+### Bug Fixes
+
+* **tabs:** truncate long tab labels with an ellipsis and a tooltip when cut (closes [#245](https://github.com/ruckc/truss-ui/issues/245)) ([f03eb0a](https://github.com/ruckc/truss-ui/commit/f03eb0a8d1475c7a1253249c9eb9f4d2c4aced52))
+* **time:** RelativeTime takes format="narrow" instead of style, so an inline style still reaches the <time> ([eb9de60](https://github.com/ruckc/truss-ui/commit/eb9de601e1fe76bd115be0b452c5c39c94387a4c))
+
 ## [1.42.0](https://github.com/ruckc/truss-ui/compare/v1.41.0...v1.42.0) (2026-11-19)
 
 ### Features
