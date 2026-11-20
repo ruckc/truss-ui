@@ -1,3 +1,13 @@
+## [1.44.0](https://github.com/ruckc/truss-ui/compare/v1.43.0...v1.44.0) (2026-11-20)
+
+### Features
+
+* **menu:** MenuItem.time, a live narrow relative time on Menu, MenuButton and ContextMenu rows (closes [#246](https://github.com/ruckc/truss-ui/issues/246)) ([9935e31](https://github.com/ruckc/truss-ui/commit/9935e318ede54996be1e40216b50fed9631b1a77))
+
+### Bug Fixes
+
+* **collapse:** generated collapse media rules win over scoped styles regardless of stylesheet order (closes [#247](https://github.com/ruckc/truss-ui/issues/247)) ([5296c59](https://github.com/ruckc/truss-ui/commit/5296c59c4ed9ec1045afc891a06add4b07d31553))
+
 ## [1.43.0](https://github.com/ruckc/truss-ui/compare/v1.42.0...v1.43.0) (2026-11-20)
 
 ### Features
