@@ -3,11 +3,12 @@
 	import { fn } from './kit';
 
 	/** #242: a switcher whose rows carry a secondary Archive action. */
-	let { keepOpen }: { keepOpen?: boolean } = $props();
+	let { keepOpen, timed }: { keepOpen?: boolean; timed?: boolean } = $props();
+	const T = Date.now();
 	let rows = $state(['Weekly headcount', 'Budget review', 'Roadmap']);
 	const select = fn('select');
 	const archive = fn('archive');
-	const items = $derived(rows.map((r) => ({ label: r, meta: '3h ago', onselect: () => select(r), action: { icon: 'archive', label: 'Archive', keepOpen, onselect: () => { archive(r); rows = rows.filter((x) => x !== r); } } })));
+	const items = $derived(rows.map((r) => ({ label: r, meta: '3h ago', time: timed ? T - 59_000 : undefined, onselect: () => select(r), action: { icon: 'archive', label: 'Archive', keepOpen, onselect: () => { archive(r); rows = rows.filter((x) => x !== r); } } })));
 	const plain = [{ label: 'Plain', onselect: () => select('Plain') }, { label: 'Locked', disabled: true, action: { icon: 'archive', label: 'Archive', onselect: () => archive('Locked') } }, { label: 'More', items: [{ label: 'Inner' }], action: { icon: 'archive', label: 'Archive', onselect: () => archive('More') } }, { label: 'Danger', action: { icon: 'trash', label: 'Remove', danger: true, onselect: () => archive('Danger') } }];
 </script>
 
