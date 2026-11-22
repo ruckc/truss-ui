@@ -1,53 +1,53 @@
 {
-	"name": "@ruckc/truss-ol",
-	"version": "1.44.0",
-	"description": "OpenLayers map styled with Truss UI",
-	"type": "module",
-	"license": "MIT",
-	"scripts": {
-		"package": "svelte-package -i src/lib -o dist"
-	},
-	"files": [
-		"dist",
-		"README.md"
-	],
-	"sideEffects": [
-		"**/*.css"
-	],
-	"svelte": "./dist/index.js",
-	"types": "./dist/index.d.ts",
-	"exports": {
-		".": {
-			"types": "./dist/index.d.ts",
-			"svelte": "./dist/index.js"
-		}
-	},
-	"peerDependencies": {
-		"svelte": "^5.20.0",
-		"@ruckc/truss-ui": "^1.0.0",
-		"ol": "^10.0.0"
-	},
-	"devDependencies": {
-		"ol": "^10.0.0"
-	},
-	"author": "Curtis Ruck",
-	"homepage": "https://truss.ruck.io",
-	"bugs": {
-		"url": "https://github.com/ruckc/truss-ui/issues"
-	},
-	"publishConfig": {
-		"access": "public"
-	},
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/ruckc/truss-ui.git",
-		"directory": "packages/map"
-	},
-	"keywords": [
-		"svelte",
-		"sveltekit",
-		"truss",
-		"map",
-		"openlayers"
-	]
+  "name": "@ruckc/truss-ol",
+  "version": "1.44.0",
+  "description": "OpenLayers map styled with Truss UI",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "package": "svelte-package -i src/lib -o dist"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "svelte": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js"
+    }
+  },
+  "peerDependencies": {
+    "svelte": "^5.20.0",
+    "@ruckc/truss-ui": "^1.0.0",
+    "ol": "^10.0.0"
+  },
+  "devDependencies": {
+    "ol": "^10.11.0"
+  },
+  "author": "Curtis Ruck",
+  "homepage": "https://truss.ruck.io",
+  "bugs": {
+    "url": "https://github.com/ruckc/truss-ui/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ruckc/truss-ui.git",
+    "directory": "packages/map"
+  },
+  "keywords": [
+    "svelte",
+    "sveltekit",
+    "truss",
+    "map",
+    "openlayers"
+  ]
 }
