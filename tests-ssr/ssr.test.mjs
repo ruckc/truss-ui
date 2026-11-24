@@ -1578,6 +1578,7 @@ describe('FormDialog and Wizard with grouped options on the server (#255)', () =
 	test('Wizard renders grouped fields on the first step', () => {
 		const html = ssr(K.Wizard, { fields, steps: [{ title: 'One', fields: ['a', 'b', 'c'] }], current: 0 }).body;
 		assert.match(html, /Beta/);
-		assert.match(html, /wizard-field-a/);
+		// the field wrappers render on the server; the controls' data-testid is set after mount
+		for (const n of ['a', 'b', 'c']) assert.match(html, new RegExp(`data-field="${n}"`));
 	});
 });
