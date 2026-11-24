@@ -88,6 +88,7 @@ import ChatKitHarness from './ChatKitHarness.svelte';
 import ChatQuestionHarness from './ChatQuestionHarness.svelte';
 import ChatComposerRefHarness from './ChatComposerRefHarness.svelte';
 import ChatSessionsHarness from './ChatSessionsHarness.svelte';
+import CommentThreadHarness from './CommentThreadHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { hs } from './state.svelte';
@@ -807,6 +808,7 @@ export const builders: Record<string, Builder> = {
 	},
 	ChatSessions: { component: ChatSessionsHarness, props: (c) => clean({ archived: c.archived, empty: c.empty, titleRow: c.titleRow, timed: c.timed }) },
 	ChatTitle: { component: C.ChatTitle, props: (c) => clean({ title: 'Untitled', actions: c.actions ? html('<button type="button">Share</button>') : undefined, onrename: c.rename ? fn('rename') : undefined }) },
+	CommentThread: { component: CommentThreadHarness, props: (c) => clean({ reply: c.reply, events: c.events, role: c.role, plain: c.plain, format: c.format, timed: c.timed, avatar: c.avatar, slot: c.slot }), settle: 30 },
 	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
 	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, mode: c.tabs ? 'tabs' : undefined, review: opt(c.review), header: c.header ? html('<span data-testid="attn-icon">Needs your answer</span>') : undefined, numberKeys: c.tabs ? true : undefined, submitOnModEnter: c.tabs ? true : undefined, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
 	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ questions: questionSets[c.set], declined: c.declined }) },

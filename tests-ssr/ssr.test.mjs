@@ -369,6 +369,20 @@ describe('server output shape', () => {
 		assert.match(code, /tok-keyword/);
 		assert.match(code, /aria-label="ts code"/);
 	});
+	test('CommentThread renders on the server with absolute times, Markdown and no raw HTML', () => {
+		const html = mk('CommentThread', { reply: true, events: true, role: true, plain: false, format: 'long', timed: true, avatar: false, slot: false });
+		assert.match(html, /<section[^>]*aria-label="Issue 42"/);
+		assert.match(html, /<ol class="list/);
+		assert.match(html, /<article[^>]*aria-labelledby="[^"]+-a [^"]+-t"/);
+		assert.match(html, /<strong>[^]*?export[^]*?<\/strong>/);
+		assert.doesNotMatch(html, /<script/);
+		assert.match(html, /<time[^>]*title="[^"]*UTC[^"]*"[^>]*datetime="20\d\d-/);
+		assert.match(html, /data-intent="success"/);
+		assert.match(html, /textarea/);
+		const bare = mk('CommentThread', { reply: false, events: false, role: false, plain: true, format: 'narrow', timed: false, avatar: true, slot: true });
+		assert.match(bare, /class="plain/);
+		assert.doesNotMatch(bare, /<time|textarea/);
+	});
 	test('chat components render on the server', () => {
 		const msg = mk('ChatMessage', { role: 'assistant', text: 'rich', streaming: true, typing: true, markdown: undefined, plain: false });
 		assert.match(msg, /<strong>[^]*?bold[^]*?<\/strong>/);

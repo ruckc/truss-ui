@@ -16487,6 +16487,188 @@
 		"source": "packages/chat/src/lib/ChatTitle.svelte"
 	},
 	{
+		"name": "Comment",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "One entry of a CommentThread: an avatar, the author, an optional role badge, a relative time with an absolute title and a Markdown body (rendered without injecting HTML), as a labelled article in the list.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "author",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The author's name: the avatar's name (initials without `avatar`), the heading of the entry and, with the time, its accessible name."
+			},
+			{
+				"name": "avatar",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The avatar image URL. Without it, or when it fails to load, the author's initials are shown."
+			},
+			{
+				"name": "role",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A badge next to the name: \"Customer\", \"Team\", \"Bot\"..."
+			},
+			{
+				"name": "roleIntent",
+				"type": "Intent",
+				"required": false,
+				"default": "'neutral'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Colour of the role badge."
+			},
+			{
+				"name": "tone",
+				"type": "'self' | 'other'",
+				"required": false,
+				"default": "'other'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`self` tints the body as the reader's own comment; `other` (default) is neutral."
+			},
+			{
+				"name": "time",
+				"type": "TimeValue",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When it was written (a `Date`, epoch ms or ISO string). Rendered with `RelativeTime`: the server and the first client render show the absolute UTC time, the relative text replaces it once mounted, and the title is always the absolute time."
+			},
+			{
+				"name": "timeFormat",
+				"type": "'long' | 'narrow'",
+				"required": false,
+				"default": "'long'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`long` is \"3 days ago\", `narrow` is \"3d\"."
+			},
+			{
+				"name": "text",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The body as Markdown (rendered from the parsed tree, nothing is injected as HTML). Used when `children` is not given."
+			},
+			{
+				"name": "plain",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show `text` as plain text, with line breaks kept, instead of Markdown."
+			},
+			{
+				"name": "code",
+				"type": "Snippet<[{ lang: string; text: string }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders a fenced code block of the Markdown in place of the default `<pre><code>`, e.g. with `truss-code`."
+			},
+			{
+				"name": "link",
+				"type": "Snippet<[{ href: string; children: Snippet }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<li>`. `class` is added to it."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The body in place of `text`."
+			}
+		],
+		"source": "packages/chat/src/lib/Comment.svelte"
+	},
+	{
+		"name": "CommentThread",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "An issue-tracker style thread of comments between people and a bot, oldest first: each Comment has an author with avatar, a role badge, a relative time with an absolute title and a Markdown body, ThreadEvent adds quiet status lines (\"Solution shared\", \"Merged\") with an icon and intent colour, and a composer slot holds the reply box.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Conversation'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the thread (a labelled region)."
+			},
+			{
+				"name": "composer",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The reply box shown under the entries, typically a `ChatComposer`. Kept outside the list."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<section>`. `class` is added to it."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The entries, oldest first (newest at the bottom): `Comment` and `ThreadEvent`."
+			}
+		],
+		"source": "packages/chat/src/lib/CommentThread.svelte"
+	},
+	{
 		"name": "QuestionAnswers",
 		"package": "@ruckc/truss-chat",
 		"category": "Chat",
@@ -16682,6 +16864,83 @@
 			}
 		],
 		"source": "packages/chat/src/lib/QuestionForm.svelte"
+	},
+	{
+		"name": "ThreadEvent",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "A quiet status line inside a CommentThread (\"Solution shared\", \"Merged\") with an icon, an intent colour and an optional relative time.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "text",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The status text, e.g. \"Solution shared\" or \"Merged\". Used when `children` is not given."
+			},
+			{
+				"name": "intent",
+				"type": "Intent",
+				"required": false,
+				"default": "'neutral'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Colour of the icon. The meaning is in the text and icon, not the colour alone."
+			},
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The icon. Defaults to one that fits the intent (a tick for `success`, a warning sign for `warning`, an error mark for `danger`, an info mark otherwise)."
+			},
+			{
+				"name": "time",
+				"type": "TimeValue",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When it happened (a `Date`, epoch ms or ISO string), shown with `RelativeTime` like a `Comment`'s."
+			},
+			{
+				"name": "timeFormat",
+				"type": "'long' | 'narrow'",
+				"required": false,
+				"default": "'long'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`long` is \"3 days ago\", `narrow` is \"3d\"."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<li>`. `class` is added to it."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The status content in place of `text`."
+			}
+		],
+		"source": "packages/chat/src/lib/ThreadEvent.svelte"
 	},
 	{
 		"name": "ToolCall",
