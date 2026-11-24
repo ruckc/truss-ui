@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-graph",
-	"version": "1.45.0",
+	"version": "1.46.0",
 	"description": "Zero-dependency node/edge graph editor for Truss UI",
 	"type": "module",
 	"license": "MIT",

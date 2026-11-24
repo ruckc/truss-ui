@@ -1,3 +1,9 @@
+## [1.46.0](https://github.com/ruckc/truss-ui/compare/v1.45.0...v1.46.0) (2026-11-24)
+
+### Features
+
+* **forms:** grouped options in select, combobox and multiselect fields (closes [#255](https://github.com/ruckc/truss-ui/issues/255)) ([9e9f32e](https://github.com/ruckc/truss-ui/commit/9e9f32e4cee7ef5d18a7602bc9b067b280fa46cb))
+
 ## [1.45.0](https://github.com/ruckc/truss-ui/compare/v1.44.0...v1.45.0) (2026-11-24)
 
 ### Features
