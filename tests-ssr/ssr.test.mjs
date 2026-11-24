@@ -1558,3 +1558,26 @@ describe('MenuItem action on the server (#242)', () => {
 		assert.doesNotMatch(lis.find((l) => l.includes('More')) ?? '', /class="act/);
 	});
 });
+
+describe('FormDialog and Wizard with grouped options on the server (#255)', () => {
+	const options = [
+		{ value: 'none', label: 'No repository' },
+		{ group: 'enzarb', options: [{ value: 'e/web', label: 'web' }] },
+		{ label: 'ruckc', options: [{ value: 'r/truss', label: 'truss' }] }
+	];
+	const fields = [
+		{ name: 'a', type: 'select', label: 'Alpha', options, default: 'e/web' },
+		{ name: 'b', type: 'combobox', label: 'Beta', options },
+		{ name: 'c', type: 'multiselect', label: 'Gamma', options, default: ['r/truss'] }
+	];
+	test('FormDialog renders grouped fields without throwing', () => {
+		const html = ssr(K.FormDialog, { open: true, title: 'Add project', fields }).body;
+		assert.match(html, /Alpha/);
+		assert.match(html, /Gamma/);
+	});
+	test('Wizard renders grouped fields on the first step', () => {
+		const html = ssr(K.Wizard, { fields, steps: [{ title: 'One', fields: ['a', 'b', 'c'] }], current: 0 }).body;
+		assert.match(html, /Beta/);
+		assert.match(html, /wizard-field-a/);
+	});
+});
