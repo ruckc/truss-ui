@@ -247,12 +247,24 @@ if (wanted('Tag'))
 				await expect(tag).toHaveAttribute('data-size', c.size as string);
 				expect(Math.round((await tag.boundingBox())!.height)).toBe(c.size === 'sm' ? 20 : 24);
 				await expect(tag.locator('> svg, .main > svg')).toHaveCount(c.icon ? 1 : 0);
-				if (c.clickable) { await tag.getByRole('button', { name: 'Label' }).click(); expect((await h.events('click')).length).toBe(1); }
+				// `href` makes the label a link and wins over `onclick`; the actions are siblings of it, so the exact name is the label itself
+				if (c.href) { await expect(tag.getByRole('link', { name: 'Label', exact: true })).toHaveAttribute('href', '#tag'); await expect(tag.locator('button.main')).toHaveCount(0); }
+				else if (c.clickable) { await tag.getByRole('button', { name: 'Label', exact: true }).click(); expect((await h.events('click')).length).toBe(1); }
 				else await expect(tag.locator('.main')).toHaveCount(0);
+				const actionCount = c.actions === 'none' ? 0 : 3;
+				await expect(tag.getByRole('button', { name: /^(Settings|Pin|Add) Label$/ })).toHaveCount(actionCount);
+				if (actionCount) {
+					await expect(tag.getByRole('button', { name: 'Pin Label' })).toHaveAttribute('aria-pressed', c.actions === 'pressed' ? 'true' : 'false');
+					await expect(tag.getByRole('button', { name: 'Add Label' })).toBeDisabled();
+					await tag.getByRole('button', { name: 'Settings Label' }).click();
+					expect((await h.events('act-settings')).length).toBe(1);
+				}
+				expect(await tag.locator('a, button').evaluateAll((els) => els.filter((e) => e.querySelector('a, button')).length)).toBe(0); // nothing interactive inside another
+				expect(await h.audit()).toEqual([]);
 				const removeName = c.extras ? 'Dismiss' : 'Remove'; // `extras` customises removeLabel
 				if (c.removable) { await tag.getByRole('button', { name: removeName }).click(); expect((await h.events('remove')).length).toBe(1); }
 				else await expect(tag.getByRole('button', { name: removeName })).toHaveCount(0);
-				if (c.removable && c.clickable) expect((await h.events('click')).length).toBe(1); // remove doesn't also click the tag
+				if (c.removable && c.clickable && !c.href) expect((await h.events('click')).length).toBe(1); // remove doesn't also click the tag
 			});
 		}
 	});
