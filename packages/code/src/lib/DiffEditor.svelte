@@ -131,7 +131,7 @@
 	});
 </script>
 
-<SsrStyle uid={id} rules={{ '': css ? `height:${css}` : '' }} />
+<SsrStyle uid={id} rules={{ '': `height:${css}` }} />
 <div class="de" data-sv={id} {@attach cssvars(() => ({ 'height': css }))} data-ready={ready} role="group" aria-label={label}>
 	<div class="mount" bind:this={host}></div>
 	{#if !ready}

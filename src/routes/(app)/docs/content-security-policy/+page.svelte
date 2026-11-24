@@ -60,19 +60,22 @@ export const handle = async (&#123; event, resolve &#125;) =&gt; &#123;
 		<tr><td>GridLayout, Dashboard</td><td>Tile positions, row height, grid width</td><td>c+ (tiles), c</td></tr>
 		<tr><td>Tag, ToggleChip, ChipGroup</td><td>Colour variables from a user colour</td><td>c+</td></tr>
 		<tr><td>ProgressBar, Rating, ColorPicker (trigger), MediaPlayer, Carousel, BottomSheet</td><td>Fill widths, swatch colour, aspect ratio, sheet height</td><td>c+</td></tr>
-		<tr><td>Slider, ImageCompare, ImageCropper</td><td>Fill, thumb and handle positions</td><td>c</td></tr>
+		<tr><td>Slider, ImageCompare</td><td>Fill, thumb and handle positions</td><td>c+</td></tr>
+		<tr><td>ImageCropper</td><td>Crop box (exists only after the image has loaded)</td><td>c</td></tr>
 		<tr><td>Masonry, VirtualList, Gallery, Image, AspectRatio, Card, ShowMore, PageHeader</td><td>Widths, heights, offsets, aspect ratios, column counts</td><td>c+</td></tr>
 		<tr><td>TableOfContents</td><td>Indent level</td><td>b (<code>data-lv</code>)</td></tr>
-		<tr><td>Skeleton</td><td>Bar widths and heights</td><td>c</td></tr>
-		<tr><td>EventCalendar, GanttChart, Tree, Icon, RelativeTime</td><td>Slot, bar and indent geometry; custom icon size</td><td>c</td></tr>
-		<tr><td>@ruckc/truss-chart (ChartFrame, LineChart, BarChart, DensityChart, ColorScale, Tooltip)</td><td>Legend keys, hover rings, canvas height, tooltip position</td><td>c</td></tr>
+		<tr><td>Skeleton</td><td>Bar widths and heights</td><td>c+</td></tr>
+		<tr><td>EventCalendar (week), GanttChart, Tree</td><td>Slot, bar and indent geometry</td><td>c+</td></tr>
+		<tr><td>Icon, RelativeTime, Tour</td><td>Custom icon size; Tour geometry (measured when a step opens)</td><td>c</td></tr>
+		<tr><td>@ruckc/truss-chart (ChartFrame, LineChart, BarChart, DensityChart, ColorScale, Tooltip)</td><td>Legend keys, colour-scale bar, canvas height; hover rings and tooltip position (client only)</td><td>c+ / c</td></tr>
 		<tr><td>@ruckc/truss-graph (Graph)</td><td>Node boxes, viewport transform, box height</td><td>c+ (it carries its own copy of the nonce helpers, sharing state with the core through <code>globalThis</code>)</td></tr>
-		<tr><td>@ruckc/truss-ol (Map, ScaleBar, Compass)</td><td>Overlay positions and sizes</td><td>c</td></tr>
-		<tr><td>@ruckc/truss-code (CodeBlock, DiffView, DiffEditor, MergeView, PatchText, CodeEditor)</td><td>Theme palette variables, heights</td><td>c</td></tr>
+		<tr><td>@ruckc/truss-ol (Map)</td><td>Container height (the legend is built after the map loads, client only)</td><td>c+</td></tr>
+		<tr><td>@ruckc/truss-ol (ScaleBar, Compass)</td><td>Segment widths and rotation (they need the map, so they never render on the server)</td><td>c</td></tr>
+		<tr><td>@ruckc/truss-code (CodeBlock, DiffView, DiffEditor, MergeView, PatchText, CodeEditor)</td><td>Theme palette variables, heights</td><td>c+</td></tr>
 		<tr><td>ProviderLogos</td><td>Static <code>mask-type</code> and gradient</td><td>a (attribute, scoped class)</td></tr>
 	</tbody>
 </table>
-<p>Components marked <strong>c</strong> have no first-paint rule: the server-rendered markup shows the stylesheet defaults and the measured or user-supplied value arrives on hydration, which is what they did already for anything measured. A <code>tests-ssr</code> test fails if any component under <code>src/lib</code> or <code>packages</code> renders a <code>style=</code> attribute or a <code>style:</code> directive, or creates a <code>&lt;style&gt;</code> other than through <code>GeneratedStyle</code>.</p>
+<p>Components marked <strong>c</strong> have no first-paint rule because their value is measured or only exists on the client (a hover position, a popover position, a crop box); everything that used to be in the server HTML is c+ (the server render matches the hydrated page, which <code>tests/first-paint-251.spec.ts</code> checks with JavaScript off and no CSP at all). The companion packages carry a copy of the nonce helpers and share state with the core through <code>globalThis</code>. A <code>tests-ssr</code> test fails if any component under <code>src/lib</code> or <code>packages</code> renders a <code>style=</code> attribute or a <code>style:</code> directive, or creates a <code>&lt;style&gt;</code> other than through <code>GeneratedStyle</code>.</p>
 
 <h2>What Truss cannot fix</h2>
 <ul>

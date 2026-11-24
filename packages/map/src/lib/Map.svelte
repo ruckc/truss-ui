@@ -642,14 +642,7 @@
 	$effect(() => { center; zoom; if (ready) sync?.view(); });
 </script>
 
-<SsrStyle
-	{uid}
-	rules={{
-		'': `height:${typeof height === 'number' ? `${height}px` : height}`,
-		...Object.fromEntries([legendInfo.size, legendInfo.clusterSize].flatMap((lg, i) => (lg ? lg.steps.map((st, k) => [` .lsz[data-g='${i}'] .ls[data-k='${k}'] i`, `width:${st.radius * 2}px;height:${st.radius * 2}px`]) : []))),
-		...Object.fromEntries([legendInfo.color, legendInfo.clusterColor, legendInfo.heatmap].flatMap((lg, i) => (lg ? (lg.gradient ? [[` .lbar[data-g='${i}']`, `background:${lg.gradient}`]] : lg.categories!.map((c, k) => [` .lcat[data-g='${i}'] li:nth-child(${k + 1}) i`, `background:${c.color}`])) : [])))
-	}}
-/>
+<SsrStyle {uid} rules={{ '': `height:${typeof height === 'number' ? `${height}px` : height}` }} />
 <div class="trm" data-sv={uid} {@attach cssvars(() => ({ 'height': typeof height === 'number' ? `${height}px` : height }))}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="map" bind:this={el} tabindex="0" role="application" aria-label="Map. Arrow keys pan, plus and minus zoom."></div>
@@ -692,9 +685,9 @@
 			{#each [legendInfo.size, legendInfo.clusterSize] as lg, i (i)}
 				{#if lg}
 					<div class="lt">{lg.title}</div>
-					<div class="lsz" data-g={i}>
-						{#each lg.steps as st, k (st.value)}
-							<span class="ls" data-k={k}><i {@attach cssvars(() => ({ 'width': `${st.radius * 2}px` }))} {@attach cssvars(() => ({ 'height': `${st.radius * 2}px` }))}></i>{st.label}</span>
+					<div class="lsz">
+						{#each lg.steps as st (st.value)}
+							<span class="ls"><i {@attach cssvars(() => ({ 'width': `${st.radius * 2}px` }))} {@attach cssvars(() => ({ 'height': `${st.radius * 2}px` }))}></i>{st.label}</span>
 						{/each}
 					</div>
 				{/if}
@@ -703,10 +696,10 @@
 				{#if lg}
 					<div class="lt">{lg.title}</div>
 					{#if lg.gradient}
-						<div class="lbar" data-g={i} {@attach cssvars(() => ({ 'background': lg.gradient! }))} role="img" aria-label="{lg.title}: {lg.labels![0]} to {lg.labels![1]}"></div>
+						<div class="lbar" {@attach cssvars(() => ({ 'background': lg.gradient! }))} role="img" aria-label="{lg.title}: {lg.labels![0]} to {lg.labels![1]}"></div>
 						<div class="lends"><span>{lg.labels![0]}</span><span>{lg.labels![1]}</span></div>
 					{:else}
-						<ul class="lcat" data-g={i}>{#each lg.categories! as c (c.label)}<li><i {@attach cssvars(() => ({ 'background': c.color }))}></i>{c.label}</li>{/each}</ul>
+						<ul class="lcat">{#each lg.categories! as c (c.label)}<li><i {@attach cssvars(() => ({ 'background': c.color }))}></i>{c.label}</li>{/each}</ul>
 					{/if}
 				{/if}
 			{/each}
