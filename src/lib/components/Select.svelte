@@ -76,6 +76,7 @@
 	const invalid = $derived(!!err || ariaInvalid(rest['aria-invalid']));
 	const fieldId = $derived(fieldAttrs?.id ?? `${uid}-field`);
 	const triggerClass = $derived('trigger ' + klass);
+	const groupId = (gi: number) => `${uid}-group-${gi}`;
 	const descId = (i: number) => `${uid}-desc-${i}`;
 	const nameId = (i: number) => `${uid}-name-${i}`;
 	let open = $state(false);
@@ -225,8 +226,8 @@
 					{#each sections as s (s.gi)}
 						{#if s.group !== undefined}
 							<li role="presentation" class="grp">
-								<ul role="group" aria-labelledby="{uid}-group-{s.gi}">
-									<li role="presentation" class="group-label" id="{uid}-group-{s.gi}">{s.group}</li>
+								<ul role="group" aria-labelledby={groupId(s.gi)}>
+									<li role="presentation" class="group-label" id={groupId(s.gi)}>{s.group}</li>
 									{#each s.items as it (it.i)}{@render row(it.o, it.i)}{/each}
 								</ul>
 							</li>

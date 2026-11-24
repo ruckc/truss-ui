@@ -39,6 +39,7 @@
 	// built in script so the template binds a plain string (an interpolated attribute adds hidden `?? ''` branches)
 	const optionId = (i: number) => `${id}-opt-${i}`;
 	const descId = (i: number) => `${id}-desc-${i}`;
+	const groupId = (gi: number) => `${id}-group-${gi}`;
 	const nameId = (i: number) => `${id}-name-${i}`;
 
 	function parts(label: string, q: string): [string, string, string] {
@@ -106,8 +107,8 @@
 		{#each sections as s (s.gi)}
 			{#if s.group !== undefined}
 				<li role="presentation" class="grp">
-					<ul role="group" aria-labelledby="{id}-group-{s.gi}">
-						<li role="presentation" class="group-label" id="{id}-group-{s.gi}">{s.group}</li>
+					<ul role="group" aria-labelledby={groupId(s.gi)}>
+						<li role="presentation" class="group-label" id={groupId(s.gi)}>{s.group}</li>
 						{#each s.items as it (it.i)}{@render option(it.o, it.i)}{/each}
 					</ul>
 				</li>

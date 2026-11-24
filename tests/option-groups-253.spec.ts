@@ -127,3 +127,36 @@ test.describe('Combobox / MultiSelect groups: forms, create, async', () => {
 		await expect(input).toHaveValue('beta');
 	});
 });
+
+test.describe('Select groups: form value and naming', () => {
+	const nullable = [{ value: null, label: 'None' }, ...groups];
+	test('the hidden input is empty for no value or null, and carries the option value otherwise', async ({ h }) => {
+		const hidden = h.stage.locator('input[type=hidden][name=repo]');
+		await h.mount('Select', {}, { props: { options: nullable, name: 'repo', value: undefined } });
+		await expect(hidden).toHaveValue('');
+		await h.mount('Select', {}, { props: { options: nullable, name: 'repo', value: null } });
+		await expect(hidden).toHaveValue('');
+		await h.mount('Select', {}, { props: { options: nullable, name: 'repo', value: 'r/truss' } });
+		await expect(hidden).toHaveValue('r/truss');
+		await expect(h.stage.getByRole('combobox')).toContainText('truss');
+	});
+
+	test('a visible label names the grouped listbox unless an explicit name is set', async ({ h }) => {
+		await h.mount('Select', { label: true }, { props: { options: groups, ariaLabel: undefined } });
+		await h.stage.getByRole('combobox').click();
+		await expect(h.page.getByRole('listbox', { name: 'Pick' })).toBeVisible();
+		await expect(h.page.getByRole('group', { name: 'enzarb' })).toBeVisible();
+		await h.mount('Select', { label: true }, { props: { options: groups, ariaLabel: 'Repo list' } });
+		await h.stage.getByRole('combobox').click();
+		await expect(h.page.getByRole('listbox', { name: 'Repo list' })).toBeVisible();
+	});
+
+	test('Escape closes the grouped list and returns focus to the trigger', async ({ h }) => {
+		await h.mount('Select', {}, { props: { options: groups } });
+		const trigger = h.stage.getByRole('combobox');
+		await trigger.click();
+		await h.page.getByRole('textbox', { name: 'Filter options' }).press('Escape');
+		await expect(h.page.getByRole('listbox')).toHaveCount(0);
+		await expect(trigger).toBeFocused();
+	});
+});
