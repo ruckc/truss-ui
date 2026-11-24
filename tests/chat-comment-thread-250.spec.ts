@@ -8,7 +8,7 @@ test.describe('CommentThread · issue thread', () => {
 		const thread = h.stage.getByRole('region', { name: 'Issue 42' });
 		await expect(thread).toHaveCount(1);
 		const list = thread.getByRole('list').first();
-		await expect(list.locator('> li')).toHaveCount(8);
+		await expect(list.locator('> li')).toHaveCount(9);
 		await expect(thread.getByRole('article')).toHaveCount(3);
 		await expect(thread.getByRole('article', { name: /^Dana Customer\b.*ago/ })).toHaveCount(1);
 		const authors = await thread.locator('strong.author').allTextContents();
@@ -52,7 +52,8 @@ test.describe('CommentThread · issue thread', () => {
 		const e2 = h.stage.getByTestId('e2');
 		await expect(e2).toHaveAttribute('data-intent', 'danger');
 		await expect(e2.locator('b')).toHaveText('locked');
-		await expect(h.stage.locator('li[data-intent]')).toHaveCount(5);
+		await expect(h.stage.locator('li[data-intent]')).toHaveCount(6);
+		await expect(h.stage.locator('li[data-intent="danger"]').nth(1).locator('svg')).toHaveCount(1);
 		expect(await e1.locator('.icon').evaluate((el) => getComputedStyle(el).color)).not.toBe(await e2.locator('.icon').evaluate((el) => getComputedStyle(el).color));
 	});
 

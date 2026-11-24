@@ -20,6 +20,7 @@
 		{#if events}
 			<ThreadEvent intent="danger" icon="lock" data-testid="e2">Closed <b>locked</b></ThreadEvent>
 			<ThreadEvent text="Warned" intent="warning" />
+			<ThreadEvent text="Failed" intent="danger" />
 			<ThreadEvent text="Noted" />
 			<ThreadEvent text="Linked" intent="primary" />
 		{/if}
