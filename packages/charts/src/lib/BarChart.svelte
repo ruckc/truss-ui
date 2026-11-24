@@ -233,7 +233,7 @@
 			<Tooltip x={tip.x} y={tip.y} width={w}>
 				<div class="head">{tip.cat}</div>
 				{#if tip.detail}<div class="detail">{tip.detail}</div>{/if}
-				<div class="row"><span class="line-key" {@attach cssvars(() => ({ background: tip?.color }))}></span><b>{yFormat(tip.value)}</b><span class="name">{tipName(tip)}</span></div>
+				<div class="row"><span class="line-key" {@attach cssvars(() => ({ background: tip!.color }))}></span><b>{yFormat(tip.value)}</b><span class="name">{tipName(tip)}</span></div>
 			</Tooltip>
 		{/if}
 	{/snippet}

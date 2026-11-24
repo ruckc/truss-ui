@@ -37,7 +37,7 @@ describe('CSP nonce on the server', () => {
 
 	test('SsrStyle emits one nonced rule per key and nothing when every value is empty', () => {
 		csp.configureCsp({ nonce: 'n1' });
-		const html = render(Ssr, { props: { uid: 'u1', rules: { '': { '--a': 1, '--b': false }, ' .x': 'width:2px', ' .y': { c: undefined } } } }).body;
+		const html = render(Ssr, { props: { uid: 'u1', rules: { '': { '--a': 1, '--b': null }, ' .x': 'width:2px', ' .y': { c: undefined } } } }).body;
 		assert.match(html, /<style nonce="n1">\[data-sv="u1"\]\{--a:1\}\[data-sv="u1"\] \.x\{width:2px\}<\/style>/);
 		assert.equal(render(Ssr, { props: { uid: 'u2', rules: { '': { a: null } } } }).body.includes('<style'), false);
 		csp.resetCsp();

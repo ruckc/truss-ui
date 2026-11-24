@@ -76,6 +76,7 @@ test.describe('TypeGlyph and data types (#204)', () => {
 	});
 	test('kindOfType and kindOfValue', async ({ h }) => {
 		const kt = (s: string, m?: any) => h.lib<string>('datatypes.kindOfType', s, m);
+		expect(await h.lib<string>('datatypes.kindColor', 'number')).toBe('var(--tr-type-number)');
 		expect(await kt('varchar(255)')).toBe('string');
 		expect(await kt('TIMESTAMP WITH TIME ZONE')).toBe('datetime');
 		expect(await kt('timestamp without time zone')).toBe('datetime');

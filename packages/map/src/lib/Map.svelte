@@ -694,7 +694,7 @@
 				{#if lg}
 					<div class="lt">{lg.title}</div>
 					{#if lg.gradient}
-						<div class="lbar" {@attach cssvars(() => ({ 'background': lg.gradient }))} role="img" aria-label="{lg.title}: {lg.labels![0]} to {lg.labels![1]}"></div>
+						<div class="lbar" {@attach cssvars(() => ({ 'background': lg.gradient! }))} role="img" aria-label="{lg.title}: {lg.labels![0]} to {lg.labels![1]}"></div>
 						<div class="lends"><span>{lg.labels![0]}</span><span>{lg.labels![1]}</span></div>
 					{:else}
 						<ul class="lcat">{#each lg.categories! as c (c.label)}<li><i {@attach cssvars(() => ({ 'background': c.color }))}></i>{c.label}</li>{/each}</ul>
