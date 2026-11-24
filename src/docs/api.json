@@ -54,7 +54,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
 		"summary": "A semantic h1-h6 whose visual size from the type scale is independent of its level.",
-		"notes": "",
+		"notes": "Levels 1 and 2 are display sizes; 3 to 6 step down through the body scale so a section heading is compact. `size` overrides this for any level.",
 		"extends": [],
 		"props": [
 			{
@@ -809,6 +809,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "A count overlaid on the button's corner (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button."
+			},
+			{
+				"name": "disabledReason",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Why the button is disabled. With `disabled` it makes the button *soft disabled*: it gets `aria-disabled=\"true\"` instead of the `disabled` attribute, so it stays focusable and hoverable and the reason shows as a hover/focus tooltip and is its accessible description (`aria-describedby`). Click, Enter, Space and form submission are blocked, and a link button (`href`) does not navigate. It is styled like a disabled button. Without `disabled` it does nothing; a `loading` button is always natively disabled."
+			},
+			{
+				"name": "focusableWhenDisabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `disabled`, use the soft disabled mode (see `disabledReason`) without a reason: the button stays focusable and hoverable, for a `Tooltip` around it or your own description."
 			},
 			{
 				"name": "children",
@@ -14919,7 +14938,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
 		"summary": "A removable or clickable chip, by intent or any #rrggbb colour (tonal or outlined, with text kept at 4.5:1 in light and dark).",
-		"notes": "",
+		"notes": "Makes it a toggle button (`aria-pressed`) in this state.",
 		"extends": [],
 		"props": [
 			{
@@ -15006,6 +15025,24 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Makes the whole tag a button."
+			},
+			{
+				"name": "href",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Makes the whole tag a link. Wins over `onclick`."
+			},
+			{
+				"name": "actions",
+				"type": "({ icon: IconSource; label: string; onselect: (e: MouseEvent) => void; pressed?: boolean; disabled?: boolean; })[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Inline icon buttons after the label, before the remove button. Each is a real button, reachable with the keyboard, named by its `label` plus the tag's text. They are siblings of the tag's link or button, never inside it, so a tag with `href` or `onclick` can have them too. The action's name; the button is named `label` followed by the tag's own text (`Remove Billing`). Makes it a toggle button (`aria-pressed`) in this state."
 			},
 			{
 				"name": "children",
