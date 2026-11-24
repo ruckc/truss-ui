@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -40,7 +41,7 @@
 </script>
 
 <div {...rest} class={['tr-show-more', klass]} data-expanded={expanded} data-clamped={overflowing && !expanded}>
-	<div class="body" id="{id}-body" bind:this={box} style:--tr-lines={lines}>{#if children}{@render children()}{:else}{text}{/if}</div>
+	<div class="body" id="{id}-body" bind:this={box} {@attach cssvars(() => ({ '--tr-lines': lines }))}>{#if children}{@render children()}{:else}{text}{/if}</div>
 	{#if overflowing || expanded}
 		<Button variant="minimal" size="sm" aria-expanded={expanded} aria-controls="{id}-body" onclick={() => (expanded = !expanded)}>{expanded ? lessLabel : moreLabel}</Button>
 	{/if}

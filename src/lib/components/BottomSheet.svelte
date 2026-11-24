@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { startDrag } from '../drag.js';
@@ -137,7 +138,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions: Escape is a shortcut on top of the always-available handle button -->
 <section
 	{...rest} bind:this={el} class={['tr-bottom-sheet', klass]} aria-label={label} data-snap={cur} data-dragging={dragH !== undefined}
-	style:--h={dragH !== undefined ? `${dragH}px` : css(snaps[cur])} {onkeydown} {@attach track}
+ {@attach cssvars(() => ({ '--h': dragH !== undefined ? `${dragH}px` : css(snaps[cur]) }))} {onkeydown} {@attach track}
 >
 	<button
 		type="button" class="handle" aria-label={handleLabel} aria-expanded={cur > 0} aria-controls="{uid}-body"

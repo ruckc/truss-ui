@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+	import { csstext } from './cssvars.js';
 	import { onMount } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Skeleton, matches } from '@ruckc/truss-ui';
@@ -281,7 +282,7 @@
 	});
 </script>
 
-<div {...rest} class="ce {klass}" style:height={css} {style} data-ready={ready} role="group" aria-label={label} aria-describedby="ce-hint-{id}">
+<div {...rest} class="ce {klass}" {@attach csstext(() => `${css ? `height:${css};` : ''}${style ?? ''}`)} data-ready={ready} role="group" aria-label={label} aria-describedby="ce-hint-{id}">
 	<div class="mount" bind:this={host}></div>
 	{#if !ready}
 		<div class="ph">

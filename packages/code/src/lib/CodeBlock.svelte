@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { csstext } from './cssvars.js';
 	import { onMount, onDestroy } from 'svelte';
 	import { Button, Tooltip } from '@ruckc/truss-ui';
 	import type { ClassValue } from 'svelte/elements';
@@ -138,7 +139,7 @@
 
 {#snippet block()}
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<pre {...rest} bind:this={el} role="region" class={['cb', klass]} class:wrap class:nums={lineNumbers} {style} {onscroll} tabindex="0" aria-label={label}><code>{#each lines as segs, i (i)}<span class="ln">{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="tx">{#each segs as s}<span class={s.role ? `s-${s.role}` : undefined}>{s.text}</span>{/each}{'\n'}</span></span>{/each}</code></pre>
+<pre {...rest} bind:this={el} role="region" class={['cb', klass]} class:wrap class:nums={lineNumbers} {@attach csstext(() => style)} {onscroll} tabindex="0" aria-label={label}><code>{#each lines as segs, i (i)}<span class="ln">{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="tx">{#each segs as s}<span class={s.role ? `s-${s.role}` : undefined}>{s.text}</span>{/each}{'\n'}</span></span>{/each}</code></pre>
 {/snippet}
 
 {#if copy}

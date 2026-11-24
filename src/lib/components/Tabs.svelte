@@ -1,4 +1,7 @@
 <script lang="ts">
+	import GeneratedStyle from './GeneratedStyle.svelte';
+	import SsrStyle from './SsrStyle.svelte';
+	import { cssvars } from '../cssvars.js';
 	import { tick, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Icon from '../icons/Icon.svelte';
@@ -107,7 +110,7 @@
 	const current = $derived(doc ? (tabs.some((t) => t.id === value) ? value : tabs.find((t) => !t.disabled)?.id) : (value ?? tabs.find((t) => !t.disabled)?.id));
 	let list = $state<HTMLDivElement>();
 	const rootClass = $derived('tabs ' + klass);
-	const rootStyle = $derived(maxTabWidth === undefined ? rest.style : `--tr-tab-max-width: ${typeof maxTabWidth === 'number' ? maxTabWidth + 'px' : maxTabWidth};${rest.style ? ' ' + rest.style : ''}`);
+	const rootVars = () => ({ '--tr-tab-max-width': maxTabWidth === undefined ? undefined : typeof maxTabWidth === 'number' ? maxTabWidth + 'px' : maxTabWidth });
 	const collapse = $derived(collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? NARROW_BREAKPOINT : collapseLabelBelow) : 0);
 	const collapseCss = $derived(
 		`@media (max-width: ${collapse - 1}px) { .tabs[data-collapse=${uid}][data-collapse=${uid}] [role=tab][data-icon] .lbl { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tabs[data-collapse=${uid}][data-collapse=${uid}] [role=tab][data-icon] { gap: 0; padding-inline: 10px; } }`
@@ -316,9 +319,10 @@
 	);
 </script>
 
+<SsrStyle {uid} rules={{ '': rootVars() }} />
 <svelte:head>
 	{#if collapse}
-		<svelte:element this={'style'}>{collapseCss}</svelte:element>
+		<GeneratedStyle css={collapseCss} />
 	{/if}
 </svelte:head>
 
@@ -337,7 +341,7 @@
 {/snippet}
 
 {#if doc}
-	<div {...rest} style={rootStyle} class={rootClass} data-variant="document" data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
+	<div {...rest} data-sv={uid} {@attach cssvars(rootVars)} class={rootClass} data-variant="document" data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
 		<div class="strip">
 			{#if overflowing}
 				<button type="button" class="scroll" aria-label="Scroll tabs left" tabindex="-1" disabled={!canLeft} onclick={() => scrollBy(-1)}><Icon name="chevron-left" /></button>
@@ -379,7 +383,7 @@
 		{@render panelView()}
 	</div>
 {:else}
-	<div {...rest} style={rootStyle} class={rootClass} data-variant={variant} data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
+	<div {...rest} data-sv={uid} {@attach cssvars(rootVars)} class={rootClass} data-variant={variant} data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
 		{#snippet tabList()}
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onKey}>

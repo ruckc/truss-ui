@@ -1,4 +1,7 @@
 <script lang="ts">
+	import GeneratedStyle from './GeneratedStyle.svelte';
+	import SsrStyle from './SsrStyle.svelte';
+	import { cssvars } from '../cssvars.js';
 	import { getContext, setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Icon from '../icons/Icon.svelte';
@@ -197,8 +200,9 @@
 	const toggleLabel = $derived(`${shut ? 'Expand' : 'Collapse'} ${collapsible === 'second' ? 'second' : 'first'} pane`);
 </script>
 
-{#if rule}<svelte:element this={'style'}>{rule}</svelte:element>{/if}
-<div class="split" bind:this={root} data-sp={narrow ? uid : undefined} data-orientation={orientation} data-sized={sizeFrom} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} style:--size={css}>
+<SsrStyle {uid} rules={{ '': { '--size': css } }} />
+{#if rule}<GeneratedStyle css={rule} />{/if}
+<div class="split" bind:this={root} data-sp={narrow ? uid : undefined} data-orientation={orientation} data-sized={sizeFrom} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} data-sv={uid} {@attach cssvars(() => ({ '--size': css }))}>
 	<div class="pane first" inert={shut && collapsible === 'first'}>{@render first()}</div>
 	<div class="divider">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->

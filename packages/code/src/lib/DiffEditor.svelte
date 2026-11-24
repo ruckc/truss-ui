@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+	import { cssvars } from './cssvars.js';
 	import { onMount } from 'svelte';
 	import { Skeleton } from '@ruckc/truss-ui';
 	import type * as Monaco from 'monaco-editor';
@@ -129,7 +130,7 @@
 	});
 </script>
 
-<div class="de" style:height={css} data-ready={ready} role="group" aria-label={label}>
+<div class="de" {@attach cssvars(() => ({ 'height': css }))} data-ready={ready} role="group" aria-label={label}>
 	<div class="mount" bind:this={host}></div>
 	{#if !ready}
 		<div class="ph">

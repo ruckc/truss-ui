@@ -14,6 +14,7 @@
 </script>
 
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
@@ -144,7 +145,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={root} class={cls} data-anchor={anchor} data-position={position} data-hidden={hidden} data-open={open} data-toggle={toggle}
-	style:--fp-offset="{offset}px" style:--tr-fp-max-h={maxHeight} onpointerdown={(e) => (dragging = e.button === 0)} onfocusin={() => (focused = true)}
+ {@attach cssvars(() => ({ '--fp-offset': `${offset}px` }))} {@attach cssvars(() => ({ '--tr-fp-max-h': maxHeight }))} onpointerdown={(e) => (dragging = e.button === 0)} onfocusin={() => (focused = true)}
 	onfocusout={(e) => (focused = e.currentTarget.contains(e.relatedTarget as Node | null))} {...rest}
 >
 	{#if toggle !== 'never'}

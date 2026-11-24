@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import { startDrag } from '../drag.js';
@@ -263,7 +264,7 @@
 		<div class="stage" bind:this={stage} data-zoomed={zoomed} data-swiping={swipe.x !== 0 || swipe.y !== 0} onpointerdown={down} ondblclick={zoomable ? dbl : undefined} onclick={backdrop}>
 			<img
 				class="pic" src={item.src} {alt} draggable="false"
-				style:transform="translate({view.x + swipe.x}px, {view.y + swipe.y}px) scale({view.scale})"
+			 {@attach cssvars(() => ({ 'transform': `translate(${view.x + swipe.x}px, ${view.y + swipe.y}px) scale(${view.scale})` }))}
 			/>
 		</div>
 		{#if many}

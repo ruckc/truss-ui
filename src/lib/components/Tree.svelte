@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import { tick, type Snippet } from 'svelte';
 	import { startPayloadDrag, registerDropZone, cutPayload, peekCut, clearCut, type DragPayload, type DropHit, type DropPosition } from '../dnd.js';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -394,17 +395,17 @@
 	}
 </script>
 
-<div class="wrap" style:--tr-tree-row-h={rowHeight != null ? `${rowHeight}px` : undefined}>
+<div class="wrap" {@attach cssvars(() => ({ '--tr-tree-row-h': rowHeight != null ? `${rowHeight}px` : undefined }))}>
 	<span class="probe" bind:this={probe} aria-hidden="true"></span>
 	<div
-		class="scroll" data-scroll={heightCss ? '' : undefined} style:height={heightCss} bind:this={scroller} bind:clientHeight={viewH}
+		class="scroll" data-scroll={heightCss ? '' : undefined} {@attach cssvars(() => ({ 'height': heightCss }))} bind:this={scroller} bind:clientHeight={viewH}
 		onscroll={(e) => { if (virtual) scrollTop = e.currentTarget.scrollTop; }}
 	>
 		<ul
 			class={['tree', cls]} aria-label={label} {...rest} role="tree" aria-multiselectable={multiple || checkable || undefined} bind:this={root}
 			data-virtual={virtual || undefined} data-dragging={drag ? '' : undefined}
-			style:padding-block-start={virtual ? `${start * rowH}px` : undefined}
-			style:padding-block-end={virtual ? `${(rows.length - end) * rowH}px` : undefined}
+		 {@attach cssvars(() => ({ 'padding-block-start': virtual ? `${start * rowH}px` : undefined }))}
+		 {@attach cssvars(() => ({ 'padding-block-end': virtual ? `${(rows.length - end) * rowH}px` : undefined }))}
 		>
 			{#each shown as r, k (r.node.id)}
 				{@const n = r.node}
@@ -417,7 +418,7 @@
 					aria-disabled={n.disabled} aria-describedby={descId(n)} tabindex={n.id === tabbable ? 0 : -1} data-selected={sel}
 					data-cut={cut.includes(n.id) || (drag?.ids.includes(n.id) ?? false) || undefined}
 					data-drop={over?.id === n.id ? over.pos : undefined}
-					style:padding-inline-start="{r.depth * 18 + 4}px"
+				 {@attach cssvars(() => ({ 'padding-inline-start': `${r.depth * 18 + 4}px` }))}
 					onkeydown={(e) => onKey(e, i)} onfocus={() => (focusId = n.id)}
 					onclick={(e) => { focusId = n.id; pick(n, { shift: e.shiftKey, mod: e.ctrlKey || e.metaKey }); }}
 					ondblclick={() => { if (expandable(n)) toggle(n); activate(n); }}
@@ -449,7 +450,7 @@
 </div>
 
 {#if ctx}
-	<div class="ctxpt" bind:this={ctxAnchor} style:left={`${ctx.x}px`} style:top={`${ctx.y}px`} aria-hidden="true"></div>
+	<div class="ctxpt" bind:this={ctxAnchor} {@attach cssvars(() => ({ 'left': `${ctx?.x}px` }))} {@attach cssvars(() => ({ 'top': `${ctx?.y}px` }))} aria-hidden="true"></div>
 	{#if ctxAnchor}
 		<Popover open={true} fixed anchor={ctxAnchor} onclose={closeMenu}>
 			<Menu items={ctx.items} label="Node actions" autofocus onclose={() => closeMenu(true)} />

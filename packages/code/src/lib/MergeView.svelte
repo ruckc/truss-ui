@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { csstext } from './cssvars.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 	import { Button, SegmentedControl, Textarea } from '@ruckc/truss-ui';
@@ -357,7 +358,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div {...rest} bind:this={root} class={['mv', klass]} {style} role="group" aria-label={name ? `${label}: ${name}` : label} data-narrow={narrow} data-height={sizing} data-binary={binary || undefined} data-deleted={deletedSide} aria-busy={loading || undefined} onkeydown={onkey} aria-describedby="{uid}-help">
+<div {...rest} bind:this={root} class={['mv', klass]} {@attach csstext(() => style)} role="group" aria-label={name ? `${label}: ${name}` : label} data-narrow={narrow} data-height={sizing} data-binary={binary || undefined} data-deleted={deletedSide} aria-busy={loading || undefined} onkeydown={onkey} aria-describedby="{uid}-help">
 	<div class="bar">
 		<span class="sum" role="status" data-testid="status" data-done={whole ? !!pick : deleted || (total > 0 && out.resolved === total)}>{status}</span>
 		<span class="grow"></span>

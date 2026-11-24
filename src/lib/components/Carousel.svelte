@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -164,7 +165,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
 		<div
 			bind:this={vp} class="vp" tabindex="0" aria-live={rotating ? 'off' : 'polite'} aria-atomic="false"
-			style:aspect-ratio={ratio} onscroll={scrolled} onkeydown={key}
+		 {@attach cssvars(() => ({ 'aspect-ratio': ratio }))} onscroll={scrolled} onkeydown={key}
 		>
 			{#each items as item, i (i)}
 				<div class="sl" role="group" aria-roledescription="slide" aria-label={slideLabel(i, count)} inert={i !== at} data-current={i === at}>

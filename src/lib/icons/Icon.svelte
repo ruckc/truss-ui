@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { IconName, IconDef } from './paths.js';
 	import { resolveIcon } from './registry.svelte.js';
@@ -53,7 +54,7 @@
 </script>
 
 {#if custom}
-	<span class="tr-icon tr-icon-custom" class:tr-spin={spin} style:width={sizePx} style:height={sizePx} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : 'true'}>{@render custom()}</span>
+	<span class="tr-icon tr-icon-custom" class:tr-spin={spin} {@attach cssvars(() => ({ 'width': sizePx }))} {@attach cssvars(() => ({ 'height': sizePx }))} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : 'true'}>{@render custom()}</span>
 {:else if def}
 	{@const vb = def.viewBox ?? '0 0 16 16'}
 	<svg

@@ -22,6 +22,7 @@
 
 
 <script lang="ts">
+	import { csstext } from '../cssvars.js';
 	import { tick, untrack } from 'svelte';
 	import Button from './Button.svelte';
 	import { link as curve, orderEntries, overlaps, parseRadius, planLinks, ringRadius, straight, unionRect, type Rect, type Side } from '../tour-geometry';
@@ -454,11 +455,11 @@
 			<defs>
 				<mask id={maskId}>
 					<rect width="100%" height="100%" fill="white" />
-					{#each cuts as c (c.i)}<rect class="cut" data-i={c.i} x={c.x} y={c.y} width={c.w} height={c.h} style={rx(c.i)} fill="black" />{/each}
+					{#each cuts as c (c.i)}<rect class="cut" data-i={c.i} x={c.x} y={c.y} width={c.w} height={c.h} {@attach csstext(() => rx(c.i))} fill="black" />{/each}
 				</mask>
 			</defs>
 			<rect class="scrim" width="100%" height="100%" mask={maskRef} />
-			{#each cuts as c (c.i)}<rect class="ring" data-i={c.i} x={c.x} y={c.y} width={c.w} height={c.h} style={rx(c.i)} />{/each}
+			{#each cuts as c (c.i)}<rect class="ring" data-i={c.i} x={c.x} y={c.y} width={c.w} height={c.h} {@attach csstext(() => rx(c.i))} />{/each}
 			{#each links as l (l.i)}
 				{#if connector === 'curve'}
 					<path class="link" data-i={l.i} data-side={l.side} d={l.d} pathLength="1" />
@@ -469,7 +470,7 @@
 		</svg>
 
 		{#if here || plain}
-			<div class="panel" class:plain role="dialog" aria-labelledby="{uid}-title" aria-describedby={plain && (steps[step].text || steps[step].content) ? textId(step) : undefined} tabindex="-1" data-side={place.side} style={panelStyle} bind:this={surface} bind:offsetWidth={pw} bind:offsetHeight={ph}>
+			<div class="panel" class:plain role="dialog" aria-labelledby="{uid}-title" aria-describedby={plain && (steps[step].text || steps[step].content) ? textId(step) : undefined} tabindex="-1" data-side={place.side} {@attach csstext(() => panelStyle)} bind:this={surface} bind:offsetWidth={pw} bind:offsetHeight={ph}>
 				{#if stepper || fromOverview || overview}
 					<div class="top">
 						{#if stepper}
@@ -503,7 +504,7 @@
 		{:else if mode === 'overview'}
 			{#if markers}
 				{#each cuts as c (c.i)}
-					<span class="mark" aria-hidden="true" style={markStyle(c)}>{numbered.indexOf(c.i) + 1}</span>
+					<span class="mark" aria-hidden="true" {@attach csstext(() => markStyle(c))}>{numbered.indexOf(c.i) + 1}</span>
 				{/each}
 			{/if}
 			<div class="panel card" data-placement={placement} role="dialog" aria-label={label} tabindex="-1" bind:this={surface}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars, csstext } from './cssvars.js';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { Button, SegmentedControl, startDrag } from '@ruckc/truss-ui';
 	import {
@@ -589,7 +590,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div bind:this={root} class={['dv', cls]} {...rest} style={[style, userStyle].join(';')} role="group" aria-label={name ? `${label}: ${name}` : label} tabindex="0" onkeydown={onkey}>
+<div bind:this={root} class={['dv', cls]} {...rest} {@attach csstext(() => [style, userStyle].join(';'))} role="group" aria-label={name ? `${label}: ${name}` : label} tabindex="0" onkeydown={onkey}>
 	{#if toolbar}
 		<div class="bar">
 			<span class="sum" data-testid="summary">
@@ -629,19 +630,19 @@
 		<p class="ph" role="status">No differences.</p>
 	{:else}
 		<div class="view">
-			<div class="scroll" class:virt class:nowrap={!wrap} bind:this={scroller} bind:clientHeight={vh} {onscroll} style:max-height={maxH} data-virtual={virt}>
-				<table class="tbl" data-layout={layout} style:--dv-no="{figures + 1}ch" style:--dv-code={wrap ? undefined : `calc(${longest + 1}ch + 2 * var(--tr-space-2))`} aria-label={name ? `Changes in ${name}` : 'Changes'} aria-rowcount={rows.length}>
+			<div class="scroll" class:virt class:nowrap={!wrap} bind:this={scroller} bind:clientHeight={vh} {onscroll} {@attach cssvars(() => ({ 'max-height': maxH }))} data-virtual={virt}>
+				<table class="tbl" data-layout={layout} {@attach cssvars(() => ({ '--dv-no': `${figures + 1}ch` }))} {@attach cssvars(() => ({ '--dv-code': wrap ? undefined : `calc(${longest + 1}ch + 2 * var(--tr-space-2))` }))} aria-label={name ? `Changes in ${name}` : 'Changes'} aria-rowcount={rows.length}>
 					{#if layout === 'split'}
 						<colgroup>
 							{#each ['old', 'new'] as s (s)}<col class="c-no" /><col class="c-sym" /><col class="c-code" />{/each}
 						</colgroup>
 					{/if}
 					<tbody>
-						{#if virt}<tr class="pad" aria-hidden="true"><td colspan={cols} style:height="{offs[win[0]]}px"></td></tr>{/if}
+						{#if virt}<tr class="pad" aria-hidden="true"><td colspan={cols} {@attach cssvars(() => ({ 'height': `${offs[win[0]]}px` }))}></td></tr>{/if}
 						{#each shown as e, n (e.key)}
 							{@render row(e, win[0] + n)}
 						{/each}
-						{#if virt}<tr class="pad" aria-hidden="true"><td colspan={cols} style:height="{offs[rows.length] - offs[win[1]]}px"></td></tr>{/if}
+						{#if virt}<tr class="pad" aria-hidden="true"><td colspan={cols} {@attach cssvars(() => ({ 'height': `${offs[rows.length] - offs[win[1]]}px` }))}></td></tr>{/if}
 					</tbody>
 				</table>
 			</div>
@@ -656,8 +657,8 @@
 					data-testid="overview"
 					onpointerdown={ovDown}
 				>
-					{#each runs as r}<span class="mk {r.lane}" style:top="{r.from}%" style:height="{r.to - r.from}%"></span>{/each}
-					<span class="thumb" style:top="{thumb[0]}%" style:height="{thumb[1]}%"></span>
+					{#each runs as r}<span class="mk {r.lane}" {@attach cssvars(() => ({ 'top': `${r.from}%` }))} {@attach cssvars(() => ({ 'height': `${r.to - r.from}%` }))}></span>{/each}
+					<span class="thumb" {@attach cssvars(() => ({ 'top': `${thumb[0]}%` }))} {@attach cssvars(() => ({ 'height': `${thumb[1]}%` }))}></span>
 				</div>
 			{/if}
 		</div>

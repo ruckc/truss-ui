@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars, csstext } from '../cssvars.js';
 	import { tick, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -297,7 +298,7 @@
 		</div>
 	{:else if view === 'week'}
 		<div class="scroll">
-			<div class="week" style="--hh:{hourHeight}px; --days:7">
+			<div class="week" {@attach cssvars(() => ({ '--hh': `${hourHeight}px`, '--days': 7 }))}>
 				<div class="wrow heads">
 					<div class="gutter"></div>
 					{#each days as d (d)}
@@ -315,10 +316,10 @@
 				<div class="wrow body">
 					<div class="gutter" aria-hidden="true">{#each hours as h (h)}<div class="hour"><span>{timeFmt.format(new Date(2000, 0, 1, h))}</span></div>{/each}</div>
 					{#each days as d (d)}
-						<div class="timed" role="group" aria-label="{day(d)}, schedule" data-day={d} data-timed data-today={d === todayIso} style="height:{hours.length * hourHeight}px">
-							{#each placed(d) as [e, p] (e.id)}<div class="slot" style={eventStyle(p)}>{@render chip(e, 'in-week')}</div>{/each}
+						<div class="timed" role="group" aria-label="{day(d)}, schedule" data-day={d} data-timed data-today={d === todayIso} {@attach cssvars(() => ({ height: `${hours.length * hourHeight}px` }))}>
+							{#each placed(d) as [e, p] (e.id)}<div class="slot" {@attach csstext(() => eventStyle(p))}>{@render chip(e, 'in-week')}</div>{/each}
 							{#if over && !over.next.allDay && spansDayOf(over.next, d)}
-								{#each layoutDay([{ id: over.next.id, ...daySegment(over.next, d) }]) as g (g.id)}<div class="ghost" aria-hidden="true" style={eventStyle(g)}></div>{/each}
+								{#each layoutDay([{ id: over.next.id, ...daySegment(over.next, d) }]) as g (g.id)}<div class="ghost" aria-hidden="true" {@attach csstext(() => eventStyle(g))}></div>{/each}
 							{/if}
 						</div>
 					{/each}

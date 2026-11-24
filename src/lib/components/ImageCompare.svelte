@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { csstext } from '../cssvars.js';
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -84,7 +86,7 @@
 </script>
 
 {#snippet pane(src: string | Snippet, name: string, clipped: boolean)}
-	<div class="pane" data-checker={checkerboard} style:clip-path={clipped ? clip : undefined}>
+	<div class="pane" data-checker={checkerboard} {@attach cssvars(() => ({ 'clip-path': clipped ? clip : undefined }))}>
 		{#if typeof src === 'string'}
 			<img {src} alt={name} data-fit={fit} draggable="false" />
 		{:else}
@@ -112,7 +114,7 @@
 				<div
 					class="handle" role="slider" tabindex="0" aria-label={label} aria-orientation={orientation}
 					aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(pos)} aria-valuetext={text}
-					style={handleAt} onkeydown={key}
+					{@attach csstext(() => handleAt)} onkeydown={key}
 				></div>
 			</AspectRatio>
 		</div>

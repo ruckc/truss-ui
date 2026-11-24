@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import { onMount } from 'svelte';
 	import { activeIndex, collectHeadings, scrollParent, type TocItem } from '../toc.js';
 
@@ -110,7 +111,7 @@
 		<div class="title" id="{uid}-t">{title}</div>
 		<ol>
 			{#each list as it (it.id)}
-				<li style:--lv={(it.level ?? 1) - 1}>
+				<li {@attach cssvars(() => ({ '--lv': (it.level ?? 1) - 1 }))}>
 					<a href="#{it.id}" aria-current={active === it.id ? 'location' : undefined} onclick={(e) => follow(e, it.id)}>{it.label}</a>
 				</li>
 			{/each}
