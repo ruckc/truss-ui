@@ -18,8 +18,8 @@
 	import TagInput from './TagInput.svelte';
 	import Textarea from './Textarea.svelte';
 	import type { DialogIntent } from '../dialogs.svelte.js';
-	import type { UploadItem } from '../types.js';
-	import type { FormButtonAttrs, FormCustomContext, JsonEditorContext, FormField, FormFieldPatch, FormLoadResult, FormLoadValues, FormStep, FormSubmitResult, FormValues, RowField, RowsField } from '../form.js';
+	import type { OptionGroup, UploadItem } from '../types.js';
+	import type { FormButtonAttrs, FormCustomContext, JsonEditorContext, FormField, FormFieldPatch, FormLoadResult, FormLoadValues, FormOption, FormStep, FormSubmitResult, FormValues, RowField, RowsField } from '../form.js';
 
 	/**
 	 * A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control
@@ -262,7 +262,7 @@
 	const unset = (f: FormField | RowField, v: unknown) => (f.type === 'select' || f.type === 'json' ? v === undefined : empty(v));
 	const empty = (v: unknown) => v == null || v === false || (typeof v === 'string' ? !v.trim() : Array.isArray(v) && !v.length);
 	const label = (f: FormField | RowField) => (f.required ? `${f.label} *` : f.label);
-	const options = (f: { options: readonly { value: string; label: string; description?: string; disabled?: boolean }[] }, patch?: FormFieldPatch) => [...(patch?.options ?? f.options)];
+	const options = (f: { options: readonly (FormOption | OptionGroup)[] }, patch?: FormFieldPatch) => [...(patch?.options ?? f.options)];
 	const hintOf = (f: FormField | RowField, patch?: FormFieldPatch) => patch?.description ?? f.hint;
 	const testidOf = (f: FormField) => f.testid ?? `${testid ?? 'form'}-field-${f.name}`;
 	const rowKey = (f: RowsField, i: number, sub: RowField) => `${f.name}.${i}.${sub.name}`;

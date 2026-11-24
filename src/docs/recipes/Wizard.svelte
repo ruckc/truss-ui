@@ -38,7 +38,7 @@
 <h2>Recipe: a signup wizard</h2>
 <p>
 	<code>Wizard</code> is the page version of <code>FormDialog</code> <code>steps</code>: the same field model (<code>required</code>, <code>validate</code>, <code>visible</code>,
-	<code>disabled</code>, <code>default</code>, the same kinds except <code>rows</code>, <code>file</code> and <code>json</code>) and a <code>Stepper</code> for progress. Next checks only
+	<code>disabled</code>, <code>default</code>, the same kinds except <code>rows</code>, <code>file</code> and <code>json</code>, with the same grouped <code>options</code> for <code>select</code>, <code>combobox</code> and <code>multiselect</code>) and a <code>Stepper</code> for progress. Next checks only
 	its own step; Back never validates; the Stepper lets you return to a finished step. The last step submits after checking every step, going back to the first one with an error. A
 	returned <code>{'{ fieldErrors, error }'}</code> or a thrown error shows inline, and the form stays busy while an async <code>onsubmit</code> runs.
 </p>
