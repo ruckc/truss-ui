@@ -1,3 +1,17 @@
+## [1.47.0](https://github.com/ruckc/truss-ui/compare/v1.46.0...v1.47.0) (2026-11-24)
+
+### Features
+
+* **csp:** dashboards and data views without style attributes (refs [#251](https://github.com/ruckc/truss-ui/issues/251)) ([3d0c4ee](https://github.com/ruckc/truss-ui/commit/3d0c4ee6a24d1b470913526b6409e5a02e3c2097))
+* **csp:** first-paint rules for Slider, Tree, Skeleton, Gantt, EventCalendar, ImageCompare, the charts, Map and truss-code (refs [#251](https://github.com/ruckc/truss-ui/issues/251)) ([6437aaf](https://github.com/ruckc/truss-ui/commit/6437aaf3c2ac82c0254513b97e7fb5ec11ad7dbe))
+* **csp:** form controls without style attributes (refs [#251](https://github.com/ruckc/truss-ui/issues/251)) ([9604d26](https://github.com/ruckc/truss-ui/commit/9604d2693aedc5e36b103cd593284606257ef681))
+* **csp:** nonce for generated <style> elements and a CSSOM-based app shell (refs [#251](https://github.com/ruckc/truss-ui/issues/251)) ([dc638f7](https://github.com/ruckc/truss-ui/commit/dc638f72db370ae97c9bf94b79d72317dcf048a3))
+* **csp:** SplitPane, Tabs and the remaining components without style attributes (refs [#251](https://github.com/ruckc/truss-ui/issues/251)) ([2412a6b](https://github.com/ruckc/truss-ui/commit/2412a6becef41329ef99dc73fe8daea8cb8d5556)), closes [#247](https://github.com/ruckc/truss-ui/issues/247)
+* **csp:** strict-CSP route covers Dashboard and chat, first-paint test, docs (refs [#251](https://github.com/ruckc/truss-ui/issues/251)) ([34da7fc](https://github.com/ruckc/truss-ui/commit/34da7fc95ae17305ee5a857b142519e8d27600f4))
+* **csp:** strict-CSP test route, docs and first-paint rules for the remaining components (refs [#251](https://github.com/ruckc/truss-ui/issues/251)) ([3ef02e2](https://github.com/ruckc/truss-ui/commit/3ef02e22e1c757c47553abce05ecff620d283ac5))
+* **csp:** tighten the CSSOM helpers and the Graph first-paint rules, cover them (refs [#251](https://github.com/ruckc/truss-ui/issues/251)) ([63bbc2b](https://github.com/ruckc/truss-ui/commit/63bbc2b6d8e95f00b6c0a0e7d2b968fe93b307bd))
+* **csp:** unconditional CSSOM helpers for the chart and map packages, cover kindColor (refs [#251](https://github.com/ruckc/truss-ui/issues/251)) ([919e743](https://github.com/ruckc/truss-ui/commit/919e7433ef6c435ecdde9fa95e5665fb10adc930))
+
 ## [1.46.0](https://github.com/ruckc/truss-ui/compare/v1.45.0...v1.46.0) (2026-11-24)
 
 ### Features
