@@ -26,7 +26,7 @@
 	 * validates every step (returning to the first one with an error) and then calls `onsubmit(values)`, which may be async (the form stays
 	 * busy) and may return `{ fieldErrors, error }` or throw to show errors inline. Enter in a single-line field is Next; Ctrl/Cmd+Enter
 	 * does it in a textarea. Steps with an error are marked in the Stepper, and a polite live region summarizes the errors.
-	 * The first step renders on the server. Each field has `data-field="<name>"` and its control `data-testid="<testid>-field-<name>"`.
+	 * The first step renders on the server, each field wrapped in `data-field="<name>"`; once mounted, its control also gets `data-testid="<testid>-field-<name>"`.
 	 */
 	let {
 		fields,

@@ -54,7 +54,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
 		"summary": "A semantic h1-h6 whose visual size from the type scale is independent of its level.",
-		"notes": "",
+		"notes": "Levels 1 and 2 are display sizes; 3 to 6 step down through the body scale so a section heading is compact. `size` overrides this for any level.",
 		"extends": [],
 		"props": [
 			{
@@ -809,6 +809,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "A count overlaid on the button's corner (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button."
+			},
+			{
+				"name": "disabledReason",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Why the button is disabled. With `disabled` it makes the button *soft disabled*: it gets `aria-disabled=\"true\"` instead of the `disabled` attribute, so it stays focusable and hoverable and the reason shows as a hover/focus tooltip and is its accessible description (`aria-describedby`). Click, Enter, Space and form submission are blocked, and a link button (`href`) does not navigate. It is styled like a disabled button. Without `disabled` it does nothing; a `loading` button is always natively disabled."
+			},
+			{
+				"name": "focusableWhenDisabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `disabled`, use the soft disabled mode (see `disabledReason`) without a reason: the button stays focusable and hoverable, for a `Tooltip` around it or your own description."
 			},
 			{
 				"name": "children",
@@ -3466,22 +3485,22 @@
 			},
 			{
 				"name": "options",
-				"type": "Option[]",
+				"type": "(Option | OptionGroup)[]",
 				"required": false,
 				"default": "[]",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name."
+				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role=\"group\"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized."
 			},
 			{
 				"name": "loadOptions",
-				"type": "(query: string, signal: AbortSignal) => Promise<Option[]>",
+				"type": "(query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Async source (server search). Receives the query and an AbortSignal for stale requests."
+				"doc": "Async source (server search). Receives the query and an AbortSignal for stale requests. May return groups too."
 			},
 			{
 				"name": "value",
@@ -3666,22 +3685,22 @@
 			},
 			{
 				"name": "options",
-				"type": "Option[]",
+				"type": "(Option | OptionGroup)[]",
 				"required": false,
 				"default": "[]",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The choices to offer."
+				"doc": "An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role=\"group\"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized."
 			},
 			{
 				"name": "loadOptions",
-				"type": "(query: string, signal: AbortSignal) => Promise<Option[]>",
+				"type": "(query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Async source of options: receives the query and an `AbortSignal`, returns the matching options."
+				"doc": "Async source (server search). May return groups too."
 			},
 			{
 				"name": "value",
@@ -4202,7 +4221,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
 		"summary": "A dropdown with a filterable listbox. No native <select>.",
-		"notes": "What the list renders: a group (with its options) or a single ungrouped option, each option with its index in the flat, filtered list (keyboard order).",
+		"notes": "Disables every option in the group.",
 		"extends": [
 			"HTMLButtonAttributes"
 		],
@@ -4237,12 +4256,12 @@
 			},
 			{
 				"name": "options",
-				"type": "(({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean }) | ({ group: string; options: ({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean })[]; disabled?: boolean }))[]",
+				"type": "(({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean }) | ({ options: ({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean })[]; disabled?: boolean } & ({ group: string; label?: undefined } | { label: string; group?: undefined })))[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role=\"group\"` labelled by its heading, and arrow keys skip the heading. Disables every option in the group."
+				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }` (or `{ label: 'Lifecycle', options: [...] }`): it renders as `role=\"group\"` labelled by its heading, and arrow keys skip the heading. Disables every option in the group."
 			},
 			{
 				"name": "value",
@@ -10299,7 +10318,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
 		"summary": "A multi-step form on the page built on the FormDialog field model: fields split over steps with a Stepper, per-step validation on Next (required, sync/async validate, visible/disabled), Back, a final submit that re-checks every step, an async onsubmit with inline errors, and a result type inferred from the fields.",
-		"notes": "A multi-step form on the page (not a dialog): the same field model as `FormDialog` (`fields` with `required`, `validate`, `visible`, `disabled`, `default`; the kinds `text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`, `tags` and `custom`), split over `steps` (each lists the field names it holds; a field in no step is on the last). A `Stepper` shows the progress and lets you jump back to a finished step. Next validates only the current step's visible, enabled fields and stays put, focusing the first invalid one, until they pass; Back never validates. The last step's button submits: it validates every step (returning to the first one with an error) and then calls `onsubmit(values)`, which may be async (the form stays busy) and may return `{ fieldErrors, error }` or throw to show errors inline. Enter in a single-line field is Next; Ctrl/Cmd+Enter does it in a textarea. Steps with an error are marked in the Stepper, and a polite live region summarizes the errors. The first step renders on the server. Each field has `data-field=\"<name>\"` and its control `data-testid=\"<testid>-field-<name>\"`.",
+		"notes": "A multi-step form on the page (not a dialog): the same field model as `FormDialog` (`fields` with `required`, `validate`, `visible`, `disabled`, `default`; the kinds `text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`, `tags` and `custom`), split over `steps` (each lists the field names it holds; a field in no step is on the last). A `Stepper` shows the progress and lets you jump back to a finished step. Next validates only the current step's visible, enabled fields and stays put, focusing the first invalid one, until they pass; Back never validates. The last step's button submits: it validates every step (returning to the first one with an error) and then calls `onsubmit(values)`, which may be async (the form stays busy) and may return `{ fieldErrors, error }` or throw to show errors inline. Enter in a single-line field is Next; Ctrl/Cmd+Enter does it in a textarea. Steps with an error are marked in the Stepper, and a polite live region summarizes the errors. The first step renders on the server, each field wrapped in `data-field=\"<name>\"`; once mounted, its control also gets `data-testid=\"<testid>-field-<name>\"`.",
 		"extends": [],
 		"props": [
 			{
@@ -14919,7 +14938,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
 		"summary": "A removable or clickable chip, by intent or any #rrggbb colour (tonal or outlined, with text kept at 4.5:1 in light and dark).",
-		"notes": "",
+		"notes": "Makes it a toggle button (`aria-pressed`) in this state.",
 		"extends": [],
 		"props": [
 			{
@@ -15006,6 +15025,24 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Makes the whole tag a button."
+			},
+			{
+				"name": "href",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Makes the whole tag a link. Wins over `onclick`."
+			},
+			{
+				"name": "actions",
+				"type": "({ icon: IconSource; label: string; onselect: (e: MouseEvent) => void; pressed?: boolean; disabled?: boolean; })[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Inline icon buttons after the label, before the remove button. Each is a real button, reachable with the keyboard, named by its `label` plus the tag's text. They are siblings of the tag's link or button, never inside it, so a tag with `href` or `onclick` can have them too. The action's name; the button is named `label` followed by the tag's own text (`Remove Billing`). Makes it a toggle button (`aria-pressed`) in this state."
 			},
 			{
 				"name": "children",
@@ -16487,6 +16524,188 @@
 		"source": "packages/chat/src/lib/ChatTitle.svelte"
 	},
 	{
+		"name": "Comment",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "One entry of a CommentThread: an avatar, the author, an optional role badge, a relative time with an absolute title and a Markdown body (rendered without injecting HTML), as a labelled article in the list.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "author",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The author's name: the avatar's name (initials without `avatar`), the heading of the entry and, with the time, its accessible name."
+			},
+			{
+				"name": "avatar",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The avatar image URL. Without it, or when it fails to load, the author's initials are shown."
+			},
+			{
+				"name": "role",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A badge next to the name: \"Customer\", \"Team\", \"Bot\"..."
+			},
+			{
+				"name": "roleIntent",
+				"type": "Intent",
+				"required": false,
+				"default": "'neutral'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Colour of the role badge."
+			},
+			{
+				"name": "tone",
+				"type": "'self' | 'other'",
+				"required": false,
+				"default": "'other'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`self` tints the body as the reader's own comment; `other` (default) is neutral."
+			},
+			{
+				"name": "time",
+				"type": "TimeValue",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When it was written (a `Date`, epoch ms or ISO string). Rendered with `RelativeTime`: the server and the first client render show the absolute UTC time, the relative text replaces it once mounted, and the title is always the absolute time."
+			},
+			{
+				"name": "timeFormat",
+				"type": "'long' | 'narrow'",
+				"required": false,
+				"default": "'long'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`long` is \"3 days ago\", `narrow` is \"3d\"."
+			},
+			{
+				"name": "text",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The body as Markdown (rendered from the parsed tree, nothing is injected as HTML). Used when `children` is not given."
+			},
+			{
+				"name": "plain",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show `text` as plain text, with line breaks kept, instead of Markdown."
+			},
+			{
+				"name": "code",
+				"type": "Snippet<[{ lang: string; text: string }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders a fenced code block of the Markdown in place of the default `<pre><code>`, e.g. with `truss-code`."
+			},
+			{
+				"name": "link",
+				"type": "Snippet<[{ href: string; children: Snippet }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<li>`. `class` is added to it."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The body in place of `text`."
+			}
+		],
+		"source": "packages/chat/src/lib/Comment.svelte"
+	},
+	{
+		"name": "CommentThread",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "An issue-tracker style thread of comments between people and a bot, oldest first: each Comment has an author with avatar, a role badge, a relative time with an absolute title and a Markdown body, ThreadEvent adds quiet status lines (\"Solution shared\", \"Merged\") with an icon and intent colour, and a composer slot holds the reply box.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Conversation'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the thread (a labelled region)."
+			},
+			{
+				"name": "composer",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The reply box shown under the entries, typically a `ChatComposer`. Kept outside the list."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<section>`. `class` is added to it."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The entries, oldest first (newest at the bottom): `Comment` and `ThreadEvent`."
+			}
+		],
+		"source": "packages/chat/src/lib/CommentThread.svelte"
+	},
+	{
 		"name": "QuestionAnswers",
 		"package": "@ruckc/truss-chat",
 		"category": "Chat",
@@ -16682,6 +16901,83 @@
 			}
 		],
 		"source": "packages/chat/src/lib/QuestionForm.svelte"
+	},
+	{
+		"name": "ThreadEvent",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "A quiet status line inside a CommentThread (\"Solution shared\", \"Merged\") with an icon, an intent colour and an optional relative time.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "text",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The status text, e.g. \"Solution shared\" or \"Merged\". Used when `children` is not given."
+			},
+			{
+				"name": "intent",
+				"type": "Intent",
+				"required": false,
+				"default": "'neutral'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Colour of the icon. The meaning is in the text and icon, not the colour alone."
+			},
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The icon. Defaults to one that fits the intent (a tick for `success`, a warning sign for `warning`, an error mark for `danger`, an info mark otherwise)."
+			},
+			{
+				"name": "time",
+				"type": "TimeValue",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When it happened (a `Date`, epoch ms or ISO string), shown with `RelativeTime` like a `Comment`'s."
+			},
+			{
+				"name": "timeFormat",
+				"type": "'long' | 'narrow'",
+				"required": false,
+				"default": "'long'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`long` is \"3 days ago\", `narrow` is \"3d\"."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<li>`. `class` is added to it."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The status content in place of `text`."
+			}
+		],
+		"source": "packages/chat/src/lib/ThreadEvent.svelte"
 	},
 	{
 		"name": "ToolCall",

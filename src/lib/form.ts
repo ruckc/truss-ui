@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte';
 import type { HTMLButtonAttributes } from 'svelte/elements';
 import type { DialogIntent } from './dialogs.svelte.js';
+import type { OptionGroup } from './types.js';
 
 /** An option of a `select`, `combobox` or `multiselect` field. */
 export type FormOption = { value: string; label: string; description?: string; disabled?: boolean };
@@ -59,16 +60,16 @@ export type TextareaField = Common<string> & { type: 'textarea'; default?: FormD
 /** A number field. Value: `number | null` (`null` when empty), or `number` when `required: true`. */
 export type NumberField = Common<number | null> & { type: 'number'; default?: FormDefault<number | null>; placeholder?: string; min?: number; max?: number; step?: number };
 /** A single choice from `options`. Value: the chosen option's `value`, or `undefined` while nothing is chosen (the placeholder shows; with `required` it must be chosen before submit). So `default` may be `undefined` (or omitted) even on a `required` select; the submitted value is then always an option's `value`. `''` is an ordinary option value. */
-export type SelectField = Common<string> & { type: 'select'; options: readonly FormOption[]; default?: FormDefault<string>; placeholder?: string };
+export type SelectField = Common<string> & { type: 'select'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<string>; placeholder?: string };
 /** A searchable text field with suggestions from `options`. Value: `string`. */
 export type ComboboxField = Common<string> & {
-	type: 'combobox'; options: readonly FormOption[]; default?: FormDefault<string>; placeholder?: string;
+	type: 'combobox'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<string>; placeholder?: string;
 	/** Accept free text as the value. */ allowCustom?: boolean;
 	/** Async source (server search) instead of filtering `options`: receives the typed query and an `AbortSignal` for stale requests. */
 	loadOptions?: (query: string, signal: AbortSignal) => Promise<FormOption[]>;
 };
 /** Several choices from `options`. Value: `string[]` of option values. */
-export type MultiselectField = Common<string[]> & { type: 'multiselect'; options: readonly FormOption[]; default?: FormDefault<readonly string[]>; placeholder?: string; /** Offer to create new values from typed text. */ allowCreate?: boolean };
+export type MultiselectField = Common<string[]> & { type: 'multiselect'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<readonly string[]>; placeholder?: string; /** Offer to create new values from typed text. */ allowCreate?: boolean };
 /** A checkbox. Value: `boolean`. With `required` it must be checked. */
 export type CheckboxField = Common<boolean> & { type: 'checkbox'; default?: boolean };
 /** A switch. Value: `boolean`. With `required` it must be on. */
@@ -188,7 +189,9 @@ export type FormField =
 export type FormFieldType = FormField['type'];
 
 /** Option values of a `select`: the literal union when `options` lists some, else `string` (an empty array, e.g. options supplied by `load`, would infer `never`). */
-type OptionValue<O extends readonly { value: string }[]> = [O[number]['value']] extends [never] ? string : O[number]['value'];
+type OptionValue<O extends readonly (FormOption | OptionGroup)[]> = [EntryValue<O[number]>] extends [never] ? string : EntryValue<O[number]>;
+/** The option value(s) of one entry: a plain option's `value`, or every value inside a group. */
+type EntryValue<E> = E extends { options: readonly { value: infer V }[] } ? V : E extends { value: infer V } ? V : never;
 
 type Needed<E, V, Empty> = E extends { required: true } ? V : V | Empty;
 
@@ -196,7 +199,7 @@ type Needed<E, V, Empty> = E extends { required: true } ? V : V | Empty;
 export type FieldValue<E extends FormField> =
 	E extends { type: 'text' | 'textarea' | 'combobox' | 'date' | 'datetime' } ? string
 	: E extends { type: 'number' | 'duration' } ? Needed<E, number, null>
-	: E extends { type: 'select'; options: infer O extends readonly { value: string }[] } ? Needed<E, OptionValue<O>, undefined>
+	: E extends { type: 'select'; options: infer O extends readonly (FormOption | OptionGroup)[] } ? Needed<E, OptionValue<O>, undefined>
 	: E extends { type: 'multiselect' | 'tags' } ? string[]
 	: E extends { type: 'file'; multiple: true } ? File[]
 	: E extends { type: 'file' } ? Needed<E, File, null>
@@ -240,7 +243,7 @@ export type FormCustomContext = {
 /** What `load` may change about one field besides its value, once it has fetched it. */
 export type FormFieldPatch = {
 	/** Replaces the options of a `select`, `combobox` or `multiselect` field (fetched on open). Ignored for other types. */
-	options?: readonly FormOption[];
+	options?: readonly (FormOption | OptionGroup)[];
 	/** Replaces the field's `hint` (shown as its help text). */
 	description?: string;
 	/** For a `rows` field: patches of its sub-fields by `name`, applied to every row. */

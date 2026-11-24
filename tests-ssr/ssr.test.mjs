@@ -369,6 +369,20 @@ describe('server output shape', () => {
 		assert.match(code, /tok-keyword/);
 		assert.match(code, /aria-label="ts code"/);
 	});
+	test('CommentThread renders on the server with absolute times, Markdown and no raw HTML', () => {
+		const html = mk('CommentThread', { reply: true, events: true, role: true, plain: false, format: 'long', timed: true, avatar: false, slot: false });
+		assert.match(html, /<section[^>]*aria-label="Issue 42"/);
+		assert.match(html, /<ol class="list/);
+		assert.match(html, /<article[^>]*aria-labelledby="[^"]+-a [^"]+-t"/);
+		assert.match(html, /<strong>[^]*?export[^]*?<\/strong>/);
+		assert.doesNotMatch(html, /<script/);
+		assert.match(html, /<time[^>]*title="[^"]*UTC[^"]*"[^>]*datetime="20\d\d-/);
+		assert.match(html, /data-intent="success"/);
+		assert.match(html, /textarea/);
+		const bare = mk('CommentThread', { reply: false, events: false, role: false, plain: true, format: 'narrow', timed: false, avatar: true, slot: true });
+		assert.match(bare, /class="plain/);
+		assert.doesNotMatch(bare, /<time|textarea/);
+	});
 	test('chat components render on the server', () => {
 		const msg = mk('ChatMessage', { role: 'assistant', text: 'rich', streaming: true, typing: true, markdown: undefined, plain: false });
 		assert.match(msg, /<strong>[^]*?bold[^]*?<\/strong>/);
@@ -716,6 +730,14 @@ describe('form() field spreads and issues on the server (#183)', () => {
 		assert.match(html, /aria-invalid="true"/);
 		assert.equal((html.match(/name="branch"/g) ?? []).length, 1);
 	});
+	test('grouped options (#253) render server-side and submit the option value through the hidden input', () => {
+		const grouped = [{ value: 'n', label: 'None' }, { group: 'Acme', options: opts }, { label: 'Other', options: [{ value: 'c', label: 'Gamma' }] }];
+		for (const [C, extra] of [[K.Select, { value: 'c' }], [K.Combobox, { value: 'c' }], [K.MultiSelect, { value: ['a', 'c'] }]]) {
+			const html = body(C, { options: grouped, label: 'G', name: 'f', ...extra });
+			hidden(html, 'f', Array.isArray(extra.value) ? 'a' : 'c');
+			assert.doesNotMatch(html, /\[object Object\]|undefined/);
+		}
+	});
 	test('CheckboxGroup and RadioGroup carry the name on every native input and show issues', () => {
 		const cg = body(K.CheckboxGroup, { options: opts, name: 'tags', value: ['a'], issues });
 		assert.equal((cg.match(/name="tags"/g) ?? []).length, 2);
@@ -1017,6 +1039,38 @@ describe('custom chip colours (#224)', () => {
 			const html = mk('Tag', { color });
 			assert.doesNotMatch(html, /data-color|--chip-/);
 		}
+	});
+});
+
+describe('Heading size, Tag actions and soft disabled Button (#252, #254, #248)', () => {
+	test('Heading levels 3 to 6 default to compact sizes, an explicit size wins', () => {
+		const sizes = [1, 2, 3, 4, 5, 6].map((level) => /data-size="(\w+)"/.exec(mk('Heading', { level, size: 'none' }))[1]);
+		assert.deepEqual(sizes, ['4xl', '3xl', 'xl', 'lg', 'md', 'sm']);
+		assert.match(mk('Heading', { level: 3, size: 'sm' }), /<h3[^>]*data-size="sm"/);
+	});
+	test('Tag renders actions as labelled sibling buttons next to a link or button', () => {
+		for (const over of [{ href: true }, { clickable: true }, {}]) {
+			const html = mk('Tag', { actions: 'pressed', removable: true, ...over });
+			assert.match(html, /aria-labelledby="[^"]+-a0 [^"]+-t"/);
+			assert.match(html, /aria-pressed="true"/);
+			assert.match(html, /<button[^>]*aria-label="Add"[^>]*disabled|<button[^>]*disabled[^>]*aria-label="Add"/);
+			assert.doesNotMatch(html, /<(a|button)[^>]*class="main[^>]*>(?:(?!<\/(a|button)>).)*<button/s);
+			assertSane(html, 'Tag actions');
+		}
+		assert.match(mk('Tag', { href: true }), /<a[^>]*class="main[^>]*href="#tag"/);
+	});
+	test('a soft disabled Button renders aria-disabled and no disabled attribute, a link has no href', () => {
+		const props = { href: false, count: 'none', anchor: 'none', label: true };
+		const btn = mk('Button', { ...props, disabled: true, reason: 'Busy' });
+		assert.match(btn, /<button[^>]*aria-disabled="true"/);
+		assert.doesNotMatch(btn.replace(/<style[\s\S]*?<\/style>/g, ''), /<button[^>]* disabled[ >=]/);
+		assert.match(mk('Button', { ...props, disabled: true, focusable: true }), /aria-disabled="true"/);
+		assert.doesNotMatch(mk('Button', { ...props, disabled: true }), /aria-disabled/);
+		const link = mk('Button', { ...props, href: true, disabled: true, reason: 'No' });
+		assert.match(link, /<a[^>]*role="link"[^>]*tabindex="0"|<a[^>]*tabindex="0"[^>]*role="link"/);
+		assert.doesNotMatch(link, /<a[^>]*href=/);
+		assertSane(link, 'soft link');
+		for (const mode of ['form', 'tooltip', 'link']) assertSane(mk('SoftButton', { mode }), mode);
 	});
 });
 
@@ -1505,5 +1559,29 @@ describe('MenuItem action on the server (#242)', () => {
 		assert.equal((html.match(/class="act/g) ?? []).length, 1);
 		assert.doesNotMatch(lis.find((l) => l.includes('Locked')) ?? '', /class="act/);
 		assert.doesNotMatch(lis.find((l) => l.includes('More')) ?? '', /class="act/);
+	});
+});
+
+describe('FormDialog and Wizard with grouped options on the server (#255)', () => {
+	const options = [
+		{ value: 'none', label: 'No repository' },
+		{ group: 'enzarb', options: [{ value: 'e/web', label: 'web' }] },
+		{ label: 'ruckc', options: [{ value: 'r/truss', label: 'truss' }] }
+	];
+	const fields = [
+		{ name: 'a', type: 'select', label: 'Alpha', options, default: 'e/web' },
+		{ name: 'b', type: 'combobox', label: 'Beta', options },
+		{ name: 'c', type: 'multiselect', label: 'Gamma', options, default: ['r/truss'] }
+	];
+	test('FormDialog renders grouped fields without throwing', () => {
+		const html = ssr(K.FormDialog, { open: true, title: 'Add project', fields }).body;
+		assert.match(html, /Alpha/);
+		assert.match(html, /Gamma/);
+	});
+	test('Wizard renders grouped fields on the first step', () => {
+		const html = ssr(K.Wizard, { fields, steps: [{ title: 'One', fields: ['a', 'b', 'c'] }], current: 0 }).body;
+		assert.match(html, /Beta/);
+		// the field wrappers render on the server; the controls' data-testid is set after mount
+		for (const n of ['a', 'b', 'c']) assert.match(html, new RegExp(`data-field="${n}"`));
 	});
 });

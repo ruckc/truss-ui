@@ -121,6 +121,16 @@ export type Option<V extends string | number = string> = {
 	disabled?: boolean;
 };
 
+/**
+ * A labelled set of options (Select, Combobox, MultiSelect). Name the group with `group` (or `label`, the same thing); mix groups and plain
+ * options freely in one list. The heading is not selectable and keyboard navigation skips it.
+ */
+export type OptionGroup<V extends string | number = string> = {
+	options: Option<V>[];
+	/** Disables every option in the group. */
+	disabled?: boolean;
+} & ({ group: string; label?: undefined } | { label: string; group?: undefined });
+
 export type DateRange = { start?: string; end?: string };
 
 export type TreeNode = {

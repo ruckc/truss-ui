@@ -13,6 +13,7 @@ import FloatingTipHarness from './FloatingTipHarness.svelte';
 import FooterLinksHarness from './FooterLinksHarness.svelte';
 import ContainedChromeHarness from './ContainedChromeHarness.svelte';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
+import SoftButtonHarness from './SoftButtonHarness.svelte';
 import DescriptionListHarness from './DescriptionListHarness.svelte';
 import StepperHarness from './StepperHarness.svelte';
 import TocHarness from './TocHarness.svelte';
@@ -88,6 +89,7 @@ import ChatKitHarness from './ChatKitHarness.svelte';
 import ChatQuestionHarness from './ChatQuestionHarness.svelte';
 import ChatComposerRefHarness from './ChatComposerRefHarness.svelte';
 import ChatSessionsHarness from './ChatSessionsHarness.svelte';
+import CommentThreadHarness from './CommentThreadHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { hs } from './state.svelte';
@@ -264,8 +266,9 @@ const ganttSample = () => [
 
 export const builders: Record<string, Builder> = {
 	// ───────────── actions
-	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', shortcut: c.shortcut as string | undefined, collapseLabelBelow: c.collapse as number | true | undefined, count: opt(c.count), 'aria-describedby': c.describedby as string | undefined, pressed: c.pressed && !c.href ? true : undefined, tooltip: c.tooltip as string | false | undefined, children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
+	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, disabledReason: c.reason as string | undefined, focusableWhenDisabled: c.focusable as boolean | undefined, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', shortcut: c.shortcut as string | undefined, collapseLabelBelow: c.collapse as number | true | undefined, count: opt(c.count), 'aria-describedby': c.describedby as string | undefined, pressed: c.pressed && !c.href ? true : undefined, tooltip: c.tooltip as string | false | undefined, children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
 	ProviderButton: { component: K.ProviderButton, props: (c) => clean({ provider: providerFor(c.provider as string), theme: c.theme as string, shape: c.shape as string, text: c.text as string, iconOnly: c.iconOnly, loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, class: c.klass ? 'x-extra' : undefined, onclick: fn('click') }) },
+	SoftButton: { component: SoftButtonHarness, props: (c) => ({ mode: c.mode }) },
 	ButtonGroup: { component: ButtonGroupHarness, props: (c) => ({ vertical: c.vertical, fill: c.fill, count: c.count, variant: c.variant }) },
 	SegmentedControl: {
 		component: K.SegmentedControl,
@@ -640,7 +643,7 @@ export const builders: Record<string, Builder> = {
 	Timeline: { component: K.Timeline, props: (c) => clean({ timeWidth: opt(c.timeWidth) as string | number | undefined, items: Array.from({ length: c.count }, (_, i) => ({ id: `t${i}`, time: c.longTime ? `2026-11-14 10:0${i}:00 UTC` : `0${i}:00`, title: `Event ${i + 1}`, kind: c.kinds ? (['primary', 'success', 'warning', 'danger', 'neutral'] as const)[i % 5] : undefined, icon: c.icons ? 'tick' : undefined, description: c.descriptions ? 'Details here' : undefined })), body: c.body ? rich((it) => `<em data-testid="tl-body">${it.id}</em>`) : undefined }) },
 	RelativeTime: { component: K.RelativeTime, props: (c) => clean({ value: (c.value as number | string | undefined) ?? Date.UTC(2026, 0, 1, 9, 30), now: c.now === false ? undefined : (c.nowAt as number | undefined) ?? Date.UTC(2026, 0, 4, 9, 30), locale: (c.locale as string | undefined) ?? 'en-US', numeric: c.numeric, live: c.live, ...c.rest }) },
 	TextDiff: { component: K.TextDiff, props: (c) => c.source === 'empty' ? clean({ ...c.rest }) : c.source === 'tokens' ? clean({ tokens: [{ type: 'eq', text: 'the ' }, { type: 'del', text: 'quick' }, { type: 'ins', text: 'slow' }, { type: 'eq', text: ' fox' }], ...c.rest }) : clean({ old: 'the quick brown fox', new: c.identical ? 'the quick brown fox' : 'the slow brown dog', ...c.rest }) },
-	Tag: { component: K.Tag, props: (c) => clean({ color: c.color as string | undefined, intent: c.intent, variant: c.variant, size: c.size, icon: iconSrc(c.icon && !c.iconSnippet, c.iconKind, 'info'), iconSnippet: c.iconSnippet ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : undefined, ...(c.extras ? { class: 'x-extra', 'data-x': 'y', 'aria-label': 'Custom tag', title: 'Tip', removeLabel: 'Dismiss' } : {}), onremove: c.removable ? fn('remove') : undefined, onclick: c.clickable ? fn('click') : undefined, ...c.rest, children: text('Label') }) },
+	Tag: { component: K.Tag, props: (c) => clean({ color: c.color as string | undefined, intent: c.intent, variant: c.variant, size: c.size, icon: iconSrc(c.icon && !c.iconSnippet, c.iconKind, 'info'), iconSnippet: c.iconSnippet ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : undefined, ...(c.extras ? { class: 'x-extra', 'data-x': 'y', 'aria-label': 'Custom tag', title: 'Tip', removeLabel: 'Dismiss' } : {}), onremove: c.removable ? fn('remove') : undefined, actions: c.actions && c.actions !== 'none' ? [{ icon: 'cog', label: 'Settings', onselect: fn('act-settings') }, { icon: 'star', label: 'Pin', onselect: fn('act-pin'), pressed: c.actions === 'pressed' }, { icon: 'plus', label: 'Add', onselect: fn('act-add'), disabled: true }] : undefined, href: c.href ? '#tag' : undefined, onclick: c.clickable ? fn('click') : undefined, ...c.rest, children: text('Label') }) },
 	ToggleChip: { component: K.ToggleChip, props: (c) => bind(clean({ color: c.color as string | undefined, intent: c.intent, size: c.size, icon: c.icon ? 'info' : undefined, check: c.check, disabled: c.disabled, onchange: c.silent ? undefined : fn('change'), ...c.rest, children: c.empty ? undefined : text('Rust') }), 'pressed', c.pressed) },
 	ChipGroup: {
 		component: K.ChipGroup,
@@ -807,6 +810,7 @@ export const builders: Record<string, Builder> = {
 	},
 	ChatSessions: { component: ChatSessionsHarness, props: (c) => clean({ archived: c.archived, empty: c.empty, titleRow: c.titleRow, timed: c.timed }) },
 	ChatTitle: { component: C.ChatTitle, props: (c) => clean({ title: 'Untitled', actions: c.actions ? html('<button type="button">Share</button>') : undefined, onrename: c.rename ? fn('rename') : undefined }) },
+	CommentThread: { component: CommentThreadHarness, props: (c) => clean({ reply: c.reply, events: c.events, role: c.role, plain: c.plain, format: c.format, timed: c.timed, avatar: c.avatar, slot: c.slot }), settle: 30 },
 	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
 	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, mode: c.tabs ? 'tabs' : undefined, review: opt(c.review), header: c.header ? html('<span data-testid="attn-icon">Needs your answer</span>') : undefined, numberKeys: c.tabs ? true : undefined, submitOnModEnter: c.tabs ? true : undefined, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
 	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ questions: questionSets[c.set], declined: c.declined }) },

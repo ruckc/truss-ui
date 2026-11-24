@@ -37,6 +37,14 @@
 		collapseLabelBelow?: number | true;
 		/** A count overlaid on the button's corner (a notification bell: `count={3}`), capped at `99+`, hidden at 0 or less. It is added to the accessible name (`Notifications, 3`): with `aria-label` or `collapseLabelBelow` the name gets it appended, otherwise it is visually hidden text inside the button. */
 		count?: number;
+		/**
+		 * Why the button is disabled. With `disabled` it makes the button *soft disabled*: it gets `aria-disabled="true"` instead of the `disabled` attribute, so it stays focusable and hoverable and the
+		 * reason shows as a hover/focus tooltip and is its accessible description (`aria-describedby`). Click, Enter, Space and form submission are blocked, and a link button (`href`) does not navigate.
+		 * It is styled like a disabled button. Without `disabled` it does nothing; a `loading` button is always natively disabled.
+		 */
+		disabledReason?: string;
+		/** With `disabled`, use the soft disabled mode (see `disabledReason`) without a reason: the button stays focusable and hoverable, for a `Tooltip` around it or your own description. */
+		focusableWhenDisabled?: boolean;
 		children?: Snippet;
 	};
 	/**
@@ -66,6 +74,8 @@
 		tooltip,
 		collapseLabelBelow,
 		count,
+		disabledReason,
+		focusableWhenDisabled = false,
 		href,
 		type = 'button',
 		disabled,
@@ -80,12 +90,32 @@
 
 	const uid = $props.id();
 	let el = $state<HTMLElement>();
+	/** Soft disabled: looks and acts disabled but keeps focus and pointer events (own `disabled` + a reason or `focusableWhenDisabled`, or an `aria-disabled` you set yourself, e.g. inside a `Tooltip`). */
+	const soft = $derived((!!disabled && !loading && (!!disabledReason || focusableWhenDisabled)) || String((rest as { 'aria-disabled'?: unknown })['aria-disabled']) === 'true');
+	const reason = $derived(soft && disabledReason ? disabledReason : undefined);
+	const reasonId = `${uid}-reason`;
+	/** The reason as hidden text elsewhere in the page (not inside the button, so it is not part of the name, and not beside it, so `.tr-btn` stays a direct child of ButtonGroup). */
+	$effect(() => {
+		const text = reason;
+		const node = el;
+		if (!text || !node) return;
+		const span = document.createElement('span');
+		span.id = reasonId;
+		span.className = 'tr-visually-hidden';
+		span.textContent = text;
+		(node.closest('dialog') ?? document.body).append(span);
+		return () => span.remove();
+	});
+	const describedBy = $derived([(rest as { 'aria-describedby'?: string })['aria-describedby'], reason && reasonId].filter(Boolean).join(' ') || undefined);
+	/** A soft disabled link has no `href` (no navigation, not even by middle-click), so it needs the link role and a tab stop itself. */
+	const softLink = $derived(soft ? { role: 'link', tabindex: 0 } : {});
 	/** The tooltip (the `tooltip` text, the accessible name of an icon-only button, or a `shortcut`) is mounted into <body> by `attachTip`, so `.tr-btn` stays a direct child of ButtonGroup and InputGroup. */
-	const tipOn = $derived(typeof tooltip === 'string' ? !!tooltip : !!shortcut || (tooltip !== false && !!icon && !children && !rest.title));
+	const tipOn = $derived(reason ? true : typeof tooltip === 'string' ? !!tooltip : !!shortcut || (tooltip !== false && !!icon && !children && !rest.title));
 	$effect(() => {
 		const node = el;
 		if (!tipOn || !node) return;
-		return attachTip(node, { id: uid, text: () => (typeof tooltip === 'string' ? tooltip : undefined), shortcut, keepEscape: typeof tooltip !== 'string' && !shortcut });
+		const why = reason;
+		return attachTip(node, { id: uid, text: () => (why ?? (typeof tooltip === 'string' ? tooltip : undefined)), shortcut, duplicatesName: !!why, keepEscape: !why && typeof tooltip !== 'string' && !shortcut });
 	});
 
 	const fab = $derived(variant === 'fab');
@@ -126,7 +156,7 @@
 	const nameBase = $derived((rest as { 'aria-label'?: string })['aria-label'] ?? (collapse ? labelText : undefined));
 	const countAttrs = $derived(countText && nameBase ? { 'aria-label': `${nameBase}, ${countText}` } : {});
 	const iconPx = $derived(size === 'lg' ? 20 : 16) as 16 | 20;
-	const asLink = $derived(!!href && !disabled && !loading);
+	const asLink = $derived(!!href && (!disabled || soft) && !loading);
 	/** Attributes that only make sense on an anchor are dropped when a disabled/loading link becomes a button. */
 	const anchorOnly = ['target', 'rel', 'download', 'hreflang', 'ping', 'referrerpolicy', 'media'];
 	const buttonRest = $derived(href ? Object.fromEntries(Object.entries(rest).filter(([k]) => !anchorOnly.includes(k))) : rest) as HTMLButtonAttributes;
@@ -135,7 +165,10 @@
 	const rel = $derived(anchorRest.rel ?? (anchorRest.target === '_blank' ? 'noopener noreferrer' : undefined));
 	/** Built here, not in the template: `tr-btn {klass}` would add an unreachable `?? ''` branch (klass defaults to ''). */
 	const ariaPressed = $derived(toggle || pressed !== undefined ? !!pressed : undefined);
+	/** A soft disabled button swallows the click (activation by Enter and Space and implicit form submission arrive as clicks too), so nothing runs and a link does not navigate. */
+	const block = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); };
 	const click = (e: MouseEvent & { currentTarget: HTMLButtonElement }) => {
+		if (soft) return block(e);
 		(onclick as ((e: MouseEvent) => void) | undefined)?.(e);
 		if (!toggle || e.defaultPrevented) return;
 		pressed = !pressed;
@@ -161,7 +194,7 @@
 {/snippet}
 
 {#if asLink}
-	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children || fab} data-collapse={collapse ? uid : undefined} {...nameAttrs} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {...countAttrs} onclick={onclick as HTMLAnchorAttributes["onclick"]} {href} {rel}>
+	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children || fab} data-collapse={collapse ? uid : undefined} {...nameAttrs} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {...countAttrs} aria-disabled={soft ? 'true' : undefined} aria-describedby={describedBy} {...softLink} onclick={soft ? block : (onclick as HTMLAnchorAttributes["onclick"])} href={soft ? undefined : href} {rel}>
 		{@render content()}
 	</a>
 {:else}
@@ -175,12 +208,14 @@
 		data-collapse={collapse ? uid : undefined}
 		{...nameAttrs}
 		{type}
-		disabled={disabled || loading}
+		disabled={(disabled && !soft) || loading}
 		aria-busy={loading || undefined}
 		aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined}
 		aria-pressed={ariaPressed}
 		{...buttonRest}
 		{...countAttrs}
+		aria-disabled={soft ? 'true' : undefined}
+		aria-describedby={describedBy}
 		onclick={click}
 	>
 		{@render content()}
@@ -231,33 +266,33 @@
 
 	/* Primary filled: solid, high contrast */
 	.tr-btn[data-variant='filled'] { background: var(--c); color: var(--on); box-shadow: var(--tr-elevation-1); }
-	.tr-btn[data-variant='filled']:hover:not(:disabled) { background: color-mix(in srgb, var(--on) 10%, var(--c)); }
+	.tr-btn[data-variant='filled']:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--on) 10%, var(--c)); }
 	/* Tonal: low-contrast container, strong label — dense toolbars */
 	.tr-btn[data-variant='tonal'] { background: var(--cc); color: var(--on-cc); }
-	.tr-btn[data-variant='tonal']:hover:not(:disabled) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); }
+	.tr-btn[data-variant='tonal']:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); }
 	/* Outlined: precise 1px border */
 	.tr-btn[data-variant='outlined'] { border-color: var(--tr-outline); color: var(--ct); background: transparent; }
-	.tr-btn[data-variant='outlined']:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 8%, transparent); }
+	.tr-btn[data-variant='outlined']:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--c) 8%, transparent); }
 	.tr-btn[data-variant='minimal'] { color: var(--ct); background: transparent; }
-	.tr-btn[data-variant='minimal']:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 10%, transparent); }
+	.tr-btn[data-variant='minimal']:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--c) 10%, transparent); }
 
 	/* FAB: round, lifted, icon-only; the consumer positions it */
 	.tr-btn[data-variant='fab'] { padding: 0; border-radius: 50%; background: var(--cc); color: var(--on-cc); box-shadow: var(--tr-elevation-3); }
 	.tr-btn[data-variant='fab'][data-size='sm'] { width: var(--tr-control-h-sm); }
 	.tr-btn[data-variant='fab']:not([data-size='sm']):not([data-size='lg']) { width: var(--tr-control-h); }
 	.tr-btn[data-variant='fab'][data-size='lg'] { width: var(--tr-control-h-lg); }
-	.tr-btn[data-variant='fab']:hover:not(:disabled) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); box-shadow: var(--tr-elevation-4); }
+	.tr-btn[data-variant='fab']:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); box-shadow: var(--tr-elevation-4); }
 	.tr-btn[data-variant='fab']:focus-visible { box-shadow: var(--tr-elevation-3), var(--tr-focus-ring); }
 	.tr-btn[data-variant='fab'][aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--c), var(--tr-elevation-3); }
-	.tr-btn[data-variant='fab'][aria-pressed='true']:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--c), var(--tr-elevation-4); }
+	.tr-btn[data-variant='fab'][aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) { box-shadow: inset 0 0 0 2px var(--c), var(--tr-elevation-4); }
 
 	/* Pressed: the intent's container with a 2px intent ring, the same on every variant (a filled button flips to it, tonal gains the ring) */
 	.tr-btn[aria-pressed='true'][data-variant] { background: var(--cc); color: var(--on-cc); border-color: transparent; box-shadow: inset 0 0 0 2px var(--c); }
-	.tr-btn[aria-pressed='true'][data-variant]:hover:not(:disabled) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); }
+	.tr-btn[aria-pressed='true'][data-variant]:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); }
 	.tr-btn[aria-pressed='true'][data-variant]:focus-visible { box-shadow: inset 0 0 0 2px var(--c), var(--tr-focus-ring); }
-	.tr-btn:active:not(:disabled) { transform: scale(0.98); }
+	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transform: scale(0.98); }
 	.tr-btn:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
-	.tr-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+	.tr-btn:disabled, .tr-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
 	.count {
 		position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;

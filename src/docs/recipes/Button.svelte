@@ -10,7 +10,10 @@
   <Button icon="plus" aria-label="New" variant="minimal" />
 </div>`;
 
-	const tipCode = `<Button icon="plus" aria-label="Add item" />            <!-- shows "Add item" on hover and focus -->
+	const softCode = `<Button disabled={running} disabledReason="A load is already running" onclick={backfill}>Re-backfill</Button>
+<Button href="/admin" disabled={!canAdmin} disabledReason="You need write access">Admin</Button>
+<Tooltip text="Waiting for the load"><Button aria-disabled="true">Re-backfill</Button></Tooltip>`;
+	const tipCode =`<Button icon="plus" aria-label="Add item" />            <!-- shows "Add item" on hover and focus -->
 <Button icon="plus" aria-label="Add item" tooltip={false} />  <!-- no tooltip -->
 <Button icon="plus" aria-label="Add" tooltip="Add a new item" shortcut="mod+n" />`;
 	const fabCode = `<!-- the map container is the positioning context; the FAB itself has no position -->
@@ -48,6 +51,19 @@
 	</ButtonGroup>
 </div>
 <pre><code>{toolCode}</code></pre>
+
+<h2>Recipe: a disabled button that says why</h2>
+<p>
+	A natively disabled button gets no hover and no focus, so a tooltip around it never shows. <code>disabledReason</code> (with <code>disabled</code>) makes it <em>soft disabled</em>: it renders <code>aria-disabled="true"</code>
+	instead of <code>disabled</code>, so it can still be hovered and reached with Tab, shows the reason as a tooltip on hover and focus, and has it as its accessible description. It looks disabled, and a click, Enter, Space or a form
+	submit does nothing (a link button, with <code>href</code>, does not navigate and drops its <code>href</code>). <code>focusableWhenDisabled</code> gives the same mode without a reason, for a <code>Tooltip</code> or text of your own; a
+	<code>Button</code> you give <code>aria-disabled="true"</code> inside a <code>Tooltip</code> is blocked the same way. A <code>loading</code> button stays natively disabled.
+</p>
+<div class="demo">
+	<Button variant="outlined" disabled disabledReason="A load is already running">Re-backfill</Button>
+	<Button variant="outlined" href="#soft" disabled disabledReason="You need write access">Open</Button>
+</div>
+<pre><code>{softCode}</code></pre>
 
 <h2>Recipe: tooltips on icon-only buttons</h2>
 <p>

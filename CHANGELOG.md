@@ -1,3 +1,23 @@
+## [1.46.0](https://github.com/ruckc/truss-ui/compare/v1.45.0...v1.46.0) (2026-11-24)
+
+### Features
+
+* **forms:** grouped options in select, combobox and multiselect fields (closes [#255](https://github.com/ruckc/truss-ui/issues/255)) ([9e9f32e](https://github.com/ruckc/truss-ui/commit/9e9f32e4cee7ef5d18a7602bc9b067b280fa46cb))
+
+## [1.45.0](https://github.com/ruckc/truss-ui/compare/v1.44.0...v1.45.0) (2026-11-24)
+
+### Features
+
+* **button:** soft disabled mode with disabledReason and focusableWhenDisabled (closes [#248](https://github.com/ruckc/truss-ui/issues/248)) ([997f5df](https://github.com/ruckc/truss-ui/commit/997f5dff8833d8e05ea1b68a64417d096eff5347)), closes [#252](https://github.com/ruckc/truss-ui/issues/252) [#254](https://github.com/ruckc/truss-ui/issues/254)
+* **chat:** CommentThread, Comment and ThreadEvent for issue-style conversations (closes [#250](https://github.com/ruckc/truss-ui/issues/250)) ([1e7bf61](https://github.com/ruckc/truss-ui/commit/1e7bf614c258750397bdfdcd3c36a5644c7a6527))
+* **combobox:** grouped options in Combobox and MultiSelect, group/label shape shared with Select (closes [#253](https://github.com/ruckc/truss-ui/issues/253)) ([3a6253b](https://github.com/ruckc/truss-ui/commit/3a6253bbe06cacec570053ea2be9bf4bf4b3d221))
+* **tag:** inline icon actions, href and ellipsis for chips (closes [#254](https://github.com/ruckc/truss-ui/issues/254)) ([13a368e](https://github.com/ruckc/truss-ui/commit/13a368ef29c8e0260ddddab2675b290d1de836b0))
+
+### Bug Fixes
+
+* **docs:** the Tag recipe's demo links point at an anchor that exists ([ff5d936](https://github.com/ruckc/truss-ui/commit/ff5d9364eb8e38537f83d5dd0e47c078c85ee920))
+* **heading:** levels 3 to 6 default to compact sizes; size is independent of level (closes [#252](https://github.com/ruckc/truss-ui/issues/252)) ([01ebc3f](https://github.com/ruckc/truss-ui/commit/01ebc3f5d92c80f2284114d24d27ac35f0f20f02))
+
 ## [1.44.0](https://github.com/ruckc/truss-ui/compare/v1.43.0...v1.44.0) (2026-11-20)
 
 ### Features

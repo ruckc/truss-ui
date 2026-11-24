@@ -11,3 +11,6 @@ export { default as QuestionForm } from './QuestionForm.svelte';
 export { default as QuestionAnswers } from './QuestionAnswers.svelte';
 export type { Question, QuestionAnswer } from './QuestionForm.svelte';
 export { formatToolName, previewInput, formatValue } from './chat.js';
+export { default as CommentThread } from './CommentThread.svelte';
+export { default as Comment } from './Comment.svelte';
+export { default as ThreadEvent } from './ThreadEvent.svelte';

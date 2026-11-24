@@ -1,4 +1,9 @@
 <script lang="ts">
+	const grouped = `{ name: 'repo', type: 'combobox', label: 'Existing repository', required: true, options: [
+  { value: 'none', label: 'No repository' },
+  { group: 'enzarb', options: [{ value: 'e/web', label: 'web' }, { value: 'e/api', label: 'api' }] },
+  { group: 'ruckc', options: [{ value: 'r/truss', label: 'truss' }] }
+] }`;
 	const declarative = `<script lang="ts">
   import { FormDialog } from '@ruckc/truss-ui';
   let open = $state(false);
@@ -113,6 +118,15 @@ const visibility = () => defineFields([
 
 <h3>Typed values</h3>
 <pre><code>{types}</code></pre>
+
+<h3>Grouped options</h3>
+<p>
+	The <code>options</code> of a <code>select</code>, <code>combobox</code> or <code>multiselect</code> field (and the <code>options</code> a <code>load</code> or
+	<code>derive</code> patch supplies) may mix plain options with groups (an entry with a <code>group</code> name, or <code>label</code>, and its own <code>options</code>),
+	exactly as the standalone controls accept them. The headings are not selectable, the arrow keys skip them, and the value is still the chosen option's <code>value</code>,
+	so <code>required</code> and the typed result work as with flat options. <code>Wizard</code> fields take grouped options the same way.
+</p>
+<pre><code>{grouped}</code></pre>
 
 <h3>Conditional fields</h3>
 <p>
