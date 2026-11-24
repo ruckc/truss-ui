@@ -4,6 +4,8 @@
 </script>
 
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
 	import { escapeConsumed } from '../popover.js';
@@ -67,7 +69,7 @@
 	const relW = $derived(width?.endsWith('%'));
 	const relH = $derived(height?.endsWith('%'));
 	const pos = $derived(narrow ? 'bottom' : position);
-	const sty = $derived([width && `--w:${width}`, height && `--h:${height}`].filter(Boolean).join(';') || undefined);
+	const vars = $derived({ '--w': width, '--h': height });
 
 	$effect(() => {
 		if (!modal || !el) return;
@@ -127,9 +129,10 @@
 	</div>
 {/snippet}
 
+<SsrStyle {uid} rules={{ '': vars }} />
 {#if modal}
 	<dialog
-		bind:this={el} class="tr-drawer" data-pos={pos} data-size={size} style={sty} aria-labelledby="{uid}-t"
+		bind:this={el} class="tr-drawer" data-pos={pos} data-size={size} data-sv={uid} {@attach cssvars(() => vars)} aria-labelledby="{uid}-t"
 		onclose={() => { if (el?.open) return; open = false; onclose?.(); }}
 		onclick={(e) => e.target === el && (open = false)}
 	>
@@ -138,7 +141,7 @@
 {:else}
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions: Escape is a shortcut on top of the always-available close button -->
 	<aside
-		bind:this={aside} class="tr-drawer docked" data-pos={pos} data-size={size} data-open={open} data-rel-w={relW} data-rel-h={relH} style={sty} inert={!open}
+		bind:this={aside} class="tr-drawer docked" data-pos={pos} data-size={size} data-open={open} data-rel-w={relW} data-rel-h={relH} data-sv={uid} {@attach cssvars(() => vars)} inert={!open}
 		aria-labelledby="{uid}-t"
 		onkeydown={onEscape}
 	>

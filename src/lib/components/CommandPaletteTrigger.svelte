@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GeneratedStyle from './GeneratedStyle.svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import Kbd from './Kbd.svelte';
@@ -36,7 +37,7 @@
 
 <svelte:head>
 	{#if collapseBelow > 0}
-		<svelte:element this={'style'}>{collapseCss}</svelte:element>
+		<GeneratedStyle css={collapseCss} />
 	{/if}
 </svelte:head>
 

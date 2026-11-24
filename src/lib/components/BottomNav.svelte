@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GeneratedStyle from './GeneratedStyle.svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import type { IconSource } from '../types.js';
@@ -30,7 +31,7 @@
 	});
 </script>
 
-<svelte:element this={'style'}>{rule}</svelte:element>
+<GeneratedStyle css={rule} />
 <nav {...rest} class={['bn', klass]} aria-label={label} data-bn={uid}>
 	{#each items as it (it.href + it.label)}
 		<a class="it" href={it.href} aria-current={it.current ? 'page' : undefined}>

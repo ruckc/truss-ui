@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import { ensureId } from '../popover.js';
 	import { showTopLayer, observeResize } from '../env.js';
@@ -107,7 +108,7 @@
 {#if open}
 	<div
 		class="tr-popover" bind:this={el} data-tr-popover data-tr-owner={ownerId} data-flip={flip} data-align={align} data-fixed={fixed} data-placement={placement ? side : undefined}
-		style:top={fixed ? `${pos.top}px` : undefined} style:left={fixed ? `${pos.left}px` : undefined} style:min-width={fixed ? `${pos.minWidth}px` : undefined} style:width={fixed && matchWidth ? `${pos.minWidth}px` : undefined}
+	 {@attach cssvars(() => ({ 'top': fixed ? `${pos.top}px` : undefined }))} {@attach cssvars(() => ({ 'left': fixed ? `${pos.left}px` : undefined }))} {@attach cssvars(() => ({ 'min-width': fixed ? `${pos.minWidth}px` : undefined }))} {@attach cssvars(() => ({ 'width': fixed && matchWidth ? `${pos.minWidth}px` : undefined }))}
 		popover={fixed ? 'manual' : undefined}
 	>{@render children()}</div>
 {/if}

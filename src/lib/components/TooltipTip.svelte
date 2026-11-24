@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import Kbd from './Kbd.svelte';
 	import { ensureId } from '../popover.js';
@@ -47,7 +48,7 @@
 	});
 </script>
 
-<div class="tip" role="tooltip" {id} data-tr-popover data-tr-owner={owner} bind:this={tip} style:left="{x}px" style:top="{y}px" data-ready={ready}>
+<div class="tip" role="tooltip" {id} data-tr-popover data-tr-owner={owner} bind:this={tip} {@attach cssvars(() => ({ 'left': `${x}px` }))} {@attach cssvars(() => ({ 'top': `${y}px` }))} data-ready={ready}>
 	{#if text}<span class="txt" aria-hidden={textHidden || undefined}>{text}</span>{/if}
 	{#if content}<span class="rich">{@render content()}</span>{/if}
 	{#if shortcut}<Kbd keys={shortcut} />{/if}

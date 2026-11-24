@@ -141,6 +141,9 @@
 </script>
 
 <script lang="ts">
+	import GeneratedStyle from './GeneratedStyle.svelte';
+	import SsrStyle from './SsrStyle.svelte';
+	import { csstext } from '../cssvars.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 
@@ -209,9 +212,10 @@
 	const logo = $derived(def.logo);
 </script>
 
+<SsrStyle {uid} rules={{ '': style }} />
 <svelte:head>
 	{#if theme === 'auto'}
-		<svelte:element this={'style'}>{`${sel}{${autoLight}}@media (prefers-color-scheme: dark){:root:not([data-theme=light]) ${sel}{${autoDark}}}:root[data-theme=dark] ${sel}{${autoDark}}`}</svelte:element>
+		<GeneratedStyle css={`${sel}{${autoLight}}@media (prefers-color-scheme: dark){:root:not([data-theme=light]) ${sel}{${autoDark}}}:root[data-theme=dark] ${sel}{${autoDark}}`} />
 	{/if}
 </svelte:head>
 
@@ -230,11 +234,11 @@
 {/snippet}
 
 {#if asLink}
-	<a class={cls} {style} data-pb={uid} data-theme={theme} data-shape={eShape} data-provider={pid} data-icon-only={iconOnly} {...nameAttrs} {...anchorRest} onclick={onclick as HTMLAnchorAttributes['onclick']} {href} {rel}>
+	<a class={cls} data-sv={uid} {@attach csstext(() => style)} data-pb={uid} data-theme={theme} data-shape={eShape} data-provider={pid} data-icon-only={iconOnly} {...nameAttrs} {...anchorRest} onclick={onclick as HTMLAnchorAttributes['onclick']} {href} {rel}>
 		{@render content()}
 	</a>
 {:else}
-	<button class={cls} {style} data-pb={uid} data-theme={theme} data-shape={eShape} data-provider={pid} data-icon-only={iconOnly} {...nameAttrs} {type} disabled={disabled || loading} aria-busy={loading || undefined} {...buttonRest} onclick={onclick as HTMLButtonAttributes['onclick']}>
+	<button class={cls} data-sv={uid} {@attach csstext(() => style)} data-pb={uid} data-theme={theme} data-shape={eShape} data-provider={pid} data-icon-only={iconOnly} {...nameAttrs} {type} disabled={disabled || loading} aria-busy={loading || undefined} {...buttonRest} onclick={onclick as HTMLButtonAttributes['onclick']}>
 		{@render content()}
 	</button>
 {/if}

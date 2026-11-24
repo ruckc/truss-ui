@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { csstext } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import { ensureId } from '../popover.js';
 
@@ -64,7 +65,7 @@
 </script>
 
 {#if open}
-	<div class="tip" role="tooltip" {id} data-tr-popover data-tr-owner={owner} bind:this={tip} {style} data-ready={ready} data-flip-x={flipX} data-flip-y={flipY}>
+	<div class="tip" role="tooltip" {id} data-tr-popover data-tr-owner={owner} bind:this={tip} {@attach csstext(() => style)} data-ready={ready} data-flip-x={flipX} data-flip-y={flipY}>
 		{#if text}<span class="txt">{text}</span>{/if}
 		{#if children}<span class="rich">{@render children()}</span>{/if}
 	</div>

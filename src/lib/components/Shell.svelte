@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Drawer from './Drawer.svelte';
@@ -15,6 +17,7 @@
 		setDensity: (d: 'compact' | 'default' | 'comfortable') => void;
 	};
 
+	const uid = $props.id();
 	let {
 		header,
 		sidebar,
@@ -254,7 +257,8 @@
 
 <svelte:window bind:innerHeight={vh} />
 
-<div class="shell" data-narrow={narrow} data-sheet={sheet} data-resizing={resizing} style:--aside-w="{asideWidth}px">
+<SsrStyle {uid} rules={{ '': { '--aside-w': `${asideWidth}px` } }} />
+<div class="shell" data-narrow={narrow} data-sheet={sheet} data-resizing={resizing} data-sv={uid} {@attach cssvars(() => ({ '--aside-w': `${asideWidth}px` }))}>
 	<SkipLink href="#tr-main" />
 
 	{#if header}<div class="hd" bind:clientHeight={hdH}>{@render header(api)}</div>{/if}

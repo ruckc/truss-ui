@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GeneratedStyle from './GeneratedStyle.svelte';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -134,7 +135,7 @@
 	{#if collapsible || hides}<div class="tr-nb-xm">{@render menu!()}</div>{:else}{@render menu!()}{/if}
 {/snippet}
 
-{#if collapsible || hides}<svelte:element this={'style'}>{rule}</svelte:element>{/if}
+{#if collapsible || hides}<GeneratedStyle css={rule} />{/if}
 <header {...rest} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
 	<div {...startAttrs} class="s">
 		{#if collapsible && menuPosition === 'left'}{@render menuBtn()}{/if}

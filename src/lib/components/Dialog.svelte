@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { csstext } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -95,7 +96,7 @@
 	{...rest}
 	role={alert ? 'alertdialog' : undefined}
 	data-size={size}
-	style={sty}
+	{@attach csstext(() => sty)}
 	aria-labelledby="{uid}-title"
 	onclose={() => { if (el?.open) return; open = false; onclose?.(); }}
 	oncancel={(e) => { if (nativeClose) nativeClose = false; else if (!closeOnEscape || beforeclose?.('escape') === false) e.preventDefault(); }}
