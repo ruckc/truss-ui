@@ -189,7 +189,7 @@
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
 			<div
 				class="box" role="group" tabindex="0" aria-label={label} aria-roledescription="crop box" aria-describedby="{uid}-hint"
-			 {@attach cssvars(() => ({ 'left': (value && natural ? pct(value.x, natural.w) : undefined) }))} {@attach cssvars(() => ({ 'top': (value && natural ? pct(value.y, natural.h) : undefined) }))} {@attach cssvars(() => ({ 'width': (value && natural ? pct(value.width, natural.w) : undefined) }))} {@attach cssvars(() => ({ 'height': (value && natural ? pct(value.height, natural.h) : undefined) }))}
+			 {@attach cssvars(() => ({ 'left': pct(value!.x, natural!.w) }))} {@attach cssvars(() => ({ 'top': pct(value!.y, natural!.h) }))} {@attach cssvars(() => ({ 'width': pct(value!.width, natural!.w) }))} {@attach cssvars(() => ({ 'height': pct(value!.height, natural!.h) }))}
 				onpointerdown={down} onkeydown={key}
 			>
 				{#each handles as h (h)}<span class="h" data-h={h} aria-hidden="true"></span>{/each}

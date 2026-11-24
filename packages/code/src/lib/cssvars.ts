@@ -1,12 +1,12 @@
 import type { Attachment } from 'svelte/attachments';
 
-type Value = string | number | null | undefined | false;
+type Value = string | number | null | undefined;
 
 /**
  * @internal Sets CSS properties (custom properties such as `--size`, or plain ones like `width`) on an element through the CSSOM (`el.style.setProperty`),
  * which a Content-Security-Policy without `style-src 'unsafe-inline'` allows. Unlike `style=` / `style:` it renders nothing in server-rendered markup,
  * so the component's scoped CSS must have a sensible fallback (`var(--x, default)`) for the first paint, or a `SsrStyle` rule must provide it. Runs on the
- * client after mount and re-runs when what `get` reads changes; `null`, `undefined` and `false` remove the property.
+ * client after mount and re-runs when what `get` reads changes; `null` and `undefined` remove the property.
  */
 export function cssvars(get: () => Record<string, Value>): Attachment<HTMLElement | SVGElement> {
 	return (el) => {
@@ -14,7 +14,7 @@ export function cssvars(get: () => Record<string, Value>): Attachment<HTMLElemen
 		const set: string[] = [];
 		for (const k in now) {
 			const v = now[k];
-			if (v === null || v === undefined || v === false) continue;
+			if (v == null) continue;
 			el.style.setProperty(k, String(v));
 			set.push(k);
 		}

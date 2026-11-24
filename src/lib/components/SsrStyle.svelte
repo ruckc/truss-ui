@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import GeneratedStyle from './GeneratedStyle.svelte';
 
-	type Value = string | number | null | undefined | false;
+	type Value = string | number | null | undefined;
 
 	/**
 	 * @internal The first-paint values of an element's (and its descendants') CSS properties as one nonced `<style>` rule per key, `[data-sv=uid]<key>{…}`
@@ -14,7 +14,7 @@
 	const css = untrack(() =>
 		Object.entries(rules)
 			.map(([sel, vars]) => {
-				const decl = typeof vars === 'string' ? vars : Object.entries(vars).filter(([, v]) => v !== null && v !== undefined && v !== false).map(([k, v]) => `${k}:${v}`).join(';');
+				const decl = typeof vars === 'string' ? vars : Object.entries(vars).filter(([, v]) => v != null).map(([k, v]) => `${k}:${v}`).join(';');
 				return decl ? `[data-sv="${uid}"]${sel}{${decl}}` : '';
 			})
 			.join('')

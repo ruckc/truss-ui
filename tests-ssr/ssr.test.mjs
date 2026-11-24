@@ -905,6 +905,7 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 		assert.match(html, /data-kind="number"/); // the colour is the kind's token from the scoped stylesheet
 		assert.match(mk('TypeGlyph', { type: 'timestamptz', label: true, size: 16 }), /data-kind="datetime"[^>]*>.*timestamptz/s);
 		assert.equal(K.kindOfType('varchar(20)'), 'string');
+		assert.equal(K.kindColor('number'), 'var(--tr-type-number)');
 		assert.equal(K.kindOfValue(null), undefined);
 		assert.equal(K.kindOfValue([1, 2]), 'vector');
 	});

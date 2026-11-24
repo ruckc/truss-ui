@@ -42,7 +42,7 @@
 	}
 </script>
 
-{#if chipHex(color)}<SsrStyle {uid} rules={{ '': chipStyle(color, rest.style) ?? '' }} />{/if}
+{#if chipHex(color)}<SsrStyle {uid} rules={{ '': chipStyle(color, rest.style)! }} />{/if}
 <button {...rest} type="button" class="chip {klass}" aria-pressed={pressed} data-intent={intent} data-size={size} data-color={chipHex(color) ? '' : undefined} data-sv={uid} {@attach csstext(() => chipStyle(color, rest.style))} {disabled} onclick={toggle}>
 	{#if check && pressed}<Icon name="tick" />{:else if icon}<Icon name={icon} />{/if}
 	{#if children}<span class="t">{@render children()}</span>{/if}

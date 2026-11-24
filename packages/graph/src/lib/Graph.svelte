@@ -588,9 +588,9 @@
 <SsrStyle
 	{uid}
 	rules={{
-		'': { height: widthFit ? px(widthFit.h) : typeof height === 'number' ? `${height}px` : height, '--tx': px(view.tx), '--ty': px(view.ty), '--k': view.k, '--trg-lines': Math.max(1, labelLines) },
-		' .viewport': { transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.k})` },
-		...Object.fromEntries(visible.map((n, i) => [` .viewport > .node:nth-child(${i + 2})`, { left: px(n.x), top: px(n.y), width: px(W(n)), height: px(H(n)), '--c': colorOf(n) }]))
+		'': `height:${widthFit ? px(widthFit.h) : typeof height === 'number' ? `${height}px` : height};--tx:${px(view.tx)};--ty:${px(view.ty)};--k:${view.k};--trg-lines:${Math.max(1, labelLines)}`,
+		' .viewport': `transform:translate(${view.tx}px, ${view.ty}px) scale(${view.k})`,
+		...Object.fromEntries(visible.map((n, i) => [` .viewport > .node:nth-child(${i + 2})`, `left:${px(n.x)};top:${px(n.y)};width:${px(W(n))};height:${px(H(n))}${colorOf(n) ? `;--c:${colorOf(n)}` : ''}`]))
 	}}
 />
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
