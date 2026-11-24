@@ -7,12 +7,14 @@ import { getContext, setContext } from 'svelte';
  * 2. `configureCsp({ nonce })`: one app-wide value (static config; do not use it for a per-request server nonce);
  * 3. in the browser, `<meta property="csp-nonce" nonce="…">` (the same tag Vite and Monaco read) or `<meta name="csp-nonce" content="…">`.
  */
-const KEY = Symbol('truss-csp-nonce');
-let configured: string | undefined;
+// Symbol.for / globalThis: the companion packages (truss-graph, ...) carry their own copy of this file and must see the same nonce
+const KEY = Symbol.for('@ruckc/truss-ui:csp-nonce');
+const STATE = Symbol.for('@ruckc/truss-ui:csp');
+const state = ((globalThis as Record<symbol, { nonce?: string }>)[STATE] ??= {});
 
 /** Sets the app-wide nonce for truss's generated `<style>` elements. For a per-request server nonce use `setCspNonce` in the root layout instead. */
 export function configureCsp(c: { nonce?: string }): void {
-	configured = c.nonce || undefined;
+	state.nonce = c.nonce || undefined;
 }
 
 /** Provides the nonce to every truss component below the calling component (call it during initialisation, e.g. in `+layout.svelte` with `data.nonce`). */
@@ -24,7 +26,7 @@ export function setCspNonce(nonce: string | undefined): void {
 export function cspNonce(): string | undefined {
 	const ctx = getContext<string | undefined>(KEY);
 	if (ctx) return ctx;
-	if (configured) return configured;
+	if (state.nonce) return state.nonce;
 	if (typeof document === 'undefined') return undefined;
 	const m = document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"], meta[name="csp-nonce"]');
 	return m?.nonce || m?.content || undefined;
@@ -32,5 +34,5 @@ export function cspNonce(): string | undefined {
 
 /** Restores the defaults. Meant for tests. */
 export function resetCsp(): void {
-	configured = undefined;
+	state.nonce = undefined;
 }

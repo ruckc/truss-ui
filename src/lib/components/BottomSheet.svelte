@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { startDrag } from '../drag.js';
@@ -135,9 +136,10 @@
 	}
 </script>
 
+<SsrStyle {uid} rules={{ '': { '--h': dragH !== undefined ? `${dragH}px` : css(snaps[cur]) } }} />
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions: Escape is a shortcut on top of the always-available handle button -->
 <section
-	{...rest} bind:this={el} class={['tr-bottom-sheet', klass]} aria-label={label} data-snap={cur} data-dragging={dragH !== undefined}
+	{...rest} bind:this={el} data-sv={uid} class={['tr-bottom-sheet', klass]} aria-label={label} data-snap={cur} data-dragging={dragH !== undefined}
  {@attach cssvars(() => ({ '--h': dragH !== undefined ? `${dragH}px` : css(snaps[cur]) }))} {onkeydown} {@attach track}
 >
 	<button

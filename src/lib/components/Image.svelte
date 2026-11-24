@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import type { Snippet } from 'svelte';
 	import type { HTMLImgAttributes } from 'svelte/elements';
 	import AspectRatio from './AspectRatio.svelte';
@@ -53,11 +55,12 @@
 	});
 </script>
 
+<SsrStyle {uid} rules={{ '': { '--im-pos': position } }} />
 <AspectRatio {ratio} class="im {klass}" data-state={status}>
 	{#if status === 'loading' || status === 'error'}
 		<div class="ph">{#if placeholder}{@render placeholder()}{:else}<Skeleton variant="rect" height="100%" />{/if}</div>
 	{/if}
-	<div class="sl" bind:this={slot} data-fit={fit} {@attach cssvars(() => ({ '--im-pos': position }))}>
+	<div class="sl" bind:this={slot} data-fit={fit} data-sv={uid} {@attach cssvars(() => ({ '--im-pos': position }))}>
 		{#if children}{@render children()}{:else}<img {src} {alt} {loading} data-fit={fit} {...rest} />{/if}
 	</div>
 </AspectRatio>

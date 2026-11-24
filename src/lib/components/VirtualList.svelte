@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import { cssvars, csstext } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { tick, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { prefixOffsets, scrollTopFor, renderedIndices, visibleRange, type ScrollAlign } from '../virtual.js';
@@ -155,13 +156,23 @@
 	// a row that held focus is released once focus has really left the list (not on a window blur)
 	function onfocusout() {
 		queueMicrotask(() => { if (scroller && !scroller.contains(document.activeElement)) focused = -1; });
-	}
+	}	const uid = $props.id();
+	const rowCss = (i: number) => `${rowStyle?.(items[i], i) ?? ''};${itemHeight != null ? `height:${itemHeight}px;` : ''}transform:translateY(${offsets[i]}px)`;
 </script>
 
+<SsrStyle
+	{uid}
+	rules={{
+		'': { height: css(height) ?? (maxHeight == null ? '20rem' : undefined), 'max-height': css(maxHeight) },
+		' .spacer': { height: `${total}px` },
+		...Object.fromEntries(rendered.map((i) => [` .tr-vrow[data-vindex='${i}']`, rowCss(i)]))
+	}}
+/>
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
 	tabindex={0}
 	{...rest}
+	data-sv={uid}
 	bind:this={scroller}
 	bind:clientHeight={viewH}
 	class={['tr-vlist', klass]}
@@ -187,7 +198,7 @@
 				aria-posinset={rr === 'none' ? undefined : i + 1}
 				tabindex={rr === 'none' ? undefined : -1}
 				data-vindex={i}
-				{@attach csstext(() => `${rowStyle?.(item, i) ?? ''};${itemHeight != null ? `height:${itemHeight}px;` : ''}transform:translateY(${offsets[i]}px)`)}
+				{@attach csstext(() => rowCss(i))}
 				use:measure
 			>
 				{@render row(item, i)}

@@ -1,0 +1,83 @@
+<script lang="ts">
+	// Test-only page (see tests/csp-251.spec.ts): served with `style-src 'self' 'nonce-…'` and no 'unsafe-inline'.
+	// Renders the converted components so the test can fail on any security-policy violation and check their layout.
+	import { onMount } from 'svelte';
+	import type { Column } from '#lib';
+	import {
+		Shell, Navbar, Sidebar, Button, Tabs, SplitPane, CommandPaletteTrigger, Textarea, Tooltip, DataTable, Grid, Stack, Cluster, Tag, Timeline, GridLayout,
+		Table, Slider, ProgressBar, Rating, Skeleton, TypeGlyph, Drawer, Dialog, Scroller, Prose, Band, Card, ColorPicker, setCspNonce
+	} from '#lib';
+	import { LineChart, BarChart, Sparkline } from '@ruckc/truss-chart';
+	import { Graph } from '@ruckc/truss-graph';
+
+	let { data } = $props();
+	// `?meta`: no context nonce, so the client falls back to the <meta property="csp-nonce"> tag
+	// svelte-ignore state_referenced_locally
+	if (!data.meta) setCspNonce(data.nonce);
+	let late = $state(false);
+	onMount(() => (document.documentElement.dataset.hydrated = 'true'));
+	let active = $state('inbox');
+	let openDialog = $state(false);
+	let openDrawer = $state(false);
+	let rating = $state(2.5);
+	let slide = $state(40);
+	const items = [{ id: 'inbox', label: 'Inbox', icon: 'download' as const }, { id: 'sent', label: 'Sent', icon: 'upload' as const }];
+	const rows = [{ id: 1, name: 'Ada', age: 36 }, { id: 2, name: 'Grace', age: 45 }];
+	const cols: Column<(typeof rows)[number]>[] = [{ key: 'name', header: 'Name', width: 180, dataType: 'string' }, { key: 'age', header: 'Age', width: 100, dataType: 'number' }];
+	const grid = [{ id: 'a', x: 0, y: 0, w: 2, h: 1 }, { id: 'b', x: 2, y: 0, w: 2, h: 2 }];
+	const series = [{ name: 'A', values: [1, 3, 2, 5] }, { name: 'B', values: [2, 1, 4, 3] }];
+</script>
+
+<svelte:head>
+	<!-- the same tag Vite (dev style injection) and Monaco read their nonce from -->
+	<meta property="csp-nonce" {...{ nonce: data.nonce }} />
+</svelte:head>
+
+{#snippet a()}<div>First pane</div>{/snippet}
+{#snippet b()}<div>Second pane</div>{/snippet}
+{#snippet tile({ item }: { item: { id: string } })}<div>{item.id}</div>{/snippet}
+
+<Shell>
+	{#snippet header()}
+		<Navbar sticky={false}>
+			{#snippet start()}<CommandPaletteTrigger data-testid="cpt" />{/snippet}
+			{#snippet end()}<Tooltip text="Find"><Button icon="search" collapseLabelBelow data-testid="btn">Find</Button></Tooltip>{/snippet}
+		</Navbar>
+	{/snippet}
+	{#snippet sidebar()}<Sidebar {items} bind:active />{/snippet}
+	<Tabs tabs={[{ id: 'a', label: 'Alpha', icon: 'home' }, { id: 'b', label: 'Beta', icon: 'search' }]} collapseLabelBelow maxTabWidth={160} />
+	<Textarea label="Notes" data-testid="ta" />
+	<div class="sp"><SplitPane narrow="second" breakpoint={639} first={a} second={b} /></div>
+	<div class="dt"><DataTable caption="people" data-testid="dt" {rows} columns={cols} rowKey={(r) => String(r.id)} /></div>
+	<Grid min="8rem" gap={2} data-testid="grid"><Card>One</Card><Card>Two</Card></Grid>
+	<Stack gap={6} data-testid="stack"><span>a</span><span>b</span></Stack>
+	<Cluster gap={5}><Tag color="#e11d48">rose</Tag><Tag intent="primary">plain</Tag><TypeGlyph kind="number" /></Cluster>
+	<Timeline timeWidth={120} items={[{ id: '1', time: '09:00', title: 'Start' }, { id: '2', time: '10:30', title: 'Next' }]} />
+	<div class="gl"><GridLayout items={grid} cols={4} rowHeight={40} {tile} /></div>
+	<Table columns={[{ header: 'A', align: 'end' }, { header: 'B' }]} caption="t" maxHeight="120px"><tr><td>1</td><td>2</td></tr></Table>
+	<Slider bind:value={slide} label="Level" />
+	<ProgressBar value={60} label="p" />
+	<Rating bind:value={rating} label="r" />
+	<Skeleton variant="text" lines={2} />
+	<Scroller label="s" itemWidth="10rem" gap={4}><div>x</div><div>y</div></Scroller>
+	<Prose maxWidth="40ch"><p>Prose</p></Prose>
+	<Band padding={6}>Band</Band>
+	<ColorPicker label="Colour" value="#336699" />
+	<div class="gr"><Graph interactive={false} fit="width" nodes={[{ id: 'a', label: 'A', x: 0, y: 0, width: 100 }, { id: 'b', label: 'B', x: 160, y: 80, width: 100 }]} edges={[{ id: 'e', from: 'a', to: 'b' }]} /></div>
+	<div class="ch"><LineChart x={[1, 2, 3, 4]} {series} /><BarChart categories={["a", "b", "c", "d"]} {series} /><Sparkline values={[1, 2, 3, 2]} /></div>
+	<Button onclick={() => (late = true)}>Late</Button>
+	{#if late}<Button icon="search" collapseLabelBelow data-testid="late">Late label</Button>{/if}
+	<Button onclick={() => (openDialog = true)}>Dialog</Button>
+	<Button onclick={() => (openDrawer = true)}>Drawer</Button>
+	<Dialog bind:open={openDialog} title="Hi" width="30rem">Body</Dialog>
+	<Drawer bind:open={openDrawer} title="Side" width="20rem">Body</Drawer>
+</Shell>
+
+<style>
+	.sp { height: 300px; }
+	.dt { height: 160px; }
+	.gl { min-height: 100px; }
+	.ch { height: 160px; }
+	.gr { min-height: 200px; }
+	:global(.tr-csp-root) { display: contents; }
+</style>

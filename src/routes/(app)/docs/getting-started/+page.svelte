@@ -56,5 +56,6 @@ npm install @ruckc/truss-chat    # chat thread, messages, composer (installs tru
 	<li><a href="/docs/">Browse every component</a> with live playgrounds</li>
 	<li><a href="/docs/theming/">Theming</a>: change the palette, density and shape</li>
 	<li><a href="/docs/accessibility/">Accessibility</a>: keyboard maps and guarantees</li>
+	<li><a href="/docs/content-security-policy/">Content Security Policy</a>: running without <code>style-src 'unsafe-inline'</code></li>
 	<li><a href="/docs/packages/">Charts, graph and map packages</a></li>
 </ul>

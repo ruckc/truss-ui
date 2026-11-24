@@ -257,7 +257,7 @@ describe('server output shape', () => {
 	});
 	test('DataTable width="fill" renders min-width 100% on the server; EditableText renders its affordance', () => {
 		const html = mk('DataTableResize', { host: 'plain', virtual: false, count: 5, wide: false, pagination: false, fill: true, flex: 'ratio' });
-		assert.match(html, /<table[^>]*min-width:\s*100%/);
+		assert.match(html, / table\{[^}]*min-width:100%/); // a nonced first-paint rule: a server-rendered style attribute would be blocked by a strict CSP (#251)
 		assert.match(html, /data-fill/);
 		assert.doesNotMatch(mk('DataTableResize', { host: 'plain', count: 5, fill: false }), /data-fill/);
 		assert.match(mk('EditableText', { value: 'abc', affordance: 'icon' }), /data-affordance="icon"/);
@@ -432,8 +432,8 @@ describe('Scroller, Stat and Prose on the server', () => {
 		assert.doesNotMatch(html, /<button/);
 		assert.match(html, /data-snap="center"/);
 		assert.match(html, /data-overflow="false"/);
-		assert.match(html, /--_item: 160px/);
-		assert.match(html, /--_gap: var\(--tr-space-4\)/);
+		assert.match(html, /\{--_item:160px\}/);
+		assert.match(html, /data-gap="4"/);
 		assert.equal((html.match(/<img/g) ?? []).length, 5);
 	});
 	test('Scroller without itemWidth leaves the items at their natural width', () => {
@@ -455,11 +455,12 @@ describe('Scroller, Stat and Prose on the server', () => {
 	});
 	test('Prose renders its element, size, wrap and max width, and passes children through', () => {
 		const html = mk('Prose', { ...base, as: 'article', size: 'lg', maxWidth: '40ch', wrap: true });
-		assert.match(html, /<article[^>]*class="prose[^"]*"[^>]*data-size="lg"[^>]*data-wrap="true"[^>]*style="max-width: 40ch; "/);
+		assert.match(html, /<article[^>]*class="prose[^"]*"[^>]*data-size="lg"[^>]*data-wrap="true"[^>]*data-sv="[^"]+"/);
+			assert.match(html, /\{max-width:40ch\}/);
 		assert.match(html, /<h1>Title<\/h1>/);
 		assert.match(html, /<table>/);
 		const plain = mk('Prose', { ...base, as: 'div', size: 'md', maxWidth: 'none', wrap: false });
-		assert.doesNotMatch(plain, /class="prose[^"]*"[^>]*style="max-width/);
+		assert.doesNotMatch(plain, /\{max-width:/);
 	});
 });
 
@@ -475,15 +476,15 @@ describe('Graph static mode on the server', () => {
 		assert.match(html, /data-static="true"/);
 		assert.doesNotMatch(html, /class="controls[ "]|class="minimap[ "]/);
 		// the box height comes from the content (wrapped card included), not the 480px default
-		const h = Number(/style="[^"]*height: (\d+)px/.exec(html)?.[1]);
+		const h = Number(/\[data-sv="[^"]+"\]\{height:(\d+)px/.exec(html)?.[1]);
 		assert.ok(h > 200 && h < 480, `height ${h}`);
-		assert.match(html, /class="viewport[^"]*"[^>]*transform: translate\(16px, 16px\) scale\(1\)/);  // before measuring, the content is left-aligned: no jump off a narrow screen
+		assert.match(html, /\.viewport\{transform:translate\(16px, 16px\) scale\(1\)/);  // before measuring, the content is left-aligned: no jump off a narrow screen
 	});
 	test('the default stays interactive with controls, and a wrapped card carries its taller height', () => {
 		const html = render1({});
 		assert.match(html, /class="controls[ "]/);
 		assert.match(html, /data-static="false"/);
-		assert.match(html, /data-id="a"[^>]*height: (?!56px)\d+px/);
+		assert.match(html, /\.node:nth-child\(2\)\{[^}]*height:(?!56px)\d+px/);
 	});
 });
 
@@ -596,16 +597,16 @@ describe('app-wide narrow breakpoint and SplitPane sizeFrom on the server (#217)
 	test('sizeFrom="second" sizes the second pane by CSS in the server markup', async () => {
 		const html = ssr(K.SplitPane, { first: await s('A'), second: await s('B'), sizeFrom: 'second', size: '280px' }).body;
 		assert.match(html, /data-sized="second"/);
-		assert.match(html, /--size: 280px/);
+		assert.match(html, /--size:280px/);
 		assert.match(ssr(K.SplitPane, { first: await s('A'), second: await s('B') }).body, /data-sized="first"/);
 	});
 	test('with no size, defaultSize is the first paint (no 50% flash), in both modes (#219)', async () => {
 		for (const sizeFrom of ['second', 'first']) {
 			const html = ssr(K.SplitPane, { first: await s('A'), second: await s('B'), sizeFrom, defaultSize: '420px', persist: 'k' }).body;
-			assert.match(html, /--size: 420px/);
-			assert.doesNotMatch(html, /--size: 50%/);
+			assert.match(html, /--size:420px/);
+			assert.doesNotMatch(html, /--size:50%/);
 		}
-		assert.match(ssr(K.SplitPane, { first: await s('A'), second: await s('B') }).body, /--size: 50%/);
+		assert.match(ssr(K.SplitPane, { first: await s('A'), second: await s('B') }).body, /--size:50%/);
 	});
 });
 
@@ -760,9 +761,9 @@ describe('MenuButton trigger, Menu header, Card placeholder, tooltips and icons 
 	test('Card mediaPlaceholder renders a sized panel with the image icon; media wins', () => {
 		const html = mk('Card', { kind: 'static', placeholder: true });
 		assert.match(html, /data-placeholder/);
-		assert.match(html, /aspect-ratio: 16 \/ 9/);
+		assert.match(html, /aspect-ratio:16 \/ 9/);
 		assert.match(html, /class="tr-icon /);
-		assert.match(mk('Card', { kind: 'static', placeholder: 'cart', aspect: '4 / 3' }), /aspect-ratio: 4 \/ 3/);
+		assert.match(mk('Card', { kind: 'static', placeholder: 'cart', aspect: '4 / 3' }), /aspect-ratio:4 \/ 3/);
 		assert.doesNotMatch(mk('Card', { kind: 'static', placeholder: true, media: true }), /data-placeholder/);
 		assert.doesNotMatch(mk('Card', { kind: 'static' }), /data-placeholder/);
 	});
@@ -819,7 +820,7 @@ describe('app plumbing on the server (#208)', () => {
 describe('Page, PageHeader, IconTile and ItemList on the server (#203, #206)', () => {
 	test('Page renders the header, heading with data-testid and a body; fill is reflected', () => {
 		const html = mk('Page', { icon: true, subtitle: true, meta: true, actions: true, toolbar: true, compact: false, fill: false, level: 'none', inset: 'none' });
-		assert.match(html, /<header class="ph[^"]*"/);
+		assert.match(html, /<header[^>]*class="ph[^"]*"/);
 		assert.match(html, /<h1[^>]*data-testid="page-title"[^>]*>Datasets(<!---->)?<\/h1>/);
 		assert.match(html, /class="tile/);
 		assert.match(html, /acme \/ main/);
@@ -901,7 +902,7 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 		const html = mk('TypeGlyph', { kind: 'number', type: 'none', label: 'none', size: 16 });
 		assert.match(html, /role="img"/);
 		assert.match(html, /aria-label="number"/);
-		assert.match(html, /--tr-type-number/);
+		assert.match(html, /data-kind="number"/); // the colour is the kind's token from the scoped stylesheet
 		assert.match(mk('TypeGlyph', { type: 'timestamptz', label: true, size: 16 }), /data-kind="datetime"[^>]*>.*timestamptz/s);
 		assert.equal(K.kindOfType('varchar(20)'), 'string');
 		assert.equal(K.kindOfValue(null), undefined);
@@ -950,9 +951,9 @@ describe('BottomSheet and useVisualViewport (#215)', () => {
 
 describe('Timeline timeWidth on the server (#218)', () => {
 	test('timeWidth becomes the column variable: a length, px for a number, fit-content for auto, none by default', () => {
-		assert.match(mk('Timeline', { count: 2, timeWidth: '140px' }), /<ol[^>]*style="[^"]*--tl-time: 140px/);
-		assert.match(mk('Timeline', { count: 2, timeWidth: 120 }), /--tl-time: 120px/);
-		assert.match(mk('Timeline', { count: 2, timeWidth: 'auto' }), /--tl-time: fit-content\(50%\)/);
+		assert.match(mk('Timeline', { count: 2, timeWidth: '140px' }), /\{--tl-time:140px\}/);
+		assert.match(mk('Timeline', { count: 2, timeWidth: 120 }), /--tl-time:120px/);
+		assert.match(mk('Timeline', { count: 2, timeWidth: 'auto' }), /--tl-time:fit-content\(50%\)/);
 		assert.doesNotMatch(mk('Timeline', { count: 2, timeWidth: 'none' }), /--tl-time/);
 	});
 });
@@ -1002,8 +1003,9 @@ describe('Toolbar overflow on the server (#218)', () => {
 describe('custom chip colours (#224)', () => {
 	test('Tag, ToggleChip and ChipGroup render the colour as inline variables on the server', () => {
 		const tag = mk('Tag', { color: '#e11d48' });
-		assert.match(tag, /<span[^>]*data-color[^>]*style="--chip-c:#e11d48;--chip-tint:light-dark\(#[0-9a-f]{6},#[0-9a-f]{6}\)/);
-		assert.match(mk('ToggleChip', { color: '#0ea5e9', pressed: true }), /<button[^>]*data-color[^>]*style="--chip-c:#0ea5e9;[^"]*--chip-on:#000000/);
+		assert.match(tag, /<span[^>]*data-color/);
+			assert.match(tag, /\{--chip-c:#e11d48;--chip-tint:light-dark\(#[0-9a-f]{6},#[0-9a-f]{6}\)/);
+		assert.match(mk('ToggleChip', { color: '#0ea5e9', pressed: true }), /\{--chip-c:#0ea5e9;[^}]*--chip-on:#000000/);
 		const group = mk('ChipGroup', { color: '#7c3aed', optionColor: '#e11d48' });
 		assert.match(group, /--chip-c:#e11d48/);
 		assert.match(group, /--chip-c:#7c3aed/);
@@ -1223,7 +1225,7 @@ describe('TableOfContents, Wizard, PinInput and Rating on the server (#233)', ()
 		const html = ssr(K.TableOfContents, { items, title: 'Contents' }).body;
 		assert.match(html, /aria-labelledby/);
 		assert.match(html, /href="#a"/);
-		assert.match(html, /--lv: 1/);
+		assert.match(html, /data-lv="1"/);
 		assert.doesNotMatch(html, /aria-current/);
 		assert.doesNotMatch(ssr(K.TableOfContents, {}).body, /<nav/);
 		assert.doesNotMatch(ssr(K.TableOfContents, { items, minItems: 3 }).body, /<nav/);
@@ -1261,7 +1263,7 @@ describe('TableOfContents, Wizard, PinInput and Rating on the server (#233)', ()
 		const html = ssr(K.Rating, { value: 3.5, half: true, name: 'r' }).body;
 		assert.match(html, /role="slider"/);
 		assert.match(html, /aria-valuenow="3.5"/);
-		assert.match(html, /width: 50%/);
+		assert.match(html, /width:50%/);
 		assert.match(html, /name="r"/);
 		const ro = ssr(K.Rating, { value: 4.3, readonly: true }).body;
 		assert.match(ro, /role="img"/);
@@ -1384,10 +1386,10 @@ describe('VirtualList, InfiniteScroll and Masonry on the server (#235)', () => {
 	test('Masonry server-renders CSS multi-columns in source order', () => {
 		const html = ssr(builders.Masonry.component, builders.Masonry.props({ count: 6, columns: 3, minColumnWidth: 200, gap: 3 })).body;
 		assert.match(html, /data-mode="columns"/);
-		assert.match(html, /--cc: 3/);
+		assert.match(html, /--cc:3/);
 		assert.ok(html.indexOf('Card 0') < html.indexOf('Card 5'));
 		const fit = ssr(builders.Masonry.component, builders.Masonry.props({ count: 2, minColumnWidth: 240, gap: 3 })).body;
-		assert.match(fit, /--mw: 240px/);
+		assert.match(fit, /--mw:240px/);
 	});
 	test('the pure helpers run without a DOM', () => {
 		assert.deepEqual(K.visibleRange(K.prefixOffsets(100, () => 10), 100, 50, 1), { start: 9, end: 17 });

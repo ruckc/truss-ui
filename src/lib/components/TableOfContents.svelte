@@ -111,7 +111,7 @@
 		<div class="title" id="{uid}-t">{title}</div>
 		<ol>
 			{#each list as it (it.id)}
-				<li {@attach cssvars(() => ({ '--lv': (it.level ?? 1) - 1 }))}>
+				<li data-lv={(it.level ?? 1) - 1} {@attach cssvars(() => ({ '--lv': (it.level ?? 1) - 1 }))}>
 					<a href="#{it.id}" aria-current={active === it.id ? 'location' : undefined} onclick={(e) => follow(e, it.id)}>{it.label}</a>
 				</li>
 			{/each}
@@ -120,6 +120,15 @@
 {/if}
 
 <style>
+	li[data-lv='0'] { --lv: 0; }
+	li[data-lv='1'] { --lv: 1; }
+	li[data-lv='2'] { --lv: 2; }
+	li[data-lv='3'] { --lv: 3; }
+	li[data-lv='4'] { --lv: 4; }
+	li[data-lv='5'] { --lv: 5; }
+	li[data-lv='6'] { --lv: 6; }
+	li[data-lv='7'] { --lv: 7; }
+	li[data-lv='8'] { --lv: 8; }
 	.toc { font-size: var(--tr-text-sm); line-height: 1.4; }
 	.title { margin-bottom: 8px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	ol { margin: 0; padding: 0; list-style: none; border-inline-start: 1px solid var(--tr-outline-variant); }

@@ -1,0 +1,174 @@
+import type { Browser, Page } from '@playwright/test';
+import { test, expect } from './fixtures';
+
+// #251: with `style-src 'self' 'nonce-…'` (no 'unsafe-inline') truss must raise no security-policy violation and still lay out correctly.
+// /__csp is served by src/hooks.server.ts with that policy; it uses its own contexts, never the shared harness page.
+const base = `http://localhost:${process.env.PW_PORT ?? 5199}`;
+
+type Violation = { directive: string; file: string; line: number; sample: string };
+
+async function open(browser: Browser, width: number, javaScriptEnabled = true) {
+	const ctx = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled });
+	const page = await ctx.newPage();
+	const consoleCsp: string[] = [];
+	page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy/.test(m.text())) consoleCsp.push(m.text()); });
+	await page.addInitScript(() => {
+		(window as unknown as { __v: Violation[] }).__v = [];
+		document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: Violation[] }).__v.push({ directive: e.effectiveDirective, file: e.sourceFile, line: e.lineNumber, sample: e.sample }));
+	});
+	const res = await page.goto(`${base}/__csp/`, { waitUntil: 'commit' });
+	const csp = (await res!.allHeaders())['content-security-policy'];
+	await page.locator('[data-testid=cpt]').waitFor();
+	return { ctx, page, csp, consoleCsp };
+}
+
+const violations = (page: Page) => page.evaluate(() => (window as unknown as { __v: Violation[] }).__v);
+
+/**
+ * SvelteKit's own `#svelte-announcer` (live region) is created with a `style` attribute through `innerHTML` after hydration: one `style-src-attr`
+ * report with no source file, outside truss. Everything else must be clean.
+ */
+const ownByKit = (v: Violation) => v.directive === 'style-src-attr' && (v.file === '' || /node_modules\/\.vite\/deps\//.test(v.file));
+
+async function layout(page: Page, narrow: boolean) {
+	const g = (sel: string) => page.locator(sel).first();
+	// Shell: the aside width variable arrives through the CSSOM (or the nonced first-paint rule)
+	expect(await g('.shell').evaluate((e) => getComputedStyle(e).getPropertyValue('--aside-w').trim())).toBe('320px');
+	// Textarea: resize comes from the stylesheet
+	expect(await g('textarea').evaluate((e) => getComputedStyle(e).resize)).toBe('vertical');
+	// SplitPane: the first pane is a half of the width (wide) and hidden at a phone width
+	if (narrow) {
+		await expect(page.getByText('First pane')).toBeHidden();
+		await expect(page.getByText('Second pane')).toBeVisible();
+		const cpt = (await g('[data-testid=cpt]').boundingBox())!;
+		const ctl = await g('[data-testid=cpt]').evaluate((e) => parseFloat(getComputedStyle(e).height));
+		expect(cpt.width).toBeLessThanOrEqual(ctl + 0.5);
+		expect(await g('[data-testid=btn]').evaluate((e) => getComputedStyle(e).paddingLeft)).toBe('0px');
+		expect(await g('[role=tab]').evaluate((e) => e.querySelector('.lbl')!.getBoundingClientRect().width)).toBe(1);
+	} else {
+		const split = await page.locator('.split').evaluate((e) => {
+			const [a, b] = [...e.querySelectorAll(':scope > .pane')].map((p) => p.getBoundingClientRect().width);
+			return { a, b, w: e.getBoundingClientRect().width };
+		});
+		expect(split.a / split.w).toBeGreaterThan(0.4);
+		expect(split.a / split.w).toBeLessThan(0.6);
+		await expect(page.getByText('First pane')).toBeVisible();
+	}
+	expect(await g('.split').evaluate((e) => getComputedStyle(e).getPropertyValue('--size').trim())).toMatch(/^\d/);
+	// Tabs maxTabWidth
+	expect(await g('[role=tablist]').evaluate((e) => getComputedStyle(e.parentElement!).getPropertyValue('--tr-tab-max-width').trim() || getComputedStyle(e).getPropertyValue('--tr-tab-max-width').trim())).toBe('160px');
+	// DataTable: column widths and the type colours
+	const heads = await page.locator('[data-testid=dt] th').evaluateAll((t) => t.slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().width)));
+	expect(heads).toEqual([180, 100]);
+	// Grid minimum, Stack gap, Cluster gap, Tag colour, Timeline column, GridLayout tiles, Table alignment, ProgressBar
+	expect(await g('[data-testid=grid]').evaluate((e) => getComputedStyle(e).getPropertyValue('--_min').trim())).toBe('8rem');
+	expect(await g('[data-testid=stack]').evaluate((e) => parseFloat(getComputedStyle(e).rowGap))).toBeGreaterThan(8);
+	expect(await g('.tag[data-color]').evaluate((e) => getComputedStyle(e).getPropertyValue('--chip-c').trim())).toBe('#e11d48');
+	expect(await g('.tl').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ')[0])).toBe('120px');
+	const tiles = await page.locator('.gl .tile').evaluateAll((t) => t.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+	expect(tiles[1].x).toBeGreaterThan(tiles[0].x + 10);
+	expect(tiles[1].h).toBeGreaterThan(tiles[0].h);
+	expect(await g('.wrap td:first-child').evaluate((e) => getComputedStyle(e).textAlign)).toBe('end');
+	expect(await g('.pb .fill').evaluate((e) => Math.round(e.getBoundingClientRect().width / e.parentElement!.getBoundingClientRect().width * 100))).toBe(60);
+	expect(await g('.prose').evaluate((e) => getComputedStyle(e).maxWidth)).not.toBe('none');
+	// Graph (truss-graph, fit=width): the node boxes and the box height come from the CSSOM / first-paint rule
+	const node = await page.locator('.trg .node').first().evaluate((e) => ({ w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height) }));
+	expect(node.w).toBeGreaterThan(50);
+	expect(node.h).toBeGreaterThan(20);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+
+for (const [name, width] of [['phone 390px', 390], ['desktop 1100px', 1100]] as const) {
+	test.describe(`strict CSP (style-src 'self' 'nonce-…'), ${name}`, () => {
+		test('the policy has no unsafe-inline; every <style> carries the nonce; nothing is reported', async ({ browser }) => {
+			const { ctx, page, csp, consoleCsp } = await open(browser, width);
+			expect(csp).toMatch(/style-src 'self' 'nonce-[0-9a-f]{32}'/);
+			expect(csp).not.toContain('unsafe-inline');
+			await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+			await page.waitForTimeout(300);
+			const styles = await page.evaluate(() => [...document.querySelectorAll('style')].map((s) => ({ nonce: !!s.nonce, head: (s.textContent ?? '').slice(0, 60) })));
+			expect(styles.filter((s) => !s.nonce)).toEqual([]);
+			expect(styles.length).toBeGreaterThan(3); // the generated collapse / first-paint rules are there
+			expect((await violations(page)).filter((v) => !ownByKit(v))).toEqual([]);
+			expect(consoleCsp.length).toBe((await violations(page)).filter(ownByKit).length);
+			await ctx.close();
+		});
+
+		test('lays out correctly after hydration', async ({ browser }) => {
+			const { ctx, page } = await open(browser, width);
+			await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+			await layout(page, width < 640);
+			await ctx.close();
+		});
+
+		test('overlays and interaction raise no violation either', async ({ browser }) => {
+			const { ctx, page } = await open(browser, width);
+			await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+			await page.getByRole('button', { name: 'Dialog', exact: true }).click();
+			const dlg = page.getByRole('dialog', { name: 'Hi' });
+			await expect(dlg).toBeVisible();
+			expect(await dlg.evaluate((e) => getComputedStyle(e).getPropertyValue('--w').trim())).toBe('30rem');
+			await page.keyboard.press('Escape');
+			await page.getByRole('button', { name: 'Drawer', exact: true }).click();
+			await expect(page.getByRole('dialog', { name: 'Side' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await page.locator('[data-testid=dt] tbody tr').first().click({ button: 'right' });
+			await page.keyboard.press('Escape');
+			await page.getByRole('slider').first().focus();
+			await page.keyboard.press('ArrowRight');
+			expect((await violations(page)).filter((v) => !ownByKit(v))).toEqual([]);
+			await ctx.close();
+		});
+	});
+}
+
+test('server-rendered markup carries no style attribute (the first paint works before and without JavaScript)', async ({ browser }) => {
+	const { ctx, page } = await open(browser, 390, false);
+	const html = await page.content();
+	expect(html.match(/<[a-z][^>]*\sstyle="/g) ?? []).toEqual([]);
+	// the nonced first-paint rules already lay it out: collapse at 390px and the split pane's second pane only
+	await expect(page.getByText('First pane')).toBeHidden();
+	await expect(page.getByText('Second pane')).toBeVisible();
+	const ctl = await page.locator('[data-testid=cpt]').evaluate((e) => parseFloat(getComputedStyle(e).height));
+	expect((await page.locator('[data-testid=cpt]').boundingBox())!.width).toBeLessThanOrEqual(ctl + 0.5);
+	expect(await page.locator('.shell').evaluate((e) => getComputedStyle(e).getPropertyValue('--aside-w').trim())).toBe('320px');
+	expect(await page.locator('[data-testid=dt] th').first().evaluate((e) => Math.round(e.getBoundingClientRect().width))).toBe(180);
+	await ctx.close();
+});
+
+test('with no context nonce the client reads <meta property="csp-nonce"> for <style> elements it creates later', async ({ browser }) => {
+	const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
+	const page = await ctx.newPage();
+	await page.addInitScript(() => {
+		(window as unknown as { __v: Violation[] }).__v = [];
+		document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: Violation[] }).__v.push({ directive: e.effectiveDirective, file: e.sourceFile, line: e.lineNumber, sample: e.sample }));
+	});
+	await page.goto(`${base}/__csp/?meta`);
+	await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+	const before = (await violations(page)).filter((v) => v.directive === 'style-src-elem').length;
+	await page.getByRole('button', { name: 'Late', exact: true }).click();
+	const late = page.getByTestId('late');
+	await late.waitFor();
+	expect(await late.evaluate((e) => getComputedStyle(e).paddingLeft)).toBe('0px'); // the collapse rule applied: its <style> was nonced from the meta tag
+	expect((await violations(page)).filter((v) => v.directive === 'style-src-elem').length).toBe(before);
+	await ctx.close();
+});
+
+test('without a nonce the generated rules are dropped by the policy but nothing but style-src-elem is reported (graceful)', async ({ browser }) => {
+	// the same page, but the nonce is stripped from every <style> before the browser applies it, as a consumer who never configured one would see
+	const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+	const page = await ctx.newPage();
+	await page.route('**/__csp/', async (route) => {
+		const res = await route.fetch();
+		await route.fulfill({ response: res, body: (await res.text()).replace(/<style nonce="[0-9a-f]+"/g, '<style') });
+	});
+	await page.addInitScript(() => {
+		(window as unknown as { __v: string[] }).__v = [];
+		document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: string[] }).__v.push(e.effectiveDirective));
+	});
+	await page.goto(`${base}/__csp/`);
+	await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+	const dirs = await page.evaluate(() => (window as unknown as { __v: string[] }).__v);
+	expect(dirs.filter((d) => d === 'style-src-elem').length).toBeGreaterThan(0);
+	await ctx.close();
+});

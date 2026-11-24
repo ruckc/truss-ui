@@ -1,0 +1,66 @@
+// #251: the nonce of truss's generated <style> elements on the server: configureCsp (app-wide), setCspNonce (per request, through context),
+// and the server-rendered markup carries no style attribute.
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startCoverage, stopCoverage } from './coverage.mjs';
+import { createServer } from 'vite';
+
+let vite, csp, render, Gen, Page, Ssr, Graph;
+before(async () => {
+	await startCoverage();
+	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+	csp = await vite.ssrLoadModule('/src/lib/csp.ts');
+	({ render } = await vite.ssrLoadModule('svelte/server'));
+	Gen = (await vite.ssrLoadModule('/src/lib/components/GeneratedStyle.svelte')).default;
+	Ssr = (await vite.ssrLoadModule('/src/lib/components/SsrStyle.svelte')).default;
+	Graph = (await vite.ssrLoadModule('/packages/graph/src/lib/Graph.svelte')).default;
+	Page = (await vite.ssrLoadModule('/src/routes/__csp/+page.svelte')).default;
+});
+after(async () => {
+	await vite?.close();
+	await stopCoverage();
+});
+
+describe('CSP nonce on the server', () => {
+	test('no nonce configured: a plain <style>', () => {
+		csp.resetCsp();
+		assert.match(render(Gen, { props: { css: 'a{b:c}' } }).body, /<style>a\{b:c\}<\/style>/);
+	});
+
+	test('configureCsp sets it app-wide; an empty value clears it', () => {
+		csp.configureCsp({ nonce: 'abc123' });
+		assert.match(render(Gen, { props: { css: 'a{b:c}' } }).body, /<style nonce="abc123">a\{b:c\}<\/style>/);
+		csp.configureCsp({ nonce: '' });
+		assert.doesNotMatch(render(Gen, { props: { css: 'a{b:c}' } }).body, /nonce/);
+		csp.resetCsp();
+	});
+
+	test('SsrStyle emits one nonced rule per key and nothing when every value is empty', () => {
+		csp.configureCsp({ nonce: 'n1' });
+		const html = render(Ssr, { props: { uid: 'u1', rules: { '': { '--a': 1, '--b': false }, ' .x': 'width:2px', ' .y': { c: undefined } } } }).body;
+		assert.match(html, /<style nonce="n1">\[data-sv="u1"\]\{--a:1\}\[data-sv="u1"\] \.x\{width:2px\}<\/style>/);
+		assert.equal(render(Ssr, { props: { uid: 'u2', rules: { '': { a: null } } } }).body.includes('<style'), false);
+		csp.resetCsp();
+	});
+
+	test('a companion package (truss-graph) takes the same app-wide nonce and lays its nodes out in nonced rules', () => {
+		csp.configureCsp({ nonce: 'g1' });
+		const html = render(Graph, { props: { interactive: false, nodes: [{ id: 'a', label: 'A', x: 0, y: 0, width: 100 }], edges: [] } }).body;
+		assert.match(html, /<style nonce="g1">\[data-sv=/);
+		assert.deepEqual(html.match(/<[a-z][^>]*\sstyle="/g) ?? [], []);
+		csp.resetCsp();
+	});
+
+	test('setCspNonce is per request: two renders do not leak into each other, and no style attribute is server-rendered', () => {
+		const a = render(Page, { props: { data: { nonce: 'req-a' } } }).body;
+		const b = render(Page, { props: { data: { nonce: 'req-b' } } }).body;
+		assert.match(a, /<style nonce="req-a">/);
+		assert.match(b, /<style nonce="req-b">/);
+		assert.doesNotMatch(a, /req-b/);
+		assert.doesNotMatch(b, /req-a/);
+		for (const html of [a, b]) {
+			assert.deepEqual(html.match(/<[a-z][^>]*\sstyle="/g) ?? [], []);
+			assert.doesNotMatch(html.replace(/<style nonce="[^"]+">[\s\S]*?<\/style>/g, ''), /<style/);
+		}
+	});
+});

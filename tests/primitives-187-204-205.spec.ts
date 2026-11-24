@@ -114,11 +114,12 @@ test.describe('TypeGlyph and data types (#204)', () => {
 		await expect(name.locator('.hico')).toHaveAttribute('aria-hidden', 'true');
 		await expect(name.locator('.hico')).toHaveAttribute('title', 'string');
 		await expect(name).toHaveAttribute('aria-describedby', /.+/);
-		expect(await name.locator('.hico').evaluate((el) => (el as HTMLElement).style.color)).toContain('--tr-type-string');
+		await expect(name.locator('.hico')).toHaveAttribute('data-kind', 'string'); // the colour is the kind's token from the stylesheet, not an inline style (CSP, #251)
+		expect(await name.locator('.hico').evaluate((el) => { const probe = document.createElement('span'); probe.style.color = 'var(--tr-type-string)'; document.body.append(probe); const want = getComputedStyle(probe).color; probe.remove(); return getComputedStyle(el).color === want; })).toBe(true);
 		// an explicit icon wins and is not recoloured, and has no label
 		const team = heads.nth(1);
 		await expect(team.locator('.hico')).toHaveCount(1);
-		expect(await team.locator('.hico').evaluate((el) => (el as HTMLElement).style.color)).toBe('');
+		await expect(team.locator('.hico')).not.toHaveAttribute('data-kind');
 		await expect(team).not.toHaveAttribute('aria-describedby');
 		// an explicit iconLabel wins over the kind
 		await expect(heads.nth(2).locator('.hico')).toHaveAttribute('title', 'Count');

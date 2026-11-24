@@ -1,5 +1,7 @@
 <script lang="ts" generics="T">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -161,10 +163,11 @@
 		{/if}
 	</div>
 	<div class="frame">
+		<SsrStyle {uid} rules={{ '': { 'aspect-ratio': ratio } }} />
 		<!-- the strip scrolls sideways, so it takes focus (arrow keys move between slides) -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
 		<div
-			bind:this={vp} class="vp" tabindex="0" aria-live={rotating ? 'off' : 'polite'} aria-atomic="false"
+			bind:this={vp} class="vp" data-sv={uid} tabindex="0" aria-live={rotating ? 'off' : 'polite'} aria-atomic="false"
 		 {@attach cssvars(() => ({ 'aspect-ratio': ratio }))} onscroll={scrolled} onkeydown={key}
 		>
 			{#each items as item, i (i)}

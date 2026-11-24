@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { cssvars } from './cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import { onMount, tick, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, startDrag, type DragOptions } from '@ruckc/truss-ui';
@@ -583,9 +585,17 @@
 	}
 </script>
 
+<SsrStyle
+	{uid}
+	rules={{
+		'': { height: widthFit ? px(widthFit.h) : typeof height === 'number' ? `${height}px` : height, '--tx': px(view.tx), '--ty': px(view.ty), '--k': view.k, '--trg-lines': Math.max(1, labelLines) },
+		' .viewport': { transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.k})` },
+		...Object.fromEntries(visible.map((n, i) => [` .viewport > .node:nth-child(${i + 2})`, { left: px(n.x), top: px(n.y), width: px(W(n)), height: px(H(n)), '--c': colorOf(n) }]))
+	}}
+/>
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
-	{...rest} class={'trg ' + klass} bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning} data-static={!interactive}
+	{...rest} class={'trg ' + klass} data-sv={uid} bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning} data-static={!interactive}
 	aria-label={rest['aria-label'] ?? (!interactive ? 'Graph. Arrow keys move between nodes, Enter collapses or expands.' : editable ? 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.' : 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.')}
  {@attach cssvars(() => ({ 'height': widthFit ? px(widthFit.h) : typeof height === 'number' ? `${height}px` : height }))}
  {@attach cssvars(() => ({ '--tx': px(view.tx) }))} {@attach cssvars(() => ({ '--ty': px(view.ty) }))} {@attach cssvars(() => ({ '--k': view.k }))} {@attach cssvars(() => ({ '--trg-lines': Math.max(1, labelLines) }))}

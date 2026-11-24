@@ -1,0 +1,24 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import GeneratedStyle from './GeneratedStyle.svelte';
+
+	type Value = string | number | null | undefined | false;
+
+	/**
+	 * @internal The first-paint values of an element's (and its descendants') CSS properties as one nonced `<style>` rule per key, `[data-sv=uid]<key>{…}`
+	 * (key `''` is the element itself, `' col:nth-child(2)'` a descendant), so a server-rendered page lays out right before JavaScript runs and without
+	 * a `style=` attribute (blocked by a CSP without 'unsafe-inline'). The element carries `data-sv={uid}` and sets the live values through `cssvars`
+	 * (CSSOM), which override these rules. Only the values at first render are used. Without a nonce under a strict CSP the rule is simply ignored.
+	 */
+	let { uid, rules }: { uid: string; rules: Record<string, Record<string, Value> | string> } = $props();
+	const css = untrack(() =>
+		Object.entries(rules)
+			.map(([sel, vars]) => {
+				const decl = typeof vars === 'string' ? vars : Object.entries(vars).filter(([, v]) => v !== null && v !== undefined && v !== false).map(([k, v]) => `${k}:${v}`).join(';');
+				return decl ? `[data-sv="${uid}"]${sel}{${decl}}` : '';
+			})
+			.join('')
+	);
+</script>
+
+{#if css}<GeneratedStyle {css} />{/if}

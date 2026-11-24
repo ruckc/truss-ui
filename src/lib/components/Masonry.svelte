@@ -1,5 +1,7 @@
 <script lang="ts" generics="T">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import { onMount, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { columnCount, placeMasonry } from '../masonry.js';
@@ -81,11 +83,13 @@
 	}
 </script>
 
+<SsrStyle {uid} rules={{ '': { '--g': `var(--tr-space-${gap})`, '--cc': columns, '--mw': columns ? undefined : `${minColumnWidth}px` } }} />
 <ul
 	{...rest}
 	bind:this={root}
 	class={['masonry', klass]}
 	data-mode={mode}
+	data-sv={uid}
  {@attach cssvars(() => ({ '--g': `var(--tr-space-${gap})` }))}
  {@attach cssvars(() => ({ '--cols': mode === 'grid' ? cols : undefined }))}
  {@attach cssvars(() => ({ '--cc': columns }))}

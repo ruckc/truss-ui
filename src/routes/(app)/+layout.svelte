@@ -18,6 +18,7 @@
 		{ id: '/docs', label: 'Components', icon: 'folder', href: '/docs/' },
 		{ id: '/docs/theming', label: 'Theming', icon: 'cog', href: '/docs/theming/' },
 		{ id: '/docs/accessibility', label: 'Accessibility', icon: 'info', href: '/docs/accessibility/' },
+		{ id: '/docs/content-security-policy', label: 'Content Security Policy', icon: 'lock', href: '/docs/content-security-policy/' },
 		{ id: '/docs/packages', label: 'Packages', icon: 'menu', href: '/docs/packages/' },
 		{ id: '/docs/forms', label: 'Remote forms', icon: 'edit', href: '/docs/forms/' },
 		{ id: '/docs/utilities', label: 'Utilities', icon: 'refresh', href: '/docs/utilities/' },

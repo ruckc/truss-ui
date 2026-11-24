@@ -19,6 +19,8 @@
 
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import { formatTime } from '../media.js';
@@ -141,9 +143,10 @@
 </script>
 
 <div bind:this={root} class="mp {klass}" data-kind={kind} data-custom={custom} data-fullscreen={fs} role="group" aria-label={label} {...rest}>
+	<SsrStyle {uid} rules={{ '': { 'aspect-ratio': video ? ratio : undefined } }} />
 	<!-- the surface toggles play for pointer users; the play button is the keyboard route -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<div class="surface" {@attach cssvars(() => ({ 'aspect-ratio': video ? ratio : undefined }))} onclick={custom && video ? toggle : undefined}>
+	<div class="surface" data-sv={uid} {@attach cssvars(() => ({ 'aspect-ratio': video ? ratio : undefined }))} onclick={custom && video ? toggle : undefined}>
 		<svelte:element
 			this={kind} bind:this={media} class="el" aria-label={label}
 			src={typeof src === 'string' ? src : undefined} poster={video ? poster : undefined}

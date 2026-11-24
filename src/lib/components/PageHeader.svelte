@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
@@ -66,7 +68,8 @@
 	});
 </script>
 
-<header {...headerAttrs} class={['ph', klass, headerAttrs?.class]} data-compact={compact} data-inset={inset} data-tb={compact && toolbar ? '' : undefined} {@attach cssvars(() => ({ '--tr-page-header-title-min': titleMin }))} {...split.root}>
+<SsrStyle {uid} rules={{ '': { '--tr-page-header-title-min': titleMin } }} />
+<header {...headerAttrs} data-sv={uid} class={['ph', klass, headerAttrs?.class]} data-compact={compact} data-inset={inset} data-tb={compact && toolbar ? '' : undefined} {@attach cssvars(() => ({ '--tr-page-header-title-min': titleMin }))} {...split.root}>
 	<div class="row">
 		{#if icon}<IconTile {icon} size={compact ? 'sm' : 'md'} />{/if}
 		<div class="id">

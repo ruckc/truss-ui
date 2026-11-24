@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import { clampRating, ratingFromFraction, ratingKey, ratingText, starFill } from '../rating.js';
 
 	/**
@@ -75,9 +77,11 @@
 	}
 </script>
 
+<SsrStyle {uid} rules={Object.fromEntries(Array.from({ length: max }, (_, i) => [` .star[data-i='${i}'] .fg`, { width: `${starFill(shown, i) * 100}%` }]))} />
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <span
 	bind:this={root}
+	data-sv={uid}
 	class={['rt', klass]}
 	data-size={size}
 	data-disabled={disabled || undefined}
@@ -96,7 +100,7 @@
 	onpointerleave={() => (hover = null)}
 >
 	{#each { length: max } as _, i (i)}
-		<span class="star" aria-hidden="true">
+		<span class="star" data-i={i} aria-hidden="true">
 			<svg viewBox="0 0 16 16" class="bg"><path d="M8 1.6l1.9 4.6 5 .4-3.8 3.3 1.2 4.8L8 11.9 3.7 14.7l1.2-4.8L1.1 6.6l5-.4z" /></svg>
 			<span class="fg" {@attach cssvars(() => ({ 'width': `${starFill(shown, i) * 100}%` }))}>
 				<svg viewBox="0 0 16 16"><path d="M8 1.6l1.9 4.6 5 .4-3.8 3.3 1.2 4.8L8 11.9 3.7 14.7l1.2-4.8L1.1 6.6l5-.4z" /></svg>

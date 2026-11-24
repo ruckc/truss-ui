@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { untrack } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Button from './Button.svelte';
@@ -101,7 +102,8 @@
 
 <div class="tr-field">
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
-	<div class="tr-anchor">
+	<SsrStyle uid={id} rules={{ ' .sw .col': { background: value } }} />
+	<div class="tr-anchor" data-sv={id}>
 		<div class="tr-control" data-invalid={!!error || bad} data-disabled={disabled}>
 			<button type="button" class="sw" {disabled} aria-label={label ? `Open ${label} color picker` : 'Open color picker'} aria-haspopup="dialog" aria-expanded={open} onclick={() => (open = !open)}>
 				<span class="chk"></span><span class="col" {@attach cssvars(() => ({ 'background': value }))}></span>

@@ -5,8 +5,8 @@ import type { Handle } from '@sveltejs/kit/hooks';
  * see tests/csp-251.spec.ts. Every other route is untouched.
  */
 export const handle: Handle = async ({ event, resolve }) => {
-	// any page can be tried under the strict policy with `?__csp` (its nonce is not passed to the components, so only the nonce-less behaviour shows)
-	if (!event.url.pathname.startsWith('/__csp') && !event.url.searchParams.has('__csp')) return resolve(event);
+	// only the test route: reading the search params of a prerendered page would fail the site build
+	if (!event.url.pathname.startsWith('/__csp')) return resolve(event);
 	const nonce = crypto.randomUUID().replace(/-/g, '');
 	event.locals.nonce = nonce;
 	const res = await resolve(event, {

@@ -9,6 +9,8 @@
 
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Lightbox from './Lightbox.svelte';
 
@@ -58,7 +60,8 @@
 	}
 </script>
 
-<ul class="g {klass}" aria-label={label} {@attach cssvars(() => ({ '--_min': columns }))} {@attach cssvars(() => ({ '--_ratio': ratio }))} {...rest}>
+<SsrStyle {uid} rules={{ '': { '--_min': columns, '--_ratio': ratio } }} />
+<ul class="g {klass}" aria-label={label} data-sv={uid} {@attach cssvars(() => ({ '--_min': columns }))} {@attach cssvars(() => ({ '--_ratio': ratio }))} {...rest}>
 	{#each items as it, i (i)}
 		<li>
 			<button type="button" class="th" aria-haspopup="dialog" aria-label={it.alt || it.caption || `Image ${i + 1}`} onclick={(e) => show(i, e)}>
