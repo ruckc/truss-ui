@@ -5,7 +5,8 @@
 	import OptionList from './OptionList.svelte';
 	import { consumeEscape } from '../popover.js';
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
-	import type { Option } from '../types.js';
+	import type { Option, OptionGroup } from '../types.js';
+	import { filterEntries, flatten } from '../option-groups.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	let {
@@ -39,10 +40,10 @@
 		fieldClass?: string;
 		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`. */
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
-		/** `description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. */
-		options?: Option[];
-		/** Async source (server search). Receives the query and an AbortSignal for stale requests. */
-		loadOptions?: (query: string, signal: AbortSignal) => Promise<Option[]>;
+		/** `description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role="group"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized. */
+		options?: (Option | OptionGroup)[];
+		/** Async source (server search). Receives the query and an AbortSignal for stale requests. May return groups too. */
+		loadOptions?: (query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>;
 		value?: string;
 		/** The text currently in the input (what the user typed, or the selected label). Bindable; writing to it replaces the input text. */
 		text?: string;
@@ -80,21 +81,24 @@
 	let open = $state(false);
 	let dirty = $state(false);
 	let active = $state(0);
-	let items = $state<Option[]>([]);
+	let items = $state<(Option | OptionGroup)[]>([]);
 	let loading = $state(false);
 	let input: HTMLInputElement;
 	const known = new SvelteMap<string, Option>();
-	const picked = $derived(value ? (known.get(value) ?? options.find((o) => String(o.value) === value)) : undefined);
+	const flat = $derived(flatten<Option, OptionGroup>(options));
+	const picked = $derived(value ? (known.get(value) ?? flat.find((o) => String(o.value) === value)) : undefined);
 	/** The line under the field: the selected option's description, or the unknown-value flag. */
 	const detail = $derived(!showDetail || !value || dirty ? undefined : picked ? picked.description : allowCustom ? unknownText : undefined);
 
 	const labelOf = (v: string) => known.get(v)?.label ?? v;
-	$effect(() => { for (const o of options) known.set(String(o.value), o); });
+	$effect(() => { for (const o of flat) known.set(String(o.value), o); });
 	$effect(() => { if (!dirty) text = value ? labelOf(value) : ''; });
 
 	const shown = $derived(
-		loadOptions ? items : dirty ? options.filter((o) => o.label.toLowerCase().includes(text.trim().toLowerCase())) : options
+		loadOptions ? items : filterEntries<Option, OptionGroup>(options, dirty ? (o) => o.label.toLowerCase().includes(text.trim().toLowerCase()) : () => true)
 	);
+	/** Every option in keyboard order, group headings left out. */
+	const shownFlat = $derived(flatten<Option, OptionGroup>(shown));
 
 	let timer: ReturnType<typeof setTimeout>;
 	let ctrl: AbortController | undefined;
@@ -110,7 +114,7 @@
 			const r = await loadOptions!(q, c.signal);
 			if (c.signal.aborted) return;
 			items = r;
-			for (const o of r) known.set(String(o.value), o);
+			for (const o of flatten<Option, OptionGroup>(r)) known.set(String(o.value), o);
 		} catch {
 			if (!c.signal.aborted) items = [];
 		} finally {
@@ -146,12 +150,12 @@
 		const was = e.defaultPrevented;
 		onkeydown?.(e);
 		if (!was && e.defaultPrevented) return;
-		const n = shown.length;
+		const n = shownFlat.length;
 		if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) openList(); else active = (active + 1) % Math.max(n, 1); }
 		else if (e.key === 'ArrowUp') { e.preventDefault(); if (!open) openList(); else active = (active - 1 + n) % Math.max(n, 1); }
 		else if (e.key === 'Enter') {
 			if (pending) { e.preventDefault(); if (allowCustom) settle(); return; } // don't pick from the previous query's list
-			if (open && shown[active]) { e.preventDefault(); choose(shown[active]); }
+			if (open && shownFlat[active]) { e.preventDefault(); choose(shownFlat[active]); }
 			else if (allowCustom) settle();
 		} else if (e.key === 'Escape' && (open || dirty)) { consumeEscape(e); open = false; dirty = false; text = value ? labelOf(value) : ''; }
 	}
@@ -165,7 +169,7 @@
 				{...rest} class={inputClass} {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {placeholder} {disabled} autocomplete="off"
 				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`, detail && `${id}-detail`)}
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
-				aria-activedescendant={open && shown.length ? `${id}-list-opt-${active}` : undefined}
+				aria-activedescendant={open && shownFlat.length ? `${id}-list-opt-${active}` : undefined}
 				onclick={openList} oninput={onInput} onkeydown={onKey} onblur={settle}
 			/>
 			{#if value && !disabled}

@@ -26,6 +26,17 @@
 ]} />`;
 	const plans = [{ value: 'free', label: 'Free', description: 'For personal projects' }, { value: 'team', label: 'Team', description: 'Shared workspaces and roles' }];
 	let plan = $state<string | null | undefined>('free');
+	const grouped = `<Select label="Repository" bind:value options={[
+  { value: 'none', label: 'No repository' },                     // plain options mix freely with groups
+  { group: 'enzarb', options: [{ value: 'enzarb/web', label: 'web' }, { value: 'enzarb/api', label: 'api' }] },
+  { label: 'ruckc', options: [{ value: 'ruckc/truss', label: 'truss' }], disabled: false }  // \`label\` works as the group name too
+]} />`;
+	const repos = [
+		{ value: 'none', label: 'No repository' },
+		{ group: 'enzarb', options: [{ value: 'enzarb/web', label: 'web' }, { value: 'enzarb/api', label: 'api' }] },
+		{ label: 'ruckc', options: [{ value: 'ruckc/truss', label: 'truss' }, { value: 'ruckc/site', label: 'site' }] }
+	];
+	let repo = $state<string | null | undefined>('enzarb/api');
 </script>
 
 <h2>Recipe: reacting to a user choice</h2>
@@ -62,6 +73,17 @@
 <p>An option's <code>description</code> appears under its label in the list and is linked to the option with <code>aria-describedby</code>. Combobox does the same.</p>
 <div class="demo"><Select label="Plan" options={plans} bind:value={plan} searchable={false} /></div>
 <pre><code>{described}</code></pre>
+
+<h2>Recipe: grouped options</h2>
+<p>
+	An entry in <code>options</code> can be a group, <code>{'{ group: \'Name\', options: [...] }'}</code> (<code>label</code> works as the name too). Plain options and groups mix freely and keep their order.
+	A group renders as <code>role="group"</code> labelled by its heading (<code>aria-labelledby</code>); the heading is not an option, so it is never active or selectable and the
+	arrow keys, Home and End move across the options only. Typing in the filter hides any group left with no match. <code>disabled: true</code> on a group disables all its options.
+	<code>value</code>, the hidden form input and <code>onchange</code> carry the option's value, never the group. A grouped list is not virtualized, whatever <code>virtualizeAbove</code> says.
+	Combobox and MultiSelect take the same group shape.
+</p>
+<div class="demo"><Select label="Repository" options={repos} bind:value={repo} /><p>Value: <code>{repo}</code></p></div>
+<pre><code>{grouped}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }

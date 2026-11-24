@@ -729,6 +729,14 @@ describe('form() field spreads and issues on the server (#183)', () => {
 		assert.match(html, /aria-invalid="true"/);
 		assert.equal((html.match(/name="branch"/g) ?? []).length, 1);
 	});
+	test('grouped options (#253) render server-side and submit the option value through the hidden input', () => {
+		const grouped = [{ value: 'n', label: 'None' }, { group: 'Acme', options: opts }, { label: 'Other', options: [{ value: 'c', label: 'Gamma' }] }];
+		for (const [C, extra] of [[K.Select, { value: 'c' }], [K.Combobox, { value: 'c' }], [K.MultiSelect, { value: ['a', 'c'] }]]) {
+			const html = body(C, { options: grouped, label: 'G', name: 'f', ...extra });
+			hidden(html, 'f', Array.isArray(extra.value) ? 'a' : 'c');
+			assert.doesNotMatch(html, /\[object Object\]|undefined/);
+		}
+	});
 	test('CheckboxGroup and RadioGroup carry the name on every native input and show issues', () => {
 		const cg = body(K.CheckboxGroup, { options: opts, name: 'tags', value: ['a'], issues });
 		assert.equal((cg.match(/name="tags"/g) ?? []).length, 2);
