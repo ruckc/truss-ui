@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import { formatTime } from '../media.js';
@@ -142,7 +143,7 @@
 <div bind:this={root} class="mp {klass}" data-kind={kind} data-custom={custom} data-fullscreen={fs} role="group" aria-label={label} {...rest}>
 	<!-- the surface toggles play for pointer users; the play button is the keyboard route -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<div class="surface" style:aspect-ratio={video ? ratio : undefined} onclick={custom && video ? toggle : undefined}>
+	<div class="surface" {@attach cssvars(() => ({ 'aspect-ratio': video ? ratio : undefined }))} onclick={custom && video ? toggle : undefined}>
 		<svelte:element
 			this={kind} bind:this={media} class="el" aria-label={label}
 			src={typeof src === 'string' ? src : undefined} poster={video ? poster : undefined}
@@ -160,13 +161,13 @@
 			<span class="time" aria-hidden="true">{formatTime(current)}</span>
 			<input
 				class="range seek" type="range" aria-label="Seek" min="0" max={duration} step="1" value={current} disabled={!duration}
-				aria-valuetext="{formatTime(current)} of {formatTime(duration)}" style:--_p={pct(current, duration)} oninput={seek}
+				aria-valuetext="{formatTime(current)} of {formatTime(duration)}" {@attach cssvars(() => ({ '--_p': pct(current, duration) }))} oninput={seek}
 			/>
 			<span class="time" aria-hidden="true">{formatTime(duration)}</span>
 			<Button variant="minimal" intent="neutral" size="sm" icon={level === 0 ? 'volume-off' : 'volume'} aria-label={silent ? 'Unmute' : 'Mute'} onclick={mute} />
 			<input
 				class="range vol" type="range" aria-label="Volume" min="0" max="1" step="0.05" value={level}
-				aria-valuetext="{Math.round(level * 100)}%" style:--_p={pct(level, 1)} oninput={setVolume}
+				aria-valuetext="{Math.round(level * 100)}%" {@attach cssvars(() => ({ '--_p': pct(level, 1) }))} oninput={setVolume}
 			/>
 			{#if tracks.length === 1}
 				<Button variant="minimal" intent="neutral" size="sm" icon="captions" aria-label="Captions" pressed={showing === 0} onclick={() => showTrack(showing === 0 ? -1 : 0)} />

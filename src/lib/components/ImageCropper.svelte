@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import { untrack } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -188,7 +189,7 @@
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
 			<div
 				class="box" role="group" tabindex="0" aria-label={label} aria-roledescription="crop box" aria-describedby="{uid}-hint"
-				style:left={pct(value.x, natural.w)} style:top={pct(value.y, natural.h)} style:width={pct(value.width, natural.w)} style:height={pct(value.height, natural.h)}
+			 {@attach cssvars(() => ({ 'left': (value && natural ? pct(value.x, natural.w) : undefined) }))} {@attach cssvars(() => ({ 'top': (value && natural ? pct(value.y, natural.h) : undefined) }))} {@attach cssvars(() => ({ 'width': (value && natural ? pct(value.width, natural.w) : undefined) }))} {@attach cssvars(() => ({ 'height': (value && natural ? pct(value.height, natural.h) : undefined) }))}
 				onpointerdown={down} onkeydown={key}
 			>
 				{#each handles as h (h)}<span class="h" data-h={h} aria-hidden="true"></span>{/each}

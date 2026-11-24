@@ -47,14 +47,15 @@
 <div {...fieldAttrs} class={['tr-field', klass, fieldAttrs?.class]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-control" data-invalid={invalid} data-disabled={rest.disabled}>
-		<textarea {...monoAttrs} {...rest} {id} rows={minR} class:mono bind:this={el} bind:value aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], (err || hint) && msgId)} style:resize={autosize ? 'none' : 'vertical'}></textarea>
+		<textarea {...monoAttrs} {...rest} {id} rows={minR} class:mono bind:this={el} bind:value aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], (err || hint) && msgId)} data-autosize={autosize || undefined}></textarea>
 	</div>
 	{#if err || hint}<div class="tr-hint" id={msgId} data-error={!!err}>{err ?? hint}</div>{/if}
 </div>
 
 <style>
 	.tr-control { align-items: flex-start; padding: 6px 10px; }
-	textarea { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); line-height: 1.4; }
+	textarea { resize: vertical; flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); line-height: 1.4; }
+	textarea[data-autosize] { resize: none; }
 	textarea.mono { font-family: var(--tr-font-mono); font-size: max(var(--tr-text-sm), var(--tr-text-input-min)); tab-size: 2; }
 	textarea::placeholder { color: var(--tr-placeholder); }
 </style>

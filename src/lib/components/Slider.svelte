@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import NumberInput from './NumberInput.svelte';
 	import { startDrag } from '../drag.js';
 	import Switch from './Switch.svelte';
@@ -127,12 +128,12 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="track" bind:this={track} onpointerdown={down} onmousedown={(e) => !inert && e.preventDefault()}>
 		<div class="rail"></div>
-		<div class="fill" style:left={percent(from)} style:width="{to - from}%"></div>
-		{#each ticks as t}<span class="tick" style:left={percent(pct(t))}></span>{/each}
+		<div class="fill" {@attach cssvars(() => ({ 'left': percent(from) }))} {@attach cssvars(() => ({ 'width': `${to - from}%` }))}></div>
+		{#each ticks as t}<span class="tick" {@attach cssvars(() => ({ 'left': percent(pct(t)) }))}></span>{/each}
 		{#each vals as v, i}
 			<div
 				class="thumb" role="slider" tabindex={inert ? -1 : 0} bind:this={thumbs[i]}
-				style:left={percent(pct(v))} data-active={dragging && active === i}
+			 {@attach cssvars(() => ({ 'left': percent(pct(v)) }))} data-active={dragging && active === i}
 				aria-valuemin={isRange ? (i === 0 ? min : vals[0]) : min} aria-valuemax={isRange ? (i === 0 ? vals[1] : max) : max}
 				aria-valuenow={v} aria-valuetext={off ? offLabel : format(v)} aria-disabled={inert}
 				aria-label={isRange ? `${label ?? ariaLabel ?? 'Range'} ${i === 0 ? 'minimum' : 'maximum'}` : (label ? undefined : ariaLabel)}

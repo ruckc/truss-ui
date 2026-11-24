@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { csstext } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
@@ -39,7 +42,8 @@
 	}
 </script>
 
-<button {...rest} type="button" class="chip {klass}" aria-pressed={pressed} data-intent={intent} data-size={size} data-color={chipHex(color) ? '' : undefined} style={chipStyle(color, rest.style)} {disabled} onclick={toggle}>
+{#if chipHex(color)}<SsrStyle {uid} rules={{ '': chipStyle(color, rest.style) ?? '' }} />{/if}
+<button {...rest} type="button" class="chip {klass}" aria-pressed={pressed} data-intent={intent} data-size={size} data-color={chipHex(color) ? '' : undefined} data-sv={uid} {@attach csstext(() => chipStyle(color, rest.style))} {disabled} onclick={toggle}>
 	{#if check && pressed}<Icon name="tick" />{:else if icon}<Icon name={icon} />{/if}
 	{#if children}<span class="t">{@render children()}</span>{/if}
 </button>

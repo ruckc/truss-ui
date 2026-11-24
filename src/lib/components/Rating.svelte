@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import { clampRating, ratingFromFraction, ratingKey, ratingText, starFill } from '../rating.js';
 
 	/**
@@ -97,7 +98,7 @@
 	{#each { length: max } as _, i (i)}
 		<span class="star" aria-hidden="true">
 			<svg viewBox="0 0 16 16" class="bg"><path d="M8 1.6l1.9 4.6 5 .4-3.8 3.3 1.2 4.8L8 11.9 3.7 14.7l1.2-4.8L1.1 6.6l5-.4z" /></svg>
-			<span class="fg" style:width="{starFill(shown, i) * 100}%">
+			<span class="fg" {@attach cssvars(() => ({ 'width': `${starFill(shown, i) * 100}%` }))}>
 				<svg viewBox="0 0 16 16"><path d="M8 1.6l1.9 4.6 5 .4-3.8 3.3 1.2 4.8L8 11.9 3.7 14.7l1.2-4.8L1.1 6.6l5-.4z" /></svg>
 			</span>
 		</span>

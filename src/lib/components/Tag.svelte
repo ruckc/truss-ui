@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { csstext } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
@@ -41,7 +44,8 @@
 	} = $props();
 </script>
 
-<span {...rest} class="tag {klass}" data-intent={intent} data-variant={variant} data-size={size} data-color={chipHex(color) ? '' : undefined} style={chipStyle(color, rest.style)}>
+{#if chipHex(color)}<SsrStyle {uid} rules={{ '': chipStyle(color, rest.style) ?? '' }} />{/if}
+<span {...rest} class="tag {klass}" data-intent={intent} data-variant={variant} data-size={size} data-color={chipHex(color) ? '' : undefined} data-sv={uid} {@attach csstext(() => chipStyle(color, rest.style))}>
 	{#snippet inner()}{#if iconSnippet}<Icon name={iconSnippet} />{:else if icon}<Icon name={icon} />{/if}<span class="t">{@render children()}</span>{/snippet}
 	{#if onclick}<button type="button" class="main" {onclick}>{@render inner()}</button>{:else}{@render inner()}{/if}
 	{#if onremove}

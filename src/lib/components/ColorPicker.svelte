@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import { untrack } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Button from './Button.svelte';
@@ -103,7 +104,7 @@
 	<div class="tr-anchor">
 		<div class="tr-control" data-invalid={!!error || bad} data-disabled={disabled}>
 			<button type="button" class="sw" {disabled} aria-label={label ? `Open ${label} color picker` : 'Open color picker'} aria-haspopup="dialog" aria-expanded={open} onclick={() => (open = !open)}>
-				<span class="chk"></span><span class="col" style:background={value}></span>
+				<span class="chk"></span><span class="col" {@attach cssvars(() => ({ 'background': value }))}></span>
 			</button>
 			<input class="tr-bare mono" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} spellcheck="false" autocomplete="off" maxlength="9"
 				aria-invalid={bad || undefined} onblur={commitText} onkeydown={(e) => e.key === 'Enter' && commitText()} />
@@ -113,29 +114,29 @@
 				<div
 					class="sv" bind:this={sv} role="slider" tabindex="0" aria-label="Saturation and brightness"
 					aria-valuetext={svText} aria-valuenow={Math.round(hsv.s * 100)}
-					style:background-color={hueColor} onpointerdown={(e) => drag(sv, e, (x, y) => commit({ ...hsv, s: x, v: 1 - y }))} onkeydown={svKey}
+				 {@attach cssvars(() => ({ 'background-color': hueColor }))} onpointerdown={(e) => drag(sv, e, (x, y) => commit({ ...hsv, s: x, v: 1 - y }))} onkeydown={svKey}
 				>
-					<span class="thumb" style:left="{hsv.s * 100}%" style:top="{(1 - hsv.v) * 100}%" style:background={solid}></span>
+					<span class="thumb" {@attach cssvars(() => ({ 'left': `${hsv.s * 100}%` }))} {@attach cssvars(() => ({ 'top': `${(1 - hsv.v) * 100}%` }))} {@attach cssvars(() => ({ 'background': solid }))}></span>
 				</div>
 				<div
 					class="rail hue" bind:this={hueEl} role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="360" aria-valuenow={Math.round(hsv.h)}
 					onpointerdown={(e) => drag(hueEl, e, (x) => commit({ ...hsv, h: x * 360 }))} onkeydown={(e) => railKey(e, hsv.h, 360, 1, (h) => commit({ ...hsv, h }))}
-				><span class="thumb" style:left="{(hsv.h / 360) * 100}%" style:background={hueColor}></span></div>
+				><span class="thumb" {@attach cssvars(() => ({ 'left': `${(hsv.h / 360) * 100}%` }))} {@attach cssvars(() => ({ 'background': hueColor }))}></span></div>
 				{#if alpha}
 					<div
 						class="rail alpha" bind:this={alphaEl} role="slider" tabindex="0" aria-label="Opacity" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(a * 100)}
-						style:--c={solid} onpointerdown={(e) => drag(alphaEl, e, (x) => commit(hsv, Math.round(x * 100) / 100))} onkeydown={(e) => railKey(e, a, 1, 0.01, (n) => commit(hsv, n))}
-					><span class="thumb" style:left="{a * 100}%" style:background={solid}></span></div>
+					 {@attach cssvars(() => ({ '--c': solid }))} onpointerdown={(e) => drag(alphaEl, e, (x) => commit(hsv, Math.round(x * 100) / 100))} onkeydown={(e) => railKey(e, a, 1, 0.01, (n) => commit(hsv, n))}
+					><span class="thumb" {@attach cssvars(() => ({ 'left': `${a * 100}%` }))} {@attach cssvars(() => ({ 'background': solid }))}></span></div>
 				{/if}
 				<div class="row">
-					<div class="prev"><span class="chk"></span><span class="col" style:background={value}></span></div>
+					<div class="prev"><span class="chk"></span><span class="col" {@attach cssvars(() => ({ 'background': value }))}></span></div>
 					<div class="rgb">{rgbText}</div>
 					{#if hasDropper}<Button size="sm" variant="minimal" intent="neutral" icon="dropper" aria-label="Pick color from screen" onclick={pipette} />{/if}
 				</div>
 				{#if swatches.length}
 					<div class="swatches" role="group" aria-label="Swatches">
 						{#each swatches as s}
-							<button type="button" class="s" style:background={s} aria-label={s} aria-pressed={value?.toLowerCase().slice(0, 7) === s.toLowerCase()} onclick={() => { const p = parseHex(s)!; const n = rgbToHsv(p); commit({ h: n.s === 0 || n.v === 0 ? hsv.h : n.h, s: n.s, v: n.v }); }}></button>
+							<button type="button" class="s" {@attach cssvars(() => ({ 'background': s }))} aria-label={s} aria-pressed={value?.toLowerCase().slice(0, 7) === s.toLowerCase()} onclick={() => { const p = parseHex(s)!; const n = rgbToHsv(p); commit({ h: n.s === 0 || n.v === 0 ? hsv.h : n.h, s: n.s, v: n.v }); }}></button>
 						{/each}
 					</div>
 				{/if}
