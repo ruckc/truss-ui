@@ -39,7 +39,7 @@
 	and work with <code>intent</code>, <code>variant</code>, <code>color</code> and both themes. Give the tag an <code>icon</code> (or <code>iconSnippet</code>) for a leading icon, an <code>href</code> to make the label a link, or an <code>onclick</code> to make it a button: the
 	actions sit beside that link or button, never inside it, so no interactive element is nested in another. A long label ends in an ellipsis inside a constrained container; put the tags in a <code>Cluster</code> to wrap them.
 </p>
-<div class="demo">
+<div class="demo" id="repos">
 	<Cluster gap={2}>
 		{#each repos as r, i (r.name)}
 			<Tag icon="dataset" href="#repos" intent={r.main ? 'primary' : 'neutral'} actions={[{ icon: 'star', label: 'Direct push to main', pressed: r.main, onselect: () => (r.main = !r.main) }]} removeLabel="Remove" onremove={() => repos.splice(i, 1)}>{r.name}</Tag>
