@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 	import type { IconSource } from '../types.js';
@@ -67,7 +68,7 @@
 
 {#snippet inner()}
 	{#if media}<div class="media">{@render media()}</div>
-	{:else if mediaPlaceholder}<div class="media ph" data-placeholder style:aspect-ratio={mediaAspect}><Icon name={mediaPlaceholder === true ? 'image' : mediaPlaceholder} size={24} /></div>{/if}
+	{:else if mediaPlaceholder}<div class="media ph" data-placeholder {@attach cssvars(() => ({ 'aspect-ratio': mediaAspect }))}><Icon name={mediaPlaceholder === true ? 'image' : mediaPlaceholder} size={24} /></div>{/if}
 	{#if header}<div class="hd">{@render header()}</div>{/if}
 	{#if children}<div class="bd" data-padding={padding}>{@render children()}</div>{/if}
 {/snippet}

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
+	import SsrStyle from './SsrStyle.svelte';
+	import { cssvars } from '../cssvars.js';
 	import type { IconSource } from '../types.js';
 
 	type Item = { id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource };
@@ -18,10 +20,12 @@
 		 */
 		timeWidth?: string | number;
 	} = $props();
+	const uid = $props.id();
 	const col = $derived(timeWidth === 'auto' ? 'fit-content(50%)' : typeof timeWidth === 'number' ? `${timeWidth}px` : timeWidth);
 </script>
 
-<ol class="tl" aria-label="Timeline" style:--tl-time={col}>
+<SsrStyle {uid} rules={{ '': { '--tl-time': col } }} />
+<ol class="tl" aria-label="Timeline" data-sv={uid} {@attach cssvars(() => ({ '--tl-time': col }))}>
 	{#each items as it (it.id)}
 		<li data-kind={it.kind ?? 'neutral'}>
 			<time class="when">{it.time}</time>

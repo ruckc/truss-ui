@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
-	import { kindColor, kindIcons, kindOfType, type DataKind } from '../datatypes.js';
+	import { kindIcons, kindOfType, type DataKind } from '../datatypes.js';
 
 	let {
 		kind,
@@ -29,10 +29,11 @@
 	const shown = $derived(typeof label === 'string' ? label : label ? name : undefined);
 </script>
 
-<span {...rest} class="tr-type-glyph {klass}" data-kind={k} style:color={kindColor(k)} role={shown === undefined ? 'img' : undefined} aria-label={shown === undefined ? name : undefined}>
+<span {...rest} class="tr-type-glyph {klass}" data-kind={k} role={shown === undefined ? 'img' : undefined} aria-label={shown === undefined ? name : undefined}>
 	<Icon name={kindIcons[k]} {size} />{#if shown !== undefined}<span class="text">{shown}</span>{/if}
 </span>
 
 <style>
+	.tr-type-glyph[data-kind='string'] { color: var(--tr-type-string); } .tr-type-glyph[data-kind='number'] { color: var(--tr-type-number); } .tr-type-glyph[data-kind='boolean'] { color: var(--tr-type-boolean); } .tr-type-glyph[data-kind='datetime'] { color: var(--tr-type-datetime); } .tr-type-glyph[data-kind='geo'] { color: var(--tr-type-geo); } .tr-type-glyph[data-kind='json'] { color: var(--tr-type-json); } .tr-type-glyph[data-kind='ref'] { color: var(--tr-type-ref); } .tr-type-glyph[data-kind='vector'] { color: var(--tr-type-vector); } .tr-type-glyph[data-kind='sensitive'] { color: var(--tr-type-sensitive); }
 	.tr-type-glyph { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; font-size: var(--tr-text-sm); font-weight: 600; white-space: nowrap; }
 </style>

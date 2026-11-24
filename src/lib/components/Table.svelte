@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { csstext } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLTableAttributes } from 'svelte/elements';
 
@@ -70,15 +74,16 @@
 	);
 </script>
 
+<SsrStyle {uid} rules={{ '': style }} />
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class={["wrap", klass]} role="region" aria-label={caption} tabindex="0" {style} data-sticky={stickyHeader} data-sticky-col={stickyFirstColumn} data-scrolled={stickyFirstColumn && scrolled} onscroll={(e) => (scrolled = e.currentTarget.scrollLeft !== 0)}>
+<div class={["wrap", klass]} role="region" aria-label={caption} tabindex="0" data-sv={uid} {@attach csstext(() => style)} data-sticky={stickyHeader} data-sticky-col={stickyFirstColumn} data-scrolled={stickyFirstColumn && scrolled} onscroll={(e) => (scrolled = e.currentTarget.scrollLeft !== 0)}>
 	<table {...rest} data-dense={dense} data-striped={striped} data-hover={hover} data-borders={borders}>
 		{#if caption}<caption>{caption}</caption>{/if}
 		{#if cols.length}
 			<thead>
 				<tr>
 					{#each cols as c, i (i)}
-						<th scope="col" data-align={c.align} style:width={c.width}>{#if head}{@render head(c, i)}{:else if typeof c.header === 'string'}{c.header}{:else}{@render c.header(i)}{/if}</th>
+						<th scope="col" data-align={c.align} {@attach cssvars(() => ({ 'width': c.width }))}>{#if head}{@render head(c, i)}{:else if typeof c.header === 'string'}{c.header}{:else}{@render c.header(i)}{/if}</th>
 					{/each}
 				</tr>
 			</thead>

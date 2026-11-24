@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { startDrag } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
+	import { cssvars, csstext } from './cssvars.js';
 	import { watchFill } from './fill.js';
 	import ColorScale from './ColorScale.svelte';
 	import Tooltip from './Tooltip.svelte';
@@ -424,8 +425,8 @@
 			onpointerleave={() => (hover = null)} onblur={() => (hover = null)} onkeydown={key}
 			ondblclick={(e) => { const r = box!.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); }}
 		>
-			<canvas bind:this={canvas} style:height="{H}px" aria-hidden="true" data-mode={mode || undefined}></canvas>
-			{#if hover}<div class="ring" style="left: {hover.rx}px; top: {hover.ry}px; width: {hover.rw}px; height: {hover.rh}px"></div>{/if}
+			<canvas bind:this={canvas} {@attach cssvars(() => ({ height: `${H}px` }))} aria-hidden="true" data-mode={mode || undefined}></canvas>
+			{#if hover}<div class="ring" {@attach csstext(() => `left: ${hover!.rx}px; top: ${hover!.ry}px; width: ${hover!.rw}px; height: ${hover!.rh}px`)}></div>{/if}
 		</div>
 		<button type="button" class="reset" disabled={zoom === null} onclick={reset}>Reset view</button>
 		<div class="sr" role="status" aria-live="polite">{readout}</div>

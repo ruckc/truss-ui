@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { cssvars } from '../cssvars.js';
 	import { onMount, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { columnCount, placeMasonry } from '../masonry.js';
@@ -85,19 +86,19 @@
 	bind:this={root}
 	class={['masonry', klass]}
 	data-mode={mode}
-	style:--g="var(--tr-space-{gap})"
-	style:--cols={mode === 'grid' ? cols : undefined}
-	style:--cc={columns}
-	style:--mw={columns ? undefined : `${minColumnWidth}px`}
+ {@attach cssvars(() => ({ '--g': `var(--tr-space-${gap})` }))}
+ {@attach cssvars(() => ({ '--cols': mode === 'grid' ? cols : undefined }))}
+ {@attach cssvars(() => ({ '--cc': columns }))}
+ {@attach cssvars(() => ({ '--mw': columns ? undefined : `${minColumnWidth}px` }))}
 >
 	{#each items as it, i (itemKey ? itemKey(it, i) : i)}
 		{@const p = placed[i]}
 		<li
 			class="m-item"
 			data-index={i}
-			style:--c={mode === 'grid' ? p.column + 1 : undefined}
-			style:--r={mode === 'grid' ? p.top + 1 : undefined}
-			style:--s={mode === 'grid' ? Math.max(1, p.height) : undefined}
+		 {@attach cssvars(() => ({ '--c': mode === 'grid' ? p.column + 1 : undefined }))}
+		 {@attach cssvars(() => ({ '--r': mode === 'grid' ? p.top + 1 : undefined }))}
+		 {@attach cssvars(() => ({ '--s': mode === 'grid' ? Math.max(1, p.height) : undefined }))}
 			use:measure
 		>
 			{@render item(it, i)}

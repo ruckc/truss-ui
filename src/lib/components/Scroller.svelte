@@ -1,4 +1,6 @@
 <script lang="ts">
+	import SsrStyle from './SsrStyle.svelte';
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -12,6 +14,7 @@
 	 * and the first paint show a plain, unfocusable region. Images inside the strip fill their item and
 	 * take rounded corners from the radius tokens. With reduced motion, scrolling is instant.
 	 */
+	const uid = $props.id();
 	let {
 		label,
 		itemWidth,
@@ -86,7 +89,8 @@
 		data-fade-end={fade && overflows && !atEnd}
 		onscroll={measure}
 	>
-		<div bind:this={track} class="track" data-fixed={itemWidth ? '' : undefined} style="--_gap: var(--tr-space-{gap}); {itemWidth ? `--_item: ${itemWidth};` : ''}">{@render children?.()}</div>
+		<SsrStyle {uid} rules={{ '': { '--_item': itemWidth } }} />
+		<div bind:this={track} class="track" data-fixed={itemWidth ? '' : undefined} data-gap={gap} data-sv={uid} {@attach cssvars(() => ({ '--_item': itemWidth }))}>{@render children?.()}</div>
 	</div>
 	{#if controls && overflows}
 		<div class="btn prev"><Button variant="tonal" size="sm" icon="chevron-left" aria-label={prevLabel} disabled={atStart} onclick={() => page(-1)} /></div>
@@ -95,6 +99,18 @@
 </div>
 
 <style>
+	.track[data-gap='1'] { --_gap: var(--tr-space-1); }
+	.track[data-gap='2'] { --_gap: var(--tr-space-2); }
+	.track[data-gap='3'] { --_gap: var(--tr-space-3); }
+	.track[data-gap='4'] { --_gap: var(--tr-space-4); }
+	.track[data-gap='5'] { --_gap: var(--tr-space-5); }
+	.track[data-gap='6'] { --_gap: var(--tr-space-6); }
+	.track[data-gap='7'] { --_gap: var(--tr-space-7); }
+	.track[data-gap='8'] { --_gap: var(--tr-space-8); }
+	.track[data-gap='9'] { --_gap: var(--tr-space-9); }
+	.track[data-gap='10'] { --_gap: var(--tr-space-10); }
+	.track[data-gap='11'] { --_gap: var(--tr-space-11); }
+	.track[data-gap='12'] { --_gap: var(--tr-space-12); }
 	.sc { position: relative; min-width: 0; }
 	.vp {
 		overflow-x: auto;

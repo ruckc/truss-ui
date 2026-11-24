@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
@@ -39,7 +40,7 @@
 		<div class="meta"><span id="{id}-l">{label}</span>{#if showValue && pct != null}<span class="num">{pctLabel(pct)}</span>{/if}</div>
 	{/if}
 	<div class="bar" role={barRole} aria-labelledby={label ? `${id}-l` : undefined} aria-label={label ? undefined : barRole === 'meter' ? 'Meter' : 'Progress'} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-valuetext={valueText} aria-busy={pct == null ? 'true' : undefined}>
-		<div class="fill" data-indeterminate={pct == null} style:width={pct == null ? undefined : `${pct}%`}></div>
+		<div class="fill" data-indeterminate={pct == null} {@attach cssvars(() => ({ 'width': pct == null ? undefined : `${pct}%` }))}></div>
 	</div>
 </div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import { tick } from 'svelte';
 	import SplitPane from './SplitPane.svelte';
 	import SegmentedControl from './SegmentedControl.svelte';
@@ -332,7 +333,7 @@
 	const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 </script>
 
-<div {...rest} class="gantt {klass}" data-zoom={zoom} data-readonly={readonly || undefined} style:height={cssH} style:--tr-gantt-row-h="{rowHeight}px" style:--tr-gantt-head="{HEAD}px">
+<div {...rest} class="gantt {klass}" data-zoom={zoom} data-readonly={readonly || undefined} {@attach cssvars(() => ({ 'height': cssH }))} {@attach cssvars(() => ({ '--tr-gantt-row-h': `${rowHeight}px` }))} {@attach cssvars(() => ({ '--tr-gantt-head': `${HEAD}px` }))}>
 	{#if toolbar}
 		<div class="tools">
 			<SegmentedControl size="sm" label="Zoom" options={zoomOptions} value={zoom} onchange={(v) => (zoom = v as GanttZoom)} />
@@ -343,13 +344,13 @@
 		<SplitPane bind:size minFirst={160} minSecond={200} label="Resize task table">
 			{#snippet first()}
 				<div class="tbl" use:table>
-					<div class="grid" role="treegrid" aria-label={label} aria-rowcount={rows.length + 1} aria-colcount={cols.length} style:--cols={template} style:min-width={px(tableMin)}>
+					<div class="grid" role="treegrid" aria-label={label} aria-rowcount={rows.length + 1} aria-colcount={cols.length} {@attach cssvars(() => ({ '--cols': template }))} {@attach cssvars(() => ({ 'min-width': px(tableMin) }))}>
 						<div role="rowgroup" class="thead">
 							<div role="row" aria-rowindex="1" class="hrow">
 								{#each cols as c (c.key)}<div role="columnheader" class="hc">{c.label}</div>{/each}
 							</div>
 						</div>
-						<div role="rowgroup" class="tbody" style:padding-top={virtual ? px(w0 * rowHeight) : undefined} style:padding-bottom={px((virtual ? (rows.length - w1) * rowHeight : 0) + sbH)}>
+						<div role="rowgroup" class="tbody" {@attach cssvars(() => ({ 'padding-top': virtual ? px(w0 * rowHeight) : undefined }))} {@attach cssvars(() => ({ 'padding-bottom': px((virtual ? (rows.length - w1) * rowHeight : 0) + sbH) }))}>
 							{#each win as r (r.id)}
 								<!-- svelte-ignore a11y_click_events_have_key_events -->
 								<div
@@ -359,7 +360,7 @@
 								>
 									{#each cols as c (c.key)}
 										{#if c.key === 'name'}
-											<div role="gridcell" class="cell name" style:padding-inline-start="{r.depth * 16 + 8}px">
+											<div role="gridcell" class="cell name" {@attach cssvars(() => ({ 'padding-inline-start': `${r.depth * 16 + 8}px` }))}>
 												{#if r.summary}
 													<button type="button" class="tog" tabindex="-1" aria-label="{r.expanded ? 'Collapse' : 'Expand'} {r.task.name}" onclick={(e) => { e.stopPropagation(); toggle(r.id); }}>
 														<Icon name={r.expanded ? 'chevron-down' : 'chevron-right'} />
@@ -379,16 +380,16 @@
 			{/snippet}
 			{#snippet second()}
 				<div class="tl" use:timeline>
-					<div class="canvas" style:width={px(width)}>
+					<div class="canvas" {@attach cssvars(() => ({ 'width': px(width) }))}>
 						<div class="head" aria-hidden="true">
 							<div class="tier">
-								{#each header.top as s (s.start)}<div class="seg" style:left={px(x(s.start))} style:width={px((s.end - s.start) * dayPx)}><span>{s.label}</span></div>{/each}
+								{#each header.top as s (s.start)}<div class="seg" {@attach cssvars(() => ({ 'left': px(x(s.start)) }))} {@attach cssvars(() => ({ 'width': px((s.end - s.start) * dayPx) }))}><span>{s.label}</span></div>{/each}
 							</div>
 							<div class="tier">
-								{#each header.bottom as s (s.start)}<div class="seg" style:left={px(x(s.start))} style:width={px((s.end - s.start) * dayPx)}><span>{s.label}</span></div>{/each}
+								{#each header.bottom as s (s.start)}<div class="seg" {@attach cssvars(() => ({ 'left': px(x(s.start)) }))} {@attach cssvars(() => ({ 'width': px((s.end - s.start) * dayPx) }))}><span>{s.label}</span></div>{/each}
 							</div>
 						</div>
-						<div class="body" aria-hidden="true" style:height={px(bodyH)} data-testid="gantt-body">
+						<div class="body" aria-hidden="true" {@attach cssvars(() => ({ 'height': px(bodyH) }))} data-testid="gantt-body">
 							<svg class="bg" width={width} height={bodyH}>
 								{#each weekends as w (w.start)}<rect class="wk" x={x(w.start)} y="0" width={(w.end - w.start) * dayPx} height={bodyH}></rect>{/each}
 								{#each header.bottom as s (s.start)}<line class="gl" x1={x(s.start)} x2={x(s.start)} y1="0" y2={bodyH}></line>{/each}
@@ -398,34 +399,34 @@
 							</svg>
 							{#each win as r (r.id)}
 								<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-								<div class="lane" data-lane={r.id} data-selected={selected === r.id || undefined} style:top={px(r.index * rowHeight)} onclick={() => { selected = r.id; active = r.id; }}>
+								<div class="lane" data-lane={r.id} data-selected={selected === r.id || undefined} {@attach cssvars(() => ({ 'top': px(r.index * rowHeight) }))} onclick={() => { selected = r.id; active = r.id; }}>
 									{#if r.milestone}
 										<!-- svelte-ignore a11y_no_static_element_interactions -->
 										<div
-											class="ms" data-bar data-task={r.id} data-kind="milestone" data-start={fromDay(r.start)} style:left={px(x(r.start) + dayPx / 2)}
+											class="ms" data-bar data-task={r.id} data-kind="milestone" data-start={fromDay(r.start)} {@attach cssvars(() => ({ 'left': px(x(r.start) + dayPx / 2) }))}
 											onpointerdown={(e) => begin(e, r, 'move')}
 										></div>
-										<span class="lbl" style:left={px(x(r.start) + dayPx / 2 + 14)}>{r.task.name}</span>
+										<span class="lbl" {@attach cssvars(() => ({ 'left': px(x(r.start) + dayPx / 2 + 14) }))}>{r.task.name}</span>
 									{:else if r.summary}
-										<div class="sum" data-bar data-task={r.id} data-kind="summary" data-start={fromDay(r.start)} data-end={fromDay(r.end)} data-progress={r.progress} style:left={px(x(r.start))} style:width={px((r.end - r.start + 1) * dayPx)}>
-											<div class="fill" style:width="{r.progress}%"></div>
+										<div class="sum" data-bar data-task={r.id} data-kind="summary" data-start={fromDay(r.start)} data-end={fromDay(r.end)} data-progress={r.progress} {@attach cssvars(() => ({ 'left': px(x(r.start)) }))} {@attach cssvars(() => ({ 'width': px((r.end - r.start + 1) * dayPx) }))}>
+											<div class="fill" {@attach cssvars(() => ({ 'width': `${r.progress}%` }))}></div>
 										</div>
-										<span class="lbl" style:left={px(x(r.end + 1) + 6)}>{r.task.name}</span>
+										<span class="lbl" {@attach cssvars(() => ({ 'left': px(x(r.end + 1) + 6) }))}>{r.task.name}</span>
 									{:else}
 										<!-- svelte-ignore a11y_no_static_element_interactions -->
 										<div
 											class="bar" data-bar data-task={r.id} data-kind="task" data-start={fromDay(r.start)} data-end={fromDay(r.end)} data-progress={r.progress}
-											style:left={px(x(r.start))} style:width={px((r.end - r.start + 1) * dayPx)} onpointerdown={(e) => begin(e, r, 'move')}
+										 {@attach cssvars(() => ({ 'left': px(x(r.start)) }))} {@attach cssvars(() => ({ 'width': px((r.end - r.start + 1) * dayPx) }))} onpointerdown={(e) => begin(e, r, 'move')}
 										>
-											<div class="fill" style:width="{r.progress}%"></div>
+											<div class="fill" {@attach cssvars(() => ({ 'width': `${r.progress}%` }))}></div>
 											<!-- svelte-ignore a11y_no_static_element_interactions -->
 											<span class="hd hs" data-handle="start" onpointerdown={(e) => { e.stopPropagation(); begin(e, r, 'start'); }}></span>
 											<!-- svelte-ignore a11y_no_static_element_interactions -->
 											<span class="hd he" data-handle="end" onpointerdown={(e) => { e.stopPropagation(); begin(e, r, 'end'); }}></span>
 											<!-- svelte-ignore a11y_no_static_element_interactions -->
-											<span class="hd hp" data-handle="progress" style:left="{r.progress}%" onpointerdown={(e) => { e.stopPropagation(); begin(e, r, 'progress'); }}></span>
+											<span class="hd hp" data-handle="progress" {@attach cssvars(() => ({ 'left': `${r.progress}%` }))} onpointerdown={(e) => { e.stopPropagation(); begin(e, r, 'progress'); }}></span>
 										</div>
-										<span class="lbl" style:left={px(x(r.end + 1) + 6)}>{r.task.name}</span>
+										<span class="lbl" {@attach cssvars(() => ({ 'left': px(x(r.end + 1) + 6) }))}>{r.task.name}</span>
 									{/if}
 								</div>
 							{/each}

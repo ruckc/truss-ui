@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Lightbox from './Lightbox.svelte';
 
@@ -57,7 +58,7 @@
 	}
 </script>
 
-<ul class="g {klass}" aria-label={label} style:--_min={columns} style:--_ratio={ratio} {...rest}>
+<ul class="g {klass}" aria-label={label} {@attach cssvars(() => ({ '--_min': columns }))} {@attach cssvars(() => ({ '--_ratio': ratio }))} {...rest}>
 	{#each items as it, i (i)}
 		<li>
 			<button type="button" class="th" aria-haspopup="dialog" aria-label={it.alt || it.caption || `Image ${i + 1}`} onclick={(e) => show(i, e)}>

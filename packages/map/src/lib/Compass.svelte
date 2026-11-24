@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from './cssvars.js';
 	import type OLMap from 'ol/Map.js';
 	import { watchView, type ControlPosition, type HeadingStatus } from './util.js';
 
@@ -81,7 +82,7 @@
 
 <div class="cp" data-pos={position} data-heading={status} data-bearing={bearing}>
 	<button type="button" class="b" aria-label={`Compass: bearing ${bearing} degrees. Reset to north`} title="Reset to north" disabled={!map} onclick={reset}>
-		<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style:transform={`rotate(${rotation}rad)`}>
+		<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {@attach cssvars(() => ({ 'transform': `rotate(${rotation}rad)` }))}>
 			<polygon points="12,2 16,12 8,12" fill="var(--tr-danger)" />
 			<polygon points="12,22 16,12 8,12" fill="var(--tr-on-surface-variant)" />
 			<circle cx="12" cy="12" r="1.6" fill="var(--tr-surface)" />

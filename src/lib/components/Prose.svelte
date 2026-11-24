@@ -1,4 +1,6 @@
 <script lang="ts">
+	import SsrStyle from './SsrStyle.svelte';
+	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
@@ -13,6 +15,7 @@
 	 * the source markup if keyboard users need to scroll it. Tables scroll sideways with `display: block`, which
 	 * keeps their rows and cells in the accessibility tree.
 	 */
+	const uid = $props.id();
 	let {
 		as = 'div',
 		size = 'md',
@@ -40,7 +43,8 @@
 	} & Omit<HTMLAttributes<HTMLElement>, 'children'> = $props();
 </script>
 
-<svelte:element this={as} class="prose {klass}" data-size={size} data-wrap={wrap} style="{maxWidth ? `max-width: ${maxWidth}; ` : ''}{style}" {...rest}>{@render children?.()}</svelte:element>
+<SsrStyle {uid} rules={{ '': { 'max-width': maxWidth } }} />
+<svelte:element this={as} class="prose {klass}" data-size={size} data-wrap={wrap} data-sv={uid} {@attach cssvars(() => ({ 'max-width': maxWidth }))} style={style || undefined} {...rest}>{@render children?.()}</svelte:element>
 
 <style>
 	.prose { --_fs: var(--tr-text-md); min-width: 0; font-size: var(--_fs); line-height: 1.6; color: var(--tr-on-surface); overflow-wrap: break-word; }

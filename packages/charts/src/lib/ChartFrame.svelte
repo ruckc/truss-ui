@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { cssvars } from './cssvars.js';
 	import type { LegendItem } from './types.js';
 
 	let {
@@ -40,7 +41,7 @@
 			{#each items as it (it.name)}
 				<li>
 					<button type="button" aria-pressed={!it.hidden} onclick={() => ontoggle?.(it.name)}>
-						<span class="key" style:background={it.color}></span>{it.name}
+						<span class="key" {@attach cssvars(() => ({ background: it.color }))}></span>{it.name}
 					</button>
 				</li>
 			{/each}

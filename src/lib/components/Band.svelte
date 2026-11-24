@@ -18,11 +18,20 @@
 	let { background = 'surface', padding = 10, size = 'lg', as = 'section', class: klass = '', style = '', children, ...rest }: Props = $props();
 </script>
 
-<svelte:element this={as} class="tr-band {klass}" data-bg={background} style="--_pad: var(--tr-space-{padding}); {style}" {...rest}>
+<svelte:element this={as} class="tr-band {klass}" data-bg={background} data-pad={padding} style={style || undefined} {...rest}>
 	<Container {size}>{@render children?.()}</Container>
 </svelte:element>
 
 <style>
+	.tr-band[data-pad='4'] { --_pad: var(--tr-space-4); }
+	.tr-band[data-pad='5'] { --_pad: var(--tr-space-5); }
+	.tr-band[data-pad='6'] { --_pad: var(--tr-space-6); }
+	.tr-band[data-pad='7'] { --_pad: var(--tr-space-7); }
+	.tr-band[data-pad='8'] { --_pad: var(--tr-space-8); }
+	.tr-band[data-pad='9'] { --_pad: var(--tr-space-9); }
+	.tr-band[data-pad='10'] { --_pad: var(--tr-space-10); }
+	.tr-band[data-pad='11'] { --_pad: var(--tr-space-11); }
+	.tr-band[data-pad='12'] { --_pad: var(--tr-space-12); }
 	.tr-band { padding-block: var(--_pad); color: var(--tr-on-surface); }
 	.tr-band[data-bg='surface'] { background: var(--tr-surface); }
 	.tr-band[data-bg='container'] { background: var(--tr-surface-container); }

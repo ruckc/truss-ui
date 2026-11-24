@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from './cssvars.js';
 	import { gradientFrom, type ScaleKind } from './util.js';
 
 	let {
@@ -53,10 +54,10 @@
 	const ends = $derived(vertical ? [high, low] : [low, high]);
 </script>
 
-<figure class="cs" class:vertical role="img" aria-label={name} style:--size="{size}px">
+<figure class="cs" class:vertical role="img" aria-label={name} {@attach cssvars(() => ({ '--size': `${size}px` }))}>
 	{#if caption}<figcaption>{caption}</figcaption>{/if}
 	<div class="body">
-		<div class="bar" style:background={bg}></div>
+		<div class="bar" {@attach cssvars(() => ({ background: bg }))}></div>
 		<div class="ends" aria-hidden="true">
 			<span>{ends[0]}</span>
 			{#if mid}<span>{mid}</span>{/if}

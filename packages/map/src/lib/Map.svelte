@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from './cssvars.js';
 	import { onMount, type Snippet } from 'svelte';
 	import { Button } from '@ruckc/truss-ui';
 	import 'ol/ol.css';
@@ -640,7 +641,7 @@
 	$effect(() => { center; zoom; if (ready) sync?.view(); });
 </script>
 
-<div class="trm" style:height={typeof height === 'number' ? `${height}px` : height}>
+<div class="trm" {@attach cssvars(() => ({ 'height': typeof height === 'number' ? `${height}px` : height }))}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="map" bind:this={el} tabindex="0" role="application" aria-label="Map. Arrow keys pan, plus and minus zoom."></div>
 
@@ -684,7 +685,7 @@
 					<div class="lt">{lg.title}</div>
 					<div class="lsz">
 						{#each lg.steps as st (st.value)}
-							<span class="ls"><i style:width="{st.radius * 2}px" style:height="{st.radius * 2}px"></i>{st.label}</span>
+							<span class="ls"><i {@attach cssvars(() => ({ 'width': `${st.radius * 2}px` }))} {@attach cssvars(() => ({ 'height': `${st.radius * 2}px` }))}></i>{st.label}</span>
 						{/each}
 					</div>
 				{/if}
@@ -693,10 +694,10 @@
 				{#if lg}
 					<div class="lt">{lg.title}</div>
 					{#if lg.gradient}
-						<div class="lbar" style:background={lg.gradient} role="img" aria-label="{lg.title}: {lg.labels![0]} to {lg.labels![1]}"></div>
+						<div class="lbar" {@attach cssvars(() => ({ 'background': lg.gradient }))} role="img" aria-label="{lg.title}: {lg.labels![0]} to {lg.labels![1]}"></div>
 						<div class="lends"><span>{lg.labels![0]}</span><span>{lg.labels![1]}</span></div>
 					{:else}
-						<ul class="lcat">{#each lg.categories! as c (c.label)}<li><i style:background={c.color}></i>{c.label}</li>{/each}</ul>
+						<ul class="lcat">{#each lg.categories! as c (c.label)}<li><i {@attach cssvars(() => ({ 'background': c.color }))}></i>{c.label}</li>{/each}</ul>
 					{/if}
 				{/if}
 			{/each}

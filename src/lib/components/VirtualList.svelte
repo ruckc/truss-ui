@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { cssvars, csstext } from '../cssvars.js';
 	import { tick, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { prefixOffsets, scrollTopFor, renderedIndices, visibleRange, type ScrollAlign } from '../virtual.js';
@@ -166,8 +167,8 @@
 	class={['tr-vlist', klass]}
 	role={role === 'none' ? undefined : role}
 	data-variable={itemHeight == null || undefined}
-	style:height={css(height) ?? (maxHeight == null ? '20rem' : undefined)}
-	style:max-height={css(maxHeight)}
+ {@attach cssvars(() => ({ 'height': css(height) ?? (maxHeight == null ? '20rem' : undefined) }))}
+ {@attach cssvars(() => ({ 'max-height': css(maxHeight) }))}
 	onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}
 	{onfocusin}
 	{onfocusout}
@@ -175,7 +176,7 @@
 	onpointerdown={release}
 	onkeydown={release}
 >
-	<div class="spacer" role="presentation" style:height="{total}px">
+	<div class="spacer" role="presentation" {@attach cssvars(() => ({ 'height': `${total}px` }))}>
 		{#each rendered as i (keyOf(i))}
 			{@const item = items[i]}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -186,9 +187,7 @@
 				aria-posinset={rr === 'none' ? undefined : i + 1}
 				tabindex={rr === 'none' ? undefined : -1}
 				data-vindex={i}
-				style="{rowStyle?.(item, i) ?? ''}"
-				style:height={itemHeight != null ? `${itemHeight}px` : undefined}
-				style:transform="translateY({offsets[i]}px)"
+				{@attach csstext(() => `${rowStyle?.(item, i) ?? ''};${itemHeight != null ? `height:${itemHeight}px;` : ''}transform:translateY(${offsets[i]}px)`)}
 				use:measure
 			>
 				{@render row(item, i)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from '../cssvars.js';
 	let {
 		variant = 'text',
 		lines = 1,
@@ -31,36 +32,36 @@
 	const treeW = (r: number) => `${40 + ((r * 11) % 4) * 14}%`;
 </script>
 
-<span class="sk-root" role="status" aria-busy="true" style:width={preset && variant !== 'header' ? px(width) : undefined}>
+<span class="sk-root" role="status" aria-busy="true" {@attach cssvars(() => ({ 'width': preset && variant !== 'header' ? px(width) : undefined }))}>
 	<span class="vh">{label}</span>
 	<span class="sk-wrap" data-variant={preset ? variant : undefined} aria-hidden="true">
 		{#if variant === 'table'}
-			<span class="row head" style:grid-template-columns="repeat({nCols}, minmax(0, 1fr))">
-				{#each Array.from({ length: nCols }) as _, c}<span class="sk" data-variant="text" style:width="{45 + (c % 3) * 10}%"></span>{/each}
+			<span class="row head" {@attach cssvars(() => ({ 'grid-template-columns': `repeat(${nCols}, minmax(0, 1fr))` }))}>
+				{#each Array.from({ length: nCols }) as _, c}<span class="sk" data-variant="text" {@attach cssvars(() => ({ 'width': `${45 + (c % 3) * 10}%` }))}></span>{/each}
 			</span>
 			{#each Array.from({ length: nRows }) as _, r}
-				<span class="row" style:grid-template-columns="repeat({nCols}, minmax(0, 1fr))">
-					{#each Array.from({ length: nCols }) as _, c}<span class="sk" data-variant="text" style:width={barW(r, c)}></span>{/each}
+				<span class="row" {@attach cssvars(() => ({ 'grid-template-columns': `repeat(${nCols}, minmax(0, 1fr))` }))}>
+					{#each Array.from({ length: nCols }) as _, c}<span class="sk" data-variant="text" {@attach cssvars(() => ({ 'width': barW(r, c) }))}></span>{/each}
 				</span>
 			{/each}
 		{:else if variant === 'tree'}
 			{#each Array.from({ length: nRows }) as _, r}
-				<span class="trow" style:padding-left="{depths[r % depths.length] * 18}px">
+				<span class="trow" {@attach cssvars(() => ({ 'padding-left': `${depths[r % depths.length] * 18}px` }))}>
 					<span class="sk" data-variant="icon"></span>
-					<span class="sk" data-variant="text" style:width={treeW(r)}></span>
+					<span class="sk" data-variant="text" {@attach cssvars(() => ({ 'width': treeW(r) }))}></span>
 				</span>
 			{/each}
 		{:else if variant === 'card'}
-			<span class="sk" data-variant="rect" style:height={px(height)}></span>
+			<span class="sk" data-variant="rect" {@attach cssvars(() => ({ 'height': px(height) }))}></span>
 			<span class="card-body">
 				<span class="sk" data-variant="title"></span>
-				{#each Array.from({ length: nRows }) as _, i}<span class="sk" data-variant="text" style:width={i === nRows - 1 ? '60%' : undefined}></span>{/each}
+				{#each Array.from({ length: nRows }) as _, i}<span class="sk" data-variant="text" {@attach cssvars(() => ({ 'width': i === nRows - 1 ? '60%' : undefined }))}></span>{/each}
 			</span>
 		{:else if variant === 'header'}
 			<span class="hd">
 				<span class="hd-text">
-					<span class="sk" data-variant="title" style:width="40%"></span>
-					<span class="sk" data-variant="text" style:width="65%"></span>
+					<span class="sk" data-variant="title" {@attach cssvars(() => ({ 'width': `40%` }))}></span>
+					<span class="sk" data-variant="text" {@attach cssvars(() => ({ 'width': `65%` }))}></span>
 				</span>
 				<span class="hd-actions">
 					<span class="sk" data-variant="action"></span>
@@ -69,7 +70,7 @@
 			</span>
 		{:else}
 			{#each Array.from({ length: variant === 'text' ? lines : 1 }) as _, i}
-				<span class="sk" data-variant={variant} style:width={px(width) ?? (variant === 'text' && lines > 1 && i === lines - 1 ? '60%' : undefined)} style:height={px(height)}></span>
+				<span class="sk" data-variant={variant} {@attach cssvars(() => ({ 'width': px(width) ?? (variant === 'text' && lines > 1 && i === lines - 1 ? '60%' : undefined) }))} {@attach cssvars(() => ({ 'height': px(height) }))}></span>
 			{/each}
 		{/if}
 	</span>

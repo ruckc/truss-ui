@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
+	import { cssvars } from './cssvars.js';
 	import Tooltip from './Tooltip.svelte';
 	import { watchFill } from './fill.js';
 	import type { Series, Band, ReferenceLine, ChartSelection } from './types.js';
@@ -286,10 +287,10 @@
 			<Tooltip x={X(xs[hover])} y={height / 2} width={w}>
 				<div class="head">{fx(xs[hover])}</div>
 				{#each vis as s, si}
-					<div class="row"><span class="line-key" style:background={s.color}></span><b>{s.values[hover] == null ? '—' : yFormat(s.values[hover]!)}</b><span class="name">{tipName(s.name, hover, si)}</span></div>
+					<div class="row"><span class="line-key" {@attach cssvars(() => ({ background: s.color }))}></span><b>{s.values[hover] == null ? '—' : yFormat(s.values[hover]!)}</b><span class="name">{tipName(s.name, hover, si)}</span></div>
 				{/each}
 				{#if bandAt(hover)}
-					<div class="row"><span class="band-key" style:background={bandColor}></span><b>{rangeText(bandAt(hover)!)}</b><span class="name">{bandLabel}</span></div>
+					<div class="row"><span class="band-key" {@attach cssvars(() => ({ background: bandColor }))}></span><b>{rangeText(bandAt(hover)!)}</b><span class="name">{bandLabel}</span></div>
 				{/if}
 			</Tooltip>
 		{/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import Button from './Button.svelte';
+	import { cssvars } from '../cssvars.js';
 	import EmptyState from './EmptyState.svelte';
 	import GridLayout from './GridLayout.svelte';
 	import MenuButton from './MenuButton.svelte';
@@ -162,7 +163,7 @@
 	{#if shown.length === 0}
 		<EmptyState icon="grid" title="No widgets yet" description={editing ? 'Use Add widget to place one.' : 'Turn on Edit layout to add widgets.'} />
 	{:else}
-		<div class="grid" style:width={gridWidth}>
+		<div class="grid" {@attach cssvars(() => ({ width: gridWidth }))}>
 			<GridLayout
 				items={grid} {cols} {rowHeight} gap={slotMode ? gap : 0} {sizes} {minRows} guides={guideMode} editable={editing && !phone}
 				handle="[data-widget-handle]" label="{label} layout" itemLabel={(g) => `${titleOf(g.id)} widget`} onchange={gridChange}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from './cssvars.js';
 	import type OLMap from 'ol/Map.js';
 	import type { getPointResolution } from 'ol/proj.js';
 	import { watchView, scaleSegment, scaleTicks, scaleRatio, formatRatio, describeRatio, describeSegment, type ControlPosition, type ScaleSegment, type ScaleUnit } from './util.js';
@@ -54,12 +55,12 @@
 		{#each segments as s (s.unit)}
 			{#if variant === 'segmented'}
 				{@const t = scaleTicks(s)}
-				<div class="seg" style:width={`${s.width}px`}>
+				<div class="seg" {@attach cssvars(() => ({ 'width': `${s.width}px` }))}>
 					<div class="track">{#each { length: t.count } as _, i}<span class:dark={i % 2 === 0}></span>{/each}</div>
-					<div class="ticks">{#each t.ticks as k (k.pos)}<span style:left={`${k.pos * 100}%`}>{k.label}</span>{/each}</div>
+					<div class="ticks">{#each t.ticks as k (k.pos)}<span {@attach cssvars(() => ({ 'left': `${k.pos * 100}%` }))}>{k.label}</span>{/each}</div>
 				</div>
 			{:else}
-				<div class="bar" style:width={`${s.width}px`}>{s.label}</div>
+				<div class="bar" {@attach cssvars(() => ({ 'width': `${s.width}px` }))}>{s.label}</div>
 			{/if}
 		{/each}
 	</div>

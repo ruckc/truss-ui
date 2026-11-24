@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
+	import { cssvars, csstext } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { compact, moveItem, resizeItem, colsFor, sameLayout, bottom, nearestSize, cycleSize, type GridItem, type Size } from '../grid-layout';
 
 	let {
@@ -188,6 +190,7 @@
 		announcement = 'Move cancelled.';
 	}
 
+	const rootVars = () => ({ '--_cols': eff, '--_gap': gap == null ? 'var(--tr-gap)' : `${gap}px`, '--_rh': rowHeight == null ? 'calc(var(--tr-row-h) * 2)' : `${rowHeight}px`, height: `calc((var(--_rh) + var(--_gap)) * ${rows} - var(--_gap))` });
 	const cell = (it: GridItem) => `left: calc((100% + var(--_gap)) / ${eff} * ${it.x}); top: calc((var(--_rh) + var(--_gap)) * ${it.y}); width: calc((100% + var(--_gap)) / ${eff} * ${it.w} - var(--_gap)); height: calc((var(--_rh) + var(--_gap)) * ${it.h} - var(--_gap));`;
 	/** The dragged tile follows the pointer instead of snapping to its cell. */
 	function style(it: GridItem) {
@@ -200,10 +203,10 @@
 	const placeholder = $derived(drag?.moved ? find(shown, drag.id) : kb ? find(shown, kb.id) : null);
 </script>
 
+<SsrStyle {uid} rules={{ '': rootVars(), ...Object.fromEntries(shown.map((it, i) => [` > .tile:nth-child(${i + 2})`, cell(it)])) }} />
 <div
-	bind:this={root} class="gl" role="group" aria-label={label} aria-describedby="{uid}-hint"
+	bind:this={root} class="gl" data-sv={uid} {@attach cssvars(rootVars)} role="group" aria-label={label} aria-describedby="{uid}-hint"
 	data-editable={editable} data-dragging={!!drag || !!kb} data-guides={guides} data-cols={eff} data-animate={animate}
-	style="--_cols: {eff}; --_gap: {gap == null ? 'var(--tr-gap)' : `${gap}px`}; --_rh: {rowHeight == null ? 'calc(var(--tr-row-h) * 2)' : `${rowHeight}px`}; height: calc((var(--_rh) + var(--_gap)) * {rows} - var(--_gap));"
 >
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
 	{#each shown as item (item.id)}
@@ -215,7 +218,7 @@
 			tabindex={editable && !item.static ? 0 : undefined}
 			data-id={item.id} data-static={item.static || undefined} data-picked={picked || undefined} data-active={active || undefined}
 			data-x={item.x} data-y={item.y} data-w={item.w} data-h={item.h}
-			style={style(item)}
+			{@attach csstext(() => style(item))}
 			onpointerdown={(e) => down(e, item)} onkeydown={(e) => key(e, item)} onfocusout={blur}
 		>
 			<div class="body">{@render tile({ item })}</div>
@@ -223,7 +226,7 @@
 		</div>
 	{/each}
 	{#if placeholder}
-		<div class="ph" aria-hidden="true" style={cell(placeholder)}></div>
+		<div class="ph" aria-hidden="true" {@attach csstext(() => cell(placeholder))}></div>
 	{/if}
 	<span id="{uid}-hint" class="tr-visually-hidden">Press Enter or Space to pick up a tile. Arrow keys move it, Shift plus arrow keys resize it, Enter drops it and Escape cancels.</span>
 	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>

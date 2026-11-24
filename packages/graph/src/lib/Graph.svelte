@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cssvars } from './cssvars.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, startDrag, type DragOptions } from '@ruckc/truss-ui';
@@ -586,11 +587,11 @@
 <div
 	{...rest} class={'trg ' + klass} bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning} data-static={!interactive}
 	aria-label={rest['aria-label'] ?? (!interactive ? 'Graph. Arrow keys move between nodes, Enter collapses or expands.' : editable ? 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.' : 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.')}
-	style:height={widthFit ? px(widthFit.h) : typeof height === 'number' ? `${height}px` : height}
-	style:--tx={px(view.tx)} style:--ty={px(view.ty)} style:--k={view.k} style:--trg-lines={Math.max(1, labelLines)}
+ {@attach cssvars(() => ({ 'height': widthFit ? px(widthFit.h) : typeof height === 'number' ? `${height}px` : height }))}
+ {@attach cssvars(() => ({ '--tx': px(view.tx) }))} {@attach cssvars(() => ({ '--ty': px(view.ty) }))} {@attach cssvars(() => ({ '--k': view.k }))} {@attach cssvars(() => ({ '--trg-lines': Math.max(1, labelLines) }))}
 	onpointerdown={bgDown} onkeydown={onKey}
 >
-	<div class="viewport" bind:this={viewport} style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
+	<div class="viewport" bind:this={viewport} {@attach cssvars(() => ({ 'transform': `translate(${view.tx}px, ${view.ty}px) scale(${view.k})` }))}>
 		<svg class="edges" width="1" height="1">
 			<defs>
 				<marker id="trg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -630,8 +631,8 @@
 				class="node" role="group" tabindex="0" aria-label="{n.label}{n.subtitle ? `, ${n.subtitle}` : ''}"
 				data-id={n.id} data-kind={n.kind ?? 'neutral'} data-shape={n.shape && n.shape !== 'rect' ? n.shape : undefined} data-bare={bare} data-selected={selected.includes(n.id)} data-dragging={!!drag?.ids.includes(n.id)}
 				data-dim={hl ? !hl.has(n.id) : undefined} data-collapsed={hiding.counts.has(n.id) ? true : undefined}
-				style:left={px(n.x)} style:top={px(n.y)} style:width={px(W(n))} style:height={px(H(n))}
-				style:--c={colorOf(n)}
+			 {@attach cssvars(() => ({ 'left': px(n.x) }))} {@attach cssvars(() => ({ 'top': px(n.y) }))} {@attach cssvars(() => ({ 'width': px(W(n)) }))} {@attach cssvars(() => ({ 'height': px(H(n)) }))}
+			 {@attach cssvars(() => ({ '--c': colorOf(n) }))}
 				onpointerdown={(e) => nodeDown(e, n)} onclick={(e) => nodeClick(e, n)} ondblclick={(e) => nodeDblClick(e, n)} oncontextmenu={(e) => nodeMenu(e, n)}
 				onpointerenter={() => onnodehover?.(n)} onpointerleave={() => onnodehover?.(null)}
 			>
@@ -651,12 +652,12 @@
 					{@const a = portAnchor(n, p, ports)}
 					{#if p.kind === 'in'}
 						<span class="port" data-side={p.side} data-port-in={n.id} data-port-id={p.id} data-hot={link?.over?.node === n.id && link.over.port === p.id}
-							style:left="{a.x - n.x}px" style:top="{a.y - n.y}px"></span>
+						 {@attach cssvars(() => ({ 'left': `${a.x - n.x}px` }))} {@attach cssvars(() => ({ 'top': `${a.y - n.y}px` }))}></span>
 					{:else}
 						<span class="port" role="presentation" data-side={p.side} data-connectable={connectable && edit} onpointerdown={(e) => portDown(e, n, p)}
-							style:left="{a.x - n.x}px" style:top="{a.y - n.y}px"></span>
+						 {@attach cssvars(() => ({ 'left': `${a.x - n.x}px` }))} {@attach cssvars(() => ({ 'top': `${a.y - n.y}px` }))}></span>
 					{/if}
-					{#if p.label}<span class="plabel" data-side={p.side} style:left="{a.x - n.x}px" style:top="{a.y - n.y}px">{p.label}</span>{/if}
+					{#if p.label}<span class="plabel" data-side={p.side} {@attach cssvars(() => ({ 'left': `${a.x - n.x}px` }))} {@attach cssvars(() => ({ 'top': `${a.y - n.y}px` }))}>{p.label}</span>{/if}
 				{/each}
 				{#if !lod && hiding.counts.has(n.id)}
 					{@const hidden = hiding.counts.get(n.id)!}
@@ -667,7 +668,7 @@
 	</div>
 
 	{#if mm}
-		<div class="minimap" data-pos={minimapPosition} style:width="{MW}px" style:height="{MH}px">
+		<div class="minimap" data-pos={minimapPosition} {@attach cssvars(() => ({ 'width': `${MW}px` }))} {@attach cssvars(() => ({ 'height': `${MH}px` }))}>
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<svg width={mm.w} height={mm.h} role="img" aria-label="Minimap: drag to pan the view" onpointerdown={mmPan}>
 				{#each big ? [] : geo as g (g.e.id)}
@@ -676,7 +677,7 @@
 					<line class="mme" x1={(a.x + W(a) / 2 - mm.x0) * mm.sc} y1={(a.y + H(a) / 2 - mm.y0) * mm.sc} x2={(bn.x + W(bn) / 2 - mm.x0) * mm.sc} y2={(bn.y + H(bn) / 2 - mm.y0) * mm.sc} />
 				{/each}
 				{#each shown as n (n.id)}
-					<rect class="mmn" data-kind={n.kind ?? 'neutral'} style:fill={colorOf(n)} data-selected={selected.includes(n.id)} x={(n.x - mm.x0) * mm.sc} y={(n.y - mm.y0) * mm.sc} width={Math.max(2, W(n) * mm.sc)} height={Math.max(2, H(n) * mm.sc)} rx="1.5" />
+					<rect class="mmn" data-kind={n.kind ?? 'neutral'} {@attach cssvars(() => ({ 'fill': colorOf(n) }))} data-selected={selected.includes(n.id)} x={(n.x - mm.x0) * mm.sc} y={(n.y - mm.y0) * mm.sc} width={Math.max(2, W(n) * mm.sc)} height={Math.max(2, H(n) * mm.sc)} rx="1.5" />
 				{/each}
 				<rect class="mmv" x={mm.view.x} y={mm.view.y} width={mm.view.w} height={mm.view.h} />
 			</svg>
@@ -689,7 +690,7 @@
 				<span class="lg-item"><span class="lg-node" data-kind={kind}></span>{label}</span>
 			{/each}
 			{#each legendData.catRows as [cat, label] (cat)}
-				<span class="lg-item"><span class="lg-node" style:--c={slotVar(cat)}></span>{label}</span>
+				<span class="lg-item"><span class="lg-node" {@attach cssvars(() => ({ '--c': slotVar(cat) }))}></span>{label}</span>
 			{/each}
 			{#each legendData.edgeRows as [kind, label] (kind)}
 				<button type="button" class="lg-item lg-edge" data-kind={kind} aria-pressed={!hiddenEdgeKinds.includes(kind)} title={`Show or hide ${label} edges`} onclick={() => toggleEdgeKind(kind)}>

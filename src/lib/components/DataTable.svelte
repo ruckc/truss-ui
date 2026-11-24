@@ -4,8 +4,10 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import { writeClipboard } from '../clipboard.js';
-	import { kindColor, kindIcons } from '../datatypes.js';
+	import { kindIcons } from '../datatypes.js';
 	import Button from './Button.svelte';
+	import SsrStyle from './SsrStyle.svelte';
+	import { cssvars } from '../cssvars.js';
 	import Pagination from './Pagination.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import Input from './Input.svelte';
@@ -270,6 +272,7 @@
 		return out;
 	});
 	const ew = (c: Column<T>) => eff[c.key] ?? w(c);
+	const colWidths = $derived([...(selectable ? [40] : []), ...cols.map((c) => ew(c))]);
 	const total = $derived(cols.reduce((a, c) => a + ew(c), selectable ? 40 : 0));
 	const toggleCol = (key: string) => (hidden = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]);
 	const alignOf = (c: Column<T>) => c.align ?? (c.type === 'number' || c.type === 'date' || c.type === 'datetime' || (!c.type && (c.dataType === 'number' || c.dataType === 'datetime')) ? 'end' : 'start');
@@ -869,7 +872,8 @@
 
 <svelte:window onpointerdown={(e) => edit && !(e.target as Element).closest('td[data-editing]') && finishEdit(true)} />
 
-<div class={['tr-table', cls]} {...rest} data-fill={height === 'fill' || undefined} style:--rh={rowHeight != null ? `${rowHeight}px` : undefined}>
+<SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined }, ' .tr-table-wrap': { 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }, ' table': { width: `${total}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])) }} />
+<div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined }))}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
 	<div class="bar">
@@ -904,12 +908,12 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" style:max-height={height === 'fill' ? undefined : maxHeight} style:--hh="{headRowH}px"  bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
-	<table style:width={`${total}px`} style:min-width={width === 'fill' ? '100%' : undefined} data-fill={width === 'fill' || undefined} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
+<div class="tr-table-wrap" {@attach cssvars(() => ({ 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
+	<table {@attach cssvars(() => ({ width: `${total}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
-			{#if selectable}<col style:width="40px" />{/if}
-			{#each cols as c (c.key)}<col style:width="{ew(c)}px" />{/each}
+			{#if selectable}<col {@attach cssvars(() => ({ width: '40px' }))} />{/if}
+			{#each cols as c (c.key)}<col {@attach cssvars(() => ({ width: `${ew(c)}px` }))} />{/each}
 		</colgroup>
 		<thead bind:clientHeight={headH}>
 			<tr bind:clientHeight={headRowH}>
@@ -986,7 +990,7 @@
 		</thead>
 		<tbody>
 			{#if virtual && start > 0}
-				<tr class="spacer" aria-hidden="true" style:height="{start * rowH}px"><td colspan={ncols} style:height="{start * rowH}px"></td></tr>
+				<tr class="spacer" aria-hidden="true" {@attach cssvars(() => ({ height: `${start * rowH}px` }))}><td colspan={ncols} {@attach cssvars(() => ({ height: `${start * rowH}px` }))}></td></tr>
 			{/if}
 			{#each shown as f, k (f.key)}
 				{@const id = f.key}
@@ -1038,7 +1042,7 @@
 						{@const spanned = c.key === spanKey}
 						{@const spanFirst = spanned && (index === 0 || list[index - 1].gk !== f.gk || k === 0)}
 						<td data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined} data-gspan={spanned ? (spanFirst ? 'first' : 'rest') : undefined} data-gend={(spanned && list[index + 1]?.gk !== f.gk) || undefined}>
-							<div class="cell" title={cell || c.cell || editingHere ? undefined : titleValue(f.row, c)} style:padding-inline-start={ci === 0 && getChildren ? `${f.depth * 20}px` : undefined}>
+							<div class="cell" title={cell || c.cell || editingHere ? undefined : titleValue(f.row, c)} {@attach cssvars(() => ({ 'padding-inline-start': ci === 0 && getChildren ? `${f.depth * 20}px` : undefined }))}>
 								{#if ci === 0 && f.detailable}
 									<button type="button" class="twisty" aria-label={openDetail.has(id) ? 'Hide details' : 'Show details'} onclick={(e) => { e.stopPropagation(); toggleDetail(id); }}>
 										<Icon name={openDetail.has(id) ? 'chevron-down' : 'chevron-right'} />
@@ -1078,7 +1082,7 @@
 				{/if}
 			{/each}
 			{#if virtual && end < list.length}
-				<tr class="spacer" aria-hidden="true" style:height="{(list.length - end) * rowH}px"><td colspan={ncols} style:height="{(list.length - end) * rowH}px"></td></tr>
+				<tr class="spacer" aria-hidden="true" {@attach cssvars(() => ({ height: `${(list.length - end) * rowH}px` }))}><td colspan={ncols} {@attach cssvars(() => ({ height: `${(list.length - end) * rowH}px` }))}></td></tr>
 			{/if}
 			{#if loading}
 				<tr class="more" aria-live="polite"><td colspan={ncols}><span class="ld"><Spinner size={16} label="Loading more rows" /> Loading more…{#if oncancel} <Button variant="minimal" intent="neutral" size="sm" onclick={oncancel}>Cancel</Button>{/if}</span></td></tr>
@@ -1127,7 +1131,7 @@
 {/if}
 
 {#if ctx}
-	<div class="ctxpt" bind:this={ctxAnchor} style:left={`${ctx.x}px`} style:top={`${ctx.y}px`} aria-hidden="true"></div>
+	<div class="ctxpt" bind:this={ctxAnchor} {@attach cssvars(() => ({ left: `${ctx?.x}px`, top: `${ctx?.y}px` }))} aria-hidden="true"></div>
 	{#if ctxAnchor}
 		<Popover open={true} fixed anchor={ctxAnchor} onclose={closeRowMenu}>
 			<Menu items={ctx.items} label="Row actions" autofocus onclose={() => closeRowMenu(true)} />
@@ -1152,7 +1156,7 @@
 </div>
 
 {#snippet label(c: Column<T>)}
-	{#if hicon(c)}<span class="hico" title={hlabel(c)} style:color={!c.icon && c.dataType ? kindColor(c.dataType) : undefined} aria-hidden="true"><Icon name={hicon(c)!} /></span>{/if}
+	{#if hicon(c)}<span class="hico" title={hlabel(c)} data-kind={!c.icon && c.dataType ? c.dataType : undefined} aria-hidden="true"><Icon name={hicon(c)!} /></span>{/if}
 	{#if header}{@render header(c)}{:else}{c.header}{/if}
 {/snippet}
 
@@ -1186,6 +1190,7 @@
 	.hx { font-weight: 400; letter-spacing: 0; min-width: 0; padding-bottom: 4px; }
 	th[data-align='end'] .hx { display: flex; justify-content: flex-end; }
 	.hico { display: inline-flex; flex: none; color: var(--tr-on-surface-variant); }
+	.hico[data-kind='string'] { color: var(--tr-type-string); } .hico[data-kind='number'] { color: var(--tr-type-number); } .hico[data-kind='boolean'] { color: var(--tr-type-boolean); } .hico[data-kind='datetime'] { color: var(--tr-type-datetime); } .hico[data-kind='geo'] { color: var(--tr-type-geo); } .hico[data-kind='json'] { color: var(--tr-type-json); } .hico[data-kind='ref'] { color: var(--tr-type-ref); } .hico[data-kind='vector'] { color: var(--tr-type-vector); } .hico[data-kind='sensitive'] { color: var(--tr-type-sensitive); }
 	.head { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; }
 	button.head { cursor: pointer; }
 	button.head:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: 2px; }
