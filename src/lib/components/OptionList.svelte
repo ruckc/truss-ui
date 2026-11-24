@@ -1,12 +1,14 @@
 <script lang="ts">
 	import Icon from '../icons/Icon.svelte';
 	import VirtualList from './VirtualList.svelte';
-	import type { Option } from '../types.js';
+	import type { Option, OptionGroup } from '../types.js';
+	import { flatten, isGroup, sectionsOf } from '../option-groups.js';
 
 	/**
 	 * The option list of `Combobox` and `MultiSelect`. With more than `virtualizeAbove` options (default 100) only the rows in view are
 	 * rendered (a `VirtualList` listbox whose options carry `aria-setsize` and `aria-posinset`, the active one always mounted);
-	 * shorter lists render every option as before.
+	 * shorter lists render every option as before. Entries can be groups (`role="group"` labelled by its heading, never counted in the
+	 * option indexes, so `active` and the ids stay a flat sequence); a grouped list is not virtualized.
 	 */
 
 	let {
@@ -22,7 +24,7 @@
 		onhover
 	}: {
 		id: string;
-		options: Option[];
+		options: (Option | OptionGroup)[];
 		active?: number;
 		selected: string[];
 		query?: string;
@@ -44,7 +46,9 @@
 		return i < 0 ? [label, '', ''] : [label.slice(0, i), label.slice(i, i + q.length), label.slice(i + q.length)];
 	}
 
-	const virtual = $derived(options.length > virtualizeAbove);
+	const flat = $derived(flatten<Option, OptionGroup>(options));
+	const sections = $derived(sectionsOf<Option, OptionGroup>(options));
+	const virtual = $derived(flat.length > virtualizeAbove && !options.some((e) => isGroup(e)));
 	let vlist = $state<{ scrollToIndex: (i: number) => void }>();
 	$effect(() => {
 		options; // re-run when the list changes
@@ -65,7 +69,7 @@
 		aria-disabled={o.disabled}
 		aria-labelledby={nameId(i)}
 		aria-describedby={o.description ? descId(i) : undefined}
-		aria-setsize={virtual ? options.length : undefined}
+		aria-setsize={virtual ? flat.length : undefined}
 		aria-posinset={virtual ? i + 1 : undefined}
 		data-active={i === active}
 		onpointerdown={(e: Event) => e.preventDefault()}
@@ -87,7 +91,7 @@
 		{id}
 		role="listbox"
 		rowRole="none"
-		items={options}
+		items={flat}
 		row={vrow}
 		itemKey={(o) => o.value}
 		estimatedHeight={36}
@@ -99,7 +103,17 @@
 	/>
 {:else}
 	<ul {id} role="listbox" aria-busy={loading || undefined}>
-		{#each options as o, i (o.value)}{@render option(o, i)}
+		{#each sections as s (s.gi)}
+			{#if s.group !== undefined}
+				<li role="presentation" class="grp">
+					<ul role="group" aria-labelledby="{id}-group-{s.gi}">
+						<li role="presentation" class="group-label" id="{id}-group-{s.gi}">{s.group}</li>
+						{#each s.items as it (it.i)}{@render option(it.o, it.i)}{/each}
+					</ul>
+				</li>
+			{:else}
+				{@render option(s.items[0].o, s.items[0].i)}
+			{/if}
 		{:else}
 			<li class="empty" role="presentation">{loading ? 'Loading…' : emptyText}</li>
 		{/each}
@@ -117,5 +131,8 @@
 	.opt[data-active='true'] { background: var(--tr-surface-container-highest); }
 	.opt[aria-selected='true'] { font-weight: 600; }
 	.opt[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+	.group-label { min-height: 0; padding: 8px 8px 4px; font-size: var(--tr-text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tr-on-surface-variant); cursor: default; }
+	li.grp { display: block; min-height: 0; padding: 0; cursor: default; }
+	ul[role='group'] { max-height: none; overflow: visible; padding: 0; }
 	li.empty { color: var(--tr-on-surface-variant); cursor: default; }
 </style>

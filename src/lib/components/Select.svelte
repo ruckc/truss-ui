@@ -6,13 +6,12 @@
 	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
 	import { scrollIntoViewIfPossible } from '../env.js';
+	import { filterEntries, flatten, isGroup, sectionsOf } from '../option-groups.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	type Option = { value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean };
-	/** A labelled set of options, rendered as `role="group"` with the label as its heading. Mix groups and plain options freely. */
-	type OptionGroup = { group: string; options: Option[]; /** Disables every option in the group. */ disabled?: boolean };
-	/** What the list renders: a group (with its options) or a single ungrouped option, each option with its index in the flat, filtered list (keyboard order). */
-	type Section = { group?: string; gi: number; items: { o: Option; i: number }[] };
+	/** A labelled set of options, rendered as `role="group"` with the name as its heading. Name it with `group` (or `label`). Mix groups and plain options freely. */
+	type OptionGroup = { options: Option[]; /** Disables every option in the group. */ disabled?: boolean } & ({ group: string; label?: undefined } | { label: string; group?: undefined });
 
 	let {
 		options,
@@ -42,7 +41,7 @@
 		fieldClass?: string;
 		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`. */
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
-		/** `description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role="group"` labelled by its heading, and arrow keys skip the heading. */
+		/** `description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }` (or `{ label: 'Lifecycle', options: [...] }`): it renders as `role="group"` labelled by its heading, and arrow keys skip the heading. */
 		options: (Option | OptionGroup)[];
 		/** The selected option value. `undefined` means nothing is selected (the placeholder shows); `null` is a real value, matching an option whose `value` is `null` (an explicit "None"). */
 		value?: V | null;
@@ -86,23 +85,14 @@
 	let inputEl = $state<HTMLInputElement>();
 	let listEl = $state<HTMLElement>();
 
-	const isGroup = (e: Option | OptionGroup): e is OptionGroup => 'group' in e;
 	/** Every option in display order, group membership flattened (a group's `disabled` applied to each option). */
-	const all = $derived(options.flatMap((e) => (isGroup(e) ? e.options.map((o) => (e.disabled ? { ...o, disabled: true } : o)) : [e])));
+	const all = $derived(flatten<Option>(options));
 	const q = $derived(query.trim().toLowerCase());
-	const sections = $derived.by(() => {
-		const out: Section[] = [];
-		let i = 0;
-		options.forEach((e, gi) => {
-			const src = isGroup(e) ? e.options.map((o) => (e.disabled ? { ...o, disabled: true } : o)) : [e];
-			const items = src.filter((o) => o.label.toLowerCase().includes(q)).map((o) => ({ o, i: i++ }));
-			if (items.length) out.push({ group: isGroup(e) ? e.group : undefined, gi, items });
-		});
-		return out;
-	});
+	/** What the list renders: the entries left after filtering (a group with no match is dropped), each option with its index in the flat list (keyboard order). */
+	const sections = $derived(sectionsOf<Option>(filterEntries<Option>(options, (o) => o.label.toLowerCase().includes(q))));
 	const filtered = $derived(sections.flatMap((s) => s.items.map((it) => it.o)));
 	const selected = $derived(all.find((o) => o.value === value));
-	const virtual = $derived(filtered.length > virtualizeAbove && !options.some(isGroup));
+	const virtual = $derived(filtered.length > virtualizeAbove && !options.some((e) => isGroup(e)));
 	let vlist = $state<{ scrollToIndex: (i: number) => void }>();
 
 	async function show() {

@@ -196,7 +196,7 @@ export type { DragPayload, DropPosition, DropHit, DropZone, PayloadDragOptions }
 export { isInside, consumeEscape, escapeConsumed } from './popover.js';
 export { openModal, closeModal, showTopLayer, scrollIntoViewIfPossible, observeResize, mediaMatches, watchMedia } from './env.js';
 export type { IconName, IconDef } from './icons/paths.js';
-export type { ColumnFilters, SortState, TreeNode, UploadItem, UploadResult, MenuEntry, MenuHeader, Option, DateRange, Column, ColumnType, MenuItem, Intent, IconSource } from './types.js';
+export type { ColumnFilters, SortState, TreeNode, UploadItem, UploadResult, MenuEntry, MenuHeader, Option, OptionGroup, DateRange, Column, ColumnType, MenuItem, Intent, IconSource } from './types.js';
 export { serializeRows, toCsv, toTsv, toJson, displayValue } from './table-export.js';
 export type { ExportFormat, ExportOptions, ExportSerializer } from './table-export.js';
 export type { Combo } from './keys.js';

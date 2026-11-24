@@ -3,8 +3,9 @@
 	import Icon from '../icons/Icon.svelte';
 	import Popover from './Popover.svelte';
 	import OptionList from './OptionList.svelte';
-	import type { Option } from '../types.js';
+	import type { Option, OptionGroup } from '../types.js';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { filterEntries, flatten } from '../option-groups.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	let {
@@ -28,8 +29,10 @@
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
 		/** Extra class for the root `.tr-field` element. Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to that root `<div>`, not the input. */
 		class?: string;
-		options?: Option[];
-		loadOptions?: (query: string, signal: AbortSignal) => Promise<Option[]>;
+		/** An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role="group"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized. */
+		options?: (Option | OptionGroup)[];
+		/** Async source (server search). May return groups too. */
+		loadOptions?: (query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>;
 		value?: string[];
 		label?: string;
 		/** Accessible name when no visible `label` is shown. */
@@ -56,18 +59,21 @@
 	let open = $state(false);
 	let text = $state('');
 	let active = $state(0);
-	let items = $state<Option[]>([]);
+	let items = $state<(Option | OptionGroup)[]>([]);
 	let loading = $state(false);
 	let input: HTMLInputElement;
 	const known = new SvelteMap<string, string>();
-	$effect(() => { for (const o of options) known.set(String(o.value), o.label); });
+	$effect(() => { for (const o of flatten<Option, OptionGroup>(options)) known.set(String(o.value), o.label); });
 
 	const q = $derived(text.trim());
-	const base = $derived(loadOptions ? items : options.filter((o) => o.label.toLowerCase().includes(q.toLowerCase())));
+	const base = $derived(loadOptions ? items : filterEntries<Option, OptionGroup>(options, (o) => o.label.toLowerCase().includes(q.toLowerCase())));
+	const baseFlat = $derived(flatten<Option, OptionGroup>(base));
 	const canCreate = $derived(
-		allowCreate && !!q && !value.includes(q) && !base.some((o) => o.label.toLowerCase() === q.toLowerCase() || String(o.value) === q)
+		allowCreate && !!q && !value.includes(q) && !baseFlat.some((o) => o.label.toLowerCase() === q.toLowerCase() || String(o.value) === q)
 	);
-	const shown = $derived<Option[]>(canCreate ? [...base, { value: q, label: `Create “${q}”`, icon: 'plus' }] : base);
+	const shown = $derived<(Option | OptionGroup)[]>(canCreate ? [...base, { value: q, label: `Create “${q}”`, icon: 'plus' }] : base);
+	/** Every option in keyboard order, group headings left out. */
+	const shownFlat = $derived(flatten<Option, OptionGroup>(shown));
 
 	let timer: ReturnType<typeof setTimeout>;
 	let ctrl: AbortController | undefined;
@@ -82,7 +88,7 @@
 			const r = await loadOptions!(term, c.signal);
 			if (c.signal.aborted) return;
 			items = r;
-			for (const o of r) known.set(String(o.value), o.label);
+			for (const o of flatten<Option, OptionGroup>(r)) known.set(String(o.value), o.label);
 		} catch { if (!c.signal.aborted) items = []; }
 		finally { if (!c.signal.aborted) { loading = false; pending = false; } }
 	}
@@ -104,14 +110,14 @@
 	const removeLabel = (v: string) => `Remove ${nameOf(v)}`;
 	function openList() { if (disabled) return; open = true; if (loadOptions && !q) run(''); }
 	function onKey(e: KeyboardEvent) {
-		const n = shown.length;
+		const n = shownFlat.length;
 		if (e.key === 'ArrowDown') { e.preventDefault(); open ? (active = (active + 1) % Math.max(n, 1)) : openList(); }
 		else if (e.key === 'ArrowUp') { e.preventDefault(); open ? (active = (active - 1 + n) % Math.max(n, 1)) : openList(); }
 		else if (e.key === 'Enter' && pending) {
 			e.preventDefault(); // results for what was typed haven't arrived — don't pick from the old list
 			if (allowCreate && q && !value.includes(q)) { known.set(q, q); value = [...value, q]; text = ''; }
 		}
-		else if (e.key === 'Enter' && open && shown[active]) { e.preventDefault(); choose(shown[active]); }
+		else if (e.key === 'Enter' && open && shownFlat[active]) { e.preventDefault(); choose(shownFlat[active]); }
 		else if (e.key === 'Backspace' && !text && value.length) value = value.slice(0, -1);
 	}
 </script>
@@ -131,7 +137,7 @@
 				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} placeholder={value.length ? '' : placeholder} {disabled} autocomplete="off"
 				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`)}
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
-				aria-activedescendant={open && shown.length ? `${id}-list-opt-${active}` : undefined}
+				aria-activedescendant={open && shownFlat.length ? `${id}-list-opt-${active}` : undefined}
 				onfocus={openList} onclick={openList} oninput={onInput} onkeydown={onKey}
 			/>
 		</div>
