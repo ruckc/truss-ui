@@ -3485,22 +3485,22 @@
 			},
 			{
 				"name": "options",
-				"type": "Option[]",
+				"type": "(Option | OptionGroup)[]",
 				"required": false,
 				"default": "[]",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name."
+				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role=\"group\"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized."
 			},
 			{
 				"name": "loadOptions",
-				"type": "(query: string, signal: AbortSignal) => Promise<Option[]>",
+				"type": "(query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Async source (server search). Receives the query and an AbortSignal for stale requests."
+				"doc": "Async source (server search). Receives the query and an AbortSignal for stale requests. May return groups too."
 			},
 			{
 				"name": "value",
@@ -3685,22 +3685,22 @@
 			},
 			{
 				"name": "options",
-				"type": "Option[]",
+				"type": "(Option | OptionGroup)[]",
 				"required": false,
 				"default": "[]",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The choices to offer."
+				"doc": "An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role=\"group\"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized."
 			},
 			{
 				"name": "loadOptions",
-				"type": "(query: string, signal: AbortSignal) => Promise<Option[]>",
+				"type": "(query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Async source of options: receives the query and an `AbortSignal`, returns the matching options."
+				"doc": "Async source (server search). May return groups too."
 			},
 			{
 				"name": "value",
@@ -4221,7 +4221,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Choice",
 		"summary": "A dropdown with a filterable listbox. No native <select>.",
-		"notes": "What the list renders: a group (with its options) or a single ungrouped option, each option with its index in the flat, filtered list (keyboard order).",
+		"notes": "Disables every option in the group.",
 		"extends": [
 			"HTMLButtonAttributes"
 		],
@@ -4256,12 +4256,12 @@
 			},
 			{
 				"name": "options",
-				"type": "(({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean }) | ({ group: string; options: ({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean })[]; disabled?: boolean }))[]",
+				"type": "(({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean }) | ({ options: ({ value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean })[]; disabled?: boolean } & ({ group: string; label?: undefined } | { label: string; group?: undefined })))[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }`: it renders as `role=\"group\"` labelled by its heading, and arrow keys skip the heading. Disables every option in the group."
+				"doc": "`description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Lifecycle', options: [...] }` (or `{ label: 'Lifecycle', options: [...] }`): it renders as `role=\"group\"` labelled by its heading, and arrow keys skip the heading. Disables every option in the group."
 			},
 			{
 				"name": "value",
