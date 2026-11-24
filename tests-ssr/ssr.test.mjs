@@ -1039,6 +1039,38 @@ describe('custom chip colours (#224)', () => {
 	});
 });
 
+describe('Heading size, Tag actions and soft disabled Button (#252, #254, #248)', () => {
+	test('Heading levels 3 to 6 default to compact sizes, an explicit size wins', () => {
+		const sizes = [1, 2, 3, 4, 5, 6].map((level) => /data-size="(\w+)"/.exec(mk('Heading', { level, size: 'none' }))[1]);
+		assert.deepEqual(sizes, ['4xl', '3xl', 'xl', 'lg', 'md', 'sm']);
+		assert.match(mk('Heading', { level: 3, size: 'sm' }), /<h3[^>]*data-size="sm"/);
+	});
+	test('Tag renders actions as labelled sibling buttons next to a link or button', () => {
+		for (const over of [{ href: true }, { clickable: true }, {}]) {
+			const html = mk('Tag', { actions: 'pressed', removable: true, ...over });
+			assert.match(html, /aria-labelledby="[^"]+-a0 [^"]+-t"/);
+			assert.match(html, /aria-pressed="true"/);
+			assert.match(html, /<button[^>]*aria-label="Add"[^>]*disabled|<button[^>]*disabled[^>]*aria-label="Add"/);
+			assert.doesNotMatch(html, /<(a|button)[^>]*class="main[^>]*>(?:(?!<\/(a|button)>).)*<button/s);
+			assertSane(html, 'Tag actions');
+		}
+		assert.match(mk('Tag', { href: true }), /<a[^>]*class="main[^>]*href="#tag"/);
+	});
+	test('a soft disabled Button renders aria-disabled and no disabled attribute, a link has no href', () => {
+		const props = { href: false, count: 'none', anchor: 'none', label: true };
+		const btn = mk('Button', { ...props, disabled: true, reason: 'Busy' });
+		assert.match(btn, /<button[^>]*aria-disabled="true"/);
+		assert.doesNotMatch(btn.replace(/<style[\s\S]*?<\/style>/g, ''), /<button[^>]* disabled[ >=]/);
+		assert.match(mk('Button', { ...props, disabled: true, focusable: true }), /aria-disabled="true"/);
+		assert.doesNotMatch(mk('Button', { ...props, disabled: true }), /aria-disabled/);
+		const link = mk('Button', { ...props, href: true, disabled: true, reason: 'No' });
+		assert.match(link, /<a[^>]*role="link"[^>]*tabindex="0"|<a[^>]*tabindex="0"[^>]*role="link"/);
+		assert.doesNotMatch(link, /<a[^>]*href=/);
+		assertSane(link, 'soft link');
+		for (const mode of ['form', 'tooltip', 'link']) assertSane(mk('SoftButton', { mode }), mode);
+	});
+});
+
 describe('Button variant fab (#224)', () => {
 	test('renders a round icon-only button without its children and keeps the accessible name', () => {
 		const html = mk('Button', { variant: 'fab', icon: true, label: false, href: false, count: 'none', anchor: 'none' });

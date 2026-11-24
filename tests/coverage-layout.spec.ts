@@ -138,7 +138,7 @@ test.describe('Heading options', () => {
 		await expect(hd).toHaveAttribute('data-size', '3xl');
 		await expect(hd).toBeEmpty();
 		await h.mount('Heading', { level: 6 });
-		await expect(h.stage.locator('.hd')).toHaveAttribute('data-size', 'md');
+		await expect(h.stage.locator('.hd')).toHaveAttribute('data-size', 'sm');
 	});
 
 	test('an explicit size overrides the level, and class and id are forwarded', async ({ h }) => {

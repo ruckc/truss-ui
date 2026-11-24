@@ -3,7 +3,8 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
-	const byLevel: Size[] = ['4xl', '3xl', '2xl', 'xl', 'lg', 'md'];
+	/** Levels 1 and 2 are display sizes; 3 to 6 step down through the body scale so a section heading is compact. `size` overrides this for any level. */
+	const byLevel: Size[] = ['4xl', '3xl', 'xl', 'lg', 'md', 'sm'];
 
 	let {
 		level = 2,
