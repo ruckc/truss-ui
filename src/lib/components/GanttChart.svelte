@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { tick } from 'svelte';
 	import SplitPane from './SplitPane.svelte';
 	import SegmentedControl from './SegmentedControl.svelte';
@@ -85,6 +86,36 @@
 	} = $props();
 
 	const uid = $props.id();
+	const qs = (s: string) => s.replace(/["\\]/g, '\\$&');
+	/** The first-paint geometry by row / bar id (the markup carries no style attribute). */
+	const ssrRules = (): Record<string, Record<string, string | undefined>> => {
+		const o: Record<string, Record<string, string | undefined>> = {
+			'': { height: cssH, '--tr-gantt-row-h': `${rowHeight}px`, '--tr-gantt-head': `${HEAD}px` },
+			' .grid': { '--cols': template, 'min-width': px(tableMin) },
+			' .tbody': { 'padding-top': virtual ? px(w0 * rowHeight) : undefined, 'padding-bottom': px((virtual ? (rows.length - w1) * rowHeight : 0) + sbH) },
+			' .canvas': { width: px(width) },
+			' .tl .body': { height: px(bodyH) }
+		};
+		header.top.forEach((s, k) => (o[` .head > .tier:nth-child(1) > .seg:nth-child(${k + 1})`] = { left: px(x(s.start)), width: px((s.end - s.start) * dayPx) }));
+		header.bottom.forEach((s, k) => (o[` .head > .tier:nth-child(2) > .seg:nth-child(${k + 1})`] = { left: px(x(s.start)), width: px((s.end - s.start) * dayPx) }));
+		for (const r of win) {
+			const id = qs(r.id);
+			const lane = ` .lane[data-lane="${id}"]`;
+			o[` .trow[data-row="${id}"] .cell.name`] = { 'padding-inline-start': `${r.depth * 16 + 8}px` };
+			o[lane] = { top: px(r.index * rowHeight) };
+			if (r.milestone) {
+				o[`${lane} .ms`] = { left: px(x(r.start) + dayPx / 2) };
+				o[`${lane} .lbl`] = { left: px(x(r.start) + dayPx / 2 + 14) };
+			} else {
+				const bar = r.summary ? '.sum' : '.bar';
+				o[`${lane} ${bar}`] = { left: px(x(r.start)), width: px((r.end - r.start + 1) * dayPx) };
+				o[`${lane} ${bar} .fill`] = { width: `${r.progress}%` };
+				if (!r.summary) o[`${lane} .hp`] = { left: `${r.progress}%` };
+				o[`${lane} .lbl`] = { left: px(x(r.end + 1) + 6) };
+			}
+		}
+		return o;
+	};
 	const HEAD = 48;
 	const VIRTUAL_AT = 100;
 	const OVERSCAN = 8;
@@ -333,7 +364,8 @@
 	const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 </script>
 
-<div {...rest} class="gantt {klass}" data-zoom={zoom} data-readonly={readonly || undefined} {@attach cssvars(() => ({ 'height': cssH }))} {@attach cssvars(() => ({ '--tr-gantt-row-h': `${rowHeight}px` }))} {@attach cssvars(() => ({ '--tr-gantt-head': `${HEAD}px` }))}>
+<SsrStyle {uid} rules={ssrRules()} />
+<div {...rest} class="gantt {klass}" data-sv={uid} data-zoom={zoom} data-readonly={readonly || undefined} {@attach cssvars(() => ({ 'height': cssH }))} {@attach cssvars(() => ({ '--tr-gantt-row-h': `${rowHeight}px` }))} {@attach cssvars(() => ({ '--tr-gantt-head': `${HEAD}px` }))}>
 	{#if toolbar}
 		<div class="tools">
 			<SegmentedControl size="sm" label="Zoom" options={zoomOptions} value={zoom} onchange={(v) => (zoom = v as GanttZoom)} />

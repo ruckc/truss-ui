@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { tick, type Snippet } from 'svelte';
 	import { startPayloadDrag, registerDropZone, cutPayload, peekCut, clearCut, type DragPayload, type DropHit, type DropPosition } from '../dnd.js';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -395,7 +396,16 @@
 	}
 </script>
 
-<div class="wrap" {@attach cssvars(() => ({ '--tr-tree-row-h': rowHeight != null ? `${rowHeight}px` : undefined }))}>
+<SsrStyle
+	{uid}
+	rules={{
+		'': { '--tr-tree-row-h': rowHeight != null ? `${rowHeight}px` : undefined },
+		' .scroll': { height: heightCss },
+		' .tree': { 'padding-block-start': virtual ? `${start * rowH}px` : undefined, 'padding-block-end': virtual ? `${(rows.length - end) * rowH}px` : undefined },
+		...Object.fromEntries(shown.map((r, k) => [` .tree > li:nth-child(${k + 1})`, { 'padding-inline-start': `${r.depth * 18 + 4}px` }]))
+	}}
+/>
+<div class="wrap" data-sv={uid} {@attach cssvars(() => ({ '--tr-tree-row-h': rowHeight != null ? `${rowHeight}px` : undefined }))}>
 	<span class="probe" bind:this={probe} aria-hidden="true"></span>
 	<div
 		class="scroll" data-scroll={heightCss ? '' : undefined} {@attach cssvars(() => ({ 'height': heightCss }))} bind:this={scroller} bind:clientHeight={viewH}

@@ -6,6 +6,7 @@
 
 <script lang="ts">
 	import { cssvars } from './cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { onMount } from 'svelte';
 	import { Skeleton } from '@ruckc/truss-ui';
 	import type * as Monaco from 'monaco-editor';
@@ -130,7 +131,8 @@
 	});
 </script>
 
-<div class="de" {@attach cssvars(() => ({ 'height': css }))} data-ready={ready} role="group" aria-label={label}>
+<SsrStyle uid={id} rules={{ '': css ? `height:${css}` : '' }} />
+<div class="de" data-sv={id} {@attach cssvars(() => ({ 'height': css }))} data-ready={ready} role="group" aria-label={label}>
 	<div class="mount" bind:this={host}></div>
 	{#if !ready}
 		<div class="ph">

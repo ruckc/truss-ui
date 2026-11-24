@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cssvars, csstext } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { tick, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -297,8 +298,15 @@
 			</div>
 		</div>
 	{:else if view === 'week'}
+		<SsrStyle
+			{uid}
+			rules={{
+				'': { '--hh': `${hourHeight}px`, '--days': 7 },
+				...Object.fromEntries(days.flatMap((d) => [[` .timed[data-day='${d}']`, { height: `${hours.length * hourHeight}px` }], ...placed(d).map(([, p], k) => [` .timed[data-day='${d}'] > .slot:nth-child(${k + 1})`, eventStyle(p)])]))
+			}}
+		/>
 		<div class="scroll">
-			<div class="week" {@attach cssvars(() => ({ '--hh': `${hourHeight}px`, '--days': 7 }))}>
+			<div class="week" data-sv={uid} {@attach cssvars(() => ({ '--hh': `${hourHeight}px`, '--days': 7 }))}>
 				<div class="wrow heads">
 					<div class="gutter"></div>
 					{#each days as d (d)}

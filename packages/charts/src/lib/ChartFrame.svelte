@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cssvars } from './cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import type { LegendItem } from './types.js';
 
 	let {
@@ -37,7 +39,8 @@
 	</figcaption>
 
 	{#if items.length > 1}
-		<ul class="legend" aria-label="Legend">
+		<SsrStyle {uid} rules={Object.fromEntries(items.map((it, k) => [` li:nth-child(${k + 1}) .key`, `background:${it.color}`]))} />
+		<ul class="legend" data-sv={uid} aria-label="Legend">
 			{#each items as it (it.name)}
 				<li>
 					<button type="button" aria-pressed={!it.hidden} onclick={() => ontoggle?.(it.name)}>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import NumberInput from './NumberInput.svelte';
 	import { startDrag } from '../drag.js';
 	import Switch from './Switch.svelte';
@@ -125,14 +126,15 @@
 		</div>
 	{/if}
 	<div class="row">
+	<SsrStyle uid={id} rules={{ ' .fill': { left: percent(from), width: `${to - from}%` }, ...Object.fromEntries(ticks.map((t, j) => [` .tick[data-t='${j}']`, { left: percent(pct(t)) }])), ...Object.fromEntries(vals.map((v, i) => [` .thumb[data-i='${i}']`, { left: percent(pct(v)) }])) }} />
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="track" bind:this={track} onpointerdown={down} onmousedown={(e) => !inert && e.preventDefault()}>
+	<div class="track" data-sv={id} bind:this={track} onpointerdown={down} onmousedown={(e) => !inert && e.preventDefault()}>
 		<div class="rail"></div>
 		<div class="fill" {@attach cssvars(() => ({ 'left': percent(from) }))} {@attach cssvars(() => ({ 'width': `${to - from}%` }))}></div>
-		{#each ticks as t}<span class="tick" {@attach cssvars(() => ({ 'left': percent(pct(t)) }))}></span>{/each}
+		{#each ticks as t, j}<span class="tick" data-t={j} {@attach cssvars(() => ({ 'left': percent(pct(t)) }))}></span>{/each}
 		{#each vals as v, i}
 			<div
-				class="thumb" role="slider" tabindex={inert ? -1 : 0} bind:this={thumbs[i]}
+				class="thumb" data-i={i} role="slider" tabindex={inert ? -1 : 0} bind:this={thumbs[i]}
 			 {@attach cssvars(() => ({ 'left': percent(pct(v)) }))} data-active={dragging && active === i}
 				aria-valuemin={isRange ? (i === 0 ? min : vals[0]) : min} aria-valuemax={isRange ? (i === 0 ? vals[1] : max) : max}
 				aria-valuenow={v} aria-valuetext={off ? offLabel : format(v)} aria-disabled={inert}

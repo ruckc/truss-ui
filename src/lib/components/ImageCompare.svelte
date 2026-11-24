@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { csstext } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
@@ -52,6 +53,7 @@
 		{ value: 'before', label: 'Before' },
 		{ value: 'after', label: 'After' }
 	];
+	const uid = $props.id();
 	const clamp = (n: number) => Math.min(100, Math.max(0, n));
 	const pos = $derived(clamp(position));
 	const clip = $derived(horizontal ? `inset(0 ${100 - pos}% 0 0)` : `inset(0 0 ${100 - pos}% 0)`);
@@ -104,8 +106,9 @@
 		<div class="bar"><SegmentedControl size="sm" label="Comparison mode" options={modes} bind:value={() => mode, (v) => (mode = v as Mode)} /></div>
 	{/if}
 	{#if mode === 'split'}
+		<SsrStyle {uid} rules={{ ' .ar > .pane:nth-child(2)': { 'clip-path': clip }, ' .handle': horizontal ? { left: `${pos}%` } : { top: `${pos}%` } }} />
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="frame" data-dragging={dragging} onmousedown={(e) => e.preventDefault()} onpointerdown={down}>
+		<div class="frame" data-sv={uid} data-dragging={dragging} onmousedown={(e) => e.preventDefault()} onpointerdown={down}>
 			<AspectRatio {ratio}>
 				{@render pane(after, afterLabel, false)}
 				{@render pane(before, beforeLabel, true)}

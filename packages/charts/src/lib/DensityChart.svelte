@@ -3,6 +3,8 @@
 	import { startDrag } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
 	import { cssvars, csstext } from './cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import { watchFill } from './fill.js';
 	import ColorScale from './ColorScale.svelte';
 	import Tooltip from './Tooltip.svelte';
@@ -417,9 +419,10 @@
 {#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
 	{#snippet plot(w)}
+		<SsrStyle {uid} rules={{ ' canvas': `height:${H}px` }} />
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
-			class="dc" role="group" tabindex="0" bind:this={box} bind:clientWidth={cw}
+			class="dc" data-sv={uid} role="group" tabindex="0" bind:this={box} bind:clientWidth={cw}
 			aria-label="{title ?? 'Density chart'}, {fmtValue(total)} points. Drag or arrow keys pan, wheel or plus and minus zoom, 0 resets the view."
 			onpointerdown={down} onpointermove={move}
 			onpointerleave={() => (hover = null)} onblur={() => (hover = null)} onkeydown={key}

@@ -5,10 +5,14 @@
 	import type { Column } from '#lib';
 	import {
 		Shell, Navbar, Sidebar, Button, Tabs, SplitPane, CommandPaletteTrigger, Textarea, Tooltip, DataTable, Grid, Stack, Cluster, Tag, Timeline, GridLayout,
-		Table, Slider, ProgressBar, Rating, Skeleton, TypeGlyph, Drawer, Dialog, Scroller, Prose, Band, Card, ColorPicker, setCspNonce
+		Dashboard, Stat, Tree, Skeleton as Skel, GanttChart, EventCalendar, ImageCompare, Table, Slider, ProgressBar, Rating, Skeleton, TypeGlyph, Drawer, Dialog, Scroller, Prose, Band, Card, ColorPicker, setCspNonce
 	} from '#lib';
 	import { LineChart, BarChart, Sparkline } from '@ruckc/truss-chart';
 	import { Graph } from '@ruckc/truss-graph';
+	import { Map as TrussMap } from '@ruckc/truss-ol';
+	import { CodeBlock, PatchText, DiffView } from '@ruckc/truss-code';
+	import { ChatThread, ChatMessage, ToolCall } from '@ruckc/truss-chat';
+	import type { DashboardItem, WidgetDef } from '#lib';
 
 	let { data } = $props();
 	// `?meta`: no context nonce, so the client falls back to the <meta property="csp-nonce"> tag
@@ -25,6 +29,13 @@
 	const rows = [{ id: 1, name: 'Ada', age: 36 }, { id: 2, name: 'Grace', age: 45 }];
 	const cols: Column<(typeof rows)[number]>[] = [{ key: 'name', header: 'Name', width: 180, dataType: 'string' }, { key: 'age', header: 'Age', width: 100, dataType: 'number' }];
 	const grid = [{ id: 'a', x: 0, y: 0, w: 2, h: 1 }, { id: 'b', x: 2, y: 0, w: 2, h: 2 }];
+	let layout = $state<DashboardItem[]>([{ id: 'w1', type: 'stat', x: 0, y: 0, w: 20, h: 8 }, { id: 'w2', type: 'note', x: 20, y: 0, w: 20, h: 8 }]);
+	const widgets: WidgetDef[] = [
+		{ type: 'stat', title: 'Users', render: statW, defaultSize: { w: 20, h: 8 } },
+		{ type: 'note', title: 'Note', render: noteW, defaultSize: { w: 20, h: 8 } }
+	];
+	const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
+	const tasks = [{ id: 't1', name: 'Plan', start: '2026-03-02', end: '2026-03-06', progress: 50 }, { id: 't2', name: 'Build', start: '2026-03-09', end: '2026-03-20' }];
 	const series = [{ name: 'A', values: [1, 3, 2, 5] }, { name: 'B', values: [2, 1, 4, 3] }];
 </script>
 
@@ -33,6 +44,8 @@
 	<meta property="csp-nonce" {...{ nonce: data.nonce }} />
 </svelte:head>
 
+{#snippet statW()}<Stat value="1,200" label="users" />{/snippet}
+{#snippet noteW()}<p>Note</p>{/snippet}
 {#snippet a()}<div>First pane</div>{/snippet}
 {#snippet b()}<div>Second pane</div>{/snippet}
 {#snippet tile({ item }: { item: { id: string } })}<div>{item.id}</div>{/snippet}
@@ -63,6 +76,17 @@
 	<Prose maxWidth="40ch"><p>Prose</p></Prose>
 	<Band padding={6}>Band</Band>
 	<ColorPicker label="Colour" value="#336699" />
+	<Tree nodes={[{ id: 'a', label: 'Root', children: [{ id: 'b', label: 'Child' }] }]} label="Files" expanded={['a']} />
+	<Skel variant="table" rows={2} cols={3} />
+	<div class="gt"><GanttChart {tasks} height={200} /></div>
+	<div class="ec"><EventCalendar events={[{ id: 'e1', title: 'Standup', start: '2026-03-04T09:00', end: '2026-03-04T10:00' }]} view="week" date="2026-03-04" /></div>
+	<ImageCompare before={gif} after={gif} position={30} />
+	<div class="mp"><TrussMap height={200} /></div>
+	<CodeBlock code={'const a = 1;'} lang="ts" maxLines={2} />
+	<PatchText text={'@@ -1 +1 @@\n-a\n+b'} maxHeight={80} />
+	<DiffView old="a" new="b" />
+	<div class="db"><Dashboard {widgets} bind:layout label="Widgets" /></div>
+	<div class="cht"><ChatThread data-testid="thread"><ChatMessage role="user" text="Hello" /><ChatMessage role="assistant" text="Hi, **there**" /><ToolCall name="search" status="completed" summary="3 results" input={{ q: 'truss' }} output="ok" /></ChatThread></div>
 	<div class="gr"><Graph interactive={false} fit="width" nodes={[{ id: 'a', label: 'A', x: 0, y: 0, width: 100 }, { id: 'b', label: 'B', x: 160, y: 80, width: 100 }]} edges={[{ id: 'e', from: 'a', to: 'b' }]} /></div>
 	<div class="ch"><LineChart x={[1, 2, 3, 4]} {series} /><BarChart categories={["a", "b", "c", "d"]} {series} /><Sparkline values={[1, 2, 3, 2]} /></div>
 	<Button onclick={() => (late = true)}>Late</Button>
@@ -79,5 +103,9 @@
 	.gl { min-height: 100px; }
 	.ch { height: 160px; }
 	.gr { min-height: 200px; }
+	.db { min-height: 160px; }
+	.gt, .ec { height: 260px; }
+	.mp { height: 200px; }
+	.cht { height: 240px; }
 	:global(.tr-csp-root) { display: contents; }
 </style>

@@ -6,6 +6,7 @@
 
 <script lang="ts">
 	import { csstext } from './cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	import { onMount } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Skeleton, matches } from '@ruckc/truss-ui';
@@ -282,7 +283,8 @@
 	});
 </script>
 
-<div {...rest} class="ce {klass}" {@attach csstext(() => `${css ? `height:${css};` : ''}${style ?? ''}`)} data-ready={ready} role="group" aria-label={label} aria-describedby="ce-hint-{id}">
+<SsrStyle uid={id} rules={{ '': `${css ? `height:${css};` : ''}${style ?? ''}` }} />
+<div {...rest} data-sv={id} class="ce {klass}" {@attach csstext(() => `${css ? `height:${css};` : ''}${style ?? ''}`)} data-ready={ready} role="group" aria-label={label} aria-describedby="ce-hint-{id}">
 	<div class="mount" bind:this={host}></div>
 	{#if !ready}
 		<div class="ph">

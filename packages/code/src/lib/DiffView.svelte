@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { cssvars, csstext } from './cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
+	const uid = $props.id();
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { Button, SegmentedControl, startDrag } from '@ruckc/truss-ui';
 	import {
@@ -589,8 +591,18 @@
 	const sr = (i: number) => (moveAt[i] >= 0 ? (lines[i].type === 'add' ? 'moved here' : 'moved away') : SR[lines[i].type]);
 </script>
 
+<SsrStyle
+	{uid}
+	rules={{
+		'': [style, userStyle].join(';'),
+		' .scroll': maxH ? `max-height:${maxH}` : '',
+		' .tbl': `--dv-no:${figures + 1}ch${wrap ? '' : `;--dv-code:calc(${longest + 1}ch + 2 * var(--tr-space-2))`}`,
+		...(virt ? { ' tbody > tr.pad:first-child > td': `height:${offs[win[0]]}px`, ' tbody > tr.pad:last-child > td': `height:${offs[rows.length] - offs[win[1]]}px` } : {}),
+		...(showOv ? Object.fromEntries([...runs.map((r, k) => [` .ov > .mk:nth-child(${k + 1})`, `top:${r.from}%;height:${r.to - r.from}%`]), [' .ov > .thumb', `top:${thumb[0]}%;height:${thumb[1]}%`]]) : {})
+	}}
+/>
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div bind:this={root} class={['dv', cls]} {...rest} {@attach csstext(() => [style, userStyle].join(';'))} role="group" aria-label={name ? `${label}: ${name}` : label} tabindex="0" onkeydown={onkey}>
+<div bind:this={root} data-sv={uid} class={['dv', cls]} {...rest} {@attach csstext(() => [style, userStyle].join(';'))} role="group" aria-label={name ? `${label}: ${name}` : label} tabindex="0" onkeydown={onkey}>
 	{#if toolbar}
 		<div class="bar">
 			<span class="sum" data-testid="summary">

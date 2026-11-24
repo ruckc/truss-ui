@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import SsrStyle from './SsrStyle.svelte';
 	let {
 		variant = 'text',
 		lines = 1,
@@ -30,9 +31,40 @@
 	const depths = [0, 1, 2, 2, 1, 0, 1, 2];
 	const barW = (r: number, c: number) => `${55 + ((r * 7 + c * 13) % 5) * 9}%`;
 	const treeW = (r: number) => `${40 + ((r * 11) % 4) * 14}%`;
+	const uid = $props.id();
+	/** The first-paint widths and heights, by position (the markup carries no style attribute). */
+	const ssrRules = (): Record<string, Record<string, string | undefined>> => {
+		const o: Record<string, Record<string, string | undefined>> = { '': { width: preset && variant !== 'header' ? px(width) : undefined } };
+		const wrap = ' .sk-wrap';
+		if (variant === 'table') {
+			const cols = { 'grid-template-columns': `repeat(${nCols}, minmax(0, 1fr))` };
+			o[`${wrap} > .row:nth-child(1)`] = cols;
+			for (let c = 0; c < nCols; c++) o[`${wrap} > .row:nth-child(1) > .sk:nth-child(${c + 1})`] = { width: `${45 + (c % 3) * 10}%` };
+			for (let r = 0; r < nRows; r++) {
+				o[`${wrap} > .row:nth-child(${r + 2})`] = cols;
+				for (let c = 0; c < nCols; c++) o[`${wrap} > .row:nth-child(${r + 2}) > .sk:nth-child(${c + 1})`] = { width: barW(r, c) };
+			}
+		} else if (variant === 'tree') {
+			for (let r = 0; r < nRows; r++) {
+				o[`${wrap} > .trow:nth-child(${r + 1})`] = { 'padding-left': `${depths[r % depths.length] * 18}px` };
+				o[`${wrap} > .trow:nth-child(${r + 1}) > .sk:nth-child(2)`] = { width: treeW(r) };
+			}
+		} else if (variant === 'card') {
+			o[`${wrap} > .sk`] = { height: px(height) };
+			o[` .card-body > .sk:nth-child(${nRows + 1})`] = { width: '60%' };
+		} else if (variant === 'header') {
+			o[' .hd-text > .sk:nth-child(1)'] = { width: '40%' };
+			o[' .hd-text > .sk:nth-child(2)'] = { width: '65%' };
+		} else {
+			const n = variant === 'text' ? lines : 1;
+			for (let i = 0; i < n; i++) o[`${wrap} > .sk:nth-child(${i + 1})`] = { width: px(width) ?? (variant === 'text' && lines > 1 && i === lines - 1 ? '60%' : undefined), height: px(height) };
+		}
+		return o;
+	};
 </script>
 
-<span class="sk-root" role="status" aria-busy="true" {@attach cssvars(() => ({ 'width': preset && variant !== 'header' ? px(width) : undefined }))}>
+<SsrStyle {uid} rules={ssrRules()} />
+<span class="sk-root" role="status" aria-busy="true" data-sv={uid} {@attach cssvars(() => ({ 'width': preset && variant !== 'header' ? px(width) : undefined }))}>
 	<span class="vh">{label}</span>
 	<span class="sk-wrap" data-variant={preset ? variant : undefined} aria-hidden="true">
 		{#if variant === 'table'}

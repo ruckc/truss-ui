@@ -46,7 +46,7 @@ async function layout(page: Page, narrow: boolean) {
 		expect(await g('[data-testid=btn]').evaluate((e) => getComputedStyle(e).paddingLeft)).toBe('0px');
 		expect(await g('[role=tab]').evaluate((e) => e.querySelector('.lbl')!.getBoundingClientRect().width)).toBe(1);
 	} else {
-		const split = await page.locator('.split').evaluate((e) => {
+		const split = await page.locator('.sp .split').evaluate((e) => {
 			const [a, b] = [...e.querySelectorAll(':scope > .pane')].map((p) => p.getBoundingClientRect().width);
 			return { a, b, w: e.getBoundingClientRect().width };
 		});
@@ -54,7 +54,7 @@ async function layout(page: Page, narrow: boolean) {
 		expect(split.a / split.w).toBeLessThan(0.6);
 		await expect(page.getByText('First pane')).toBeVisible();
 	}
-	expect(await g('.split').evaluate((e) => getComputedStyle(e).getPropertyValue('--size').trim())).toMatch(/^\d/);
+	expect(await g('.sp .split').evaluate((e) => getComputedStyle(e).getPropertyValue('--size').trim())).toMatch(/^\d/);
 	// Tabs maxTabWidth
 	expect(await g('[role=tablist]').evaluate((e) => getComputedStyle(e.parentElement!).getPropertyValue('--tr-tab-max-width').trim() || getComputedStyle(e).getPropertyValue('--tr-tab-max-width').trim())).toBe('160px');
 	// DataTable: column widths and the type colours
@@ -71,6 +71,11 @@ async function layout(page: Page, narrow: boolean) {
 	expect(await g('.wrap td:first-child').evaluate((e) => getComputedStyle(e).textAlign)).toBe('end');
 	expect(await g('.pb .fill').evaluate((e) => Math.round(e.getBoundingClientRect().width / e.parentElement!.getBoundingClientRect().width * 100))).toBe(60);
 	expect(await g('.prose').evaluate((e) => getComputedStyle(e).maxWidth)).not.toBe('none');
+	// Dashboard (grid width / tiles), ChatThread, ChatMessage, ToolCall render and lay out
+	await expect(page.locator('.db .db, .db [role=group]').first()).toBeVisible();
+	await expect(page.getByTestId('thread')).toBeVisible();
+	await expect(page.getByText('Hi,')).toBeVisible();
+	await expect(page.getByText('3 results')).toBeVisible();
 	// Graph (truss-graph, fit=width): the node boxes and the box height come from the CSSOM / first-paint rule
 	const node = await page.locator('.trg .node').first().evaluate((e) => ({ w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height) }));
 	expect(node.w).toBeGreaterThan(50);

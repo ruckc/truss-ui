@@ -51,6 +51,21 @@ describe('CSP nonce on the server', () => {
 		csp.resetCsp();
 	});
 
+	test('truss-chart, truss-ol and truss-code take the app-wide nonce too', async () => {
+		const comps = [
+			[(await vite.ssrLoadModule('/packages/charts/src/lib/ColorScale.svelte')).default, { low: '0', high: '1' }],
+			[(await vite.ssrLoadModule('/packages/map/src/lib/Map.svelte')).default, { height: 200 }],
+			[(await vite.ssrLoadModule('/packages/code/src/lib/CodeBlock.svelte')).default, { code: 'a', lang: 'ts' }]
+		];
+		csp.configureCsp({ nonce: 'p1' });
+		for (const [C, props] of comps) {
+			const html = render(C, { props }).body;
+			assert.match(html, /<style nonce="p1">\[data-sv=/);
+			assert.deepEqual(html.match(/<[a-z][^>]*\sstyle="/g) ?? [], []);
+		}
+		csp.resetCsp();
+	});
+
 	test('setCspNonce is per request: two renders do not leak into each other, and no style attribute is server-rendered', () => {
 		const a = render(Page, { props: { data: { nonce: 'req-a' } } }).body;
 		const b = render(Page, { props: { data: { nonce: 'req-b' } } }).body;

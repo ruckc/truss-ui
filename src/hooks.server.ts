@@ -13,6 +13,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// the bootstrap <script> SvelteKit inlines also needs the nonce under a strict script-src
 		transformPageChunk: ({ html }) => html.replace(/<(script|style)(?![^>]*\bnonce=)/g, `<$1 nonce="${nonce}"`).replace('<div style="display: contents">', '<div class="tr-csp-root">')
 	});
-	res.headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'nonce-${nonce}'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:`);
+	res.headers.set('Content-Security-Policy', `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'nonce-${nonce}'; connect-src 'self' ws: wss:; img-src 'self' data: blob: https:; font-src 'self' data:; worker-src 'self' blob:`);
 	return res;
 };
