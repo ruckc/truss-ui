@@ -1,4 +1,83 @@
+<script module lang="ts">
+	import type { CalendarLabels } from './Calendar.svelte';
+	import type { TimeListLabels } from './TimeList.svelte';
+	export type DateTimeRangePickerLabels = {
+		/** Placeholder of the start input (24-hour). */
+		startPlaceholder24: string;
+		/** Placeholder of the start input (12-hour). */
+		startPlaceholder12: string;
+		/** Placeholder of the end input (24-hour). */
+		endPlaceholder24: string;
+		/** Placeholder of the end input (12-hour). */
+		endPlaceholder12: string;
+		/** Accessible name of the start input. */
+		startDateTime: string;
+		/** Accessible name of the end input. */
+		endDateTime: string;
+		/** Accessible name of the button that opens the popover, and of the popover. */
+		chooseRange: string;
+		/** Accessible name of the preset list. */
+		presets: string;
+		/** Preset: the last hour. */
+		lastHour: string;
+		/** Preset: the last 24 hours. */
+		last24Hours: string;
+		/** Preset: today. */
+		today: string;
+		/** Preset: yesterday. */
+		yesterday: string;
+		/** Preset: the last 7 days. */
+		last7Days: string;
+		/** Preset: the last 30 days. */
+		last30Days: string;
+		/** Heading and name of the start time list. */
+		startTime: string;
+		/** Heading and name of the end time list. */
+		endTime: string;
+		/** Summary when the staged end is not after the start. */
+		endAfterStart: string;
+		/** Summary when nothing is staged yet. */
+		pickRange: string;
+		/** Text of the cancel button. */
+		cancel: string;
+		/** Text of the apply button. */
+		apply: string;
+		/** Error for a typed range that is not valid. */
+		invalid: string;
+		/** Texts of the calendar in the popover. */
+		calendar: Partial<CalendarLabels>;
+		/** Texts of both time lists in the popover. */
+		list: Partial<TimeListLabels>;
+	};
+	const DEFAULTS: DateTimeRangePickerLabels = {
+		startPlaceholder24: 'Start  YYYY-MM-DD HH:MM',
+		startPlaceholder12: 'Start  YYYY-MM-DD h:mm AM',
+		endPlaceholder24: 'End  YYYY-MM-DD HH:MM',
+		endPlaceholder12: 'End  YYYY-MM-DD h:mm AM',
+		startDateTime: 'Start date and time',
+		endDateTime: 'End date and time',
+		chooseRange: 'Choose date and time range',
+		presets: 'Presets',
+		lastHour: 'Last hour',
+		last24Hours: 'Last 24 hours',
+		today: 'Today',
+		yesterday: 'Yesterday',
+		last7Days: 'Last 7 days',
+		last30Days: 'Last 30 days',
+		startTime: 'Start time',
+		endTime: 'End time',
+		endAfterStart: 'End must be after start',
+		pickRange: 'Pick a start and end date',
+		cancel: 'Cancel',
+		apply: 'Apply',
+		invalid: 'Enter a valid range (end after start), e.g. 2026-03-01 09:00',
+		calendar: {},
+		list: {}
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import Button from './Button.svelte';
 	import Calendar from './Calendar.svelte';
 	import Popover from './Popover.svelte';
@@ -19,7 +98,8 @@
 		disabled = false,
 		error,
 		weekStart = 0,
-		locale = 'en-US'
+		locale = 'en-US',
+		labels
 	}: {
 		/** Local date-times "YYYY-MM-DDTHH:MM". */
 		value?: { start?: string; end?: string };
@@ -35,7 +115,10 @@
 		error?: string;
 		weekStart?: number;
 		locale?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DateTimeRangePickerLabels>;
 	} = $props();
+	const L = useLabels('DateTimeRangePicker', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	let open = $state(false);
@@ -99,15 +182,15 @@
 
 	const now = () => new Date();
 	const dt = (d: Date) => `${toISO(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-	const list = [
-		{ label: 'Last hour', r: () => { const n = now(); return { start: dt(new Date(n.getTime() - 3600e3)), end: dt(n) }; } },
-		{ label: 'Last 24 hours', r: () => { const n = now(); return { start: dt(new Date(n.getTime() - 86400e3)), end: dt(n) }; } },
-		{ label: 'Today', r: () => ({ start: `${toISO(now())}T00:00`, end: `${toISO(now())}T23:59` }) },
-		{ label: 'Yesterday', r: () => { const y = toISO(addDays(now(), -1)); return { start: `${y}T00:00`, end: `${y}T23:59` }; } },
-		{ label: 'Last 7 days', r: () => ({ start: `${toISO(addDays(now(), -6))}T00:00`, end: `${toISO(now())}T23:59` }) },
-		{ label: 'Last 30 days', r: () => ({ start: `${toISO(addDays(now(), -29))}T00:00`, end: `${toISO(now())}T23:59` }) }
-	];
-	const msg = $derived(error?.trim() || (bad ? 'Enter a valid range (end after start), e.g. 2026-03-01 09:00' : undefined));
+	const list = $derived([
+		{ label: L.lastHour, r: () => { const n = now(); return { start: dt(new Date(n.getTime() - 3600e3)), end: dt(n) }; } },
+		{ label: L.last24Hours, r: () => { const n = now(); return { start: dt(new Date(n.getTime() - 86400e3)), end: dt(n) }; } },
+		{ label: L.today, r: () => ({ start: `${toISO(now())}T00:00`, end: `${toISO(now())}T23:59` }) },
+		{ label: L.yesterday, r: () => { const y = toISO(addDays(now(), -1)); return { start: `${y}T00:00`, end: `${y}T23:59` }; } },
+		{ label: L.last7Days, r: () => ({ start: `${toISO(addDays(now(), -6))}T00:00`, end: `${toISO(now())}T23:59` }) },
+		{ label: L.last30Days, r: () => ({ start: `${toISO(addDays(now(), -29))}T00:00`, end: `${toISO(now())}T23:59` }) }
+	]);
+	const msg = $derived(error?.trim() || (bad ? L.invalid : undefined));
 	const invalid = $derived(!!error || bad);
 </script>
 
@@ -115,35 +198,35 @@
 	{#if label}<span class="tr-label" id="{id}-label">{label}</span>{/if}
 	<div class="tr-anchor">
 		<div class="tr-control" data-trail="true" data-invalid={invalid} data-disabled={disabled} role="group" aria-labelledby={label ? `${id}-label` : undefined}>
-			<input class="tr-bare" bind:this={startInput} bind:value={a} placeholder={hour12 ? 'Start  YYYY-MM-DD h:mm AM' : 'Start  YYYY-MM-DD HH:MM'} aria-label="Start date and time" {disabled} autocomplete="off" aria-invalid={invalid || undefined}
+			<input class="tr-bare" bind:this={startInput} bind:value={a} placeholder={hour12 ? L.startPlaceholder12 : L.startPlaceholder24} aria-label={L.startDateTime} {disabled} autocomplete="off" aria-invalid={invalid || undefined}
 				onblur={commitText} onkeydown={(e) => e.key === 'Enter' && commitText()} />
 			<Icon name="chevron-right" />
-			<input class="tr-bare" bind:value={b} placeholder={hour12 ? 'End  YYYY-MM-DD h:mm AM' : 'End  YYYY-MM-DD HH:MM'} aria-label="End date and time" {disabled} autocomplete="off" aria-invalid={invalid || undefined}
+			<input class="tr-bare" bind:value={b} placeholder={hour12 ? L.endPlaceholder12 : L.endPlaceholder24} aria-label={L.endDateTime} {disabled} autocomplete="off" aria-invalid={invalid || undefined}
 				onblur={commitText} onkeydown={(e) => e.key === 'Enter' && commitText()} />
-			<Button variant="minimal" intent="neutral" size="sm" icon="calendar" aria-label="Choose date and time range" aria-haspopup="dialog" aria-expanded={open} {disabled} onclick={toggle} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="calendar" aria-label={L.chooseRange} aria-haspopup="dialog" aria-expanded={open} {disabled} onclick={toggle} />
 		</div>
 		<Popover bind:open onclose={(r) => r && startInput.focus()}>
-			<div class="panel" role="dialog" aria-label="Choose date and time range">
+			<div class="panel" role="dialog" aria-label={L.chooseRange}>
 				<div class="main">
 					{#if presets}
-						<ul class="presets" aria-label="Presets">
+						<ul class="presets" aria-label={L.presets}>
 							{#each list as p}
 								<li><button type="button" onclick={() => { value = p.r(); open = false; }}>{p.label}</button></li>
 							{/each}
 						</ul>
 					{/if}
-					<Calendar mode="range" range={{ start: ds, end: de }} onrange={onRange} {min} {max} {weekStart} {locale} />
+					<Calendar mode="range" range={{ start: ds, end: de }} onrange={onRange} {min} {max} {weekStart} {locale} labels={L.calendar} />
 					<div class="times">
-						<div class="tcol"><div class="th">Start time</div><TimeList bind:value={ts} {hour12} {step} label="Start time" /></div>
-						<div class="tcol"><div class="th">End time</div><TimeList bind:value={te} {hour12} {step} label="End time" /></div>
+						<div class="tcol"><div class="th">{L.startTime}</div><TimeList bind:value={ts} {hour12} {step} label={L.startTime} labels={L.list} /></div>
+						<div class="tcol"><div class="th">{L.endTime}</div><TimeList bind:value={te} {hour12} {step} label={L.endTime} labels={L.list} /></div>
 					</div>
 				</div>
 				<div class="foot">
 					<span class="sum" data-bad={draftBad}>
-						{#if draftBad}End must be after start{:else if draftStart || draftEnd}{fmt(draftStart) || '…'} → {fmt(draftEnd) || '…'}{:else}Pick a start and end date{/if}
+						{#if draftBad}{L.endAfterStart}{:else if draftStart || draftEnd}{fmt(draftStart) || '…'} → {fmt(draftEnd) || '…'}{:else}{L.pickRange}{/if}
 					</span>
-					<Button variant="minimal" intent="neutral" size="sm" onclick={() => (open = false)}>Cancel</Button>
-					<Button size="sm" disabled={!canApply} onclick={apply}>Apply</Button>
+					<Button variant="minimal" intent="neutral" size="sm" onclick={() => (open = false)}>{L.cancel}</Button>
+					<Button size="sm" disabled={!canApply} onclick={apply}>{L.apply}</Button>
 				</div>
 			</div>
 		</Popover>

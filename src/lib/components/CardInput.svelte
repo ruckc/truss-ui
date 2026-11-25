@@ -1,4 +1,13 @@
+<script module lang="ts">
+	export type CardInputLabels = {
+		/** Error shown when the number fails the check after the field loses focus. */
+		invalid: string;
+	};
+	const DEFAULTS: CardInputLabels = { invalid: 'Check the card number' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import MaskField from './internal/MaskField.svelte';
 	import { cardBrandLabel, cardValid, detectCardBrand, editCard, formatCard, type CardBrand } from '../formatted.js';
@@ -25,6 +34,7 @@
 		onchange,
 		fieldClass,
 		fieldAttrs,
+		labels,
 		...rest
 	}: Omit<HTMLInputAttributes, 'value' | 'size' | 'children' | 'oninput' | 'onchange' | 'onfocus' | 'onblur' | 'type' | 'defaultValue' | 'placeholder' | 'inputmode'> & {
 		/** The card number as digits only (no spaces). Bindable. */
@@ -51,7 +61,10 @@
 		fieldClass?: string;
 		/** Attributes for the outer `.tr-field` wrapper `<div>`. */
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<CardInputLabels>;
 	} = $props();
+	const L = useLabels('CardInput', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	const digitsOf = (v: string) => v.replace(/\D/g, '');
@@ -59,7 +72,7 @@
 	$effect(() => { if (brand !== detected) brand = detected; });
 	let left = $state(false);
 	const bad = $derived(checkDigit && left && !!value && !cardValid(value));
-	const err = $derived(error ?? (issues?.length || !bad ? undefined : 'Check the card number'));
+	const err = $derived(error ?? (issues?.length || !bad ? undefined : L.invalid));
 </script>
 
 <MaskField

@@ -1,4 +1,13 @@
+<script module lang="ts">
+	export type JsonControlLabels = {
+		/** The error for text that is not valid JSON, from the parser's message. */
+		invalid: (message: string) => string;
+	};
+	const DEFAULTS: JsonControlLabels = { invalid: (m) => `Invalid JSON: ${m}` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import type { Snippet } from 'svelte';
 	import { device } from '../device.svelte.js';
 	import Textarea from './Textarea.svelte';
@@ -8,7 +17,7 @@
 	 * Internal: the control of a `type: 'json'` field of `FormDialog`. Holds the text, parses it on every change and reports the parsed value
 	 * (only while it is valid) through `put`, and the parse error through `bad`. Uses the injected editor on a desktop, else a monospace textarea.
 	 */
-	let { field, label, hint, error, disabled, value, put, bad, id, attrs, editor }: {
+	let { field, label, hint, error, disabled, value, put, bad, id, attrs, editor, labels }: {
 		field: JsonField;
 		label: string;
 		hint?: string;
@@ -20,7 +29,10 @@
 		id: string;
 		attrs: JsonEditorContext['attrs'];
 		editor?: Snippet<[JsonEditorContext]>;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<JsonControlLabels>;
 	} = $props();
+	const L = useLabels('JsonControl', DEFAULTS, () => labels);
 
 	const show = (v: unknown) => (v === undefined ? '' : JSON.stringify(v, null, 2));
 	// svelte-ignore state_referenced_locally
@@ -55,7 +67,7 @@
 			mine = JSON.stringify(parsed);
 			put(parsed);
 		} catch (e) {
-			parseError = `Invalid JSON: ${(e as Error).message}`;
+			parseError = L.invalid((e as Error).message);
 			bad(parseError);
 		}
 	}

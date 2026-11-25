@@ -1,4 +1,21 @@
+<script module lang="ts">
+	export type TimeListLabels = {
+		/** Accessible name of the hours column, from the list's label. */
+		hours: (label: string) => string;
+		/** Accessible name of the minutes column, from the list's label. */
+		minutes: (label: string) => string;
+		/** Accessible name of the AM/PM column, from the list's label. */
+		period: (label: string) => string;
+		/** Text of the morning option. */
+		am: string;
+		/** Text of the afternoon option. */
+		pm: string;
+	};
+	const DEFAULTS: TimeListLabels = { hours: (l) => `${l} hours`, minutes: (l) => `${l} minutes`, period: (l) => `${l} AM or PM`, am: 'AM', pm: 'PM' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { onMount, tick } from 'svelte';
 	import { pad } from '../date.js';
 	import { splitTime } from '../time.js';
@@ -8,14 +25,18 @@
 		value = $bindable(),
 		hour12 = false,
 		step = 5,
-		label = 'Time'
+		label = 'Time',
+		labels
 	}: {
 		/** 24h "HH:MM" */
 		value?: string;
 		hour12?: boolean;
 		step?: number;
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TimeListLabels>;
 	} = $props();
+	const L = useLabels('TimeList', DEFAULTS, () => labels);
 
 	let root: HTMLDivElement;
 	const cur = $derived(splitTime(value));
@@ -47,20 +68,20 @@
 </script>
 
 <div class="cols" bind:this={root} role="group" aria-label={label}>
-	<div class="col" role="listbox" aria-label="{label} hours" tabindex="-1" onkeydown={colKey}>
+	<div class="col" role="listbox" aria-label={L.hours(label)} tabindex="-1" onkeydown={colKey}>
 		{#each hours as h}
 			<button type="button" role="option" aria-selected={!!value && h === shownHour} onclick={() => pickHour(h)}>{pad(h)}</button>
 		{/each}
 	</div>
-	<div class="col" role="listbox" aria-label="{label} minutes" tabindex="-1" onkeydown={colKey}>
+	<div class="col" role="listbox" aria-label={L.minutes(label)} tabindex="-1" onkeydown={colKey}>
 		{#each minutes as m}
 			<button type="button" role="option" aria-selected={!!value && m === cur.m} onclick={() => pickMinute(m)}>{pad(m)}</button>
 		{/each}
 	</div>
 	{#if hour12}
-		<div class="col short" role="listbox" aria-label="{label} AM or PM" tabindex="-1" onkeydown={colKey}>
-			<button type="button" role="option" aria-selected={!!value && !pm} onclick={() => pickPeriod(false)}>AM</button>
-			<button type="button" role="option" aria-selected={!!value && pm} onclick={() => pickPeriod(true)}>PM</button>
+		<div class="col short" role="listbox" aria-label={L.period(label)} tabindex="-1" onkeydown={colKey}>
+			<button type="button" role="option" aria-selected={!!value && !pm} onclick={() => pickPeriod(false)}>{L.am}</button>
+			<button type="button" role="option" aria-selected={!!value && pm} onclick={() => pickPeriod(true)}>{L.pm}</button>
 		</div>
 	{/if}
 </div>

@@ -1,4 +1,15 @@
+<script module lang="ts">
+	export type SearchFieldLabels = {
+		/** Accessible name of the clear button (when no `clearLabel` is given). */
+		clear: string;
+		/** Placeholder, and the name of the field when it has no label (when no `placeholder` is given). */
+		placeholder: string;
+	};
+	const DEFAULTS: SearchFieldLabels = { clear: 'Clear search', placeholder: 'Search' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import type { ComponentProps } from 'svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
@@ -12,8 +23,9 @@
 		onclear,
 		debounce = 0,
 		landmark = false,
-		clearLabel = 'Clear search',
-		placeholder = 'Search',
+		clearLabel,
+		placeholder,
+		labels,
 		fieldAttrs,
 		onkeydown,
 		oninput,
@@ -30,7 +42,11 @@
 		/** Wrap the field in a `role="search"` landmark named by its label (or the placeholder). */
 		landmark?: boolean;
 		clearLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<SearchFieldLabels>;
 	} = $props();
+	const L = useLabels('SearchField', DEFAULTS, () => labels);
+	const ph = $derived(placeholder ?? L.placeholder);
 
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
@@ -55,7 +71,7 @@
 		clearTimeout(timer);
 		if (debounce > 0) { const v = e.currentTarget.value; timer = setTimeout(() => onsearch?.(v), debounce); }
 	}
-	const name = $derived(rest['aria-label'] ?? (rest.label ? undefined : placeholder));
+	const name = $derived(rest['aria-label'] ?? (rest.label ? undefined : ph));
 </script>
 
 <Input
@@ -64,7 +80,7 @@
 	bind:value
 	type="text"
 	icon="search"
-	{placeholder}
+	placeholder={ph}
 	autocomplete="off"
 	enterkeyhint="search"
 	inputmode="search"
@@ -74,6 +90,6 @@
 	oninput={typed}
 >
 	{#snippet right()}
-		{#if value && !rest.disabled}<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={clearLabel} onclick={clear} />{/if}
+		{#if value && !rest.disabled}<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={clearLabel ?? L.clear} onclick={clear} />{/if}
 	{/snippet}
 </Input>

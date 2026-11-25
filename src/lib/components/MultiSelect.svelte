@@ -1,4 +1,24 @@
+<script module lang="ts">
+	import type { OptionListLabels } from './OptionList.svelte';
+	export type MultiSelectLabels = {
+		/** Placeholder of the input (when no `placeholder` is given). */
+		placeholder: string;
+		/** Text of the option that creates a tag (`allowCreate`), from the typed text. */
+		create: (text: string) => string;
+		/** Accessible name of the button that removes a tag, from the tag's label. */
+		remove: (name: string) => string;
+		/** Text of the empty list. */
+		noMatches: string;
+		/** Text of the empty list when tags can be created. */
+		typeToCreate: string;
+		/** Texts of the option list (the loading text). */
+		list: Partial<OptionListLabels>;
+	};
+	const DEFAULTS: MultiSelectLabels = { placeholder: 'Add…', create: (t) => `Create “${t}”`, remove: (n) => `Remove ${n}`, noMatches: 'No matches', typeToCreate: 'Type to create a tag', list: {} };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { SvelteMap } from 'svelte/reactivity';
 	import Icon from '../icons/Icon.svelte';
 	import Popover from './Popover.svelte';
@@ -14,7 +34,7 @@
 		value = $bindable([]),
 		label,
 		ariaLabel,
-		placeholder = 'Add…',
+		placeholder,
 		allowCreate = false,
 		disabled = false,
 		error,
@@ -25,6 +45,7 @@
 		debounce = 200,
 		virtualizeAbove = 100,
 		class: klass,
+		labels,
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
 		/** Extra class for the root `.tr-field` element. Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to that root `<div>`, not the input. */
@@ -51,7 +72,10 @@
 		debounce?: number;
 		/** Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off. */
 		virtualizeAbove?: number;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<MultiSelectLabels>;
 	} = $props();
+	const L = useLabels('MultiSelect', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	const err = $derived(error ?? issueText(issues));
@@ -71,7 +95,7 @@
 	const canCreate = $derived(
 		allowCreate && !!q && !value.includes(q) && !baseFlat.some((o) => o.label.toLowerCase() === q.toLowerCase() || String(o.value) === q)
 	);
-	const shown = $derived<(Option | OptionGroup)[]>(canCreate ? [...base, { value: q, label: `Create “${q}”`, icon: 'plus' }] : base);
+	const shown = $derived<(Option | OptionGroup)[]>(canCreate ? [...base, { value: q, label: L.create(q), icon: 'plus' }] : base);
 	/** Every option in keyboard order, group headings left out. */
 	const shownFlat = $derived(flatten<Option, OptionGroup>(shown));
 
@@ -95,7 +119,7 @@
 
 	const toggle = (v: string) => (value = value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
 	function choose(o: Option) {
-		if (o.label.startsWith('Create “')) known.set(String(o.value), String(o.value));
+		if (canCreate && String(o.value) === q && o.label === L.create(q)) known.set(String(o.value), String(o.value));
 		toggle(String(o.value));
 		text = ''; active = 0;
 		if (loadOptions) run('');
@@ -107,7 +131,7 @@
 		if (loadOptions) { pending = true; ctrl?.abort(); clearTimeout(timer); timer = setTimeout(() => run(q), debounce); }
 	}
 	const nameOf = (v: string) => known.get(v) ?? v;
-	const removeLabel = (v: string) => `Remove ${nameOf(v)}`;
+	const removeLabel = (v: string) => L.remove(nameOf(v));
 	function openList() { if (disabled) return; open = true; if (loadOptions && !q) run(''); }
 	function onKey(e: KeyboardEvent) {
 		const n = shownFlat.length;
@@ -134,7 +158,7 @@
 				</span>
 			{/each}
 			<input
-				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} placeholder={value.length ? '' : placeholder} {disabled} autocomplete="off"
+				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} placeholder={value.length ? '' : (placeholder ?? L.placeholder)} {disabled} autocomplete="off"
 				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`)}
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
 				aria-activedescendant={open && shownFlat.length ? `${id}-list-opt-${active}` : undefined}
@@ -143,7 +167,7 @@
 		</div>
 		<Popover bind:open>
 			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} {loading} {virtualizeAbove}
-				emptyText={allowCreate ? 'Type to create a tag' : 'No matches'} onchoose={choose} onhover={(i) => (active = i)} />
+				emptyText={allowCreate ? L.typeToCreate : L.noMatches} labels={L.list} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>
 	</div>
 	{#if name}{#each value as v (v)}<input type="hidden" {name} value={v} {disabled} />{/each}{/if}

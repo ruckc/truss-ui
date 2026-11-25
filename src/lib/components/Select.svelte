@@ -1,4 +1,19 @@
+<script module lang="ts">
+	export type SelectLabels = {
+		/** Text of the trigger when nothing is selected (when no `placeholder` is given). */
+		placeholder: string;
+		/** Placeholder of the filter input of a `searchable` select. */
+		filterPlaceholder: string;
+		/** Accessible name of the filter input. */
+		filterOptions: string;
+		/** Text of the empty list. */
+		noMatches: string;
+	};
+	const DEFAULTS: SelectLabels = { placeholder: 'Select…', filterPlaceholder: 'Filter…', filterOptions: 'Filter options', noMatches: 'No matches' };
+</script>
+
 <script lang="ts" generics="V extends string | number | null">
+	import { useLabels } from '../labels.js';
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 	import Popover from './Popover.svelte';
@@ -19,7 +34,7 @@
 		label,
 		ariaLabel,
 		'aria-label': ariaLabelAttr,
-		placeholder = 'Select…',
+		placeholder,
 		searchable = true,
 		disabled = false,
 		error,
@@ -33,6 +48,7 @@
 		fieldClass,
 		fieldAttrs,
 		class: klass = '',
+		labels,
 		...rest
 	}: Omit<HTMLButtonAttributes, 'children' | 'type' | 'role' | 'disabled' | 'value' | 'class' | 'onchange' | 'onclick' | 'onkeydown' | 'aria-haspopup' | 'aria-expanded' | 'aria-controls' | 'aria-labelledby'> & {
 		/** `class` and other attributes (`data-testid`, `id`, `aria-describedby`, ...) go to the trigger `<button>` (the control), not the wrapper; `class` is added to `trigger`. Use `fieldClass` / `fieldAttrs` for the outer `.tr-field` `<div>`. */
@@ -68,7 +84,10 @@
 		virtualizeAbove?: number;
 		/** Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected. The parameter is `V`, which includes `null` only when an option's `value` is `null`. */
 		onchange?: (value: V) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<SelectLabels>;
 	} = $props();
+	const L = useLabels('Select', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	const name = $derived(ariaLabel ?? ariaLabelAttr);
@@ -173,7 +192,7 @@
 		onkeydown={onTriggerKey}
 	>
 		{#if selected?.icon}<Icon name={selected.icon} />{/if}
-		<span class="value" data-placeholder={!selected}>{selected?.label ?? placeholder}</span>
+		<span class="value" data-placeholder={!selected}>{selected?.label ?? placeholder ?? L.placeholder}</span>
 		<Icon name="chevron-down" />
 	</button>
 	{#if formName}<input type="hidden" name={formName} value={value == null ? '' : String(value)} {disabled} />{/if}
@@ -189,8 +208,8 @@
 						bind:this={inputEl}
 						bind:value={query}
 						oninput={() => (active = 0)}
-						placeholder="Filter…"
-						aria-label="Filter options"
+						placeholder={L.filterPlaceholder}
+						aria-label={L.filterOptions}
 						aria-controls="{uid}-list"
 						aria-activedescendant="{uid}-opt-{active}"
 					/>
@@ -235,7 +254,7 @@
 							{@render row(s.items[0].o, s.items[0].i)}
 						{/if}
 					{:else}
-						<li class="empty" role="presentation">No matches</li>
+						<li class="empty" role="presentation">{L.noMatches}</li>
 					{/each}
 				</ul>
 			{/if}

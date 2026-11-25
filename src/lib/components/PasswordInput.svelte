@@ -1,4 +1,17 @@
+<script module lang="ts">
+	export type PasswordInputLabels = {
+		/** Accessible name of the show/hide button (when no `showLabel` is given). */
+		show: string;
+		/** The Caps Lock warning (when no `capsLockText` is given). */
+		capsLock: string;
+		/** Accessible name of the strength meter, from the strength label. */
+		strength: (label: string) => string;
+	};
+	const DEFAULTS: PasswordInputLabels = { show: 'Show password', capsLock: 'Caps Lock is on', strength: (l) => `Password strength: ${l}` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import type { ComponentProps } from 'svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
@@ -12,8 +25,9 @@
 		visible = $bindable(false),
 		strength = false,
 		capsLockHint = true,
-		showLabel = 'Show password',
-		capsLockText = 'Caps Lock is on',
+		showLabel,
+		capsLockText,
+		labels,
 		hint,
 		onkeydown,
 		onkeyup,
@@ -30,9 +44,12 @@
 		capsLockHint?: boolean;
 		/** Accessible name of the show/hide toggle, which is a pressed-state toggle button. */
 		showLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<PasswordInputLabels>;
 		capsLockText?: string;
 		hint?: string;
 	} = $props();
+	const L = useLabels('PasswordInput', DEFAULTS, () => labels);
 
 	let caps = $state(false);
 	const measured = $derived(strength ? (typeof strength === 'function' ? strength : passwordStrength)(value) : undefined);
@@ -44,18 +61,18 @@
 	{...rest}
 	bind:value
 	type={visible ? 'text' : 'password'}
-	hint={caps ? capsLockText : hint}
+	hint={caps ? (capsLockText ?? L.capsLock) : hint}
 	onkeydown={(e) => { onkeydown?.(e); track(e); }}
 	onkeyup={(e) => { onkeyup?.(e); track(e); }}
 	onblur={(e) => { onblur?.(e); caps = false; }}
 >
 	{#snippet right()}
-		<Button variant="minimal" intent="neutral" size="sm" icon={visible ? 'eye-off' : 'eye'} aria-label={showLabel} pressed={visible} toggle onpressedchange={(p) => (visible = p)} disabled={rest.disabled} />
+		<Button variant="minimal" intent="neutral" size="sm" icon={visible ? 'eye-off' : 'eye'} aria-label={showLabel ?? L.show} pressed={visible} toggle onpressedchange={(p) => (visible = p)} disabled={rest.disabled} />
 	{/snippet}
 </Input>
-{#if capsLockHint}<span class="tr-visually-hidden" role="status">{caps ? capsLockText : ''}</span>{/if}
+{#if capsLockHint}<span class="tr-visually-hidden" role="status">{caps ? (capsLockText ?? L.capsLock) : ''}</span>{/if}
 {#if measured}
-	<div class="meter"><ProgressBar role="meter" size="sm" intent={measured.score >= 3 ? 'success' : measured.score === 2 ? 'warning' : 'danger'} label="Password strength: {measured.label}" value={value ? (measured.score + 1) * 20 : 0} valueText={measured.label} /></div>
+	<div class="meter"><ProgressBar role="meter" size="sm" intent={measured.score >= 3 ? 'success' : measured.score === 2 ? 'warning' : 'danger'} label={L.strength(measured.label)} value={value ? (measured.score + 1) * 20 : 0} valueText={measured.label} /></div>
 {/if}
 
 <style>

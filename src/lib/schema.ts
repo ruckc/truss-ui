@@ -1,4 +1,78 @@
 import type { FormField, FormOption, RowField } from './form.js';
+import { labelFor } from './labels.js';
+
+/**
+ * The texts of the validation messages of `validateSchema` (and so of `SchemaForm`). They are read at the moment a value is validated: set them with
+ * `configureLabels({ Schema: { minLength: (n) => `Au moins ${n} caractères` } })`. A message that carries a value is a function.
+ */
+export type SchemaLabels = {
+	/** `type` or `const` mismatch, from what is expected (`string or null`, `"a"`). */
+	mustBe: (expected: string) => string;
+	/** `enum` mismatch. */
+	oneOf: string;
+	/** `minLength`. */
+	minLength: (n: number) => string;
+	/** `maxLength`. */
+	maxLength: (n: number) => string;
+	/** `pattern` mismatch. */
+	pattern: string;
+	/** `format: date`. */
+	date: string;
+	/** `format: date-time`. */
+	dateTime: string;
+	/** `format: email`. */
+	email: string;
+	/** `format: uri`. */
+	uri: string;
+	/** `format: url`. */
+	url: string;
+	/** `minimum`. */
+	minimum: (n: number) => string;
+	/** `maximum`. */
+	maximum: (n: number) => string;
+	/** `exclusiveMinimum`. */
+	exclusiveMinimum: (n: number) => string;
+	/** `exclusiveMaximum`. */
+	exclusiveMaximum: (n: number) => string;
+	/** `multipleOf`. */
+	multipleOf: (n: number) => string;
+	/** `minItems`. */
+	minItems: (n: number) => string;
+	/** `maxItems`. */
+	maxItems: (n: number) => string;
+	/** `uniqueItems`. */
+	uniqueItems: string;
+	/** `additionalProperties: false`. */
+	unexpected: string;
+	/** `anyOf` with no match. */
+	anyOf: string;
+	/** `oneOf` without exactly one match. */
+	oneOfShape: string;
+};
+const SCHEMA_DEFAULTS: SchemaLabels = {
+	mustBe: (e) => `Must be ${e}`,
+	oneOf: 'Must be one of the allowed values',
+	minLength: (n) => `Must be at least ${n} characters`,
+	maxLength: (n) => `Must be at most ${n} characters`,
+	pattern: 'Does not match the required format',
+	date: 'Must be a date (YYYY-MM-DD)',
+	dateTime: 'Must be a date and time',
+	email: 'Must be an email address',
+	uri: 'Must be a URI',
+	url: 'Must be a URL',
+	minimum: (n) => `Must be at least ${n}`,
+	maximum: (n) => `Must be at most ${n}`,
+	exclusiveMinimum: (n) => `Must be greater than ${n}`,
+	exclusiveMaximum: (n) => `Must be less than ${n}`,
+	multipleOf: (n) => `Must be a multiple of ${n}`,
+	minItems: (n) => `Add at least ${n}`,
+	maxItems: (n) => `Add at most ${n}`,
+	uniqueItems: 'Items must be unique',
+	unexpected: 'Unexpected property',
+	anyOf: 'Does not match any allowed shape',
+	oneOfShape: 'Must match exactly one allowed shape'
+};
+const L = <K extends keyof SchemaLabels>(key: K): SchemaLabels[K] => labelFor('Schema', key, SCHEMA_DEFAULTS[key]);
 
 /** A JSON Schema (draft 2020-12 / draft-07 subset) as a plain object. */
 export type JsonSchema = { [key: string]: any };
@@ -26,12 +100,12 @@ function deref(schema: unknown, root: JsonSchema, depth = 0): JsonSchema | undef
 // ---------------------------------------------------------------------------------------------------------------------
 // validator
 
-const FORMATS: Record<string, [RegExp, string]> = {
-	date: [/^\d{4}-\d{2}-\d{2}$/, 'Must be a date (YYYY-MM-DD)'],
-	'date-time': [/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/, 'Must be a date and time'],
-	email: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Must be an email address'],
-	uri: [/^[a-z][a-z0-9+.-]*:[^\s]+$/i, 'Must be a URI'],
-	url: [/^[a-z][a-z0-9+.-]*:[^\s]+$/i, 'Must be a URL']
+const FORMATS: Record<string, [RegExp, 'date' | 'dateTime' | 'email' | 'uri' | 'url']> = {
+	date: [/^\d{4}-\d{2}-\d{2}$/, 'date'],
+	'date-time': [/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/, 'dateTime'],
+	email: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'email'],
+	uri: [/^[a-z][a-z0-9+.-]*:[^\s]+$/i, 'uri'],
+	url: [/^[a-z][a-z0-9+.-]*:[^\s]+$/i, 'url']
 };
 
 const typeOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
@@ -55,35 +129,35 @@ export function validateSchema(schema: JsonSchema, value: unknown): SchemaIssue[
 		if (!s) return;
 		if (s.type !== undefined) {
 			const types: string[] = Array.isArray(s.type) ? s.type : [s.type];
-			if (!types.some((t) => isType(v, t))) return sink(path, `Must be ${types.join(' or ')}`);
+			if (!types.some((t) => isType(v, t))) return sink(path, L('mustBe')(types.join(' or ')));
 		}
-		if (Array.isArray(s.enum) && !s.enum.some((e: unknown) => equal(e, v))) return sink(path, 'Must be one of the allowed values');
-		if ('const' in s && !equal(s.const, v)) return sink(path, `Must be ${JSON.stringify(s.const)}`);
+		if (Array.isArray(s.enum) && !s.enum.some((e: unknown) => equal(e, v))) return sink(path, L('oneOf'));
+		if ('const' in s && !equal(s.const, v)) return sink(path, L('mustBe')(JSON.stringify(s.const)));
 		if (typeof v === 'string') {
-			if (typeof s.minLength === 'number' && v.length < s.minLength) sink(path, `Must be at least ${s.minLength} characters`);
-			if (typeof s.maxLength === 'number' && v.length > s.maxLength) sink(path, `Must be at most ${s.maxLength} characters`);
+			if (typeof s.minLength === 'number' && v.length < s.minLength) sink(path, L('minLength')(s.minLength));
+			if (typeof s.maxLength === 'number' && v.length > s.maxLength) sink(path, L('maxLength')(s.maxLength));
 			if (typeof s.pattern === 'string') {
 				let ok = true;
 				try { ok = new RegExp(s.pattern, 'u').test(v); } catch { /* an invalid pattern accepts anything */ }
-				if (!ok) sink(path, 'Does not match the required format');
+				if (!ok) sink(path, L('pattern'));
 			}
 			const f = FORMATS[s.format];
-			if (f && v !== '' && !f[0].test(v)) sink(path, f[1]);
+			if (f && v !== '' && !f[0].test(v)) sink(path, L(f[1]));
 		}
 		if (typeof v === 'number') {
-			if (typeof s.minimum === 'number' && v < s.minimum) sink(path, `Must be at least ${s.minimum}`);
-			if (typeof s.maximum === 'number' && v > s.maximum) sink(path, `Must be at most ${s.maximum}`);
-			if (typeof s.exclusiveMinimum === 'number' && v <= s.exclusiveMinimum) sink(path, `Must be greater than ${s.exclusiveMinimum}`);
-			if (typeof s.exclusiveMaximum === 'number' && v >= s.exclusiveMaximum) sink(path, `Must be less than ${s.exclusiveMaximum}`);
+			if (typeof s.minimum === 'number' && v < s.minimum) sink(path, L('minimum')(s.minimum));
+			if (typeof s.maximum === 'number' && v > s.maximum) sink(path, L('maximum')(s.maximum));
+			if (typeof s.exclusiveMinimum === 'number' && v <= s.exclusiveMinimum) sink(path, L('exclusiveMinimum')(s.exclusiveMinimum));
+			if (typeof s.exclusiveMaximum === 'number' && v >= s.exclusiveMaximum) sink(path, L('exclusiveMaximum')(s.exclusiveMaximum));
 			if (typeof s.multipleOf === 'number' && s.multipleOf > 0) {
 				const q = v / s.multipleOf;
-				if (Math.abs(q - Math.round(q)) > 1e-9) sink(path, `Must be a multiple of ${s.multipleOf}`);
+				if (Math.abs(q - Math.round(q)) > 1e-9) sink(path, L('multipleOf')(s.multipleOf));
 			}
 		}
 		if (Array.isArray(v)) {
-			if (typeof s.minItems === 'number' && v.length < s.minItems) sink(path, `Add at least ${s.minItems}`);
-			if (typeof s.maxItems === 'number' && v.length > s.maxItems) sink(path, `Add at most ${s.maxItems}`);
-			if (s.uniqueItems && v.some((x, i) => v.findIndex((y) => equal(x, y)) !== i)) sink(path, 'Items must be unique');
+			if (typeof s.minItems === 'number' && v.length < s.minItems) sink(path, L('minItems')(s.minItems));
+			if (typeof s.maxItems === 'number' && v.length > s.maxItems) sink(path, L('maxItems')(s.maxItems));
+			if (s.uniqueItems && v.some((x, i) => v.findIndex((y) => equal(x, y)) !== i)) sink(path, L('uniqueItems'));
 			if (isObj(s.items)) v.forEach((x, i) => check(s.items, x, [...path, String(i)], sink));
 		}
 		if (isObj(v)) {
@@ -91,14 +165,14 @@ export function validateSchema(schema: JsonSchema, value: unknown): SchemaIssue[
 			const props = isObj(s.properties) ? s.properties : {};
 			for (const k of Object.keys(v)) {
 				if (k in props) check(props[k], v[k], [...path, k], sink);
-				else if (s.additionalProperties === false) sink([...path, k], 'Unexpected property');
+				else if (s.additionalProperties === false) sink([...path, k], L('unexpected'));
 				else if (isObj(s.additionalProperties)) check(s.additionalProperties, v[k], [...path, k], sink);
 			}
 		}
 		const fails = (sub: unknown) => { const n: SchemaIssue[] = []; check(sub, v, path, (p, m) => n.push({ path: p.join('.'), message: m })); return n; };
 		if (Array.isArray(s.allOf)) for (const sub of s.allOf) check(sub, v, path, sink);
-		if (Array.isArray(s.anyOf) && !s.anyOf.some((sub: unknown) => !fails(sub).length)) sink(path, 'Does not match any allowed shape');
-		if (Array.isArray(s.oneOf) && s.oneOf.filter((sub: unknown) => !fails(sub).length).length !== 1) sink(path, 'Must match exactly one allowed shape');
+		if (Array.isArray(s.anyOf) && !s.anyOf.some((sub: unknown) => !fails(sub).length)) sink(path, L('anyOf'));
+		if (Array.isArray(s.oneOf) && s.oneOf.filter((sub: unknown) => !fails(sub).length).length !== 1) sink(path, L('oneOfShape'));
 	};
 	check(schema, value, [], add);
 	return out;

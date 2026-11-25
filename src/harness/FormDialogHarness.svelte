@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Button, DialogHost, FormDialog, dialogs, type FormCustomContext, type FormField } from '#lib';
+	import { Button, DialogHost, FormDialog, dialogs, type FormCustomContext, type FormDialogLabels, type FormField } from '#lib';
 	import { fn } from './kit';
 
 	let {
@@ -20,6 +20,9 @@
 		steps = undefined,
 		nextLabel = undefined,
 		backLabel = undefined,
+		submitLabel = undefined,
+		cancelLabel = undefined,
+		labels = undefined,
 		onsubmit
 	}: {
 		mode?: 'declarative' | 'imperative';
@@ -38,6 +41,9 @@
 		fields?: FormField[];
 		nextLabel?: string;
 		backLabel?: string;
+		submitLabel?: string;
+		cancelLabel?: string;
+		labels?: FormDialogLabels;
 		steps?: { title: string; description?: string; fields: string[] }[];
 		onsubmit?: (values: any) => unknown;
 	} = $props();
@@ -100,6 +106,9 @@
 		{steps}
 		{nextLabel}
 		{backLabel}
+		{submitLabel}
+		{cancelLabel}
+		{labels}
 		{size}
 		{submitAttrs}
 		{cancelAttrs}

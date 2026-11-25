@@ -1,4 +1,23 @@
+<script module lang="ts">
+	import type { DatePickerLabels } from './DatePicker.svelte';
+	import type { TimePickerLabels } from './TimePicker.svelte';
+	export type DateTimePickerLabels = {
+		/** The default name of the group, used to name its two inputs. */
+		dateAndTime: string;
+		/** Accessible name of the date input, from the group's name. */
+		dateOf: (prefix: string) => string;
+		/** Accessible name of the time input, from the group's name. */
+		timeOf: (prefix: string) => string;
+		/** Texts of the date picker. */
+		date: Partial<DatePickerLabels>;
+		/** Texts of the time picker. */
+		time: Partial<TimePickerLabels>;
+	};
+	const DEFAULTS: DateTimePickerLabels = { dateAndTime: 'Date and time', dateOf: (p) => `${p}: date`, timeOf: (p) => `${p}: time`, date: {}, time: {} };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import DatePicker from './DatePicker.svelte';
 	import TimePicker from './TimePicker.svelte';
 	import { ariaInvalid, issueText, type FieldIssue } from '../field.js';
@@ -19,7 +38,8 @@
 		defaultValue: _dv,
 		'aria-invalid': ariaInv,
 		weekStart = 0,
-		locale = 'en-US'
+		locale = 'en-US',
+		labels
 	}: {
 		/** Local date-time "YYYY-MM-DDTHH:MM" (a `.as('datetime-local')` spread types it `string | number`). */
 		value?: string | number;
@@ -43,12 +63,15 @@
 		'aria-invalid'?: boolean | 'true' | 'false';
 		weekStart?: number;
 		locale?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DateTimePickerLabels>;
 	} = $props();
+	const L = useLabels('DateTimePicker', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	const value = $derived(valueProp == null || valueProp === '' ? undefined : String(valueProp));
 	const error = $derived(errorProp ?? issueText(issues) ?? (ariaInvalid(ariaInv) ? ' ' : undefined));
-	const prefix = $derived(ariaLabelPrefix ?? label ?? 'Date and time');
+	const prefix = $derived(ariaLabelPrefix ?? label ?? L.dateAndTime);
 	const date = $derived(value?.slice(0, 10));
 	const time = $derived(value?.slice(11, 16) || undefined);
 	let pendingTime = $state<string>();
@@ -67,8 +90,8 @@
 <div class="tr-field">
 	{#if label}<span class="tr-label" id="{id}-label">{label}</span>{/if}
 	<div class="dt" role="group" aria-labelledby={label ? `${id}-label` : undefined}>
-		<DatePicker ariaLabel="{prefix}: date" {min} {max} {disabled} {weekStart} {locale} error={error ? ' ' : undefined} bind:value={() => date, setDate} />
-		<TimePicker ariaLabel="{prefix}: time" {hour12} {step} {disabled} error={error ? ' ' : undefined} bind:value={() => time ?? pendingTime, setTime} />
+		<DatePicker ariaLabel={L.dateOf(prefix)} labels={L.date} {min} {max} {disabled} {weekStart} {locale} error={error ? ' ' : undefined} bind:value={() => date, setDate} />
+		<TimePicker ariaLabel={L.timeOf(prefix)} labels={L.time} {hour12} {step} {disabled} error={error ? ' ' : undefined} bind:value={() => time ?? pendingTime, setTime} />
 	</div>
 	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}
 	{#if error?.trim()}<div class="tr-hint" data-error="true">{error}</div>{/if}

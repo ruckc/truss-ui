@@ -1,8 +1,38 @@
+<script module lang="ts">
+	import type { DurationUnit } from '../duration.js';
+	export type DurationInputLabels = {
+		/** Accessible name of the button that opens the editor. */
+		edit: string;
+		/** Accessible name of the preset group. */
+		presets: string;
+		/** Text of the button that clears the value. */
+		clear: string;
+		/** Text of the button that closes the popover. */
+		done: string;
+		/** Error for a typed duration that does not parse. */
+		invalid: string;
+		/** Placeholder example, from a formatted duration (when no `placeholder` is given). */
+		example: (formatted: string) => string;
+		/** Label of the number field of a unit. */
+		unit: (unit: DurationUnit) => string;
+	};
+	const DEFAULTS: DurationInputLabels = {
+		edit: 'Edit duration',
+		presets: 'Presets',
+		clear: 'Clear',
+		done: 'Done',
+		invalid: 'Try 1h 30m, 90m, 1:30 or PT1H30M',
+		example: (f) => `e.g. ${f}`,
+		unit: (u) => ({ d: 'days', h: 'hours', m: 'minutes', s: 'seconds' })[u]
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import Button from './Button.svelte';
 	import NumberInput from './NumberInput.svelte';
 	import Popover from './Popover.svelte';
-	import { decompose, formatDuration, parseDuration, UNIT_NAMES, UNIT_SECONDS, type DurationUnit } from '../duration.js';
+	import { decompose, formatDuration, parseDuration, UNIT_SECONDS } from '../duration.js';
 
 	let {
 		value = $bindable(null),
@@ -14,7 +44,8 @@
 		presets = [900, 1800, 3600, 4 * 3600, 86400],
 		placeholder,
 		disabled = false,
-		error
+		error,
+		labels
 	}: {
 		/** Seconds. */
 		value?: number | null;
@@ -29,7 +60,10 @@
 		placeholder?: string;
 		disabled?: boolean;
 		error?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DurationInputLabels>;
 	} = $props();
+	const L = useLabels('DurationInput', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	const order: DurationUnit[] = ['d', 'h', 'm', 's'];
@@ -59,7 +93,7 @@
 		const i = active.indexOf(u);
 		return i > 0 ? UNIT_SECONDS[active[i - 1]] / UNIT_SECONDS[u] - 1 : undefined;
 	};
-	const msg = $derived(error ?? (bad ? 'Try 1h 30m, 90m, 1:30 or PT1H30M' : undefined));
+	const msg = $derived(error ?? (bad ? L.invalid : undefined));
 </script>
 
 <div class="tr-field">
@@ -68,7 +102,7 @@
 		<div class="tr-control" data-trail="true" data-invalid={!!msg} data-disabled={disabled}>
 			<input
 				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} autocomplete="off"
-				placeholder={placeholder ?? `e.g. ${formatDuration(5400, active)}`} aria-haspopup="dialog" aria-expanded={open}
+				placeholder={placeholder ?? L.example(formatDuration(5400, active))} aria-haspopup="dialog" aria-expanded={open}
 				aria-invalid={!!msg || undefined} onblur={commit}
 				onkeydown={(e) => {
 					if (e.key === 'Enter') commit();
@@ -80,23 +114,23 @@
 					}
 				}}
 			/>
-			<Button variant="minimal" intent="neutral" size="sm" icon="clock" aria-label="Edit duration" {disabled} onclick={() => (open = !open)} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="clock" aria-label={L.edit} {disabled} onclick={() => (open = !open)} />
 		</div>
 		<Popover bind:open onclose={(r) => r && input.focus()}>
 			<div class="panel">
 				<div class="fields">
 					{#each active as u (u)}
-						<NumberInput label={UNIT_NAMES[u]} min={0} max={cap(u)} bind:value={() => parts[u], (n) => setPart(u, n)} />
+						<NumberInput label={L.unit(u)} min={0} max={cap(u)} bind:value={() => parts[u], (n) => setPart(u, n)} />
 					{/each}
 				</div>
 				{#if presets.length}
-					<div class="presets" role="group" aria-label="Presets">
+					<div class="presets" role="group" aria-label={L.presets}>
 						{#each presets as p}<Button size="sm" variant={value === p ? 'tonal' : 'outlined'} intent="neutral" onclick={() => (value = clamp(p))}>{formatDuration(p, active)}</Button>{/each}
 					</div>
 				{/if}
 				<div class="foot">
-					<Button variant="minimal" size="sm" onclick={() => (value = null)}>Clear</Button>
-					<Button variant="tonal" size="sm" onclick={() => { open = false; input.focus(); }}>Done</Button>
+					<Button variant="minimal" size="sm" onclick={() => (value = null)}>{L.clear}</Button>
+					<Button variant="tonal" size="sm" onclick={() => { open = false; input.focus(); }}>{L.done}</Button>
 				</div>
 			</div>
 		</Popover>

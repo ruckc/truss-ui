@@ -1,11 +1,23 @@
+<script module lang="ts">
+	export type TagInputLabels = {
+		/** Placeholder of the input (when no `placeholder` is given). */
+		placeholder: string;
+		/** Accessible name of the suggestion group. */
+		suggestions: string;
+	};
+	const DEFAULTS: TagInputLabels = { placeholder: 'Add a tag…', suggestions: 'Suggestions' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import Tag from './Tag.svelte';
 
 	let {
 		value = $bindable([]),
 		label,
 		ariaLabel,
-		placeholder = 'Add a tag…',
+		placeholder,
+		labels,
 		separators = [',', 'Enter'],
 		allowDuplicates = false,
 		validate,
@@ -20,6 +32,8 @@
 		/** Accessible name when no visible `label` is shown. */
 		ariaLabel?: string;
 		placeholder?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TagInputLabels>;
 		/** Keys (or typed characters) that commit the current text. Pasted text is also split on commas/newlines. */
 		separators?: string[];
 		allowDuplicates?: boolean;
@@ -34,6 +48,7 @@
 		disabled?: boolean;
 		error?: string;
 	} = $props();
+	const L = useLabels('TagInput', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	let text = $state('');
@@ -72,14 +87,14 @@
 			{#if tip}<span hidden id="{id}-tip-{i}">{tip}</span>{/if}
 		{/each}
 		<input
-			class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} placeholder={value.length ? '' : placeholder} autocomplete="off"
+			class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} placeholder={value.length ? '' : (placeholder ?? L.placeholder)} autocomplete="off"
 			oninput={() => { local = undefined; if (separators.includes(text.slice(-1)) && text.trim().length > 1) add(text.slice(0, -1)); }}
 			onkeydown={onKey} onblur={() => text.trim() && add(text)}
 			onpaste={(e) => { const t = e.clipboardData?.getData('text'); if (t && /[,\n]/.test(t)) { e.preventDefault(); add(t); } }}
 		/>
 	</div>
 	{#if open.length && !disabled}
-		<div class="sug" role="group" aria-label="Suggestions">
+		<div class="sug" role="group" aria-label={L.suggestions}>
 			{#each open as s (s)}<Tag size="sm" variant="outlined" onmousedown={(e) => e.preventDefault()} onclick={() => add(s)}>+ {s}</Tag>{/each}
 		</div>
 	{/if}
