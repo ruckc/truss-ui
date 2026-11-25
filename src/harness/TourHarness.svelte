@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Tour, type TourStep } from '#lib';
+	import type { ComponentProps } from 'svelte';
 	import { fn } from './kit';
 
 	let {
@@ -21,8 +22,10 @@
 		stepTitles = false,
 		overview = false,
 		tourLabel = false,
-		late = undefined
+		late = undefined,
+		labels = undefined
 	}: {
+		labels?: ComponentProps<typeof Tour>['labels'];
 		mode?: 'steps' | 'overview';
 		open?: boolean;
 		step?: number;
@@ -103,7 +106,7 @@
 {#snippet bareFoot()}<small data-testid="disclaimer">Not for navigation.</small>{/snippet}
 
 {#if intro}
-	<Tour bind:this={tour} {steps} bind:open bind:step bind:mode {placement} {connector} {markers} {radius} {stepper} {stepTitles} {overview} tourLabel={tourLabel ? 'Take the tour' : undefined} {onstep} header={head} footer={foot} onfinish={fn('finish')} onskip={fn('skip')}>{@render lead()}</Tour>
+	<Tour bind:this={tour} {steps} {labels} bind:open bind:step bind:mode {placement} {connector} {markers} {radius} {stepper} {stepTitles} {overview} tourLabel={tourLabel ? 'Take the tour' : undefined} {onstep} header={head} footer={foot} onfinish={fn('finish')} onskip={fn('skip')}>{@render lead()}</Tour>
 {:else}
-	<Tour bind:this={tour} {steps} bind:open bind:step bind:mode {placement} {connector} {markers} {radius} {stepper} {stepTitles} {overview} tourLabel={tourLabel ? 'Take the tour' : undefined} {onstep} header={bare ? head : undefined} footer={bare ? bareFoot : undefined} onfinish={fn('finish')} onskip={fn('skip')} />
+	<Tour bind:this={tour} {steps} {labels} bind:open bind:step bind:mode {placement} {connector} {markers} {radius} {stepper} {stepTitles} {overview} tourLabel={tourLabel ? 'Take the tour' : undefined} {onstep} header={bare ? head : undefined} footer={bare ? bareFoot : undefined} onfinish={fn('finish')} onskip={fn('skip')} />
 {/if}

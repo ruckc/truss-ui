@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { sample, title, wanted } from './helpers';
+import { FR } from '../src/harness/french';
 
 // ───────────────────────────── DataTable
 if (wanted('DataTable'))
@@ -312,9 +313,9 @@ if (wanted('AvatarGroup'))
 			test(title(i, c), async ({ h }) => {
 				await h.mount('AvatarGroup', c);
 				const n = c.count as number, max = c.max as number;
-				await expect(h.stage.getByRole('group', { name: `${n} people` })).toHaveCount(1);
+				await expect(h.stage.getByRole('group', { name: c.labels ? `${n} personnes` : `${n} people` })).toHaveCount(1);
 				await expect(h.stage.locator('.grp .slot')).toHaveCount(Math.min(n, max) + (n > max ? 1 : 0));
-				if (n > max) await expect(h.stage.getByLabel(`${n - max} more`)).toHaveText(`+${n - max}`);
+				if (n > max) await expect(h.stage.getByLabel(c.labels ? `${n - max} de plus` : `${n - max} more`)).toHaveText(`+${n - max}`);
 				else await expect(h.stage.locator('.more')).toHaveCount(0);
 			});
 		}
@@ -331,9 +332,9 @@ if (wanted('Callout'))
 				await expect(h.stage.getByText('Heads up')).toHaveCount(c.title ? 1 : 0);
 				await expect(h.stage.getByText('Body text')).toHaveCount(c.children ? 1 : 0);
 				await expect(h.stage.getByRole('button', { name: 'Act' })).toHaveCount(c.actions ? 1 : 0);
-				await expect(h.stage.getByRole('button', { name: 'Dismiss' })).toHaveCount(c.onclose ? 1 : 0);
+				await expect(h.stage.getByRole('button', { name: c.labels ? FR.Callout.dismiss : 'Dismiss' })).toHaveCount(c.onclose ? 1 : 0);
 				await expect(co.locator('.ic svg')).toHaveCount(1);
-				if (c.onclose) { await h.stage.getByRole('button', { name: 'Dismiss' }).click(); expect((await h.events('close')).length).toBe(1); }
+				if (c.onclose) { await h.stage.getByRole('button', { name: c.labels ? FR.Callout.dismiss : 'Dismiss' }).click(); expect((await h.events('close')).length).toBe(1); }
 			});
 		}
 	});
@@ -416,7 +417,7 @@ if (wanted('Toaster'))
 		for (const [i, c] of sample('Toaster').entries()) {
 			test(title(i, c), async ({ h }) => {
 				await h.mount('Toaster', c);
-				const region = h.page.getByRole('region', { name: 'Notifications' });
+				const region = h.page.getByRole('region', { name: c.labels ? FR.Toaster.notifications : 'Notifications' });
 				await expect(region).toHaveCount(1);
 				const toasts = region.locator('.toast');
 				await expect(toasts).toHaveCount(c.count as number);
@@ -427,7 +428,7 @@ if (wanted('Toaster'))
 				expect(Math.abs(b.x + b.width / 2 - vp.width / 2)).toBeLessThan(2);
 				expect(b.y + b.height).toBeLessThanOrEqual(vp.height);
 				// dismiss
-				await toasts.first().getByRole('button', { name: 'Dismiss' }).click();
+				await toasts.first().getByRole('button', { name: c.labels ? FR.Toaster.dismiss : 'Dismiss' }).click();
 				await expect(toasts).toHaveCount((c.count as number) - 1);
 			});
 		}

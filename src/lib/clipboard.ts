@@ -3,6 +3,16 @@
  * Everything is safe to import on the server and returns `false` rather than throwing when the browser refuses.
  */
 import { toasts } from './toast.svelte.js';
+import { labelFor } from './labels.js';
+
+/** Texts of the toasts `copyText` and `shareOrCopy` show. Set them with `configureLabels({ Clipboard: { … } })`: a helper outside a component sees app-wide labels only. */
+export type ClipboardLabels = {
+	/** Toast after the text was copied. */
+	copied: string;
+	/** Start of the toast shown when copying failed; the text follows so it can be copied by hand. */
+	failed: string;
+};
+export const CLIPBOARD_DEFAULTS: ClipboardLabels = { copied: 'Copied to the clipboard', failed: 'Could not copy. Copy it manually:' };
 
 /**
  * Writes text to the clipboard: the async Clipboard API, then a hidden-textarea `execCommand('copy')` fallback
@@ -40,9 +50,9 @@ export type CopyTextOptions = {
 export async function copyText(text: string, opts: CopyTextOptions = {}): Promise<boolean> {
 	const ok = await writeClipboard(text);
 	if (ok) {
-		if (opts.success !== false) toasts.success(opts.success ?? 'Copied to the clipboard');
+		if (opts.success !== false) toasts.success(opts.success ?? labelFor('Clipboard', 'copied', CLIPBOARD_DEFAULTS.copied));
 	} else if (opts.failure !== false) {
-		toasts.warning(`${opts.failure ?? 'Could not copy. Copy it manually:'} ${text}`, 0);
+		toasts.warning(`${opts.failure ?? labelFor('Clipboard', 'failed', CLIPBOARD_DEFAULTS.failed)} ${text}`, 0);
 	}
 	return ok;
 }

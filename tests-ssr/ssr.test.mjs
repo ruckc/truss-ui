@@ -1007,7 +1007,7 @@ describe('Tabs icon-only and overflow menu on the server (#218)', () => {
 		const t = ssr(builders.Tabs.component, builders.Tabs.props(first('Tabs', { variant: 'line', icons: true, collapse: true, overflow: 'none', count: 2 })));
 		assert.match(t.head, /@media \(max-width: 639px\)/);
 		assert.match(t.body, /data-collapse=/);
-		const menu = mk('Tabs', { variant: 'pill', overflow: 'menu', count: 4 });
+		const menu = mk('Tabs', { variant: 'pill', overflow: 'menu', count: 4, labels: false });
 		assert.match(menu, /class="bar/);
 		assert.match(menu, /<div class="more[^"]*" hidden/);
 		assert.equal((menu.match(/role="tab"/g) ?? []).length, 4);

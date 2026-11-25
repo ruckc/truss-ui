@@ -1,11 +1,23 @@
+<script module lang="ts">
+	export type AvatarGroupLabels = {
+		/** Accessible name of the group: how many people it holds. */
+		people: (n: number) => string;
+		/** Accessible name of the “+N” overflow chip. */
+		more: (n: number) => string;
+	};
+	const DEFAULTS: AvatarGroupLabels = { people: (n) => `${n} people`, more: (n) => `${n} more` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import Avatar from './Avatar.svelte';
-	let { people, max = 4, size = 'md' }: { people: { name: string; src?: string }[]; max?: number; size?: 'sm' | 'md' | 'lg' } = $props();
+	let { people, max = 4, size = 'md', labels }: { people: { name: string; src?: string }[]; max?: number; size?: 'sm' | 'md' | 'lg'; /** Replaces the built-in texts (translation). Missing keys keep the defaults. */ labels?: Partial<AvatarGroupLabels> } = $props();
+	const L = useLabels('AvatarGroup', DEFAULTS, () => labels);
 	const shown = $derived(people.slice(0, max));
 	const more = $derived(people.length - shown.length);
 	// strings built in script: template-string interpolation in markup would add unreachable `?? ''` branches
-	const groupLabel = $derived(`${people.length} people`);
-	const moreLabel = $derived(`${more} more`);
+	const groupLabel = $derived(L.people(people.length));
+	const moreLabel = $derived(L.more(more));
 	const moreText = $derived(`+${more}`);
 </script>
 

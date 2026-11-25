@@ -1,4 +1,19 @@
+<script module lang="ts">
+	export type ShortcutSheetLabels = {
+		/** Title of the dialog. */
+		title: string;
+		/** Shown when no shortcut is registered. */
+		none: string;
+		/** Description of the sheet's own shortcut. */
+		show: string;
+		/** Heading of the group of the shortcuts that name none (and of the sheet's own). */
+		general: string;
+	};
+	const DEFAULTS: ShortcutSheetLabels = { title: 'Keyboard shortcuts', none: 'No shortcuts are registered.', show: 'Show keyboard shortcuts', general: 'General' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import Dialog from './Dialog.svelte';
 	import Kbd from './Kbd.svelte';
 	import { hotkeys } from '../hotkeys.svelte.js';
@@ -6,18 +21,23 @@
 	let {
 		open = $bindable(false),
 		shortcut = '?',
-		title = 'Keyboard shortcuts'
+		title,
+		labels
 	}: {
 		open?: boolean;
 		/** Key combination that toggles the sheet; `null` disables the built-in binding. */
 		shortcut?: string | null;
+		/** Title of the dialog (default “Keyboard shortcuts”). Wins over `labels.title`. */
 		title?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ShortcutSheetLabels>;
 	} = $props();
+	const L = useLabels('ShortcutSheet', DEFAULTS, () => labels);
 
 	$effect(() => {
 		if (!shortcut) return;
 		const off = [
-			hotkeys.register(shortcut, () => (open = !open), { description: 'Show keyboard shortcuts', group: 'General' }),
+			hotkeys.register(shortcut, () => (open = !open), { description: L.show, group: L.general }),
 			hotkeys.register(shortcut, () => (open = false), { scope: 'shortcuts' })
 		];
 		return () => off.forEach((f) => f());
@@ -29,14 +49,14 @@
 		const m = new Map<string, { shortcut: string; description: string }[]>();
 		for (const b of hotkeys.described) {
 			if (b.scope !== 'global' || (b.when && !b.when())) continue;
-			const g = b.group ?? 'General';
+			const g = b.group ?? L.general;
 			(m.get(g) ?? m.set(g, []).get(g)!).push({ shortcut: b.shortcut, description: b.description! });
 		}
 		return [...m].map(([name, items]) => ({ name, items }));
 	});
 </script>
 
-<Dialog bind:open {title}>
+<Dialog bind:open title={title ?? L.title}>
 	{#each groups as g (g.name)}
 		<section>
 			<h3>{g.name}</h3>
@@ -48,7 +68,7 @@
 			</dl>
 		</section>
 	{:else}
-		<p class="none">No shortcuts are registered.</p>
+		<p class="none">{L.none}</p>
 	{/each}
 </Dialog>
 

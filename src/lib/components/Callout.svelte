@@ -1,4 +1,13 @@
+<script module lang="ts">
+	export type CalloutLabels = {
+		/** Accessible name of the dismiss button (shown with `onclose`). */
+		dismiss: string;
+	};
+	const DEFAULTS: CalloutLabels = { dismiss: 'Dismiss' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
@@ -12,6 +21,7 @@
 		onclose,
 		role,
 		class: cls,
+		labels,
 		children,
 		actions,
 		...rest
@@ -25,7 +35,10 @@
 		role?: 'alert' | 'status' | 'note';
 		children?: Snippet;
 		actions?: Snippet;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<CalloutLabels>;
 	} = $props();
+	const L = useLabels('Callout', DEFAULTS, () => labels);
 	const glyph = { primary: 'info', accent: 'info', success: 'success', warning: 'warning', danger: 'error', neutral: 'info' } as const;
 </script>
 
@@ -36,7 +49,7 @@
 		{#if children}<div class="text">{@render children()}</div>{/if}
 		{#if actions}<div class="actions">{@render actions()}</div>{/if}
 	</div>
-	{#if onclose}<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Dismiss" onclick={onclose} />{/if}
+	{#if onclose}<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={L.dismiss} onclick={onclose} />{/if}
 </div>
 
 <style>

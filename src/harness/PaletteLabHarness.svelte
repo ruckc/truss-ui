@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, type ComponentProps } from 'svelte';
 	import { CommandPalette, ShortcutSheet, registerCommand } from '#lib';
 	import type { PaletteProvider } from '#lib';
 	import { fn } from './kit';
@@ -18,8 +18,10 @@
 		withCommands = true,
 		showShortcuts = true,
 		commandPrefix = '>',
-		commandPlaceholder
-	}: { showShortcuts?: boolean; commandPrefix?: string | false; commandPlaceholder?: string; withCommands?: boolean;  providers?: 'none' | 'fail' | 'slow' | 'min0' | 'one'; paletteShortcut?: string | null; sheetShortcut?: string | null; recents?: number; storageKey?: string; debounce?: number } = $props();
+		commandPlaceholder,
+		paletteLabels = undefined,
+		sheetLabels = undefined
+	}: { paletteLabels?: ComponentProps<typeof CommandPalette>['labels']; sheetLabels?: ComponentProps<typeof ShortcutSheet>['labels']; showShortcuts?: boolean; commandPrefix?: string | false; commandPlaceholder?: string; withCommands?: boolean;  providers?: 'none' | 'fail' | 'slow' | 'min0' | 'one'; paletteShortcut?: string | null; sheetShortcut?: string | null; recents?: number; storageKey?: string; debounce?: number } = $props();
 
 	let palette = $state(false);
 	let sheet = $state(false);
@@ -49,6 +51,6 @@
 </script>
 
 <button type="button" data-testid="open-palette" onclick={() => (palette = true)}>Open</button>
-<CommandPalette bind:open={palette} shortcut={paletteShortcut} providers={set[providers]} {recents} {storageKey} {debounce} {showShortcuts} {commandPrefix} {commandPlaceholder} />
-<ShortcutSheet bind:open={sheet} shortcut={sheetShortcut} />
+<CommandPalette bind:open={palette} shortcut={paletteShortcut} providers={set[providers]} {recents} {storageKey} {debounce} {showShortcuts} {commandPrefix} {commandPlaceholder} labels={paletteLabels} />
+<ShortcutSheet bind:open={sheet} shortcut={sheetShortcut} labels={sheetLabels} />
 <button type="button" data-testid="open-sheet" onclick={() => (sheet = true)}>Sheet</button>

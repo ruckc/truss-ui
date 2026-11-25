@@ -1,6 +1,16 @@
+<script module lang="ts">
+	export type BottomSheetLabels = {
+		/** Accessible name of the sheet (a landmark). */
+		sheet: string;
+		/** Accessible name of the drag handle button. */
+		resize: string;
+	};
+	const DEFAULTS: BottomSheetLabels = { sheet: 'Sheet', resize: 'Resize sheet' };
+</script>
+
 <script lang="ts">
 	import { setPageNav } from '../page-nav.js';
-	setPageNav(null); // a Page inside does not inherit the layout's nav line
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
@@ -8,6 +18,7 @@
 	import { startDrag } from '../drag.js';
 	import { getVisualViewport } from '../env.js';
 	import { useVisualViewport } from '../viewport.js';
+	setPageNav(null); // a Page inside does not inherit the layout's nav line
 
 	/** A snap point: a number is px, `"50%"` a share of the room above the keyboard and below the top safe area. */
 	type Snap = number | `${number}%`;
@@ -17,8 +28,9 @@
 		snaps = [120, '50%', '100%'],
 		height = $bindable(0),
 		inset = $bindable(0),
-		label = 'Sheet',
-		handleLabel = 'Resize sheet',
+		label,
+		handleLabel,
+		labels,
 		class: klass,
 		children,
 		...rest
@@ -31,14 +43,17 @@
 		height?: number;
 		/** Output: px the sheet covers from the bottom of the layout viewport (its height plus the on-screen keyboard), for padding the content behind it. */
 		inset?: number;
-		/** Accessible name of the sheet region. */
+		/** Accessible name of the sheet region (default “Sheet”). Wins over `labels.sheet`. */
 		label?: string;
-		/** Accessible name of the drag handle button. */
+		/** Accessible name of the drag handle button (default “Resize sheet”). Wins over `labels.resize`. */
 		handleLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<BottomSheetLabels>;
 		class?: string;
 		children: Snippet;
 	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> = $props();
 
+	const L = useLabels('BottomSheet', DEFAULTS, () => labels);
 	const uid = $props.id();
 	const last = $derived(Math.max(0, snaps.length - 1));
 	const cur = $derived(Math.min(Math.max(0, Math.round(snap) || 0), last));
@@ -141,11 +156,11 @@
 <SsrStyle {uid} rules={{ '': { '--h': dragH !== undefined ? `${dragH}px` : css(snaps[cur]) } }} />
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions: Escape is a shortcut on top of the always-available handle button -->
 <section
-	{...rest} bind:this={el} data-sv={uid} class={['tr-bottom-sheet', klass]} aria-label={label} data-snap={cur} data-dragging={dragH !== undefined}
+	{...rest} bind:this={el} data-sv={uid} class={['tr-bottom-sheet', klass]} aria-label={label ?? L.sheet} data-snap={cur} data-dragging={dragH !== undefined}
  {@attach cssvars(() => ({ '--h': dragH !== undefined ? `${dragH}px` : css(snaps[cur]) }))} {onkeydown} {@attach track}
 >
 	<button
-		type="button" class="handle" aria-label={handleLabel} aria-expanded={cur > 0} aria-controls="{uid}-body"
+		type="button" class="handle" aria-label={handleLabel ?? L.resize} aria-expanded={cur > 0} aria-controls="{uid}-body"
 		onpointerdown={onpointerdown} {onclick} onkeydown={onhandlekey}
 	></button>
 	<div class="body" id="{uid}-body">{@render children()}</div>

@@ -22,9 +22,60 @@
 		minLength?: number;
 		search: (query: string, signal: AbortSignal) => Promise<PaletteItem[]>;
 	};
+
+	export type CommandPaletteLabels = {
+		/** Accessible name of the dialog and of the search box. */
+		title: string;
+		/** Placeholder of the search box. */
+		placeholder: string;
+		/** Placeholder of the search box in command mode. */
+		commandPlaceholder: string;
+		/** Accessible name of the list of results. */
+		results: string;
+		/** Shown when nothing matches. */
+		noMatching: string;
+		/** Group of the registered commands that set no group of their own. */
+		commands: string;
+		/** Group of the recently run commands. */
+		recent: string;
+		/** Group of the palette's own entry in the shortcut sheet. */
+		general: string;
+		/** Description of the palette's shortcut in the shortcut sheet. */
+		openPalette: string;
+		/** Screen-reader status while in command mode (followed by the result status). */
+		commandMode: string;
+		/** Screen-reader status while the providers search. */
+		searching: string;
+		/** Screen-reader status with `n` results. */
+		resultCount: (n: number) => string;
+		/** Screen-reader status without results. */
+		noResults: string;
+		/** Screen-reader text of a shortcut that is not shown; `keys` is the spoken combination, e.g. `Ctrl+K`. */
+		shortcut: (keys: string) => string;
+		/** Word between the steps of a key sequence, in that spoken combination. */
+		then: string;
+	};
+	const DEFAULTS: CommandPaletteLabels = {
+		title: 'Command palette',
+		placeholder: 'Type a command or search…',
+		commandPlaceholder: 'Type a command…',
+		results: 'Results',
+		noMatching: 'No matching commands',
+		commands: 'Commands',
+		recent: 'Recent',
+		general: 'General',
+		openPalette: 'Open command palette',
+		commandMode: 'Command mode.',
+		searching: 'Searching…',
+		resultCount: (n) => `${n} result${n === 1 ? '' : 's'}`,
+		noResults: 'No results',
+		shortcut: (keys) => `, shortcut ${keys}`,
+		then: 'then'
+	};
 </script>
 
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { tick } from 'svelte';
 	import Dialog from './Dialog.svelte';
 	import Icon from '../icons/Icon.svelte';
@@ -37,22 +88,24 @@
 		open = $bindable(false),
 		shortcut = 'mod+k',
 		providers = [],
-		placeholder = 'Type a command or search…',
-		title = 'Command palette',
+		placeholder,
+		title,
 		recents = 5,
 		storageKey = 'truss-command-recents',
 		debounce = 150,
 		showShortcuts = true,
 		commandPrefix = '>',
-		commandPlaceholder = 'Type a command…'
+		commandPlaceholder,
+		labels
 	}: {
 		open?: boolean;
 		/** Key combination that toggles the palette; `null` disables the built-in binding. */
 		shortcut?: string | null;
 		/** Extra async result sources shown beneath the registered commands. */
 		providers?: PaletteProvider[];
+		/** Placeholder of the search box (default “Type a command or search…”). Wins over `labels.placeholder`. */
 		placeholder?: string;
-		/** Accessible name of the dialog. */
+		/** Accessible name of the dialog (default “Command palette”). Wins over `labels.title`. */
 		title?: string;
 		/** How many recently run commands to list first when the box is empty (0 turns recents off). */
 		recents?: number;
@@ -63,9 +116,13 @@
 		showShortcuts?: boolean;
 		/** Typing this as the first character switches to command mode (registered commands only, providers skipped); Backspace in the empty box leaves it. `false` disables command mode. */
 		commandPrefix?: string | false;
-		/** Placeholder while in command mode. */
+		/** Placeholder while in command mode (default “Type a command…”). Wins over `labels.commandPlaceholder`. */
 		commandPlaceholder?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<CommandPaletteLabels>;
 	} = $props();
+	const L = useLabels('CommandPalette', DEFAULTS, () => labels);
+	const heading = $derived(title ?? L.title);
 
 	type Row = { key: string; id: string; label: string; group: string; icon?: IconSource; shortcut?: string; run: () => void | Promise<void>; command: boolean; i: number };
 
@@ -79,8 +136,8 @@
 	let list = $state<HTMLDivElement>();
 	let recent = $state.raw<string[]>([]);
 	let commandMode = $state(false);
-	const spoken = (sc: string) => formatShortcut(sc).map((k) => k.join('+')).join(' then ');
-	const spokenShortcut = (sc: string) => `, shortcut ${spoken(sc)}`;
+	const spoken = (sc: string) => formatShortcut(sc).map((k) => k.join('+')).join(` ${L.then} `);
+	const spokenShortcut = (sc: string) => L.shortcut(spoken(sc));
 
 	// ───── recents (localStorage may be unavailable or throw)
 	const loadRecent = (): string[] => {
@@ -95,7 +152,7 @@
 	$effect(() => {
 		if (!shortcut) return;
 		const off = [
-			hotkeys.register(shortcut, () => (open = !open), { allowInInput: true, description: 'Open command palette', group: 'General' }),
+			hotkeys.register(shortcut, () => (open = !open), { allowInInput: true, description: L.openPalette, group: L.general }),
 			hotkeys.register(shortcut, () => (open = false), { scope: 'palette', allowInInput: true })
 		];
 		return () => off.forEach((f) => f());
@@ -121,13 +178,13 @@
 			const byId = new Map(cmds.map((c) => [c.id, c]));
 			const rec = recent.map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => !!c).slice(0, recents);
 			const seen = new Set(rec.map((c) => c.id));
-			out = [...rec.map((c) => ({ ...toRow(c, true, 'Commands'), group: 'Recent', key: `recent:${c.id}` })), ...cmds.filter((c) => !seen.has(c.id)).map((c) => toRow(c, true, 'Commands'))];
+			out = [...rec.map((c) => ({ ...toRow(c, true, L.commands), group: L.recent, key: `recent:${c.id}` })), ...cmds.filter((c) => !seen.has(c.id)).map((c) => toRow(c, true, L.commands))];
 		} else {
 			out = cmds
 				.map((c) => ({ c, s: Math.max(fuzzyScore(q, c.label) * 2, fuzzyScore(q, (c.keywords ?? []).join(' ')), fuzzyScore(q, c.group ?? '') * 0.5) }))
 				.filter((x) => x.s >= 0)
 				.sort((a, b) => b.s - a.s)
-				.map((x) => toRow(x.c, true, 'Commands'));
+				.map((x) => toRow(x.c, true, L.commands));
 		}
 		if (!commandMode) out = [...out, ...remote];
 		// keep groups together, in order of first appearance
@@ -143,7 +200,7 @@
 	$effect(() => { void active; list?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); });
 
 	const status = $derived(
-		(commandMode ? 'Command mode. ' : '') + (searching ? 'Searching…' : rows.length ? `${rows.length} result${rows.length === 1 ? '' : 's'}` : 'No results')
+		(commandMode ? `${L.commandMode} ` : '') + (searching ? L.searching : rows.length ? L.resultCount(rows.length) : L.noResults)
 	);
 	const onInput = () => {
 		active = 0;
@@ -183,18 +240,18 @@
 	}
 </script>
 
-<Dialog bind:open {title} size="lg">
+<Dialog bind:open title={heading} size="lg">
 	{#if open}
 		<div class="pal">
 			<div class="qrow">
 				{#if commandMode}<span class="mode" aria-hidden="true">{commandPrefix}</span>{/if}
 				<input
 					bind:this={input} bind:value={query} oninput={onInput} onkeydown={onKey}
-					class="q" type="text" role="combobox" aria-label={title} aria-expanded="true" aria-controls="{uid}-list" aria-autocomplete="list"
-					aria-activedescendant={rows[active] ? `${uid}-o${active}` : undefined} placeholder={commandMode ? commandPlaceholder : placeholder} autocomplete="off" spellcheck="false"
+					class="q" type="text" role="combobox" aria-label={heading} aria-expanded="true" aria-controls="{uid}-list" aria-autocomplete="list"
+					aria-activedescendant={rows[active] ? `${uid}-o${active}` : undefined} placeholder={commandMode ? (commandPlaceholder ?? L.commandPlaceholder) : (placeholder ?? L.placeholder)} autocomplete="off" spellcheck="false"
 				/>
 			</div>
-			<div class="list" id="{uid}-list" role="listbox" aria-label="Results" bind:this={list}>
+			<div class="list" id="{uid}-list" role="listbox" aria-label={L.results} bind:this={list}>
 				{#each sections as sec, si (sec.name)}
 					<div role="group" aria-labelledby="{uid}-g{si}">
 						<div class="gh" id="{uid}-g{si}">{sec.name}</div>
@@ -208,7 +265,7 @@
 						{/each}
 					</div>
 				{/each}
-				{#if !rows.length && !searching}<div class="empty">No matching commands</div>{/if}
+				{#if !rows.length && !searching}<div class="empty">{L.noMatching}</div>{/if}
 			</div>
 			<div class="tr-visually-hidden" role="status" aria-live="polite">{status}</div>
 		</div>

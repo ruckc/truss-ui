@@ -1,4 +1,15 @@
+<script module lang="ts">
+	export type ProgressBarLabels = {
+		/** Accessible name of a `role="meter"` bar without a `label`. */
+		meter: string;
+		/** Accessible name of a progress bar without a `label`. */
+		progress: string;
+	};
+	const DEFAULTS: ProgressBarLabels = { meter: 'Meter', progress: 'Progress' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -12,6 +23,7 @@
 		size = 'md',
 		role = 'progressbar',
 		valueText,
+		labels,
 		class: klass,
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role'> & {
@@ -29,7 +41,10 @@
 		role?: 'progressbar' | 'meter';
 		/** Human-readable value for assistive tech (`aria-valuetext`), e.g. "12,000 of 200,000 tokens". */
 		valueText?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ProgressBarLabels>;
 	} = $props();
+	const L = useLabels('ProgressBar', DEFAULTS, () => labels);
 	const pct = $derived(indeterminate || value == null ? undefined : Math.min(100, Math.max(0, value)));
 	const barRole = $derived(role === 'meter' && pct != null ? 'meter' : 'progressbar');
 	const pctLabel = (p: number) => `${Math.round(p)}%`;
@@ -40,7 +55,7 @@
 	{#if label || showValue}
 		<div class="meta"><span id="{id}-l">{label}</span>{#if showValue && pct != null}<span class="num">{pctLabel(pct)}</span>{/if}</div>
 	{/if}
-	<div class="bar" role={barRole} aria-labelledby={label ? `${id}-l` : undefined} aria-label={label ? undefined : barRole === 'meter' ? 'Meter' : 'Progress'} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-valuetext={valueText} aria-busy={pct == null ? 'true' : undefined}>
+	<div class="bar" role={barRole} aria-labelledby={label ? `${id}-l` : undefined} aria-label={label ? undefined : barRole === 'meter' ? L.meter : L.progress} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-valuetext={valueText} aria-busy={pct == null ? 'true' : undefined}>
 		<SsrStyle uid={id} rules={{ '': { width: pct == null ? undefined : `${pct}%` } }} />
 		<div class="fill" data-indeterminate={pct == null} data-sv={id} {@attach cssvars(() => ({ 'width': pct == null ? undefined : `${pct}%` }))}></div>
 	</div>

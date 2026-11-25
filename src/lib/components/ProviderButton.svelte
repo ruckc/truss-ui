@@ -9,6 +9,20 @@
 	export type { LogoContext };
 	/** A button's call-to-action wording: one string for every variant, or one per variant. */
 	export type ProviderLabels = string | Record<'signin' | 'signup' | 'continue', string>;
+
+	/**
+	 * Translation of the button text. Brand names are not translated: each function gets the provider's `name` (“GitHub”) and its English
+	 * wording (`english`, the provider's own `label`, which brand guidelines may fix), so the default keeps it and a translation writes its own phrase.
+	 */
+	export type ProviderButtonLabels = {
+		/** Text for `text="signin"`. */
+		signin: (provider: string, english: string) => string;
+		/** Text for `text="signup"`. */
+		signup: (provider: string, english: string) => string;
+		/** Text for `text="continue"`. */
+		continue: (provider: string, english: string) => string;
+	};
+	const DEFAULTS: ProviderButtonLabels = { signin: (_p, english) => english, signup: (_p, english) => english, continue: (_p, english) => english };
 	/**
 	 * Everything that makes a provider button: its name, wording, logo, colours and metrics. The built-in {@link providers} are
 	 * plain `ProviderSpec`s, so a custom one has the same shape. The consumer is responsible for following the identity
@@ -62,7 +76,7 @@
 		microsoft: {
 			name: 'Microsoft',
 			// the guidelines allow only "Sign in with Microsoft" (or the short "Sign in"): sign up and continue use the sign-in wording
-			label: 'Sign in with Microsoft',
+			label: { signin: 'Sign in with Microsoft', signup: 'Sign in with Microsoft', continue: 'Sign in with Microsoft' },
 			logo: microsoftLogo,
 			themes: {
 				light: { bg: '#FFFFFF', border: '#8C8C8C', fg: '#5E5E5E' },
@@ -136,11 +150,12 @@
 	/** Resolves a built-in id, a registered id or a spec object. An unknown id gives a text-only button named after it. */
 	export function resolveProvider(p: string | ProviderSpec): ProviderSpec {
 		if (typeof p === 'object') return p;
-		return (providers as Record<string, ProviderSpec>)[p] ?? registry[p] ?? { name: p, label: `Sign in with ${p}`, themes: providers.google.themes };
+		return (providers as Record<string, ProviderSpec>)[p] ?? registry[p] ?? { name: p, label: { signin: `Sign in with ${p}`, signup: `Sign in with ${p}`, continue: `Sign in with ${p}` }, themes: providers.google.themes };
 	}
 </script>
 
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import GeneratedStyle from './GeneratedStyle.svelte';
 	import SsrStyle from './SsrStyle.svelte';
 	import { csstext } from '../cssvars.js';
@@ -148,6 +163,8 @@
 	import Icon from '../icons/Icon.svelte';
 
 	type Common = {
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ProviderButtonLabels>;
 		/** A built-in (`google`, `microsoft`, `apple`, `facebook`, `github`), an id given to `registerProvider`, or a {@link ProviderSpec} object. */
 		provider?: Provider | (string & {}) | ProviderSpec;
 		/** `light`, `dark` and `neutral` use the provider's fixed colours; `auto` follows the truss colour scheme (each provider says which palette it picks). */
@@ -178,12 +195,14 @@
 		disabled,
 		onclick,
 		class: klass = '',
+		labels,
 		...rest
 	}: Props = $props();
+	const L = useLabels('ProviderButton', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	const def = $derived(resolveProvider(provider));
-	const label = $derived(typeof def.label === 'string' ? def.label : def.label[text]);
+	const label = $derived(L[text](def.name, typeof def.label === 'string' ? def.label : def.label[text]));
 	const eShape = $derived((def.shapes ?? ['rectangular', 'pill']).includes(shape) ? shape : (def.shapes ?? ['rectangular'])[0]);
 	const asLink = $derived(!!href && !disabled && !loading);
 	const anchorOnly = ['target', 'rel', 'download', 'hreflang', 'ping', 'referrerpolicy', 'media'];

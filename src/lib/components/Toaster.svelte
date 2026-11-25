@@ -1,12 +1,29 @@
+<script module lang="ts">
+	export type ToasterLabels = {
+		/** Accessible name of the region that holds the toasts. */
+		notifications: string;
+		/** Accessible name of a toast's dismiss button. */
+		dismiss: string;
+		/** Text of the action `toasts.undoable` adds. Read from `configureLabels` only: the helper that creates the toast has no component context. */
+		undo: string;
+	};
+	const DEFAULTS: ToasterLabels = { notifications: 'Notifications', dismiss: 'Dismiss', undo: TOAST_DEFAULTS.undo };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { fly } from 'svelte/transition';
-	import { toasts } from '../toast.svelte.js';
+	import { toasts, TOAST_DEFAULTS } from '../toast.svelte.js';
 	import Icon from '../icons/Icon.svelte';
 	import Button from './Button.svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	/** Any attribute (`data-testid`, `id`, ...) is forwarded to the region root. */
-	let { class: klass, ...rest }: HTMLAttributes<HTMLElement> = $props();
+	let { class: klass, labels, ...rest }: HTMLAttributes<HTMLElement> & {
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ToasterLabels>;
+	} = $props();
+	const L = useLabels('Toaster', DEFAULTS, () => labels);
 
 	const glyph = { primary: 'info', success: 'success', warning: 'warning', danger: 'error' } as const;
 
@@ -30,7 +47,7 @@
 	}
 </script>
 
-<div role="region" aria-label="Notifications" {...rest} class={['tr-toaster', klass]}>
+<div role="region" aria-label={L.notifications} {...rest} class={['tr-toaster', klass]}>
 	{#each toasts.items as t (t.id)}
 		<div
 			class="toast"
@@ -48,7 +65,7 @@
 			{#if t.action}
 				<Button variant="minimal" intent="primary" size="sm" disabled={t.busy} onclick={() => toasts.runAction(t.id)}>{t.action.label}</Button>
 			{/if}
-			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Dismiss" onclick={() => toasts.dismiss(t.id)} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={L.dismiss} onclick={() => toasts.dismiss(t.id)} />
 		</div>
 	{/each}
 </div>

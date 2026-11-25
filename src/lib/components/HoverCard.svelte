@@ -1,4 +1,15 @@
+<script module lang="ts">
+	export type HoverCardLabels = {
+		/** Message shown in the card when `load` fails and no `error` snippet is given. */
+		loadFailed: string;
+		/** Accessible name of the placeholder shown while `load` runs and no `loading` snippet is given. */
+		loading: string;
+	};
+	const DEFAULTS: HoverCardLabels = { loadFailed: 'Could not load this preview.', loading: 'Loading preview' };
+</script>
+
 <script lang="ts" generics="T = unknown">
+	import { useLabels } from '../labels.js';
 	import type { Snippet } from 'svelte';
 	import Popover from './Popover.svelte';
 	import Skeleton from './Skeleton.svelte';
@@ -20,7 +31,8 @@
 		placement = 'bottom',
 		openDelay = 500,
 		closeDelay = 200,
-		openKeys = ['Enter', ' ']
+		openKeys = ['Enter', ' '],
+		labels
 	}: {
 		open?: boolean;
 		/** Accessible name of the card (it is announced as a dialog, not a tooltip). */
@@ -42,7 +54,10 @@
 		closeDelay?: number;
 		/** Keys that open the card while the trigger is focused. A key that opens the card does not also activate the trigger. */
 		openKeys?: string[];
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<HoverCardLabels>;
 	} = $props();
+	const L = useLabels('HoverCard', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	const LONG_PRESS = 500;
@@ -138,8 +153,8 @@
 		<div class="card" role="dialog" aria-label={label} {id} tabindex="-1" bind:this={card}>
 			{#if load && !loaded}
 				{#if failure}
-					{#if error}{@render error(failure.reason)}{:else}<p class="msg" role="alert">Could not load this preview.</p>{/if}
-				{:else if loading}{@render loading()}{:else}<Skeleton lines={3} label="Loading preview" />{/if}
+					{#if error}{@render error(failure.reason)}{:else}<p class="msg" role="alert">{L.loadFailed}</p>{/if}
+				{:else if loading}{@render loading()}{:else}<Skeleton lines={3} label={L.loading} />{/if}
 			{:else}
 				{@render children(value as T)}
 			{/if}
