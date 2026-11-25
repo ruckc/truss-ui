@@ -1585,3 +1585,9 @@ describe('FormDialog and Wizard with grouped options on the server (#255)', () =
 		for (const n of ['a', 'b', 'c']) assert.match(html, new RegExp(`data-field="${n}"`));
 	});
 });
+
+describe("tooltip long-press (#264) and tooltip naming (#263) on the server", () => {
+	test("a Tooltip and an icon-only Button server-render no tip and no long-press state", () => {
+		for (const html of [mk("Tooltip", { delay: 0 }), mk("Button", { icon: true, label: false, count: "none" })]) assert.doesNotMatch(html, /role="tooltip"|data-tr-pressing/);
+	});
+});

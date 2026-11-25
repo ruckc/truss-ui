@@ -38,8 +38,70 @@ export function touchGuard(onTouch: () => void) {
 	};
 }
 
+/** How long a touch must be held, and how far it may drift, for a long-press (#264), and how long the tip lingers after the finger lifts. */
+export const LONG_PRESS_MS = 500;
+export const LONG_PRESS_SLOP = 10;
+export const LONG_PRESS_LINGER = 1500;
+
 /**
- * Shows a TooltipTip beside `node` on hover (after a delay) and focus (at once), hides it on leave, blur, press and Escape. Touch taps never open it (see `touchGuard`).
+ * Touch long-press on `node`: a touch held for `LONG_PRESS_MS` without drifting more than `LONG_PRESS_SLOP` px calls `show`. The tip stays while the finger is down and
+ * calls `hide` `LONG_PRESS_LINGER` ms after it lifts (`reset` cancels that, the next tap anywhere closes the tip through the owner's `hide`). The click that follows a long-press
+ * is swallowed so the control does not activate, and the native context menu / callout is suppressed while the press is pending or shown. Taps are untouched (#193).
+ * Returns `reset` (cancel the linger timer; call it from the owner's `hide`) and `dispose`.
+ */
+export function longPress(node: HTMLElement, show: () => void, hide: () => void) {
+	let pending: ReturnType<typeof setTimeout> | undefined;
+	let linger: ReturnType<typeof setTimeout> | undefined;
+	let id = -1, x = 0, y = 0;
+	let shown = false, swallow = false;
+	const cancel = () => { clearTimeout(pending); pending = undefined; };
+	const reset = () => { clearTimeout(linger); linger = undefined; };
+	const end = () => {
+		cancel();
+		if (id === -1) return;
+		id = -1;
+		if (!shown) { node.removeAttribute('data-tr-pressing'); return; }
+		shown = false;
+		reset();
+		linger = setTimeout(() => { node.removeAttribute('data-tr-pressing'); hide(); }, LONG_PRESS_LINGER);
+		setTimeout(() => { swallow = false; }, 400); // the click that follows the lift arrives at once; a stale flag must not eat a later real click
+	};
+	const down = (e: PointerEvent) => {
+		if (e.pointerType !== 'touch' || !e.isPrimary) return;
+		end();
+		reset();
+		swallow = false;
+		id = e.pointerId; x = e.clientX; y = e.clientY;
+		node.setAttribute('data-tr-pressing', '');
+		pending = setTimeout(() => { pending = undefined; shown = true; swallow = true; show(); }, LONG_PRESS_MS);
+	};
+	const move = (e: PointerEvent) => { if (e.pointerId === id && !shown && Math.hypot(e.clientX - x, e.clientY - y) > LONG_PRESS_SLOP) end(); };
+	const up = (e: PointerEvent) => { if (e.pointerId === id) end(); };
+	const menu = (e: Event) => { if (id !== -1 || shown || linger) e.preventDefault(); };
+	const click = (e: Event) => { if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } };
+	node.addEventListener('pointerdown', down);
+	node.addEventListener('pointermove', move);
+	node.addEventListener('pointerup', up);
+	node.addEventListener('pointercancel', up);
+	node.addEventListener('contextmenu', menu);
+	node.addEventListener('click', click, true);
+	return {
+		reset,
+		dispose: () => {
+			cancel(); reset();
+			node.removeAttribute('data-tr-pressing');
+			node.removeEventListener('pointerdown', down);
+			node.removeEventListener('pointermove', move);
+			node.removeEventListener('pointerup', up);
+			node.removeEventListener('pointercancel', up);
+			node.removeEventListener('contextmenu', menu);
+			node.removeEventListener('click', click, true);
+		}
+	};
+}
+
+/**
+ * Shows a TooltipTip beside `node` on hover (after a delay) and focus (at once), hides it on leave, blur, press and Escape. Touch taps never open it (see `touchGuard`); a touch long-press does (see `longPress`).
  * The tip is mounted into <body> (or the enclosing <dialog>, which sits in the top layer) instead of wrapping the node, so the
  * node keeps its place in the DOM (a direct child of ButtonGroup, say). Returns the cleanup.
  *
@@ -57,6 +119,7 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 	let describing = false;
 	let watch: MutationObserver | undefined;
 	const touch = touchGuard(() => hide());
+	const press = longPress(node, () => show(true), () => hide());
 	const show = (now: boolean) => {
 		clearTimeout(timer);
 		timer = setTimeout(() => {
@@ -78,6 +141,7 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 	};
 	const hide = () => {
 		clearTimeout(timer);
+		press.reset();
 		watch?.disconnect();
 		watch = undefined;
 		if (!tip) return;
@@ -89,17 +153,19 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 	const esc = (e: KeyboardEvent) => { touch.key(); if (e.key === 'Escape' && tip) { if (!o.keepEscape) consumeEscape(e); hide(); } };
 	const enter = (e: PointerEvent) => { if (!touch.ignores(e)) show(false); };
 	const focus = () => { if (!touch.ignores()) show(true); };
+	const leave = (e: PointerEvent) => { if (e.pointerType !== 'touch') hide(); }; // a lifted finger leaves the node: the long-press linger hides it
 	const down = (e: PointerEvent) => { touch.down(e); hide(); };
 	node.addEventListener('pointerenter', enter);
-	node.addEventListener('pointerleave', hide);
+	node.addEventListener('pointerleave', leave);
 	node.addEventListener('pointerdown', down);
 	node.addEventListener('focusin', focus);
 	node.addEventListener('focusout', hide);
 	addEventListener('keydown', esc);
 	return () => {
 		hide();
+		press.dispose();
 		node.removeEventListener('pointerenter', enter);
-		node.removeEventListener('pointerleave', hide);
+		node.removeEventListener('pointerleave', leave);
 		node.removeEventListener('pointerdown', down);
 		node.removeEventListener('focusin', focus);
 		node.removeEventListener('focusout', hide);
