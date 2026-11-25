@@ -19,7 +19,7 @@
 		text?: string;
 		content?: Snippet;
 		shortcut?: string;
-		/** Hide `text` from assistive tech (it repeats the anchor's accessible name), so a description built from the tip reads only the rest. */
+		/** `text` repeats the anchor's accessible name. With a `shortcut` it is hidden from assistive tech, so the description built from the tip reads only the keys; without one the tip is not referenced by `aria-describedby` and keeps its text, which is the tooltip's accessible name (a `role="tooltip"` with no name fails axe `aria-tooltip-name`). */
 		textHidden?: boolean;
 		placement?: 'top' | 'bottom' | 'left' | 'right';
 	} = $props();
@@ -49,7 +49,7 @@
 </script>
 
 <div class="tip" role="tooltip" {id} data-tr-popover data-tr-owner={owner} bind:this={tip} {@attach cssvars(() => ({ 'left': `${x}px` }))} {@attach cssvars(() => ({ 'top': `${y}px` }))} data-ready={ready}>
-	{#if text}<span class="txt" aria-hidden={textHidden || undefined}>{text}</span>{/if}
+	{#if text}<span class="txt" aria-hidden={(textHidden && !!shortcut) || undefined}>{text}</span>{/if}
 	{#if content}<span class="rich">{@render content()}</span>{/if}
 	{#if shortcut}<Kbd keys={shortcut} />{/if}
 </div>
@@ -62,5 +62,7 @@
 		font: 500 var(--tr-text-sm) / 1.35 var(--tr-font-sans); box-shadow: var(--tr-elevation-2);
 	}
 	.tip[data-ready='true'] { visibility: visible; animation: fade var(--tr-dur-fast) var(--tr-ease); }
+	/* while a touch long-press is pending or showing its tip: no native callout or text selection on the pressed control */
+	:global([data-tr-pressing]) { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 	@keyframes fade { from { opacity: 0; } }
 </style>
