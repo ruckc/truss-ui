@@ -1,3 +1,15 @@
+## [1.49.0](https://github.com/ruckc/truss-ui/compare/v1.48.1...v1.49.0) (2026-11-25)
+
+### Features
+
+* **i18n:** labels prop, configureLabels and setLabels for translatable built-in strings ([#274](https://github.com/ruckc/truss-ui/issues/274)) ([03f6d5f](https://github.com/ruckc/truss-ui/commit/03f6d5fd452e4b8768b9c6f6f334683da1c7a3d1))
+* **i18n:** translatable labels for data, dashboards and media components ([#274](https://github.com/ruckc/truss-ui/issues/274)) ([15f9e4d](https://github.com/ruckc/truss-ui/commit/15f9e4df13f151773c688f229bdeef1e054da97a))
+* **i18n:** translatable labels for forms and pickers ([#274](https://github.com/ruckc/truss-ui/issues/274)) ([2b06c62](https://github.com/ruckc/truss-ui/commit/2b06c620032f862e4ea0b7ad5367c44a934d880e))
+* **i18n:** translatable labels for overlays, navigation and layout components ([#274](https://github.com/ruckc/truss-ui/issues/274)) ([52e7c80](https://github.com/ruckc/truss-ui/commit/52e7c80f8f6e282d1d53810befb22b4883550262))
+* **i18n:** translatable labels for Rating, Wizard, FloatingPanel, password strength, key names and dialog defaults; scanner closes the LABELS/lone-word gap ([#274](https://github.com/ruckc/truss-ui/issues/274)) ([3622715](https://github.com/ruckc/truss-ui/commit/362271558fec92194e80736a440be719aa84d237))
+* **i18n:** translatable labels for the six side packages ([#274](https://github.com/ruckc/truss-ui/issues/274)) ([949163d](https://github.com/ruckc/truss-ui/commit/949163dfcc77b734919764a8df193b1c3cc38134))
+* **page:** a nav line above the title, set once for every page with setPageNav (closes [#275](https://github.com/ruckc/truss-ui/issues/275)) ([2d82cd9](https://github.com/ruckc/truss-ui/commit/2d82cd900800c393103ea0332c28c129d0853f14))
+
 ## [1.48.1](https://github.com/ruckc/truss-ui/compare/v1.48.0...v1.48.1) (2026-11-25)
 
 ### Bug Fixes
