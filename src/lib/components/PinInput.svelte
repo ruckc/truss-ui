@@ -1,4 +1,15 @@
+<script module lang="ts">
+	export type PinInputLabels = {
+		/** Name of the group when the field has no `label`, and the default name in `character`. */
+		code: string;
+		/** Accessible name of one box, from the field's name, the box number (1-based) and the number of boxes. */
+		character: (name: string, n: number, total: number) => string;
+	};
+	const DEFAULTS: PinInputLabels = { code: 'Code', character: (name, n, total) => `${name} character ${n} of ${total}` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { describe, issueText, type FieldIssue } from '../field.js';
 	import { pinBackspace, pinCells, pinInsert, sanitizePin, type PinType } from '../pin.js';
 
@@ -23,6 +34,7 @@
 		autofocus = false,
 		name,
 		size = 'md',
+		labels,
 		oncomplete,
 		onchange,
 		class: klass = ''
@@ -47,12 +59,15 @@
 		/** Name of a hidden input that submits the value with a native form. */
 		name?: string;
 		size?: 'sm' | 'md' | 'lg';
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<PinInputLabels>;
 		/** Called with the full code as soon as every box is filled. */
 		oncomplete?: (value: string) => void;
 		/** Called with the new value after the user edits it. */
 		onchange?: (value: string) => void;
 		class?: string;
 	} = $props();
+	const L = useLabels('PinInput', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	const err = $derived(error ?? issueText(issues));
@@ -114,7 +129,7 @@
 		class="pin"
 		role="group"
 		aria-labelledby={label ? `${uid}-lbl` : undefined}
-		aria-label={label ? undefined : 'Code'}
+		aria-label={label ? undefined : L.code}
 		aria-describedby={describe(undefined, (err || hint) && `${uid}-msg`)}
 		data-size={size}
 		data-invalid={!!err}
@@ -131,7 +146,7 @@
 				autocorrect="off"
 				spellcheck="false"
 				enterkeyhint="done"
-				aria-label="{label ?? 'Code'} character {i + 1} of {length}"
+				aria-label={L.character(label ?? L.code, i + 1, length)}
 				aria-invalid={!!err || undefined}
 				{disabled}
 				value={c}

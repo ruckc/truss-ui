@@ -2,6 +2,7 @@
 // controls by these names, and the SSR test renders a page with it. The Localisation docs page shows the same shape.
 import type { BreadcrumbsLabels, DialogLabels, PaginationLabels } from '@ruckc/truss-ui';
 import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLabels, MediaPlayerLabels, ReorderListLabels, WidgetLabels, DashboardLabels, GridLayoutLabels, KanbanBoardLabels, EventCalendarLabels, GanttChartLabels, DataTableLabels } from '@ruckc/truss-ui';
+import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
 import type { ToolCallLabels } from '@ruckc/truss-chat';
 
@@ -327,5 +328,246 @@ export const FR = {
 		showLess: 'Afficher moins',
 		copied: 'Copié',
 		copyFailed: 'Échec de la copie'
-	} satisfies ToolCallLabels
+	} satisfies ToolCallLabels,
+	Calendar: {
+		previousYear: 'Année précédente',
+		previousMonth: 'Mois précédent',
+		nextMonth: 'Mois suivant',
+		nextYear: 'Année suivante',
+		today: 'Aujourd’hui'
+	} satisfies CalendarLabels,
+	TimeList: {
+		hours: (l) => `${l} heures`,
+		minutes: (l) => `${l} minutes`,
+		period: (l) => `${l} matin ou après-midi`,
+		am: 'matin',
+		pm: 'après-midi'
+	} satisfies TimeListLabels,
+	TimePicker: {
+		chooseTime: 'Choisir l’heure',
+		time: 'Heure',
+		now: 'Maintenant',
+		done: 'Terminé',
+		placeholder24: 'HH:MM (24 h)',
+		placeholder12: 'h:mm matin',
+		invalid: 'Saisissez une heure comme 14:30 ou 2:30 pm',
+		list: {
+			hours: (l) => `${l} heures`,
+			minutes: (l) => `${l} minutes`,
+			period: (l) => `${l} matin ou après-midi`,
+			am: 'matin',
+			pm: 'après-midi'
+		}
+	} satisfies TimePickerLabels,
+	DatePicker: {
+		chooseDate: 'Choisir la date',
+		invalid: (min, max) => `Saisissez une date AAAA-MM-JJ${min && max ? `, du ${min} au ${max}` : min ? `, à partir du ${min}` : max ? `, jusqu’au ${max}` : ''}`,
+		calendar: {
+			previousYear: 'Année précédente',
+			previousMonth: 'Mois précédent',
+			nextMonth: 'Mois suivant',
+			nextYear: 'Année suivante',
+			today: 'Aujourd’hui'
+		}
+	} satisfies DatePickerLabels,
+	DateRangePicker: {
+		start: 'Début',
+		end: 'Fin',
+		startDate: 'Date de début',
+		endDate: 'Date de fin',
+		chooseRange: 'Choisir la période',
+		presets: 'Raccourcis',
+		today: 'Aujourd’hui',
+		last7Days: '7 derniers jours',
+		last30Days: '30 derniers jours',
+		thisMonth: 'Ce mois-ci',
+		lastMonth: 'Le mois dernier',
+		invalid: 'Saisissez une période valide (début ≤ fin) au format AAAA-MM-JJ',
+		calendar: {
+			previousYear: 'Année précédente',
+			previousMonth: 'Mois précédent',
+			nextMonth: 'Mois suivant',
+			nextYear: 'Année suivante',
+			today: 'Aujourd’hui'
+		}
+	} satisfies DateRangePickerLabels,
+	DateTimePicker: {
+		dateAndTime: 'Date et heure',
+		dateOf: (p) => `${p} : date`,
+		timeOf: (p) => `${p} : heure`,
+		date: { chooseDate: 'Choisir la date' },
+		time: { chooseTime: 'Choisir l’heure', now: 'Maintenant', done: 'Terminé' }
+	} satisfies DateTimePickerLabels,
+	DateTimeRangePicker: {
+		startPlaceholder24: 'Début  AAAA-MM-JJ HH:MM',
+		startPlaceholder12: 'Début  AAAA-MM-JJ h:mm matin',
+		endPlaceholder24: 'Fin  AAAA-MM-JJ HH:MM',
+		endPlaceholder12: 'Fin  AAAA-MM-JJ h:mm matin',
+		startDateTime: 'Date et heure de début',
+		endDateTime: 'Date et heure de fin',
+		chooseRange: 'Choisir la période date et heure',
+		presets: 'Raccourcis',
+		lastHour: 'Dernière heure',
+		last24Hours: '24 dernières heures',
+		today: 'Aujourd’hui',
+		yesterday: 'Hier',
+		last7Days: '7 derniers jours',
+		last30Days: '30 derniers jours',
+		startTime: 'Heure de début',
+		endTime: 'Heure de fin',
+		endAfterStart: 'La fin doit suivre le début',
+		pickRange: 'Choisissez une date de début et de fin',
+		cancel: 'Annuler',
+		apply: 'Appliquer',
+		invalid: 'Saisissez une période valide (fin après début), p. ex. 2026-03-01 09:00',
+		calendar: {
+			previousYear: 'Année précédente',
+			previousMonth: 'Mois précédent',
+			nextMonth: 'Mois suivant',
+			nextYear: 'Année suivante',
+			today: 'Aujourd’hui'
+		},
+		list: { hours: (l) => `${l} heures`, minutes: (l) => `${l} minutes` }
+	} satisfies DateTimeRangePickerLabels,
+	TimeRangePicker: {
+		startTime: 'Heure de début',
+		endTime: 'Heure de fin',
+		endBeforeStart: 'L’heure de fin doit suivre l’heure de début',
+		endsNextDay: 'Se termine le lendemain',
+		time: { chooseTime: 'Choisir l’heure' }
+	} satisfies TimeRangePickerLabels,
+	DurationInput: {
+		edit: 'Modifier la durée',
+		presets: 'Raccourcis',
+		clear: 'Effacer',
+		done: 'Terminé',
+		invalid: 'Essayez 1h 30m, 90m, 1:30 ou PT1H30M',
+		example: (f) => `p. ex. ${f}`,
+		unit: (u) => ({ d: 'jours', h: 'heures', m: 'minutes', s: 'secondes' })[u]
+	} satisfies DurationInputLabels,
+	NumberInput: {
+		decrease: 'Diminuer',
+		increase: 'Augmenter',
+		enable: (l) => `Activer ${l}`,
+		value: 'valeur',
+		off: 'Désactivé'
+	} satisfies NumberInputLabels,
+	ColorPicker: {
+		open: 'Ouvrir le sélecteur de couleur',
+		openLabeled: (l) => `Ouvrir le sélecteur de couleur ${l}`,
+		saturationBrightness: 'Saturation et luminosité',
+		saturationBrightnessValue: (s, v) => `saturation ${s} %, luminosité ${v} %`,
+		hue: 'Teinte',
+		opacity: 'Opacité',
+		pickFromScreen: 'Prélever une couleur à l’écran',
+		swatches: 'Nuancier',
+		invalid: 'Saisissez une couleur hexadécimale comme #1f5fbf'
+	} satisfies ColorPickerLabels,
+	OptionList: { loading: 'Chargement…', noMatches: 'Aucun résultat' } satisfies OptionListLabels,
+	Combobox: {
+		placeholder: 'Tapez pour chercher…',
+		notInList: 'Absent de la liste',
+		clear: 'Effacer',
+		noMatches: 'Aucun résultat',
+		useText: 'Appuyez sur Entrée pour utiliser ce texte',
+		list: { loading: 'Chargement…' }
+	} satisfies ComboboxLabels,
+	MultiSelect: {
+		placeholder: 'Ajouter…',
+		create: (t) => `Créer « ${t} »`,
+		remove: (n) => `Retirer ${n}`,
+		noMatches: 'Aucun résultat',
+		typeToCreate: 'Tapez pour créer une étiquette',
+		list: { loading: 'Chargement…' }
+	} satisfies MultiSelectLabels,
+	Select: {
+		placeholder: 'Choisir…',
+		filterPlaceholder: 'Filtrer…',
+		filterOptions: 'Filtrer les options',
+		noMatches: 'Aucun résultat'
+	} satisfies SelectLabels,
+	SearchField: { clear: 'Effacer la recherche', placeholder: 'Rechercher' } satisfies SearchFieldLabels,
+	TagInput: { placeholder: 'Ajouter une étiquette…', suggestions: 'Suggestions' } satisfies TagInputLabels,
+	TreeSelect: { placeholder: 'Choisir…', clear: 'Effacer', options: 'Choix', noOptions: 'Aucun choix' } satisfies TreeSelectLabels,
+	PasswordInput: { show: 'Afficher le mot de passe', capsLock: 'Verr. Maj. activé', strength: (l) => `Robustesse du mot de passe : ${l}` } satisfies PasswordInputLabels,
+	PinInput: { code: 'Code secret', character: (name, n, total) => `${name}, caractère ${n} sur ${total}` } satisfies PinInputLabels,
+	Slider: {
+		enable: (l) => `Activer ${l}`,
+		valueName: 'valeur',
+		rangeName: 'Plage',
+		minimum: (n) => `${n} minimum`,
+		maximum: (n) => `${n} maximum`,
+		value: 'Valeur',
+		off: 'Désactivé'
+	} satisfies SliderLabels,
+	CardInput: { invalid: 'Vérifiez le numéro de carte' } satisfies CardInputLabels,
+	FileUpload: {
+		label: 'Téléverser des fichiers',
+		dropFiles: 'Déposez des fichiers ici',
+		or: 'ou',
+		browse: 'parcourir',
+		accepted: (a) => `Acceptés : ${a}`,
+		max: (s) => `Max ${s}`,
+		size: (v, u) => `${v} ${{ B: 'o', KB: 'Ko', MB: 'Mo' }[u]}`,
+		files: 'Fichiers',
+		typeNotAllowed: 'Type de fichier refusé',
+		tooLarge: (s) => `Plus grand que ${s}`,
+		tooMany: (n) => `Limite de ${n} fichiers`,
+		failed: 'Échec du téléversement',
+		retry: (n) => `Réessayer ${n}`,
+		cancel: (n) => `Annuler ${n}`,
+		remove: (n) => `Supprimer ${n}`
+	} satisfies FileUploadLabels,
+	EditableText: { placeholder: 'Cliquez pour modifier', label: 'Modifier le texte', view: (l, t) => `${l} : ${t}` } satisfies EditableTextLabels,
+	JsonControl: { invalid: (m) => `JSON invalide : ${m}` } satisfies JsonControlLabels,
+	FormDialog: {
+		next: 'Suivant',
+		back: 'Retour',
+		submit: 'Enregistrer',
+		cancel: 'Annuler',
+		required: (l) => `${l} est obligatoire`,
+		errors: (n, m) => `${n === 1 ? '1 erreur' : `${n} erreurs`} : ${m.join('. ')}`,
+		resetToDerived: 'Rétablir la valeur dérivée',
+		resetField: (l) => `Rétablir ${l} à la valeur dérivée`,
+		row: (l, n) => `${l} ${n}`,
+		rowName: 'ligne',
+		remove: 'Retirer',
+		removeRow: (l, n) => `Retirer ${l} ${n}`,
+		add: (l) => `Ajouter ${l}`,
+		json: { invalid: (m) => `JSON invalide : ${m}` }
+	} satisfies FormDialogLabels,
+	TransferList: {
+		source: 'Disponibles',
+		target: 'Choisis',
+		moveSelected: (to) => `Déplacer la sélection vers ${to}`,
+		moveAll: (to) => `Tout déplacer vers ${to}`,
+		filter: (t) => `Filtrer ${t}`,
+		filterPlaceholder: 'Filtrer…',
+		moved: (items, to) => `${items.length === 1 ? items[0] : `${items.length} éléments`} déplacé vers ${to}`,
+		noMatches: 'Aucun résultat',
+		empty: 'Vide'
+	} satisfies TransferListLabels,
+	Schema: {
+		mustBe: (e) => `Doit être ${e}`,
+		oneOf: 'Doit être l’une des valeurs autorisées',
+		minLength: (n) => `Au moins ${n} caractères`,
+		maxLength: (n) => `Au plus ${n} caractères`,
+		pattern: 'Ne respecte pas le format requis',
+		date: 'Doit être une date (AAAA-MM-JJ)',
+		dateTime: 'Doit être une date et une heure',
+		email: 'Doit être une adresse e-mail',
+		uri: 'Doit être un URI',
+		url: 'Doit être une URL',
+		minimum: (n) => `Doit valoir au moins ${n}`,
+		maximum: (n) => `Doit valoir au plus ${n}`,
+		exclusiveMinimum: (n) => `Doit être supérieur à ${n}`,
+		exclusiveMaximum: (n) => `Doit être inférieur à ${n}`,
+		multipleOf: (n) => `Doit être un multiple de ${n}`,
+		minItems: (n) => `Ajoutez-en au moins ${n}`,
+		maxItems: (n) => `Ajoutez-en au plus ${n}`,
+		uniqueItems: 'Les éléments doivent être uniques',
+		unexpected: 'Propriété inattendue',
+		anyOf: 'Ne correspond à aucune forme autorisée',
+		oneOfShape: 'Doit correspondre à exactement une forme autorisée'
+	} satisfies SchemaLabels
 };

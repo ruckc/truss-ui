@@ -1,4 +1,37 @@
+<script module lang="ts">
+	import type { TimeListLabels } from './TimeList.svelte';
+	export type TimePickerLabels = {
+		/** Accessible name of the button that opens the time list. */
+		chooseTime: string;
+		/** Name of the time list when the picker has no label. */
+		time: string;
+		/** Text of the button that sets the current time. */
+		now: string;
+		/** Text of the button that closes the popover. */
+		done: string;
+		/** Placeholder of the 24-hour input. */
+		placeholder24: string;
+		/** Placeholder of the 12-hour input. */
+		placeholder12: string;
+		/** Error for a typed time that is not valid. */
+		invalid: string;
+		/** Texts of the hour, minute and AM/PM columns. */
+		list: Partial<TimeListLabels>;
+	};
+	const DEFAULTS: TimePickerLabels = {
+		chooseTime: 'Choose time',
+		time: 'Time',
+		now: 'Now',
+		done: 'Done',
+		placeholder24: 'HH:MM',
+		placeholder12: 'h:mm AM',
+		invalid: 'Enter a time like 14:30 or 2:30 pm',
+		list: {}
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import Button from './Button.svelte';
 	import Popover from './Popover.svelte';
 	import TimeList from './TimeList.svelte';
@@ -19,7 +52,8 @@
 		type: _t,
 		defaultValue: _dv,
 		'aria-invalid': ariaInv,
-		placeholder
+		placeholder,
+		labels
 	}: {
 		/** 24h "HH:MM" (a `.as('time')` spread types it `string | number`). */
 		value?: string | number;
@@ -39,7 +73,10 @@
 		defaultValue?: unknown;
 		'aria-invalid'?: boolean | 'true' | 'false';
 		placeholder?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TimePickerLabels>;
 	} = $props();
+	const L = useLabels('TimePicker', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	const value = $derived(valueProp == null || valueProp === '' ? undefined : String(valueProp));
@@ -62,7 +99,7 @@
 	function nowTime() { const d = new Date(); setValue(`${pad(d.getHours())}:${pad(d.getMinutes())}`); }
 	const err = $derived(error ?? issueText(issues));
 	const invalid = $derived(!!err || bad || ariaInvalid(ariaInv));
-	const msg = $derived(err?.trim() || (bad ? 'Enter a time like 14:30 or 2:30 pm' : undefined));
+	const msg = $derived(err?.trim() || (bad ? L.invalid : undefined));
 </script>
 
 <div class="tr-field">
@@ -71,18 +108,18 @@
 		<div class="tr-control" data-trail="true" data-invalid={invalid} data-disabled={disabled}>
 			<input
 				class="tr-bare" {id} bind:this={input} bind:value={text} {disabled} autocomplete="off"
-				placeholder={placeholder ?? (hour12 ? 'h:mm AM' : 'HH:MM')} aria-haspopup="dialog" aria-expanded={open}
+				placeholder={placeholder ?? (hour12 ? L.placeholder12 : L.placeholder24)} aria-haspopup="dialog" aria-expanded={open}
 				aria-label={label ? undefined : ariaLabel} aria-invalid={invalid || undefined} aria-describedby={msg ? `${id}-msg` : undefined} onblur={commit}
 				onkeydown={(e) => { if (e.key === 'Enter') commit(); else if (e.key === 'ArrowDown' && e.altKey) open = true; }}
 			/>
-			<Button variant="minimal" intent="neutral" size="sm" icon="clock" aria-label="Choose time" {disabled} onclick={() => (open = !open)} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="clock" aria-label={L.chooseTime} {disabled} onclick={() => (open = !open)} />
 		</div>
 		<Popover bind:open onclose={(r) => r && input.focus()}>
 			<div class="panel">
-				<TimeList bind:value={() => value, setValue} {hour12} {step} label={ariaLabel ?? label ?? 'Time'} />
+				<TimeList bind:value={() => value, setValue} {hour12} {step} label={ariaLabel ?? label ?? L.time} labels={L.list} />
 				<div class="foot">
-					<Button variant="minimal" size="sm" onclick={nowTime}>Now</Button>
-					<Button variant="tonal" size="sm" onclick={() => { open = false; input.focus(); }}>Done</Button>
+					<Button variant="minimal" size="sm" onclick={nowTime}>{L.now}</Button>
+					<Button variant="tonal" size="sm" onclick={() => { open = false; input.focus(); }}>{L.done}</Button>
 				</div>
 			</div>
 		</Popover>

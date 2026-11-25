@@ -1,4 +1,24 @@
+<script module lang="ts">
+	import type { OptionListLabels } from './OptionList.svelte';
+	export type ComboboxLabels = {
+		/** Placeholder of the input (when no `placeholder` is given). */
+		placeholder: string;
+		/** Flag for a value that is not among the options (when no `unknownText` is given). */
+		notInList: string;
+		/** Accessible name of the clear button. */
+		clear: string;
+		/** Text of the empty list. */
+		noMatches: string;
+		/** Text of the empty list when free text is allowed. */
+		useText: string;
+		/** Texts of the option list (the loading text). */
+		list: Partial<OptionListLabels>;
+	};
+	const DEFAULTS: ComboboxLabels = { placeholder: 'Type to search…', notInList: 'Not in the list', clear: 'Clear', noMatches: 'No matches', useText: 'Press Enter to use this text', list: {} };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { SvelteMap } from 'svelte/reactivity';
 	import Button from './Button.svelte';
 	import Popover from './Popover.svelte';
@@ -18,10 +38,10 @@
 		onkeydown,
 		label,
 		ariaLabel,
-		placeholder = 'Type to search…',
+		placeholder,
 		allowCustom = false,
 		showDetail = false,
-		unknownText = 'Not in the list',
+		unknownText,
 		disabled = false,
 		error,
 		issues,
@@ -32,6 +52,7 @@
 		fieldClass,
 		fieldAttrs,
 		class: klass = '',
+		labels,
 		...rest
 	}: Omit<HTMLInputAttributes, 'children' | 'type' | 'role' | 'id' | 'value' | 'class' | 'disabled' | 'placeholder' | 'onclick' | 'oninput' | 'onkeydown' | 'onblur' | 'aria-label' | 'aria-autocomplete' | 'aria-expanded' | 'aria-controls' | 'aria-activedescendant'> & {
 		/** `class` and other attributes (`data-testid`, `name`, `aria-describedby`, ...) go to the text `<input>` (the control), not the wrapper; `class` is added to `tr-bare`. Use `fieldClass` / `fieldAttrs` for the outer `.tr-field` `<div>`. */
@@ -72,7 +93,10 @@
 		debounce?: number;
 		/** Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off. */
 		virtualizeAbove?: number;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ComboboxLabels>;
 	} = $props();
+	const L = useLabels('Combobox', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	const err = $derived(error ?? issueText(issues));
@@ -88,7 +112,7 @@
 	const flat = $derived(flatten<Option, OptionGroup>(options));
 	const picked = $derived(value ? (known.get(value) ?? flat.find((o) => String(o.value) === value)) : undefined);
 	/** The line under the field: the selected option's description, or the unknown-value flag. */
-	const detail = $derived(!showDetail || !value || dirty ? undefined : picked ? picked.description : allowCustom ? unknownText : undefined);
+	const detail = $derived(!showDetail || !value || dirty ? undefined : picked ? picked.description : allowCustom ? (unknownText ?? L.notInList) : undefined);
 
 	const labelOf = (v: string) => known.get(v)?.label ?? v;
 	$effect(() => { for (const o of flat) known.set(String(o.value), o); });
@@ -166,20 +190,20 @@
 	<div class="tr-anchor">
 		<div class="tr-control" data-trail={!!value && !disabled} data-invalid={invalid} data-disabled={disabled}>
 			<input
-				{...rest} class={inputClass} {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {placeholder} {disabled} autocomplete="off"
+				{...rest} class={inputClass} {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} placeholder={placeholder ?? L.placeholder} {disabled} autocomplete="off"
 				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`, detail && `${id}-detail`)}
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
 				aria-activedescendant={open && shownFlat.length ? `${id}-list-opt-${active}` : undefined}
 				onclick={openList} oninput={onInput} onkeydown={onKey} onblur={settle}
 			/>
 			{#if value && !disabled}
-				<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Clear" tabindex={-1}
+				<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={L.clear} tabindex={-1}
 					onclick={() => { value = undefined; text = ''; dirty = false; input.focus(); }} />
 			{/if}
 		</div>
 		<Popover bind:open>
 			<OptionList id="{id}-list" options={shown} {active} selected={value ? [value] : []} query={dirty ? text.trim() : ''} {loading} {virtualizeAbove}
-				emptyText={allowCustom ? 'Press Enter to use this text' : 'No matches'} onchoose={choose} onhover={(i) => (active = i)} />
+				emptyText={allowCustom ? L.useText : L.noMatches} labels={L.list} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>
 	</div>
 	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}

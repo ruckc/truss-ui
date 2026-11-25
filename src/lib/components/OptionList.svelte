@@ -1,4 +1,15 @@
+<script module lang="ts">
+	export type OptionListLabels = {
+		/** Text shown while options load. */
+		loading: string;
+		/** Text shown when no option matches (when no `emptyText` is given). */
+		noMatches: string;
+	};
+	const DEFAULTS: OptionListLabels = { loading: 'Loading…', noMatches: 'No matches' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import Icon from '../icons/Icon.svelte';
 	import VirtualList from './VirtualList.svelte';
 	import type { Option, OptionGroup } from '../types.js';
@@ -18,10 +29,11 @@
 		selected,
 		query = '',
 		loading = false,
-		emptyText = 'No matches',
+		emptyText,
 		virtualizeAbove = 100,
 		onchoose,
-		onhover
+		onhover,
+		labels
 	}: {
 		id: string;
 		options: (Option | OptionGroup)[];
@@ -34,7 +46,10 @@
 		virtualizeAbove?: number;
 		onchoose: (o: Option) => void;
 		onhover?: (i: number) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<OptionListLabels>;
 	} = $props();
+	const L = useLabels('OptionList', DEFAULTS, () => labels);
 
 	// built in script so the template binds a plain string (an interpolated attribute adds hidden `?? ''` branches)
 	const optionId = (i: number) => `${id}-opt-${i}`;
@@ -116,7 +131,7 @@
 				{@render option(s.items[0].o, s.items[0].i)}
 			{/if}
 		{:else}
-			<li class="empty" role="presentation">{loading ? 'Loading…' : emptyText}</li>
+			<li class="empty" role="presentation">{loading ? L.loading : (emptyText ?? L.noMatches)}</li>
 		{/each}
 	</ul>
 {/if}

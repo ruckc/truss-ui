@@ -1,4 +1,21 @@
+<script module lang="ts">
+	export type CalendarLabels = {
+		/** Accessible name of the previous-year button. */
+		previousYear: string;
+		/** Accessible name of the previous-month button. */
+		previousMonth: string;
+		/** Accessible name of the next-month button. */
+		nextMonth: string;
+		/** Accessible name of the next-year button. */
+		nextYear: string;
+		/** Text of the button that jumps to today. */
+		today: string;
+	};
+	const DEFAULTS: CalendarLabels = { previousYear: 'Previous year', previousMonth: 'Previous month', nextMonth: 'Next month', nextYear: 'Next year', today: 'Today' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { tick } from 'svelte';
 	import Button from './Button.svelte';
 	import { addDays, addMonths, monthGrid, parseISO, startOfMonth, toISO, today } from '../date.js';
@@ -14,7 +31,8 @@
 		locale = 'en-US',
 		disabledDate,
 		onpick,
-		onrange
+		onrange,
+		labels
 	}: {
 		mode?: 'single' | 'range';
 		value?: string;
@@ -29,7 +47,10 @@
 		onpick?: () => void;
 		/** Called with every range change (including the in-progress first click), for controlled use. */
 		onrange?: (r: DateRange) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<CalendarLabels>;
 	} = $props();
+	const L = useLabels('Calendar', DEFAULTS, () => labels);
 
 	const seed = () => parseISO((mode === 'range' ? range.start : value) ?? '') ?? new Date();
 	let view = $state(startOfMonth(seed()));
@@ -99,11 +120,11 @@
 
 <div class="cal">
 	<div class="head">
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevrons-left" aria-label="Previous year" onclick={() => shift(-12)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-left" aria-label="Previous month" onclick={() => shift(-1)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevrons-left" aria-label={L.previousYear} onclick={() => shift(-12)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-left" aria-label={L.previousMonth} onclick={() => shift(-1)} />
 		<div class="title" aria-live="polite">{monthLabel}</div>
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-right" aria-label="Next month" onclick={() => shift(1)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevrons-right" aria-label="Next year" onclick={() => shift(12)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-right" aria-label={L.nextMonth} onclick={() => shift(1)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevrons-right" aria-label={L.nextYear} onclick={() => shift(12)} />
 	</div>
 
 	<div class="grid" role="grid" aria-label={monthLabel} bind:this={grid} onkeydown={onKey} tabindex="-1">
@@ -139,7 +160,7 @@
 	</div>
 
 	<div class="foot">
-		<Button variant="minimal" size="sm" onclick={() => jump(now, true)}>Today</Button>
+		<Button variant="minimal" size="sm" onclick={() => jump(now, true)}>{L.today}</Button>
 	</div>
 </div>
 

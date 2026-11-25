@@ -1,4 +1,21 @@
+<script module lang="ts">
+	export type NumberInputLabels = {
+		/** Accessible name of the decrease button. */
+		decrease: string;
+		/** Accessible name of the increase button. */
+		increase: string;
+		/** Accessible name of the on/off switch of a `nullable` field, from the field's label. */
+		enable: (label: string) => string;
+		/** The label used in `enable` when the field has none. */
+		value: string;
+		/** Text shown while a `nullable` field is off (when no `offLabel` is given). */
+		off: string;
+	};
+	const DEFAULTS: NumberInputLabels = { decrease: 'Decrease', increase: 'Increase', enable: (l) => `Enable ${l}`, value: 'value', off: 'Off' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import Switch from './Switch.svelte';
@@ -25,13 +42,14 @@
 		disabled = false,
 		allowEmpty = true,
 		nullable = false,
-		offLabel = 'Off',
+		offLabel,
 		defaultValue,
 		onchange,
 		id: idProp,
 		class: cls,
 		fieldClass,
 		fieldAttrs,
+		labels,
 		...rest
 	}: {
 		/** A number or null. A numeric string (as a `.as('number')` spread provides) is read as that number. */
@@ -59,8 +77,10 @@
 		 * Clearing the text of an enabled field keeps the current number instead of committing `null`; turn the switch off for that.
 		 */
 		nullable?: boolean;
-		/** Text shown while a `nullable` field is off. Defaults to "Off". */
+		/** Text shown while a `nullable` field is off. Defaults to "Off" (`labels.off`). */
 		offLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<NumberInputLabels>;
 		/** What turning a `nullable` field on restores when there is no earlier number to return to. Falls back to `min ?? 0`. */
 		defaultValue?: number | string;
 		/** Fires when a change is committed (blur, Enter, arrow keys, the step buttons), not on every keystroke. */
@@ -70,6 +90,7 @@
 		/** Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`. */
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 	} & Omit<HTMLInputAttributes, 'value' | 'min' | 'max' | 'step' | 'placeholder' | 'disabled' | 'onchange' | 'role' | 'type' | 'onblur' | 'onkeydown' | 'inputmode' | 'bind:value' | 'children'> = $props();
+	const L = useLabels('NumberInput', DEFAULTS, () => labels);
 
 	const toNum = (v: unknown) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 	const value = $derived(toNum(valueProp));
@@ -83,7 +104,7 @@
 		return Number(c.toFixed(decimals));
 	};
 	const off = $derived(nullable && value == null);
-	const shown = () => (value == null ? (nullable ? offLabel : '') : String(value));
+	const shown = () => (value == null ? (nullable ? (offLabel ?? L.off) : '') : String(value));
 	let text = $state('');
 	let last: number | null = null;
 	$effect(() => { text = shown(); });
@@ -114,11 +135,11 @@
 <div {...fieldAttrs} class={['tr-field', fieldClass, fieldAttrs?.class]} role={nullable ? 'group' : undefined} aria-label={nullable ? (label ?? ariaLabel) : undefined}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="nrow">
-	{#if nullable}<Switch bind:checked={() => !off, toggle} {disabled} aria-label="Enable {label ?? ariaLabel ?? 'value'}" />{/if}
+	{#if nullable}<Switch bind:checked={() => !off, toggle} {disabled} aria-label={L.enable(label ?? ariaLabel ?? L.value)} />{/if}
 	<div class="tr-control" data-trail="true" data-invalid={invalid} data-disabled={disabled || off}>
 		<input
 			class={['tr-bare', cls]} {id} aria-label={label ? undefined : ariaLabel} {...rest} aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], (err || hint) && `${id}-msg`)} bind:value={text} {placeholder} disabled={disabled || off} inputmode="decimal" autocomplete="off"
-			role="spinbutton" aria-valuenow={value ?? undefined} aria-valuetext={off ? offLabel : undefined} aria-valuemin={min} aria-valuemax={max}
+			role="spinbutton" aria-valuenow={value ?? undefined} aria-valuetext={off ? (offLabel ?? L.off) : undefined} aria-valuemin={min} aria-valuemax={max}
 			onblur={commit}
 			onkeydown={(e) => {
 				if (e.key === 'ArrowUp') { e.preventDefault(); bump(1); }
@@ -126,8 +147,8 @@
 				else if (e.key === 'Enter') commit();
 			}}
 		/>
-		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label="Decrease" tabindex={-1} disabled={disabled || off || (min != null && (value ?? 0) <= min)} onclick={() => bump(-1)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Increase" tabindex={-1} disabled={disabled || off || (max != null && (value ?? 0) >= max)} onclick={() => bump(1)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label={L.decrease} tabindex={-1} disabled={disabled || off || (min != null && (value ?? 0) <= min)} onclick={() => bump(-1)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label={L.increase} tabindex={-1} disabled={disabled || off || (max != null && (value ?? 0) >= max)} onclick={() => bump(1)} />
 	</div>
 	</div>
 	{#if name}<input type="hidden" {name} value={value ?? ''} disabled={disabled || off} />{/if}

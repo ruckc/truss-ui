@@ -1,4 +1,57 @@
+<script module lang="ts">
+	export type FileUploadLabels = {
+		/** Accessible name of the drop zone (when no `label` is given). */
+		label: string;
+		/** Bold part of the default prompt. */
+		dropFiles: string;
+		/** The word between the two parts of the default prompt. */
+		or: string;
+		/** Link-styled part of the default prompt. */
+		browse: string;
+		/** Hint listing the accepted types (when no `hint` is given). */
+		accepted: (accept: string) => string;
+		/** Hint giving the size limit, from the formatted size. */
+		max: (size: string) => string;
+		/** A file size: the number (one decimal for KB and MB) and its unit. */
+		size: (value: string, unit: 'B' | 'KB' | 'MB') => string;
+		/** Accessible name of the file list. */
+		files: string;
+		/** Error for a file whose type is not accepted. */
+		typeNotAllowed: string;
+		/** Error for a file over `maxSize`, from the formatted limit. */
+		tooLarge: (size: string) => string;
+		/** Error for a file over `maxFiles`. */
+		tooMany: (max: number) => string;
+		/** Error when the upload failed without a message. */
+		failed: string;
+		/** Accessible name of the retry button, from the file name. */
+		retry: (name: string) => string;
+		/** Accessible name of the button that cancels a running upload, from the file name. */
+		cancel: (name: string) => string;
+		/** Accessible name of the button that removes a file, from the file name. */
+		remove: (name: string) => string;
+	};
+	const DEFAULTS: FileUploadLabels = {
+		label: 'Upload files',
+		dropFiles: 'Drop files here',
+		or: 'or',
+		browse: 'browse',
+		accepted: (a) => `Accepted: ${a}`,
+		max: (s) => `Max ${s}`,
+		size: (v, u) => `${v} ${u}`,
+		files: 'Files',
+		typeNotAllowed: 'File type not allowed',
+		tooLarge: (s) => `Larger than ${s}`,
+		tooMany: (n) => `Limit of ${n} files`,
+		failed: 'Upload failed',
+		retry: (n) => `Retry ${n}`,
+		cancel: (n) => `Cancel ${n}`,
+		remove: (n) => `Remove ${n}`
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import Button from './Button.svelte';
 	import Icon from '../icons/Icon.svelte';
 	import ProgressBar from './ProgressBar.svelte';
@@ -14,7 +67,7 @@
 		maxSize,
 		maxFiles,
 		upload,
-		label = 'Upload files',
+		label,
 		hint,
 		disabled = false,
 		paste = false,
@@ -22,6 +75,7 @@
 		list = true,
 		prompt,
 		class: cls,
+		labels,
 		...rest
 	}: {
 		files?: UploadItem[];
@@ -56,7 +110,12 @@
 		list?: boolean;
 		/** Replaces the visible "Drop files here or browse" text. The whole zone stays a button that opens the file picker, named by `label`. */
 		prompt?: string | Snippet;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<FileUploadLabels>;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'prompt'> = $props();
+	const L = useLabels('FileUpload', DEFAULTS, () => labels);
+	// ids of files that failed validation (size, count): retrying cannot help, whatever language their message is in
+	const final = new Set<string>();
 
 	/** One file at a time: a new file replaces the current one. */
 	const single = $derived(!multiple || maxFiles === 1);
@@ -65,7 +124,7 @@
 	let depth = 0;
 	const ctrls = new Map<string, AbortController>();
 
-	const fmt = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+	const fmt = (n: number) => (n < 1024 ? L.size(String(n), 'B') : n < 1048576 ? L.size((n / 1024).toFixed(1), 'KB') : L.size((n / 1048576).toFixed(1), 'MB'));
 	function accepted(f: File) {
 		if (!accept) return true;
 		return accept.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean).some((a) =>
@@ -80,10 +139,10 @@
 		patch(it.id, { status: 'uploading', progress: 0, error: undefined });
 		try {
 			const r = await upload(it.file, (pct) => patch(it.id, { progress: Math.min(100, Math.max(0, pct)) }), c.signal);
-			if (r && typeof r === 'object' && 'error' in r) patch(it.id, { status: 'error', error: r.error || 'Upload failed' });
+			if (r && typeof r === 'object' && 'error' in r) patch(it.id, { status: 'error', error: r.error || L.failed });
 			else patch(it.id, { status: 'done', progress: 100 });
 		} catch (e) {
-			if (!c.signal.aborted) patch(it.id, { status: 'error', error: e instanceof Error ? e.message : 'Upload failed' });
+			if (!c.signal.aborted) patch(it.id, { status: 'error', error: e instanceof Error ? e.message : L.failed });
 		} finally { ctrls.delete(it.id); }
 	}
 	function add(list: FileList | File[]) {
@@ -96,9 +155,9 @@
 		const fresh: UploadItem[] = incoming.map((file) => {
 			const id = crypto.randomUUID();
 			let error: string | undefined;
-			if (!accepted(file)) error = 'File type not allowed';
-			else if (maxSize != null && file.size > maxSize) error = `Larger than ${fmt(maxSize)}`;
-			else if (maxFiles != null && files.filter((f) => f.status !== 'error').length + incoming.indexOf(file) >= maxFiles) error = `Limit of ${maxFiles} files`;
+			if (!accepted(file)) error = L.typeNotAllowed;
+			else if (maxSize != null && file.size > maxSize) { error = L.tooLarge(fmt(maxSize)); final.add(id); }
+			else if (maxFiles != null && files.filter((f) => f.status !== 'error').length + incoming.indexOf(file) >= maxFiles) { error = L.tooMany(maxFiles); final.add(id); }
 			return { id, file, status: error ? 'error' : 'ready', progress: 0, error };
 		});
 		files = [...files, ...fresh];
@@ -131,7 +190,7 @@
 <div class={['fu', cls]} {...rest}>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class="zone" role="button" tabindex={disabled ? -1 : 0} aria-label={label} aria-disabled={disabled} data-over={over}
+		class="zone" role="button" tabindex={disabled ? -1 : 0} aria-label={label ?? L.label} aria-disabled={disabled} data-over={over}
 		onclick={() => !disabled && input.click()}
 		onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && !disabled && (e.preventDefault(), input.click())}
 		ondragenter={(e) => { e.preventDefault(); depth++; over = true; }}
@@ -143,9 +202,9 @@
 		<span class="ic"><Icon name="upload" size={20} /></span>
 		{#if typeof prompt === 'string'}<div>{prompt}</div>
 		{:else if prompt}{@render prompt()}
-		{:else}<div><strong>Drop files here</strong> or <span class="link">browse</span></div>{/if}
+		{:else}<div><strong>{L.dropFiles}</strong> {L.or} <span class="link">{L.browse}</span></div>{/if}
 		{#if hint || accept || maxSize}
-			<div class="hint">{hint ?? [accept && `Accepted: ${accept}`, maxSize != null && `Max ${fmt(maxSize)}`].filter(Boolean).join(' · ')}</div>
+			<div class="hint">{hint ?? [accept && L.accepted(accept), maxSize != null && L.max(fmt(maxSize))].filter(Boolean).join(' · ')}</div>
 		{/if}
 		<input bind:this={input} type="file" class="tr-visually-hidden" {accept} multiple={!single} {disabled} tabindex="-1" aria-hidden="true"
 			onchange={(e) => { add(e.currentTarget.files!); /* a type="file" input always has a FileList */ e.currentTarget.value = ''; }} />
@@ -154,7 +213,7 @@
 	{#if !list}
 		{#if firstError}<div class="err solo" role="alert">{firstError.file.name}: {firstError.error}</div>{/if}
 	{:else if files.length}
-		<ul class="list" aria-label="Files">
+		<ul class="list" aria-label={L.files}>
 			{#each files as it (it.id)}
 				<li data-status={it.status}>
 					<span class="fi"><Icon name={it.status === 'done' ? 'success' : it.status === 'error' ? 'error' : 'file'} /></span>
@@ -163,10 +222,10 @@
 						{#if it.status === 'uploading'}<ProgressBar value={it.progress} size="sm" />
 						{:else if it.status === 'error'}<div class="err">{it.error}</div>{/if}
 					</div>
-					{#if it.status === 'error' && upload && accepted(it.file) && !it.error?.startsWith('Larger') && !it.error?.startsWith('Limit')}
-						<Button size="sm" variant="minimal" icon="refresh" aria-label="Retry {it.file.name}" onclick={() => run(it)} />
+					{#if it.status === 'error' && upload && accepted(it.file) && !final.has(it.id)}
+						<Button size="sm" variant="minimal" icon="refresh" aria-label={L.retry(it.file.name)} onclick={() => run(it)} />
 					{/if}
-					<Button size="sm" variant="minimal" intent="neutral" icon={it.status === 'uploading' ? 'cross' : 'trash'} aria-label="{it.status === 'uploading' ? 'Cancel' : 'Remove'} {it.file.name}" onclick={() => remove(it)} />
+					<Button size="sm" variant="minimal" intent="neutral" icon={it.status === 'uploading' ? 'cross' : 'trash'} aria-label={(it.status === 'uploading' ? L.cancel : L.remove)(it.file.name)} onclick={() => remove(it)} />
 				</li>
 			{/each}
 		</ul>

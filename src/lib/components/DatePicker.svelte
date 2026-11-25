@@ -1,4 +1,22 @@
+<script module lang="ts">
+	import type { CalendarLabels } from './Calendar.svelte';
+	export type DatePickerLabels = {
+		/** Accessible name of the button that opens the calendar. */
+		chooseDate: string;
+		/** Error for a typed date that is not valid, with the allowed bounds (`min`, `max`) when set. */
+		invalid: (min?: string, max?: string) => string;
+		/** Texts of the calendar in the popover. */
+		calendar: Partial<CalendarLabels>;
+	};
+	const DEFAULTS: DatePickerLabels = {
+		chooseDate: 'Choose date',
+		invalid: (min, max) => `Enter a date as YYYY-MM-DD${min && max ? `, ${min} to ${max}` : min ? `, on or after ${min}` : max ? `, on or before ${max}` : ''}`,
+		calendar: {}
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import Button from './Button.svelte';
 	import Calendar from './Calendar.svelte';
 	import Popover from './Popover.svelte';
@@ -20,7 +38,8 @@
 		defaultValue: _dv,
 		'aria-invalid': ariaInv,
 		weekStart = 0,
-		locale = 'en-US'
+		locale = 'en-US',
+		labels
 	}: {
 		/** An ISO date `YYYY-MM-DD` (a `.as('date')` spread types it `string | number`). */
 		value?: string | number;
@@ -41,7 +60,10 @@
 		'aria-invalid'?: boolean | 'true' | 'false';
 		weekStart?: number;
 		locale?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DatePickerLabels>;
 	} = $props();
+	const L = useLabels('DatePicker', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	const value = $derived(valueProp == null || valueProp === '' ? undefined : String(valueProp));
@@ -64,7 +86,7 @@
 	}
 	const err = $derived(error ?? issueText(issues));
 	const invalid = $derived(!!err || bad || ariaInvalid(ariaInv));
-	const msg = $derived(err?.trim() || (bad ? `Enter a date as YYYY-MM-DD${min && max ? `, ${min} to ${max}` : min ? `, on or after ${min}` : max ? `, on or before ${max}` : ''}` : undefined));
+	const msg = $derived(err?.trim() || (bad ? L.invalid(min, max) : undefined));
 </script>
 
 <div class="tr-field">
@@ -78,10 +100,10 @@
 				onblur={commit}
 				onkeydown={(e) => { if (e.key === 'Enter') commit(); else if (e.key === 'ArrowDown' && e.altKey) open = true; }}
 			/>
-			<Button variant="minimal" intent="neutral" size="sm" icon="calendar" aria-label="Choose date" {disabled} onclick={() => (open = !open)} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="calendar" aria-label={L.chooseDate} {disabled} onclick={() => (open = !open)} />
 		</div>
 		<Popover bind:open onclose={(r) => r && input.focus()}>
-			<Calendar bind:value={() => value, setValue} {min} {max} {weekStart} {locale} onpick={() => { open = false; input.focus(); }} />
+			<Calendar bind:value={() => value, setValue} {min} {max} {weekStart} {locale} labels={L.calendar} onpick={() => { open = false; input.focus(); }} />
 		</Popover>
 	</div>
 	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}

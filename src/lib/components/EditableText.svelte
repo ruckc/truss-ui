@@ -1,16 +1,30 @@
+<script module lang="ts">
+	export type EditableTextLabels = {
+		/** Placeholder shown while the text is empty (when no `placeholder` is given). */
+		placeholder: string;
+		/** Accessible name of the field (when no `label` is given). */
+		label: string;
+		/** Accessible name of the button in view mode, from the field's name and the shown text. */
+		view: (label: string, text: string) => string;
+	};
+	const DEFAULTS: EditableTextLabels = { placeholder: 'Click to edit', label: 'Edit text', view: (l, t) => `${l}: ${t}` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { tick } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 
 	let {
 		value = $bindable(''),
-		placeholder = 'Click to edit',
+		placeholder,
 		multiline = false,
 		selectAll = true,
 		disabled = false,
-		label = 'Edit text',
+		label,
 		affordance = 'icon',
-		onconfirm
+		onconfirm,
+		labels
 	}: {
 		value?: string;
 		placeholder?: string;
@@ -27,13 +41,18 @@
 		 */
 		affordance?: 'icon' | 'underline' | 'none';
 		onconfirm?: (value: string) => void;
+			/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<EditableTextLabels>;
 	} = $props();
+	const L = useLabels('EditableText', DEFAULTS, () => labels);
+	const ph = $derived(placeholder ?? L.placeholder);
+	const name = $derived(label ?? L.label);
 
 	let editing = $state(false);
 	let draft = $state('');
 	let field = $state<HTMLInputElement | HTMLTextAreaElement>();
 
-	const viewLabel = $derived(`${label}: ${value || placeholder}`);
+	const viewLabel = $derived(L.view(name, value || ph));
 
 	async function start() {
 		if (disabled) return;
@@ -57,13 +76,13 @@
 
 {#if editing}
 	{#if multiline}
-		<textarea class="ed" bind:this={field} bind:value={draft} rows="3" aria-label={label} onkeydown={onKey} onblur={commit}></textarea>
+		<textarea class="ed" bind:this={field} bind:value={draft} rows="3" aria-label={name} onkeydown={onKey} onblur={commit}></textarea>
 	{:else}
-		<input class="ed" bind:this={field} bind:value={draft} aria-label={label} onkeydown={onKey} onblur={commit} />
+		<input class="ed" bind:this={field} bind:value={draft} aria-label={name} onkeydown={onKey} onblur={commit} />
 	{/if}
 {:else}
 	<button type="button" class="view" data-affordance={affordance} {disabled} aria-label={viewLabel} onclick={start}>
-		<span class="tx" data-empty={!value}>{value || placeholder}</span>
+		<span class="tx" data-empty={!value}>{value || ph}</span>
 		{#if !disabled && affordance !== 'underline'}<Icon name="edit" />{/if}
 	</button>
 {/if}

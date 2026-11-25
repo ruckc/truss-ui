@@ -1901,8 +1901,29 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Attributes for the outer `.tr-field` wrapper `<div>`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<CardInputLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "CardInputLabels",
+			"component": "CardInput",
+			"keys": [
+				{
+					"key": "invalid",
+					"type": "string",
+					"default": "'Check the card number'",
+					"doc": "Error shown when the number fails the check after the field loses focus."
+				}
+			]
+		},
 		"source": "src/lib/components/CardInput.svelte"
 	},
 	{
@@ -2108,7 +2129,6 @@
 				"name": "placeholder",
 				"type": "string",
 				"required": false,
-				"default": "'Click to edit'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -2148,7 +2168,6 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Edit text'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -2172,8 +2191,41 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called when the user confirms."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<EditableTextLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "EditableTextLabels",
+			"component": "EditableText",
+			"keys": [
+				{
+					"key": "placeholder",
+					"type": "string",
+					"default": "'Click to edit'",
+					"doc": "Placeholder shown while the text is empty (when no `placeholder` is given)."
+				},
+				{
+					"key": "label",
+					"type": "string",
+					"default": "'Edit text'",
+					"doc": "Accessible name of the field (when no `label` is given)."
+				},
+				{
+					"key": "view",
+					"type": "(label: string, text: string) => string",
+					"default": "(l, t) => `${l}: ${t}`",
+					"doc": "Accessible name of the button in view mode, from the field's name and the shown text."
+				}
+			]
+		},
 		"source": "src/lib/components/EditableText.svelte"
 	},
 	{
@@ -2626,11 +2678,19 @@
 				"name": "offLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Off'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Text shown while a `nullable` field is off. Defaults to \"Off\"."
+				"doc": "Text shown while a `nullable` field is off. Defaults to \"Off\" (`labels.off`)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<NumberInputLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "defaultValue",
@@ -2669,6 +2729,42 @@
 				"doc": "Attributes for the outer `.tr-field` wrapper `<div>` (`data-testid`, `id`, `style`, `aria-*`, ...), e.g. for sizing or layout. The component's own attributes on the wrapper win; `class` is merged with `tr-field`."
 			}
 		],
+		"labels": {
+			"type": "NumberInputLabels",
+			"component": "NumberInput",
+			"keys": [
+				{
+					"key": "decrease",
+					"type": "string",
+					"default": "'Decrease'",
+					"doc": "Accessible name of the decrease button."
+				},
+				{
+					"key": "increase",
+					"type": "string",
+					"default": "'Increase'",
+					"doc": "Accessible name of the increase button."
+				},
+				{
+					"key": "enable",
+					"type": "(label: string) => string",
+					"default": "(l) => `Enable ${l}`",
+					"doc": "Accessible name of the on/off switch of a `nullable` field, from the field's label."
+				},
+				{
+					"key": "value",
+					"type": "string",
+					"default": "'value'",
+					"doc": "The label used in `enable` when the field has none."
+				},
+				{
+					"key": "off",
+					"type": "string",
+					"default": "'Off'",
+					"doc": "Text shown while a `nullable` field is off (when no `offLabel` is given)."
+				}
+			]
+		},
 		"source": "src/lib/components/NumberInput.svelte"
 	},
 	{
@@ -2723,17 +2819,24 @@
 				"name": "showLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Show password'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "Accessible name of the show/hide toggle, which is a pressed-state toggle button."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<PasswordInputLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "capsLockText",
 				"type": "string",
 				"required": false,
-				"default": "'Caps Lock is on'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -2749,6 +2852,30 @@
 				"doc": "Helper text shown below the control."
 			}
 		],
+		"labels": {
+			"type": "PasswordInputLabels",
+			"component": "PasswordInput",
+			"keys": [
+				{
+					"key": "show",
+					"type": "string",
+					"default": "'Show password'",
+					"doc": "Accessible name of the show/hide button (when no `showLabel` is given)."
+				},
+				{
+					"key": "capsLock",
+					"type": "string",
+					"default": "'Caps Lock is on'",
+					"doc": "The Caps Lock warning (when no `capsLockText` is given)."
+				},
+				{
+					"key": "strength",
+					"type": "(label: string) => string",
+					"default": "(l) => `Password strength: ${l}`",
+					"doc": "Accessible name of the strength meter, from the strength label."
+				}
+			]
+		},
 		"source": "src/lib/components/PasswordInput.svelte"
 	},
 	{
@@ -2954,13 +3081,39 @@
 				"name": "clearLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Clear search'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<SearchFieldLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "SearchFieldLabels",
+			"component": "SearchField",
+			"keys": [
+				{
+					"key": "clear",
+					"type": "string",
+					"default": "'Clear search'",
+					"doc": "Accessible name of the clear button (when no `clearLabel` is given)."
+				},
+				{
+					"key": "placeholder",
+					"type": "string",
+					"default": "'Search'",
+					"doc": "Placeholder, and the name of the field when it has no label (when no `placeholder` is given)."
+				}
+			]
+		},
 		"source": "src/lib/components/SearchField.svelte"
 	},
 	{
@@ -3546,8 +3699,77 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ColorPickerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ColorPickerLabels",
+			"component": "ColorPicker",
+			"keys": [
+				{
+					"key": "open",
+					"type": "string",
+					"default": "'Open color picker'",
+					"doc": "Accessible name of the swatch button that opens the picker when the picker has no label."
+				},
+				{
+					"key": "openLabeled",
+					"type": "(label: string) => string",
+					"default": "(l) => `Open ${l} color picker`",
+					"doc": "Accessible name of the swatch button that opens the picker, from the picker's label."
+				},
+				{
+					"key": "saturationBrightness",
+					"type": "string",
+					"default": "'Saturation and brightness'",
+					"doc": "Accessible name of the saturation/brightness area."
+				},
+				{
+					"key": "saturationBrightnessValue",
+					"type": "(saturation: number, brightness: number) => string",
+					"default": "(s, v) => `saturation ${s}%, brightness ${v}%`",
+					"doc": "Spoken value of the saturation/brightness area, in percent."
+				},
+				{
+					"key": "hue",
+					"type": "string",
+					"default": "'Hue'",
+					"doc": "Accessible name of the hue slider."
+				},
+				{
+					"key": "opacity",
+					"type": "string",
+					"default": "'Opacity'",
+					"doc": "Accessible name of the opacity slider."
+				},
+				{
+					"key": "pickFromScreen",
+					"type": "string",
+					"default": "'Pick color from screen'",
+					"doc": "Accessible name of the eyedropper button."
+				},
+				{
+					"key": "swatches",
+					"type": "string",
+					"default": "'Swatches'",
+					"doc": "Accessible name of the swatch group."
+				},
+				{
+					"key": "invalid",
+					"type": "string",
+					"default": "'Enter a hex color like #1f5fbf'",
+					"doc": "Error for a typed color that is not valid hex."
+				}
+			]
+		},
 		"source": "src/lib/components/ColorPicker.svelte"
 	},
 	{
@@ -3666,7 +3888,6 @@
 				"name": "placeholder",
 				"type": "string",
 				"required": false,
-				"default": "'Type to search…'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -3696,7 +3917,6 @@
 				"name": "unknownText",
 				"type": "string",
 				"required": false,
-				"default": "'Not in the list'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -3767,8 +3987,59 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ComboboxLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ComboboxLabels",
+			"component": "Combobox",
+			"keys": [
+				{
+					"key": "placeholder",
+					"type": "string",
+					"default": "'Type to search…'",
+					"doc": "Placeholder of the input (when no `placeholder` is given)."
+				},
+				{
+					"key": "notInList",
+					"type": "string",
+					"default": "'Not in the list'",
+					"doc": "Flag for a value that is not among the options (when no `unknownText` is given)."
+				},
+				{
+					"key": "clear",
+					"type": "string",
+					"default": "'Clear'",
+					"doc": "Accessible name of the clear button."
+				},
+				{
+					"key": "noMatches",
+					"type": "string",
+					"default": "'No matches'",
+					"doc": "Text of the empty list."
+				},
+				{
+					"key": "useText",
+					"type": "string",
+					"default": "'Press Enter to use this text'",
+					"doc": "Text of the empty list when free text is allowed."
+				},
+				{
+					"key": "list",
+					"type": "Partial<OptionListLabels>",
+					"default": "{}",
+					"doc": "Texts of the option list (the loading text)."
+				}
+			]
+		},
 		"source": "src/lib/components/Combobox.svelte"
 	},
 	{
@@ -3839,7 +4110,6 @@
 				"name": "placeholder",
 				"type": "string",
 				"required": false,
-				"default": "'Add…'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -3920,8 +4190,59 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<MultiSelectLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "MultiSelectLabels",
+			"component": "MultiSelect",
+			"keys": [
+				{
+					"key": "placeholder",
+					"type": "string",
+					"default": "'Add…'",
+					"doc": "Placeholder of the input (when no `placeholder` is given)."
+				},
+				{
+					"key": "create",
+					"type": "(text: string) => string",
+					"default": "(t) => `Create “${t}”`",
+					"doc": "Text of the option that creates a tag (`allowCreate`), from the typed text."
+				},
+				{
+					"key": "remove",
+					"type": "(name: string) => string",
+					"default": "(n) => `Remove ${n}`",
+					"doc": "Accessible name of the button that removes a tag, from the tag's label."
+				},
+				{
+					"key": "noMatches",
+					"type": "string",
+					"default": "'No matches'",
+					"doc": "Text of the empty list."
+				},
+				{
+					"key": "typeToCreate",
+					"type": "string",
+					"default": "'Type to create a tag'",
+					"doc": "Text of the empty list when tags can be created."
+				},
+				{
+					"key": "list",
+					"type": "Partial<OptionListLabels>",
+					"default": "{}",
+					"doc": "Texts of the option list (the loading text)."
+				}
+			]
+		},
 		"source": "src/lib/components/MultiSelect.svelte"
 	},
 	{
@@ -4048,6 +4369,15 @@
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<PinInputLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "oncomplete",
 				"type": "(value: string) => void",
 				"required": false,
@@ -4076,6 +4406,24 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "PinInputLabels",
+			"component": "PinInput",
+			"keys": [
+				{
+					"key": "code",
+					"type": "string",
+					"default": "'Code'",
+					"doc": "Name of the group when the field has no `label`, and the default name in `character`."
+				},
+				{
+					"key": "character",
+					"type": "(name: string, n: number, total: number) => string",
+					"default": "(name, n, total) => `${name} character ${n} of ${total}`",
+					"doc": "Accessible name of one box, from the field's name, the box number (1-based) and the number of boxes."
+				}
+			]
+		},
 		"source": "src/lib/components/PinInput.svelte"
 	},
 	{
@@ -4408,7 +4756,6 @@
 				"name": "placeholder",
 				"type": "string",
 				"required": false,
-				"default": "'Select…'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -4507,8 +4854,47 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected. The parameter is `V`, which includes `null` only when an option's `value` is `null`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<SelectLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "SelectLabels",
+			"component": "Select",
+			"keys": [
+				{
+					"key": "placeholder",
+					"type": "string",
+					"default": "'Select…'",
+					"doc": "Text of the trigger when nothing is selected (when no `placeholder` is given)."
+				},
+				{
+					"key": "filterPlaceholder",
+					"type": "string",
+					"default": "'Filter…'",
+					"doc": "Placeholder of the filter input of a `searchable` select."
+				},
+				{
+					"key": "filterOptions",
+					"type": "string",
+					"default": "'Filter options'",
+					"doc": "Accessible name of the filter input."
+				},
+				{
+					"key": "noMatches",
+					"type": "string",
+					"default": "'No matches'",
+					"doc": "Text of the empty list."
+				}
+			]
+		},
 		"source": "src/lib/components/Select.svelte"
 	},
 	{
@@ -4639,7 +5025,6 @@
 				"name": "offLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Off'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -4663,8 +5048,65 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<SliderLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "SliderLabels",
+			"component": "Slider",
+			"keys": [
+				{
+					"key": "enable",
+					"type": "(label: string) => string",
+					"default": "(l) => `Enable ${l}`",
+					"doc": "Accessible name of the on/off switch of a `nullable` slider, from the slider's label."
+				},
+				{
+					"key": "valueName",
+					"type": "string",
+					"default": "'value'",
+					"doc": "The label used in `enable` when the slider has none."
+				},
+				{
+					"key": "rangeName",
+					"type": "string",
+					"default": "'Range'",
+					"doc": "Name of a range slider's thumbs when it has no label."
+				},
+				{
+					"key": "minimum",
+					"type": "(name: string) => string",
+					"default": "(n) => `${n} minimum`",
+					"doc": "Accessible name of the lower thumb of a range slider, from the slider's name."
+				},
+				{
+					"key": "maximum",
+					"type": "(name: string) => string",
+					"default": "(n) => `${n} maximum`",
+					"doc": "Accessible name of the upper thumb of a range slider, from the slider's name."
+				},
+				{
+					"key": "value",
+					"type": "string",
+					"default": "'Value'",
+					"doc": "Accessible name of the number box when the slider has no label."
+				},
+				{
+					"key": "off",
+					"type": "string",
+					"default": "'Off'",
+					"doc": "Text shown while a `nullable` slider is off (when no `offLabel` is given)."
+				}
+			]
+		},
 		"source": "src/lib/components/Slider.svelte"
 	},
 	{
@@ -4803,11 +5245,19 @@
 				"name": "placeholder",
 				"type": "string",
 				"required": false,
-				"default": "'Add a tag…'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TagInputLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "separators",
@@ -4886,6 +5336,24 @@
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
 			}
 		],
+		"labels": {
+			"type": "TagInputLabels",
+			"component": "TagInput",
+			"keys": [
+				{
+					"key": "placeholder",
+					"type": "string",
+					"default": "'Add a tag…'",
+					"doc": "Placeholder of the input (when no `placeholder` is given)."
+				},
+				{
+					"key": "suggestions",
+					"type": "string",
+					"default": "'Suggestions'",
+					"doc": "Accessible name of the suggestion group."
+				}
+			]
+		},
 		"source": "src/lib/components/TagInput.svelte"
 	},
 	{
@@ -5073,7 +5541,6 @@
 				"name": "sourceLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Available'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -5083,11 +5550,19 @@
 				"name": "targetLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Selected'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "Heading of the target list."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TransferListLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "multiple",
@@ -5163,6 +5638,66 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "TransferListLabels",
+			"component": "TransferList",
+			"keys": [
+				{
+					"key": "source",
+					"type": "string",
+					"default": "'Available'",
+					"doc": "Title of the source list (when no `sourceLabel` is given)."
+				},
+				{
+					"key": "target",
+					"type": "string",
+					"default": "'Selected'",
+					"doc": "Title of the target list (when no `targetLabel` is given)."
+				},
+				{
+					"key": "moveSelected",
+					"type": "(to: string) => string",
+					"default": "(to) => `Move selected to ${to}`",
+					"doc": "Accessible name of the button that moves the selected items, from the destination list's title."
+				},
+				{
+					"key": "moveAll",
+					"type": "(to: string) => string",
+					"default": "(to) => `Move all to ${to}`",
+					"doc": "Accessible name of the button that moves every item, from the destination list's title."
+				},
+				{
+					"key": "filter",
+					"type": "(title: string) => string",
+					"default": "(t) => `Filter ${t}`",
+					"doc": "Accessible name of a list's filter box, from the list's title."
+				},
+				{
+					"key": "filterPlaceholder",
+					"type": "string",
+					"default": "'Filter…'",
+					"doc": "Placeholder of the filter boxes."
+				},
+				{
+					"key": "moved",
+					"type": "(items: string[], to: string) => string",
+					"default": "(items, to) => `${items.length === 1 ? items[0] : `${items.length} items`} moved to ${to}`",
+					"doc": "Announcement after a move: the item's label for one item, the count for several, and the destination's title."
+				},
+				{
+					"key": "noMatches",
+					"type": "string",
+					"default": "'No matches'",
+					"doc": "Text of a list with no match for the filter."
+				},
+				{
+					"key": "empty",
+					"type": "string",
+					"default": "'Empty'",
+					"doc": "Text of a list with no items."
+				}
+			]
+		},
 		"source": "src/lib/components/TransferList.svelte"
 	},
 	{
@@ -5302,11 +5837,19 @@
 				"name": "placeholder",
 				"type": "string",
 				"required": false,
-				"default": "'Select…'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TreeSelectLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "disabled",
@@ -5411,6 +5954,36 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "TreeSelectLabels",
+			"component": "TreeSelect",
+			"keys": [
+				{
+					"key": "placeholder",
+					"type": "string",
+					"default": "'Select…'",
+					"doc": "Text of the trigger when nothing is selected (when no `placeholder` is given)."
+				},
+				{
+					"key": "clear",
+					"type": "string",
+					"default": "'Clear'",
+					"doc": "Accessible name of the clear button."
+				},
+				{
+					"key": "options",
+					"type": "string",
+					"default": "'Options'",
+					"doc": "Accessible name of the tree when the control has no name."
+				},
+				{
+					"key": "noOptions",
+					"type": "string",
+					"default": "'No options'",
+					"doc": "Text shown when there are no nodes."
+				}
+			]
+		},
 		"source": "src/lib/components/TreeSelect.svelte"
 	},
 	{
@@ -5514,8 +6087,53 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with every range change (including the in-progress first click), for controlled use."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<CalendarLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "CalendarLabels",
+			"component": "Calendar",
+			"keys": [
+				{
+					"key": "previousYear",
+					"type": "string",
+					"default": "'Previous year'",
+					"doc": "Accessible name of the previous-year button."
+				},
+				{
+					"key": "previousMonth",
+					"type": "string",
+					"default": "'Previous month'",
+					"doc": "Accessible name of the previous-month button."
+				},
+				{
+					"key": "nextMonth",
+					"type": "string",
+					"default": "'Next month'",
+					"doc": "Accessible name of the next-month button."
+				},
+				{
+					"key": "nextYear",
+					"type": "string",
+					"default": "'Next year'",
+					"doc": "Accessible name of the next-year button."
+				},
+				{
+					"key": "today",
+					"type": "string",
+					"default": "'Today'",
+					"doc": "Text of the button that jumps to today."
+				}
+			]
+		},
 		"source": "src/lib/components/Calendar.svelte"
 	},
 	{
@@ -5664,8 +6282,41 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "BCP-47 locale used for month and weekday names."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DatePickerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DatePickerLabels",
+			"component": "DatePicker",
+			"keys": [
+				{
+					"key": "chooseDate",
+					"type": "string",
+					"default": "'Choose date'",
+					"doc": "Accessible name of the button that opens the calendar."
+				},
+				{
+					"key": "invalid",
+					"type": "(min?: string, max?: string) => string",
+					"default": "(min, max) => `Enter a date as YYYY-MM-DD${min && max ? `",
+					"doc": "Error for a typed date that is not valid, with the allowed bounds (`min`, `max`) when set."
+				},
+				{
+					"key": "calendar",
+					"type": "Partial<CalendarLabels>",
+					"default": "{}",
+					"doc": "Texts of the calendar in the popover."
+				}
+			]
+		},
 		"source": "src/lib/components/DatePicker.svelte"
 	},
 	{
@@ -5761,8 +6412,101 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "BCP-47 locale used for month and weekday names."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DateRangePickerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DateRangePickerLabels",
+			"component": "DateRangePicker",
+			"keys": [
+				{
+					"key": "start",
+					"type": "string",
+					"default": "'Start'",
+					"doc": "Placeholder of the start input."
+				},
+				{
+					"key": "end",
+					"type": "string",
+					"default": "'End'",
+					"doc": "Placeholder of the end input."
+				},
+				{
+					"key": "startDate",
+					"type": "string",
+					"default": "'Start date'",
+					"doc": "Accessible name of the start input."
+				},
+				{
+					"key": "endDate",
+					"type": "string",
+					"default": "'End date'",
+					"doc": "Accessible name of the end input."
+				},
+				{
+					"key": "chooseRange",
+					"type": "string",
+					"default": "'Choose date range'",
+					"doc": "Accessible name of the button that opens the calendar."
+				},
+				{
+					"key": "presets",
+					"type": "string",
+					"default": "'Presets'",
+					"doc": "Accessible name of the preset list."
+				},
+				{
+					"key": "today",
+					"type": "string",
+					"default": "'Today'",
+					"doc": "Preset: today."
+				},
+				{
+					"key": "last7Days",
+					"type": "string",
+					"default": "'Last 7 days'",
+					"doc": "Preset: the last 7 days."
+				},
+				{
+					"key": "last30Days",
+					"type": "string",
+					"default": "'Last 30 days'",
+					"doc": "Preset: the last 30 days."
+				},
+				{
+					"key": "thisMonth",
+					"type": "string",
+					"default": "'This month'",
+					"doc": "Preset: the current month."
+				},
+				{
+					"key": "lastMonth",
+					"type": "string",
+					"default": "'Last month'",
+					"doc": "Preset: the previous month."
+				},
+				{
+					"key": "invalid",
+					"type": "string",
+					"default": "'Enter a valid range (start ≤ end) as YYYY-MM-DD'",
+					"doc": "Error for a typed range that is not valid."
+				},
+				{
+					"key": "calendar",
+					"type": "Partial<CalendarLabels>",
+					"default": "{}",
+					"doc": "Texts of the calendar in the popover."
+				}
+			]
+		},
 		"source": "src/lib/components/DateRangePicker.svelte"
 	},
 	{
@@ -5921,8 +6665,53 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "BCP-47 locale used for month and weekday names."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DateTimePickerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DateTimePickerLabels",
+			"component": "DateTimePicker",
+			"keys": [
+				{
+					"key": "dateAndTime",
+					"type": "string",
+					"default": "'Date and time'",
+					"doc": "The default name of the group, used to name its two inputs."
+				},
+				{
+					"key": "dateOf",
+					"type": "(prefix: string) => string",
+					"default": "(p) => `${p}: date`",
+					"doc": "Accessible name of the date input, from the group's name."
+				},
+				{
+					"key": "timeOf",
+					"type": "(prefix: string) => string",
+					"default": "(p) => `${p}: time`",
+					"doc": "Accessible name of the time input, from the group's name."
+				},
+				{
+					"key": "date",
+					"type": "Partial<DatePickerLabels>",
+					"default": "{}",
+					"doc": "Texts of the date picker."
+				},
+				{
+					"key": "time",
+					"type": "Partial<TimePickerLabels>",
+					"default": "{}",
+					"doc": "Texts of the time picker."
+				}
+			]
+		},
 		"source": "src/lib/components/DateTimePicker.svelte"
 	},
 	{
@@ -6038,8 +6827,161 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "BCP-47 locale used for month and weekday names."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DateTimeRangePickerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DateTimeRangePickerLabels",
+			"component": "DateTimeRangePicker",
+			"keys": [
+				{
+					"key": "startPlaceholder24",
+					"type": "string",
+					"default": "'Start YYYY-MM-DD HH:MM'",
+					"doc": "Placeholder of the start input (24-hour)."
+				},
+				{
+					"key": "startPlaceholder12",
+					"type": "string",
+					"default": "'Start YYYY-MM-DD h:mm AM'",
+					"doc": "Placeholder of the start input (12-hour)."
+				},
+				{
+					"key": "endPlaceholder24",
+					"type": "string",
+					"default": "'End YYYY-MM-DD HH:MM'",
+					"doc": "Placeholder of the end input (24-hour)."
+				},
+				{
+					"key": "endPlaceholder12",
+					"type": "string",
+					"default": "'End YYYY-MM-DD h:mm AM'",
+					"doc": "Placeholder of the end input (12-hour)."
+				},
+				{
+					"key": "startDateTime",
+					"type": "string",
+					"default": "'Start date and time'",
+					"doc": "Accessible name of the start input."
+				},
+				{
+					"key": "endDateTime",
+					"type": "string",
+					"default": "'End date and time'",
+					"doc": "Accessible name of the end input."
+				},
+				{
+					"key": "chooseRange",
+					"type": "string",
+					"default": "'Choose date and time range'",
+					"doc": "Accessible name of the button that opens the popover, and of the popover."
+				},
+				{
+					"key": "presets",
+					"type": "string",
+					"default": "'Presets'",
+					"doc": "Accessible name of the preset list."
+				},
+				{
+					"key": "lastHour",
+					"type": "string",
+					"default": "'Last hour'",
+					"doc": "Preset: the last hour."
+				},
+				{
+					"key": "last24Hours",
+					"type": "string",
+					"default": "'Last 24 hours'",
+					"doc": "Preset: the last 24 hours."
+				},
+				{
+					"key": "today",
+					"type": "string",
+					"default": "'Today'",
+					"doc": "Preset: today."
+				},
+				{
+					"key": "yesterday",
+					"type": "string",
+					"default": "'Yesterday'",
+					"doc": "Preset: yesterday."
+				},
+				{
+					"key": "last7Days",
+					"type": "string",
+					"default": "'Last 7 days'",
+					"doc": "Preset: the last 7 days."
+				},
+				{
+					"key": "last30Days",
+					"type": "string",
+					"default": "'Last 30 days'",
+					"doc": "Preset: the last 30 days."
+				},
+				{
+					"key": "startTime",
+					"type": "string",
+					"default": "'Start time'",
+					"doc": "Heading and name of the start time list."
+				},
+				{
+					"key": "endTime",
+					"type": "string",
+					"default": "'End time'",
+					"doc": "Heading and name of the end time list."
+				},
+				{
+					"key": "endAfterStart",
+					"type": "string",
+					"default": "'End must be after start'",
+					"doc": "Summary when the staged end is not after the start."
+				},
+				{
+					"key": "pickRange",
+					"type": "string",
+					"default": "'Pick a start and end date'",
+					"doc": "Summary when nothing is staged yet."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "Text of the cancel button."
+				},
+				{
+					"key": "apply",
+					"type": "string",
+					"default": "'Apply'",
+					"doc": "Text of the apply button."
+				},
+				{
+					"key": "invalid",
+					"type": "string",
+					"default": "'Enter a valid range (end after start), e.g. 2026-03-01 09:00'",
+					"doc": "Error for a typed range that is not valid."
+				},
+				{
+					"key": "calendar",
+					"type": "Partial<CalendarLabels>",
+					"default": "{}",
+					"doc": "Texts of the calendar in the popover."
+				},
+				{
+					"key": "list",
+					"type": "Partial<TimeListLabels>",
+					"default": "{}",
+					"doc": "Texts of both time lists in the popover."
+				}
+			]
+		},
 		"source": "src/lib/components/DateTimeRangePicker.svelte"
 	},
 	{
@@ -6144,8 +7086,65 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DurationInputLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DurationInputLabels",
+			"component": "DurationInput",
+			"keys": [
+				{
+					"key": "edit",
+					"type": "string",
+					"default": "'Edit duration'",
+					"doc": "Accessible name of the button that opens the editor."
+				},
+				{
+					"key": "presets",
+					"type": "string",
+					"default": "'Presets'",
+					"doc": "Accessible name of the preset group."
+				},
+				{
+					"key": "clear",
+					"type": "string",
+					"default": "'Clear'",
+					"doc": "Text of the button that clears the value."
+				},
+				{
+					"key": "done",
+					"type": "string",
+					"default": "'Done'",
+					"doc": "Text of the button that closes the popover."
+				},
+				{
+					"key": "invalid",
+					"type": "string",
+					"default": "'Try 1h 30m, 90m, 1:30 or PT1H30M'",
+					"doc": "Error for a typed duration that does not parse."
+				},
+				{
+					"key": "example",
+					"type": "(formatted: string) => string",
+					"default": "(f) => `e.g. ${f}`",
+					"doc": "Placeholder example, from a formatted duration (when no `placeholder` is given)."
+				},
+				{
+					"key": "unit",
+					"type": "(unit: DurationUnit) => string",
+					"default": "(u) => ({ d: 'days', h: 'hours', m: 'minutes', s: 'seconds' })[u]",
+					"doc": "Label of the number field of a unit."
+				}
+			]
+		},
 		"source": "src/lib/components/DurationInput.svelte"
 	},
 	{
@@ -6607,8 +7606,71 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TimePickerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "TimePickerLabels",
+			"component": "TimePicker",
+			"keys": [
+				{
+					"key": "chooseTime",
+					"type": "string",
+					"default": "'Choose time'",
+					"doc": "Accessible name of the button that opens the time list."
+				},
+				{
+					"key": "time",
+					"type": "string",
+					"default": "'Time'",
+					"doc": "Name of the time list when the picker has no label."
+				},
+				{
+					"key": "now",
+					"type": "string",
+					"default": "'Now'",
+					"doc": "Text of the button that sets the current time."
+				},
+				{
+					"key": "done",
+					"type": "string",
+					"default": "'Done'",
+					"doc": "Text of the button that closes the popover."
+				},
+				{
+					"key": "placeholder24",
+					"type": "string",
+					"default": "'HH:MM'",
+					"doc": "Placeholder of the 24-hour input."
+				},
+				{
+					"key": "placeholder12",
+					"type": "string",
+					"default": "'h:mm AM'",
+					"doc": "Placeholder of the 12-hour input."
+				},
+				{
+					"key": "invalid",
+					"type": "string",
+					"default": "'Enter a time like 14:30 or 2:30 pm'",
+					"doc": "Error for a typed time that is not valid."
+				},
+				{
+					"key": "list",
+					"type": "Partial<TimeListLabels>",
+					"default": "{}",
+					"doc": "Texts of the hour, minute and AM/PM columns."
+				}
+			]
+		},
 		"source": "src/lib/components/TimePicker.svelte"
 	},
 	{
@@ -6686,8 +7748,53 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Permit end earlier than start (spans midnight)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TimeRangePickerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "TimeRangePickerLabels",
+			"component": "TimeRangePicker",
+			"keys": [
+				{
+					"key": "startTime",
+					"type": "string",
+					"default": "'Start time'",
+					"doc": "Accessible name of the start time input."
+				},
+				{
+					"key": "endTime",
+					"type": "string",
+					"default": "'End time'",
+					"doc": "Accessible name of the end time input."
+				},
+				{
+					"key": "endBeforeStart",
+					"type": "string",
+					"default": "'End time must be after start time'",
+					"doc": "Error when the end is before the start and overnight ranges are not allowed."
+				},
+				{
+					"key": "endsNextDay",
+					"type": "string",
+					"default": "'Ends the next day'",
+					"doc": "Hint when the range ends the next day."
+				},
+				{
+					"key": "time",
+					"type": "Partial<TimePickerLabels>",
+					"default": "{}",
+					"doc": "Texts of both time pickers."
+				}
+			]
+		},
 		"source": "src/lib/components/TimeRangePicker.svelte"
 	},
 	{
@@ -6758,7 +7865,6 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Upload files'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -6820,8 +7926,113 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Replaces the visible \"Drop files here or browse\" text. The whole zone stays a button that opens the file picker, named by `label`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<FileUploadLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "FileUploadLabels",
+			"component": "FileUpload",
+			"keys": [
+				{
+					"key": "label",
+					"type": "string",
+					"default": "'Upload files'",
+					"doc": "Accessible name of the drop zone (when no `label` is given)."
+				},
+				{
+					"key": "dropFiles",
+					"type": "string",
+					"default": "'Drop files here'",
+					"doc": "Bold part of the default prompt."
+				},
+				{
+					"key": "or",
+					"type": "string",
+					"default": "'or'",
+					"doc": "The word between the two parts of the default prompt."
+				},
+				{
+					"key": "browse",
+					"type": "string",
+					"default": "'browse'",
+					"doc": "Link-styled part of the default prompt."
+				},
+				{
+					"key": "accepted",
+					"type": "(accept: string) => string",
+					"default": "(a) => `Accepted: ${a}`",
+					"doc": "Hint listing the accepted types (when no `hint` is given)."
+				},
+				{
+					"key": "max",
+					"type": "(size: string) => string",
+					"default": "(s) => `Max ${s}`",
+					"doc": "Hint giving the size limit, from the formatted size."
+				},
+				{
+					"key": "size",
+					"type": "(value: string, unit: 'B' | 'KB' | 'MB') => string",
+					"default": "(v, u) => `${v} ${u}`",
+					"doc": "A file size: the number (one decimal for KB and MB) and its unit."
+				},
+				{
+					"key": "files",
+					"type": "string",
+					"default": "'Files'",
+					"doc": "Accessible name of the file list."
+				},
+				{
+					"key": "typeNotAllowed",
+					"type": "string",
+					"default": "'File type not allowed'",
+					"doc": "Error for a file whose type is not accepted."
+				},
+				{
+					"key": "tooLarge",
+					"type": "(size: string) => string",
+					"default": "(s) => `Larger than ${s}`",
+					"doc": "Error for a file over `maxSize`, from the formatted limit."
+				},
+				{
+					"key": "tooMany",
+					"type": "(max: number) => string",
+					"default": "(n) => `Limit of ${n} files`",
+					"doc": "Error for a file over `maxFiles`."
+				},
+				{
+					"key": "failed",
+					"type": "string",
+					"default": "'Upload failed'",
+					"doc": "Error when the upload failed without a message."
+				},
+				{
+					"key": "retry",
+					"type": "(name: string) => string",
+					"default": "(n) => `Retry ${n}`",
+					"doc": "Accessible name of the retry button, from the file name."
+				},
+				{
+					"key": "cancel",
+					"type": "(name: string) => string",
+					"default": "(n) => `Cancel ${n}`",
+					"doc": "Accessible name of the button that cancels a running upload, from the file name."
+				},
+				{
+					"key": "remove",
+					"type": "(name: string) => string",
+					"default": "(n) => `Remove ${n}`",
+					"doc": "Accessible name of the button that removes a file, from the file name."
+				}
+			]
+		},
 		"source": "src/lib/components/FileUpload.svelte"
 	},
 	{
@@ -12086,7 +13297,6 @@
 				"name": "nextLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Next'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -12096,7 +13306,6 @@
 				"name": "backLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Back'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -12106,7 +13315,6 @@
 				"name": "submitLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Save'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -12116,7 +13324,6 @@
 				"name": "cancelLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Cancel'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -12213,8 +13420,107 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "The code editor of every `type: 'json'` field on desktop (wire `text` / `onchange`, put `id` on the editor and spread `attrs`); without it, or on a phone, those fields use a monospace textarea."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<FormDialogLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "FormDialogLabels",
+			"component": "FormDialog",
+			"keys": [
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next'",
+					"doc": "Text of the Next button (when no `nextLabel` is given)."
+				},
+				{
+					"key": "back",
+					"type": "string",
+					"default": "'Back'",
+					"doc": "Text of the Back button (when no `backLabel` is given)."
+				},
+				{
+					"key": "submit",
+					"type": "string",
+					"default": "'Save'",
+					"doc": "Text of the submit button (when no `submitLabel` is given)."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "Text of the cancel button (when no `cancelLabel` is given)."
+				},
+				{
+					"key": "required",
+					"type": "(label: string) => string",
+					"default": "(l) => `${l} is required`",
+					"doc": "The error of a required field left empty, from the field's label."
+				},
+				{
+					"key": "errors",
+					"type": "(count: number, messages: string[]) => string",
+					"default": "(n, m) => `${n === 1 ? '1 error' : `${n} errors`}: ${m.join('. ')}`",
+					"doc": "The live-region summary of the validation errors: the count, then the messages."
+				},
+				{
+					"key": "resetToDerived",
+					"type": "string",
+					"default": "'Reset to derived'",
+					"doc": "Text of the button that re-derives a field."
+				},
+				{
+					"key": "resetField",
+					"type": "(label: string) => string",
+					"default": "(l) => `Reset ${l} to derived`",
+					"doc": "Accessible name of the button that re-derives a field, from the field's label."
+				},
+				{
+					"key": "row",
+					"type": "(label: string, n: number) => string",
+					"default": "(l, n) => `${l} ${n}`",
+					"doc": "Accessible name of a row of a rows field, from the field's label and the row number (1-based)."
+				},
+				{
+					"key": "rowName",
+					"type": "string",
+					"default": "'row'",
+					"doc": "What one row is called in button names (when the field has no `rowLabel`)."
+				},
+				{
+					"key": "remove",
+					"type": "string",
+					"default": "'Remove'",
+					"doc": "Text of the button that removes a row."
+				},
+				{
+					"key": "removeRow",
+					"type": "(label: string, n: number) => string",
+					"default": "(l, n) => `Remove ${l} ${n}`",
+					"doc": "Accessible name of the button that removes a row, from the field's label and the row number (1-based)."
+				},
+				{
+					"key": "add",
+					"type": "(label: string) => string",
+					"default": "(l) => `Add ${l}`",
+					"doc": "Text and accessible name of the button that adds a row (when the field has no `addLabel`), from the field's label."
+				},
+				{
+					"key": "json",
+					"type": "Partial<JsonControlLabels>",
+					"default": "{}",
+					"doc": "Texts of JSON fields."
+				}
+			]
+		},
 		"source": "src/lib/components/FormDialog.svelte"
 	},
 	{

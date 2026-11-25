@@ -1,4 +1,9 @@
 import type { FileField, FormField, FormStep, JsonField, RowsField } from './form.js';
+import { labelFor } from './labels.js';
+
+const WIZARD_DEFAULTS = { required: (label: string): string => `${label} is required` };
+/** The default text of the error of an empty required field (`Wizard`'s `labels.required`). */
+export const defaultRequiredText = WIZARD_DEFAULTS.required;
 
 /** The field kinds a `Wizard` renders: every `FormDialog` field kind except `rows`, `file` and `json`. */
 export type WizardField = Exclude<FormField, RowsField | FileField | JsonField>;
@@ -35,16 +40,18 @@ export function stepOf(steps: readonly FormStep[], fieldName: string): number {
 
 /**
  * Messages by field name for the visible, enabled fields that `which` selects: `required`, then `validate` (sync or async).
+ * `required` makes the message of an empty required field from its label (the app-wide `Wizard` label `required` by default).
  */
 export async function validateFields(
 	fields: readonly WizardField[],
 	values: Record<string, any>,
-	which: (f: WizardField) => boolean = () => true
+	which: (f: WizardField) => boolean = () => true,
+	required: (label: string) => string = labelFor('Wizard', 'required', WIZARD_DEFAULTS.required)
 ): Promise<Record<string, string>> {
 	const found: Record<string, string> = {};
 	await Promise.all(fields.map(async (f) => {
 		if (!which(f) || f.visible?.(values) === false || f.disabled?.(values) === true) return;
-		if (f.required && isEmpty(f, values[f.name])) { found[f.name] = `${f.label} is required`; return; }
+		if (f.required && isEmpty(f, values[f.name])) { found[f.name] = required(f.label); return; }
 		const m = await (f.validate as ((v: unknown, all: Record<string, unknown>) => unknown) | undefined)?.(values[f.name], values);
 		if (m) found[f.name] = String(m);
 	}));

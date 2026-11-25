@@ -1,4 +1,5 @@
 /** Pure helpers behind `Rating`. */
+import { labelFor } from './labels.js';
 
 /** Round `v` to the nearest multiple of `step` and keep it inside `0..max`. Not a number becomes 0. */
 export function clampRating(v: number, max: number, step: number): number {
@@ -36,7 +37,11 @@ export function starFill(value: number, index: number): number {
 	return Math.min(1, Math.max(0, value - index));
 }
 
-/** Spoken value: `3.5 of 5`. */
-export function ratingText(value: number, max: number): string {
-	return `${value} of ${max}`;
+const TEXT_DEFAULTS = { text: (value: number, max: number): string => `${value} of ${max}` };
+/** The default text of the spoken value (`labels.text`). */
+export const defaultRatingText = TEXT_DEFAULTS.text;
+
+/** Spoken value: `3.5 of 5` (or what `format` makes of it; the app-wide `Rating` label `text` by default). */
+export function ratingText(value: number, max: number, format: (value: number, max: number) => string = labelFor('Rating', 'text', TEXT_DEFAULTS.text)): string {
+	return format(value, max);
 }

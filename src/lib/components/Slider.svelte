@@ -1,4 +1,25 @@
+<script module lang="ts">
+	export type SliderLabels = {
+		/** Accessible name of the on/off switch of a `nullable` slider, from the slider's label. */
+		enable: (label: string) => string;
+		/** The label used in `enable` when the slider has none. */
+		valueName: string;
+		/** Name of a range slider's thumbs when it has no label. */
+		rangeName: string;
+		/** Accessible name of the lower thumb of a range slider, from the slider's name. */
+		minimum: (name: string) => string;
+		/** Accessible name of the upper thumb of a range slider, from the slider's name. */
+		maximum: (name: string) => string;
+		/** Accessible name of the number box when the slider has no label. */
+		value: string;
+		/** Text shown while a `nullable` slider is off (when no `offLabel` is given). */
+		off: string;
+	};
+	const DEFAULTS: SliderLabels = { enable: (l) => `Enable ${l}`, valueName: 'value', rangeName: 'Range', minimum: (n) => `${n} minimum`, maximum: (n) => `${n} maximum`, value: 'Value', off: 'Off' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import NumberInput from './NumberInput.svelte';
@@ -18,9 +39,10 @@
 		inputMin,
 		inputMax,
 		nullable = false,
-		offLabel = 'Off',
+		offLabel,
 		defaultValue,
-		disabled = false
+		disabled = false,
+		labels
 	}: {
 		/** A number for a single thumb, or [low, high] for a range. */
 		value?: number | [number, number] | null;
@@ -52,7 +74,11 @@
 		/** What switching a `nullable` slider on restores when there is no earlier value to return to. Falls back to `min`. */
 		defaultValue?: number;
 		disabled?: boolean;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<SliderLabels>;
 	} = $props();
+	const L = useLabels('Slider', DEFAULTS, () => labels);
+	const off0 = $derived(offLabel ?? L.off);
 
 	const id = $props.id();
 	const isRange = $derived(Array.isArray(value));
@@ -121,8 +147,8 @@
 	{#if label || hasSwitch}
 		<div class="head">
 			{#if label}<span class="tr-label" id="{id}-label">{label}</span>{/if}
-			{#if hasSwitch}<Switch bind:checked={() => !off, toggle} {disabled} aria-label="Enable {label ?? ariaLabel ?? 'value'}" />{/if}
-			{#if !showBox || off}<span class="val">{off ? offLabel : vals.map(format).join(' – ')}</span>{/if}
+			{#if hasSwitch}<Switch bind:checked={() => !off, toggle} {disabled} aria-label={L.enable(label ?? ariaLabel ?? L.valueName)} />{/if}
+			{#if !showBox || off}<span class="val">{off ? off0 : vals.map(format).join(' – ')}</span>{/if}
 		</div>
 	{/if}
 	<div class="row">
@@ -137,8 +163,8 @@
 				class="thumb" data-i={i} role="slider" tabindex={inert ? -1 : 0} bind:this={thumbs[i]}
 			 {@attach cssvars(() => ({ 'left': percent(pct(v)) }))} data-active={dragging && active === i}
 				aria-valuemin={isRange ? (i === 0 ? min : vals[0]) : min} aria-valuemax={isRange ? (i === 0 ? vals[1] : max) : max}
-				aria-valuenow={v} aria-valuetext={off ? offLabel : format(v)} aria-disabled={inert}
-				aria-label={isRange ? `${label ?? ariaLabel ?? 'Range'} ${i === 0 ? 'minimum' : 'maximum'}` : (label ? undefined : ariaLabel)}
+				aria-valuenow={v} aria-valuetext={off ? off0 : format(v)} aria-disabled={inert}
+				aria-label={isRange ? (i === 0 ? L.minimum : L.maximum)(label ?? ariaLabel ?? L.rangeName) : (label ? undefined : ariaLabel)}
 				aria-labelledby={!isRange && label ? `${id}-label` : undefined}
 				onkeydown={(e) => !inert && key(e, i)}
 			>
@@ -150,7 +176,7 @@
 		<div class="box">
 			<NumberInput
 				bind:value={() => value as number | null, (v) => { if (v != null) value = v; }}
-				{step} min={inputMin ?? min} max={inputMax ?? max} ariaLabel={label ?? ariaLabel ?? 'Value'} disabled={inert} placeholder={off ? offLabel : undefined}
+				{step} min={inputMin ?? min} max={inputMax ?? max} ariaLabel={label ?? ariaLabel ?? L.value} disabled={inert} placeholder={off ? off0 : undefined}
 			/>
 		</div>
 	{/if}

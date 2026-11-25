@@ -1,4 +1,39 @@
+<script module lang="ts">
+	export type ColorPickerLabels = {
+		/** Accessible name of the swatch button that opens the picker when the picker has no label. */
+		open: string;
+		/** Accessible name of the swatch button that opens the picker, from the picker's label. */
+		openLabeled: (label: string) => string;
+		/** Accessible name of the saturation/brightness area. */
+		saturationBrightness: string;
+		/** Spoken value of the saturation/brightness area, in percent. */
+		saturationBrightnessValue: (saturation: number, brightness: number) => string;
+		/** Accessible name of the hue slider. */
+		hue: string;
+		/** Accessible name of the opacity slider. */
+		opacity: string;
+		/** Accessible name of the eyedropper button. */
+		pickFromScreen: string;
+		/** Accessible name of the swatch group. */
+		swatches: string;
+		/** Error for a typed color that is not valid hex. */
+		invalid: string;
+	};
+	const DEFAULTS: ColorPickerLabels = {
+		open: 'Open color picker',
+		openLabeled: (l) => `Open ${l} color picker`,
+		saturationBrightness: 'Saturation and brightness',
+		saturationBrightnessValue: (s, v) => `saturation ${s}%, brightness ${v}%`,
+		hue: 'Hue',
+		opacity: 'Opacity',
+		pickFromScreen: 'Pick color from screen',
+		swatches: 'Swatches',
+		invalid: 'Enter a hex color like #1f5fbf'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { untrack } from 'svelte';
@@ -14,7 +49,8 @@
 		alpha = false,
 		swatches = ['#1f5fbf', '#2a78d6', '#1baf7a', '#008300', '#eda100', '#eb6834', '#e34948', '#e87ba4', '#6250d6', '#1a1c22', '#7a7f8e', '#ffffff'],
 		disabled = false,
-		error
+		error,
+		labels
 	}: {
 		/** #rrggbb, or #rrggbbaa when `alpha` is on and opacity < 1. */
 		value?: string;
@@ -25,7 +61,10 @@
 		swatches?: string[];
 		disabled?: boolean;
 		error?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ColorPickerLabels>;
 	} = $props();
+	const L = useLabels('ColorPicker', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	let open = $state(false);
@@ -43,7 +82,7 @@
 	const solid = $derived(`rgb(${rgb.r} ${rgb.g} ${rgb.b})`);
 	// built here so the template binds plain strings (interpolating into attribute/text strings adds hidden `?? ''` branches)
 	const hueColor = $derived(`hsl(${hsv.h} 100% 50%)`);
-	const svText = $derived(`saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`);
+	const svText = $derived(L.saturationBrightnessValue(Math.round(hsv.s * 100), Math.round(hsv.v * 100)));
 	const rgbText = $derived(`${rgb.r}, ${rgb.g}, ${rgb.b}${alpha ? `, ${a.toFixed(2)}` : ''}`);
 
 	// Follow external value changes without clobbering hue when s/v collapse (grey, black)
@@ -105,7 +144,7 @@
 	<SsrStyle uid={id} rules={{ ' .sw .col': { background: value } }} />
 	<div class="tr-anchor" data-sv={id}>
 		<div class="tr-control" data-invalid={!!error || bad} data-disabled={disabled}>
-			<button type="button" class="sw" {disabled} aria-label={label ? `Open ${label} color picker` : 'Open color picker'} aria-haspopup="dialog" aria-expanded={open} onclick={() => (open = !open)}>
+			<button type="button" class="sw" {disabled} aria-label={label ? L.openLabeled(label) : L.open} aria-haspopup="dialog" aria-expanded={open} onclick={() => (open = !open)}>
 				<span class="chk"></span><span class="col" {@attach cssvars(() => ({ 'background': value }))}></span>
 			</button>
 			<input class="tr-bare mono" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} spellcheck="false" autocomplete="off" maxlength="9"
@@ -114,29 +153,29 @@
 		<Popover bind:open onclose={(r) => r && input.focus()}>
 			<div class="panel">
 				<div
-					class="sv" bind:this={sv} role="slider" tabindex="0" aria-label="Saturation and brightness"
+					class="sv" bind:this={sv} role="slider" tabindex="0" aria-label={L.saturationBrightness}
 					aria-valuetext={svText} aria-valuenow={Math.round(hsv.s * 100)}
 				 {@attach cssvars(() => ({ 'background-color': hueColor }))} onpointerdown={(e) => drag(sv, e, (x, y) => commit({ ...hsv, s: x, v: 1 - y }))} onkeydown={svKey}
 				>
 					<span class="thumb" {@attach cssvars(() => ({ 'left': `${hsv.s * 100}%` }))} {@attach cssvars(() => ({ 'top': `${(1 - hsv.v) * 100}%` }))} {@attach cssvars(() => ({ 'background': solid }))}></span>
 				</div>
 				<div
-					class="rail hue" bind:this={hueEl} role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="360" aria-valuenow={Math.round(hsv.h)}
+					class="rail hue" bind:this={hueEl} role="slider" tabindex="0" aria-label={L.hue} aria-valuemin="0" aria-valuemax="360" aria-valuenow={Math.round(hsv.h)}
 					onpointerdown={(e) => drag(hueEl, e, (x) => commit({ ...hsv, h: x * 360 }))} onkeydown={(e) => railKey(e, hsv.h, 360, 1, (h) => commit({ ...hsv, h }))}
 				><span class="thumb" {@attach cssvars(() => ({ 'left': `${(hsv.h / 360) * 100}%` }))} {@attach cssvars(() => ({ 'background': hueColor }))}></span></div>
 				{#if alpha}
 					<div
-						class="rail alpha" bind:this={alphaEl} role="slider" tabindex="0" aria-label="Opacity" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(a * 100)}
+						class="rail alpha" bind:this={alphaEl} role="slider" tabindex="0" aria-label={L.opacity} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(a * 100)}
 					 {@attach cssvars(() => ({ '--c': solid }))} onpointerdown={(e) => drag(alphaEl, e, (x) => commit(hsv, Math.round(x * 100) / 100))} onkeydown={(e) => railKey(e, a, 1, 0.01, (n) => commit(hsv, n))}
 					><span class="thumb" {@attach cssvars(() => ({ 'left': `${a * 100}%` }))} {@attach cssvars(() => ({ 'background': solid }))}></span></div>
 				{/if}
 				<div class="row">
 					<div class="prev"><span class="chk"></span><span class="col" {@attach cssvars(() => ({ 'background': value }))}></span></div>
 					<div class="rgb">{rgbText}</div>
-					{#if hasDropper}<Button size="sm" variant="minimal" intent="neutral" icon="dropper" aria-label="Pick color from screen" onclick={pipette} />{/if}
+					{#if hasDropper}<Button size="sm" variant="minimal" intent="neutral" icon="dropper" aria-label={L.pickFromScreen} onclick={pipette} />{/if}
 				</div>
 				{#if swatches.length}
-					<div class="swatches" role="group" aria-label="Swatches">
+					<div class="swatches" role="group" aria-label={L.swatches}>
 						{#each swatches as s}
 							<button type="button" class="s" {@attach cssvars(() => ({ 'background': s }))} aria-label={s} aria-pressed={value?.toLowerCase().slice(0, 7) === s.toLowerCase()} onclick={() => { const p = parseHex(s)!; const n = rgbToHsv(p); commit({ h: n.s === 0 || n.v === 0 ? hsv.h : n.h, s: n.s, v: n.v }); }}></button>
 						{/each}
@@ -145,7 +184,7 @@
 			</div>
 		</Popover>
 	</div>
-	{#if error || bad}<div class="tr-hint" data-error="true">{error ?? 'Enter a hex color like #1f5fbf'}</div>{/if}
+	{#if error || bad}<div class="tr-hint" data-error="true">{error ?? L.invalid}</div>{/if}
 </div>
 
 <style>

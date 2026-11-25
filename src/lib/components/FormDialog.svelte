@@ -1,4 +1,55 @@
+<script module lang="ts">
+	import type { JsonControlLabels } from './JsonControl.svelte';
+	export type FormDialogLabels = {
+		/** Text of the Next button (when no `nextLabel` is given). */
+		next: string;
+		/** Text of the Back button (when no `backLabel` is given). */
+		back: string;
+		/** Text of the submit button (when no `submitLabel` is given). */
+		submit: string;
+		/** Text of the cancel button (when no `cancelLabel` is given). */
+		cancel: string;
+		/** The error of a required field left empty, from the field's label. */
+		required: (label: string) => string;
+		/** The live-region summary of the validation errors: the count, then the messages. */
+		errors: (count: number, messages: string[]) => string;
+		/** Text of the button that re-derives a field. */
+		resetToDerived: string;
+		/** Accessible name of the button that re-derives a field, from the field's label. */
+		resetField: (label: string) => string;
+		/** Accessible name of a row of a rows field, from the field's label and the row number (1-based). */
+		row: (label: string, n: number) => string;
+		/** What one row is called in button names (when the field has no `rowLabel`). */
+		rowName: string;
+		/** Text of the button that removes a row. */
+		remove: string;
+		/** Accessible name of the button that removes a row, from the field's label and the row number (1-based). */
+		removeRow: (label: string, n: number) => string;
+		/** Text and accessible name of the button that adds a row (when the field has no `addLabel`), from the field's label. */
+		add: (label: string) => string;
+		/** Texts of JSON fields. */
+		json: Partial<JsonControlLabels>;
+	};
+	const DEFAULTS: FormDialogLabels = {
+		next: 'Next',
+		back: 'Back',
+		submit: 'Save',
+		cancel: 'Cancel',
+		required: (l) => `${l} is required`,
+		errors: (n, m) => `${n === 1 ? '1 error' : `${n} errors`}: ${m.join('. ')}`,
+		resetToDerived: 'Reset to derived',
+		resetField: (l) => `Reset ${l} to derived`,
+		row: (l, n) => `${l} ${n}`,
+		rowName: 'row',
+		remove: 'Remove',
+		removeRow: (l, n) => `Remove ${l} ${n}`,
+		add: (l) => `Add ${l}`,
+		json: {}
+	};
+</script>
+
 <script lang="ts" generics="const F extends readonly FormField[]">
+	import { useLabels } from '../labels.js';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import Button from './Button.svelte';
 	import Checkbox from './Checkbox.svelte';
@@ -49,10 +100,11 @@
 		description,
 		fields,
 		steps,
-		nextLabel = 'Next',
-		backLabel = 'Back',
-		submitLabel = 'Save',
-		cancelLabel = 'Cancel',
+		nextLabel,
+		backLabel,
+		submitLabel,
+		cancelLabel,
+		labels,
 		intent = 'primary',
 		size = 'md',
 		submitAttrs,
@@ -120,7 +172,10 @@
 		custom?: Snippet<[FormCustomContext]>;
 		/** The code editor of every `type: 'json'` field on desktop (wire `text` / `onchange`, put `id` on the editor and spread `attrs`); without it, or on a phone, those fields use a monospace textarea. */
 		jsonEditor?: Snippet<[JsonEditorContext]>;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<FormDialogLabels>;
 	} = $props();
+	const L = useLabels('FormDialog', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	const formId = `${uid}-form`;
@@ -267,7 +322,7 @@
 	const testidOf = (f: FormField) => f.testid ?? `${testid ?? 'form'}-field-${f.name}`;
 	const rowKey = (f: RowsField, i: number, sub: RowField) => `${f.name}.${i}.${sub.name}`;
 	const rowTid = (f: RowsField, i: number, sub: RowField) => `${testid ?? 'form'}-field-${f.name}-${i}-${sub.name}`;
-	const rowName = (f: RowsField) => f.rowLabel ?? 'row';
+	const rowName = (f: RowsField) => f.rowLabel ?? L.rowName;
 	const canAdd = (f: RowsField) => f.max === undefined || (values[f.name] as unknown[]).length < f.max;
 	const canRemove = (f: RowsField) => (values[f.name] as unknown[]).length > (f.min ?? 0);
 
@@ -348,7 +403,7 @@
 
 	const announcement = $derived.by(() => {
 		const list = Object.values(errors);
-		return list.length ? `${list.length === 1 ? '1 error' : `${list.length} errors`}: ${list.join('. ')}` : '';
+		return list.length ? L.errors(list.length, list) : '';
 	});
 
 	/** The element that takes focus and the ARIA attributes of a field: its first input, else its first button. */
@@ -408,7 +463,7 @@
 		const check = async (f: FormField | RowField, key: string, scope: Record<string, any>) => {
 			const v = scope[f.name];
 			if (jsonBad[key]) found[key] = jsonBad[key];
-			else if (f.required && unset(f, v)) found[key] = `${f.label} is required`;
+			else if (f.required && unset(f, v)) found[key] = L.required(f.label);
 			else {
 				const m = await (f.validate as ((v: unknown, all: Record<string, unknown>) => unknown) | undefined)?.(v, scope);
 				if (m) found[key] = String(m);
@@ -536,7 +591,7 @@
 				field={f} label={label(f)} {hint} error={err} disabled={dis} {value} put={c.put} id="{uid}-{c.key}"
 				bad={(m) => { if (m) { jsonBad[c.key] = m; errors[c.key] = m; } else { delete jsonBad[c.key]; delete errors[c.key]; } }}
 				attrs={{ 'data-testid': c.tid, 'aria-invalid': err ? true : undefined, 'aria-required': f.required ? true : undefined, disabled: dis ? true : undefined }}
-				editor={jsonEditor}
+				editor={jsonEditor} labels={L.json}
 			/>{/key}
 		{:else if custom}
 			{@const cid = `${uid}-${f.name}`}
@@ -557,7 +612,7 @@
 		{#if hint && !['text', 'textarea', 'number', 'checkbox', 'switch', 'file', 'json'].includes(f.type)}<div class="tr-hint">{hint}</div>{/if}
 		{#if err && ['checkbox', 'switch', 'file', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true">{err}</div>{/if}
 		{#if f.derive && touched[c.key]}
-			<button type="button" class="reset" aria-label="Reset {f.label} to derived" data-testid="{c.tid}-reset" disabled={dis} onclick={c.reset}>Reset to derived</button>
+			<button type="button" class="reset" aria-label={L.resetField(f.label)} data-testid="{c.tid}-reset" disabled={dis} onclick={c.reset}>{L.resetToDerived}</button>
 		{/if}
 	</div>
 {/snippet}
@@ -590,7 +645,7 @@
 								<div class="tr-label" id="{uid}-{f.name}-lbl">{label(f)}</div>
 								{#each rids[f.name] as rk, i (rk)}
 									{@const row = values[f.name][i]}
-									<div class="row" role="group" aria-label="{rl} {i + 1}" data-row={i}>
+									<div class="row" role="group" aria-label={L.row(rl, i + 1)} data-row={i}>
 										<div class="cells">
 											{#each f.fields as sub (sub.name)}
 												{#if rowVisible(sub, row)}
@@ -604,16 +659,16 @@
 											{/each}
 										</div>
 										<Button
-											variant="minimal" intent="neutral" icon="cross" aria-label="Remove {rl} {i + 1}" data-testid="{tid}-remove-{i}" data-rows-remove
+											variant="minimal" intent="neutral" icon="cross" aria-label={L.removeRow(rl, i + 1)} data-testid="{tid}-remove-{i}" data-rows-remove
 											disabled={disabled(f) || !canRemove(f)} onclick={() => removeRow(f, i)}
-										>Remove</Button>
+										>{L.remove}</Button>
 									</div>
 								{/each}
 								<div>
 									<Button
-										variant="outlined" intent="neutral" icon="plus" aria-label={f.addLabel ?? `Add ${rl}`} data-testid="{tid}-add" data-rows-add
+										variant="outlined" intent="neutral" icon="plus" aria-label={f.addLabel ?? L.add(rl)} data-testid="{tid}-add" data-rows-add
 										disabled={disabled(f) || !canAdd(f)} onclick={() => addRow(f)}
-									>{f.addLabel ?? `Add ${rl}`}</Button>
+									>{f.addLabel ?? L.add(rl)}</Button>
 								</div>
 								{#if hintOf(f, patches[f.name])}<div class="tr-hint">{hintOf(f, patches[f.name])}</div>{/if}
 								{#if errors[f.name]}<div class="tr-hint" data-error="true">{errors[f.name]}</div>{/if}
@@ -629,14 +684,14 @@
 		<div class="sr" role="status" aria-live="polite">{announcement}</div>
 	</div>
 	{#snippet footer()}
-		<Button data-testid={testid ? `${testid}-cancel` : undefined} {...cancelAttrs} variant="minimal" intent="neutral" disabled={busy} onclick={() => (open = false)}>{cancelLabel}</Button>
+		<Button data-testid={testid ? `${testid}-cancel` : undefined} {...cancelAttrs} variant="minimal" intent="neutral" disabled={busy} onclick={() => (open = false)}>{cancelLabel ?? L.cancel}</Button>
 		{#if steps && step > 0}
-			<Button data-testid={testid ? `${testid}-back` : undefined} variant="outlined" intent="neutral" disabled={busy || loading} onclick={() => go(step - 1)}>{backLabel}</Button>
+			<Button data-testid={testid ? `${testid}-back` : undefined} variant="outlined" intent="neutral" disabled={busy || loading} onclick={() => go(step - 1)}>{backLabel ?? L.back}</Button>
 		{/if}
 		{#if steps && step < last}
-			<Button data-testid={testid ? `${testid}-next` : undefined} type="submit" form={formId} loading={busy} disabled={loading} {intent} data-submit>{nextLabel}</Button>
+			<Button data-testid={testid ? `${testid}-next` : undefined} type="submit" form={formId} loading={busy} disabled={loading} {intent} data-submit>{nextLabel ?? L.next}</Button>
 		{:else}
-			<Button data-testid={testid ? `${testid}-submit` : undefined} {...submitAttrs} type="submit" form={formId} loading={busy} disabled={loading} {intent} data-submit>{submitLabel}</Button>
+			<Button data-testid={testid ? `${testid}-submit` : undefined} {...submitAttrs} type="submit" form={formId} loading={busy} disabled={loading} {intent} data-submit>{submitLabel ?? L.submit}</Button>
 		{/if}
 	{/snippet}
 </Dialog>

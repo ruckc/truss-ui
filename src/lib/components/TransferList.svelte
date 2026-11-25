@@ -1,4 +1,39 @@
+<script module lang="ts">
+	export type TransferListLabels = {
+		/** Title of the source list (when no `sourceLabel` is given). */
+		source: string;
+		/** Title of the target list (when no `targetLabel` is given). */
+		target: string;
+		/** Accessible name of the button that moves the selected items, from the destination list's title. */
+		moveSelected: (to: string) => string;
+		/** Accessible name of the button that moves every item, from the destination list's title. */
+		moveAll: (to: string) => string;
+		/** Accessible name of a list's filter box, from the list's title. */
+		filter: (title: string) => string;
+		/** Placeholder of the filter boxes. */
+		filterPlaceholder: string;
+		/** Announcement after a move: the item's label for one item, the count for several, and the destination's title. */
+		moved: (items: string[], to: string) => string;
+		/** Text of a list with no match for the filter. */
+		noMatches: string;
+		/** Text of a list with no items. */
+		empty: string;
+	};
+	const DEFAULTS: TransferListLabels = {
+		source: 'Available',
+		target: 'Selected',
+		moveSelected: (to) => `Move selected to ${to}`,
+		moveAll: (to) => `Move all to ${to}`,
+		filter: (t) => `Filter ${t}`,
+		filterPlaceholder: 'Filter…',
+		moved: (items, to) => `${items.length === 1 ? items[0] : `${items.length} items`} moved to ${to}`,
+		noMatches: 'No matches',
+		empty: 'Empty'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -21,8 +56,9 @@
 		name,
 		disabled = false,
 		searchable = true,
-		sourceLabel = 'Available',
-		targetLabel = 'Selected',
+		sourceLabel,
+		targetLabel,
+		labels,
 		multiple: _m,
 		type: _t,
 		defaultValue: _dv,
@@ -53,6 +89,8 @@
 		sourceLabel?: string;
 		/** Heading of the target list. */
 		targetLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TransferListLabels>;
 		/** Ignored (a `.as()` spread may carry it). */
 		multiple?: boolean;
 		type?: string;
@@ -64,6 +102,7 @@
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 		class?: string;
 	} = $props();
+	const L = useLabels('TransferList', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	const err = $derived(error ?? issueText(issues));
@@ -85,7 +124,7 @@
 	let focused = $state<Side | null>(null);
 	let live = $state('');
 	let flip = false;
-	const title = (s: Side) => (s === 'src' ? sourceLabel : targetLabel);
+	const title = (s: Side) => (s === 'src' ? (sourceLabel ?? L.source) : (targetLabel ?? L.target));
 	const optId = (s: Side, i: number) => `${uid}-${s}-opt-${i}`;
 	const pickedItems = (s: Side) => shown[s].filter((o) => picked[s].has(o.value) && !o.disabled);
 	/** What Enter moves from `s`: the picked items, else the active one. */
@@ -100,7 +139,7 @@
 		for (const v of vs) picked[from].delete(v);
 		active[from] = Math.max(0, Math.min(active[from], shown[from].length - items.length - 1));
 		onchange?.(value);
-		announce(`${items.length === 1 ? items[0].label : `${items.length} items`} moved to ${title(from === 'src' ? 'tgt' : 'src')}`);
+		announce(L.moved(items.map((i) => i.label), title(from === 'src' ? 'tgt' : 'src')));
 	}
 	function toggle(s: Side, i: number) {
 		const o = shown[s][i];
@@ -150,10 +189,10 @@
 	>
 		{@render pane('src')}
 		<div class="mid">
-			<Button variant="outlined" intent="neutral" size="sm" icon="chevron-right" aria-label="Move selected to {targetLabel}" disabled={disabled || !pickedItems('src').length} onclick={() => move('src', pickedItems('src'))} />
-			<Button variant="outlined" intent="neutral" size="sm" icon="arrow-right" aria-label="Move all to {targetLabel}" disabled={disabled || !movable('src').length} onclick={() => move('src', movable('src'))} />
-			<Button variant="outlined" intent="neutral" size="sm" icon="chevron-left" aria-label="Move selected to {sourceLabel}" disabled={disabled || !pickedItems('tgt').length} onclick={() => move('tgt', pickedItems('tgt'))} />
-			<Button variant="outlined" intent="neutral" size="sm" icon="arrow-left" aria-label="Move all to {sourceLabel}" disabled={disabled || !movable('tgt').length} onclick={() => move('tgt', movable('tgt'))} />
+			<Button variant="outlined" intent="neutral" size="sm" icon="chevron-right" aria-label={L.moveSelected(title('tgt'))} disabled={disabled || !pickedItems('src').length} onclick={() => move('src', pickedItems('src'))} />
+			<Button variant="outlined" intent="neutral" size="sm" icon="arrow-right" aria-label={L.moveAll(title('tgt'))} disabled={disabled || !movable('src').length} onclick={() => move('src', movable('src'))} />
+			<Button variant="outlined" intent="neutral" size="sm" icon="chevron-left" aria-label={L.moveSelected(title('src'))} disabled={disabled || !pickedItems('tgt').length} onclick={() => move('tgt', pickedItems('tgt'))} />
+			<Button variant="outlined" intent="neutral" size="sm" icon="arrow-left" aria-label={L.moveAll(title('src'))} disabled={disabled || !movable('tgt').length} onclick={() => move('tgt', movable('tgt'))} />
 		</div>
 		{@render pane('tgt')}
 	</div>
@@ -170,7 +209,7 @@
 		{#if searchable}
 			<div class="filter">
 				<Icon name="search" />
-				<input type="search" bind:value={query[s]} aria-label="Filter {title(s)}" placeholder="Filter…" {disabled} />
+				<input type="search" bind:value={query[s]} aria-label={L.filter(title(s))} placeholder={L.filterPlaceholder} {disabled} />
 			</div>
 		{/if}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -194,7 +233,7 @@
 					{#if picked[s].has(o.value)}<Icon name="tick" />{/if}
 				</li>
 			{:else}
-				<li class="empty" role="presentation">{query[s].trim() ? 'No matches' : 'Empty'}</li>
+				<li class="empty" role="presentation">{query[s].trim() ? L.noMatches : L.empty}</li>
 			{/each}
 		</ul>
 	</div>

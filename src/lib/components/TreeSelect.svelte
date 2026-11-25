@@ -1,4 +1,19 @@
+<script module lang="ts">
+	export type TreeSelectLabels = {
+		/** Text of the trigger when nothing is selected (when no `placeholder` is given). */
+		placeholder: string;
+		/** Accessible name of the clear button. */
+		clear: string;
+		/** Accessible name of the tree when the control has no name. */
+		options: string;
+		/** Text shown when there are no nodes. */
+		noOptions: string;
+	};
+	const DEFAULTS: TreeSelectLabels = { placeholder: 'Select…', clear: 'Clear', options: 'Options', noOptions: 'No options' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { tick } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
@@ -24,7 +39,7 @@
 		ariaLabel,
 		'aria-label': ariaLabelAttr,
 		treeLabel,
-		placeholder = 'Select…',
+		placeholder,
 		disabled = false,
 		error,
 		issues,
@@ -36,6 +51,7 @@
 		fieldClass,
 		fieldAttrs,
 		class: klass = '',
+		labels,
 		...rest
 	}: Omit<HTMLButtonAttributes, 'children' | 'type' | 'role' | 'disabled' | 'value' | 'class' | 'onchange' | 'onclick' | 'onkeydown' | 'aria-haspopup' | 'aria-expanded' | 'aria-controls' | 'aria-labelledby' | 'multiple' | 'defaultValue'> & {
 		/** The hierarchy, as for `Tree`. Disabled nodes cannot be chosen. */
@@ -64,6 +80,8 @@
 		/** Accessible name of the tree in the dropdown. Defaults to the control's name. */
 		treeLabel?: string;
 		placeholder?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TreeSelectLabels>;
 		disabled?: boolean;
 		error?: string;
 		/** Validation issues (SvelteKit remote `form()`: `issues={f.place.issues()}`). Shown as the error text; the trigger gets `aria-invalid` and `aria-describedby`. `error` wins when both are set. */
@@ -83,6 +101,7 @@
 		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 		class?: string;
 	} = $props();
+	const L = useLabels('TreeSelect', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	const name = $derived(ariaLabel ?? ariaLabelAttr);
@@ -166,11 +185,11 @@
 			aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${uid}-err`)}
 			onclick={() => (open ? close() : show())} onkeydown={onTriggerKey}
 		>
-			<span class="value" data-placeholder={!ids.length}>{ids.length ? shown : placeholder}</span>
+			<span class="value" data-placeholder={!ids.length}>{ids.length ? shown : (placeholder ?? L.placeholder)}</span>
 			<Icon name="chevron-down" />
 		</button>
 		{#if clearable && ids.length > 0 && !disabled}
-			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Clear" tabindex={-1} onclick={clear} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={L.clear} tabindex={-1} onclick={clear} />
 		{/if}
 	</div>
 	{#if formName}{#if multiple}{#each ids as id (id)}<input type="hidden" name={formName} value={id} {disabled} />{/each}{:else}<input type="hidden" name={formName} value={single ?? ''} {disabled} />{/if}{/if}
@@ -181,10 +200,10 @@
 		<div class="pop" onkeydown={(e) => { if (e.key === 'Tab') close(false); }}>
 			{#if nodes.length}
 				<Tree
-					id={treeId} {nodes} label={treeLabel ?? name ?? label ?? 'Options'} bind:expanded {loadChildren} height="min(18rem, 60vh)"
+					id={treeId} {nodes} label={treeLabel ?? name ?? label ?? L.options} bind:expanded {loadChildren} height="min(18rem, 60vh)"
 					multiple={false} checkable={multiple} bind:selected={() => single, () => {}} bind:checked={() => ids, setChecked} {onselect}
 				/>
-			{:else}<div class="empty">No options</div>{/if}
+			{:else}<div class="empty">{L.noOptions}</div>{/if}
 		</div>
 	</Popover>
 </div>
