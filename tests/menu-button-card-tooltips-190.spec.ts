@@ -246,7 +246,7 @@ test.describe('Button tooltip (#190)', () => {
 		await expect(btn(h)).toHaveAccessibleName('Action');
 		await btn(h).hover();
 		await expect(tip(h)).toHaveText('Action');
-		await expect(tip(h).locator('.txt')).toHaveAttribute('aria-hidden', 'true');
+		await expect(tip(h)).toHaveAccessibleName('Action'); // #263: a named tooltip (axe aria-tooltip-name); not referenced, so not read twice
 		await expect(btn(h)).not.toHaveAttribute('aria-describedby');
 		await expect(btn(h)).toHaveAccessibleDescription('');
 		await h.page.mouse.move(0, 0);
