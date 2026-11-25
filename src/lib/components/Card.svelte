@@ -96,7 +96,7 @@
 {/if}
 
 <style>
-	.card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-fast) var(--tr-ease); }
+	.card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); --_ir: calc(var(--tr-radius-md) - 1px); transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-fast) var(--tr-ease); }
 	.card[data-elev='1'] { box-shadow: var(--tr-elevation-1); }
 	.card[data-elev='2'] { box-shadow: var(--tr-elevation-2); }
 	.card[data-elev='3'] { box-shadow: var(--tr-elevation-3); }
@@ -112,12 +112,17 @@
 	.end { margin-top: auto; }
 	.end :global(:is(a, button, input, select, textarea, summary, [tabindex])) { position: relative; z-index: 1; }
 
-	.media { flex: none; overflow: hidden; border-radius: calc(var(--tr-radius-md) - 1px) calc(var(--tr-radius-md) - 1px) 0 0; line-height: 0; background: var(--tr-surface-container); }
+	.media { flex: none; overflow: hidden; border-radius: var(--_ir) var(--_ir) 0 0; line-height: 0; background: var(--tr-surface-container); }
 	.media :global(:is(img, video, picture, canvas, svg:not(.tr-icon))) { display: block; width: 100%; height: auto; }
 	.ph { display: flex; align-items: center; justify-content: center; color: var(--tr-on-surface-variant); line-height: normal; }
 	.hd, .ft { padding: 8px 12px; background: var(--tr-surface-container); }
 	.hd { border-bottom: 1px solid var(--tr-outline-variant); font-weight: 700; }
 	.ft { border-top: 1px solid var(--tr-outline-variant); }
+	/* the header/footer background must not cover the card's rounded border: round the corners that are the card's edge (outer radius minus the 1px border) */
+	.card > .hd:first-child, .lnk > .hd:first-child { border-top-left-radius: var(--_ir); border-top-right-radius: var(--_ir); }
+	.card > .hd:last-child, .card > .lnk:last-child > .hd:last-child { border-bottom-left-radius: var(--_ir); border-bottom-right-radius: var(--_ir); }
+	.end > .ft:last-child { border-bottom-left-radius: var(--_ir); border-bottom-right-radius: var(--_ir); }
+	.card > .end:first-child > .ft:first-child { border-top-left-radius: var(--_ir); border-top-right-radius: var(--_ir); }
 	.act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--tr-space-2); padding: 8px 12px; border-top: 1px solid var(--tr-outline-variant); }
 	.bd { flex: 1 1 auto; }
 	.bd[data-padding='md'] { padding: 16px; }
