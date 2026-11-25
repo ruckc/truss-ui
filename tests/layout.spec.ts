@@ -684,16 +684,17 @@ if (wanted('Breadcrumbs'))
 		for (const [i, c] of sample('Breadcrumbs').entries()) {
 			test(title(i, c), async ({ h }) => {
 				await h.mount('Breadcrumbs', c);
-				const nav = h.stage.getByRole('navigation', { name: 'Breadcrumb' });
+				const navName = c.labels ? 'Fil d’Ariane' : 'Breadcrumb', moreName = c.labels ? 'Afficher le chemin' : 'Show hidden path';
+				const nav = h.stage.getByRole('navigation', { name: navName });
 				const n = c.count as number, max = c.max as number;
 				const collapsed = n > max;
 				await expect(nav.locator('[aria-current="page"]')).toContainText(`Page ${n}`);
 				// visible crumbs (without the overflow menu)
 				const visibleTexts = await nav.locator('li').allInnerTexts();
 				expect(visibleTexts.filter((t) => /Page \d/.test(t)).length).toBe(collapsed ? max - 1 : n);
-				await expect(nav.getByRole('button', { name: 'Show hidden path' })).toHaveCount(collapsed ? 1 : 0);
+				await expect(nav.getByRole('button', { name: moreName })).toHaveCount(collapsed ? 1 : 0);
 				if (collapsed) {
-					await nav.getByRole('button', { name: 'Show hidden path' }).click();
+					await nav.getByRole('button', { name: moreName }).click();
 					const hidden = await h.stage.getByRole('menuitem').count();
 					expect(hidden).toBe(n - (max - 1)); // everything that did not fit
 					await h.page.keyboard.press('Escape');

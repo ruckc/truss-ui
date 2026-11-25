@@ -53,7 +53,7 @@ export function installMonacoCsp(nonce: string | undefined): () => void {
 	const create = document.createElement;
 	(document as { createElement: unknown }).createElement = function (this: Document, ...args: Parameters<Document['createElement']>) {
 		const el = create.apply(this, args);
-		if (String(args[0]).toLowerCase() === 'style' && !(el as HTMLStyleElement).nonce) (el as HTMLStyleElement).nonce = state.nonce;
+		if (String(args[0]).toLowerCase() === 'style') (el as HTMLStyleElement).nonce = state.nonce;
 		return el;
 	} as Document['createElement'];
 	Element.prototype.setAttribute = function (this: Element, name: string, value: string) {

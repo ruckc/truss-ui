@@ -42,8 +42,7 @@
 	$effect(() => touch.dispose);
 	// a touch held ~500 ms shows it (the finger lifting hides it after a short delay), and the click after that is swallowed
 	$effect(() => {
-		if (!host) return;
-		press = longPress(host, () => (open = true), hide);
+		press = longPress(host!, () => (open = true), hide);
 		return () => { press?.dispose(); press = undefined; };
 	});
 

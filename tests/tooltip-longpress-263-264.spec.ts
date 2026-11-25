@@ -151,6 +151,20 @@ test.describe('touch long-press (#264)', () => {
 		await expect(tips(h.page)).toHaveCount(1, { timeout: 1000 });
 	});
 
+	test('focus that follows a tap opens no tip; a key press restores focus tips', async ({ h }) => {
+		await h.mount('Button', { icon: true });
+		const btn = h.stage.locator('button');
+		await btn.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, pointerId: 9 });
+		await btn.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true, pointerId: 9 });
+		await btn.focus();
+		await h.settle(700);
+		await expect(tips(h.page)).toHaveCount(0);
+		await btn.blur();
+		await h.page.keyboard.press('Shift');
+		await btn.focus();
+		await expect(tips(h.page)).toHaveCount(1, { timeout: 500 });
+	});
+
 	test('a touch pointer leaving does not hide a long-press tip early, and a mouse pointerdown never starts one', async ({ h }) => {
 		await h.mount('Button', { icon: true });
 		const btn = h.stage.locator('button');

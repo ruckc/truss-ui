@@ -22,6 +22,13 @@ after(async () => {
 });
 
 describe('CSP nonce on the server', () => {
+	test('the Monaco CSP wrappers do nothing on the server (#257)', async () => {
+		const m = await vite.ssrLoadModule('/packages/code/src/lib/monaco-csp.ts');
+		assert.equal(typeof m.installMonacoCsp('abc'), 'function');
+		assert.equal(m.monacoCspInstalled(), false);
+		m.uninstallMonacoCsp();
+	});
+
 	test('no nonce configured: a plain <style>', () => {
 		csp.resetCsp();
 		assert.match(render(Gen, { props: { css: 'a{b:c}' } }).body, /<style>a\{b:c\}<\/style>/);

@@ -55,11 +55,9 @@ test.describe('Monaco under a strict style-src (#257)', () => {
 	}
 });
 
-test('the wrappers are a no-op without a nonce and reversible with one', async ({ page }) => {
-	await page.goto('/');
-	const r = await page.evaluate(async () => {
-		const path = '/packages/code/src/lib/monaco-csp.ts';
-		const m = await import(/* @vite-ignore */ path);
+test('the wrappers are a no-op without a nonce and reversible with one', async ({ h }) => {
+	const r = await h.page.evaluate(() => {
+		const m = (window as any).__h.lib.codeMonacoCsp;
 		const pick = () => [document.createElement, Element.prototype.setAttribute, Element.prototype.insertAdjacentHTML, Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!.set];
 		const before = pick();
 		m.installMonacoCsp(undefined);
@@ -78,12 +76,20 @@ test('the wrappers are a no-op without a nonce and reversible with one', async (
 		el.insertAdjacentHTML('beforebegin', '<i style="width:1px"></i>');
 		el.insertAdjacentHTML('afterend', '<i style="width:1px"></i>');
 		el.insertAdjacentHTML('beforeend', '<em>plain</em>');
+		// a <template> gets the converted nodes in its content; an element without a style property (XML) keeps the attribute path
+		const tpl = document.createElement('template');
+		tpl.innerHTML = '<b style="width:8px"></b>';
+		const tplHtml = (tpl.content.firstElementChild as HTMLElement).style.width;
+		const xml = document.createElementNS('urn:x', 'x:item');
+		xml.setAttribute('style', 'a');
+		const xmlStyle = xml.getAttribute('style');
 		m.installMonacoCsp('def');
 		const st2 = document.createElement('style') as HTMLStyleElement;
+		const still = m.monacoCspInstalled();
 		m.uninstallMonacoCsp();
 		m.uninstallMonacoCsp();
 		const after = pick();
-		return { same, kept, nonces: [st.nonce, st2.nonce], html: el.outerHTML, restored: before.every((f, i) => f === after[i]) };
+		return { same, kept, tplHtml, xmlStyle, still, nonces: [st.nonce, st2.nonce], html: el.outerHTML, restored: before.every((f, i) => f === after[i]) };
 	});
 	expect(r.same).toBe(true);
 	expect(r.kept).toEqual(['top:3px', 'left:2px']);
@@ -91,4 +97,7 @@ test('the wrappers are a no-op without a nonce and reversible with one', async (
 	expect(r.html).toContain('width: 5px');
 	expect(r.html).toContain('<em>plain</em>');
 	expect(r.restored).toBe(true);
+	expect(r.tplHtml).toBe('8px');
+	expect(r.xmlStyle).toBe('a');
+	expect(r.still).toBe(true);
 });
