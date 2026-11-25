@@ -41,6 +41,7 @@
 	import * as pin from '#lib/pin.js';
 	import * as toc from '#lib/toc.js';
 	import * as wizard from '#lib/wizard.js';
+	import * as labelsMod from '#lib/labels.js';
 	import * as media from '#lib/media.js';
 	import * as maskMod from '#lib/mask.js';
 	import * as formatted from '#lib/formatted.js';
@@ -133,7 +134,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, media, virtualMod, masonryMod, maskMod, formatted, gantt }
+			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };

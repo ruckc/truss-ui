@@ -2873,6 +2873,12 @@
 					"type": "(label: string) => string",
 					"default": "(l) => `Password strength: ${l}`",
 					"doc": "Accessible name of the strength meter, from the strength label."
+				},
+				{
+					"key": "level",
+					"type": "(score: 0 | 1 | 2 | 3 | 4) => string",
+					"default": "defaultStrengthLevel",
+					"doc": "The word for a strength score, from 0 (too weak) to 4 (strong), used by the built-in estimate."
 				}
 			]
 		},
@@ -4632,11 +4638,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Rating'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "Accessible name."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<RatingLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "name",
@@ -4667,6 +4681,24 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "RatingLabels",
+			"component": "Rating",
+			"keys": [
+				{
+					"key": "label",
+					"type": "string",
+					"default": "'Rating'",
+					"doc": "Accessible name of the rating (when no `label` is given)."
+				},
+				{
+					"key": "text",
+					"type": "(value: number, max: number) => string",
+					"default": "defaultRatingText",
+					"doc": "The spoken value, e.g. \"3.5 of 5\"."
+				}
+			]
+		},
 		"source": "src/lib/components/Rating.svelte"
 	},
 	{
@@ -8892,6 +8924,15 @@
 				"doc": "Accessible name when there is no `title`."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<FloatingPanelLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "actions",
 				"type": "Snippet",
 				"required": false,
@@ -8920,6 +8961,30 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "FloatingPanelLabels",
+			"component": "FloatingPanel",
+			"keys": [
+				{
+					"key": "panel",
+					"type": "string",
+					"default": "'Panel'",
+					"doc": "The panel's name when it has neither `title` nor `label`."
+				},
+				{
+					"key": "hide",
+					"type": "(name: string) => string",
+					"default": "(n) => `Hide ${n}`",
+					"doc": "Accessible name of the tuck button while the panel is open, from the panel's name (\"Hide Layers\")."
+				},
+				{
+					"key": "show",
+					"type": "(name: string) => string",
+					"default": "(n) => `Show ${n}`",
+					"doc": "Accessible name of the tuck button while the panel is tucked away (\"Show Layers\")."
+				}
+			]
+		},
 		"source": "src/lib/components/FloatingPanel.svelte"
 	},
 	{
@@ -12327,7 +12392,6 @@
 				"name": "nextLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Next'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -12337,7 +12401,6 @@
 				"name": "backLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Back'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -12347,7 +12410,6 @@
 				"name": "submitLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Submit'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -12357,11 +12419,19 @@
 				"name": "cancelLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Cancel'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<WizardLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "orientation",
@@ -12413,6 +12483,48 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "WizardLabels",
+			"component": "Wizard",
+			"keys": [
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next'",
+					"doc": "The Next button (when no `nextLabel` is given)."
+				},
+				{
+					"key": "back",
+					"type": "string",
+					"default": "'Back'",
+					"doc": "The Back button (when no `backLabel` is given)."
+				},
+				{
+					"key": "submit",
+					"type": "string",
+					"default": "'Submit'",
+					"doc": "The Submit button on the last step (when no `submitLabel` is given)."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "The Cancel button (when no `cancelLabel` is given)."
+				},
+				{
+					"key": "required",
+					"type": "(label: string) => string",
+					"default": "defaultRequiredText",
+					"doc": "The error of an empty required field, from its label."
+				},
+				{
+					"key": "errors",
+					"type": "(count: number, messages: string[]) => string",
+					"default": "(n, list) => `${n === 1 ? '1 error' : `${n} errors`}: ${list.join('. ')}`",
+					"doc": "The polite summary of the errors, from their number and messages."
+				}
+			]
+		},
 		"source": "src/lib/components/Wizard.svelte"
 	},
 	{

@@ -45,6 +45,21 @@ describe('i18n scanner', () => {
 		assert.deepEqual(got, ['Copied to the clipboard', '{} of {} selected']);
 	});
 
+	test('a .ts helper: a LABELS array of words is scanned, a DEFAULTS object is not (the gap that hid password.ts)', () => {
+		assert.deepEqual(scanSource('x.ts', `const LABELS = ['Too weak', 'Weak', 'Strong'] as const;`), ['Strong', 'Too weak', 'Weak'].sort());
+		assert.deepEqual(scanSource('x.ts', `const LABELS = { weak: 'Weak words here' };\nconst P_DEFAULTS = { level: () => ['Weak', 'Fair'][0] };`), []);
+	});
+
+	test('a .ts helper: lone capitalised words are found as fallbacks, results and property values, not as comparisons, arguments or ids', () => {
+		const got = scanSource('x.ts', [
+			`const a = (o: any) => o.title ?? 'Notice'; const b = (o: any) => o.ok || 'OK';`,
+			`const c = (k: boolean) => (k ? 'Ctrl' : 'Alt'); function d() { return 'Feature'; }`,
+			`const GLYPHS = { escape: 'Esc', tab: 'Tab' }; const shape = { type: 'Polygon', kind: 'Feature', id: 'Point' };`,
+			`const e = (k: string) => k === 'Shift' || ['Shift', 'Control'].includes(k); out.push('Control'); const f = labelFor('Pagination', 'x', 'Next');`
+		].join('\n'));
+		assert.deepEqual(got, ['Alt', 'Ctrl', 'Esc', 'Feature', 'Notice', 'OK', 'Tab']);
+	});
+
 	test('compare reports new strings and stale baseline entries', () => {
 		const { added, stale } = compare({ 'a.svelte': ['One', 'Two'], 'b.svelte': ['Three'] }, { 'a.svelte': ['One', 'Gone'], 'c.svelte': ['Old'] });
 		assert.deepEqual(added, [['a.svelte', 'Two'], ['b.svelte', 'Three']]);

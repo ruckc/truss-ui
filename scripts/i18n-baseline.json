@@ -15,6 +15,8 @@
 	],
 	"packages/charts/src/lib/DensityChart.svelte": [
 		"(busiest {} shown)",
+		"Bin",
+		"Highlighted",
 		"No highlighted points in view",
 		"No points in view",
 		"Point",
@@ -46,6 +48,7 @@
 		"{}. Arrow keys move between bins, Enter selects a bin, Escape clears the selection."
 	],
 	"packages/charts/src/lib/LineChart.svelte": [
+		"Band",
 		"Date",
 		"Reference",
 		"{} at {}",
@@ -57,13 +60,17 @@
 		"{}, {} points. Use arrow keys to move between points."
 	],
 	"packages/charts/src/lib/StatTile.svelte": [
+		"Down",
 		"No change {}.",
-		"Trend over {} points, from {} to {}."
+		"Trend over {} points, from {} to {}.",
+		"Up"
 	],
 	"packages/chat/src/lib/ChatMessage.svelte": [
+		"Assistant",
 		"Hide reasoning",
 		"Show reasoning",
-		"Thinking…"
+		"Thinking…",
+		"You"
 	],
 	"packages/chat/src/lib/ChatSessions.svelte": [
 		"No conversations",
@@ -240,6 +247,10 @@
 		"Zoom in",
 		"Zoom out"
 	],
+	"packages/map/src/lib/style.ts": [
+		"Count",
+		"Feature"
+	],
 	"packages/map/src/lib/util.ts": [
 		"1 to {}"
 	],
@@ -275,9 +286,11 @@
 	"src/lib/components/CommandPalette.svelte": [
 		"Command mode.",
 		"Command palette",
+		"General",
 		"No matching commands",
 		"No results",
 		"Open command palette",
+		"Recent",
 		"Results",
 		"Type a command or search…",
 		"Type a command…"
@@ -337,6 +350,7 @@
 		"Resize {} panel"
 	],
 	"src/lib/components/ShortcutSheet.svelte": [
+		"General",
 		"Keyboard shortcuts",
 		"No shortcuts are registered.",
 		"Show keyboard shortcuts"
@@ -358,6 +372,8 @@
 		"More {} options"
 	],
 	"src/lib/components/SplitPane.svelte": [
+		"Collapse",
+		"Expand",
 		"Resize panes",
 		"{} {} pane"
 	],

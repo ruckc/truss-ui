@@ -2,7 +2,7 @@
 // controls by these names, and the SSR test renders a page with it. The Localisation docs page shows the same shape.
 import type { BreadcrumbsLabels, DialogLabels, PaginationLabels } from '@ruckc/truss-ui';
 import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLabels, MediaPlayerLabels, ReorderListLabels, WidgetLabels, DashboardLabels, GridLayoutLabels, KanbanBoardLabels, EventCalendarLabels, GanttChartLabels, DataTableLabels } from '@ruckc/truss-ui';
-import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels } from '@ruckc/truss-ui';
+import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels, RatingLabels, WizardLabels, FloatingPanelLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
 import type { ToolCallLabels } from '@ruckc/truss-chat';
 
@@ -489,7 +489,14 @@ export const FR = {
 	SearchField: { clear: 'Effacer la recherche', placeholder: 'Rechercher' } satisfies SearchFieldLabels,
 	TagInput: { placeholder: 'Ajouter une étiquette…', suggestions: 'Suggestions' } satisfies TagInputLabels,
 	TreeSelect: { placeholder: 'Choisir…', clear: 'Effacer', options: 'Choix', noOptions: 'Aucun choix' } satisfies TreeSelectLabels,
-	PasswordInput: { show: 'Afficher le mot de passe', capsLock: 'Verr. Maj. activé', strength: (l) => `Robustesse du mot de passe : ${l}` } satisfies PasswordInputLabels,
+	PasswordInput: { show: 'Afficher le mot de passe', capsLock: 'Verr. Maj. activé', strength: (l) => `Robustesse du mot de passe : ${l}`, level: (s) => ['Très faible', 'Faible', 'Moyen', 'Bon', 'Fort'][s] } satisfies PasswordInputLabels,
+	Rating: { label: 'Évaluation', text: (v, max) => `${v} sur ${max}` } satisfies RatingLabels,
+	Wizard: {
+		next: 'Suivant', back: 'Retour', submit: 'Envoyer', cancel: 'Annuler',
+		required: (l) => `${l} est obligatoire`,
+		errors: (n, list) => `${n === 1 ? '1 erreur' : `${n} erreurs`} : ${list.join('. ')}`
+	} satisfies WizardLabels,
+	FloatingPanel: { panel: 'Panneau', hide: (n) => `Masquer ${n}`, show: (n) => `Afficher ${n}` } satisfies FloatingPanelLabels,
 	PinInput: { code: 'Code secret', character: (name, n, total) => `${name}, caractère ${n} sur ${total}` } satisfies PinInputLabels,
 	Slider: {
 		enable: (l) => `Activer ${l}`,

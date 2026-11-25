@@ -56,8 +56,20 @@ function exprStrings(node) {
 }
 
 // ───────────────────────── TypeScript (script blocks and .ts files)
+// A `*_DEFAULTS` / `*Labels` object is the label table itself. A `LABELS` / `WORDS` array of plain strings is not (it is shown as is): it is scanned.
 const isLabelsDecl = (node) =>
-	ts.isVariableDeclaration(node) && ((ts.isIdentifier(node.name) && /(^|_)(DEFAULTS|LABELS)$|Labels$/.test(node.name.text)) || (node.type && /Labels\b/.test(node.type.getText())));
+	ts.isVariableDeclaration(node) && ((ts.isIdentifier(node.name) && (/(^|_)DEFAULTS$|Labels$/.test(node.name.text) || (/(^|_)LABELS$/.test(node.name.text) && !isStringList(node.initializer)))) || (node.type && /Labels\b/.test(node.type.getText())));
+/** An array literal held by a variable named `*_LABELS`, `*_WORDS`, `*_NAMES` or `*_TEXTS` (a list of words that are shown as is). */
+const inWordList = (p) => {
+	let d = p.parent;
+	while (d && (ts.isAsExpression(d) || ts.isParenthesizedExpression(d) || ts.isSatisfiesExpression(d))) d = d.parent;
+	return ts.isArrayLiteralExpression(p) && !!d && ts.isVariableDeclaration(d) && ts.isIdentifier(d.name) && /(^|_)(LABELS|WORDS|NAMES|TEXTS)$/.test(d.name.text);
+};
+/** `['Weak', 'Fair'] as const`: an array whose items are all string literals. */
+function isStringList(n) {
+	while (n && (ts.isAsExpression(n) || ts.isParenthesizedExpression(n) || ts.isSatisfiesExpression(n))) n = n.expression;
+	return !!n && ts.isArrayLiteralExpression(n) && n.elements.length > 0 && n.elements.every((e) => tsString(e) !== undefined);
+}
 const keyName = (n) => (ts.isIdentifier(n) || ts.isStringLiteral(n) ? n.text : undefined);
 const calleeName = (e) => (ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) ? e.name.text : undefined);
 
@@ -112,7 +124,12 @@ function scanTs(code, out, prose) {
 				const compared = ts.isBinaryExpression(p) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken, ts.SyntaxKind.InKeyword].includes(p.operatorToken.kind);
 				const code = ts.isCaseClause(p) || ts.isElementAccessExpression(p) || ts.isLiteralTypeNode(p) || ts.isImportDeclaration(p) || ts.isExternalModuleReference(p) || ts.isTaggedTemplateExpression(p);
 				// a prose string has a space and a standalone word, begins with a capital or a placeholder, and no code-ish characters
-				if (!compared && !code && /\s/.test(c) && hasWord(c) && /^([A-Z{]|\d)/.test(c) && !/[;=<>[\]\\|]|\/\/|=>|px\b|\bvar\(|--/.test(c) && !/[{}]/.test(c.replace(/\{\}/g, ''))) add(s);
+				// a lone capitalised word ("Weak", "Cancel", "Ctrl") is a label when it is a fallback (`?? 'Cancel'`), a result (`return`, `a ? 'x' : 'y'`) or a property value
+				const word = /^(?:[A-Z][a-z]{1,}|OK)$/.test(c) && !compared && !code &&
+					(ts.isReturnStatement(p) || ts.isConditionalExpression(p) || ts.isPropertyAssignment(p) || inWordList(p) ||
+						(ts.isBinaryExpression(p) && [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(p.operatorToken.kind) && p.right === n));
+				if (word && !(ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && /^(type|kind|id|key|name|mode|variant|role|tag|format|style|status|as)$/.test(p.name.text))) add(s);
+				else if (!compared && !code && /\s/.test(c) && hasWord(c) && /^([A-Z{]|\d)/.test(c) && !/[;=<>[\]\\|]|\/\/|=>|px\b|\bvar\(|--/.test(c) && !/[{}]/.test(c.replace(/\{\}/g, ''))) add(s);
 			}
 		}
 		ts.forEachChild(n, visit);

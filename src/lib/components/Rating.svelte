@@ -1,4 +1,16 @@
+<script module lang="ts">
+	import { defaultRatingText } from '../rating.js';
+	export type RatingLabels = {
+		/** Accessible name of the rating (when no `label` is given). */
+		label: string;
+		/** The spoken value, e.g. "3.5 of 5". */
+		text: (value: number, max: number) => string;
+	};
+	const DEFAULTS: RatingLabels = { label: 'Rating', text: defaultRatingText };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
@@ -20,7 +32,8 @@
 		disabled = false,
 		clearable = true,
 		size = 'md',
-		label = 'Rating',
+		label,
+		labels,
 		name,
 		onchange,
 		class: klass = ''
@@ -39,6 +52,8 @@
 		size?: 'sm' | 'md' | 'lg';
 		/** Accessible name. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<RatingLabels>;
 		/** Name of a hidden input that submits the value with a native form. */
 		name?: string;
 		/** Called with the new value after the user changes it. */
@@ -46,6 +61,9 @@
 		class?: string;
 	} = $props();
 
+	const L = useLabels('Rating', DEFAULTS, () => labels);
+	const name_ = $derived(label ?? L.label);
+	const text = (v: number) => ratingText(v, max, L.text);
 	const step = $derived(half ? 0.5 : 1);
 	let hover = $state<number | null>(null);
 	let root = $state<HTMLElement>();
@@ -87,11 +105,11 @@
 	data-disabled={disabled || undefined}
 	data-readonly={readonly || undefined}
 	role={readonly ? 'img' : 'slider'}
-	aria-label={readonly ? `${label}: ${ratingText(value, max)}` : label}
+	aria-label={readonly ? `${name_}: ${text(value)}` : name_}
 	aria-valuemin={readonly ? undefined : 0}
 	aria-valuemax={readonly ? undefined : max}
 	aria-valuenow={readonly ? undefined : clampRating(value, max, step)}
-	aria-valuetext={readonly ? undefined : ratingText(clampRating(value, max, step), max)}
+	aria-valuetext={readonly ? undefined : text(clampRating(value, max, step))}
 	aria-disabled={disabled || undefined}
 	tabindex={interactive ? 0 : undefined}
 	{onclick}
