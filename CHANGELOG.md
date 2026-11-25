@@ -1,3 +1,9 @@
+## [1.48.1](https://github.com/ruckc/truss-ui/compare/v1.48.0...v1.48.1) (2026-11-25)
+
+### Bug Fixes
+
+* **card:** round the header and footer corners so their background no longer covers the card's border (closes [#273](https://github.com/ruckc/truss-ui/issues/273)) ([43e621b](https://github.com/ruckc/truss-ui/commit/43e621bbb14f5542dfb251596cd446e792bc19aa))
+
 ## [1.48.0](https://github.com/ruckc/truss-ui/compare/v1.47.0...v1.48.0) (2026-11-25)
 
 ### Features
