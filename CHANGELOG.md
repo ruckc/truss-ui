@@ -1,3 +1,17 @@
+## [1.48.0](https://github.com/ruckc/truss-ui/compare/v1.47.0...v1.48.0) (2026-11-25)
+
+### Features
+
+* **breadcrumbs:** label and moreLabel props for the nav and hidden-path button names (closes [#262](https://github.com/ruckc/truss-ui/issues/262)) ([aef49e3](https://github.com/ruckc/truss-ui/commit/aef49e32fcbe19f69c1ec72bb0d588a00cb4e94d))
+* **text:** wrap="anywhere" breaks long unbreakable values on narrow screens (closes [#260](https://github.com/ruckc/truss-ui/issues/260)) ([2af34b8](https://github.com/ruckc/truss-ui/commit/2af34b8364088468d364302a0dd872938511e8c5)), closes [#262](https://github.com/ruckc/truss-ui/issues/262) [#261](https://github.com/ruckc/truss-ui/issues/261)
+* **tooltip:** touch long-press shows the tip, without activating the control (closes [#264](https://github.com/ruckc/truss-ui/issues/264)) ([ad3f86a](https://github.com/ruckc/truss-ui/commit/ad3f86a0d0b60cd8f3cd1811de938a1fd623cb95))
+
+### Bug Fixes
+
+* **code:** Monaco editors work under a strict style-src nonce policy (closes [#257](https://github.com/ruckc/truss-ui/issues/257)) ([0a591d8](https://github.com/ruckc/truss-ui/commit/0a591d886977ac18a76e0daff751935e9af861ee))
+* **copy-button:** explicit props type so consumers' svelte-check no longer hits 'union type too complex' (closes [#259](https://github.com/ruckc/truss-ui/issues/259)) ([09b8256](https://github.com/ruckc/truss-ui/commit/09b825693866e5c69dd86419a01663a0dc474f2e))
+* **tooltip:** a name-only tip keeps its text so role=tooltip is named (closes [#263](https://github.com/ruckc/truss-ui/issues/263)) ([47deada](https://github.com/ruckc/truss-ui/commit/47deadaf3782eb033f18c5775a2c26bf159f0987))
+
 ## [1.47.0](https://github.com/ruckc/truss-ui/compare/v1.46.0...v1.47.0) (2026-11-24)
 
 ### Features
