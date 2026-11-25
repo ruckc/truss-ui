@@ -1,4 +1,69 @@
+<script module lang="ts">
+	export type ToolCallLabels = {
+		/** Status text: queued. */
+		pending: string;
+		/** Status text: waiting for the user to confirm or approve the call. */
+		awaiting: string;
+		/** Status text: running. */
+		in_progress: string;
+		/** Status text: finished. */
+		completed: string;
+		/** Status text: failed. */
+		failed: string;
+		/** Status text: not run. */
+		skipped: string;
+		/** Prefix of the status line in the details: `Status: Done`. */
+		status: string;
+		/** Prefix of the details line for a skipped call's `reason`. */
+		reason: string;
+		/** Prefix of the details line for a call's `summary`. */
+		result: string;
+		/** Title of the Input section. */
+		input: string;
+		/** Title of the Output section. */
+		output: string;
+		/** Title of the Error section. */
+		error: string;
+		/** Button that unfolds the Input section (`inputOpen={false}`). */
+		showInput: string;
+		/** Button that folds the Input section again. */
+		hideInput: string;
+		/** Accessible name of a section's copy button; `section` is that section's title. */
+		copy: (section: string) => string;
+		/** Button that unfolds the lines cut by `maxOutputLines`. */
+		showAll: (hidden: number) => string;
+		/** Button that folds them again. */
+		showLess: string;
+		/** Live-region text after a successful copy. */
+		copied: string;
+		/** Live-region text when copying failed. */
+		copyFailed: string;
+	};
+	const DEFAULTS: ToolCallLabels = {
+		pending: 'Pending',
+		awaiting: 'Awaiting confirmation',
+		in_progress: 'Running',
+		completed: 'Done',
+		failed: 'Failed',
+		skipped: 'Not run',
+		status: 'Status',
+		reason: 'Reason',
+		result: 'Result',
+		input: 'Input',
+		output: 'Output',
+		error: 'Error',
+		showInput: 'Show input',
+		hideInput: 'Hide input',
+		copy: (section) => `Copy ${section.toLowerCase()}`,
+		showAll: (hidden) => `Show all (${hidden} more ${hidden === 1 ? 'line' : 'lines'})`,
+		showLess: 'Show less',
+		copied: 'Copied',
+		copyFailed: 'Copy failed'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, Dialog, Icon, Tooltip } from '@ruckc/truss-ui';
@@ -33,8 +98,8 @@
 		variant?: 'row' | 'chip';
 		/** Turns `name` into what is displayed, e.g. `formatToolName`, which strips an `mcp__server__` prefix and replaces underscores with spaces (`mcp__github__create_issue` becomes `create issue`). */
 		formatName?: (name: string) => string;
-		/** Replaces the status texts, e.g. for another language. Missing keys keep the defaults: Pending, Awaiting confirmation, Running, Done, Failed, Not run. */
-		labels?: Partial<Record<Status, string>>;
+		/** Replaces the built-in texts (translation): the status texts (Pending, Awaiting confirmation, Running, Done, Failed, Not run), the section titles, the buttons and the copy announcements. Missing keys keep the defaults. */
+		labels?: Partial<ToolCallLabels>;
 		/** A one-line result for the row, e.g. "3 rows" or the error message: shown between the name and the status, muted and cut with an ellipsis (the full text is its tooltip and is repeated in the details). In a chip it is added to the tooltip and the accessible name. */
 		summary?: string;
 		/** Why the call did not run, for `status="skipped"`, e.g. "depends on a denied change". Takes the place of `summary`: shown in the row beside the status, added to the chip's tooltip and accessible name, and repeated as "Reason" in the details. */
@@ -65,19 +130,19 @@
 	} = $props();
 
 	const uid = $props.id();
-	const DEFAULTS: Record<Status, string> = { pending: 'Pending', awaiting: 'Awaiting confirmation', in_progress: 'Running', completed: 'Done', failed: 'Failed', skipped: 'Not run' };
+	const L = useLabels('ToolCall', DEFAULTS, () => labels);
 	const ICONS = { pending: 'clock', awaiting: 'help', in_progress: 'refresh', completed: 'success', failed: 'error', skipped: 'ban' } as const;
 	const shown = $derived(formatName ? formatName(name) : name);
-	const statusText = $derived(labels?.[status] ?? DEFAULTS[status]);
+	const statusText = $derived(L[status]);
 
 	const custom = $derived(typeof details === 'function' ? details : undefined);
 	const mode = $derived(typeof details === 'string' ? details : variant === 'chip' ? 'dialog' : 'inline');
 	const present = (v: unknown) => v !== undefined && v !== null;
 	const sections = $derived(
 		[
-			present(input) && { key: 'input', title: 'Input', text: formatValue(input) },
-			present(output) && { key: 'output', title: 'Output', text: formatValue(output) },
-			!!error && { key: 'error', title: 'Error', text: error }
+			present(input) && { key: 'input', title: L.input, text: formatValue(input) },
+			present(output) && { key: 'output', title: L.output, text: formatValue(output) },
+			!!error && { key: 'error', title: L.error, text: error }
 		].filter((s) => !!s)
 	);
 	const limit = $derived(maxOutputLines !== undefined && maxOutputLines >= 1 ? Math.floor(maxOutputLines) : undefined);
@@ -129,8 +194,8 @@
 {/snippet}
 
 {#snippet body()}
-	<p class="line">Status: <strong>{statusText}</strong></p>
-	{#if line}<p class="line">{reason ? 'Reason' : 'Result'}: <strong>{line}</strong></p>{/if}
+	<p class="line">{L.status}: <strong>{statusText}</strong></p>
+	{#if line}<p class="line">{reason ? L.reason : L.result}: <strong>{line}</strong></p>{/if}
 	{#if custom}{@render custom()}{/if}
 	{#each sections as s (s.key)}
 		{@const c = cut(s.text, s.key)}
@@ -140,20 +205,20 @@
 				<span class="sec-title">{s.title}</span>
 				<span class="sec-actions">
 					{#if s.key === 'input' && !inputOpen}
-						<Button variant="minimal" size="sm" aria-expanded={inputShown} aria-controls="{uid}-{s.key}" onclick={() => (inputShown = !inputShown)}>{inputShown ? 'Hide input' : 'Show input'}</Button>
+						<Button variant="minimal" size="sm" aria-expanded={inputShown} aria-controls="{uid}-{s.key}" onclick={() => (inputShown = !inputShown)}>{inputShown ? L.hideInput : L.showInput}</Button>
 					{/if}
-					<Button variant="minimal" size="sm" icon={copied?.key === s.key && copied.ok ? 'tick' : 'copy'} aria-label="Copy {s.title.toLowerCase()}" onclick={() => copy(s.key, s.text)} />
+					<Button variant="minimal" size="sm" icon={copied?.key === s.key && copied.ok ? 'tick' : 'copy'} aria-label={L.copy(s.title)} onclick={() => copy(s.key, s.text)} />
 				</span>
 			</div>
 			{#if !folded}
 				<pre id="{uid}-{s.key}" {@attach focusable} role="region" aria-label={s.title}>{c.text}</pre>
 				{#if c.hidden}
-					<Button variant="minimal" size="sm" aria-expanded={c.open} aria-controls="{uid}-{s.key}" onclick={() => (expanded[s.key] = !c.open)}>{c.open ? 'Show less' : `Show all (${c.hidden} more ${c.hidden === 1 ? 'line' : 'lines'})`}</Button>
+					<Button variant="minimal" size="sm" aria-expanded={c.open} aria-controls="{uid}-{s.key}" onclick={() => (expanded[s.key] = !c.open)}>{c.open ? L.showLess : L.showAll(c.hidden)}</Button>
 				{/if}
 			{/if}
 		</section>
 	{/each}
-	<span class="tr-visually-hidden" role="status" aria-live="polite">{copied ? (copied.ok ? 'Copied' : 'Copy failed') : ''}</span>
+	<span class="tr-visually-hidden" role="status" aria-live="polite">{copied ? (copied.ok ? L.copied : L.copyFailed) : ''}</span>
 {/snippet}
 
 <div {...rest} class={['tool', klass]} data-status={status} data-variant={variant} data-open={open && hasBody && mode === 'inline'}>

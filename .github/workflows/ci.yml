@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # hard-coded English strings must go through `labels` (#274); the baseline only shrinks
+      - run: npm run check:i18n
       # type-checks a consumer app against the packaged .d.ts: catches types that only break from dist (#259)
       - run: npm run check:consumer
       - run: npm run test:jsdom

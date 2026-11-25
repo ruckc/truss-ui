@@ -77,6 +77,7 @@
   "scripts": {
     "check:consumer": "npm run package && node scripts/check-consumer-types.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
+    "check:i18n": "node scripts/sync-labels.mjs --check && node scripts/i18n-scan.mjs",
     "build": "npm run docs && vite build",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && node scripts/component-count.mjs --check",
     "dev": "vite dev",

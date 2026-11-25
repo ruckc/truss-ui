@@ -7,6 +7,7 @@ import * as C from '@ruckc/truss-chat';
 import { Map as OLMap } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
 import MergeViewHarness from './MergeViewHarness.svelte';
+import LabelsLabHarness from './LabelsLabHarness.svelte';
 import ScreenFlexHarness from './ScreenFlexHarness.svelte';
 import CodeTabsHarness from './CodeTabsHarness.svelte';
 import FloatingTipHarness from './FloatingTipHarness.svelte';
@@ -92,6 +93,7 @@ import ChatSessionsHarness from './ChatSessionsHarness.svelte';
 import CommentThreadHarness from './CommentThreadHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
+import { FR } from './french';
 import { hs } from './state.svelte';
 
 /** An icon in one of the accepted forms: built-in name (default), `{ path }` definition or a snippet. Absent when `on` is falsy. */
@@ -290,7 +292,7 @@ export const builders: Record<string, Builder> = {
 	SearchField: { component: K.SearchField, props: (c) => bind(clean({ label: c.label ? 'Find' : undefined, disabled: c.disabled, landmark: c.landmark, size: c.size, debounce: c.debounce, onsearch: fn('search'), onclear: fn('clear') }), 'value', c.value ?? '') },
 	PasswordInput: { component: K.PasswordInput, props: (c) => bind(bind(clean({ label: 'Password', strength: c.strength, hint: c.hint ? 'At least 8 characters' : undefined, disabled: c.disabled, capsLockHint: c.capsLockHint, size: c.size }), 'value', c.value ?? ''), 'visible', c.visible ?? false) },
 	CopyButton: { component: K.CopyButton, props: (c) => clean({ text: 'hello world', iconOnly: c.iconOnly, toast: c.toast, timeout: c.timeout, variant: c.variant, size: c.size, oncopy: fn('copy') }) },
-	Pagination: { component: K.Pagination, props: (c) => bind(bind(clean({ total: c.total, pageCount: opt(c.pageCount as any), pageSizes: c.sizes ? [10, 25, 50] : undefined, compact: c.compact, size: c.size, siblings: c.siblings, boundary: c.boundary, label: 'Results pages', onpagechange: fn('page'), onpagesizechange: fn('size') }), 'page', c.page ?? 1), 'pageSize', c.pageSize ?? 10) },
+	Pagination: { component: K.Pagination, props: (c) => bind(bind(clean({ total: c.total, pageCount: opt(c.pageCount as any), pageSizes: c.sizes ? [10, 25, 50] : undefined, compact: c.compact, size: c.size, siblings: c.siblings, boundary: c.boundary, labels: c.labels ? FR.Pagination : undefined, label: c.labels ? undefined : 'Results pages', onpagechange: fn('page'), onpagesizechange: fn('size') }), 'page', c.page ?? 1), 'pageSize', c.pageSize ?? 10) },
 	ShowMore: { component: ShowMoreHarness, props: (c) => clean({ lines: c.lines, long: c.long, rich: c.rich, expanded: c.expanded }), settle: 60 },
 	ConfirmPopover: { component: ConfirmPopoverHarness, props: (c) => clean({ intent: c.intent, placement: c.placement, slow: c.slow, fail: c.fail, open: c.open }), settle: 60 },
 	NumberInput: { component: K.NumberInput, props: (c) => bind(clean({ label: c.label ? 'Count' : undefined, ariaLabel: c.label ? undefined : 'Count', hint: c.hint ? 'Hint' : undefined, error: c.error ? 'Bad' : undefined, min: opt(c.min), max: opt(c.max), step: c.step, disabled: c.disabled, placeholder: c.placeholder ? '0' : undefined }), 'value', c.value) },
@@ -482,7 +484,7 @@ export const builders: Record<string, Builder> = {
 	},
 	Band: { component: K.Band, props: (c) => clean({ background: c.background, padding: c.padding, size: c.size, as: c.as, ...c.rest, 'data-testid': 'band', children: c.empty ? undefined : html('<p data-testid=\"band-body\">Band content</p>') }) },
 	Hero: { component: K.Hero, props: (c) => clean({ align: c.align, level: c.level, as: c.as, ...c.rest, 'data-testid': 'hero', title: text('Ship the interface'), eyebrow: c.eyebrow ? text('New release') : undefined, lede: c.lede ? text('A short supporting sentence.') : undefined, actions: c.actions ? html('<span style=\"display:contents\"><button type=\"button\">Start</button><a href=\"#docs\">Docs</a></span>') : undefined, media: c.media ? html('<div data-testid=\"hero-media\" style=\"height:200px;background:var(--tr-primary-container)\"></div>') : undefined }) },
-	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
+	Dialog: { component: K.Dialog, props: (c) => bind(clean({ title: 'Edit', labels: c.labels ? FR.Dialog : undefined, size: c.size, alert: c.alert, children: html('<p>Dialog body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Alert: { component: K.Alert, props: (c) => bind(clean({ title: 'Delete?', intent: c.intent, confirmLabel: c.confirmLabel ? 'Delete' : undefined, cancelLabel: c.cancelLabel ? 'Cancel' : undefined, onconfirm: fn('confirm'), oncancel: fn('cancel'), children: html('<span>Are you sure?</span>') }), 'open', true), settle: 30 },
 	Drawer: { component: K.Drawer, props: (c) => bind(clean({ title: 'Settings', position: c.position, size: c.size, children: html('<p>Drawer body</p>'), footer: c.footer ? html('<span>Footer</span>') : undefined }), 'open', true), settle: 30 },
 	Tooltip: { component: K.Tooltip, props: (c) => clean({ text: 'Helpful tip', shortcut: c.shortcut ? 'mod+shift+k' : undefined, content: c.rich ? html('<em data-testid="rich">Rich note</em>') : undefined, placement: c.placement, delay: c.delay, children: html('<button type="button" data-testid="tip-target">Hover me</button>') }) },
@@ -537,9 +539,18 @@ export const builders: Record<string, Builder> = {
 	TransferList: { component: K.TransferList, props: (c) => bind(clean({ options: transferItems(c), label: c.label ? 'Roles' : undefined, hint: c.hint ? 'Pick roles' : undefined, error: c.error ? 'Required' : undefined, disabled: c.disabled, searchable: c.searchable }), 'value', c.value) },
 	Roving: { component: RovingHarness, props: (c) => clean({ orientation: c.orientation, wrap: c.wrap, selector: c.selector, rtl: c.rtl, bare: c.bare }) },
 	TreeAdvanced: { component: TreeAdvancedHarness, props: (c) => clean({ folders: c.folders, per: c.per, expandAll: c.expandAll, virtual: c.virtual, multiple: c.multiple, draggable: c.draggable, menu: c.menu, actions: c.actions, activate: c.activate, rowHeight: c.rowHeight, height: c.height, selected0: c.selected0, menuEmpty: c.menuEmpty, meta: c.meta, canDropAll: c.canDropAll }), settle: 30 },
+	LabelsLab: {
+		component: LabelsLabHarness,
+		props: (c) => clean({
+			config: c.config ? { Pagination: { previous: 'Config previous' }, Lab: { x: 'from config', a: 'Config A' }, Unused: undefined } : undefined,
+			outer: c.outer ? { Pagination: { next: 'Outer next', previous: 'Outer previous' }, Dialog: { close: 'Outer close' } } : undefined,
+			inner: c.inner ? { Pagination: { next: 'Inner next' } } : undefined,
+			reactive: c.reactive
+		})
+	},
 	Breadcrumbs: {
 		component: K.Breadcrumbs,
-		props: (c) => ({ max: c.max, ...(c.labels ? { label: 'Fil d’Ariane', moreLabel: 'Afficher le chemin' } : {}), onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
+		props: (c) => ({ max: c.max, ...(c.labels === 'labels' ? { labels: FR.Breadcrumbs } : c.labels ? { label: 'Fil d’Ariane', moreLabel: 'Afficher le chemin' } : {}), onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
 	},
 	NavLink: { component: K.NavLink, props: (c) => ({ href: '#here', current: c.current, variant: c.variant, 'data-x': 'y', children: text(c.icon ? 'Docs ↗' : 'Docs') }) },
 	NavList: { component: K.NavList, props: (c) => ({ label: 'Main', orientation: c.orientation, variant: c.variant, items: c.items ? [{ label: 'Home', href: '#home', current: true }, { label: 'Docs', href: '#docs' }] : undefined, children: html('<li><a href="#extra">Extra</a></li>') }) },
@@ -791,6 +802,7 @@ export const builders: Record<string, Builder> = {
 		props: (c) => bind(clean({
 			name: c.name === 'mcp' ? 'mcp__github__create_issue' : 'Read file',
 			status: c.status,
+			labels: c.labels ? FR.ToolCall : undefined,
 			summary: c.summary ? '3 rows' : undefined,
 			reason: c.status === 'skipped' && c.summary ? 'depends on a denied change' : undefined,
 			variant: c.variant,
@@ -857,7 +869,7 @@ export const builders: Record<string, Builder> = {
 		component: MergeViewHarness,
 		props: (c) => bind(bind(clean({
 			theme: c.theme, narrow: c.narrow, base: c.sample === 'empty' ? '' : mergeBase, ours: mergeSamples[c.sample][0], theirs: mergeSamples[c.sample][1],
-			path: c.language === 'none' ? undefined : 'src/greet.ts', onresolve: fn('resolve')
+			path: c.language === 'none' ? undefined : 'src/greet.ts', onresolve: fn('resolve'), labels: c.labels ? FR.MergeView : undefined
 		}), 'result', ''), 'conflicts', 0),
 		settle: 300
 	},

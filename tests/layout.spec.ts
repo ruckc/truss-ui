@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { FR } from '../src/harness/french';
 import { sample, title, wanted } from './helpers';
 
 const roomy = (h: any) => h.page.evaluate(() => { document.getElementById('stage')!.style.padding = '220px 320px'; });
@@ -176,6 +177,7 @@ if (wanted('Dialog'))
 				const dlg = h.stage.locator('dialog');
 				await expect(dlg).toHaveJSProperty('open', true);
 				await expect(h.page.getByRole(c.alert ? 'alertdialog' : 'dialog', { name: 'Edit' })).toBeVisible();
+				await expect(h.stage.getByRole('button', { name: c.labels ? FR.Dialog.close : 'Close dialog' })).toBeVisible();
 				await h.page.waitForTimeout(250); // the dialog scales in on open
 				const w = (await dlg.boundingBox())!.width;
 				const vw = h.page.viewportSize()!.width;

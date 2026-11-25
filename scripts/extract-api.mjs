@@ -146,6 +146,34 @@ function parseComponent(name, src) {
 	return { props, extends: [...new Set(ext)], description };
 }
 
+/**
+ * The translatable strings of a component (#274): the keys of its `export type XLabels = { … }` with their type and JSDoc, the English
+ * default of each from `const DEFAULTS: XLabels = { … }`, and the name `useLabels('X', …)` registers it under (what `configureLabels` and
+ * `setLabels` take as the key). Components appear in the Localisation page's table as soon as they declare one.
+ */
+function parseLabels(src) {
+	const t = /export type (\w+Labels)\s*=\s*\{/.exec(src);
+	const use = /useLabels\(\s*'(\w+)'/.exec(src);
+	if (!t || !use) return undefined;
+	const open = src.indexOf('{', t.index + t[0].length - 1);
+	const close = matchBracket(src, open);
+	const dm = /const DEFAULTS\s*:\s*\w+\s*=\s*\{/.exec(src);
+	const defaults = new Map();
+	if (dm) {
+		const dopen = src.indexOf('{', dm.index + dm[0].length - 1);
+		for (const entry of splitTop(stripComments(src.slice(dopen + 1, matchBracket(src, dopen))), ',')) {
+			const m = /^([\w'-]+)\s*:\s*([\s\S]+)$/.exec(entry);
+			if (m) defaults.set(m[1].replace(/'/g, ''), clean(m[2]));
+		}
+	}
+	const keys = [];
+	for (const chunk of splitTop(src.slice(open + 1, close), ';')) {
+		const m = /^(['"]?)([\w-]+)\1(\?)?\s*:\s*([\s\S]+)$/.exec(stripComments(chunk));
+		if (m) keys.push({ key: m[2], type: clean(m[4]), default: defaults.get(m[2]), doc: docOf(chunk) });
+	}
+	return { type: t[1], component: use[1], keys };
+}
+
 // ───────────── components
 const api = {};
 const dir = join(root, 'src/lib/components');
@@ -157,8 +185,10 @@ for (const [name, path] of Object.entries(sources)) {
 	if (!meta[name]) continue; // internal helpers (OptionList, TimeList, ChartFrame, …) are not part of the public API
 	if (!existsSync(path)) continue;
 	const [category, summary, pkg] = meta[name];
-	const parsed = parseComponent(name, readFileSync(path, 'utf8'));
-	api[name] = { name, package: pkg ?? UI, category, summary, notes: parsed.description, extends: parsed.extends, props: parsed.props, source: path.replace(root + '/', '') };
+	const text = readFileSync(path, 'utf8');
+	const parsed = parseComponent(name, text);
+	const labels = parseLabels(text);
+	api[name] = { name, package: pkg ?? UI, category, summary, notes: parsed.description, extends: parsed.extends, props: parsed.props, ...(labels ? { labels } : {}), source: path.replace(root + '/', '') };
 }
 for (const name of Object.keys(meta)) if (!api[name]) console.warn(`! no source found for ${name}`);
 
@@ -175,5 +205,6 @@ const group = (n) => (/-(on-)?(primary|secondary|accent|success|warning|danger)/
 const tokens = Object.entries(light).map(([name, value]) => ({ name, light: value, dark: dark[name], group: group(name) }));
 writeFileSync(join(out, 'tokens.json'), JSON.stringify(tokens, null, '\t') + '\n');
 
+const nLabelled = ordered.filter((c) => c.labels).length;
 const nProps = ordered.reduce((n, c) => n + c.props.length, 0);
-console.log(`docs: ${ordered.length} components, ${nProps} props, ${tokens.length} tokens`);
+console.log(`docs: ${ordered.length} components, ${nProps} props, ${nLabelled} with labels, ${tokens.length} tokens`);
