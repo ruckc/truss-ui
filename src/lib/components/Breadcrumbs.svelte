@@ -4,10 +4,14 @@
 	import type { MenuEntry } from '../types.js';
 
 	type Crumb = { label: string; href?: string; onclick?: () => void };
-	let { items, max = 4, onnavigate }: {
+	let { items, max = 4, label = 'Breadcrumb', moreLabel = 'Show hidden path', onnavigate }: {
 		items: Crumb[];
 		/** Collapse the middle into a “…” menu beyond this many. */
 		max?: number;
+		/** Accessible name of the navigation landmark, for translation. */
+		label?: string;
+		/** Accessible name of the “…” menu button that holds the collapsed crumbs, for translation. */
+		moreLabel?: string;
 		/** Called with the href when a collapsed crumb is clicked (e.g. SvelteKit's `goto`). Without it the collapsed crumbs are plain links, so a router can handle them and middle-click still works. */
 		onnavigate?: (href: string) => void;
 	} = $props();
@@ -25,10 +29,10 @@
 	{#if c.href}<a href={c.href}>{c.label}</a>{:else if c.onclick}<button type="button" onclick={c.onclick}>{c.label}</button>{:else}<span>{c.label}</span>{/if}
 {/snippet}
 
-<nav aria-label="Breadcrumb">
+<nav aria-label={label}>
 	<ol>
 		{#each head as c}<li>{@render crumb(c)}<Icon name="chevron-right" /></li>{/each}
-		{#if collapsed}<li><MenuButton label="Show hidden path" items={menu} variant="minimal" size="sm" iconOnly /><Icon name="chevron-right" /></li>{/if}
+		{#if collapsed}<li><MenuButton label={moreLabel} items={menu} variant="minimal" size="sm" iconOnly /><Icon name="chevron-right" /></li>{/if}
 		{#each tail as c}<li>{@render crumb(c)}<Icon name="chevron-right" /></li>{/each}
 		{#if last}<li aria-current="page"><span class="cur">{last.label}</span></li>{/if}
 	</ol>
