@@ -1,4 +1,15 @@
+<script module lang="ts">
+	export type StepperLabels = {
+		/** Accessible name of the list of steps. */
+		progress: string;
+		/** Text after the label of an optional step. */
+		optional: string;
+	};
+	const DEFAULTS: StepperLabels = { progress: 'Progress', optional: '· optional' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 
@@ -9,7 +20,8 @@
 		current = $bindable(0),
 		orientation = 'horizontal',
 		clickable = true,
-		panel
+		panel,
+		labels
 	}: {
 		steps: Step[];
 		/** Zero-based active step. */
@@ -19,14 +31,17 @@
 		clickable?: boolean;
 		/** Content for the active step, with navigation helpers. */
 		panel?: Snippet<[index: number, api: { next: () => void; prev: () => void; first: boolean; last: boolean }]>;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<StepperLabels>;
 	} = $props();
+	const L = useLabels('Stepper', DEFAULTS, () => labels);
 
 	const next = () => (current = Math.min(steps.length - 1, current + 1));
 	const prev = () => (current = Math.max(0, current - 1));
 </script>
 
 <div class="st" data-orientation={orientation}>
-	<ol aria-label="Progress">
+	<ol aria-label={L.progress}>
 		{#each steps as s, i (s.id)}
 			{@const state = s.error ? 'error' : i < current ? 'done' : i === current ? 'active' : 'todo'}
 			<li data-state={state} aria-current={i === current ? 'step' : undefined}>
@@ -35,7 +50,7 @@
 						{#if state === 'done'}<Icon name="tick" />{:else if state === 'error'}<Icon name="cross" />{:else}{i + 1}{/if}
 					</span>
 					<span class="tx">
-						<span class="lb">{s.label}{#if s.optional}<em> · optional</em>{/if}</span>
+						<span class="lb">{s.label}{#if s.optional}<em> {L.optional}</em>{/if}</span>
 						{#if s.description}<span class="ds">{s.description}</span>{/if}
 					</span>
 				</button>

@@ -1,4 +1,30 @@
+<script module lang="ts">
+	export type SidebarLabels = {
+		/** Accessible name of the navigation landmark. */
+		primary: string;
+		/** Accessible name of the button that expands a collapsed sidebar. */
+		expand: string;
+		/** Accessible name of the button that collapses the sidebar. */
+		collapseSidebar: string;
+		/** Visible text of the collapse button. */
+		collapse: string;
+		/** Screen-reader description of an item's shortcut; `keys` is the spoken combination. */
+		shortcut: (keys: string) => string;
+		/** Word between the steps of a key sequence, in that spoken combination. */
+		then: string;
+	};
+	const DEFAULTS: SidebarLabels = {
+		primary: 'Primary',
+		expand: 'Expand sidebar',
+		collapseSidebar: 'Collapse sidebar',
+		collapse: 'Collapse',
+		shortcut: (keys) => `Shortcut: ${keys}`,
+		then: 'then'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { getContext } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 	import Tooltip from './Tooltip.svelte';
@@ -27,14 +53,21 @@
 		items,
 		active = $bindable(),
 		collapsed = $bindable(false),
-		label = 'Primary',
+		label,
 		collapsible = true,
+		labels,
 		class: klass,
 		...rest
-	}: { items: Entry[]; active?: string; collapsed?: boolean; label?: string;
+	}: { items: Entry[]; active?: string; collapsed?: boolean;
+		/** Accessible name of the navigation landmark (default “Primary”). Wins over `labels.primary`. */
+		label?: string;
 		/** Show the collapse button at the bottom. `false` hides it (the `collapsed` state still applies, so a fixed icon rail is possible). Inside a Shell's narrow-layout drawer it is hidden automatically: the drawer is always expanded. */
 		collapsible?: boolean;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<SidebarLabels>;
 	} & Omit<HTMLAttributes<HTMLElement>, 'children'> = $props();
+
+	const L = useLabels('Sidebar', DEFAULTS, () => labels);
 
 	// Shell shares whether the sidebar is currently in its narrow-layout drawer
 	const shell = getContext<{ readonly drawer: boolean } | undefined>('tr-shell');
@@ -43,12 +76,12 @@
 	let expanded = $state<string[]>([]);
 	const uid = $props.id();
 	/** Plain-text shortcut for the hidden description (the tooltip only exists while shown). */
-	const spoken = (sc: string) => formatShortcut(sc, isApple() ? 'apple' : 'other').map((c) => c.join(' ')).join(', then ');
+	const spoken = (sc: string) => formatShortcut(sc, isApple() ? 'apple' : 'other').map((c) => c.join(' ')).join(`, ${L.then} `);
 	const toggle = (id: string) => (expanded = expanded.includes(id) ? expanded.filter((x) => x !== id) : [...expanded, id]);
 	const holdsActive = (e: Entry) => 'children' in e && !!e.children?.some((c) => c.id === active);
 </script>
 
-<nav {...rest} class={['sb', klass]} aria-label={label} data-collapsed={collapsed}>
+<nav {...rest} class={['sb', klass]} aria-label={label ?? L.primary} data-collapsed={collapsed}>
 	<ul>
 		{#each items as e, i}
 			{#if 'heading' in e}
@@ -73,7 +106,7 @@
 							{/if}
 						</svelte:element>
 					{/snippet}
-					{#if e.shortcut}<span id="{uid}-{e.id}-sc" class="tr-visually-hidden">{`Shortcut: ${spoken(e.shortcut)}`}</span>{/if}
+					{#if e.shortcut}<span id="{uid}-{e.id}-sc" class="tr-visually-hidden">{L.shortcut(spoken(e.shortcut))}</span>{/if}
 					{#if collapsed || e.shortcut}<Tooltip text={e.label} shortcut={e.shortcut} placement="right">{@render row()}</Tooltip>{:else}{@render row()}{/if}
 					{#if e.children && open && !collapsed}
 						<ul class="sub">
@@ -88,8 +121,8 @@
 		{/each}
 	</ul>
 	{#if showToggle}
-		<button type="button" class="collapse" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onclick={() => (collapsed = !collapsed)}>
-			<Icon name={collapsed ? 'chevrons-right' : 'chevrons-left'} />{#if !collapsed}<span>Collapse</span>{/if}
+		<button type="button" class="collapse" aria-label={collapsed ? L.expand : L.collapseSidebar} onclick={() => (collapsed = !collapsed)}>
+			<Icon name={collapsed ? 'chevrons-right' : 'chevrons-left'} />{#if !collapsed}<span>{L.collapse}</span>{/if}
 		</button>
 	{/if}
 </nav>

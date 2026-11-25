@@ -7,9 +7,36 @@
 		/** Shown under the picture and announced when it changes. */
 		caption?: string;
 	}
+
+	export type LightboxLabels = {
+		/** Accessible name of the dialog. */
+		viewer: string;
+		/** Accessible name of the previous button. */
+		previous: string;
+		/** Accessible name of the next button. */
+		next: string;
+		/** Accessible name of the close button. */
+		close: string;
+		/** Accessible name of the zoom-out button. */
+		zoomOut: string;
+		/** Accessible name of the zoom-in button. */
+		zoomIn: string;
+		/** Screen-reader announcement of the picture shown: its 1-based position, the total and its caption (if any). */
+		status: (n: number, total: number, caption?: string) => string;
+	};
+	const DEFAULTS: LightboxLabels = {
+		viewer: 'Image viewer',
+		previous: 'Previous image',
+		next: 'Next image',
+		close: 'Close viewer',
+		zoomOut: 'Zoom out',
+		zoomIn: 'Zoom in',
+		status: (n, total, caption) => `Image ${n} of ${total}${caption ? `: ${caption}` : ''}`
+	};
 </script>
 
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -31,10 +58,11 @@
 		loop = false,
 		zoomable = true,
 		maxZoom = 4,
-		label = 'Image viewer',
-		prevLabel = 'Previous image',
-		nextLabel = 'Next image',
-		closeLabel = 'Close viewer',
+		label,
+		prevLabel,
+		nextLabel,
+		closeLabel,
+		labels,
 		onclose,
 		onchange,
 		class: klass = '',
@@ -52,11 +80,16 @@
 		zoomable?: boolean;
 		/** The largest zoom, as a multiple of the fitted size. */
 		maxZoom?: number;
-		/** Accessible name of the dialog. */
+		/** Accessible name of the dialog (default “Image viewer”). Wins over `labels.viewer`. */
 		label?: string;
+		/** Accessible name of the previous button (default “Previous image”). Wins over `labels.previous`. */
 		prevLabel?: string;
+		/** Accessible name of the next button (default “Next image”). Wins over `labels.next`. */
 		nextLabel?: string;
+		/** Accessible name of the close button (default “Close viewer”). Wins over `labels.close`. */
 		closeLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<LightboxLabels>;
 		/** Called after the viewer has closed (Escape, the close button, a swipe down or the owner setting `open = false`). */
 		onclose?: () => void;
 		/** Called with the new index when the user moves to another picture. */
@@ -64,6 +97,7 @@
 		class?: string;
 	} & Omit<HTMLDialogAttributes, 'open' | 'children' | 'onclose' | 'onchange' | 'role'> = $props();
 
+	const L = useLabels('Lightbox', DEFAULTS, () => labels);
 	let el: HTMLDialogElement;
 	let stage = $state<HTMLElement>();
 	let view = $state<View>(HOME);
@@ -75,7 +109,7 @@
 	const item = $derived(items[at]);
 	const many = $derived(count > 1);
 	const alt = $derived(item?.alt ?? item?.caption ?? '');
-	const status = $derived(`Image ${at + 1} of ${count}${items[at]?.caption ? `: ${items[at].caption}` : ''}`);
+	const status = $derived(L.status(at + 1, count, items[at]?.caption));
 	const zoomed = $derived(view.scale > 1);
 	const size = () => [stage!.clientWidth, stage!.clientHeight] as const;
 
@@ -246,7 +280,7 @@
 	bind:this={el}
 	class={['tr-lightbox', klass]}
 	{...rest}
-	aria-label={label}
+	aria-label={label ?? L.viewer}
 	onclose={closed}
 	onkeydown={key}
 >
@@ -255,10 +289,10 @@
 			{#if many}<span class="count" aria-hidden="true">{at + 1} / {count}</span>{/if}
 			<span class="grow"></span>
 			{#if zoomable}
-				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-out" aria-label="Zoom out" disabled={!zoomed} onclick={() => zoomTo(view.scale / 1.5)} />
-				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-in" aria-label="Zoom in" disabled={view.scale >= maxZoom} onclick={() => zoomTo(view.scale * 1.5)} />
+				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-out" aria-label={L.zoomOut} disabled={!zoomed} onclick={() => zoomTo(view.scale / 1.5)} />
+				<Button variant="minimal" intent="neutral" size="sm" icon="zoom-in" aria-label={L.zoomIn} disabled={view.scale >= maxZoom} onclick={() => zoomTo(view.scale * 1.5)} />
 			{/if}
-			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={closeLabel} onclick={() => (open = false)} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={closeLabel ?? L.close} onclick={() => (open = false)} />
 		</div>
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div class="stage" bind:this={stage} data-zoomed={zoomed} data-swiping={swipe.x !== 0 || swipe.y !== 0} onpointerdown={down} ondblclick={zoomable ? dbl : undefined} onclick={backdrop}>
@@ -268,8 +302,8 @@
 			/>
 		</div>
 		{#if many}
-			<div class="nav prev"><Button variant="tonal" size="sm" icon="chevron-left" aria-label={prevLabel} disabled={!loop && at === 0} onclick={() => go(-1)} /></div>
-			<div class="nav next"><Button variant="tonal" size="sm" icon="chevron-right" aria-label={nextLabel} disabled={!loop && at === count - 1} onclick={() => go(1)} /></div>
+			<div class="nav prev"><Button variant="tonal" size="sm" icon="chevron-left" aria-label={prevLabel ?? L.previous} disabled={!loop && at === 0} onclick={() => go(-1)} /></div>
+			<div class="nav next"><Button variant="tonal" size="sm" icon="chevron-right" aria-label={nextLabel ?? L.next} disabled={!loop && at === count - 1} onclick={() => go(1)} /></div>
 		{/if}
 		<p class="cap" data-empty={!item.caption}>{item.caption ?? ''}</p>
 		<span class="tr-visually-hidden" role="status">{status}</span>

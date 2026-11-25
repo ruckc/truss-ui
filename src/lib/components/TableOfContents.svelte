@@ -1,4 +1,13 @@
+<script module lang="ts">
+	export type TableOfContentsLabels = {
+		/** Heading of the list and its accessible name. */
+		title: string;
+	};
+	const DEFAULTS: TableOfContentsLabels = { title: 'On this page' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import { onMount } from 'svelte';
 	import { activeIndex, collectHeadings, scrollParent, type TocItem } from '../toc.js';
@@ -17,12 +26,13 @@
 		selector = 'h2, h3',
 		container,
 		scroller,
-		title = 'On this page',
+		title,
 		offset = 0,
 		activeZone = 0.25,
 		active = $bindable(),
 		minItems = 1,
 		onselect,
+		labels,
 		class: klass = ''
 	}: {
 		/** The entries to list. Without it the headings matching `selector` are used. */
@@ -33,7 +43,7 @@
 		container?: string | HTMLElement;
 		/** The scrolling element the headings are in: a CSS selector or an element (default: their nearest scrolling ancestor, else the page). */
 		scroller?: string | HTMLElement;
-		/** Heading of the list, and its accessible name. */
+		/** Heading of the list, and its accessible name (default “On this page”). Wins over `labels.title`. */
 		title?: string;
 		/** Height in px of anything fixed over the top of the scroller (a sticky header): a heading counts as reached this far below the top. */
 		offset?: number;
@@ -46,7 +56,10 @@
 		/** Called with the id after the user follows a link. */
 		onselect?: (id: string) => void;
 		class?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TableOfContentsLabels>;
 	} = $props();
+	const L = useLabels('TableOfContents', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	let found = $state.raw<TocItem[]>([]);
@@ -108,7 +121,7 @@
 
 {#if list.length >= minItems}
 	<nav class={['toc', klass]} aria-labelledby="{uid}-t">
-		<div class="title" id="{uid}-t">{title}</div>
+		<div class="title" id="{uid}-t">{title ?? L.title}</div>
 		<ol>
 			{#each list as it (it.id)}
 				<li data-lv={(it.level ?? 1) - 1} {@attach cssvars(() => ({ '--lv': (it.level ?? 1) - 1 }))}>

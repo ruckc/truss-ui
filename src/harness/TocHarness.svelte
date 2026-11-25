@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { TableOfContents } from '#lib';
+	import type { ComponentProps } from 'svelte';
 	import { fn } from './kit';
 
 	let {
@@ -13,8 +14,10 @@
 		minItems = undefined,
 		title = undefined,
 		ghost = undefined,
-		active = $bindable(undefined)
+		active = $bindable(undefined),
+		labels = undefined
 	}: {
+		labels?: ComponentProps<typeof TableOfContents>['labels'];
 		/** Pass `items` (the headings carry ids) instead of collecting them. */
 		explicit?: boolean;
 		/** The page scrolls instead of an inner box. */
@@ -72,6 +75,7 @@
 			{activeZone}
 			{minItems}
 			{title}
+			{labels}
 			bind:active
 			onselect={(id) => picked(id)}
 		/>

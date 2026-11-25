@@ -1,4 +1,30 @@
+<script module lang="ts">
+	export type InfiniteScrollLabels = {
+		/** Text of the button that loads the next page. */
+		load: string;
+		/** Shown and announced while a page loads. */
+		loading: string;
+		/** Announced when a page arrived and more can follow. */
+		loaded: string;
+		/** Announced when `onload` threw. */
+		error: string;
+		/** Text of the button after an error. */
+		retry: string;
+		/** Shown and announced when `hasMore` is false. An empty string shows and announces nothing. */
+		end: string;
+	};
+	const DEFAULTS: InfiniteScrollLabels = {
+		load: 'Load more',
+		loading: 'Loading…',
+		loaded: 'More items loaded',
+		error: 'Could not load more items',
+		retry: 'Try again',
+		end: 'No more items'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { onMount } from 'svelte';
 	import Button from './Button.svelte';
 	import Spinner from './Spinner.svelte';
@@ -27,12 +53,13 @@
 		rootMargin = '200px',
 		button = 'fallback',
 		href,
-		loadLabel = 'Load more',
-		loadingLabel = 'Loading…',
-		loadedLabel = 'More items loaded',
-		errorLabel = 'Could not load more items',
-		retryLabel = 'Try again',
-		endLabel = 'No more items',
+		loadLabel,
+		loadingLabel,
+		loadedLabel,
+		errorLabel,
+		retryLabel,
+		endLabel,
+		labels,
 		class: klass = ''
 	}: {
 		/** Fetch and append the next page. Return the promise so `loading` follows it; a rejection shows the retry button. */
@@ -49,18 +76,29 @@
 		button?: 'fallback' | 'always' | 'never';
 		/** A link to the next page (`?page=2`): the button becomes an anchor that works without JavaScript. */
 		href?: string;
+		/** Text of the load button (default “Load more”). Wins over `labels.load`. */
 		loadLabel?: string;
+		/** Shown and announced while loading (default “Loading…”). Wins over `labels.loading`. */
 		loadingLabel?: string;
-		/** Announced when a page arrived and more can follow. */
+		/** Announced when a page arrived and more can follow. Wins over `labels.loaded`. */
 		loadedLabel?: string;
-		/** Announced when `onload` threw. */
+		/** Announced when `onload` threw. Wins over `labels.error`. */
 		errorLabel?: string;
-		/** The button's label after an error. */
+		/** The button's label after an error. Wins over `labels.retry`. */
 		retryLabel?: string;
-		/** Shown and announced when `hasMore` is false. An empty string shows and announces nothing. */
+		/** Shown and announced when `hasMore` is false. An empty string shows and announces nothing. Wins over `labels.end`. */
 		endLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<InfiniteScrollLabels>;
 		class?: string;
 	} = $props();
+	const L = useLabels('InfiniteScroll', DEFAULTS, () => labels);
+	const loadText = () => loadLabel ?? L.load;
+	const loadingText = () => loadingLabel ?? L.loading;
+	const loadedText = () => loadedLabel ?? L.loaded;
+	const errorText = () => errorLabel ?? L.error;
+	const retryText = () => retryLabel ?? L.retry;
+	const endText = () => endLabel ?? L.end;
 
 	let sentinel = $state<HTMLElement>();
 	let native = $state(false);
@@ -75,18 +113,18 @@
 		if (loading || !hasMore) return;
 		failed = false;
 		loading = true;
-		message = loadingLabel;
+		message = loadingText();
 		try {
 			const r = onload();
 			if (r && typeof (r as Promise<unknown>).then === 'function') {
 				await r;
 				loading = false;
 			}
-			message = hasMore ? loadedLabel : endLabel;
+			message = hasMore ? loadedText() : endText();
 		} catch {
 			failed = true;
 			loading = false;
-			message = errorLabel;
+			message = errorText();
 		}
 	}
 
@@ -97,17 +135,17 @@
 		io.observe(sentinel);
 		return () => io.disconnect();
 	});
-	$effect(() => { if (!hasMore && endLabel) message = endLabel; });
+	$effect(() => { if (!hasMore && endText()) message = endText(); });
 </script>
 
 <div class={['infinite', klass]} data-loading={loading || undefined} data-end={!hasMore || undefined}>
 	<div class="sentinel" bind:this={sentinel} aria-hidden="true"></div>
 	{#if showButton}
-		<Button variant="tonal" {loading} {href} onclick={(e: MouseEvent) => { if (href) e.preventDefault(); failed = false; run(); }}>{failed ? retryLabel : loadLabel}</Button>
+		<Button variant="tonal" {loading} {href} onclick={(e: MouseEvent) => { if (href) e.preventDefault(); failed = false; run(); }}>{failed ? retryText() : loadText()}</Button>
 	{:else if loading}
-		<span class="status" aria-hidden="true"><Spinner size={18} label={loadingLabel} /> {loadingLabel}</span>
-	{:else if !hasMore && endLabel}
-		<span class="status end">{endLabel}</span>
+		<span class="status" aria-hidden="true"><Spinner size={18} label={loadingText()} /> {loadingText()}</span>
+	{:else if !hasMore && endText()}
+		<span class="status end">{endText()}</span>
 	{/if}
 	<div class="tr-visually-hidden" role="status" aria-live="polite">{message}</div>
 </div>

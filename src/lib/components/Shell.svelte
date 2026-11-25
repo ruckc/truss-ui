@@ -1,4 +1,17 @@
+<script module lang="ts">
+	export type ShellLabels = {
+		/** Accessible name of the sidebar drawer (below the breakpoint). */
+		navigation: string;
+		/** Name of the aside: its landmark, its drawer or sheet title, and the base of the resize handle's name. */
+		details: string;
+		/** Accessible name of the aside's resize handle, given the aside's name. */
+		resize: (name: string) => string;
+	};
+	const DEFAULTS: ShellLabels = { navigation: 'Navigation', details: 'Details', resize: (name) => `Resize ${name.toLowerCase()} panel` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { setContext, untrack, type Snippet } from 'svelte';
@@ -36,10 +49,11 @@
 		touchTargets = false,
 		persistPrefs = false,
 		breakpoint = 840,
-		navLabel = 'Navigation',
-		asideLabel = 'Details',
+		navLabel,
+		asideLabel,
 		asideNarrow = 'drawer',
-		storageKey
+		storageKey,
+		labels
 	}: {
 		/** Top bar; usually a `<Navbar>`. */
 		header?: Snippet<[api: ShellApi]>;
@@ -88,7 +102,9 @@
 		persistPrefs?: boolean | string;
 		/** px below which the sidebar becomes a drawer. */
 		breakpoint?: number;
+		/** Accessible name of the sidebar drawer (default “Navigation”). Wins over `labels.navigation`. */
 		navLabel?: string;
+		/** Name of the aside (default “Details”). Wins over `labels.details`. */
 		asideLabel?: string;
 		/**
 		 * How the aside appears below `breakpoint`. `'drawer'` (default): a modal bottom-sheet drawer.
@@ -101,7 +117,12 @@
 		asideNarrow?: 'drawer' | 'panel' | 'sheet';
 		/** localStorage key under which `asideWidth` is saved (clamped to 240-720 px when restored on mount). Unavailable storage is ignored. */
 		storageKey?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ShellLabels>;
 	} = $props();
+	const L = useLabels('Shell', DEFAULTS, () => labels);
+	const navText = $derived(navLabel ?? L.navigation);
+	const asideText = $derived(asideLabel ?? L.details);
 
 	const clampW = (n: number) => Math.min(720, Math.max(240, n));
 	let narrow = $state(false);
@@ -195,7 +216,7 @@
 	const api = $derived<ShellApi>({ narrow, toggleSidebar, theme, toggleTheme, density, setDensity: (d) => (density = d) });
 	const panel = $derived(narrow && asideNarrow === 'panel' && !!aside && asideOpen);
 	const sheet = $derived(narrow && asideNarrow === 'sheet' && !!aside);
-	const gripLabel = $derived(`Resize ${asideLabel.toLowerCase()} panel`);
+	const gripLabel = $derived(L.resize(asideText));
 
 	let vh = $state(0);
 	let hdH = $state(0);
@@ -275,15 +296,15 @@
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 				<div class="vgrip" role="separator" tabindex="0" aria-orientation="horizontal" aria-label={gripLabel} aria-valuenow={sheetH} aria-valuemin={120} aria-valuemax={maxH} onpointerdown={startSheetResize} onkeydown={sheetKey}></div>
 			{/if}
-			<Drawer bind:open={asideOpen} modal={false} position="bottom" title={asideLabel} height="{sheetH}px" flush={asideFlush}>{@render aside!(api)}</Drawer>
+			<Drawer bind:open={asideOpen} modal={false} position="bottom" title={asideText} height="{sheetH}px" flush={asideFlush}>{@render aside!(api)}</Drawer>
 		</div>
 	{:else if aside && asideOpen}
 		{#if panel}
-			<aside class="as-panel" aria-label={asideLabel}><div class="as-body" data-flush={asideFlush}>{@render aside(api)}</div></aside>
+			<aside class="as-panel" aria-label={asideText}><div class="as-body" data-flush={asideFlush}>{@render aside(api)}</div></aside>
 		{:else if narrow}
-			<Drawer open={true} title={asideLabel} position="bottom" onclose={() => (asideOpen = false)}>{@render aside(api)}</Drawer>
+			<Drawer open={true} title={asideText} position="bottom" onclose={() => (asideOpen = false)}>{@render aside(api)}</Drawer>
 		{:else}
-			<aside class="as" aria-label={asideLabel}>
+			<aside class="as" aria-label={asideText}>
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 				<div class="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label={gripLabel} aria-valuenow={asideWidth} aria-valuemin={240} aria-valuemax={720} onpointerdown={startResize} onkeydown={resizeKey}></div>
 				<div class="as-body" data-flush={asideFlush}>{@render aside(api)}</div>
@@ -296,7 +317,7 @@
 </div>
 
 {#if sidebar && narrow}
-	<Drawer bind:open={sidebarOpen} title={navLabel} position="left" size="sm">{@render sidebar({ ...api, collapsed: false })}</Drawer>
+	<Drawer bind:open={sidebarOpen} title={navText} position="left" size="sm">{@render sidebar({ ...api, collapsed: false })}</Drawer>
 {/if}
 
 <style>

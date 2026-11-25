@@ -1,11 +1,28 @@
+<script module lang="ts">
+	export type ContextMenuLabels = {
+		/** Accessible name of the menu. */
+		menu: string;
+	};
+	const DEFAULTS: ContextMenuLabels = { menu: 'Context menu' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import Menu from './Menu.svelte';
 	import { consumeEscape } from '../popover.js';
 	import type { MenuEntry } from '../types.js';
 
-	let { items, children, label = 'Context menu' }: { items: MenuEntry[]; children: Snippet; label?: string } = $props();
+	let { items, children, label, labels }: {
+		items: MenuEntry[];
+		children: Snippet;
+		/** Accessible name of the menu (default “Context menu”). Wins over `labels.menu`. */
+		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ContextMenuLabels>;
+	} = $props();
+	const L = useLabels('ContextMenu', DEFAULTS, () => labels);
 
 	let at = $state<{ x: number; y: number } | null>(null);
 	let box = $state<HTMLDivElement>();
@@ -44,7 +61,7 @@
 <div class="cm" id="{uid}-host" bind:this={host} tabindex="-1" role="presentation" oncontextmenu={onContext} onkeydown={onKey}>{@render children()}</div>
 {#if at}
 	<div class="pop" data-tr-popover data-tr-owner="{uid}-host" bind:this={box} {@attach cssvars(() => ({ 'left': `${at?.x}px` }))} {@attach cssvars(() => ({ 'top': `${at?.y}px` }))}>
-		<Menu {items} {label} autofocus onclose={close} />
+		<Menu {items} label={label ?? L.menu} autofocus onclose={close} />
 	</div>
 {/if}
 

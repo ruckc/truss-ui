@@ -1,6 +1,7 @@
 // A French set of labels for the components converted so far (#274): the harness mounts them with it (`labels: true`), the tests find the
 // controls by these names, and the SSR test renders a page with it. The Localisation docs page shows the same shape.
 import type { BreadcrumbsLabels, DialogLabels, PaginationLabels } from '@ruckc/truss-ui';
+import type { AvatarGroupLabels, BottomSheetLabels, CalloutLabels, CarouselLabels, CommandPaletteLabels, ContextMenuLabels, DesktopOnlyLabels, DrawerLabels, GalleryLabels, HoverCardLabels, InfiniteScrollLabels, KbdLabels, LightboxLabels, LinkLabels, ProgressBarLabels, ProviderButtonLabels, ShellLabels, ShortcutSheetLabels, ShowMoreLabels, SidebarLabels, SkipLinkLabels, SplitButtonLabels, SplitPaneLabels, StepperLabels, TableOfContentsLabels, TabsLabels, ToasterLabels, TourLabels, TreeLabels, ClipboardLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
 import type { ToolCallLabels } from '@ruckc/truss-chat';
 
@@ -109,5 +110,133 @@ export const FR = {
 		showLess: 'Afficher moins',
 		copied: 'Copié',
 		copyFailed: 'Échec de la copie'
-	} satisfies ToolCallLabels
+	} satisfies ToolCallLabels,
+	AvatarGroup: { people: (n) => `${n} personnes`, more: (n) => `${n} de plus` } satisfies AvatarGroupLabels,
+	BottomSheet: { sheet: 'Feuille', resize: 'Redimensionner la feuille' } satisfies BottomSheetLabels,
+	Callout: { dismiss: 'Fermer l’alerte' } satisfies CalloutLabels,
+	Carousel: {
+		previous: 'Diapositive précédente',
+		next: 'Diapositive suivante',
+		pause: 'Arrêter le diaporama automatique',
+		play: 'Lancer le diaporama automatique',
+		slide: (i, n) => `${i + 1} sur ${n}`,
+		choose: 'Choisir une diapositive',
+		goTo: (n) => `Aller à la diapositive ${n}`
+	} satisfies CarouselLabels,
+	CommandPalette: {
+		title: 'Palette de commandes',
+		placeholder: 'Saisir une commande ou chercher…',
+		commandPlaceholder: 'Saisir une commande…',
+		results: 'Résultats',
+		noMatching: 'Aucune commande correspondante',
+		commands: 'Commandes',
+		recent: 'Récentes',
+		general: 'Général',
+		openPalette: 'Ouvrir la palette de commandes',
+		commandMode: 'Mode commande.',
+		searching: 'Recherche…',
+		resultCount: (n) => `${n} ${plural(n, 'résultat', 'résultats')}`,
+		noResults: 'Aucun résultat',
+		shortcut: (keys) => `, raccourci ${keys}`,
+		then: 'puis'
+	} satisfies CommandPaletteLabels,
+	ContextMenu: { menu: 'Menu contextuel' } satisfies ContextMenuLabels,
+	DesktopOnly: {
+		what: 'Ceci',
+		heading: (what) => `${what} nécessite un écran plus grand`,
+		description: 'Ouvrez cette page sur un ordinateur ou une grande tablette pour l’utiliser.',
+		copyLink: 'Copier le lien',
+		share: 'Partager',
+		copied: 'Lien copié',
+		copyFailed: (url) => `Copiez ce lien : ${url}`
+	} satisfies DesktopOnlyLabels,
+	Drawer: { close: 'Fermer le tiroir' } satisfies DrawerLabels,
+	Gallery: { image: (n) => `Photo ${n}`, viewer: (label) => `${label}, visionneuse d’images` } satisfies GalleryLabels,
+	HoverCard: { loadFailed: 'Impossible de charger cet aperçu.', loading: 'Chargement de l’aperçu' } satisfies HoverCardLabels,
+	InfiniteScroll: {
+		load: 'Charger plus',
+		loading: 'Chargement…',
+		loaded: 'Éléments supplémentaires chargés',
+		error: 'Impossible de charger plus d’éléments',
+		retry: 'Réessayer',
+		end: 'Plus aucun élément'
+	} satisfies InfiniteScrollLabels,
+	Kbd: { then: 'puis', key: (name) => ({ Ctrl: 'Ctrl', Shift: 'Maj', Alt: 'Alt', Esc: 'Échap', Space: 'Espace', Del: 'Suppr' })[name] ?? name } satisfies KbdLabels,
+	Lightbox: {
+		viewer: 'Visionneuse d’images',
+		previous: 'Image précédente',
+		next: 'Image suivante',
+		close: 'Fermer la visionneuse',
+		zoomOut: 'Zoom arrière',
+		zoomIn: 'Zoom avant',
+		status: (n, total, caption) => `Image ${n} sur ${total}${caption ? ` : ${caption}` : ''}`
+	} satisfies LightboxLabels,
+	Link: { newTab: '(s’ouvre dans un nouvel onglet)' } satisfies LinkLabels,
+	ProgressBar: { meter: 'Jauge', progress: 'Progression' } satisfies ProgressBarLabels,
+	ProviderButton: {
+		signin: (provider) => `Se connecter avec ${provider}`,
+		signup: (provider) => `S’inscrire avec ${provider}`,
+		continue: (provider) => `Continuer avec ${provider}`
+	} satisfies ProviderButtonLabels,
+	Shell: { navigation: 'Navigation principale', details: 'Détails', resize: (name) => `Redimensionner le panneau ${name.toLowerCase()}` } satisfies ShellLabels,
+	ShortcutSheet: { title: 'Raccourcis clavier', none: 'Aucun raccourci n’est enregistré.', show: 'Afficher les raccourcis clavier', general: 'Général' } satisfies ShortcutSheetLabels,
+	ShowMore: { more: 'Afficher plus', less: 'Afficher moins' } satisfies ShowMoreLabels,
+	Sidebar: {
+		primary: 'Principale',
+		expand: 'Développer la barre latérale',
+		collapseSidebar: 'Réduire la barre latérale',
+		collapse: 'Réduire',
+		shortcut: (keys) => `Raccourci : ${keys}`,
+		then: 'puis'
+	} satisfies SidebarLabels,
+	SkipLink: { skip: 'Aller au contenu' } satisfies SkipLinkLabels,
+	SplitButton: { more: (label) => `Autres options de ${label}` } satisfies SplitButtonLabels,
+	SplitPane: {
+		resize: 'Redimensionner les volets',
+		collapse: (pane) => `Réduire le ${pane === 'first' ? 'premier' : 'second'} volet`,
+		expand: (pane) => `Développer le ${pane === 'first' ? 'premier' : 'second'} volet`
+	} satisfies SplitPaneLabels,
+	Stepper: { progress: 'Progression', optional: '· facultatif' } satisfies StepperLabels,
+	TableOfContents: { title: 'Sur cette page' } satisfies TableOfContentsLabels,
+	Tabs: {
+		sections: 'Rubriques',
+		moreTabs: 'Autres onglets',
+		allTabs: 'Tous les onglets',
+		scrollLeft: 'Faire défiler les onglets vers la gauche',
+		scrollRight: 'Faire défiler les onglets vers la droite',
+		unsavedChanges: ', modifications non enregistrées',
+		unsaved: (tab) => `${tab} (non enregistré)`,
+		actions: (tab) => `Actions de ${tab}`,
+		close: 'Fermer',
+		closeOthers: 'Fermer les autres',
+		closeRight: 'Fermer à droite',
+		closeTab: (tab) => `Fermer ${tab}`,
+		moved: (tab, position, total) => `${tab}, déplacé en position ${position} sur ${total}`
+	} satisfies TabsLabels,
+	Toaster: { notifications: 'Notifications reçues', dismiss: 'Ignorer', undo: 'Annuler' } satisfies ToasterLabels,
+	Tour: {
+		tour: 'Visite guidée',
+		backToOverview: 'Retour à la vue d’ensemble',
+		skip: 'Passer',
+		back: 'Précédent',
+		next: 'Suivant',
+		done: 'Terminé',
+		steps: 'Étapes',
+		stepTitles: 'Titres des étapes',
+		step: (n, title) => `Étape ${n} : ${title}`,
+		count: (n, total) => `${n} sur ${total}`
+	} satisfies TourLabels,
+	Tree: {
+		tree: 'Arborescence',
+		select: (node) => `Sélectionner ${node}`,
+		nodeActions: 'Actions du nœud',
+		items: (n) => `${n} éléments`,
+		named: (node) => `« ${node} »`,
+		moved: (what, where, target) => `${what} déplacé ${where === 'inside' ? 'dans' : where === 'before' ? 'avant' : 'après'} « ${target} »`,
+		cannotMove: (what) => `Impossible de déplacer ${what} ici`,
+		moveCancelled: 'Déplacement annulé',
+		cut: (what) => `${what} coupé. Allez sur un nœud et appuyez sur Ctrl V pour le déplacer à l’intérieur.`,
+		cutCancelled: 'Coupe annulée'
+	} satisfies TreeLabels,
+	Clipboard: { copied: 'Copié dans le presse-papiers', failed: 'Impossible de copier. Copiez à la main :' } satisfies ClipboardLabels
 };

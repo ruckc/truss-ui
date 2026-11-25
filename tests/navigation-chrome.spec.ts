@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { sample, title, wanted } from './helpers';
+import { FR } from '../src/harness/french';
 
 // ───────────────────────────── SkipLink
 if (wanted('SkipLink'))
@@ -8,7 +9,7 @@ if (wanted('SkipLink'))
 			test(title(i, c), async ({ h }) => {
 				await h.mount('SkipLink', c);
 				const href = c.href === 'none' ? '#main' : (c.href as string);
-				const link = h.stage.getByRole('link', { name: c.label ? 'Jump to main' : 'Skip to content' });
+				const link = h.stage.getByRole('link', { name: c.label ? 'Jump to main' : c.labels ? FR.SkipLink.skip : 'Skip to content' });
 				await expect(link).toHaveAttribute('href', href);
 				// visually hidden (off-screen) until focused
 				const off = (await link.boundingBox())!;

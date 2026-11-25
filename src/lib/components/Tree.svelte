@@ -1,4 +1,42 @@
+<script module lang="ts">
+	export type TreeLabels = {
+		/** Accessible name of the tree (when no `label` is given). */
+		tree: string;
+		/** Accessible name of a node's checkbox (`checkable`). */
+		select: (node: string) => string;
+		/** Accessible name of the context menu of a node (`nodeMenu`). */
+		nodeActions: string;
+		/** Names several nodes in an announcement or a drag payload. */
+		items: (n: number) => string;
+		/** Names one node in an announcement (adds quotes by default). */
+		named: (node: string) => string;
+		/** Announcement after a move; `what` names what moved (`named` or `items`), `where` is `before`, `after` or `inside` the target. */
+		moved: (what: string, where: 'before' | 'after' | 'inside', target: string) => string;
+		/** Announcement when a move is not allowed. */
+		cannotMove: (what: string) => string;
+		/** Announcement when a drag was cancelled. */
+		moveCancelled: string;
+		/** Announcement after Ctrl+X on nodes. */
+		cut: (what: string) => string;
+		/** Announcement when Escape cancelled a cut. */
+		cutCancelled: string;
+	};
+	const DEFAULTS: TreeLabels = {
+		tree: 'Tree',
+		select: (node) => `Select ${node}`,
+		nodeActions: 'Node actions',
+		items: (n) => `${n} items`,
+		named: (node) => `"${node}"`,
+		moved: (what, where, target) => `Moved ${what} ${where === 'inside' ? 'into' : where} "${target}"`,
+		cannotMove: (what) => `Cannot move ${what} here`,
+		moveCancelled: 'Move cancelled',
+		cut: (what) => `${what} cut. Move to a node and press Control V to move inside it.`,
+		cutCancelled: 'Cut cancelled'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { tick, type Snippet } from 'svelte';
@@ -23,7 +61,7 @@
 		checkable = false,
 		checked = $bindable([]),
 		loadChildren,
-		label = 'Tree',
+		label,
 		onselect,
 		onactivate,
 		nodeMenu,
@@ -38,6 +76,7 @@
 		dragPayload,
 		canDropExternal,
 		ondropexternal,
+		labels,
 		class: cls,
 		...rest
 	}: {
@@ -54,7 +93,10 @@
 		checked?: string[];
 		/** Lazy children for nodes with `hasChildren`. */
 		loadChildren?: (node: TreeNode) => Promise<TreeNode[]>;
+		/** Accessible name of the tree (default “Tree”). Wins over `labels.tree`. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TreeLabels>;
 		onselect?: (node: TreeNode) => void;
 		/** Enter or double-click on an enabled node ("open"). A double-click still toggles an expandable node as well. */
 		onactivate?: (node: TreeNode) => void;
@@ -232,10 +274,11 @@
 	}
 
 	// ---------- move: pointer drag + keyboard cut / paste
+	const L = useLabels('Tree', DEFAULTS, () => labels);
 	let live = $state('');
 	let flip = false;
 	function announce(msg: string) { live = msg + ((flip = !flip) ? '' : ' '); }
-	const nameOf = (list: TreeNode[]) => (list.length === 1 ? `"${list[0].label}"` : `${list.length} items`);
+	const nameOf = (list: TreeNode[]) => (list.length === 1 ? L.named(list[0].label) : L.items(list.length));
 	const rowOf = (id: string) => rows[indexOf.get(id)!];
 	function inside(id: string, ancestor: string) {
 		for (let r: Row | undefined = rowOf(id); r; r = r.parent ? rowOf(r.parent.id) : undefined) if (r.node.id === ancestor) return true;
@@ -255,7 +298,7 @@
 	function drop(ids: string[], targetId: string, pos: DropPosition) {
 		const src = ids.map((s) => rowOf(s).node), t = rowOf(targetId).node;
 		ondrop?.(src, t, pos);
-		announce(`Moved ${nameOf(src)} ${pos === 'inside' ? 'into' : pos} "${t.label}"`);
+		announce(L.moved(nameOf(src), pos, t.label));
 	}
 
 	const me = {}; // this tree's identity as a drag source
@@ -266,7 +309,7 @@
 
 	const payloadFor = (ids: string[]): DragPayload | null => {
 		const nodes = ids.map((s) => rowOf(s).node);
-		return dragPayload ? dragPayload(nodes) : { type: 'truss/tree-nodes', items: nodes, label: nodes.length === 1 ? nodes[0].label : `${nodes.length} items` };
+		return dragPayload ? dragPayload(nodes) : { type: 'truss/tree-nodes', items: nodes, label: nodes.length === 1 ? nodes[0].label : L.items(nodes.length) };
 	};
 	function pointerDown(e: PointerEvent, n: TreeNode) {
 		if (!draggable || n.disabled || (e.target as Element).closest('.acts, .tw, .ck')) return;
@@ -282,7 +325,7 @@
 				if (ev.clientY < r.top + 24) scroller.scrollTop -= 12;
 				else if (ev.clientY > r.bottom - 24) scroller.scrollTop += 12;
 			},
-			onend: (_, cancelled) => { endDrag(); if (cancelled) announce('Move cancelled'); }
+			onend: (_, cancelled) => { endDrag(); if (cancelled) announce(L.moveCancelled); }
 		});
 	}
 	function endDrag() {
@@ -317,14 +360,14 @@
 				if (source === me) { if (drag) drop(drag.ids, h.key, h.position as DropPosition); return; }
 				const t = rowOf(h.key).node;
 				ondropexternal?.(payload, t, h.position as DropPosition);
-				announce(`Moved ${payload.label} ${h.position === 'inside' ? 'into' : h.position} "${t.label}"`);
+				announce(L.moved(payload.label, h.position as DropPosition, t.label));
 			}
 		});
 	});
 
 	function pasteOn(n: TreeNode, pos: DropPosition) {
 		const ids = cut.filter((s) => rowOf(s));
-		if (!allowed(ids, n.id, pos)) { announce(`Cannot move ${nameOf(ids.map((s) => rowOf(s).node))} here`); return; }
+		if (!allowed(ids, n.id, pos)) { announce(L.cannotMove(nameOf(ids.map((s) => rowOf(s).node)))); return; }
 		clearCut();
 		cut = [];
 		drop(ids, n.id, pos);
@@ -334,10 +377,10 @@
 	function pasteExternal(n: TreeNode, pos: DropPosition) {
 		const c = peekCut();
 		if (!c || c.source === me || !ondropexternal) return;
-		if (!accepts(c.payload, c.source, n.id, pos)) { announce(`Cannot move ${c.payload.label} here`); return; }
+		if (!accepts(c.payload, c.source, n.id, pos)) { announce(L.cannotMove(c.payload.label)); return; }
 		clearCut();
 		ondropexternal(c.payload, n, pos);
-		announce(`Moved ${c.payload.label} ${pos === 'inside' ? 'into' : pos} "${n.label}"`);
+		announce(L.moved(c.payload.label, pos, n.label));
 	}
 
 	function onKey(e: KeyboardEvent, i: number) {
@@ -365,13 +408,13 @@
 			cut = sourcesFor(n.id);
 			const p = payloadFor(cut);
 			if (p) cutPayload(p, me, () => (cut = []));
-			announce(`${nameOf(cut.map((s) => rowOf(s).node))} cut. Move to a node and press Control V to move inside it.`);
+			announce(L.cut(nameOf(cut.map((s) => rowOf(s).node))));
 		}
 		else if (mod && e.key.toLowerCase() === 'v' && ((draggable && cut.length) || (ondropexternal && peekCut() && peekCut()?.source !== me))) {
 			const pos = e.altKey ? 'before' : e.shiftKey ? 'after' : 'inside';
 			if (cut.length) pasteOn(n, pos); else pasteExternal(n, pos);
 		}
-		else if (draggable && e.key === 'Escape' && cut.length) { clearCut(); cut = []; announce('Cut cancelled'); }
+		else if (draggable && e.key === 'Escape' && cut.length) { clearCut(); cut = []; announce(L.cutCancelled); }
 		else if (multiple && mod && !e.shiftKey && e.key.toLowerCase() === 'a') selectAll();
 		else if (e.key === 'ArrowDown') go(i + 1);
 		else if (e.key === 'ArrowUp') go(i - 1);
@@ -412,7 +455,7 @@
 		onscroll={(e) => { if (virtual) scrollTop = e.currentTarget.scrollTop; }}
 	>
 		<ul
-			class={['tree', cls]} aria-label={label} {...rest} role="tree" aria-multiselectable={multiple || checkable || undefined} bind:this={root}
+			class={['tree', cls]} aria-label={label ?? L.tree} {...rest} role="tree" aria-multiselectable={multiple || checkable || undefined} bind:this={root}
 			data-virtual={virtual || undefined} data-dragging={drag ? '' : undefined}
 		 {@attach cssvars(() => ({ 'padding-block-start': virtual ? `${start * rowH}px` : undefined }))}
 		 {@attach cssvars(() => ({ 'padding-block-end': virtual ? `${(rows.length - end) * rowH}px` : undefined }))}
@@ -442,7 +485,7 @@
 					{:else}<span class="tw"></span>{/if}
 					{#if checkable}
 						<span class="ck" onclick={(e) => e.stopPropagation()} role="presentation">
-							<Checkbox tabindex={-1} aria-label="Select {n.label}" disabled={n.disabled} checked={checkState(n) === 'all'} indeterminate={checkState(n) === 'some'} onchange={() => toggleCheck(n)} />
+							<Checkbox tabindex={-1} aria-label={L.select(n.label)} disabled={n.disabled} checked={checkState(n) === 'all'} indeterminate={checkState(n) === 'some'} onchange={() => toggleCheck(n)} />
 						</span>
 					{/if}
 					{#if n.icon}<Icon name={n.icon} />{:else if expandable(n) || kids(n)}<Icon name="folder" />{:else}<Icon name="file" />{/if}
@@ -463,7 +506,7 @@
 	<div class="ctxpt" bind:this={ctxAnchor} {@attach cssvars(() => ({ 'left': `${ctx?.x}px` }))} {@attach cssvars(() => ({ 'top': `${ctx?.y}px` }))} aria-hidden="true"></div>
 	{#if ctxAnchor}
 		<Popover open={true} fixed anchor={ctxAnchor} onclose={closeMenu}>
-			<Menu items={ctx.items} label="Node actions" autofocus onclose={() => closeMenu(true)} />
+			<Menu items={ctx.items} label={L.nodeActions} autofocus onclose={() => closeMenu(true)} />
 		</Popover>
 	{/if}
 {/if}

@@ -1,4 +1,17 @@
+<script module lang="ts">
+	export type SplitPaneLabels = {
+		/** Accessible name of the divider. */
+		resize: string;
+		/** Accessible name of the button that collapses a pane; `pane` is `first` or `second`. */
+		collapse: (pane: 'first' | 'second') => string;
+		/** Accessible name of the button that brings a collapsed pane back; `pane` is `first` or `second`. */
+		expand: (pane: 'first' | 'second') => string;
+	};
+	const DEFAULTS: SplitPaneLabels = { resize: 'Resize panes', collapse: (pane) => `Collapse ${pane} pane`, expand: (pane) => `Expand ${pane} pane` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import GeneratedStyle from './GeneratedStyle.svelte';
 	import SsrStyle from './SsrStyle.svelte';
 	import { cssvars } from '../cssvars.js';
@@ -21,10 +34,11 @@
 		persist,
 		collapsible,
 		collapsed = $bindable(false),
-		label = 'Resize panes',
+		label,
 		narrow,
 		breakpoint = narrowBreakpoint(),
 		narrowSize,
+		labels,
 		first,
 		second
 	}: {
@@ -51,7 +65,10 @@
 		collapsible?: 'first' | 'second';
 		/** Whether the collapsible pane is collapsed. The size is kept, so expanding restores it. */
 		collapsed?: boolean;
+		/** Accessible name of the divider (default “Resize panes”). Wins over `labels.resize`. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<SplitPaneLabels>;
 		/**
 		 * Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at least `12rem` high (a fill-height pane such as a DataTable keeps a usable height; `narrowSize` sets the first pane's height) and without the divider;
 		 * `'first'` or `'second'` shows only that pane, filling the SplitPane's height so a fill-height child such as a DataTable has room (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width.
@@ -65,6 +82,8 @@
 		first: Snippet;
 		second: Snippet;
 	} = $props();
+
+	const L = useLabels('SplitPane', DEFAULTS, () => labels);
 
 	// Nested inside another SplitPane: drop our own frame so panes don't double up borders/corners.
 	const nested = getContext<boolean>('tr-split') === true;
@@ -197,7 +216,7 @@
 	const vnow = $derived(shut ? (sizedShut ? 0 : vmax) : cur.n);
 	// the chevron points the way the collapsing pane moves (or, once collapsed, the way it comes back)
 	const arrow = $derived((collapsible !== 'second') !== shut ? (horiz ? 'chevron-left' : 'chevron-up') : horiz ? 'chevron-right' : 'chevron-down');
-	const toggleLabel = $derived(`${shut ? 'Expand' : 'Collapse'} ${collapsible === 'second' ? 'second' : 'first'} pane`);
+	const toggleLabel = $derived((shut ? L.expand : L.collapse)(collapsible === 'second' ? 'second' : 'first'));
 </script>
 
 <SsrStyle {uid} rules={{ '': { '--size': css } }} />
@@ -207,7 +226,7 @@
 	<div class="divider">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
-			class="bar" role="separator" tabindex="0" aria-label={label} aria-orientation={horiz ? 'vertical' : 'horizontal'}
+			class="bar" role="separator" tabindex="0" aria-label={label ?? L.resize} aria-orientation={horiz ? 'vertical' : 'horizontal'}
 			aria-valuenow={Math.round(vnow)} aria-valuemin={Math.round(vmin)} aria-valuemax={Math.round(vmax)}
 			onpointerdown={onDown}
 			ondblclick={reset} onkeydown={onKey}

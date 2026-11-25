@@ -250,16 +250,6 @@
 		"Copy code",
 		"Copy failed"
 	],
-	"src/lib/clipboard.ts": [
-		"Copied to the clipboard"
-	],
-	"src/lib/components/AvatarGroup.svelte": [
-		"{} more",
-		"{} people"
-	],
-	"src/lib/components/BottomSheet.svelte": [
-		"Resize sheet"
-	],
 	"src/lib/components/Calendar.svelte": [
 		"Next month",
 		"Next year",
@@ -267,20 +257,8 @@
 		"Previous year",
 		"Today"
 	],
-	"src/lib/components/Callout.svelte": [
-		"Dismiss"
-	],
 	"src/lib/components/CardInput.svelte": [
 		"Check the card number"
-	],
-	"src/lib/components/Carousel.svelte": [
-		"Choose a slide",
-		"Go to slide {}",
-		"Next slide",
-		"Previous slide",
-		"Start automatic slide show",
-		"Stop automatic slide show",
-		"{} of {}"
 	],
 	"src/lib/components/ColorPicker.svelte": [
 		"Enter a hex color like #1f5fbf",
@@ -298,19 +276,6 @@
 		"Not in the list",
 		"Press Enter to use this text",
 		"Type to search…"
-	],
-	"src/lib/components/CommandPalette.svelte": [
-		"Command mode.",
-		"Command palette",
-		"No matching commands",
-		"No results",
-		"Open command palette",
-		"Results",
-		"Type a command or search…",
-		"Type a command…"
-	],
-	"src/lib/components/ContextMenu.svelte": [
-		"Context menu"
 	],
 	"src/lib/components/Dashboard.svelte": [
 		"Add widget",
@@ -431,17 +396,6 @@
 		"Today",
 		"Yesterday"
 	],
-	"src/lib/components/DesktopOnly.svelte": [
-		"Copy link",
-		"Copy this link: {}",
-		"Link copied",
-		"Open this page on a computer or a larger tablet to use it.",
-		"Share",
-		"{} needs a larger screen"
-	],
-	"src/lib/components/Drawer.svelte": [
-		"Close drawer"
-	],
 	"src/lib/components/DurationInput.svelte": [
 		"Clear",
 		"Done",
@@ -493,9 +447,6 @@
 		"Reset {} to derived",
 		"{} is required"
 	],
-	"src/lib/components/Gallery.svelte": [
-		"Image {}"
-	],
 	"src/lib/components/GanttChart.svelte": [
 		"Depends on",
 		"Project plan",
@@ -517,10 +468,6 @@
 		"{} {} to {}, {} wide, {} tall.",
 		"{}, {} wide, {} tall."
 	],
-	"src/lib/components/HoverCard.svelte": [
-		"Could not load this preview.",
-		"Loading preview"
-	],
 	"src/lib/components/ImageCompare.svelte": [
 		"After",
 		"Before",
@@ -540,13 +487,6 @@
 		"crop box",
 		"{} by {} pixels, from {}, {}"
 	],
-	"src/lib/components/InfiniteScroll.svelte": [
-		"Could not load more items",
-		"Load more",
-		"More items loaded",
-		"No more items",
-		"Try again"
-	],
 	"src/lib/components/JsonControl.svelte": [
 		"Invalid JSON: {}"
 	],
@@ -562,21 +502,6 @@
 		"cards",
 		"{} cut. Move to a card or a column button and press Control V to move it there.",
 		"{} stays where it is"
-	],
-	"src/lib/components/Kbd.svelte": [
-		"then"
-	],
-	"src/lib/components/Lightbox.svelte": [
-		"Close viewer",
-		"Image viewer",
-		"Image {} of {}{}",
-		"Next image",
-		"Previous image",
-		"Zoom in",
-		"Zoom out"
-	],
-	"src/lib/components/Link.svelte": [
-		"(opens in new tab)"
 	],
 	"src/lib/components/MediaPlayer.svelte": [
 		"Captions",
@@ -618,14 +543,6 @@
 		"Code",
 		"{} character {} of {}"
 	],
-	"src/lib/components/ProgressBar.svelte": [
-		"Meter",
-		"Progress"
-	],
-	"src/lib/components/ProviderButton.svelte": [
-		"Sign in with Microsoft",
-		"Sign in with {}"
-	],
 	"src/lib/components/ReorderList.svelte": [
 		"Move {} down",
 		"Move {} up",
@@ -639,58 +556,9 @@
 		"Filter…",
 		"No matches"
 	],
-	"src/lib/components/Shell.svelte": [
-		"Resize {} panel"
-	],
-	"src/lib/components/ShortcutSheet.svelte": [
-		"Keyboard shortcuts",
-		"No shortcuts are registered.",
-		"Show keyboard shortcuts"
-	],
-	"src/lib/components/ShowMore.svelte": [
-		"Show less",
-		"Show more"
-	],
-	"src/lib/components/Sidebar.svelte": [
-		"Collapse",
-		"Collapse sidebar",
-		"Expand sidebar",
-		"Shortcut: {}"
-	],
-	"src/lib/components/SkipLink.svelte": [
-		"Skip to content"
-	],
 	"src/lib/components/Slider.svelte": [
 		"Enable {}",
 		"Value"
-	],
-	"src/lib/components/SplitButton.svelte": [
-		"More {} options"
-	],
-	"src/lib/components/SplitPane.svelte": [
-		"Resize panes",
-		"{} {} pane"
-	],
-	"src/lib/components/Stepper.svelte": [
-		"Progress",
-		"· optional"
-	],
-	"src/lib/components/TableOfContents.svelte": [
-		"On this page"
-	],
-	"src/lib/components/Tabs.svelte": [
-		", unsaved changes",
-		"All tabs",
-		"Close",
-		"Close others",
-		"Close to the right",
-		"Close {}",
-		"More tabs",
-		"Scroll tabs left",
-		"Scroll tabs right",
-		"{} (unsaved)",
-		"{} actions",
-		"{}, moved to position {} of {}"
 	],
 	"src/lib/components/TagInput.svelte": [
 		"Add a tag…",
@@ -725,21 +593,6 @@
 	"src/lib/components/Timeline.svelte": [
 		"Timeline"
 	],
-	"src/lib/components/Toaster.svelte": [
-		"Dismiss",
-		"Notifications"
-	],
-	"src/lib/components/Tour.svelte": [
-		"Back",
-		"Back to overview",
-		"Done",
-		"Next",
-		"Skip",
-		"Step titles",
-		"Step {}: {}",
-		"Steps",
-		"of"
-	],
 	"src/lib/components/TransferList.svelte": [
 		"Empty",
 		"Filter {}",
@@ -748,16 +601,6 @@
 		"Move selected to {}",
 		"No matches",
 		"{} moved to {}"
-	],
-	"src/lib/components/Tree.svelte": [
-		"Cannot move {} here",
-		"Cut cancelled",
-		"Move cancelled",
-		"Moved {} {} \"{}\"",
-		"Node actions",
-		"Select {}",
-		"{} cut. Move to a node and press Control V to move inside it.",
-		"{} items"
 	],
 	"src/lib/components/TreeSelect.svelte": [
 		"Clear",
@@ -814,9 +657,6 @@
 		"Must be {}",
 		"Must match exactly one allowed shape",
 		"Unexpected property"
-	],
-	"src/lib/toast.svelte.ts": [
-		"Undo"
 	],
 	"src/lib/wizard.ts": [
 		"{} is required"

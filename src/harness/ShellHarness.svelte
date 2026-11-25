@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Shell, Navbar, Sidebar, Button, Link } from '#lib';
+	import type { ComponentProps } from 'svelte';
 
 	let {
 		header = true,
@@ -21,8 +22,9 @@
 		bare = false,
 		links = 0,
 		persistPrefs = undefined,
-		touchTargets = false
-	}: {persistPrefs?: boolean | string; touchTargets?: boolean; bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
+		touchTargets = false,
+		labels = undefined
+	}: {labels?: ComponentProps<typeof Shell>['labels'];persistPrefs?: boolean | string; touchTargets?: boolean; bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
@@ -40,7 +42,7 @@
 
 <div style="{bare ? "display: contents;" : tall ? "position: fixed; inset: 0; z-index: 10; background: var(--tr-surface);" : "height: 520px; position: relative;"} overflow: hidden; contain: layout paint;">
 	<Shell
-		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} bind:density={dens} bind:asideHeight={ah} {persistPrefs} {touchTargets} {asideFlush} {asideNarrow} {storageKey}
+		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} bind:density={dens} bind:asideHeight={ah} {persistPrefs} {touchTargets} {asideFlush} {asideNarrow} {storageKey} {labels}
 		breakpoint={breakpoint ?? (narrow ? 99999 : 1)} {asideLabel}
 		header={header ? hdr : undefined} sidebar={sidebar ? sb : undefined} aside={aside ? asd : undefined} footer={footer ? ftr : undefined}
 	>

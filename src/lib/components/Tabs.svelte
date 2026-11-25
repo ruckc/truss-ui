@@ -1,4 +1,51 @@
+<script module lang="ts">
+	export type TabsLabels = {
+		/** Accessible name of the tab list. */
+		sections: string;
+		/** Accessible name of the menu button that holds the tabs that do not fit (`overflow="menu"`). */
+		moreTabs: string;
+		/** Accessible name of the menu button that lists every tab (`variant="document"`). */
+		allTabs: string;
+		/** Accessible name of the button that scrolls the tab strip left. */
+		scrollLeft: string;
+		/** Accessible name of the button that scrolls the tab strip right. */
+		scrollRight: string;
+		/** Screen-reader text after the label of a tab with unsaved changes. */
+		unsavedChanges: string;
+		/** Label of a tab with unsaved changes in the menu of all tabs. */
+		unsaved: (tab: string) => string;
+		/** Accessible name of a tab's context menu. */
+		actions: (tab: string) => string;
+		/** Context menu item: close this tab. */
+		close: string;
+		/** Context menu item: close the other tabs. */
+		closeOthers: string;
+		/** Context menu item: close the tabs to the right. */
+		closeRight: string;
+		/** Accessible name of a tab's close button. */
+		closeTab: (tab: string) => string;
+		/** Announcement after a tab was moved; `position` is 1-based. */
+		moved: (tab: string, position: number, total: number) => string;
+	};
+	const DEFAULTS: TabsLabels = {
+		sections: 'Sections',
+		moreTabs: 'More tabs',
+		allTabs: 'All tabs',
+		scrollLeft: 'Scroll tabs left',
+		scrollRight: 'Scroll tabs right',
+		unsavedChanges: ', unsaved changes',
+		unsaved: (tab) => `${tab} (unsaved)`,
+		actions: (tab) => `${tab} actions`,
+		close: 'Close',
+		closeOthers: 'Close others',
+		closeRight: 'Close to the right',
+		closeTab: (tab) => `Close ${tab}`,
+		moved: (tab, position, total) => `${tab}, moved to position ${position} of ${total}`
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import GeneratedStyle from './GeneratedStyle.svelte';
 	import SsrStyle from './SsrStyle.svelte';
 	import { cssvars } from '../cssvars.js';
@@ -33,7 +80,7 @@
 		fill = false,
 		controls,
 		tabId: tabIdOf,
-		label = 'Sections',
+		label,
 		variant = 'line',
 		onclose,
 		onreorder,
@@ -42,8 +89,9 @@
 		iconOnly = false,
 		collapseLabelBelow,
 		overflow = 'scroll',
-		moreLabel = 'More tabs',
+		moreLabel,
 		maxTabWidth,
+		labels,
 		onchange,
 		class: klass = '',
 		...rest
@@ -94,7 +142,10 @@
 		 */
 		overflow?: 'scroll' | 'menu';
 		/** `overflow="menu"`: accessible name of the menu button. */
+		/** Accessible name of the overflow menu button (default “More tabs”). Wins over `labels.moreTabs`. */
 		moreLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TabsLabels>;
 		/**
 		 * The widest a tab may grow, a number (px) or any CSS length. A longer label is cut with an ellipsis and its full text shows in a tooltip (only when it is actually cut);
 		 * the accessible name stays the full label. Default: 20rem (line, pill) and 15rem (document). Also settable with the `--tr-tab-max-width` custom property.
@@ -102,6 +153,7 @@
 		maxTabWidth?: number | string;
 	} = $props();
 
+	const L = useLabels('Tabs', DEFAULTS, () => labels);
 	const uid = $props.id();
 	const tabId = (id: string) => tabIdOf?.(id) ?? `${uid}-tab-${id}`;
 	const panelId = (id: string) => `${uid}-panel-${id}`;
@@ -257,7 +309,7 @@
 		const next = [...tabs];
 		next.splice(to, 0, ...next.splice(from, 1));
 		tabs = next;
-		announcement = `${next[to].label}, moved to position ${to + 1} of ${next.length}`;
+		announcement = L.moved(next[to].label, to + 1, next.length);
 		onreorder?.(next.map((t) => t.id));
 		if (refocus) tick().then(() => tabEl(id)?.focus());
 	}
@@ -309,13 +361,13 @@
 		const others = closable(tabs.filter((t) => t.id !== id));
 		const right = closable(tabs.slice(i + 1));
 		return [
-			{ label: 'Close', disabled: !tabs[i]?.closable, onselect: () => close(id) },
-			{ label: 'Close others', disabled: !others.length, onselect: () => closeAll(others) },
-			{ label: 'Close to the right', disabled: !right.length, onselect: () => closeAll(right) }
+			{ label: L.close, disabled: !tabs[i]?.closable, onselect: () => close(id) },
+			{ label: L.closeOthers, disabled: !others.length, onselect: () => closeAll(others) },
+			{ label: L.closeRight, disabled: !right.length, onselect: () => closeAll(right) }
 		];
 	};
 	const allTabs = $derived<MenuEntry[]>(
-		tabs.map((t) => ({ label: t.dirty ? `${t.label} (unsaved)` : t.label, icon: t.icon, disabled: t.disabled, href: t.href, onselect: t.href ? undefined : () => { pick(t.id); tick().then(() => tabEl(t.id)?.focus()); } }))
+		tabs.map((t) => ({ label: t.dirty ? L.unsaved(t.label) : t.label, icon: t.icon, disabled: t.disabled, href: t.href, onselect: t.href ? undefined : () => { pick(t.id); tick().then(() => tabEl(t.id)?.focus()); } }))
 	);
 </script>
 
@@ -327,7 +379,7 @@
 </svelte:head>
 
 {#snippet tabBody(t: Tab)}
-	{#if t.icon}<Icon name={t.icon} />{/if}<span class={['lbl', iconOnly && t.icon && 'tr-visually-hidden']}>{t.label}</span>{#if t.dirty}<span class="dot" aria-hidden="true"></span><span class="tr-visually-hidden">, unsaved changes</span>{/if}
+	{#if t.icon}<Icon name={t.icon} />{/if}<span class={['lbl', iconOnly && t.icon && 'tr-visually-hidden']}>{t.label}</span>{#if t.dirty}<span class="dot" aria-hidden="true"></span><span class="tr-visually-hidden">{L.unsavedChanges}</span>{/if}
 	{#if doc && tabExtra}<span class="extra" aria-hidden="true" inert>{@render tabExtra(t)}</span>{/if}
 	{@const extra = tabExtraLabel?.(t)}{#if extra}<span class="tr-visually-hidden">{`, ${extra}`}</span>{/if}
 {/snippet}
@@ -344,14 +396,14 @@
 	<div {...rest} data-sv={uid} {@attach cssvars(rootVars)} class={rootClass} data-variant="document" data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
 		<div class="strip">
 			{#if overflowing}
-				<button type="button" class="scroll" aria-label="Scroll tabs left" tabindex="-1" disabled={!canLeft} onclick={() => scrollBy(-1)}><Icon name="chevron-left" /></button>
+				<button type="button" class="scroll" aria-label={L.scrollLeft} tabindex="-1" disabled={!canLeft} onclick={() => scrollBy(-1)}><Icon name="chevron-left" /></button>
 			{/if}
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div
-				class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onDocKey} onscroll={measure}
+				class="list" role="tablist" aria-label={label ?? L.sections} bind:this={list} onkeydown={onDocKey} onscroll={measure}
 			>
 				{#each tabs as t, i (t.id)}
-					<ContextMenu items={menuFor(t.id)} label="{t.label} actions">
+					<ContextMenu items={menuFor(t.id)} label={L.actions(t.label)}>
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div
 							class="tab" role="presentation" data-id={t.id} data-active={t.id === current} data-dragging={drag?.id === t.id}
@@ -368,15 +420,15 @@
 								onclick={(e: MouseEvent) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) pick(t.id); }}
 							>{@render tabBody(t)}</svelte:element>
 							{#if t.closable}
-								<button type="button" class="close" tabindex="-1" aria-label={`Close ${t.label}`} onclick={() => close(t.id)}><Icon name="cross" /></button>
+								<button type="button" class="close" tabindex="-1" aria-label={L.closeTab(t.label)} onclick={() => close(t.id)}><Icon name="cross" /></button>
 							{/if}
 						</div>
 					</ContextMenu>
 				{/each}
 			</div>
 			{#if overflowing}
-				<button type="button" class="scroll" aria-label="Scroll tabs right" tabindex="-1" disabled={!canRight} onclick={() => scrollBy(1)}><Icon name="chevron-right" /></button>
-				<MenuButton label="All tabs" icon="chevron-down" iconOnly variant="minimal" size="sm" align="end" items={allTabs} />
+				<button type="button" class="scroll" aria-label={L.scrollRight} tabindex="-1" disabled={!canRight} onclick={() => scrollBy(1)}><Icon name="chevron-right" /></button>
+				<MenuButton label={L.allTabs} icon="chevron-down" iconOnly variant="minimal" size="sm" align="end" items={allTabs} />
 			{/if}
 		</div>
 		<div class="tr-visually-hidden" role="status" aria-live="polite">{announcement}</div>
@@ -386,7 +438,7 @@
 	<div {...rest} data-sv={uid} {@attach cssvars(rootVars)} class={rootClass} data-variant={variant} data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
 		{#snippet tabList()}
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
-			<div class="list" role="tablist" aria-label={label} bind:this={list} onkeydown={onKey}>
+			<div class="list" role="tablist" aria-label={label ?? L.sections} bind:this={list} onkeydown={onKey}>
 				{#each tabs as t (t.id)}
 					<button
 						type="button" role="tab" id={tabId(t.id)} data-id={t.id} disabled={t.disabled} data-icon={t.icon ? '' : undefined}
@@ -402,7 +454,7 @@
 		{#if menuMode}
 			<div class="bar" bind:this={bar}>
 				{@render tabList()}
-				<div class="more" bind:this={more} hidden><MenuButton label={moreLabel} iconOnly variant="minimal" size="sm" align="end" items={moreItems} /></div>
+				<div class="more" bind:this={more} hidden><MenuButton label={moreLabel ?? L.moreTabs} iconOnly variant="minimal" size="sm" align="end" items={moreItems} /></div>
 			</div>
 		{:else}
 			{@render tabList()}

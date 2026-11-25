@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { InfiniteScroll } from '#lib';
+	import type { ComponentProps } from 'svelte';
 	import { hs } from './state.svelte';
 
 	let {
@@ -12,8 +13,12 @@
 		inScroller = true,
 		rootMargin = '0px',
 		endLabel = undefined,
-		delay = 20
+		delay = 20,
+		labels = undefined,
+		loadLabel = undefined
 	}: {
+		loadLabel?: string;
+		labels?: ComponentProps<typeof InfiniteScroll>['labels'];
 		pageSize?: number;
 		max?: number;
 		button?: 'fallback' | 'always' | 'never';
@@ -53,5 +58,5 @@
 	<ul data-testid="items">
 		{#each Array.from({ length: n }, (_, i) => i) as i (i)}<li style="height: 30px">Item {i}</li>{/each}
 	</ul>
-	<InfiniteScroll bind:loading {hasMore} {onload} root={inScroller ? box : null} {button} {href} {rootMargin} {endLabel} />
+	<InfiniteScroll bind:loading {hasMore} {onload} root={inScroller ? box : null} {button} {href} {rootMargin} {endLabel} {labels} {loadLabel} />
 </div>

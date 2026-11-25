@@ -1,4 +1,13 @@
+<script module lang="ts">
+	export type SplitButtonLabels = {
+		/** Accessible name of the caret button that opens the menu, given the button's `label`. */
+		more: (label: string) => string;
+	};
+	const DEFAULTS: SplitButtonLabels = { more: (label) => `More ${label} options` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { tick } from 'svelte';
 	import Button from './Button.svelte';
 	import MenuItemBody from './MenuItemBody.svelte';
@@ -16,7 +25,8 @@
 		variant = 'outlined',
 		intent = 'primary',
 		size = 'md',
-		collapseLabelBelow
+		collapseLabelBelow,
+		labels
 	}: {
 		label: string;
 		icon?: IconSource;
@@ -27,7 +37,10 @@
 		size?: 'sm' | 'md' | 'lg';
 		/** Collapse the action to its icon below this viewport width in px (`true` = the app-wide narrow breakpoint, 640 by default). Needs `icon`; see Button. */
 		collapseLabelBelow?: number | true;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<SplitButtonLabels>;
 	} = $props();
+	const L = useLabels('SplitButton', DEFAULTS, () => labels);
 
 	let open = $state(false);
 	let root: HTMLDivElement;
@@ -71,7 +84,7 @@
 		rightIcon="caret-down"
 		class="tr-split-trigger"
 		data-trigger
-		aria-label="More {label} options"
+		aria-label={L.more(label)}
 		aria-haspopup="menu"
 		aria-expanded={open}
 		aria-controls="{uid}-menu"

@@ -137,6 +137,15 @@
 				"doc": ""
 			},
 			{
+				"name": "labels",
+				"type": "Partial<LinkLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "children",
 				"type": "Snippet",
 				"required": false,
@@ -146,6 +155,18 @@
 				"doc": "Content, as a Svelte snippet."
 			}
 		],
+		"labels": {
+			"type": "LinkLabels",
+			"component": "Link",
+			"keys": [
+				{
+					"key": "newTab",
+					"type": "string",
+					"default": "'(opens in new tab)'",
+					"doc": "Screen-reader hint added to a link that opens in a new tab. Keep the leading space out: it is added for you."
+				}
+			]
+		},
 		"source": "src/lib/components/Link.svelte"
 	},
 	{
@@ -1013,13 +1034,33 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Context menu'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "Accessible name of the menu (default “Context menu”). Wins over `labels.menu`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ContextMenuLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ContextMenuLabels",
+			"component": "ContextMenu",
+			"keys": [
+				{
+					"key": "menu",
+					"type": "string",
+					"default": "'Context menu'",
+					"doc": "Accessible name of the menu."
+				}
+			]
+		},
 		"source": "src/lib/components/ContextMenu.svelte"
 	},
 	{
@@ -1392,6 +1433,15 @@
 		],
 		"props": [
 			{
+				"name": "labels",
+				"type": "Partial<ProviderButtonLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "provider",
 				"type": "Provider | (string & {}) | ProviderSpec | Provider | (string & {}) | ProviderSpec",
 				"required": false,
@@ -1516,6 +1566,30 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "ProviderButtonLabels",
+			"component": "ProviderButton",
+			"keys": [
+				{
+					"key": "signin",
+					"type": "(provider: string, english: string) => string",
+					"default": "(_p, english) => english",
+					"doc": "Text for `text=\"signin\"`."
+				},
+				{
+					"key": "signup",
+					"type": "(provider: string, english: string) => string",
+					"default": "(_p, english) => english",
+					"doc": "Text for `text=\"signup\"`."
+				},
+				{
+					"key": "continue",
+					"type": "(provider: string, english: string) => string",
+					"default": "(_p, english) => english",
+					"doc": "Text for `text=\"continue\"`."
+				}
+			]
+		},
 		"source": "src/lib/components/ProviderButton.svelte"
 	},
 	{
@@ -1678,8 +1752,29 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Collapse the action to its icon below this viewport width in px (`true` = the app-wide narrow breakpoint, 640 by default). Needs `icon`; see Button."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<SplitButtonLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "SplitButtonLabels",
+			"component": "SplitButton",
+			"keys": [
+				{
+					"key": "more",
+					"type": "(label: string) => string",
+					"default": "(label) => `More ${label} options`",
+					"doc": "Accessible name of the caret button that opens the menu, given the button's `label`."
+				}
+			]
+		},
 		"source": "src/lib/components/SplitButton.svelte"
 	},
 	{
@@ -8751,21 +8846,19 @@
 				"name": "navLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Navigation'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the navigation drawer."
+				"doc": "Accessible name of the sidebar drawer (default “Navigation”). Wins over `labels.navigation`."
 			},
 			{
 				"name": "asideLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Details'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the aside panel."
+				"doc": "Name of the aside (default “Details”). Wins over `labels.details`."
 			},
 			{
 				"name": "asideNarrow",
@@ -8785,8 +8878,41 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "localStorage key under which `asideWidth` is saved (clamped to 240-720 px when restored on mount). Unavailable storage is ignored."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ShellLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ShellLabels",
+			"component": "Shell",
+			"keys": [
+				{
+					"key": "navigation",
+					"type": "string",
+					"default": "'Navigation'",
+					"doc": "Accessible name of the sidebar drawer (below the breakpoint)."
+				},
+				{
+					"key": "details",
+					"type": "string",
+					"default": "'Details'",
+					"doc": "Name of the aside: its landmark, its drawer or sheet title, and the base of the resize handle's name."
+				},
+				{
+					"key": "resize",
+					"type": "(name: string) => string",
+					"default": "(name) => `Resize ${name.toLowerCase()} panel`",
+					"doc": "Accessible name of the aside's resize handle, given the aside's name."
+				}
+			]
+		},
 		"source": "src/lib/components/Shell.svelte"
 	},
 	{
@@ -8821,21 +8947,28 @@
 				"name": "moreLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Show more'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Toggle text while clamped (default “Show more”). Wins over `labels.more`."
 			},
 			{
 				"name": "lessLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Show less'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Toggle text while expanded (default “Show less”). Wins over `labels.less`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ShowMoreLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "text",
@@ -8865,6 +8998,24 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "ShowMoreLabels",
+			"component": "ShowMore",
+			"keys": [
+				{
+					"key": "more",
+					"type": "string",
+					"default": "'Show more'",
+					"doc": "Toggle text while the text is clamped."
+				},
+				{
+					"key": "less",
+					"type": "string",
+					"default": "'Show less'",
+					"doc": "Toggle text while the text is expanded."
+				}
+			]
+		},
 		"source": "src/lib/components/ShowMore.svelte"
 	},
 	{
@@ -8907,11 +9058,10 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Primary'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "Accessible name of the navigation landmark (default “Primary”). Wins over `labels.primary`."
 			},
 			{
 				"name": "collapsible",
@@ -8922,8 +9072,59 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Show the collapse button at the bottom. `false` hides it (the `collapsed` state still applies, so a fixed icon rail is possible). Inside a Shell's narrow-layout drawer it is hidden automatically: the drawer is always expanded."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<SidebarLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "SidebarLabels",
+			"component": "Sidebar",
+			"keys": [
+				{
+					"key": "primary",
+					"type": "string",
+					"default": "'Primary'",
+					"doc": "Accessible name of the navigation landmark."
+				},
+				{
+					"key": "expand",
+					"type": "string",
+					"default": "'Expand sidebar'",
+					"doc": "Accessible name of the button that expands a collapsed sidebar."
+				},
+				{
+					"key": "collapseSidebar",
+					"type": "string",
+					"default": "'Collapse sidebar'",
+					"doc": "Accessible name of the button that collapses the sidebar."
+				},
+				{
+					"key": "collapse",
+					"type": "string",
+					"default": "'Collapse'",
+					"doc": "Visible text of the collapse button."
+				},
+				{
+					"key": "shortcut",
+					"type": "(keys: string) => string",
+					"default": "(keys) => `Shortcut: ${keys}`",
+					"doc": "Screen-reader description of an item's shortcut; `keys` is the spoken combination."
+				},
+				{
+					"key": "then",
+					"type": "string",
+					"default": "'then'",
+					"doc": "Word between the steps of a key sequence, in that spoken combination."
+				}
+			]
+		},
 		"source": "src/lib/components/Sidebar.svelte"
 	},
 	{
@@ -8963,8 +9164,29 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<SkipLinkLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "SkipLinkLabels",
+			"component": "SkipLink",
+			"keys": [
+				{
+					"key": "skip",
+					"type": "string",
+					"default": "'Skip to content'",
+					"doc": "Link text when no children are given."
+				}
+			]
+		},
 		"source": "src/lib/components/SkipLink.svelte"
 	},
 	{
@@ -9074,11 +9296,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Resize panes'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "Accessible name of the divider (default “Resize panes”). Wins over `labels.resize`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<SplitPaneLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "narrow",
@@ -9127,6 +9357,30 @@
 				"doc": "Content of the second pane, as a Svelte snippet."
 			}
 		],
+		"labels": {
+			"type": "SplitPaneLabels",
+			"component": "SplitPane",
+			"keys": [
+				{
+					"key": "resize",
+					"type": "string",
+					"default": "'Resize panes'",
+					"doc": "Accessible name of the divider."
+				},
+				{
+					"key": "collapse",
+					"type": "(pane: 'first' | 'second') => string",
+					"default": "(pane) => `Collapse ${pane} pane`",
+					"doc": "Accessible name of the button that collapses a pane; `pane` is `first` or `second`."
+				},
+				{
+					"key": "expand",
+					"type": "(pane: 'first' | 'second') => string",
+					"default": "(pane) => `Expand ${pane} pane`",
+					"doc": "Accessible name of the button that brings a collapsed pane back; `pane` is `first` or `second`."
+				}
+			]
+		},
 		"source": "src/lib/components/SplitPane.svelte"
 	},
 	{
@@ -9983,8 +10237,35 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Content for the active step, with navigation helpers."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<StepperLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "StepperLabels",
+			"component": "Stepper",
+			"keys": [
+				{
+					"key": "progress",
+					"type": "string",
+					"default": "'Progress'",
+					"doc": "Accessible name of the list of steps."
+				},
+				{
+					"key": "optional",
+					"type": "string",
+					"default": "'· optional'",
+					"doc": "Text after the label of an optional step."
+				}
+			]
+		},
 		"source": "src/lib/components/Stepper.svelte"
 	},
 	{
@@ -10036,11 +10317,10 @@
 				"name": "title",
 				"type": "string",
 				"required": false,
-				"default": "'On this page'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Heading of the list, and its accessible name."
+				"doc": "Heading of the list, and its accessible name (default “On this page”). Wins over `labels.title`."
 			},
 			{
 				"name": "offset",
@@ -10099,8 +10379,29 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TableOfContentsLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "TableOfContentsLabels",
+			"component": "TableOfContents",
+			"keys": [
+				{
+					"key": "title",
+					"type": "string",
+					"default": "'On this page'",
+					"doc": "Heading of the list and its accessible name."
+				}
+			]
+		},
 		"source": "src/lib/components/TableOfContents.svelte"
 	},
 	{
@@ -10189,7 +10490,6 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Sections'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -10274,11 +10574,19 @@
 				"name": "moreLabel",
 				"type": "string",
 				"required": false,
-				"default": "'More tabs'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`overflow=\"menu\"`: accessible name of the menu button."
+				"doc": "`overflow=\"menu\"`: accessible name of the menu button. Accessible name of the overflow menu button (default “More tabs”). Wins over `labels.moreTabs`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TabsLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "maxTabWidth",
@@ -10290,6 +10598,90 @@
 				"doc": "The widest a tab may grow, a number (px) or any CSS length. A longer label is cut with an ellipsis and its full text shows in a tooltip (only when it is actually cut); the accessible name stays the full label. Default: 20rem (line, pill) and 15rem (document). Also settable with the `--tr-tab-max-width` custom property."
 			}
 		],
+		"labels": {
+			"type": "TabsLabels",
+			"component": "Tabs",
+			"keys": [
+				{
+					"key": "sections",
+					"type": "string",
+					"default": "'Sections'",
+					"doc": "Accessible name of the tab list."
+				},
+				{
+					"key": "moreTabs",
+					"type": "string",
+					"default": "'More tabs'",
+					"doc": "Accessible name of the menu button that holds the tabs that do not fit (`overflow=\"menu\"`)."
+				},
+				{
+					"key": "allTabs",
+					"type": "string",
+					"default": "'All tabs'",
+					"doc": "Accessible name of the menu button that lists every tab (`variant=\"document\"`)."
+				},
+				{
+					"key": "scrollLeft",
+					"type": "string",
+					"default": "'Scroll tabs left'",
+					"doc": "Accessible name of the button that scrolls the tab strip left."
+				},
+				{
+					"key": "scrollRight",
+					"type": "string",
+					"default": "'Scroll tabs right'",
+					"doc": "Accessible name of the button that scrolls the tab strip right."
+				},
+				{
+					"key": "unsavedChanges",
+					"type": "string",
+					"default": "', unsaved changes'",
+					"doc": "Screen-reader text after the label of a tab with unsaved changes."
+				},
+				{
+					"key": "unsaved",
+					"type": "(tab: string) => string",
+					"default": "(tab) => `${tab} (unsaved)`",
+					"doc": "Label of a tab with unsaved changes in the menu of all tabs."
+				},
+				{
+					"key": "actions",
+					"type": "(tab: string) => string",
+					"default": "(tab) => `${tab} actions`",
+					"doc": "Accessible name of a tab's context menu."
+				},
+				{
+					"key": "close",
+					"type": "string",
+					"default": "'Close'",
+					"doc": "Context menu item: close this tab."
+				},
+				{
+					"key": "closeOthers",
+					"type": "string",
+					"default": "'Close others'",
+					"doc": "Context menu item: close the other tabs."
+				},
+				{
+					"key": "closeRight",
+					"type": "string",
+					"default": "'Close to the right'",
+					"doc": "Context menu item: close the tabs to the right."
+				},
+				{
+					"key": "closeTab",
+					"type": "(tab: string) => string",
+					"default": "(tab) => `Close ${tab}`",
+					"doc": "Accessible name of a tab's close button."
+				},
+				{
+					"key": "moved",
+					"type": "(tab: string, position: number, total: number) => string",
+					"default": "(tab, position, total) => `${tab}, moved to position ${position} of ${total}`",
+					"doc": "Announcement after a tab was moved; `position` is 1-based."
+				}
+			]
+		},
 		"source": "src/lib/components/Tabs.svelte"
 	},
 	{
@@ -10381,11 +10773,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Tree'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "Accessible name of the tree (default “Tree”). Wins over `labels.tree`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TreeLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "onselect",
@@ -10517,6 +10917,72 @@
 				"doc": "A payload from another component was dropped on `target` (or pasted with Ctrl+V). Setting this makes the tree a drop target; update your data here."
 			}
 		],
+		"labels": {
+			"type": "TreeLabels",
+			"component": "Tree",
+			"keys": [
+				{
+					"key": "tree",
+					"type": "string",
+					"default": "'Tree'",
+					"doc": "Accessible name of the tree (when no `label` is given)."
+				},
+				{
+					"key": "select",
+					"type": "(node: string) => string",
+					"default": "(node) => `Select ${node}`",
+					"doc": "Accessible name of a node's checkbox (`checkable`)."
+				},
+				{
+					"key": "nodeActions",
+					"type": "string",
+					"default": "'Node actions'",
+					"doc": "Accessible name of the context menu of a node (`nodeMenu`)."
+				},
+				{
+					"key": "items",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} items`",
+					"doc": "Names several nodes in an announcement or a drag payload."
+				},
+				{
+					"key": "named",
+					"type": "(node: string) => string",
+					"default": "(node) => `\"${node}\"`",
+					"doc": "Names one node in an announcement (adds quotes by default)."
+				},
+				{
+					"key": "moved",
+					"type": "(what: string, where: 'before' | 'after' | 'inside', target: string) => string",
+					"default": "(what, where, target) => `Moved ${what} ${where === 'inside' ? 'into' : where} \"${target}\"`",
+					"doc": "Announcement after a move; `what` names what moved (`named` or `items`), `where` is `before`, `after` or `inside` the target."
+				},
+				{
+					"key": "cannotMove",
+					"type": "(what: string) => string",
+					"default": "(what) => `Cannot move ${what} here`",
+					"doc": "Announcement when a move is not allowed."
+				},
+				{
+					"key": "moveCancelled",
+					"type": "string",
+					"default": "'Move cancelled'",
+					"doc": "Announcement when a drag was cancelled."
+				},
+				{
+					"key": "cut",
+					"type": "(what: string) => string",
+					"default": "(what) => `${what} cut. Move to a node and press Control V to move inside it.`",
+					"doc": "Announcement after Ctrl+X on nodes."
+				},
+				{
+					"key": "cutCancelled",
+					"type": "string",
+					"default": "'Cut cancelled'",
+					"doc": "Announcement when Escape cancelled a cut."
+				}
+			]
+		},
 		"source": "src/lib/components/Tree.svelte"
 	},
 	{
@@ -10812,21 +11278,28 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Sheet'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the sheet region."
+				"doc": "Accessible name of the sheet region (default “Sheet”). Wins over `labels.sheet`."
 			},
 			{
 				"name": "handleLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Resize sheet'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the drag handle button."
+				"doc": "Accessible name of the drag handle button (default “Resize sheet”). Wins over `labels.resize`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<BottomSheetLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "class",
@@ -10847,6 +11320,24 @@
 				"doc": "Content, as a Svelte snippet."
 			}
 		],
+		"labels": {
+			"type": "BottomSheetLabels",
+			"component": "BottomSheet",
+			"keys": [
+				{
+					"key": "sheet",
+					"type": "string",
+					"default": "'Sheet'",
+					"doc": "Accessible name of the sheet (a landmark)."
+				},
+				{
+					"key": "resize",
+					"type": "string",
+					"default": "'Resize sheet'",
+					"doc": "Accessible name of the drag handle button."
+				}
+			]
+		},
 		"source": "src/lib/components/BottomSheet.svelte"
 	},
 	{
@@ -10891,21 +11382,19 @@
 				"name": "placeholder",
 				"type": "string",
 				"required": false,
-				"default": "'Type a command or search…'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Hint shown while the field is empty."
+				"doc": "Placeholder of the search box (default “Type a command or search…”). Wins over `labels.placeholder`."
 			},
 			{
 				"name": "title",
 				"type": "string",
 				"required": false,
-				"default": "'Command palette'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the dialog."
+				"doc": "Accessible name of the dialog (default “Command palette”). Wins over `labels.title`."
 			},
 			{
 				"name": "recents",
@@ -10961,13 +11450,117 @@
 				"name": "commandPlaceholder",
 				"type": "string",
 				"required": false,
-				"default": "'Type a command…'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Placeholder while in command mode."
+				"doc": "Placeholder while in command mode (default “Type a command…”). Wins over `labels.commandPlaceholder`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<CommandPaletteLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "CommandPaletteLabels",
+			"component": "CommandPalette",
+			"keys": [
+				{
+					"key": "title",
+					"type": "string",
+					"default": "'Command palette'",
+					"doc": "Accessible name of the dialog and of the search box."
+				},
+				{
+					"key": "placeholder",
+					"type": "string",
+					"default": "'Type a command or search…'",
+					"doc": "Placeholder of the search box."
+				},
+				{
+					"key": "commandPlaceholder",
+					"type": "string",
+					"default": "'Type a command…'",
+					"doc": "Placeholder of the search box in command mode."
+				},
+				{
+					"key": "results",
+					"type": "string",
+					"default": "'Results'",
+					"doc": "Accessible name of the list of results."
+				},
+				{
+					"key": "noMatching",
+					"type": "string",
+					"default": "'No matching commands'",
+					"doc": "Shown when nothing matches."
+				},
+				{
+					"key": "commands",
+					"type": "string",
+					"default": "'Commands'",
+					"doc": "Group of the registered commands that set no group of their own."
+				},
+				{
+					"key": "recent",
+					"type": "string",
+					"default": "'Recent'",
+					"doc": "Group of the recently run commands."
+				},
+				{
+					"key": "general",
+					"type": "string",
+					"default": "'General'",
+					"doc": "Group of the palette's own entry in the shortcut sheet."
+				},
+				{
+					"key": "openPalette",
+					"type": "string",
+					"default": "'Open command palette'",
+					"doc": "Description of the palette's shortcut in the shortcut sheet."
+				},
+				{
+					"key": "commandMode",
+					"type": "string",
+					"default": "'Command mode.'",
+					"doc": "Screen-reader status while in command mode (followed by the result status)."
+				},
+				{
+					"key": "searching",
+					"type": "string",
+					"default": "'Searching…'",
+					"doc": "Screen-reader status while the providers search."
+				},
+				{
+					"key": "resultCount",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} result${n === 1 ? '' : 's'}`",
+					"doc": "Screen-reader status with `n` results."
+				},
+				{
+					"key": "noResults",
+					"type": "string",
+					"default": "'No results'",
+					"doc": "Screen-reader status without results."
+				},
+				{
+					"key": "shortcut",
+					"type": "(keys: string) => string",
+					"default": "(keys) => `, shortcut ${keys}`",
+					"doc": "Screen-reader text of a shortcut that is not shown; `keys` is the spoken combination, e.g. `Ctrl+K`."
+				},
+				{
+					"key": "then",
+					"type": "string",
+					"default": "'then'",
+					"doc": "Word between the steps of a key sequence, in that spoken combination."
+				}
+			]
+		},
 		"source": "src/lib/components/CommandPalette.svelte"
 	},
 	{
@@ -11411,6 +12004,15 @@
 				"doc": "Footer content, as a Svelte snippet."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<DrawerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "onclose",
 				"type": "() => void",
 				"required": false,
@@ -11429,6 +12031,18 @@
 				"doc": "Docked only: called with the panel's size in px whenever it changes (also while it animates open or closed), e.g. to call `map.updateSize()`."
 			}
 		],
+		"labels": {
+			"type": "DrawerLabels",
+			"component": "Drawer",
+			"keys": [
+				{
+					"key": "close",
+					"type": "string",
+					"default": "'Close drawer'",
+					"doc": "Accessible name of the close button."
+				}
+			]
+		},
 		"source": "src/lib/components/Drawer.svelte"
 	},
 	{
@@ -11816,8 +12430,35 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Keys that open the card while the trigger is focused. A key that opens the card does not also activate the trigger."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<HoverCardLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "HoverCardLabels",
+			"component": "HoverCard",
+			"keys": [
+				{
+					"key": "loadFailed",
+					"type": "string",
+					"default": "'Could not load this preview.'",
+					"doc": "Message shown in the card when `load` fails and no `error` snippet is given."
+				},
+				{
+					"key": "loading",
+					"type": "string",
+					"default": "'Loading preview'",
+					"doc": "Accessible name of the placeholder shown while `load` runs and no `loading` snippet is given."
+				}
+			]
+		},
 		"source": "src/lib/components/HoverCard.svelte"
 	},
 	{
@@ -11846,8 +12487,35 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<KbdLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "KbdLabels",
+			"component": "Kbd",
+			"keys": [
+				{
+					"key": "then",
+					"type": "string",
+					"default": "'then'",
+					"doc": "Word between the steps of a key sequence (`g h`)."
+				},
+				{
+					"key": "key",
+					"type": "(name: string) => string",
+					"default": "(name) => name",
+					"doc": "Display text of one key: `Ctrl`, `Shift`, `Alt`, `Esc`, `Space`, `Del`, `Tab`, or a symbol or letter. Return the name unchanged to keep it."
+				}
+			]
+		},
 		"source": "src/lib/components/Kbd.svelte"
 	},
 	{
@@ -12143,13 +12811,51 @@
 				"name": "title",
 				"type": "string",
 				"required": false,
-				"default": "'Keyboard shortcuts'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Heading text."
+				"doc": "Title of the dialog (default “Keyboard shortcuts”). Wins over `labels.title`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ShortcutSheetLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ShortcutSheetLabels",
+			"component": "ShortcutSheet",
+			"keys": [
+				{
+					"key": "title",
+					"type": "string",
+					"default": "'Keyboard shortcuts'",
+					"doc": "Title of the dialog."
+				},
+				{
+					"key": "none",
+					"type": "string",
+					"default": "'No shortcuts are registered.'",
+					"doc": "Shown when no shortcut is registered."
+				},
+				{
+					"key": "show",
+					"type": "string",
+					"default": "'Show keyboard shortcuts'",
+					"doc": "Description of the sheet's own shortcut."
+				},
+				{
+					"key": "general",
+					"type": "string",
+					"default": "'General'",
+					"doc": "Heading of the group of the shortcuts that name none (and of the sheet's own)."
+				}
+			]
+		},
 		"source": "src/lib/components/ShortcutSheet.svelte"
 	},
 	{
@@ -12280,11 +12986,10 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Tour'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the overview card."
+				"doc": "Accessible name of the overview card (default “Tour”). Wins over `labels.tour`."
 			},
 			{
 				"name": "padding",
@@ -12377,11 +13082,19 @@
 				"name": "overviewLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Back to overview'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Label of the \"Back to overview\" action."
+				"doc": "Label of the \"Back to overview\" action. Wins over `labels.backToOverview`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TourLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "header",
@@ -12438,6 +13151,72 @@
 				"doc": "The tour was skipped (Skip button or Escape)."
 			}
 		],
+		"labels": {
+			"type": "TourLabels",
+			"component": "Tour",
+			"keys": [
+				{
+					"key": "tour",
+					"type": "string",
+					"default": "'Tour'",
+					"doc": "Accessible name of the overview card."
+				},
+				{
+					"key": "backToOverview",
+					"type": "string",
+					"default": "'Back to overview'",
+					"doc": "Text of the action that returns to the overview."
+				},
+				{
+					"key": "skip",
+					"type": "string",
+					"default": "'Skip'",
+					"doc": "Text of the skip button."
+				},
+				{
+					"key": "back",
+					"type": "string",
+					"default": "'Back'",
+					"doc": "Text of the back button."
+				},
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next'",
+					"doc": "Text of the next button."
+				},
+				{
+					"key": "done",
+					"type": "string",
+					"default": "'Done'",
+					"doc": "Text of the button that ends the tour (last step, and the overview card)."
+				},
+				{
+					"key": "steps",
+					"type": "string",
+					"default": "'Steps'",
+					"doc": "Accessible name of the group of step dots or segments."
+				},
+				{
+					"key": "stepTitles",
+					"type": "string",
+					"default": "'Step titles'",
+					"doc": "Accessible name of the list of step titles."
+				},
+				{
+					"key": "step",
+					"type": "(n: number, title: string) => string",
+					"default": "(n, title) => `Step ${n}: ${title}`",
+					"doc": "Accessible name of the dot of a step; `n` is 1-based."
+				},
+				{
+					"key": "count",
+					"type": "(n: number, total: number) => string",
+					"default": "(n, total) => `${n} of ${total}`",
+					"doc": "Position of the current step, e.g. “2 of 5”."
+				}
+			]
+		},
 		"source": "src/lib/components/Tour.svelte"
 	},
 	{
@@ -12524,8 +13303,35 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<AvatarGroupLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "AvatarGroupLabels",
+			"component": "AvatarGroup",
+			"keys": [
+				{
+					"key": "people",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} people`",
+					"doc": "Accessible name of the group: how many people it holds."
+				},
+				{
+					"key": "more",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} more`",
+					"doc": "Accessible name of the “+N” overflow chip."
+				}
+			]
+		},
 		"source": "src/lib/components/AvatarGroup.svelte"
 	},
 	{
@@ -12712,51 +13518,55 @@
 				"name": "prevLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Previous slide'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Accessible name of the previous button (default “Previous slide”). Wins over `labels.previous`."
 			},
 			{
 				"name": "nextLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Next slide'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Accessible name of the next button (default “Next slide”). Wins over `labels.next`."
 			},
 			{
 				"name": "pauseLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Stop automatic slide show'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Accessible name of the stop button (default “Stop automatic slide show”). Wins over `labels.pause`."
 			},
 			{
 				"name": "playLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Start automatic slide show'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Accessible name of the start button (default “Start automatic slide show”). Wins over `labels.play`."
 			},
 			{
 				"name": "slideLabel",
 				"type": "(i: number, n: number) => string",
 				"required": false,
-				"default": "(i: number, n: number) => `${i + 1} of ${n}`",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The accessible name of slide `i` of `n` (0-based)."
+				"doc": "The accessible name of slide `i` of `n` (0-based). Wins over `labels.slide`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<CarouselLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "onchange",
@@ -12778,6 +13588,54 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "CarouselLabels",
+			"component": "Carousel",
+			"keys": [
+				{
+					"key": "previous",
+					"type": "string",
+					"default": "'Previous slide'",
+					"doc": "Accessible name of the previous button."
+				},
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next slide'",
+					"doc": "Accessible name of the next button."
+				},
+				{
+					"key": "pause",
+					"type": "string",
+					"default": "'Stop automatic slide show'",
+					"doc": "Accessible name of the button that stops the automatic slide show."
+				},
+				{
+					"key": "play",
+					"type": "string",
+					"default": "'Start automatic slide show'",
+					"doc": "Accessible name of the button that starts the automatic slide show."
+				},
+				{
+					"key": "slide",
+					"type": "(i: number, n: number) => string",
+					"default": "(i, n) => `${i + 1} of ${n}`",
+					"doc": "Accessible name of slide `i` of `n` (0-based `i`)."
+				},
+				{
+					"key": "choose",
+					"type": "string",
+					"default": "'Choose a slide'",
+					"doc": "Accessible name of the group of dots."
+				},
+				{
+					"key": "goTo",
+					"type": "(n: number) => string",
+					"default": "(n) => `Go to slide ${n}`",
+					"doc": "Accessible name of the dot of the slide number `n` (1-based)."
+				}
+			]
+		},
 		"source": "src/lib/components/Carousel.svelte"
 	},
 	{
@@ -13497,6 +14355,24 @@
 				"doc": "The picture the viewer shows or last showed. Bindable."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<GalleryLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "lightboxLabels",
+				"type": "Partial<LightboxLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts of the viewer that opens from the gallery (see `Lightbox`)."
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -13506,6 +14382,24 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "GalleryLabels",
+			"component": "Gallery",
+			"keys": [
+				{
+					"key": "image",
+					"type": "(n: number) => string",
+					"default": "(n) => `Image ${n}`",
+					"doc": "Accessible name of a thumbnail that has neither `alt` nor `caption`; `n` is 1-based."
+				},
+				{
+					"key": "viewer",
+					"type": "(label: string) => string",
+					"default": "(label) => `${label}, image viewer`",
+					"doc": "Accessible name of the viewer that opens from the gallery; `label` is the gallery's own `label`."
+				}
+			]
+		},
 		"source": "src/lib/components/Gallery.svelte"
 	},
 	{
@@ -14157,61 +15051,64 @@
 				"name": "loadLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Load more'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Text of the load button (default “Load more”). Wins over `labels.load`."
 			},
 			{
 				"name": "loadingLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Loading…'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Shown and announced while loading (default “Loading…”). Wins over `labels.loading`."
 			},
 			{
 				"name": "loadedLabel",
 				"type": "string",
 				"required": false,
-				"default": "'More items loaded'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Announced when a page arrived and more can follow."
+				"doc": "Announced when a page arrived and more can follow. Wins over `labels.loaded`."
 			},
 			{
 				"name": "errorLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Could not load more items'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Announced when `onload` threw."
+				"doc": "Announced when `onload` threw. Wins over `labels.error`."
 			},
 			{
 				"name": "retryLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Try again'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The button's label after an error."
+				"doc": "The button's label after an error. Wins over `labels.retry`."
 			},
 			{
 				"name": "endLabel",
 				"type": "string",
 				"required": false,
-				"default": "'No more items'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Shown and announced when `hasMore` is false. An empty string shows and announces nothing."
+				"doc": "Shown and announced when `hasMore` is false. An empty string shows and announces nothing. Wins over `labels.end`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<InfiniteScrollLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "class",
@@ -14224,6 +15121,48 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "InfiniteScrollLabels",
+			"component": "InfiniteScroll",
+			"keys": [
+				{
+					"key": "load",
+					"type": "string",
+					"default": "'Load more'",
+					"doc": "Text of the button that loads the next page."
+				},
+				{
+					"key": "loading",
+					"type": "string",
+					"default": "'Loading…'",
+					"doc": "Shown and announced while a page loads."
+				},
+				{
+					"key": "loaded",
+					"type": "string",
+					"default": "'More items loaded'",
+					"doc": "Announced when a page arrived and more can follow."
+				},
+				{
+					"key": "error",
+					"type": "string",
+					"default": "'Could not load more items'",
+					"doc": "Announced when `onload` threw."
+				},
+				{
+					"key": "retry",
+					"type": "string",
+					"default": "'Try again'",
+					"doc": "Text of the button after an error."
+				},
+				{
+					"key": "end",
+					"type": "string",
+					"default": "'No more items'",
+					"doc": "Shown and announced when `hasMore` is false. An empty string shows and announces nothing."
+				}
+			]
+		},
 		"source": "src/lib/components/InfiniteScroll.svelte"
 	},
 	{
@@ -14596,41 +15535,46 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Image viewer'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the dialog."
+				"doc": "Accessible name of the dialog (default “Image viewer”). Wins over `labels.viewer`."
 			},
 			{
 				"name": "prevLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Previous image'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Accessible name of the previous button (default “Previous image”). Wins over `labels.previous`."
 			},
 			{
 				"name": "nextLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Next image'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Accessible name of the next button (default “Next image”). Wins over `labels.next`."
 			},
 			{
 				"name": "closeLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Close viewer'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Accessible name of the close button (default “Close viewer”). Wins over `labels.close`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<LightboxLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "onclose",
@@ -14661,6 +15605,54 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "LightboxLabels",
+			"component": "Lightbox",
+			"keys": [
+				{
+					"key": "viewer",
+					"type": "string",
+					"default": "'Image viewer'",
+					"doc": "Accessible name of the dialog."
+				},
+				{
+					"key": "previous",
+					"type": "string",
+					"default": "'Previous image'",
+					"doc": "Accessible name of the previous button."
+				},
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next image'",
+					"doc": "Accessible name of the next button."
+				},
+				{
+					"key": "close",
+					"type": "string",
+					"default": "'Close viewer'",
+					"doc": "Accessible name of the close button."
+				},
+				{
+					"key": "zoomOut",
+					"type": "string",
+					"default": "'Zoom out'",
+					"doc": "Accessible name of the zoom-out button."
+				},
+				{
+					"key": "zoomIn",
+					"type": "string",
+					"default": "'Zoom in'",
+					"doc": "Accessible name of the zoom-in button."
+				},
+				{
+					"key": "status",
+					"type": "(n: number, total: number, caption?: string) => string",
+					"default": "(n, total, caption) => `Image ${n} of ${total}${caption ? `: ${caption}` : ''}`",
+					"doc": "Screen-reader announcement of the picture shown: its 1-based position, the total and its caption (if any)."
+				}
+			]
+		},
 		"source": "src/lib/components/Lightbox.svelte"
 	},
 	{
@@ -15640,8 +16632,29 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Action buttons, as a Svelte snippet."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<CalloutLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "CalloutLabels",
+			"component": "Callout",
+			"keys": [
+				{
+					"key": "dismiss",
+					"type": "string",
+					"default": "'Dismiss'",
+					"doc": "Accessible name of the dismiss button (shown with `onclose`)."
+				}
+			]
+		},
 		"source": "src/lib/components/Callout.svelte"
 	},
 	{
@@ -15658,7 +16671,6 @@
 				"name": "what",
 				"type": "string",
 				"required": false,
-				"default": "'This'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -15686,7 +16698,6 @@
 				"name": "description",
 				"type": "string",
 				"required": false,
-				"default": "'Open this page on a computer or a larger tablet to use it.'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -15727,8 +16738,65 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Attributes for the Share button."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DesktopOnlyLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DesktopOnlyLabels",
+			"component": "DesktopOnly",
+			"keys": [
+				{
+					"key": "what",
+					"type": "string",
+					"default": "'This'",
+					"doc": "The subject of the heading when no `what` is given."
+				},
+				{
+					"key": "heading",
+					"type": "(what: string) => string",
+					"default": "(what) => `${what} needs a larger screen`",
+					"doc": "Heading, given what needs the larger screen (the `what` prop, or `labels.what`)."
+				},
+				{
+					"key": "description",
+					"type": "string",
+					"default": "'Open this page on a computer or a larger tablet to use it.'",
+					"doc": "The sentence under the heading."
+				},
+				{
+					"key": "copyLink",
+					"type": "string",
+					"default": "'Copy link'",
+					"doc": "Text of the button that copies the page address."
+				},
+				{
+					"key": "share",
+					"type": "string",
+					"default": "'Share'",
+					"doc": "Text of the button that opens the system share sheet."
+				},
+				{
+					"key": "copied",
+					"type": "string",
+					"default": "'Link copied'",
+					"doc": "Toast after the address was copied."
+				},
+				{
+					"key": "copyFailed",
+					"type": "(url: string) => string",
+					"default": "(url) => `Copy this link: ${url}`",
+					"doc": "Toast when copying failed, giving the address to copy by hand."
+				}
+			]
+		},
 		"source": "src/lib/components/DesktopOnly.svelte"
 	},
 	{
@@ -15891,8 +16959,35 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Human-readable value for assistive tech (`aria-valuetext`), e.g. \"12,000 of 200,000 tokens\"."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ProgressBarLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ProgressBarLabels",
+			"component": "ProgressBar",
+			"keys": [
+				{
+					"key": "meter",
+					"type": "string",
+					"default": "'Meter'",
+					"doc": "Accessible name of a `role=\"meter\"` bar without a `label`."
+				},
+				{
+					"key": "progress",
+					"type": "string",
+					"default": "'Progress'",
+					"doc": "Accessible name of a progress bar without a `label`."
+				}
+			]
+		},
 		"source": "src/lib/components/ProgressBar.svelte"
 	},
 	{
@@ -16029,7 +17124,41 @@
 		"summary": "Renders the toast queue. Mount once; call toasts.success()/warning()/danger() anywhere. Extra attributes go to the region element.",
 		"notes": "Any attribute (`data-testid`, `id`, ...) is forwarded to the region root.",
 		"extends": [],
-		"props": [],
+		"props": [
+			{
+				"name": "labels",
+				"type": "Partial<ToasterLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			}
+		],
+		"labels": {
+			"type": "ToasterLabels",
+			"component": "Toaster",
+			"keys": [
+				{
+					"key": "notifications",
+					"type": "string",
+					"default": "'Notifications'",
+					"doc": "Accessible name of the region that holds the toasts."
+				},
+				{
+					"key": "dismiss",
+					"type": "string",
+					"default": "'Dismiss'",
+					"doc": "Accessible name of a toast's dismiss button."
+				},
+				{
+					"key": "undo",
+					"type": "string",
+					"default": "TOAST_DEFAULTS.undo",
+					"doc": "Text of the action `toasts.undoable` adds. Read from `configureLabels` only: the helper that creates the toast has no component context."
+				}
+			]
+		},
 		"source": "src/lib/components/Toaster.svelte"
 	},
 	{

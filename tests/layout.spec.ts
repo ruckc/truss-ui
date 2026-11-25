@@ -12,7 +12,7 @@ if (wanted('Tabs'))
 				await h.mount('Tabs', c);
 				const tabs = h.stage.getByRole('tab');
 				await expect(tabs).toHaveCount(c.count as number);
-				await expect(h.stage.getByRole('tablist', { name: 'Sections' })).toHaveCount(1);
+				await expect(h.stage.getByRole('tablist', { name: c.labels ? FR.Tabs.sections : 'Sections' })).toHaveCount(1);
 				await expect(h.stage.locator('.tabs')).toHaveAttribute('data-variant', c.variant as string);
 				if (c.icons) await expect(tabs.first().locator('svg')).toHaveCount(1);
 				// default selection: given value, else the first enabled tab
@@ -309,7 +309,7 @@ if (wanted('Drawer'))
 				if (c.position === 'right') { expect(Math.round(b.x + b.width)).toBe(vp.width); expect(Math.round(b.width)).toBe({ sm: 320, md: 420, lg: 640 }[c.size as 'sm']); }
 				if (c.position === 'left') { expect(Math.round(b.x)).toBe(0); expect(Math.round(b.width)).toBe({ sm: 320, md: 420, lg: 640 }[c.size as 'sm']); }
 				if (c.position === 'bottom') { expect(Math.round(b.y + b.height)).toBe(vp.height); expect(Math.round(b.height)).toBe({ sm: 220, md: 320, lg: 480 }[c.size as 'sm']); }
-				await h.stage.getByRole('button', { name: 'Close drawer' }).click();
+				await h.stage.getByRole('button', { name: c.labels ? FR.Drawer.close : 'Close drawer' }).click();
 				await expect.poll(() => h.val('open')).toBe(false); // the native `close` event fires just after `open` flips
 			});
 		}
@@ -449,7 +449,7 @@ if (wanted('ContextMenu'))
 				const tb = (await target.boundingBox())!;
 				await expect(h.page.getByRole('menu')).toHaveCount(0);
 				await target.click({ button: 'right', position: { x: 40, y: 20 } });
-				const menu = h.page.getByRole('menu', { name: 'Context menu' });
+				const menu = h.page.getByRole('menu', { name: c.labels ? FR.ContextMenu.menu : 'Context menu' });
 				await expect(menu).toBeVisible();
 				const mb = (await menu.locator('xpath=..').boundingBox())!;
 				expect(Math.abs(mb.x - (tb.x + 40))).toBeLessThan(3);
@@ -480,7 +480,7 @@ if (wanted('SplitButton'))
 				const main = h.stage.getByRole('button', { name: 'Run', exact: true });
 				await main.click();
 				expect((await h.events('click')).length).toBe(1);
-				const caret = h.stage.getByRole('button', { name: 'More Run options' });
+				const caret = h.stage.getByRole('button', { name: c.labels ? 'Autres options de Run' : 'More Run options' });
 				await expect(caret).toHaveAttribute('aria-haspopup', 'menu');
 				await caret.click();
 				await expect(h.stage.getByRole('menu')).toBeVisible();
@@ -591,7 +591,7 @@ if (wanted('Stepper'))
 		for (const [i, c] of sample('Stepper').entries()) {
 			test(title(i, c), async ({ h }) => {
 				await h.mount('Stepper', c);
-				const steps = h.stage.locator('ol[aria-label="Progress"] > li');
+				const steps = h.stage.locator(`ol[aria-label="${c.labels ? FR.Stepper.progress : 'Progress'}"] > li`);
 				await expect(steps).toHaveCount(4);
 				await expect(h.stage.locator('.st')).toHaveAttribute('data-orientation', c.orientation as string);
 				const cur = c.current as number;
@@ -602,7 +602,7 @@ if (wanted('Stepper'))
 					await expect(steps.nth(k)).toHaveAttribute('data-state', want);
 				}
 				if (c.descriptions) await expect(h.stage.getByText('About Two')).toBeVisible();
-				if (c.optional) await expect(steps.nth(2)).toContainText('optional');
+				if (c.optional) await expect(steps.nth(2)).toContainText(c.labels ? 'facultatif' : 'optional');
 				if (c.panel) await expect(h.stage.getByTestId('step-panel')).toHaveText(`Step ${cur + 1}`);
 				// only completed steps are clickable, and only when `clickable`
 				for (let k = 0; k < 4; k++) {
@@ -714,7 +714,7 @@ if (wanted('Sidebar'))
 			test(title(i, c), async ({ h }) => {
 				await h.page.evaluate(() => { document.getElementById('stage')!.style.height = '500px'; });
 				await h.mount('Sidebar', c);
-				const nav = h.stage.getByRole('navigation', { name: 'Primary' });
+				const nav = h.stage.getByRole('navigation', { name: c.labels ? FR.Sidebar.primary : 'Primary' });
 				await expect(nav).toHaveAttribute('data-collapsed', String(c.collapsed));
 				const w = (await nav.boundingBox())!.width;
 				expect(Math.round(w)).toBe(c.collapsed ? 56 : 232);
@@ -740,7 +740,7 @@ if (wanted('Sidebar'))
 					}
 				}
 				// collapse toggle updates the binding
-				await nav.getByRole('button', { name: c.collapsed ? 'Expand sidebar' : 'Collapse sidebar' }).click();
+				await nav.getByRole('button', { name: c.labels ? (c.collapsed ? FR.Sidebar.expand : FR.Sidebar.collapseSidebar) : c.collapsed ? 'Expand sidebar' : 'Collapse sidebar' }).click();
 				expect(await h.val('collapsed')).toBe(!c.collapsed);
 				await expect(nav).toHaveAttribute('data-collapsed', String(!c.collapsed));
 			});

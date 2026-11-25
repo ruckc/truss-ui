@@ -1,6 +1,41 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 
+	export type TourLabels = {
+		/** Accessible name of the overview card. */
+		tour: string;
+		/** Text of the action that returns to the overview. */
+		backToOverview: string;
+		/** Text of the skip button. */
+		skip: string;
+		/** Text of the back button. */
+		back: string;
+		/** Text of the next button. */
+		next: string;
+		/** Text of the button that ends the tour (last step, and the overview card). */
+		done: string;
+		/** Accessible name of the group of step dots or segments. */
+		steps: string;
+		/** Accessible name of the list of step titles. */
+		stepTitles: string;
+		/** Accessible name of the dot of a step; `n` is 1-based. */
+		step: (n: number, title: string) => string;
+		/** Position of the current step, e.g. “2 of 5”. */
+		count: (n: number, total: number) => string;
+	};
+	const DEFAULTS: TourLabels = {
+		tour: 'Tour',
+		backToOverview: 'Back to overview',
+		skip: 'Skip',
+		back: 'Back',
+		next: 'Next',
+		done: 'Done',
+		steps: 'Steps',
+		stepTitles: 'Step titles',
+		step: (n, title) => `Step ${n}: ${title}`,
+		count: (n, total) => `${n} of ${total}`
+	};
+
 	export type TourStep = {
 		/**
 		 * A CSS selector or an element, or an array of them (a group). A group is spotlit as one ring around the union of its
@@ -22,6 +57,7 @@
 
 
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { csstext } from '../cssvars.js';
 	import { tick, untrack } from 'svelte';
 	import Button from './Button.svelte';
@@ -69,7 +105,7 @@
 		open = $bindable(false),
 		step = $bindable(0),
 		mode = $bindable('steps'),
-		label = 'Tour',
+		label,
 		padding = 6,
 		placement = 'bottom',
 		connector: want,
@@ -79,7 +115,8 @@
 		stepTitles = false,
 		overview = false,
 		tourLabel,
-		overviewLabel = 'Back to overview',
+		overviewLabel,
+		labels,
 		header,
 		children,
 		footer,
@@ -94,7 +131,7 @@
 		step?: number;
 		/** `steps` shows one step at a time; `overview` shows every callout at once. Bindable: the tour switches it itself (see `tourLabel`). */
 		mode?: 'steps' | 'overview';
-		/** Accessible name of the overview card. */
+		/** Accessible name of the overview card (default “Tour”). Wins over `labels.tour`. */
 		label?: string;
 		/** Space in px between a target and the edge of its spotlight. */
 		padding?: number;
@@ -114,8 +151,10 @@
 		overview?: boolean;
 		/** Overview card: label of an action that switches to `steps` at step 0 (the default footer shows it; the `footer` snippet gets `tour`). Omit for none. */
 		tourLabel?: string;
-		/** Label of the "Back to overview" action. */
+		/** Label of the "Back to overview" action. Wins over `labels.backToOverview`. */
 		overviewLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TourLabels>;
 		/** Overview card: content above everything else in the card, such as a logo, title and tagline. */
 		header?: Snippet;
 		/** Overview card: content above the list of callouts. */
@@ -133,6 +172,7 @@
 		/** The tour was skipped (Skip button or Escape). */
 		onskip?: () => void;
 	} = $props();
+	const L = useLabels('Tour', DEFAULTS, () => labels);
 
 	/** The connector in effect: what was asked for, else `straight` in the overview and none in `steps` (as before connectors existed). */
 	const connector = $derived(want ?? (mode === 'steps' ? 'none' : 'straight'));
@@ -474,30 +514,30 @@
 				{#if stepper || fromOverview || overview}
 					<div class="top">
 						{#if stepper}
-							<div class="stepper" data-kind={stepper === 'segments' ? 'segments' : 'dots'} role="group" aria-label="Steps">
+							<div class="stepper" data-kind={stepper === 'segments' ? 'segments' : 'dots'} role="group" aria-label={L.steps}>
 								{#each listed as i, n (i)}
-									<button type="button" class="pip" aria-label="Step {n + 1}: {steps[i].title}" aria-current={i === step ? 'step' : undefined} onclick={() => jump(i)}></button>
+									<button type="button" class="pip" aria-label={L.step(n + 1, steps[i].title)} aria-current={i === step ? 'step' : undefined} onclick={() => jump(i)}></button>
 								{/each}
 							</div>
 						{/if}
-						{#if fromOverview || overview}<span class="actions"><Button variant="minimal" size="sm" onclick={overviewAgain}>{overviewLabel}</Button></span>{/if}
+						{#if fromOverview || overview}<span class="actions"><Button variant="minimal" size="sm" onclick={overviewAgain}>{overviewLabel ?? L.backToOverview}</Button></span>{/if}
 					</div>
 				{/if}
 				<h2 class="title" id="{uid}-title">{steps[step].title}</h2>
 				{@render body(step)}
 				{#if stepTitles}
-					<ol class="titles" aria-label="Step titles">
+					<ol class="titles" aria-label={L.stepTitles}>
 						{#each listed as i (i)}
 							<li><button type="button" class="ttl" aria-current={i === step ? 'step' : undefined} onclick={() => jump(i)}>{steps[i].title}</button></li>
 						{/each}
 					</ol>
 				{/if}
 				<div class="foot">
-					<span class="count" aria-live="polite">{position} of {listed.length}</span>
+					<span class="count" aria-live="polite">{L.count(position, listed.length)}</span>
 					<span class="actions">
-						{#if !last}<Button variant="minimal" size="sm" onclick={skip}>Skip</Button>{/if}
-						<Button variant="outlined" size="sm" disabled={first} onclick={back}>Back</Button>
-						<Button size="sm" onclick={next}>{last ? 'Done' : 'Next'}</Button>
+						{#if !last}<Button variant="minimal" size="sm" onclick={skip}>{L.skip}</Button>{/if}
+						<Button variant="outlined" size="sm" disabled={first} onclick={back}>{L.back}</Button>
+						<Button size="sm" onclick={next}>{last ? L.done : L.next}</Button>
 					</span>
 				</div>
 			</div>
@@ -507,7 +547,7 @@
 					<span class="mark" aria-hidden="true" {@attach csstext(() => markStyle(c))}>{numbered.indexOf(c.i) + 1}</span>
 				{/each}
 			{/if}
-			<div class="panel card" data-placement={placement} role="dialog" aria-label={label} tabindex="-1" bind:this={surface}>
+			<div class="panel card" data-placement={placement} role="dialog" aria-label={label ?? L.tour} tabindex="-1" bind:this={surface}>
 				{#if header}<div class="head">{@render header()}</div>{/if}
 				{#if children}<div class="intro">{@render children()}</div>{/if}
 				<ol class="list">
@@ -526,7 +566,7 @@
 				{:else}
 					<div class="foot"><span class="actions">
 						{#if tourLabel}<Button variant="outlined" size="sm" onclick={tour}>{tourLabel}</Button>{/if}
-						<Button size="sm" onclick={finish}>Done</Button>
+						<Button size="sm" onclick={finish}>{L.done}</Button>
 					</span></div>
 				{/if}
 			</div>

@@ -1,4 +1,15 @@
+<script module lang="ts">
+	export type ShowMoreLabels = {
+		/** Toggle text while the text is clamped. */
+		more: string;
+		/** Toggle text while the text is expanded. */
+		less: string;
+	};
+	const DEFAULTS: ShowMoreLabels = { more: 'Show more', less: 'Show less' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
@@ -9,8 +20,9 @@
 	let {
 		lines = 3,
 		expanded = $bindable(false),
-		moreLabel = 'Show more',
-		lessLabel = 'Show less',
+		moreLabel,
+		lessLabel,
+		labels,
 		text,
 		children,
 		class: klass,
@@ -20,14 +32,19 @@
 		lines?: number;
 		/** Whether the full text shows. Bindable. */
 		expanded?: boolean;
+		/** Toggle text while clamped (default “Show more”). Wins over `labels.more`. */
 		moreLabel?: string;
+		/** Toggle text while expanded (default “Show less”). Wins over `labels.less`. */
 		lessLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ShowMoreLabels>;
 		/** Plain text to clamp; `children` is used instead when given. */
 		text?: string;
 		children?: Snippet;
 		class?: string;
 	} = $props();
 
+	const L = useLabels('ShowMore', DEFAULTS, () => labels);
 	const id = $props.id();
 	let box = $state<HTMLDivElement>();
 	let overflowing = $state(false);
@@ -45,7 +62,7 @@
 	<SsrStyle uid={id} rules={{ '': { '--tr-lines': lines } }} />
 	<div class="body" id="{id}-body" data-sv={id} bind:this={box} {@attach cssvars(() => ({ '--tr-lines': lines }))}>{#if children}{@render children()}{:else}{text}{/if}</div>
 	{#if overflowing || expanded}
-		<Button variant="minimal" size="sm" aria-expanded={expanded} aria-controls="{id}-body" onclick={() => (expanded = !expanded)}>{expanded ? lessLabel : moreLabel}</Button>
+		<Button variant="minimal" size="sm" aria-expanded={expanded} aria-controls="{id}-body" onclick={() => (expanded = !expanded)}>{expanded ? (lessLabel ?? L.less) : (moreLabel ?? L.more)}</Button>
 	{/if}
 </div>
 

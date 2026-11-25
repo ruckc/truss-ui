@@ -1,4 +1,33 @@
+<script module lang="ts">
+	export type CarouselLabels = {
+		/** Accessible name of the previous button. */
+		previous: string;
+		/** Accessible name of the next button. */
+		next: string;
+		/** Accessible name of the button that stops the automatic slide show. */
+		pause: string;
+		/** Accessible name of the button that starts the automatic slide show. */
+		play: string;
+		/** Accessible name of slide `i` of `n` (0-based `i`). */
+		slide: (i: number, n: number) => string;
+		/** Accessible name of the group of dots. */
+		choose: string;
+		/** Accessible name of the dot of the slide number `n` (1-based). */
+		goTo: (n: number) => string;
+	};
+	const DEFAULTS: CarouselLabels = {
+		previous: 'Previous slide',
+		next: 'Next slide',
+		pause: 'Stop automatic slide show',
+		play: 'Start automatic slide show',
+		slide: (i, n) => `${i + 1} of ${n}`,
+		choose: 'Choose a slide',
+		goTo: (n) => `Go to slide ${n}`
+	};
+</script>
+
 <script lang="ts" generics="T">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
@@ -28,11 +57,12 @@
 		dots = true,
 		arrows = true,
 		ratio,
-		prevLabel = 'Previous slide',
-		nextLabel = 'Next slide',
-		pauseLabel = 'Stop automatic slide show',
-		playLabel = 'Start automatic slide show',
-		slideLabel = (i: number, n: number) => `${i + 1} of ${n}`,
+		prevLabel,
+		nextLabel,
+		pauseLabel,
+		playLabel,
+		slideLabel,
+		labels,
 		onchange,
 		class: klass = '',
 		...rest
@@ -57,17 +87,24 @@
 		arrows?: boolean;
 		/** Fix the slide height with an aspect ratio (width over height). Without it the slides are as tall as their content. */
 		ratio?: number;
+		/** Accessible name of the previous button (default “Previous slide”). Wins over `labels.previous`. */
 		prevLabel?: string;
+		/** Accessible name of the next button (default “Next slide”). Wins over `labels.next`. */
 		nextLabel?: string;
+		/** Accessible name of the stop button (default “Stop automatic slide show”). Wins over `labels.pause`. */
 		pauseLabel?: string;
+		/** Accessible name of the start button (default “Start automatic slide show”). Wins over `labels.play`. */
 		playLabel?: string;
-		/** The accessible name of slide `i` of `n` (0-based). */
+		/** The accessible name of slide `i` of `n` (0-based). Wins over `labels.slide`. */
 		slideLabel?: (i: number, n: number) => string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<CarouselLabels>;
 		/** Called with the new index when the user (or autoplay) moves to another slide. */
 		onchange?: (index: number) => void;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'onchange' | 'role'> = $props();
 
+	const L = useLabels('Carousel', DEFAULTS, () => labels);
 	let vp = $state<HTMLElement>();
 	let hover = $state(false);
 	let inside = $state(false);
@@ -159,7 +196,7 @@
 >
 	<div class="top">
 		{#if auto}
-			<Button variant="minimal" intent="neutral" size="sm" icon={stopped ? 'play' : 'pause'} aria-label={stopped ? playLabel : pauseLabel} onclick={() => { stopped = !stopped; forced = !stopped; }} />
+			<Button variant="minimal" intent="neutral" size="sm" icon={stopped ? 'play' : 'pause'} aria-label={stopped ? (playLabel ?? L.play) : (pauseLabel ?? L.pause)} onclick={() => { stopped = !stopped; forced = !stopped; }} />
 		{/if}
 	</div>
 	<div class="frame">
@@ -171,20 +208,20 @@
 		 {@attach cssvars(() => ({ 'aspect-ratio': ratio }))} onscroll={scrolled} onkeydown={key}
 		>
 			{#each items as item, i (i)}
-				<div class="sl" role="group" aria-roledescription="slide" aria-label={slideLabel(i, count)} inert={i !== at} data-current={i === at}>
+				<div class="sl" role="group" aria-roledescription="slide" aria-label={(slideLabel ?? L.slide)(i, count)} inert={i !== at} data-current={i === at}>
 					{@render slide(item, i)}
 				</div>
 			{/each}
 		</div>
 		{#if arrows && count > 1}
-			<div class="btn prev"><Button variant="tonal" size="sm" icon="chevron-left" aria-label={prevLabel} disabled={!loop && at === 0} onclick={() => go(-1)} /></div>
-			<div class="btn next"><Button variant="tonal" size="sm" icon="chevron-right" aria-label={nextLabel} disabled={!loop && at === count - 1} onclick={() => go(1)} /></div>
+			<div class="btn prev"><Button variant="tonal" size="sm" icon="chevron-left" aria-label={prevLabel ?? L.previous} disabled={!loop && at === 0} onclick={() => go(-1)} /></div>
+			<div class="btn next"><Button variant="tonal" size="sm" icon="chevron-right" aria-label={nextLabel ?? L.next} disabled={!loop && at === count - 1} onclick={() => go(1)} /></div>
 		{/if}
 	</div>
 	{#if dots && count > 1}
-		<div class="dots" role="group" aria-label="Choose a slide">
+		<div class="dots" role="group" aria-label={L.choose}>
 			{#each items as _, i (i)}
-				<button type="button" class="dot" aria-label="Go to slide {i + 1}" aria-current={i === at ? 'true' : undefined} onclick={() => jump(i)}></button>
+				<button type="button" class="dot" aria-label={L.goTo(i + 1)} aria-current={i === at ? 'true' : undefined} onclick={() => jump(i)}></button>
 			{/each}
 		</div>
 	{/if}

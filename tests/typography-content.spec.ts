@@ -62,7 +62,7 @@ if (wanted('Link'))
 					await expect(a).toHaveAttribute('target', '_blank');
 					await expect(a).toHaveAttribute('rel', 'noopener noreferrer');
 					await expect(a.locator('svg')).toHaveCount(1);
-					await expect(a).toHaveAccessibleName('Read more (opens in new tab)');
+					await expect(a).toHaveAccessibleName(c.labels ? 'Read more (s’ouvre dans un nouvel onglet)' : 'Read more (opens in new tab)');
 				} else {
 					await expect(a).not.toHaveAttribute('target', /.*/);
 					await expect(a.locator('svg')).toHaveCount(0);

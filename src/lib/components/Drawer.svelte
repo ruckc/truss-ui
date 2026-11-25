@@ -1,9 +1,15 @@
 <script lang="ts" module>
+	export type DrawerLabels = {
+		/** Accessible name of the close button. */
+		close: string;
+	};
+	const DEFAULTS: DrawerLabels = { close: 'Close drawer' };
 	// Escape keydowns a docked drawer has already claimed, so a docked drawer around it leaves them alone
 	const claimed = new WeakSet<Event>();
 </script>
 
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
@@ -25,6 +31,7 @@
 		flush = false,
 		children,
 		footer,
+		labels,
 		onclose,
 		onresize
 	}: {
@@ -56,11 +63,14 @@
 		flush?: boolean;
 		children: Snippet;
 		footer?: Snippet;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DrawerLabels>;
 		onclose?: () => void;
 		/** Docked only: called with the panel's size in px whenever it changes (also while it animates open or closed), e.g. to call `map.updateSize()`. */
 		onresize?: (size: { width: number; height: number }) => void;
 	} = $props();
 
+	const L = useLabels('Drawer', DEFAULTS, () => labels);
 	let el = $state<HTMLDialogElement>();
 	let aside = $state<HTMLElement>();
 	let narrow = $state(false);
@@ -122,7 +132,7 @@
 	<div class="frame">
 		<header>
 			<h2 id="{uid}-t">{title}</h2>
-			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Close drawer" onclick={dismiss} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={L.close} onclick={dismiss} />
 		</header>
 		<div class="body" data-flush={flush}>{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}

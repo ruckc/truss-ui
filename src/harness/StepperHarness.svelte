@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Stepper } from '#lib';
+	import type { ComponentProps } from 'svelte';
 
 	type Step = { id: string; label: string; description?: string; optional?: boolean; error?: boolean };
 
@@ -8,12 +9,15 @@
 		current = $bindable(0),
 		orientation = 'horizontal',
 		clickable = true,
-		withPanel = false
-	}: { steps: Step[]; current?: number; orientation?: 'horizontal' | 'vertical'; clickable?: boolean; withPanel?: boolean } = $props();
+		withPanel = false,
+		labels
+	}: {
+		labels?: ComponentProps<typeof Stepper>['labels'];
+		 steps: Step[]; current?: number; orientation?: 'horizontal' | 'vertical'; clickable?: boolean; withPanel?: boolean } = $props();
 </script>
 
 {#if withPanel}
-	<Stepper {steps} bind:current {orientation} {clickable}>
+	<Stepper {steps} {labels} bind:current {orientation} {clickable}>
 		{#snippet panel(i, api)}
 			<p data-testid="step-panel" data-first={api.first} data-last={api.last}>Step {i + 1}</p>
 			<button type="button" onclick={api.prev}>Back</button>
@@ -21,5 +25,5 @@
 		{/snippet}
 	</Stepper>
 {:else}
-	<Stepper {steps} bind:current {orientation} {clickable} />
+	<Stepper {steps} {labels} bind:current {orientation} {clickable} />
 {/if}

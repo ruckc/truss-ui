@@ -1,3 +1,8 @@
+import { labelFor } from './labels.js';
+
+/** The built-in text of the toasts a helper raises. `Toaster`'s `labels.undo` is the same key, read from `configureLabels` (a helper has no component context). */
+export const TOAST_DEFAULTS = { undo: 'Undo' };
+
 export type ToastIntent = 'primary' | 'success' | 'warning' | 'danger';
 export type ToastAction = {
 	label: string;
@@ -66,7 +71,7 @@ class ToastStore {
 	}
 
 	#undoable({ message, run, undo, timeout = 8000, intent = 'primary', errorMessage }: UndoableOptions) {
-		const action: ToastAction = { label: 'Undo', run: undo, errorMessage };
+		const action: ToastAction = { label: labelFor('Toaster', 'undo', TOAST_DEFAULTS.undo), run: undo, errorMessage };
 		const r = run();
 		if (!thenable(r)) return { id: this.push(message, { intent, timeout, action }), done: Promise.resolve(true) };
 		const id = this.push(message, { intent, timeout: 0, action });
