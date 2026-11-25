@@ -9,7 +9,6 @@
 <script lang="ts">
 	import { useLabels } from '../labels.js';
 	import { setPageNav } from '../page-nav.js';
-	setPageNav(null); // a Page inside does not inherit the layout's nav line
 	import { csstext } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
@@ -17,6 +16,7 @@
 	import { consumeEscape, escapeConsumed } from '../popover.js';
 	import { openModal, closeModal } from '../env.js';
 	import { trackOverlay } from '../viewport.js';
+	setPageNav(null); // a Page inside does not inherit the layout's nav line
 
 	/** Any other attribute (`data-*`, `aria-*`, `id`, `class`, ...) is forwarded to the `<dialog>` element itself. */
 	let {
