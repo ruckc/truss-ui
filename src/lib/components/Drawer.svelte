@@ -4,6 +4,8 @@
 </script>
 
 <script lang="ts">
+	import { setPageNav } from '../page-nav.js';
+	setPageNav(null); // a Page inside does not inherit the layout's nav line
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';

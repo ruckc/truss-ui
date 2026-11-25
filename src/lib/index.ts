@@ -114,6 +114,7 @@ export { default as BottomNav } from './components/BottomNav.svelte';
 export { NARROW_BREAKPOINT, configureBreakpoints, resetBreakpoints } from './breakpoints.js';
 export type { Breakpoints } from './breakpoints.js';
 export { configureCsp, setCspNonce } from './csp.js';
+export { setPageNav } from './page-nav.js';
 export { device, configureDevice, resetDevice } from './device.svelte.js';
 export type { DeviceQueries } from './device.svelte.js';
 export { default as DesktopOnly } from './components/DesktopOnly.svelte';

@@ -21,6 +21,7 @@
 		inset,
 		fill = false,
 		level = 1,
+		nav,
 		meta,
 		actions,
 		toolbar,
@@ -41,6 +42,8 @@
 		/** Body with no padding and no scroll; the children size themselves. */
 		fill?: boolean;
 		level?: 1 | 2 | 3 | 4 | 5 | 6;
+		/** A line above the title (see `PageHeader`): the `setPageNav` snippet when omitted at `level` 1, none when `null`. */
+		nav?: Snippet | null;
 		meta?: Snippet;
 		actions?: Snippet;
 		toolbar?: Snippet;
@@ -61,7 +64,7 @@
 </script>
 
 <div class="page {klass}" {...split.root}>
-	<PageHeader {title} {subtitle} {icon} {compact} {inset} {level} {meta} {actions} {toolbar} {headerAttrs} {...split.data} />
+	<PageHeader {title} {subtitle} {icon} {compact} {inset} {level} {nav} {meta} {actions} {toolbar} {headerAttrs} {...split.data} />
 	<div {...bodyAttrs} class={['body', bodyAttrs?.class]} data-fill={fill}>{@render children?.()}</div>
 </div>
 

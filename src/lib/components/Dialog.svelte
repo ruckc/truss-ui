@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { setPageNav } from '../page-nav.js';
+	setPageNav(null); // a Page inside does not inherit the layout's nav line
 	import { csstext } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
