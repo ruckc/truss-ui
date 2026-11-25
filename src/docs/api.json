@@ -1028,8 +1028,103 @@
 		"category": "Actions",
 		"summary": "Copies text (or a value read at click time) with copyText, then says Copied and announces it for a moment. Text or icon-only; a failed copy toasts the text so it can be copied by hand.",
 		"notes": "",
-		"extends": [],
+		"extends": [
+			"HTMLButtonAttributes"
+		],
 		"props": [
+			{
+				"name": "variant",
+				"type": "'filled' | 'tonal' | 'outlined' | 'minimal'",
+				"required": false,
+				"default": "'minimal'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visual style of the control."
+			},
+			{
+				"name": "intent",
+				"type": "Intent",
+				"required": false,
+				"default": "'neutral'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Semantic colour: `primary`, `neutral`, `success`, `warning` or `danger`."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'sm'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "rightIcon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Name of a built-in icon shown after the label."
+			},
+			{
+				"name": "shortcut",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "tooltip",
+				"type": "string | false",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "collapseLabelBelow",
+				"type": "number | true",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "count",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "disabledReason",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "focusableWhenDisabled",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
 			{
 				"name": "text",
 				"type": "string | (() => string)",
@@ -12008,7 +12103,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "ms before showing on hover (focus shows immediately). A tap on a touch screen never opens the tip; keyboard focus still does."
+				"doc": "ms before showing on hover (focus shows immediately). A tap on a touch screen never opens the tip (a long-press does); keyboard focus still does."
 			},
 			{
 				"name": "block",
