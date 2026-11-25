@@ -7,7 +7,7 @@
  * Props come from each component's `let { ... }: { ... } = $props()` declaration.
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { meta, files, categoryOrder, UI } from './docs-meta.mjs';
 import { propDocs } from './prop-docs.mjs';
@@ -20,13 +20,32 @@ mkdirSync(out, { recursive: true });
 const OPEN = '([{<', CLOSE = ')]}>';
 
 /** Index of the bracket matching the one at `i` (skips strings and comments). */
+/** The index of the closing quote of the string starting at `k`; a template literal's `${…}` may hold nested strings and templates. */
+function skipString(s, k) {
+	const q = s[k];
+	for (k++; k < s.length; k++) {
+		if (s[k] === '\\') { k++; continue; }
+		if (s[k] === q) return k;
+		if (q === '`' && s[k] === '$' && s[k + 1] === '{') {
+			let depth = 0;
+			for (k++; k < s.length; k++) {
+				const c = s[k];
+				if (c === "'" || c === '"' || c === '`') k = skipString(s, k);
+				else if (c === '{') depth++;
+				else if (c === '}' && --depth === 0) break;
+			}
+		}
+	}
+	return k;
+}
+
 function matchBracket(s, i) {
 	let depth = 0;
 	for (let k = i; k < s.length; k++) {
 		const c = s[k];
 		if (c === '/' && s[k + 1] === '*') { k = s.indexOf('*/', k + 2) + 1; continue; }
 		if (c === '/' && s[k + 1] === '/') { k = s.indexOf('\n', k); if (k < 0) return -1; continue; }
-		if (c === "'" || c === '"' || c === '`') { k++; while (k < s.length && s[k] !== c) { if (s[k] === '\\') k++; k++; } continue; }
+		if (c === "'" || c === '"' || c === '`') { k = skipString(s, k); continue; }
 		if (c === '>' && s[k - 1] === '=') continue; // arrow
 		if (OPEN.includes(c)) depth++;
 		else if (CLOSE.includes(c)) { depth--; if (depth === 0) return k; }
@@ -42,7 +61,7 @@ function splitTop(s, sep) {
 		const c = s[k];
 		if (c === '/' && s[k + 1] === '*') { k = s.indexOf('*/', k + 2) + 1; continue; }
 		if (c === '/' && s[k + 1] === '/') { k = s.indexOf('\n', k); if (k < 0) break; continue; }
-		if (c === "'" || c === '"' || c === '`') { k++; while (k < s.length && s[k] !== c) { if (s[k] === '\\') k++; k++; } continue; }
+		if (c === "'" || c === '"' || c === '`') { k = skipString(s, k); continue; }
 		if (c === '>' && s[k - 1] === '=') continue;
 		if (OPEN.includes(c)) depth++;
 		else if (CLOSE.includes(c)) depth--;
@@ -151,27 +170,44 @@ function parseComponent(name, src) {
  * default of each from `const DEFAULTS: XLabels = { … }`, and the name `useLabels('X', …)` registers it under (what `configureLabels` and
  * `setLabels` take as the key). Components appear in the Localisation page's table as soon as they declare one.
  */
-function parseLabels(src) {
-	const t = /export type (\w+Labels)\s*=\s*\{/.exec(src);
-	const use = /useLabels\(\s*'(\w+)'/.exec(src);
-	if (!t || !use) return undefined;
-	const open = src.indexOf('{', t.index + t[0].length - 1);
-	const close = matchBracket(src, open);
-	const dm = /const DEFAULTS\s*:\s*\w+\s*=\s*\{/.exec(src);
-	const defaults = new Map();
-	if (dm) {
-		const dopen = src.indexOf('{', dm.index + dm[0].length - 1);
-		for (const entry of splitTop(stripComments(src.slice(dopen + 1, matchBracket(src, dopen))), ',')) {
+function parseLabels(src, path) {
+	const dir = dirname(path);
+	const siblings = () => readdirSync(dir).filter((f) => /\.(svelte|ts)$/.test(f)).map((f) => readFileSync(join(dir, f), 'utf8'));
+	// where a type or const is declared: this file first, then the files next to it (a shared base type, a context module)
+	const find = (re) => { for (const text of [src, ...siblings()]) { const m = re.exec(text); if (m) return { text, m }; } return undefined; };
+	// an object literal's entries (`key: value`), following `...NAME` spreads to that const's own entries
+	const entriesOf = (text, open, out = new Map()) => {
+		for (const entry of splitTop(stripComments(text.slice(open + 1, matchBracket(text, open))), ',')) {
+			const spread = /^\.\.\.(\w+)$/.exec(entry.trim());
+			if (spread) { const d = find(new RegExp(`(?:export )?const ${spread[1]}\\s*(?::\\s*\\w+)?\\s*=\\s*\\{`)); if (d) entriesOf(d.text, d.text.indexOf('{', d.m.index + d.m[0].length - 1), out); continue; }
 			const m = /^([\w'-]+)\s*:\s*([\s\S]+)$/.exec(entry);
-			if (m) defaults.set(m[1].replace(/'/g, ''), clean(m[2]));
+			if (m) out.set(m[1].replace(/'/g, ''), clean(m[2]));
 		}
-	}
-	const keys = [];
-	for (const chunk of splitTop(src.slice(open + 1, close), ';')) {
-		const m = /^(['"]?)([\w-]+)\1(\?)?\s*:\s*([\s\S]+)$/.exec(stripComments(chunk));
-		if (m) keys.push({ key: m[2], type: clean(m[4]), default: defaults.get(m[2]), doc: docOf(chunk) });
-	}
-	return { type: t[1], component: use[1], keys };
+		return out;
+	};
+	// a labels type's keys, its `Base & { … }` bases first
+	const keysOf = (name, seen = new Set()) => {
+		if (seen.has(name)) return [];
+		seen.add(name);
+		const d = find(new RegExp(`export type ${name}\\s*=\\s*((?:\\w+\\s*&\\s*)*)\\{`));
+		if (!d) return [];
+		const out = [];
+		for (const base of d.m[1].split('&').map((b) => b.trim()).filter(Boolean)) out.push(...keysOf(base, seen));
+		const open = d.text.indexOf('{', d.m.index + d.m[0].length - 1);
+		for (const chunk of splitTop(d.text.slice(open + 1, matchBracket(d.text, open)), ';')) {
+			const m = /^(['"]?)([\w-]+)\1(\?)?\s*:\s*([\s\S]+)$/.exec(stripComments(chunk));
+			if (m) out.push({ key: m[2], type: clean(m[4]), doc: docOf(chunk) });
+		}
+		return out;
+	};
+	// the type: declared here (`export type XLabels`), or only named by the `labels` prop and declared next door (Markdown's context.ts)
+	const type = /labels\?\s*:\s*Partial<(\w+Labels)>/.exec(src)?.[1] ?? /export type (\w+Labels)\s*=\s*(?:\w+\s*&\s*)*\{/.exec(src)?.[1];
+	if (!type) return undefined;
+	const component = /useLabels\(\s*'(\w+)'/.exec(src)?.[1] ?? basename(path).replace(/\.svelte$/, '');
+	const dm = find(new RegExp(`(?:export )?const \\w*DEFAULTS\\s*:\\s*${type}\\s*=\\s*\\{`));
+	const defaults = dm ? entriesOf(dm.text, dm.text.indexOf('{', dm.m.index + dm.m[0].length - 1)) : new Map();
+	const keys = keysOf(type).map((k) => ({ key: k.key, type: k.type, default: defaults.get(k.key), doc: k.doc }));
+	return keys.length ? { type, component, keys } : undefined;
 }
 
 // ───────────── components
@@ -187,7 +223,7 @@ for (const [name, path] of Object.entries(sources)) {
 	const [category, summary, pkg] = meta[name];
 	const text = readFileSync(path, 'utf8');
 	const parsed = parseComponent(name, text);
-	const labels = parseLabels(text);
+	const labels = parseLabels(text, path);
 	api[name] = { name, package: pkg ?? UI, category, summary, notes: parsed.description, extends: parsed.extends, props: parsed.props, ...(labels ? { labels } : {}), source: path.replace(root + '/', '') };
 }
 for (const name of Object.keys(meta)) if (!api[name]) console.warn(`! no source found for ${name}`);

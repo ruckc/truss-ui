@@ -419,6 +419,48 @@
 				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it."
 			}
 		],
+		"labels": {
+			"type": "MarkdownLabels",
+			"component": "Markdown",
+			"keys": [
+				{
+					"key": "copyCode",
+					"type": "string",
+					"default": "'Copy code'",
+					"doc": "Accessible name and tooltip of a code block's copy button."
+				},
+				{
+					"key": "copied",
+					"type": "string",
+					"default": "'Copied'",
+					"doc": "Live-region text after a successful copy."
+				},
+				{
+					"key": "copyFailed",
+					"type": "string",
+					"default": "'Copy failed'",
+					"doc": "Live-region text when copying failed."
+				},
+				{
+					"key": "plainText",
+					"type": "string",
+					"default": "'text'",
+					"doc": "Name shown for a code block without a language, and used in its accessible name."
+				},
+				{
+					"key": "codeRegion",
+					"type": "(language: string) => string",
+					"default": "(language) => `${language} code`",
+					"doc": "Accessible name of a code block's scrollable region: its language (or `plainText`)."
+				},
+				{
+					"key": "table",
+					"type": "(columns: number, rows: number) => string",
+					"default": "(columns, rows) => `Table, ${columns} ${columns === 1 ? 'column' : 'columns'}, ${rows} ${rows === 1 ? 'row' : 'rows'}`",
+					"doc": "Accessible name of a table's scrollable region: how many columns and rows it has."
+				}
+			]
+		},
 		"source": "packages/markdown/src/lib/Markdown.svelte"
 	},
 	{
@@ -6442,7 +6484,7 @@
 				{
 					"key": "invalid",
 					"type": "(min?: string, max?: string) => string",
-					"default": "(min, max) => `Enter a date as YYYY-MM-DD${min && max ? `",
+					"default": "(min, max) => `Enter a date as YYYY-MM-DD${min && max ? `, ${min} to ${max}` : min ? `, on or after ${min}` : max ? `, on or before ${max}` : ''}`",
 					"doc": "Error for a typed date that is not valid, with the allowed bounds (`min`, `max`) when set."
 				},
 				{
@@ -18064,42 +18106,49 @@
 				{
 					"key": "count",
 					"type": "(n: number, limit?: number) => string",
-					"default": "(n, limit) => `${n} ${n === 1 ? 'card' : 'cards'}${limit != null ? `",
+					"default": "(n, limit) => `${n} ${n === 1 ? 'card' : 'cards'}${limit != null ? `, limit ${limit}${n > limit ? ', over the limit' : n === limit ? ', at the limit' : ''}` : ''}`",
 					"doc": "Screen-reader text of a column's card count, with its limit (work in progress) when it has one."
 				},
 				{
 					"key": "noCards",
 					"type": "string",
+					"default": "'No cards'",
 					"doc": "Text of an empty column."
 				},
 				{
 					"key": "moved",
 					"type": "(name: string, column: string, position: number, total: number) => string",
+					"default": "(name, column, position, total) => `Moved ${name} to ${column}, position ${position} of ${total}`",
 					"doc": "Announcement after a card moved; position and total are 1-based."
 				},
 				{
 					"key": "cannotMove",
 					"type": "(name: string, column: string, limit?: number) => string",
+					"default": "(name, column, limit) => `Cannot move ${name} to ${column}${limit !== undefined ? `, it is at its limit of ${limit}` : ''}`",
 					"doc": "Announcement when a move is refused; `limit` is set when the column is at its limit."
 				},
 				{
 					"key": "cut",
 					"type": "(name: string) => string",
+					"default": "(name) => `${name} cut. Move to a card or a column button and press Control V to move it there.`",
 					"doc": "Announcement after a card was cut (Ctrl+X)."
 				},
 				{
 					"key": "stays",
 					"type": "(name: string) => string",
+					"default": "(name) => `${name} stays where it is`",
 					"doc": "Announcement after a paste that changed nothing."
 				},
 				{
 					"key": "cutCancelled",
 					"type": "string",
+					"default": "'Cut cancelled'",
 					"doc": "Announcement after Escape cleared the cut card."
 				},
 				{
 					"key": "moveCancelled",
 					"type": "string",
+					"default": "'Move cancelled'",
 					"doc": "Announcement after a pointer drag was cancelled."
 				}
 			]
@@ -21857,6 +21906,60 @@
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "BarChartLabels",
+			"component": "BarChart",
+			"keys": [
+				{
+					"key": "chart",
+					"type": "string",
+					"default": "'Chart'",
+					"doc": "Table-view toggle while the table is shown: back to the chart."
+				},
+				{
+					"key": "table",
+					"type": "string",
+					"default": "'Table'",
+					"doc": "Table-view toggle while the chart is shown."
+				},
+				{
+					"key": "legend",
+					"type": "string",
+					"default": "'Legend'",
+					"doc": "Accessible name of the legend list."
+				},
+				{
+					"key": "name",
+					"type": "string",
+					"default": "'Bar chart'",
+					"doc": "Name of the chart in its accessible name when there is no `title`."
+				},
+				{
+					"key": "tableHint",
+					"type": "(name: string) => string",
+					"default": "(name) => `${name}. A table view is available.`",
+					"doc": "Accessible name of the chart: its title (or `name`) and the hint that a table view exists."
+				},
+				{
+					"key": "category",
+					"type": "string",
+					"default": "'Category'",
+					"doc": "Header of the category column in the table view."
+				},
+				{
+					"key": "details",
+					"type": "string",
+					"default": "'Details'",
+					"doc": "Header of the extra-text column in the table view (`details`)."
+				},
+				{
+					"key": "reference",
+					"type": "string",
+					"default": "'Reference'",
+					"doc": "Row header of a reference line that has no label."
+				}
+			]
+		},
 		"source": "packages/charts/src/lib/BarChart.svelte"
 	},
 	{
@@ -22201,6 +22304,186 @@
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DensityChartLabels",
+			"component": "DensityChart",
+			"keys": [
+				{
+					"key": "chart",
+					"type": "string",
+					"default": "'Chart'",
+					"doc": "Table-view toggle while the table is shown: back to the chart."
+				},
+				{
+					"key": "table",
+					"type": "string",
+					"default": "'Table'",
+					"doc": "Table-view toggle while the chart is shown."
+				},
+				{
+					"key": "legend",
+					"type": "string",
+					"default": "'Legend'",
+					"doc": "Accessible name of the legend list."
+				},
+				{
+					"key": "name",
+					"type": "string",
+					"default": "'Density chart'",
+					"doc": "Name of the chart in its accessible name when there is no `title`."
+				},
+				{
+					"key": "keys",
+					"type": "(name: string, total: string) => string",
+					"default": "(name, total) => `${name}, ${total} points. Drag or arrow keys pan, wheel or plus and minus zoom, 0 resets the view.`",
+					"doc": "Accessible name of the chart: its title (or `name`), the number of points and the keyboard and pointer hints. `total` is already formatted."
+				},
+				{
+					"key": "highlighted",
+					"type": "string",
+					"default": "'Highlighted'",
+					"doc": "Name of the `highlight` set when it has no `name`."
+				},
+				{
+					"key": "points",
+					"type": "string",
+					"default": "'Points'",
+					"doc": "Legend entry for the points when highlights exist and the points have no groups; also the count column of the table view."
+				},
+				{
+					"key": "bin",
+					"type": "string",
+					"default": "'Bin'",
+					"doc": "Tooltip title of a heatmap cell."
+				},
+				{
+					"key": "pointsLower",
+					"type": "string",
+					"default": "'points'",
+					"doc": "Name of the count in a heatmap cell's tooltip (lower case, after the number)."
+				},
+				{
+					"key": "point",
+					"type": "string",
+					"default": "'Point'",
+					"doc": "Tooltip title of a point that has no label or group; header of the first column of the highlight table."
+				},
+				{
+					"key": "x",
+					"type": "string",
+					"default": "'x'",
+					"doc": "Name of the x axis in the readout and tooltip when there is no `xLabel`."
+				},
+				{
+					"key": "y",
+					"type": "string",
+					"default": "'y'",
+					"doc": "Name of the y axis in the readout and tooltip when there is no `yLabel`."
+				},
+				{
+					"key": "xHeader",
+					"type": "string",
+					"default": "'X'",
+					"doc": "Header of the x column in the tables when there is no `xLabel`."
+				},
+				{
+					"key": "yHeader",
+					"type": "string",
+					"default": "'Y'",
+					"doc": "Header of the y column in the tables when there is no `yLabel`."
+				},
+				{
+					"key": "resetView",
+					"type": "string",
+					"default": "'Reset view'",
+					"doc": "Button that returns to the full view."
+				},
+				{
+					"key": "colorKey",
+					"type": "string",
+					"default": "'Points per cell, log scale'",
+					"doc": "Caption of the colour key under the plot."
+				},
+				{
+					"key": "readout",
+					"type": "(inView: string, total: string, markers: boolean) => string",
+					"default": "(inView, total, markers) => `${inView} of ${total} points in view, drawn as ${markers ? 'individual markers' : 'a density heatmap'}.`",
+					"doc": "Live-region text: how many points are in view (formatted), the total (formatted), and how they are drawn (`markers` true: as individual markers, false: as a density heatmap)."
+				},
+				{
+					"key": "readoutRange",
+					"type": "(xName: string, x0: string, x1: string, yName: string, y0: string, y1: string) => string",
+					"default": "(xName, x0, x1, yName, y0, y1) => `${xName} ${x0} to ${x1}, ${yName} ${y0} to ${y1}.`",
+					"doc": "Live-region text: the visible range of each axis (the axis names, then the formatted limits)."
+				},
+				{
+					"key": "highlightReadout",
+					"type": "(name: string, inView: string) => string",
+					"default": "(name, inView) => `${name}: ${inView} in view.`",
+					"doc": "Live-region text: how many of the highlighted points are in view (formatted)."
+				},
+				{
+					"key": "span",
+					"type": "(from: string, to: string) => string",
+					"default": "(from, to) => `${from} to ${to}`",
+					"doc": "A range of values: from and to (formatted), in the table's region cells."
+				},
+				{
+					"key": "summary",
+					"type": "(n: string, regions: number) => string",
+					"default": "(n, regions) => `${n} points in view, grouped into ${regions} regions`",
+					"doc": "Caption of the table: the points in view (formatted) and into how many regions they are grouped."
+				},
+				{
+					"key": "busiest",
+					"type": "(shown: number) => string",
+					"default": "(shown) => `(busiest ${shown} shown)`",
+					"doc": "Added to that caption when only the busiest regions are listed; `shown` is how many."
+				},
+				{
+					"key": "share",
+					"type": "string",
+					"default": "'Share'",
+					"doc": "Header of the percentage column in the table view."
+				},
+				{
+					"key": "noPoints",
+					"type": "string",
+					"default": "'No points in view'",
+					"doc": "Table row when no point is in view."
+				},
+				{
+					"key": "highlightCaption",
+					"type": "(name: string, text: string) => string",
+					"default": "(name, text) => `${name}: ${text}`",
+					"doc": "Caption of the highlight table: the set's name and its state (`hidden`, or `inView` with `firstShown` added when the list is cut)."
+				},
+				{
+					"key": "hidden",
+					"type": "string",
+					"default": "'hidden'",
+					"doc": "State of a hidden highlight set."
+				},
+				{
+					"key": "inView",
+					"type": "(n: string) => string",
+					"default": "(n) => `${n} in view`",
+					"doc": "State of a visible highlight set: how many points are in view (formatted)."
+				},
+				{
+					"key": "firstShown",
+					"type": "(shown: number) => string",
+					"default": "(shown) => `(first ${shown} shown)`",
+					"doc": "Added to that state when the table lists only the first rows; `shown` is how many."
+				},
+				{
+					"key": "noHighlights",
+					"type": "string",
+					"default": "'No highlighted points in view'",
+					"doc": "Highlight table row when no highlighted point is in view."
+				}
+			]
+		},
 		"source": "packages/charts/src/lib/DensityChart.svelte"
 	},
 	{
@@ -22295,6 +22578,72 @@
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DonutChartLabels",
+			"component": "DonutChart",
+			"keys": [
+				{
+					"key": "chart",
+					"type": "string",
+					"default": "'Chart'",
+					"doc": "Table-view toggle while the table is shown: back to the chart."
+				},
+				{
+					"key": "table",
+					"type": "string",
+					"default": "'Table'",
+					"doc": "Table-view toggle while the chart is shown."
+				},
+				{
+					"key": "legend",
+					"type": "string",
+					"default": "'Legend'",
+					"doc": "Accessible name of the legend list."
+				},
+				{
+					"key": "name",
+					"type": "string",
+					"default": "'Donut chart'",
+					"doc": "Name of the chart in its accessible name when there is no `title`."
+				},
+				{
+					"key": "tableHint",
+					"type": "(name: string) => string",
+					"default": "(name) => `${name}. A table view is available.`",
+					"doc": "Accessible name of the chart: its title (or `name`) and the hint that a table view exists."
+				},
+				{
+					"key": "total",
+					"type": "string",
+					"default": "'Total'",
+					"doc": "Text in the centre when `centerLabel` is not set (the total of the visible slices)."
+				},
+				{
+					"key": "other",
+					"type": "string",
+					"default": "'Other'",
+					"doc": "Name of the slice that folds the slices past the eighth."
+				},
+				{
+					"key": "slice",
+					"type": "string",
+					"default": "'Slice'",
+					"doc": "Header of the slice-name column in the table view."
+				},
+				{
+					"key": "value",
+					"type": "string",
+					"default": "'Value'",
+					"doc": "Header of the value column in the table view."
+				},
+				{
+					"key": "share",
+					"type": "string",
+					"default": "'Share'",
+					"doc": "Header of the percentage column in the table view."
+				}
+			]
+		},
 		"source": "packages/charts/src/lib/DonutChart.svelte"
 	},
 	{
@@ -22419,6 +22768,66 @@
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "HistogramLabels",
+			"component": "Histogram",
+			"keys": [
+				{
+					"key": "chart",
+					"type": "string",
+					"default": "'Chart'",
+					"doc": "Table-view toggle while the table is shown: back to the chart."
+				},
+				{
+					"key": "table",
+					"type": "string",
+					"default": "'Table'",
+					"doc": "Table-view toggle while the chart is shown."
+				},
+				{
+					"key": "legend",
+					"type": "string",
+					"default": "'Legend'",
+					"doc": "Accessible name of the legend list."
+				},
+				{
+					"key": "name",
+					"type": "string",
+					"default": "'Histogram'",
+					"doc": "Name of the chart in its accessible name when there is no `title`."
+				},
+				{
+					"key": "keys",
+					"type": "(name: string) => string",
+					"default": "(name) => `${name}. Arrow keys move between bins, Enter selects a bin, Escape clears the selection.`",
+					"doc": "Accessible name of the chart: its title (or `name`) and the keyboard instructions."
+				},
+				{
+					"key": "shareOf",
+					"type": "(share: number, total: number) => string",
+					"default": "(share, total) => `${share}% of ${total}`",
+					"doc": "Tooltip line: the bin's share of all values, `share` a whole percentage."
+				},
+				{
+					"key": "range",
+					"type": "string",
+					"default": "'Range'",
+					"doc": "Header of the range column in the table view."
+				},
+				{
+					"key": "count",
+					"type": "string",
+					"default": "'Count'",
+					"doc": "Header of the count column in the table view."
+				},
+				{
+					"key": "share",
+					"type": "string",
+					"default": "'Share'",
+					"doc": "Header of the percentage column in the table view."
+				}
+			]
+		},
 		"source": "packages/charts/src/lib/Histogram.svelte"
 	},
 	{
@@ -22591,6 +23000,72 @@
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "LineChartLabels",
+			"component": "LineChart",
+			"keys": [
+				{
+					"key": "chart",
+					"type": "string",
+					"default": "'Chart'",
+					"doc": "Table-view toggle while the table is shown: back to the chart."
+				},
+				{
+					"key": "table",
+					"type": "string",
+					"default": "'Table'",
+					"doc": "Table-view toggle while the chart is shown."
+				},
+				{
+					"key": "legend",
+					"type": "string",
+					"default": "'Legend'",
+					"doc": "Accessible name of the legend list."
+				},
+				{
+					"key": "name",
+					"type": "string",
+					"default": "'Line chart'",
+					"doc": "Name of the chart in its accessible name when there is no `title`."
+				},
+				{
+					"key": "keys",
+					"type": "(name: string, lines: string) => string",
+					"default": "(name, lines) => `${name}. Use left and right arrow keys to read values.${lines && ` Reference lines: ${lines}.`}`",
+					"doc": "Accessible name of the chart: its title (or `name`), the keyboard hint, and `lines` (the reference lines, from `referenceLine`, joined by commas; empty when there are none)."
+				},
+				{
+					"key": "referenceLine",
+					"type": "(label: string, value: string) => string",
+					"default": "(label, value) => `${label} at ${value}`",
+					"doc": "One reference line in that accessible name: its label and the value it marks."
+				},
+				{
+					"key": "reference",
+					"type": "string",
+					"default": "'Reference'",
+					"doc": "Name of a reference line that has no label (accessible name and table row header)."
+				},
+				{
+					"key": "band",
+					"type": "string",
+					"default": "'Band'",
+					"doc": "Name of the shaded band when `band.label` is not set."
+				},
+				{
+					"key": "date",
+					"type": "string",
+					"default": "'Date'",
+					"doc": "Header of the x column in the table view when x is a date."
+				},
+				{
+					"key": "x",
+					"type": "string",
+					"default": "'X'",
+					"doc": "Header of the x column in the table view when x is a number."
+				}
+			]
+		},
 		"source": "packages/charts/src/lib/LineChart.svelte"
 	},
 	{
@@ -22742,6 +23217,84 @@
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ScatterChartLabels",
+			"component": "ScatterChart",
+			"keys": [
+				{
+					"key": "chart",
+					"type": "string",
+					"default": "'Chart'",
+					"doc": "Table-view toggle while the table is shown: back to the chart."
+				},
+				{
+					"key": "table",
+					"type": "string",
+					"default": "'Table'",
+					"doc": "Table-view toggle while the chart is shown."
+				},
+				{
+					"key": "legend",
+					"type": "string",
+					"default": "'Legend'",
+					"doc": "Accessible name of the legend list."
+				},
+				{
+					"key": "name",
+					"type": "string",
+					"default": "'Scatter chart'",
+					"doc": "Name of the chart in its accessible name when there is no `title`."
+				},
+				{
+					"key": "keys",
+					"type": "(name: string, count: number) => string",
+					"default": "(name, count) => `${name}, ${count} points. Use arrow keys to move between points.`",
+					"doc": "Accessible name of the chart: its title (or `name`), how many points are visible, and the keyboard hint."
+				},
+				{
+					"key": "point",
+					"type": "string",
+					"default": "'Point'",
+					"doc": "Name of a point that has no `label`."
+				},
+				{
+					"key": "group",
+					"type": "string",
+					"default": "'Group'",
+					"doc": "Header of the group column in the table view."
+				},
+				{
+					"key": "x",
+					"type": "string",
+					"default": "'x'",
+					"doc": "Name of the x axis in the readout and tooltip when there is no `xLabel`."
+				},
+				{
+					"key": "y",
+					"type": "string",
+					"default": "'y'",
+					"doc": "Name of the y axis in the readout and tooltip when there is no `yLabel`."
+				},
+				{
+					"key": "xHeader",
+					"type": "string",
+					"default": "'X'",
+					"doc": "Header of the x column in the table view when there is no `xLabel`."
+				},
+				{
+					"key": "yHeader",
+					"type": "string",
+					"default": "'Y'",
+					"doc": "Header of the y column in the table view when there is no `yLabel`."
+				},
+				{
+					"key": "size",
+					"type": "string",
+					"default": "'Size'",
+					"doc": "Name of the size dimension when there is no `sizeLabel`."
+				}
+			]
+		},
 		"source": "packages/charts/src/lib/ScatterChart.svelte"
 	},
 	{
@@ -25117,6 +25670,390 @@
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DiffViewLabels",
+			"component": "DiffView",
+			"keys": [
+				{
+					"key": "change",
+					"type": "(n: number, total: number, parts: string) => string",
+					"default": "(n, total, parts) => `Change ${n} of ${total}: ${parts}`",
+					"doc": "Screen-reader summary of a change: its number (from 1), how many there are, and what it holds (`removed` and `added` joined by a comma)."
+				},
+				{
+					"key": "linesRemoved",
+					"type": "(count: number) => string",
+					"default": "(count) => `${count} ${count === 1 ? 'line' : 'lines'} removed`",
+					"doc": "The removed lines of a change, in that summary."
+				},
+				{
+					"key": "linesAdded",
+					"type": "(count: number) => string",
+					"default": "(count) => `${count} ${count === 1 ? 'line' : 'lines'} added`",
+					"doc": "The added lines of a change, in that summary."
+				},
+				{
+					"key": "diff",
+					"type": "string",
+					"default": "'Diff'",
+					"doc": "Accessible name of the diff when `label` is not set."
+				},
+				{
+					"key": "named",
+					"type": "(label: string, name: string) => string",
+					"default": "(label, name) => `${label}: ${name}`",
+					"doc": "Accessible name of the diff when it has a file name: the label and the name."
+				},
+				{
+					"key": "binaryFile",
+					"type": "string",
+					"default": "'Binary file'",
+					"doc": "Toolbar summary of a binary file."
+				},
+				{
+					"key": "largeDiff",
+					"type": "string",
+					"default": "'Large diff'",
+					"doc": "Toolbar summary of a diff too large to draw."
+				},
+				{
+					"key": "noChanges",
+					"type": "string",
+					"default": "'No changes'",
+					"doc": "Toolbar summary when nothing changed."
+				},
+				{
+					"key": "changeCount",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} ${n === 1 ? 'change' : 'changes'}`",
+					"doc": "Toolbar summary: the number of changes."
+				},
+				{
+					"key": "movedCount",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} moved`",
+					"doc": "Toolbar summary: the number of moved blocks."
+				},
+				{
+					"key": "find",
+					"type": "string",
+					"default": "'Find'",
+					"doc": "Placeholder of the find field."
+				},
+				{
+					"key": "findInDiff",
+					"type": "string",
+					"default": "'Find in diff'",
+					"doc": "Accessible name of the find field."
+				},
+				{
+					"key": "matchCount",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} ${n === 1 ? 'match' : 'matches'}`",
+					"doc": "Beside the find field: the number of matches."
+				},
+				{
+					"key": "goToLine",
+					"type": "string",
+					"default": "'Go to line'",
+					"doc": "Placeholder and accessible name of the go-to-line field."
+				},
+				{
+					"key": "previousChange",
+					"type": "string",
+					"default": "'Previous change'",
+					"doc": "Accessible name of the previous-change button."
+				},
+				{
+					"key": "nextChange",
+					"type": "string",
+					"default": "'Next change'",
+					"doc": "Accessible name of the next-change button."
+				},
+				{
+					"key": "layout",
+					"type": "string",
+					"default": "'Diff layout'",
+					"doc": "Accessible name of the layout switch."
+				},
+				{
+					"key": "unified",
+					"type": "string",
+					"default": "'Unified'",
+					"doc": "Layout option: one column."
+				},
+				{
+					"key": "split",
+					"type": "string",
+					"default": "'Split'",
+					"doc": "Layout option: two columns."
+				},
+				{
+					"key": "inline",
+					"type": "string",
+					"default": "'Inline'",
+					"doc": "Layout option: one column with the changed words marked in line."
+				},
+				{
+					"key": "selected",
+					"type": "(count: number, side: string, range: string) => string",
+					"default": "(count, side, range) => `${count} ${count === 1 ? 'line' : 'lines'} selected (${side}, ${range})`",
+					"doc": "Selection bar: how many lines are selected, on which side (`old` or `new`) and which numbers (`3` or `3–5`)."
+				},
+				{
+					"key": "lineCount",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} ${n === 1 ? 'line' : 'lines'}`",
+					"doc": "A number of lines, as said in the copy confirmation."
+				},
+				{
+					"key": "copyLines",
+					"type": "string",
+					"default": "'Copy lines'",
+					"doc": "Button that copies the selected lines."
+				},
+				{
+					"key": "clear",
+					"type": "string",
+					"default": "'Clear'",
+					"doc": "Button that clears the selection."
+				},
+				{
+					"key": "copied",
+					"type": "(what: string) => string",
+					"default": "(what) => `Copied ${what}`",
+					"doc": "Confirmation after a copy; `what` is `lineCount`, `hunkName` or `hunkText`."
+				},
+				{
+					"key": "copyFailed",
+					"type": "string",
+					"default": "'Copy failed'",
+					"doc": "Confirmation text when copying failed."
+				},
+				{
+					"key": "hunkName",
+					"type": "(n: number) => string",
+					"default": "(n) => `hunk ${n}`",
+					"doc": "What was copied: a whole hunk (from 1)."
+				},
+				{
+					"key": "hunkText",
+					"type": "(side: 'new' | 'old', n: number) => string",
+					"default": "(side, n) => `${side} text of hunk ${n}`",
+					"doc": "What was copied: one side of a hunk (from 1)."
+				},
+				{
+					"key": "copyHunk",
+					"type": "string",
+					"default": "'Copy hunk'",
+					"doc": "Hunk button: copy the hunk as a patch."
+				},
+				{
+					"key": "copyHunkAria",
+					"type": "(n: number) => string",
+					"default": "(n) => `Copy hunk ${n} as a patch`",
+					"doc": "Accessible name of that button."
+				},
+				{
+					"key": "copyNew",
+					"type": "string",
+					"default": "'Copy new'",
+					"doc": "Hunk button: copy the new text."
+				},
+				{
+					"key": "copyNewAria",
+					"type": "(n: number) => string",
+					"default": "(n) => `Copy the new text of hunk ${n}`",
+					"doc": "Accessible name of that button."
+				},
+				{
+					"key": "copyOld",
+					"type": "string",
+					"default": "'Copy old'",
+					"doc": "Hunk button: copy the old text."
+				},
+				{
+					"key": "copyOldAria",
+					"type": "(n: number) => string",
+					"default": "(n) => `Copy the old text of hunk ${n}`",
+					"doc": "Accessible name of that button."
+				},
+				{
+					"key": "unchangedNotInPatch",
+					"type": "(count: number) => string",
+					"default": "(count) => `${count} unchanged ${count === 1 ? 'line' : 'lines'} not in this patch`",
+					"doc": "Gap between hunks of a patch whose lines are not available: how many lines it hides."
+				},
+				{
+					"key": "notInPatch",
+					"type": "string",
+					"default": "'Lines not in this patch'",
+					"doc": "The same, when the number of lines is not known."
+				},
+				{
+					"key": "showAbove",
+					"type": "(n: number) => string",
+					"default": "(n) => `Show ${n} more lines from above`",
+					"doc": "Accessible name of the button that shows more lines above a gap."
+				},
+				{
+					"key": "showBelow",
+					"type": "(n: number) => string",
+					"default": "(n) => `Show ${n} more lines from below`",
+					"doc": "Accessible name of the button that shows more lines below a gap."
+				},
+				{
+					"key": "expand",
+					"type": "(count: number) => string",
+					"default": "(count) => `Expand ${count === 1 ? '1 line' : `${count} lines`}`",
+					"doc": "Button that unfolds a gap of `count` lines."
+				},
+				{
+					"key": "retry",
+					"type": "string",
+					"default": "'Retry'",
+					"doc": "Button that tries again after the file could not be loaded."
+				},
+				{
+					"key": "loadFailed",
+					"type": "(message: string) => string",
+					"default": "(message) => `Could not load the file: ${message}`",
+					"doc": "Shown beside it; `message` is the loader's error message."
+				},
+				{
+					"key": "binaryNotShown",
+					"type": "string",
+					"default": "'Binary file not shown.'",
+					"doc": "Binary file in place of the diff."
+				},
+				{
+					"key": "largeNote",
+					"type": "(lines: number) => string",
+					"default": "(lines) => `This diff is large (${lines} lines), so it is not drawn until you ask.`",
+					"doc": "Large diff in place of the diff: how many lines."
+				},
+				{
+					"key": "showAnyway",
+					"type": "string",
+					"default": "'Show anyway'",
+					"doc": "Button that draws a large diff."
+				},
+				{
+					"key": "noDifferences",
+					"type": "string",
+					"default": "'No differences.'",
+					"doc": "Shown when the two texts are equal."
+				},
+				{
+					"key": "changes",
+					"type": "string",
+					"default": "'Changes'",
+					"doc": "Accessible name of the diff table when it has no file name."
+				},
+				{
+					"key": "changesIn",
+					"type": "(name: string) => string",
+					"default": "(name) => `Changes in ${name}`",
+					"doc": "Accessible name of the diff table of a named file."
+				},
+				{
+					"key": "overview",
+					"type": "(changes: number, added: number, removed: number, moved: number, notes: number) => string",
+					"default": "(changes, added, removed, moved, notes) => `Overview of ${changes} ${changes === 1 ? 'change' : 'changes'}: ${added} lines added, ${removed} removed` + (moved ? `, ${moved} moved ${moved === 1 ? 'block' : 'blocks'}` : '') + (notes ? `, ${notes} annotations` : '') + '. Click or drag to scroll.'",
+					"doc": "Accessible name and tooltip of the overview ruler."
+				},
+				{
+					"key": "selectLine",
+					"type": "(side: string, n: number) => string",
+					"default": "(side, n) => `Select ${side} line ${n}`",
+					"doc": "Accessible name of a line number button: the side (`old` or `new`) and the number."
+				},
+				{
+					"key": "noLine",
+					"type": "(n: number) => string",
+					"default": "(n) => `No line ${n}`",
+					"doc": "Announcement: no such line."
+				},
+				{
+					"key": "line",
+					"type": "(n: number) => string",
+					"default": "(n) => `Line ${n}`",
+					"doc": "Announcement: moved to this line."
+				},
+				{
+					"key": "lineHint",
+					"type": "string",
+					"default": "'Type a line number, such as 42 or old 42'",
+					"doc": "Announcement: the go-to-line field holds nothing usable."
+				},
+				{
+					"key": "noMatches",
+					"type": "string",
+					"default": "'No matches'",
+					"doc": "Announcement: the find found nothing."
+				},
+				{
+					"key": "matchOf",
+					"type": "(n: number, total: number) => string",
+					"default": "(n, total) => `Match ${n} of ${total}`",
+					"doc": "Announcement: this is match `n` of `total`."
+				},
+				{
+					"key": "movedTo",
+					"type": "(line: number) => string",
+					"default": "(line) => `Moved to line ${line}`",
+					"doc": "Label of the link on a moved block's first line: where it went (line from 1)."
+				},
+				{
+					"key": "movedFrom",
+					"type": "(line: number) => string",
+					"default": "(line) => `Moved from line ${line}`",
+					"doc": "Label of the link on a moved block's first line: where it came from."
+				},
+				{
+					"key": "added",
+					"type": "string",
+					"default": "'added'",
+					"doc": "Screen-reader text before an added line."
+				},
+				{
+					"key": "removed",
+					"type": "string",
+					"default": "'removed'",
+					"doc": "Screen-reader text before a removed line."
+				},
+				{
+					"key": "movedHere",
+					"type": "string",
+					"default": "'moved here'",
+					"doc": "Screen-reader text before the first line of a moved block that arrived here."
+				},
+				{
+					"key": "movedAway",
+					"type": "string",
+					"default": "'moved away'",
+					"doc": "Screen-reader text before the first line of a moved block that left."
+				},
+				{
+					"key": "changed",
+					"type": "string",
+					"default": "'changed'",
+					"doc": "Screen-reader text before a line whose words changed (inline layout)."
+				},
+				{
+					"key": "mark",
+					"type": "(what: string) => string",
+					"default": "(what) => `${what}:`",
+					"doc": "Wraps one of those words so it reads as a prefix of the line, e.g. `added:`."
+				},
+				{
+					"key": "noNewline",
+					"type": "string",
+					"default": "'No newline at end of file'",
+					"doc": "After a line that has no final newline."
+				}
+			]
+		},
 		"source": "packages/code/src/lib/DiffView.svelte"
 	},
 	{
