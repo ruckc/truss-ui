@@ -124,6 +124,7 @@ export type { Breakpoints } from './breakpoints.js';
 export { configureCsp, setCspNonce } from './csp.js';
 export { configureLabels, setLabels, resetLabels, resolveLabels, useLabels, labelFor } from './labels.js';
 export type { LabelOverrides, LabelSet, LabelValue } from './labels.js';
+export { setPageNav } from './page-nav.js';
 export { device, configureDevice, resetDevice } from './device.svelte.js';
 export type { DeviceQueries } from './device.svelte.js';
 export { default as DesktopOnly } from './components/DesktopOnly.svelte';

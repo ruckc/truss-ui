@@ -9798,6 +9798,15 @@
 				"doc": ""
 			},
 			{
+				"name": "nav",
+				"type": "Snippet | null",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "A line above the title (see `PageHeader`): the `setPageNav` snippet when omitted at `level` 1, none when `null`."
+			},
+			{
 				"name": "meta",
 				"type": "Snippet",
 				"required": false,
@@ -9869,7 +9878,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
 		"summary": "The header of an app page, usable on its own: an icon tile, a real heading, a subtitle, inline meta, right-aligned actions and a toolbar row; compact puts title, toolbar and actions on one truncating row. Reflows by container width.",
-		"notes": "The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges), right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body. It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element. In `compact` mode with a `toolbar`, the title has priority: it keeps its natural width (at most `--tr-page-header-title-max`, default 60% of the row) and the toolbar region shrinks first, so a `<Toolbar overflow=\"menu\">` moves items into its menu before the title ellipsises. The title never shrinks below `titleMin` (default `12rem`). The heading level defaults to 1: use 2 when the page sits under another h1. The inner padding follows the page body, so the title lines up with the content below: inside a `Page` the header's side padding is the body's (`--tr-space-4`, `--tr-space-3` on phones). `inset` changes it: `none` removes the padding (the header sits flush in a card or panel that pads itself), `sm` is `--tr-space-2`, `md` (the default) is the standard padding. For any other value set the CSS variable `--tr-page-header-pad` (a `padding` shorthand) on the header or an ancestor.",
+		"notes": "The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges), right-aligned `actions` and an optional `toolbar` row (tabs, filters) under them. Usable on its own; `Page` adds the body. It is a container-query container: below 768px of its own width the actions wrap under the title and the toolbar row scrolls horizontally, so a page never scrolls sideways. `compact` puts title, toolbar and actions on one row (an editor header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element. In `compact` mode with a `toolbar`, the title has priority: it keeps its natural width (at most `--tr-page-header-title-max`, default 60% of the row) and the toolbar region shrinks first, so a `<Toolbar overflow=\"menu\">` moves items into its menu before the title ellipsises. The title never shrinks below `titleMin` (default `12rem`). `nav` is a small muted line above the title (breadcrumbs, a back link), inside the header's padding; it truncates to one line. With no `nav` prop, a `level` 1 header renders the snippet a layout provided with `setPageNav`; `nav={null}` opts out and a `nav` prop wins over the context. A snippet that renders nothing leaves no gap. The heading level defaults to 1: use 2 when the page sits under another h1. The inner padding follows the page body, so the title lines up with the content below: inside a `Page` the header's side padding is the body's (`--tr-space-4`, `--tr-space-3` on phones). `inset` changes it: `none` removes the padding (the header sits flush in a card or panel that pads itself), `sm` is `--tr-space-2`, `md` (the default) is the standard padding. For any other value set the CSS variable `--tr-page-header-pad` (a `padding` shorthand) on the header or an ancestor.",
 		"extends": [],
 		"props": [
 			{
@@ -9937,6 +9946,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "nav",
+				"type": "Snippet | null",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "A line above the title (breadcrumbs, a back link). Omitted: the `setPageNav` snippet at `level` 1; `null`: none."
 			},
 			{
 				"name": "meta",

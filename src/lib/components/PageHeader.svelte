@@ -6,6 +6,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
 	import IconTile from './IconTile.svelte';
+	import { pageNav } from '../page-nav.js';
 
 	/**
 	 * The header of an app page: an icon tile, the title (a real heading), a context line, inline `meta` (status badges),
@@ -16,6 +17,8 @@
 	 * header); the title truncates. `data-*` attributes (a `data-testid`, say) go to the heading; other attributes go to the `header` element.
 	 * In `compact` mode with a `toolbar`, the title has priority: it keeps its natural width (at most `--tr-page-header-title-max`, default 60% of the row) and the toolbar region shrinks first, so a
 	 * `<Toolbar overflow="menu">` moves items into its menu before the title ellipsises. The title never shrinks below `titleMin` (default `12rem`).
+	 * `nav` is a small muted line above the title (breadcrumbs, a back link), inside the header's padding; it truncates to one line. With no `nav` prop, a `level` 1 header renders the snippet
+	 * a layout provided with `setPageNav`; `nav={null}` opts out and a `nav` prop wins over the context. A snippet that renders nothing leaves no gap.
 	 * The heading level defaults to 1: use 2 when the page sits under another h1.
 	 *
 	 * The inner padding follows the page body, so the title lines up with the content below: inside a `Page` the header's side padding is the body's
@@ -30,6 +33,7 @@
 		titleMin,
 		inset = 'md',
 		level = 1,
+		nav,
 		meta,
 		actions,
 		toolbar,
@@ -49,6 +53,8 @@
 		/** Inner padding: `md` (default; matches a `Page` body), `sm`, or `none` (flush, for a header inside something that already pads). */
 		inset?: 'none' | 'sm' | 'md';
 		level?: 1 | 2 | 3 | 4 | 5 | 6;
+		/** A line above the title (breadcrumbs, a back link). Omitted: the `setPageNav` snippet at `level` 1; `null`: none. */
+		nav?: Snippet | null;
 		/** Inline content after the title: status badges, a count. */
 		meta?: Snippet;
 		/** Right-aligned controls. */
@@ -60,6 +66,9 @@
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'class' | 'title'> = $props();
 
+	const inherited = pageNav();
+	const navSnippet = $derived(nav === undefined ? (level === 1 ? inherited : null) : nav);
+
 	const split = $derived.by(() => {
 		const data: Record<string, unknown> = {};
 		const root: Record<string, unknown> = {};
@@ -70,6 +79,7 @@
 
 <SsrStyle {uid} rules={{ '': { '--tr-page-header-title-min': titleMin } }} />
 <header {...headerAttrs} data-sv={uid} class={['ph', klass, headerAttrs?.class]} data-compact={compact} data-inset={inset} data-tb={compact && toolbar ? '' : undefined} {@attach cssvars(() => ({ '--tr-page-header-title-min': titleMin }))} {...split.root}>
+	{#if navSnippet}<div class="nav">{@render navSnippet()}</div>{/if}
 	<div class="row">
 		{#if icon}<IconTile {icon} size={compact ? 'sm' : 'md'} />{/if}
 		<div class="id">
@@ -90,6 +100,8 @@
 	.ph[data-compact='true'] { padding: var(--tr-page-header-pad, var(--tr-space-2) var(--tr-space-3)); }
 	.ph[data-inset='sm'] { padding: var(--tr-space-2); }
 	.ph[data-inset='none'] { padding: 0; }
+	/* no padding or margin of its own: an empty (or whitespace-only) snippet has zero height; the line box supplies the spacing */
+	.nav { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--tr-text-sm); line-height: 1.4; color: var(--tr-on-surface-variant); }
 	.row { display: flex; align-items: center; gap: var(--tr-space-3); min-width: 0; }
 	.id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 	.line { display: flex; align-items: center; gap: var(--tr-space-2); min-width: 0; }

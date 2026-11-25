@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Page, PageHeader, IconTile, Badge, Button } from '@ruckc/truss-ui';
+	import { Page, PageHeader, IconTile, Badge, Button, Breadcrumbs } from '@ruckc/truss-ui';
 
 	const code = `<Shell>
   <Page title="Datasets" subtitle="acme / main" icon="database">
@@ -20,6 +20,30 @@
 <div style="--tr-page-header-pad: 4px 8px"><PageHeader title="Details" /></div>`;
 	const tileCode = `<PageHeader title="Details" subtitle="Dataset 42" icon="info" level={2} />
 <IconTile icon="info" size="sm" />`;
+	const navCode = `<Page title="Datasets" icon="database">
+  {#snippet nav()}
+    <Button variant="minimal" size="sm" href="/projects" icon="arrow-left">Back to Projects</Button>
+    <Breadcrumbs items={[{ label: 'Projects', href: '/projects' }, { label: 'Acme' }]} />
+  {/snippet}
+  ...
+</Page>`;
+	const layoutCode = `<!-- +layout.svelte: call setPageNav once; every top-level Page / PageHeader below renders it -->
+<script>
+  import { setPageNav, Breadcrumbs } from '@ruckc/truss-ui';
+  import { page } from '$app/state';
+  let { children } = $props();
+  const ancestors = $derived(trailFor(page.url.pathname)); // [] on the home route
+  setPageNav(pageNav);
+<\/script>
+
+{#snippet pageNav()}
+  {#if ancestors.length}<Breadcrumbs items={ancestors} />{/if}  <!-- renders nothing on home: no gap -->
+{/snippet}
+
+{@render children()}`;
+	const optOutCode = `<Page title="Sign in" nav={null}>...</Page>   <!-- no nav line, whatever the layout provided -->
+<Page title="Details" nav={mine}>...</Page>  <!-- a nav prop beats the layout's -->
+<Page title="Section" level={2}>...</Page>   <!-- only level 1 inherits -->`;
 </script>
 
 <h2>Recipe: a page in the shell</h2>
@@ -65,7 +89,39 @@
 <div class="demo"><PageHeader title="Details" subtitle="Dataset 42" icon="info" level={2} /><IconTile icon="info" size="sm" /></div>
 <pre><code>{tileCode}</code></pre>
 
+<h2>Recipe: a navigation line</h2>
+<p>
+	<code>nav</code> is a small, muted, single-line row <em>above the title</em>, inside the header's padding: breadcrumbs, a back link. It truncates instead of wrapping, so it never causes sideways scrolling on a phone,
+	and a snippet that renders nothing leaves no space. It works with <code>compact</code>, the icon tile, <code>meta</code>, <code>actions</code> and <code>toolbar</code>.
+	There is no back-link component: a minimal <code>Button</code> with an <code>href</code> and the <code>arrow-left</code> icon does the job.
+</p>
+<div class="demo">
+	<PageHeader title="Datasets" icon="database">
+		{#snippet nav()}
+			<span class="trail">
+				<Button variant="minimal" size="sm" href="/docs" icon="arrow-left">Back to Projects</Button>
+				<Breadcrumbs items={[{ label: 'Projects', href: "/docs" }, { label: 'Acme', href: "/docs/page" }, { label: 'Datasets' }]} />
+			</span>
+		{/snippet}
+	</PageHeader>
+</div>
+<pre><code>{navCode}</code></pre>
+
+<h3>Set it once with setPageNav</h3>
+<p>
+	A layout calls <code>setPageNav(snippet)</code> while it initialises (as <code>setCspNonce</code> does). Every <code>Page</code> and <code>PageHeader</code> below it with no <code>nav</code> prop and
+	<code>level</code> 1 (the default) renders that snippet; a <code>PageHeader</code> used on its own picks it up too, and a <code>Page</code> renders it once. The snippet may read reactive state
+	(the current route's ancestors) and updates on navigation. A <code>nav</code> prop beats the context. <code>Dialog</code>, <code>Drawer</code>, <code>BottomSheet</code>, <code>Popover</code>
+	(so <code>HoverCard</code>) and <code>FloatingPanel</code> clear it for their content, so a <code>Page</code> inside one never inherits the trail.
+</p>
+<pre><code>{layoutCode}</code></pre>
+
+<h3>Opting out</h3>
+<p><code>nav={'{null}'}</code> opts a page out; a <code>level</code> above 1 never inherits.</p>
+<pre><code>{optOutCode}</code></pre>
+
 <style>
+	.trail { display: inline-flex; align-items: center; gap: 12px; }
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 	.frame { height: 260px; padding: 0; overflow: hidden; }
 	.editor { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--tr-surface-container); color: var(--tr-on-surface-variant); }

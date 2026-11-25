@@ -73,8 +73,8 @@ export const specs: Record<string, Spec> = {
 
 	// ───────────── layout
 	Card: { options: { padding: ['none', 'sm', 'md'], elevation: [0, 1, 2, 3], kind: ['static', 'link', 'button'], header: B, footer: B, children: B, media: B, actions: B }, where: (c) => (c.kind === 'static' || !!(c.header || c.footer || c.children || c.media || c.actions)) && !(c.kind === 'button' && c.actions), mode: 'pairwise' },
-	Page: { options: { compact: B, inset: [N, 'zero', 'sm'], fill: B, icon: B, subtitle: B, meta: B, actions: B, toolbar: B, level: [N, 2] }, mode: 'pairwise' },
-	PageHeader: { options: { compact: B, inset: [N, 'zero', 'sm'], icon: B, subtitle: B, meta: B, actions: B, toolbar: B, longTitle: B, level: [N, 2] }, mode: 'pairwise' },
+	Page: { options: { compact: B, inset: [N, 'zero', 'sm'], fill: B, icon: B, subtitle: B, meta: B, actions: B, toolbar: B, level: [N, 2], nav: [false, 'prop', 'context', 'null', 'empty'] }, mode: 'pairwise' },
+	PageHeader: { options: { compact: B, inset: [N, 'zero', 'sm'], icon: B, subtitle: B, meta: B, actions: B, toolbar: B, longTitle: B, level: [N, 2], nav: [false, 'prop', 'context', 'null', 'empty'] }, mode: 'pairwise' },
 	PageShell: { options: { fill: B, compact: B }, mode: 'pairwise' },
 	IconTile: { options: { size: sizes2, iconKind: ['def', 'snippet', 'name'] }, mode: 'pairwise' },
 	ItemList: { options: { href: [false, 'all', 'some'], onselect: B, rich: B, meta: B, actions: B, bordered: B, dense: B, count: [0, 3], empty: [N, 'text', 'snippet'] }, mode: 'pairwise' },
