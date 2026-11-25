@@ -1,0 +1,23 @@
+<script lang="ts">
+	// Type-level check only (never mounted). `npm run check` fails here when a Button-wrapping component's props type becomes
+	// too complex for TypeScript ("Expression produces a union type that is too complex to represent", #259).
+	// Note: the error only shows from the packaged .d.ts; from source it does not reproduce, so this is a smoke check for
+	// the props shapes and `npm run check:consumer` type-checks the same file against `dist`.
+	import { CopyButton, MenuButton, SplitButton, ProviderButton, ConfirmPopover, Button } from '#lib';
+
+	const token = 'abc';
+	let copied = $state<boolean | undefined>();
+	let open = $state(false);
+	const items = [{ label: 'One', onclick: () => {} }];
+</script>
+
+<CopyButton text={token} />
+<CopyButton text={() => token} label="Copy token" copiedLabel="Done" iconOnly oncopy={(ok) => (copied = ok)} />
+<CopyButton text={token} variant="outlined" intent="primary" size="md" class="x" aria-label="Copy" disabled data-testid="c" id="c" title="t" tooltip="Copy it" onfocus={() => {}} />
+<MenuButton label="Menu" {items} variant="tonal" size="sm" class="x" data-testid="m" />
+<SplitButton label="Save" {items} onclick={() => {}} variant="filled" size="lg" />
+<ProviderButton provider="github" onclick={() => {}} />
+<ConfirmPopover bind:open message="Sure?" onconfirm={() => {}}>
+	{#snippet trigger(props)}<Button {...props} variant="minimal">Delete</Button>{/snippet}
+</ConfirmPopover>
+<Button href="/x" variant="tonal">Link</Button>

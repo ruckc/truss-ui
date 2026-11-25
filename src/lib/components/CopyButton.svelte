@@ -1,9 +1,8 @@
 <script lang="ts">
-	import type { ComponentProps } from 'svelte';
+	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import type { IconSource, Intent } from '../types.js';
 	import Button from './Button.svelte';
 	import { copyText } from '../clipboard.js';
-
-	type ButtonProps = ComponentProps<typeof Button>;
 
 	let {
 		text,
@@ -17,7 +16,19 @@
 		intent = 'neutral',
 		size = 'sm',
 		...rest
-	}: Omit<ButtonProps, 'children' | 'icon' | 'onclick' | 'href' | 'loading'> & {
+	}: Omit<HTMLButtonAttributes, 'children' | 'onclick' | 'type' | 'oncopy'> & {
+		// A deliberately narrow, explicit slice of Button's props. Never `ComponentProps<typeof Button>`: that is a union (anchor | button) which TypeScript
+		// cannot represent in a consumer's type-check once it comes from the packaged .d.ts ("union type that is too complex", #259).
+		variant?: 'filled' | 'tonal' | 'outlined' | 'minimal';
+		intent?: Intent;
+		size?: 'sm' | 'md' | 'lg';
+		rightIcon?: IconSource;
+		shortcut?: string;
+		tooltip?: string | false;
+		collapseLabelBelow?: number | true;
+		count?: number;
+		disabledReason?: string;
+		focusableWhenDisabled?: boolean;
 		/** What to copy: a string, or a function called at the moment of the click (the current value of something). */
 		text: string | (() => string);
 		/** The button's text (its accessible name when `iconOnly`). */
