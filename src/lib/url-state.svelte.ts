@@ -1,16 +1,18 @@
 /**
  * A reactive store kept in sync with the URL's search params, for filters, sort order, selection and tab state that
  * should survive reloads and be shareable. It depends on neither SvelteKit nor a router: writes go through a `replace`
- * callback (default `history.replaceState`), so with SvelteKit you pass `replaceState` from `$app/navigation`.
+ * callback (default `history.replaceState`), so with SvelteKit you pass a writer built on `goto(url, { replace: true, shallow: true })`
+ * from `$app/navigation` (`replaceState` and `pushState` are deprecated since SvelteKit 3.2).
  */
 
 export type UrlStateOptions = {
 	/**
 	 * Applies the new URL without adding a history entry. Default: `history.replaceState(history.state, '', url)`.
-	 * SvelteKit: `replace: (url) => replaceState(url, page.state)` with `replaceState` from `$app/navigation` and `page` from `$app/state`.
+	 * SvelteKit: `replace: (url) => goto(url, { replace: true, shallow: true, state: page.state })` with `goto` from `$app/navigation` and `page` from `$app/state`.
+	 * A shallow `goto` keeps the router on the current page (and resets neither scroll nor focus), so nothing reloads or re-runs `load`.
 	 */
 	replace?: (url: URL) => void;
-	/** The current URL, read on creation, `reload()` and every write. Default: `location.href` (defaults on the server). SvelteKit: `() => page.url`, which also makes server rendering read the params. */
+	/** The current URL, read on creation, `reload()` and every write. Default: `location.href` (defaults on the server). SvelteKit: `() => (browser ? new URL(location.href) : page.url)` with `browser` from `$app/environment`. `page.url` does not change after a shallow `goto`, so reading it in the browser goes stale; `location` is current, and `page.url` on the server makes server rendering read the params. */
 	url?: () => URL | undefined;
 	/** ms to wait after the last change before writing the URL. Default 150; 0 writes immediately. */
 	debounce?: number;

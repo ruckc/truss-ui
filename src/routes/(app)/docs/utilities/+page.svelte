@@ -209,14 +209,18 @@ window.addEventListener('keydown', (e) =&gt; &#123; if (e.key === 'Escape' &amp;
 <pre><code>&lt;button bind:this=&#123;el&#125; onpointerdown=&#123;(e) =&gt; startDrag(e, &#123; target: el, move: (ev, dx, dy) =&gt; (x = dx) &#125;)&#125;&gt;…&lt;/button&gt;</code></pre>
 
 <h2>URL state</h2>
-<p><code>urlState(defaults, options?)</code> keeps filters, sort order, selection or a tab in the search params. The type of each default decides how its param is decoded: string, number, boolean, or <code>string[]</code> (repeated params). Values equal to their default are left out of the URL, params you do not own are preserved, and writes are debounced (<code>debounce</code>, 150ms; 0 writes at once). It does not import SvelteKit: writes go through <code>replace</code>, which defaults to <code>history.replaceState</code>.</p>
+<p><code>urlState(defaults, options?)</code> keeps filters, sort order, selection or a tab in the search params. The type of each default decides how its param is decoded: string, number, boolean, or <code>string[]</code> (repeated params). Values equal to their default are left out of the URL, params you do not own are preserved, and writes are debounced (<code>debounce</code>, 150ms; 0 writes at once). It does not import SvelteKit: writes go through <code>replace</code>, which defaults to <code>history.replaceState</code>. With SvelteKit pass a writer built on <code>goto</code> with <code>replace: true, shallow: true</code>; <code>replaceState</code> and <code>pushState</code> from <code>$app/navigation</code> are deprecated since SvelteKit 3.2.</p>
 <pre><code>import &#123; urlState &#125; from '@ruckc/truss-ui';
-import &#123; replaceState, afterNavigate &#125; from '$app/navigation';
+import &#123; goto, afterNavigate &#125; from '$app/navigation';
+import &#123; browser &#125; from '$app/environment';
 import &#123; page &#125; from '$app/state';
 
 const filters = urlState(
   &#123; q: '', sort: 'name', page: 1, sel: [] as string[] &#125;,
-  &#123; replace: (url) => replaceState(url, page.state), url: () => page.url &#125;
+  &#123;
+    replace: (url) => goto(url, &#123; replace: true, shallow: true, state: page.state &#125;),
+    url: () => (browser ? new URL(location.href) : page.url)
+  &#125;
 );
 
 filters.values.q;                  // reactive snapshot; read it in $derived or the template
@@ -224,7 +228,7 @@ filters.set(&#123; q: 'abc', page: 1 &#125;);   // ?q=abc  (a function of the cu
 filters.reset('q');                // one key, or all with no arguments
 filters.flush();                   // write a pending change now
 afterNavigate(() => filters.reload());   // re-read after a navigation changed the params</code></pre>
-<p>Passing <code>url: () => page.url</code> makes server rendering read the params too. Use <code>filters.values.sort</code> as the DataTable <code>sort</code> and <code>filters.set(...)</code> in its change callbacks, or the active Tabs value.</p>
+<p>Do not read <code>page.url</code> in the browser: after a shallow navigation it does not change, so the reader goes stale and every write starts from the old params. <code>location</code> is always current, and falling back to <code>page.url</code> on the server makes server rendering read the params too. (<code>url</code> defaults to <code>location</code> in the browser, so only the server needs the fallback.) Use <code>filters.values.sort</code> as the DataTable <code>sort</code> and <code>filters.set(...)</code> in its change callbacks, or the active Tabs value.</p>
 
 <h2>Named icons</h2>
 <p><code>registerIcons(&#123; name: &#123; path, viewBox? &#125; &#125;)</code> adds icons by name, so a plain string, such as one from an API, works anywhere an icon is accepted (<code>icon="dataset"</code>, <code>&lt;Icon name="dataset" /&gt;</code>) without wrapping it. <code>registerIconAliases(&#123; table: 'dataset' &#125;)</code> adds other names for a registered or built-in icon, and <code>unregisterIcons(...names)</code> removes them. A registered name wins over a built-in glyph of the same name; an unknown name draws nothing. Registering after an icon is on screen updates it. <code>resolveIcon(name)</code> returns the definition used. The <code>path</code> markup is injected as SVG, so only register trusted literals.</p>
