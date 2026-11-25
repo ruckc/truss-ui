@@ -110,7 +110,9 @@ function scanTs(code, out, prose) {
 				const c = clean(s);
 				const p = n.parent;
 				const compared = ts.isBinaryExpression(p) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken, ts.SyntaxKind.InKeyword].includes(p.operatorToken.kind);
-				const code = ts.isCaseClause(p) || ts.isElementAccessExpression(p) || ts.isLiteralTypeNode(p) || ts.isImportDeclaration(p) || ts.isExternalModuleReference(p) || ts.isTaggedTemplateExpression(p);
+				// text searched for in the input (`row.startsWith('Binary files ')`: git's own wording in a patch the parser reads), never shown
+				const matched = ts.isCallExpression(p) && ts.isPropertyAccessExpression(p.expression) && /^(startsWith|endsWith|includes|indexOf)$/.test(p.expression.name.text) && p.arguments.includes(n);
+				const code = matched || ts.isCaseClause(p) || ts.isElementAccessExpression(p) || ts.isLiteralTypeNode(p) || ts.isImportDeclaration(p) || ts.isExternalModuleReference(p) || ts.isTaggedTemplateExpression(p);
 				// a prose string has a space and a standalone word, begins with a capital or a placeholder, and no code-ish characters
 				if (!compared && !code && /\s/.test(c) && hasWord(c) && /^([A-Z{]|\d)/.test(c) && !/[;=<>[\]\\|]|\/\/|=>|px\b|\bvar\(|--/.test(c) && !/[{}]/.test(c.replace(/\{\}/g, ''))) add(s);
 			}

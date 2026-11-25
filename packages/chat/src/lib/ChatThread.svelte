@@ -1,12 +1,23 @@
+<script module lang="ts">
+	export type ChatThreadLabels = {
+		/** Accessible name of the scrolling log. */
+		conversation: string;
+		/** Text of the button shown once the reader has scrolled away from the latest message. */
+		jump: string;
+	};
+	const DEFAULTS: ChatThreadLabels = { conversation: 'Conversation', jump: 'Jump to latest' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button } from '@ruckc/truss-ui';
 	import { provideThread } from './internal/chat-context.js';
 
 	let {
-		label = 'Conversation',
-		jumpLabel = 'Jump to latest',
+		label,
+		jumpLabel,
 		follow = $bindable(true),
 		showReasoning = $bindable(false),
 		reasoningStorageKey,
@@ -14,11 +25,12 @@
 		link,
 		class: klass = '',
 		children,
+		labels,
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role'> & {
-		/** Accessible name of the scrolling log. */
+		/** Accessible name of the scrolling log (default: "Conversation"). */
 		label?: string;
-		/** Text of the button shown once the reader has scrolled away from the latest message. */
+		/** Text of the button shown once the reader has scrolled away from the latest message (default: "Jump to latest"). */
 		jumpLabel?: string;
 		/** Whether the thread is following the bottom. It sticks to the bottom while content grows, turns `false` when the reader scrolls up and `true` again at the bottom or on "Jump to latest". Bindable: set it to `true` to scroll to the latest message. */
 		follow?: boolean;
@@ -40,7 +52,11 @@
 		class?: string;
 		/** The messages: `ChatMessage`, `ChatStatus` and anything else. A `ChatMessage` inside reports its finished reply to the thread's live region. */
 		children: Snippet;
+			/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ChatThreadLabels>;
 	} = $props();
+
+	const L = useLabels('ChatThread', DEFAULTS, () => labels);
 
 	let log: HTMLDivElement;
 	let content: HTMLDivElement;
@@ -146,11 +162,11 @@
 
 <div {...rest} class={['thread', klass]}>
 	<!-- aria-live="off": a log is implicitly polite, which would announce every streamed token; finished replies go through the live region below instead -->
-	<div class="log" role="log" aria-live="off" aria-label={label} bind:this={log} onscroll={(e) => { onscroll(e); measure(); }} onfocusin={infocus} onfocusout={outfocus}>
+	<div class="log" role="log" aria-live="off" aria-label={label ?? L.conversation} bind:this={log} onscroll={(e) => { onscroll(e); measure(); }} onfocusin={infocus} onfocusout={outfocus}>
 		<div class="content" bind:this={content}>{@render children()}</div>
 	</div>
 	{#if !follow && !stepAside}
-		<div class="jump"><Button size="sm" variant="tonal" icon="arrow-down" onclick={jump}>{jumpLabel}</Button></div>
+		<div class="jump"><Button size="sm" variant="tonal" icon="arrow-down" onclick={jump}>{jumpLabel ?? L.jump}</Button></div>
 	{/if}
 	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{live}</div>
 </div>

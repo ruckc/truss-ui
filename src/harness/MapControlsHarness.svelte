@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { ZoomControl, Compass, ScaleBar, Attribution, type HeadingStatus } from '@ruckc/truss-ol';
+	import { ZoomControl, Compass, ScaleBar, Attribution, type HeadingStatus, type ZoomControlLabels, type CompassLabels, type ScaleBarLabels, type AttributionLabels } from '@ruckc/truss-ol';
 	import 'ol/ol.css';
 
 	let {
@@ -15,8 +15,13 @@
 		variant = 'bar',
 		showRatio = false,
 		distance,
-		position = 'top-left'
+		position = 'top-left',
+		labels,
+		zoomLabel
 	}: {
+		zoomLabel?: string;
+		/** French (or other) texts for each control. */
+		labels?: { zoom?: Partial<ZoomControlLabels>; compass?: Partial<CompassLabels>; scale?: Partial<ScaleBarLabels>; attribution?: Partial<AttributionLabels> };
 		which?: 'zoom' | 'compass' | 'scale' | 'attribution' | 'all';
 		reveal?: 'always' | 'proximity';
 		/** zoom: fit button; compass: heading toggle; scale: metric only; attribution: nothing. */
@@ -63,10 +68,10 @@
 </script>
 
 <div bind:this={el} class="host">
-	{#if which === 'zoom' || which === 'all'}<ZoomControl map={target} {reveal} showFit={extra} {extent} {distance} {position} />{/if}
-	{#if which === 'compass' || which === 'all'}<Compass map={target} bind:headingUp headingControl={extra} {onstatus} />{/if}
-	{#if which === 'scale' || which === 'all'}<ScaleBar map={target} {variant} {showRatio} units={extra ? ['metric'] : undefined} />{/if}
-	{#if which === 'attribution' || which === 'all'}<Attribution map={target} />{/if}
+	{#if which === 'zoom' || which === 'all'}<ZoomControl map={target} {reveal} showFit={extra} {extent} {distance} {position} labels={labels?.zoom} label={zoomLabel} />{/if}
+	{#if which === 'compass' || which === 'all'}<Compass map={target} bind:headingUp headingControl={extra} {onstatus} labels={labels?.compass} />{/if}
+	{#if which === 'scale' || which === 'all'}<ScaleBar map={target} {variant} {showRatio} units={extra ? ['metric'] : undefined} labels={labels?.scale} />{/if}
+	{#if which === 'attribution' || which === 'all'}<Attribution map={target} labels={labels?.attribution} />{/if}
 </div>
 
 <style>

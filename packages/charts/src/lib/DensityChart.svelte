@@ -1,4 +1,93 @@
+<script module lang="ts">
+	import { FRAME_DEFAULTS, type ChartFrameLabels } from './ChartFrame.svelte';
+
+	export type DensityChartLabels = ChartFrameLabels & {
+		/** Name of the chart in its accessible name when there is no `title`. */
+		name: string;
+		/** Accessible name of the chart: its title (or `name`), the number of points and the keyboard and pointer hints. `total` is already formatted. */
+		keys: (name: string, total: string) => string;
+		/** Name of the `highlight` set when it has no `name`. */
+		highlighted: string;
+		/** Legend entry for the points when highlights exist and the points have no groups; also the count column of the table view. */
+		points: string;
+		/** Tooltip title of a heatmap cell. */
+		bin: string;
+		/** Name of the count in a heatmap cell's tooltip (lower case, after the number). */
+		pointsLower: string;
+		/** Tooltip title of a point that has no label or group; header of the first column of the highlight table. */
+		point: string;
+		/** Name of the x axis in the readout and tooltip when there is no `xLabel`. */
+		x: string;
+		/** Name of the y axis in the readout and tooltip when there is no `yLabel`. */
+		y: string;
+		/** Header of the x column in the tables when there is no `xLabel`. */
+		xHeader: string;
+		/** Header of the y column in the tables when there is no `yLabel`. */
+		yHeader: string;
+		/** Button that returns to the full view. */
+		resetView: string;
+		/** Caption of the colour key under the plot. */
+		colorKey: string;
+		/** Live-region text: how many points are in view (formatted), the total (formatted), and how they are drawn (`markers` true: as individual markers, false: as a density heatmap). */
+		readout: (inView: string, total: string, markers: boolean) => string;
+		/** Live-region text: the visible range of each axis (the axis names, then the formatted limits). */
+		readoutRange: (xName: string, x0: string, x1: string, yName: string, y0: string, y1: string) => string;
+		/** Live-region text: how many of the highlighted points are in view (formatted). */
+		highlightReadout: (name: string, inView: string) => string;
+		/** A range of values: from and to (formatted), in the table's region cells. */
+		span: (from: string, to: string) => string;
+		/** Caption of the table: the points in view (formatted) and into how many regions they are grouped. */
+		summary: (n: string, regions: number) => string;
+		/** Added to that caption when only the busiest regions are listed; `shown` is how many. */
+		busiest: (shown: number) => string;
+		/** Header of the percentage column in the table view. */
+		share: string;
+		/** Table row when no point is in view. */
+		noPoints: string;
+		/** Caption of the highlight table: the set's name and its state (`hidden`, or `inView` with `firstShown` added when the list is cut). */
+		highlightCaption: (name: string, text: string) => string;
+		/** State of a hidden highlight set. */
+		hidden: string;
+		/** State of a visible highlight set: how many points are in view (formatted). */
+		inView: (n: string) => string;
+		/** Added to that state when the table lists only the first rows; `shown` is how many. */
+		firstShown: (shown: number) => string;
+		/** Highlight table row when no highlighted point is in view. */
+		noHighlights: string;
+	};
+	const DEFAULTS: DensityChartLabels = {
+		...FRAME_DEFAULTS,
+		name: 'Density chart',
+		keys: (name, total) => `${name}, ${total} points. Drag or arrow keys pan, wheel or plus and minus zoom, 0 resets the view.`,
+		highlighted: 'Highlighted',
+		points: 'Points',
+		bin: 'Bin',
+		pointsLower: 'points',
+		point: 'Point',
+		x: 'x',
+		y: 'y',
+		xHeader: 'X',
+		yHeader: 'Y',
+		resetView: 'Reset view',
+		colorKey: 'Points per cell, log scale',
+		readout: (inView, total, markers) => `${inView} of ${total} points in view, drawn as ${markers ? 'individual markers' : 'a density heatmap'}.`,
+		readoutRange: (xName, x0, x1, yName, y0, y1) => `${xName} ${x0} to ${x1}, ${yName} ${y0} to ${y1}.`,
+		highlightReadout: (name, inView) => `${name}: ${inView} in view.`,
+		span: (from, to) => `${from} to ${to}`,
+		summary: (n, regions) => `${n} points in view, grouped into ${regions} regions`,
+		busiest: (shown) => `(busiest ${shown} shown)`,
+		share: 'Share',
+		noPoints: 'No points in view',
+		highlightCaption: (name, text) => `${name}: ${text}`,
+		hidden: 'hidden',
+		inView: (n) => `${n} in view`,
+		firstShown: (shown) => `(first ${shown} shown)`,
+		noHighlights: 'No highlighted points in view'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import type { Snippet } from 'svelte';
 	import { startDrag } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
@@ -32,7 +121,8 @@
 		tooltip,
 		colorKey = true,
 		maxCount = $bindable(0),
-		ramp = $bindable([])
+		ramp = $bindable([]),
+		labels
 	}: {
 		/** Object input, convenient up to ~10^5 points. `group` picks the palette colour of markers and a legend entry (max 8). */
 		points?: DensityPoint[];
@@ -80,20 +170,24 @@
 		maxCount?: number;
 		/** Bindable: the resolved heatmap ramp, low to high, as CSS colours (from `--trc-seq-*` or the built-in fallback). */
 		ramp?: string[];
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DensityChartLabels>;
 	} = $props();
+
+	const L = useLabels('DensityChart', DEFAULTS, () => labels);
 
 	const full = $derived(prepare(points, xs, ys, groupIds, groupNames));
 	let hidden = $state<string[]>([]);
-	const hlName = $derived(highlight?.name ?? 'Highlighted');
+	const hlName = $derived(highlight?.name ?? L.highlighted);
 	const hlHidden = $derived(hidden.includes(hlName));
 	// an ungrouped set gets a "Points" legend entry once highlights exist, so the two can be toggled independently
 	const dotsEntry = $derived(!!highlight && full.names.length === 0);
-	const dotsHidden = $derived(dotsEntry && hidden.includes('Points'));
+	const dotsHidden = $derived(dotsEntry && hidden.includes(L.points));
 	const data = $derived<Prepared>(dotsHidden ? { ...full, n: 0 } : full);
 	const hid = $derived(Uint8Array.from({ length: 8 }, (_, i) => (hidden.includes(full.names[i]) ? 1 : 0)));
 	const hl = $derived<Prepared | null>(highlight ? { xs: highlight.xs, ys: highlight.ys, g: null, names: [], n: Math.min(highlight.xs.length, highlight.ys.length), extent: null } : null);
 	const items = $derived([
-		...(dotsEntry ? [{ name: 'Points', color: seriesColor(0), hidden: dotsHidden }] : full.names.map((name, i) => ({ name, color: seriesColor(i), hidden: hidden.includes(name) }))),
+		...(dotsEntry ? [{ name: L.points, color: seriesColor(0), hidden: dotsHidden }] : full.names.map((name, i) => ({ name, color: seriesColor(i), hidden: hidden.includes(name) }))),
 		...(highlight ? [{ name: hlName, color: 'var(--tr-on-surface)', hidden: hlHidden }] : [])
 	]);
 	const noHid = new Uint8Array(8);
@@ -141,9 +235,9 @@
 	});
 
 	const readout = $derived(
-		`${fmtValue(inView)} of ${fmtValue(total)} points in view, drawn as ${mode === 'markers' ? 'individual markers' : 'a density heatmap'}. ` +
-			`${xLabel ?? 'x'} ${xFormat(cur.x0)} to ${xFormat(cur.x1)}, ${yLabel ?? 'y'} ${yFormat(cur.y0)} to ${yFormat(cur.y1)}.` +
-			(hl ? ` ${hlName}: ${fmtValue(hlIn)} in view.` : '')
+		`${L.readout(fmtValue(inView), fmtValue(total), mode === 'markers')} ` +
+			L.readoutRange(xLabel ?? L.x, xFormat(cur.x0), xFormat(cur.x1), yLabel ?? L.y, yFormat(cur.y0), yFormat(cur.y1)) +
+			(hl ? ` ${L.highlightReadout(hlName, fmtValue(hlIn))}` : '')
 	);
 
 	// ── drawing (redraw once per frame, whatever changed)
@@ -353,7 +447,7 @@
 			const x = m.left + ((src.xs[i] - v.x0) / (v.x1 - v.x0)) * pw, y = m.top + ph - ((src.ys[i] - v.y0) / (v.y1 - v.y0)) * ph;
 			const group = hi >= 0 ? hlName : data.g ? data.names[data.g[i]] : undefined;
 			hover = {
-				x, y, head: label ?? group ?? 'Point', rows: [[xFormat(src.xs[i]), xLabel ?? 'x'], [yFormat(src.ys[i]), yLabel ?? 'y']], rx: x - 6, ry: y - 6, rw: 12, rh: 12,
+				x, y, head: label ?? group ?? L.point, rows: [[xFormat(src.xs[i]), xLabel ?? L.x], [yFormat(src.ys[i]), yLabel ?? L.y]], rx: x - 6, ry: y - 6, rw: 12, rh: 12,
 				item: { kind: 'point', index: i, x: src.xs[i], y: src.ys[i], group, highlight: hi >= 0, label }
 			};
 			return;
@@ -366,8 +460,8 @@
 		const sx = (v.x1 - v.x0) / gCols, sy = (v.y1 - v.y0) / gRows;
 		const bx = v.x0 + k * sx, by = v.y1 - (q + 1) * sy;
 		hover = {
-			x: px, y: py, head: 'Bin',
-			rows: [[fmtValue(cnt), 'points'], [`${xFormat(bx)} to ${xFormat(bx + sx)}`, xLabel ?? 'x'], [`${yFormat(by)} to ${yFormat(by + sy)}`, yLabel ?? 'y']],
+			x: px, y: py, head: L.bin,
+			rows: [[fmtValue(cnt), L.pointsLower], [L.span(xFormat(bx), xFormat(bx + sx)), xLabel ?? L.x], [L.span(yFormat(by), yFormat(by + sy)), yLabel ?? L.y]],
 			rx: m.left + k * cw1, ry: m.top + q * ch1, rw: cw1, rh: ch1,
 			item: { kind: 'bin', count: cnt, x0: bx, x1: bx + sx, y0: by, y1: by + sy }
 		};
@@ -397,7 +491,7 @@
 		for (let i = 0; i < out.length; i++)
 			if (out[i]) {
 				const c = i % TC, r = (i - c) / TC;
-				rows.push({ x: `${xFormat(cur.x0 + c * sx)} to ${xFormat(cur.x0 + (c + 1) * sx)}`, y: `${yFormat(cur.y0 + r * sy)} to ${yFormat(cur.y0 + (r + 1) * sy)}`, count: out[i], share: `${((out[i] / n) * 100).toFixed(1)}%` });
+				rows.push({ x: L.span(xFormat(cur.x0 + c * sx), xFormat(cur.x0 + (c + 1) * sx)), y: L.span(yFormat(cur.y0 + r * sy), yFormat(cur.y0 + (r + 1) * sy)), count: out[i], share: `${((out[i] / n) * 100).toFixed(1)}%` });
 			}
 		rows.sort((a, b) => b.count - a.count);
 		return { n, regions: rows.length, rows: rows.slice(0, 12) };
@@ -417,13 +511,13 @@
 </script>
 
 {#snippet chart()}
-<ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
+<ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
 		<SsrStyle {uid} rules={{ ' canvas': `height:${H}px` }} />
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
 			class="dc" data-sv={uid} role="group" tabindex="0" bind:this={box} bind:clientWidth={cw}
-			aria-label="{title ?? 'Density chart'}, {fmtValue(total)} points. Drag or arrow keys pan, wheel or plus and minus zoom, 0 resets the view."
+			aria-label={L.keys(title ?? L.name, fmtValue(total))}
 			onpointerdown={down} onpointermove={move}
 			onpointerleave={() => (hover = null)} onblur={() => (hover = null)} onkeydown={key}
 			ondblclick={(e) => { const r = box!.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); }}
@@ -431,7 +525,7 @@
 			<canvas bind:this={canvas} {@attach cssvars(() => ({ height: `${H}px` }))} aria-hidden="true" data-mode={mode || undefined}></canvas>
 			{#if hover}<div class="ring" {@attach csstext(() => `left: ${hover!.rx}px; top: ${hover!.ry}px; width: ${hover!.rw}px; height: ${hover!.rh}px`)}></div>{/if}
 		</div>
-		<button type="button" class="reset" disabled={zoom === null} onclick={reset}>Reset view</button>
+		<button type="button" class="reset" disabled={zoom === null} onclick={reset}>{L.resetView}</button>
 		<div class="sr" role="status" aria-live="polite">{readout}</div>
 
 		{#if hover}
@@ -448,31 +542,31 @@
 		{/if}
 
 		{#if colorKey && mode === 'heatmap'}
-			<div class="key"><ColorScale caption="Points per cell, log scale" low="1" mid={fmtValue(Math.max(1, Math.round(Math.sqrt(peak + 1) - 1)))} high={fmtValue(peak)} size={180} /></div>
+			<div class="key"><ColorScale caption={L.colorKey} low="1" mid={fmtValue(Math.max(1, Math.round(Math.sqrt(peak + 1) - 1)))} high={fmtValue(peak)} size={180} /></div>
 		{/if}
 	{/snippet}
 
 	{#snippet table()}
 		<table>
-			<caption>{fmtValue(summary.n)} points in view, grouped into {summary.regions} regions{summary.regions > summary.rows.length ? ` (busiest ${summary.rows.length} shown)` : ''}</caption>
-			<thead><tr><th>{xLabel ?? 'X'}</th><th>{yLabel ?? 'Y'}</th><th>Points</th><th>Share</th></tr></thead>
+			<caption>{L.summary(fmtValue(summary.n), summary.regions)}{summary.regions > summary.rows.length ? ` ${L.busiest(summary.rows.length)}` : ''}</caption>
+			<thead><tr><th>{xLabel ?? L.xHeader}</th><th>{yLabel ?? L.yHeader}</th><th>{L.points}</th><th>{L.share}</th></tr></thead>
 			<tbody>
 				{#each summary.rows as r}
 					<tr><td>{r.x}</td><td>{r.y}</td><td>{fmtValue(r.count)}</td><td>{r.share}</td></tr>
 				{:else}
-					<tr><td colspan="4">No points in view</td></tr>
+					<tr><td colspan="4">{L.noPoints}</td></tr>
 				{/each}
 			</tbody>
 		</table>
 		{#if highlight}
 			<table class="hl">
-				<caption>{hlName}: {hlHidden ? 'hidden' : `${fmtValue(hlRows.inside)} in view${hlRows.inside > hlRows.rows.length ? ` (first ${hlRows.rows.length} shown)` : ''}`}</caption>
-				<thead><tr><th>Point</th><th>{xLabel ?? 'X'}</th><th>{yLabel ?? 'Y'}</th></tr></thead>
+				<caption>{L.highlightCaption(hlName, hlHidden ? L.hidden : `${L.inView(fmtValue(hlRows.inside))}${hlRows.inside > hlRows.rows.length ? ` ${L.firstShown(hlRows.rows.length)}` : ''}`)}</caption>
+				<thead><tr><th>{L.point}</th><th>{xLabel ?? L.xHeader}</th><th>{yLabel ?? L.yHeader}</th></tr></thead>
 				<tbody>
 					{#each hlRows.rows as r}
 						<tr><td>{r.label}</td><td>{r.x}</td><td>{r.y}</td></tr>
 					{:else}
-						<tr><td colspan="3">No highlighted points in view</td></tr>
+						<tr><td colspan="3">{L.noHighlights}</td></tr>
 					{/each}
 				</tbody>
 			</table>

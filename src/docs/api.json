@@ -379,6 +379,15 @@
 				"doc": "Renders a link in place of the default `<a target=\"_blank\" rel=\"noopener noreferrer\">`, for client-side routing or a link preview. Only http, https and mailto links reach it; `children` is the link text."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<MarkdownLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -16386,8 +16395,59 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "The message body in place of `text`, for anything it cannot express. Same as `content`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ChatMessageLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ChatMessageLabels",
+			"component": "ChatMessage",
+			"keys": [
+				{
+					"key": "you",
+					"type": "string",
+					"default": "'You'",
+					"doc": "Name of a `user` message when `label` is not set."
+				},
+				{
+					"key": "assistant",
+					"type": "string",
+					"default": "'Assistant'",
+					"doc": "Name of an `assistant` message when `label` is not set."
+				},
+				{
+					"key": "showReasoning",
+					"type": "string",
+					"default": "'Show reasoning'",
+					"doc": "Button that unfolds the reasoning."
+				},
+				{
+					"key": "hideReasoning",
+					"type": "string",
+					"default": "'Hide reasoning'",
+					"doc": "Button that folds the reasoning."
+				},
+				{
+					"key": "thinking",
+					"type": "string",
+					"default": "'Thinking…'",
+					"doc": "Text beside the reasoning button while the reply is streaming and the reasoning is folded."
+				},
+				{
+					"key": "announcement",
+					"type": "(name: string, text: string) => string",
+					"default": "(name, text) => `${name}: ${text}`",
+					"doc": "Text read out by the thread's live region when a message finishes: the speaker and the (cut) message."
+				}
+			]
+		},
 		"source": "packages/chat/src/lib/ChatMessage.svelte"
 	},
 	{
@@ -16457,81 +16517,73 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Conversations'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the list and its heading."
+				"doc": "Accessible name of the list and its heading (default: \"Conversations\")."
 			},
 			{
 				"name": "archivedLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Show archived'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Text of the switch that includes archived conversations."
+				"doc": "Text of the switch that includes archived conversations (default: \"Show archived\")."
 			},
 			{
 				"name": "archivedText",
 				"type": "string",
 				"required": false,
-				"default": "'Archived'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Badge on an archived conversation."
+				"doc": "Badge on an archived conversation (default: \"Archived\")."
 			},
 			{
 				"name": "renameLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Rename'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Text of the Rename menu entry (and the name of the rename field)."
+				"doc": "Text of the Rename menu entry and the name of the rename field (default: \"Rename\")."
 			},
 			{
 				"name": "archiveLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Archive'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Text of the Archive menu entry."
+				"doc": "Text of the Archive menu entry (default: \"Archive\")."
 			},
 			{
 				"name": "unarchiveLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Unarchive'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Text of the Unarchive menu entry."
+				"doc": "Text of the Unarchive menu entry (default: \"Unarchive\")."
 			},
 			{
 				"name": "actionsLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Actions'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of each row's menu button, followed by the title."
+				"doc": "Accessible name of each row's menu button, followed by the title (default: \"Actions\")."
 			},
 			{
 				"name": "empty",
 				"type": "string",
 				"required": false,
-				"default": "'No conversations'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Shown when nothing is listed."
+				"doc": "Shown when nothing is listed (default: \"No conversations\")."
 			},
 			{
 				"name": "class",
@@ -16542,8 +16594,71 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<section>`. `class` is added to it."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ChatSessionsLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ChatSessionsLabels",
+			"component": "ChatSessions",
+			"keys": [
+				{
+					"key": "conversations",
+					"type": "string",
+					"default": "'Conversations'",
+					"doc": "Accessible name of the list and its heading."
+				},
+				{
+					"key": "showArchived",
+					"type": "string",
+					"default": "'Show archived'",
+					"doc": "Text of the switch that includes archived conversations."
+				},
+				{
+					"key": "archived",
+					"type": "string",
+					"default": "'Archived'",
+					"doc": "Badge on an archived conversation."
+				},
+				{
+					"key": "rename",
+					"type": "string",
+					"default": "'Rename'",
+					"doc": "Text of the Rename menu entry (and the name of the rename field)."
+				},
+				{
+					"key": "archive",
+					"type": "string",
+					"default": "'Archive'",
+					"doc": "Text of the Archive menu entry."
+				},
+				{
+					"key": "unarchive",
+					"type": "string",
+					"default": "'Unarchive'",
+					"doc": "Text of the Unarchive menu entry."
+				},
+				{
+					"key": "actions",
+					"type": "string",
+					"default": "'Actions'",
+					"doc": "Accessible name of each row's menu button, followed by the conversation's title."
+				},
+				{
+					"key": "empty",
+					"type": "string",
+					"default": "'No conversations'",
+					"doc": "Shown when nothing is listed."
+				}
+			]
+		},
 		"source": "packages/chat/src/lib/ChatSessions.svelte"
 	},
 	{
@@ -16607,21 +16722,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Conversation'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the scrolling log."
+				"doc": "Accessible name of the scrolling log (default: \"Conversation\")."
 			},
 			{
 				"name": "jumpLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Jump to latest'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Text of the button shown once the reader has scrolled away from the latest message."
+				"doc": "Text of the button shown once the reader has scrolled away from the latest message (default: \"Jump to latest\")."
 			},
 			{
 				"name": "follow",
@@ -16688,8 +16801,35 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "The messages: `ChatMessage`, `ChatStatus` and anything else. A `ChatMessage` inside reports its finished reply to the thread's live region."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ChatThreadLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ChatThreadLabels",
+			"component": "ChatThread",
+			"keys": [
+				{
+					"key": "conversation",
+					"type": "string",
+					"default": "'Conversation'",
+					"doc": "Accessible name of the scrolling log."
+				},
+				{
+					"key": "jump",
+					"type": "string",
+					"default": "'Jump to latest'",
+					"doc": "Text of the button shown once the reader has scrolled away from the latest message."
+				}
+			]
+		},
 		"source": "packages/chat/src/lib/ChatThread.svelte"
 	},
 	{
@@ -16973,31 +17113,28 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'You answered'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The heading of an answered form. Replace it for another language."
+				"doc": "The heading of an answered form (default: \"You answered\")."
 			},
 			{
 				"name": "declinedLabel",
 				"type": "string",
 				"required": false,
-				"default": "'You declined to answer'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The heading of a declined form."
+				"doc": "The heading of a declined form (default: \"You declined to answer\")."
 			},
 			{
 				"name": "emptyLabel",
 				"type": "string",
 				"required": false,
-				"default": "'No answer'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Shown for a question without an answer (an `optional` one that was passed, or any question when `declined`)."
+				"doc": "Shown for a question without an answer: an `optional` one that was passed, or any question when `declined` (default: \"No answer\")."
 			},
 			{
 				"name": "class",
@@ -17008,8 +17145,47 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<section>`. `class` is added to it."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<QuestionAnswersLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "QuestionAnswersLabels",
+			"component": "QuestionAnswers",
+			"keys": [
+				{
+					"key": "answered",
+					"type": "string",
+					"default": "'You answered'",
+					"doc": "The heading of an answered form."
+				},
+				{
+					"key": "declined",
+					"type": "string",
+					"default": "'You declined to answer'",
+					"doc": "The heading of a declined form."
+				},
+				{
+					"key": "empty",
+					"type": "string",
+					"default": "'No answer'",
+					"doc": "Shown for a question without an answer."
+				},
+				{
+					"key": "other",
+					"type": "(text: string) => string",
+					"default": "(text) => `Other: ${text}`",
+					"doc": "The free-text answer, after the selected options."
+				}
+			]
+		},
 		"source": "packages/chat/src/lib/QuestionAnswers.svelte"
 	},
 	{
@@ -17061,11 +17237,10 @@
 				"name": "submitLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Submit'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Text of the final button on the review page."
+				"doc": "Text of the final button on the review page (default: \"Submit\")."
 			},
 			{
 				"name": "mode",
@@ -17125,8 +17300,131 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<QuestionFormLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "QuestionFormLabels",
+			"component": "QuestionForm",
+			"keys": [
+				{
+					"key": "questions",
+					"type": "string",
+					"default": "'Questions'",
+					"doc": "Accessible name of the form and of the tab list."
+				},
+				{
+					"key": "submit",
+					"type": "string",
+					"default": "'Submit'",
+					"doc": "Text of the final button (the review page's, or the tabs mode's)."
+				},
+				{
+					"key": "skip",
+					"type": "string",
+					"default": "'Skip'",
+					"doc": "Text of the button that skips the whole form."
+				},
+				{
+					"key": "back",
+					"type": "string",
+					"default": "'Back'",
+					"doc": "Text of the button back to the previous page."
+				},
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next'",
+					"doc": "Text of the button on to the next page."
+				},
+				{
+					"key": "question",
+					"type": "(n: number) => string",
+					"default": "(n) => `Question ${n}`",
+					"doc": "Name of a tab or page for a question without a `header`; `n` counts from 1."
+				},
+				{
+					"key": "step",
+					"type": "(n: number, total: number) => string",
+					"default": "(n, total) => `Question ${n} of ${total}`",
+					"doc": "Progress line above a question: its number and how many there are."
+				},
+				{
+					"key": "optional",
+					"type": "string",
+					"default": "'optional'",
+					"doc": "Added to the progress line for an optional question."
+				},
+				{
+					"key": "answered",
+					"type": "string",
+					"default": "'(answered)'",
+					"doc": "Screen-reader text after the name of a tab whose question is answered."
+				},
+				{
+					"key": "other",
+					"type": "string",
+					"default": "'Other'",
+					"doc": "Label of the free-text field."
+				},
+				{
+					"key": "otherPlaceholder",
+					"type": "string",
+					"default": "'Type your own answer'",
+					"doc": "Placeholder of the free-text field."
+				},
+				{
+					"key": "otherAnswer",
+					"type": "(text: string) => string",
+					"default": "(text) => `Other: ${text}`",
+					"doc": "A free-text answer, in the review."
+				},
+				{
+					"key": "noAnswer",
+					"type": "string",
+					"default": "'No answer'",
+					"doc": "Review text for a question without an answer."
+				},
+				{
+					"key": "recommended",
+					"type": "(label: string) => string",
+					"default": "(label) => `${label} (Recommended)`",
+					"doc": "An option the author recommends."
+				},
+				{
+					"key": "review",
+					"type": "string",
+					"default": "'Review'",
+					"doc": "Small heading of the review page."
+				},
+				{
+					"key": "reviewTitle",
+					"type": "string",
+					"default": "'Review your answers'",
+					"doc": "Title of the review page."
+				},
+				{
+					"key": "edit",
+					"type": "string",
+					"default": "'Edit'",
+					"doc": "Button that goes back to a question from the review."
+				},
+				{
+					"key": "editAnswer",
+					"type": "(question: string) => string",
+					"default": "(question) => `Edit answer: ${question}`",
+					"doc": "Accessible name of that button; `question` is the question's text."
+				}
+			]
+		},
 		"source": "packages/chat/src/lib/QuestionForm.svelte"
 	},
 	{
@@ -17605,6 +17903,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the bar's `category`, `series`, category `index` and raw `value` when a bar is clicked or activated with Enter / Space (bars are focusable). Also makes the table view's value cells buttons. Sets a pointer cursor on the bars."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<BarChartLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
 		"source": "packages/charts/src/lib/BarChart.svelte"
@@ -17709,8 +18016,29 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Bar length in px."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ColorScaleLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "ColorScaleLabels",
+			"component": "ColorScale",
+			"keys": [
+				{
+					"key": "name",
+					"type": "(caption: string | undefined, low: string, high: string) => string",
+					"default": "(caption, low, high) => `${caption ? `${caption}: ` : ''}${low} to ${high}`",
+					"doc": "Accessible name when `label` is not set: the visible `caption` (undefined when there is none) and the two ends, e.g. \"Error rate: 0% to 40+%\"."
+				}
+			]
+		},
 		"source": "packages/charts/src/lib/ColorScale.svelte"
 	},
 	{
@@ -17919,6 +18247,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Bindable: the resolved heatmap ramp, low to high, as CSS colours (from `--trc-seq-*` or the built-in fallback)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DensityChartLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
 		"source": "packages/charts/src/lib/DensityChart.svelte"
@@ -17991,11 +18328,10 @@
 				"name": "centerLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Total'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Caption under the total in the centre."
+				"doc": "Text under the figure in the centre when no slice is hovered (default: \"Total\")."
 			},
 			{
 				"name": "onselect",
@@ -18005,6 +18341,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the slice (`category` = its name, `index` into `slices`, `value`) when it is clicked or activated with Enter / Space (slices are focusable). Also makes the table view's slice names buttons. Sets a pointer cursor on the slices."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DonutChartLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
 		"source": "packages/charts/src/lib/DonutChart.svelte"
@@ -18120,6 +18465,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the bin (`index`, `x0` / `x1` = its range, `x` = `x0`, `value` = its count) when a bin is clicked (a click without drag, which still clears the brush) or Enter / Space is pressed on the bin reached with the arrow keys (Enter still brushes it too). Also makes the table view's ranges buttons. Sets a pointer cursor on the plot."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<HistogramLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
 		"source": "packages/charts/src/lib/Histogram.svelte"
@@ -18283,6 +18637,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the nearest `x` / `index`, the `series` and its raw `value` when the plot is clicked (the series nearest the pointer) or Enter / Space is pressed on a position reached with the arrow keys (the first visible series with a value). Also makes the table view's value cells buttons. Sets a pointer cursor on the plot."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<LineChartLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
 		"source": "packages/charts/src/lib/LineChart.svelte"
@@ -18354,7 +18717,6 @@
 				"name": "sizeLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Size'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -18426,6 +18788,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the point (`index` into `points`, `x`, `y`, `value` = y, `group`, `label`) when it is clicked (the nearest point within 28px) or Enter / Space is pressed on the point reached with the arrow keys. Also makes the table view's rows buttons. Sets a pointer cursor on the plot."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ScatterChartLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
 		"source": "packages/charts/src/lib/ScatterChart.svelte"
@@ -18538,11 +18909,10 @@
 				"name": "deltaLabel",
 				"type": "string",
 				"required": false,
-				"default": "'vs previous'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Comparison text next to the change (default: \"vs previous\")."
 			},
 			{
 				"name": "deltaGoodDirection",
@@ -18572,8 +18942,53 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "`'auto'` makes the tile a width-based size container: the value size and padding follow the tile's width (`cqi`, clamped to 20-56px), so it needs no fixed size in a grid cell; it ignores height so it never collapses. `'sm'` uses `--tr-text-xl` for the value and tighter padding. The value size can also be set from outside with the `--trc-stat-value-size` custom property (default 28px)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<StatTileLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "StatTileLabels",
+			"component": "StatTile",
+			"keys": [
+				{
+					"key": "value",
+					"type": "(label: string, value: string) => string",
+					"default": "(label, value) => `${label}: ${value}.`",
+					"doc": "Start of the accessible name: the tile's label and its value."
+				},
+				{
+					"key": "vsPrevious",
+					"type": "string",
+					"default": "'vs previous'",
+					"doc": "Comparison text when `deltaLabel` is not set."
+				},
+				{
+					"key": "noChange",
+					"type": "(deltaLabel: string) => string",
+					"default": "(deltaLabel) => `No change ${deltaLabel}.`",
+					"doc": "Accessible text when the change is zero: `deltaLabel` is the comparison text."
+				},
+				{
+					"key": "change",
+					"type": "(up: boolean, percent: string, deltaLabel: string, favourable: boolean) => string",
+					"default": "(up, percent, deltaLabel, favourable) => `${up ? 'Up' : 'Down'} ${percent}% ${deltaLabel}, ${favourable ? 'favourable' : 'unfavourable'}.`",
+					"doc": "Accessible text for a change: its direction, its size in percent (a number, without the sign), the comparison text, and whether it is the good direction."
+				},
+				{
+					"key": "trend",
+					"type": "(count: number, from: string, to: string) => string",
+					"default": "(count, from, to) => `Trend over ${count} points, from ${from} to ${to}.`",
+					"doc": "Accessible text for the trend line: how many values, the first and the last."
+				}
+			]
+		},
 		"source": "packages/charts/src/lib/StatTile.svelte"
 	},
 	{
@@ -18908,8 +19323,113 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Right-click, or ContextMenu / Shift+F10 on a focused node. The native menu is suppressed when this is set (except over inputs and links inside custom nodes)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<GraphLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "GraphLabels",
+			"component": "Graph",
+			"keys": [
+				{
+					"key": "graph",
+					"type": "string",
+					"default": "'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.'",
+					"doc": "Accessible name of the graph when it is interactive and not editable (an `aria-label` attribute replaces it)."
+				},
+				{
+					"key": "graphEditor",
+					"type": "string",
+					"default": "'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.'",
+					"doc": "Accessible name of an editable graph."
+				},
+				{
+					"key": "graphStatic",
+					"type": "string",
+					"default": "'Graph. Arrow keys move between nodes, Enter collapses or expands.'",
+					"doc": "Accessible name of a static graph (`interactive={false}`)."
+				},
+				{
+					"key": "edge",
+					"type": "(from: string, to: string) => string",
+					"default": "(from, to) => `Edge ${from} to ${to}`",
+					"doc": "Accessible name of an edge: the ids of its two nodes."
+				},
+				{
+					"key": "category",
+					"type": "(n: number) => string",
+					"default": "(n) => `Category ${n}`",
+					"doc": "Name of a category in the legend when `categories` does not name it; `n` counts from 1."
+				},
+				{
+					"key": "kind",
+					"type": "(kind: string) => string",
+					"default": "(kind) => kind.charAt(0).toUpperCase() + kind.slice(1)",
+					"doc": "Name of a node or edge kind in the legend when the `legend` prop does not name it; `kind` is the kind (`success`, `danger`, ...)."
+				},
+				{
+					"key": "legend",
+					"type": "string",
+					"default": "'Legend'",
+					"doc": "Accessible name of the legend."
+				},
+				{
+					"key": "toggleEdges",
+					"type": "(kind: string) => string",
+					"default": "(kind) => `Show or hide ${kind} edges`",
+					"doc": "Tooltip of a legend entry that shows or hides the edges of one kind."
+				},
+				{
+					"key": "expand",
+					"type": "(label: string, hidden: number) => string",
+					"default": "(label, hidden) => `Expand ${label}, ${hidden} hidden`",
+					"doc": "Accessible name of the badge that expands a collapsed node: its label and how many nodes it hides."
+				},
+				{
+					"key": "minimap",
+					"type": "string",
+					"default": "'Minimap: drag to pan the view'",
+					"doc": "Accessible name of the minimap."
+				},
+				{
+					"key": "controls",
+					"type": "string",
+					"default": "'Graph controls'",
+					"doc": "Accessible name of the toolbar of zoom buttons."
+				},
+				{
+					"key": "zoomIn",
+					"type": "string",
+					"default": "'Zoom in'",
+					"doc": "Accessible name of the zoom-in button."
+				},
+				{
+					"key": "zoomOut",
+					"type": "string",
+					"default": "'Zoom out'",
+					"doc": "Accessible name of the zoom-out button."
+				},
+				{
+					"key": "fitToView",
+					"type": "string",
+					"default": "'Fit to view'",
+					"doc": "Accessible name of the fit-to-view button."
+				},
+				{
+					"key": "autoLayout",
+					"type": "string",
+					"default": "'Auto layout'",
+					"doc": "Accessible name of the auto-layout button."
+				}
+			]
+		},
 		"source": "packages/graph/src/lib/Graph.svelte"
 	},
 	{
@@ -19222,8 +19742,101 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<MapLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "MapLabels",
+			"component": "Map",
+			"keys": [
+				{
+					"key": "map",
+					"type": "string",
+					"default": "'Map. Arrow keys pan, plus and minus zoom.'",
+					"doc": "Accessible name of the map (keyboard hint included)."
+				},
+				{
+					"key": "controls",
+					"type": "string",
+					"default": "'Map controls'",
+					"doc": "Accessible name of the zoom and fit toolbar."
+				},
+				{
+					"key": "zoomIn",
+					"type": "string",
+					"default": "'Zoom in'",
+					"doc": "Accessible name of the zoom-in button."
+				},
+				{
+					"key": "zoomOut",
+					"type": "string",
+					"default": "'Zoom out'",
+					"doc": "Accessible name of the zoom-out button."
+				},
+				{
+					"key": "fitToData",
+					"type": "string",
+					"default": "'Fit to data'",
+					"doc": "Accessible name of the fit button."
+				},
+				{
+					"key": "close",
+					"type": "string",
+					"default": "'Close'",
+					"doc": "Accessible name of the popup's close button."
+				},
+				{
+					"key": "location",
+					"type": "string",
+					"default": "'Location'",
+					"doc": "Title and accessible name of a marker's popup when the marker has no `label`."
+				},
+				{
+					"key": "legend",
+					"type": "string",
+					"default": "'Legend'",
+					"doc": "Accessible name of the legend."
+				},
+				{
+					"key": "density",
+					"type": "string",
+					"default": "'Density'",
+					"doc": "Title of the heatmap legend when `heatmap.title` and `heatmap.weightBy` are not set."
+				},
+				{
+					"key": "low",
+					"type": "string",
+					"default": "'Low'",
+					"doc": "Low end of the heatmap legend."
+				},
+				{
+					"key": "high",
+					"type": "string",
+					"default": "'High'",
+					"doc": "High end of the heatmap legend."
+				},
+				{
+					"key": "legendRange",
+					"type": "(title: string, from: string, to: string) => string",
+					"default": "(title, from, to) => `${title}: ${from} to ${to}`",
+					"doc": "Accessible name of a continuous colour bar in the legend: its title and the two ends."
+				},
+				{
+					"key": "loadFailed",
+					"type": "(reason: string) => string",
+					"default": "(reason) => `Map failed to load: ${reason}`",
+					"doc": "Shown when the map could not be created; `reason` is the error message."
+				}
+			]
+		},
 		"source": "packages/map/src/lib/Map.svelte"
 	},
 	{
@@ -19294,11 +19907,10 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Code'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the scrollable region."
+				"doc": "Accessible name of the scrollable region (default: \"Code\")."
 			},
 			{
 				"name": "maxHeight",
@@ -19373,8 +19985,47 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<CodeBlockLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "CodeBlockLabels",
+			"component": "CodeBlock",
+			"keys": [
+				{
+					"key": "code",
+					"type": "string",
+					"default": "'Code'",
+					"doc": "Accessible name of the scrollable region."
+				},
+				{
+					"key": "copy",
+					"type": "string",
+					"default": "'Copy code'",
+					"doc": "Accessible name and tooltip of the copy button."
+				},
+				{
+					"key": "copied",
+					"type": "string",
+					"default": "'Copied'",
+					"doc": "Live-region text after a successful copy."
+				},
+				{
+					"key": "copyFailed",
+					"type": "string",
+					"default": "'Copy failed'",
+					"doc": "Live-region text when copying failed."
+				}
+			]
+		},
 		"source": "packages/code/src/lib/CodeBlock.svelte"
 	},
 	{
@@ -19509,11 +20160,10 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Code editor'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The accessible name of the editor."
+				"doc": "The accessible name of the editor (default: \"Code editor\")."
 			},
 			{
 				"name": "markers",
@@ -19605,8 +20255,47 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "The Monaco editor is created: gives you the instance and the Monaco namespace for anything not covered by props."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<CodeEditorLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "CodeEditorLabels",
+			"component": "CodeEditor",
+			"keys": [
+				{
+					"key": "codeEditor",
+					"type": "string",
+					"default": "'Code editor'",
+					"doc": "Accessible name of the editor."
+				},
+				{
+					"key": "loading",
+					"type": "string",
+					"default": "'Loading editor'",
+					"doc": "Name of the placeholder shown while the editor loads."
+				},
+				{
+					"key": "loadFailed",
+					"type": "(reason: string) => string",
+					"default": "(reason) => `The editor could not be loaded: ${reason}`",
+					"doc": "Shown when the editor could not be loaded; `reason` is the loader's error message."
+				},
+				{
+					"key": "tabHint",
+					"type": "string",
+					"default": "'Tab moves focus out of the editor when you press Control plus M; press Control plus M again to make Tab insert indentation.'",
+					"doc": "Screen-reader description of the editor: how to leave it with Tab."
+				}
+			]
+		},
 		"source": "packages/code/src/lib/CodeEditor.svelte"
 	},
 	{
@@ -19709,11 +20398,10 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Diff editor'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "The accessible name of the editor (default: \"Diff editor\")."
 			},
 			{
 				"name": "options",
@@ -19741,8 +20429,41 @@
 				"snippet": false,
 				"callback": true,
 				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DiffEditorLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DiffEditorLabels",
+			"component": "DiffEditor",
+			"keys": [
+				{
+					"key": "diffEditor",
+					"type": "string",
+					"default": "'Diff editor'",
+					"doc": "Accessible name of the editor."
+				},
+				{
+					"key": "loading",
+					"type": "string",
+					"default": "'Loading editor'",
+					"doc": "Name of the placeholder shown while the editor loads."
+				},
+				{
+					"key": "loadFailed",
+					"type": "(reason: string) => string",
+					"default": "(reason) => `The editor could not be loaded: ${reason}`",
+					"doc": "Shown when the editor could not be loaded; `reason` is the loader's error message."
+				}
+			]
+		},
 		"source": "packages/code/src/lib/DiffEditor.svelte"
 	},
 	{
@@ -19923,11 +20644,28 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Changed files'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "Accessible name of the list (default: \"Changed files\")."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DiffFilesLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "viewLabels",
+				"type": "Partial<DiffViewLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The texts of each file's `DiffView` (translation), passed on to every one of them."
 			},
 			{
 				"name": "onviewed",
@@ -19985,6 +20723,102 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "DiffFilesLabels",
+			"component": "DiffFiles",
+			"keys": [
+				{
+					"key": "changedFiles",
+					"type": "string",
+					"default": "'Changed files'",
+					"doc": "Accessible name of the whole list and of the file tree."
+				},
+				{
+					"key": "filesChanged",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} ${n === 1 ? 'file' : 'files'} changed`",
+					"doc": "Summary line: how many files changed (the additions and deletions follow it)."
+				},
+				{
+					"key": "viewedCount",
+					"type": "(viewed: number, total: number) => string",
+					"default": "(viewed, total) => `${viewed} of ${total} viewed`",
+					"doc": "Summary line: how many of the files are marked viewed."
+				},
+				{
+					"key": "layout",
+					"type": "string",
+					"default": "'Diff layout'",
+					"doc": "Accessible name of the layout switch."
+				},
+				{
+					"key": "unified",
+					"type": "string",
+					"default": "'Unified'",
+					"doc": "Layout option: one column."
+				},
+				{
+					"key": "split",
+					"type": "string",
+					"default": "'Split'",
+					"doc": "Layout option: two columns."
+				},
+				{
+					"key": "inline",
+					"type": "string",
+					"default": "'Inline'",
+					"doc": "Layout option: one column with the changed words marked in line."
+				},
+				{
+					"key": "changes",
+					"type": "string",
+					"default": "'Changes'",
+					"doc": "Accessible name of each file's diff."
+				},
+				{
+					"key": "collapse",
+					"type": "(path: string) => string",
+					"default": "(path) => `Collapse ${path}`",
+					"doc": "Accessible name of a file's button that folds its diff."
+				},
+				{
+					"key": "expand",
+					"type": "(path: string) => string",
+					"default": "(path) => `Expand ${path}`",
+					"doc": "Accessible name of a file's button that unfolds its diff."
+				},
+				{
+					"key": "status",
+					"type": "(status: DiffStatus) => string",
+					"default": "(status) => status",
+					"doc": "A file's status, in its badge and in the tree: `added`, `modified`, `deleted` or `renamed`."
+				},
+				{
+					"key": "viewed",
+					"type": "string",
+					"default": "'Viewed'",
+					"doc": "Label of each file's \"viewed\" checkbox."
+				},
+				{
+					"key": "viewedFile",
+					"type": "(path: string) => string",
+					"default": "(path) => `Viewed ${path}`",
+					"doc": "Accessible name of that checkbox."
+				},
+				{
+					"key": "fileSummary",
+					"type": "(status: string, added: number, removed: number) => string",
+					"default": "(status, added, removed) => `${status}, ${added} added, ${removed} removed`",
+					"doc": "Tooltip of a file's status in the tree: the status word (from `status`) and the line counts."
+				},
+				{
+					"key": "noFiles",
+					"type": "string",
+					"default": "'No files changed.'",
+					"doc": "Shown when there is nothing to list."
+				}
+			]
+		},
 		"source": "packages/code/src/lib/DiffFiles.svelte"
 	},
 	{
@@ -20220,11 +21054,10 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Diff'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "Accessible name of the diff (default: \"Diff\")."
 			},
 			{
 				"name": "toolbar",
@@ -20318,6 +21151,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DiffViewLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
 		"source": "packages/code/src/lib/DiffView.svelte"
@@ -20949,11 +21791,10 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Patch text'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the scrollable region."
+				"doc": "Accessible name of the scrollable region (default: \"Patch text\")."
 			},
 			{
 				"name": "maxHeight",
@@ -20983,8 +21824,41 @@
 				"snippet": false,
 				"callback": false,
 				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<PatchTextLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "PatchTextLabels",
+			"component": "PatchText",
+			"keys": [
+				{
+					"key": "patchText",
+					"type": "string",
+					"default": "'Patch text'",
+					"doc": "Accessible name of the scrollable region."
+				},
+				{
+					"key": "added",
+					"type": "string",
+					"default": "'added'",
+					"doc": "Screen-reader text before an added line (the line's `+` is hidden from readers)."
+				},
+				{
+					"key": "removed",
+					"type": "string",
+					"default": "'removed'",
+					"doc": "Screen-reader text before a removed line."
+				}
+			]
+		},
 		"source": "packages/code/src/lib/PatchText.svelte"
 	}
 ]

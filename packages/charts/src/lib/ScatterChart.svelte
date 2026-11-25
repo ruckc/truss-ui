@@ -1,5 +1,43 @@
+<script module lang="ts">
+	import { FRAME_DEFAULTS, type ChartFrameLabels } from './ChartFrame.svelte';
+
+	export type ScatterChartLabels = ChartFrameLabels & {
+		/** Name of the chart in its accessible name when there is no `title`. */
+		name: string;
+		/** Accessible name of the chart: its title (or `name`), how many points are visible, and the keyboard hint. */
+		keys: (name: string, count: number) => string;
+		/** Name of a point that has no `label`. */
+		point: string;
+		/** Header of the group column in the table view. */
+		group: string;
+		/** Name of the x axis in the readout and tooltip when there is no `xLabel`. */
+		x: string;
+		/** Name of the y axis in the readout and tooltip when there is no `yLabel`. */
+		y: string;
+		/** Header of the x column in the table view when there is no `xLabel`. */
+		xHeader: string;
+		/** Header of the y column in the table view when there is no `yLabel`. */
+		yHeader: string;
+		/** Name of the size dimension when there is no `sizeLabel`. */
+		size: string;
+	};
+	const DEFAULTS: ScatterChartLabels = {
+		...FRAME_DEFAULTS,
+		name: 'Scatter chart',
+		keys: (name, count) => `${name}, ${count} points. Use arrow keys to move between points.`,
+		point: 'Point',
+		group: 'Group',
+		x: 'x',
+		y: 'y',
+		xHeader: 'X',
+		yHeader: 'Y',
+		size: 'Size'
+	};
+</script>
+
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
+	import { useLabels } from './labels.js';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import type { ChartSelection, ScatterPoint } from './types.js';
@@ -12,14 +50,15 @@
 		height = 280,
 		xLabel,
 		yLabel,
-		sizeLabel = 'Size',
+		sizeLabel: sizeLabelProp,
 		sizeRange = [8, 24],
 		xFormat,
 		yFormat,
 		sizeFormat = fmtValue,
 		xScale: xScaleKind = 'linear',
 		yScale: yScaleKind = 'linear',
-		onselect
+		onselect,
+		labels
 	}: {
 		/** `size` encodes a third value as marker diameter; `group` picks the (fixed-order, max 8) palette colour and legend entry. */
 		points: ScatterPoint[];
@@ -48,7 +87,12 @@
 		yScale?: 'linear' | 'log';
 		/** Called with the point (`index` into `points`, `x`, `y`, `value` = y, `group`, `label`) when it is clicked (the nearest point within 28px) or Enter / Space is pressed on the point reached with the arrow keys. Also makes the table view's rows buttons. Sets a pointer cursor on the plot. */
 		onselect?: (d: ChartSelection) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ScatterChartLabels>;
 	} = $props();
+
+	const L = useLabels('ScatterChart', DEFAULTS, () => labels);
+	const sizeLabel = $derived(sizeLabelProp ?? L.size);
 
 	const xLog = $derived(xScaleKind === 'log');
 	const yLog = $derived(yScaleKind === 'log');
@@ -90,7 +134,7 @@
 	const yAx = $derived(axis(vis.map((p) => p.y), yLog, 5));
 	const cur = $derived(active != null ? (vis[active] ?? null) : null);
 	const readout = (p: (typeof vis)[number]) =>
-		`${p.label ?? 'Point'}${p.group ? `, ${p.group}` : ''}: ${xLabel ?? 'x'} ${fx(p.x)}, ${yLabel ?? 'y'} ${fy(p.y)}${p.size != null ? `, ${sizeLabel.toLowerCase()} ${sizeFormat(p.size)}` : ''}`;
+		`${p.label ?? L.point}${p.group ? `, ${p.group}` : ''}: ${xLabel ?? L.x} ${fx(p.x)}, ${yLabel ?? L.y} ${fy(p.y)}${p.size != null ? `, ${sizeLabel.toLowerCase()} ${sizeFormat(p.size)}` : ''}`;
 
 	const pick = (p: ScatterPoint, index: number) => onselect?.({ index, x: p.x, y: p.y, value: p.y, group: p.group, label: p.label });
 
@@ -106,7 +150,7 @@
 </script>
 
 {#snippet chart()}
-<ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
+<ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
 		{@const height = H}
 		{@const m = { top: 14, right: 16, bottom: xLabel ? 44 : 28, left: yLabel ? 62 : 48 }}
@@ -116,7 +160,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
 			width={w} {height} role="group" tabindex="0" class:act={!!onselect}
-			aria-label="{title ?? 'Scatter chart'}, {vis.length} points. Use arrow keys to move between points."
+			aria-label={L.keys(title ?? L.name, vis.length)}
 			onpointermove={(e) => {
 				const r = e.currentTarget.getBoundingClientRect();
 				const px = e.clientX - r.left, py = e.clientY - r.top;
@@ -161,9 +205,9 @@
 
 		{#if cur}
 			<Tooltip x={X(cur.x)} y={Y(cur.y)} width={w}>
-				<div class="head">{cur.label ?? 'Point'}{#if cur.group} · {cur.group}{/if}</div>
-				<div class="row"><b>{fx(cur.x)}</b><span class="name">{xLabel ?? 'x'}</span></div>
-				<div class="row"><b>{fy(cur.y)}</b><span class="name">{yLabel ?? 'y'}</span></div>
+				<div class="head">{cur.label ?? L.point}{#if cur.group} · {cur.group}{/if}</div>
+				<div class="row"><b>{fx(cur.x)}</b><span class="name">{xLabel ?? L.x}</span></div>
+				<div class="row"><b>{fy(cur.y)}</b><span class="name">{yLabel ?? L.y}</span></div>
 				{#if cur.size != null}<div class="row"><b>{sizeFormat(cur.size)}</b><span class="name">{sizeLabel}</span></div>{/if}
 			</Tooltip>
 		{/if}
@@ -171,7 +215,7 @@
 
 	{#snippet table()}
 		<table>
-			<thead><tr><th>Point</th>{#if groups.length}<th>Group</th>{/if}<th>{xLabel ?? 'X'}</th><th>{yLabel ?? 'Y'}</th>{#if hasSize}<th>{sizeLabel}</th>{/if}</tr></thead>
+			<thead><tr><th>{L.point}</th>{#if groups.length}<th>{L.group}</th>{/if}<th>{xLabel ?? L.xHeader}</th><th>{yLabel ?? L.yHeader}</th>{#if hasSize}<th>{sizeLabel}</th>{/if}</tr></thead>
 			<tbody>
 				{#each points.map((p, i) => ({ p, i })).filter((r) => placeable(r.p)) as { p, i }}
 					<tr><td>{#if onselect}<button type="button" class="act" onclick={() => pick(p, i)}>{p.label ?? '—'}</button>{:else}{p.label ?? '—'}{/if}</td>{#if groups.length}<td>{p.group ?? '—'}</td>{/if}<td>{fx(p.x)}</td><td>{fy(p.y)}</td>{#if hasSize}<td>{p.size == null ? '—' : sizeFormat(p.size)}</td>{/if}</tr>

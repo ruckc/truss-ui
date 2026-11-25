@@ -1,4 +1,25 @@
+<script module lang="ts">
+	import { SCALE_DEFAULTS } from './util.js';
+
+	export type ScaleBarLabels = {
+		/** Accessible name of the scale: the description of its bars (see `description`). */
+		scale: (description: string) => string;
+		/** A bar's length in words, e.g. "1 mile", "2 kilometres". `unit` is the symbol (km, m, cm, mi, ft, in): the visible bars keep the symbols, only the spoken words are translated. */
+		unit: (unit: string, value: number) => string;
+		/** The representative fraction in words, e.g. "1 to 24,000"; `denominator` is already formatted. */
+		ratio: (denominator: string) => string;
+		/** The bars (each described by `unit`) and the ratio (described by `ratio`, when shown) as one sentence. */
+		description: (bars: string[], ratio: string | undefined) => string;
+	};
+	const DEFAULTS: ScaleBarLabels = {
+		scale: (description) => `Scale: ${description}`,
+		...SCALE_DEFAULTS,
+		description: (bars, ratio) => bars.join(', ') + (ratio ? `; ${ratio}` : '')
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import type OLMap from 'ol/Map.js';
 	import type { getPointResolution } from 'ol/proj.js';
@@ -10,7 +31,8 @@
 		maxWidth = 120,
 		position = 'bottom-left',
 		variant = 'bar',
-		showRatio = false
+		showRatio = false,
+		labels
 	}: {
 		/** The OpenLayers map this control reads (owned by your app). */
 		map?: OLMap | null;
@@ -23,11 +45,15 @@
 		variant?: 'bar' | 'segmented';
 		/** Add a representative fraction line (`1 : 24,000`) above the bars. Computed from the view resolution at the map centre, assuming the OGC standard 0.28 mm CSS pixel, to 2 significant figures. */
 		showRatio?: boolean;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ScaleBarLabels>;
 	} = $props();
+
+	const L = useLabels('ScaleBar', DEFAULTS, () => labels);
 
 	let segments = $state<ScaleSegment[]>([]);
 	let ratio = $state<number>();
-	const text = $derived(segments.map(describeSegment).join(', ') + (showRatio && ratio ? `; ${describeRatio(ratio)}` : ''));
+	const text = $derived(L.description(segments.map((s) => describeSegment(s, L.unit)), showRatio && ratio ? describeRatio(ratio, L.ratio) : undefined));
 
 	$effect(() => {
 		if (!map) { segments = []; return; }
@@ -50,7 +76,7 @@
 </script>
 
 {#if segments.length}
-	<div class="sb" class:segmented={variant === 'segmented'} data-pos={position} role="img" aria-label={`Scale: ${text}`}>
+	<div class="sb" class:segmented={variant === 'segmented'} data-pos={position} role="img" aria-label={L.scale(text)}>
 		{#if showRatio && ratio}<div class="ratio">{formatRatio(ratio)}</div>{/if}
 		{#each segments as s (s.unit)}
 			{#if variant === 'segmented'}

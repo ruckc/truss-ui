@@ -1,4 +1,5 @@
 import { test, expect, type Harness } from './fixtures';
+import { FR } from '../src/harness/french';
 import { sample, title, wanted } from './helpers';
 import { combosOf } from '../src/harness/combos';
 import { specs } from '../src/harness/specs';
@@ -73,7 +74,7 @@ if (wanted('LineChart'))
 				await h.stage.getByRole('button', { name: 'Table' }).click();
 				await expect(h.stage.locator('tbody tr')).toHaveCount(10);
 				await expect(h.stage.locator('thead th')).toHaveCount(S + 1);
-				await h.stage.getByRole('button', { name: 'Chart' }).click();
+				await h.stage.getByRole('button', { name: c.labels ? FR.LineChart.chart : 'Chart' }).click();
 				await expect(svg).toHaveCount(1);
 			});
 		}
@@ -158,7 +159,7 @@ if (wanted('DonutChart'))
 				await expect(h.stage.locator('text.big')).toHaveText(c.format ? `${total} u` : String(total));
 				await expect(h.stage.locator('text.small')).toHaveText(c.centerLabel ? 'Total' : 'Total'); // default centre label
 				expect(Math.round((await h.stage.locator('svg[role=img]').boundingBox())!.width)).toBe(c.size);
-				if (n > 8) await expect(h.stage.locator('ul.legend button').last()).toContainText('Other');
+				if (n > 8) await expect(h.stage.locator('ul.legend button').last()).toContainText(c.labels ? FR.DonutChart.other : 'Other');
 				// hovering a slice dims the others and names it in the centre
 				const ring = h.stage.locator('path.slice').first();
 				if (shown === 1) await ring.hover({ position: { x: (await ring.boundingBox())!.width / 2, y: 6 } }); // a full ring is hollow at its centre
@@ -191,7 +192,7 @@ if (wanted('Histogram'))
 				expect(counts.length).toBeGreaterThan(0);
 				expect(counts.map(Number).reduce((a, b) => a + b, 0)).toBe(len); // every value lands in exactly one bin
 				if (typeof c.bins === 'number') expect(Math.abs(counts.length - (c.bins as number))).toBeLessThanOrEqual(Math.ceil((c.bins as number) / 2)); // approximate: edges snap to nice numbers
-				await h.stage.getByRole('button', { name: 'Chart' }).click();
+				await h.stage.getByRole('button', { name: c.labels ? FR.Histogram.chart : 'Chart' }).click();
 				if (c.title) await expect(h.stage.locator('.title')).toHaveText('Latency');
 				if (c.range) { await expect(h.stage.locator('rect.brush')).toHaveCount(1); expect(await h.val('range')).toEqual([20, 60]); }
 				else await expect(h.stage.locator('rect.brush')).toHaveCount(0);
@@ -227,7 +228,7 @@ if (wanted('Histogram'))
 				expect(await h.val('range')).toBeNull();
 				// hover shows the bin range and its share
 				await h.page.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2);
-				await expect(h.stage.locator('.tip')).toContainText('% of');
+				await expect(h.stage.locator('.tip')).toContainText(c.labels ? '% sur' : '% of');
 			});
 		}
 	});
@@ -284,7 +285,7 @@ if (wanted('Graph'))
 				// minimap
 				await expect(G.locator('.minimap')).toHaveCount(c.minimap ? 1 : 0);
 				if (c.minimap) { await expect(G.locator('.minimap')).toHaveAttribute('data-pos', c.minimapPosition as string); await expect(G.locator('.minimap rect.mmn')).toHaveCount(4); await expect(G.locator('.minimap rect.mmv')).toHaveCount(1); }
-				await expect(G.getByRole('button', { name: 'Auto layout' })).toHaveCount(c.editable ? 1 : 0);
+				await expect(G.getByRole('button', { name: c.labels ? FR.Graph.autoLayout : 'Auto layout' })).toHaveCount(c.editable ? 1 : 0);
 
 				// each router draws its own kind of path (e2: a → c bends in every direction)
 				const d = (await G.locator('.edge .line').nth(1).getAttribute('d')) ?? '';
@@ -332,10 +333,10 @@ if (wanted('Graph'))
 				// viewport controls
 				const vp = () => G.locator('.viewport').getAttribute('style');
 				const before = await vp();
-				await G.getByRole('button', { name: 'Zoom in' }).click();
+				await G.getByRole('button', { name: c.labels ? FR.Graph.zoomIn : 'Zoom in' }).click();
 				expect(await vp()).not.toBe(before);
-				await G.getByRole('button', { name: 'Fit to view' }).click();
-				await G.getByRole('button', { name: 'Zoom out' }).click();
+				await G.getByRole('button', { name: c.labels ? FR.Graph.fitToView : 'Fit to view' }).click();
+				await G.getByRole('button', { name: c.labels ? FR.Graph.zoomOut : 'Zoom out' }).click();
 			});
 		}
 		test('minimap drag pans the viewport', async ({ h }) => {
@@ -363,9 +364,9 @@ if (wanted('Map'))
 				const M = h.stage;
 				await expect(M.locator('.trm')).toHaveCount(1);
 				await expect(M.locator('.trm canvas').first()).toBeAttached({ timeout: 8000 });
-				await expect(M.getByRole('button', { name: 'Zoom in' })).toBeVisible();
-				await expect(M.getByRole('button', { name: 'Zoom out' })).toBeVisible();
-				await expect(M.getByRole('button', { name: 'Fit to data' })).toBeVisible();
+				await expect(M.getByRole('button', { name: c.labels ? FR.Map.zoomIn : 'Zoom in' })).toBeVisible();
+				await expect(M.getByRole('button', { name: c.labels ? FR.Map.zoomOut : 'Zoom out' })).toBeVisible();
+				await expect(M.getByRole('button', { name: c.labels ? FR.Map.fitToData : 'Fit to data' })).toBeVisible();
 				await expect(M.getByRole('button', { name: 'Extra' })).toHaveCount(c.toolbar ? 1 : 0);
 				await expect(M.getByRole('application')).toHaveAttribute('tabindex', '0');
 				await expect(M.locator('.err')).toHaveCount(0);
@@ -376,11 +377,11 @@ if (wanted('Map'))
 				if (hasMarker && c.popup) await expect(M.getByTestId('popup-body')).toHaveText('SF');
 				if (hasMarker && !c.popup) await expect(M.locator('.popup .t')).toHaveText('SF');
 				// controls do not throw
-				await M.getByRole('button', { name: 'Zoom in' }).click();
-				await M.getByRole('button', { name: 'Zoom out' }).click();
-				await M.getByRole('button', { name: 'Fit to data' }).click();
+				await M.getByRole('button', { name: c.labels ? FR.Map.zoomIn : 'Zoom in' }).click();
+				await M.getByRole('button', { name: c.labels ? FR.Map.zoomOut : 'Zoom out' }).click();
+				await M.getByRole('button', { name: c.labels ? FR.Map.fitToData : 'Fit to data' }).click();
 				await h.settle(400);
-				if (hasMarker) { await M.getByRole('button', { name: 'Close' }).click(); expect(await h.val('selected')).toBeUndefined(); await expect(M.locator('.popup .card')).toHaveCount(0); }
+				if (hasMarker) { await M.getByRole('button', { name: c.labels ? FR.Map.close : 'Close' }).click(); expect(await h.val('selected')).toBeUndefined(); await expect(M.locator('.popup .card')).toHaveCount(0); }
 			});
 		}
 	});

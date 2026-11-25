@@ -1,4 +1,57 @@
+<script module lang="ts">
+	export type GraphLabels = {
+		/** Accessible name of the graph when it is interactive and not editable (an `aria-label` attribute replaces it). */
+		graph: string;
+		/** Accessible name of an editable graph. */
+		graphEditor: string;
+		/** Accessible name of a static graph (`interactive={false}`). */
+		graphStatic: string;
+		/** Accessible name of an edge: the ids of its two nodes. */
+		edge: (from: string, to: string) => string;
+		/** Name of a category in the legend when `categories` does not name it; `n` counts from 1. */
+		category: (n: number) => string;
+		/** Name of a node or edge kind in the legend when the `legend` prop does not name it; `kind` is the kind (`success`, `danger`, ...). */
+		kind: (kind: string) => string;
+		/** Accessible name of the legend. */
+		legend: string;
+		/** Tooltip of a legend entry that shows or hides the edges of one kind. */
+		toggleEdges: (kind: string) => string;
+		/** Accessible name of the badge that expands a collapsed node: its label and how many nodes it hides. */
+		expand: (label: string, hidden: number) => string;
+		/** Accessible name of the minimap. */
+		minimap: string;
+		/** Accessible name of the toolbar of zoom buttons. */
+		controls: string;
+		/** Accessible name of the zoom-in button. */
+		zoomIn: string;
+		/** Accessible name of the zoom-out button. */
+		zoomOut: string;
+		/** Accessible name of the fit-to-view button. */
+		fitToView: string;
+		/** Accessible name of the auto-layout button. */
+		autoLayout: string;
+	};
+	const DEFAULTS: GraphLabels = {
+		graph: 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.',
+		graphEditor: 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.',
+		graphStatic: 'Graph. Arrow keys move between nodes, Enter collapses or expands.',
+		edge: (from, to) => `Edge ${from} to ${to}`,
+		category: (n) => `Category ${n}`,
+		kind: (kind) => kind.charAt(0).toUpperCase() + kind.slice(1),
+		legend: 'Legend',
+		toggleEdges: (kind) => `Show or hide ${kind} edges`,
+		expand: (label, hidden) => `Expand ${label}, ${hidden} hidden`,
+		minimap: 'Minimap: drag to pan the view',
+		controls: 'Graph controls',
+		zoomIn: 'Zoom in',
+		zoomOut: 'Zoom out',
+		fitToView: 'Fit to view',
+		autoLayout: 'Auto layout'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
@@ -43,6 +96,7 @@
 		onnodedblclick,
 		onnodehover,
 		onnodecontextmenu,
+		labels,
 		class: klass = '',
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role' | 'tabindex' | 'onchange' | 'onpointerdown' | 'onkeydown'> & {
@@ -106,7 +160,11 @@
 		onnodehover?: (node: GraphNode | null) => void;
 		/** Right-click, or ContextMenu / Shift+F10 on a focused node. The native menu is suppressed when this is set (except over inputs and links inside custom nodes). */
 		onnodecontextmenu?: (node: GraphNode, event: MouseEvent | KeyboardEvent) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<GraphLabels>;
 	} = $props();
+
+	const L = useLabels('Graph', DEFAULTS, () => labels);
 
 	// a static graph never edits, whatever `editable` says
 	const edit = $derived(editable && interactive);
@@ -238,7 +296,7 @@
 	const needsObstacles = $derived(!big);
 	// strings built in script: interpolating them in markup would add unreachable `?? ''` branches
 	const px = (v: number) => `${v}px`;
-	const edgeAria = (e: GraphEdge) => `Edge ${e.from} to ${e.to}`;
+	const edgeAria = (e: GraphEdge) => L.edge(e.from, e.to);
 	const routeType = (t: EdgeType): EdgeType => (big && t === 'avoid' ? 'smoothstep' : t);
 
 	const findPort = (n: GraphNode, id: string | undefined, kind: 'in' | 'out') => {
@@ -505,7 +563,6 @@
 
 	// ---- legend
 	const { class: legendCls, ...legendRest } = $derived(legendAttrs ?? {});
-	const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 	// Graph-local copy of the chart palette: `--trc-s1..8` when the charts stylesheet is loaded, built-in values otherwise
 	const SLOTS = 8;
 	const slotVar = (c: number) => `var(--trg-s${((Math.trunc(c) % SLOTS) + SLOTS) % SLOTS + 1})`;
@@ -514,10 +571,10 @@
 		if (!legend) return null;
 		const kinds = (xs: { kind?: NodeKind }[]) => [...new Set(xs.map((x) => x.kind ?? 'neutral'))];
 		// coloured nodes are not described by their kind
-		const nodeRows = legend === true ? kinds(live.filter((n) => colorOf(n) == null)).map((x) => [x, cap(x)] as [string, string]) : Object.entries(legend.nodes ?? {}) as [string, string][];
-		const edgeRows = legend === true ? kinds(edges).map((x) => [x, cap(x)] as [string, string]) : Object.entries(legend.edges ?? {}) as [string, string][];
+		const nodeRows = legend === true ? kinds(live.filter((n) => colorOf(n) == null)).map((x) => [x, L.kind(x)] as [string, string]) : Object.entries(legend.nodes ?? {}) as [string, string][];
+		const edgeRows = legend === true ? kinds(edges).map((x) => [x, L.kind(x)] as [string, string]) : Object.entries(legend.edges ?? {}) as [string, string][];
 		const used = legend === true || legend.categories !== false ? [...new Set(live.filter((n) => n.color == null && n.category != null).map((n) => n.category!))].sort((a, b) => a - b) : [];
-		const catRows = used.map((c) => [c, categories?.[c] ?? `Category ${c + 1}`] as [number, string]);
+		const catRows = used.map((c) => [c, categories?.[c] ?? L.category(c + 1)] as [number, string]);
 		return nodeRows.length || edgeRows.length || catRows.length ? { nodeRows, edgeRows, catRows } : null;
 	});
 	const toggleEdgeKind = (kind: string) => (hiddenEdgeKinds = hiddenEdgeKinds.includes(kind) ? hiddenEdgeKinds.filter((x) => x !== kind) : [...hiddenEdgeKinds, kind]);
@@ -596,7 +653,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
 	{...rest} class={'trg ' + klass} data-sv={uid} bind:this={root} bind:clientWidth={rw} bind:clientHeight={rh} role="application" tabindex="0" data-panning={panning} data-static={!interactive}
-	aria-label={rest['aria-label'] ?? (!interactive ? 'Graph. Arrow keys move between nodes, Enter collapses or expands.' : editable ? 'Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.' : 'Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.')}
+	aria-label={rest['aria-label'] ?? (!interactive ? L.graphStatic : editable ? L.graphEditor : L.graph)}
  {@attach cssvars(() => ({ 'height': widthFit ? px(widthFit.h) : typeof height === 'number' ? `${height}px` : height }))}
  {@attach cssvars(() => ({ '--tx': px(view.tx) }))} {@attach cssvars(() => ({ '--ty': px(view.ty) }))} {@attach cssvars(() => ({ '--k': view.k }))} {@attach cssvars(() => ({ '--trg-lines': Math.max(1, labelLines) }))}
 	onpointerdown={bgDown} onkeydown={onKey}
@@ -671,7 +728,7 @@
 				{/each}
 				{#if !lod && hiding.counts.has(n.id)}
 					{@const hidden = hiding.counts.get(n.id)!}
-					<button type="button" class="expander nodrag" aria-label={`Expand ${n.label}, ${hidden} hidden`} onclick={(e) => { e.stopPropagation(); expand(n.id); }}>{`+${hidden}`}</button>
+					<button type="button" class="expander nodrag" aria-label={L.expand(n.label, hidden)} onclick={(e) => { e.stopPropagation(); expand(n.id); }}>{`+${hidden}`}</button>
 				{/if}
 			</div>
 		{/each}
@@ -680,7 +737,7 @@
 	{#if mm}
 		<div class="minimap" data-pos={minimapPosition} {@attach cssvars(() => ({ 'width': `${MW}px` }))} {@attach cssvars(() => ({ 'height': `${MH}px` }))}>
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
-			<svg width={mm.w} height={mm.h} role="img" aria-label="Minimap: drag to pan the view" onpointerdown={mmPan}>
+			<svg width={mm.w} height={mm.h} role="img" aria-label={L.minimap} onpointerdown={mmPan}>
 				{#each big ? [] : geo as g (g.e.id)}
 					<!-- `geo` only holds edges whose two ends are both in `byId` -->
 					{@const a = byId.get(g.e.from)!}{@const bn = byId.get(g.e.to)!}
@@ -695,7 +752,7 @@
 	{/if}
 
 	{#if legendData}
-		<div class={['legend', legendCls]} role="group" aria-label="Legend" {...legendRest}>
+		<div class={['legend', legendCls]} role="group" aria-label={L.legend} {...legendRest}>
 			{#each legendData.nodeRows as [kind, label] (kind)}
 				<span class="lg-item"><span class="lg-node" data-kind={kind}></span>{label}</span>
 			{/each}
@@ -703,7 +760,7 @@
 				<span class="lg-item"><span class="lg-node" {@attach cssvars(() => ({ '--c': slotVar(cat) }))}></span>{label}</span>
 			{/each}
 			{#each legendData.edgeRows as [kind, label] (kind)}
-				<button type="button" class="lg-item lg-edge" data-kind={kind} aria-pressed={!hiddenEdgeKinds.includes(kind)} title={`Show or hide ${label} edges`} onclick={() => toggleEdgeKind(kind)}>
+				<button type="button" class="lg-item lg-edge" data-kind={kind} aria-pressed={!hiddenEdgeKinds.includes(kind)} title={L.toggleEdges(label)} onclick={() => toggleEdgeKind(kind)}>
 					<span class="lg-line"></span>{label}
 				</button>
 			{/each}
@@ -714,11 +771,11 @@
 	<div class="trg-overlay" bind:this={overlay}></div>
 
 	{#if interactive}
-	<div class="controls" role="toolbar" aria-label="Graph controls">
-		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Zoom in" onclick={() => zoomCenter(1.2)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label="Zoom out" onclick={() => zoomCenter(1 / 1.2)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label="Fit to view" onclick={() => fit()} />
-		{#if edit}<Button variant="minimal" intent="neutral" size="sm" icon="refresh" aria-label="Auto layout" onclick={() => layout()} />{/if}
+	<div class="controls" role="toolbar" aria-label={L.controls}>
+		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label={L.zoomIn} onclick={() => zoomCenter(1.2)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label={L.zoomOut} onclick={() => zoomCenter(1 / 1.2)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label={L.fitToView} onclick={() => fit()} />
+		{#if edit}<Button variant="minimal" intent="neutral" size="sm" icon="refresh" aria-label={L.autoLayout} onclick={() => layout()} />{/if}
 	</div>
 	{/if}
 </div>

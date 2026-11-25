@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { ChatSessions, ChatTitle, type ChatSession } from '@ruckc/truss-chat';
+	import { ChatSessions, ChatTitle, type ChatSession, type ChatSessionsLabels } from '@ruckc/truss-chat';
 	import { untrack } from 'svelte';
 	import { fn } from './kit';
 
-	let { archived = true, empty = false, titleRow = true, timed = false }: { archived?: boolean; empty?: boolean; titleRow?: boolean; timed?: boolean } = $props();
+	let { archived = true, empty = false, titleRow = true, timed = false, labels, extra = {} }: { extra?: Record<string, unknown>; labels?: Partial<ChatSessionsLabels>; archived?: boolean; empty?: boolean; titleRow?: boolean; timed?: boolean } = $props();
 
 	let sessions = $state<ChatSession[]>(untrack(() =>
 		empty
@@ -36,6 +36,8 @@
 	{/if}
 	<ChatSessions
 		bind:this={list}
+		{labels}
+		{...extra}
 		{sessions}
 		bind:selected
 		bind:showArchived

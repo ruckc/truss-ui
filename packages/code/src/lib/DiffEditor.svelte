@@ -2,9 +2,24 @@
 	import { useMonacoByDefault } from './monaco-default.js';
 	// bundling an editor is what opts the app into Monaco: unless the app registered its own loader, use the built-in one
 	useMonacoByDefault();
+
+	export type DiffEditorLabels = {
+		/** Accessible name of the editor. */
+		diffEditor: string;
+		/** Name of the placeholder shown while the editor loads. */
+		loading: string;
+		/** Shown when the editor could not be loaded; `reason` is the loader's error message. */
+		loadFailed: (reason: string) => string;
+	};
+	const DEFAULTS: DiffEditorLabels = {
+		diffEditor: 'Diff editor',
+		loading: 'Loading editor',
+		loadFailed: (reason) => `The editor could not be loaded: ${reason}`
+	};
 </script>
 
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { prepareMonacoCsp } from './monaco-csp.js';
@@ -27,10 +42,11 @@
 		originalEditable = false,
 		ignoreTrimWhitespace = true,
 		height = 320,
-		label = 'Diff editor',
+		label,
 		options,
 		onchange,
-		onready
+		onready,
+		labels
 	}: {
 		/** The left side. */
 		original?: string;
@@ -48,13 +64,18 @@
 		ignoreTrimWhitespace?: boolean;
 		/** A pixel height, any CSS length, or `'fill'` for the parent's height. */
 		height?: number | string | 'fill';
+		/** The accessible name of the editor (default: "Diff editor"). */
 		label?: string;
 		/** Any Monaco `IDiffEditorConstructionOptions`, applied after the props above. */
 		options?: Monaco.editor.IDiffEditorConstructionOptions;
 		/** Fires with the modified text after every edit made by the user. */
 		onchange?: (value: string) => void;
 		onready?: (editor: Monaco.editor.IStandaloneDiffEditor, monaco: MonacoApi) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DiffEditorLabels>;
 	} = $props();
+
+	const L = useLabels('DiffEditor', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	let host: HTMLDivElement;
@@ -125,7 +146,7 @@
 			readOnly: readonly,
 			originalEditable,
 			ignoreTrimWhitespace,
-			ariaLabel: label,
+			ariaLabel: label ?? L.diffEditor,
 			fontSize: metrics.fontSize,
 			lineHeight: metrics.lineHeight,
 			fontFamily: metrics.fontFamily,
@@ -135,11 +156,11 @@
 </script>
 
 <SsrStyle uid={id} rules={{ '': `height:${css}` }} />
-<div class="de" data-sv={id} {@attach cssvars(() => ({ 'height': css }))} data-ready={ready} role="group" aria-label={label}>
+<div class="de" data-sv={id} {@attach cssvars(() => ({ 'height': css }))} data-ready={ready} role="group" aria-label={label ?? L.diffEditor}>
 	<div class="mount" bind:this={host}></div>
 	{#if !ready}
 		<div class="ph">
-			{#if failed}<p role="alert">The editor could not be loaded: {failed}</p>{:else}<Skeleton variant="rect" height="100%" label="Loading editor" />{/if}
+			{#if failed}<p role="alert">{L.loadFailed(failed)}</p>{:else}<Skeleton variant="rect" height="100%" label={L.loading} />{/if}
 		</div>
 	{/if}
 </div>

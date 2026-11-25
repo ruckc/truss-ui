@@ -1,4 +1,5 @@
 import type OLMap from 'ol/Map.js';
+import { labelFor } from './labels.js';
 
 export * from './style.js';
 export * from './points.js';
@@ -42,9 +43,17 @@ const UNIT_NAMES: Record<string, [string, string]> = {
 	mi: ['mile', 'miles'], ft: ['foot', 'feet'], in: ['inch', 'inches']
 };
 
-/** A scale bar's length in words for assistive technology, e.g. `1 mile`, `2 kilometres`. */
-export function describeSegment(s: ScaleSegment): string {
-	return `${s.value} ${UNIT_NAMES[s.unit][s.value === 1 ? 0 : 1]}`;
+/** The scale's spoken texts, in English: `ScaleBar` carries them as keys of its own labels (the component name is `ScaleBar`). */
+export const SCALE_DEFAULTS = {
+	/** A length with its unit's name (`unit` is the symbol: km, m, cm, mi, ft, in), singular for 1. */
+	unit: (unit: string, value: number): string => `${value} ${UNIT_NAMES[unit][value === 1 ? 0 : 1]}`,
+	/** The representative fraction (`denominator` formatted): `1 to 24,000`. */
+	ratio: (denominator: string): string => `1 to ${denominator}`
+};
+
+/** A scale bar's length in words for assistive technology, e.g. `1 mile`, `2 kilometres`. `unit` is the component's resolved text; without it the app-wide one (`configureLabels`) or the English one applies. */
+export function describeSegment(s: ScaleSegment, unit: (unit: string, value: number) => string = labelFor('ScaleBar', 'unit', SCALE_DEFAULTS.unit)): string {
+	return unit(s.unit, s.value);
 }
 
 /** OGC standard rendering pixel: 0.28 mm. OpenLayers resolutions are per CSS pixel, so devicePixelRatio does not change the ratio. */
@@ -65,8 +74,9 @@ export function formatRatio(denominator: number): string {
 	return `1 : ${denominator.toLocaleString('en-US')}`;
 }
 
-export function describeRatio(denominator: number): string {
-	return `1 to ${denominator.toLocaleString('en-US')}`;
+/** The representative fraction in words, e.g. `1 to 24,000`; `ratio` is the component's resolved text (see `describeSegment`). */
+export function describeRatio(denominator: number, ratio: (denominator: string) => string = labelFor('ScaleBar', 'ratio', SCALE_DEFAULTS.ratio)): string {
+	return ratio(denominator.toLocaleString('en-US'));
 }
 
 export type ScaleTick = { label: string; pos: number };

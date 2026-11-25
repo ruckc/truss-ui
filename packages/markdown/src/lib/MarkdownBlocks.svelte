@@ -3,15 +3,16 @@
 	import MarkdownBlocks from './MarkdownBlocks.svelte';
 	import MarkdownInlines from './MarkdownInlines.svelte';
 	import MarkdownCode from './MarkdownCode.svelte';
-	import { use } from './context.js';
+	import { use, MARKDOWN_DEFAULTS } from './context.js';
+	import { useLabels } from './labels.js';
 
 	/** Renders block nodes (paragraph, heading, list, code block, blockquote, rule) with plain elements. */
 	let { nodes }: { nodes: BlockNode[] } = $props();
 	const ctx = use();
+	const L = useLabels('Markdown', MARKDOWN_DEFAULTS, () => ctx.labels);
 
 	/** A scrolling region must be reachable by keyboard so it can be scrolled with the arrow keys. */
 	const focusable = (node: HTMLElement) => void (node.tabIndex = 0);
-	const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 </script>
 
 {#each nodes as n}
@@ -32,7 +33,7 @@
 	{:else if n.type === 'code'}
 		<MarkdownCode lang={n.lang} text={n.text} />
 	{:else if n.type === 'table'}
-		<div class="table" role="region" {@attach focusable} aria-label={`Table, ${plural(n.head.length, 'column')}, ${plural(n.rows.length, 'row')}`}>
+		<div class="table" role="region" {@attach focusable} aria-label={L.table(n.head.length, n.rows.length)}>
 			<table>
 				<thead>
 					<tr>{#each n.head as cell, k}<th scope="col" data-align={n.align[k] ?? undefined}><MarkdownInlines nodes={cell} /></th>{/each}</tr>

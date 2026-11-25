@@ -6,4 +6,6 @@ export { default as CodeEditor } from './CodeEditor.svelte';
 export { default as DiffEditor } from './DiffEditor.svelte';
 export { useMonaco } from './monaco-default.js';
 export type { TypeScriptSetup } from './monaco.js';
+export type { CodeEditorLabels } from './CodeEditor.svelte';
+export type { DiffEditorLabels } from './DiffEditor.svelte';
 export type { CompletionsOption } from './editor-util.js';

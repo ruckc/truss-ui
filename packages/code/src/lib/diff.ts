@@ -2,6 +2,7 @@
  * Pure diff logic, no dependencies: line diff (Myers), intra-line word/character diff, hunks in `git diff`'s shape,
  * collapsed regions and split-view pairing. Nothing here touches the DOM, so all of it is unit-tested directly.
  */
+import { labelFor } from './labels.js';
 
 // ───── documents
 
@@ -395,14 +396,29 @@ export function splitRows(lines: DiffLine[], indexes: number[]): SplitRow[] {
 	return rows;
 }
 
-/** The screen-reader summary for a change: "Change 2 of 5: 3 lines removed, 4 lines added". */
-export function describeChange(lines: DiffLine[], starts: number[], n: number): string {
+/** The texts of `describeChange`; `DiffView` carries them as keys of its own labels (the component name below is that of `DiffView`). */
+export type ChangeLabels = {
+	/** Screen-reader summary of a change: its number (from 1), how many there are, and what it holds (`removed` and `added` joined by a comma). */
+	change: (n: number, total: number, parts: string) => string;
+	/** The removed lines of a change, in that summary. */
+	linesRemoved: (count: number) => string;
+	/** The added lines of a change, in that summary. */
+	linesAdded: (count: number) => string;
+};
+export const CHANGE_DEFAULTS: ChangeLabels = {
+	change: (n, total, parts) => `Change ${n} of ${total}: ${parts}`,
+	linesRemoved: (count) => `${count} ${count === 1 ? 'line' : 'lines'} removed`,
+	linesAdded: (count) => `${count} ${count === 1 ? 'line' : 'lines'} added`
+};
+
+/** The screen-reader summary for a change: "Change 2 of 5: 3 lines removed, 4 lines added". `labels` are the component's resolved texts; without them the app-wide ones (`configureLabels`) and the English defaults apply. */
+export function describeChange(lines: DiffLine[], starts: number[], n: number, labels?: Partial<ChangeLabels>): string {
+	const L = <K extends keyof ChangeLabels>(k: K): ChangeLabels[K] => labels?.[k] ?? labelFor('DiffView', k, CHANGE_DEFAULTS[k]);
 	const s = starts[n];
 	let e = s, del = 0, add = 0;
 	for (; e < lines.length && (lines[e].type === 'add' || lines[e].type === 'del'); e++) { if (lines[e].type === 'del') del++; else add++; }
-	const part = (c: number, w: string) => `${c} ${c === 1 ? 'line' : 'lines'} ${w}`;
-	const parts = [del ? part(del, 'removed') : '', add ? part(add, 'added') : ''].filter(Boolean);
-	return `Change ${n + 1} of ${starts.length}: ${parts.join(', ')}`;
+	const parts = [del ? L('linesRemoved')(del) : '', add ? L('linesAdded')(add) : ''].filter(Boolean);
+	return L('change')(n + 1, starts.length, parts.join(', '));
 }
 
 // ───── line selection

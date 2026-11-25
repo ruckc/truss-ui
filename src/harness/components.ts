@@ -687,18 +687,19 @@ export const builders: Record<string, Builder> = {
 	Toaster: { component: ToasterHarness, props: (c) => ({ intent: c.intent, timeout: c.timeout, count: c.count, nav: c.nav, dialog: c.dialog }), settle: 30 },
 
 	// ───────────── visualisation
-	LineChart: { component: LineChart, props: (c) => clean({ x: xs(10, c.dates), series: seriesN(c.series, 10, { nulls: c.nulls }), area: c.area, stacked: c.stacked, zeroBaseline: c.zeroBaseline, directLabels: c.directLabels, title: c.title ? 'Traffic' : undefined, subtitle: c.subtitle ? 'Daily' : undefined }) },
-	BarChart: { component: BarChart, props: (c) => clean({ categories: Array.from({ length: c.cats }, (_, i) => `Cat ${i + 1}`), series: seriesN(c.series, c.cats, { negatives: c.negatives }), stacked: c.stacked, horizontal: c.horizontal, showValues: c.showValues, title: c.title ? 'Revenue' : undefined }) },
-	DonutChart: { component: DonutChart, props: (c) => clean({ slices: Array.from({ length: c.slices }, (_, i) => ({ name: `Slice ${i + 1}`, value: 10 + i * 7 })), centerLabel: c.centerLabel ? 'Total' : undefined, format: c.format ? (n: number) => `${n} u` : undefined, title: c.title ? 'Share' : undefined, size: c.size }) },
-	Histogram: { component: Histogram, props: (c) => bind(clean({ values: c.data === 'empty' ? [] : c.data === 'few' ? [1, 2, 2, 3, 5, 8, 9] : lorem, bins: c.bins, domain: c.domain ? [0, 100] : undefined, title: c.title ? 'Latency' : undefined }), 'range', c.range ? [20, 60] : null) },
+	LineChart: { component: LineChart, props: (c) => clean({ labels: c.labels ? FR.LineChart : undefined, x: xs(10, c.dates), series: seriesN(c.series, 10, { nulls: c.nulls }), area: c.area, stacked: c.stacked, zeroBaseline: c.zeroBaseline, directLabels: c.directLabels, title: c.title ? 'Traffic' : undefined, subtitle: c.subtitle ? 'Daily' : undefined }) },
+	BarChart: { component: BarChart, props: (c) => clean({ labels: c.labels ? FR.BarChart : undefined, categories: Array.from({ length: c.cats }, (_, i) => `Cat ${i + 1}`), series: seriesN(c.series, c.cats, { negatives: c.negatives }), stacked: c.stacked, horizontal: c.horizontal, showValues: c.showValues, title: c.title ? 'Revenue' : undefined }) },
+	DonutChart: { component: DonutChart, props: (c) => clean({ labels: c.labels ? FR.DonutChart : undefined, slices: Array.from({ length: c.slices }, (_, i) => ({ name: `Slice ${i + 1}`, value: 10 + i * 7 })), centerLabel: c.centerLabel ? 'Total' : undefined, format: c.format ? (n: number) => `${n} u` : undefined, title: c.title ? 'Share' : undefined, size: c.size }) },
+	Histogram: { component: Histogram, props: (c) => bind(clean({ labels: c.labels ? FR.Histogram : undefined, values: c.data === 'empty' ? [] : c.data === 'few' ? [1, 2, 2, 3, 5, 8, 9] : lorem, bins: c.bins, domain: c.domain ? [0, 100] : undefined, title: c.title ? 'Latency' : undefined }), 'range', c.range ? [20, 60] : null) },
 	Sparkline: { component: Sparkline, props: (c) => ({ values: ({ flat: [5, 5, 5, 5], trend: [1, 3, 2, 5, 8], nulls: [1, null, 3, null, 2], single: [4], allnull: [null, null, null] } as Record<string, (number | null)[]>)[c.values], width: c.width, height: c.height, color: c.color ? 'var(--tr-primary)' : undefined, label: c.label === null ? null : c.label ? 'Revenue' : undefined }) },
-	ScatterChart: { component: ScatterChart, props: (c) => clean({ points: Array.from({ length: c.points }, (_, i) => clean({ x: (i * 37) % 100, y: ((i * 53) % 80) + (i % 3) * 5, size: c.size ? 1 + ((i * 7) % 20) : undefined, group: c.groups ? `Group ${(i % c.groups) + 1}` : undefined, label: c.labels ? `Item ${i + 1}` : undefined })), xLabel: c.axisLabels ? 'Latency (ms)' : undefined, yLabel: c.axisLabels ? 'Errors' : undefined, title: c.title ? 'Latency vs errors' : undefined }) },
+	ScatterChart: { component: ScatterChart, props: (c) => clean({ labels: c.translated ? FR.ScatterChart : undefined, points: Array.from({ length: c.points }, (_, i) => clean({ x: (i * 37) % 100, y: ((i * 53) % 80) + (i % 3) * 5, size: c.size ? 1 + ((i * 7) % 20) : undefined, group: c.groups ? `Group ${(i % c.groups) + 1}` : undefined, label: c.labels ? `Item ${i + 1}` : undefined })), xLabel: c.axisLabels ? 'Latency (ms)' : undefined, yLabel: c.axisLabels ? 'Errors' : undefined, title: c.title ? 'Latency vs errors' : undefined }) },
 	DensityChart: {
 		component: DensityChart,
 		props: (c) => {
 			const { xs, ys, ids } = cloud(c.points, c.groups);
 			const names = Array.from({ length: c.groups }, (_, i) => `Group ${i + 1}`);
 			return clean({
+				labels: c.labels ? FR.DensityChart : undefined,
 				...(c.typed ? { xs, ys, groupIds: c.groups ? ids : undefined, groupNames: c.groups ? names : undefined } : { points: Array.from(xs, (x, i) => clean({ x, y: ys[i], group: c.groups ? names[ids[i]] : undefined })) }),
 				xLabel: c.axisLabels ? 'Latency (ms)' : undefined,
 				yLabel: c.axisLabels ? 'Errors' : undefined,
@@ -708,8 +709,8 @@ export const builders: Record<string, Builder> = {
 			});
 		}
 	},
-	ColorScale: { component: ColorScale, props: (c) => clean({ low: '0%', high: '40+%', mid: c.mid ? '20%' : undefined, caption: c.caption ? 'Error rate' : undefined, label: c.label ? 'Share of failing requests' : undefined, palette: c.palette, vertical: c.vertical }) },
-	StatTile: { component: StatTile, props: (c) => clean({ size: c.size, label: 'Revenue', value: c.value === 'text' ? 'n/a' : 12480, format: c.format && c.value === 'number' ? (n: number) => `$${n}` : undefined, delta: ({ up: 4.2, down: -3.1, zero: 0 } as Record<string, number>)[c.delta], deltaGoodDirection: c.good, spark: c.spark ? [3, 5, 4, 7, 6, 9] : undefined }) },
+	ColorScale: { component: ColorScale, props: (c) => clean({ labels: c.labels ? FR.ColorScale : undefined, low: '0%', high: '40+%', mid: c.mid ? '20%' : undefined, caption: c.caption ? 'Error rate' : undefined, label: c.label ? 'Share of failing requests' : undefined, palette: c.palette, vertical: c.vertical }) },
+	StatTile: { component: StatTile, props: (c) => clean({ labels: c.labels ? FR.StatTile : undefined, size: c.size, label: 'Revenue', value: c.value === 'text' ? 'n/a' : 12480, format: c.format && c.value === 'number' ? (n: number) => `$${n}` : undefined, delta: ({ up: 4.2, down: -3.1, zero: 0 } as Record<string, number>)[c.delta], deltaGoodDirection: c.good, spark: c.spark ? [3, 5, 4, 7, 6, 9] : undefined }) },
 	Graph: {
 		component: Graph,
 		props: (c) => {
@@ -729,7 +730,7 @@ export const builders: Record<string, Builder> = {
 				{ id: 'e4', from: 'c', to: 'd', label: 'four' }
 			];
 			const p: Record<string, any> = clean({
-				edgeType: c.edgeType, direction: c.direction, minimap: c.minimap, minimapPosition: c.minimapPosition, connectable: c.connectable, editable: c.editable, height: 420,
+				labels: c.labels ? FR.Graph : undefined, edgeType: c.edgeType, direction: c.direction, minimap: c.minimap, minimapPosition: c.minimapPosition, connectable: c.connectable, editable: c.editable, height: 420,
 				nodeTypes: c.updater
 					// interactive custom node: renames itself through `ctx.update`, hosts a text input and a wheel-opt-out region
 					? { custom: createRawSnippet((ctx: () => any) => ({
@@ -761,7 +762,7 @@ export const builders: Record<string, Builder> = {
 			const edges: any[] = [];
 			for (let i = 1; i < n; i++) edges.push({ id: `e${i}`, from: `n${Math.floor((i - 1) / 2)}`, to: `n${i}`, kind: kinds[i % 3] });
 			for (let i = 4; i < n; i += 7) edges.push({ id: `x${i}`, from: `n${i}`, to: `n${i - 3}`, kind: 'danger' });
-			const p: Record<string, any> = clean({ layout: c.layout, legend: c.legend ? true : undefined, editable: c.editable, edgeType: c.edgeType, minimap: c.minimap, height: 420 });
+			const p: Record<string, any> = clean({ labels: c.labels ? FR.Graph : undefined, layout: c.layout, legend: c.legend ? true : undefined, editable: c.editable, edgeType: c.edgeType, minimap: c.minimap, height: 420 });
 			bind(p, 'nodes', nodes); bind(p, 'edges', edges); bind(p, 'selected', []); bind(p, 'collapsed', []); bind(p, 'hiddenEdgeKinds', []);
 			return p;
 		},
@@ -770,7 +771,7 @@ export const builders: Record<string, Builder> = {
 	Map: {
 		component: OLMap,
 		props: (c) => bind(bind(clean({
-			basemap: c.basemap, height: 320, fitOnLoad: c.fitOnLoad,
+			labels: c.labels ? FR.Map : undefined, basemap: c.basemap, height: 320, fitOnLoad: c.fitOnLoad,
 			markers: c.markers ? [{ id: 'a', lon: -122.4, lat: 37.8, label: 'SF', description: 'West', kind: 'success' }, { id: 'b', lon: 2.35, lat: 48.85, label: 'Paris', kind: 'warning' }] : [],
 			geojson: c.geojson ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: 'Line', kind: 'primary' }, geometry: { type: 'LineString', coordinates: [[-10, 10], [20, 40]] } }, { type: 'Feature', properties: { name: 'Zone' }, geometry: { type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] } }] } : undefined,
 			popup: c.popup ? rich((m) => `<div data-testid="popup-body">${m.label}</div>`) : undefined,
@@ -779,21 +780,21 @@ export const builders: Record<string, Builder> = {
 		}), 'selected', opt(c.selected)), 'center', [0, 20]),
 		settle: 700
 	},
-	Markdown: { component: Markdown, props: (c) => clean({ text: MD[c.sample], headingOffset: c.offset }) },
+	Markdown: { component: Markdown, props: (c) => clean({ text: MD[c.sample], headingOffset: c.offset, labels: c.labels ? FR.Markdown : undefined }) },
 	MarkdownOverrides: { component: MarkdownOverridesHarness, props: (c) => ({ text: MD.rich, via: c.via }) },
-	ChatThread: { component: ChatThreadHarness, props: (c) => bind(bind(bind({ count: c.count, onfinish: fn('finish') } as Record<string, any>, 'tail', c.streaming ? 'Streaming…' : 'Done.'), 'streaming', c.streaming), 'follow', true), settle: 30 },
+	ChatThread: { component: ChatThreadHarness, props: (c) => bind(bind(bind({ count: c.count, onfinish: fn('finish'), labels: c.labels ? FR.ChatThread : undefined, messageLabels: c.labels ? FR.ChatMessage : undefined } as Record<string, any>, 'tail', c.streaming ? 'Streaming…' : 'Done.'), 'streaming', c.streaming), 'follow', true), settle: 30 },
 	ChatQuestion: { component: ChatQuestionHarness, props: (c) => bind(clean({ height: c.height, options: c.options, before: c.before, after: c.after }), 'follow', c.follow ?? true), settle: 50 },
 	ChatKit: { component: ChatKitHarness, props: (c) => ({ theme: c.theme, density: c.density, narrow: c.narrow }) },
 	ChatMessage: {
 		component: C.ChatMessage,
-		props: (c) => clean({ role: c.role, text: MD[c.text], plain: c.plain, markdown: c.markdown, streaming: c.streaming, typing: c.typing, onfinish: fn('finish'), tools: c.tools ? html('<div data-testid="tools">Tool row</div>') : undefined, children: c.children ? html('<div data-testid="extra">Extra content</div>') : undefined, reasoning: c.reasoning === 'none' ? undefined : MD[c.reasoning], showReasoning: opt(c.show) })
+		props: (c) => clean({ labels: c.labels ? FR.ChatMessage : undefined, role: c.role, text: MD[c.text], plain: c.plain, markdown: c.markdown, streaming: c.streaming, typing: c.typing, onfinish: fn('finish'), tools: c.tools ? html('<div data-testid="tools">Tool row</div>') : undefined, children: c.children ? html('<div data-testid="extra">Extra content</div>') : undefined, reasoning: c.reasoning === 'none' ? undefined : MD[c.reasoning], showReasoning: opt(c.show) })
 	},
 	ChatReasoning: {
 		component: ChatReasoningHarness,
 		props: (c) => bind(bind(bind(bind(bind(clean({ storageKey: c.key ? 'truss-chat-reasoning' : undefined, onfinish: fn('finish') }), 'showReasoning', c.shown), 'own', opt(c.own)), 'streaming', c.streaming), 'text', 'The answer is 42.'), 'reasoning', 'Let me **think** about the `question`.\n\n- check the input\n- compare options'),
 		settle: 30
 	},
-	ToolCalls: { component: ToolCallsHarness, props: (c) => clean({ count: c.count, variant: c.variant, details: opt(c.details) }) },
+	ToolCalls: { component: ToolCallsHarness, props: (c) => clean({ count: c.count, variant: c.variant, details: opt(c.details), labels: c.labels ? FR.ToolCalls : undefined, itemLabels: c.labels ? FR.ToolCall : undefined }) },
 	ToolDrawer: { component: ToolDrawerHarness, props: (c) => bind(clean({ position: c.position, details: opt(c.details) }), 'open', true), settle: 30 },
 	LayerSheet: { component: LayerSheetHarness, props: (c) => clean({ host: c.host, kind: c.kind }), settle: 30 },
 	DrawerList: { component: DrawerListHarness, props: (c) => bind(clean({ height: c.height, parentHeight: c.parentHeight, items: c.items, ...c.rest }), 'open', true), settle: 30 },
@@ -820,23 +821,23 @@ export const builders: Record<string, Builder> = {
 		component: C.ChatComposer,
 		props: (c) => bind(clean({ sendOn: c.sendOn, busy: c.busy, minRows: c.minRows, maxRows: c.maxRows, disabled: c.disabled, onsend: fn('send'), actions: c.actions ? html('<button type="button" aria-label="Attach">+</button>') : undefined }), 'value', c.value)
 	},
-	ChatSessions: { component: ChatSessionsHarness, props: (c) => clean({ archived: c.archived, empty: c.empty, titleRow: c.titleRow, timed: c.timed }) },
+	ChatSessions: { component: ChatSessionsHarness, props: (c) => clean({ labels: c.labels ? FR.ChatSessions : undefined, archived: c.archived, empty: c.empty, titleRow: c.titleRow, timed: c.timed }) },
 	ChatTitle: { component: C.ChatTitle, props: (c) => clean({ title: 'Untitled', actions: c.actions ? html('<button type="button">Share</button>') : undefined, onrename: c.rename ? fn('rename') : undefined }) },
 	CommentThread: { component: CommentThreadHarness, props: (c) => clean({ reply: c.reply, events: c.events, role: c.role, plain: c.plain, format: c.format, timed: c.timed, avatar: c.avatar, slot: c.slot }), settle: 30 },
 	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
-	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ questions: questionSets[c.set], allowOther: c.allowOther, mode: c.tabs ? 'tabs' : undefined, review: opt(c.review), header: c.header ? html('<span data-testid="attn-icon">Needs your answer</span>') : undefined, numberKeys: c.tabs ? true : undefined, submitOnModEnter: c.tabs ? true : undefined, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
-	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ questions: questionSets[c.set], declined: c.declined }) },
+	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ labels: c.labels ? FR.QuestionForm : undefined, questions: questionSets[c.set], allowOther: c.allowOther, mode: c.tabs ? 'tabs' : undefined, review: opt(c.review), header: c.header ? html('<span data-testid="attn-icon">Needs your answer</span>') : undefined, numberKeys: c.tabs ? true : undefined, submitOnModEnter: c.tabs ? true : undefined, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
+	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ labels: c.labels ? FR.QuestionAnswers : undefined, questions: questionSets[c.set], declined: c.declined }) },
 	/** The Map with its exported methods (fit, setView, getView, updateSize) reachable as window.__mapRef. */
 	MapRef: { component: MapRefHarness, props: () => ({ height: 320, basemap: 'none' }), settle: 500 },
 	MapControls: {
 		component: MapControlsHarness,
-		props: (c) => bind(bind(clean({ which: c.which, reveal: c.reveal, extra: c.extra, variant: c.segmented ? 'segmented' : undefined, showRatio: c.segmented, onstatus: fn('status') }), 'headingUp', false), 'hide', false),
+		props: (c) => bind(bind(clean({ labels: c.labels ? { zoom: FR.ZoomControl, compass: FR.Compass, scale: FR.ScaleBar, attribution: FR.Attribution } : undefined, which: c.which, reveal: c.reveal, extra: c.extra, variant: c.segmented ? 'segmented' : undefined, showRatio: c.segmented, onstatus: fn('status') }), 'headingUp', false), 'hide', false),
 		settle: 500
 	},
 	CodeEditor: {
 		component: CodeEditor,
 		props: (c) => bind(bind(clean({
-			path: c.files ? 'a.sql' : undefined,
+			labels: c.labels ? FR.CodeEditor : undefined, path: c.files ? 'a.sql' : undefined,
 			language: opt(c.language), dialect: opt(c.dialect), schema: c.schema ? jsonSchema : undefined, typescript: c.typescript ? tsSetup : undefined, readonly: c.readonly, minimap: c.minimap, lineNumbers: c.lineNumbers, wordWrap: c.wordWrap, height: 200, autoSurround: opt(c.autoSurround), autoClosingBrackets: opt(c.autoClosingBrackets), autoClosingQuotes: opt(c.autoClosingQuotes), 'data-testid': 'code-editor',
 			markers: c.markers ? [{ line: 1, col: 1, severity: 'error', message: 'Bad token' }, { line: 1, col: 8, endCol: 12, severity: 'warning', message: 'Careful' }] : [],
 			onsave: c.handlers ? fn('save') : undefined, onrun: c.handlers ? fn('run') : undefined, onchange: fn('change')
@@ -846,17 +847,17 @@ export const builders: Record<string, Builder> = {
 	CodeTabs: { component: CodeTabsHarness, props: (c) => clean({ onsave: c.handlers ? fn('save') : undefined, onrun: c.handlers ? fn('run') : undefined }), settle: 800 },
 	CodeBlock: {
 		component: CodeBlock,
-		props: (c) => clean({ code: opt(c.language) === 'json' ? '{ "a": [1, 2, true] }' : 'SELECT id, "name" FROM users WHERE id = 42; -- done', language: opt(c.language), dialect: opt(c.dialect), lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined, copy: c.copy || undefined }),
+		props: (c) => clean({ labels: c.labels ? FR.CodeBlock : undefined, code: opt(c.language) === 'json' ? '{ "a": [1, 2, true] }' : 'SELECT id, "name" FROM users WHERE id = 42; -- done', language: opt(c.language), dialect: opt(c.dialect), lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined, copy: c.copy || undefined }),
 		settle: 500
 	}	,
 	PatchText: {
 		component: PatchText,
-		props: (c) => clean({ text: patchLoose, lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined })
+		props: (c) => clean({ labels: c.labels ? FR.PatchText : undefined, text: patchLoose, lineNumbers: c.lineNumbers, wrap: c.wrap, maxHeight: c.maxHeight ? 60 : undefined })
 	},
 	DiffView: {
 		component: DiffView,
 		props: (c) => bind(bind(clean({
-			old: c.source === 'text' ? (c.detectMoves ? codeMoveOld : codeOld) : undefined, new: c.source === 'text' ? (c.detectMoves ? codeMoveNew : codeNew) : undefined, detectMoves: c.detectMoves, virtualize: c.virtualize ? true : undefined, overview: opt(c.overview), onselect: fn('select'), patch: c.source === 'patch' ? codePatch : undefined,
+			labels: c.labels ? FR.DiffView : undefined, old: c.source === 'text' ? (c.detectMoves ? codeMoveOld : codeOld) : undefined, new: c.source === 'text' ? (c.detectMoves ? codeMoveNew : codeNew) : undefined, detectMoves: c.detectMoves, virtualize: c.virtualize ? true : undefined, overview: opt(c.overview), onselect: fn('select'), patch: c.source === 'patch' ? codePatch : undefined,
 			path: c.language === 'none' ? undefined : 'src/a.ts', layout: undefined, granularity: c.granularity, collapse: c.collapse, toolbar: c.toolbar, highlight: c.language !== 'none',
 			annotations: c.annotations ? codeAnnotations : undefined,
 			annotation: c.annotations ? rich((a) => `<div data-testid="note">${a.text}</div>`) : undefined,
@@ -876,7 +877,7 @@ export const builders: Record<string, Builder> = {
 	DiffFiles: {
 		component: DiffFiles,
 		props: (c) => bind(bind(bind(bind(clean({
-			files: c.source === 'files' ? codeFiles : undefined, patch: c.source === 'patch' ? codePatch + ['diff --git a/img.png b/img.png', 'Binary files a/img.png and b/img.png differ', ''].join('\n') : undefined, tree: c.tree, detectMoves: c.detectMoves, virtualize: c.virtualize ? true : undefined, highlight: false, onviewed: fn('viewed'),
+			labels: c.labels ? FR.DiffFiles : undefined, viewLabels: c.labels ? FR.DiffView : undefined, files: c.source === 'files' ? codeFiles : undefined, patch: c.source === 'patch' ? codePatch + ['diff --git a/img.png b/img.png', 'Binary files a/img.png and b/img.png differ', ''].join('\n') : undefined, tree: c.tree, detectMoves: c.detectMoves, virtualize: c.virtualize ? true : undefined, highlight: false, onviewed: fn('viewed'),
 			fileExtra: opt(c.extra) ? rich(({ file, index }) => `<div data-testid="extra-${file.path}">Extra ${index}: ${file.status}</div>`) : undefined, fileExtraPosition: opt(c.extra),
 			fileAttrs: c.attrs ? (f: { path: string }) => ({ 'data-review': f.path }) : undefined, load: c.load ? async () => codeNew : undefined
 		}), 'layout', c.layout), 'viewed', []), 'collapsed', []), 'selected', undefined),
@@ -884,7 +885,7 @@ export const builders: Record<string, Builder> = {
 	},
 	DiffEditor: {
 		component: DiffEditor,
-		props: (c) => bind(clean({ original: 'select 1;\nselect 2;\n', sideBySide: c.sideBySide, readonly: c.readonly, language: opt(c.language), height: 200, onchange: fn('change') }), 'modified', 'select 1;\nselect 3;\n'),
+		props: (c) => bind(clean({ labels: c.labels ? FR.DiffEditor : undefined, original: 'select 1;\nselect 2;\n', sideBySide: c.sideBySide, readonly: c.readonly, language: opt(c.language), height: 200, onchange: fn('change') }), 'modified', 'select 1;\nselect 3;\n'),
 		settle: 900
 	}
 

@@ -1,4 +1,19 @@
+<script module lang="ts">
+	export type ZoomControlLabels = {
+		/** Accessible name of the control (the `label` prop replaces it). */
+		mapZoom: string;
+		/** Accessible name of the zoom-in button. */
+		zoomIn: string;
+		/** Accessible name of the zoom-out button. */
+		zoomOut: string;
+		/** Accessible name of the fit button (`showFit`). */
+		fitToExtent: string;
+	};
+	const DEFAULTS: ZoomControlLabels = { mapZoom: 'Map zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fitToExtent: 'Fit to extent' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { Button } from '@ruckc/truss-ui';
 	import type OLMap from 'ol/Map.js';
 	import { watchView, watchCoarse, cornerZone, rectDistance, type ControlPosition } from './util.js';
@@ -12,7 +27,8 @@
 		delta = 1,
 		duration = 200,
 		position = 'top-left',
-		label = 'Map zoom'
+		label,
+		labels
 	}: {
 		/** The OpenLayers map this control drives (owned by your app). */
 		map?: OLMap | null;
@@ -27,8 +43,13 @@
 		delta?: number;
 		duration?: number;
 		position?: ControlPosition;
+		/** Accessible name of the control (default: "Map zoom"). */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ZoomControlLabels>;
 	} = $props();
+
+	const L = useLabels('ZoomControl', DEFAULTS, () => labels);
 
 	let root = $state<HTMLElement>();
 	let zoom = $state(0);
@@ -87,14 +108,14 @@
 	bind:this={root}
 	hidden={proximity && coarse}
 	role="toolbar"
-	aria-label={label}
+	aria-label={label ?? L.mapZoom}
 	tabindex="-1"
 	onfocusin={() => (focused = true)}
 	onfocusout={() => (focused = false)}
 >
-	<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Zoom in" disabled={!map || !canIn} onclick={() => zoomBy(delta)} />
-	<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label="Zoom out" disabled={!map || !canOut} onclick={() => zoomBy(-delta)} />
-	{#if showFit}<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label="Fit to extent" disabled={!map} onclick={fit} />{/if}
+	<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label={L.zoomIn} disabled={!map || !canIn} onclick={() => zoomBy(delta)} />
+	<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label={L.zoomOut} disabled={!map || !canOut} onclick={() => zoomBy(-delta)} />
+	{#if showFit}<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label={L.fitToExtent} disabled={!map} onclick={fit} />{/if}
 </div>
 
 <style>

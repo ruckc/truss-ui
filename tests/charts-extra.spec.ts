@@ -1,4 +1,5 @@
 import { test, expect, type Harness } from './fixtures';
+import { FR } from '../src/harness/french';
 import { sample, title, wanted } from './helpers';
 import { combosOf } from '../src/harness/combos';
 import { specs } from '../src/harness/specs';
@@ -89,9 +90,9 @@ if (wanted('ScatterChart'))
 					await expect(pts).toHaveCount(P);
 				}
 				// table view lists every point
-				await h.stage.getByRole('button', { name: 'Table' }).click();
+				await h.stage.getByRole('button', { name: c.translated ? FR.ScatterChart.table : 'Table' }).click();
 				await expect(h.stage.locator('tbody tr')).toHaveCount(P);
-				await h.stage.getByRole('button', { name: 'Chart' }).click();
+				await h.stage.getByRole('button', { name: c.translated ? FR.ScatterChart.chart : 'Chart' }).click();
 			});
 		}
 
@@ -175,7 +176,7 @@ if (wanted('StatTile'))
 					await expect(d.locator('svg')).toHaveCount(1); // arrow: colour is not the only signal
 					const expected = c.delta === 'zero' ? 'neutral' : (c.delta === c.good ? 'good' : 'bad');
 					await expect(d).toHaveClass(new RegExp(expected));
-					expect(label).toMatch(c.delta === 'zero' ? /No change/ : c.delta === 'up' ? /Up 4\.2%/ : /Down 3\.1%/);
+					expect(label).toMatch(c.labels ? (c.delta === 'zero' ? /Aucun changement/ : c.delta === 'up' ? /En hausse de 4\.2 %/ : /En baisse de 3\.1 %/) : c.delta === 'zero' ? /No change/ : c.delta === 'up' ? /Up 4\.2%/ : /Down 3\.1%/);
 					if (c.delta !== 'zero') await expect(d.locator('b')).toHaveText(c.delta === 'up' ? '+4.2%' : '−3.1%');
 				}
 			});

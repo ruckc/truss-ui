@@ -3,13 +3,14 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { parseMarkdown } from './parse.js';
 	import MarkdownBlocks from './MarkdownBlocks.svelte';
-	import { provide } from './context.js';
+	import { provide, type MarkdownLabels } from './context.js';
 
 	let {
 		text,
 		headingOffset = 2,
 		code,
 		link,
+		labels,
 		class: klass = '',
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
@@ -21,11 +22,13 @@
 		code?: Snippet<[{ lang: string; text: string }]>;
 		/** Renders a link in place of the default `<a target="_blank" rel="noopener noreferrer">`, for client-side routing or a link preview. Only http, https and mailto links reach it; `children` is the link text. */
 		link?: Snippet<[{ href: string; children: Snippet }]>;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<MarkdownLabels>;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
 	} = $props();
 
-	provide({ get headingOffset() { return headingOffset; }, get code() { return code; }, get link() { return link; } });
+	provide({ get labels() { return labels; }, get headingOffset() { return headingOffset; }, get code() { return code; }, get link() { return link; } });
 	const nodes = $derived(parseMarkdown(text));
 </script>
 

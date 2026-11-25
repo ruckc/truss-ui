@@ -301,12 +301,12 @@ describe('server output shape', () => {
 		assert.match(ssr(builders.BarChart.component, { categories: ['a', 'b'], series: [{ name: 's', values: [1, 2] }], yFormat: (n) => `${n}h` }).body, /<text class="tick[^>]*>2h</);
 	});
 	test('DensityChart renders its canvas shell on the server without touching the browser', () => {
-		const html = mk('DensityChart', { points: 500, typed: true });
+		const html = mk('DensityChart', { points: 500, typed: true , labels: false});
 		assert.match(html, /<canvas/);
 		assert.match(html, /500 points/);
 	});
 	test('CodeEditor renders a named skeleton placeholder and the Tab hint, and never loads Monaco on the server', () => {
-		const html = mk('CodeEditor', { language: 'sql' });
+		const html = mk('CodeEditor', { language: 'sql' , labels: false});
 		assert.match(html, /role="group"[^>]*aria-label="Code editor"/);
 		assert.match(html, /data-ready="false"/);
 		assert.match(html, /Loading editor/);
@@ -314,30 +314,30 @@ describe('server output shape', () => {
 		assert.doesNotMatch(html, /monaco-editor/);
 	});
 	test('CodeBlock renders its text on the server, unhighlighted but complete', () => {
-		const html = mk('CodeBlock', { language: 'sql', lineNumbers: true });
+		const html = mk('CodeBlock', { language: 'sql', lineNumbers: true , labels: false});
 		assert.match(html, /<pre[^>]*role="region"/);
 		assert.match(html, /SELECT id/);
 		assert.match(html, /class="no /);
 	});
 	test('CodeBlock with copy renders the Copy button and a live region on the server; without it neither', () => {
-		const html = mk('CodeBlock', { language: 'sql', copy: true });
+		const html = mk('CodeBlock', { language: 'sql', copy: true , labels: false});
 		assert.match(html, /aria-label="Copy code"/);
 		assert.match(html, /role="status"/);
 		assert.match(html, /SELECT id/);
-		assert.doesNotMatch(mk('CodeBlock', { language: 'sql' }), /Copy code/);
+		assert.doesNotMatch(mk('CodeBlock', { language: 'sql' , labels: false}), /Copy code/);
 	});
 	test('DiffView renders the whole diff on the server: symbols, numbers and the collapsed regions', () => {
-		const html = mk('DiffView', { source: 'text', layout: 'unified', granularity: 'word', collapse: true, language: 'none', toolbar: true });
+		const html = mk('DiffView', { source: 'text', layout: 'unified', granularity: 'word', collapse: true, language: 'none', toolbar: true , labels: false});
 		assert.match(html, /2 changes/);
 		assert.match(html, />added:</);
 		assert.match(html, />removed:</);
 		assert.match(html, /Expand 18 lines/);
 		assert.match(html, />500</);
-		const split = mk('DiffView', { source: 'text', layout: 'split', granularity: 'char', collapse: false, language: 'none', toolbar: false });
+		const split = mk('DiffView', { source: 'text', layout: 'split', granularity: 'char', collapse: false, language: 'none', toolbar: false , labels: false});
 		assert.match(split, /data-layout="split"/);
 	});
 	test('DiffFiles renders every file, the tree and the stats on the server', () => {
-		const html = mk('DiffFiles', { source: 'files', layout: 'unified', tree: true });
+		const html = mk('DiffFiles', { source: 'files', layout: 'unified', tree: true , labels: false});
 		assert.match(html, /4 files changed/);
 		assert.match(html, /role="tree"/);
 		assert.match(html, /src\/old-c\.ts/);
@@ -356,16 +356,16 @@ describe('server output shape', () => {
 		assert.match(clean, /No conflicts/);
 	});
 	test('DiffEditor renders its placeholder on the server', () => {
-		const html = mk('DiffEditor', { sideBySide: true, readonly: false, language: 'sql' });
+		const html = mk('DiffEditor', { sideBySide: true, readonly: false, language: 'sql' , labels: false});
 		assert.match(html, /aria-label="Diff editor"/);
 		assert.match(html, /Loading editor/);
 	});
 	test('Markdown renders on the server and escapes markup, unsafe links and code', () => {
-		const html = mk('Markdown', { sample: 'xss', offset: 2 });
+		const html = mk('Markdown', { sample: 'xss', offset: 2 , labels: false});
 		assert.doesNotMatch(html, /<script|<img|href="javascript/i);
 		assert.match(html, /&lt;script>/);
 		assert.match(html, /href="https:\/\/example\.com"/);
-		const code = mk('Markdown', { sample: 'code', offset: 2 });
+		const code = mk('Markdown', { sample: 'code', offset: 2 , labels: false});
 		assert.match(code, /tok-keyword/);
 		assert.match(code, /aria-label="ts code"/);
 	});
@@ -384,15 +384,15 @@ describe('server output shape', () => {
 		assert.doesNotMatch(bare, /<time|textarea/);
 	});
 	test('chat components render on the server', () => {
-		const msg = mk('ChatMessage', { role: 'assistant', text: 'rich', streaming: true, typing: true, markdown: undefined, plain: false });
+		const msg = mk('ChatMessage', { role: 'assistant', text: 'rich', streaming: true, typing: true, markdown: undefined, plain: false , labels: false});
 		assert.match(msg, /<strong>[^]*?bold[^]*?<\/strong>/);
 		assert.match(msg, /aria-busy="true"/);
 		assert.match(mk('ChatStatus', { variant: 'error', label: true }), /role="alert"/);
 		assert.match(mk('ToolCall', { status: 'failed', name: 'mcp', format: true, details: false, open: false }), /create issue/);
-		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true, tabs: false }), /Question 1 of 3/);
-		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true, tabs: true }), /role="tablist"/);
+		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true, tabs: false , labels: false}), /Question 1 of 3/);
+		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true, tabs: true , labels: false}), /role="tablist"/);
 		assert.match(mk('ChatComposer', { sendOn: 'enter', busy: false, value: '', actions: false, maxRows: 8, disabled: false }), /textarea/);
-		assert.match(mk('ChatThread', { count: 2, streaming: false }), /role="log"/);
+		assert.match(mk('ChatThread', { count: 2, streaming: false , labels: false}), /role="log"/);
 		const tool = mk('ToolCall', { status: 'awaiting', summary: true, name: 'plain', format: false, details: false, open: false, variant: 'row' });
 		assert.match(tool, /Awaiting confirmation/);
 		assert.match(tool, /class="summary[^"]*" title="3 rows">3 rows/);
@@ -400,15 +400,15 @@ describe('server output shape', () => {
 		assert.match(skipped, /Not run/);
 		assert.match(skipped, /title="depends on a denied change"/);
 		assert.match(mk('MarkdownOverrides', { via: 'thread' }), /data-testid="custom-link"/);
-		const list = mk('ChatSessions', { archived: true, empty: false, titleRow: true });
+		const list = mk('ChatSessions', { archived: true, empty: false, titleRow: true , labels: false});
 		assert.match(list, /aria-current="true"/);
 		assert.match(list, /Show archived/);
 		assert.doesNotMatch(list, /Old experiment/);
 		assert.match(list, /Fix the login bug/);
-		const timed = mk('ChatSessions', { archived: false, empty: false, titleRow: false, timed: true });
+		const timed = mk('ChatSessions', { archived: false, empty: false, titleRow: false, timed: true , labels: false});
 		assert.match(timed, /<time[^>]*datetime="[^"]+"[^>]*>[A-Z][a-z]{2} \d+, \d{4}, [^<]+ UTC<\/time>/);
 		assert.doesNotMatch(list, /<time/);
-		assert.match(mk('ChatSessions', { archived: false, empty: true, titleRow: false }), /No conversations/);
+		assert.match(mk('ChatSessions', { archived: false, empty: true, titleRow: false , labels: false}), /No conversations/);
 	});
 });
 

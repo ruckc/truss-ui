@@ -1,4 +1,30 @@
+<script module lang="ts">
+	export type ChatMessageLabels = {
+		/** Name of a `user` message when `label` is not set. */
+		you: string;
+		/** Name of an `assistant` message when `label` is not set. */
+		assistant: string;
+		/** Button that unfolds the reasoning. */
+		showReasoning: string;
+		/** Button that folds the reasoning. */
+		hideReasoning: string;
+		/** Text beside the reasoning button while the reply is streaming and the reasoning is folded. */
+		thinking: string;
+		/** Text read out by the thread's live region when a message finishes: the speaker and the (cut) message. */
+		announcement: (name: string, text: string) => string;
+	};
+	const DEFAULTS: ChatMessageLabels = {
+		you: 'You',
+		assistant: 'Assistant',
+		showReasoning: 'Show reasoning',
+		hideReasoning: 'Hide reasoning',
+		thinking: 'Thinking…',
+		announcement: (name, text) => `${name}: ${text}`
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Icon } from '@ruckc/truss-ui';
@@ -23,6 +49,7 @@
 		link,
 		class: klass = '',
 		children,
+		labels,
 		...rest
 	}: Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> & {
 		/** `user` messages are right-aligned bubbles; `assistant` messages are full-width prose. */
@@ -65,7 +92,11 @@
 		markdown?: boolean;
 		/** The message body in place of `text`, for anything it cannot express. Same as `content`. */
 		children?: Snippet;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ChatMessageLabels>;
 	} = $props();
+
+	const L = useLabels('ChatMessage', DEFAULTS, () => labels);
 
 	const thread = useThread();
 	let body: HTMLDivElement;
@@ -81,13 +112,13 @@
 		else localShow = next;
 	}
 	const rid = $props.id();
-	const name = $derived(label ?? (role === 'user' ? 'You' : 'Assistant'));
+	const name = $derived(label ?? (role === 'user' ? L.you : L.assistant));
 
 	/** At most this many characters are read out; the full reply stays in the log. */
 	const MAX = 300;
 	function speak() {
 		const said = body.textContent!.replace(/\s+/g, ' ').trim();
-		thread?.announce(`${name}: ${said.length > MAX ? `${said.slice(0, MAX)}…` : said}`);
+		thread?.announce(L.announcement(name, said.length > MAX ? `${said.slice(0, MAX)}…` : said));
 	}
 
 	let was = false;
@@ -110,8 +141,8 @@
 		<div class="reasoning" data-open={shown}>
 			<button type="button" class="rtoggle" aria-expanded={shown} aria-controls="{rid}-reasoning" onclick={toggleReasoning}>
 				<span class="chev" data-open={shown}><Icon name="chevron-down" /></span>
-				{shown ? 'Hide reasoning' : 'Show reasoning'}
-				{#if streaming && !shown}<span class="thinking">Thinking…</span>{/if}
+				{shown ? L.hideReasoning : L.showReasoning}
+				{#if streaming && !shown}<span class="thinking">{L.thinking}</span>{/if}
 			</button>
 			<div class="rbody" id="{rid}-reasoning" hidden={!shown}>{#if shown}<Markdown text={reasoning} code={codeSnippet} link={linkSnippet} />{/if}</div>
 		</div>
