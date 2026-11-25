@@ -260,18 +260,8 @@
 	"src/lib/components/BottomSheet.svelte": [
 		"Resize sheet"
 	],
-	"src/lib/components/Calendar.svelte": [
-		"Next month",
-		"Next year",
-		"Previous month",
-		"Previous year",
-		"Today"
-	],
 	"src/lib/components/Callout.svelte": [
 		"Dismiss"
-	],
-	"src/lib/components/CardInput.svelte": [
-		"Check the card number"
 	],
 	"src/lib/components/Carousel.svelte": [
 		"Choose a slide",
@@ -281,23 +271,6 @@
 		"Start automatic slide show",
 		"Stop automatic slide show",
 		"{} of {}"
-	],
-	"src/lib/components/ColorPicker.svelte": [
-		"Enter a hex color like #1f5fbf",
-		"Hue",
-		"Opacity",
-		"Open color picker",
-		"Open {} color picker",
-		"Pick color from screen",
-		"Saturation and brightness",
-		"Swatches"
-	],
-	"src/lib/components/Combobox.svelte": [
-		"Clear",
-		"No matches",
-		"Not in the list",
-		"Press Enter to use this text",
-		"Type to search…"
 	],
 	"src/lib/components/CommandPalette.svelte": [
 		"Command mode.",
@@ -312,52 +285,6 @@
 	"src/lib/components/ContextMenu.svelte": [
 		"Context menu"
 	],
-	"src/lib/components/DatePicker.svelte": [
-		"Choose date",
-		"Enter a date as YYYY-MM-DD{}"
-	],
-	"src/lib/components/DateRangePicker.svelte": [
-		"Choose date range",
-		"End",
-		"End date",
-		"Enter a valid range (start ≤ end) as YYYY-MM-DD",
-		"Last 30 days",
-		"Last 7 days",
-		"Last month",
-		"Presets",
-		"Start",
-		"Start date",
-		"This month",
-		"Today"
-	],
-	"src/lib/components/DateTimePicker.svelte": [
-		"Date and time",
-		"{}: date",
-		"{}: time"
-	],
-	"src/lib/components/DateTimeRangePicker.svelte": [
-		"Apply",
-		"Cancel",
-		"Choose date and time range",
-		"End YYYY-MM-DD HH:MM",
-		"End YYYY-MM-DD h:mm AM",
-		"End date and time",
-		"End must be after start",
-		"End time",
-		"Enter a valid range (end after start), e.g. 2026-03-01 09:00",
-		"Last 24 hours",
-		"Last 30 days",
-		"Last 7 days",
-		"Last hour",
-		"Pick a start and end date",
-		"Presets",
-		"Start YYYY-MM-DD HH:MM",
-		"Start YYYY-MM-DD h:mm AM",
-		"Start date and time",
-		"Start time",
-		"Today",
-		"Yesterday"
-	],
 	"src/lib/components/DesktopOnly.svelte": [
 		"Copy link",
 		"Copy this link: {}",
@@ -368,39 +295,6 @@
 	],
 	"src/lib/components/Drawer.svelte": [
 		"Close drawer"
-	],
-	"src/lib/components/DurationInput.svelte": [
-		"Clear",
-		"Done",
-		"Edit duration",
-		"Presets",
-		"Try 1h 30m, 90m, 1:30 or PT1H30M"
-	],
-	"src/lib/components/EditableText.svelte": [
-		"Click to edit",
-		"Edit text"
-	],
-	"src/lib/components/FileUpload.svelte": [
-		"Drop files here",
-		"File type not allowed",
-		"Files",
-		"Larger than {}",
-		"Limit of {} files",
-		"Retry {}",
-		"Upload failed",
-		"Upload files",
-		"browse",
-		"or",
-		"{} KB",
-		"{} MB"
-	],
-	"src/lib/components/FormDialog.svelte": [
-		"Add {}",
-		"Remove",
-		"Remove {} {}",
-		"Reset to derived",
-		"Reset {} to derived",
-		"{} is required"
 	],
 	"src/lib/components/Gallery.svelte": [
 		"Image {}"
@@ -415,9 +309,6 @@
 		"More items loaded",
 		"No more items",
 		"Try again"
-	],
-	"src/lib/components/JsonControl.svelte": [
-		"Invalid JSON: {}"
 	],
 	"src/lib/components/Kbd.svelte": [
 		"then"
@@ -434,31 +325,6 @@
 	"src/lib/components/Link.svelte": [
 		"(opens in new tab)"
 	],
-	"src/lib/components/MultiSelect.svelte": [
-		"Create “",
-		"Create “{}”",
-		"No matches",
-		"Remove {}",
-		"Type to create a tag"
-	],
-	"src/lib/components/NumberInput.svelte": [
-		"Decrease",
-		"Enable {}",
-		"Increase"
-	],
-	"src/lib/components/OptionList.svelte": [
-		"Loading…",
-		"No matches"
-	],
-	"src/lib/components/PasswordInput.svelte": [
-		"Caps Lock is on",
-		"Password strength: {}",
-		"Show password"
-	],
-	"src/lib/components/PinInput.svelte": [
-		"Code",
-		"{} character {} of {}"
-	],
 	"src/lib/components/ProgressBar.svelte": [
 		"Meter",
 		"Progress"
@@ -466,14 +332,6 @@
 	"src/lib/components/ProviderButton.svelte": [
 		"Sign in with Microsoft",
 		"Sign in with {}"
-	],
-	"src/lib/components/SearchField.svelte": [
-		"Clear search"
-	],
-	"src/lib/components/Select.svelte": [
-		"Filter options",
-		"Filter…",
-		"No matches"
 	],
 	"src/lib/components/Shell.svelte": [
 		"Resize {} panel"
@@ -495,10 +353,6 @@
 	],
 	"src/lib/components/SkipLink.svelte": [
 		"Skip to content"
-	],
-	"src/lib/components/Slider.svelte": [
-		"Enable {}",
-		"Value"
 	],
 	"src/lib/components/SplitButton.svelte": [
 		"More {} options"
@@ -528,32 +382,6 @@
 		"{} actions",
 		"{}, moved to position {} of {}"
 	],
-	"src/lib/components/TagInput.svelte": [
-		"Add a tag…",
-		"Suggestions"
-	],
-	"src/lib/components/TimeList.svelte": [
-		"AM",
-		"PM",
-		"{} AM or PM",
-		"{} hours",
-		"{} minutes"
-	],
-	"src/lib/components/TimePicker.svelte": [
-		"Choose time",
-		"Done",
-		"Enter a time like 14:30 or 2:30 pm",
-		"HH:MM",
-		"Now",
-		"Time",
-		"h:mm AM"
-	],
-	"src/lib/components/TimeRangePicker.svelte": [
-		"End time",
-		"End time must be after start time",
-		"Ends the next day",
-		"Start time"
-	],
 	"src/lib/components/Toaster.svelte": [
 		"Dismiss",
 		"Notifications"
@@ -569,15 +397,6 @@
 		"Steps",
 		"of"
 	],
-	"src/lib/components/TransferList.svelte": [
-		"Empty",
-		"Filter {}",
-		"Filter…",
-		"Move all to {}",
-		"Move selected to {}",
-		"No matches",
-		"{} moved to {}"
-	],
 	"src/lib/components/Tree.svelte": [
 		"Cannot move {} here",
 		"Cut cancelled",
@@ -588,41 +407,7 @@
 		"{} cut. Move to a node and press Control V to move inside it.",
 		"{} items"
 	],
-	"src/lib/components/TreeSelect.svelte": [
-		"Clear",
-		"No options",
-		"Options"
-	],
-	"src/lib/rating.ts": [
-		"{} of {}"
-	],
-	"src/lib/schema.ts": [
-		"Add at least {}",
-		"Add at most {}",
-		"Does not match any allowed shape",
-		"Does not match the required format",
-		"Items must be unique",
-		"Must be a URI",
-		"Must be a URL",
-		"Must be a date (YYYY-MM-DD)",
-		"Must be a date and time",
-		"Must be a multiple of {}",
-		"Must be an email address",
-		"Must be at least {}",
-		"Must be at least {} characters",
-		"Must be at most {}",
-		"Must be at most {} characters",
-		"Must be greater than {}",
-		"Must be less than {}",
-		"Must be one of the allowed values",
-		"Must be {}",
-		"Must match exactly one allowed shape",
-		"Unexpected property"
-	],
 	"src/lib/toast.svelte.ts": [
 		"Undo"
-	],
-	"src/lib/wizard.ts": [
-		"{} is required"
 	]
 }
