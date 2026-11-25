@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
+	import { prepareMonacoCsp } from './monaco-csp.js';
+	// with a CSP nonce configured, Monaco's own styles get it too (a no-op without one)
+	prepareMonacoCsp();
 	const uid = $props.id();
 	import { onMount, onDestroy } from 'svelte';
 	import { Button, Tooltip } from '@ruckc/truss-ui';

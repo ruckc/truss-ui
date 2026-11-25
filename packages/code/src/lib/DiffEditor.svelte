@@ -7,6 +7,9 @@
 <script lang="ts">
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
+	import { prepareMonacoCsp } from './monaco-csp.js';
+	// with a CSP nonce configured, Monaco's own styles get it too (a no-op without one)
+	prepareMonacoCsp();
 	import { onMount } from 'svelte';
 	import { Skeleton } from '@ruckc/truss-ui';
 	import type * as Monaco from 'monaco-editor';
