@@ -617,6 +617,16 @@
 				"doc": "Tabular figures, so digits line up in columns of numbers and counts."
 			},
 			{
+				"name": "wrap",
+				"type": "'normal' | 'anywhere'",
+				"required": false,
+				"default": "'normal'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`anywhere` lets a long unbreakable value (a token, hash or URL) wrap at any character instead of overflowing a narrow container; the default wraps at word boundaries only."
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -9437,6 +9447,26 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Collapse the middle into a “…” menu beyond this many."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"default": "'Breadcrumb'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the navigation landmark, for translation."
+			},
+			{
+				"name": "moreLabel",
+				"type": "string",
+				"required": false,
+				"default": "'Show hidden path'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the “…” menu button that holds the collapsed crumbs, for translation."
 			},
 			{
 				"name": "onnavigate",

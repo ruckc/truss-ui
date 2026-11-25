@@ -8,6 +8,7 @@
 		tone = 'default',
 		mono = false,
 		numeric = false,
+		wrap = 'normal',
 		class: klass = '',
 		children,
 		...rest
@@ -19,16 +20,19 @@
 		mono?: boolean;
 		/** Tabular figures, so digits line up in columns of numbers and counts. */
 		numeric?: boolean;
+		/** `anywhere` lets a long unbreakable value (a token, hash or URL) wrap at any character instead of overflowing a narrow container; the default wraps at word boundaries only. */
+		wrap?: 'normal' | 'anywhere';
 		class?: string;
 		children?: Snippet;
 	} & HTMLAttributes<HTMLElement> = $props();
 </script>
 
-<svelte:element this={as} class="tx {klass}" data-size={size} data-tone={tone} data-mono={mono || undefined} data-numeric={numeric || undefined} {...rest}>{@render children?.()}</svelte:element>
+<svelte:element this={as} class="tx {klass}" data-size={size} data-tone={tone} data-mono={mono || undefined} data-numeric={numeric || undefined} data-wrap={wrap === 'anywhere' ? 'anywhere' : undefined} {...rest}>{@render children?.()}</svelte:element>
 
 <style>
 	.tx { margin: 0; line-height: var(--tr-leading-normal, 1.5); color: var(--tr-on-surface); font-size: var(--tr-text-md); }
 	.tx[data-mono] { font-family: var(--tr-font-mono); }
+	.tx[data-wrap='anywhere'] { overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
 	.tx[data-numeric] { font-variant-numeric: tabular-nums; }
 	.tx[data-size='xs'] { font-size: var(--tr-text-xs); }
 	.tx[data-size='sm'] { font-size: var(--tr-text-sm); }

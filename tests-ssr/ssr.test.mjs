@@ -914,6 +914,14 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 		assert.match(html, /data-numeric/);
 		assert.doesNotMatch(mk('Text', { mono: false, numeric: false }), /data-mono|data-numeric/);
 	});
+	test('Text wrap anywhere and Breadcrumbs labels', () => {
+		assert.match(mk('Text', { wrap: 'anywhere' }), /data-wrap="anywhere"/);
+		assert.doesNotMatch(mk('Text', { wrap: 'normal' }), /data-wrap/);
+		const bc = mk('Breadcrumbs', { count: 7, max: 3, labels: true });
+		assert.match(bc, /<nav aria-label="Fil d’Ariane"/);
+		assert.match(bc, /Afficher le chemin/);
+		assert.match(mk('Breadcrumbs', { count: 7, max: 3 }), /<nav aria-label="Breadcrumb"[\s\S]*Show hidden path/);
+	});
 	test('Button count is part of the accessible name', () => {
 		assert.match(mk('Button', { icon: true, label: false, count: 120 }), /aria-label="Action, 99\+"/);
 		assert.match(mk('Button', { icon: true, label: false, count: 3 }), /class="count[ "][^>]*>3</);

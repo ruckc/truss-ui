@@ -409,7 +409,7 @@ export const builders: Record<string, Builder> = {
 	SplitFill: { component: SplitFillHarness, props: (c) => clean({ narrow: c.narrow, boxH: c.boxH }) },
 	Divider: { component: K.Divider, props: (c) => clean({ vertical: c.vertical, children: c.label ? text('or') : undefined }) },
 	Heading: { component: K.Heading, props: (c) => clean({ level: c.level, size: opt(c.size), ...c.rest, children: c.empty ? undefined : text('Heading') }) },
-	Text: { component: K.Text, props: (c) => clean({ size: c.size, tone: c.tone, as: c.as, mono: c.mono, numeric: c.numeric, ...c.rest, children: c.empty ? undefined : text('Body text') }) },
+	Text: { component: K.Text, props: (c) => clean({ size: c.size, tone: c.tone, as: c.as, mono: c.mono, numeric: c.numeric, wrap: c.wrap, ...c.rest, children: c.empty ? undefined : text(c.token ? 'trk_live_9f2c4e1ab7d34c0e8a51f6b29d0c3e7741aa05bd92c8e6f1d3b4a7c0e5f8912d9f2c4e1ab7d34c0e8a51f6b29d0c3e77' : 'Body text') }) },
 	Eyebrow: { component: K.Eyebrow, props: (c) => clean({ tone: c.tone, as: c.as, children: text('Featured') }) },
 	Overline: { component: K.Overline, props: (c) => clean({ as: c.as, children: text('Overline') }) },
 	Link: { component: K.Link, props: (c) => clean({ href: c.href === 'none' ? undefined : c.href === 'bad' ? 'http://' : c.href === 'internal' ? '/docs' : c.href === 'origin' ? `${location.origin}/docs` : 'https://example.com/', external: opt(c.external), ...c.rest, children: c.empty ? undefined : text('Read more') }) },
@@ -539,7 +539,7 @@ export const builders: Record<string, Builder> = {
 	TreeAdvanced: { component: TreeAdvancedHarness, props: (c) => clean({ folders: c.folders, per: c.per, expandAll: c.expandAll, virtual: c.virtual, multiple: c.multiple, draggable: c.draggable, menu: c.menu, actions: c.actions, activate: c.activate, rowHeight: c.rowHeight, height: c.height, selected0: c.selected0, menuEmpty: c.menuEmpty, meta: c.meta, canDropAll: c.canDropAll }), settle: 30 },
 	Breadcrumbs: {
 		component: K.Breadcrumbs,
-		props: (c) => ({ max: c.max, onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
+		props: (c) => ({ max: c.max, ...(c.labels ? { label: 'Fil d’Ariane', moreLabel: 'Afficher le chemin' } : {}), onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
 	},
 	NavLink: { component: K.NavLink, props: (c) => ({ href: '#here', current: c.current, variant: c.variant, 'data-x': 'y', children: text(c.icon ? 'Docs ↗' : 'Docs') }) },
 	NavList: { component: K.NavList, props: (c) => ({ label: 'Main', orientation: c.orientation, variant: c.variant, items: c.items ? [{ label: 'Home', href: '#home', current: true }, { label: 'Docs', href: '#docs' }] : undefined, children: html('<li><a href="#extra">Extra</a></li>') }) },
