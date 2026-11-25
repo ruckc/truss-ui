@@ -18,6 +18,10 @@
 		legend: string;
 		/** Title of the heatmap legend when `heatmap.title` and `heatmap.weightBy` are not set. */
 		density: string;
+		/** A popup heading for a feature with no name, title, label or id. */
+		feature: string;
+		/** The cluster legend's title when clusters are sized or coloured by their point count. */
+		count: string;
 		/** Low end of the heatmap legend. */
 		low: string;
 		/** High end of the heatmap legend. */
@@ -37,6 +41,8 @@
 		location: 'Location',
 		legend: 'Legend',
 		density: 'Density',
+		feature: 'Feature',
+		count: 'Count',
 		low: 'Low',
 		high: 'High',
 		legendRange: (title, from, to) => `${title}: ${from} to ${to}`,
@@ -268,7 +274,7 @@
 			let colValues: Record<string, Float64Array> = {};
 			const heatLegend = () => {
 				const g = heatGradient().slice(1);
-				return { by: heatmap?.weightBy ?? 'Density', title: heatmap?.title ?? heatmap?.weightBy ?? L.density, scale: 'sequential' as const, labels: [L.low, L.high] as [string, string], gradient: cssGradient(g) };
+				return { by: heatmap?.weightBy ?? L.density, title: heatmap?.title ?? heatmap?.weightBy ?? L.density, scale: 'sequential' as const, labels: [L.low, L.high] as [string, string], gradient: cssGradient(g) };
 			};
 			const recompile = () => {
 				compiled = compileStyle(style, [...geoSrc.getFeatures().map((f: any) => f.getProperties()), ...store.props], P);

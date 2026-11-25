@@ -1,5 +1,28 @@
+<script module lang="ts">
+	import { defaultRequiredText } from '../wizard.js';
+	export type WizardLabels = {
+		/** The Next button (when no `nextLabel` is given). */
+		next: string;
+		/** The Back button (when no `backLabel` is given). */
+		back: string;
+		/** The Submit button on the last step (when no `submitLabel` is given). */
+		submit: string;
+		/** The Cancel button (when no `cancelLabel` is given). */
+		cancel: string;
+		/** The error of an empty required field, from its label. */
+		required: (label: string) => string;
+		/** The polite summary of the errors, from their number and messages. */
+		errors: (count: number, messages: string[]) => string;
+	};
+	const DEFAULTS: WizardLabels = {
+		next: 'Next', back: 'Back', submit: 'Submit', cancel: 'Cancel', required: defaultRequiredText,
+		errors: (n, list) => `${n === 1 ? '1 error' : `${n} errors`}: ${list.join('. ')}`
+	};
+</script>
+
 <script lang="ts" generics="const F extends readonly WizardField[]">
 	import { tick, untrack, type Snippet } from 'svelte';
+	import { useLabels } from '../labels.js';
 	import Button from './Button.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import Combobox from './Combobox.svelte';
@@ -35,10 +58,11 @@
 		current = $bindable(0),
 		onsubmit,
 		oncancel,
-		nextLabel = 'Next',
-		backLabel = 'Back',
-		submitLabel = 'Submit',
-		cancelLabel = 'Cancel',
+		nextLabel,
+		backLabel,
+		submitLabel,
+		cancelLabel,
+		labels,
 		orientation = 'horizontal',
 		intent = 'primary',
 		testid = 'wizard',
@@ -61,6 +85,8 @@
 		backLabel?: string;
 		submitLabel?: string;
 		cancelLabel?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<WizardLabels>;
 		/** Direction of the step indicator. */
 		orientation?: 'horizontal' | 'vertical';
 		intent?: 'primary' | 'success' | 'danger' | 'neutral';
@@ -71,6 +97,7 @@
 		class?: string;
 	} = $props();
 
+	const L = useLabels('Wizard', DEFAULTS, () => labels);
 	const uid = $props.id();
 	let values = $state<Record<string, any>>(untrack(() => initialValues(fields, initial as Record<string, unknown> | undefined)));
 	let errors = $state<Record<string, string>>({});
@@ -90,7 +117,7 @@
 	const bad = (i: number) => Object.keys(errors).some((k) => stepOf(steps, k) === i);
 	const announcement = $derived.by(() => {
 		const list = Object.values(errors);
-		return list.length ? `${list.length === 1 ? '1 error' : `${list.length} errors`}: ${list.join('. ')}` : '';
+		return list.length ? L.errors(list.length, list) : '';
 	});
 
 	function set(name: string, v: unknown) {
@@ -146,7 +173,7 @@
 		const paging = at < last;
 		try {
 			// Next checks this step only; the submit checks every step
-			found = await validateFields(fields, values, paging ? onStep : () => true);
+			found = await validateFields(fields, values, paging ? onStep : () => true, L.required);
 			if (!paging && !Object.keys(found).length) {
 				const r = (await onsubmit?.($state.snapshot(values) as FormValues<F>)) as FormSubmitResult;
 				Object.assign(found, r?.fieldErrors);
@@ -233,13 +260,13 @@
 		</fieldset>
 		{#if formError}<p class="fail" role="alert">{formError}</p>{/if}
 		<div class="actions">
-			{#if oncancel}<Button variant="minimal" intent="neutral" disabled={busy} data-testid="{testid}-cancel" onclick={oncancel}>{cancelLabel}</Button>{/if}
+			{#if oncancel}<Button variant="minimal" intent="neutral" disabled={busy} data-testid="{testid}-cancel" onclick={oncancel}>{cancelLabel ?? L.cancel}</Button>{/if}
 			<span class="sp"></span>
-			{#if at > 0}<Button variant="outlined" intent="neutral" disabled={busy} data-testid="{testid}-back" onclick={() => go(at - 1)}>{backLabel}</Button>{/if}
+			{#if at > 0}<Button variant="outlined" intent="neutral" disabled={busy} data-testid="{testid}-back" onclick={() => go(at - 1)}>{backLabel ?? L.back}</Button>{/if}
 			{#if at < last}
-				<Button type="submit" {intent} loading={busy} data-testid="{testid}-next" data-submit>{nextLabel}</Button>
+				<Button type="submit" {intent} loading={busy} data-testid="{testid}-next" data-submit>{nextLabel ?? L.next}</Button>
 			{:else}
-				<Button type="submit" {intent} loading={busy} data-testid="{testid}-submit" data-submit>{submitLabel}</Button>
+				<Button type="submit" {intent} loading={busy} data-testid="{testid}-submit" data-submit>{submitLabel ?? L.submit}</Button>
 			{/if}
 		</div>
 	</form>

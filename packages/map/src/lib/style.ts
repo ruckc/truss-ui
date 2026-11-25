@@ -1,5 +1,10 @@
 /** Pure helpers for data-driven map styling: colour maths, scales, domains and the compiled style a layer calls per feature. */
 
+import { labelFor } from './labels.js';
+
+/** English defaults for the texts this module builds; `configureLabels({ Map: { feature, count } })` translates them. */
+const STYLE_DEFAULTS = { feature: 'Feature', count: 'Count' };
+
 export type Props = Record<string, unknown>;
 export type Rgb = [number, number, number];
 
@@ -323,7 +328,7 @@ export function propertyStyle(p: Props): FeatureStyle {
 /** A feature's heading for a popup: its `name`, `title`, `label`, or `id` property, else `Feature`. */
 export function featureTitle(p: Props): string {
 	for (const k of ['name', 'title', 'label', 'id']) if (p[k] !== undefined && p[k] !== null && p[k] !== '') return String(p[k]);
-	return 'Feature';
+	return labelFor('Map', 'feature', STYLE_DEFAULTS.feature);
 }
 
 /** The properties a default popup lists: at most `max` entries, without styling keys, empty values and internals; objects as JSON. */
@@ -348,7 +353,7 @@ export function clusterValue(by: ClusterBy, c: ClusterInfo): number {
 }
 
 const byProp = (by: ClusterBy) => (by === 'count' ? undefined : by.agg === 'count' ? undefined : by.prop);
-const byLabel = (by: ClusterBy) => (by === 'count' || by.agg === 'count' ? 'Count' : `${by.agg[0].toUpperCase()}${by.agg.slice(1)} ${by.prop}`);
+const byLabel = (by: ClusterBy) => (by === 'count' || by.agg === 'count' ? labelFor('Map', 'count', STYLE_DEFAULTS.count) : `${by.agg[0].toUpperCase()}${by.agg.slice(1)} ${by.prop}`);
 
 /** Properties whose stats a cluster style needs (so clusters collect only those). */
 export function clusterProps(cs: ClusterStyle | undefined): string[] {

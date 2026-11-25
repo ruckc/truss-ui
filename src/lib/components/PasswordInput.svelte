@@ -6,8 +6,11 @@
 		capsLock: string;
 		/** Accessible name of the strength meter, from the strength label. */
 		strength: (label: string) => string;
+		/** The word for a strength score, from 0 (too weak) to 4 (strong), used by the built-in estimate. */
+		level: (score: 0 | 1 | 2 | 3 | 4) => string;
 	};
-	const DEFAULTS: PasswordInputLabels = { show: 'Show password', capsLock: 'Caps Lock is on', strength: (l) => `Password strength: ${l}` };
+	import { defaultStrengthLevel } from '../password.js';
+	const DEFAULTS: PasswordInputLabels = { show: 'Show password', capsLock: 'Caps Lock is on', strength: (l) => `Password strength: ${l}`, level: defaultStrengthLevel };
 </script>
 
 <script lang="ts">
@@ -52,7 +55,7 @@
 	const L = useLabels('PasswordInput', DEFAULTS, () => labels);
 
 	let caps = $state(false);
-	const measured = $derived(strength ? (typeof strength === 'function' ? strength : passwordStrength)(value) : undefined);
+	const measured = $derived(strength ? (typeof strength === 'function' ? strength : (v: string) => passwordStrength(v, L.level))(value) : undefined);
 	const track = (e: KeyboardEvent) => { if (capsLockHint) caps = e.getModifierState('CapsLock'); };
 </script>
 

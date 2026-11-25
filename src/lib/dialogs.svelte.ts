@@ -1,3 +1,4 @@
+import { labelFor } from './labels.js';
 import type { FormField, FormOptions, FormValues } from './form.js';
 
 export type DialogIntent = 'primary' | 'warning' | 'danger';
@@ -57,7 +58,9 @@ export type DialogRequest = {
 	resolve: (value: any) => void;
 };
 
-const titles = { alert: 'Notice', confirm: 'Confirm', prompt: 'Input', form: 'Form' } as const;
+const DIALOG_DEFAULTS = { alert: 'Notice', confirm: 'Confirm', prompt: 'Input', form: 'Form', ok: 'OK', cancel: 'Cancel', save: 'Save' };
+// There is no component context here, so these read the app-wide labels (`configureLabels({ DialogHost: { alert: 'Hinweis', ok: 'OK' } })`), at the moment of the call.
+const text = (k: keyof typeof DIALOG_DEFAULTS) => labelFor('DialogHost', k, DIALOG_DEFAULTS[k]);
 
 /**
  * Promise-based replacements for the browser's `alert()`, `confirm()` and `prompt()`.
@@ -79,10 +82,10 @@ class DialogStore {
 				id: this.#next++,
 				kind,
 				message,
-				title: o.title ?? titles[kind],
+				title: o.title ?? text(kind),
 				intent: o.intent ?? 'primary',
-				okLabel: o.okLabel ?? 'OK',
-				cancelLabel: o.cancelLabel ?? 'Cancel',
+				okLabel: o.okLabel ?? text('ok'),
+				cancelLabel: o.cancelLabel ?? text('cancel'),
 				resolve
 			});
 		});
@@ -117,8 +120,8 @@ class DialogStore {
 				message: opts.description ?? '',
 				title: opts.title,
 				intent: opts.intent ?? 'primary',
-				okLabel: opts.submitLabel ?? 'Save',
-				cancelLabel: opts.cancelLabel ?? 'Cancel',
+				okLabel: opts.submitLabel ?? text('save'),
+				cancelLabel: opts.cancelLabel ?? text('cancel'),
 				form: opts,
 				resolve
 			});

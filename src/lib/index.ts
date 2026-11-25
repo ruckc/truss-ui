@@ -193,6 +193,7 @@ export { kindOfType, kindOfValue, kindIcons, kindColor, dataKinds, typeKinds } f
 export type { DataKind } from './datatypes.js';
 export { statusIntents, intentOfStatus } from './status.js';
 export { parseCombo, matches, formatCombo, formatShortcut, ariaKeyShortcuts, isApple } from './keys.js';
+export type { KeyNames } from './keys.js';
 export { registerIcons, registerIconAliases, unregisterIcons, resolveIcon } from './icons/registry.svelte.js';
 export { urlState } from './url-state.svelte.js';
 export type { UrlState, UrlStateOptions } from './url-state.svelte.js';
@@ -253,6 +254,9 @@ export type { OptionListLabels } from './components/OptionList.svelte';
 export type { SearchFieldLabels } from './components/SearchField.svelte';
 export type { TagInputLabels } from './components/TagInput.svelte';
 export type { TreeSelectLabels } from './components/TreeSelect.svelte';
+export type { FloatingPanelLabels } from './components/FloatingPanel.svelte';
+export type { RatingLabels } from './components/Rating.svelte';
+export type { WizardLabels } from './components/Wizard.svelte';
 export type { PasswordInputLabels } from './components/PasswordInput.svelte';
 export type { PinInputLabels } from './components/PinInput.svelte';
 export type { SliderLabels } from './components/Slider.svelte';

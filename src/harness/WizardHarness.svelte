@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Wizard, type FormCustomContext, type WizardField } from '#lib';
+	import { Wizard, type FormCustomContext, type WizardField, type WizardLabels } from '#lib';
 	import { fn } from './kit';
 
 	let {
@@ -14,6 +14,7 @@
 		backLabel = undefined,
 		submitLabel = undefined,
 		cancelLabel = undefined,
+		labels = undefined,
 		intent = undefined,
 		testid = undefined,
 		noSubmit = false,
@@ -30,6 +31,7 @@
 		backLabel?: string;
 		submitLabel?: string;
 		cancelLabel?: string;
+		labels?: WizardLabels;
 		intent?: 'primary' | 'success' | 'danger' | 'neutral';
 		testid?: string;
 		noSubmit?: boolean;
@@ -76,7 +78,7 @@
 	steps={steps ?? stepsAll}
 	{initial}
 	{orientation}
-	{nextLabel} {backLabel} {submitLabel} {cancelLabel} {intent} {testid}
+	{nextLabel} {backLabel} {submitLabel} {cancelLabel} {labels} {intent} {testid}
 	oncancel={cancel ? () => cancelled() : undefined}
 	custom={withCustom ? pick : undefined}
 	onsubmit={noSubmit ? undefined : (onsubmit ?? ((v) => done(v)))}

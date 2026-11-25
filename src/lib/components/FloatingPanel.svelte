@@ -1,4 +1,13 @@
 <script lang="ts" module>
+	export type FloatingPanelLabels = {
+		/** The panel's name when it has neither `title` nor `label`. */
+		panel: string;
+		/** Accessible name of the tuck button while the panel is open, from the panel's name ("Hide Layers"). */
+		hide: (name: string) => string;
+		/** Accessible name of the tuck button while the panel is tucked away ("Show Layers"). */
+		show: (name: string) => string;
+	};
+	const DEFAULTS: FloatingPanelLabels = { panel: 'Panel', hide: (n) => `Hide ${n}`, show: (n) => `Show ${n}` };
 	type Entry = { el: HTMLElement; set: (n: number) => void };
 	const groups = new Map<string, Set<Entry>>();
 	const GAP = 8;
@@ -14,6 +23,7 @@
 </script>
 
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { setPageNav } from '../page-nav.js';
 	setPageNav(null); // a Page inside does not inherit the layout's nav line
 	import { cssvars } from '../cssvars.js';
@@ -36,6 +46,7 @@
 		onclose,
 		title,
 		label,
+		labels,
 		actions,
 		children,
 		class: klass = '',
@@ -68,12 +79,15 @@
 		title?: string;
 		/** Accessible name when there is no `title`. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<FloatingPanelLabels>;
 		/** Right-aligned header controls (needs a `title`). */
 		actions?: Snippet;
 		children: Snippet;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'title'> = $props();
 
+	const L = useLabels('FloatingPanel', DEFAULTS, () => labels);
 	const id = $props.id();
 	let root = $state<HTMLElement>();
 	let offset = $state(0);
@@ -82,9 +96,9 @@
 	let dragging = $state(false);
 	let focused = $state(false);
 	const hidden = $derived(autohide && open && central && !over && !dragging && !focused);
-	const name = $derived(title ?? label ?? 'Panel');
+	const name = $derived(title ?? label ?? L.panel);
 	const cls = $derived(`fp ${klass}`);
-	const togLabel = $derived(`${open ? 'Hide' : 'Show'} ${name}`);
+	const togLabel = $derived((open ? L.hide : L.show)(name));
 
 	$effect(() => {
 		if (!stack || !root) return;
