@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # type-checks a consumer app against the packaged .d.ts: catches types that only break from dist (#259)
+      - run: npm run check:consumer
       - run: npm run test:jsdom
       - run: npm run package:all
       - run: npm run build
