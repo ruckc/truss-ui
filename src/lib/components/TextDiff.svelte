@@ -1,11 +1,23 @@
+<script module lang="ts">
+	export type TextDiffLabels = {
+		/** Screen-reader text read before inserted text (the colour and underline are visual only). */
+		inserted: string;
+		/** Screen-reader text read before deleted text. */
+		deleted: string;
+	};
+	const DEFAULTS: TextDiffLabels = { inserted: 'inserted:', deleted: 'deleted:' };
+</script>
+
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { useLabels } from '../labels.js';
 	import { diffWords, type DiffToken } from '../diffwords.js';
 
 	let {
 		old = '',
 		new: next = '',
 		tokens,
+		labels,
 		class: klass = '',
 		...rest
 	}: Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
@@ -15,13 +27,16 @@
 		new?: string;
 		/** A precomputed diff (from a server or your own algorithm). When set, `old` and `new` are ignored. */
 		tokens?: DiffToken[];
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TextDiffLabels>;
 	} = $props();
 
+	const L = useLabels('TextDiff', DEFAULTS, () => labels);
 	const rootClass = $derived('tr-text-diff ' + klass);
 	const parts = $derived(tokens ?? diffWords(old, next));
 </script>
 
-<span {...rest} class={rootClass}>{#each parts as p, i (i)}{#if p.type === 'ins'}<span class="tr-visually-hidden">{' inserted: '}</span><ins>{p.text}</ins>{:else if p.type === 'del'}<span class="tr-visually-hidden">{' deleted: '}</span><del>{p.text}</del>{:else}{p.text}{/if}{/each}</span>
+<span {...rest} class={rootClass}>{#each parts as p, i (i)}{#if p.type === 'ins'}<span class="tr-visually-hidden">{` ${L.inserted} `}</span><ins>{p.text}</ins>{:else if p.type === 'del'}<span class="tr-visually-hidden">{` ${L.deleted} `}</span><del>{p.text}</del>{:else}{p.text}{/if}{/each}</span>
 
 <style>
 	.tr-text-diff { white-space: pre-wrap; overflow-wrap: anywhere; }

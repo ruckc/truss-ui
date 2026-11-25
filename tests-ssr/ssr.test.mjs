@@ -40,7 +40,7 @@ function assertSane(html, label) {
 const ssr = (Component, props = {}) => render(Component, { props });
 
 /** The first generated combination for a component (its spec's first value for every option), with extra overrides. */
-const first = (name, over = {}) => ({ ...(specs[name] ? combosOf(specs[name])[0] : {}), ...over });
+const first = (name, over = {}) => ({ ...(specs[name] ? combosOf(specs[name])[0] : {}), labels: false, ...over }); // pairwise picks are random: English unless the test asks for `labels`
 const mk = (name, over) => ssr(builders[name].component, builders[name].props(first(name, over))).body;
 
 describe('smoke: every harness builder renders on the server', () => {

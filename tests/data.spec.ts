@@ -6,7 +6,7 @@ if (wanted('DataTable'))
 	test.describe('DataTable', () => {
 		for (const [i, c] of sample('DataTable').entries()) {
 			test(title(i, c), async ({ h }) => {
-				await h.mount('DataTable', c);
+				await h.mount('DataTable', { ...c, labels: false }); // the English texts are asserted here; the French run is tests/i18n-274-data.spec.ts
 				const T = h.stage;
 				const rows = T.locator('tbody tr[data-index]');
 				const total = c.rows as number;
@@ -222,7 +222,7 @@ if (wanted('Timeline'))
 	test.describe('Timeline', () => {
 		for (const [i, c] of sample('Timeline').entries()) {
 			test(title(i, c), async ({ h }) => {
-				await h.mount('Timeline', c);
+				await h.mount('Timeline', { ...c, labels: false });
 				const items = h.stage.locator('ol.tl > li');
 				await expect(items).toHaveCount(c.count as number);
 				if (!c.count) return;

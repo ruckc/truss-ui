@@ -1,8 +1,61 @@
+<script module lang="ts">
+	export type GridLayoutLabels = {
+		/** Accessible name of the grid (when `label` is not given). */
+		layout: string;
+		/** Accessible name of a tile when `itemLabel` is not given. */
+		tile: (id: string) => string;
+		/** Keyboard help, read with every tile. */
+		hint: string;
+		/** A tile's place and size, ending each announcement; columns and rows are 1-based. */
+		status: (column: number, row: number, width: number, height: number) => string;
+		/** Announcement after a pointer move; `status` is the text of `status`. */
+		movedTo: (name: string, status: string) => string;
+		/** Announcement after a pointer resize. */
+		resizedTo: (name: string, status: string) => string;
+		/** Announcement after a keyboard pick-up. */
+		pickedUp: (name: string, status: string) => string;
+		/** Announcement after a keyboard drop. */
+		dropped: (name: string, status: string) => string;
+		/** Announcement after Escape in a keyboard move; `status` is where the tile stays. */
+		cancelledStays: (name: string, status: string) => string;
+		/** Announcement after a pointer drag was cancelled. */
+		cancelled: string;
+		/** Announcement when the tile lost focus during a keyboard move. */
+		moveCancelled: string;
+		/** Announcement for an arrow key that moves a picked-up tile. */
+		keyMoved: (status: string) => string;
+		/** Announcement for Shift with an arrow key that resizes a picked-up tile. */
+		keyResized: (status: string) => string;
+		/** Announcement when a picked-up tile cannot move any further. */
+		cannotMove: (status: string) => string;
+		/** Announcement when a picked-up tile cannot resize any further. */
+		cannotResize: (status: string) => string;
+	};
+	const DEFAULTS: GridLayoutLabels = {
+		layout: 'Dashboard layout',
+		tile: (id) => `Tile ${id}`,
+		hint: 'Press Enter or Space to pick up a tile. Arrow keys move it, Shift plus arrow keys resize it, Enter drops it and Escape cancels.',
+		status: (column, row, width, height) => `column ${column}, row ${row}, ${width} wide, ${height} tall.`,
+		movedTo: (name, status) => `Moved ${name} to ${status}`,
+		resizedTo: (name, status) => `Resized ${name} to ${status}`,
+		pickedUp: (name, status) => `Picked up ${name}. ${status} Arrow keys move, Shift plus arrow keys resize, Enter drops, Escape cancels.`,
+		dropped: (name, status) => `Dropped ${name} at ${status}`,
+		cancelledStays: (name, status) => `Cancelled. ${name} stays at ${status}`,
+		cancelled: 'Cancelled.',
+		moveCancelled: 'Move cancelled.',
+		keyMoved: (status) => `Moved to ${status}`,
+		keyResized: (status) => `Resized to ${status}`,
+		cannotMove: (status) => `Cannot move further. ${status}`,
+		cannotResize: (status) => `Cannot resize further. ${status}`
+	};
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import { cssvars, csstext } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
+	import { useLabels } from '../labels.js';
 	import { compact, moveItem, resizeItem, colsFor, sameLayout, bottom, nearestSize, cycleSize, type GridItem, type Size } from '../grid-layout';
 
 	let {
@@ -16,8 +69,9 @@
 		sizes,
 		guides = 'none',
 		minRows = 0,
-		label = 'Dashboard layout',
-		itemLabel = (item: GridItem) => `Tile ${item.id}`,
+		label,
+		itemLabel,
+		labels,
 		onchange,
 		tile
 	}: {
@@ -50,9 +104,13 @@
 		itemLabel?: (item: GridItem) => string;
 		/** Called with the new layout after a drop, resize or keyboard commit. */
 		onchange?: (layout: GridItem[]) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<GridLayoutLabels>;
 		tile: Snippet<[{ item: GridItem }]>;
 	} = $props();
 
+	const L = useLabels('GridLayout', DEFAULTS, () => labels);
+	const nameOf = (item: GridItem) => itemLabel ? itemLabel(item) : L.tile(item.id);
 	const uid = $props.id();
 	let root: HTMLDivElement;
 	let probe: HTMLDivElement;
@@ -84,7 +142,6 @@
 		return true;
 	}
 
-	const pos = (it: GridItem) => `column ${it.x + 1}, row ${it.y + 1}`;
 	const find = (layout: GridItem[], id: string) => layout.find((i) => i.id === id)!;
 
 	// ───────────── pointer
@@ -139,23 +196,23 @@
 		live = null;
 		if (!d.moved || cancelled) return;
 		const it = find(layout, d.id);
-		if (commit(layout)) announcement = `${d.mode === 'move' ? 'Moved' : 'Resized'} ${itemLabel(it)} to ${pos(it)}, ${it.w} wide, ${it.h} tall.`;
+		if (commit(layout)) announcement = (d.mode === 'move' ? L.movedTo : L.resizedTo)(nameOf(it), status(it));
 	}
 
 	// ───────────── keyboard
 	let kb = $state<{ id: string } | null>(null);
 	const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-	const status = (it: GridItem) => `${pos(it)}, ${it.w} wide, ${it.h} tall.`;
+	const status = (it: GridItem) => L.status(it.x + 1, it.y + 1, it.w, it.h);
 
 	function key(e: KeyboardEvent, item: GridItem) {
-		if (drag && e.key === 'Escape') { stopDrag?.(); stopDrag = undefined; drag = null; live = null; announcement = 'Cancelled.'; return; }
+		if (drag && e.key === 'Escape') { stopDrag?.(); stopDrag = undefined; drag = null; live = null; announcement = L.cancelled; return; }
 		if (!editable || item.static || e.target !== e.currentTarget || drag) return;
 		if (!kb) {
 			if (e.key !== 'Enter' && e.key !== ' ') return;
 			e.preventDefault();
 			kb = { id: item.id };
 			live = shown;
-			announcement = `Picked up ${itemLabel(item)}. ${status(item)} Arrow keys move, Shift plus arrow keys resize, Enter drops, Escape cancels.`;
+			announcement = L.pickedUp(nameOf(item), status(item));
 			return;
 		}
 		const cur = find(live!, item.id);
@@ -166,28 +223,28 @@
 			live = null;
 			const it = find(layout, item.id);
 			commit(layout);
-			announcement = `Dropped ${itemLabel(it)} at ${status(it)}`;
+			announcement = L.dropped(nameOf(it), status(it));
 		} else if (e.key === 'Escape') {
 			e.preventDefault();
 			e.stopPropagation();
 			kb = null;
 			live = null;
-			announcement = `Cancelled. ${itemLabel(item)} stays at ${status(find(base, item.id))}`;
+			announcement = L.cancelledStays(nameOf(item), status(find(base, item.id)));
 		} else if (ARROWS[e.key]) {
 			e.preventDefault();
 			const [dx, dy] = ARROWS[e.key];
 			const to = e.shiftKey && sizes ? cycleSize(sizes, cur.w, cur.h, dx + dy > 0 ? 1 : -1, eff - cur.x) : { w: cur.w + dx, h: cur.h + dy };
 			const next = e.shiftKey ? resizeItem(live!, item.id, to.w, to.h, eff) : moveItem(live!, item.id, cur.x + dx, cur.y + dy, eff);
 			const it = find(next, item.id);
-			if (it.x === cur.x && it.y === cur.y && it.w === cur.w && it.h === cur.h) announcement = `Cannot ${e.shiftKey ? 'resize' : 'move'} further. ${status(it)}`;
-			else { live = next; announcement = `${e.shiftKey ? 'Resized' : 'Moved'} to ${status(it)}`; }
+			if (it.x === cur.x && it.y === cur.y && it.w === cur.w && it.h === cur.h) announcement = (e.shiftKey ? L.cannotResize : L.cannotMove)(status(it));
+			else { live = next; announcement = (e.shiftKey ? L.keyResized : L.keyMoved)(status(it)); }
 		}
 	}
 	function blur(e: FocusEvent) {
 		if (!kb || e.currentTarget !== e.target) return;
 		kb = null;
 		live = null;
-		announcement = 'Move cancelled.';
+		announcement = L.moveCancelled;
 	}
 
 	const rootVars = () => ({ '--_cols': eff, '--_gap': gap == null ? 'var(--tr-gap)' : `${gap}px`, '--_rh': rowHeight == null ? 'calc(var(--tr-row-h) * 2)' : `${rowHeight}px`, height: `calc((var(--_rh) + var(--_gap)) * ${rows} - var(--_gap))` });
@@ -205,7 +262,7 @@
 
 <SsrStyle {uid} rules={{ '': rootVars(), ...Object.fromEntries(shown.map((it, i) => [` > .tile:nth-child(${i + 2})`, cell(it)])) }} />
 <div
-	bind:this={root} class="gl" data-sv={uid} {@attach cssvars(rootVars)} role="group" aria-label={label} aria-describedby="{uid}-hint"
+	bind:this={root} class="gl" data-sv={uid} {@attach cssvars(rootVars)} role="group" aria-label={label ?? L.layout} aria-describedby="{uid}-hint"
 	data-editable={editable} data-dragging={!!drag || !!kb} data-guides={guides} data-cols={eff} data-animate={animate}
 >
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
@@ -214,7 +271,7 @@
 		{@const active = drag?.id === item.id && drag.moved}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
-			class="tile" role="group" aria-label={itemLabel(item)} aria-describedby={editable && !item.static ? `${uid}-hint` : undefined}
+			class="tile" role="group" aria-label={nameOf(item)} aria-describedby={editable && !item.static ? `${uid}-hint` : undefined}
 			tabindex={editable && !item.static ? 0 : undefined}
 			data-id={item.id} data-static={item.static || undefined} data-picked={picked || undefined} data-active={active || undefined}
 			data-x={item.x} data-y={item.y} data-w={item.w} data-h={item.h}
@@ -228,7 +285,7 @@
 	{#if placeholder}
 		<div class="ph" aria-hidden="true" {@attach csstext(() => cell(placeholder))}></div>
 	{/if}
-	<span id="{uid}-hint" class="tr-visually-hidden">Press Enter or Space to pick up a tile. Arrow keys move it, Shift plus arrow keys resize it, Enter drops it and Escape cancels.</span>
+	<span id="{uid}-hint" class="tr-visually-hidden">{L.hint}</span>
 	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
 </div>
 

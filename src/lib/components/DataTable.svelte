@@ -1,3 +1,185 @@
+<script module lang="ts">
+	import type { PaginationLabels } from './Pagination.svelte';
+
+	export type DataTableLabels = {
+		// ----- toolbar
+		/** Selection count beside the toolbar (live region); `formatted` is `n` in the table's locale. */
+		selected: (n: number, formatted: string) => string;
+		/** Toolbar button that clears the one active filter. */
+		clearFilter: string;
+		/** Toolbar button that clears several active filters. */
+		clearFilters: (n: number) => string;
+		/** Row count of a table without pagination; `formatted` is `n` in the table's locale, `more` is true while more rows can load. */
+		rowCount: (n: number, formatted: string, more: boolean) => string;
+		/** Toolbar button that opens the copy and export menu. */
+		copyExport: string;
+		/** Accessible name of the copy and export menu. */
+		copyExportMenu: string;
+		/** Menu entry that copies the rows in a format (`TSV`, `CSV`, `JSON` or an exporter's label). */
+		copyAs: (format: string) => string;
+		/** Menu entry that downloads the rows in a format (`CSV`, `JSON`). */
+		download: (format: string) => string;
+		/** Toast after a copy; `format` is the format's name. */
+		copied: (n: number, formatted: string, format: string) => string;
+		/** Toast when the clipboard refused. */
+		copyFailed: string;
+		/** Name of a format given as a function, in the "copied" toast. */
+		customFormat: string;
+		/** Toolbar button that opens the column chooser. */
+		columns: string;
+		/** Accessible name of the column chooser list. */
+		visibleColumns: string;
+		// ----- selection and rows
+		/** Accessible name of the select-all checkbox of a paginated table. */
+		selectAllPage: string;
+		/** Accessible name of the select-all checkbox. */
+		selectAll: string;
+		/** Accessible name of a row's checkbox. */
+		selectRow: string;
+		/** Accessible name of a row's detail button when the detail is open. */
+		hideDetails: string;
+		/** Accessible name of a row's detail button when the detail is closed. */
+		showDetails: string;
+		/** Accessible name of a tree row's button when it is expanded. */
+		collapse: string;
+		/** Accessible name of a tree row's button when it is collapsed. */
+		expand: string;
+		/** Accessible name of the row context menu. */
+		rowActions: string;
+		/** Shown in place of an empty group or filter value. */
+		emptyValue: string;
+		/** Text of a table without rows (the `empty` prop wins). */
+		empty: string;
+		/** Accessible name of the spinner under the rows while more load. */
+		loadingMoreRows: string;
+		/** Visible text under the rows while more load. */
+		loadingMore: string;
+		/** Button that cancels the loading. */
+		cancel: string;
+		// ----- column header: filters, sort, menu
+		/** Placeholder of a text filter. */
+		filterPlaceholder: string;
+		/** Accessible name of a column's text filter. */
+		filterOf: (header: string) => string;
+		/** Accessible name of a column's value filter button; `summary` is `all` or the choice. */
+		filterOfValue: (header: string, summary: string) => string;
+		/** Value filter summary when nothing is picked. */
+		all: string;
+		/** Value filter summary when several values are picked. */
+		valuesSelected: (n: number) => string;
+		/** Placeholder of a number filter's lower bound. */
+		min: string;
+		/** Placeholder of a number filter's upper bound. */
+		max: string;
+		/** Accessible name of a number filter's lower bound. */
+		minimum: (header: string) => string;
+		/** Accessible name of a number filter's upper bound. */
+		maximum: (header: string) => string;
+		/** Accessible name of a column's menu button. */
+		columnMenu: (header: string) => string;
+		/** Tooltip of a column's menu button. */
+		filterAndSort: string;
+		/** Accessible name of a column's resize handle. */
+		resizeColumn: (header: string) => string;
+		/** Accessible name of a column's list of filter values. */
+		values: (header: string) => string;
+		/** Heading of the sort group of the column menu. */
+		sort: string;
+		/** Column menu: sort ascending. */
+		sortAscending: string;
+		/** Column menu: sort descending. */
+		sortDescending: string;
+		/** Column menu: remove the sort. */
+		clearSort: string;
+		/** Heading of the filter group of the column menu. */
+		filter: string;
+		/** Column menu: remove this column's filter. */
+		clearColumnFilter: string;
+		/** Value filter popover: remove the filter. */
+		clear: string;
+		/** Column menu: hide the column. */
+		hideColumn: string;
+		// ----- cell editing
+		/** Keyboard help of a table with editable cells. */
+		editHint: string;
+		/** Announcement when a cell enters edit mode. */
+		editing: (header: string) => string;
+		/** Announcement after an edit was saved. */
+		updated: (header: string) => string;
+		/** Announcement after an edit was cancelled. */
+		editCancelled: string;
+		// ----- drag and drop (announcements)
+		/** Announcement after rows were dropped on a row; `target` is that row's first cell. */
+		moved: (what: string, target: string) => string;
+		/** Announcement after rows were cut (Ctrl+X). */
+		cut: (what: string) => string;
+		/** Announcement when a paste was refused. */
+		cannotMove: (what: string) => string;
+		/** Announcement after Escape cleared the cut rows. */
+		cutCancelled: string;
+		/** Announcement after a pointer drag was cancelled. */
+		moveCancelled: string;
+	};
+	const DEFAULTS: DataTableLabels = {
+		selected: (_n, formatted) => `${formatted} selected`,
+		clearFilter: 'Clear filter',
+		clearFilters: (n) => `Clear ${n} filters`,
+		rowCount: (_n, formatted, more) => `${formatted}${more ? '+' : ''} rows`,
+		copyExport: 'Copy / Export',
+		copyExportMenu: 'Copy and export',
+		copyAs: (format) => `Copy as ${format}`,
+		download: (format) => `Download ${format}`,
+		copied: (n, formatted, format) => `Copied ${formatted} ${n === 1 ? 'row' : 'rows'} as ${format}`,
+		copyFailed: 'Could not copy to the clipboard',
+		customFormat: 'custom format',
+		columns: 'Columns',
+		visibleColumns: 'Visible columns',
+		selectAllPage: 'Select all rows on this page',
+		selectAll: 'Select all rows',
+		selectRow: 'Select row',
+		hideDetails: 'Hide details',
+		showDetails: 'Show details',
+		collapse: 'Collapse',
+		expand: 'Expand',
+		rowActions: 'Row actions',
+		emptyValue: '(empty)',
+		empty: 'No matching rows',
+		loadingMoreRows: 'Loading more rows',
+		loadingMore: 'Loading more…',
+		cancel: 'Cancel',
+		filterPlaceholder: 'Filter…',
+		filterOf: (header) => `Filter ${header}`,
+		filterOfValue: (header, summary) => `Filter ${header}: ${summary}`,
+		all: 'All',
+		valuesSelected: (n) => `${n} selected`,
+		min: 'Min',
+		max: 'Max',
+		minimum: (header) => `${header} minimum`,
+		maximum: (header) => `${header} maximum`,
+		columnMenu: (header) => `${header} column menu`,
+		filterAndSort: 'Filter and sort',
+		resizeColumn: (header) => `Resize ${header} column`,
+		values: (header) => `${header} values`,
+		sort: 'Sort',
+		sortAscending: 'Sort ascending',
+		sortDescending: 'Sort descending',
+		clearSort: 'Clear sort',
+		filter: 'Filter',
+		clearColumnFilter: 'Clear filter',
+		clear: 'Clear',
+		hideColumn: 'Hide column',
+		editHint: "Editable cells: press Right Arrow to move into a row's cells, then Enter or F2 to edit.",
+		editing: (header) => `Editing ${header}. Enter saves, Escape cancels, Tab moves to the next editable cell.`,
+		updated: (header) => `${header} updated`,
+		editCancelled: 'Edit cancelled',
+		moved: (what, target) => `Moved ${what} into ${target}`,
+		cut: (what) => `${what} cut. Move to a target and press Control V to move it there.`,
+		cannotMove: (what) => `Cannot move ${what} here`,
+		cutCancelled: 'Cut cancelled',
+		moveCancelled: 'Move cancelled'
+	};
+</script>
+
 <script lang="ts" generics="T extends Record<string, any>">
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -18,6 +200,7 @@
 	import Spinner from './Spinner.svelte';
 
 	import { toasts } from '../toast.svelte.js';
+	import { useLabels } from '../labels.js';
 	import { displayValue, titleValue, serializeRows, type ExportFormat, type ExportSerializer } from '../table-export.js';
 	import type { Column, ColumnFilters, MenuEntry, SortState } from '../types.js';
 	import { startDrag } from '../drag.js';
@@ -83,7 +266,9 @@
 		sort = $bindable(null),
 		remote = false,
 		filterDelay,
-		empty = 'No matching rows',
+		empty,
+		labels,
+		paginationLabels,
 		class: cls,
 		...rest
 	}: {
@@ -230,8 +415,15 @@
 		remote?: boolean;
 		/** ms to debounce typed filters (default 120 client, 300 remote). */
 		filterDelay?: number;
+		/** Text of a table without rows. Wins over `labels.empty`. */
 		empty?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DataTableLabels>;
+		/** The `labels` of the pager under the rows (`pagination`). */
+		paginationLabels?: Partial<PaginationLabels>;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'oncancel'> = $props();
+
+	const L = useLabels('DataTable', DEFAULTS, () => labels);
 
 	// ---------- columns / widths
 	const w = (c: Column<T>) => widths[c.key] ?? c.width ?? 160;
@@ -398,7 +590,7 @@
 	}
 	const selLabel = (key: string) => {
 		const v = (filters[key] as string[] | undefined) ?? [];
-		return v.length === 0 ? 'All' : v.length === 1 ? v[0] : `${v.length} selected`;
+		return v.length === 0 ? L.all : v.length === 1 ? v[0] : L.valuesSelected(v.length);
 	};
 
 	// ---------- sorting + flattening
@@ -602,7 +794,7 @@
 		if (!f || f.kind !== 'row' || !c || !isEditable(f.row, c)) return;
 		const raw = f.row[c.key];
 		edit = { id: rowKey(f.row), ci, draft: c.type === 'number' ? (raw == null || raw === '' ? null : Number(raw)) : asSelect(c) ? raw : raw == null ? '' : String(raw) };
-		editNote = `Editing ${c.header}. Enter saves, Escape cancels, Tab moves to the next editable cell.`;
+		editNote = L.editing(c.header);
 		await reveal(i);
 		await tick();
 		const ed = wrap?.querySelector<HTMLElement>('td[data-editing] input, td[data-editing] [role="combobox"], td[data-editing] select, td[data-editing] textarea, td[data-editing] button');
@@ -618,8 +810,8 @@
 		const c = cols[e.ci];
 		const next = value === undefined ? edit?.draft : value;
 		edit = null;
-		if (save && index >= 0 && !Object.is(next, list[index].row[c.key])) { oncommit?.(list[index].row, c.key, next); editNote = `${c.header} updated`; }
-		else editNote = save ? '' : 'Edit cancelled';
+		if (save && index >= 0 && !Object.is(next, list[index].row[c.key])) { oncommit?.(list[index].row, c.key, next); editNote = L.updated(c.header); }
+		else editNote = save ? '' : L.editCancelled;
 		return { index, ci: e.ci };
 	}
 	async function leaveEdit(save: boolean, value?: unknown) {
@@ -678,7 +870,7 @@
 		}
 		else if (dragRows && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'x') { e.preventDefault(); cutRows(f.row); }
 		else if (ondroprow && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && peekCut()) { e.preventDefault(); pasteOnRow(f.row); }
-		else if (e.key === 'Escape' && cutIds.length) { e.preventDefault(); clearCut(); announce('Cut cancelled'); }
+		else if (e.key === 'Escape' && cutIds.length) { e.preventDefault(); clearCut(); announce(L.cutCancelled); }
 		else if (e.key === 'F2' && editing) { e.preventDefault(); startEdit(index, cols.findIndex((c) => isEditable(f.row, c))); }
 		else if (e.key === 'Enter') { e.preventDefault(); selected = id; onactivate?.(f.row); }
 		else if (e.key === ' ') { e.preventDefault(); selected = id; }
@@ -740,7 +932,7 @@
 				if (ev.clientY < r.top + 24 + headH) wrap.scrollTop -= 12;
 				else if (ev.clientY > r.bottom - 24) wrap.scrollTop += 12;
 			},
-			onend: (_, cancelled) => { dragging = []; dropId = undefined; if (cancelled) announce('Move cancelled'); }
+			onend: (_, cancelled) => { dragging = []; dropId = undefined; if (cancelled) announce(L.moveCancelled); }
 		});
 	}
 	function rowAccepts(payload: DragPayload, row: T) {
@@ -769,7 +961,7 @@
 	$effect(() => () => stopRowDrag?.());
 	function dropOnRow(payload: DragPayload, row: T) {
 		ondroprow?.(payload, row);
-		announce(`Moved ${payload.label} into ${displayValue(row, cols[0], locale) || rowKey(row)}`);
+		announce(L.moved(payload.label, displayValue(row, cols[0], locale) || rowKey(row)));
 	}
 	let cutIds = $state<string[]>([]);
 	function cutRows(row: T) {
@@ -777,13 +969,13 @@
 		if (!payload) return;
 		cutIds = ids;
 		cutPayload(payload, me, () => (cutIds = []));
-		announce(`${payload.label} cut. Move to a target and press Control V to move it there.`);
+		announce(L.cut(payload.label));
 	}
 	function pasteOnRow(row: T) {
 		const c = peekCut();
 		if (!c || !ondroprow) return;
 		if (c.source === me && cutIds.includes(rowKey(row))) return;
-		if (!rowAccepts(c.payload, row)) { announce(`Cannot move ${c.payload.label} here`); return; }
+		if (!rowAccepts(c.payload, row)) { announce(L.cannotMove(c.payload.label)); return; }
 		clearCut();
 		dropOnRow(c.payload, row);
 	}
@@ -826,9 +1018,9 @@
 	export async function copyRows(format: ExportFormat | ExportSerializer<T> = 'tsv', opts: { scope?: 'auto' | 'all'; header?: boolean; focus?: T } = {}): Promise<boolean> {
 		const picked = rowsFor(opts.scope ?? 'auto', opts.focus);
 		const ok = await writeClipboard(serializeRows(picked, cols, format, { header: opts.header, locale }));
-		const name = typeof format === 'string' ? format.toUpperCase() : 'custom format';
-		if (ok) toasts.success(`Copied ${fmt(picked.length)} ${picked.length === 1 ? 'row' : 'rows'} as ${name}`);
-		else toasts.danger('Could not copy to the clipboard');
+		const name = typeof format === 'string' ? format.toUpperCase() : L.customFormat;
+		if (ok) toasts.success(L.copied(picked.length, fmt(picked.length), name));
+		else toasts.danger(L.copyFailed);
 		return ok;
 	}
 	function download(format: 'csv' | 'json') {
@@ -841,13 +1033,13 @@
 	}
 	let copyOpen = $state(false);
 	const copyItems = $derived<MenuEntry[]>([
-		{ label: 'Copy as TSV', icon: 'copy', onselect: () => void copyRows('tsv') },
-		{ label: 'Copy as CSV', icon: 'copy', onselect: () => void copyRows('csv') },
-		{ label: 'Copy as JSON', icon: 'copy', onselect: () => void copyRows('json') },
-		...(exporters?.length ? [{ divider: true } as const, ...exporters.map((x) => ({ label: `Copy as ${x.label}`, icon: 'copy' as const, onselect: () => void copyRows(x.serialize) }))] : []),
+		{ label: L.copyAs('TSV'), icon: 'copy', onselect: () => void copyRows('tsv') },
+		{ label: L.copyAs('CSV'), icon: 'copy', onselect: () => void copyRows('csv') },
+		{ label: L.copyAs('JSON'), icon: 'copy', onselect: () => void copyRows('json') },
+		...(exporters?.length ? [{ divider: true } as const, ...exporters.map((x) => ({ label: L.copyAs(x.label), icon: 'copy' as const, onselect: () => void copyRows(x.serialize) }))] : []),
 		{ divider: true },
-		{ label: 'Download CSV', icon: 'download', onselect: () => download('csv') },
-		{ label: 'Download JSON', icon: 'download', onselect: () => download('json') }
+		{ label: L.download('CSV'), icon: 'download', onselect: () => download('csv') },
+		{ label: L.download('JSON'), icon: 'download', onselect: () => download('json') }
 	]);
 
 	const showBar = $derived(selectable || columnMenu || !!toolbar || !!status || activeCount > 0 || !pagination);
@@ -856,16 +1048,16 @@
 
 {#snippet textCtl(c: Column<T>)}
 	<input
-		class="fi" data-on={isActive(filters[c.key])} placeholder="Filter…" aria-label="Filter {c.header}"
+		class="fi" data-on={isActive(filters[c.key])} placeholder={L.filterPlaceholder} aria-label={L.filterOf(c.header)}
 		value={drafts[c.key] ?? ''}
 		oninput={(e) => { const v = e.currentTarget.value; typed(c.key, v, () => setFilter(c.key, v.trim() ? v : undefined)); }}
 	/>
 {/snippet}
 {#snippet numCtl(c: Column<T>)}
 	<span class="range" data-on={isActive(filters[c.key])}>
-		<input class="fi" inputmode="decimal" placeholder="Min" aria-label="{c.header} minimum" value={drafts[`${c.key}:min`] ?? ''}
+		<input class="fi" inputmode="decimal" placeholder={L.min} aria-label={L.minimum(c.header)} value={drafts[`${c.key}:min`] ?? ''}
 			oninput={(e) => typed(`${c.key}:min`, e.currentTarget.value, () => commitNumber(c.key))} />
-		<input class="fi" inputmode="decimal" placeholder="Max" aria-label="{c.header} maximum" value={drafts[`${c.key}:max`] ?? ''}
+		<input class="fi" inputmode="decimal" placeholder={L.max} aria-label={L.maximum(c.header)} value={drafts[`${c.key}:max`] ?? ''}
 			oninput={(e) => typed(`${c.key}:max`, e.currentTarget.value, () => commitNumber(c.key))} />
 	</span>
 {/snippet}
@@ -877,27 +1069,27 @@
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
 	<div class="bar">
-		{#if selectable}<span class="sel" aria-live="polite">{checked.length ? `${fmt(checked.length)} selected` : ''}</span>{/if}
+		{#if selectable}<span class="sel" aria-live="polite">{checked.length ? L.selected(checked.length, fmt(checked.length)) : ''}</span>{/if}
 		<div class="grow">{#if toolbar}{@render toolbar()}{/if}</div>
 		{#if activeCount > 0}
-			<Button variant="minimal" intent="neutral" size="sm" icon="cross" onclick={clearFilters}>Clear {activeCount === 1 ? 'filter' : `${activeCount} filters`}</Button>
+			<Button variant="minimal" intent="neutral" size="sm" icon="cross" onclick={clearFilters}>{activeCount === 1 ? L.clearFilter : L.clearFilters(activeCount)}</Button>
 		{/if}
 		{#if status}
 			<span class="rows" aria-live="polite">{@render status({ count: flatRows.length, hasMore, loading })}</span>
 		{:else if !pagination}
-			<span class="rows" aria-live="polite">{fmt(flatRows.length)}{hasMore ? '+' : ''} rows</span>
+			<span class="rows" aria-live="polite">{L.rowCount(flatRows.length, fmt(flatRows.length), hasMore)}</span>
 		{/if}
 		<div class="tr-anchor">
-			<Button variant="minimal" intent="neutral" size="sm" icon="copy" aria-haspopup="menu" aria-expanded={copyOpen} onclick={() => (copyOpen = !copyOpen)}>Copy / Export</Button>
+			<Button variant="minimal" intent="neutral" size="sm" icon="copy" aria-haspopup="menu" aria-expanded={copyOpen} onclick={() => (copyOpen = !copyOpen)}>{L.copyExport}</Button>
 			<Popover bind:open={copyOpen} align="end">
-				<Menu items={copyItems} label="Copy and export" autofocus onclose={() => (copyOpen = false)} />
+				<Menu items={copyItems} label={L.copyExportMenu} autofocus onclose={() => (copyOpen = false)} />
 			</Popover>
 		</div>
 		{#if columnMenu}
 			<div class="tr-anchor">
-				<Button variant="minimal" intent="neutral" size="sm" icon="cog" aria-haspopup="true" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>Columns</Button>
+				<Button variant="minimal" intent="neutral" size="sm" icon="cog" aria-haspopup="true" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>{L.columns}</Button>
 				<Popover bind:open={menuOpen} align="end">
-					<ul class="colmenu" aria-label="Visible columns">
+					<ul class="colmenu" aria-label={L.visibleColumns}>
 						{#each columns as c}
 							<li><Checkbox checked={!hidden.includes(c.key)} disabled={!hidden.includes(c.key) && cols.length === 1} onchange={() => toggleCol(c.key)}>{c.header}</Checkbox></li>
 						{/each}
@@ -918,7 +1110,7 @@
 		<thead bind:clientHeight={headH}>
 			<tr bind:clientHeight={headRowH}>
 				{#if selectable}
-					<th scope="col" class="chk"><Checkbox checked={allOn} indeterminate={!allOn && someOn} aria-label={pagination ? 'Select all rows on this page' : 'Select all rows'} onchange={(e) => toggleAll((e.currentTarget as HTMLInputElement).checked)} /></th>
+					<th scope="col" class="chk"><Checkbox checked={allOn} indeterminate={!allOn && someOn} aria-label={pagination ? L.selectAllPage : L.selectAll} onchange={(e) => toggleAll((e.currentTarget as HTMLInputElement).checked)} /></th>
 				{/if}
 				{#each cols as c, i (c.key)}
 					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -943,7 +1135,7 @@
 							{#if menuFilters && c.filter}
 								<button
 									type="button" class="hf" data-on={isActive(filters[c.key])} aria-haspopup="dialog" aria-expanded={headMenu?.key === c.key}
-									aria-label="{c.header} column menu" title="Filter and sort"
+									aria-label={L.columnMenu(c.header)} title={L.filterAndSort}
 									onclick={(e) => (headMenu?.key === c.key ? (headMenu = null) : openHeadMenu(c, e.currentTarget.closest('th')!, e.currentTarget))}
 								><Icon name="filter" /></button>
 							{/if}
@@ -955,7 +1147,7 @@
 								class="grip"
 								role="separator"
 								aria-orientation="vertical"
-								aria-label="Resize {c.header} column"
+								aria-label={L.resizeColumn(c.header)}
 								aria-valuenow={Math.round(ew(c))}
 								aria-valuemin={c.minWidth ?? 60}
 								aria-valuemax={c.maxWidth}
@@ -979,7 +1171,7 @@
 							{:else if c.filter === 'select'}
 								<button
 									type="button" class="fi fsel" data-on={isActive(filters[c.key])} aria-haspopup="listbox" aria-expanded={filterMenu?.key === c.key}
-									aria-label={`Filter ${c.header}: ${selLabel(c.key)}`}
+									aria-label={L.filterOfValue(c.header, selLabel(c.key))}
 									onclick={(e) => (filterMenu = filterMenu?.key === c.key ? null : { key: c.key, el: e.currentTarget })}
 								><span>{selLabel(c.key)}</span><Icon name="chevron-down" /></button>
 							{/if}
@@ -1006,7 +1198,7 @@
 						<td colspan={ncols}>
 							<div class="cell">
 								<Icon name={collapsedGroups.has(f.gk!) ? 'chevron-right' : 'chevron-down'} />
-								{#if group}{@render group(f.gk!, f.groupRows!)}{:else}<span class="glabel">{f.gk || '(empty)'}</span><span class="gcount">{f.groupRows!.length}</span>{/if}
+								{#if group}{@render group(f.gk!, f.groupRows!)}{:else}<span class="glabel">{f.gk || L.emptyValue}</span><span class="gcount">{f.groupRows!.length}</span>{/if}
 							</div>
 						</td>
 					</tr>
@@ -1035,7 +1227,7 @@
 					onpointerdown={(e) => rowPointerDown(e, f)}
 				>
 					{#if selectable}
-						<td class="chk" onclick={(e) => e.stopPropagation()}><Checkbox checked={checked.includes(id)} aria-label="Select row" onchange={() => toggleRow(id)} /></td>
+						<td class="chk" onclick={(e) => e.stopPropagation()}><Checkbox checked={checked.includes(id)} aria-label={L.selectRow} onchange={() => toggleRow(id)} /></td>
 					{/if}
 					{#each cols as c, ci (c.key)}
 						{@const editingHere = edit?.id === id && edit.ci === ci}
@@ -1044,7 +1236,7 @@
 						<td data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined} data-gspan={spanned ? (spanFirst ? 'first' : 'rest') : undefined} data-gend={(spanned && list[index + 1]?.gk !== f.gk) || undefined}>
 							<div class="cell" title={cell || c.cell || editingHere ? undefined : titleValue(f.row, c)} {@attach cssvars(() => ({ 'padding-inline-start': ci === 0 && getChildren ? `${f.depth * 20}px` : undefined }))}>
 								{#if ci === 0 && f.detailable}
-									<button type="button" class="twisty" aria-label={openDetail.has(id) ? 'Hide details' : 'Show details'} onclick={(e) => { e.stopPropagation(); toggleDetail(id); }}>
+									<button type="button" class="twisty" aria-label={openDetail.has(id) ? L.hideDetails : L.showDetails} onclick={(e) => { e.stopPropagation(); toggleDetail(id); }}>
 										<Icon name={openDetail.has(id) ? 'chevron-down' : 'chevron-right'} />
 									</button>
 								{/if}
@@ -1053,7 +1245,7 @@
 										<button
 											type="button"
 											class="twisty"
-											aria-label={expanded.has(id) || kept ? 'Collapse' : 'Expand'}
+											aria-label={expanded.has(id) || kept ? L.collapse : L.expand}
 											onclick={(e) => { e.stopPropagation(); toggleExpand(id); }}
 										>
 											<Icon name={expanded.has(id) || kept ? 'chevron-down' : 'chevron-right'} />
@@ -1085,46 +1277,46 @@
 				<tr class="spacer" aria-hidden="true" {@attach cssvars(() => ({ height: `${(list.length - end) * rowH}px` }))}><td colspan={ncols} {@attach cssvars(() => ({ height: `${(list.length - end) * rowH}px` }))}></td></tr>
 			{/if}
 			{#if loading}
-				<tr class="more" aria-live="polite"><td colspan={ncols}><span class="ld"><Spinner size={16} label="Loading more rows" /> Loading more…{#if oncancel} <Button variant="minimal" intent="neutral" size="sm" onclick={oncancel}>Cancel</Button>{/if}</span></td></tr>
+				<tr class="more" aria-live="polite"><td colspan={ncols}><span class="ld"><Spinner size={16} label={L.loadingMoreRows} /> {L.loadingMore}{#if oncancel} <Button variant="minimal" intent="neutral" size="sm" onclick={oncancel}>{L.cancel}</Button>{/if}</span></td></tr>
 			{:else if list.length === 0}
-				<tr class="more"><td colspan={ncols}><span class="ld">{empty}</span></td></tr>
+				<tr class="more"><td colspan={ncols}><span class="ld">{empty ?? L.empty}</span></td></tr>
 			{/if}
 		</tbody>
 	</table>
 
 	<!-- Floating pagination (Material elevation) pinned to the scroll viewport -->
 	{#if pagination}
-		<Pagination compact class="pager" total={flat.length} {pageSize} bind:page={() => page + 1, (v) => (page = v - 1)} />
+		<Pagination compact class="pager" labels={paginationLabels} total={flat.length} {pageSize} bind:page={() => page + 1, (v) => (page = v - 1)} />
 	{/if}
 </div>
 
 {#if headMenu && headCol}
 	<Popover open={true} fixed anchor={headMenu.el} onclose={(r) => { const o = headMenu?.opener; headMenu = null; if (r) o?.focus(); }}>
-		<div class="hmenu" role="dialog" aria-label="{headCol.header} column menu" bind:this={headMenuEl}>
+		<div class="hmenu" role="dialog" aria-label={L.columnMenu(headCol.header)} bind:this={headMenuEl}>
 			{#if headCol.sortable}
-				<div class="hsec" role="group" aria-label="Sort">
-					<button type="button" class="hi" data-on={sort?.key === headCol.key && sort.dir === 1} onclick={() => setSort(headCol!, 1)}><Icon name="sort-asc" />Sort ascending</button>
-					<button type="button" class="hi" data-on={sort?.key === headCol.key && sort.dir === -1} onclick={() => setSort(headCol!, -1)}><Icon name="sort-desc" />Sort descending</button>
-					<button type="button" class="hi" disabled={sort?.key !== headCol.key} onclick={() => setSort(headCol!, null)}><Icon name="cross" />Clear sort</button>
+				<div class="hsec" role="group" aria-label={L.sort}>
+					<button type="button" class="hi" data-on={sort?.key === headCol.key && sort.dir === 1} onclick={() => setSort(headCol!, 1)}><Icon name="sort-asc" />{L.sortAscending}</button>
+					<button type="button" class="hi" data-on={sort?.key === headCol.key && sort.dir === -1} onclick={() => setSort(headCol!, -1)}><Icon name="sort-desc" />{L.sortDescending}</button>
+					<button type="button" class="hi" disabled={sort?.key !== headCol.key} onclick={() => setSort(headCol!, null)}><Icon name="cross" />{L.clearSort}</button>
 				</div>
 			{/if}
 			{#if headCol.filter}
 				<div class="hsec">
-					<div class="hlabel">Filter</div>
+					<div class="hlabel">{L.filter}</div>
 					{#if headCol.filter === 'text'}{@render textCtl(headCol)}
 					{:else if headCol.filter === 'number'}{@render numCtl(headCol)}
 					{:else}
-						<ul class="fmenu inline" aria-label="{headCol.header} values">
+						<ul class="fmenu inline" aria-label={L.values(headCol.header)}>
 							{#each optionsFor(headCol) as opt (opt)}
-								<li><Checkbox checked={((filters[headCol.key] as string[] | undefined) ?? []).includes(opt)} onchange={() => togglePick(headCol!.key, opt)}>{opt || '(empty)'}</Checkbox></li>
+								<li><Checkbox checked={((filters[headCol.key] as string[] | undefined) ?? []).includes(opt)} onchange={() => togglePick(headCol!.key, opt)}>{opt || L.emptyValue}</Checkbox></li>
 							{/each}
 						</ul>
 					{/if}
-					<Button size="sm" variant="minimal" intent="neutral" disabled={!isActive(filters[headCol.key])} onclick={() => setFilter(headCol!.key, undefined)}>Clear filter</Button>
+					<Button size="sm" variant="minimal" intent="neutral" disabled={!isActive(filters[headCol.key])} onclick={() => setFilter(headCol!.key, undefined)}>{L.clearColumnFilter}</Button>
 				</div>
 			{/if}
 			{#if columnMenu && cols.length > 1}
-				<div class="hsec"><button type="button" class="hi" onclick={() => { toggleCol(headCol!.key); headMenu = null; }}><Icon name="minus" />Hide column</button></div>
+				<div class="hsec"><button type="button" class="hi" onclick={() => { toggleCol(headCol!.key); headMenu = null; }}><Icon name="minus" />{L.hideColumn}</button></div>
 			{/if}
 		</div>
 	</Popover>
@@ -1134,23 +1326,23 @@
 	<div class="ctxpt" bind:this={ctxAnchor} {@attach cssvars(() => ({ left: `${ctx?.x}px`, top: `${ctx?.y}px` }))} aria-hidden="true"></div>
 	{#if ctxAnchor}
 		<Popover open={true} fixed anchor={ctxAnchor} onclose={closeRowMenu}>
-			<Menu items={ctx.items} label="Row actions" autofocus onclose={() => closeRowMenu(true)} />
+			<Menu items={ctx.items} label={L.rowActions} autofocus onclose={() => closeRowMenu(true)} />
 		</Popover>
 	{/if}
 {/if}
 
 {#if filterMenu && menuCol}
 	<Popover open={true} fixed anchor={filterMenu.el} onclose={() => (filterMenu = null)}>
-		<ul class="fmenu" aria-label="{menuCol.header} values">
+		<ul class="fmenu" aria-label={L.values(menuCol.header)}>
 			{#each optionsFor(menuCol) as opt (opt)}
-				<li><Checkbox checked={((filters[menuCol.key] as string[] | undefined) ?? []).includes(opt)} onchange={() => togglePick(menuCol!.key, opt)}>{opt || '(empty)'}</Checkbox></li>
+				<li><Checkbox checked={((filters[menuCol.key] as string[] | undefined) ?? []).includes(opt)} onchange={() => togglePick(menuCol!.key, opt)}>{opt || L.emptyValue}</Checkbox></li>
 			{/each}
 		</ul>
-		<div class="fmfoot"><Button size="sm" variant="minimal" intent="neutral" disabled={!isActive(filters[menuCol.key])} onclick={() => setFilter(menuCol!.key, undefined)}>Clear</Button></div>
+		<div class="fmfoot"><Button size="sm" variant="minimal" intent="neutral" disabled={!isActive(filters[menuCol.key])} onclick={() => setFilter(menuCol!.key, undefined)}>{L.clear}</Button></div>
 	</Popover>
 {/if}
 {#if editing}
-	<span id="{editId}-hint" class="tr-visually-hidden">Editable cells: press Right Arrow to move into a row's cells, then Enter or F2 to edit.</span>
+	<span id="{editId}-hint" class="tr-visually-hidden">{L.editHint}</span>
 	<span class="tr-visually-hidden" role="status" aria-live="polite">{editNote}</span>
 {/if}
 </div>

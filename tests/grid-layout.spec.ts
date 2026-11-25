@@ -82,7 +82,7 @@ if (wanted('GridLayout'))
 
 		for (const [i, c] of sample('GridLayout').entries()) {
 			test(title(i, c), async ({ h }) => {
-				await h.mount('GridLayout', c);
+				await h.mount('GridLayout', { ...c, labels: false });
 				const tiles = h.stage.locator('.tile');
 				await expect(tiles).toHaveCount(4);
 				await expect(h.stage.getByRole('group', { name: 'Dashboard layout' })).toHaveCount(1);

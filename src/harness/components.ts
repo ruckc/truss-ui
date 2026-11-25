@@ -422,7 +422,7 @@ export const builders: Record<string, Builder> = {
 		props: (c) => bind(clean({
 			before: c.source === 'snippet' ? html('<div data-testid="b-snip" style="width:100%;height:100%;background:#c33">B</div>') : svg('#c33'),
 			after: c.source === 'snippet' ? html('<div data-testid="a-snip" style="width:100%;height:100%;background:#36c">A</div>') : svg('#36c'),
-			orientation: c.orientation, checkerboard: c.checkerboard, toolbar: c.toolbar, fit: c.fit, mode: c.mode, ratio: opt(c.ratio), ...c.rest
+			labels: c.labels ? FR.ImageCompare : undefined, orientation: c.orientation, checkerboard: c.checkerboard, toolbar: c.toolbar, fit: c.fit, mode: c.mode, ratio: opt(c.ratio), ...c.rest
 		}), 'position', 50)
 	},
 	Lightbox: { component: LightboxHarness, props: (c) => clean({ count: c.count, captions: c.captions, open: c.open, index: c.start, loop: c.loop, zoomable: c.zoomable, ...c.rest }), settle: 40 },
@@ -431,12 +431,12 @@ export const builders: Record<string, Builder> = {
 	ImageCropper: {
 		component: K.ImageCropper,
 		props: (c) => bind(bind(clean({
-			src: c.source === 'broken' ? '/__missing__.png' : quadrants(), alt: 'Sample', aspects: c.aspects === 'none' ? [] : undefined, actions: c.actions,
+			labels: c.labels ? FR.ImageCropper : undefined, src: c.source === 'broken' ? '/__missing__.png' : quadrants(), alt: 'Sample', aspects: c.aspects === 'none' ? [] : undefined, actions: c.actions,
 			minSize: c.minSize, type: c.type, oncrop: (r: K.CropResult) => hs.event('crop', [{ w: r.canvas.width, h: r.canvas.height, rect: r.rect, type: r.blob?.type, size: r.blob?.size, px: Array.from(r.canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data) }]), ...c.rest
 		}), 'value', undefined), 'aspect', opt(c.aspect)),
 		settle: 60
 	},
-	MediaPlayer: { component: MediaPlayerHarness, props: (c) => clean({ kind: c.kind, tracks: c.tracks, sources: c.sources, poster: c.poster, loop: c.loop, muted: c.muted, native: c.native, ...c.rest }), settle: 60 },
+	MediaPlayer: { component: MediaPlayerHarness, props: (c) => clean({ labels: c.labels ? FR.MediaPlayer : undefined, kind: c.kind, tracks: c.tracks, sources: c.sources, poster: c.poster, loop: c.loop, muted: c.muted, native: c.native, ...c.rest }), settle: 60 },
 	FloatingPanel: { component: FloatingPanelHarness, props: (c) => clean({ anchor: c.anchor, stack: c.stack, autohide: c.autohide, title: c.title, withActions: c.withActions, toggle: c.toggle, open: c.open, padding: c.padding, count: c.count, edge: c.edge, position: c.position, ...c.rest }) },
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
 	// standalone item: `lead` is a string, a snippet, an empty string or absent (combo keys are not in specs.ts on purpose)
@@ -457,7 +457,7 @@ export const builders: Record<string, Builder> = {
 	GridLayout: {
 		component: K.GridLayout,
 		props: (c) => bind(clean({
-			cols: c.cols, editable: c.editable, rowHeight: c.defaults ? undefined : 60, gap: c.defaults ? undefined : 8, handle: c.handle ? '.hd' : undefined, breakpoints: c.breakpoints ? { 0: 3, 700: c.cols } : undefined, onchange: fn('change'),
+			labels: c.labels ? FR.GridLayout : undefined, cols: c.cols, editable: c.editable, rowHeight: c.defaults ? undefined : 60, gap: c.defaults ? undefined : 8, handle: c.handle ? '.hd' : undefined, breakpoints: c.breakpoints ? { 0: 3, 700: c.cols } : undefined, onchange: fn('change'),
 			tile: rich(({ item }: any) => `<div class="tilebox" style="border:1px solid var(--tr-outline-variant);background:var(--tr-surface-container);border-radius:8px;padding:4px"><div class="hd" data-testid="hd-${item.id}" style="font-weight:600">Tile ${item.id}</div><span data-testid="in-${item.id}">body</span>${c.interactive ? `<button type="button" data-testid="btn-${item.id}">Act</button>` : ''}</div>`)
 		}), 'items', [
 			{ id: 'a', x: 0, y: 0, w: 4, h: 2 }, { id: 'b', x: 4, y: 0, w: 4, h: 2, static: !!c.withStatic }, { id: 'c', x: 8, y: 0, w: 4, h: 2, minW: 2, maxW: 6, minH: 1 }, { id: 'd', x: 0, y: 2, w: 6, h: 2 }
@@ -465,7 +465,7 @@ export const builders: Record<string, Builder> = {
 	},
 	Dashboard: {
 		component: DashboardHarness,
-		props: (c) => bind(bind(clean({ mode: c.mode, unit: 16, persist: c.persist ? 'harness-dashboard' : undefined, chartState: c.state, gap: c.mode === 'slots' ? 8 : undefined }), 'layout', c.mode === 'slots'
+		props: (c) => bind(bind(clean({ labels: c.labels ? FR.Dashboard : undefined, widgetLabels: c.labels ? FR.Widget : undefined, gridLabels: c.labels ? FR.GridLayout : undefined, mode: c.mode, unit: 16, persist: c.persist ? 'harness-dashboard' : undefined, chartState: c.state, gap: c.mode === 'slots' ? 8 : undefined }), 'layout', c.mode === 'slots'
 			? [{ id: 'stat-1', type: 'stat', x: 0, y: 0, w: 1, h: 1, shape: '1x1', settings: { value: '2,300' } }, { id: 'chart-1', type: 'chart', x: 1, y: 0, w: 2, h: 1, shape: '2x1' }, { id: 'list-1', type: 'list', x: 0, y: 1, w: 1, h: 2, shape: '1x2' }]
 			: [{ id: 'stat-1', type: 'stat', x: 0, y: 0, w: 20, h: 8, settings: { value: '2,300' } }, { id: 'chart-1', type: 'chart', x: 20, y: 0, w: 24, h: 12 }, { id: 'list-1', type: 'list', x: 0, y: 8, w: 20, h: 12 }]), 'editing', c.editing),
 		settle: 30
@@ -473,7 +473,7 @@ export const builders: Record<string, Builder> = {
 	Widget: {
 		component: K.Widget,
 		props: (c) => clean({
-			title: 'Tasks', icon: c.icon ? 'list' : undefined, subtitle: c.subtitle ? 'Last 30 days' : undefined, editing: c.editing, collapsible: c.collapsible, expandable: c.expandable,
+			labels: c.labels ? FR.Widget : undefined, title: 'Tasks', icon: c.icon ? 'list' : undefined, subtitle: c.subtitle ? 'Last 30 days' : undefined, editing: c.editing, collapsible: c.collapsible, expandable: c.expandable,
 			settings: c.settings === 'popover' || c.settings === 'drawer' ? html('<p data-testid="wsettings">Settings body</p>') : undefined, settingsIn: c.settings === 'drawer' ? 'drawer' : undefined,
 			onsettings: c.settings === 'callback' ? fn('settings') : undefined, help: c.help === 'text' ? 'Help text' : c.help === 'snippet' ? html('<p data-testid="whelp">Rich help</p>') : undefined,
 			removable: c.removable, onremove: fn('remove'), confirmRemove: c.confirm === false ? false : undefined,
@@ -579,7 +579,7 @@ export const builders: Record<string, Builder> = {
 		props: (c) => {
 			const rows = makeRows(c.rows);
 			return bind(bind(bind(bind(clean({
-				caption: 'Table', columns: columns(c), rows, rowKey: (r: any) => String(r.id), maxHeight: '320px',
+				caption: 'Table', columns: columns(c), rows, rowKey: (r: any) => String(r.id), maxHeight: '320px', labels: c.labels ? FR.DataTable : undefined, paginationLabels: c.labels ? FR.Pagination : undefined,
 				pagination: c.pagination, pageSize: c.pageSize, virtual: c.virtual, rowHeight: 32,
 				selectable: c.selectable, columnMenu: c.columnMenu, filterable: c.filterable, remote: c.remote,
 				getChildren: c.tree ? (r: any) => r.kids : undefined,
@@ -591,14 +591,14 @@ export const builders: Record<string, Builder> = {
 	},
 	DataTableHeader: { component: DataTableHeaderHarness, props: (c) => ({ mode: c.mode }), settle: 30 },
 	DataTableCells: { component: DataTableCellHarness, props: (c) => ({ mode: c.mode }), settle: 30 },
-	DataTableEdit: { component: DataTableEditHarness, props: (c) => clean({ count: c.count, host: c.host, fill: c.fill, virtual: c.virtual, pagination: c.pagination, tree: c.tree, selectable: c.selectable, custom: c.custom, apply: c.apply, hostH: c.hostH }), settle: 30 },
+	DataTableEdit: { component: DataTableEditHarness, props: (c) => clean({ labels: c.labels ? FR.DataTable : undefined, count: c.count, host: c.host, fill: c.fill, virtual: c.virtual, pagination: c.pagination, tree: c.tree, selectable: c.selectable, custom: c.custom, apply: c.apply, hostH: c.hostH }), settle: 30 },
 	DataTableResize: { component: DataTableResizeHarness, props: (c) => clean({ host: c.host, virtual: c.virtual, count: c.count, wide: c.wide, pagination: c.pagination, persist: c.persist, seed: c.seed, fill: c.fill, hostW: c.hostW, flex: c.flex, selectable: c.selectable }), settle: 30 },
 	PanelFlex: { component: PanelFlexHarness, props: () => ({}), settle: 30 },
 	ScreenFlex: { component: ScreenFlexHarness, props: (c) => clean({ collapsible: c.collapsible, minHeight0: c.minHeight0 }), settle: 400 },
-	KanbanBoard: { component: KanbanHarness, props: (c) => clean({ limits: c.limits, strict: c.strict, collapsed: c.collapsed, draggable: c.draggable, veto: c.veto, custom: c.custom, collapsible: c.collapsible, narrow: c.narrow, plain: c.plain }), settle: 30 },
-	EventCalendar: { component: EventCalendarHarness, props: (c) => clean({ withToday: c.withToday, view: c.view, date: opt(c.date as any), weekStart: c.weekStart, locale: c.locale, editable: c.editable, hour12: opt(c.hour12 as any), custom: c.custom, veto: c.veto, crowded: c.crowded, hours: c.hours }), settle: 30 },
-	Dnd: { component: DndHarness, props: (c) => clean({ menu: c.menu, tree: c.tree, table: c.table, rowDrop: c.rowDrop, customPayload: c.customPayload }), settle: 30 },
-	DataTableGroup: { component: DataTableGroupHarness, props: (c) => clean({ mode: c.mode, detail: c.detail, virtual: c.virtual, byFn: c.byFn, count: c.count, custom: c.custom, fill: c.fill }), settle: 30 },
+	KanbanBoard: { component: KanbanHarness, props: (c) => clean({ labels: c.labels ? FR.KanbanBoard : undefined, limits: c.limits, strict: c.strict, collapsed: c.collapsed, draggable: c.draggable, veto: c.veto, custom: c.custom, collapsible: c.collapsible, narrow: c.narrow, plain: c.plain }), settle: 30 },
+	EventCalendar: { component: EventCalendarHarness, props: (c) => clean({ labels: c.labels ? FR.EventCalendar : undefined, withToday: c.withToday, view: c.view, date: opt(c.date as any), weekStart: c.weekStart, locale: c.locale, editable: c.editable, hour12: opt(c.hour12 as any), custom: c.custom, veto: c.veto, crowded: c.crowded, hours: c.hours }), settle: 30 },
+	Dnd: { component: DndHarness, props: (c) => clean({ tableLabels: c.labels ? FR.DataTable : undefined, menu: c.menu, tree: c.tree, table: c.table, rowDrop: c.rowDrop, customPayload: c.customPayload }), settle: 30 },
+	DataTableGroup: { component: DataTableGroupHarness, props: (c) => clean({ labels: c.labels ? FR.DataTable : undefined, mode: c.mode, detail: c.detail, virtual: c.virtual, byFn: c.byFn, count: c.count, custom: c.custom, fill: c.fill }), settle: 30 },
 	DataTableOps: { component: DataTableOpsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, pagination: c.pagination, selectable: c.selectable, loading: c.loading, stale: c.stale, menu: c.menu, cancel: c.cancel, showStatus: c.showStatus }), settle: 30 },
 	Table: {
 		component: TableHarness,
@@ -621,6 +621,7 @@ export const builders: Record<string, Builder> = {
 			bind(
 				bind(
 					clean({
+						labels: c.labels ? FR.ReorderList : undefined,
 						buttons: c.buttons,
 						handles: c.handles,
 						reorderable: c.reorderable,
@@ -651,9 +652,9 @@ export const builders: Record<string, Builder> = {
 				opt(c.selected)
 			)
 	},
-	Timeline: { component: K.Timeline, props: (c) => clean({ timeWidth: opt(c.timeWidth) as string | number | undefined, items: Array.from({ length: c.count }, (_, i) => ({ id: `t${i}`, time: c.longTime ? `2026-11-14 10:0${i}:00 UTC` : `0${i}:00`, title: `Event ${i + 1}`, kind: c.kinds ? (['primary', 'success', 'warning', 'danger', 'neutral'] as const)[i % 5] : undefined, icon: c.icons ? 'tick' : undefined, description: c.descriptions ? 'Details here' : undefined })), body: c.body ? rich((it) => `<em data-testid="tl-body">${it.id}</em>`) : undefined }) },
+	Timeline: { component: K.Timeline, props: (c) => clean({ labels: c.labels ? FR.Timeline : undefined, timeWidth: opt(c.timeWidth) as string | number | undefined, items: Array.from({ length: c.count }, (_, i) => ({ id: `t${i}`, time: c.longTime ? `2026-11-14 10:0${i}:00 UTC` : `0${i}:00`, title: `Event ${i + 1}`, kind: c.kinds ? (['primary', 'success', 'warning', 'danger', 'neutral'] as const)[i % 5] : undefined, icon: c.icons ? 'tick' : undefined, description: c.descriptions ? 'Details here' : undefined })), body: c.body ? rich((it) => `<em data-testid="tl-body">${it.id}</em>`) : undefined }) },
 	RelativeTime: { component: K.RelativeTime, props: (c) => clean({ value: (c.value as number | string | undefined) ?? Date.UTC(2026, 0, 1, 9, 30), now: c.now === false ? undefined : (c.nowAt as number | undefined) ?? Date.UTC(2026, 0, 4, 9, 30), locale: (c.locale as string | undefined) ?? 'en-US', numeric: c.numeric, live: c.live, ...c.rest }) },
-	TextDiff: { component: K.TextDiff, props: (c) => c.source === 'empty' ? clean({ ...c.rest }) : c.source === 'tokens' ? clean({ tokens: [{ type: 'eq', text: 'the ' }, { type: 'del', text: 'quick' }, { type: 'ins', text: 'slow' }, { type: 'eq', text: ' fox' }], ...c.rest }) : clean({ old: 'the quick brown fox', new: c.identical ? 'the quick brown fox' : 'the slow brown dog', ...c.rest }) },
+	TextDiff: { component: K.TextDiff, props: (c) => c.source === 'empty' ? clean({ labels: c.labels ? FR.TextDiff : undefined, ...c.rest }) : c.source === 'tokens' ? clean({ labels: c.labels ? FR.TextDiff : undefined, tokens: [{ type: 'eq', text: 'the ' }, { type: 'del', text: 'quick' }, { type: 'ins', text: 'slow' }, { type: 'eq', text: ' fox' }], ...c.rest }) : clean({ labels: c.labels ? FR.TextDiff : undefined, old: 'the quick brown fox', new: c.identical ? 'the quick brown fox' : 'the slow brown dog', ...c.rest }) },
 	Tag: { component: K.Tag, props: (c) => clean({ color: c.color as string | undefined, intent: c.intent, variant: c.variant, size: c.size, icon: iconSrc(c.icon && !c.iconSnippet, c.iconKind, 'info'), iconSnippet: c.iconSnippet ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : undefined, ...(c.extras ? { class: 'x-extra', 'data-x': 'y', 'aria-label': 'Custom tag', title: 'Tip', removeLabel: 'Dismiss' } : {}), onremove: c.removable ? fn('remove') : undefined, actions: c.actions && c.actions !== 'none' ? [{ icon: 'cog', label: 'Settings', onselect: fn('act-settings') }, { icon: 'star', label: 'Pin', onselect: fn('act-pin'), pressed: c.actions === 'pressed' }, { icon: 'plus', label: 'Add', onselect: fn('act-add'), disabled: true }] : undefined, href: c.href ? '#tag' : undefined, onclick: c.clickable ? fn('click') : undefined, ...c.rest, children: text('Label') }) },
 	ToggleChip: { component: K.ToggleChip, props: (c) => bind(clean({ color: c.color as string | undefined, intent: c.intent, size: c.size, icon: c.icon ? 'info' : undefined, check: c.check, disabled: c.disabled, onchange: c.silent ? undefined : fn('change'), ...c.rest, children: c.empty ? undefined : text('Rust') }), 'pressed', c.pressed) },
 	ChipGroup: {
@@ -678,7 +679,7 @@ export const builders: Record<string, Builder> = {
 	Mask: { component: MaskHarness, props: (c) => bind(clean({ value: c.value, type: c.type }), 'pattern', c.pattern ?? '(999) 999-9999') },
 	GanttChart: {
 		component: K.GanttChart,
-		props: (c) => ({ tasks: ganttSample(), today: '2026-11-18', zoom: c.zoom ?? 'week', collapsed: c.collapsed ? ['design'] : [], readonly: !!c.readonly, toolbar: c.toolbar !== false, height: '24rem', onchange: fn('change') }),
+		props: (c) => ({ labels: c.labels ? FR.GanttChart : undefined, tasks: ganttSample(), today: '2026-11-18', zoom: c.zoom ?? 'week', collapsed: c.collapsed ? ['design'] : [], readonly: !!c.readonly, toolbar: c.toolbar !== false, height: '24rem', onchange: fn('change') }),
 		settle: 60
 	},
 	SchemaForm: { component: SchemaFormHarness, props: () => ({ schema: { type: 'object', properties: {} } }), settle: 80 },

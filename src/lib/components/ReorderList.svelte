@@ -1,8 +1,28 @@
+<script module lang="ts">
+	export type ReorderListLabels = {
+		/** Accessible name of the list (when `label` is not given). */
+		items: string;
+		/** Accessible name of a row's "move up" button. */
+		moveUp: (name: string) => string;
+		/** Accessible name of a row's "move down" button. */
+		moveDown: (name: string) => string;
+		/** Screen-reader announcement after a row moved; positions are 1-based. */
+		moved: (name: string, position: number, total: number) => string;
+	};
+	const DEFAULTS: ReorderListLabels = {
+		items: 'Items',
+		moveUp: (name) => `Move ${name} up`,
+		moveDown: (name) => `Move ${name} down`,
+		moved: (name, position, total) => `${name}, moved to position ${position} of ${total}`
+	};
+</script>
+
 <script lang="ts" generics="T">
 	import { tick, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
+	import { useLabels } from '../labels.js';
 
 	/**
 	 * A list of rows that can be picked and reordered: a pick button per row (the selected row has `aria-current="true"`), optional
@@ -32,7 +52,8 @@
 		onselect,
 		buttons = true,
 		handles = true,
-		label = 'Items',
+		label,
+		labels,
 		class: klass = '',
 		...rest
 	}: {
@@ -66,9 +87,12 @@
 		handles?: boolean;
 		/** The list's accessible name. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ReorderListLabels>;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLUListElement>, 'children' | 'class' | 'onselect'> = $props();
 
+	const L = useLabels('ReorderList', DEFAULTS, () => labels);
 	let list = $state<HTMLUListElement>();
 	let announcement = $state('');
 	let drag = $state<{ from: number; ins: number } | null>(null);
@@ -85,7 +109,7 @@
 		to = Math.max(0, Math.min(items.length - 1, to));
 		if (from === to) return;
 		const it = items[from];
-		announcement = `${getLabel(it)}, moved to position ${to + 1} of ${items.length}`;
+		announcement = L.moved(getLabel(it), to + 1, items.length);
 		onreorder?.(from, to);
 		if (refocus) tick().then(() => pickEl(refocus)?.focus());
 	}
@@ -123,7 +147,7 @@
 	}
 </script>
 
-<ul {...rest} class="reorder {klass}" aria-label={label} bind:this={list} onkeydown={onKey}>
+<ul {...rest} class="reorder {klass}" aria-label={label ?? L.items} bind:this={list} onkeydown={onKey}>
 	{#each items as it, i (getKey(it))}
 		{@const key = getKey(it)}
 		<li data-selected={key === selected} data-actions={actions ? actionsOn : undefined} data-dragging={drag?.from === i} data-drop={drag && drag.ins === i ? 'before' : drag && drag.ins === items.length && i === items.length - 1 ? 'after' : undefined}>
@@ -138,8 +162,8 @@
 			</button>
 			{#if actions}<span class="acts">{@render actions(it, i)}</span>{/if}
 			{#if reorderable && buttons}
-				<button type="button" class="mv" aria-label={`Move ${getLabel(it)} up`} disabled={i === 0} onclick={() => move(i, i - 1, null)}><Icon name="chevron-up" /></button>
-				<button type="button" class="mv" aria-label={`Move ${getLabel(it)} down`} disabled={i === items.length - 1} onclick={() => move(i, i + 1, null)}><Icon name="chevron-down" /></button>
+				<button type="button" class="mv" aria-label={L.moveUp(getLabel(it))} disabled={i === 0} onclick={() => move(i, i - 1, null)}><Icon name="chevron-up" /></button>
+				<button type="button" class="mv" aria-label={L.moveDown(getLabel(it))} disabled={i === items.length - 1} onclick={() => move(i, i + 1, null)}><Icon name="chevron-down" /></button>
 			{/if}
 		</li>
 	{/each}

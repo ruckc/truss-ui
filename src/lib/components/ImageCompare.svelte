@@ -1,3 +1,31 @@
+<script module lang="ts">
+	export type ImageCompareLabels = {
+		/** Name of the before side: image alt text, corner chip and mode button. The `beforeLabel` prop wins for the image and chip. */
+		before: string;
+		/** Name of the after side. */
+		after: string;
+		/** Accessible name of the divider slider. */
+		comparison: string;
+		/** Accessible name of the mode switcher. */
+		comparisonMode: string;
+		/** Mode button: the divider view. */
+		split: string;
+		/** Mode button: both sides next to each other. */
+		sideBySide: string;
+		/** Value text of the divider: how much of each side shows, in percent. */
+		position: (beforePercent: number, afterPercent: number, beforeLabel: string, afterLabel: string) => string;
+	};
+	const DEFAULTS: ImageCompareLabels = {
+		before: 'Before',
+		after: 'After',
+		comparison: 'Comparison',
+		comparisonMode: 'Comparison mode',
+		split: 'Split',
+		sideBySide: 'Side by side',
+		position: (b, a, bl, al) => `${b}% ${bl}, ${a}% ${al}`
+	};
+</script>
+
 <script lang="ts">
 	import { csstext } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
@@ -7,13 +35,14 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import AspectRatio from './AspectRatio.svelte';
 	import SegmentedControl from './SegmentedControl.svelte';
+	import { useLabels } from '../labels.js';
 
 	type Mode = 'split' | 'side-by-side' | 'before' | 'after';
 	let {
 		before,
 		after,
-		beforeLabel = 'Before',
-		afterLabel = 'After',
+		beforeLabel,
+		afterLabel,
 		position = $bindable(50),
 		orientation = 'horizontal',
 		ratio = 16 / 9,
@@ -21,14 +50,17 @@
 		checkerboard = false,
 		mode = $bindable('split'),
 		toolbar = false,
-		label = 'Comparison',
+		label,
+		labels,
 		class: klass = '',
 		...rest
 	}: {
 		/** An image URL, or a snippet rendering the content. */
 		before: string | Snippet;
 		after: string | Snippet;
+		/** Name of the before side. Wins over `labels.before`. */
 		beforeLabel?: string;
+		/** Name of the after side. Wins over `labels.after`. */
 		afterLabel?: string;
 		/** Where the divider sits, 0 to 100 (percent of the frame showing the before side). */
 		position?: number;
@@ -41,24 +73,29 @@
 		mode?: Mode;
 		/** Show a built-in switcher for `mode`. */
 		toolbar?: boolean;
-		/** Name of the divider slider. */
+		/** Name of the divider slider. Wins over `labels.comparison`. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ImageCompareLabels>;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
+	const L = useLabels('ImageCompare', DEFAULTS, () => labels);
+	const bl = $derived(beforeLabel ?? L.before);
+	const al = $derived(afterLabel ?? L.after);
 	const horizontal = $derived(orientation === 'horizontal');
-	const modes = [
-		{ value: 'split', label: 'Split' },
-		{ value: 'side-by-side', label: 'Side by side' },
-		{ value: 'before', label: 'Before' },
-		{ value: 'after', label: 'After' }
-	];
+	const modes = $derived([
+		{ value: 'split', label: L.split },
+		{ value: 'side-by-side', label: L.sideBySide },
+		{ value: 'before', label: L.before },
+		{ value: 'after', label: L.after }
+	]);
 	const uid = $props.id();
 	const clamp = (n: number) => Math.min(100, Math.max(0, n));
 	const pos = $derived(clamp(position));
 	const clip = $derived(horizontal ? `inset(0 ${100 - pos}% 0 0)` : `inset(0 0 ${100 - pos}% 0)`);
 	const cls = $derived(`ic ${klass}`);
-	const text = $derived(`${Math.round(pos)}% ${beforeLabel}, ${100 - Math.round(pos)}% ${afterLabel}`);
+	const text = $derived(L.position(Math.round(pos), 100 - Math.round(pos), bl, al));
 	const handleAt = $derived(horizontal ? `left:${pos}%` : `top:${pos}%`);
 	let dragging = $state(false);
 
@@ -103,19 +140,19 @@
 
 <div class={cls} data-mode={mode} data-orientation={orientation} {...rest}>
 	{#if toolbar}
-		<div class="bar"><SegmentedControl size="sm" label="Comparison mode" options={modes} bind:value={() => mode, (v) => (mode = v as Mode)} /></div>
+		<div class="bar"><SegmentedControl size="sm" label={L.comparisonMode} options={modes} bind:value={() => mode, (v) => (mode = v as Mode)} /></div>
 	{/if}
 	{#if mode === 'split'}
 		<SsrStyle {uid} rules={{ ' .ar > .pane:nth-child(2)': { 'clip-path': clip }, ' .handle': horizontal ? { left: `${pos}%` } : { top: `${pos}%` } }} />
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="frame" data-sv={uid} data-dragging={dragging} onmousedown={(e) => e.preventDefault()} onpointerdown={down}>
 			<AspectRatio {ratio}>
-				{@render pane(after, afterLabel, false)}
-				{@render pane(before, beforeLabel, true)}
-				{@render chip(beforeLabel, 'before')}
-				{@render chip(afterLabel, 'after')}
+				{@render pane(after, al, false)}
+				{@render pane(before, bl, true)}
+				{@render chip(bl, 'before')}
+				{@render chip(al, 'after')}
 				<div
-					class="handle" role="slider" tabindex="0" aria-label={label} aria-orientation={orientation}
+					class="handle" role="slider" tabindex="0" aria-label={label ?? L.comparison} aria-orientation={orientation}
 					aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(pos)} aria-valuetext={text}
 					{@attach csstext(() => handleAt)} onkeydown={key}
 				></div>
@@ -123,11 +160,11 @@
 		</div>
 	{:else if mode === 'side-by-side'}
 		<div class="side">
-			<div class="frame"><AspectRatio {ratio}>{@render pane(before, beforeLabel, false)}{@render chip(beforeLabel, 'before')}</AspectRatio></div>
-			<div class="frame"><AspectRatio {ratio}>{@render pane(after, afterLabel, false)}{@render chip(afterLabel, 'after')}</AspectRatio></div>
+			<div class="frame"><AspectRatio {ratio}>{@render pane(before, bl, false)}{@render chip(bl, 'before')}</AspectRatio></div>
+			<div class="frame"><AspectRatio {ratio}>{@render pane(after, al, false)}{@render chip(al, 'after')}</AspectRatio></div>
 		</div>
 	{:else}
-		<div class="frame"><AspectRatio {ratio}>{@render pane(mode === 'before' ? before : after, mode === 'before' ? beforeLabel : afterLabel, false)}{@render chip(mode === 'before' ? beforeLabel : afterLabel, mode)}</AspectRatio></div>
+		<div class="frame"><AspectRatio {ratio}>{@render pane(mode === 'before' ? before : after, mode === 'before' ? bl : al, false)}{@render chip(mode === 'before' ? bl : al, mode)}</AspectRatio></div>
 	{/if}
 </div>
 

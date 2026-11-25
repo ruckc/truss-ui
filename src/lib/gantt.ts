@@ -1,5 +1,6 @@
 // Pure helpers behind GanttChart: a self-contained time scale (whole days since 1970-01-01, UTC, so there is no daylight-saving drift
 // and a server and a browser agree), the task tree with summary roll-ups, drag arithmetic, dependency routing and auto-scheduling.
+import { labelFor } from './labels.js';
 
 export type GanttZoom = 'day' | 'week' | 'month' | 'quarter';
 export type GanttDependencyType = 'FS' | 'SS' | 'FF' | 'SF';
@@ -303,9 +304,21 @@ function rolled(all: Map<string, GanttRow>, id: string, cur: (id: string) => { s
 /** Length in days, both ends included (0 for a milestone). */
 export const durationDays = (row: Pick<GanttRow, 'start' | 'end' | 'milestone'>): number => (row.milestone ? 0 : row.end - row.start + 1);
 
-/** The sentence a screen reader gets after a task changes. */
-export function describeTask(name: string, row: Pick<GanttRow, 'start' | 'end' | 'milestone' | 'progress'>): string {
-	if (row.milestone) return `${name}: milestone on ${fromDay(row.start)}`;
-	const n = durationDays(row);
-	return `${name}: ${fromDay(row.start)} to ${fromDay(row.end)}, ${n} ${n === 1 ? 'day' : 'days'}, ${row.progress}% complete`;
+/** The English sentences of `describeTask`; GanttChart passes its own (translated) pair in, so `labels`, `setLabels` and `configureLabels` all reach it. */
+export const GANTT_DEFAULTS = {
+	/** What a screen reader gets for a milestone; `date` is `YYYY-MM-DD`. */
+	milestone: (name: string, date: string): string => `${name}: milestone on ${date}`,
+	/** What a screen reader gets for a task; the dates are `YYYY-MM-DD`, `days` is its length. */
+	task: (name: string, start: string, end: string, days: number, progress: number): string => `${name}: ${start} to ${end}, ${days} ${days === 1 ? 'day' : 'days'}, ${progress}% complete`
+};
+export type GanttDescribe = Pick<typeof GANTT_DEFAULTS, 'milestone' | 'task'>;
+
+/** The sentence a screen reader gets after a task changes. `say` replaces the English sentences (the app-wide `configureLabels({ GanttChart: { milestone, task } })` applies without it). */
+export function describeTask(
+	name: string,
+	row: Pick<GanttRow, 'start' | 'end' | 'milestone' | 'progress'>,
+	say: GanttDescribe = { milestone: labelFor('GanttChart', 'milestoneOn', GANTT_DEFAULTS.milestone), task: labelFor('GanttChart', 'taskSummary', GANTT_DEFAULTS.task) }
+): string {
+	if (row.milestone) return say.milestone(name, fromDay(row.start));
+	return say.task(name, fromDay(row.start), fromDay(row.end), durationDays(row), row.progress);
 }

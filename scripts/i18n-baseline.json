@@ -312,79 +312,6 @@
 	"src/lib/components/ContextMenu.svelte": [
 		"Context menu"
 	],
-	"src/lib/components/Dashboard.svelte": [
-		"Add widget",
-		"Added {}.",
-		"Edit layout",
-		"Editing off.",
-		"Editing on. Add, move, resize or remove widgets.",
-		"Moved {} {}.",
-		"No widgets yet",
-		"Removed {}.",
-		"Turn on Edit layout to add widgets.",
-		"Use Add widget to place one.",
-		"{} actions",
-		"{} layout"
-	],
-	"src/lib/components/DataTable.svelte": [
-		"(empty)",
-		"Cancel",
-		"Cannot move {} here",
-		"Clear",
-		"Clear filter",
-		"Clear sort",
-		"Collapse",
-		"Columns",
-		"Copied {} {} as {}",
-		"Copy / Export",
-		"Copy and export",
-		"Copy as CSV",
-		"Copy as JSON",
-		"Copy as TSV",
-		"Copy as {}",
-		"Could not copy to the clipboard",
-		"Cut cancelled",
-		"Download CSV",
-		"Download JSON",
-		"Edit cancelled",
-		"Editable cells: press Right Arrow to move into a row's cells, then Enter or F2 to edit.",
-		"Editing {}. Enter saves, Escape cancels, Tab moves to the next editable cell.",
-		"Expand",
-		"Filter",
-		"Filter and sort",
-		"Filter {}",
-		"Filter {}: {}",
-		"Filter…",
-		"Hide column",
-		"Hide details",
-		"Loading more rows",
-		"Loading more…",
-		"Max",
-		"Min",
-		"Move cancelled",
-		"Moved {} into {}",
-		"No matching rows",
-		"Resize {} column",
-		"Row actions",
-		"Select all rows",
-		"Select all rows on this page",
-		"Select row",
-		"Show details",
-		"Sort",
-		"Sort ascending",
-		"Sort descending",
-		"Visible columns",
-		"filter",
-		"rows",
-		"{} column menu",
-		"{} cut. Move to a target and press Control V to move it there.",
-		"{} filters",
-		"{} maximum",
-		"{} minimum",
-		"{} selected",
-		"{} updated",
-		"{} values"
-	],
 	"src/lib/components/DatePicker.svelte": [
 		"Choose date",
 		"Enter a date as YYYY-MM-DD{}"
@@ -453,24 +380,6 @@
 		"Click to edit",
 		"Edit text"
 	],
-	"src/lib/components/EventCalendar.svelte": [
-		"All day",
-		"All day, {}",
-		"Move cancelled",
-		"Next month",
-		"Next week",
-		"No events this month.",
-		"Previous month",
-		"Previous week",
-		"Today",
-		"View",
-		"all day",
-		"more",
-		"on",
-		"{} to {}",
-		"{} {} to {}, {}",
-		"{}, schedule"
-	],
 	"src/lib/components/FileUpload.svelte": [
 		"Drop files here",
 		"File type not allowed",
@@ -496,49 +405,9 @@
 	"src/lib/components/Gallery.svelte": [
 		"Image {}"
 	],
-	"src/lib/components/GanttChart.svelte": [
-		"Depends on",
-		"Project plan",
-		"Resize task table",
-		"Today",
-		"Zoom"
-	],
-	"src/lib/components/GridLayout.svelte": [
-		"Cancelled.",
-		"Cancelled. {} stays at {}",
-		"Cannot {} further. {}",
-		"Dashboard layout",
-		"Dropped {} at {}",
-		"Move cancelled.",
-		"Picked up {}. {} Arrow keys move, Shift plus arrow keys resize, Enter drops, Escape cancels.",
-		"Press Enter or Space to pick up a tile. Arrow keys move it, Shift plus arrow keys resize it, Enter drops it and Escape cancels.",
-		"Tile {}",
-		"{} to {}",
-		"{} {} to {}, {} wide, {} tall.",
-		"{}, {} wide, {} tall."
-	],
 	"src/lib/components/HoverCard.svelte": [
 		"Could not load this preview.",
 		"Loading preview"
-	],
-	"src/lib/components/ImageCompare.svelte": [
-		"After",
-		"Before",
-		"Comparison mode",
-		"Side by side",
-		"Split"
-	],
-	"src/lib/components/ImageCropper.svelte": [
-		"Arrow keys move the crop box. Shift and an arrow key resize it. Plus and minus grow and shrink it.",
-		"Aspect ratio",
-		"Crop",
-		"Crop area",
-		"Free",
-		"Reset",
-		"The image could not be loaded.",
-		"This image cannot be cropped here: the browser blocks reading its pixels.",
-		"crop box",
-		"{} by {} pixels, from {}, {}"
 	],
 	"src/lib/components/InfiniteScroll.svelte": [
 		"Could not load more items",
@@ -549,19 +418,6 @@
 	],
 	"src/lib/components/JsonControl.svelte": [
 		"Invalid JSON: {}"
-	],
-	"src/lib/components/KanbanBoard.svelte": [
-		", limit {}{}",
-		"Cannot move {} to {}{}",
-		"Control X cuts a card, Control V pastes it before the focused card. Alt with the arrow keys moves it.",
-		"Cut cancelled",
-		"Move cancelled",
-		"Moved {} to {}, position {} of {}",
-		"No cards",
-		"card",
-		"cards",
-		"{} cut. Move to a card or a column button and press Control V to move it there.",
-		"{} stays where it is"
 	],
 	"src/lib/components/Kbd.svelte": [
 		"then"
@@ -577,21 +433,6 @@
 	],
 	"src/lib/components/Link.svelte": [
 		"(opens in new tab)"
-	],
-	"src/lib/components/MediaPlayer.svelte": [
-		"Captions",
-		"Captions off",
-		"Exit fullscreen",
-		"Fullscreen",
-		"Media controls",
-		"Mute",
-		"Pause",
-		"Play",
-		"Seek",
-		"This media could not be played.",
-		"Unmute",
-		"Volume",
-		"{} of {}"
 	],
 	"src/lib/components/MultiSelect.svelte": [
 		"Create “",
@@ -625,11 +466,6 @@
 	"src/lib/components/ProviderButton.svelte": [
 		"Sign in with Microsoft",
 		"Sign in with {}"
-	],
-	"src/lib/components/ReorderList.svelte": [
-		"Move {} down",
-		"Move {} up",
-		"{}, moved to position {} of {}"
 	],
 	"src/lib/components/SearchField.svelte": [
 		"Clear search"
@@ -696,10 +532,6 @@
 		"Add a tag…",
 		"Suggestions"
 	],
-	"src/lib/components/TextDiff.svelte": [
-		"deleted:",
-		"inserted:"
-	],
 	"src/lib/components/TimeList.svelte": [
 		"AM",
 		"PM",
@@ -721,9 +553,6 @@
 		"End time must be after start time",
 		"Ends the next day",
 		"Start time"
-	],
-	"src/lib/components/Timeline.svelte": [
-		"Timeline"
 	],
 	"src/lib/components/Toaster.svelte": [
 		"Dismiss",
@@ -763,31 +592,6 @@
 		"Clear",
 		"No options",
 		"Options"
-	],
-	"src/lib/components/Widget.svelte": [
-		"Cancel",
-		"Collapse",
-		"Exit fullscreen",
-		"Expand",
-		"Fullscreen",
-		"Help",
-		"Help: {}",
-		"Loading {}",
-		"Move down",
-		"Move up",
-		"Nothing to show",
-		"Remove",
-		"Remove widget",
-		"Remove {} from the dashboard?",
-		"Retry",
-		"Settings",
-		"Settings: {}",
-		"Something went wrong.",
-		"Widget actions"
-	],
-	"src/lib/gantt.ts": [
-		"{}: milestone on {}",
-		"{}: {} to {}, {} {}, {}% complete"
 	],
 	"src/lib/rating.ts": [
 		"{} of {}"

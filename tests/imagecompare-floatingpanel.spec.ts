@@ -5,7 +5,7 @@ import { sample, title, wanted } from './helpers';
 if (wanted('ImageCompare'))
 	test.describe('ImageCompare', () => {
 		const mountIc = (h: any, c: Record<string, unknown> = {}, props: Record<string, unknown> = {}) =>
-			h.mount('ImageCompare', { source: 'url', orientation: 'horizontal', mode: 'split', fit: 'contain', rest: { 'data-testid': 'ic' }, ...c }, { width: 600, props });
+			h.mount('ImageCompare', { source: 'url', orientation: 'horizontal', mode: 'split', fit: 'contain', rest: { 'data-testid': 'ic' }, ...c, labels: false }, { width: 600, props });
 		const slider = (h: any) => h.stage.getByRole('slider');
 		const frame = (h: any) => h.stage.locator('.frame').first();
 

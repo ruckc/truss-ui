@@ -3,8 +3,8 @@
 
 	type Row = { id: string; site: string; name: string; qty: number };
 	let {
-		mode = 'header', detail = 'none', virtual = false, byFn = false, count = 12, custom = false, fill = false
-	}: { fill?: boolean; mode?: 'header' | 'span'; detail?: 'none' | 'always' | 'expand'; virtual?: boolean; byFn?: boolean; count?: number; custom?: boolean } = $props();
+		mode = 'header', detail = 'none', virtual = false, byFn = false, count = 12, custom = false, fill = false, labels = undefined
+	}: { labels?: any; fill?: boolean; mode?: 'header' | 'span'; detail?: 'none' | 'always' | 'expand'; virtual?: boolean; byFn?: boolean; count?: number; custom?: boolean } = $props();
 
 	const sites = ['Oslo', 'Rome', 'Kyiv'];
 	// interleaved on purpose: grouping has to gather each site together
@@ -31,6 +31,6 @@
 	bind:this={table} caption="Grouped table" {columns} {rows} rowKey={(r) => r.id} {virtual} pagination={false} maxHeight="320px" width={fill ? 'fill' : 'auto'} selectable
 	groupBy={byFn ? (r) => r.site : 'site'} groupMode={mode} group={custom ? gh : undefined}
 	detail={detail === 'none' ? undefined : dt} detailMode={detail === 'expand' ? 'expand' : 'always'}
-	filterable="row" bind:sort bind:filters bind:checked
+	filterable="row" bind:sort bind:filters bind:checked {labels}
 />
 <pre data-testid="out">{out}</pre>

@@ -1,15 +1,25 @@
+<script module lang="ts">
+	export type TimelineLabels = {
+		/** Accessible name of the timeline list. */
+		timeline: string;
+	};
+	const DEFAULTS: TimelineLabels = { timeline: 'Timeline' };
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
 	import SsrStyle from './SsrStyle.svelte';
 	import { cssvars } from '../cssvars.js';
 	import type { IconSource } from '../types.js';
+	import { useLabels } from '../labels.js';
 
 	type Item = { id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource };
 	let {
 		items,
 		body,
-		timeWidth
+		timeWidth,
+		labels
 	}: {
 		items: Item[];
 		/** Custom body under each title. */
@@ -19,13 +29,16 @@
 		 * so long timestamps never wrap. Default `96px`; the `--tr-timeline-time-width` CSS variable sets the default for a whole app. The connector line follows the column.
 		 */
 		timeWidth?: string | number;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<TimelineLabels>;
 	} = $props();
+	const L = useLabels('Timeline', DEFAULTS, () => labels);
 	const uid = $props.id();
 	const col = $derived(timeWidth === 'auto' ? 'fit-content(50%)' : typeof timeWidth === 'number' ? `${timeWidth}px` : timeWidth);
 </script>
 
 <SsrStyle {uid} rules={{ '': { '--tl-time': col } }} />
-<ol class="tl" aria-label="Timeline" data-sv={uid} {@attach cssvars(() => ({ '--tl-time': col }))}>
+<ol class="tl" aria-label={L.timeline} data-sv={uid} {@attach cssvars(() => ({ '--tl-time': col }))}>
 	{#each items as it (it.id)}
 		<li data-kind={it.kind ?? 'neutral'}>
 			<time class="when">{it.time}</time>

@@ -6315,11 +6315,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Calendar'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "The calendar's accessible name."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<EventCalendarLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "class",
@@ -6332,6 +6340,144 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "EventCalendarLabels",
+			"component": "EventCalendar",
+			"keys": [
+				{
+					"key": "calendar",
+					"type": "string",
+					"default": "'Calendar'",
+					"doc": "Accessible name of the calendar (when `label` is not given)."
+				},
+				{
+					"key": "previousWeek",
+					"type": "string",
+					"default": "'Previous week'",
+					"doc": "Button to the previous week (week view)."
+				},
+				{
+					"key": "previousMonth",
+					"type": "string",
+					"default": "'Previous month'",
+					"doc": "Button to the previous month."
+				},
+				{
+					"key": "nextWeek",
+					"type": "string",
+					"default": "'Next week'",
+					"doc": "Button to the next week (week view)."
+				},
+				{
+					"key": "nextMonth",
+					"type": "string",
+					"default": "'Next month'",
+					"doc": "Button to the next month."
+				},
+				{
+					"key": "today",
+					"type": "string",
+					"default": "'Today'",
+					"doc": "Button that jumps to today."
+				},
+				{
+					"key": "view",
+					"type": "string",
+					"default": "'View'",
+					"doc": "Accessible name of the view switcher."
+				},
+				{
+					"key": "month",
+					"type": "string",
+					"default": "'Month'",
+					"doc": "View switcher: the month grid."
+				},
+				{
+					"key": "week",
+					"type": "string",
+					"default": "'Week'",
+					"doc": "View switcher: the week grid."
+				},
+				{
+					"key": "agenda",
+					"type": "string",
+					"default": "'Agenda'",
+					"doc": "View switcher: the agenda list."
+				},
+				{
+					"key": "allDay",
+					"type": "string",
+					"default": "'all day'",
+					"doc": "The word for an event that lasts the whole day: the all-day row heading of the week view and in the move announcements."
+				},
+				{
+					"key": "agendaAllDay",
+					"type": "string",
+					"default": "'All day'",
+					"doc": "Heading of an all-day event in the agenda."
+				},
+				{
+					"key": "allDayOf",
+					"type": "(day: string) => string",
+					"default": "(day) => `All day, ${day}`",
+					"doc": "Accessible name of a day's all-day cell; `day` is the full date."
+				},
+				{
+					"key": "schedule",
+					"type": "(day: string) => string",
+					"default": "(day) => `${day}, schedule`",
+					"doc": "Accessible name of a day's timed column; `day` is the full date."
+				},
+				{
+					"key": "range",
+					"type": "(from: string, to: string) => string",
+					"default": "(from, to) => `${from} to ${to}`",
+					"doc": "The time span of an event in announcements; the times are already formatted."
+				},
+				{
+					"key": "agendaRange",
+					"type": "(from: string, to: string) => string",
+					"default": "(from, to) => `${from} – ${to}`",
+					"doc": "The time span of an event in the agenda."
+				},
+				{
+					"key": "more",
+					"type": "(n: number) => string",
+					"default": "(n) => `+${n} more`",
+					"doc": "Text of the \"+N more\" button of a crowded day."
+				},
+				{
+					"key": "moreOn",
+					"type": "(day: string) => string",
+					"default": "(day) => ` on ${day}`",
+					"doc": "Screen-reader suffix of the \"+N more\" button; keep the leading space."
+				},
+				{
+					"key": "noEvents",
+					"type": "string",
+					"default": "'No events this month.'",
+					"doc": "Text of an empty agenda."
+				},
+				{
+					"key": "moved",
+					"type": "(title: string, day: string, when: string) => string",
+					"default": "(title, day, when) => `${title} moved to ${day}, ${when}`",
+					"doc": "Announcement after an event moved; `day` and `when` are already formatted."
+				},
+				{
+					"key": "resized",
+					"type": "(title: string, day: string, when: string) => string",
+					"default": "(title, day, when) => `${title} resized to ${day}, ${when}`",
+					"doc": "Announcement after an event was resized."
+				},
+				{
+					"key": "moveCancelled",
+					"type": "string",
+					"default": "'Move cancelled'",
+					"doc": "Announcement after a pointer drag was cancelled."
+				}
+			]
+		},
 		"source": "src/lib/components/EventCalendar.svelte"
 	},
 	{
@@ -7218,11 +7364,37 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Dashboard'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the dashboard."
+				"doc": "Accessible name of the dashboard. Wins over `labels.dashboard`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DashboardLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "widgetLabels",
+				"type": "Partial<WidgetLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `labels` of every widget on the dashboard (its buttons, menu and states)."
+			},
+			{
+				"name": "gridLabels",
+				"type": "Partial<GridLayoutLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `labels` of the grid under the widgets (keyboard help and move announcements)."
 			},
 			{
 				"name": "onchange",
@@ -7234,6 +7406,114 @@
 				"doc": "Called with the new layout after the user changes it (a drop, add, remove, collapse or settings change)."
 			}
 		],
+		"labels": {
+			"type": "DashboardLabels",
+			"component": "Dashboard",
+			"keys": [
+				{
+					"key": "dashboard",
+					"type": "string",
+					"default": "'Dashboard'",
+					"doc": "Accessible name of the dashboard (when `label` is not given)."
+				},
+				{
+					"key": "toolbar",
+					"type": "(name: string) => string",
+					"default": "(name) => `${name} actions`",
+					"doc": "Accessible name of the toolbar; `name` is the dashboard's name."
+				},
+				{
+					"key": "layout",
+					"type": "(name: string) => string",
+					"default": "(name) => `${name} layout`",
+					"doc": "Accessible name of the layout grid; `name` is the dashboard's name."
+				},
+				{
+					"key": "widget",
+					"type": "(title: string) => string",
+					"default": "(title) => `${title} widget`",
+					"doc": "Accessible name of a tile; `title` is the widget's title."
+				},
+				{
+					"key": "editLayout",
+					"type": "string",
+					"default": "'Edit layout'",
+					"doc": "Button that turns edit mode on and off."
+				},
+				{
+					"key": "addWidget",
+					"type": "string",
+					"default": "'Add widget'",
+					"doc": "Menu button that adds a widget."
+				},
+				{
+					"key": "emptyTitle",
+					"type": "string",
+					"default": "'No widgets yet'",
+					"doc": "Title of the empty state."
+				},
+				{
+					"key": "emptyEditing",
+					"type": "string",
+					"default": "'Use Add widget to place one.'",
+					"doc": "Hint of the empty state in edit mode."
+				},
+				{
+					"key": "emptyIdle",
+					"type": "string",
+					"default": "'Turn on Edit layout to add widgets.'",
+					"doc": "Hint of the empty state outside edit mode."
+				},
+				{
+					"key": "added",
+					"type": "(title: string) => string",
+					"default": "(title) => `Added ${title}.`",
+					"doc": "Announcement after a widget was added."
+				},
+				{
+					"key": "removed",
+					"type": "(title: string) => string",
+					"default": "(title) => `Removed ${title}.`",
+					"doc": "Announcement after a widget was removed."
+				},
+				{
+					"key": "movedUp",
+					"type": "(title: string) => string",
+					"default": "(title) => `Moved ${title} up.`",
+					"doc": "Announcement after a widget moved up (single-column layout)."
+				},
+				{
+					"key": "movedDown",
+					"type": "(title: string) => string",
+					"default": "(title) => `Moved ${title} down.`",
+					"doc": "Announcement after a widget moved down (single-column layout)."
+				},
+				{
+					"key": "collapsed",
+					"type": "(title: string) => string",
+					"default": "(title) => `${title} collapsed.`",
+					"doc": "Announcement after a widget was collapsed."
+				},
+				{
+					"key": "expanded",
+					"type": "(title: string) => string",
+					"default": "(title) => `${title} expanded.`",
+					"doc": "Announcement after a widget was expanded."
+				},
+				{
+					"key": "editingOn",
+					"type": "string",
+					"default": "'Editing on. Add, move, resize or remove widgets.'",
+					"doc": "Announcement when edit mode turned on."
+				},
+				{
+					"key": "editingOff",
+					"type": "string",
+					"default": "'Editing off.'",
+					"doc": "Announcement when edit mode turned off."
+				}
+			]
+		},
 		"source": "src/lib/components/Dashboard.svelte"
 	},
 	{
@@ -7691,7 +7971,6 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Dashboard layout'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -7701,7 +7980,6 @@
 				"name": "itemLabel",
 				"type": "(item: GridItem) => string",
 				"required": false,
-				"default": "(item: GridItem) => `Tile ${item.id}`",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -7717,6 +7995,15 @@
 				"doc": "Called with the new layout after a drop, resize or keyboard commit."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<GridLayoutLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "tile",
 				"type": "Snippet<[{ item: GridItem }]>",
 				"required": true,
@@ -7726,6 +8013,102 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "GridLayoutLabels",
+			"component": "GridLayout",
+			"keys": [
+				{
+					"key": "layout",
+					"type": "string",
+					"default": "'Dashboard layout'",
+					"doc": "Accessible name of the grid (when `label` is not given)."
+				},
+				{
+					"key": "tile",
+					"type": "(id: string) => string",
+					"default": "(id) => `Tile ${id}`",
+					"doc": "Accessible name of a tile when `itemLabel` is not given."
+				},
+				{
+					"key": "hint",
+					"type": "string",
+					"default": "'Press Enter or Space to pick up a tile. Arrow keys move it, Shift plus arrow keys resize it, Enter drops it and Escape cancels.'",
+					"doc": "Keyboard help, read with every tile."
+				},
+				{
+					"key": "status",
+					"type": "(column: number, row: number, width: number, height: number) => string",
+					"default": "(column, row, width, height) => `column ${column}, row ${row}, ${width} wide, ${height} tall.`",
+					"doc": "A tile's place and size, ending each announcement; columns and rows are 1-based."
+				},
+				{
+					"key": "movedTo",
+					"type": "(name: string, status: string) => string",
+					"default": "(name, status) => `Moved ${name} to ${status}`",
+					"doc": "Announcement after a pointer move; `status` is the text of `status`."
+				},
+				{
+					"key": "resizedTo",
+					"type": "(name: string, status: string) => string",
+					"default": "(name, status) => `Resized ${name} to ${status}`",
+					"doc": "Announcement after a pointer resize."
+				},
+				{
+					"key": "pickedUp",
+					"type": "(name: string, status: string) => string",
+					"default": "(name, status) => `Picked up ${name}. ${status} Arrow keys move, Shift plus arrow keys resize, Enter drops, Escape cancels.`",
+					"doc": "Announcement after a keyboard pick-up."
+				},
+				{
+					"key": "dropped",
+					"type": "(name: string, status: string) => string",
+					"default": "(name, status) => `Dropped ${name} at ${status}`",
+					"doc": "Announcement after a keyboard drop."
+				},
+				{
+					"key": "cancelledStays",
+					"type": "(name: string, status: string) => string",
+					"default": "(name, status) => `Cancelled. ${name} stays at ${status}`",
+					"doc": "Announcement after Escape in a keyboard move; `status` is where the tile stays."
+				},
+				{
+					"key": "cancelled",
+					"type": "string",
+					"default": "'Cancelled.'",
+					"doc": "Announcement after a pointer drag was cancelled."
+				},
+				{
+					"key": "moveCancelled",
+					"type": "string",
+					"default": "'Move cancelled.'",
+					"doc": "Announcement when the tile lost focus during a keyboard move."
+				},
+				{
+					"key": "keyMoved",
+					"type": "(status: string) => string",
+					"default": "(status) => `Moved to ${status}`",
+					"doc": "Announcement for an arrow key that moves a picked-up tile."
+				},
+				{
+					"key": "keyResized",
+					"type": "(status: string) => string",
+					"default": "(status) => `Resized to ${status}`",
+					"doc": "Announcement for Shift with an arrow key that resizes a picked-up tile."
+				},
+				{
+					"key": "cannotMove",
+					"type": "(status: string) => string",
+					"default": "(status) => `Cannot move further. ${status}`",
+					"doc": "Announcement when a picked-up tile cannot move any further."
+				},
+				{
+					"key": "cannotResize",
+					"type": "(status: string) => string",
+					"default": "(status) => `Cannot resize further. ${status}`",
+					"doc": "Announcement when a picked-up tile cannot resize any further."
+				}
+			]
+		},
 		"source": "src/lib/components/GridLayout.svelte"
 	},
 	{
@@ -9456,6 +9839,15 @@
 				"doc": "Heading level of the title."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<WidgetLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "children",
 				"type": "Snippet",
 				"required": false,
@@ -9465,6 +9857,126 @@
 				"doc": "Content, as a Svelte snippet."
 			}
 		],
+		"labels": {
+			"type": "WidgetLabels",
+			"component": "Widget",
+			"keys": [
+				{
+					"key": "moveUp",
+					"type": "string",
+					"default": "'Move up'",
+					"doc": "Header button that moves the widget up (edit mode)."
+				},
+				{
+					"key": "moveDown",
+					"type": "string",
+					"default": "'Move down'",
+					"doc": "Header button that moves the widget down (edit mode)."
+				},
+				{
+					"key": "actions",
+					"type": "string",
+					"default": "'Widget actions'",
+					"doc": "Accessible name of the overflow menu shown when the widget is narrow."
+				},
+				{
+					"key": "help",
+					"type": "string",
+					"default": "'Help'",
+					"doc": "Help button, and its menu entry."
+				},
+				{
+					"key": "helpOf",
+					"type": "(title: string) => string",
+					"default": "(title) => `Help: ${title}`",
+					"doc": "Accessible name of the help popover; `title` is the widget's title."
+				},
+				{
+					"key": "settings",
+					"type": "string",
+					"default": "'Settings'",
+					"doc": "Settings button, and its menu entry."
+				},
+				{
+					"key": "settingsOf",
+					"type": "(title: string) => string",
+					"default": "(title) => `Settings: ${title}`",
+					"doc": "Name of the settings popover and drawer."
+				},
+				{
+					"key": "fullscreen",
+					"type": "string",
+					"default": "'Fullscreen'",
+					"doc": "Button that makes the widget fill the screen."
+				},
+				{
+					"key": "exitFullscreen",
+					"type": "string",
+					"default": "'Exit fullscreen'",
+					"doc": "Button that leaves fullscreen."
+				},
+				{
+					"key": "expand",
+					"type": "string",
+					"default": "'Expand'",
+					"doc": "Button that unfolds a collapsed widget."
+				},
+				{
+					"key": "collapse",
+					"type": "string",
+					"default": "'Collapse'",
+					"doc": "Button that folds the widget to its header."
+				},
+				{
+					"key": "remove",
+					"type": "string",
+					"default": "'Remove'",
+					"doc": "Button that removes the widget (edit mode)."
+				},
+				{
+					"key": "removeTitle",
+					"type": "string",
+					"default": "'Remove widget'",
+					"doc": "Title of the remove confirmation."
+				},
+				{
+					"key": "removeConfirm",
+					"type": "(title: string) => string",
+					"default": "(title) => `Remove ${title} from the dashboard?`",
+					"doc": "Text of the remove confirmation when `confirmRemove` is not a string."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "Cancel button of the remove confirmation."
+				},
+				{
+					"key": "loading",
+					"type": "(title: string) => string",
+					"default": "(title) => `Loading ${title}`",
+					"doc": "Screen-reader name of the loading spinner."
+				},
+				{
+					"key": "error",
+					"type": "string",
+					"default": "'Something went wrong.'",
+					"doc": "Error text when `error` is `true`."
+				},
+				{
+					"key": "retry",
+					"type": "string",
+					"default": "'Retry'",
+					"doc": "Retry button next to the error."
+				},
+				{
+					"key": "empty",
+					"type": "string",
+					"default": "'Nothing to show'",
+					"doc": "Title of the empty state."
+				}
+			]
+		},
 		"source": "src/lib/components/Widget.svelte"
 	},
 	{
@@ -13272,13 +13784,372 @@
 				"name": "empty",
 				"type": "string",
 				"required": false,
-				"default": "'No matching rows'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Text shown when there are no rows to display."
+				"doc": "Text of a table without rows. Wins over `labels.empty`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DataTableLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "paginationLabels",
+				"type": "Partial<PaginationLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `labels` of the pager under the rows (`pagination`)."
 			}
 		],
+		"labels": {
+			"type": "DataTableLabels",
+			"component": "DataTable",
+			"keys": [
+				{
+					"key": "selected",
+					"type": "(n: number, formatted: string) => string",
+					"default": "(_n, formatted) => `${formatted} selected`",
+					"doc": "Selection count beside the toolbar (live region); `formatted` is `n` in the table's locale."
+				},
+				{
+					"key": "clearFilter",
+					"type": "string",
+					"default": "'Clear filter'",
+					"doc": "Toolbar button that clears the one active filter."
+				},
+				{
+					"key": "clearFilters",
+					"type": "(n: number) => string",
+					"default": "(n) => `Clear ${n} filters`",
+					"doc": "Toolbar button that clears several active filters."
+				},
+				{
+					"key": "rowCount",
+					"type": "(n: number, formatted: string, more: boolean) => string",
+					"default": "(_n, formatted, more) => `${formatted}${more ? '+' : ''} rows`",
+					"doc": "Row count of a table without pagination; `formatted` is `n` in the table's locale, `more` is true while more rows can load."
+				},
+				{
+					"key": "copyExport",
+					"type": "string",
+					"default": "'Copy / Export'",
+					"doc": "Toolbar button that opens the copy and export menu."
+				},
+				{
+					"key": "copyExportMenu",
+					"type": "string",
+					"default": "'Copy and export'",
+					"doc": "Accessible name of the copy and export menu."
+				},
+				{
+					"key": "copyAs",
+					"type": "(format: string) => string",
+					"default": "(format) => `Copy as ${format}`",
+					"doc": "Menu entry that copies the rows in a format (`TSV`, `CSV`, `JSON` or an exporter's label)."
+				},
+				{
+					"key": "download",
+					"type": "(format: string) => string",
+					"default": "(format) => `Download ${format}`",
+					"doc": "Menu entry that downloads the rows in a format (`CSV`, `JSON`)."
+				},
+				{
+					"key": "copied",
+					"type": "(n: number, formatted: string, format: string) => string",
+					"default": "(n, formatted, format) => `Copied ${formatted} ${n === 1 ? 'row' : 'rows'} as ${format}`",
+					"doc": "Toast after a copy; `format` is the format's name."
+				},
+				{
+					"key": "copyFailed",
+					"type": "string",
+					"default": "'Could not copy to the clipboard'",
+					"doc": "Toast when the clipboard refused."
+				},
+				{
+					"key": "customFormat",
+					"type": "string",
+					"default": "'custom format'",
+					"doc": "Name of a format given as a function, in the \"copied\" toast."
+				},
+				{
+					"key": "columns",
+					"type": "string",
+					"default": "'Columns'",
+					"doc": "Toolbar button that opens the column chooser."
+				},
+				{
+					"key": "visibleColumns",
+					"type": "string",
+					"default": "'Visible columns'",
+					"doc": "Accessible name of the column chooser list."
+				},
+				{
+					"key": "selectAllPage",
+					"type": "string",
+					"default": "'Select all rows on this page'",
+					"doc": "Accessible name of the select-all checkbox of a paginated table."
+				},
+				{
+					"key": "selectAll",
+					"type": "string",
+					"default": "'Select all rows'",
+					"doc": "Accessible name of the select-all checkbox."
+				},
+				{
+					"key": "selectRow",
+					"type": "string",
+					"default": "'Select row'",
+					"doc": "Accessible name of a row's checkbox."
+				},
+				{
+					"key": "hideDetails",
+					"type": "string",
+					"default": "'Hide details'",
+					"doc": "Accessible name of a row's detail button when the detail is open."
+				},
+				{
+					"key": "showDetails",
+					"type": "string",
+					"default": "'Show details'",
+					"doc": "Accessible name of a row's detail button when the detail is closed."
+				},
+				{
+					"key": "collapse",
+					"type": "string",
+					"default": "'Collapse'",
+					"doc": "Accessible name of a tree row's button when it is expanded."
+				},
+				{
+					"key": "expand",
+					"type": "string",
+					"default": "'Expand'",
+					"doc": "Accessible name of a tree row's button when it is collapsed."
+				},
+				{
+					"key": "rowActions",
+					"type": "string",
+					"default": "'Row actions'",
+					"doc": "Accessible name of the row context menu."
+				},
+				{
+					"key": "emptyValue",
+					"type": "string",
+					"default": "'(empty)'",
+					"doc": "Shown in place of an empty group or filter value."
+				},
+				{
+					"key": "empty",
+					"type": "string",
+					"default": "'No matching rows'",
+					"doc": "Text of a table without rows (the `empty` prop wins)."
+				},
+				{
+					"key": "loadingMoreRows",
+					"type": "string",
+					"default": "'Loading more rows'",
+					"doc": "Accessible name of the spinner under the rows while more load."
+				},
+				{
+					"key": "loadingMore",
+					"type": "string",
+					"default": "'Loading more…'",
+					"doc": "Visible text under the rows while more load."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "Button that cancels the loading."
+				},
+				{
+					"key": "filterPlaceholder",
+					"type": "string",
+					"default": "'Filter…'",
+					"doc": "Placeholder of a text filter."
+				},
+				{
+					"key": "filterOf",
+					"type": "(header: string) => string",
+					"default": "(header) => `Filter ${header}`",
+					"doc": "Accessible name of a column's text filter."
+				},
+				{
+					"key": "filterOfValue",
+					"type": "(header: string, summary: string) => string",
+					"default": "(header, summary) => `Filter ${header}: ${summary}`",
+					"doc": "Accessible name of a column's value filter button; `summary` is `all` or the choice."
+				},
+				{
+					"key": "all",
+					"type": "string",
+					"default": "'All'",
+					"doc": "Value filter summary when nothing is picked."
+				},
+				{
+					"key": "valuesSelected",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} selected`",
+					"doc": "Value filter summary when several values are picked."
+				},
+				{
+					"key": "min",
+					"type": "string",
+					"default": "'Min'",
+					"doc": "Placeholder of a number filter's lower bound."
+				},
+				{
+					"key": "max",
+					"type": "string",
+					"default": "'Max'",
+					"doc": "Placeholder of a number filter's upper bound."
+				},
+				{
+					"key": "minimum",
+					"type": "(header: string) => string",
+					"default": "(header) => `${header} minimum`",
+					"doc": "Accessible name of a number filter's lower bound."
+				},
+				{
+					"key": "maximum",
+					"type": "(header: string) => string",
+					"default": "(header) => `${header} maximum`",
+					"doc": "Accessible name of a number filter's upper bound."
+				},
+				{
+					"key": "columnMenu",
+					"type": "(header: string) => string",
+					"default": "(header) => `${header} column menu`",
+					"doc": "Accessible name of a column's menu button."
+				},
+				{
+					"key": "filterAndSort",
+					"type": "string",
+					"default": "'Filter and sort'",
+					"doc": "Tooltip of a column's menu button."
+				},
+				{
+					"key": "resizeColumn",
+					"type": "(header: string) => string",
+					"default": "(header) => `Resize ${header} column`",
+					"doc": "Accessible name of a column's resize handle."
+				},
+				{
+					"key": "values",
+					"type": "(header: string) => string",
+					"default": "(header) => `${header} values`",
+					"doc": "Accessible name of a column's list of filter values."
+				},
+				{
+					"key": "sort",
+					"type": "string",
+					"default": "'Sort'",
+					"doc": "Heading of the sort group of the column menu."
+				},
+				{
+					"key": "sortAscending",
+					"type": "string",
+					"default": "'Sort ascending'",
+					"doc": "Column menu: sort ascending."
+				},
+				{
+					"key": "sortDescending",
+					"type": "string",
+					"default": "'Sort descending'",
+					"doc": "Column menu: sort descending."
+				},
+				{
+					"key": "clearSort",
+					"type": "string",
+					"default": "'Clear sort'",
+					"doc": "Column menu: remove the sort."
+				},
+				{
+					"key": "filter",
+					"type": "string",
+					"default": "'Filter'",
+					"doc": "Heading of the filter group of the column menu."
+				},
+				{
+					"key": "clearColumnFilter",
+					"type": "string",
+					"default": "'Clear filter'",
+					"doc": "Column menu: remove this column's filter."
+				},
+				{
+					"key": "clear",
+					"type": "string",
+					"default": "'Clear'",
+					"doc": "Value filter popover: remove the filter."
+				},
+				{
+					"key": "hideColumn",
+					"type": "string",
+					"default": "'Hide column'",
+					"doc": "Column menu: hide the column."
+				},
+				{
+					"key": "editHint",
+					"type": "string",
+					"default": "\"Editable cells: press Right Arrow to move into a row's cells, then Enter or F2 to edit.\"",
+					"doc": "Keyboard help of a table with editable cells."
+				},
+				{
+					"key": "editing",
+					"type": "(header: string) => string",
+					"default": "(header) => `Editing ${header}. Enter saves, Escape cancels, Tab moves to the next editable cell.`",
+					"doc": "Announcement when a cell enters edit mode."
+				},
+				{
+					"key": "updated",
+					"type": "(header: string) => string",
+					"default": "(header) => `${header} updated`",
+					"doc": "Announcement after an edit was saved."
+				},
+				{
+					"key": "editCancelled",
+					"type": "string",
+					"default": "'Edit cancelled'",
+					"doc": "Announcement after an edit was cancelled."
+				},
+				{
+					"key": "moved",
+					"type": "(what: string, target: string) => string",
+					"default": "(what, target) => `Moved ${what} into ${target}`",
+					"doc": "Announcement after rows were dropped on a row; `target` is that row's first cell."
+				},
+				{
+					"key": "cut",
+					"type": "(what: string) => string",
+					"default": "(what) => `${what} cut. Move to a target and press Control V to move it there.`",
+					"doc": "Announcement after rows were cut (Ctrl+X)."
+				},
+				{
+					"key": "cannotMove",
+					"type": "(what: string) => string",
+					"default": "(what) => `Cannot move ${what} here`",
+					"doc": "Announcement when a paste was refused."
+				},
+				{
+					"key": "cutCancelled",
+					"type": "string",
+					"default": "'Cut cancelled'",
+					"doc": "Announcement after Escape cleared the cut rows."
+				},
+				{
+					"key": "moveCancelled",
+					"type": "string",
+					"default": "'Move cancelled'",
+					"doc": "Announcement after a pointer drag was cancelled."
+				}
+			]
+		},
 		"source": "src/lib/components/DataTable.svelte"
 	},
 	{
@@ -13676,11 +14547,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Project plan'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the task grid."
+				"doc": "Accessible name of the task grid. Wins over `labels.plan`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<GanttChartLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "onchange",
@@ -13702,6 +14581,120 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "GanttChartLabels",
+			"component": "GanttChart",
+			"keys": [
+				{
+					"key": "plan",
+					"type": "string",
+					"default": "'Project plan'",
+					"doc": "Accessible name of the chart's table (when `label` is not given)."
+				},
+				{
+					"key": "zoom",
+					"type": "string",
+					"default": "'Zoom'",
+					"doc": "Accessible name of the zoom switcher."
+				},
+				{
+					"key": "zoomDay",
+					"type": "string",
+					"default": "'Day'",
+					"doc": "Zoom option: one column per day."
+				},
+				{
+					"key": "zoomWeek",
+					"type": "string",
+					"default": "'Week'",
+					"doc": "Zoom option: one column per week."
+				},
+				{
+					"key": "zoomMonth",
+					"type": "string",
+					"default": "'Month'",
+					"doc": "Zoom option: one column per month."
+				},
+				{
+					"key": "zoomQuarter",
+					"type": "string",
+					"default": "'Quarter'",
+					"doc": "Zoom option: one column per quarter."
+				},
+				{
+					"key": "today",
+					"type": "string",
+					"default": "'Today'",
+					"doc": "Button that scrolls to today."
+				},
+				{
+					"key": "resizeTable",
+					"type": "string",
+					"default": "'Resize task table'",
+					"doc": "Accessible name of the divider between the table and the chart."
+				},
+				{
+					"key": "task",
+					"type": "string",
+					"default": "'Task'",
+					"doc": "Column header: the task's name (unless the column sets its own `label`)."
+				},
+				{
+					"key": "start",
+					"type": "string",
+					"default": "'Start'",
+					"doc": "Column header: the first day."
+				},
+				{
+					"key": "end",
+					"type": "string",
+					"default": "'End'",
+					"doc": "Column header: the last day."
+				},
+				{
+					"key": "duration",
+					"type": "string",
+					"default": "'Duration'",
+					"doc": "Column header: the length in days."
+				},
+				{
+					"key": "progress",
+					"type": "string",
+					"default": "'Progress'",
+					"doc": "Column header: the completion."
+				},
+				{
+					"key": "dependsOn",
+					"type": "string",
+					"default": "'Depends on'",
+					"doc": "Column header: the tasks this one depends on."
+				},
+				{
+					"key": "collapse",
+					"type": "(name: string) => string",
+					"default": "(name) => `Collapse ${name}`",
+					"doc": "Accessible name of a summary row's fold button when it is open."
+				},
+				{
+					"key": "expand",
+					"type": "(name: string) => string",
+					"default": "(name) => `Expand ${name}`",
+					"doc": "Accessible name of a summary row's fold button when it is folded."
+				},
+				{
+					"key": "milestoneOn",
+					"type": "(name: string, date: string) => string",
+					"default": "GANTT_DEFAULTS.milestone",
+					"doc": "Announcement after a milestone changed; `date` is `YYYY-MM-DD`."
+				},
+				{
+					"key": "taskSummary",
+					"type": "(name: string, start: string, end: string, days: number, progress: number) => string",
+					"default": "GANTT_DEFAULTS.task",
+					"doc": "Announcement after a task changed; the dates are `YYYY-MM-DD`, `days` is its length."
+				}
+			]
+		},
 		"source": "src/lib/components/GanttChart.svelte"
 	},
 	{
@@ -13832,21 +14825,19 @@
 				"name": "beforeLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Before'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Name of the before side. Wins over `labels.before`."
 			},
 			{
 				"name": "afterLabel",
 				"type": "string",
 				"required": false,
-				"default": "'After'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": ""
+				"doc": "Name of the after side. Wins over `labels.after`."
 			},
 			{
 				"name": "position",
@@ -13922,11 +14913,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Comparison'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Name of the divider slider."
+				"doc": "Name of the divider slider. Wins over `labels.comparison`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ImageCompareLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "class",
@@ -13939,6 +14938,54 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "ImageCompareLabels",
+			"component": "ImageCompare",
+			"keys": [
+				{
+					"key": "before",
+					"type": "string",
+					"default": "'Before'",
+					"doc": "Name of the before side: image alt text, corner chip and mode button. The `beforeLabel` prop wins for the image and chip."
+				},
+				{
+					"key": "after",
+					"type": "string",
+					"default": "'After'",
+					"doc": "Name of the after side."
+				},
+				{
+					"key": "comparison",
+					"type": "string",
+					"default": "'Comparison'",
+					"doc": "Accessible name of the divider slider."
+				},
+				{
+					"key": "comparisonMode",
+					"type": "string",
+					"default": "'Comparison mode'",
+					"doc": "Accessible name of the mode switcher."
+				},
+				{
+					"key": "split",
+					"type": "string",
+					"default": "'Split'",
+					"doc": "Mode button: the divider view."
+				},
+				{
+					"key": "sideBySide",
+					"type": "string",
+					"default": "'Side by side'",
+					"doc": "Mode button: both sides next to each other."
+				},
+				{
+					"key": "position",
+					"type": "(beforePercent: number, afterPercent: number, beforeLabel: string, afterLabel: string) => string",
+					"default": "(b, a, bl, al) => `${b}% ${bl}, ${a}% ${al}`",
+					"doc": "Value text of the divider: how much of each side shows, in percent."
+				}
+			]
+		},
 		"source": "src/lib/components/ImageCompare.svelte"
 	},
 	{
@@ -13972,7 +15019,6 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Crop area'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -13992,7 +15038,6 @@
 				"name": "aspects",
 				"type": "AspectPreset[]",
 				"required": false,
-				"default": "DEFAULT_ASPECTS",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
@@ -14066,6 +15111,15 @@
 				"doc": "Called with the cropped canvas and Blob when the Crop button is pressed or `crop()` is called."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<ImageCropperLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -14076,6 +15130,72 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "ImageCropperLabels",
+			"component": "ImageCropper",
+			"keys": [
+				{
+					"key": "cropArea",
+					"type": "string",
+					"default": "'Crop area'",
+					"doc": "Accessible name of the crop box."
+				},
+				{
+					"key": "cropBox",
+					"type": "string",
+					"default": "'crop box'",
+					"doc": "Role description of the crop box."
+				},
+				{
+					"key": "hint",
+					"type": "string",
+					"default": "'Arrow keys move the crop box. Shift and an arrow key resize it. Plus and minus grow and shrink it.'",
+					"doc": "Keyboard help, read with the crop box."
+				},
+				{
+					"key": "aspectRatio",
+					"type": "string",
+					"default": "'Aspect ratio'",
+					"doc": "Accessible name of the aspect-ratio switcher."
+				},
+				{
+					"key": "free",
+					"type": "string",
+					"default": "'Free'",
+					"doc": "The unconstrained preset of the default aspect ratios (only when `aspects` is not given)."
+				},
+				{
+					"key": "reset",
+					"type": "string",
+					"default": "'Reset'",
+					"doc": "Button that restores the initial crop box."
+				},
+				{
+					"key": "crop",
+					"type": "string",
+					"default": "'Crop'",
+					"doc": "Button that crops."
+				},
+				{
+					"key": "loadFailed",
+					"type": "string",
+					"default": "'The image could not be loaded.'",
+					"doc": "Shown when the image fails to load."
+				},
+				{
+					"key": "blocked",
+					"type": "string",
+					"default": "'This image cannot be cropped here: the browser blocks reading its pixels.'",
+					"doc": "Shown when the browser blocks reading the pixels (a cross-origin image without CORS)."
+				},
+				{
+					"key": "size",
+					"type": "(width: number, height: number, x: number, y: number) => string",
+					"default": "(w, h, x, y) => `${w} by ${h} pixels, from ${x}, ${y}`",
+					"doc": "Screen-reader text after a keyboard move or resize: the size and the position of the crop box in pixels."
+				}
+			]
+		},
 		"source": "src/lib/components/ImageCropper.svelte"
 	},
 	{
@@ -14504,11 +15624,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Board'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "The board's accessible name."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<KanbanBoardLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "class",
@@ -14521,6 +15649,77 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "KanbanBoardLabels",
+			"component": "KanbanBoard",
+			"keys": [
+				{
+					"key": "board",
+					"type": "string",
+					"default": "'Board'",
+					"doc": "Accessible name of the board (when `label` is not given)."
+				},
+				{
+					"key": "hint",
+					"type": "string",
+					"default": "'Control X cuts a card, Control V pastes it before the focused card. Alt with the arrow keys moves it.'",
+					"doc": "Keyboard help, read with every card."
+				},
+				{
+					"key": "collapse",
+					"type": "(title: string) => string",
+					"default": "(title) => `Collapse ${title}`",
+					"doc": "Accessible name of a column's fold button when the column is open."
+				},
+				{
+					"key": "expand",
+					"type": "(title: string) => string",
+					"default": "(title) => `Expand ${title}`",
+					"doc": "Accessible name of a column's fold button when the column is folded."
+				},
+				{
+					"key": "count",
+					"type": "(n: number, limit?: number) => string",
+					"default": "(n, limit) => `${n} ${n === 1 ? 'card' : 'cards'}${limit != null ? `",
+					"doc": "Screen-reader text of a column's card count, with its limit (work in progress) when it has one."
+				},
+				{
+					"key": "noCards",
+					"type": "string",
+					"doc": "Text of an empty column."
+				},
+				{
+					"key": "moved",
+					"type": "(name: string, column: string, position: number, total: number) => string",
+					"doc": "Announcement after a card moved; position and total are 1-based."
+				},
+				{
+					"key": "cannotMove",
+					"type": "(name: string, column: string, limit?: number) => string",
+					"doc": "Announcement when a move is refused; `limit` is set when the column is at its limit."
+				},
+				{
+					"key": "cut",
+					"type": "(name: string) => string",
+					"doc": "Announcement after a card was cut (Ctrl+X)."
+				},
+				{
+					"key": "stays",
+					"type": "(name: string) => string",
+					"doc": "Announcement after a paste that changed nothing."
+				},
+				{
+					"key": "cutCancelled",
+					"type": "string",
+					"doc": "Announcement after Escape cleared the cut card."
+				},
+				{
+					"key": "moveCancelled",
+					"type": "string",
+					"doc": "Announcement after a pointer drag was cancelled."
+				}
+			]
+		},
 		"source": "src/lib/components/KanbanBoard.svelte"
 	},
 	{
@@ -14788,6 +15987,15 @@
 				"doc": "`anonymous` or `use-credentials`, for media (or caption files) on another origin."
 			},
 			{
+				"name": "labels",
+				"type": "Partial<MediaPlayerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -14797,6 +16005,90 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "MediaPlayerLabels",
+			"component": "MediaPlayer",
+			"keys": [
+				{
+					"key": "controls",
+					"type": "string",
+					"default": "'Media controls'",
+					"doc": "Accessible name of the control bar."
+				},
+				{
+					"key": "play",
+					"type": "string",
+					"default": "'Play'",
+					"doc": "Play button."
+				},
+				{
+					"key": "pause",
+					"type": "string",
+					"default": "'Pause'",
+					"doc": "Pause button."
+				},
+				{
+					"key": "seek",
+					"type": "string",
+					"default": "'Seek'",
+					"doc": "Accessible name of the seek slider."
+				},
+				{
+					"key": "position",
+					"type": "(current: string, duration: string) => string",
+					"default": "(current, duration) => `${current} of ${duration}`",
+					"doc": "Value text of the seek slider: the elapsed and the total time, already formatted."
+				},
+				{
+					"key": "mute",
+					"type": "string",
+					"default": "'Mute'",
+					"doc": "Mute button."
+				},
+				{
+					"key": "unmute",
+					"type": "string",
+					"default": "'Unmute'",
+					"doc": "Unmute button."
+				},
+				{
+					"key": "volume",
+					"type": "string",
+					"default": "'Volume'",
+					"doc": "Accessible name of the volume slider."
+				},
+				{
+					"key": "captions",
+					"type": "string",
+					"default": "'Captions'",
+					"doc": "Accessible name of the captions button and menu."
+				},
+				{
+					"key": "captionsOff",
+					"type": "string",
+					"default": "'Captions off'",
+					"doc": "The captions menu entry that switches them off."
+				},
+				{
+					"key": "fullscreen",
+					"type": "string",
+					"default": "'Fullscreen'",
+					"doc": "Fullscreen button."
+				},
+				{
+					"key": "exitFullscreen",
+					"type": "string",
+					"default": "'Exit fullscreen'",
+					"doc": "Button that leaves fullscreen."
+				},
+				{
+					"key": "failed",
+					"type": "string",
+					"default": "'This media could not be played.'",
+					"doc": "Shown when the media cannot be played."
+				}
+			]
+		},
 		"source": "src/lib/components/MediaPlayer.svelte"
 	},
 	{
@@ -15013,11 +16305,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Items'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "The list's accessible name."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ReorderListLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "class",
@@ -15030,6 +16330,36 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "ReorderListLabels",
+			"component": "ReorderList",
+			"keys": [
+				{
+					"key": "items",
+					"type": "string",
+					"default": "'Items'",
+					"doc": "Accessible name of the list (when `label` is not given)."
+				},
+				{
+					"key": "moveUp",
+					"type": "(name: string) => string",
+					"default": "(name) => `Move ${name} up`",
+					"doc": "Accessible name of a row's \"move up\" button."
+				},
+				{
+					"key": "moveDown",
+					"type": "(name: string) => string",
+					"default": "(name) => `Move ${name} down`",
+					"doc": "Accessible name of a row's \"move down\" button."
+				},
+				{
+					"key": "moved",
+					"type": "(name: string, position: number, total: number) => string",
+					"default": "(name, position, total) => `${name}, moved to position ${position} of ${total}`",
+					"doc": "Screen-reader announcement after a row moved; positions are 1-based."
+				}
+			]
+		},
 		"source": "src/lib/components/ReorderList.svelte"
 	},
 	{
@@ -15319,8 +16649,35 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "A precomputed diff (from a server or your own algorithm). When set, `old` and `new` are ignored."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TextDiffLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "TextDiffLabels",
+			"component": "TextDiff",
+			"keys": [
+				{
+					"key": "inserted",
+					"type": "string",
+					"default": "'inserted:'",
+					"doc": "Screen-reader text read before inserted text (the colour and underline are visual only)."
+				},
+				{
+					"key": "deleted",
+					"type": "string",
+					"default": "'deleted:'",
+					"doc": "Screen-reader text read before deleted text."
+				}
+			]
+		},
 		"source": "src/lib/components/TextDiff.svelte"
 	},
 	{
@@ -15357,8 +16714,29 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Width of the time column: a CSS length (`'8rem'`), a number of px, or `'auto'` to size it to the widest timestamp (shared by every row, capped at half the width) so long timestamps never wrap. Default `96px`; the `--tr-timeline-time-width` CSS variable sets the default for a whole app. The connector line follows the column."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<TimelineLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "TimelineLabels",
+			"component": "Timeline",
+			"keys": [
+				{
+					"key": "timeline",
+					"type": "string",
+					"default": "'Timeline'",
+					"doc": "Accessible name of the timeline list."
+				}
+			]
+		},
 		"source": "src/lib/components/Timeline.svelte"
 	},
 	{

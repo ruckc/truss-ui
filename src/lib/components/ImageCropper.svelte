@@ -14,10 +14,45 @@
 		/** Width over height; leave out for a free-form box. */
 		value?: number;
 	}
-	export const DEFAULT_ASPECTS: AspectPreset[] = [{ label: 'Free' }, { label: '1:1', value: 1 }, { label: '4:3', value: 4 / 3 }, { label: '16:9', value: 16 / 9 }];
+	export type ImageCropperLabels = {
+		/** Accessible name of the crop box. */
+		cropArea: string;
+		/** Role description of the crop box. */
+		cropBox: string;
+		/** Keyboard help, read with the crop box. */
+		hint: string;
+		/** Accessible name of the aspect-ratio switcher. */
+		aspectRatio: string;
+		/** The unconstrained preset of the default aspect ratios (only when `aspects` is not given). */
+		free: string;
+		/** Button that restores the initial crop box. */
+		reset: string;
+		/** Button that crops. */
+		crop: string;
+		/** Shown when the image fails to load. */
+		loadFailed: string;
+		/** Shown when the browser blocks reading the pixels (a cross-origin image without CORS). */
+		blocked: string;
+		/** Screen-reader text after a keyboard move or resize: the size and the position of the crop box in pixels. */
+		size: (width: number, height: number, x: number, y: number) => string;
+	};
+	const DEFAULTS: ImageCropperLabels = {
+		cropArea: 'Crop area',
+		cropBox: 'crop box',
+		hint: 'Arrow keys move the crop box. Shift and an arrow key resize it. Plus and minus grow and shrink it.',
+		aspectRatio: 'Aspect ratio',
+		free: 'Free',
+		reset: 'Reset',
+		crop: 'Crop',
+		loadFailed: 'The image could not be loaded.',
+		blocked: 'This image cannot be cropped here: the browser blocks reading its pixels.',
+		size: (w, h, x, y) => `${w} by ${h} pixels, from ${x}, ${y}`
+	};
+	export const DEFAULT_ASPECTS: AspectPreset[] = [{ label: DEFAULTS.free }, { label: '1:1', value: 1 }, { label: '4:3', value: 4 / 3 }, { label: '16:9', value: 16 / 9 }];
 </script>
 
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import { untrack } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -37,9 +72,9 @@
 	let {
 		src,
 		alt = '',
-		label = 'Crop area',
+		label,
 		aspect = $bindable(undefined),
-		aspects = DEFAULT_ASPECTS,
+		aspects,
 		value = $bindable(undefined),
 		minSize = 16,
 		type = 'image/png',
@@ -47,6 +82,7 @@
 		crossorigin,
 		actions = true,
 		oncrop,
+		labels,
 		class: klass = '',
 		...rest
 	}: {
@@ -74,9 +110,13 @@
 		actions?: boolean;
 		/** Called with the cropped canvas and Blob when the Crop button is pressed or `crop()` is called. */
 		oncrop?: (result: CropResult) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ImageCropperLabels>;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
+	const L = useLabels('ImageCropper', DEFAULTS, () => labels);
+	const presets = $derived(aspects ?? DEFAULT_ASPECTS.map((a) => (a.label === DEFAULTS.free ? { ...a, label: L.free } : a)));
 	const uid = $props.id();
 	let img = $state<HTMLImageElement>();
 	let stage = $state<HTMLElement>();
@@ -87,7 +127,7 @@
 
 	const ready = $derived(!!natural && !!value);
 	const pct = (n: number, of: number) => `${(n / of) * 100}%`;
-	const selected = $derived(aspects.find((a) => a.value === aspect)?.label ?? '');
+	const selected = $derived(presets.find((a) => a.value === aspect)?.label ?? '');
 	const handles: CropHandle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 
 	function loaded() {
@@ -122,7 +162,7 @@
 	});
 
 	function setAspect(label: string) {
-		aspect = aspects.find((a) => a.label === label)?.value;
+		aspect = presets.find((a) => a.label === label)?.value;
 	}
 
 	const scale = () => natural!.w / stage!.getBoundingClientRect().width;
@@ -151,7 +191,7 @@
 		else return;
 		e.preventDefault();
 		const r = cropPixels(value!, w, h);
-		note = `${r.width} by ${r.height} pixels, from ${r.x}, ${r.y}`;
+		note = L.size(r.width, r.height, r.x, r.y);
 	}
 
 	/** Cut the box out of the picture: draws it on a canvas, encodes a Blob, calls `oncrop` and returns the result. Rejects when the browser blocks reading the pixels (a cross-origin image without CORS). */
@@ -175,20 +215,20 @@
 	}
 	async function press() {
 		problem = '';
-		try { await crop(); } catch { problem = 'This image cannot be cropped here: the browser blocks reading its pixels.'; }
+		try { await crop(); } catch { problem = L.blocked; }
 	}
 </script>
 
 <div class="cr {klass}" {...rest}>
-	{#if aspects.length}
-		<div class="bar"><SegmentedControl size="sm" label="Aspect ratio" options={aspects.map((a) => ({ value: a.label }))} bind:value={() => selected, setAspect} /></div>
+	{#if presets.length}
+		<div class="bar"><SegmentedControl size="sm" label={L.aspectRatio} options={presets.map((a) => ({ value: a.label }))} bind:value={() => selected, setAspect} /></div>
 	{/if}
 	<div class="stage" bind:this={stage} data-ready={ready}>
 		<img bind:this={img} {src} {alt} {crossorigin} draggable="false" onload={loaded} onerror={() => (failed = true)} />
 		{#if natural && value}
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
 			<div
-				class="box" role="group" tabindex="0" aria-label={label} aria-roledescription="crop box" aria-describedby="{uid}-hint"
+				class="box" role="group" tabindex="0" aria-label={label ?? L.cropArea} aria-roledescription={L.cropBox} aria-describedby="{uid}-hint"
 			 {@attach cssvars(() => ({ 'left': pct(value!.x, natural!.w) }))} {@attach cssvars(() => ({ 'top': pct(value!.y, natural!.h) }))} {@attach cssvars(() => ({ 'width': pct(value!.width, natural!.w) }))} {@attach cssvars(() => ({ 'height': pct(value!.height, natural!.h) }))}
 				onpointerdown={down} onkeydown={key}
 			>
@@ -196,14 +236,14 @@
 			</div>
 		{/if}
 	</div>
-	<p id="{uid}-hint" class="tr-visually-hidden">Arrow keys move the crop box. Shift and an arrow key resize it. Plus and minus grow and shrink it.</p>
+	<p id="{uid}-hint" class="tr-visually-hidden">{L.hint}</p>
 	<span class="tr-visually-hidden" role="status">{note}</span>
-	{#if failed}<p class="err" role="alert">The image could not be loaded.</p>{/if}
+	{#if failed}<p class="err" role="alert">{L.loadFailed}</p>{/if}
 	{#if problem}<p class="err" role="alert">{problem}</p>{/if}
 	{#if actions}
 		<div class="act">
-			<Button variant="outlined" size="sm" disabled={!ready} onclick={reset}>Reset</Button>
-			<Button size="sm" icon="crop" disabled={!ready} onclick={press}>Crop</Button>
+			<Button variant="outlined" size="sm" disabled={!ready} onclick={reset}>{L.reset}</Button>
+			<Button size="sm" icon="crop" disabled={!ready} onclick={press}>{L.crop}</Button>
 		</div>
 	{/if}
 </div>

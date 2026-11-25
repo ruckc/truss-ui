@@ -9,8 +9,8 @@
 	 * apply: the harness writes committed values back into its rows (the table never does).
 	 */
 	let {
-		count = 200, host = 'flex', fill = 'height', virtual = true, pagination = false, tree = false, selectable = false, custom = false, apply = true, hostH = 300
-	}: { count?: number; host?: 'flex' | 'grid' | 'fixed'; fill?: 'height' | 'max' | 'none'; virtual?: boolean; pagination?: boolean; tree?: boolean; selectable?: boolean; custom?: boolean; apply?: boolean; hostH?: number } = $props();
+		count = 200, host = 'flex', fill = 'height', virtual = true, pagination = false, tree = false, selectable = false, custom = false, apply = true, hostH = 300, labels = undefined
+	}: { labels?: any; count?: number; host?: 'flex' | 'grid' | 'fixed'; fill?: 'height' | 'max' | 'none'; virtual?: boolean; pagination?: boolean; tree?: boolean; selectable?: boolean; custom?: boolean; apply?: boolean; hostH?: number } = $props();
 
 	const make = (i: number): Row => ({ id: i + 1, name: `row-${i + 1}`, qty: i === 2 ? null : i + 1, status: ['open', 'done'][i % 2], note: `n${i + 1}`, locked: i === 1 });
 	// svelte-ignore state_referenced_locally
@@ -46,7 +46,7 @@
 	<div hidden={host === 'fixed'}><button type="button" data-testid="before">before</button> <span data-testid="rowjson">{rows.slice(0, 4).map((r) => `${r.name}|${r.qty ?? "-"}|${r.status}`).join(" ")}</span></div>
 	<DataTable
 		caption="Edit table" {columns} rows={rows} rowKey={(r) => String(r.id)} getChildren={tree ? (r) => r.kids : undefined}
-		{virtual} {pagination} {selectable} bind:selected locale="en-US" onactivate={(r) => act(r.id)} oncommit={commit}
+		{virtual} {pagination} {selectable} bind:selected locale="en-US" onactivate={(r) => act(r.id)} oncommit={commit} {labels}
 		height={fill === 'height' ? 'fill' : 'auto'} maxHeight={fill === 'max' ? '100%' : '320px'} editCell={custom ? editor : undefined}
 	/>
 </div>

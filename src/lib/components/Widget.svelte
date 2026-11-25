@@ -1,3 +1,67 @@
+<script module lang="ts">
+	export type WidgetLabels = {
+		/** Header button that moves the widget up (edit mode). */
+		moveUp: string;
+		/** Header button that moves the widget down (edit mode). */
+		moveDown: string;
+		/** Accessible name of the overflow menu shown when the widget is narrow. */
+		actions: string;
+		/** Help button, and its menu entry. */
+		help: string;
+		/** Accessible name of the help popover; `title` is the widget's title. */
+		helpOf: (title: string) => string;
+		/** Settings button, and its menu entry. */
+		settings: string;
+		/** Name of the settings popover and drawer. */
+		settingsOf: (title: string) => string;
+		/** Button that makes the widget fill the screen. */
+		fullscreen: string;
+		/** Button that leaves fullscreen. */
+		exitFullscreen: string;
+		/** Button that unfolds a collapsed widget. */
+		expand: string;
+		/** Button that folds the widget to its header. */
+		collapse: string;
+		/** Button that removes the widget (edit mode). */
+		remove: string;
+		/** Title of the remove confirmation. */
+		removeTitle: string;
+		/** Text of the remove confirmation when `confirmRemove` is not a string. */
+		removeConfirm: (title: string) => string;
+		/** Cancel button of the remove confirmation. */
+		cancel: string;
+		/** Screen-reader name of the loading spinner. */
+		loading: (title: string) => string;
+		/** Error text when `error` is `true`. */
+		error: string;
+		/** Retry button next to the error. */
+		retry: string;
+		/** Title of the empty state. */
+		empty: string;
+	};
+	const DEFAULTS: WidgetLabels = {
+		moveUp: 'Move up',
+		moveDown: 'Move down',
+		actions: 'Widget actions',
+		help: 'Help',
+		helpOf: (title) => `Help: ${title}`,
+		settings: 'Settings',
+		settingsOf: (title) => `Settings: ${title}`,
+		fullscreen: 'Fullscreen',
+		exitFullscreen: 'Exit fullscreen',
+		expand: 'Expand',
+		collapse: 'Collapse',
+		remove: 'Remove',
+		removeTitle: 'Remove widget',
+		removeConfirm: (title) => `Remove ${title} from the dashboard?`,
+		cancel: 'Cancel',
+		loading: (title) => `Loading ${title}`,
+		error: 'Something went wrong.',
+		retry: 'Retry',
+		empty: 'Nothing to show'
+	};
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Alert from './Alert.svelte';
@@ -10,6 +74,7 @@
 	import Spinner from './Spinner.svelte';
 	import type { WidgetAction } from '../dashboard';
 	import type { IconSource, MenuEntry } from '../types.js';
+	import { useLabels } from '../labels.js';
 
 	/**
 	 * A dashboard panel: a labelled region with a header (drag handle in edit mode, optional icon, title, subtitle and actions) and a body
@@ -45,6 +110,7 @@
 		empty = false,
 		compactBelow = 260,
 		level = 3,
+		labels,
 		children
 	}: {
 		title: string;
@@ -93,9 +159,12 @@
 		compactBelow?: number;
 		/** Heading level of the title. */
 		level?: 2 | 3 | 4 | 5 | 6;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<WidgetLabels>;
 		children?: Snippet;
 	} = $props();
 
+	const L = useLabels('Widget', DEFAULTS, () => labels);
 	const uid = $props.id();
 	let root: HTMLElement;
 	let head = $state<HTMLElement>();
@@ -104,7 +173,7 @@
 	let settingsOpen = $state(false);
 	let removeOpen = $state(false);
 	/** Return focus to a header action (the overflow menu button when the actions are collapsed into it). */
-	const refocus = (label: string) => (head?.querySelector<HTMLElement>(`[aria-label="${label}"], [aria-label="Widget actions"]`))?.focus();
+	const refocus = (label: string) => (head?.querySelector<HTMLElement>(`[aria-label="${label}"], [aria-label="${L.actions}"]`))?.focus();
 
 	$effect(() => {
 		const el = root;
@@ -131,15 +200,15 @@
 	/** Every action as an overflow menu entry. */
 	const entries = $derived<MenuEntry[]>([
 		...actions.map((a) => ({ label: a.label, icon: a.icon, disabled: a.disabled, onselect: a.onselect })),
-		...(help ? [{ label: 'Help', icon: 'help', onselect: toggleHelp }] : []),
-		...(hasSettings ? [{ label: 'Settings', icon: 'cog', onselect: openSettings }] : []),
-		...(expandable ? [{ label: fullscreen ? 'Exit fullscreen' : 'Fullscreen', icon: fullscreen ? 'minimize' : 'expand', onselect: () => (fullscreen = !fullscreen) }] : []),
-		...(collapsible && !fullscreen ? [{ label: collapsed ? 'Expand' : 'Collapse', icon: collapsed ? 'chevron-down' : 'chevron-up', onselect: () => (collapsed = !collapsed) }] : []),
-		...(editing && removable ? [{ label: 'Remove', icon: 'trash', danger: true, onselect: askRemove }] : [])
+		...(help ? [{ label: L.help, icon: 'help', onselect: toggleHelp }] : []),
+		...(hasSettings ? [{ label: L.settings, icon: 'cog', onselect: openSettings }] : []),
+		...(expandable ? [{ label: fullscreen ? L.exitFullscreen : L.fullscreen, icon: fullscreen ? 'minimize' : 'expand', onselect: () => (fullscreen = !fullscreen) }] : []),
+		...(collapsible && !fullscreen ? [{ label: collapsed ? L.expand : L.collapse, icon: collapsed ? 'chevron-down' : 'chevron-up', onselect: () => (collapsed = !collapsed) }] : []),
+		...(editing && removable ? [{ label: L.remove, icon: 'trash', danger: true, onselect: askRemove }] : [])
 	]);
 
-	const errorText = $derived(typeof error === 'string' ? error : 'Something went wrong.');
-	const removeText = $derived(typeof confirmRemove === 'string' ? confirmRemove : `Remove ${title} from the dashboard?`);
+	const errorText = $derived(typeof error === 'string' ? error : L.error);
+	const removeText = $derived(typeof confirmRemove === 'string' ? confirmRemove : L.removeConfirm(title));
 
 	function key(e: KeyboardEvent) {
 		if (e.key === 'Escape' && fullscreen && !e.defaultPrevented) {
@@ -166,10 +235,10 @@
 		</div>
 		<div class="acts">
 			{#if extra}{@render extra()}{/if}
-			{#if editing && onmoveup}<Button variant="minimal" intent="neutral" size="sm" icon="arrow-up" disabled={first} aria-label="Move up" onclick={onmoveup} />{/if}
-			{#if editing && onmovedown}<Button variant="minimal" intent="neutral" size="sm" icon="arrow-down" disabled={last} aria-label="Move down" onclick={onmovedown} />{/if}
+			{#if editing && onmoveup}<Button variant="minimal" intent="neutral" size="sm" icon="arrow-up" disabled={first} aria-label={L.moveUp} onclick={onmoveup} />{/if}
+			{#if editing && onmovedown}<Button variant="minimal" intent="neutral" size="sm" icon="arrow-down" disabled={last} aria-label={L.moveDown} onclick={onmovedown} />{/if}
 			{#if narrow}
-				{#if entries.length}<MenuButton label="Widget actions" icon="more" iconOnly variant="minimal" size="sm" align="end" items={entries} />{/if}
+				{#if entries.length}<MenuButton label={L.actions} icon="more" iconOnly variant="minimal" size="sm" align="end" items={entries} />{/if}
 			{:else}
 				{#each actions as a (a.id)}
 					{#if a.icon}
@@ -178,25 +247,25 @@
 						<Button variant="minimal" intent="neutral" size="sm" disabled={a.disabled} onclick={a.onselect}>{a.label}</Button>
 					{/if}
 				{/each}
-				{#if help}<Button variant="minimal" intent="neutral" size="sm" icon="help" aria-label="Help" aria-haspopup="dialog" aria-expanded={helpOpen} onclick={toggleHelp} />{/if}
-				{#if hasSettings}<Button variant="minimal" intent="neutral" size="sm" icon="cog" aria-label="Settings" aria-haspopup={onsettings ? undefined : 'dialog'} aria-expanded={onsettings ? undefined : settingsOpen} onclick={openSettings} />{/if}
-				{#if expandable}<Button variant="minimal" intent="neutral" size="sm" icon={fullscreen ? 'minimize' : 'expand'} aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} onclick={() => (fullscreen = !fullscreen)} />{/if}
-				{#if collapsible && !fullscreen}<Button variant="minimal" intent="neutral" size="sm" icon={collapsed ? 'chevron-down' : 'chevron-up'} aria-label={collapsed ? 'Expand' : 'Collapse'} aria-expanded={!collapsed} aria-controls="{uid}-b" onclick={() => (collapsed = !collapsed)} />{/if}
-				{#if editing && removable}<Button variant="minimal" intent="danger" size="sm" icon="trash" aria-label="Remove" onclick={askRemove} />{/if}
+				{#if help}<Button variant="minimal" intent="neutral" size="sm" icon="help" aria-label={L.help} aria-haspopup="dialog" aria-expanded={helpOpen} onclick={toggleHelp} />{/if}
+				{#if hasSettings}<Button variant="minimal" intent="neutral" size="sm" icon="cog" aria-label={L.settings} aria-haspopup={onsettings ? undefined : 'dialog'} aria-expanded={onsettings ? undefined : settingsOpen} onclick={openSettings} />{/if}
+				{#if expandable}<Button variant="minimal" intent="neutral" size="sm" icon={fullscreen ? 'minimize' : 'expand'} aria-label={fullscreen ? L.exitFullscreen : L.fullscreen} onclick={() => (fullscreen = !fullscreen)} />{/if}
+				{#if collapsible && !fullscreen}<Button variant="minimal" intent="neutral" size="sm" icon={collapsed ? 'chevron-down' : 'chevron-up'} aria-label={collapsed ? L.expand : L.collapse} aria-expanded={!collapsed} aria-controls="{uid}-b" onclick={() => (collapsed = !collapsed)} />{/if}
+				{#if editing && removable}<Button variant="minimal" intent="danger" size="sm" icon="trash" aria-label={L.remove} onclick={askRemove} />{/if}
 			{/if}
 		</div>
 	</header>
 	<div class="body" id="{uid}-b" hidden={!open} aria-busy={loading || undefined}>
 		{#if loading}
-			<div class="state" role="status"><Spinner size={28} label="Loading {title}" /></div>
+			<div class="state" role="status"><Spinner size={28} label={L.loading(title)} /></div>
 		{:else if error}
 			<div class="state" role="alert">
 				<span class="err"><Icon name="error" size={20} /></span>
 				<span>{errorText}</span>
-				{#if onretry}<Button size="sm" variant="outlined" intent="neutral" icon="refresh" onclick={onretry}>Retry</Button>{/if}
+				{#if onretry}<Button size="sm" variant="outlined" intent="neutral" icon="refresh" onclick={onretry}>{L.retry}</Button>{/if}
 			</div>
 		{:else if empty}
-			<EmptyState icon="inbox" title="Nothing to show" description={typeof empty === 'string' ? empty : undefined} />
+			<EmptyState icon="inbox" title={L.empty} description={typeof empty === 'string' ? empty : undefined} />
 		{:else}
 			{@render children?.()}
 		{/if}
@@ -204,22 +273,22 @@
 </section>
 
 {#if help}
-	<Popover bind:open={helpOpen} fixed anchor={head} placement="bottom" align="end" onclose={(r) => r && refocus('Help')}>
-		<div class="pop" role="dialog" aria-label="Help: {title}">
+	<Popover bind:open={helpOpen} fixed anchor={head} placement="bottom" align="end" onclose={(r) => r && refocus(L.help)}>
+		<div class="pop" role="dialog" aria-label={L.helpOf(title)}>
 			{#if typeof help === 'string'}<p class="help">{help}</p>{:else}{@render help()}{/if}
 		</div>
 	</Popover>
 {/if}
 {#if settings && settingsIn === 'popover'}
-	<Popover bind:open={settingsOpen} fixed anchor={head} placement="bottom" align="end" onclose={(r) => r && refocus('Settings')}>
-		<div class="pop" role="dialog" aria-label="Settings: {title}">{@render settings()}</div>
+	<Popover bind:open={settingsOpen} fixed anchor={head} placement="bottom" align="end" onclose={(r) => r && refocus(L.settings)}>
+		<div class="pop" role="dialog" aria-label={L.settingsOf(title)}>{@render settings()}</div>
 	</Popover>
 {/if}
 {#if settings && settingsIn === 'drawer'}
-	<Drawer bind:open={settingsOpen} title="Settings: {title}" size="sm">{@render settings()}</Drawer>
+	<Drawer bind:open={settingsOpen} title={L.settingsOf(title)} size="sm">{@render settings()}</Drawer>
 {/if}
 {#if confirmRemove}
-	<Alert bind:open={removeOpen} title="Remove widget" intent="danger" confirmLabel="Remove" cancelLabel="Cancel" onconfirm={() => onremove?.()}>{removeText}</Alert>
+	<Alert bind:open={removeOpen} title={L.removeTitle} intent="danger" confirmLabel={L.remove} cancelLabel={L.cancel} onconfirm={() => onremove?.()}>{removeText}</Alert>
 {/if}
 
 <style>

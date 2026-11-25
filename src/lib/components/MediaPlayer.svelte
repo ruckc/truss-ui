@@ -15,6 +15,49 @@
 		/** Start with this track showing. */
 		default?: boolean;
 	}
+	export type MediaPlayerLabels = {
+		/** Accessible name of the control bar. */
+		controls: string;
+		/** Play button. */
+		play: string;
+		/** Pause button. */
+		pause: string;
+		/** Accessible name of the seek slider. */
+		seek: string;
+		/** Value text of the seek slider: the elapsed and the total time, already formatted. */
+		position: (current: string, duration: string) => string;
+		/** Mute button. */
+		mute: string;
+		/** Unmute button. */
+		unmute: string;
+		/** Accessible name of the volume slider. */
+		volume: string;
+		/** Accessible name of the captions button and menu. */
+		captions: string;
+		/** The captions menu entry that switches them off. */
+		captionsOff: string;
+		/** Fullscreen button. */
+		fullscreen: string;
+		/** Button that leaves fullscreen. */
+		exitFullscreen: string;
+		/** Shown when the media cannot be played. */
+		failed: string;
+	};
+	const DEFAULTS: MediaPlayerLabels = {
+		controls: 'Media controls',
+		play: 'Play',
+		pause: 'Pause',
+		seek: 'Seek',
+		position: (current, duration) => `${current} of ${duration}`,
+		mute: 'Mute',
+		unmute: 'Unmute',
+		volume: 'Volume',
+		captions: 'Captions',
+		captionsOff: 'Captions off',
+		fullscreen: 'Fullscreen',
+		exitFullscreen: 'Exit fullscreen',
+		failed: 'This media could not be played.'
+	};
 </script>
 
 <script lang="ts">
@@ -23,6 +66,7 @@
 	const uid = $props.id();
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
+	import { useLabels } from '../labels.js';
 	import { formatTime } from '../media.js';
 
 	/**
@@ -44,6 +88,7 @@
 		native = false,
 		ratio = 16 / 9,
 		crossorigin,
+		labels,
 		class: klass,
 		...rest
 	}: {
@@ -68,9 +113,12 @@
 		ratio?: number;
 		/** `anonymous` or `use-credentials`, for media (or caption files) on another origin. */
 		crossorigin?: 'anonymous' | 'use-credentials';
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<MediaPlayerLabels>;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
+	const L = useLabels('MediaPlayer', DEFAULTS, () => labels);
 	let root = $state<HTMLElement>();
 	let media = $state<HTMLMediaElement>();
 	let mounted = $state(false);
@@ -157,31 +205,31 @@
 			{#each tracks as t (t.src)}<track src={t.src} kind={t.kind ?? 'captions'} srclang={t.srclang} label={t.label} default={t.default} />{/each}
 		</svelte:element>
 	</div>
-	{#if failed}<p class="err" role="alert">This media could not be played.</p>{/if}
+	{#if failed}<p class="err" role="alert">{L.failed}</p>{/if}
 	{#if custom}
-		<div class="bar" role="group" aria-label="Media controls">
-			<Button variant="minimal" intent="neutral" size="sm" icon={paused ? 'play' : 'pause'} aria-label={paused ? 'Play' : 'Pause'} onclick={toggle} />
+		<div class="bar" role="group" aria-label={L.controls}>
+			<Button variant="minimal" intent="neutral" size="sm" icon={paused ? 'play' : 'pause'} aria-label={paused ? L.play : L.pause} onclick={toggle} />
 			<span class="time" aria-hidden="true">{formatTime(current)}</span>
 			<input
-				class="range seek" type="range" aria-label="Seek" min="0" max={duration} step="1" value={current} disabled={!duration}
-				aria-valuetext="{formatTime(current)} of {formatTime(duration)}" {@attach cssvars(() => ({ '--_p': pct(current, duration) }))} oninput={seek}
+				class="range seek" type="range" aria-label={L.seek} min="0" max={duration} step="1" value={current} disabled={!duration}
+				aria-valuetext={L.position(formatTime(current), formatTime(duration))} {@attach cssvars(() => ({ '--_p': pct(current, duration) }))} oninput={seek}
 			/>
 			<span class="time" aria-hidden="true">{formatTime(duration)}</span>
-			<Button variant="minimal" intent="neutral" size="sm" icon={level === 0 ? 'volume-off' : 'volume'} aria-label={silent ? 'Unmute' : 'Mute'} onclick={mute} />
+			<Button variant="minimal" intent="neutral" size="sm" icon={level === 0 ? 'volume-off' : 'volume'} aria-label={silent ? L.unmute : L.mute} onclick={mute} />
 			<input
-				class="range vol" type="range" aria-label="Volume" min="0" max="1" step="0.05" value={level}
+				class="range vol" type="range" aria-label={L.volume} min="0" max="1" step="0.05" value={level}
 				aria-valuetext="{Math.round(level * 100)}%" {@attach cssvars(() => ({ '--_p': pct(level, 1) }))} oninput={setVolume}
 			/>
 			{#if tracks.length === 1}
-				<Button variant="minimal" intent="neutral" size="sm" icon="captions" aria-label="Captions" pressed={showing === 0} onclick={() => showTrack(showing === 0 ? -1 : 0)} />
+				<Button variant="minimal" intent="neutral" size="sm" icon="captions" aria-label={L.captions} pressed={showing === 0} onclick={() => showTrack(showing === 0 ? -1 : 0)} />
 			{:else if tracks.length > 1}
-				<select class="cc" aria-label="Captions" onchange={(e) => showTrack(e.currentTarget.selectedIndex - 1)}>
-					<option selected={showing === -1}>Captions off</option>
+				<select class="cc" aria-label={L.captions} onchange={(e) => showTrack(e.currentTarget.selectedIndex - 1)}>
+					<option selected={showing === -1}>{L.captionsOff}</option>
 					{#each tracks as t, i (t.src)}<option selected={showing === i}>{t.label}</option>{/each}
 				</select>
 			{/if}
 			{#if canFullscreen}
-				<Button variant="minimal" intent="neutral" size="sm" icon={fs ? 'minimize' : 'expand'} aria-label={fs ? 'Exit fullscreen' : 'Fullscreen'} onclick={fullscreen} />
+				<Button variant="minimal" intent="neutral" size="sm" icon={fs ? 'minimize' : 'expand'} aria-label={fs ? L.exitFullscreen : L.fullscreen} onclick={fullscreen} />
 			{/if}
 		</div>
 	{/if}

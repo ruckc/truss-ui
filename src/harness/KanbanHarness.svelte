@@ -3,8 +3,8 @@
 	import { fn } from './kit';
 
 	type Card = any;
-	let { limits = true, strict = false, collapsed = false, draggable = true, veto = false, custom = false, collapsible = true, narrow = false, plain = false }: {
-		limits?: boolean; strict?: boolean; collapsed?: boolean; draggable?: boolean; veto?: boolean; custom?: boolean; collapsible?: boolean; narrow?: boolean; plain?: boolean;
+	let { limits = true, strict = false, collapsed = false, draggable = true, veto = false, custom = false, collapsible = true, narrow = false, plain = false, labels = undefined, unnamed = false }: { unnamed?: boolean;
+		limits?: boolean; strict?: boolean; collapsed?: boolean; draggable?: boolean; veto?: boolean; custom?: boolean; collapsible?: boolean; narrow?: boolean; plain?: boolean; labels?: any;
 	} = $props();
 
 	/* svelte-ignore state_referenced_locally */
@@ -32,7 +32,7 @@
 
 <div style={narrow ? 'width: 360px; height: 420px' : 'width: 1000px'}>
 	<KanbanBoard
-		bind:columns bind:collapsed={fold} label="Work" {draggable} {collapsible} strictLimits={strict} data-testid="kb"
+		bind:columns bind:collapsed={fold} {labels} label={unnamed ? undefined : 'Work'} {draggable} {collapsible} strictLimits={strict} data-testid="kb"
 		canMove={refuse} onmove={(m) => moved('move', m)}
 		card={custom ? face : undefined} column={custom ? head : undefined} empty={custom ? none : undefined}
 	/>

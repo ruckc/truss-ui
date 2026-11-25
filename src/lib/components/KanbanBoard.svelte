@@ -1,7 +1,51 @@
+<script module lang="ts">
+	export type KanbanBoardLabels = {
+		/** Accessible name of the board (when `label` is not given). */
+		board: string;
+		/** Keyboard help, read with every card. */
+		hint: string;
+		/** Accessible name of a column's fold button when the column is open. */
+		collapse: (title: string) => string;
+		/** Accessible name of a column's fold button when the column is folded. */
+		expand: (title: string) => string;
+		/** Screen-reader text of a column's card count, with its limit (work in progress) when it has one. */
+		count: (n: number, limit?: number) => string;
+		/** Text of an empty column. */
+		noCards: string;
+		/** Announcement after a card moved; position and total are 1-based. */
+		moved: (name: string, column: string, position: number, total: number) => string;
+		/** Announcement when a move is refused; `limit` is set when the column is at its limit. */
+		cannotMove: (name: string, column: string, limit?: number) => string;
+		/** Announcement after a card was cut (Ctrl+X). */
+		cut: (name: string) => string;
+		/** Announcement after a paste that changed nothing. */
+		stays: (name: string) => string;
+		/** Announcement after Escape cleared the cut card. */
+		cutCancelled: string;
+		/** Announcement after a pointer drag was cancelled. */
+		moveCancelled: string;
+	};
+	const DEFAULTS: KanbanBoardLabels = {
+		board: 'Board',
+		hint: 'Control X cuts a card, Control V pastes it before the focused card. Alt with the arrow keys moves it.',
+		collapse: (title) => `Collapse ${title}`,
+		expand: (title) => `Expand ${title}`,
+		count: (n, limit) => `${n} ${n === 1 ? 'card' : 'cards'}${limit != null ? `, limit ${limit}${n > limit ? ', over the limit' : n === limit ? ', at the limit' : ''}` : ''}`,
+		noCards: 'No cards',
+		moved: (name, column, position, total) => `Moved ${name} to ${column}, position ${position} of ${total}`,
+		cannotMove: (name, column, limit) => `Cannot move ${name} to ${column}${limit !== undefined ? `, it is at its limit of ${limit}` : ''}`,
+		cut: (name) => `${name} cut. Move to a card or a column button and press Control V to move it there.`,
+		stays: (name) => `${name} stays where it is`,
+		cutCancelled: 'Cut cancelled',
+		moveCancelled: 'Move cancelled'
+	};
+</script>
+
 <script lang="ts" generics="T">
 	import { tick, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
+	import { useLabels } from '../labels.js';
 	import { announce, cutPayload, clearCut, peekCut, registerDropZone, startPayloadDrag, type DragPayload, type DropHit } from '../dnd.js';
 	import { blockedByLimit, findCard, moveCard, slotAt, wipState, type KanbanColumn, type KanbanMove } from '../kanban.js';
 
@@ -29,7 +73,8 @@
 		strictLimits = false,
 		canMove,
 		onmove,
-		label = 'Board',
+		label,
+		labels,
 		class: klass = '',
 		...rest
 	}: {
@@ -59,9 +104,12 @@
 		onmove?: (move: KanbanMove<T>) => void;
 		/** The board's accessible name. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<KanbanBoardLabels>;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'onkeydown' | 'onpointerdown' | 'role'> = $props();
 
+	const L = useLabels('KanbanBoard', DEFAULTS, () => labels);
 	const uid = $props.id();
 	const me = {}; // this board's identity as a drag source
 	let root = $state<HTMLDivElement>();
@@ -96,11 +144,11 @@
 		const r = plan(key, to, slot);
 		if (!r) return;
 		const target = colOf(to);
-		if (r === 'limit' || r === 'veto') { announce(`Cannot move ${labelOf(key)} to ${target.title}${r === 'limit' ? `, it is at its limit of ${target.limit}` : ''}`); return; }
+		if (r === 'limit' || r === 'veto') { announce(L.cannotMove(labelOf(key), target.title, r === 'limit' ? target.limit : undefined)); return; }
 		const name = getLabel(r.move.item);
 		columns = r.columns;
 		onmove?.(r.move);
-		announce(`Moved ${name} to ${target.title}, position ${r.move.toIndex + 1} of ${target.items.length + (r.move.from === to ? 0 : 1)}`);
+		announce(L.moved(name, target.title, r.move.toIndex + 1, target.items.length + (r.move.from === to ? 0 : 1)));
 		if (refocus) { focusKey = key; tick().then(() => cardEl(key)?.focus()); }
 	}
 
@@ -129,7 +177,7 @@
 				stop = undefined;
 				dragKey = null;
 				over = null;
-				if (cancelled) announce('Move cancelled');
+				if (cancelled) announce(L.moveCancelled);
 			}
 		});
 	}
@@ -160,7 +208,7 @@
 		const item = columns[at.col].items[at.index];
 		cutKey = key;
 		cutPayload({ type: 'truss/kanban-card', items: [item], label: getLabel(item) }, me, () => (cutKey = null));
-		announce(`${getLabel(item)} cut. Move to a card or a column button and press Control V to move it there.`);
+		announce(L.cut(getLabel(item)));
 	}
 	function paste(to: string, slot: number) {
 		const c = peekCut();
@@ -168,7 +216,7 @@
 		const key = cutKey;
 		clearCut();
 		if (plan(key, to, slot)) commit(key, to, slot, true);
-		else announce(`${labelOf(key)} stays where it is`);
+		else announce(L.stays(labelOf(key)));
 	}
 	/** Focus a card by its place on the board. */
 	function focusAt(col: number, index: number) {
@@ -182,7 +230,7 @@
 		if (!sec) return;
 		const mod = e.ctrlKey || e.metaKey;
 		const k = e.key.toLowerCase();
-		if (e.key === 'Escape' && cutKey) { clearCut(); announce('Cut cancelled'); return; }
+		if (e.key === 'Escape' && cutKey) { clearCut(); announce(L.cutCancelled); return; }
 		if (!t.matches('li[data-key]')) {
 			// a column's own button: paste at the end of the column
 			if (draggable && mod && k === 'v' && t.closest('header')) { e.preventDefault(); paste(sec.dataset.col!, colOf(sec.dataset.col!).items.length); }
@@ -211,8 +259,8 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div {...rest} class="kb {klass}" role="group" aria-label={label} bind:this={root} onkeydown={onKey} onpointerdown={onDown} data-dragging={dragKey != null}>
-	{#if draggable}<p id="{uid}-help" class="tr-visually-hidden">Control X cuts a card, Control V pastes it before the focused card. Alt with the arrow keys moves it.</p>{/if}
+<div {...rest} class="kb {klass}" role="group" aria-label={label ?? L.board} bind:this={root} onkeydown={onKey} onpointerdown={onDown} data-dragging={dragKey != null}>
+	{#if draggable}<p id="{uid}-help" class="tr-visually-hidden">{L.hint}</p>{/if}
 	{#each columns as col, ci (col.id)}
 		{@const closed = folded.has(col.id)}
 		{@const n = col.items.length}
@@ -221,10 +269,10 @@
 				<h3 id="{uid}-h{ci}">{#if column}{@render column(col)}{:else}{col.title}{/if}</h3>
 				<span class="count">
 					<span aria-hidden="true">{col.limit != null ? `${n}/${col.limit}` : n}</span>
-					<span class="tr-visually-hidden">{n} {n === 1 ? 'card' : 'cards'}{col.limit != null ? `, limit ${col.limit}${n > col.limit ? ', over the limit' : n === col.limit ? ', at the limit' : ''}` : ''}</span>
+					<span class="tr-visually-hidden">{L.count(n, col.limit)}</span>
 				</span>
 				{#if collapsible}
-					<button type="button" class="fold" aria-expanded={!closed} aria-label="{closed ? 'Expand' : 'Collapse'} {col.title}" onclick={() => toggle(col.id)}><Icon name={closed ? 'chevron-right' : 'chevron-down'} /></button>
+					<button type="button" class="fold" aria-expanded={!closed} aria-label={(closed ? L.expand : L.collapse)(col.title)} onclick={() => toggle(col.id)}><Icon name={closed ? 'chevron-right' : 'chevron-down'} /></button>
 				{/if}
 			</header>
 			{#if !closed}
@@ -244,7 +292,7 @@
 						{/each}
 					</ul>
 				{:else}
-					<div class="empty">{#if empty}{@render empty(col)}{:else}No cards{/if}</div>
+					<div class="empty">{#if empty}{@render empty(col)}{:else}{L.noCards}{/if}</div>
 				{/if}
 			{/if}
 		</section>

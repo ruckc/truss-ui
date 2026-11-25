@@ -1,9 +1,83 @@
+<script module lang="ts">
+	export type EventCalendarLabels = {
+		/** Accessible name of the calendar (when `label` is not given). */
+		calendar: string;
+		/** Button to the previous week (week view). */
+		previousWeek: string;
+		/** Button to the previous month. */
+		previousMonth: string;
+		/** Button to the next week (week view). */
+		nextWeek: string;
+		/** Button to the next month. */
+		nextMonth: string;
+		/** Button that jumps to today. */
+		today: string;
+		/** Accessible name of the view switcher. */
+		view: string;
+		/** View switcher: the month grid. */
+		month: string;
+		/** View switcher: the week grid. */
+		week: string;
+		/** View switcher: the agenda list. */
+		agenda: string;
+		/** The word for an event that lasts the whole day: the all-day row heading of the week view and in the move announcements. */
+		allDay: string;
+		/** Heading of an all-day event in the agenda. */
+		agendaAllDay: string;
+		/** Accessible name of a day's all-day cell; `day` is the full date. */
+		allDayOf: (day: string) => string;
+		/** Accessible name of a day's timed column; `day` is the full date. */
+		schedule: (day: string) => string;
+		/** The time span of an event in announcements; the times are already formatted. */
+		range: (from: string, to: string) => string;
+		/** The time span of an event in the agenda. */
+		agendaRange: (from: string, to: string) => string;
+		/** Text of the "+N more" button of a crowded day. */
+		more: (n: number) => string;
+		/** Screen-reader suffix of the "+N more" button; keep the leading space. */
+		moreOn: (day: string) => string;
+		/** Text of an empty agenda. */
+		noEvents: string;
+		/** Announcement after an event moved; `day` and `when` are already formatted. */
+		moved: (title: string, day: string, when: string) => string;
+		/** Announcement after an event was resized. */
+		resized: (title: string, day: string, when: string) => string;
+		/** Announcement after a pointer drag was cancelled. */
+		moveCancelled: string;
+	};
+	const DEFAULTS: EventCalendarLabels = {
+		calendar: 'Calendar',
+		previousWeek: 'Previous week',
+		previousMonth: 'Previous month',
+		nextWeek: 'Next week',
+		nextMonth: 'Next month',
+		today: 'Today',
+		view: 'View',
+		month: 'Month',
+		week: 'Week',
+		agenda: 'Agenda',
+		allDay: 'all day',
+		agendaAllDay: 'All day',
+		allDayOf: (day) => `All day, ${day}`,
+		schedule: (day) => `${day}, schedule`,
+		range: (from, to) => `${from} to ${to}`,
+		agendaRange: (from, to) => `${from} – ${to}`,
+		more: (n) => `+${n} more`,
+		moreOn: (day) => ` on ${day}`,
+		noEvents: 'No events this month.',
+		moved: (title, day, when) => `${title} moved to ${day}, ${when}`,
+		resized: (title, day, when) => `${title} resized to ${day}, ${when}`,
+		moveCancelled: 'Move cancelled'
+	};
+</script>
+
 <script lang="ts">
 	import { cssvars, csstext } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { tick, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
+	import { useLabels } from '../labels.js';
 	import SegmentedControl from './SegmentedControl.svelte';
 	import { startDrag } from '../drag.js';
 	import { announce, registerDropZone, startPayloadDrag, type DropHit } from '../dnd.js';
@@ -45,7 +119,8 @@
 		canChange,
 		onchange,
 		onselect,
-		label = 'Calendar',
+		label,
+		labels,
 		class: klass = '',
 		...rest
 	}: {
@@ -83,9 +158,12 @@
 		onselect?: (event: CalendarEvent) => void;
 		/** The calendar's accessible name. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<EventCalendarLabels>;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'onkeydown' | 'onpointerdown' | 'onselect' | 'onchange'> = $props();
 
+	const L = useLabels('EventCalendar', DEFAULTS, () => labels);
 	const me = {};
 	const uid = $props.id();
 	let root = $state<HTMLDivElement>();
@@ -116,7 +194,7 @@
 	const agenda = $derived(view === 'agenda' ? agendaDays(events, iso) : []);
 
 	const clock = (dt: string) => timeFmt.format(new Date(2000, 0, 1, 0, minuteOf(dt)));
-	const when = (e: CalendarEvent) => (e.allDay ? 'all day' : `${clock(e.start)} to ${clock(endOf(e))}`);
+	const when = (e: CalendarEvent) => (e.allDay ? L.allDay : L.range(clock(e.start), clock(endOf(e))));
 	const day = (d: string) => dayFmt.format(parseISO(d)!);
 	const byId = (id: string) => events.find((e) => e.id === id)!;
 	const shown = (e: CalendarEvent) => (resizing?.id === e.id ? resizing.next : e);
@@ -136,7 +214,7 @@
 	function apply(next: CalendarEvent, previous: CalendarEvent, type: ChangeType) {
 		events = events.map((e) => (e.id === previous.id ? next : e));
 		onchange?.({ event: next, previous, type });
-		announce(`${next.title} ${type === 'move' ? 'moved' : 'resized'} to ${day(dayOf(next.start))}, ${when(next)}`);
+		announce((type === 'move' ? L.moved : L.resized)(next.title, day(dayOf(next.start)), when(next)));
 	}
 	const allowed = (next: CalendarEvent, previous: CalendarEvent, type: ChangeType) => canChange?.(next, previous, type) !== false;
 
@@ -158,7 +236,7 @@
 			target: btn,
 			payload: () => ({ type: 'truss/calendar-event', items: [ev], label: ev.title }),
 			onstart: () => (dragId = ev.id),
-			onend: (_, cancelled) => { stop = undefined; grabbed = null; dragId = null; over = null; if (cancelled) announce('Move cancelled'); }
+			onend: (_, cancelled) => { stop = undefined; grabbed = null; dragId = null; over = null; if (cancelled) announce(L.moveCancelled); }
 		});
 	}
 	function startResize(e: PointerEvent, ev: CalendarEvent, dayIso: string, handle: HTMLElement) {
@@ -252,15 +330,15 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div {...rest} class="ec {klass}" role="group" aria-label={label} bind:this={root} onkeydown={onKey} onpointerdown={onDown} data-view={view} data-dragging={dragId != null}>
+<div {...rest} class="ec {klass}" role="group" aria-label={label ?? L.calendar} bind:this={root} onkeydown={onKey} onpointerdown={onDown} data-view={view} data-dragging={dragId != null}>
 	<div class="bar">
 		<div class="nav">
-			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-left" aria-label={view === 'week' ? 'Previous week' : 'Previous month'} onclick={() => period(-1)} />
-			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-right" aria-label={view === 'week' ? 'Next week' : 'Next month'} onclick={() => period(1)} />
-			<Button variant="minimal" size="sm" onclick={() => go(today())}>Today</Button>
+			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-left" aria-label={view === 'week' ? L.previousWeek : L.previousMonth} onclick={() => period(-1)} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-right" aria-label={view === 'week' ? L.nextWeek : L.nextMonth} onclick={() => period(1)} />
+			<Button variant="minimal" size="sm" onclick={() => go(today())}>{L.today}</Button>
 		</div>
 		<h2 class="title" aria-live="polite">{title}</h2>
-		<SegmentedControl size="sm" label="View" bind:value={view} options={[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }, { value: 'agenda', label: 'Agenda' }]} />
+		<SegmentedControl size="sm" label={L.view} bind:value={view} options={[{ value: 'month', label: L.month }, { value: 'week', label: L.week }, { value: 'agenda', label: L.agenda }]} />
 	</div>
 
 	{#snippet chip(e: CalendarEvent, extra: string)}
@@ -289,7 +367,7 @@
 								<button type="button" class="num" data-focus-day={d} tabindex={d === iso ? 0 : -1} aria-label={day(d)} aria-current={d === todayIso ? 'date' : undefined} onclick={() => go(d)}>{+d.slice(8)}</button>
 								<ul class="evs">
 									{#each list.slice(0, maxPerDay) as e (e.id)}<li>{@render chip(e, 'in-month')}</li>{/each}
-									{#if extra > 0}<li><button type="button" class="more" tabindex={d === iso ? 0 : -1} onclick={() => { date = d; view = 'week'; }}>+{extra} more<span class="tr-visually-hidden"> on {day(d)}</span></button></li>{/if}
+									{#if extra > 0}<li><button type="button" class="more" tabindex={d === iso ? 0 : -1} onclick={() => { date = d; view = 'week'; }}>{L.more(extra)}<span class="tr-visually-hidden">{L.moreOn(day(d))}</span></button></li>{/if}
 								</ul>
 							</div>
 						{/each}
@@ -314,9 +392,9 @@
 					{/each}
 				</div>
 				<div class="wrow alldays">
-					<div class="gutter" aria-hidden="true">all day</div>
+					<div class="gutter" aria-hidden="true">{L.allDay}</div>
 					{#each days as d (d)}
-						<div class="allcell" role="group" aria-label="All day, {day(d)}" data-day={d} data-allday data-drop={!!over && !!over.next.allDay && spansDayOf(over.next, d)}>
+						<div class="allcell" role="group" aria-label={L.allDayOf(day(d))} data-day={d} data-allday data-drop={!!over && !!over.next.allDay && spansDayOf(over.next, d)}>
 							{#each eventsOnDay(events, d).filter((e) => e.allDay) as e (e.id)}{@render chip(e, 'in-all')}{/each}
 						</div>
 					{/each}
@@ -324,7 +402,7 @@
 				<div class="wrow body">
 					<div class="gutter" aria-hidden="true">{#each hours as h (h)}<div class="hour"><span>{timeFmt.format(new Date(2000, 0, 1, h))}</span></div>{/each}</div>
 					{#each days as d (d)}
-						<div class="timed" role="group" aria-label="{day(d)}, schedule" data-day={d} data-timed data-today={d === todayIso} {@attach cssvars(() => ({ height: `${hours.length * hourHeight}px` }))}>
+						<div class="timed" role="group" aria-label={L.schedule(day(d))} data-day={d} data-timed data-today={d === todayIso} {@attach cssvars(() => ({ height: `${hours.length * hourHeight}px` }))}>
 							{#each placed(d) as [e, p] (e.id)}<div class="slot" {@attach csstext(() => eventStyle(p))}>{@render chip(e, 'in-week')}</div>{/each}
 							{#if over && !over.next.allDay && spansDayOf(over.next, d)}
 								{#each layoutDay([{ id: over.next.id, ...daySegment(over.next, d) }]) as g (g.id)}<div class="ghost" aria-hidden="true" {@attach csstext(() => eventStyle(g))}></div>{/each}
@@ -339,10 +417,10 @@
 			{#each agenda as g (g.day)}
 				<section aria-labelledby="{uid}-{g.day}" data-today={g.day === todayIso}>
 					<h3 id="{uid}-{g.day}">{aheadFmt.format(parseISO(g.day)!)}</h3>
-					<ul>{#each g.events as e (e.id)}<li>{@render chip(e, 'in-agenda')}<span class="when">{e.allDay ? 'All day' : `${clock(e.start)} – ${clock(endOf(e))}`}</span></li>{/each}</ul>
+					<ul>{#each g.events as e (e.id)}<li>{@render chip(e, 'in-agenda')}<span class="when">{e.allDay ? L.agendaAllDay : L.agendaRange(clock(e.start), clock(endOf(e)))}</span></li>{/each}</ul>
 				</section>
 			{:else}
-				<p class="none">No events this month.</p>
+				<p class="none">{L.noEvents}</p>
 			{/each}
 		</div>
 	{/if}

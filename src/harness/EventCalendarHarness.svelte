@@ -3,8 +3,8 @@
 	import { fn } from './kit';
 	import { today } from '#lib/date.js';
 
-	let { view = 'month', date = '2026-03-11', weekStart = 0, locale = 'en-US', editable = true, hour12 = undefined, custom = false, veto = false, crowded = false, hours = false, withToday = false }: {
-		view?: 'month' | 'week' | 'agenda'; date?: string; weekStart?: number; locale?: string; editable?: boolean; hour12?: boolean; custom?: boolean; veto?: boolean; crowded?: boolean; hours?: boolean; withToday?: boolean;
+	let { view = 'month', date = '2026-03-11', weekStart = 0, locale = 'en-US', editable = true, hour12 = undefined, custom = false, veto = false, crowded = false, hours = false, withToday = false, labels = undefined, unnamed = false }: { unnamed?: boolean;
+		view?: 'month' | 'week' | 'agenda'; date?: string; weekStart?: number; locale?: string; editable?: boolean; hour12?: boolean; custom?: boolean; veto?: boolean; crowded?: boolean; hours?: boolean; withToday?: boolean; labels?: any;
 	} = $props();
 
 	// 2026-03-01 is a Sunday; the 11th a Wednesday
@@ -32,7 +32,7 @@
 {#snippet content(e: CalendarEvent, v: string)}<span data-testid="ev-{e.id}">[{v}] {e.title}</span>{/snippet}
 
 <EventCalendar
-	bind:events bind:date={current} bind:view={shown} {weekStart} {locale} {editable} {hour12} label="Team" data-testid="ec" maxPerDay={2}
+	bind:events bind:date={current} bind:view={shown} {weekStart} {locale} {editable} {hour12} {labels} label={unnamed ? undefined : 'Team'} data-testid="ec" maxPerDay={2}
 	startHour={hours ? 8 : 0} endHour={hours ? 18 : 24} step={15}
 	event={custom ? content : undefined}
 	canChange={(next, _prev, type) => !(veto && (type === 'resize' || next.id === 'workshop'))}

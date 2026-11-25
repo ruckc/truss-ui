@@ -1,3 +1,64 @@
+<script module lang="ts">
+	import type { WidgetLabels } from './Widget.svelte';
+	import type { GridLayoutLabels } from './GridLayout.svelte';
+
+	export type DashboardLabels = {
+		/** Accessible name of the dashboard (when `label` is not given). */
+		dashboard: string;
+		/** Accessible name of the toolbar; `name` is the dashboard's name. */
+		toolbar: (name: string) => string;
+		/** Accessible name of the layout grid; `name` is the dashboard's name. */
+		layout: (name: string) => string;
+		/** Accessible name of a tile; `title` is the widget's title. */
+		widget: (title: string) => string;
+		/** Button that turns edit mode on and off. */
+		editLayout: string;
+		/** Menu button that adds a widget. */
+		addWidget: string;
+		/** Title of the empty state. */
+		emptyTitle: string;
+		/** Hint of the empty state in edit mode. */
+		emptyEditing: string;
+		/** Hint of the empty state outside edit mode. */
+		emptyIdle: string;
+		/** Announcement after a widget was added. */
+		added: (title: string) => string;
+		/** Announcement after a widget was removed. */
+		removed: (title: string) => string;
+		/** Announcement after a widget moved up (single-column layout). */
+		movedUp: (title: string) => string;
+		/** Announcement after a widget moved down (single-column layout). */
+		movedDown: (title: string) => string;
+		/** Announcement after a widget was collapsed. */
+		collapsed: (title: string) => string;
+		/** Announcement after a widget was expanded. */
+		expanded: (title: string) => string;
+		/** Announcement when edit mode turned on. */
+		editingOn: string;
+		/** Announcement when edit mode turned off. */
+		editingOff: string;
+	};
+	const DEFAULTS: DashboardLabels = {
+		dashboard: 'Dashboard',
+		toolbar: (name) => `${name} actions`,
+		layout: (name) => `${name} layout`,
+		widget: (title) => `${title} widget`,
+		editLayout: 'Edit layout',
+		addWidget: 'Add widget',
+		emptyTitle: 'No widgets yet',
+		emptyEditing: 'Use Add widget to place one.',
+		emptyIdle: 'Turn on Edit layout to add widgets.',
+		added: (title) => `Added ${title}.`,
+		removed: (title) => `Removed ${title}.`,
+		movedUp: (title) => `Moved ${title} up.`,
+		movedDown: (title) => `Moved ${title} down.`,
+		collapsed: (title) => `${title} collapsed.`,
+		expanded: (title) => `${title} expanded.`,
+		editingOn: 'Editing on. Add, move, resize or remove widgets.',
+		editingOff: 'Editing off.'
+	};
+</script>
+
 <script lang="ts">
 	import { tick } from 'svelte';
 	import Button from './Button.svelte';
@@ -12,6 +73,7 @@
 		type DashboardItem, type SlotConfig, type WidgetContext, type WidgetDef
 	} from '../dashboard';
 	import type { MenuEntry } from '../types.js';
+	import { useLabels } from '../labels.js';
 
 	/**
 	 * An editable dashboard of widgets on a drag-and-resize grid, in two variants. `mode="unit"` is a fine grid (`unit` px): widgets snap to the unit
@@ -32,7 +94,10 @@
 		toolbar = true,
 		phoneBelow = 560,
 		collapsedHeight = 40,
-		label = 'Dashboard',
+		label,
+		labels,
+		widgetLabels,
+		gridLabels,
 		onchange
 	}: {
 		/** `unit`: a fine pixel grid with free sizes. `slots`: coarse slots with a few allowed shapes. */
@@ -61,12 +126,20 @@
 		phoneBelow?: number;
 		/** Unit grid: the height in px a collapsed widget shrinks to. */
 		collapsedHeight?: number;
-		/** Accessible name of the dashboard. */
+		/** Accessible name of the dashboard. Wins over `labels.dashboard`. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DashboardLabels>;
+		/** The `labels` of every widget on the dashboard (its buttons, menu and states). */
+		widgetLabels?: Partial<WidgetLabels>;
+		/** The `labels` of the grid under the widgets (keyboard help and move announcements). */
+		gridLabels?: Partial<GridLayoutLabels>;
 		/** Called with the new layout after the user changes it (a drop, add, remove, collapse or settings change). */
 		onchange?: (layout: DashboardItem[]) => void;
 	} = $props();
 
+	const L = useLabels('Dashboard', DEFAULTS, () => labels);
+	const name = $derived(label ?? L.dashboard);
 	let root: HTMLDivElement;
 	let width = $state(0);
 	let announcement = $state('');
@@ -115,22 +188,22 @@
 		const item: DashboardItem = { id: nextId(layout, def.type), type: def.type, ...at, w: size.w, h: size.h };
 		if (sizes) item.shape = shapeKey(size);
 		if (def.defaultSettings !== undefined) item.settings = def.defaultSettings;
-		set([...layout, item], `Added ${def.title}.`);
+		set([...layout, item], L.added(def.title));
 	}
 
 	async function remove(id: string) {
 		const title = titleOf(id);
-		set(removeItem(layout, id), `Removed ${title}.`);
+		set(removeItem(layout, id), L.removed(title));
 		await tick();
 		root?.querySelector<HTMLElement>('.bar button')?.focus();
 	}
 
-	const reorder = (id: string, dir: 1 | -1) => set(moveBy(layout, id, dir), `Moved ${titleOf(id)} ${dir < 0 ? 'up' : 'down'}.`);
+	const reorder = (id: string, dir: 1 | -1) => set(moveBy(layout, id, dir), (dir < 0 ? L.movedUp : L.movedDown)(titleOf(id)));
 	const order = $derived(grid.map((g) => g.id).sort((a, b) => (byId.get(a)!.y - byId.get(b)!.y) || layout.indexOf(byId.get(a)!) - layout.indexOf(byId.get(b)!)));
 
 	function toggleEditing() {
 		editing = !editing;
-		announcement = editing ? 'Editing on. Add, move, resize or remove widgets.' : 'Editing off.';
+		announcement = editing ? L.editingOn : L.editingOff;
 	}
 
 	const entries = $derived<MenuEntry[]>(widgets.map((w) => ({ label: w.title, icon: w.icon, description: w.description, onselect: () => add(w) })));
@@ -153,20 +226,20 @@
 	});
 </script>
 
-<div bind:this={root} class="db" data-mode={mode} data-editing={editing || undefined} data-phone={phone || undefined} role="group" aria-label={label}>
+<div bind:this={root} class="db" data-mode={mode} data-editing={editing || undefined} data-phone={phone || undefined} role="group" aria-label={name}>
 	{#if toolbar}
-		<div class="bar" role="toolbar" aria-label="{label} actions">
-			<Button variant={editing ? 'tonal' : 'outlined'} intent="neutral" size="sm" icon="edit" pressed={editing} onclick={toggleEditing}>Edit layout</Button>
-			{#if editing}<MenuButton label="Add widget" icon="plus" variant="filled" intent="primary" size="sm" align="end" items={entries} />{/if}
+		<div class="bar" role="toolbar" aria-label={L.toolbar(name)}>
+			<Button variant={editing ? 'tonal' : 'outlined'} intent="neutral" size="sm" icon="edit" pressed={editing} onclick={toggleEditing}>{L.editLayout}</Button>
+			{#if editing}<MenuButton label={L.addWidget} icon="plus" variant="filled" intent="primary" size="sm" align="end" items={entries} />{/if}
 		</div>
 	{/if}
 	{#if shown.length === 0}
-		<EmptyState icon="grid" title="No widgets yet" description={editing ? 'Use Add widget to place one.' : 'Turn on Edit layout to add widgets.'} />
+		<EmptyState icon="grid" title={L.emptyTitle} description={editing ? L.emptyEditing : L.emptyIdle} />
 	{:else}
 		<div class="grid" {@attach cssvars(() => ({ width: gridWidth }))}>
 			<GridLayout
 				items={grid} {cols} {rowHeight} gap={slotMode ? gap : 0} {sizes} {minRows} guides={guideMode} editable={editing && !phone}
-				handle="[data-widget-handle]" label="{label} layout" itemLabel={(g) => `${titleOf(g.id)} widget`} onchange={gridChange}
+				handle="[data-widget-handle]" label={L.layout(name)} itemLabel={(g) => L.widget(titleOf(g.id))} labels={gridLabels} onchange={gridChange}
 			>
 				{#snippet tile({ item: g })}
 					{@const it = byId.get(g.id)!}
@@ -177,8 +250,9 @@
 					{#snippet editor()}{@render def.settings!(ctx)}{/snippet}
 					<div class="cell">
 						<Widget
+							labels={widgetLabels}
 							title={def.title} icon={def.icon} subtitle={typeof def.subtitle === 'function' ? def.subtitle(it) : def.subtitle}
-							{editing} draggable={!phone} collapsible={def.collapsible ?? true} bind:collapsed={() => !!it.collapsed, (c) => set(patch(it.id, (i) => ({ ...i, collapsed: c || undefined })), `${titleOf(it.id)} ${c ? 'collapsed' : 'expanded'}.`)}
+							{editing} draggable={!phone} collapsible={def.collapsible ?? true} bind:collapsed={() => !!it.collapsed, (c) => set(patch(it.id, (i) => ({ ...i, collapsed: c || undefined })), (c ? L.collapsed : L.expanded)(titleOf(it.id)))}
 							expandable={def.expandable} settings={def.settings ? editor : undefined} settingsIn={def.settingsIn} help={def.help}
 							removable={def.removable ?? true} onremove={() => remove(it.id)} actions={typeof def.actions === 'function' ? def.actions(it) : def.actions}
 							onmoveup={editing && phone ? () => reorder(it.id, -1) : undefined} onmovedown={editing && phone ? () => reorder(it.id, 1) : undefined}

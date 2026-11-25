@@ -1,3 +1,66 @@
+<script module lang="ts">
+	import { GANTT_DEFAULTS } from '../gantt.js';
+
+	export type GanttChartLabels = {
+		/** Accessible name of the chart's table (when `label` is not given). */
+		plan: string;
+		/** Accessible name of the zoom switcher. */
+		zoom: string;
+		/** Zoom option: one column per day. */
+		zoomDay: string;
+		/** Zoom option: one column per week. */
+		zoomWeek: string;
+		/** Zoom option: one column per month. */
+		zoomMonth: string;
+		/** Zoom option: one column per quarter. */
+		zoomQuarter: string;
+		/** Button that scrolls to today. */
+		today: string;
+		/** Accessible name of the divider between the table and the chart. */
+		resizeTable: string;
+		/** Column header: the task's name (unless the column sets its own `label`). */
+		task: string;
+		/** Column header: the first day. */
+		start: string;
+		/** Column header: the last day. */
+		end: string;
+		/** Column header: the length in days. */
+		duration: string;
+		/** Column header: the completion. */
+		progress: string;
+		/** Column header: the tasks this one depends on. */
+		dependsOn: string;
+		/** Accessible name of a summary row's fold button when it is open. */
+		collapse: (name: string) => string;
+		/** Accessible name of a summary row's fold button when it is folded. */
+		expand: (name: string) => string;
+		/** Announcement after a milestone changed; `date` is `YYYY-MM-DD`. */
+		milestoneOn: (name: string, date: string) => string;
+		/** Announcement after a task changed; the dates are `YYYY-MM-DD`, `days` is its length. */
+		taskSummary: (name: string, start: string, end: string, days: number, progress: number) => string;
+	};
+	const DEFAULTS: GanttChartLabels = {
+		plan: 'Project plan',
+		zoom: 'Zoom',
+		zoomDay: 'Day',
+		zoomWeek: 'Week',
+		zoomMonth: 'Month',
+		zoomQuarter: 'Quarter',
+		today: 'Today',
+		resizeTable: 'Resize task table',
+		task: 'Task',
+		start: 'Start',
+		end: 'End',
+		duration: 'Duration',
+		progress: 'Progress',
+		dependsOn: 'Depends on',
+		collapse: (name) => `Collapse ${name}`,
+		expand: (name) => `Expand ${name}`,
+		milestoneOn: GANTT_DEFAULTS.milestone,
+		taskSummary: GANTT_DEFAULTS.task
+	};
+</script>
+
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
@@ -8,6 +71,7 @@
 	import Icon from '../icons/Icon.svelte';
 	import { startDrag } from '../drag.js';
 	import { today as isoToday } from '../date.js';
+	import { useLabels } from '../labels.js';
 	import {
 		SCALES, ZOOMS, buildRows, anchorRow, visibleRange, tiers, weekendRuns, snapDelta, snapProgress, dragDays, dependencyPoints, pointsToPath,
 		reschedule, durationDays, describeTask, toDay, fromDay,
@@ -40,7 +104,8 @@
 		today,
 		range,
 		toolbar = true,
-		label = 'Project plan',
+		label,
+		labels,
 		onchange,
 		class: klass = '',
 		...rest
@@ -77,8 +142,10 @@
 		range?: { start: string; end: string };
 		/** Show the zoom switch and the Today button above the chart. */
 		toolbar?: boolean;
-		/** Accessible name of the task grid. */
+		/** Accessible name of the task grid. Wins over `labels.plan`. */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<GanttChartLabels>;
 		/** Called once for each task a user edit changed (a drag, an Alt+arrow, or a task moved by `autoSchedule`), with the updated task and what changed: new `start` and `end` dates, or `progress`. */
 		onchange?: (task: GanttTask, patch: GanttPatch) => void;
 		class?: string;
@@ -117,6 +184,7 @@
 		return o;
 	};
 	const HEAD = 48;
+	const L = useLabels('GanttChart', DEFAULTS, () => labels);
 	const VIRTUAL_AT = 100;
 	const OVERSCAN = 8;
 	const MIN_NAME = 160;
@@ -124,7 +192,7 @@
 	const cols = $derived(
 		columns.map((c) => {
 			const k = typeof c === 'string' ? { key: c } : c;
-			const label = ('label' in k && k.label) || ({ name: 'Task', dependencies: 'Depends on' } as Record<string, string>)[k.key] || k.key[0].toUpperCase() + k.key.slice(1);
+			const label = ('label' in k && k.label) || { name: L.task, start: L.start, end: L.end, duration: L.duration, progress: L.progress, dependencies: L.dependsOn }[k.key];
 			const width = ('width' in k && k.width) || ({ start: 100, end: 100, duration: 80, progress: 80, dependencies: 140 } as Record<string, number>)[k.key];
 			return { key: k.key, label, width };
 		})
@@ -221,7 +289,7 @@
 	}
 
 	let message = $state('');
-	const say = (name: string, r: GanttRow) => { message = describeTask(name, r); };
+	const say = (name: string, r: GanttRow) => { message = describeTask(name, r, { milestone: L.milestoneOn, task: L.taskSummary }); };
 
 	function onKey(e: KeyboardEvent, r: GanttRow) {
 		if (e.target !== e.currentTarget) return;
@@ -360,7 +428,7 @@
 		}
 	};
 	const cssH = $derived(typeof height === 'number' ? `${height}px` : height);
-	const zoomOptions = ZOOMS.map((z) => ({ value: z, label: z[0].toUpperCase() + z.slice(1) }));
+	const zoomOptions = $derived(ZOOMS.map((z) => ({ value: z, label: { day: L.zoomDay, week: L.zoomWeek, month: L.zoomMonth, quarter: L.zoomQuarter }[z] })));
 	const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 </script>
 
@@ -368,15 +436,15 @@
 <div {...rest} class="gantt {klass}" data-sv={uid} data-zoom={zoom} data-readonly={readonly || undefined} {@attach cssvars(() => ({ 'height': cssH }))} {@attach cssvars(() => ({ '--tr-gantt-row-h': `${rowHeight}px` }))} {@attach cssvars(() => ({ '--tr-gantt-head': `${HEAD}px` }))}>
 	{#if toolbar}
 		<div class="tools">
-			<SegmentedControl size="sm" label="Zoom" options={zoomOptions} value={zoom} onchange={(v) => (zoom = v as GanttZoom)} />
-			<Button size="sm" variant="outlined" onclick={toToday}>Today</Button>
+			<SegmentedControl size="sm" label={L.zoom} options={zoomOptions} value={zoom} onchange={(v) => (zoom = v as GanttZoom)} />
+			<Button size="sm" variant="outlined" onclick={toToday}>{L.today}</Button>
 		</div>
 	{/if}
 	<div class="main">
-		<SplitPane bind:size minFirst={160} minSecond={200} label="Resize task table">
+		<SplitPane bind:size minFirst={160} minSecond={200} label={L.resizeTable}>
 			{#snippet first()}
 				<div class="tbl" use:table>
-					<div class="grid" role="treegrid" aria-label={label} aria-rowcount={rows.length + 1} aria-colcount={cols.length} {@attach cssvars(() => ({ '--cols': template }))} {@attach cssvars(() => ({ 'min-width': px(tableMin) }))}>
+					<div class="grid" role="treegrid" aria-label={label ?? L.plan} aria-rowcount={rows.length + 1} aria-colcount={cols.length} {@attach cssvars(() => ({ '--cols': template }))} {@attach cssvars(() => ({ 'min-width': px(tableMin) }))}>
 						<div role="rowgroup" class="thead">
 							<div role="row" aria-rowindex="1" class="hrow">
 								{#each cols as c (c.key)}<div role="columnheader" class="hc">{c.label}</div>{/each}
@@ -394,7 +462,7 @@
 										{#if c.key === 'name'}
 											<div role="gridcell" class="cell name" {@attach cssvars(() => ({ 'padding-inline-start': `${r.depth * 16 + 8}px` }))}>
 												{#if r.summary}
-													<button type="button" class="tog" tabindex="-1" aria-label="{r.expanded ? 'Collapse' : 'Expand'} {r.task.name}" onclick={(e) => { e.stopPropagation(); toggle(r.id); }}>
+													<button type="button" class="tog" tabindex="-1" aria-label={(r.expanded ? L.collapse : L.expand)(r.task.name)} onclick={(e) => { e.stopPropagation(); toggle(r.id); }}>
 														<Icon name={r.expanded ? 'chevron-down' : 'chevron-right'} />
 													</button>
 												{:else}<span class="tog"></span>{/if}

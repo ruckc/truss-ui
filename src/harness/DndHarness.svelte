@@ -3,7 +3,7 @@
 	import { fn } from './kit';
 
 	type Item = { id: string; name: string; parent: string; dir: boolean };
-	let { menu = false, tree = true, table = true, rowDrop = true, customPayload = false }: { menu?: boolean; tree?: boolean; table?: boolean; rowDrop?: boolean; customPayload?: boolean } = $props();
+	let { menu = false, tree = true, table = true, rowDrop = true, customPayload = false, tableLabels = undefined }: { tableLabels?: any; menu?: boolean; tree?: boolean; table?: boolean; rowDrop?: boolean; customPayload?: boolean } = $props();
 
 	let items = $state<Item[]>([
 		{ id: 'docs', name: 'docs', parent: 'root', dir: true },
@@ -61,7 +61,7 @@
 				dragRows={(r) => (r.some((x) => x.id === 'c') ? null : rowsPayload(r))}
 				canDropOnRow={(p, r) => r.dir && !idsOf(p).some((id) => inside(r.id, id))}
 				ondroprow={rowDrop ? (p, r) => move(idsOf(p), r.id) : undefined}
-				rowMenu={menu ? rowMenu : undefined}
+				rowMenu={menu ? rowMenu : undefined} labels={tableLabels}
 			/>
 		</div>
 	{/if}
