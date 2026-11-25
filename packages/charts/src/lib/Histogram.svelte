@@ -1,6 +1,35 @@
+<script module lang="ts">
+	import { FRAME_DEFAULTS, type ChartFrameLabels } from './ChartFrame.svelte';
+
+	export type HistogramLabels = ChartFrameLabels & {
+		/** Name of the chart in its accessible name when there is no `title`. */
+		name: string;
+		/** Accessible name of the chart: its title (or `name`) and the keyboard instructions. */
+		keys: (name: string) => string;
+		/** Tooltip line: the bin's share of all values, `share` a whole percentage. */
+		shareOf: (share: number, total: number) => string;
+		/** Header of the range column in the table view. */
+		range: string;
+		/** Header of the count column in the table view. */
+		count: string;
+		/** Header of the percentage column in the table view. */
+		share: string;
+	};
+	const DEFAULTS: HistogramLabels = {
+		...FRAME_DEFAULTS,
+		name: 'Histogram',
+		keys: (name) => `${name}. Arrow keys move between bins, Enter selects a bin, Escape clears the selection.`,
+		shareOf: (share, total) => `${share}% of ${total}`,
+		range: 'Range',
+		count: 'Count',
+		share: 'Share'
+	};
+</script>
+
 <script lang="ts">
 	import { startDrag } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
+	import { useLabels } from './labels.js';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import type { ChartSelection } from './types.js';
@@ -17,7 +46,8 @@
 		xFormat = fmtValue,
 		range = $bindable(null),
 		onbrush,
-		onselect
+		onselect,
+		labels
 	}: {
 		values: number[];
 		/** Approximate bin count, or 'auto' (Sturges). Edges snap to nice numbers. */
@@ -38,7 +68,11 @@
 		onbrush?: (range: [number, number] | null) => void;
 		/** Called with the bin (`index`, `x0` / `x1` = its range, `x` = `x0`, `value` = its count) when a bin is clicked (a click without drag, which still clears the brush) or Enter / Space is pressed on the bin reached with the arrow keys (Enter still brushes it too). Also makes the table view's ranges buttons. Sets a pointer cursor on the plot. */
 		onselect?: (d: ChartSelection) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<HistogramLabels>;
 	} = $props();
+
+	const L = useLabels('Histogram', DEFAULTS, () => labels);
 
 	let hover = $state<number | null>(null);
 	let drag = $state<{ a: number; b: number } | null>(null);
@@ -88,7 +122,7 @@
 </script>
 
 {#snippet chart()}
-<ChartFrame {title} {subtitle}>
+<ChartFrame {title} {subtitle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
 		{@const height = H}
 		{@const m = { top: 12, right: 12, bottom: 28, left: 46 }}
@@ -101,7 +135,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
 			width={w} {height} role="group" tabindex="0"
-			aria-label="{title ?? 'Histogram'}. Arrow keys move between bins, Enter selects a bin, Escape clears the selection."
+			aria-label={L.keys(title ?? L.name)}
 			onpointerleave={() => (hover = null)}
 			onblur={() => (hover = null)}
 			onkeydown={(e) => {
@@ -167,14 +201,14 @@
 		{#if hover != null && !drag}
 			<Tooltip x={X(edges[hover] + step / 2)} y={Y(counts[hover]) - 4} width={w}>
 				<div class="head">{span(hover)}</div>
-				<div class="row"><b>{counts[hover]}</b><span class="name">{`${share(counts[hover])}% of ${total}`}</span></div>
+				<div class="row"><b>{counts[hover]}</b><span class="name">{L.shareOf(share(counts[hover]), total)}</span></div>
 			</Tooltip>
 		{/if}
 	{/snippet}
 
 	{#snippet table()}
 		<table>
-			<thead><tr><th>Range</th><th>Count</th><th>Share</th></tr></thead>
+			<thead><tr><th>{L.range}</th><th>{L.count}</th><th>{L.share}</th></tr></thead>
 			<tbody>
 				{#each counts as c, i}
 					<tr><td>{#if onselect}<button type="button" class="act" onclick={() => pick(i)}>{span(i)}</button>{:else}{span(i)}{/if}</td><td>{c}</td><td>{`${share(c)}%`}</td></tr>

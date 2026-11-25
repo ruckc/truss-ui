@@ -1,5 +1,37 @@
+<script module lang="ts">
+	import { FRAME_DEFAULTS, type ChartFrameLabels } from './ChartFrame.svelte';
+
+	export type LineChartLabels = ChartFrameLabels & {
+		/** Name of the chart in its accessible name when there is no `title`. */
+		name: string;
+		/** Accessible name of the chart: its title (or `name`), the keyboard hint, and `lines` (the reference lines, from `referenceLine`, joined by commas; empty when there are none). */
+		keys: (name: string, lines: string) => string;
+		/** One reference line in that accessible name: its label and the value it marks. */
+		referenceLine: (label: string, value: string) => string;
+		/** Name of a reference line that has no label (accessible name and table row header). */
+		reference: string;
+		/** Name of the shaded band when `band.label` is not set. */
+		band: string;
+		/** Header of the x column in the table view when x is a date. */
+		date: string;
+		/** Header of the x column in the table view when x is a number. */
+		x: string;
+	};
+	const DEFAULTS: LineChartLabels = {
+		...FRAME_DEFAULTS,
+		name: 'Line chart',
+		keys: (name, lines) => `${name}. Use left and right arrow keys to read values.${lines && ` Reference lines: ${lines}.`}`,
+		referenceLine: (label, value) => `${label} at ${value}`,
+		reference: 'Reference',
+		band: 'Band',
+		date: 'Date',
+		x: 'X'
+	};
+</script>
+
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
+	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import Tooltip from './Tooltip.svelte';
 	import { watchFill } from './fill.js';
@@ -22,7 +54,8 @@
 		referenceLines = [],
 		xScale = 'linear',
 		yScale: yScaleKind = 'linear',
-		onselect
+		onselect,
+		labels
 	}: {
 		/** Shared x positions: numbers or Dates. */
 		x: (number | Date)[];
@@ -75,7 +108,11 @@
 		yScale?: 'linear' | 'log';
 		/** Called with the nearest `x` / `index`, the `series` and its raw `value` when the plot is clicked (the series nearest the pointer) or Enter / Space is pressed on a position reached with the arrow keys (the first visible series with a value). Also makes the table view's value cells buttons. Sets a pointer cursor on the plot. */
 		onselect?: (d: ChartSelection) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<LineChartLabels>;
 	} = $props();
+
+	const L = useLabels('LineChart', DEFAULTS, () => labels);
 
 	const yFormat = $derived(yFormatProp ?? fmtValue);
 	const yTick = $derived(yFormatProp ?? fmtAxis);
@@ -98,11 +135,11 @@
 	const bandData = $derived(band && !isStack ? { lo: pick(band.lo), hi: pick(band.hi) } : null);
 	const bandAt = (i: number) => { const lo = bandData?.lo[i], hi = bandData?.hi[i]; return lo != null && hi != null ? { lo, hi } : null; };
 	const bandColor = $derived(band?.color ?? all[0]?.color ?? 'var(--tr-outline)');
-	const bandLabel = $derived(band?.label ?? 'Band');
+	const bandLabel = $derived(band?.label ?? L.band);
 	const refs = $derived(referenceLines.filter((r) => !yLog || isPos(r.value)));
 	const xSpan = $derived(Math.max(...xs) - Math.min(...xs));
 	const fx = (v: number) => (xFormat ? xFormat(isDate ? new Date(v) : v) : fmtX(v, xSpan, isDate));
-	const refsText = $derived(refs.map((r) => `${r.label ?? 'Reference'} at ${yFormat(r.value)}`).join(', '));
+	const refsText = $derived(refs.map((r) => L.referenceLine(r.label ?? L.reference, yFormat(r.value))).join(', '));
 	const rangeText = (b: { lo: number; hi: number }) => `${yFormat(b.lo)} – ${yFormat(b.hi)}`;
 
 	let wrap = $state<HTMLElement>();
@@ -186,7 +223,7 @@
 </script>
 
 {#snippet chart()}
-<ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
+<ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
 		{@const height = H}
 		{@const Y = (yLog ? logLinear : linear)(yDom.min, yDom.max, height - 26, 12)}
@@ -206,7 +243,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
 			bind:this={svgEl} width={w} {height} role="group" tabindex="0" class:act={!!onselect}
-			aria-label="{title ?? 'Line chart'}. Use left and right arrow keys to read values.{refsText && ` Reference lines: ${refsText}.`}"
+			aria-label={L.keys(title ?? L.name, refsText)}
 			onpointermove={(e) => {
 				const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
 				let best = 0;
@@ -298,7 +335,7 @@
 
 	{#snippet table()}
 		<table>
-			<thead><tr><th>{isDate ? 'Date' : 'X'}</th>{#each all as s}<th>{s.name}</th>{/each}{#if bandData}<th>{bandLabel}</th>{/if}</tr></thead>
+			<thead><tr><th>{isDate ? L.date : L.x}</th>{#each all as s}<th>{s.name}</th>{/each}{#if bandData}<th>{bandLabel}</th>{/if}</tr></thead>
 			<tbody>
 				{#each xs as v, i}
 					<tr><td>{fx(v)}</td>{#each all as s}<td>{#if onselect && s.values[i] != null}<button type="button" class="act" onclick={() => choose(i, s.name)}>{cellText(s, i)}</button>{:else}{cellText(s, i)}{/if}</td>{/each}{#if bandData}<td>{bandAt(i) ? rangeText(bandAt(i)!) : '—'}</td>{/if}</tr>
@@ -306,7 +343,7 @@
 			</tbody>
 			{#if refs.length}
 				<tfoot>
-					{#each refs as r}<tr><th scope="row">{r.label ?? 'Reference'}</th><td colspan={all.length + (bandData ? 1 : 0)}>{yFormat(r.value)}</td></tr>{/each}
+					{#each refs as r}<tr><th scope="row">{r.label ?? L.reference}</th><td colspan={all.length + (bandData ? 1 : 0)}>{yFormat(r.value)}</td></tr>{/each}
 				</tfoot>
 			{/if}
 		</table>

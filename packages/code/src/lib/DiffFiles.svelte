@@ -1,11 +1,66 @@
+<script module lang="ts">
+	import type { DiffStatus } from './files.js';
+
+	export type DiffFilesLabels = {
+		/** Accessible name of the whole list and of the file tree. */
+		changedFiles: string;
+		/** Summary line: how many files changed (the additions and deletions follow it). */
+		filesChanged: (n: number) => string;
+		/** Summary line: how many of the files are marked viewed. */
+		viewedCount: (viewed: number, total: number) => string;
+		/** Accessible name of the layout switch. */
+		layout: string;
+		/** Layout option: one column. */
+		unified: string;
+		/** Layout option: two columns. */
+		split: string;
+		/** Layout option: one column with the changed words marked in line. */
+		inline: string;
+		/** Accessible name of each file's diff. */
+		changes: string;
+		/** Accessible name of a file's button that folds its diff. */
+		collapse: (path: string) => string;
+		/** Accessible name of a file's button that unfolds its diff. */
+		expand: (path: string) => string;
+		/** A file's status, in its badge and in the tree: `added`, `modified`, `deleted` or `renamed`. */
+		status: (status: DiffStatus) => string;
+		/** Label of each file's "viewed" checkbox. */
+		viewed: string;
+		/** Accessible name of that checkbox. */
+		viewedFile: (path: string) => string;
+		/** Tooltip of a file's status in the tree: the status word (from `status`) and the line counts. */
+		fileSummary: (status: string, added: number, removed: number) => string;
+		/** Shown when there is nothing to list. */
+		noFiles: string;
+	};
+	const DEFAULTS: DiffFilesLabels = {
+		changedFiles: 'Changed files',
+		filesChanged: (n) => `${n} ${n === 1 ? 'file' : 'files'} changed`,
+		viewedCount: (viewed, total) => `${viewed} of ${total} viewed`,
+		layout: 'Diff layout',
+		unified: 'Unified',
+		split: 'Split',
+		inline: 'Inline',
+		changes: 'Changes',
+		collapse: (path) => `Collapse ${path}`,
+		expand: (path) => `Expand ${path}`,
+		status: (status) => status,
+		viewed: 'Viewed',
+		viewedFile: (path) => `Viewed ${path}`,
+		fileSummary: (status, added, removed) => `${status}, ${added} added, ${removed} removed`,
+		noFiles: 'No files changed.'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { tick, onMount, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Badge, Button, Checkbox, Icon, SegmentedControl, Tooltip, Tree } from '@ruckc/truss-ui';
 	import type { TreeNode } from '@ruckc/truss-ui';
-	import DiffView from './DiffView.svelte';
+	import DiffView, { type DiffViewLabels } from './DiffView.svelte';
 	import { cachedLoader, type LoadText } from './load.js';
-	import { buildTree, entriesFromPatch, entryFromInput, folderIds, statusLetter, totals, type DiffFileInput, type DiffStatus, type FileEntry } from './files.js';
+	import { buildTree, entriesFromPatch, entryFromInput, folderIds, statusLetter, totals, type DiffFileInput, type FileEntry } from './files.js';
 
 	let {
 		files = [],
@@ -25,7 +80,9 @@
 		maxLines = 200000,
 		virtualize,
 		detectMoves = false,
-		label = 'Changed files',
+		label,
+		labels,
+		viewLabels,
 		onviewed,
 		fileExtra,
 		fileExtraPosition = 'above',
@@ -60,7 +117,12 @@
 		virtualize?: boolean | number;
 		/** Mark blocks moved within a file. */
 		detectMoves?: boolean;
+		/** Accessible name of the list (default: "Changed files"). */
 		label?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DiffFilesLabels>;
+		/** The texts of each file's `DiffView` (translation), passed on to every one of them. */
+		viewLabels?: Partial<DiffViewLabels>;
 		onviewed?: (path: string, viewed: boolean) => void;
 		/** Rendered inside each open file's body, next to its diff (for example review threads or a summary). Receives the file (`path`, `status`, counts...) and its position in the list. */
 		fileExtra?: Snippet<[info: { file: FileEntry; index: number }]>;
@@ -72,6 +134,8 @@
 		load?: LoadText;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role' | 'onkeydown'> = $props();
+
+	const L = useLabels('DiffFiles', DEFAULTS, () => labels);
 
 	let root: HTMLDivElement;
 	const views = $state<Record<string, { goto(where: 'first' | 'last'): boolean; focus(): void } | null | undefined>>({});
@@ -144,17 +208,17 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div bind:this={root} class={['df', cls]} {...rest} role="group" aria-label={label} onkeydown={onkey}>
+<div bind:this={root} class={['df', cls]} {...rest} role="group" aria-label={label ?? L.changedFiles} onkeydown={onkey}>
 	<div class="top">
-		<span class="sum" data-testid="files-summary">{sum.files} {sum.files === 1 ? 'file' : 'files'} changed<span class="plus">+{sum.additions}</span><span class="minus">&minus;{sum.deletions}</span></span>
-		<span class="prog" data-testid="viewed-count">{viewed.filter((p) => entries.some((e) => e.path === p)).length} of {sum.files} viewed</span>
+		<span class="sum" data-testid="files-summary">{L.filesChanged(sum.files)}<span class="plus">+{sum.additions}</span><span class="minus">&minus;{sum.deletions}</span></span>
+		<span class="prog" data-testid="viewed-count">{L.viewedCount(viewed.filter((p) => entries.some((e) => e.path === p)).length, sum.files)}</span>
 		<span class="grow"></span>
-		<SegmentedControl size="sm" label="Diff layout" value={layout} onchange={setLayout} options={[{ value: 'unified', label: 'Unified' }, { value: 'split', label: 'Split' }, { value: 'inline-word', label: 'Inline' }]} />
+		<SegmentedControl size="sm" label={L.layout} value={layout} onchange={setLayout} options={[{ value: 'unified', label: L.unified }, { value: 'split', label: L.split }, { value: 'inline-word', label: L.inline }]} />
 	</div>
 	<div class="main">
 		{#if tree && entries.length}
-			<nav class="side" aria-label="Changed files">
-				<Tree {nodes} bind:expanded {selected} {onselect} label="Changed files" nodeActions={status} />
+			<nav class="side" aria-label={L.changedFiles}>
+				<Tree {nodes} bind:expanded {selected} {onselect} label={L.changedFiles} nodeActions={status} />
 			</nav>
 		{/if}
 		<div class="list">
@@ -162,13 +226,13 @@
 				{@const open = !collapsedSet.has(f.path)}
 				<section data-testid="diff-file-{f.path}" {...fileAttrs?.(f)} id="{uid}-{slug(f.path)}" class="file" data-path={f.path} data-status={f.status} data-viewed={viewedSet.has(f.path)} aria-label={f.path}>
 					<header class="fh">
-						<Button variant="minimal" intent="neutral" size="sm" aria-expanded={open} aria-controls="{uid}-{slug(f.path)}-body" aria-label="{open ? 'Collapse' : 'Expand'} {f.path}" onclick={() => toggle(f.path)}>
+						<Button variant="minimal" intent="neutral" size="sm" aria-expanded={open} aria-controls="{uid}-{slug(f.path)}-body" aria-label={open ? L.collapse(f.path) : L.expand(f.path)} onclick={() => toggle(f.path)}>
 							<Icon name={open ? 'chevron-down' : 'chevron-right'} />
 						</Button>
-						<Badge intent={BADGE[f.status]} dot={false}>{f.status}</Badge>
+						<Badge intent={BADGE[f.status]} dot={false}>{L.status(f.status)}</Badge>
 						<span class="path">{#if f.oldPath && f.oldPath !== f.path}<span class="old">{f.oldPath}</span> &rarr; {/if}<strong>{f.path}</strong></span>
 						<span class="stats"><span class="plus">+{f.additions}</span><span class="minus">&minus;{f.deletions}</span></span>
-						<Checkbox label="Viewed" checked={viewedSet.has(f.path)} oncheckedchange={(on) => setViewed(f.path, on)} aria-label="Viewed {f.path}" />
+						<Checkbox label={L.viewed} checked={viewedSet.has(f.path)} oncheckedchange={(on) => setViewed(f.path, on)} aria-label={L.viewedFile(f.path)} />
 					</header>
 					{#if open}
 						<div id="{uid}-{slug(f.path)}-body" class="body">
@@ -190,7 +254,8 @@
 								{virtualize}
 								{detectMoves}
 								toolbar={false}
-								label="Changes"
+								label={L.changes}
+								labels={viewLabels}
 								load={f.file ? loader : undefined}
 								onedge={(dir) => hop(i, dir)}
 							/>
@@ -199,7 +264,7 @@
 					{/if}
 				</section>
 			{:else}
-				<p class="empty" role="status">No files changed.</p>
+				<p class="empty" role="status">{L.noFiles}</p>
 			{/each}
 		</div>
 	</div>
@@ -209,8 +274,8 @@
 {#snippet status(n: TreeNode)}
 	{@const e = byPath.get(n.id)}
 	{#if e}
-		<Tooltip text="{e.status}, {e.additions} added, {e.deletions} removed" placement="right">
-			<span class="st" data-status={e.status}><span aria-hidden="true">{statusLetter(e.status)}</span><span class="vh">{e.status}</span></span>
+		<Tooltip text={L.fileSummary(L.status(e.status), e.additions, e.deletions)} placement="right">
+			<span class="st" data-status={e.status}><span aria-hidden="true">{statusLetter(e.status)}</span><span class="vh">{L.status(e.status)}</span></span>
 		</Tooltip>
 	{/if}
 {/snippet}

@@ -45,6 +45,11 @@ describe('i18n scanner', () => {
 		assert.deepEqual(got, ['Copied to the clipboard', '{} of {} selected']);
 	});
 
+	test('a .ts helper: text searched for in the input (patch syntax a parser reads) is not interface text', () => {
+		const got = scanSource('x.ts', `export const binary = (row: string) => row.startsWith('Binary files ') || row.includes('No newline at end') || row.endsWith('Not a message');\nexport const shown = () => 'Binary files differ';`);
+		assert.deepEqual(got, ['Binary files differ']);
+	});
+
 	test('compare reports new strings and stale baseline entries', () => {
 		const { added, stale } = compare({ 'a.svelte': ['One', 'Two'], 'b.svelte': ['Three'] }, { 'a.svelte': ['One', 'Gone'], 'c.svelte': ['Old'] });
 		assert.deepEqual(added, [['a.svelte', 'Two'], ['b.svelte', 'Three']]);

@@ -1,4 +1,17 @@
+<script module lang="ts">
+	export type PatchTextLabels = {
+		/** Accessible name of the scrollable region. */
+		patchText: string;
+		/** Screen-reader text before an added line (the line's `+` is hidden from readers). */
+		added: string;
+		/** Screen-reader text before a removed line. */
+		removed: string;
+	};
+	const DEFAULTS: PatchTextLabels = { patchText: 'Patch text', added: 'added', removed: 'removed' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
@@ -7,31 +20,36 @@
 
 	let {
 		text,
-		label = 'Patch text',
+		label,
 		maxHeight,
 		wrap = false,
 		lineNumbers = false,
+		labels,
 		...rest
 	}: Omit<HTMLAttributes<HTMLPreElement>, 'children'> & {
 		/** Unified-diff-like text. It does not have to be a valid patch: lines starting with `+`, `-`, `@@` or `#` are coloured, any other line is plain. */
 		text: string;
-		/** Accessible name of the scrollable region. */
+		/** Accessible name of the scrollable region (default: "Patch text"). */
 		label?: string;
 		/** A CSS length; the view scrolls beyond it. */
 		maxHeight?: string | number;
 		/** Wrap long lines instead of scrolling sideways. */
 		wrap?: boolean;
 		lineNumbers?: boolean;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<PatchTextLabels>;
 	} = $props();
 
-	const MARK: Partial<Record<MarkKind, { sym: string; sr: string }>> = { add: { sym: '+', sr: 'added' }, del: { sym: '−', sr: 'removed' } };
+	const L = useLabels('PatchText', DEFAULTS, () => labels);
+
+	const MARK = $derived<Partial<Record<MarkKind, { sym: string; sr: string }>>>({ add: { sym: '+', sr: L.added }, del: { sym: '−', sr: L.removed } });
 	const lines = $derived(markLines(text).map((l) => ({ ...l, mark: MARK[l.kind], body: MARK[l.kind] ? l.text.slice(1) : l.text })));
 	const style = $derived(maxHeight != null ? `max-height:${typeof maxHeight === 'number' ? maxHeight + 'px' : maxHeight}` : undefined);
 </script>
 
 <SsrStyle {uid} rules={{ '': style ?? '' }} />
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<pre {...rest} data-sv={uid} role="region" class="pt" class:wrap class:nums={lineNumbers} {@attach csstext(() => style)} tabindex="0" aria-label={label}><code>{#each lines as l, i (i)}<span class={"ln " + l.kind} data-kind={l.kind}>{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="sym">{#if l.mark}<span aria-hidden="true">{l.mark.sym}</span><span class="vh">{l.mark.sr + ": "}</span>{/if}</span><span class="tx">{l.body + '\n'}</span></span>{/each}</code></pre>
+<pre {...rest} data-sv={uid} role="region" class="pt" class:wrap class:nums={lineNumbers} {@attach csstext(() => style)} tabindex="0" aria-label={label ?? L.patchText}><code>{#each lines as l, i (i)}<span class={"ln " + l.kind} data-kind={l.kind}>{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="sym">{#if l.mark}<span aria-hidden="true">{l.mark.sym}</span><span class="vh">{l.mark.sr + ": "}</span>{/if}</span><span class="tx">{l.body + '\n'}</span></span>{/each}</code></pre>
 
 <style>
 	.pt {

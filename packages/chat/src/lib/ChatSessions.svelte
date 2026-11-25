@@ -12,9 +12,39 @@
 		/** When the conversation was last active: shown as a right-aligned, live, narrow relative time ("5m", "3h", "2d") on the title line. */
 		time?: TimeValue;
 	};
+
+	export type ChatSessionsLabels = {
+		/** Accessible name of the list and its heading. */
+		conversations: string;
+		/** Text of the switch that includes archived conversations. */
+		showArchived: string;
+		/** Badge on an archived conversation. */
+		archived: string;
+		/** Text of the Rename menu entry (and the name of the rename field). */
+		rename: string;
+		/** Text of the Archive menu entry. */
+		archive: string;
+		/** Text of the Unarchive menu entry. */
+		unarchive: string;
+		/** Accessible name of each row's menu button, followed by the conversation's title. */
+		actions: string;
+		/** Shown when nothing is listed. */
+		empty: string;
+	};
+	const DEFAULTS: ChatSessionsLabels = {
+		conversations: 'Conversations',
+		showArchived: 'Show archived',
+		archived: 'Archived',
+		rename: 'Rename',
+		archive: 'Archive',
+		unarchive: 'Unarchive',
+		actions: 'Actions',
+		empty: 'No conversations'
+	};
 </script>
 
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { tick } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { MenuButton, RelativeTime, Switch } from '@ruckc/truss-ui';
@@ -27,14 +57,15 @@
 		onselect,
 		onrename,
 		onarchive,
-		label = 'Conversations',
-		archivedLabel = 'Show archived',
-		archivedText = 'Archived',
-		renameLabel = 'Rename',
-		archiveLabel = 'Archive',
-		unarchiveLabel = 'Unarchive',
-		actionsLabel = 'Actions',
-		empty = 'No conversations',
+		label: labelProp,
+		archivedLabel: archivedLabelProp,
+		archivedText: archivedTextProp,
+		renameLabel: renameLabelProp,
+		archiveLabel: archiveLabelProp,
+		unarchiveLabel: unarchiveLabelProp,
+		actionsLabel: actionsLabelProp,
+		empty: emptyProp,
+		labels,
 		class: klass = '',
 		...rest
 	}: Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> & {
@@ -50,25 +81,37 @@
 		onrename?: (id: string, title: string) => void;
 		/** The reader archived (`true`) or unarchived (`false`) a conversation from its menu. You update `sessions`; an archived one disappears unless `showArchived`. */
 		onarchive?: (id: string, archived: boolean) => void;
-		/** Accessible name of the list and its heading. */
+		/** Accessible name of the list and its heading (default: "Conversations"). */
 		label?: string;
-		/** Text of the switch that includes archived conversations. */
+		/** Text of the switch that includes archived conversations (default: "Show archived"). */
 		archivedLabel?: string;
-		/** Badge on an archived conversation. */
+		/** Badge on an archived conversation (default: "Archived"). */
 		archivedText?: string;
-		/** Text of the Rename menu entry (and the name of the rename field). */
+		/** Text of the Rename menu entry and the name of the rename field (default: "Rename"). */
 		renameLabel?: string;
-		/** Text of the Archive menu entry. */
+		/** Text of the Archive menu entry (default: "Archive"). */
 		archiveLabel?: string;
-		/** Text of the Unarchive menu entry. */
+		/** Text of the Unarchive menu entry (default: "Unarchive"). */
 		unarchiveLabel?: string;
-		/** Accessible name of each row's menu button, followed by the title. */
+		/** Accessible name of each row's menu button, followed by the title (default: "Actions"). */
 		actionsLabel?: string;
-		/** Shown when nothing is listed. */
+		/** Shown when nothing is listed (default: "No conversations"). */
 		empty?: string;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<section>`. `class` is added to it. */
 		class?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ChatSessionsLabels>;
 	} = $props();
+
+	const L = useLabels('ChatSessions', DEFAULTS, () => labels);
+	const label = $derived(labelProp ?? L.conversations);
+	const archivedLabel = $derived(archivedLabelProp ?? L.showArchived);
+	const archivedText = $derived(archivedTextProp ?? L.archived);
+	const renameLabel = $derived(renameLabelProp ?? L.rename);
+	const archiveLabel = $derived(archiveLabelProp ?? L.archive);
+	const unarchiveLabel = $derived(unarchiveLabelProp ?? L.unarchive);
+	const actionsLabel = $derived(actionsLabelProp ?? L.actions);
+	const empty = $derived(emptyProp ?? L.empty);
 
 	let editing = $state<string | undefined>();
 	const shown = $derived(sessions.filter((s) => showArchived || !s.archived));

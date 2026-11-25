@@ -1,4 +1,51 @@
+<script module lang="ts">
+	export type MapLabels = {
+		/** Accessible name of the map (keyboard hint included). */
+		map: string;
+		/** Accessible name of the zoom and fit toolbar. */
+		controls: string;
+		/** Accessible name of the zoom-in button. */
+		zoomIn: string;
+		/** Accessible name of the zoom-out button. */
+		zoomOut: string;
+		/** Accessible name of the fit button. */
+		fitToData: string;
+		/** Accessible name of the popup's close button. */
+		close: string;
+		/** Title and accessible name of a marker's popup when the marker has no `label`. */
+		location: string;
+		/** Accessible name of the legend. */
+		legend: string;
+		/** Title of the heatmap legend when `heatmap.title` and `heatmap.weightBy` are not set. */
+		density: string;
+		/** Low end of the heatmap legend. */
+		low: string;
+		/** High end of the heatmap legend. */
+		high: string;
+		/** Accessible name of a continuous colour bar in the legend: its title and the two ends. */
+		legendRange: (title: string, from: string, to: string) => string;
+		/** Shown when the map could not be created; `reason` is the error message. */
+		loadFailed: (reason: string) => string;
+	};
+	const DEFAULTS: MapLabels = {
+		map: 'Map. Arrow keys pan, plus and minus zoom.',
+		controls: 'Map controls',
+		zoomIn: 'Zoom in',
+		zoomOut: 'Zoom out',
+		fitToData: 'Fit to data',
+		close: 'Close',
+		location: 'Location',
+		legend: 'Legend',
+		density: 'Density',
+		low: 'Low',
+		high: 'High',
+		legendRange: (title, from, to) => `${title}: ${from} to ${to}`,
+		loadFailed: (reason) => `Map failed to load: ${reason}`
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { onMount, type Snippet } from 'svelte';
@@ -44,7 +91,8 @@
 		toolbar,
 		onselect,
 		onviewchange,
-		onready
+		onready,
+		labels
 	}: {
 		/** [lon, lat] */
 		center?: [number, number];
@@ -135,7 +183,11 @@
 		onviewchange?: (v: MapViewChange) => void;
 		/** Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`). */
 		onready?: (api: MapApi) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<MapLabels>;
 	} = $props();
+
+	const L = useLabels('Map', DEFAULTS, () => labels);
 
 	let el: HTMLDivElement;
 	let popupEl: HTMLDivElement;
@@ -216,7 +268,7 @@
 			let colValues: Record<string, Float64Array> = {};
 			const heatLegend = () => {
 				const g = heatGradient().slice(1);
-				return { by: heatmap?.weightBy ?? 'Density', title: heatmap?.title ?? heatmap?.weightBy ?? 'Density', scale: 'sequential' as const, labels: ['Low', 'High'] as [string, string], gradient: cssGradient(g) };
+				return { by: heatmap?.weightBy ?? 'Density', title: heatmap?.title ?? heatmap?.weightBy ?? L.density, scale: 'sequential' as const, labels: [L.low, L.high] as [string, string], gradient: cssGradient(g) };
 			};
 			const recompile = () => {
 				compiled = compileStyle(style, [...geoSrc.getFeatures().map((f: any) => f.getProperties()), ...store.props], P);
@@ -645,21 +697,21 @@
 <SsrStyle {uid} rules={{ '': `height:${typeof height === 'number' ? `${height}px` : height}` }} />
 <div class="trm" data-sv={uid} {@attach cssvars(() => ({ 'height': typeof height === 'number' ? `${height}px` : height }))}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="map" bind:this={el} tabindex="0" role="application" aria-label="Map. Arrow keys pan, plus and minus zoom."></div>
+	<div class="map" bind:this={el} tabindex="0" role="application" aria-label={L.map}></div>
 
 	<div class="popup" bind:this={popupEl} hidden={!sel && !fsel}>
 		{#if sel}
-			<div class="card" role="dialog" aria-label={sel.label ?? 'Location'}>
-				<button type="button" class="x" aria-label="Close" onclick={() => { selected = undefined; onselect?.(null); }}>×</button>
+			<div class="card" role="dialog" aria-label={sel.label ?? L.location}>
+				<button type="button" class="x" aria-label={L.close} onclick={() => { selected = undefined; onselect?.(null); }}>×</button>
 				{#if popup}{@render popup(sel)}{:else}
-					<div class="t">{sel.label ?? 'Location'}</div>
+					<div class="t">{sel.label ?? L.location}</div>
 					{#if sel.description}<div class="d">{sel.description}</div>{/if}
 					<div class="c">{sel.lat.toFixed(4)}, {sel.lon.toFixed(4)}</div>
 				{/if}
 			</div>
 		{:else if fsel}
 			<div class="card" role="dialog" aria-label={featureTitle(fsel.properties)}>
-				<button type="button" class="x" aria-label="Close" onclick={() => { selected = undefined; onselect?.(null); }}>×</button>
+				<button type="button" class="x" aria-label={L.close} onclick={() => { selected = undefined; onselect?.(null); }}>×</button>
 				{#if featurePopup}{@render featurePopup(fsel)}{:else}
 					<div class="t">{featureTitle(fsel.properties)}</div>
 					<dl class="kv">
@@ -674,14 +726,14 @@
 	</div>
 	<div class="sr" aria-live="polite">{announce}</div>
 
-	<div class="controls" role="toolbar" aria-label="Map controls">
-		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label="Zoom in" onclick={() => ctl?.zoomBy(1)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label="Zoom out" onclick={() => ctl?.zoomBy(-1)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label="Fit to data" onclick={() => ctl?.fit()} />
+	<div class="controls" role="toolbar" aria-label={L.controls}>
+		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label={L.zoomIn} onclick={() => ctl?.zoomBy(1)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label={L.zoomOut} onclick={() => ctl?.zoomBy(-1)} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label={L.fitToData} onclick={() => ctl?.fit()} />
 		{#if toolbar}{@render toolbar()}{/if}
 	</div>
 	{#if legend && (legendInfo.size || legendInfo.color || legendInfo.clusterSize || legendInfo.clusterColor || legendInfo.heatmap)}
-		<div class="legend" role="group" aria-label="Legend">
+		<div class="legend" role="group" aria-label={L.legend}>
 			{#each [legendInfo.size, legendInfo.clusterSize] as lg, i (i)}
 				{#if lg}
 					<div class="lt">{lg.title}</div>
@@ -696,7 +748,7 @@
 				{#if lg}
 					<div class="lt">{lg.title}</div>
 					{#if lg.gradient}
-						<div class="lbar" {@attach cssvars(() => ({ 'background': lg.gradient! }))} role="img" aria-label="{lg.title}: {lg.labels![0]} to {lg.labels![1]}"></div>
+						<div class="lbar" {@attach cssvars(() => ({ 'background': lg.gradient! }))} role="img" aria-label={L.legendRange(lg.title, lg.labels![0], lg.labels![1])}></div>
 						<div class="lends"><span>{lg.labels![0]}</span><span>{lg.labels![1]}</span></div>
 					{:else}
 						<ul class="lcat">{#each lg.categories! as c (c.label)}<li><i {@attach cssvars(() => ({ 'background': c.color }))}></i>{c.label}</li>{/each}</ul>
@@ -705,7 +757,7 @@
 			{/each}
 		</div>
 	{/if}
-	{#if failed}<div class="err" role="alert">Map failed to load: {failed}</div>{/if}
+	{#if failed}<div class="err" role="alert">{L.loadFailed(failed)}</div>{/if}
 </div>
 
 <style>

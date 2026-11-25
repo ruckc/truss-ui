@@ -12,9 +12,69 @@
 	};
 	/** What was answered to one question. `selected` holds option labels; `other` is the free-text answer. */
 	export type QuestionAnswer = { selected: string[]; other?: string };
+
+	export type QuestionFormLabels = {
+		/** Accessible name of the form and of the tab list. */
+		questions: string;
+		/** Text of the final button (the review page's, or the tabs mode's). */
+		submit: string;
+		/** Text of the button that skips the whole form. */
+		skip: string;
+		/** Text of the button back to the previous page. */
+		back: string;
+		/** Text of the button on to the next page. */
+		next: string;
+		/** Name of a tab or page for a question without a `header`; `n` counts from 1. */
+		question: (n: number) => string;
+		/** Progress line above a question: its number and how many there are. */
+		step: (n: number, total: number) => string;
+		/** Added to the progress line for an optional question. */
+		optional: string;
+		/** Screen-reader text after the name of a tab whose question is answered. */
+		answered: string;
+		/** Label of the free-text field. */
+		other: string;
+		/** Placeholder of the free-text field. */
+		otherPlaceholder: string;
+		/** A free-text answer, in the review. */
+		otherAnswer: (text: string) => string;
+		/** Review text for a question without an answer. */
+		noAnswer: string;
+		/** An option the author recommends. */
+		recommended: (label: string) => string;
+		/** Small heading of the review page. */
+		review: string;
+		/** Title of the review page. */
+		reviewTitle: string;
+		/** Button that goes back to a question from the review. */
+		edit: string;
+		/** Accessible name of that button; `question` is the question's text. */
+		editAnswer: (question: string) => string;
+	};
+	const DEFAULTS: QuestionFormLabels = {
+		questions: 'Questions',
+		submit: 'Submit',
+		skip: 'Skip',
+		back: 'Back',
+		next: 'Next',
+		question: (n) => `Question ${n}`,
+		step: (n, total) => `Question ${n} of ${total}`,
+		optional: 'optional',
+		answered: '(answered)',
+		other: 'Other',
+		otherPlaceholder: 'Type your own answer',
+		otherAnswer: (text) => `Other: ${text}`,
+		noAnswer: 'No answer',
+		recommended: (label) => `${label} (Recommended)`,
+		review: 'Review',
+		reviewTitle: 'Review your answers',
+		edit: 'Edit',
+		editAnswer: (question) => `Edit answer: ${question}`
+	};
 </script>
 
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, Checkbox, Icon, Kbd, RadioGroup, Textarea } from '@ruckc/truss-ui';
@@ -24,12 +84,13 @@
 		allowOther = true,
 		onsubmit,
 		onskip,
-		submitLabel = 'Submit',
+		submitLabel,
 		mode = 'wizard',
 		review = 'auto',
 		header,
 		numberKeys = false,
 		submitOnModEnter = false,
+		labels,
 		class: klass = '',
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'onkeydown' | 'onsubmit'> & {
@@ -41,7 +102,7 @@
 		onsubmit?: (answers: QuestionAnswer[]) => void;
 		/** Called when the user skips the whole form (the Skip button or Escape). Without it there is no Skip button and Escape does nothing. */
 		onskip?: () => void;
-		/** Text of the final button on the review page. */
+		/** Text of the final button on the review page (default: "Submit"). */
 		submitLabel?: string;
 		/**
 		 * `wizard` (default): one question per page, then a review page.
@@ -63,7 +124,12 @@
 		submitOnModEnter?: boolean;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<QuestionFormLabels>;
 	} = $props();
+
+	const L = useLabels('QuestionForm', DEFAULTS, () => labels);
+	const submitText = $derived(submitLabel ?? L.submit);
 
 	const uid = $props.id();
 	const qs = untrack(() => questions);
@@ -131,11 +197,11 @@
 			return other ? { selected: picked[i], other } : { selected: picked[i] };
 		})
 	);
-	const summary = (a: QuestionAnswer) => [...a.selected, ...(a.other ? [`Other: ${a.other}`] : [])].join(', ') || 'No answer';
+	const summary = (a: QuestionAnswer) => [...a.selected, ...(a.other ? [L.otherAnswer(a.other)] : [])].join(', ') || L.noAnswer;
 	const submit = () => onsubmit?.($state.snapshot(answers));
 	const canSubmit = $derived(qs.every((item, i) => item.optional || isAnswered(i)));
-	const optionLabel = (o: Question['options'][number]) => (o.recommended ? `${o.label} (Recommended)` : o.label);
-	const tabLabel = (i: number) => qs[i].header ?? `Question ${i + 1}`;
+	const optionLabel = (o: Question['options'][number]) => (o.recommended ? L.recommended(o.label) : o.label);
+	const tabLabel = (i: number) => qs[i].header ?? L.question(i + 1);
 	const selectTab = (i: number, focus = false) => {
 		page = (i + total) % total;
 		if (focus) document.getElementById(`${uid}-tab-${page}`)?.focus();
@@ -217,25 +283,25 @@
 		/>
 	{/if}
 	{#if allowOther}
-		<Textarea label="Other" placeholder="Type your own answer" rows={1} autosize bind:value={() => others[page], (v) => setOther(page, v)} />
+		<Textarea label={L.other} placeholder={L.otherPlaceholder} rows={1} autosize bind:value={() => others[page], (v) => setOther(page, v)} />
 	{/if}
 {/snippet}
 
 <!-- the keydown handler lives on the wrapper so Enter and Escape work from any control inside -->
-<div {...rest} data-tr-question-form class={['qf', klass]} role="group" aria-label="Questions" {onkeydown} onkeyup={() => (arrowed = false)}>
+<div {...rest} data-tr-question-form class={['qf', klass]} role="group" aria-label={L.questions} {onkeydown} onkeyup={() => (arrowed = false)}>
 	{#if header}<div class="attn">{@render header()}</div>{/if}
 	{#if tabs}
-		<div class="tabs" role="tablist" aria-label="Questions" aria-orientation="horizontal">
+		<div class="tabs" role="tablist" aria-label={L.questions} aria-orientation="horizontal">
 			{#each qs as _, i (i)}
 				<button type="button" role="tab" class="tab" id="{uid}-tab-{i}" aria-selected={page === i} aria-controls="{uid}-panel" tabindex={page === i ? 0 : -1} onclick={() => selectTab(i)} onkeydown={onTabKey}>
-					{tabLabel(i)}{#if isAnswered(i)}<span class="tick"><Icon name="tick" /></span><span class="tr-visually-hidden"> (answered)</span>{/if}
+					{tabLabel(i)}{#if isAnswered(i)}<span class="tick"><Icon name="tick" /></span><span class="tr-visually-hidden"> {L.answered}</span>{/if}
 				</button>
 			{/each}
 		</div>
 	{/if}
 	{#if reviewing}
-		<p class="step">Review</p>
-		<h3 class="title" tabindex="-1" bind:this={head}>Review your answers</h3>
+		<p class="step">{L.review}</p>
+		<h3 class="title" tabindex="-1" bind:this={head}>{L.reviewTitle}</h3>
 		<ol class="review">
 			{#each qs as item, i (i)}
 				<li>
@@ -243,7 +309,7 @@
 						<span class="rq">{item.question}</span>
 						<span class="rv">{summary(answers[i])}</span>
 					</div>
-					<Button size="sm" variant="minimal" onclick={() => edit(i)} aria-label={`Edit answer: ${item.question}`}>Edit</Button>
+					<Button size="sm" variant="minimal" onclick={() => edit(i)} aria-label={L.editAnswer(item.question)}>{L.edit}</Button>
 				</li>
 			{/each}
 		</ol>
@@ -252,24 +318,24 @@
 			{#if tabs}
 				<div class="panel" role="tabpanel" id="{uid}-panel" aria-labelledby="{uid}-tab-{page}">{@render question()}</div>
 			{:else}
-				{#if numbered || q.optional}<p class="step">{#if numbered}Question {page + 1} of {total}{/if}{#if q.optional}{numbered ? ' · ' : ''}optional{/if}</p>{/if}
+				{#if numbered || q.optional}<p class="step">{#if numbered}{L.step(page + 1, total)}{/if}{#if q.optional}{numbered ? ' · ' : ''}{L.optional}{/if}</p>{/if}
 				{@render question()}
 			{/if}
 		{/key}
 	{/if}
 
 	<div class="nav">
-		{#if onskip}<Button variant="minimal" onclick={onskip}>Skip</Button>{/if}
+		{#if onskip}<Button variant="minimal" onclick={onskip}>{L.skip}</Button>{/if}
 		<span class="grow"></span>
 		{#if tabs}
 			{#if submitOnModEnter}<span class="hint"><Kbd keys="mod+enter" /></span>{/if}
-			<Button disabled={!canSubmit} onclick={submit}>{submitLabel}</Button>
+			<Button disabled={!canSubmit} onclick={submit}>{submitText}</Button>
 		{:else if reviewing}
-			<Button variant="outlined" onclick={() => go(total - 1)}>Back</Button>
-			<Button onclick={submit}>{submitLabel}</Button>
+			<Button variant="outlined" onclick={() => go(total - 1)}>{L.back}</Button>
+			<Button onclick={submit}>{submitText}</Button>
 		{:else}
-			<Button variant="outlined" disabled={page === 0} onclick={back}>Back</Button>
-			<Button disabled={!canNext} onclick={next}>{!withReview && lastPage ? submitLabel : 'Next'}</Button>
+			<Button variant="outlined" disabled={page === 0} onclick={back}>{L.back}</Button>
+			<Button disabled={!canNext} onclick={next}>{!withReview && lastPage ? submitText : L.next}</Button>
 		{/if}
 	</div>
 </div>

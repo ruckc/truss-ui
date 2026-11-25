@@ -1,5 +1,31 @@
+<script module lang="ts">
+	import { FRAME_DEFAULTS, type ChartFrameLabels } from './ChartFrame.svelte';
+
+	export type BarChartLabels = ChartFrameLabels & {
+		/** Name of the chart in its accessible name when there is no `title`. */
+		name: string;
+		/** Accessible name of the chart: its title (or `name`) and the hint that a table view exists. */
+		tableHint: (name: string) => string;
+		/** Header of the category column in the table view. */
+		category: string;
+		/** Header of the extra-text column in the table view (`details`). */
+		details: string;
+		/** Row header of a reference line that has no label. */
+		reference: string;
+	};
+	const DEFAULTS: BarChartLabels = {
+		...FRAME_DEFAULTS,
+		name: 'Bar chart',
+		tableHint: (name) => `${name}. A table view is available.`,
+		category: 'Category',
+		details: 'Details',
+		reference: 'Reference'
+	};
+</script>
+
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
+	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
@@ -18,7 +44,8 @@
 		reference,
 		details,
 		yFormat: yFormatProp,
-		onselect
+		onselect,
+		labels
 	}: {
 		categories: string[];
 		/** Up to 8 series (fixed-order palette). Negative values are allowed everywhere, including stacked bars. */
@@ -45,7 +72,11 @@
 		yFormat?: (n: number) => string;
 		/** Called with the bar's `category`, `series`, category `index` and raw `value` when a bar is clicked or activated with Enter / Space (bars are focusable). Also makes the table view's value cells buttons. Sets a pointer cursor on the bars. */
 		onselect?: (d: ChartSelection) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<BarChartLabels>;
 	} = $props();
+
+	const L = useLabels('BarChart', DEFAULTS, () => labels);
 
 	type Ref = { value: number; label?: string };
 	const yFormat = $derived(yFormatProp ?? fmtValue);
@@ -138,7 +169,7 @@
 </script>
 
 {#snippet chart()}
-<ChartFrame {title} {subtitle} {items} ontoggle={toggle}>
+<ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
 		{@const height = H}
 		{@const m = horizontal ? { top: refs.length ? 24 : 10, right: showValues ? 56 : 14, bottom: 26, left: labelWidth } : { top: showValues ? 22 : 12, right: 12, bottom: 28, left: 46 }}
@@ -152,7 +183,7 @@
 		{@const cluster = isStack ? thick : thick * nb + 2 * (nb - 1)}
 		{@const catPos = (c: number) => (horizontal ? m.top : m.left) + band * c + band / 2}
 
-		<svg width={w} height={plotH} role="img" aria-label="{title ?? 'Bar chart'}. A table view is available." onpointerleave={() => (tip = null)}>
+		<svg width={w} height={plotH} role="img" aria-label={L.tableHint(title ?? L.name)} onpointerleave={() => (tip = null)}>
 			{#each scale.ticks as t}
 				{#if horizontal}
 					<line class="grid" x1={V(t)} x2={V(t)} y1={m.top} y2={plotH - m.bottom} data-zero={t === 0} />
@@ -240,7 +271,7 @@
 
 	{#snippet table()}
 		<table>
-			<thead><tr><th>Category</th>{#each all as s}<th>{s.name}</th>{/each}{#if details}<th>Details</th>{/if}</tr></thead>
+			<thead><tr><th>{L.category}</th>{#each all as s}<th>{s.name}</th>{/each}{#if details}<th>{L.details}</th>{/if}</tr></thead>
 			<tbody>
 				{#each categories as c, i}
 					<tr><td>{c}</td>{#each all as s}<td>{#if s.values[i] == null}—{:else if onselect}<button type="button" class="act" onclick={() => pick(i, s.name, s.values[i]!)}>{yFormat(s.values[i]!)}</button>{:else}{yFormat(s.values[i]!)}{/if}</td>{/each}{#if details}<td>{details[i] ?? ''}</td>{/if}</tr>
@@ -248,7 +279,7 @@
 			</tbody>
 			{#if refs.length}
 				<tfoot>
-					{#each refs as r}<tr><th scope="row">{r.label ?? 'Reference'}</th><td colspan={all.length + 1}>{fmt(r.value)}</td></tr>{/each}
+					{#each refs as r}<tr><th scope="row">{r.label ?? L.reference}</th><td colspan={all.length + 1}>{fmt(r.value)}</td></tr>{/each}
 				</tfoot>
 			{/if}
 		</table>

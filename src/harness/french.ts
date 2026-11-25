@@ -4,9 +4,15 @@ import type { BreadcrumbsLabels, DialogLabels, PaginationLabels } from '@ruckc/t
 import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLabels, MediaPlayerLabels, ReorderListLabels, WidgetLabels, DashboardLabels, GridLayoutLabels, KanbanBoardLabels, EventCalendarLabels, GanttChartLabels, DataTableLabels } from '@ruckc/truss-ui';
 import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
-import type { ToolCallLabels } from '@ruckc/truss-chat';
+import type { ToolCallLabels, ToolCallsLabels, ChatMessageLabels, ChatThreadLabels, ChatSessionsLabels, QuestionAnswersLabels, QuestionFormLabels } from '@ruckc/truss-chat';
+import type { BarChartLabels, ColorScaleLabels, DensityChartLabels, DonutChartLabels, HistogramLabels, LineChartLabels, ScatterChartLabels, StatTileLabels } from '@ruckc/truss-chart';
+import type { CodeBlockLabels, PatchTextLabels, CodeEditorLabels, DiffEditorLabels, DiffViewLabels, DiffFilesLabels } from '@ruckc/truss-code';
+import type { GraphLabels } from '@ruckc/truss-graph';
+import type { MapLabels, ZoomControlLabels, CompassLabels, ScaleBarLabels, AttributionLabels } from '@ruckc/truss-ol';
+import type { MarkdownLabels } from '@ruckc/truss-markdown';
 
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
+const FRAME = { chart: 'Graphique', table: 'Tableau', legend: 'Légende' };
 
 export const FR = {
 	Breadcrumbs: { navigation: 'Fil d’Ariane', more: 'Afficher le chemin' } satisfies BreadcrumbsLabels,
@@ -569,5 +575,289 @@ export const FR = {
 		unexpected: 'Propriété inattendue',
 		anyOf: 'Ne correspond à aucune forme autorisée',
 		oneOfShape: 'Doit correspondre à exactement une forme autorisée'
-	} satisfies SchemaLabels
+	} satisfies SchemaLabels,
+	// ── the six side packages (charts, chat, code, graph, map, markdown)
+	BarChart: {
+		...FRAME,
+		name: 'Graphique en barres',
+		tableHint: (name) => `${name}. Une vue en tableau est disponible.`,
+		category: 'Catégorie',
+		details: 'Détails',
+		reference: 'Référence'
+	} satisfies BarChartLabels,
+	DonutChart: {
+		...FRAME,
+		name: 'Graphique en anneau',
+		tableHint: (name) => `${name}. Une vue en tableau est disponible.`,
+		total: 'Total',
+		other: 'Autres',
+		slice: 'Tranche',
+		value: 'Valeur',
+		share: 'Part'
+	} satisfies DonutChartLabels,
+	Histogram: {
+		...FRAME,
+		name: 'Histogramme',
+		keys: (name) => `${name}. Les flèches changent de classe, Entrée sélectionne une classe, Échap efface la sélection.`,
+		shareOf: (share, total) => `${share} % sur ${total}`,
+		range: 'Plage',
+		count: 'Effectif',
+		share: 'Part'
+	} satisfies HistogramLabels,
+	LineChart: {
+		...FRAME,
+		name: 'Graphique en courbes',
+		keys: (name, lines) => `${name}. Utilisez les flèches gauche et droite pour lire les valeurs.${lines && ` Lignes de référence : ${lines}.`}`,
+		referenceLine: (label, value) => `${label} à ${value}`,
+		reference: 'Référence',
+		band: 'Bande',
+		date: 'Date',
+		x: 'X'
+	} satisfies LineChartLabels,
+	ScatterChart: {
+		...FRAME,
+		name: 'Nuage de points',
+		keys: (name, count) => `${name}, ${count} points. Utilisez les flèches pour passer d’un point à l’autre.`,
+		point: 'Point',
+		group: 'Groupe',
+		x: 'x',
+		y: 'y',
+		xHeader: 'X',
+		yHeader: 'Y',
+		size: 'Taille'
+	} satisfies ScatterChartLabels,
+	DensityChart: {
+		...FRAME,
+		name: 'Graphique de densité',
+		keys: (name, total) => `${name}, ${total} points. Glisser ou les flèches déplacent la vue, la molette ou plus et moins zooment, 0 la réinitialise.`,
+		highlighted: 'Mis en évidence',
+		points: 'Points',
+		point: 'Point',
+		bin: 'Cellule',
+		pointsLower: 'points',
+		x: 'x',
+		y: 'y',
+		xHeader: 'X',
+		yHeader: 'Y',
+		resetView: 'Réinitialiser la vue',
+		colorKey: 'Points par cellule, échelle logarithmique',
+		readout: (inView, total, markers) => `${inView} points sur ${total} dans la vue, dessinés ${markers ? 'comme des marqueurs individuels' : 'comme une carte de densité'}.`,
+		readoutRange: (xName, x0, x1, yName, y0, y1) => `${xName} de ${x0} à ${x1}, ${yName} de ${y0} à ${y1}.`,
+		highlightReadout: (name, inView) => `${name} : ${inView} dans la vue.`,
+		span: (from, to) => `de ${from} à ${to}`,
+		summary: (n, regions) => `${n} points dans la vue, regroupés en ${regions} régions`,
+		busiest: (shown) => `(les ${shown} plus denses affichées)`,
+		share: 'Part',
+		noPoints: 'Aucun point dans la vue',
+		highlightCaption: (name, text) => `${name} : ${text}`,
+		hidden: 'masqués',
+		inView: (n) => `${n} dans la vue`,
+		firstShown: (shown) => `(les ${shown} premiers affichés)`,
+		noHighlights: 'Aucun point mis en évidence dans la vue'
+	} satisfies DensityChartLabels,
+	StatTile: {
+		value: (label, value) => `${label} : ${value}.`,
+		vsPrevious: 'par rapport à la période précédente',
+		noChange: (deltaLabel) => `Aucun changement ${deltaLabel}.`,
+		change: (up, percent, deltaLabel, favourable) => `${up ? 'En hausse' : 'En baisse'} de ${percent} % ${deltaLabel}, ${favourable ? 'favorable' : 'défavorable'}.`,
+		trend: (count, from, to) => `Tendance sur ${count} points, de ${from} à ${to}.`
+	} satisfies StatTileLabels,
+	ColorScale: {
+		name: (caption, low, high) => `${caption ? `${caption} : ` : ''}de ${low} à ${high}`
+	} satisfies ColorScaleLabels,
+	ChatMessage: {
+		you: 'Vous',
+		assistant: 'Assistant',
+		showReasoning: 'Afficher le raisonnement',
+		hideReasoning: 'Masquer le raisonnement',
+		thinking: 'Réflexion…',
+		announcement: (name, text) => `${name} : ${text}`
+	} satisfies ChatMessageLabels,
+	ChatThread: { conversation: 'Fil de discussion', jump: 'Aller au dernier message' } satisfies ChatThreadLabels,
+	ChatSessions: {
+		conversations: 'Conversations',
+		showArchived: 'Afficher les archivées',
+		archived: 'Archivée',
+		rename: 'Renommer',
+		archive: 'Archiver',
+		unarchive: 'Désarchiver',
+		actions: 'Actions',
+		empty: 'Aucune conversation'
+	} satisfies ChatSessionsLabels,
+	QuestionAnswers: {
+		answered: 'Vous avez répondu',
+		declined: 'Vous avez refusé de répondre',
+		empty: 'Aucune réponse',
+		other: (text) => `Autre : ${text}`
+	} satisfies QuestionAnswersLabels,
+	QuestionForm: {
+		questions: 'Questions',
+		submit: 'Envoyer',
+		skip: 'Passer',
+		back: 'Retour',
+		next: 'Suivant',
+		question: (n) => `Question ${n}`,
+		step: (n, total) => `Question ${n} sur ${total}`,
+		optional: 'facultative',
+		answered: '(répondue)',
+		other: 'Autre',
+		otherPlaceholder: 'Saisissez votre propre réponse',
+		otherAnswer: (text) => `Autre : ${text}`,
+		noAnswer: 'Aucune réponse',
+		recommended: (label) => `${label} (Recommandé)`,
+		review: 'Relecture',
+		reviewTitle: 'Relisez vos réponses',
+		edit: 'Modifier',
+		editAnswer: (question) => `Modifier la réponse : ${question}`
+	} satisfies QuestionFormLabels,
+	ToolCalls: { toolCalls: 'Appels d’outils' } satisfies ToolCallsLabels,
+	CodeBlock: { code: 'Code', copy: 'Copier le code', copied: 'Copié', copyFailed: 'Échec de la copie' } satisfies CodeBlockLabels,
+	PatchText: { patchText: 'Texte du correctif', added: 'ajoutée', removed: 'supprimée' } satisfies PatchTextLabels,
+	CodeEditor: {
+		codeEditor: 'Éditeur de code',
+		loading: 'Chargement de l’éditeur',
+		loadFailed: (reason) => `Impossible de charger l’éditeur : ${reason}`,
+		tabHint: 'La touche Tab fait sortir le focus de l’éditeur après Contrôle plus M ; appuyez de nouveau sur Contrôle plus M pour que Tab insère une indentation.'
+	} satisfies CodeEditorLabels,
+	DiffEditor: {
+		diffEditor: 'Éditeur de différences',
+		loading: 'Chargement de l’éditeur',
+		loadFailed: (reason) => `Impossible de charger l’éditeur : ${reason}`
+	} satisfies DiffEditorLabels,
+	DiffView: {
+		change: (n, total, parts) => `Modification ${n} sur ${total} : ${parts}`,
+		linesRemoved: (count) => `${count} ${plural(count, 'ligne supprimée', 'lignes supprimées')}`,
+		linesAdded: (count) => `${count} ${plural(count, 'ligne ajoutée', 'lignes ajoutées')}`,
+		diff: 'Différences',
+		named: (label, name) => `${label} : ${name}`,
+		binaryFile: 'Fichier binaire',
+		largeDiff: 'Différences volumineuses',
+		noChanges: 'Aucune modification',
+		changeCount: (n) => `${n} ${plural(n, 'modification', 'modifications')}`,
+		movedCount: (n) => `${n} ${plural(n, 'déplacé', 'déplacés')}`,
+		find: 'Rechercher',
+		findInDiff: 'Rechercher dans les différences',
+		matchCount: (n) => `${n} ${plural(n, 'résultat', 'résultats')}`,
+		goToLine: 'Aller à la ligne',
+		previousChange: 'Modification précédente',
+		nextChange: 'Modification suivante',
+		layout: 'Disposition des différences',
+		unified: 'Unifiée',
+		split: 'Côte à côte',
+		inline: 'En ligne',
+		selected: (count, side, range) => `${count} ${plural(count, 'ligne sélectionnée', 'lignes sélectionnées')} (${side === 'old' ? 'ancien' : 'nouveau'}, ${range})`,
+		lineCount: (n) => `${n} ${plural(n, 'ligne', 'lignes')}`,
+		copyLines: 'Copier les lignes',
+		clear: 'Effacer',
+		copied: (what) => `Copié : ${what}`,
+		copyFailed: 'Échec de la copie',
+		hunkName: (n) => `bloc ${n}`,
+		hunkText: (side, n) => `texte ${side === 'new' ? 'nouveau' : 'ancien'} du bloc ${n}`,
+		copyHunk: 'Copier le bloc',
+		copyHunkAria: (n) => `Copier le bloc ${n} comme correctif`,
+		copyNew: 'Copier le nouveau',
+		copyNewAria: (n) => `Copier le nouveau texte du bloc ${n}`,
+		copyOld: 'Copier l’ancien',
+		copyOldAria: (n) => `Copier l’ancien texte du bloc ${n}`,
+		unchangedNotInPatch: (count) => `${count} ${plural(count, 'ligne inchangée absente', 'lignes inchangées absentes')} de ce correctif`,
+		notInPatch: 'Lignes absentes de ce correctif',
+		showAbove: (n) => `Afficher ${n} lignes de plus au-dessus`,
+		showBelow: (n) => `Afficher ${n} lignes de plus en dessous`,
+		expand: (count) => `Déplier ${count === 1 ? '1 ligne' : `${count} lignes`}`,
+		retry: 'Réessayer',
+		loadFailed: (message) => `Impossible de charger le fichier : ${message}`,
+		binaryNotShown: 'Fichier binaire non affiché.',
+		largeNote: (lines) => `Ces différences sont volumineuses (${lines} lignes) : elles ne sont dessinées que sur demande.`,
+		showAnyway: 'Afficher quand même',
+		noDifferences: 'Aucune différence.',
+		changes: 'Modifications',
+		changesIn: (name) => `Modifications de ${name}`,
+		overview: (changes, added, removed, moved, notes) => `Aperçu de ${changes} ${plural(changes, 'modification', 'modifications')} : ${added} lignes ajoutées, ${removed} supprimées${moved ? `, ${moved} ${plural(moved, 'bloc déplacé', 'blocs déplacés')}` : ''}${notes ? `, ${notes} annotations` : ''}. Cliquez ou glissez pour défiler.`,
+		selectLine: (side, n) => `Sélectionner la ligne ${n} (${side === 'old' ? 'ancien' : 'nouveau'})`,
+		noLine: (n) => `Pas de ligne ${n}`,
+		line: (n) => `Ligne ${n}`,
+		lineHint: 'Saisissez un numéro de ligne, comme 42 ou old 42',
+		noMatches: 'Aucun résultat',
+		matchOf: (n, total) => `Résultat ${n} sur ${total}`,
+		movedTo: (line) => `Déplacé vers la ligne ${line}`,
+		movedFrom: (line) => `Déplacé depuis la ligne ${line}`,
+		added: 'ajoutée',
+		removed: 'supprimée',
+		movedHere: 'déplacée ici',
+		movedAway: 'déplacée ailleurs',
+		changed: 'modifiée',
+		mark: (what) => `${what} :`,
+		noNewline: 'Pas de saut de ligne à la fin du fichier'
+	} satisfies DiffViewLabels,
+	DiffFiles: {
+		changedFiles: 'Fichiers modifiés',
+		filesChanged: (n) => `${n} ${plural(n, 'fichier modifié', 'fichiers modifiés')}`,
+		viewedCount: (viewed, total) => `${viewed} sur ${total} vus`,
+		layout: 'Disposition des différences',
+		unified: 'Unifiée',
+		split: 'Côte à côte',
+		inline: 'En ligne',
+		changes: 'Modifications',
+		collapse: (path) => `Replier ${path}`,
+		expand: (path) => `Déplier ${path}`,
+		status: (status) => ({ added: 'ajouté', modified: 'modifié', deleted: 'supprimé', renamed: 'renommé' })[status],
+		viewed: 'Vu',
+		viewedFile: (path) => `Vu ${path}`,
+		fileSummary: (status, added, removed) => `${status}, ${added} ajoutées, ${removed} supprimées`,
+		noFiles: 'Aucun fichier modifié.'
+	} satisfies DiffFilesLabels,
+	Graph: {
+		graph: 'Graphe. Les flèches passent d’un nœud à l’autre, Entrée replie ou déplie, plus et moins zooment, 0 ajuste à la vue.',
+		graphEditor: 'Éditeur de graphe. Les flèches déplacent les nœuds sélectionnés, Suppr les retire, plus et moins zooment, 0 ajuste à la vue.',
+		graphStatic: 'Graphe. Les flèches passent d’un nœud à l’autre, Entrée replie ou déplie.',
+		edge: (from, to) => `Lien de ${from} à ${to}`,
+		category: (n) => `Catégorie ${n}`,
+		kind: (kind) => ({ neutral: 'Neutre', primary: 'Principal', success: 'Succès', warning: 'Avertissement', danger: 'Danger', info: 'Information' } as Record<string, string>)[kind] ?? kind,
+		legend: 'Légende',
+		toggleEdges: (kind) => `Afficher ou masquer les liens « ${kind} »`,
+		expand: (label, hidden) => `Déplier ${label}, ${hidden} masqués`,
+		minimap: 'Mini-carte : glissez pour déplacer la vue',
+		controls: 'Commandes du graphe',
+		zoomIn: 'Zoom avant',
+		zoomOut: 'Zoom arrière',
+		fitToView: 'Ajuster à la vue',
+		autoLayout: 'Disposition automatique'
+	} satisfies GraphLabels,
+	Map: {
+		map: 'Carte. Les flèches déplacent la carte, plus et moins zooment.',
+		controls: 'Commandes de la carte',
+		zoomIn: 'Zoom avant',
+		zoomOut: 'Zoom arrière',
+		fitToData: 'Ajuster aux données',
+		close: 'Fermer',
+		location: 'Lieu',
+		legend: 'Légende',
+		density: 'Densité',
+		low: 'Faible',
+		high: 'Élevée',
+		legendRange: (title, from, to) => `${title} : de ${from} à ${to}`,
+		loadFailed: (reason) => `Échec du chargement de la carte : ${reason}`
+	} satisfies MapLabels,
+	ZoomControl: { mapZoom: 'Zoom de la carte', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', fitToExtent: 'Ajuster à l’étendue' } satisfies ZoomControlLabels,
+	Compass: {
+		compass: (bearing) => `Boussole : cap ${bearing} degrés. Revenir au nord`,
+		resetToNorth: 'Revenir au nord',
+		followHeading: 'Suivre le cap de l’appareil'
+	} satisfies CompassLabels,
+	ScaleBar: {
+		scale: (description) => `Échelle : ${description}`,
+		// the words are translated, the unit symbols in the visible bars (km, m, mi, ft...) are kept
+		unit: (unit, value) => `${value} ${({ km: ['kilomètre', 'kilomètres'], m: ['mètre', 'mètres'], cm: ['centimètre', 'centimètres'], mi: ['mille', 'milles'], ft: ['pied', 'pieds'], in: ['pouce', 'pouces'] } as Record<string, [string, string]>)[unit][value > 1 ? 1 : 0]}`,
+		ratio: (denominator) => `1 pour ${denominator}`,
+		description: (bars, ratio) => bars.join(', ') + (ratio ? ` ; ${ratio}` : '')
+	} satisfies ScaleBarLabels,
+	Attribution: { attribution: 'Crédits de la carte' } satisfies AttributionLabels,
+	Markdown: {
+		copyCode: 'Copier le code',
+		copied: 'Copié',
+		copyFailed: 'Échec de la copie',
+		plainText: 'texte',
+		codeRegion: (language) => `Code ${language}`,
+		table: (columns, rows) => `Tableau, ${columns} ${plural(columns, 'colonne', 'colonnes')}, ${rows} ${plural(rows, 'ligne', 'lignes')}`
+	} satisfies MarkdownLabels
 };

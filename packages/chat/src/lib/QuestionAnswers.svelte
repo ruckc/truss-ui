@@ -1,4 +1,19 @@
+<script module lang="ts">
+	export type QuestionAnswersLabels = {
+		/** The heading of an answered form. */
+		answered: string;
+		/** The heading of a declined form. */
+		declined: string;
+		/** Shown for a question without an answer. */
+		empty: string;
+		/** The free-text answer, after the selected options. */
+		other: (text: string) => string;
+	};
+	const DEFAULTS: QuestionAnswersLabels = { answered: 'You answered', declined: 'You declined to answer', empty: 'No answer', other: (text) => `Other: ${text}` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { Question, QuestionAnswer } from './QuestionForm.svelte';
 
@@ -6,9 +21,10 @@
 		questions,
 		answers = [],
 		declined = false,
-		label = 'You answered',
-		declinedLabel = 'You declined to answer',
-		emptyLabel = 'No answer',
+		label,
+		declinedLabel,
+		emptyLabel,
+		labels,
 		class: klass = '',
 		...rest
 	}: Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> & {
@@ -18,23 +34,27 @@
 		answers?: QuestionAnswer[];
 		/** The whole form was skipped (`onskip`): shows `declinedLabel` instead of `label`, and every question as unanswered. */
 		declined?: boolean;
-		/** The heading of an answered form. Replace it for another language. */
+		/** The heading of an answered form (default: "You answered"). */
 		label?: string;
-		/** The heading of a declined form. */
+		/** The heading of a declined form (default: "You declined to answer"). */
 		declinedLabel?: string;
-		/** Shown for a question without an answer (an `optional` one that was passed, or any question when `declined`). */
+		/** Shown for a question without an answer: an `optional` one that was passed, or any question when `declined` (default: "No answer"). */
 		emptyLabel?: string;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<section>`. `class` is added to it. */
 		class?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<QuestionAnswersLabels>;
 	} = $props();
 
-	const parts = (a: QuestionAnswer | undefined) => (declined || !a ? [] : [...a.selected, ...(a.other ? [`Other: ${a.other}`] : [])]);
+	const L = useLabels('QuestionAnswers', DEFAULTS, () => labels);
+
+	const parts = (a: QuestionAnswer | undefined) => (declined || !a ? [] : [...a.selected, ...(a.other ? [L.other(a.other)] : [])]);
 	const uid = $props.id();
 </script>
 
 <!-- a read-only record of an exchange, aligned and tinted like the user's own message so the thread reads question, then answer -->
 <section {...rest} class={['qa', klass]} data-declined={declined} aria-labelledby="{uid}-h">
-	<p class="who" id="{uid}-h">{declined ? declinedLabel : label}</p>
+	<p class="who" id="{uid}-h">{declined ? (declinedLabel ?? L.declined) : (label ?? L.answered)}</p>
 	<dl class="list">
 		{#each questions as item, i (i)}
 			{@const shown = parts(answers[i])}
@@ -43,7 +63,7 @@
 				{#if shown.length}
 					{#each shown as s, j (j)}<dd class="a">{s}</dd>{/each}
 				{:else}
-					<dd class="a empty">{emptyLabel}</dd>
+					<dd class="a empty">{emptyLabel ?? L.empty}</dd>
 				{/if}
 			</div>
 		{/each}

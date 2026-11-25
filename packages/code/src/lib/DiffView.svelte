@@ -1,4 +1,197 @@
+<script module lang="ts">
+	import { CHANGE_DEFAULTS, type ChangeLabels } from './diff.js';
+
+	export type DiffViewLabels = ChangeLabels & {
+		/** Accessible name of the diff when `label` is not set. */
+		diff: string;
+		/** Accessible name of the diff when it has a file name: the label and the name. */
+		named: (label: string, name: string) => string;
+		/** Toolbar summary of a binary file. */
+		binaryFile: string;
+		/** Toolbar summary of a diff too large to draw. */
+		largeDiff: string;
+		/** Toolbar summary when nothing changed. */
+		noChanges: string;
+		/** Toolbar summary: the number of changes. */
+		changeCount: (n: number) => string;
+		/** Toolbar summary: the number of moved blocks. */
+		movedCount: (n: number) => string;
+		/** Placeholder of the find field. */
+		find: string;
+		/** Accessible name of the find field. */
+		findInDiff: string;
+		/** Beside the find field: the number of matches. */
+		matchCount: (n: number) => string;
+		/** Placeholder and accessible name of the go-to-line field. */
+		goToLine: string;
+		/** Accessible name of the previous-change button. */
+		previousChange: string;
+		/** Accessible name of the next-change button. */
+		nextChange: string;
+		/** Accessible name of the layout switch. */
+		layout: string;
+		/** Layout option: one column. */
+		unified: string;
+		/** Layout option: two columns. */
+		split: string;
+		/** Layout option: one column with the changed words marked in line. */
+		inline: string;
+		/** Selection bar: how many lines are selected, on which side (`old` or `new`) and which numbers (`3` or `3–5`). */
+		selected: (count: number, side: string, range: string) => string;
+		/** A number of lines, as said in the copy confirmation. */
+		lineCount: (n: number) => string;
+		/** Button that copies the selected lines. */
+		copyLines: string;
+		/** Button that clears the selection. */
+		clear: string;
+		/** Confirmation after a copy; `what` is `lineCount`, `hunkName` or `hunkText`. */
+		copied: (what: string) => string;
+		/** Confirmation text when copying failed. */
+		copyFailed: string;
+		/** What was copied: a whole hunk (from 1). */
+		hunkName: (n: number) => string;
+		/** What was copied: one side of a hunk (from 1). */
+		hunkText: (side: 'new' | 'old', n: number) => string;
+		/** Hunk button: copy the hunk as a patch. */
+		copyHunk: string;
+		/** Accessible name of that button. */
+		copyHunkAria: (n: number) => string;
+		/** Hunk button: copy the new text. */
+		copyNew: string;
+		/** Accessible name of that button. */
+		copyNewAria: (n: number) => string;
+		/** Hunk button: copy the old text. */
+		copyOld: string;
+		/** Accessible name of that button. */
+		copyOldAria: (n: number) => string;
+		/** Gap between hunks of a patch whose lines are not available: how many lines it hides. */
+		unchangedNotInPatch: (count: number) => string;
+		/** The same, when the number of lines is not known. */
+		notInPatch: string;
+		/** Accessible name of the button that shows more lines above a gap. */
+		showAbove: (n: number) => string;
+		/** Accessible name of the button that shows more lines below a gap. */
+		showBelow: (n: number) => string;
+		/** Button that unfolds a gap of `count` lines. */
+		expand: (count: number) => string;
+		/** Button that tries again after the file could not be loaded. */
+		retry: string;
+		/** Shown beside it; `message` is the loader's error message. */
+		loadFailed: (message: string) => string;
+		/** Binary file in place of the diff. */
+		binaryNotShown: string;
+		/** Large diff in place of the diff: how many lines. */
+		largeNote: (lines: number) => string;
+		/** Button that draws a large diff. */
+		showAnyway: string;
+		/** Shown when the two texts are equal. */
+		noDifferences: string;
+		/** Accessible name of the diff table when it has no file name. */
+		changes: string;
+		/** Accessible name of the diff table of a named file. */
+		changesIn: (name: string) => string;
+		/** Accessible name and tooltip of the overview ruler. */
+		overview: (changes: number, added: number, removed: number, moved: number, notes: number) => string;
+		/** Accessible name of a line number button: the side (`old` or `new`) and the number. */
+		selectLine: (side: string, n: number) => string;
+		/** Announcement: no such line. */
+		noLine: (n: number) => string;
+		/** Announcement: moved to this line. */
+		line: (n: number) => string;
+		/** Announcement: the go-to-line field holds nothing usable. */
+		lineHint: string;
+		/** Announcement: the find found nothing. */
+		noMatches: string;
+		/** Announcement: this is match `n` of `total`. */
+		matchOf: (n: number, total: number) => string;
+		/** Label of the link on a moved block's first line: where it went (line from 1). */
+		movedTo: (line: number) => string;
+		/** Label of the link on a moved block's first line: where it came from. */
+		movedFrom: (line: number) => string;
+		/** Screen-reader text before an added line. */
+		added: string;
+		/** Screen-reader text before a removed line. */
+		removed: string;
+		/** Screen-reader text before the first line of a moved block that arrived here. */
+		movedHere: string;
+		/** Screen-reader text before the first line of a moved block that left. */
+		movedAway: string;
+		/** Screen-reader text before a line whose words changed (inline layout). */
+		changed: string;
+		/** Wraps one of those words so it reads as a prefix of the line, e.g. `added:`. */
+		mark: (what: string) => string;
+		/** After a line that has no final newline. */
+		noNewline: string;
+	};
+	const DEFAULTS: DiffViewLabels = {
+		...CHANGE_DEFAULTS,
+		diff: 'Diff',
+		named: (label, name) => `${label}: ${name}`,
+		binaryFile: 'Binary file',
+		largeDiff: 'Large diff',
+		noChanges: 'No changes',
+		changeCount: (n) => `${n} ${n === 1 ? 'change' : 'changes'}`,
+		movedCount: (n) => `${n} moved`,
+		find: 'Find',
+		findInDiff: 'Find in diff',
+		matchCount: (n) => `${n} ${n === 1 ? 'match' : 'matches'}`,
+		goToLine: 'Go to line',
+		previousChange: 'Previous change',
+		nextChange: 'Next change',
+		layout: 'Diff layout',
+		unified: 'Unified',
+		split: 'Split',
+		inline: 'Inline',
+		selected: (count, side, range) => `${count} ${count === 1 ? 'line' : 'lines'} selected (${side}, ${range})`,
+		lineCount: (n) => `${n} ${n === 1 ? 'line' : 'lines'}`,
+		copyLines: 'Copy lines',
+		clear: 'Clear',
+		copied: (what) => `Copied ${what}`,
+		copyFailed: 'Copy failed',
+		hunkName: (n) => `hunk ${n}`,
+		hunkText: (side, n) => `${side} text of hunk ${n}`,
+		copyHunk: 'Copy hunk',
+		copyHunkAria: (n) => `Copy hunk ${n} as a patch`,
+		copyNew: 'Copy new',
+		copyNewAria: (n) => `Copy the new text of hunk ${n}`,
+		copyOld: 'Copy old',
+		copyOldAria: (n) => `Copy the old text of hunk ${n}`,
+		unchangedNotInPatch: (count) => `${count} unchanged ${count === 1 ? 'line' : 'lines'} not in this patch`,
+		notInPatch: 'Lines not in this patch',
+		showAbove: (n) => `Show ${n} more lines from above`,
+		showBelow: (n) => `Show ${n} more lines from below`,
+		expand: (count) => `Expand ${count === 1 ? '1 line' : `${count} lines`}`,
+		retry: 'Retry',
+		loadFailed: (message) => `Could not load the file: ${message}`,
+		binaryNotShown: 'Binary file not shown.',
+		largeNote: (lines) => `This diff is large (${lines} lines), so it is not drawn until you ask.`,
+		showAnyway: 'Show anyway',
+		noDifferences: 'No differences.',
+		changes: 'Changes',
+		changesIn: (name) => `Changes in ${name}`,
+		overview: (changes, added, removed, moved, notes) =>
+			`Overview of ${changes} ${changes === 1 ? 'change' : 'changes'}: ${added} lines added, ${removed} removed` +
+			(moved ? `, ${moved} moved ${moved === 1 ? 'block' : 'blocks'}` : '') + (notes ? `, ${notes} annotations` : '') + '. Click or drag to scroll.',
+		selectLine: (side, n) => `Select ${side} line ${n}`,
+		noLine: (n) => `No line ${n}`,
+		line: (n) => `Line ${n}`,
+		lineHint: 'Type a line number, such as 42 or old 42',
+		noMatches: 'No matches',
+		matchOf: (n, total) => `Match ${n} of ${total}`,
+		movedTo: (line) => `Moved to line ${line}`,
+		movedFrom: (line) => `Moved from line ${line}`,
+		added: 'added',
+		removed: 'removed',
+		movedHere: 'moved here',
+		movedAway: 'moved away',
+		changed: 'changed',
+		mark: (what) => `${what}:`,
+		noNewline: 'No newline at end of file'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { cssvars, csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
@@ -46,7 +239,7 @@
 		moveMinLines = 3,
 		hunkActions = true,
 		selection = $bindable(null),
-		label = 'Diff',
+		label,
 		toolbar = true,
 		annotations = [],
 		annotation,
@@ -58,6 +251,7 @@
 		load,
 		class: cls,
 		style: userStyle,
+		labels,
 		...rest
 	}: {
 		/** The original text. */
@@ -108,6 +302,7 @@
 		hunkActions?: boolean;
 		/** The selected lines: a range of line numbers on the old or the new side. Click a line number, Shift+click to extend; Space and Shift+Up/Down on a focused row. */
 		selection?: LineSelection | null;
+		/** Accessible name of the diff (default: "Diff"). */
 		label?: string;
 		/** Show the summary, layout switch and change navigation. */
 		toolbar?: boolean;
@@ -130,7 +325,11 @@
 		 */
 		load?: LoadText;
 		class?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DiffViewLabels>;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'role' | 'tabindex' | 'onkeydown' | 'onselect'> = $props();
+
+	const L = useLabels('DiffView', DEFAULTS, () => labels);
 
 	const AUTO = 2000; // rows above which virtual rendering starts by itself
 	const OVERSCAN = 20;
@@ -202,8 +401,8 @@
 		return a;
 	});
 	const heads = $derived(new Map<number, { text: string; target: number }>(moves.flatMap((m) => [
-		[m.from.start, { text: `Moved to line ${m.newNo}`, target: m.to.start }] as const,
-		[m.to.start, { text: `Moved from line ${m.oldNo}`, target: m.from.start }] as const
+		[m.from.start, { text: L.movedTo(m.newNo!), target: m.to.start }] as const,
+		[m.to.start, { text: L.movedFrom(m.oldNo!), target: m.from.start }] as const
 	])));
 
 	// ───── intra-line and inline-word marks, worked out for a pair of lines the first time a row shows them
@@ -381,7 +580,7 @@
 
 	async function go(n: number) {
 		cur = n;
-		announce = describeChange(lines, starts, n);
+		announce = describeChange(lines, starts, n, L);
 		await show(starts[n], 'nearest');
 		// a change that fits the view is shown whole, not just its first row
 		if (virt) {
@@ -406,9 +605,9 @@
 	/** Scrolls to a line number and selects it, unfolding what hides it. Without a side the new file is tried first, then the old one. Returns whether the line exists. */
 	export function gotoLine(line: number, side?: Side): boolean {
 		const hit = locateLine(lines, sidesOld, sidesNew, line, side);
-		if (!hit) { announce = `No line ${line}`; return false; }
+		if (!hit) { announce = L.noLine(line); return false; }
 		pick(hit.side, line, false);
-		announce = `Line ${line}`;
+		announce = L.line(line);
 		show(hit.index, 'center');
 		return true;
 	}
@@ -419,7 +618,7 @@
 		if (e.key !== 'Enter') return;
 		e.preventDefault();
 		const ref = parseLineRef(input.value);
-		if (ref) gotoLine(ref.line, ref.side); else announce = 'Type a line number, such as 42 or old 42';
+		if (ref) gotoLine(ref.line, ref.side); else announce = L.lineHint;
 	}
 
 	// ───── find
@@ -432,9 +631,9 @@
 		if (e.key !== 'Enter') return;
 		e.preventDefault();
 		const n = matches.length;
-		if (!n) { announce = 'No matches'; return; }
+		if (!n) { announce = L.noMatches; return; }
 		hitCur = hitCur < 0 ? (e.shiftKey ? n - 1 : 0) : (hitCur + (e.shiftKey ? -1 : 1) + n) % n;
-		announce = `Match ${hitCur + 1} of ${n}`;
+		announce = L.matchOf(hitCur + 1, n);
 		show(matches[hitCur], 'center');
 	}
 	const showFind = $derived(find ?? virt);
@@ -496,9 +695,9 @@
 	async function copy(text: string, what: string) {
 		try {
 			await navigator.clipboard.writeText(text);
-			copied = `Copied ${what}`;
+			copied = L.copied(what);
 		} catch {
-			copied = 'Copy failed';
+			copied = L.copyFailed;
 		}
 		clearTimeout(timer);
 		timer = setTimeout(() => (copied = ''), 2500);
@@ -506,7 +705,7 @@
 	function copyHunk(n: number, how: 'patch' | 'new' | 'old') {
 		const h = hunks[n];
 		const body = how === 'patch' ? (name ? `--- a/${name}\n+++ b/${name}\n` : '') + formatHunks([h]) : h.lines.filter((l) => l.type === 'ctx' || l.type === (how === 'new' ? 'add' : 'del')).map((l) => l.text).join('\n');
-		return copy(body, how === 'patch' ? `hunk ${n + 1}` : `${how} text of hunk ${n + 1}`);
+		return copy(body, how === 'patch' ? L.hunkName(n + 1) : L.hunkText(how, n + 1));
 	}
 
 	// ───── keys
@@ -545,8 +744,7 @@
 	});
 	const noteCount = $derived(rows.filter((r) => r.k === 'note').length);
 	const overviewText = $derived(
-		`Overview of ${starts.length} ${starts.length === 1 ? 'change' : 'changes'}: ${stats.additions} lines added, ${stats.deletions} removed` +
-			(moves.length ? `, ${moves.length} moved ${moves.length === 1 ? 'block' : 'blocks'}` : '') + (noteCount ? `, ${noteCount} annotations` : '') + '. Click or drag to scroll.'
+		L.overview(starts.length, stats.additions, stats.deletions, moves.length, noteCount)
 	);
 	// where the part in view sits on the ruler, as percentages (all of it before anything is measured)
 	const thumb = $derived<[number, number]>(content > 0 ? [(top / content) * 100, Math.min(100, (vh / content) * 100)] : [0, 100]);
@@ -562,7 +760,7 @@
 	}
 
 	const SYM = { add: '+', del: '−', ctx: '', gap: '' } as const;
-	const SR = { add: 'added', del: 'removed', ctx: '', gap: '' } as const;
+	const SR = $derived({ add: L.added, del: L.removed, ctx: '', gap: '' } as const);
 	const grow = (f: Fold, how: 'top' | 'bottom' | 'all') => (expansion = expandFold(expansion, f, how, EXPAND));
 	/** Fetches the whole file for a gap between hunks, fills the gaps with its lines and opens the region that was asked for. */
 	async function fill(f: Fold) {
@@ -588,7 +786,7 @@
 	// without wrapping, the code column is as wide as the longest line
 	const longest = $derived(wrap ? 0 : lines.reduce((m, l) => Math.max(m, l.text.replace(/\t/g, '    ').length), 0));
 	const style = $derived((theme ? paletteVars(theme.palette) + `;--dv-font:${theme.metrics.fontSize}px` : ''));
-	const sr = (i: number) => (moveAt[i] >= 0 ? (lines[i].type === 'add' ? 'moved here' : 'moved away') : SR[lines[i].type]);
+	const sr = (i: number) => (moveAt[i] >= 0 ? (lines[i].type === 'add' ? L.movedHere : L.movedAway) : SR[lines[i].type]);
 </script>
 
 <SsrStyle
@@ -602,48 +800,48 @@
 	}}
 />
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div bind:this={root} data-sv={uid} class={['dv', cls]} {...rest} {@attach csstext(() => [style, userStyle].join(';'))} role="group" aria-label={name ? `${label}: ${name}` : label} tabindex="0" onkeydown={onkey}>
+<div bind:this={root} data-sv={uid} class={['dv', cls]} {...rest} {@attach csstext(() => [style, userStyle].join(';'))} role="group" aria-label={name ? L.named(label ?? L.diff, name) : (label ?? L.diff)} tabindex="0" onkeydown={onkey}>
 	{#if toolbar}
 		<div class="bar">
 			<span class="sum" data-testid="summary">
-				{#if model.binary}Binary file{:else if model.oversize}Large diff{:else if !starts.length}No changes{:else}{starts.length} {starts.length === 1 ? 'change' : 'changes'}<span class="plus">+{stats.additions}</span><span class="minus">&minus;{stats.deletions}</span>{#if moves.length}<span class="moved-sum" data-testid="moved-summary">{moves.length} moved</span>{/if}{/if}
+				{#if model.binary}{L.binaryFile}{:else if model.oversize}{L.largeDiff}{:else if !starts.length}{L.noChanges}{:else}{L.changeCount(starts.length)}<span class="plus">+{stats.additions}</span><span class="minus">&minus;{stats.deletions}</span>{#if moves.length}<span class="moved-sum" data-testid="moved-summary">{L.movedCount(moves.length)}</span>{/if}{/if}
 			</span>
 			<span class="grow"></span>
 			{#if showFind}
-				<input class="field" type="search" placeholder="Find" size="10" aria-label="Find in diff" bind:value={q} onkeydown={findStep} />
-				{#if q.trim()}<span class="cnt" data-testid="find-count">{matches.length} {matches.length === 1 ? 'match' : 'matches'}</span>{/if}
+				<input class="field" type="search" placeholder={L.find} size="10" aria-label={L.findInDiff} bind:value={q} onkeydown={findStep} />
+				{#if q.trim()}<span class="cnt" data-testid="find-count">{L.matchCount(matches.length)}</span>{/if}
 			{/if}
 			{#if !model.binary && !model.oversize && starts.length}
-				<input class="field" type="text" inputmode="numeric" placeholder="Go to line" size="9" aria-label="Go to line" aria-keyshortcuts="Control+G Meta+G" bind:this={gotoInput} onkeydown={jump} />
+				<input class="field" type="text" inputmode="numeric" placeholder={L.goToLine} size="9" aria-label={L.goToLine} aria-keyshortcuts="Control+G Meta+G" bind:this={gotoInput} onkeydown={jump} />
 			{/if}
-			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-up" aria-label="Previous change" shortcut="p" disabled={!starts.length} onclick={prev} />
-			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-down" aria-label="Next change" shortcut="n" disabled={!starts.length} onclick={next} />
-			<SegmentedControl size="sm" label="Diff layout" value={layout} onchange={setLayout} options={[{ value: 'unified', label: 'Unified' }, { value: 'split', label: 'Split' }, { value: 'inline-word', label: 'Inline' }]} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-up" aria-label={L.previousChange} shortcut="p" disabled={!starts.length} onclick={prev} />
+			<Button variant="minimal" intent="neutral" size="sm" icon="chevron-down" aria-label={L.nextChange} shortcut="n" disabled={!starts.length} onclick={next} />
+			<SegmentedControl size="sm" label={L.layout} value={layout} onchange={setLayout} options={[{ value: 'unified', label: L.unified }, { value: 'split', label: L.split }, { value: 'inline-word', label: L.inline }]} />
 		</div>
 	{/if}
 	{#if selection}
 		<div class="selbar" data-testid="selection">
-			<span>{selectionCount} {selectionCount === 1 ? 'line' : 'lines'} selected ({selection.side}, {selection.start === selection.end ? selection.start : `${selection.start}–${selection.end}`})</span>
-			<Button size="sm" variant="minimal" intent="neutral" onclick={() => copy(selectionText(), `${selectionCount} ${selectionCount === 1 ? 'line' : 'lines'}`)}>Copy lines</Button>
-			<Button size="sm" variant="minimal" intent="neutral" onclick={() => setSel(null)}>Clear</Button>
+			<span>{L.selected(selectionCount, selection.side, selection.start === selection.end ? String(selection.start) : `${selection.start}–${selection.end}`)}</span>
+			<Button size="sm" variant="minimal" intent="neutral" onclick={() => copy(selectionText(), L.lineCount(selectionCount))}>{L.copyLines}</Button>
+			<Button size="sm" variant="minimal" intent="neutral" onclick={() => setSel(null)}>{L.clear}</Button>
 		</div>
 	{/if}
 	<div class="vh" role="status" aria-live="polite">{announce}</div>
 	<div class="copied" class:on={copied} role="status" aria-live="polite" data-testid="copied">{copied}</div>
 
 	{#if model.binary}
-		<p class="ph">Binary file not shown.</p>
+		<p class="ph">{L.binaryNotShown}</p>
 	{:else if model.oversize}
 		<div class="ph">
-			<p>This diff is large ({countLines(oldText) + countLines(newText)} lines), so it is not drawn until you ask.</p>
-			<Button size="sm" variant="outlined" intent="neutral" onclick={() => (forced = true)}>Show anyway</Button>
+			<p>{L.largeNote(countLines(oldText) + countLines(newText))}</p>
+			<Button size="sm" variant="outlined" intent="neutral" onclick={() => (forced = true)}>{L.showAnyway}</Button>
 		</div>
 	{:else if !starts.length}
-		<p class="ph" role="status">No differences.</p>
+		<p class="ph" role="status">{L.noDifferences}</p>
 	{:else}
 		<div class="view">
 			<div class="scroll" class:virt class:nowrap={!wrap} bind:this={scroller} bind:clientHeight={vh} {onscroll} {@attach cssvars(() => ({ 'max-height': maxH }))} data-virtual={virt}>
-				<table class="tbl" data-layout={layout} {@attach cssvars(() => ({ '--dv-no': `${figures + 1}ch` }))} {@attach cssvars(() => ({ '--dv-code': wrap ? undefined : `calc(${longest + 1}ch + 2 * var(--tr-space-2))` }))} aria-label={name ? `Changes in ${name}` : 'Changes'} aria-rowcount={rows.length}>
+				<table class="tbl" data-layout={layout} {@attach cssvars(() => ({ '--dv-no': `${figures + 1}ch` }))} {@attach cssvars(() => ({ '--dv-code': wrap ? undefined : `calc(${longest + 1}ch + 2 * var(--tr-space-2))` }))} aria-label={name ? L.changesIn(name) : L.changes} aria-rowcount={rows.length}>
 					{#if layout === 'split'}
 						<colgroup>
 							{#each ['old', 'new'] as s (s)}<col class="c-no" /><col class="c-sym" /><col class="c-code" />{/each}
@@ -683,22 +881,22 @@
 		<tr class="hunk" aria-rowindex={ri + 1} data-vk={e.key} data-hunk={e.n}>
 			<td colspan={cols}>
 				<span class="hh">{hunkHeader(hunks[e.n])}</span>
-				<Button size="sm" variant="minimal" intent="neutral" aria-label="Copy hunk {e.n + 1} as a patch" onclick={() => copyHunk(e.n, 'patch')}>Copy hunk</Button>
-				<Button size="sm" variant="minimal" intent="neutral" aria-label="Copy the new text of hunk {e.n + 1}" onclick={() => copyHunk(e.n, 'new')}>Copy new</Button>
-				<Button size="sm" variant="minimal" intent="neutral" aria-label="Copy the old text of hunk {e.n + 1}" onclick={() => copyHunk(e.n, 'old')}>Copy old</Button>
+				<Button size="sm" variant="minimal" intent="neutral" aria-label={L.copyHunkAria(e.n + 1)} onclick={() => copyHunk(e.n, 'patch')}>{L.copyHunk}</Button>
+				<Button size="sm" variant="minimal" intent="neutral" aria-label={L.copyNewAria(e.n + 1)} onclick={() => copyHunk(e.n, 'new')}>{L.copyNew}</Button>
+				<Button size="sm" variant="minimal" intent="neutral" aria-label={L.copyOldAria(e.n + 1)} onclick={() => copyHunk(e.n, 'old')}>{L.copyOld}</Button>
 			</td>
 		</tr>
 	{:else if e.k === 'fold'}
 		<tr class="fold" aria-rowindex={ri + 1} data-vk={e.key}><td colspan={cols}>
 			{#if e.f.fixed && !load}
-				<span class="note">{e.f.count ? `${e.f.count} unchanged ${e.f.count === 1 ? 'line' : 'lines'} not in this patch` : 'Lines not in this patch'}</span>
+				<span class="note">{e.f.count ? L.unchangedNotInPatch(e.f.count) : L.notInPatch}</span>
 			{:else}
 				{#if !e.f.fixed && e.f.count > EXPAND}
-					<Button size="sm" variant="minimal" intent="neutral" aria-label="Show {EXPAND} more lines from above" data-testid="diff-expand-above" data-fold={e.f.key} data-fold-id="diff-expand-above-{e.f.key}" onclick={() => grow(e.f, 'top')}>&darr; {EXPAND}</Button>
-					<Button size="sm" variant="minimal" intent="neutral" aria-label="Show {EXPAND} more lines from below" data-testid="diff-expand-below" data-fold={e.f.key} data-fold-id="diff-expand-below-{e.f.key}" onclick={() => grow(e.f, 'bottom')}>&uarr; {EXPAND}</Button>
+					<Button size="sm" variant="minimal" intent="neutral" aria-label={L.showAbove(EXPAND)} data-testid="diff-expand-above" data-fold={e.f.key} data-fold-id="diff-expand-above-{e.f.key}" onclick={() => grow(e.f, 'top')}>&darr; {EXPAND}</Button>
+					<Button size="sm" variant="minimal" intent="neutral" aria-label={L.showBelow(EXPAND)} data-testid="diff-expand-below" data-fold={e.f.key} data-fold-id="diff-expand-below-{e.f.key}" onclick={() => grow(e.f, 'bottom')}>&uarr; {EXPAND}</Button>
 				{/if}
-				<Button size="sm" variant="minimal" intent="neutral" data-testid="diff-expand" data-fold={e.f.key} data-fold-id="diff-expand-{e.f.key}" data-lines={e.f.count} loading={busy === e.f.key} onclick={() => (e.f.fixed ? fill(e.f) : grow(e.f, 'all'))}>{failed?.key === e.f.key ? 'Retry' : `Expand ${e.f.count === 1 ? '1 line' : `${e.f.count} lines`}`}</Button>
-				{#if failed?.key === e.f.key}<span class="note err" role="alert">Could not load the file: {failed.message}</span>{/if}
+				<Button size="sm" variant="minimal" intent="neutral" data-testid="diff-expand" data-fold={e.f.key} data-fold-id="diff-expand-{e.f.key}" data-lines={e.f.count} loading={busy === e.f.key} onclick={() => (e.f.fixed ? fill(e.f) : grow(e.f, 'all'))}>{failed?.key === e.f.key ? L.retry : L.expand(e.f.count)}</Button>
+				{#if failed?.key === e.f.key}<span class="note err" role="alert">{L.loadFailed(failed.message)}</span>{/if}
 			{/if}
 		</td></tr>
 	{:else if e.k === 'note'}
@@ -708,7 +906,7 @@
 		<tr class="row {l.type}" class:moved={moveAt[e.i] >= 0} class:hit={hitCur >= 0 && matches[hitCur] === e.i} tabindex={kb === ri ? 0 : -1} onfocus={() => (kb = ri)} aria-rowindex={ri + 1} aria-selected={selection ? rowSel(e) : undefined} data-sel={rowSel(e)} data-vk={e.key} data-line="1" data-i={e.i} data-active={active(e.i)}>
 			<td class="no">{#if l.type !== 'add'}{@render ln('old', l.oldNo!)}{#if lineActions}<span class="act">{@render lineActions({ line: l, side: 'old', number: l.oldNo! })}</span>{/if}{/if}</td>
 			<td class="no">{#if l.type !== 'del'}{@render ln('new', l.newNo!)}{#if lineActions && l.type === 'add'}<span class="act">{@render lineActions({ line: l, side: 'new', number: l.newNo! })}</span>{/if}{/if}</td>
-			<td class="sym" aria-hidden={sr(e.i) ? undefined : 'true'}>{#if sr(e.i)}<span aria-hidden="true">{SYM[l.type]}</span><span class="vh">{sr(e.i)}: </span>{/if}</td>
+			<td class="sym" aria-hidden={sr(e.i) ? undefined : 'true'}>{#if sr(e.i)}<span aria-hidden="true">{SYM[l.type]}</span><span class="vh">{L.mark(sr(e.i))}</span>{/if}</td>
 			<td class="code">{@render code(e.i)}</td>
 		</tr>
 	{:else if e.k === 'w'}
@@ -716,8 +914,8 @@
 		<tr class="row word" class:hit={hitCur >= 0 && (matches[hitCur] === e.i || matches[hitCur] === e.j)} tabindex={kb === ri ? 0 : -1} onfocus={() => (kb = ri)} aria-rowindex={ri + 1} aria-selected={selection ? rowSel(e) : undefined} data-sel={rowSel(e)} data-vk={e.key} data-line="1" data-i={e.i} data-active={active(e.i, e.j)}>
 			<td class="no">{@render ln('old', lines[e.i].oldNo!)}</td>
 			<td class="no">{@render ln('new', lines[e.j].newNo!)}</td>
-			<td class="sym"><span aria-hidden="true">±</span><span class="vh">changed: </span></td>
-			<td class="code">{#each wordsFor(e.i)! as p}{#if p.kind === 'eq'}{p.text}{:else if p.kind === 'del'}<del class="wd">{p.text}</del>{:else}<ins class="wi">{p.text}</ins>{/if}{/each}{#if lines[e.j].noEol}<span class="eof">&#8629; No newline at end of file</span>{/if}</td>
+			<td class="sym"><span aria-hidden="true">±</span><span class="vh">{L.mark(L.changed)}</span></td>
+			<td class="code">{#each wordsFor(e.i)! as p}{#if p.kind === 'eq'}{p.text}{:else if p.kind === 'del'}<del class="wd">{p.text}</del>{:else}<ins class="wi">{p.text}</ins>{/if}{/each}{#if lines[e.j].noEol}<span class="eof">&#8629; {L.noNewline}</span>{/if}</td>
 		</tr>
 	{:else}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -729,11 +927,11 @@
 {/snippet}
 
 {#snippet ln(side: Side, n: number)}
-	<button type="button" class="ln" tabindex="-1" aria-label="Select {side} line {n}" onclick={(e) => pick(side, n, e.shiftKey)}>{n}</button>
+	<button type="button" class="ln" tabindex="-1" aria-label={L.selectLine(side, n)} onclick={(e) => pick(side, n, e.shiftKey)}>{n}</button>
 {/snippet}
 
 {#snippet code(i: number)}
-	{#if heads.has(i)}{@const h = heads.get(i)!}<button type="button" class="mv" onclick={() => show(h.target, 'center')}><span aria-hidden="true">↪</span> {h.text}</button>{/if}{#each pieces(i) as p}{#if p.role || p.changed}<span class:chg={p.changed} class={p.role ? `s-${p.role}` : undefined}>{p.text}</span>{:else}{p.text}{/if}{/each}{#if lines[i].noEol}<span class="eof">&#8629; No newline at end of file</span>{/if}
+	{#if heads.has(i)}{@const h = heads.get(i)!}<button type="button" class="mv" onclick={() => show(h.target, 'center')}><span aria-hidden="true">↪</span> {h.text}</button>{/if}{#each pieces(i) as p}{#if p.role || p.changed}<span class:chg={p.changed} class={p.role ? `s-${p.role}` : undefined}>{p.text}</span>{:else}{p.text}{/if}{/each}{#if lines[i].noEol}<span class="eof">&#8629; {L.noNewline}</span>{/if}
 {/snippet}
 
 {#snippet side(i: number | null, which: Side, kind: 'del' | 'add' | 'ctx')}
@@ -743,7 +941,7 @@
 		{@const l = lines[i]}
 		{@const num = which === 'old' ? l.oldNo : l.newNo}
 		<td class="no {kind}" class:sel={inSel(i, which)} class:moved={moveAt[i] >= 0} data-side={which}>{@render ln(which, num!)}{#if lineActions}<span class="act">{@render lineActions({ line: l, side: which, number: num! })}</span>{/if}</td>
-		<td class="sym {kind}" class:sel={inSel(i, which)} class:moved={moveAt[i] >= 0}>{#if sr(i)}<span aria-hidden="true">{SYM[kind]}</span><span class="vh">{sr(i)}: </span>{/if}</td>
+		<td class="sym {kind}" class:sel={inSel(i, which)} class:moved={moveAt[i] >= 0}>{#if sr(i)}<span aria-hidden="true">{SYM[kind]}</span><span class="vh">{L.mark(sr(i))}</span>{/if}</td>
 		<td class="code {kind}" class:sel={inSel(i, which)} class:moved={moveAt[i] >= 0} data-side={which}>{@render code(i)}</td>
 	{/if}
 {/snippet}

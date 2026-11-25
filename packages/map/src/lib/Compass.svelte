@@ -1,4 +1,21 @@
+<script module lang="ts">
+	export type CompassLabels = {
+		/** Accessible name of the compass button: the bearing in whole degrees, and what a press does. */
+		compass: (bearing: number) => string;
+		/** Tooltip of the compass button. */
+		resetToNorth: string;
+		/** Accessible name and tooltip of the heading-up toggle. */
+		followHeading: string;
+	};
+	const DEFAULTS: CompassLabels = {
+		compass: (bearing) => `Compass: bearing ${bearing} degrees. Reset to north`,
+		resetToNorth: 'Reset to north',
+		followHeading: 'Follow device heading'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import type OLMap from 'ol/Map.js';
 	import { watchView, type ControlPosition, type HeadingStatus } from './util.js';
@@ -9,7 +26,8 @@
 		headingControl = false,
 		duration = 250,
 		position = 'top-right',
-		onstatus
+		onstatus,
+		labels
 	}: {
 		/** The OpenLayers map this control drives (owned by your app). */
 		map?: OLMap | null;
@@ -24,7 +42,11 @@
 		duration?: number;
 		position?: ControlPosition;
 		onstatus?: (status: HeadingStatus) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<CompassLabels>;
 	} = $props();
+
+	const L = useLabels('Compass', DEFAULTS, () => labels);
 
 	let rotation = $state(0);
 	let status = $state<HeadingStatus>('off');
@@ -81,7 +103,7 @@
 </script>
 
 <div class="cp" data-pos={position} data-heading={status} data-bearing={bearing}>
-	<button type="button" class="b" aria-label={`Compass: bearing ${bearing} degrees. Reset to north`} title="Reset to north" disabled={!map} onclick={reset}>
+	<button type="button" class="b" aria-label={L.compass(bearing)} title={L.resetToNorth} disabled={!map} onclick={reset}>
 		<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {@attach cssvars(() => ({ 'transform': `rotate(${rotation}rad)` }))}>
 			<polygon points="12,2 16,12 8,12" fill="var(--tr-danger)" />
 			<polygon points="12,22 16,12 8,12" fill="var(--tr-on-surface-variant)" />
@@ -89,7 +111,7 @@
 		</svg>
 	</button>
 	{#if headingControl}
-		<button type="button" class="b sm" aria-label="Follow device heading" aria-pressed={headingUp} title="Follow device heading" disabled={!map} onclick={() => (headingUp = !headingUp)}>
+		<button type="button" class="b sm" aria-label={L.followHeading} aria-pressed={headingUp} title={L.followHeading} disabled={!map} onclick={() => (headingUp = !headingUp)}>
 			<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3 19 20 12 16 5 20Z" fill="currentColor" /></svg>
 		</button>
 	{/if}

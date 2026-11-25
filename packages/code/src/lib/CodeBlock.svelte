@@ -1,4 +1,19 @@
+<script module lang="ts">
+	export type CodeBlockLabels = {
+		/** Accessible name of the scrollable region. */
+		code: string;
+		/** Accessible name and tooltip of the copy button. */
+		copy: string;
+		/** Live-region text after a successful copy. */
+		copied: string;
+		/** Live-region text when copying failed. */
+		copyFailed: string;
+	};
+	const DEFAULTS: CodeBlockLabels = { code: 'Code', copy: 'Copy code', copied: 'Copied', copyFailed: 'Copy failed' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { prepareMonacoCsp } from './monaco-csp.js';
@@ -22,7 +37,7 @@
 		path,
 		lineNumbers = false,
 		wrap = false,
-		label = 'Code',
+		label,
 		maxHeight,
 		maxLines,
 		height,
@@ -31,6 +46,7 @@
 		highlighter,
 		class: klass,
 		style: userStyle,
+		labels,
 		...rest
 	}: {
 		/** The text to show. */
@@ -43,7 +59,7 @@
 		lineNumbers?: boolean;
 		/** Wrap long lines instead of scrolling sideways. */
 		wrap?: boolean;
-		/** Accessible name of the scrollable region. */
+		/** Accessible name of the scrollable region (default: "Code"). */
 		label?: string;
 		/** A CSS length; the block scrolls beyond it. */
 		maxHeight?: string | number;
@@ -65,8 +81,12 @@
 		highlighter?: Highlighter;
 		class?: ClassValue;
 		style?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<CodeBlockLabels>;
 		[attr: string]: unknown;
 	} = $props();
+
+	const L = useLabels('CodeBlock', DEFAULTS, () => labels);
 
 	let el: HTMLPreElement;
 	let theme = $state.raw<Theme>();
@@ -127,15 +147,15 @@
 		return () => { stale = true; };
 	});
 
-	let status = $state('');
+	let status = $state<'' | 'copied' | 'failed'>('');
 	let timer: ReturnType<typeof setTimeout>;
 	onDestroy(() => clearTimeout(timer));
 	async function copyCode() {
 		try {
 			await navigator.clipboard.writeText(code);
-			status = 'Copied';
+			status = 'copied';
 		} catch {
-			status = 'Copy failed';
+			status = 'failed';
 		}
 		clearTimeout(timer);
 		timer = setTimeout(() => (status = ''), 2000);
@@ -145,18 +165,18 @@
 {#snippet block()}
 <SsrStyle {uid} rules={{ '': style }} />
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<pre {...rest} bind:this={el} data-sv={uid} role="region" class={['cb', klass]} class:wrap class:nums={lineNumbers} {@attach csstext(() => style)} {onscroll} tabindex="0" aria-label={label}><code>{#each lines as segs, i (i)}<span class="ln">{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="tx">{#each segs as s}<span class={s.role ? `s-${s.role}` : undefined}>{s.text}</span>{/each}{'\n'}</span></span>{/each}</code></pre>
+<pre {...rest} bind:this={el} data-sv={uid} role="region" class={['cb', klass]} class:wrap class:nums={lineNumbers} {@attach csstext(() => style)} {onscroll} tabindex="0" aria-label={label ?? L.code}><code>{#each lines as segs, i (i)}<span class="ln">{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="tx">{#each segs as s}<span class={s.role ? `s-${s.role}` : undefined}>{s.text}</span>{/each}{'\n'}</span></span>{/each}</code></pre>
 {/snippet}
 
 {#if copy}
 	<div class="box">
 		{@render block()}
 		<span class="copy">
-			<Tooltip text="Copy code">
-				<Button variant="minimal" size="sm" icon={status === 'Copied' ? 'tick' : 'copy'} aria-label="Copy code" tooltip={false} onclick={copyCode} />
+			<Tooltip text={L.copy}>
+				<Button variant="minimal" size="sm" icon={status === 'copied' ? 'tick' : 'copy'} aria-label={L.copy} tooltip={false} onclick={copyCode} />
 			</Tooltip>
 		</span>
-		<span class="tr-visually-hidden" role="status" aria-live="polite">{status}</span>
+		<span class="tr-visually-hidden" role="status" aria-live="polite">{status === 'copied' ? L.copied : status === 'failed' ? L.copyFailed : ''}</span>
 	</div>
 {:else}
 	{@render block()}

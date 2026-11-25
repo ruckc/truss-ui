@@ -2,9 +2,27 @@
 	import { useMonacoByDefault } from './monaco-default.js';
 	// bundling an editor is what opts the app into Monaco: unless the app registered its own loader, use the built-in one
 	useMonacoByDefault();
+
+	export type CodeEditorLabels = {
+		/** Accessible name of the editor. */
+		codeEditor: string;
+		/** Name of the placeholder shown while the editor loads. */
+		loading: string;
+		/** Shown when the editor could not be loaded; `reason` is the loader's error message. */
+		loadFailed: (reason: string) => string;
+		/** Screen-reader description of the editor: how to leave it with Tab. */
+		tabHint: string;
+	};
+	const DEFAULTS: CodeEditorLabels = {
+		codeEditor: 'Code editor',
+		loading: 'Loading editor',
+		loadFailed: (reason) => `The editor could not be loaded: ${reason}`,
+		tabHint: 'Tab moves focus out of the editor when you press Control plus M; press Control plus M again to make Tab insert indentation.'
+	};
 </script>
 
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { prepareMonacoCsp } from './monaco-csp.js';
@@ -35,7 +53,7 @@
 		wordWrap,
 		height = 320,
 		screenReader,
-		label = 'Code editor',
+		label,
 		markers = [],
 		completions,
 		autoSurround,
@@ -46,6 +64,7 @@
 		onsave,
 		onrun,
 		onready,
+		labels,
 		class: klass = '',
 		style,
 		...rest
@@ -72,7 +91,7 @@
 		height?: number | string | 'fill';
 		/** `auto` follows the operating system's screen reader detection; `on` forces Monaco's screen-reader mode, `off` disables it. */
 		screenReader?: 'auto' | 'on' | 'off';
-		/** The accessible name of the editor. */
+		/** The accessible name of the editor (default: "Code editor"). */
 		label?: string;
 		/** Diagnostics for the current model. */
 		markers?: CodeMarker[];
@@ -94,7 +113,11 @@
 		onrun?: (value: string) => void;
 		/** The Monaco editor is created: gives you the instance and the Monaco namespace for anything not covered by props. */
 		onready?: (editor: Monaco.editor.IStandaloneCodeEditor, monaco: MonacoApi) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<CodeEditorLabels>;
 	} = $props();
+
+	const L = useLabels('CodeEditor', DEFAULTS, () => labels);
 
 	const id = $props.id();
 	let host: HTMLDivElement;
@@ -235,7 +258,7 @@
 			lineNumbers: (lineNumbers ?? dflt.lineNumbers ?? true) ? 'on' : 'off',
 			wordWrap: (wordWrap ?? dflt.wordWrap ?? false) ? 'on' : 'off',
 			accessibilitySupport: screenReader ?? dflt.screenReader ?? 'auto',
-			ariaLabel: label,
+			ariaLabel: label ?? L.codeEditor,
 			autoSurround: autoSurround ?? dflt.autoSurround ?? 'languageDefined',
 			autoClosingBrackets: autoClosingBrackets ?? dflt.autoClosingBrackets ?? 'languageDefined',
 			autoClosingQuotes: autoClosingQuotes ?? dflt.autoClosingQuotes ?? 'languageDefined',
@@ -287,14 +310,14 @@
 </script>
 
 <SsrStyle uid={id} rules={{ '': `${css ? `height:${css};` : ''}${style ?? ''}` }} />
-<div {...rest} data-sv={id} class="ce {klass}" {@attach csstext(() => `${css ? `height:${css};` : ''}${style ?? ''}`)} data-ready={ready} role="group" aria-label={label} aria-describedby="ce-hint-{id}">
+<div {...rest} data-sv={id} class="ce {klass}" {@attach csstext(() => `${css ? `height:${css};` : ''}${style ?? ''}`)} data-ready={ready} role="group" aria-label={label ?? L.codeEditor} aria-describedby="ce-hint-{id}">
 	<div class="mount" bind:this={host}></div>
 	{#if !ready}
 		<div class="ph">
-			{#if failed}<p role="alert">The editor could not be loaded: {failed}</p>{:else}<Skeleton variant="rect" height="100%" label="Loading editor" />{/if}
+			{#if failed}<p role="alert">{L.loadFailed(failed)}</p>{:else}<Skeleton variant="rect" height="100%" label={L.loading} />{/if}
 		</div>
 	{/if}
-	<span class="vh" id="ce-hint-{id}">Tab moves focus out of the editor when you press Control plus M; press Control plus M again to make Tab insert indentation.</span>
+	<span class="vh" id="ce-hint-{id}">{L.tabHint}</span>
 </div>
 
 <style>

@@ -1,15 +1,29 @@
+<script module lang="ts">
+	export type AttributionLabels = {
+		/** Accessible name of the attribution box. The attribution texts themselves (provider names such as "OpenStreetMap contributors") come from your layer sources and are not translated here. */
+		attribution: string;
+	};
+	const DEFAULTS: AttributionLabels = { attribution: 'Map attribution' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import type OLMap from 'ol/Map.js';
 	import type { ControlPosition } from './util.js';
 
 	let {
 		map,
-		position = 'bottom-right'
+		position = 'bottom-right',
+		labels
 	}: {
 		/** The OpenLayers map whose visible layers' source attributions are listed (owned by your app). */
 		map?: OLMap | null;
 		position?: ControlPosition;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<AttributionLabels>;
 	} = $props();
+
+	const L = useLabels('Attribution', DEFAULTS, () => labels);
 
 	let items = $state<string[]>([]);
 
@@ -35,7 +49,7 @@
 
 {#if items.length}
 	<!-- Attribution strings come from your layer sources and may contain links, exactly as in OpenLayers' own control -->
-	<div class="at" data-pos={position} aria-label="Map attribution">
+	<div class="at" data-pos={position} aria-label={L.attribution}>
 		{#each items as s (s)}<span>{@html s}</span>{/each}
 	</div>
 {/if}

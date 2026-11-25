@@ -1,3 +1,17 @@
+<script module lang="ts">
+	/** The three words the frame shows around every chart. Each chart carries them under the same keys in its own labels and passes them in. */
+	export type ChartFrameLabels = {
+		/** Table-view toggle while the table is shown: back to the chart. */
+		chart: string;
+		/** Table-view toggle while the chart is shown. */
+		table: string;
+		/** Accessible name of the legend list. */
+		legend: string;
+	};
+	/** English defaults, spread into each chart's own defaults. */
+	export const FRAME_DEFAULTS: ChartFrameLabels = { chart: 'Chart', table: 'Table', legend: 'Legend' };
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cssvars } from './cssvars.js';
@@ -11,7 +25,8 @@
 		items = [],
 		ontoggle,
 		plot,
-		table
+		table,
+		labels
 	}: {
 		title?: string;
 		subtitle?: string;
@@ -21,6 +36,8 @@
 		plot: Snippet<[width: number]>;
 		/** Table alternative — every value reachable without hover. */
 		table: Snippet;
+		/** The frame's own texts, resolved by the chart that renders it. */
+		labels: ChartFrameLabels;
 	} = $props();
 
 	let width = $state(640);
@@ -34,13 +51,13 @@
 			{#if subtitle}<div class="sub">{subtitle}</div>{/if}
 		</div>
 		<button type="button" class="tv" aria-pressed={showTable} onclick={() => (showTable = !showTable)}>
-			{showTable ? 'Chart' : 'Table'}
+			{showTable ? labels.chart : labels.table}
 		</button>
 	</figcaption>
 
 	{#if items.length > 1}
 		<SsrStyle {uid} rules={Object.fromEntries(items.map((it, k) => [` li:nth-child(${k + 1}) .key`, `background:${it.color}`]))} />
-		<ul class="legend" data-sv={uid} aria-label="Legend">
+		<ul class="legend" data-sv={uid} aria-label={labels.legend}>
 			{#each items as it (it.name)}
 				<li>
 					<button type="button" aria-pressed={!it.hidden} onclick={() => ontoggle?.(it.name)}>

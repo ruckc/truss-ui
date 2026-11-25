@@ -1,4 +1,5 @@
 import { test, expect, type Harness } from './fixtures';
+import { FR } from '../src/harness/french';
 import { sample, title, wanted } from './helpers';
 
 /** Explorer mode for the graph add-on: force/radial layouts, viewer API, shapes, legend, traversal, large graphs. */
@@ -77,7 +78,7 @@ if (wanted('GraphExplorer'))
 				await expect(G.locator('.node[data-shape="circle"]')).toHaveCount(c.shapes ? 4 : 0);
 				await expect(G.locator('.node[data-shape="diamond"]')).toHaveCount(c.shapes ? 4 : 0);
 				const label = (await G.locator('.trg').getAttribute('aria-label')) ?? '';
-				expect(/editor/i.test(label)).toBe(!!c.editable);
+				expect((c.labels ? /Éditeur/ : /editor/i).test(label)).toBe(!!c.editable);
 				expect(await G.evaluate((el) => el.innerHTML.match(/NaN|undefined/g)?.length ?? 0)).toBe(0);
 				if (c.layout !== 'layered') expect(overlaps(await h.val('nodes'))).toBe(0);
 				expect(await h.audit()).toEqual([]);

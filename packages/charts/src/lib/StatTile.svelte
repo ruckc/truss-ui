@@ -1,4 +1,27 @@
+<script module lang="ts">
+	export type StatTileLabels = {
+		/** Start of the accessible name: the tile's label and its value. */
+		value: (label: string, value: string) => string;
+		/** Comparison text when `deltaLabel` is not set. */
+		vsPrevious: string;
+		/** Accessible text when the change is zero: `deltaLabel` is the comparison text. */
+		noChange: (deltaLabel: string) => string;
+		/** Accessible text for a change: its direction, its size in percent (a number, without the sign), the comparison text, and whether it is the good direction. */
+		change: (up: boolean, percent: string, deltaLabel: string, favourable: boolean) => string;
+		/** Accessible text for the trend line: how many values, the first and the last. */
+		trend: (count: number, from: string, to: string) => string;
+	};
+	const DEFAULTS: StatTileLabels = {
+		value: (label, value) => `${label}: ${value}.`,
+		vsPrevious: 'vs previous',
+		noChange: (deltaLabel) => `No change ${deltaLabel}.`,
+		change: (up, percent, deltaLabel, favourable) => `${up ? 'Up' : 'Down'} ${percent}% ${deltaLabel}, ${favourable ? 'favourable' : 'unfavourable'}.`,
+		trend: (count, from, to) => `Trend over ${count} points, from ${from} to ${to}.`
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import Sparkline from './Sparkline.svelte';
 	import { fmtValue } from './util.js';
 
@@ -7,10 +30,11 @@
 		value,
 		format,
 		delta,
-		deltaLabel = 'vs previous',
+		deltaLabel: deltaLabelProp,
 		deltaGoodDirection = 'up',
 		spark,
-		size = 'md'
+		size = 'md',
+		labels
 	}: {
 		label: string;
 		value: number | string;
@@ -18,6 +42,7 @@
 		format?: (n: number) => string;
 		/** Change vs the previous period, in percent (4.2 means +4.2%). */
 		delta?: number;
+		/** Comparison text next to the change (default: "vs previous"). */
 		deltaLabel?: string;
 		/** Which direction of change is good: picks the success or danger colour. The arrow and signed text carry the meaning without colour. */
 		deltaGoodDirection?: 'up' | 'down';
@@ -25,7 +50,12 @@
 		spark?: number[];
 		/** `'auto'` makes the tile a width-based size container: the value size and padding follow the tile's width (`cqi`, clamped to 20-56px), so it needs no fixed size in a grid cell; it ignores height so it never collapses. `'sm'` uses `--tr-text-xl` for the value and tighter padding. The value size can also be set from outside with the `--trc-stat-value-size` custom property (default 28px). */
 		size?: 'sm' | 'md' | 'auto';
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<StatTileLabels>;
 	} = $props();
+
+	const L = useLabels('StatTile', DEFAULTS, () => labels);
+	const deltaLabel = $derived(deltaLabelProp ?? L.vsPrevious);
 
 	const shown = $derived(typeof value === 'number' ? (format ?? fmtValue)(value) : value);
 	const dir = $derived(delta == null || delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down');
@@ -34,9 +64,13 @@
 	// built in script: interpolating in markup would add an unreachable `?? ''` branch
 	const deltaClass = $derived(`delta ${tone}`);
 	const summary = $derived(
-		`${label}: ${shown}.` +
-			(delta == null ? '' : dir === 'flat' ? ` No change ${deltaLabel}.` : ` ${dir === 'up' ? 'Up' : 'Down'} ${fmtValue(Math.abs(delta))}% ${deltaLabel}, ${tone === 'good' ? 'favourable' : 'unfavourable'}.`) +
-			(spark && spark.length > 1 ? ` Trend over ${spark.length} points, from ${fmtValue(spark[0])} to ${fmtValue(spark.at(-1)!)}.` : '')
+		[
+			L.value(label, String(shown)),
+			delta == null ? '' : dir === 'flat' ? L.noChange(deltaLabel) : L.change(dir === 'up', fmtValue(Math.abs(delta)), deltaLabel, tone === 'good'),
+			spark && spark.length > 1 ? L.trend(spark.length, fmtValue(spark[0]), fmtValue(spark.at(-1)!)) : ''
+		]
+			.filter(Boolean)
+			.join(' ')
 	);
 </script>
 

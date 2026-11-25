@@ -1,4 +1,13 @@
+<script module lang="ts">
+	export type ColorScaleLabels = {
+		/** Accessible name when `label` is not set: the visible `caption` (undefined when there is none) and the two ends, e.g. "Error rate: 0% to 40+%". */
+		name: (caption: string | undefined, low: string, high: string) => string;
+	};
+	const DEFAULTS: ColorScaleLabels = { name: (caption, low, high) => `${caption ? `${caption}: ` : ''}${low} to ${high}` };
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
@@ -14,7 +23,8 @@
 		gradient,
 		stops,
 		vertical = false,
-		size = 200
+		size = 200,
+		labels
 	}: {
 		/** Label at the low end, e.g. `0%`. */
 		low: string;
@@ -43,9 +53,12 @@
 		vertical?: boolean;
 		/** Bar length in px. */
 		size?: number;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<ColorScaleLabels>;
 	} = $props();
 
-	const name = $derived(label ?? `${caption ? `${caption}: ` : ''}${low} to ${high}`);
+	const L = useLabels('ColorScale', DEFAULTS, () => labels);
+	const name = $derived(label ?? L.name(caption, low, high));
 	// precedence: gradient > stops (2 or more) > palette
 	const bg = $derived.by(() => {
 		const dir = vertical ? 'to top' : 'to right';
