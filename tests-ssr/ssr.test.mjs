@@ -344,7 +344,7 @@ describe('server output shape', () => {
 		assert.match(html, /0 of 4 viewed/);
 	});
 	test('MergeView renders the three panes, the conflict actions and the result on the server', () => {
-		const html = mk('MergeView', { theme: 'light', narrow: false, sample: 'conflicts', language: 'ts' });
+		const html = mk('MergeView', { theme: 'light', narrow: false, sample: 'conflicts', language: 'ts', labels: false });
 		assert.match(html, /0 of 3 conflicts resolved/);
 		assert.match(html, /aria-label="Accept ours \(conflict 1\)"/);
 		assert.match(html, /aria-label="Accept base \(conflict 3\)"/);
@@ -352,7 +352,7 @@ describe('server output shape', () => {
 		assert.match(html, /&lt;&lt;&lt;&lt;&lt;&lt;&lt; Ours/);
 		assert.match(html, /aria-label="Merged src\/greet\.ts"/);
 		assert.doesNotMatch(html, /Merge pane/); // the narrow layout needs a measured width, which only the browser has
-		const clean = mk('MergeView', { theme: 'dark', narrow: true, sample: 'clean', language: 'none' });
+		const clean = mk('MergeView', { theme: 'dark', narrow: true, sample: 'clean', language: 'none', labels: false });
 		assert.match(clean, /No conflicts/);
 	});
 	test('DiffEditor renders its placeholder on the server', () => {
@@ -920,7 +920,7 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 		const bc = mk('Breadcrumbs', { count: 7, max: 3, labels: true });
 		assert.match(bc, /<nav aria-label="Fil d’Ariane"/);
 		assert.match(bc, /Afficher le chemin/);
-		assert.match(mk('Breadcrumbs', { count: 7, max: 3 }), /<nav aria-label="Breadcrumb"[\s\S]*Show hidden path/);
+		assert.match(mk('Breadcrumbs', { count: 7, max: 3, labels: false }), /<nav aria-label="Breadcrumb"[\s\S]*Show hidden path/);
 	});
 	test('Button count is part of the accessible name', () => {
 		assert.match(mk('Button', { icon: true, label: false, count: 120 }), /aria-label="Action, 99\+"/);

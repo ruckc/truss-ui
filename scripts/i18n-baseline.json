@@ -1,0 +1,824 @@
+{
+	"packages/charts/src/lib/BarChart.svelte": [
+		"Category",
+		"Details",
+		"Reference",
+		"{}. A table view is available."
+	],
+	"packages/charts/src/lib/ChartFrame.svelte": [
+		"Chart",
+		"Legend",
+		"Table"
+	],
+	"packages/charts/src/lib/ColorScale.svelte": [
+		"{}{} to {}"
+	],
+	"packages/charts/src/lib/DensityChart.svelte": [
+		"(busiest {} shown)",
+		"No highlighted points in view",
+		"No points in view",
+		"Point",
+		"Points",
+		"Points per cell, log scale",
+		"Reset view",
+		"Share",
+		"hidden",
+		"points in view, grouped into",
+		"regions",
+		"{} in view{}",
+		"{} of {} points in view, drawn as {}.",
+		"{} to {}",
+		"{} {} to {}, {} {} to {}.",
+		"{}, {} points. Drag or arrow keys pan, wheel or plus and minus zoom, 0 resets the view.",
+		"{}: {} in view."
+	],
+	"packages/charts/src/lib/DonutChart.svelte": [
+		"Share",
+		"Slice",
+		"Value",
+		"{}. A table view is available."
+	],
+	"packages/charts/src/lib/Histogram.svelte": [
+		"Count",
+		"Range",
+		"Share",
+		"{}% of {}",
+		"{}. Arrow keys move between bins, Enter selects a bin, Escape clears the selection."
+	],
+	"packages/charts/src/lib/LineChart.svelte": [
+		"Date",
+		"Reference",
+		"{} at {}",
+		"{}. Use left and right arrow keys to read values.{}"
+	],
+	"packages/charts/src/lib/ScatterChart.svelte": [
+		"Group",
+		"Point",
+		"{}, {} points. Use arrow keys to move between points."
+	],
+	"packages/charts/src/lib/StatTile.svelte": [
+		"No change {}.",
+		"Trend over {} points, from {} to {}."
+	],
+	"packages/chat/src/lib/ChatMessage.svelte": [
+		"Hide reasoning",
+		"Show reasoning",
+		"Thinking…"
+	],
+	"packages/chat/src/lib/ChatSessions.svelte": [
+		"No conversations",
+		"Show archived"
+	],
+	"packages/chat/src/lib/ChatThread.svelte": [
+		"Jump to latest"
+	],
+	"packages/chat/src/lib/QuestionAnswers.svelte": [
+		"No answer",
+		"Other: {}",
+		"You answered",
+		"You declined to answer"
+	],
+	"packages/chat/src/lib/QuestionForm.svelte": [
+		"(answered)",
+		"Back",
+		"Edit",
+		"Edit answer: {}",
+		"Next",
+		"No answer",
+		"Other",
+		"Other: {}",
+		"Question",
+		"Question {}",
+		"Questions",
+		"Review",
+		"Review your answers",
+		"Skip",
+		"Type your own answer",
+		"of",
+		"optional",
+		"{} (Recommended)"
+	],
+	"packages/chat/src/lib/ToolCalls.svelte": [
+		"Tool calls"
+	],
+	"packages/code/src/lib/CodeBlock.svelte": [
+		"Copy code",
+		"Copy failed"
+	],
+	"packages/code/src/lib/CodeEditor.svelte": [
+		"Code editor",
+		"Loading editor",
+		"Tab moves focus out of the editor when you press Control plus M; press Control plus M again to make Tab insert indentation.",
+		"The editor could not be loaded:"
+	],
+	"packages/code/src/lib/DiffEditor.svelte": [
+		"Diff editor",
+		"Loading editor",
+		"The editor could not be loaded:"
+	],
+	"packages/code/src/lib/DiffFiles.svelte": [
+		"Changed files",
+		"Changes",
+		"Diff layout",
+		"No files changed.",
+		"Viewed",
+		"Viewed {}",
+		"changed",
+		"file",
+		"files",
+		"of",
+		"viewed",
+		"{}, {} added, {} removed"
+	],
+	"packages/code/src/lib/DiffView.svelte": [
+		"Binary file",
+		"Binary file not shown.",
+		"Changes",
+		"Changes in {}",
+		"Clear",
+		"Copied {}",
+		"Copy failed",
+		"Copy hunk",
+		"Copy hunk {} as a patch",
+		"Copy lines",
+		"Copy new",
+		"Copy old",
+		"Copy the new text of hunk {}",
+		"Copy the old text of hunk {}",
+		"Could not load the file:",
+		"Diff layout",
+		"Expand {}",
+		"Find",
+		"Find in diff",
+		"Go to line",
+		"Large diff",
+		"Line {}",
+		"Lines not in this patch",
+		"Match {} of {}",
+		"Moved from line {}",
+		"Moved to line {}",
+		"Next change",
+		"No changes",
+		"No differences.",
+		"No line {}",
+		"No matches",
+		"Overview of {} {}: {} lines added, {} removed",
+		"Previous change",
+		"Retry",
+		"Select {} line {}",
+		"Show anyway",
+		"Show {} more lines from above",
+		"Show {} more lines from below",
+		"This diff is large (",
+		"Type a line number, such as 42 or old 42",
+		"change",
+		"changed:",
+		"changes",
+		"line",
+		"lines",
+		"lines), so it is not drawn until you ask.",
+		"match",
+		"matches",
+		"moved",
+		"selected (",
+		"{} text of hunk {}",
+		"{} unchanged {} not in this patch",
+		"↵ No newline at end of file"
+	],
+	"packages/code/src/lib/PatchText.svelte": [
+		"Patch text"
+	],
+	"packages/code/src/lib/diff.ts": [
+		"Change {} of {}: {}"
+	],
+	"packages/code/src/lib/patch.ts": [
+		"Binary files"
+	],
+	"packages/graph/src/lib/Graph.svelte": [
+		"Auto layout",
+		"Category {}",
+		"Edge {} to {}",
+		"Expand {}, {} hidden",
+		"Fit to view",
+		"Graph controls",
+		"Graph editor. Arrow keys move selected nodes, Delete removes, plus and minus zoom, 0 fits to view.",
+		"Graph. Arrow keys move between nodes, Enter collapses or expands, plus and minus zoom, 0 fits to view.",
+		"Graph. Arrow keys move between nodes, Enter collapses or expands.",
+		"Legend",
+		"Minimap: drag to pan the view",
+		"Show or hide {} edges",
+		"Zoom in",
+		"Zoom out"
+	],
+	"packages/map/src/lib/Attribution.svelte": [
+		"Map attribution"
+	],
+	"packages/map/src/lib/Compass.svelte": [
+		"Compass: bearing {} degrees. Reset to north",
+		"Follow device heading",
+		"Reset to north"
+	],
+	"packages/map/src/lib/Map.svelte": [
+		"Close",
+		"Density",
+		"Fit to data",
+		"Legend",
+		"Location",
+		"Map controls",
+		"Map failed to load:",
+		"Map. Arrow keys pan, plus and minus zoom.",
+		"Zoom in",
+		"Zoom out",
+		"{}: {} to {}"
+	],
+	"packages/map/src/lib/ScaleBar.svelte": [
+		"Scale: {}"
+	],
+	"packages/map/src/lib/ZoomControl.svelte": [
+		"Fit to extent",
+		"Map zoom",
+		"Zoom in",
+		"Zoom out"
+	],
+	"packages/map/src/lib/util.ts": [
+		"1 to {}"
+	],
+	"packages/markdown/src/lib/MarkdownBlocks.svelte": [
+		"Table, {}, {}"
+	],
+	"packages/markdown/src/lib/MarkdownCode.svelte": [
+		"Copy code",
+		"Copy failed"
+	],
+	"src/lib/clipboard.ts": [
+		"Copied to the clipboard"
+	],
+	"src/lib/components/AvatarGroup.svelte": [
+		"{} more",
+		"{} people"
+	],
+	"src/lib/components/BottomSheet.svelte": [
+		"Resize sheet"
+	],
+	"src/lib/components/Calendar.svelte": [
+		"Next month",
+		"Next year",
+		"Previous month",
+		"Previous year",
+		"Today"
+	],
+	"src/lib/components/Callout.svelte": [
+		"Dismiss"
+	],
+	"src/lib/components/CardInput.svelte": [
+		"Check the card number"
+	],
+	"src/lib/components/Carousel.svelte": [
+		"Choose a slide",
+		"Go to slide {}",
+		"Next slide",
+		"Previous slide",
+		"Start automatic slide show",
+		"Stop automatic slide show",
+		"{} of {}"
+	],
+	"src/lib/components/ColorPicker.svelte": [
+		"Enter a hex color like #1f5fbf",
+		"Hue",
+		"Opacity",
+		"Open color picker",
+		"Open {} color picker",
+		"Pick color from screen",
+		"Saturation and brightness",
+		"Swatches"
+	],
+	"src/lib/components/Combobox.svelte": [
+		"Clear",
+		"No matches",
+		"Not in the list",
+		"Press Enter to use this text",
+		"Type to search…"
+	],
+	"src/lib/components/CommandPalette.svelte": [
+		"Command mode.",
+		"Command palette",
+		"No matching commands",
+		"No results",
+		"Open command palette",
+		"Results",
+		"Type a command or search…",
+		"Type a command…"
+	],
+	"src/lib/components/ContextMenu.svelte": [
+		"Context menu"
+	],
+	"src/lib/components/Dashboard.svelte": [
+		"Add widget",
+		"Added {}.",
+		"Edit layout",
+		"Editing off.",
+		"Editing on. Add, move, resize or remove widgets.",
+		"Moved {} {}.",
+		"No widgets yet",
+		"Removed {}.",
+		"Turn on Edit layout to add widgets.",
+		"Use Add widget to place one.",
+		"{} actions",
+		"{} layout"
+	],
+	"src/lib/components/DataTable.svelte": [
+		"(empty)",
+		"Cancel",
+		"Cannot move {} here",
+		"Clear",
+		"Clear filter",
+		"Clear sort",
+		"Collapse",
+		"Columns",
+		"Copied {} {} as {}",
+		"Copy / Export",
+		"Copy and export",
+		"Copy as CSV",
+		"Copy as JSON",
+		"Copy as TSV",
+		"Copy as {}",
+		"Could not copy to the clipboard",
+		"Cut cancelled",
+		"Download CSV",
+		"Download JSON",
+		"Edit cancelled",
+		"Editable cells: press Right Arrow to move into a row's cells, then Enter or F2 to edit.",
+		"Editing {}. Enter saves, Escape cancels, Tab moves to the next editable cell.",
+		"Expand",
+		"Filter",
+		"Filter and sort",
+		"Filter {}",
+		"Filter {}: {}",
+		"Filter…",
+		"Hide column",
+		"Hide details",
+		"Loading more rows",
+		"Loading more…",
+		"Max",
+		"Min",
+		"Move cancelled",
+		"Moved {} into {}",
+		"No matching rows",
+		"Resize {} column",
+		"Row actions",
+		"Select all rows",
+		"Select all rows on this page",
+		"Select row",
+		"Show details",
+		"Sort",
+		"Sort ascending",
+		"Sort descending",
+		"Visible columns",
+		"filter",
+		"rows",
+		"{} column menu",
+		"{} cut. Move to a target and press Control V to move it there.",
+		"{} filters",
+		"{} maximum",
+		"{} minimum",
+		"{} selected",
+		"{} updated",
+		"{} values"
+	],
+	"src/lib/components/DatePicker.svelte": [
+		"Choose date",
+		"Enter a date as YYYY-MM-DD{}"
+	],
+	"src/lib/components/DateRangePicker.svelte": [
+		"Choose date range",
+		"End",
+		"End date",
+		"Enter a valid range (start ≤ end) as YYYY-MM-DD",
+		"Last 30 days",
+		"Last 7 days",
+		"Last month",
+		"Presets",
+		"Start",
+		"Start date",
+		"This month",
+		"Today"
+	],
+	"src/lib/components/DateTimePicker.svelte": [
+		"Date and time",
+		"{}: date",
+		"{}: time"
+	],
+	"src/lib/components/DateTimeRangePicker.svelte": [
+		"Apply",
+		"Cancel",
+		"Choose date and time range",
+		"End YYYY-MM-DD HH:MM",
+		"End YYYY-MM-DD h:mm AM",
+		"End date and time",
+		"End must be after start",
+		"End time",
+		"Enter a valid range (end after start), e.g. 2026-03-01 09:00",
+		"Last 24 hours",
+		"Last 30 days",
+		"Last 7 days",
+		"Last hour",
+		"Pick a start and end date",
+		"Presets",
+		"Start YYYY-MM-DD HH:MM",
+		"Start YYYY-MM-DD h:mm AM",
+		"Start date and time",
+		"Start time",
+		"Today",
+		"Yesterday"
+	],
+	"src/lib/components/DesktopOnly.svelte": [
+		"Copy link",
+		"Copy this link: {}",
+		"Link copied",
+		"Open this page on a computer or a larger tablet to use it.",
+		"Share",
+		"{} needs a larger screen"
+	],
+	"src/lib/components/Drawer.svelte": [
+		"Close drawer"
+	],
+	"src/lib/components/DurationInput.svelte": [
+		"Clear",
+		"Done",
+		"Edit duration",
+		"Presets",
+		"Try 1h 30m, 90m, 1:30 or PT1H30M"
+	],
+	"src/lib/components/EditableText.svelte": [
+		"Click to edit",
+		"Edit text"
+	],
+	"src/lib/components/EventCalendar.svelte": [
+		"All day",
+		"All day, {}",
+		"Move cancelled",
+		"Next month",
+		"Next week",
+		"No events this month.",
+		"Previous month",
+		"Previous week",
+		"Today",
+		"View",
+		"all day",
+		"more",
+		"on",
+		"{} to {}",
+		"{} {} to {}, {}",
+		"{}, schedule"
+	],
+	"src/lib/components/FileUpload.svelte": [
+		"Drop files here",
+		"File type not allowed",
+		"Files",
+		"Larger than {}",
+		"Limit of {} files",
+		"Retry {}",
+		"Upload failed",
+		"Upload files",
+		"browse",
+		"or",
+		"{} KB",
+		"{} MB"
+	],
+	"src/lib/components/FormDialog.svelte": [
+		"Add {}",
+		"Remove",
+		"Remove {} {}",
+		"Reset to derived",
+		"Reset {} to derived",
+		"{} is required"
+	],
+	"src/lib/components/Gallery.svelte": [
+		"Image {}"
+	],
+	"src/lib/components/GanttChart.svelte": [
+		"Depends on",
+		"Project plan",
+		"Resize task table",
+		"Today",
+		"Zoom"
+	],
+	"src/lib/components/GridLayout.svelte": [
+		"Cancelled.",
+		"Cancelled. {} stays at {}",
+		"Cannot {} further. {}",
+		"Dashboard layout",
+		"Dropped {} at {}",
+		"Move cancelled.",
+		"Picked up {}. {} Arrow keys move, Shift plus arrow keys resize, Enter drops, Escape cancels.",
+		"Press Enter or Space to pick up a tile. Arrow keys move it, Shift plus arrow keys resize it, Enter drops it and Escape cancels.",
+		"Tile {}",
+		"{} to {}",
+		"{} {} to {}, {} wide, {} tall.",
+		"{}, {} wide, {} tall."
+	],
+	"src/lib/components/HoverCard.svelte": [
+		"Could not load this preview.",
+		"Loading preview"
+	],
+	"src/lib/components/ImageCompare.svelte": [
+		"After",
+		"Before",
+		"Comparison mode",
+		"Side by side",
+		"Split"
+	],
+	"src/lib/components/ImageCropper.svelte": [
+		"Arrow keys move the crop box. Shift and an arrow key resize it. Plus and minus grow and shrink it.",
+		"Aspect ratio",
+		"Crop",
+		"Crop area",
+		"Free",
+		"Reset",
+		"The image could not be loaded.",
+		"This image cannot be cropped here: the browser blocks reading its pixels.",
+		"crop box",
+		"{} by {} pixels, from {}, {}"
+	],
+	"src/lib/components/InfiniteScroll.svelte": [
+		"Could not load more items",
+		"Load more",
+		"More items loaded",
+		"No more items",
+		"Try again"
+	],
+	"src/lib/components/JsonControl.svelte": [
+		"Invalid JSON: {}"
+	],
+	"src/lib/components/KanbanBoard.svelte": [
+		", limit {}{}",
+		"Cannot move {} to {}{}",
+		"Control X cuts a card, Control V pastes it before the focused card. Alt with the arrow keys moves it.",
+		"Cut cancelled",
+		"Move cancelled",
+		"Moved {} to {}, position {} of {}",
+		"No cards",
+		"card",
+		"cards",
+		"{} cut. Move to a card or a column button and press Control V to move it there.",
+		"{} stays where it is"
+	],
+	"src/lib/components/Kbd.svelte": [
+		"then"
+	],
+	"src/lib/components/Lightbox.svelte": [
+		"Close viewer",
+		"Image viewer",
+		"Image {} of {}{}",
+		"Next image",
+		"Previous image",
+		"Zoom in",
+		"Zoom out"
+	],
+	"src/lib/components/Link.svelte": [
+		"(opens in new tab)"
+	],
+	"src/lib/components/MediaPlayer.svelte": [
+		"Captions",
+		"Captions off",
+		"Exit fullscreen",
+		"Fullscreen",
+		"Media controls",
+		"Mute",
+		"Pause",
+		"Play",
+		"Seek",
+		"This media could not be played.",
+		"Unmute",
+		"Volume",
+		"{} of {}"
+	],
+	"src/lib/components/MultiSelect.svelte": [
+		"Create “",
+		"Create “{}”",
+		"No matches",
+		"Remove {}",
+		"Type to create a tag"
+	],
+	"src/lib/components/NumberInput.svelte": [
+		"Decrease",
+		"Enable {}",
+		"Increase"
+	],
+	"src/lib/components/OptionList.svelte": [
+		"Loading…",
+		"No matches"
+	],
+	"src/lib/components/PasswordInput.svelte": [
+		"Caps Lock is on",
+		"Password strength: {}",
+		"Show password"
+	],
+	"src/lib/components/PinInput.svelte": [
+		"Code",
+		"{} character {} of {}"
+	],
+	"src/lib/components/ProgressBar.svelte": [
+		"Meter",
+		"Progress"
+	],
+	"src/lib/components/ProviderButton.svelte": [
+		"Sign in with Microsoft",
+		"Sign in with {}"
+	],
+	"src/lib/components/ReorderList.svelte": [
+		"Move {} down",
+		"Move {} up",
+		"{}, moved to position {} of {}"
+	],
+	"src/lib/components/SearchField.svelte": [
+		"Clear search"
+	],
+	"src/lib/components/Select.svelte": [
+		"Filter options",
+		"Filter…",
+		"No matches"
+	],
+	"src/lib/components/Shell.svelte": [
+		"Resize {} panel"
+	],
+	"src/lib/components/ShortcutSheet.svelte": [
+		"Keyboard shortcuts",
+		"No shortcuts are registered.",
+		"Show keyboard shortcuts"
+	],
+	"src/lib/components/ShowMore.svelte": [
+		"Show less",
+		"Show more"
+	],
+	"src/lib/components/Sidebar.svelte": [
+		"Collapse",
+		"Collapse sidebar",
+		"Expand sidebar",
+		"Shortcut: {}"
+	],
+	"src/lib/components/SkipLink.svelte": [
+		"Skip to content"
+	],
+	"src/lib/components/Slider.svelte": [
+		"Enable {}",
+		"Value"
+	],
+	"src/lib/components/SplitButton.svelte": [
+		"More {} options"
+	],
+	"src/lib/components/SplitPane.svelte": [
+		"Resize panes",
+		"{} {} pane"
+	],
+	"src/lib/components/Stepper.svelte": [
+		"Progress",
+		"· optional"
+	],
+	"src/lib/components/TableOfContents.svelte": [
+		"On this page"
+	],
+	"src/lib/components/Tabs.svelte": [
+		", unsaved changes",
+		"All tabs",
+		"Close",
+		"Close others",
+		"Close to the right",
+		"Close {}",
+		"More tabs",
+		"Scroll tabs left",
+		"Scroll tabs right",
+		"{} (unsaved)",
+		"{} actions",
+		"{}, moved to position {} of {}"
+	],
+	"src/lib/components/TagInput.svelte": [
+		"Add a tag…",
+		"Suggestions"
+	],
+	"src/lib/components/TextDiff.svelte": [
+		"deleted:",
+		"inserted:"
+	],
+	"src/lib/components/TimeList.svelte": [
+		"AM",
+		"PM",
+		"{} AM or PM",
+		"{} hours",
+		"{} minutes"
+	],
+	"src/lib/components/TimePicker.svelte": [
+		"Choose time",
+		"Done",
+		"Enter a time like 14:30 or 2:30 pm",
+		"HH:MM",
+		"Now",
+		"Time",
+		"h:mm AM"
+	],
+	"src/lib/components/TimeRangePicker.svelte": [
+		"End time",
+		"End time must be after start time",
+		"Ends the next day",
+		"Start time"
+	],
+	"src/lib/components/Timeline.svelte": [
+		"Timeline"
+	],
+	"src/lib/components/Toaster.svelte": [
+		"Dismiss",
+		"Notifications"
+	],
+	"src/lib/components/Tour.svelte": [
+		"Back",
+		"Back to overview",
+		"Done",
+		"Next",
+		"Skip",
+		"Step titles",
+		"Step {}: {}",
+		"Steps",
+		"of"
+	],
+	"src/lib/components/TransferList.svelte": [
+		"Empty",
+		"Filter {}",
+		"Filter…",
+		"Move all to {}",
+		"Move selected to {}",
+		"No matches",
+		"{} moved to {}"
+	],
+	"src/lib/components/Tree.svelte": [
+		"Cannot move {} here",
+		"Cut cancelled",
+		"Move cancelled",
+		"Moved {} {} \"{}\"",
+		"Node actions",
+		"Select {}",
+		"{} cut. Move to a node and press Control V to move inside it.",
+		"{} items"
+	],
+	"src/lib/components/TreeSelect.svelte": [
+		"Clear",
+		"No options",
+		"Options"
+	],
+	"src/lib/components/Widget.svelte": [
+		"Cancel",
+		"Collapse",
+		"Exit fullscreen",
+		"Expand",
+		"Fullscreen",
+		"Help",
+		"Help: {}",
+		"Loading {}",
+		"Move down",
+		"Move up",
+		"Nothing to show",
+		"Remove",
+		"Remove widget",
+		"Remove {} from the dashboard?",
+		"Retry",
+		"Settings",
+		"Settings: {}",
+		"Something went wrong.",
+		"Widget actions"
+	],
+	"src/lib/gantt.ts": [
+		"{}: milestone on {}",
+		"{}: {} to {}, {} {}, {}% complete"
+	],
+	"src/lib/rating.ts": [
+		"{} of {}"
+	],
+	"src/lib/schema.ts": [
+		"Add at least {}",
+		"Add at most {}",
+		"Does not match any allowed shape",
+		"Does not match the required format",
+		"Items must be unique",
+		"Must be a URI",
+		"Must be a URL",
+		"Must be a date (YYYY-MM-DD)",
+		"Must be a date and time",
+		"Must be a multiple of {}",
+		"Must be an email address",
+		"Must be at least {}",
+		"Must be at least {} characters",
+		"Must be at most {}",
+		"Must be at most {} characters",
+		"Must be greater than {}",
+		"Must be less than {}",
+		"Must be one of the allowed values",
+		"Must be {}",
+		"Must match exactly one allowed shape",
+		"Unexpected property"
+	],
+	"src/lib/toast.svelte.ts": [
+		"Undo"
+	],
+	"src/lib/wizard.ts": [
+		"{} is required"
+	]
+}

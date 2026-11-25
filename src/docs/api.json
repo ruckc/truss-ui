@@ -9547,21 +9547,28 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Breadcrumb'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the navigation landmark, for translation."
+				"doc": "Accessible name of the navigation landmark. Wins over `labels.navigation`."
 			},
 			{
 				"name": "moreLabel",
 				"type": "string",
 				"required": false,
-				"default": "'Show hidden path'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the “…” menu button that holds the collapsed crumbs, for translation."
+				"doc": "Accessible name of the “…” menu button that holds the collapsed crumbs. Wins over `labels.more`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<BreadcrumbsLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "onnavigate",
@@ -9573,6 +9580,24 @@
 				"doc": "Called with the href when a collapsed crumb is clicked (e.g. SvelteKit's `goto`). Without it the collapsed crumbs are plain links, so a router can handle them and middle-click still works."
 			}
 		],
+		"labels": {
+			"type": "BreadcrumbsLabels",
+			"component": "Breadcrumbs",
+			"keys": [
+				{
+					"key": "navigation",
+					"type": "string",
+					"default": "'Breadcrumb'",
+					"doc": "Accessible name of the navigation landmark."
+				},
+				{
+					"key": "more",
+					"type": "string",
+					"default": "'Show hidden path'",
+					"doc": "Accessible name of the “…” menu button that holds the collapsed crumbs."
+				}
+			]
+		},
 		"source": "src/lib/components/Breadcrumbs.svelte"
 	},
 	{
@@ -9811,11 +9836,19 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Pagination'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the navigation landmark. Give each pager on a page its own."
+				"doc": "Accessible name of the navigation landmark. Give each pager on a page its own. Wins over `labels.navigation`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<PaginationLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			},
 			{
 				"name": "onpagechange",
@@ -9845,6 +9878,54 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "PaginationLabels",
+			"component": "Pagination",
+			"keys": [
+				{
+					"key": "navigation",
+					"type": "string",
+					"default": "'Pagination'",
+					"doc": "Accessible name of the navigation landmark (when no `label` is given)."
+				},
+				{
+					"key": "rowsPerPage",
+					"type": "string",
+					"default": "'Rows per page'",
+					"doc": "Accessible name of the page-size select."
+				},
+				{
+					"key": "perPage",
+					"type": "(size: number) => string",
+					"default": "(n) => `${n} / page`",
+					"doc": "Text of a page-size option."
+				},
+				{
+					"key": "previous",
+					"type": "string",
+					"default": "'Previous page'",
+					"doc": "Accessible name of the previous-page button."
+				},
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next page'",
+					"doc": "Accessible name of the next-page button."
+				},
+				{
+					"key": "page",
+					"type": "(n: number) => string",
+					"default": "(n) => `Page ${n}`",
+					"doc": "Accessible name of a page-number button."
+				},
+				{
+					"key": "summary",
+					"type": "(from: number, to: number, total: number) => string",
+					"default": "defaultPageSummary",
+					"doc": "The item range, e.g. `1–10 of 123`."
+				}
+			]
+		},
 		"source": "src/lib/components/Pagination.svelte"
 	},
 	{
@@ -11172,8 +11253,29 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Asked before the user closes the dialog (Escape, the close button, a backdrop click): return `false` to veto it and keep the dialog open (no flicker, `open` stays true). Not asked when the owner sets `open = false` itself."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<DialogLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "DialogLabels",
+			"component": "Dialog",
+			"keys": [
+				{
+					"key": "close",
+					"type": "string",
+					"default": "'Close dialog'",
+					"doc": "Accessible name of the header close (X) button."
+				}
+			]
+		},
 		"source": "src/lib/components/Dialog.svelte"
 	},
 	{
@@ -17152,12 +17254,12 @@
 			},
 			{
 				"name": "labels",
-				"type": "Partial<Record<('pending' | 'awaiting' | 'in_progress' | 'completed' | 'failed' | 'skipped'), string>>",
+				"type": "Partial<ToolCallLabels>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Replaces the status texts, e.g. for another language. Missing keys keep the defaults: Pending, Awaiting confirmation, Running, Done, Failed, Not run."
+				"doc": "Replaces the built-in texts (translation): the status texts (Pending, Awaiting confirmation, Running, Done, Failed, Not run), the section titles, the buttons and the copy announcements. Missing keys keep the defaults."
 			},
 			{
 				"name": "summary",
@@ -17262,6 +17364,126 @@
 				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it."
 			}
 		],
+		"labels": {
+			"type": "ToolCallLabels",
+			"component": "ToolCall",
+			"keys": [
+				{
+					"key": "pending",
+					"type": "string",
+					"default": "'Pending'",
+					"doc": "Status text: queued."
+				},
+				{
+					"key": "awaiting",
+					"type": "string",
+					"default": "'Awaiting confirmation'",
+					"doc": "Status text: waiting for the user to confirm or approve the call."
+				},
+				{
+					"key": "in_progress",
+					"type": "string",
+					"default": "'Running'",
+					"doc": "Status text: running."
+				},
+				{
+					"key": "completed",
+					"type": "string",
+					"default": "'Done'",
+					"doc": "Status text: finished."
+				},
+				{
+					"key": "failed",
+					"type": "string",
+					"default": "'Failed'",
+					"doc": "Status text: failed."
+				},
+				{
+					"key": "skipped",
+					"type": "string",
+					"default": "'Not run'",
+					"doc": "Status text: not run."
+				},
+				{
+					"key": "status",
+					"type": "string",
+					"default": "'Status'",
+					"doc": "Prefix of the status line in the details: `Status: Done`."
+				},
+				{
+					"key": "reason",
+					"type": "string",
+					"default": "'Reason'",
+					"doc": "Prefix of the details line for a skipped call's `reason`."
+				},
+				{
+					"key": "result",
+					"type": "string",
+					"default": "'Result'",
+					"doc": "Prefix of the details line for a call's `summary`."
+				},
+				{
+					"key": "input",
+					"type": "string",
+					"default": "'Input'",
+					"doc": "Title of the Input section."
+				},
+				{
+					"key": "output",
+					"type": "string",
+					"default": "'Output'",
+					"doc": "Title of the Output section."
+				},
+				{
+					"key": "error",
+					"type": "string",
+					"default": "'Error'",
+					"doc": "Title of the Error section."
+				},
+				{
+					"key": "showInput",
+					"type": "string",
+					"default": "'Show input'",
+					"doc": "Button that unfolds the Input section (`inputOpen={false}`)."
+				},
+				{
+					"key": "hideInput",
+					"type": "string",
+					"default": "'Hide input'",
+					"doc": "Button that folds the Input section again."
+				},
+				{
+					"key": "copy",
+					"type": "(section: string) => string",
+					"default": "(section) => `Copy ${section.toLowerCase()}`",
+					"doc": "Accessible name of a section's copy button; `section` is that section's title."
+				},
+				{
+					"key": "showAll",
+					"type": "(hidden: number) => string",
+					"default": "(hidden) => `Show all (${hidden} more ${hidden === 1 ? 'line' : 'lines'})`",
+					"doc": "Button that unfolds the lines cut by `maxOutputLines`."
+				},
+				{
+					"key": "showLess",
+					"type": "string",
+					"default": "'Show less'",
+					"doc": "Button that folds them again."
+				},
+				{
+					"key": "copied",
+					"type": "string",
+					"default": "'Copied'",
+					"doc": "Live-region text after a successful copy."
+				},
+				{
+					"key": "copyFailed",
+					"type": "string",
+					"default": "'Copy failed'",
+					"doc": "Live-region text when copying failed."
+				}
+			]
+		},
 		"source": "packages/chat/src/lib/ToolCall.svelte"
 	},
 	{
@@ -20175,12 +20397,12 @@
 			},
 			{
 				"name": "labels",
-				"type": "MergeLabels",
+				"type": "Partial<MergeViewLabels>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Names for the three sides in the headings and the conflict markers."
+				"doc": "Replaces the built-in texts (translation): the names of the three sides (also in the conflict markers), the buttons, the status and the screen-reader announcements. Missing keys keep the defaults."
 			},
 			{
 				"name": "highlight",
@@ -20196,11 +20418,10 @@
 				"name": "label",
 				"type": "string",
 				"required": false,
-				"default": "'Merge'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Visible label shown above the control."
+				"doc": "Accessible name of the whole view. Wins over `labels.merge`."
 			},
 			{
 				"name": "height",
@@ -20285,6 +20506,426 @@
 				"doc": ""
 			}
 		],
+		"labels": {
+			"type": "MergeViewLabels",
+			"component": "MergeView",
+			"keys": [
+				{
+					"key": "base",
+					"type": "string",
+					"default": "'Base'",
+					"doc": "Name of the base (common ancestor) side: heading, announcements and the `|||||||` conflict marker."
+				},
+				{
+					"key": "ours",
+					"type": "string",
+					"default": "'Ours'",
+					"doc": "Name of the \"ours\" side: heading, announcements and the `<<<<<<<` conflict marker."
+				},
+				{
+					"key": "theirs",
+					"type": "string",
+					"default": "'Theirs'",
+					"doc": "Name of the \"theirs\" side: heading, announcements and the `>>>>>>>` conflict marker."
+				},
+				{
+					"key": "result",
+					"type": "string",
+					"default": "'Result'",
+					"doc": "Heading of the merged result, and the name of its tab and region."
+				},
+				{
+					"key": "merge",
+					"type": "string",
+					"default": "'Merge'",
+					"doc": "Accessible name of the whole view when no `label` is given."
+				},
+				{
+					"key": "mergeOf",
+					"type": "(label: string, name: string) => string",
+					"default": "(label, name) => `${label}: ${name}`",
+					"doc": "Name of the whole view when it has a file `name`: `label: name`."
+				},
+				{
+					"key": "versions",
+					"type": "string",
+					"default": "'Versions'",
+					"doc": "Accessible name of the table of the three versions."
+				},
+				{
+					"key": "versionsOf",
+					"type": "(name: string) => string",
+					"default": "(name) => `Versions of ${name}`",
+					"doc": "Same, when the view has a file `name`."
+				},
+				{
+					"key": "merged",
+					"type": "string",
+					"default": "'Merged result'",
+					"doc": "Accessible name of the table of the merged result."
+				},
+				{
+					"key": "mergedOf",
+					"type": "(name: string) => string",
+					"default": "(name) => `Merged ${name}`",
+					"doc": "Same, when the view has a file `name`."
+				},
+				{
+					"key": "versionsRegion",
+					"type": "string",
+					"default": "'Base, ours and theirs'",
+					"doc": "Accessible name of the scrolling region of the three versions."
+				},
+				{
+					"key": "mergePane",
+					"type": "string",
+					"default": "'Merge pane'",
+					"doc": "Label of the pane switcher in a narrow view."
+				},
+				{
+					"key": "lines",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} ${plural(n, 'line', 'lines')}`",
+					"doc": "Number of lines: \"1 line\", \"3 lines\"."
+				},
+				{
+					"key": "baseDescription",
+					"type": "(name: string, lines: string) => string",
+					"default": "(name, lines) => `${name}: the common ancestor, ${lines}.`",
+					"doc": "Hidden description of the base column."
+				},
+				{
+					"key": "sideDescription",
+					"type": "(name: string, lines: string) => string",
+					"default": "(name, lines) => `${name}: ${lines}. Lines marked changed were changed on this side only and are applied; lines marked conflict were changed on both sides.`",
+					"doc": "Hidden description of the ours / theirs column."
+				},
+				{
+					"key": "deleteFile",
+					"type": "string",
+					"default": "'Delete file'",
+					"doc": "Button that deletes the file (modify/delete or binary conflicts and the toolbar)."
+				},
+				{
+					"key": "previousConflict",
+					"type": "string",
+					"default": "'Previous conflict'",
+					"doc": "Accessible name of the previous-conflict button."
+				},
+				{
+					"key": "nextConflict",
+					"type": "string",
+					"default": "'Next conflict'",
+					"doc": "Accessible name of the next-conflict button."
+				},
+				{
+					"key": "loadFailed",
+					"type": "(error: string) => string",
+					"default": "(error) => `Could not load the files: ${error}`",
+					"doc": "Message when the files could not be loaded; `error` is the reason."
+				},
+				{
+					"key": "retry",
+					"type": "string",
+					"default": "'Retry'",
+					"doc": "Retry button after a load failure."
+				},
+				{
+					"key": "help",
+					"type": "string",
+					"default": "'Three-way merge. Press n or F7 for the next conflict, p or Shift and F7 for the previous one. Each conflict has buttons to accept one side, both sides, the base, or to edit the result.'",
+					"doc": "Hidden keyboard help of the view."
+				},
+				{
+					"key": "modifyDelete",
+					"type": "string",
+					"default": "'Modify/delete conflict'",
+					"doc": "Name of the group shown for a modify/delete conflict."
+				},
+				{
+					"key": "binaryFile",
+					"type": "string",
+					"default": "'Binary file'",
+					"doc": "Name of the group shown for a binary file."
+				},
+				{
+					"key": "modifyDeleteNote",
+					"type": "(deleted: string, modified: string) => string",
+					"default": "(deleted, modified) => `${deleted} deleted this file and ${modified.toLowerCase()} modified it. Keep the modified file or delete it.`",
+					"doc": "Note of a modify/delete conflict: which side deleted the file and which modified it (side names as given)."
+				},
+				{
+					"key": "binaryNote",
+					"type": "string",
+					"default": "'This file cannot be merged as text. Keep one version or delete it.'",
+					"doc": "Note of a binary file."
+				},
+				{
+					"key": "keepModified",
+					"type": "string",
+					"default": "'Keep modified'",
+					"doc": "Button that keeps the modified file."
+				},
+				{
+					"key": "keep",
+					"type": "(side: string) => string",
+					"default": "(side) => `Keep ${side.toLowerCase()}`",
+					"doc": "Button that keeps one side of a binary file (the side's name as given)."
+				},
+				{
+					"key": "loading",
+					"type": "string",
+					"default": "'Loading...'",
+					"doc": "Status line while the files load."
+				},
+				{
+					"key": "willDelete",
+					"type": "string",
+					"default": "'The file will be deleted'",
+					"doc": "Status line: the file will be deleted."
+				},
+				{
+					"key": "keeping",
+					"type": "(side: string) => string",
+					"default": "(side) => `Keeping ${side.toLowerCase()}`",
+					"doc": "Status line: a side of a binary file was picked."
+				},
+				{
+					"key": "modifiedAndDeleted",
+					"type": "string",
+					"default": "'Modified and deleted: choose'",
+					"doc": "Status line: modified on one side, deleted on the other, nothing chosen yet."
+				},
+				{
+					"key": "binaryChoose",
+					"type": "string",
+					"default": "'Binary file: choose a version'",
+					"doc": "Status line: binary file, nothing chosen yet."
+				},
+				{
+					"key": "progress",
+					"type": "(resolved: number, total: number) => string",
+					"default": "(resolved, total) => `${resolved} of ${total} ${plural(total, 'conflict', 'conflicts')} resolved`",
+					"doc": "Status line: how many conflicts are resolved."
+				},
+				{
+					"key": "noConflicts",
+					"type": "string",
+					"default": "'No conflicts'",
+					"doc": "Status line without conflicts."
+				},
+				{
+					"key": "conflictState",
+					"type": "(n: number, total: number, resolution: string | undefined) => string",
+					"default": "(n, total, resolution) => `Conflict ${n} of ${total}: ${resolution ?? 'unresolved'}`",
+					"doc": "The state line of a conflict, e.g. \"Conflict 1 of 3: unresolved\". `resolution` is the `resolvedWith` text, absent when unresolved."
+				},
+				{
+					"key": "resolvedWith",
+					"type": "(choice: string) => string",
+					"default": "(choice) => `resolved with ${choice}`",
+					"doc": "\"resolved with ours\": `choice` is one of the `choice*` texts."
+				},
+				{
+					"key": "conflictFocus",
+					"type": "(state: string, ours: string, theirs: string) => string",
+					"default": "(state, ours, theirs) => `${state}. ${ours}, ${theirs}.`",
+					"doc": "Announcement when jumping to a conflict: `state` is the `conflictState` text, `ours` and `theirs` the `sideHas` texts."
+				},
+				{
+					"key": "sideHas",
+					"type": "(side: string, lines: string) => string",
+					"default": "(side, lines) => `${side} has ${lines}`",
+					"doc": "\"Ours has 3 lines\"."
+				},
+				{
+					"key": "announceResolved",
+					"type": "(n: number, choice: string) => string",
+					"default": "(n, choice) => `Conflict ${n} resolved with ${choice}.`",
+					"doc": "Announcement after resolving a conflict."
+				},
+				{
+					"key": "announceReset",
+					"type": "(n: number) => string",
+					"default": "(n) => `Conflict ${n} reset.`",
+					"doc": "Announcement after resetting a conflict."
+				},
+				{
+					"key": "announceProgress",
+					"type": "(resolved: number, total: number) => string",
+					"default": "(resolved, total) => `${resolved} of ${total} conflicts resolved.`",
+					"doc": "Announcement tail while conflicts remain."
+				},
+				{
+					"key": "announceAllResolved",
+					"type": "(total: number) => string",
+					"default": "(total) => `All ${total === 1 ? '1 conflict' : `${total} conflicts`} resolved.`",
+					"doc": "Announcement tail when the last conflict is done."
+				},
+				{
+					"key": "conflictActions",
+					"type": "(n: number) => string",
+					"default": "(n) => `Actions for conflict ${n}`",
+					"doc": "Name of a conflict's action group."
+				},
+				{
+					"key": "forConflict",
+					"type": "(text: string, n: number) => string",
+					"default": "(text, n) => `${text} (conflict ${n})`",
+					"doc": "A conflict button's accessible name: the button text plus which conflict."
+				},
+				{
+					"key": "acceptOurs",
+					"type": "string",
+					"default": "'Accept ours'",
+					"doc": "Button: take our side."
+				},
+				{
+					"key": "acceptTheirs",
+					"type": "string",
+					"default": "'Accept theirs'",
+					"doc": "Button: take their side."
+				},
+				{
+					"key": "acceptOursTheirs",
+					"type": "string",
+					"default": "'Accept both (ours then theirs)'",
+					"doc": "Button: both sides, ours first."
+				},
+				{
+					"key": "acceptTheirsOurs",
+					"type": "string",
+					"default": "'Accept both (theirs then ours)'",
+					"doc": "Button: both sides, theirs first."
+				},
+				{
+					"key": "acceptBase",
+					"type": "string",
+					"default": "'Accept base'",
+					"doc": "Button: take the base."
+				},
+				{
+					"key": "edit",
+					"type": "string",
+					"default": "'Edit'",
+					"doc": "Button: edit the resolution."
+				},
+				{
+					"key": "reset",
+					"type": "string",
+					"default": "'Reset'",
+					"doc": "Button: undo the resolution."
+				},
+				{
+					"key": "apply",
+					"type": "string",
+					"default": "'Apply'",
+					"doc": "Button: apply the edit."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "Button text: cancel the edit."
+				},
+				{
+					"key": "cancelEdit",
+					"type": "string",
+					"default": "'Cancel edit'",
+					"doc": "Accessible name prefix of the cancel-edit button."
+				},
+				{
+					"key": "customResolution",
+					"type": "(n: number) => string",
+					"default": "(n) => `Custom resolution for conflict ${n}`",
+					"doc": "Label of the edit text area."
+				},
+				{
+					"key": "choiceOurs",
+					"type": "string",
+					"default": "'ours'",
+					"doc": "\"resolved with ___\": our side."
+				},
+				{
+					"key": "choiceTheirs",
+					"type": "string",
+					"default": "'theirs'",
+					"doc": "\"resolved with ___\": their side."
+				},
+				{
+					"key": "choiceOursTheirs",
+					"type": "string",
+					"default": "'both (ours then theirs)'",
+					"doc": "\"resolved with ___\": both, ours first."
+				},
+				{
+					"key": "choiceTheirsOurs",
+					"type": "string",
+					"default": "'both (theirs then ours)'",
+					"doc": "\"resolved with ___\": both, theirs first."
+				},
+				{
+					"key": "choiceBase",
+					"type": "string",
+					"default": "'base'",
+					"doc": "\"resolved with ___\": the base."
+				},
+				{
+					"key": "choiceCustom",
+					"type": "string",
+					"default": "'a custom edit'",
+					"doc": "\"resolved with ___\": a custom edit."
+				},
+				{
+					"key": "conflictMarker",
+					"type": "string",
+					"default": "'conflict marker'",
+					"doc": "Hidden text beside a marker line of the result."
+				},
+				{
+					"key": "unresolvedConflict",
+					"type": "string",
+					"default": "'unresolved conflict'",
+					"doc": "Hidden text beside a line of the result that is an unresolved conflict."
+				},
+				{
+					"key": "mergedFrom",
+					"type": "(source: string) => string",
+					"default": "(source) => `merged from ${source}`",
+					"doc": "Hidden text beside a line of the result merged from a source (`both sides`, ours or theirs)."
+				},
+				{
+					"key": "bothSides",
+					"type": "string",
+					"default": "'both sides'",
+					"doc": "\"both sides\", the source of a line changed on both."
+				},
+				{
+					"key": "srConflict",
+					"type": "string",
+					"default": "'conflict'",
+					"doc": "Hidden text beside a conflicting line of a side."
+				},
+				{
+					"key": "srChanged",
+					"type": "string",
+					"default": "'changed'",
+					"doc": "Hidden text beside a changed line of a side."
+				},
+				{
+					"key": "resultEmpty",
+					"type": "string",
+					"default": "'The result is empty.'",
+					"doc": "Row shown when the result is empty."
+				},
+				{
+					"key": "noNewline",
+					"type": "string",
+					"default": "'No newline at end of file'",
+					"doc": "Note after a last line that has no line ending."
+				}
+			]
+		},
 		"source": "packages/code/src/lib/MergeView.svelte"
 	},
 	{

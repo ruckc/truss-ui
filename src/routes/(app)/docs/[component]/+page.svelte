@@ -55,6 +55,19 @@
 	<p>This component takes no props.</p>
 {/if}
 
+{#if c.labels}
+	<h2>Labels</h2>
+	<p>The built-in texts, for translation: pass a partial object as <code>labels</code>, or set them for the whole app under <code>{c.labels.component}</code> with <code>configureLabels</code> and <code>setLabels</code> (see <a href="/docs/localisation/">Localisation</a>).</p>
+	<table class="api">
+		<thead><tr><th>Key</th><th>Type</th><th>English default</th><th>Used for</th></tr></thead>
+		<tbody>
+			{#each c.labels.keys as k (k.key)}
+				<tr><td><code>{k.key}</code></td><td><code>{k.type}</code></td><td>{#if k.default}<code>{k.default}</code>{/if}</td><td>{k.doc}</td></tr>
+			{/each}
+		</tbody>
+	</table>
+{/if}
+
 <nav class="pn" aria-label="More {c.category} components">
 	{#if data.prev}<a href="/docs/{slug(data.prev.name)}/">← {data.prev.name}</a>{:else}<span></span>{/if}
 	{#if data.next}<a href="/docs/{slug(data.next.name)}/">{data.next.name} →</a>{/if}

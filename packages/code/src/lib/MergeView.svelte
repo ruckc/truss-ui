@@ -1,4 +1,220 @@
+<script module lang="ts">
+	export type MergeViewLabels = {
+		/** Name of the base (common ancestor) side: heading, announcements and the `|||||||` conflict marker. */
+		base: string;
+		/** Name of the "ours" side: heading, announcements and the `<<<<<<<` conflict marker. */
+		ours: string;
+		/** Name of the "theirs" side: heading, announcements and the `>>>>>>>` conflict marker. */
+		theirs: string;
+		/** Heading of the merged result, and the name of its tab and region. */
+		result: string;
+		/** Accessible name of the whole view when no `label` is given. */
+		merge: string;
+		/** Name of the whole view when it has a file `name`: `label: name`. */
+		mergeOf: (label: string, name: string) => string;
+		/** Accessible name of the table of the three versions. */
+		versions: string;
+		/** Same, when the view has a file `name`. */
+		versionsOf: (name: string) => string;
+		/** Accessible name of the table of the merged result. */
+		merged: string;
+		/** Same, when the view has a file `name`. */
+		mergedOf: (name: string) => string;
+		/** Accessible name of the scrolling region of the three versions. */
+		versionsRegion: string;
+		/** Label of the pane switcher in a narrow view. */
+		mergePane: string;
+		/** Number of lines: "1 line", "3 lines". */
+		lines: (n: number) => string;
+		/** Hidden description of the base column. */
+		baseDescription: (name: string, lines: string) => string;
+		/** Hidden description of the ours / theirs column. */
+		sideDescription: (name: string, lines: string) => string;
+		/** Button that deletes the file (modify/delete or binary conflicts and the toolbar). */
+		deleteFile: string;
+		/** Accessible name of the previous-conflict button. */
+		previousConflict: string;
+		/** Accessible name of the next-conflict button. */
+		nextConflict: string;
+		/** Message when the files could not be loaded; `error` is the reason. */
+		loadFailed: (error: string) => string;
+		/** Retry button after a load failure. */
+		retry: string;
+		/** Hidden keyboard help of the view. */
+		help: string;
+		/** Name of the group shown for a modify/delete conflict. */
+		modifyDelete: string;
+		/** Name of the group shown for a binary file. */
+		binaryFile: string;
+		/** Note of a modify/delete conflict: which side deleted the file and which modified it (side names as given). */
+		modifyDeleteNote: (deleted: string, modified: string) => string;
+		/** Note of a binary file. */
+		binaryNote: string;
+		/** Button that keeps the modified file. */
+		keepModified: string;
+		/** Button that keeps one side of a binary file (the side's name as given). */
+		keep: (side: string) => string;
+		/** Status line while the files load. */
+		loading: string;
+		/** Status line: the file will be deleted. */
+		willDelete: string;
+		/** Status line: a side of a binary file was picked. */
+		keeping: (side: string) => string;
+		/** Status line: modified on one side, deleted on the other, nothing chosen yet. */
+		modifiedAndDeleted: string;
+		/** Status line: binary file, nothing chosen yet. */
+		binaryChoose: string;
+		/** Status line: how many conflicts are resolved. */
+		progress: (resolved: number, total: number) => string;
+		/** Status line without conflicts. */
+		noConflicts: string;
+		/** The state line of a conflict, e.g. "Conflict 1 of 3: unresolved". `resolution` is the `resolvedWith` text, absent when unresolved. */
+		conflictState: (n: number, total: number, resolution: string | undefined) => string;
+		/** "resolved with ours": `choice` is one of the `choice*` texts. */
+		resolvedWith: (choice: string) => string;
+		/** Announcement when jumping to a conflict: `state` is the `conflictState` text, `ours` and `theirs` the `sideHas` texts. */
+		conflictFocus: (state: string, ours: string, theirs: string) => string;
+		/** "Ours has 3 lines". */
+		sideHas: (side: string, lines: string) => string;
+		/** Announcement after resolving a conflict. */
+		announceResolved: (n: number, choice: string) => string;
+		/** Announcement after resetting a conflict. */
+		announceReset: (n: number) => string;
+		/** Announcement tail while conflicts remain. */
+		announceProgress: (resolved: number, total: number) => string;
+		/** Announcement tail when the last conflict is done. */
+		announceAllResolved: (total: number) => string;
+		/** Name of a conflict's action group. */
+		conflictActions: (n: number) => string;
+		/** A conflict button's accessible name: the button text plus which conflict. */
+		forConflict: (text: string, n: number) => string;
+		/** Button: take our side. */
+		acceptOurs: string;
+		/** Button: take their side. */
+		acceptTheirs: string;
+		/** Button: both sides, ours first. */
+		acceptOursTheirs: string;
+		/** Button: both sides, theirs first. */
+		acceptTheirsOurs: string;
+		/** Button: take the base. */
+		acceptBase: string;
+		/** Button: edit the resolution. */
+		edit: string;
+		/** Button: undo the resolution. */
+		reset: string;
+		/** Button: apply the edit. */
+		apply: string;
+		/** Button text: cancel the edit. */
+		cancel: string;
+		/** Accessible name prefix of the cancel-edit button. */
+		cancelEdit: string;
+		/** Label of the edit text area. */
+		customResolution: (n: number) => string;
+		/** "resolved with ___": our side. */
+		choiceOurs: string;
+		/** "resolved with ___": their side. */
+		choiceTheirs: string;
+		/** "resolved with ___": both, ours first. */
+		choiceOursTheirs: string;
+		/** "resolved with ___": both, theirs first. */
+		choiceTheirsOurs: string;
+		/** "resolved with ___": the base. */
+		choiceBase: string;
+		/** "resolved with ___": a custom edit. */
+		choiceCustom: string;
+		/** Hidden text beside a marker line of the result. */
+		conflictMarker: string;
+		/** Hidden text beside a line of the result that is an unresolved conflict. */
+		unresolvedConflict: string;
+		/** Hidden text beside a line of the result merged from a source (`both sides`, ours or theirs). */
+		mergedFrom: (source: string) => string;
+		/** "both sides", the source of a line changed on both. */
+		bothSides: string;
+		/** Hidden text beside a conflicting line of a side. */
+		srConflict: string;
+		/** Hidden text beside a changed line of a side. */
+		srChanged: string;
+		/** Row shown when the result is empty. */
+		resultEmpty: string;
+		/** Note after a last line that has no line ending. */
+		noNewline: string;
+	};
+	const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+	const DEFAULTS: MergeViewLabels = {
+		base: 'Base',
+		ours: 'Ours',
+		theirs: 'Theirs',
+		result: 'Result',
+		merge: 'Merge',
+		mergeOf: (label, name) => `${label}: ${name}`,
+		versions: 'Versions',
+		versionsOf: (name) => `Versions of ${name}`,
+		merged: 'Merged result',
+		mergedOf: (name) => `Merged ${name}`,
+		versionsRegion: 'Base, ours and theirs',
+		mergePane: 'Merge pane',
+		lines: (n) => `${n} ${plural(n, 'line', 'lines')}`,
+		baseDescription: (name, lines) => `${name}: the common ancestor, ${lines}.`,
+		sideDescription: (name, lines) => `${name}: ${lines}. Lines marked changed were changed on this side only and are applied; lines marked conflict were changed on both sides.`,
+		deleteFile: 'Delete file',
+		previousConflict: 'Previous conflict',
+		nextConflict: 'Next conflict',
+		loadFailed: (error) => `Could not load the files: ${error}`,
+		retry: 'Retry',
+		help: 'Three-way merge. Press n or F7 for the next conflict, p or Shift and F7 for the previous one. Each conflict has buttons to accept one side, both sides, the base, or to edit the result.',
+		modifyDelete: 'Modify/delete conflict',
+		binaryFile: 'Binary file',
+		modifyDeleteNote: (deleted, modified) => `${deleted} deleted this file and ${modified.toLowerCase()} modified it. Keep the modified file or delete it.`,
+		binaryNote: 'This file cannot be merged as text. Keep one version or delete it.',
+		keepModified: 'Keep modified',
+		keep: (side) => `Keep ${side.toLowerCase()}`,
+		loading: 'Loading...',
+		willDelete: 'The file will be deleted',
+		keeping: (side) => `Keeping ${side.toLowerCase()}`,
+		modifiedAndDeleted: 'Modified and deleted: choose',
+		binaryChoose: 'Binary file: choose a version',
+		progress: (resolved, total) => `${resolved} of ${total} ${plural(total, 'conflict', 'conflicts')} resolved`,
+		noConflicts: 'No conflicts',
+		conflictState: (n, total, resolution) => `Conflict ${n} of ${total}: ${resolution ?? 'unresolved'}`,
+		resolvedWith: (choice) => `resolved with ${choice}`,
+		conflictFocus: (state, ours, theirs) => `${state}. ${ours}, ${theirs}.`,
+		sideHas: (side, lines) => `${side} has ${lines}`,
+		announceResolved: (n, choice) => `Conflict ${n} resolved with ${choice}.`,
+		announceReset: (n) => `Conflict ${n} reset.`,
+		announceProgress: (resolved, total) => `${resolved} of ${total} conflicts resolved.`,
+		announceAllResolved: (total) => `All ${total === 1 ? '1 conflict' : `${total} conflicts`} resolved.`,
+		conflictActions: (n) => `Actions for conflict ${n}`,
+		forConflict: (text, n) => `${text} (conflict ${n})`,
+		acceptOurs: 'Accept ours',
+		acceptTheirs: 'Accept theirs',
+		acceptOursTheirs: 'Accept both (ours then theirs)',
+		acceptTheirsOurs: 'Accept both (theirs then ours)',
+		acceptBase: 'Accept base',
+		edit: 'Edit',
+		reset: 'Reset',
+		apply: 'Apply',
+		cancel: 'Cancel',
+		cancelEdit: 'Cancel edit',
+		customResolution: (n) => `Custom resolution for conflict ${n}`,
+		choiceOurs: 'ours',
+		choiceTheirs: 'theirs',
+		choiceOursTheirs: 'both (ours then theirs)',
+		choiceTheirsOurs: 'both (theirs then ours)',
+		choiceBase: 'base',
+		choiceCustom: 'a custom edit',
+		conflictMarker: 'conflict marker',
+		unresolvedConflict: 'unresolved conflict',
+		mergedFrom: (source) => `merged from ${source}`,
+		bothSides: 'both sides',
+		srConflict: 'conflict',
+		srChanged: 'changed',
+		resultEmpty: 'The result is empty.',
+		noNewline: 'No newline at end of file'
+	};
+</script>
+
 <script lang="ts">
+	import { useLabels } from './labels.js';
 	import { csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { prepareMonacoCsp } from './monaco-csp.js';
@@ -46,7 +262,7 @@
 		conflicts = $bindable(0),
 		labels,
 		highlight: syntax = true,
-		label = 'Merge',
+		label,
 		height,
 		binary = false,
 		deletable,
@@ -72,10 +288,11 @@
 		result?: string;
 		/** The number of conflicts between the two sides (output only). */
 		conflicts?: number;
-		/** Names for the three sides in the headings and the conflict markers. */
-		labels?: MergeLabels;
+		/** Replaces the built-in texts (translation): the names of the three sides (also in the conflict markers), the buttons, the status and the screen-reader announcements. Missing keys keep the defaults. */
+		labels?: Partial<MergeViewLabels>;
 		/** Colour the code (only when the language is known): with Monaco's tokenizers when a Monaco loader is registered, else with the small built-in highlighter. */
 		highlight?: boolean;
+		/** Accessible name of the whole view. Wins over `labels.merge`. */
 		label?: string;
 		/**
 		 * How tall the view is. Unset keeps the default: the three panes scroll within 28rem and the result within 20rem.
@@ -124,8 +341,10 @@
 
 	const uid = $props.id();
 	const COLS: Col[] = ['base', 'ours', 'theirs'];
-	const names = $derived({ base: labels?.base ?? 'Base', ours: labels?.ours ?? 'Ours', theirs: labels?.theirs ?? 'Theirs' });
-	const CHOICE: Record<Choice, string> = { ours: 'ours', theirs: 'theirs', 'ours-theirs': 'both (ours then theirs)', 'theirs-ours': 'both (theirs then ours)', base: 'base', custom: 'a custom edit' };
+	const L = useLabels('MergeView', DEFAULTS, () => labels);
+	const names = $derived({ base: L.base, ours: L.ours, theirs: L.theirs });
+	const CHOICE = $derived<Record<Choice, string>>({ ours: L.choiceOurs, theirs: L.choiceTheirs, 'ours-theirs': L.choiceOursTheirs, 'theirs-ours': L.choiceTheirsOurs, base: L.choiceBase, custom: L.choiceCustom });
+	const stateText = (n: number, res: Resolution | undefined) => L.conflictState(n, total, res ? L.resolvedWith(CHOICE[res.choice]) : undefined);
 
 	let root: HTMLDivElement;
 	let theme = $state.raw<Theme>();
@@ -212,7 +431,7 @@
 		untrack(() => { cur = -1; editing = null; announce = ''; });
 	});
 
-	const status = $derived(loading ? 'Loading...' : whole ? (deleted ? 'The file will be deleted' : pick ? `Keeping ${names[pick as 'ours' | 'theirs'].toLowerCase()}` : deletedSide ? 'Modified and deleted: choose' : 'Binary file: choose a version') : deleted ? 'The file will be deleted' : total ? `${out.resolved} of ${total} ${total === 1 ? 'conflict' : 'conflicts'} resolved` : 'No conflicts');
+	const status = $derived(loading ? L.loading : whole ? (deleted ? L.willDelete : pick ? L.keeping(names[pick as 'ours' | 'theirs']) : deletedSide ? L.modifiedAndDeleted : L.binaryChoose) : deleted ? L.willDelete : total ? L.progress(out.resolved, total) : L.noConflicts);
 
 	function decide(c: number, res: Resolution | undefined) {
 		const list = [...resolutions];
@@ -221,7 +440,7 @@
 		cur = c;
 		editing = null;
 		const left = total - list.filter(Boolean).length;
-		announce = `${res ? `Conflict ${c + 1} resolved with ${CHOICE[res.choice]}` : `Conflict ${c + 1} reset`}. ${left ? `${total - left} of ${total} conflicts resolved.` : `All ${total === 1 ? '1 conflict' : `${total} conflicts`} resolved.`}`;
+		announce = `${res ? L.announceResolved(c + 1, CHOICE[res.choice]) : L.announceReset(c + 1)} ${left ? L.announceProgress(total - left, total) : L.announceAllResolved(total)}`;
 	}
 
 	// ───── rows: the three documents side by side, aligned region by region
@@ -252,7 +471,7 @@
 			const res = c >= 0 ? resolutions[c] : undefined;
 			const open = r.kind === 'conflict' && !res;
 			const sym = open ? '!' : res ? '✓' : r.kind === 'stable' ? '' : '~';
-			const sr = p.marker ? 'conflict marker' : open ? 'unresolved conflict' : res ? `resolved with ${CHOICE[res.choice]}` : r.kind === 'stable' ? '' : `merged from ${r.kind === 'both' ? 'both sides' : r.kind}`;
+			const sr = p.marker ? L.conflictMarker : open ? L.unresolvedConflict : res ? L.resolvedWith(CHOICE[res.choice]) : r.kind === 'stable' ? '' : L.mergedFrom(r.kind === 'both' ? L.bothSides : r.kind === 'ours' ? L.choiceOurs : L.choiceTheirs);
 			for (const line of splitDocument(p.text)) rows.push({ n: n++, line, region: p.region, c, sym, sr, marker: p.marker });
 		}
 		// the document ends without a line ending: the last line says so
@@ -260,11 +479,11 @@
 		return rows;
 	});
 
-	const count = (ls: Line[]) => (ls.length === 1 ? '1 line' : `${ls.length} lines`);
+	const count = (ls: Line[]) => L.lines(ls.length);
 	const desc = $derived({
-		base: `${names.base}: the common ancestor, ${count(merge.docs.base)}.`,
-		ours: `${names.ours}: ${count(merge.docs.ours)}. Lines marked changed were changed on this side only and are applied; lines marked conflict were changed on both sides.`,
-		theirs: `${names.theirs}: ${count(merge.docs.theirs)}. Lines marked changed were changed on this side only and are applied; lines marked conflict were changed on both sides.`
+		base: L.baseDescription(names.base, count(merge.docs.base)),
+		ours: L.sideDescription(names.ours, count(merge.docs.ours)),
+		theirs: L.sideDescription(names.theirs, count(merge.docs.theirs))
 	});
 
 	// ───── syntax colours: each document is tokenized whole, then lines are looked up by their position
@@ -312,7 +531,7 @@
 		cur = c;
 		const r = merge.regions[confRegion[c]];
 		const res = resolutions[c];
-		announce = `Conflict ${c + 1} of ${total}: ${res ? `resolved with ${CHOICE[res.choice]}` : 'unresolved'}. ${names.ours} has ${count(r.ours)}, ${names.theirs} has ${count(r.theirs)}.`;
+		announce = L.conflictFocus(stateText(c + 1, res), L.sideHas(names.ours, count(r.ours)), L.sideHas(names.theirs, count(r.theirs)));
 		if (narrow && tab === 'result') tab = 'ours';
 		await tick();
 		root.querySelector('[data-bar][data-active="true"]')?.scrollIntoView({ block: 'nearest' });
@@ -350,55 +569,55 @@
 	}
 
 	const ACTIONS: { choice: Choice; text: string }[] = [
-		{ choice: 'ours', text: 'Accept ours' },
-		{ choice: 'theirs', text: 'Accept theirs' },
-		{ choice: 'ours-theirs', text: 'Accept both (ours then theirs)' },
-		{ choice: 'theirs-ours', text: 'Accept both (theirs then ours)' },
-		{ choice: 'base', text: 'Accept base' }
+		{ choice: 'ours', text: L.acceptOurs },
+		{ choice: 'theirs', text: L.acceptTheirs },
+		{ choice: 'ours-theirs', text: L.acceptOursTheirs },
+		{ choice: 'theirs-ours', text: L.acceptTheirsOurs },
+		{ choice: 'base', text: L.acceptBase }
 	];
-	const TABS = [{ value: 'base', label: 'Base' }, { value: 'ours', label: 'Ours' }, { value: 'theirs', label: 'Theirs' }, { value: 'result', label: 'Result' }];
+	const TABS = $derived([{ value: 'base', label: L.base }, { value: 'ours', label: L.ours }, { value: 'theirs', label: L.theirs }, { value: 'result', label: L.result }]);
 	const showTable = $derived(!narrow || tab !== 'result');
 	const showResult = $derived(!narrow || tab === 'result');
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <SsrStyle {uid} rules={{ '': style }} />
-<div {...rest} bind:this={root} data-sv={uid} class={['mv', klass]} {@attach csstext(() => style)} role="group" aria-label={name ? `${label}: ${name}` : label} data-narrow={narrow} data-height={sizing} data-binary={binary || undefined} data-deleted={deletedSide} aria-busy={loading || undefined} onkeydown={onkey} aria-describedby="{uid}-help">
+<div {...rest} bind:this={root} data-sv={uid} class={['mv', klass]} {@attach csstext(() => style)} role="group" aria-label={name ? L.mergeOf(label ?? L.merge, name) : (label ?? L.merge)} data-narrow={narrow} data-height={sizing} data-binary={binary || undefined} data-deleted={deletedSide} aria-busy={loading || undefined} onkeydown={onkey} aria-describedby="{uid}-help">
 	<div class="bar">
 		<span class="sum" role="status" data-testid="status" data-done={whole ? !!pick : deleted || (total > 0 && out.resolved === total)}>{status}</span>
 		<span class="grow"></span>
 		{#if canDelete && !whole}
-			<Button variant="outlined" intent="danger" size="sm" pressed={deleted} data-testid="delete-file" onclick={() => choose('delete')}>Delete file</Button>
+			<Button variant="outlined" intent="danger" size="sm" pressed={deleted} data-testid="delete-file" onclick={() => choose('delete')}>{L.deleteFile}</Button>
 		{/if}
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-up" aria-label="Previous conflict" shortcut="p" disabled={!total || whole} onclick={prev} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-down" aria-label="Next conflict" shortcut="n" disabled={!total || whole} onclick={next} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-up" aria-label={L.previousConflict} shortcut="p" disabled={!total || whole} onclick={prev} />
+		<Button variant="minimal" intent="neutral" size="sm" icon="chevron-down" aria-label={L.nextConflict} shortcut="n" disabled={!total || whole} onclick={next} />
 	</div>
 	{#if loadError}
-		<div class="load-err" role="alert" data-testid="load-error"><span>Could not load the files: {loadError}</span> <Button size="sm" variant="minimal" intent="neutral" data-testid="load-retry" onclick={() => attempt++}>Retry</Button></div>
+		<div class="load-err" role="alert" data-testid="load-error"><span>{L.loadFailed(loadError)}</span> <Button size="sm" variant="minimal" intent="neutral" data-testid="load-retry" onclick={() => attempt++}>{L.retry}</Button></div>
 	{/if}
-	<div class="vh" id="{uid}-help">Three-way merge. Press n or F7 for the next conflict, p or Shift and F7 for the previous one. Each conflict has buttons to accept one side, both sides, the base, or to edit the result.</div>
+	<div class="vh" id="{uid}-help">{L.help}</div>
 	<div class="vh" role="status" aria-live="polite" data-testid="announce">{announce}</div>
 	{#if whole}
-		<div class="bin" role="group" aria-label={modified ? 'Modify/delete conflict' : 'Binary file'} data-testid={modified ? 'modify-delete' : 'binary'}>
-			<p class="bin-note">{#if modified}{names[deletedSide!]} deleted this file and {names[modified].toLowerCase()} modified it. Keep the modified file or delete it.{:else}This file cannot be merged as text. Keep one version or delete it.{/if}</p>
+		<div class="bin" role="group" aria-label={modified ? L.modifyDelete : L.binaryFile} data-testid={modified ? 'modify-delete' : 'binary'}>
+			<p class="bin-note">{#if modified}{L.modifyDeleteNote(names[deletedSide!], names[modified])}{:else}{L.binaryNote}{/if}</p>
 			<div class="acts">
 				{#if modified}
-					<Button size="sm" variant="outlined" intent="neutral" pressed={pick === modified} data-testid="keep-modified" onclick={() => choose(modified)}>Keep modified</Button>
+					<Button size="sm" variant="outlined" intent="neutral" pressed={pick === modified} data-testid="keep-modified" onclick={() => choose(modified)}>{L.keepModified}</Button>
 				{:else}
-					<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'ours'} data-testid="keep-ours" onclick={() => choose('ours')}>Keep {names.ours.toLowerCase()}</Button>
-					<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'theirs'} data-testid="keep-theirs" onclick={() => choose('theirs')}>Keep {names.theirs.toLowerCase()}</Button>
+					<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'ours'} data-testid="keep-ours" onclick={() => choose('ours')}>{L.keep(names.ours)}</Button>
+					<Button size="sm" variant="outlined" intent="neutral" pressed={pick === 'theirs'} data-testid="keep-theirs" onclick={() => choose('theirs')}>{L.keep(names.theirs)}</Button>
 				{/if}
-				{#if canDelete}<Button size="sm" variant="outlined" intent="danger" pressed={pick === 'delete'} data-testid="delete-file" onclick={() => choose('delete')}>Delete file</Button>{/if}
+				{#if canDelete}<Button size="sm" variant="outlined" intent="danger" pressed={pick === 'delete'} data-testid="delete-file" onclick={() => choose('delete')}>{L.deleteFile}</Button>{/if}
 			</div>
 		</div>
 	{:else if narrow}
-		<div class="tabs"><SegmentedControl size="sm" label="Merge pane" value={tab} onchange={(v) => (tab = v as Tab)} options={TABS} /></div>
+		<div class="tabs"><SegmentedControl size="sm" label={L.mergePane} value={tab} onchange={(v) => (tab = v as Tab)} options={TABS} /></div>
 	{/if}
 
 	{#if showTable && !whole}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="scroll" role="region" aria-label="Base, ours and theirs" tabindex="0">
-			<table class="tbl" data-show={narrow ? tab : 'all'} aria-label={name ? `Versions of ${name}` : 'Versions'}>
+		<div class="scroll" role="region" aria-label={L.versionsRegion} tabindex="0">
+			<table class="tbl" data-show={narrow ? tab : 'all'} aria-label={name ? L.versionsOf(name) : L.versions}>
 				<colgroup>
 					{#each COLS as col}<col class="c-no" data-col={col} /><col class="c-sym" data-col={col} /><col class="c-code" data-col={col} />{/each}
 				</colgroup>
@@ -416,22 +635,22 @@
 							<tr class="hunk" data-bar data-conflict={e.c + 1} data-active={cur === e.c} data-resolved={!!res}>
 								<td colspan="9">
 									<div class="head">
-										<span class="tag" data-testid="hunk-state"><span aria-hidden="true">{res ? '✓' : '⚠'}</span> Conflict {e.c + 1} of {total}: {res ? `resolved with ${CHOICE[res.choice]}` : 'unresolved'}</span>
-										<span class="acts" role="group" aria-label="Actions for conflict {e.c + 1}">
+										<span class="tag" data-testid="hunk-state"><span aria-hidden="true">{res ? '✓' : '⚠'}</span> {stateText(e.c + 1, res)}</span>
+										<span class="acts" role="group" aria-label={L.conflictActions(e.c + 1)}>
 											{#each ACTIONS as a}
-												<Button size="sm" variant="outlined" intent="neutral" pressed={res?.choice === a.choice} aria-label="{a.text} (conflict {e.c + 1})" onclick={() => decide(e.c, { choice: a.choice })}>{a.text}</Button>
+												<Button size="sm" variant="outlined" intent="neutral" pressed={res?.choice === a.choice} aria-label={L.forConflict(a.text, e.c + 1)} onclick={() => decide(e.c, { choice: a.choice })}>{a.text}</Button>
 											{/each}
-											<Button size="sm" variant="outlined" intent="neutral" pressed={res?.choice === 'custom'} aria-label="Edit (conflict {e.c + 1})" data-edit-btn={e.c} onclick={() => edit(e.c)}>Edit</Button>
-											{#if res}<Button size="sm" variant="minimal" intent="neutral" aria-label="Reset (conflict {e.c + 1})" onclick={() => decide(e.c, undefined)}>Reset</Button>{/if}
+											<Button size="sm" variant="outlined" intent="neutral" pressed={res?.choice === 'custom'} aria-label={L.forConflict(L.edit, e.c + 1)} data-edit-btn={e.c} onclick={() => edit(e.c)}>{L.edit}</Button>
+											{#if res}<Button size="sm" variant="minimal" intent="neutral" aria-label={L.forConflict(L.reset, e.c + 1)} onclick={() => decide(e.c, undefined)}>{L.reset}</Button>{/if}
 										</span>
 									</div>
 									{#if editing === e.c}
 										<!-- svelte-ignore a11y_no_static_element_interactions -->
 										<div class="editor" onkeydown={editKey}>
-											<Textarea id="{uid}-edit" label="Custom resolution for conflict {e.c + 1}" bind:value={draft} rows={Math.min(12, Math.max(3, draft.split('\n').length))} spellcheck="false" />
+											<Textarea id="{uid}-edit" label={L.customResolution(e.c + 1)} bind:value={draft} rows={Math.min(12, Math.max(3, draft.split('\n').length))} spellcheck="false" />
 											<div class="acts">
-												<Button size="sm" variant="filled" aria-label="Apply (conflict {e.c + 1})" onclick={() => apply(e.c)}>Apply</Button>
-												<Button size="sm" variant="minimal" intent="neutral" aria-label="Cancel edit (conflict {e.c + 1})" onclick={() => { editing = null; }}>Cancel</Button>
+												<Button size="sm" variant="filled" aria-label={L.forConflict(L.apply, e.c + 1)} onclick={() => apply(e.c)}>{L.apply}</Button>
+												<Button size="sm" variant="minimal" intent="neutral" aria-label={L.forConflict(L.cancelEdit, e.c + 1)} onclick={() => { editing = null; }}>{L.cancel}</Button>
 											</div>
 										</div>
 									{/if}
@@ -452,9 +671,9 @@
 
 	{#if showResult && !whole}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="result" role="region" aria-label="Result" tabindex="0">
-			<div class="rhead" aria-hidden="true">Result</div>
-			<table class="tbl res" aria-label={name ? `Merged ${name}` : 'Merged result'}>
+		<div class="result" role="region" aria-label={L.result} tabindex="0">
+			<div class="rhead" aria-hidden="true">{L.result}</div>
+			<table class="tbl res" aria-label={name ? L.mergedOf(name) : L.merged}>
 				<colgroup><col class="c-no" /><col class="c-sym" /><col class="c-code" /></colgroup>
 				<tbody>
 					{#each resultRows as r (r.n)}
@@ -464,7 +683,7 @@
 							<td class="code">{@render code(segsResult(r.n, r.line), r.line)}</td>
 						</tr>
 					{:else}
-						<tr class="row"><td class="empty" colspan="3">The result is empty.</td></tr>
+						<tr class="row"><td class="empty" colspan="3">{L.resultEmpty}</td></tr>
 					{/each}
 				</tbody>
 			</table>
@@ -475,7 +694,7 @@
 {#snippet pane(cell: Cell, col: Col)}
 	{#if cell}
 		<td class="no" data-col={col} data-s={cell.sym}>{cell.n + 1}</td>
-		<td class="sym" data-col={col} data-s={cell.sym}>{#if cell.sym}<span aria-hidden="true">{cell.sym}</span><span class="vh">{cell.sym === '!' ? 'conflict' : 'changed'}: </span>{/if}</td>
+		<td class="sym" data-col={col} data-s={cell.sym}>{#if cell.sym}<span aria-hidden="true">{cell.sym}</span><span class="vh">{cell.sym === '!' ? L.srConflict : L.srChanged}: </span>{/if}</td>
 		<td class="code" data-col={col} data-s={cell.sym}>{@render code(segs(col, cell.n, cell.line), cell.line)}</td>
 	{:else}
 		<td class="no filler" data-col={col}></td><td class="sym filler" data-col={col}></td><td class="code filler" data-col={col}></td>
@@ -483,7 +702,7 @@
 {/snippet}
 
 {#snippet code(parts: Seg[], line: Line)}
-	{#each parts as p}{#if p.role}<span class="s-{p.role}">{p.text}</span>{:else}{p.text}{/if}{/each}{#if line.noEol}<span class="eof">&#8629; No newline at end of file</span>{/if}
+	{#each parts as p}{#if p.role}<span class="s-{p.role}">{p.text}</span>{:else}{p.text}{/if}{/each}{#if line.noEol}<span class="eof">&#8629; {L.noNewline}</span>{/if}
 {/snippet}
 
 <style>

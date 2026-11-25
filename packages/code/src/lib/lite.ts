@@ -34,5 +34,5 @@ export type { Move, MoveOptions } from './moves.js';
 export type { PatchFile, FileStatus } from './patch.js';
 export type { DiffFileInput, DiffStatus, FileEntry } from './files.js';
 export type { LoadText } from './load.js';
-export type { MergeState } from './MergeView.svelte';
+export type { MergeState, MergeViewLabels } from './MergeView.svelte';
 export type { Merge, MergeRegion, RegionKind, Resolution, FileResolution, Choice, MergeLabels, Rendered as RenderedMerge } from './merge.js';

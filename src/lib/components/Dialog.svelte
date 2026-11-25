@@ -1,4 +1,13 @@
+<script module lang="ts">
+	export type DialogLabels = {
+		/** Accessible name of the header close (X) button. */
+		close: string;
+	};
+	const DEFAULTS: DialogLabels = { close: 'Close dialog' };
+</script>
+
 <script lang="ts">
+	import { useLabels } from '../labels.js';
 	import { csstext } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
@@ -21,6 +30,7 @@
 		closeOnBackdrop = true,
 		closeOnEscape = true,
 		beforeclose,
+		labels,
 		class: cls,
 		style: userStyle,
 		...rest
@@ -44,8 +54,11 @@
 		closeOnEscape?: boolean;
 		/** Asked before the user closes the dialog (Escape, the close button, a backdrop click): return `false` to veto it and keep the dialog open (no flicker, `open` stays true). Not asked when the owner sets `open = false` itself. */
 		beforeclose?: (reason: 'escape' | 'backdrop' | 'close-button') => boolean | void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<DialogLabels>;
 	} & Omit<HTMLDialogAttributes, 'open' | 'title' | 'children' | 'role' | 'onclose' | 'onclick'> = $props();
 
+	const L = useLabels('Dialog', DEFAULTS, () => labels);
 	let el: HTMLDialogElement;
 	const uid = $props.id();
 	const sty = $derived([width && `--w:${width}`, userStyle].filter(Boolean).join(';') || undefined);
@@ -105,7 +118,7 @@
 	<div class="frame">
 		<header>
 			<h2 id="{uid}-title">{title}</h2>
-			{#if closable}<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label="Close dialog" onclick={() => requestClose('close-button')} />{/if}
+			{#if closable}<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={L.close} onclick={() => requestClose('close-button')} />{/if}
 		</header>
 		<div class="body">{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}

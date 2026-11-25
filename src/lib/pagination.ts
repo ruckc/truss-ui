@@ -1,4 +1,5 @@
 /** Pure helpers behind `Pagination`. */
+import { labelFor } from './labels.js';
 
 /** A page number, or `'gap'` where pages are left out (rendered as an ellipsis). */
 export type PageItem = number | 'gap';
@@ -25,9 +26,13 @@ export function pageItems(page: number, count: number, siblings = 1, boundary = 
 	return out;
 }
 
-/** `1–10 of 123`: the range of items on `page`, `0–0 of 0` when there are none. */
-export function pageSummary(page: number, pageSize: number, total: number): string {
-	return `${total ? (page - 1) * pageSize + 1 : 0}–${Math.min(page * pageSize, total)} of ${total}`;
+const SUMMARY_DEFAULTS = { summary: (from: number, to: number, total: number): string => `${from}–${to} of ${total}` };
+/** The default text of `Pagination`'s `labels.summary` (the item range). */
+export const defaultPageSummary = SUMMARY_DEFAULTS.summary;
+
+/** `1–10 of 123` (or what `format` makes of the range): the range of items on `page`, `0–0 of 0` when there are none. */
+export function pageSummary(page: number, pageSize: number, total: number, format: (from: number, to: number, total: number) => string = labelFor('Pagination', 'summary', SUMMARY_DEFAULTS.summary)): string {
+	return format(total ? (page - 1) * pageSize + 1 : 0, Math.min(page * pageSize, total), total);
 }
 
 /** The number of pages for `total` items, at least 1. */
