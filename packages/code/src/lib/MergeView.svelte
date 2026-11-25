@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
+	import { prepareMonacoCsp } from './monaco-csp.js';
+	// with a CSP nonce configured, Monaco's own styles get it too (a no-op without one)
+	prepareMonacoCsp();
 	import { onMount, tick, untrack } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 	import { Button, SegmentedControl, Textarea } from '@ruckc/truss-ui';

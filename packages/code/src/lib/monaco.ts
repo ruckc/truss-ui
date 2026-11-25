@@ -1,4 +1,6 @@
 import type * as Monaco from 'monaco-editor';
+import { ambientNonce } from './csp.js';
+import { installMonacoCsp } from './monaco-csp.js';
 import { readTheme, monacoTheme, type Theme } from './theme.js';
 
 export type MonacoApi = typeof Monaco;
@@ -58,6 +60,7 @@ export function setLanguageSetup(id: string, setup: LanguageSetup | undefined): 
 export function loadMonaco(): Promise<MonacoApi> {
 	if (!loader) return Promise.reject(new Error('@ruckc/truss-code: Monaco is not configured. Call setMonacoLoader(() => import("monaco-editor")) or useMonaco() from "@ruckc/truss-code/monaco".'));
 	if (!pending) {
+		installMonacoCsp(ambientNonce()); // under a strict style-src Monaco's styles need the nonce (no-op without one)
 		const mine = (pending = loader());
 		mine.then(() => {
 			if (pending !== mine) return;
