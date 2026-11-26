@@ -422,7 +422,9 @@ if (wanted('Toaster'))
 				const toasts = region.locator('.toast');
 				await expect(toasts).toHaveCount(c.count as number);
 				await expect(toasts.first()).toHaveAttribute('data-intent', c.intent as string);
-				await expect(toasts.first()).toHaveAttribute('role', c.intent === 'danger' ? 'alert' : 'status');
+				// announced through the two persistent live regions (#271), so the visible toast carries no live role
+				await expect(toasts.first()).not.toHaveAttribute('role', /.+/);
+				await expect(region.locator(`[data-toast-live="${c.intent === 'danger' ? 'assertive' : 'polite'}"]`)).toContainText('Toast message 1');
 				// fixed to the viewport, bottom centre
 				const b = (await region.boundingBox())!, vp = h.page.viewportSize()!;
 				expect(Math.abs(b.x + b.width / 2 - vp.width / 2)).toBeLessThan(2);

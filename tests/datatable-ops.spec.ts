@@ -139,7 +139,7 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			const clip = () => h.page.evaluate(() => navigator.clipboard.readText());
 			await rows.nth(0).focus();
 			await h.page.keyboard.press('Control+c');
-			await expect(h.page.getByText('Copied 1 row as TSV')).toBeVisible();
+			await expect(h.page.locator('.toast').getByText('Copied 1 row as TSV')).toBeVisible();
 			expect(await clip()).toBe('1\trow-1\t2024-03-01\t2024-03-05T14:30:00.000Z\t1234.5\ttrue\t"{""n"":0}"\t0x1');
 			// quoted fields survive the round trip
 			await rows.nth(1).focus();
@@ -150,7 +150,7 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			await rows.nth(2).locator('input[type="checkbox"]').click();
 			await rows.nth(4).focus();
 			await h.page.keyboard.press('Control+c');
-			await expect(h.page.getByText('Copied 2 rows as TSV')).toBeVisible();
+			await expect(h.page.locator('.toast').getByText('Copied 2 rows as TSV')).toBeVisible();
 			expect((await clip()).split('\n')).toHaveLength(3); // 2 rows; the second name holds a quoted newline
 		});
 
@@ -160,7 +160,7 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			const T = h.stage;
 			await T.getByRole('button', { name: 'Copy / Export' }).click();
 			await h.page.getByRole('menuitem', { name: 'Copy as CSV' }).click();
-			await expect(h.page.getByText('Copied 6 rows as CSV')).toBeVisible();
+			await expect(h.page.locator('.toast').getByText('Copied 6 rows as CSV')).toBeVisible();
 			const csv = await h.page.evaluate(() => navigator.clipboard.readText());
 			expect(csv.startsWith('#,Name,Due,Seen,Score,OK,Meta,Hex\r\n1,row-1,2024-03-01,')).toBe(true);
 			expect(csv).toContain('"say ""hi"", ok"');

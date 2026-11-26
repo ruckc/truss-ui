@@ -6,11 +6,17 @@
 		dismiss: string;
 		/** Text of the action `toasts.undoable` adds. Read from `configureLabels` only: the helper that creates the toast has no component context. */
 		undo: string;
+		/** Spoken after a toast's text when it has an action, e.g. "Undo available". Receives the action's label. */
+		actionAvailable: (action: string) => string;
 	};
-	const DEFAULTS: ToasterLabels = { notifications: 'Notifications', dismiss: 'Dismiss', undo: TOAST_DEFAULTS.undo };
+	const DEFAULTS: ToasterLabels = { notifications: 'Notifications', dismiss: 'Dismiss', undo: TOAST_DEFAULTS.undo, actionAvailable: (action) => `${action} available` };
+	// Several Toasters can be mounted (the store is global): only the first one announces, and a toast is announced once.
+	const mounted: symbol[] = [];
+	const announced = new Set<number>();
 </script>
 
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { useLabels } from '../labels.js';
 	import { fly } from 'svelte/transition';
 	import { toasts, TOAST_DEFAULTS } from '../toast.svelte.js';
@@ -24,6 +30,49 @@
 		labels?: Partial<ToasterLabels>;
 	} = $props();
 	const L = useLabels('Toaster', DEFAULTS, () => labels);
+
+	// Two live regions are mounted empty (also on the server), so they are registered before the first toast: a region that is inserted
+	// together with its text is skipped by several screen readers. Danger toasts go to the assertive one, everything else to the polite one.
+	let polite = $state('');
+	let assertive = $state('');
+	// index 0 is the polite region, 1 the assertive one
+	const pending: string[][] = [[], []];
+	let flushing = false;
+	function flush() {
+		flushing = false;
+		for (const kind of [0, 1]) {
+			if (!pending[kind].length) continue;
+			const text = pending[kind].join('. ');
+			pending[kind] = [];
+			const set = (v: string) => (kind ? (assertive = v) : (polite = v));
+			if ((kind ? assertive : polite) === text) {
+				set(''); // the same text again: clear first, so it counts as a change and is read again
+				requestAnimationFrame(() => set(text));
+			} else set(text);
+		}
+	}
+	function say(kind: number, text: string) {
+		pending[kind].push(text);
+		if (flushing) return;
+		flushing = true;
+		requestAnimationFrame(flush);
+	}
+	const me = Symbol();
+	onMount(() => {
+		mounted.push(me);
+		return () => void mounted.splice(mounted.indexOf(me), 1);
+	});
+	$effect(() => {
+		const items = toasts.items;
+		const ids = new Set(items.map((t) => t.id));
+		for (const id of announced) if (!ids.has(id)) announced.delete(id);
+		if (mounted[0] !== me) return;
+		for (const t of items) {
+			if (announced.has(t.id)) continue;
+			announced.add(t.id);
+			say(t.intent === 'danger' ? 1 : 0, t.action ? `${t.message}. ${L.actionAvailable(t.action.label)}` : t.message);
+		}
+	});
 
 	const glyph = { primary: 'info', success: 'success', warning: 'warning', danger: 'error' } as const;
 
@@ -48,11 +97,13 @@
 </script>
 
 <div role="region" aria-label={L.notifications} {...rest} class={['tr-toaster', klass]}>
+	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-toast-live="polite">{polite}</div>
+	<div class="tr-visually-hidden" role="alert" aria-live="assertive" aria-atomic="true" data-toast-live="assertive">{assertive}</div>
 	{#each toasts.items as t (t.id)}
+		<!-- svelte-ignore a11y_no_static_element_interactions (pointer and focus only pause the timer; the buttons stay the keyboard path) -->
 		<div
 			class="toast"
 			data-intent={t.intent}
-			role={t.intent === 'danger' ? 'alert' : 'status'}
 			aria-busy={t.busy || undefined}
 			transition:fly={slide()}
 			onpointerenter={() => enter(t.id)}

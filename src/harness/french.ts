@@ -972,7 +972,7 @@ export const FR = {
 		closeTab: (tab) => `Fermer ${tab}`,
 		moved: (tab, position, total) => `${tab}, déplacé en position ${position} sur ${total}`
 	} satisfies TabsLabels,
-	Toaster: { notifications: 'Notifications reçues', dismiss: 'Ignorer', undo: 'Annuler' } satisfies ToasterLabels,
+	Toaster: { notifications: 'Notifications reçues', dismiss: 'Ignorer', undo: 'Annuler', actionAvailable: (action) => `${action} disponible` } satisfies ToasterLabels,
 	Tour: {
 		tour: 'Visite guidée',
 		backToOverview: 'Retour à la vue d’ensemble',

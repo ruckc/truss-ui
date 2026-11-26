@@ -576,15 +576,15 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 				await h.page.evaluate(() => { (navigator.clipboard as any).writeText = () => Promise.reject(new Error('denied')); (document as any).execCommand = () => true; });
 				await T.getByRole('button', { name: 'Copy / Export' }).click();
 				await h.page.getByRole('menuitem', { name: 'Copy as JSON' }).click();
-				await expect(h.page.getByText('Copied 4 rows as JSON')).toBeVisible();
+				await expect(h.page.locator('.toast').getByText('Copied 4 rows as JSON')).toBeVisible();
 				await h.page.evaluate(() => { (document as any).execCommand = () => { throw new Error('nope'); }; });
 				await T.getByRole('button', { name: 'Copy / Export' }).click();
 				await h.page.getByRole('menuitem', { name: 'Copy as TSV' }).click();
-				await expect(h.page.getByText('Could not copy to the clipboard')).toBeVisible();
+				await expect(h.page.locator('.toast').getByText('Could not copy to the clipboard')).toBeVisible();
 				await h.page.evaluate(() => { (document as any).execCommand = () => false; });
 				await T.locator('tbody tr[data-index="0"]').focus();
 				await h.page.keyboard.press('Control+c');
-				await expect(h.page.getByText('Could not copy to the clipboard').nth(1)).toBeVisible();
+				await expect(h.page.locator('.toast').getByText('Could not copy to the clipboard').nth(1)).toBeVisible();
 			} finally {
 				await h.page.evaluate(() => { delete (navigator.clipboard as any).writeText; delete (document as any).execCommand; });
 			}
@@ -599,7 +599,7 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			await h.page.evaluate(() => getSelection()!.selectAllChildren(document.querySelector('tbody tr[data-index="0"] td:nth-child(3)')!));
 			await h.page.keyboard.press('Control+c');
 			await h.settle(150);
-			await expect(h.page.getByText(/^Copied/)).toHaveCount(0);
+			await expect(h.page.locator('.toast').getByText(/^Copied/)).toHaveCount(0);
 			await h.page.evaluate(() => getSelection()!.removeAllRanges());
 			await h.page.keyboard.press('Shift+F10'); // no rowMenu: nothing happens
 			await expect(h.page.getByRole('menu')).toHaveCount(0);

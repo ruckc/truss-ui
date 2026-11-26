@@ -20028,6 +20028,12 @@
 					"type": "string",
 					"default": "TOAST_DEFAULTS.undo",
 					"doc": "Text of the action `toasts.undoable` adds. Read from `configureLabels` only: the helper that creates the toast has no component context."
+				},
+				{
+					"key": "actionAvailable",
+					"type": "(action: string) => string",
+					"default": "(action) => `${action} available`",
+					"doc": "Spoken after a toast's text when it has an action, e.g. \"Undo available\". Receives the action's label."
 				}
 			]
 		},

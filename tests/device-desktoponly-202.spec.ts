@@ -123,7 +123,7 @@ test.describe('device store and DesktopOnly (#202)', () => {
 			await h.mount('DesktopOnly', { gate: 'on' });
 			await expect(h.stage.getByRole('button', { name: 'Share' })).toHaveCount(0);
 			await h.stage.getByRole('button', { name: 'Copy link' }).click();
-			await expect(h.page.getByText('Link copied')).toBeVisible();
+			await expect(h.page.locator('.toast').getByText('Link copied')).toBeVisible();
 			expect(await h.page.evaluate(() => (window as any).__copied)).toEqual([h.page.url()]);
 		} finally { await unstub(h); }
 	});
@@ -133,7 +133,7 @@ test.describe('device store and DesktopOnly (#202)', () => {
 		try {
 			await h.mount('DesktopOnly', { gate: 'on' });
 			await h.stage.getByRole('button', { name: 'Copy link' }).click();
-			await expect(h.page.getByText(`Copy this link: ${h.page.url()}`)).toBeVisible();
+			await expect(h.page.locator('.toast').getByText(`Copy this link: ${h.page.url()}`)).toBeVisible();
 		} finally { await unstub(h); }
 	});
 
