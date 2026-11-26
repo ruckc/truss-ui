@@ -1,3 +1,9 @@
+## [1.50.1](https://github.com/ruckc/truss-ui/compare/v1.50.0...v1.50.1) (2026-11-26)
+
+### Bug Fixes
+
+* **file-upload:** file ids no longer need crypto.randomUUID, so selection works on plain-HTTP origins (closes [#278](https://github.com/ruckc/truss-ui/issues/278)) ([2e11b1c](https://github.com/ruckc/truss-ui/commit/2e11b1cdce231e008d2c40178c4eefcbf8d52e0e))
+
 ## [1.50.0](https://github.com/ruckc/truss-ui/compare/v1.49.0...v1.50.0) (2026-11-26)
 
 ### Features
