@@ -63,6 +63,7 @@
 		cols = 12,
 		rowHeight,
 		gap,
+		colWidth,
 		editable = true,
 		breakpoints,
 		handle,
@@ -83,6 +84,12 @@
 		rowHeight?: number;
 		/** Space between tiles in px. Defaults to the `--tr-gap` token. */
 		gap?: number;
+		/**
+		 * Fixed column width in px. Every column is exactly this wide and the grid is `cols * colWidth + (cols - 1) * gap` px wide whatever its container:
+		 * a narrower container scrolls the grid sideways (the grid has its own horizontal scroll area), a wider one leaves free space after it.
+		 * With `breakpoints`, it applies only while the container is wide enough for the full `cols`; below that the grid is fluid again.
+		 */
+		colWidth?: number;
 		/** Turn dragging, resizing and the keyboard model on or off. */
 		editable?: boolean;
 		/** Container width in px (minimum) → column count, e.g. `{ 0: 1, 600: 6, 1000: 12 }`. */
@@ -113,10 +120,13 @@
 	const nameOf = (item: GridItem) => itemLabel ? itemLabel(item) : L.tile(item.id);
 	const uid = $props.id();
 	let root: HTMLDivElement;
+	let host: HTMLDivElement;
 	let probe: HTMLDivElement;
 	let width = $state(0);
 	let animate = $state(false);
 	const eff = $derived(Math.max(1, breakpoints ? colsFor(width, breakpoints, cols) : cols));
+	/** The fixed canvas is on only while the breakpoint yields the full column count. */
+	const fixed = $derived(colWidth != null && colWidth > 0 && (!breakpoints || eff === cols));
 
 	/** Preview layout while a pointer drag or a keyboard pick-up is in flight. */
 	let live = $state<GridItem[] | null>(null);
@@ -126,9 +136,10 @@
 	let announcement = $state('');
 
 	$effect(() => {
-		const ro = new ResizeObserver(() => (width = root.clientWidth));
-		width = root.clientWidth;
-		ro.observe(root);
+		// the container's width (not the fixed canvas) drives the breakpoints
+		const ro = new ResizeObserver(() => (width = host.clientWidth));
+		width = host.clientWidth;
+		ro.observe(host);
 		// animate tile moves only once the first real layout is on screen, so the grid never slides in from a 0px-wide guess
 		const f = requestAnimationFrame(() => requestAnimationFrame(() => (animate = true)));
 		return () => { ro.disconnect(); cancelAnimationFrame(f); };
@@ -145,13 +156,13 @@
 	const find = (layout: GridItem[], id: string) => layout.find((i) => i.id === id)!;
 
 	// ───────────── pointer
-	type Drag = { id: string; mode: 'move' | 'resize'; x0: number; y0: number; dx: number; dy: number; stepX: number; stepY: number; orig: GridItem; moved: boolean };
+	type Drag = { id: string; mode: 'move' | 'resize'; x0: number; y0: number; sl0: number; dx: number; dy: number; stepX: number; stepY: number; orig: GridItem; moved: boolean };
 	let drag = $state<Drag | null>(null);
 
 	function measure() {
 		const g = probe.getBoundingClientRect().width;
 		const rh = probe.getBoundingClientRect().height;
-		const colW = (root.clientWidth - g * (eff - 1)) / eff;
+		const colW = fixed ? colWidth! : (root.clientWidth - g * (eff - 1)) / eff;
 		return { stepX: colW + g, stepY: rh + g };
 	}
 
@@ -167,17 +178,41 @@
 		stopDrag = startDrag(e, { move, end: up, cursor: resize ? 'nwse-resize' : 'grabbing' });
 		if (!stopDrag) return;
 		const { stepX, stepY } = measure();
-		drag = { id: item.id, mode: resize ? 'resize' : 'move', x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, stepX, stepY, orig: find(shown, item.id), moved: false };
+		drag = { id: item.id, mode: resize ? 'resize' : 'move', x0: e.clientX, y0: e.clientY, sl0: host.scrollLeft, dx: 0, dy: 0, stepX, stepY, orig: find(shown, item.id), moved: false };
 		live = shown;
 		e.preventDefault();
 		el.focus({ preventScroll: true });
 	}
 	let stopDrag: (() => void) | undefined;
 	$effect(() => () => stopDrag?.());
+	// ───────────── horizontal auto-scroll: holding a dragged tile near the left or right edge of the scroll area scrolls it
+	const EDGE = 48, MAX_SPEED = 24;
+	let lastEv: PointerEvent | undefined;
+	let raf = 0;
+	function edgeSpeed(x: number) {
+		const r = host.getBoundingClientRect();
+		if (x < r.left + EDGE) return -Math.min(1, (r.left + EDGE - x) / EDGE) * MAX_SPEED;
+		if (x > r.right - EDGE) return Math.min(1, (x - (r.right - EDGE)) / EDGE) * MAX_SPEED;
+		return 0;
+	}
+	function autoScroll() {
+		raf = 0;
+		if (!drag || !lastEv) return;
+		const v = edgeSpeed(lastEv.clientX);
+		const before = host.scrollLeft;
+		if (v) host.scrollLeft += v;
+		if (host.scrollLeft !== before) move(lastEv);
+		if (!raf && v && host.scrollLeft !== before) raf = requestAnimationFrame(autoScroll);
+	}
+	function stopAutoScroll() { cancelAnimationFrame(raf); raf = 0; lastEv = undefined; }
+	$effect(() => stopAutoScroll);
+
 	function move(e: PointerEvent) {
 		if (!drag) return;
 		const d = drag;
-		d.dx = e.clientX - d.x0;
+		lastEv = e;
+		// the scroll offset moved since the press counts as pointer travel, so a tile follows the pointer through the scrolled content
+		d.dx = e.clientX - d.x0 + host.scrollLeft - d.sl0;
 		d.dy = e.clientY - d.y0;
 		if (!d.moved && Math.hypot(d.dx, d.dy) < 3) return;
 		d.moved = true;
@@ -186,9 +221,11 @@
 		const to = d.mode === 'resize' && sizes ? nearestSize(sizes, o.w + gx, o.h + gy, eff - o.x) : { w: o.w + gx, h: o.h + gy };
 		const next = d.mode === 'move' ? moveItem(base, d.id, o.x + gx, o.y + gy, eff) : resizeItem(base, d.id, to.w, to.h, eff);
 		if (!sameLayout(next, live!)) live = next;
+		if (!raf && host.scrollWidth > host.clientWidth && edgeSpeed(e.clientX)) raf = requestAnimationFrame(autoScroll);
 	}
 	function up(_: PointerEvent, cancelled: boolean) {
 		stopDrag = undefined;
+		stopAutoScroll();
 		if (!drag) return;
 		const d = drag;
 		drag = null;
@@ -205,7 +242,7 @@
 	const status = (it: GridItem) => L.status(it.x + 1, it.y + 1, it.w, it.h);
 
 	function key(e: KeyboardEvent, item: GridItem) {
-		if (drag && e.key === 'Escape') { stopDrag?.(); stopDrag = undefined; drag = null; live = null; announcement = L.cancelled; return; }
+		if (drag && e.key === 'Escape') { stopDrag?.(); stopDrag = undefined; stopAutoScroll(); drag = null; live = null; announcement = L.cancelled; return; }
 		if (!editable || item.static || e.target !== e.currentTarget || drag) return;
 		if (!kb) {
 			if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -247,7 +284,7 @@
 		announcement = L.moveCancelled;
 	}
 
-	const rootVars = () => ({ '--_cols': eff, '--_gap': gap == null ? 'var(--tr-gap)' : `${gap}px`, '--_rh': rowHeight == null ? 'calc(var(--tr-row-h) * 2)' : `${rowHeight}px`, height: `calc((var(--_rh) + var(--_gap)) * ${rows} - var(--_gap))` });
+	const rootVars = () => ({ '--_cols': eff, '--_cw': fixed ? `calc(${eff} * ${colWidth}px + ${eff - 1} * var(--_gap))` : undefined, '--_colw': fixed ? `${colWidth}px` : undefined, '--_gap': gap == null ? 'var(--tr-gap)' : `${gap}px`, '--_rh': rowHeight == null ? 'calc(var(--tr-row-h) * 2)' : `${rowHeight}px`, height: `calc((var(--_rh) + var(--_gap)) * ${rows} - var(--_gap))` });
 	const cell = (it: GridItem) => `left: calc((100% + var(--_gap)) / ${eff} * ${it.x}); top: calc((var(--_rh) + var(--_gap)) * ${it.y}); width: calc((100% + var(--_gap)) / ${eff} * ${it.w} - var(--_gap)); height: calc((var(--_rh) + var(--_gap)) * ${it.h} - var(--_gap));`;
 	/** The dragged tile follows the pointer instead of snapping to its cell. */
 	function style(it: GridItem) {
@@ -261,9 +298,10 @@
 </script>
 
 <SsrStyle {uid} rules={{ '': rootVars(), ...Object.fromEntries(shown.map((it, i) => [` > .tile:nth-child(${i + 2})`, cell(it)])) }} />
+<div class="glx" data-fixed={fixed} bind:this={host}>
 <div
 	bind:this={root} class="gl" data-sv={uid} {@attach cssvars(rootVars)} role="group" aria-label={label ?? L.layout} aria-describedby="{uid}-hint"
-	data-editable={editable} data-dragging={!!drag || !!kb} data-guides={guides} data-cols={eff} data-animate={animate}
+	data-editable={editable} data-dragging={!!drag || !!kb} data-guides={guides} data-cols={eff} data-fixed={fixed} data-animate={animate}
 >
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
 	{#each shown as item (item.id)}
@@ -288,9 +326,13 @@
 	<span id="{uid}-hint" class="tr-visually-hidden">{L.hint}</span>
 	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
 </div>
+</div>
 
 <style>
+	.glx { width: 100%; min-width: 0; }
+	.glx[data-fixed='true'] { overflow-x: auto; overflow-y: hidden; }
 	.gl { position: relative; width: 100%; }
+	.gl[data-fixed='true'] { width: var(--_cw); flex: none; }
 	.probe { position: absolute; left: 0; top: 0; width: var(--_gap); height: var(--_rh); visibility: hidden; pointer-events: none; }
 	.tile { position: absolute; box-sizing: border-box; min-width: 0; min-height: 0; border-radius: var(--tr-radius-md); outline: none; }
 	.gl[data-animate='true'] .tile {
@@ -306,6 +348,9 @@
 	.gl[data-guides='edit'][data-editable='true'], .gl[data-guides='drag'][data-dragging='true'] {
 		background-image: linear-gradient(to right, var(--_gc) 1px, transparent 1px), linear-gradient(to bottom, var(--_gc) 1px, transparent 1px);
 		background-size: calc((100% + var(--_gap)) / var(--_cols)) calc(var(--_rh) + var(--_gap));
+	}
+	.gl[data-fixed='true'][data-guides='edit'][data-editable='true'], .gl[data-fixed='true'][data-guides='drag'][data-dragging='true'] {
+		background-size: calc(var(--_colw) + var(--_gap)) calc(var(--_rh) + var(--_gap));
 	}
 	.gl { --_gc: color-mix(in srgb, var(--tr-on-surface) 14%, transparent); }
 	.ph {

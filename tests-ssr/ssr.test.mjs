@@ -441,6 +441,23 @@ describe('Accordion native mode', () => {
 	});
 });
 
+describe('GridLayout colWidth on the server (#265)', () => {
+	const grid = (over) => ssr(builders.GridLayout.component, { ...builders.GridLayout.props(first('GridLayout', { cols: 12, editable: true, handle: false, breakpoints: false, withStatic: false })), ...over }).body;
+	test('a fixed width renders the canvas width as a nonced rule, in its own scroll area, with no style attribute', () => {
+		const html = grid({ colWidth: 100, guides: 'edit' });
+		assert.match(html, /class="glx[^"]*" data-fixed="true"/);
+		assert.match(html, /data-fixed="true"/);
+		assert.match(html, /--_cw:calc\(12 \* 100px \+ 11 \* var\(--_gap\)\)/);
+		assert.match(html, /--_colw:100px/);
+		assert.doesNotMatch(html, /<div class="(glx|gl|tile|probe) [^>]*style=/); // the harness tiles bring their own markup
+	});
+	test('without colWidth, or when breakpoints leave fewer columns, the grid is fluid', () => {
+		assert.match(grid({}), /class="glx[^"]*" data-fixed="false"/);
+		assert.doesNotMatch(grid({}), /--_cw/);
+		assert.doesNotMatch(grid({ colWidth: 100, breakpoints: { 0: 3 } }), /--_cw/);
+	});
+});
+
 describe('Scroller, Stat and Prose on the server', () => {
 	const base = { theme: 'light', density: 'default', narrow: false };
 	test('Scroller renders a named, unfocusable region and no buttons (overflow is only known in the browser)', () => {

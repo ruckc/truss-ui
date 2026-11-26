@@ -8702,6 +8702,15 @@
 				"doc": "Space between slots in px (preset slots). Defaults to the `--tr-gap` token. The unit grid has no gap: widgets are inset 4px inside their cells."
 			},
 			{
+				"name": "colWidth",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Preset slots: a fixed slot width in px. The grid is then `cols * colWidth + (cols - 1) * gap` px wide whatever the container (slots stay the same size when the window resizes), scrolls sideways in a narrower one and leaves space after it in a wider one. `cols` still follows `slots` for the container width, and the phone layout (below `phoneBelow`) stays fluid. The unit grid is already a fixed pixel grid, so it ignores this."
+			},
+			{
 				"name": "guides",
 				"type": "'none' | 'drag' | 'edit'",
 				"required": false,
@@ -9331,6 +9340,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Space between tiles in px. Defaults to the `--tr-gap` token."
+			},
+			{
+				"name": "colWidth",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fixed column width in px. Every column is exactly this wide and the grid is `cols * colWidth + (cols - 1) * gap` px wide whatever its container: a narrower container scrolls the grid sideways (the grid has its own horizontal scroll area), a wider one leaves free space after it. With `breakpoints`, it applies only while the container is wide enough for the full `cols`; below that the grid is fluid again."
 			},
 			{
 				"name": "editable",
