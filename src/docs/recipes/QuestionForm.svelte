@@ -8,6 +8,14 @@
 		{ question: 'Anything else?', optional: true, options: [{ label: 'No' }, { label: 'Yes, ask me later' }] }
 	];
 
+	const batch = [{ header: 'Pull requests', question: 'Fix these 3 pull requests?\n#12 Add retry to the uploader\n#15 Fix the flaky date test\n#19 Bump svelte\n- Each fix gets its own branch\n- Nothing is merged without review', options: [{ label: 'Fix all three' }, { label: 'Only the failing one' }] }];
+	const batchUsage = `// Line breaks in \`question\` are kept. The first line is the heading (and the form's accessible name);
+// the lines after it are normal-weight body text, linked with aria-describedby. "- item" lines make a list.
+const questions = [{
+  question: 'Fix these 3 pull requests?\n#12 Add retry to the uploader\n#15 Fix the flaky date test\n- Each fix gets its own branch',
+  options: [{ label: 'Fix all three' }, { label: 'Only the failing one' }]
+}];
+// QuestionAnswers and the review page show the same heading and body.`;
 	let stored = $state<QuestionAnswer[] | undefined>();
 	let result = $state('');
 	let key = $state(0);
@@ -83,6 +91,16 @@ function onskip() {
 	{#if stored}<QuestionAnswers questions={questions.slice(0, 1)} answers={stored} />{/if}
 </div>
 <pre><code>{answered}</code></pre>
+
+<h3>Batch confirmation</h3>
+<p>
+	A question can have several lines. The first line is the heading and the question's name; the lines after it show as normal-weight text, and a run of <code>- item</code> or <code>* item</code> lines becomes a list.
+	The text is plain: nothing is parsed as Markdown or injected as HTML. The review page and <code>QuestionAnswers</code> use the same layout.
+</p>
+<div class="demo">
+	{#key key}<QuestionForm questions={batch} onsubmit={submit} onskip={skip} />{/key}
+</div>
+<pre><code>{batchUsage}</code></pre>
 
 <h3>Tabs mode</h3>
 <p>

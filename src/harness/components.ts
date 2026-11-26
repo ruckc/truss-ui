@@ -151,6 +151,9 @@ const questionSets: Record<string, any[]> = {
 	single: [{ header: 'Auth', question: 'Which method?', options: [{ label: 'OAuth', description: 'Sign in with a provider' }, { label: 'Password' }, { label: 'Passkey', description: 'No password to remember', recommended: true }] }],
 	multi: [{ question: 'Which checks?', multiSelect: true, options: [{ label: 'Types', description: 'svelte-check' }, { label: 'Tests' }, { label: 'Lint' }] }],
 	optional: [{ question: 'Anything else?', optional: true, options: [{ label: 'No' }, { label: 'Yes' }] }],
+	batch: [{ question: 'Fix these 3 pull requests?\n#12 Add retry\n#15 Fix the date test\n- Own branch each\n- No auto-merge', options: [{ label: 'Fix all' }, { label: 'Skip' }] }],
+	batchMulti: [{ question: 'Run these checks?\n- types\n- lint', multiSelect: true, options: [{ label: 'Types' }, { label: 'Lint' }] }],
+	batchOdd: [{ question: '\nFirst\r\n\r\n* star item\nplain\n- next list', options: [{ label: 'A' }] }, { question: '', options: [{ label: 'B' }] }],
 	mixed: [
 		{ header: 'Auth', question: 'Which method?', options: [{ label: 'OAuth', description: 'Sign in with a provider' }, { label: 'Password' }] },
 		{ question: 'Which checks?', multiSelect: true, options: [{ label: 'Types', description: 'svelte-check' }, { label: 'Tests' }, { label: 'Lint' }] },

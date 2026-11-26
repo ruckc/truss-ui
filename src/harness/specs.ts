@@ -226,5 +226,5 @@ export const specs: Record<string, Spec> = {
 	CommentThread: { options: { reply: B, events: B, role: B, plain: B, format: ['long', 'narrow'], timed: B, avatar: B, slot: B }, mode: 'pairwise' },
 	ChatStatus: { options: { variant: ['progress', 'error'], label: B, children: B }, where: (c) => !!(c.label || c.children), mode: 'pairwise' },
 	QuestionAnswers: { options: { set: ['mixed', 'single'], declined: B, labels: B }, mode: 'pairwise' },
-	QuestionForm: { options: { set: ['mixed', 'single', 'multi', 'optional'], allowOther: B, skip: B, tabs: [false, true], labels: B }, mode: 'pairwise' },
+	QuestionForm: { options: { set: ['mixed', 'single', 'multi', 'optional', 'batch', 'batchMulti', 'batchOdd'], allowOther: B, skip: B, tabs: [false, true], labels: B }, mode: 'pairwise' },
 };

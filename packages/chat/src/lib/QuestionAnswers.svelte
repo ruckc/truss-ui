@@ -14,6 +14,8 @@
 
 <script lang="ts">
 	import { useLabels } from './labels.js';
+	import { parseQuestion } from './internal/question-text.js';
+	import QuestionBody from './internal/QuestionBody.svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { Question, QuestionAnswer } from './QuestionForm.svelte';
 
@@ -58,8 +60,9 @@
 	<dl class="list">
 		{#each questions as item, i (i)}
 			{@const shown = parts(answers[i])}
+			{@const pq = parseQuestion(item.question)}
 			<div class="item">
-				<dt class="q">{#if item.header}<span class="header">{item.header}</span>{/if}{item.question}</dt>
+				<dt class="q">{#if item.header}<span class="header">{item.header}</span>{/if}{pq.title}<QuestionBody blocks={pq.body} /></dt>
 				{#if shown.length}
 					{#each shown as s, j (j)}<dd class="a">{s}</dd>{/each}
 				{:else}

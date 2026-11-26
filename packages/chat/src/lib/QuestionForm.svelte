@@ -3,6 +3,7 @@
 	export type Question = {
 		/** A short topic shown above the question, e.g. "Auth method". */
 		header?: string;
+		/** The question. Line breaks are kept: the first line is the heading (it names the question), later lines are body text below it, and lines starting with `- ` or `* ` form a list. Plain text; no Markdown is parsed. */
 		question: string;
 		options: { label: string; description?: string; /** Marks the suggested choice: " (Recommended)" is appended to its label (the answer still holds the plain label). */ recommended?: boolean }[];
 		/** Several options can be chosen. Otherwise exactly one. */
@@ -75,6 +76,8 @@
 
 <script lang="ts">
 	import { useLabels } from './labels.js';
+	import { parseQuestion } from './internal/question-text.js';
+	import QuestionBody from './internal/QuestionBody.svelte';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, Checkbox, Icon, Kbd, RadioGroup, Textarea } from '@ruckc/truss-ui';
@@ -152,6 +155,7 @@
 	const lastPage = $derived(page === total - 1);
 	const reviewing = $derived(withReview && page === total);
 	const q = $derived(qs[page]);
+	const parsed = $derived(parseQuestion(q.question));
 	const isAnswered = (i: number) => picked[i].length > 0 || others[i].trim() !== '';
 	const canNext = $derived(isAnswered(page) || !!q.optional);
 
@@ -268,9 +272,10 @@
 
 {#snippet question()}
 	{#if q.header}<p class="header">{q.header}</p>{/if}
-	<h3 class="title" id="{uid}-q" tabindex="-1" bind:this={head}>{q.question}</h3>
+	<h3 class="title" id="{uid}-q" tabindex="-1" bind:this={head}>{parsed.title}</h3>
+	<QuestionBody blocks={parsed.body} id="{uid}-qd" />
 	{#if q.multiSelect}
-		<fieldset class="opts" aria-labelledby="{uid}-q" {@attach arrows}>
+		<fieldset class="opts" aria-labelledby="{uid}-q" aria-describedby={parsed.body.length ? `${uid}-qd` : undefined} {@attach arrows}>
 			{#each q.options as o (o.label)}
 				<Checkbox label={optionLabel(o)} description={o.description} bind:checked={() => picked[page].includes(o.label), (on) => toggle(page, o.label, on)} />
 			{/each}
@@ -278,6 +283,7 @@
 	{:else}
 		<RadioGroup
 			aria-labelledby="{uid}-q"
+			aria-describedby={parsed.body.length ? `${uid}-qd` : undefined}
 			options={q.options.map((o) => ({ value: o.label, label: optionLabel(o), description: o.description }))}
 			bind:value={() => picked[page][0], (v) => setSingle(page, v as string)}
 		/>
@@ -304,12 +310,14 @@
 		<h3 class="title" tabindex="-1" bind:this={head}>{L.reviewTitle}</h3>
 		<ol class="review">
 			{#each qs as item, i (i)}
+				{@const pq = parseQuestion(item.question)}
 				<li>
 					<div class="ra">
-						<span class="rq">{item.question}</span>
+						<span class="rq">{pq.title}</span>
+						<QuestionBody blocks={pq.body} />
 						<span class="rv">{summary(answers[i])}</span>
 					</div>
-					<Button size="sm" variant="minimal" onclick={() => edit(i)} aria-label={L.editAnswer(item.question)}>{L.edit}</Button>
+					<Button size="sm" variant="minimal" onclick={() => edit(i)} aria-label={L.editAnswer(pq.title)}>{L.edit}</Button>
 				</li>
 			{/each}
 		</ol>
