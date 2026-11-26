@@ -1599,3 +1599,15 @@ describe("tooltip long-press (#264) and tooltip naming (#263) on the server", ()
 		for (const html of [mk("Tooltip", { delay: 0 }), mk("Button", { icon: true, label: false, count: "none" })]) assert.doesNotMatch(html, /role="tooltip"|data-tr-pressing/);
 	});
 });
+
+describe('picker inputs (#266)', () => {
+	for (const [name, props] of [['DatePicker', {}], ['TimePicker', {}], ['DurationInput', { value: 5400 }]]) {
+		test(`${name} server markup is a closed combobox with a dialog popup and no aria-controls`, () => {
+			const html = ssr(K[name], { label: 'x', ...props }).body;
+			assert.match(html, /<input[^>]*role="combobox"/);
+			assert.match(html, /aria-haspopup="dialog"/);
+			assert.match(html, /aria-expanded="false"/);
+			assert.doesNotMatch(html, /aria-controls/);
+		});
+	}
+});
