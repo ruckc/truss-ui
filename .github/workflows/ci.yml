@@ -180,8 +180,26 @@ jobs:
               exit 1
             fi
             [ "$attempt" -lt 3 ] && { echo "semantic-release failed before tagging; retrying in $((attempt * 30))s (attempt $((attempt + 1)) of 3)"; sleep $((attempt * 30)); }
+            # the failed run may have pushed its release commit before the tag push failed; from the old checkout a retry would see main
+            # ahead and silently release nothing, so retry from the branch as it is now
+            git fetch origin main && git reset --hard origin/main
           done
           exit 1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # A release commit on main without its tag means a release stopped half way (the tag push failed): nothing reached npm, but every
+      # later run would treat main as up to date. Fail loudly instead of passing green with nothing published.
+      - name: Check that no release stopped half way
+        run: |
+          git fetch origin main --tags --force
+          subject=$(git log -1 --format=%s origin/main)
+          if [[ "$subject" =~ ^chore\(release\):\ ([0-9]+\.[0-9]+\.[0-9]+) ]]; then
+            v="${BASH_REMATCH[1]}"
+            if ! git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+              echo "::error::main ends on the release commit for $v but tag v$v does not exist: the release stopped before publishing. Revert that commit (its message must not contain [skip ci]) to release again."
+              exit 1
+            fi
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # npm can take a few minutes to serve a new version's tarball. Wait for it (one 15 minute budget for all
