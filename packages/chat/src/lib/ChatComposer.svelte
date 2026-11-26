@@ -52,7 +52,7 @@
 		/** Accessible name of the Stop button. */
 		stopLabel?: string;
 		/** Attributes for the `<textarea>` (`data-testid`, `title`, `aria-keyshortcuts`, `name`, ...). `aria-label` here replaces `label`; `class` is added to the field's wrapper. */
-		inputAttrs?: Omit<HTMLTextareaAttributes, 'value' | 'defaultValue' | 'rows' | 'children'>;
+		inputAttrs?: any;
 		/** Attributes for the send button (`data-testid`, `title`, `aria-keyshortcuts`, ...). `aria-label` here replaces `sendLabel`. They also apply to the Stop button, except `onclick`, `disabled` and `aria-label`, which are owned by it. */
 		sendAttrs?: Omit<HTMLButtonAttributes, 'children'>;
 		/** Extra buttons placed between the field and the send button (attach, stop, voice, ...). */
