@@ -89,6 +89,7 @@
 		shapes = DEFAULT_SHAPES,
 		slots = DEFAULT_SLOTS,
 		gap,
+		colWidth,
 		guides,
 		persist,
 		toolbar = true,
@@ -116,6 +117,12 @@
 		slots?: SlotConfig;
 		/** Space between slots in px (preset slots). Defaults to the `--tr-gap` token. The unit grid has no gap: widgets are inset 4px inside their cells. */
 		gap?: number;
+		/**
+		 * Preset slots: a fixed slot width in px. The grid is then `cols * colWidth + (cols - 1) * gap` px wide whatever the container (slots stay the same size
+		 * when the window resizes), scrolls sideways in a narrower one and leaves space after it in a wider one. `cols` still follows `slots` for the container
+		 * width, and the phone layout (below `phoneBelow`) stays fluid. The unit grid is already a fixed pixel grid, so it ignores this.
+		 */
+		colWidth?: number;
 		/** Grid lines while editing: `drag` only during a drag (the unit grid default), `edit` the whole time (the slots default), or `none`. */
 		guides?: 'none' | 'drag' | 'edit';
 		/** A localStorage key: the layout is restored from it after mount and saved on every change. Storage that is unavailable is ignored. */
@@ -238,7 +245,7 @@
 	{:else}
 		<div class="grid" {@attach cssvars(() => ({ width: gridWidth }))}>
 			<GridLayout
-				items={grid} {cols} {rowHeight} gap={slotMode ? gap : 0} {sizes} {minRows} guides={guideMode} editable={editing && !phone}
+				items={grid} {cols} {rowHeight} gap={slotMode ? gap : 0} colWidth={slotMode && !phone ? colWidth : undefined} {sizes} {minRows} guides={guideMode} editable={editing && !phone}
 				handle="[data-widget-handle]" label={L.layout(name)} itemLabel={(g) => L.widget(titleOf(g.id))} labels={gridLabels} onchange={gridChange}
 			>
 				{#snippet tile({ item: g })}

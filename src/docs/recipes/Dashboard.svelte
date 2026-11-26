@@ -36,6 +36,8 @@
 
 <!-- preset slots: 1x1, 1x2 and 2x1 shapes, resizing cycles through them -->
 <Dashboard mode="slots" shapes={['1x1', '1x2', '2x1']} slots={{ 0: { cols: 2, size: 160 }, 900: { cols: 4, size: 200 } }} widgets={registry} bind:layout />`;
+	const fixedCode = `<!-- 4 slots of exactly 160px with an 8px gap: 664px wide, scrolls sideways in a narrower container -->
+<Dashboard mode="slots" colWidth={160} gap={8} slots={{ 0: { cols: 4, size: 160 } }} widgets={registry} bind:layout />`;
 	const shape = `[{ "id": "chart-1", "type": "chart", "x": 1, "y": 0, "w": 2, "h": 1, "shape": "2x1", "collapsed": false, "settings": null }]`;
 	const widgetCode = `<Widget title="Tasks" icon="list" collapsible expandable help="Short help text" loading={busy} error={failed && 'Could not load'} onretry={load}>
   ...body...
@@ -79,6 +81,16 @@
 <div class="demo wide">
 	<Dashboard mode="slots" widgets={registry} bind:layout={slotLayout} {editing} toolbar={false} label="Preset slots dashboard" />
 </div>
+
+<h2>Recipe: fixed slot width</h2>
+<p>
+	By default slots stretch with the container. Give the slots dashboard a <code>colWidth</code> (px) and every slot is exactly that wide: the grid is
+	<code>cols * colWidth + (cols - 1) * gap</code> px whatever its container, and widgets keep their pixel size when the window resizes. A container narrower than the grid scrolls it sideways
+	(the grid has its own horizontal scroll area, so it works in a plain page and inside a scrolling panel alike); a wider one leaves free space after the grid. Dragging and resizing still snap to the
+	slots when the area is scrolled, and holding a dragged widget near the left or right edge scrolls it. <code>cols</code> still comes from <code>slots</code> for the container width, so give narrow widths
+	a small column count; below <code>phoneBelow</code> the dashboard falls back to the fluid single column. The unit grid is already a fixed pixel grid and ignores <code>colWidth</code>.
+</p>
+<pre><code>{fixedCode}</code></pre>
 
 <h2>Recipe: the layout is JSON</h2>
 <p>

@@ -22,6 +22,7 @@
 	let active = $state<string>();
 	let size = $state(40);
 	let editable = $state(true);
+	let fixedDash = $state<GridItem[]>([{ id: 'one', x: 0, y: 0, w: 2, h: 2 }, { id: 'two', x: 2, y: 0, w: 3, h: 1 }, { id: 'three', x: 2, y: 1, w: 3, h: 1 }]);
 	let dash = $state<GridItem[]>([
 		{ id: 'cpu', x: 0, y: 0, w: 4, h: 2, minW: 2 }, { id: 'mem', x: 4, y: 0, w: 4, h: 2, minW: 2 }, { id: 'net', x: 8, y: 0, w: 4, h: 2, minW: 2 },
 		{ id: 'log', x: 0, y: 2, w: 8, h: 3, minW: 3, minH: 2 }, { id: 'alerts', x: 8, y: 2, w: 4, h: 3, static: true }
@@ -86,6 +87,21 @@
 					<span>{stat[item.id][1]}</span>
 					<small>{item.w} × {item.h} at {item.x},{item.y}</small>
 				</div>
+			{/snippet}
+		</GridLayout>
+	</div>
+
+	<h2>Grid layout with a fixed column width (colWidth)</h2>
+	<p>
+		<code>colWidth</code> makes every column exactly that many px wide, so tiles keep their size when the window resizes: the grid is <code>cols * colWidth + (cols - 1) * gap</code> px wide
+		(here 6 × 120 + 5 × 8 = 760). GridLayout wraps the grid in its own horizontal scroll area, so a narrower container scrolls it sideways (dragging near an edge scrolls too, and drags and
+		resizes keep snapping to the columns) and a wider one leaves space after it. With <code>breakpoints</code> the container's width decides the column count and the fixed width applies only
+		while it yields the full <code>cols</code>; below that the grid is fluid again.
+	</p>
+	<div class="dash">
+		<GridLayout bind:items={fixedDash} {editable} cols={6} colWidth={120} gap={8} rowHeight={72} guides="edit" breakpoints={{ 0: 1, 560: 6 }} label="Fixed width dashboard">
+			{#snippet tile({ item })}
+				<div class="stat"><strong>{item.id}</strong><small>{item.w} × {item.h} at {item.x},{item.y}</small></div>
 			{/snippet}
 		</GridLayout>
 	</div>
