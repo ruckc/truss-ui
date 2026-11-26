@@ -1,4 +1,8 @@
 <script module lang="ts">
+	// File ids: unique per page load, no `crypto.randomUUID` (secure contexts only).
+	const idPrefix = Math.random().toString(36).slice(2, 8);
+	let idSeq = 0;
+	const nextId = () => `file-${idPrefix}-${++idSeq}`;
 	export type FileUploadLabels = {
 		/** Accessible name of the drop zone (when no `label` is given). */
 		label: string;
@@ -153,7 +157,7 @@
 			incoming = incoming.slice(0, 1);
 		}
 		const fresh: UploadItem[] = incoming.map((file) => {
-			const id = crypto.randomUUID();
+			const id = nextId();
 			let error: string | undefined;
 			if (!accepted(file)) error = L.typeNotAllowed;
 			else if (maxSize != null && file.size > maxSize) { error = L.tooLarge(fmt(maxSize)); final.add(id); }
