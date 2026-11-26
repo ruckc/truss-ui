@@ -391,6 +391,11 @@ describe('server output shape', () => {
 		assert.match(mk('ToolCall', { status: 'failed', name: 'mcp', format: true, details: false, open: false }), /create issue/);
 		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true, tabs: false , labels: false}), /Question 1 of 3/);
 		assert.match(mk('QuestionForm', { set: 'mixed', allowOther: true, skip: true, tabs: true , labels: false}), /role="tablist"/);
+		const multi = mk('QuestionForm', { set: 'batch', allowOther: true, skip: false, tabs: false, labels: false });
+		assert.match(multi, /<h3[^>]*>Fix these 3 pull requests\?<\/h3>/);
+		assert.match(multi, /<p[^>]*>#12 Add retry<\/p>/);
+		assert.match(multi, /<ul[^>]*>[^]*<li>Own branch each<\/li><li>No auto-merge<\/li>/);
+		assert.doesNotMatch(multi, / style="/);
 		assert.match(mk('ChatComposer', { sendOn: 'enter', busy: false, value: '', actions: false, maxRows: 8, disabled: false }), /textarea/);
 		assert.match(mk('ChatThread', { count: 2, streaming: false , labels: false}), /role="log"/);
 		const tool = mk('ToolCall', { status: 'awaiting', summary: true, name: 'plain', format: false, details: false, open: false, variant: 'row' });
