@@ -363,7 +363,7 @@ if (wanted('DataTableEdit') || wanted('DataTable'))
 			await k.press('ArrowRight'); // now cell mode
 			expect(await active(h)).toBe('td:0');
 			await k.press('Control+c');
-			await expect(h.page.getByText(/Copied 1 row as TSV/)).toBeVisible();
+			await expect(h.page.locator('.toast').getByText(/Copied 1 row as TSV/)).toBeVisible(); // the visible toast, not its live-region copy (#271)
 			await k.press('ArrowRight');
 			await k.press('F2');
 			await k.type('t');

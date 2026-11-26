@@ -569,7 +569,7 @@ test.describe('DataTable with labels', () => {
 		const rows = h.stage.locator('tbody tr[data-index]');
 		await rows.nth(0).focus();
 		await h.page.keyboard.press('Control+c');
-		await expect(h.page.getByText('1 ligne copiée en TSV')).toBeVisible();
+		await expect(h.page.locator('.toast').getByText('1 ligne copiée en TSV')).toBeVisible(); // the visible toast, not its live-region copy (#271)
 		await rows.nth(1).focus();
 		await h.mount('DataTable', { ...combo, labels: false });
 		await expect(h.stage.getByRole('button', { name: 'Copy / Export' })).toBeVisible();
