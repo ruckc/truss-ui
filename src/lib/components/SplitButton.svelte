@@ -133,5 +133,6 @@
 	}
 	.menu button[data-rich] { height: auto; min-height: var(--tr-control-h); padding-block: 4px; }
 	.menu button:hover:not(:disabled):not([aria-disabled='true']), .menu button:focus-visible { outline: none; background: var(--tr-surface-container-highest); }
+	.menu button:focus-visible { box-shadow: var(--tr-focus-ring); }
 	.menu button:disabled, .menu button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 </style>

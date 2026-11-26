@@ -28,7 +28,7 @@ const cases: Case[] = [
 	{ kind: 'number', initial: [['qty', '3']], repopulated: [['qty', '9']], control: (h) => h.stage.getByRole('spinbutton') },
 	{ kind: 'date', initial: [['due', '2026-03-04']], repopulated: [['due', '2027-01-02']], control: (h) => h.stage.getByLabel('Due') },
 	{ kind: 'time', initial: [['time', '07:08']], repopulated: [['time', '15:30']], control: (h) => h.stage.getByLabel('Time', { exact: true }) },
-	{ kind: 'datetime', initial: [['at', '2026-03-04T05:06']], repopulated: [['at', '2027-01-02T03:04']], control: (h) => h.stage.getByRole('textbox', { name: 'At: date' }) },
+	{ kind: 'datetime', initial: [['at', '2026-03-04T05:06']], repopulated: [['at', '2027-01-02T03:04']], control: (h) => h.stage.getByRole('combobox', { name: 'At: date' }) },
 	// #234
 	{ kind: 'phone', initial: [['phone', '+15551234567']], repopulated: [['phone', '+442071838750']], control: (h) => h.stage.getByLabel('Phone') },
 	{ kind: 'currency', initial: [['price', '1234.5']], repopulated: [['price', '99']], control: (h) => h.stage.getByLabel('Price') },
@@ -167,7 +167,7 @@ test.describe('form() spread: editing through the control writes back to the spr
 		await t.blur();
 		expect(await send(h)).toEqual([['time', '09:45']]);
 		await mount(h, 'datetime');
-		const dd = h.stage.getByRole('textbox', { name: 'At: date' });
+		const dd = h.stage.getByRole('combobox', { name: 'At: date' });
 		await dd.fill('2030-05-06');
 		await dd.blur();
 		expect(await send(h)).toEqual([['at', '2030-05-06T05:06']]);

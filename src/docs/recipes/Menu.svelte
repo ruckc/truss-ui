@@ -57,6 +57,7 @@ const items = $derived(
 <MenuButton label="Layers" icon="layers" {items} />`;
 </script>
 
+<p>The keyboard-focused item draws a focus ring in addition to the highlight background that hover also uses, so focus stays visible without relying on a colour change alone.</p>
 <h2>Recipe: secondary text on menu items</h2>
 <p>
 	<code>shortcut</code> renders keys (a space becomes "then"), so use <code>meta</code> for any other trailing text such as a time, a count or a status:

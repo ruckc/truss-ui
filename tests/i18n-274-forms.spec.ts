@@ -165,7 +165,7 @@ test.describe('DurationInput, NumberInput, Slider with labels', () => {
 	test('the duration editor is translated', async ({ h }) => {
 		await h.mount('DurationInput', { labels: true, units: 'dhm', presets: true, value: null });
 		const t = FR.DurationInput;
-		const input = h.stage.getByRole('textbox', { name: 'Timeout' });
+		const input = h.stage.getByRole('combobox', { name: 'Timeout' });
 		await expect(input).toHaveAttribute('placeholder', 'p. ex. 1h 30m');
 		await h.stage.getByRole('button', { name: t.edit }).click();
 		await expect(h.page.getByRole('spinbutton', { name: 'jours' })).toBeVisible();

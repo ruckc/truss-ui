@@ -107,7 +107,7 @@ test.describe('DurationInput (edge paths)', () => {
 
 	test('popover: unit fields, presets, clear, done; empty text clears; max clamps typed input', async ({ h }) => {
 		await h.mount('DurationInput', { units: 'dhm', min: 60, max: 172800, presets: true, value: 5400 });
-		const input = h.stage.getByRole('textbox', { name: 'Timeout' });
+		const input = h.stage.getByRole('combobox', { name: 'Timeout' });
 		await h.stage.getByRole('button', { name: 'Edit duration' }).click();
 		const presets = h.stage.getByRole('group', { name: 'Presets' });
 		await expect(presets.getByRole('button')).toHaveCount(5);
@@ -1025,7 +1025,7 @@ test.describe('popover dismissal and defaults', () => {
 
 	test('DurationInput popover closes on Escape (focus returns to the field) and on outside press', async ({ h }) => {
 		await h.mount('DurationInput', { units: 'dhm', min: 0, max: 'none', presets: true, value: 3600 });
-		const input = h.stage.getByRole('textbox', { name: 'Timeout' });
+		const input = h.stage.getByRole('combobox', { name: 'Timeout' });
 		await h.stage.getByRole('button', { name: 'Edit duration' }).click();
 		await expect(h.stage.getByRole('group', { name: 'Presets' })).toBeVisible();
 		await h.page.keyboard.press('Escape');

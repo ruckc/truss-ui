@@ -102,8 +102,8 @@
 		<div class="tr-control" data-trail="true" data-invalid={!!msg} data-disabled={disabled}>
 			<input
 				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} autocomplete="off"
-				placeholder={placeholder ?? L.example(formatDuration(5400, active))} aria-haspopup="dialog" aria-expanded={open}
-				aria-invalid={!!msg || undefined} onblur={commit}
+				placeholder={placeholder ?? L.example(formatDuration(5400, active))} role="combobox" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? `${id}-pop` : undefined}
+				aria-invalid={!!msg || undefined} aria-describedby={msg ? `${id}-msg` : undefined} onblur={commit}
 				onkeydown={(e) => {
 					if (e.key === 'Enter') commit();
 					else if (e.key === 'ArrowDown' && e.altKey) open = true;
@@ -117,7 +117,7 @@
 			<Button variant="minimal" intent="neutral" size="sm" icon="clock" aria-label={L.edit} {disabled} onclick={() => (open = !open)} />
 		</div>
 		<Popover bind:open onclose={(r) => r && input.focus()}>
-			<div class="panel">
+			<div class="panel" id="{id}-pop" role="dialog" aria-label={label ?? ariaLabel ?? L.edit}>
 				<div class="fields">
 					{#each active as u (u)}
 						<NumberInput label={L.unit(u)} min={0} max={cap(u)} bind:value={() => parts[u], (n) => setPart(u, n)} />
@@ -135,7 +135,7 @@
 			</div>
 		</Popover>
 	</div>
-	{#if msg}<div class="tr-hint" data-error="true">{msg}</div>{/if}
+	{#if msg}<div class="tr-hint" id="{id}-msg" data-error="true">{msg}</div>{/if}
 </div>
 
 <style>

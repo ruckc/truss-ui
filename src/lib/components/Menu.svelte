@@ -151,6 +151,7 @@
 	li { position: relative; }
 	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
 	button:hover:not(:disabled):not([aria-disabled='true']), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
+	button:focus-visible, a:focus-visible { box-shadow: var(--tr-focus-ring); }
 	button:disabled, button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 	button[data-danger='true'], a[data-danger='true'] { color: var(--tr-danger); }
 	/* the action sits in space reserved at the row's trailing edge, so revealing it never widens the row or moves the meta */

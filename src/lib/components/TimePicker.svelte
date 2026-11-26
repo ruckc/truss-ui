@@ -108,14 +108,14 @@
 		<div class="tr-control" data-trail="true" data-invalid={invalid} data-disabled={disabled}>
 			<input
 				class="tr-bare" {id} bind:this={input} bind:value={text} {disabled} autocomplete="off"
-				placeholder={placeholder ?? (hour12 ? L.placeholder12 : L.placeholder24)} aria-haspopup="dialog" aria-expanded={open}
+				placeholder={placeholder ?? (hour12 ? L.placeholder12 : L.placeholder24)} role="combobox" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? `${id}-pop` : undefined}
 				aria-label={label ? undefined : ariaLabel} aria-invalid={invalid || undefined} aria-describedby={msg ? `${id}-msg` : undefined} onblur={commit}
 				onkeydown={(e) => { if (e.key === 'Enter') commit(); else if (e.key === 'ArrowDown' && e.altKey) open = true; }}
 			/>
 			<Button variant="minimal" intent="neutral" size="sm" icon="clock" aria-label={L.chooseTime} {disabled} onclick={() => (open = !open)} />
 		</div>
 		<Popover bind:open onclose={(r) => r && input.focus()}>
-			<div class="panel">
+			<div class="panel" id="{id}-pop" role="dialog" aria-label={label ?? ariaLabel ?? L.chooseTime}>
 				<TimeList bind:value={() => value, setValue} {hour12} {step} label={ariaLabel ?? label ?? L.time} labels={L.list} />
 				<div class="foot">
 					<Button variant="minimal" size="sm" onclick={nowTime}>{L.now}</Button>

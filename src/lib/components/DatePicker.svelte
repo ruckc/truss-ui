@@ -95,7 +95,7 @@
 		<div class="tr-control" data-trail="true" data-invalid={invalid} data-disabled={disabled}>
 			<input
 				class="tr-bare" {id} bind:this={input} bind:value={text} {placeholder} {disabled}
-				autocomplete="off" inputmode="numeric" aria-haspopup="dialog" aria-expanded={open}
+				autocomplete="off" inputmode="numeric" role="combobox" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? `${id}-pop` : undefined}
 				aria-label={label ? undefined : ariaLabel} aria-invalid={invalid || undefined} aria-describedby={msg ? `${id}-msg` : undefined}
 				onblur={commit}
 				onkeydown={(e) => { if (e.key === 'Enter') commit(); else if (e.key === 'ArrowDown' && e.altKey) open = true; }}
@@ -103,7 +103,9 @@
 			<Button variant="minimal" intent="neutral" size="sm" icon="calendar" aria-label={L.chooseDate} {disabled} onclick={() => (open = !open)} />
 		</div>
 		<Popover bind:open onclose={(r) => r && input.focus()}>
+			<div id="{id}-pop" role="dialog" aria-label={label ?? ariaLabel ?? L.chooseDate}>
 			<Calendar bind:value={() => value, setValue} {min} {max} {weekStart} {locale} labels={L.calendar} onpick={() => { open = false; input.focus(); }} />
+			</div>
 		</Popover>
 	</div>
 	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}
