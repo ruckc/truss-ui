@@ -9957,7 +9957,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
 		"summary": "An app page for Shell's main: a PageHeader (icon tile, title, context line, meta badges, actions, toolbar row, an inset for its padding) over one body that scrolls as a padded column or, with fill, is left to its children (a split pane, an editor). Narrow headers wrap the actions under the title and scroll the toolbar sideways.",
-		"notes": "An app page: a `PageHeader` over one body. It fills its parent (Shell's `main`, which scrolls and is `position: relative`): the header stays put and the body takes the rest. The body is a padded, scrolling column with a `--tr-space-4` gap (`--tr-space-3` on phones); children keep their natural height. With `fill` it has no padding and does not scroll: its children size themselves (a split pane, an editor, a table that scrolls on its own) and should use `flex: 1; min-height: 0` or `height: 100%`. Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page. `headerAttrs` and `bodyAttrs` put attributes (a `data-testid`) on the `<header>` and the scrolling body.",
+		"notes": "An app page: a `PageHeader` over one body. It fills its parent (Shell's `main`, which scrolls and is `position: relative`): the header stays put and the body takes the rest. The body is a padded, scrolling column with a `--tr-space-4` gap (`--tr-space-3` on phones); children keep their natural height. With `fill` it has no padding and does not scroll: its children size themselves (a split pane, an editor, a table that scrolls on its own) and should use `flex: 1; min-height: 0` or `height: 100%`. A body that overflows and holds nothing to Tab to (a read-only record, a long text page) joins the tab order as a `role=\"region\"` named by the page title, so a keyboard user can scroll it; with a link or control inside it that control is the tab stop instead, and a body that fits has none. `bodyAttrs` (`tabindex`, `role`, `aria-label`) override this. Header props, `meta`, `actions` and `toolbar` work as on `PageHeader`; `data-*` attributes go to the heading, other attributes to the page. `headerAttrs` and `bodyAttrs` put attributes (a `data-testid`) on the `<header>` and the scrolling body.",
 		"extends": [],
 		"props": [
 			{
@@ -10220,6 +10220,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Attributes for the `<header>` element (`data-testid`, `aria-label`, ...); `data-*` here stay on the header instead of going to the heading."
+			},
+			{
+				"name": "titleId",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `id` of the title heading, so other elements can name themselves from it (`Page` names its scrolling body this way)."
 			},
 			{
 				"name": "class",

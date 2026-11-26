@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import ToggleChip from './ToggleChip.svelte';
 	import TooltipTip from './TooltipTip.svelte';
+	import { registerTip, ignoresFocus, hoverGate } from '../tipguard.js';
 	import { consumeEscape } from '../popover.js';
 	import type { Intent, IconSource } from '../types.js';
 
@@ -78,18 +79,23 @@
 				if (bubble) unmount(bubble);
 				bubble = undefined;
 			};
-			const enter = () => show(false), focus = () => show(true);
+			const gate = hoverGate(() => show(false));
+			const enter = () => { if (gate.enter()) show(false); }, leave = () => { gate.leave(); hide(); }, focus = () => { if (!ignoresFocus(node)) show(true); };
+			const unregister = registerTip(hide);
 			const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && bubble) { consumeEscape(e); hide(); } };
 			node.addEventListener('pointerenter', enter);
-			node.addEventListener('pointerleave', hide);
+			node.addEventListener('pointerleave', leave);
+			node.addEventListener('pointermove', gate.move);
 			node.addEventListener('pointerdown', hide);
 			node.addEventListener('focusin', focus);
 			node.addEventListener('focusout', hide);
 			addEventListener('keydown', esc);
 			return () => {
+				unregister();
 				hide();
 				node.removeEventListener('pointerenter', enter);
-				node.removeEventListener('pointerleave', hide);
+				node.removeEventListener('pointerleave', leave);
+				node.removeEventListener('pointermove', gate.move);
 				node.removeEventListener('pointerdown', hide);
 				node.removeEventListener('focusin', focus);
 				node.removeEventListener('focusout', hide);

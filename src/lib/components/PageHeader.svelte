@@ -38,6 +38,7 @@
 		actions,
 		toolbar,
 		headerAttrs,
+		titleId,
 		class: klass = '',
 		...rest
 	}: {
@@ -63,6 +64,8 @@
 		toolbar?: Snippet;
 		/** Attributes for the `<header>` element (`data-testid`, `aria-label`, ...); `data-*` here stay on the header instead of going to the heading. */
 		headerAttrs?: Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'>;
+		/** The `id` of the title heading, so other elements can name themselves from it (`Page` names its scrolling body this way). */
+		titleId?: string;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'class' | 'title'> = $props();
 
@@ -84,7 +87,7 @@
 		{#if icon}<IconTile {icon} size={compact ? 'sm' : 'md'} />{/if}
 		<div class="id">
 			<div class="line">
-				<svelte:element this={`h${level}`} class="title" {...split.data}>{title}</svelte:element>
+				<svelte:element this={`h${level}`} id={titleId} class="title" {...split.data}>{title}</svelte:element>
 				{#if meta}<span class="meta">{@render meta()}</span>{/if}
 			</div>
 			{#if subtitle && !compact}<p class="sub">{subtitle}</p>{/if}

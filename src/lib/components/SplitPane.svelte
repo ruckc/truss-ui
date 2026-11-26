@@ -15,6 +15,7 @@
 	import GeneratedStyle from './GeneratedStyle.svelte';
 	import SsrStyle from './SsrStyle.svelte';
 	import { cssvars } from '../cssvars.js';
+	import { scrollFocus } from '../scrollfocus.js';
 	import { getContext, setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Icon from '../icons/Icon.svelte';
@@ -222,7 +223,7 @@
 <SsrStyle {uid} rules={{ '': { '--size': css } }} />
 {#if rule}<GeneratedStyle css={rule} />{/if}
 <div class="split" bind:this={root} data-sp={narrow ? uid : undefined} data-orientation={orientation} data-sized={sizeFrom} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} data-sv={uid} {@attach cssvars(() => ({ '--size': css }))}>
-	<div class="pane first" inert={shut && collapsible === 'first'}>{@render first()}</div>
+	<div class="pane first" inert={shut && collapsible === 'first'} {@attach scrollFocus()}>{@render first()}</div>
 	<div class="divider">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
@@ -238,7 +239,7 @@
 			><Icon name={arrow} /></button>
 		{/if}
 	</div>
-	<div class="pane second" inert={shut && collapsible === 'second'}>{@render second()}</div>
+	<div class="pane second" inert={shut && collapsible === 'second'} {@attach scrollFocus()}>{@render second()}</div>
 </div>
 
 <style>
@@ -248,6 +249,7 @@
 	.split[data-orientation='vertical'] { grid-template-rows: var(--size) 1px minmax(0, 1fr); }
 	.split[data-sized='second'][data-orientation='horizontal'] { grid-template-columns: minmax(0, 1fr) 1px var(--size); }
 	.split[data-sized='second'][data-orientation='vertical'] { grid-template-rows: minmax(0, 1fr) 1px var(--size); }
+	.pane:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.pane { min-width: 0; min-height: 0; overflow: auto; }
 
 	/* 1px hairline with a generous invisible hit area; accent line appears on hover/focus/drag */

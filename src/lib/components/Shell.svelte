@@ -13,6 +13,7 @@
 <script lang="ts">
 	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
+	import { scrollFocus } from '../scrollfocus.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
@@ -288,7 +289,7 @@
 		<div class="sb" role="presentation">{@render sidebar({ ...api, collapsed: sidebarCollapsed })}</div>
 	{/if}
 
-	<main id="tr-main" tabindex="-1" hidden={panel}>{@render children()}</main>
+	<main id="tr-main" tabindex="-1" hidden={panel} {@attach scrollFocus(() => ({ role: false }))}>{@render children()}</main>
 
 	{#if sheet}
 		<div class="as-sheet">
@@ -300,14 +301,14 @@
 		</div>
 	{:else if aside && asideOpen}
 		{#if panel}
-			<aside class="as-panel" aria-label={asideText}><div class="as-body" data-flush={asideFlush}>{@render aside(api)}</div></aside>
+			<aside class="as-panel" aria-label={asideText}><div class="as-body" data-flush={asideFlush} {@attach scrollFocus()}>{@render aside(api)}</div></aside>
 		{:else if narrow}
 			<Drawer open={true} title={asideText} position="bottom" onclose={() => (asideOpen = false)}>{@render aside(api)}</Drawer>
 		{:else}
 			<aside class="as" aria-label={asideText}>
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 				<div class="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label={gripLabel} aria-valuenow={asideWidth} aria-valuemin={240} aria-valuemax={720} onpointerdown={startResize} onkeydown={resizeKey}></div>
-				<div class="as-body" data-flush={asideFlush}>{@render aside(api)}</div>
+				<div class="as-body" data-flush={asideFlush} {@attach scrollFocus()}>{@render aside(api)}</div>
 			</aside>
 		{/if}
 	{/if}
@@ -339,6 +340,7 @@
 	.hd { grid-area: hd; min-width: 0; }
 	.sb { grid-area: sb; min-height: 0; overflow: hidden; }
 	main[hidden] { display: none; }
+	main:focus-visible, .as-body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	main { grid-area: main; position: relative; min-width: 0; min-height: 0; overflow: auto; outline: none; }
 	.as { grid-area: as; position: relative; width: var(--aside-w); min-height: 0; background: var(--tr-surface-container-low); border-left: 1px solid var(--tr-outline-variant); }
 	.as-panel { grid-area: main; position: relative; min-width: 0; min-height: 0; background: var(--tr-surface-container-low); }

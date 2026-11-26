@@ -1,6 +1,7 @@
 import { mount, unmount } from 'svelte';
 import TooltipTip from './components/TooltipTip.svelte';
 import { consumeEscape } from './popover.js';
+import { registerTip, notePress, ignoresFocus, hoverGate } from './tipguard.js';
 
 // The last pointer press, page-wide: a tap on one element (a menu item, the page behind a closing popover) followed by a focus that lands on another
 // (a menu giving focus back to its trigger) must still count as touch, so the state cannot live on the single tooltip target that saw the press.
@@ -29,11 +30,13 @@ export function touchGuard(onTouch: () => void) {
 	listeners.add(onTouch);
 	return {
 		/** A `pointerdown` on the control (the window listener has seen it already; kept for a press dispatched without reaching the window). */
-		down: (e: PointerEvent) => { touched = e.pointerType === 'touch'; },
+		down: (e: PointerEvent) => { touched = e.pointerType === 'touch'; notePress(e); },
 		/** Any key press. */
 		key: () => { touched = false; },
 		/** Whether hover or focus should be ignored right now (`e` is the `pointerenter` event, when that is what fired). */
 		ignores: (e?: PointerEvent) => touched || e?.pointerType === 'touch',
+		/** Whether a focus landing in `node` should not show a tip: a touch tap or mouse press caused it, or a closing modal gave focus back to it (#270). */
+		ignoresFocus: (node: Element) => touched || ignoresFocus(node),
 		dispose: () => { listeners.delete(onTouch); }
 	};
 }
@@ -151,21 +154,26 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 		if (before) node.setAttribute('aria-describedby', before); else node.removeAttribute('aria-describedby');
 	};
 	const esc = (e: KeyboardEvent) => { touch.key(); if (e.key === 'Escape' && tip) { if (!o.keepEscape) consumeEscape(e); hide(); } };
-	const enter = (e: PointerEvent) => { if (!touch.ignores(e)) show(false); };
-	const focus = () => { if (!touch.ignores()) show(true); };
-	const leave = (e: PointerEvent) => { if (e.pointerType !== 'touch') hide(); }; // a lifted finger leaves the node: the long-press linger hides it
+	const gate = hoverGate(() => show(false));
+	const enter = (e: PointerEvent) => { if (!touch.ignores(e) && gate.enter()) show(false); };
+	const focus = () => { if (!touch.ignoresFocus(node)) show(true); };
+	const leave = (e: PointerEvent) => { gate.leave(); if (e.pointerType !== 'touch') hide(); }; // a lifted finger leaves the node: the long-press linger hides it
 	const down = (e: PointerEvent) => { touch.down(e); hide(); };
+	const unregister = registerTip(hide);
 	node.addEventListener('pointerenter', enter);
 	node.addEventListener('pointerleave', leave);
+	node.addEventListener('pointermove', gate.move);
 	node.addEventListener('pointerdown', down);
 	node.addEventListener('focusin', focus);
 	node.addEventListener('focusout', hide);
 	addEventListener('keydown', esc);
 	return () => {
+		unregister();
 		hide();
 		press.dispose();
 		node.removeEventListener('pointerenter', enter);
 		node.removeEventListener('pointerleave', leave);
+		node.removeEventListener('pointermove', gate.move);
 		node.removeEventListener('pointerdown', down);
 		node.removeEventListener('focusin', focus);
 		node.removeEventListener('focusout', hide);

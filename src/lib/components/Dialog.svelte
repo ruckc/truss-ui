@@ -10,6 +10,7 @@
 	import { useLabels } from '../labels.js';
 	import { setPageNav } from '../page-nav.js';
 	import { csstext } from '../cssvars.js';
+	import { scrollFocus } from '../scrollfocus.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLDialogAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -122,7 +123,7 @@
 			<h2 id="{uid}-title">{title}</h2>
 			{#if closable}<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={L.close} onclick={() => requestClose('close-button')} />{/if}
 		</header>
-		<div class="body">{@render children()}</div>
+		<div class="body" {@attach scrollFocus(() => ({ labelledby: `${uid}-title` }))}>{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}
 	</div>
 </dialog>
@@ -147,6 +148,7 @@
 	/* Blueprint-style hard divisions between header / body / footer */
 	header { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
 	h2 { margin: 0; font-size: var(--tr-text-lg); font-weight: 600; }
+	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { padding: 16px; overflow: auto; overscroll-behavior: contain; }
 	footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); }
 	/* Narrow screens: sit inside the visual viewport (--tr-vvh / --tr-vv-top come from viewport.ts while open; 100dvh and 0 otherwise), so the on-screen keyboard does not cover the dialog */
