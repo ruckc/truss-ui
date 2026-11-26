@@ -69,6 +69,7 @@
 	import Drawer from './Drawer.svelte';
 	import EmptyState from './EmptyState.svelte';
 	import Icon from '../icons/Icon.svelte';
+	import { scrollFocus } from '../scrollfocus.js';
 	import MenuButton from './MenuButton.svelte';
 	import Popover from './Popover.svelte';
 	import Spinner from './Spinner.svelte';
@@ -255,7 +256,7 @@
 			{/if}
 		</div>
 	</header>
-	<div class="body" id="{uid}-b" hidden={!open} aria-busy={loading || undefined}>
+	<div class="body" id="{uid}-b" {@attach scrollFocus(() => ({ labelledby: `${uid}-t` }))} hidden={!open} aria-busy={loading || undefined}>
 		{#if loading}
 			<div class="state" role="status"><Spinner size={28} label={L.loading(title)} /></div>
 		{:else if error}
@@ -308,6 +309,7 @@
 	.t { margin: 0; font-size: var(--tr-text-md, 0.9375rem); font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.st { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.acts { flex: none; display: flex; align-items: center; gap: 2px; }
+	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { flex: 1; min-height: 0; overflow: auto; padding: 10px; box-sizing: border-box; }
 	.body[hidden] { display: none; }
 	.state { height: 100%; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; color: var(--tr-on-surface-variant); }

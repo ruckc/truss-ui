@@ -12,6 +12,7 @@
 	import { setPageNav } from '../page-nav.js';
 	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
+	import { scrollFocus } from '../scrollfocus.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -163,7 +164,7 @@
 		type="button" class="handle" aria-label={handleLabel ?? L.resize} aria-expanded={cur > 0} aria-controls="{uid}-body"
 		onpointerdown={onpointerdown} {onclick} onkeydown={onhandlekey}
 	></button>
-	<div class="body" id="{uid}-body">{@render children()}</div>
+	<div class="body" id="{uid}-body" {@attach scrollFocus()}>{@render children()}</div>
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
 </section>
 
@@ -183,6 +184,7 @@
 	.handle::before { content: ''; position: absolute; left: 50%; top: 10px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--tr-outline); transition: background-color var(--tr-dur) var(--tr-ease); }
 	.handle:hover::before { background: var(--tr-on-surface-variant); }
 	.handle:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
+	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
 	.probe { position: absolute; left: 0; bottom: 0; width: 0; height: var(--avail); visibility: hidden; pointer-events: none; }
 	@media (prefers-reduced-motion: reduce) { .tr-bottom-sheet, .handle::before { transition: none; } }

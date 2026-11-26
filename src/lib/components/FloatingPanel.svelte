@@ -27,6 +27,7 @@
 	import { setPageNav } from '../page-nav.js';
 	setPageNav(null); // a Page inside does not inherit the layout's nav line
 	import { cssvars } from '../cssvars.js';
+	import { scrollFocus } from '../scrollfocus.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
@@ -173,7 +174,7 @@
 		{#if title}
 			<header><span class="t" id="{id}-t">{title}</span>{#if actions}<div class="act">{@render actions()}</div>{/if}</header>
 		{/if}
-		<div class="body" data-padding={padding}>{@render children()}</div>
+		<div class="body" data-padding={padding} {@attach scrollFocus()}>{@render children()}</div>
 	</section>
 </div>
 
@@ -197,6 +198,7 @@
 	header { flex: none; display: flex; align-items: center; gap: 8px; min-height: calc(var(--tr-control-h) + 8px); padding: 0 8px 0 12px; border-bottom: 1px solid var(--tr-outline-variant); }
 	.t { font-weight: 700; }
 	.act { display: flex; gap: 4px; margin-left: auto; }
+	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { padding: 12px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 	.body[data-padding='sm'] { padding: 4px; }
 	.body[data-padding='none'] { padding: 0; }

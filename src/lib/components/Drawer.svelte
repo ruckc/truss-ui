@@ -12,6 +12,7 @@
 	import { setPageNav } from '../page-nav.js';
 	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
+	import { scrollFocus } from '../scrollfocus.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
@@ -136,7 +137,7 @@
 			<h2 id="{uid}-t">{title}</h2>
 			<Button variant="minimal" intent="neutral" size="sm" icon="cross" aria-label={L.close} onclick={dismiss} />
 		</header>
-		<div class="body" data-flush={flush}>{@render children()}</div>
+		<div class="body" data-flush={flush} {@attach scrollFocus(() => ({ labelledby: `${uid}-t` }))}>{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}
 	</div>
 {/snippet}
@@ -188,6 +189,7 @@
 	.docked[data-open='false'][data-pos='bottom'] { height: 0; }
 	header { display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
 	h2 { margin: 0; font-size: var(--tr-text-lg); }
+	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { flex: 1; min-height: 0; padding: 16px; overflow: auto; overscroll-behavior: contain; }
 	.body[data-flush='true'] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 	footer { display: flex; justify-content: flex-end; gap: 8px; flex: none; padding: 10px 16px; background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); }

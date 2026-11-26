@@ -52,6 +52,13 @@
 	Below 768px of its own width the header wraps the actions under the title and the toolbar row scrolls sideways, so the page never scrolls sideways.
 	<code>data-*</code> attributes such as <code>data-testid</code> go to the heading.
 </p>
+<p>
+	A body that overflows and holds nothing to Tab to (a read-only record, a long text page) would be impossible to scroll from the keyboard, so while it overflows it becomes a <code>role="region"</code> named by the page title,
+	joins the tab order and shows a focus ring; arrow keys and Page Down then scroll it. With a link or control inside, that control is the tab stop instead (focusing it scrolls it into view), and a body that fits, or a
+	<code>fill</code> body, is never a tab stop. It is measured in the browser, so server-rendered markup carries no <code>tabindex</code>. A <code>tabindex</code>, <code>role</code> or <code>aria-label</code> you set in
+	<code>bodyAttrs</code> wins. <code>Shell</code>'s <code>main</code> and aside, <code>Dialog</code>, <code>Drawer</code>, <code>BottomSheet</code>, <code>FloatingPanel</code>, <code>Widget</code>, <code>SplitPane</code> panes and
+	<code>DataTable</code>'s scroll area behave the same way.
+</p>
 <div class="demo frame">
 	<Page title="Datasets" subtitle="acme / main" icon="database">
 		{#snippet meta()}<Badge intent="success" dot>live</Badge>{/snippet}

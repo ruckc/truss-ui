@@ -190,6 +190,7 @@
 	import Button from './Button.svelte';
 	import SsrStyle from './SsrStyle.svelte';
 	import { cssvars } from '../cssvars.js';
+	import { scrollFocus } from '../scrollfocus.js';
 	import Pagination from './Pagination.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import Input from './Input.svelte';
@@ -1100,7 +1101,7 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" {@attach cssvars(() => ({ 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
+<div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
 	<table {@attach cssvars(() => ({ width: `${total}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
@@ -1359,6 +1360,7 @@
 	.rows { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
 	.colmenu { list-style: none; margin: 0; padding: 8px 12px; display: grid; gap: 4px; white-space: nowrap; }
 	.chk { width: 40px; padding: 0 0 0 10px !important; }
+	.tr-table-wrap:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.tr-table-wrap { position: relative; overflow: auto; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface); }
 	table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: var(--tr-text-md); }
 	/* Frozen header */
