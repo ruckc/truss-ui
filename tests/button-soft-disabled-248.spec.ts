@@ -84,6 +84,7 @@ test.describe('Button soft disabled (#248)', () => {
 		expect(await h.page.evaluate(() => location.href)).toBe(before);
 		expect(await h.events('click')).toHaveLength(0);
 		await expect(a).toBeFocused();
+		await h.page.mouse.move(0, 0); // the click above closed the tip (#270); hover again
 		await a.hover();
 		await expect(h.page.locator('[role=tooltip]', { hasText: 'No access' })).toBeVisible();
 		// without disabled it is a plain link

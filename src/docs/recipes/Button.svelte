@@ -70,6 +70,8 @@
 	An icon-only button (an <code>icon</code> and no children) shows its accessible name (<code>aria-label</code>) as a tooltip on hover and focus, automatically. <code>tooltip="..."</code> shows other text on any
 	button (also <code>MenuButton</code>); <code>tooltip={'{false}'}</code> turns the automatic one off, and setting <code>title</code> yourself does too. It reuses the <code>shortcut</code> tooltip, so keys show beside the text.
 	A tooltip that only repeats the accessible name is hidden from screen readers (the button has no extra description); one that adds text becomes the button's accessible description.
+	Opening a modal <code>Dialog</code>, <code>Drawer</code> or <code>Lightbox</code> closes every open tooltip (the page behind it is inert), a mouse press on the control closes its tip and its focus does not reopen it,
+	and when the dialog closes and gives focus back to the trigger the tip stays closed until the pointer moves over the control again or focus arrives by Tab.
 	With <code>collapseLabelBelow</code> the collapsed button keeps its native <code>title</code> and gets no second tooltip, unless you give a <code>tooltip</code>, which replaces the title.
 </p>
 <div class="demo">

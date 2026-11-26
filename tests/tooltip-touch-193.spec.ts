@@ -62,7 +62,10 @@ test.describe('Tooltip on touch (#193)', () => {
 		const target = page.getByTestId('tip-target');
 		await target.tap();
 		await target.dispatchEvent('pointerdown', { pointerType: 'mouse' });
+		// a mouse press on the control is a use, not a request for a hint (#270): its focus shows nothing, but a mouse hover is no longer ignored as touch
 		await target.evaluate((e: HTMLElement) => { e.blur(); e.focus(); });
+		await expect(tips(page)).toHaveCount(0);
+		await target.dispatchEvent('pointerenter', { pointerType: 'mouse' });
 		await expect(tips(page)).toHaveCount(1, { timeout: 500 });
 		await ctx.close();
 	});
@@ -179,6 +182,12 @@ test.describe('touch-sourced events on a desktop page (#193)', () => {
 			await expect(tip(h)).toHaveCount(0);
 			await el.dispatchEvent('pointerdown', { pointerType: 'touch' });
 			await el.dispatchEvent('pointerdown', { pointerType: 'mouse' });
+			await el.evaluate((e: HTMLElement) => e.focus());
+			// a mouse press on the control is a use, not a request for a hint (#270): its focus shows nothing until a key press
+			await h.settle(300);
+			await expect(tip(h)).toHaveCount(0);
+			await el.evaluate((e: HTMLElement) => e.blur());
+			await h.page.keyboard.press('Shift');
 			await el.evaluate((e: HTMLElement) => e.focus());
 			await expect(tip(h)).toHaveCount(1, { timeout: 1000 });
 		});

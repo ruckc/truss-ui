@@ -64,6 +64,7 @@ import DataTableGroupHarness from './DataTableGroupHarness.svelte';
 import DndHarness from './DndHarness.svelte';
 import PanelFlexHarness from './PanelFlexHarness.svelte';
 import PageShellHarness from './PageShellHarness.svelte';
+import TipDialogHarness from './TipDialogHarness.svelte';
 import PageNavHarness from './PageNavHarness.svelte';
 import DataTableResizeHarness from './DataTableResizeHarness.svelte';
 import SplitFillHarness from './SplitFillHarness.svelte';
@@ -354,6 +355,7 @@ export const builders: Record<string, Builder> = {
 		component: PageNavHarness,
 		props: (c) => ({ kind: 'PageHeader', mode: c.nav || false, both: c.both, overlay: c.overlay, leaf0: c.leaf0, ...clean({ title: c.longTitle ? 'A very long dataset title that has to truncate when the header is narrow and compact' : 'Datasets', subtitle: c.subtitle ? 'acme / main' : undefined, icon: iconSrc(c.icon, c.iconKind, 'database'), compact: c.compact, inset: (c.inset === 'zero' ? 'none' : opt(c.inset)) as 'none' | 'sm' | undefined, level: opt(c.level) as 2 | undefined, meta: c.meta ? (c.manyMeta ? html('<span style="display:contents"><span data-testid="meta">live</span><span>Open</span><span>Unreviewed</span><span>3 conflicts</span></span>') : html('<span data-testid="meta">live</span>')) : undefined, actions: c.actions ? html('<button type="button" data-testid="act">New</button>') : undefined, toolbar: c.toolbar ? pageToolbar : undefined, 'data-testid': 'page-title', headerAttrs: c.attrs ? { 'data-testid': 'hdr', class: 'extra' } : undefined }) })
 	},
+	TipDialog: { component: TipDialogHarness, props: (c) => ({ kind: c.kind }), settle: 30 },
 	PageShell: { component: PageShellHarness, props: (c) => ({ ...c }), settle: 50 },
 	IconTile: { component: K.IconTile, props: (c) => clean({ icon: iconSrc(true, c.iconKind, 'database'), size: c.size }) },
 	ItemList: {

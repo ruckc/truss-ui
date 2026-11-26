@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import TooltipTip from './TooltipTip.svelte';
+	import { registerTip, hoverGate } from '../tipguard.js';
 	import { ariaKeyShortcuts } from '../keys.js';
 	import { consumeEscape } from '../popover.js';
 	import { touchGuard, longPress } from '../tip.js';
@@ -39,7 +40,9 @@
 	$effect(() => () => clearTimeout(timer));
 	// a tap on a touch screen emulates hover and focuses the control; the tip would cover what the tap did, so touch never opens it
 	const touch = touchGuard(hide);
+	const gate = hoverGate(() => show());
 	$effect(() => touch.dispose);
+	$effect(() => registerTip(hide));
 	// a touch held ~500 ms shows it (the finger lifting hides it after a short delay), and the click after that is swallowed
 	$effect(() => {
 		press = longPress(host!, () => (open = true), hide);
@@ -60,7 +63,7 @@
 <svelte:window onkeydown={(e) => { touch.key(); if (e.key !== 'Escape') return; if (open) { consumeEscape(e); hide(); } else clearTimeout(timer); }} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<span class="host" bind:this={host} onpointerenter={(e) => { if (!touch.ignores(e)) show(); }} onpointerleave={(e) => { if (e.pointerType !== 'touch') hide(); }} onfocusin={() => { if (!touch.ignores()) show(true); }} onfocusout={hide} onpointerdown={(e) => { touch.down(e); hide(); }} aria-describedby={open ? id : undefined} data-block={block || undefined}>
+<span class="host" bind:this={host} onpointerenter={(e) => { if (!touch.ignores(e) && gate.enter()) show(); }} onpointermove={gate.move} onpointerleave={(e) => { gate.leave(); if (e.pointerType !== 'touch') hide(); }} onfocusin={() => { if (!touch.ignoresFocus(host!)) show(true); }} onfocusout={hide} onpointerdown={(e) => { touch.down(e); hide(); }} aria-describedby={open ? id : undefined} data-block={block || undefined}>
 	{@render children()}
 </span>
 {#if open}

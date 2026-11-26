@@ -1,17 +1,21 @@
+import { modalOpened, modalClosed } from './tipguard.js';
+
 /**
  * Feature-detecting wrappers for browser APIs that some environments lack (jsdom, happy-dom, older engines).
  * Each one uses the real API when it exists and degrades gracefully otherwise, so components mount and open in a
  * unit-test DOM without stubs. Real browsers always take the native path. Reusable by any component or package.
  */
 
-/** Opens a `<dialog>` modally. Without `showModal()` it falls back to setting `open` (no top layer, no backdrop). */
+/** Opens a `<dialog>` modally (and closes every open tooltip: the page behind it is inert). Without `showModal()` it falls back to setting `open` (no top layer, no backdrop). */
 export function openModal(dialog: HTMLDialogElement): void {
+	modalOpened(); // the page behind is inert: no hover or focus tip may stay open over it
 	if (typeof dialog.showModal === 'function') dialog.showModal();
 	else dialog.setAttribute('open', '');
 }
 
 /** Closes a `<dialog>`. Without `close()` it removes `open` and fires the `close` event the way the browser does. */
 export function closeModal(dialog: HTMLDialogElement): void {
+	modalClosed();
 	if (typeof dialog.close === 'function') dialog.close();
 	else if (dialog.hasAttribute('open')) {
 		dialog.removeAttribute('open');
