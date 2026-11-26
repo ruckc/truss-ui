@@ -88,7 +88,7 @@ test.describe('FormDialog: fields', () => {
 		await expect(d.getByLabel('A', { exact: true })).toHaveValue('x');
 		await expect(d.getByLabel('B', { exact: true })).toHaveValue('y');
 		await expect(d.getByLabel('C', { exact: true })).toHaveValue('4');
-		await expect(d.getByRole('combobox', { name: 'D' })).toContainText('Q');
+		await expect(d.getByRole('combobox', { name: 'D', exact: true })).toContainText('Q');
 		await expect(d.getByLabel('E', { exact: true })).toHaveValue('main');
 		await expect(d.getByLabel('G', { exact: true })).toBeChecked();
 		await expect(d.getByLabel('J')).toHaveValue('2026-01-02');
@@ -536,10 +536,10 @@ test.describe('FormDialog: accessibility and test ids', () => {
 		]`;
 		await mountForm(h, { fields });
 		const d = dlg(h);
-		await expect(d.getByRole('combobox', { name: 'S' })).toContainText('Pick one');
+		await expect(d.getByRole('combobox', { name: 'S', exact: true })).toContainText('Pick one');
 		await save(h).click();
 		await expect(d.locator('[data-field="r"]')).toContainText('R is required');
-		await d.getByRole('combobox', { name: 'S' }).click();
+		await d.getByRole('combobox', { name: 'S', exact: true }).click();
 		await h.page.getByRole('option', { name: 'None' }).click();
 		await d.getByRole('combobox', { name: 'R *' }).click();
 		await h.page.getByRole('option', { name: 'Blank' }).click();
@@ -547,7 +547,7 @@ test.describe('FormDialog: accessibility and test ids', () => {
 		await save(h).click();
 		await expect.poll(() => closed(h)).toEqual([{ s: '', r: '' }]);
 		await h.stage.getByRole('button', { name: 'Reopen' }).click();
-		await expect(d.getByRole('combobox', { name: 'S' })).toContainText('Pick one');
+		await expect(d.getByRole('combobox', { name: 'S', exact: true })).toContainText('Pick one');
 		await save(h).click();
 		await expect(d.locator('[data-field="r"]')).toContainText('R is required');
 	});

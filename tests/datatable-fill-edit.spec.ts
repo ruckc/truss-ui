@@ -1,5 +1,8 @@
 import type { Locator } from '@playwright/test';
 import { test, expect } from './fixtures';
+
+// the table's own live region; a mounted Toaster's always-present live regions (#271) are not the table's
+const tableStatus = (scope: import('@playwright/test').Locator) => scope.locator('[role="status"]:not([data-toast-live])');
 import { wanted } from './helpers';
 
 const rowAt = (T: Locator, i: number) => T.locator(`tbody tr[data-index="${i}"]`);
@@ -145,12 +148,12 @@ if (wanted('DataTableEdit') || wanted('DataTable'))
 			await k.press('Escape');
 			await expect(cellAt(T, 0, NAME)).toHaveText('row-1');
 			expect(await commits(h)).toEqual([]);
-			await expect(T.getByRole('status')).toHaveText('Edit cancelled');
+			await expect(tableStatus(T)).toHaveText('Edit cancelled');
 			await k.press('Enter');
 			await k.press('End'); await k.type('!');
 			await k.press('Enter');
 			await expect(cellAt(T, 0, NAME)).toHaveText('row-1!');
-			await expect(T.getByRole('status')).toHaveText('Name updated');
+			await expect(tableStatus(T)).toHaveText('Name updated');
 			expect(await commits(h)).toEqual([[1, 'name', 'row-1!']]);
 		});
 
@@ -342,11 +345,11 @@ if (wanted('DataTableEdit') || wanted('DataTable'))
 			await expect(T.locator(`[id="${hint}"]`)).toContainText('Enter or F2');
 			await cellAt(T, 0, NAME).focus();
 			await k.press('F2');
-			await expect(T.getByRole('status')).toHaveText(/Editing Name\. Enter saves, Escape cancels/);
+			await expect(tableStatus(T)).toHaveText(/Editing Name\. Enter saves, Escape cancels/);
 			expect(await h.audit()).toEqual([]);
 			await h.mount('DataTable', { rows: 7, pagination: true });
 			await expect(h.stage.getByRole('grid')).not.toHaveAttribute('aria-describedby', /.+/);
-			await expect(h.stage.getByRole('status')).toHaveCount(0);
+			await expect(tableStatus(h.stage)).toHaveCount(0);
 			await expect(h.stage.locator('tbody td[tabindex]').first()).toHaveCount(0);
 		});
 
