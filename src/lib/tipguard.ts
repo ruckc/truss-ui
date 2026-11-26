@@ -10,23 +10,31 @@ const hides = new Set<() => void>();
 let pressed: EventTarget | null = null; // where the last mouse or pen press landed (null after a key press or a touch)
 let held = false; // a modal opened or closed under a still pointer: the browser's synthetic `pointerenter` is not the user hovering
 let restore: Element | null = null;
-let installed = false;
 
-function install() {
-	if (installed || typeof window === 'undefined') return;
-	installed = true;
-	addEventListener('pointerdown', (e) => { pressed = e.pointerType !== 'touch' ? e.target : null; restore = null; held = false; }, true);
-	addEventListener('pointermove', () => { held = false; }, true);
-	addEventListener('keydown', () => { pressed = null; }, true);
-	// the dialog gives focus back before it fires `close`, so by now the restore has happened (or never will); `close` does not bubble, hence the capture
-	addEventListener('close', () => { held = true; setTimeout(() => { restore = null; }); }, true);
+// page-wide listeners, present while at least one tip source is mounted: the last one unmounting removes them (nothing leaks onto window)
+const onDown = (e: PointerEvent) => { pressed = e.pointerType !== 'touch' ? e.target : null; restore = null; held = false; };
+const onMove = () => { held = false; };
+const onKey = () => { pressed = null; };
+// the dialog gives focus back before it fires `close`, so by now the restore has happened (or never will); `close` does not bubble, hence the capture
+const onClose = () => { held = true; setTimeout(() => { restore = null; }); };
+const LISTENERS = [['pointerdown', onDown], ['pointermove', onMove], ['keydown', onKey], ['close', onClose]] as const;
+
+function listen(on: boolean) {
+	for (const [type, fn] of LISTENERS) (on ? addEventListener : removeEventListener)(type, fn as EventListener, true);
 }
 
-/** Registers a tip's `hide`; returns the unregister. */
+/** Registers a tip's `hide` for as long as the tip source is mounted; returns the unregister. */
 export function registerTip(hide: () => void): () => void {
-	install();
+	if (hides.size === 0) listen(true);
 	hides.add(hide);
-	return () => { hides.delete(hide); };
+	return () => {
+		hides.delete(hide);
+		if (hides.size === 0) {
+			listen(false);
+			pressed = restore = null;
+			held = false;
+		}
+	};
 }
 
 /** A mouse or pen press happened on the control itself (the window listener has normally seen it already). */
@@ -37,7 +45,6 @@ export function modalClosed(): void { held = true; }
 
 /** A modal dialog just opened: closes every open tip and remembers where focus will return to. */
 export function modalOpened(): void {
-	install();
 	for (const hide of [...hides]) hide();
 	held = true;
 	restore = typeof document !== 'undefined' && document.activeElement !== document.body ? document.activeElement : null;
