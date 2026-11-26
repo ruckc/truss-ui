@@ -293,6 +293,8 @@
 	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transform: scale(0.98); }
 	.tr-btn:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.tr-btn:disabled, .tr-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+	/* soft disabled stays focusable, so it keeps its focus ring (the rule above clears every other shadow, including a variant's own) */
+	.tr-btn[aria-disabled='true']:focus-visible { box-shadow: var(--tr-focus-ring); }
 
 	.count {
 		position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;

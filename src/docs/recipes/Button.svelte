@@ -57,7 +57,7 @@
 	A natively disabled button gets no hover and no focus, so a tooltip around it never shows. <code>disabledReason</code> (with <code>disabled</code>) makes it <em>soft disabled</em>: it renders <code>aria-disabled="true"</code>
 	instead of <code>disabled</code>, so it can still be hovered and reached with Tab, shows the reason as a tooltip on hover and focus, and has it as its accessible description. It looks disabled, and a click, Enter, Space or a form
 	submit does nothing (a link button, with <code>href</code>, does not navigate and drops its <code>href</code>). <code>focusableWhenDisabled</code> gives the same mode without a reason, for a <code>Tooltip</code> or text of your own; a
-	<code>Button</code> you give <code>aria-disabled="true"</code> inside a <code>Tooltip</code> is blocked the same way. A <code>loading</code> button stays natively disabled.
+	<code>Button</code> you give <code>aria-disabled="true"</code> inside a <code>Tooltip</code> is blocked the same way. A <code>loading</code> button stays natively disabled. A soft disabled button keeps the keyboard focus ring in every variant.
 </p>
 <div class="demo">
 	<Button variant="outlined" disabled disabledReason="A load is already running">Re-backfill</Button>
