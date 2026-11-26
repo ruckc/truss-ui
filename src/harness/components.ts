@@ -557,7 +557,7 @@ export const builders: Record<string, Builder> = {
 	},
 	Breadcrumbs: {
 		component: K.Breadcrumbs,
-		props: (c) => ({ max: c.max, ...(c.labels === 'labels' ? { labels: FR.Breadcrumbs } : c.labels ? { label: 'Fil d’Ariane', moreLabel: 'Afficher le chemin' } : {}), onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
+		props: (c) => ({ max: c.max, current: c.current, trailing: c.trailing, ...(c.labels === 'labels' ? { labels: FR.Breadcrumbs } : c.labels ? { label: 'Fil d’Ariane', moreLabel: 'Afficher le chemin' } : {}), onnavigate: c.navigate ? fn('navigate') : undefined, items: Array.from({ length: c.count }, (_, i) => (i === c.count - 1 && c.current !== false ? { label: `Page ${i + 1}` } : c.hrefs ? { label: `Page ${i + 1}`, href: `#p${i}` } : c.handlers ? { label: `Page ${i + 1}`, onclick: fn(`crumb${i}`) } : { label: `Page ${i + 1}` })) })
 	},
 	NavLink: { component: K.NavLink, props: (c) => ({ href: '#here', current: c.current, variant: c.variant, 'data-x': 'y', children: text(c.icon ? 'Docs ↗' : 'Docs') }) },
 	NavList: { component: K.NavList, props: (c) => ({ label: 'Main', orientation: c.orientation, variant: c.variant, items: c.items ? [{ label: 'Home', href: '#home', current: true }, { label: 'Docs', href: '#docs' }] : undefined, children: html('<li><a href="#extra">Extra</a></li>') }) },

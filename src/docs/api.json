@@ -11679,7 +11679,27 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Collapse the middle into a “…” menu beyond this many."
+				"doc": "Collapse the middle into a “…” menu beyond this many. The count includes the “…” button, so a collapsed trail shows `max - 1` crumbs: the first and the last `max - 2`. That is the same with or without `current`: the last item (the current page, or with `current={false}` the nearest ancestor) always stays visible."
+			},
+			{
+				"name": "current",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the last item is the current page (default). With `current={false}` the trail holds ancestors only, for a page whose title already names the current page (the `Page` nav line): every item renders as a link, button or span by its own `href` / `onclick`, no item gets `aria-current` and the last is not bold."
+			},
+			{
+				"name": "trailing",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Puts a decorative chevron after the last item, to show that the page title continues the trail. Hidden from assistive tech and outside any link."
 			},
 			{
 				"name": "label",

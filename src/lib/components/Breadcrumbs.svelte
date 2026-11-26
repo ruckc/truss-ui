@@ -15,10 +15,17 @@
 	import type { MenuEntry } from '../types.js';
 
 	type Crumb = { label: string; href?: string; onclick?: () => void };
-	let { items, max = 4, label, moreLabel, labels, onnavigate }: {
+	let { items, max = 4, current = true, trailing = false, label, moreLabel, labels, onnavigate }: {
 		items: Crumb[];
-		/** Collapse the middle into a “…” menu beyond this many. */
+		/** Collapse the middle into a “…” menu beyond this many. The count includes the “…” button, so a collapsed trail shows `max - 1` crumbs: the first and the last `max - 2`. That is the same with or without `current`: the last item (the current page, or with `current={false}` the nearest ancestor) always stays visible. */
 		max?: number;
+		/**
+		 * Whether the last item is the current page (default). With `current={false}` the trail holds ancestors only, for a page whose title already names the current page
+		 * (the `Page` nav line): every item renders as a link, button or span by its own `href` / `onclick`, no item gets `aria-current` and the last is not bold.
+		 */
+		current?: boolean;
+		/** Puts a decorative chevron after the last item, to show that the page title continues the trail. Hidden from assistive tech and outside any link. */
+		trailing?: boolean;
 		/** Accessible name of the navigation landmark. Wins over `labels.navigation`. */
 		label?: string;
 		/** Accessible name of the “…” menu button that holds the collapsed crumbs. Wins over `labels.more`. */
@@ -32,8 +39,8 @@
 	const L = useLabels('Breadcrumbs', DEFAULTS, () => labels);
 	const collapsed = $derived(items.length > max);
 	const head = $derived(collapsed ? items.slice(0, 1) : items.slice(0, -1));
-	// only read by the collapsed menu, so no `collapsed ? … : []` arm (it could never run)
-	const hidden = $derived(items.slice(1, items.length - (max - 2)));
+	// only read by the collapsed menu, so no `collapsed ? … : []` arm (it could never run); never the last item, which stays visible
+	const hidden = $derived(items.slice(1, Math.min(items.length - 1, items.length - (max - 2))));
 	const tail = $derived(collapsed ? items.slice(items.length - (max - 2), -1) : []);
 	const last = $derived(items.at(-1));
 	const menu = $derived<MenuEntry[]>(hidden.map((c) => ({ label: c.label, href: c.href, onselect: c.href ? (onnavigate ? () => onnavigate(c.href!) : undefined) : c.onclick })));
@@ -48,7 +55,10 @@
 		{#each head as c}<li>{@render crumb(c)}<Icon name="chevron-right" /></li>{/each}
 		{#if collapsed}<li><MenuButton label={moreLabel ?? L.more} items={menu} variant="minimal" size="sm" iconOnly /><Icon name="chevron-right" /></li>{/if}
 		{#each tail as c}<li>{@render crumb(c)}<Icon name="chevron-right" /></li>{/each}
-		{#if last}<li aria-current="page"><span class="cur">{last.label}</span></li>{/if}
+		{#if last}
+			{#if current}<li aria-current="page"><span class="cur">{last.label}</span>{#if trailing}<Icon name="chevron-right" />{/if}</li>
+			{:else}<li>{@render crumb(last)}{#if trailing}<Icon name="chevron-right" />{/if}</li>{/if}
+		{/if}
 	</ol>
 </nav>
 

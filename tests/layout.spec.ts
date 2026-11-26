@@ -690,7 +690,9 @@ if (wanted('Breadcrumbs'))
 				const nav = h.stage.getByRole('navigation', { name: navName });
 				const n = c.count as number, max = c.max as number;
 				const collapsed = n > max;
-				await expect(nav.locator('[aria-current="page"]')).toContainText(`Page ${n}`);
+				if (c.current) await expect(nav.locator('[aria-current="page"]')).toContainText(`Page ${n}`);
+				else await expect(nav.locator('[aria-current]')).toHaveCount(0);
+				await expect(nav.locator('li > svg[aria-hidden="true"]')).toHaveCount((collapsed ? max - 1 : n - 1) + (c.trailing ? 1 : 0));
 				// visible crumbs (without the overflow menu)
 				const visibleTexts = await nav.locator('li').allInnerTexts();
 				expect(visibleTexts.filter((t) => /Page \d/.test(t)).length).toBe(collapsed ? max - 1 : n);
@@ -702,6 +704,7 @@ if (wanted('Breadcrumbs'))
 					await h.page.keyboard.press('Escape');
 				}
 				if (c.hrefs && n > 1) await expect(nav.getByRole('link').first()).toHaveAttribute('href', '#p0');
+				if (!c.current && c.hrefs) await expect(nav.getByRole('link', { name: `Page ${n}` })).toHaveAttribute('href', `#p${n - 1}`);
 				if (!c.hrefs && c.handlers && n > 1) { await nav.getByRole('button', { name: 'Page 1' }).click(); expect((await h.events('crumb0')).length).toBe(1); }
 			});
 		}

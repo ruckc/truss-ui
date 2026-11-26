@@ -133,7 +133,7 @@ export const specs: Record<string, Spec> = {
 	TransferList: { options: { label: B, hint: B, error: B, disabled: B, searchable: B, optionDisabled: B, descriptions: B, value: [[], ['b']], labels: B }, mode: 'pairwise' },
 	TreeAdvanced: { options: { virtual: B, multiple: B, draggable: B, menu: B, actions: B, activate: B }, mode: 'pairwise' },
 	LabelsLab: { options: { config: B, outer: B, inner: B, reactive: B }, mode: 'pairwise' },
-	Breadcrumbs: { options: { count: [1, 3, 7], max: [3, 5], hrefs: B, handlers: B, labels: [false, 'labels', 'props'] }, mode: 'pairwise' },
+	Breadcrumbs: { options: { count: [1, 3, 7], max: [3, 5], hrefs: B, handlers: B, current: B, trailing: B, labels: [false, 'labels', 'props'] }, mode: 'pairwise' },
 	NavLink: { options: { current: B, icon: B, variant: ['default', 'inline'] }, mode: 'pairwise' },
 	NavList: { options: { orientation: ['horizontal', 'vertical'], items: B, variant: ['default', 'inline'] }, mode: 'pairwise' },
 	Footer: { options: { variant: ['plain', 'bordered'], start: B, center: B, end: B, free: B, brand: B, meta: B, links: B, contained: B }, where: (c) => (!c.free || (!c.start && !c.center && !c.end && !c.brand && !c.meta && !c.links)) && (!(c.brand || c.meta || c.links) || (!c.start && !c.center && !c.end)), mode: 'pairwise' },

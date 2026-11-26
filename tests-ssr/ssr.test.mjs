@@ -944,6 +944,16 @@ describe('accent, data types and small primitives (#187, #204, #205)', () => {
 		assert.match(bc, /Afficher le chemin/);
 		assert.match(mk('Breadcrumbs', { count: 7, max: 3, labels: false }), /<nav aria-label="Breadcrumb"[\s\S]*Show hidden path/);
 	});
+	test('Breadcrumbs current and trailing (#276)', () => {
+		assert.match(mk('Breadcrumbs', { count: 3, max: 5, hrefs: true }), /aria-current="page"/);
+		const anc = mk('Breadcrumbs', { count: 3, max: 5, hrefs: true, current: false });
+		assert.doesNotMatch(anc, /aria-current/);
+		assert.doesNotMatch(anc, /class="cur"/);
+		assert.equal((anc.match(/<a /g) ?? []).length, 3);
+		const trail = mk('Breadcrumbs', { count: 2, max: 5, hrefs: true, current: false, trailing: true });
+		assert.match(trail, /<a href="#p1"[^>]*>Page 2<\/a>(<!--[^>]*-->)*<svg[^>]*aria-hidden="true"/);
+		assert.doesNotMatch(trail, /<a [^>]*>[^<]*<svg/);
+	});
 	test('Button count is part of the accessible name', () => {
 		assert.match(mk('Button', { icon: true, label: false, count: 120 }), /aria-label="Action, 99\+"/);
 		assert.match(mk('Button', { icon: true, label: false, count: 3 }), /class="count[ "][^>]*>3</);

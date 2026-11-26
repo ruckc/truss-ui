@@ -23,7 +23,7 @@
 	const navCode = `<Page title="Datasets" icon="database">
   {#snippet nav()}
     <Button variant="minimal" size="sm" href="/projects" icon="arrow-left">Back to Projects</Button>
-    <Breadcrumbs items={[{ label: 'Projects', href: '/projects' }, { label: 'Acme' }]} />
+    <Breadcrumbs items={[{ label: 'Projects', href: '/projects' }, { label: 'Acme', href: '/projects/acme' }]} current={false} trailing />
   {/snippet}
   ...
 </Page>`;
@@ -37,7 +37,7 @@
 <\/script>
 
 {#snippet pageNav()}
-  {#if ancestors.length}<Breadcrumbs items={ancestors} />{/if}  <!-- renders nothing on home: no gap -->
+  {#if ancestors.length}<Breadcrumbs items={ancestors} current={false} trailing />{/if}  <!-- renders nothing on home: no gap -->
 {/snippet}
 
 {@render children()}`;
@@ -107,11 +107,16 @@
 		{#snippet nav()}
 			<span class="trail">
 				<Button variant="minimal" size="sm" href="/docs" icon="arrow-left">Back to Projects</Button>
-				<Breadcrumbs items={[{ label: 'Projects', href: "/docs" }, { label: 'Acme', href: "/docs/page" }, { label: 'Datasets' }]} />
+				<Breadcrumbs items={[{ label: 'Projects', href: "/docs" }, { label: 'Acme', href: "/docs/page" }]} current={false} trailing />
 			</span>
 		{/snippet}
 	</PageHeader>
 </div>
+<p>
+	The title already names the current page, so the trail above it holds the <em>ancestors only</em>: <code>Breadcrumbs</code> with <code>current={'{false}'}</code> renders every item, the last included, as a link (or button, or plain text) by its own
+	<code>href</code> / <code>onclick</code>, marks nothing <code>aria-current</code> and does not bold the last. <code>trailing</code> adds a decorative chevron after it, hidden from assistive tech, to show that the title continues the trail.
+	<code>max</code> counts the “…” button in both modes: a collapsed trail shows the first crumb, the button and the last <code>max - 2</code> crumbs.
+</p>
 <pre><code>{navCode}</code></pre>
 
 <h3>Set it once with setPageNav</h3>
