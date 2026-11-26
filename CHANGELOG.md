@@ -1,25 +1,3 @@
-## [1.50.0](https://github.com/ruckc/truss-ui/compare/v1.49.0...v1.50.0) (2026-11-26)
-
-### Features
-
-* **breadcrumbs:** current={false} ancestors-only trail and a trailing chevron (closes [#276](https://github.com/ruckc/truss-ui/issues/276)) ([ca4147a](https://github.com/ruckc/truss-ui/commit/ca4147aeb69e81e603aa10f14f96ed83dc46e934))
-* **grid-layout:** fixed column width via colWidth, with horizontal scroll and edge auto-scroll (closes [#265](https://github.com/ruckc/truss-ui/issues/265)) ([aeda422](https://github.com/ruckc/truss-ui/commit/aeda4229423dd335e253aba2270bd9659d540b1c))
-
-### Bug Fixes
-
-* **button:** soft-disabled buttons keep their focus ring (closes [#267](https://github.com/ruckc/truss-ui/issues/267)) ([13a3f77](https://github.com/ruckc/truss-ui/commit/13a3f7707a0d0d15b9ed7e194508a8de5d8cda5a))
-* **chat:** QuestionForm keeps line breaks in the question text (closes [#272](https://github.com/ruckc/truss-ui/issues/272)) ([711144e](https://github.com/ruckc/truss-ui/commit/711144eb367d94ca72ea8a8f9dbf279eae3f2907))
-* **menu:** keyboard-focused Menu and SplitButton items draw a focus ring (closes [#268](https://github.com/ruckc/truss-ui/issues/268)) ([902ce05](https://github.com/ruckc/truss-ui/commit/902ce05be170ec30db803d6f34c214c333436197))
-* **page:** keyboard-scrollable overflowing bodies in Page and other scroll containers (closes [#269](https://github.com/ruckc/truss-ui/issues/269)) ([1ec01c1](https://github.com/ruckc/truss-ui/commit/1ec01c1dbdd5854f345cd5f701659d39926826fb))
-* **pickers:** DatePicker, TimePicker and DurationInput inputs are ARIA 1.2 comboboxes with a dialog popup (closes [#266](https://github.com/ruckc/truss-ui/issues/266)) ([fceb0f7](https://github.com/ruckc/truss-ui/commit/fceb0f739748fc2cff7c12c98d8b4168542bb817))
-* **toaster:** announce toasts through two persistent live regions (closes [#271](https://github.com/ruckc/truss-ui/issues/271)) ([6d8b216](https://github.com/ruckc/truss-ui/commit/6d8b21614d332da98e9a87beaf52e149856727df))
-* **tooltip:** close every tip when a modal opens, and do not reopen it on press or returned focus (closes [#270](https://github.com/ruckc/truss-ui/issues/270)) ([ae1a0a1](https://github.com/ruckc/truss-ui/commit/ae1a0a1f736c3c0d9d25951e599561b59c005abf))
-* **tooltip:** the page-wide tip listeners come off when the last tip source unmounts ([#270](https://github.com/ruckc/truss-ui/issues/270)) ([448fafd](https://github.com/ruckc/truss-ui/commit/448fafd72e88f53aad60008ef8f7dd7ecaddece2))
-
-### Reverts
-
-* undo the unpublished 1.50.0 release commit ([2ba3e20](https://github.com/ruckc/truss-ui/commit/2ba3e206c70d83d1260adf84d2c0395881f3d399))
-
 ## [1.49.0](https://github.com/ruckc/truss-ui/compare/v1.48.1...v1.49.0) (2026-11-25)
 
 ### Features
