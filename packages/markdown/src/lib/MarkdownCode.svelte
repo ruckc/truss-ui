@@ -4,6 +4,7 @@
 	import { highlight, resolveLanguage, type Token } from './highlight.js';
 	import { use, MARKDOWN_DEFAULTS } from './context.js';
 	import { useLabels } from './labels.js';
+	import { scrollFocus } from './scrollfocus.js';
 
 	/** A fenced code block: highlighted tokens inside a scrollable `<pre>`, a language label and a Copy button, or the caller's `code` snippet. */
 	let { lang, text }: { lang: string; text: string } = $props();
@@ -16,9 +17,6 @@
 	let status = $state<'' | 'copied' | 'failed'>('');
 	let timer: ReturnType<typeof setTimeout>;
 	onDestroy(() => clearTimeout(timer));
-
-	/** A scrolling region must be reachable by keyboard so it can be scrolled with the arrow keys. */
-	const focusable = (node: HTMLElement) => void (node.tabIndex = 0);
 
 	async function copy() {
 		try {
@@ -43,7 +41,7 @@
 			</Tooltip>
 			<span class="tr-visually-hidden" role="status" aria-live="polite">{status === 'copied' ? L.copied : status === 'failed' ? L.copyFailed : ''}</span>
 		</figcaption>
-		<pre role="region" {@attach focusable} aria-label={L.codeRegion(label)}><code class={lang ? `language-${lang}` : undefined}
+		<pre {@attach scrollFocus(() => ({ label: L.codeRegion(label) }))}><code class={lang ? `language-${lang}` : undefined}
 				>{#each tokens as t}{#if t.type === 'plain'}{t.text}{:else}<span class="tok-{t.type}">{t.text}</span>{/if}{/each}</code></pre>
 	</figure>
 {/if}

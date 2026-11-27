@@ -32,7 +32,8 @@ test.describe('Dialog with labels', () => {
 test.describe('ToolCall with labels', () => {
 	const base = { name: 'plain', status: 'completed', summary: true, variant: 'row', data: 'full', mode: 'inline', open: true, labels: true };
 	test('status, sections and buttons are translated', async ({ h }) => {
-		await h.mount('ToolCall', base);
+		const lots = Array.from({ length: 60 }, (_, i) => `line ${i}`).join('\n');
+		await h.mount('ToolCall', base, { props: { input: lots, output: lots } }); // long enough to scroll, so the sections are regions (#284)
 		const d = h.stage.locator('.details');
 		await expect(d).toContainText('Statut: Terminé');
 		await expect(d).toContainText('Résultat: 3 rows');
@@ -75,6 +76,7 @@ test.describe('MergeView with labels', () => {
 		await expect(h.stage.getByRole('region', { name: 'Base, nôtre et leur' })).toBeVisible();
 		await expect(h.stage.locator('thead th').first()).toContainText('Base');
 		await expect(h.stage.locator('thead th').nth(1)).toContainText('Nôtre');
+		await h.stage.locator('.result').evaluate((e) => { e.style.maxHeight = '30px'; }); // it scrolls, so it is a named region (#284)
 		await expect(h.stage.getByRole('region', { name: 'Résultat' })).toBeVisible();
 		await expect(h.stage.getByTestId('status')).toHaveText(/^0 sur \d+ conflits? résolus?$/);
 		await expect(h.stage.locator('tr.hunk').first()).toContainText(/Conflit 1 sur \d+ : non résolu/);

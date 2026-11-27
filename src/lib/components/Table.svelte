@@ -3,6 +3,7 @@
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
 	import { cssvars } from '../cssvars.js';
+	import { scrollFocus } from '../scrollfocus.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLTableAttributes } from 'svelte/elements';
 
@@ -24,7 +25,7 @@
  * `stickyFirstColumn` pins the first column while the table scrolls sideways (the row headers of a matrix). With `stickyHeader` the
  * corner cell sticks on both axes and stays above the rest.
  *
- * The table scrolls horizontally inside a focusable region on narrow screens. Set `maxHeight` to scroll vertically as well, and
+ * The table scrolls horizontally on narrow screens; while it scrolls (and holds no link or button of its own) the wrapper is a named, focusable region, so the keyboard can scroll it. Set `maxHeight` to scroll vertically as well, and
 	 * `stickyHeader` to keep the header in view while doing so.
 	 */
 	let {
@@ -75,8 +76,7 @@
 </script>
 
 <SsrStyle {uid} rules={{ '': style }} />
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class={["wrap", klass]} role="region" aria-label={caption} tabindex="0" data-sv={uid} {@attach csstext(() => style)} data-sticky={stickyHeader} data-sticky-col={stickyFirstColumn} data-scrolled={stickyFirstColumn && scrolled} onscroll={(e) => (scrolled = e.currentTarget.scrollLeft !== 0)}>
+<div class={["wrap", klass]} {@attach scrollFocus(() => ({ label: caption }))} data-sv={uid} {@attach csstext(() => style)} data-sticky={stickyHeader} data-sticky-col={stickyFirstColumn} data-scrolled={stickyFirstColumn && scrolled} onscroll={(e) => (scrolled = e.currentTarget.scrollLeft !== 0)}>
 	<table {...rest} data-dense={dense} data-striped={striped} data-hover={hover} data-borders={borders}>
 		{#if caption}<caption>{caption}</caption>{/if}
 		{#if cols.length}

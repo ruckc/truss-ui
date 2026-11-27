@@ -315,7 +315,7 @@ describe('server output shape', () => {
 	});
 	test('CodeBlock renders its text on the server, unhighlighted but complete', () => {
 		const html = mk('CodeBlock', { language: 'sql', lineNumbers: true , labels: false});
-		assert.match(html, /<pre[^>]*role="region"/);
+		assert.doesNotMatch(html, /<pre[^>]*(role="region"|tabindex)/); // #284: the region role and tab stop are added in the browser, once it is known the block scrolls
 		assert.match(html, /SELECT id/);
 		assert.match(html, /class="no /);
 	});
@@ -367,7 +367,7 @@ describe('server output shape', () => {
 		assert.match(html, /href="https:\/\/example\.com"/);
 		const code = mk('Markdown', { sample: 'code', offset: 2 , labels: false});
 		assert.match(code, /tok-keyword/);
-		assert.match(code, /aria-label="ts code"/);
+		assert.doesNotMatch(code, /<pre[^>]*(aria-label|tabindex)/);
 	});
 	test('CommentThread renders on the server with absolute times, Markdown and no raw HTML', () => {
 		const html = mk('CommentThread', { reply: true, events: true, role: true, plain: false, format: 'long', timed: true, avatar: false, slot: false });

@@ -64,6 +64,7 @@
 
 <script lang="ts">
 	import { useLabels } from './labels.js';
+	import { scrollFocus } from './scrollfocus.js';
 	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, Dialog, Icon, Tooltip } from '@ruckc/truss-ui';
@@ -181,8 +182,6 @@
 		timer = setTimeout(() => (copied = undefined), 2000);
 	}
 
-	/** A scrolling region must be reachable by keyboard so it can be scrolled with the arrow keys. */
-	const focusable = (node: HTMLElement) => void (node.tabIndex = 0);
 </script>
 
 {#snippet icon()}
@@ -211,7 +210,7 @@
 				</span>
 			</div>
 			{#if !folded}
-				<pre id="{uid}-{s.key}" {@attach focusable} role="region" aria-label={s.title}>{c.text}</pre>
+				<pre id="{uid}-{s.key}" {@attach scrollFocus(() => ({ label: s.title }))}>{c.text}</pre>
 				{#if c.hidden}
 					<Button variant="minimal" size="sm" aria-expanded={c.open} aria-controls="{uid}-{s.key}" onclick={() => (expanded[s.key] = !c.open)}>{c.open ? L.showLess : L.showAll(c.hidden)}</Button>
 				{/if}
@@ -256,7 +255,7 @@
 		<div class="row">{@render lead()}<span class="name">{shown}</span>{#if line}<span class="summary" title={line}>{line}</span>{/if}<span class="status">{statusText}</span></div>
 	{/if}
 	{#if hasBody && mode === 'inline' && open}
-		<div class="details" id="{uid}-details">{@render body()}</div>
+		<div class="details" id="{uid}-details" {@attach scrollFocus()}>{@render body()}</div>
 	{/if}
 </div>
 {#if hasBody && mode === 'dialog' && mounted}
@@ -311,6 +310,6 @@
 	.sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--tr-space-2); }
 	.sec-title { font-weight: 600; font-size: var(--tr-text-sm); }
 	pre { margin: 0; max-width: 100%; max-height: min(40vh, 320px); overflow: auto; box-sizing: border-box; padding: var(--tr-space-2) var(--tr-space-3); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); color: var(--tr-on-surface); font-family: var(--tr-font-mono); font-size: var(--tr-text-sm); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
-	pre:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	.details:focus-visible, pre:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	[data-section='error'] pre { border-color: var(--tr-danger); }
 </style>

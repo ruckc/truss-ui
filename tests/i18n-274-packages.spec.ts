@@ -371,14 +371,14 @@ const CODE = { source: 'text', layout: 'unified', granularity: 'word', collapse:
 test.describe('code with labels', () => {
 	test('CodeBlock: the region and the copy button', async ({ h, context }) => {
 		await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
-		await h.mount('CodeBlock', { language: 'sql', dialect: 'standard', lineNumbers: false, wrap: false, maxHeight: false, copy: true, labels: true });
+		await h.mount('CodeBlock', { language: 'sql', dialect: 'standard', lineNumbers: false, wrap: false, maxHeight: false, copy: true, labels: true }, { width: 140 });
 		await expect(h.stage.getByRole('region', { name: FR.CodeBlock.code })).toBeVisible();
 		await h.stage.getByRole('button', { name: FR.CodeBlock.copy }).click();
 		await expect(h.stage.getByRole('status')).toHaveText(new RegExp(`${FR.CodeBlock.copied}|${FR.CodeBlock.copyFailed}`));
 		await noEnglish(h, ['Copy code', 'Copied']);
 	});
 	test('CodeBlock: a failed copy is announced in French; `label` wins', async ({ h }) => {
-		await h.mount('CodeBlock', { language: 'sql', dialect: 'standard', lineNumbers: false, wrap: false, maxHeight: false, copy: true, labels: true }, { props: { label: 'Requête' } });
+		await h.mount('CodeBlock', { language: 'sql', dialect: 'standard', lineNumbers: false, wrap: false, maxHeight: false, copy: true, labels: true }, { width: 140, props: { label: 'Requête' } });
 		await h.page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true }); });
 		await h.stage.getByRole('button', { name: FR.CodeBlock.copy }).click();
 		await expect(h.stage.getByRole('status')).toHaveText(FR.CodeBlock.copyFailed);
@@ -394,12 +394,12 @@ test.describe('code with labels', () => {
 	});
 
 	test('PatchText: the region and the spoken marks', async ({ h }) => {
-		await h.mount('PatchText', { lineNumbers: false, wrap: false, maxHeight: false, labels: true });
+		await h.mount('PatchText', { lineNumbers: false, wrap: false, maxHeight: false, labels: true }, { width: 140 });
 		await expect(h.stage.getByRole('region', { name: FR.PatchText.patchText })).toBeVisible();
 		await expect(h.stage.locator('.vh', { hasText: FR.PatchText.added }).first()).toBeAttached();
 		await expect(h.stage.locator('.vh', { hasText: FR.PatchText.removed }).first()).toBeAttached();
 		await noEnglish(h, ['Patch text', /\badded\b/, /\bremoved\b/]);
-		await h.mount('PatchText', { lineNumbers: false, wrap: false, maxHeight: false, labels: true }, { props: { label: 'Correctif' } });
+		await h.mount('PatchText', { lineNumbers: false, wrap: false, maxHeight: false, labels: true }, { width: 140, props: { label: 'Correctif' } });
 		await expect(h.stage.getByRole('region', { name: 'Correctif' })).toBeVisible();
 	});
 
@@ -716,15 +716,15 @@ test.describe('map with labels', () => {
 
 test.describe('markdown with labels', () => {
 	test('a code block and a table are named in French', async ({ h }) => {
-		await h.mount('Markdown', { sample: 'code', offset: 2, labels: true });
+		await h.mount('Markdown', { sample: 'code', offset: 2, labels: true }, { width: 140 });
 		await expect(h.stage.getByRole('button', { name: FR.Markdown.copyCode }).first()).toBeVisible();
 		await expect(h.stage.getByRole('region', { name: /^[a-z]+ code$|^Code .+$/ }).first()).toBeAttached();
-		await h.mount('Markdown', { sample: 'table', offset: 2, labels: true });
+		await h.mount('Markdown', { sample: 'table', offset: 2, labels: true }, { width: 200 });
 		await expect(h.stage.getByRole('region', { name: /^Tableau, \d+ colonnes?, \d+ lignes?$/ })).toBeVisible();
 		await noEnglish(h, [/^Table, /, 'Copy code']);
 	});
 	test('the copy result is announced in French; a block without a language is "texte"', async ({ h }) => {
-		await h.mount('Markdown', { sample: 'code', offset: 2, labels: true }, { props: { text: '```\nplain\n```\n' } });
+		await h.mount('Markdown', { sample: 'code', offset: 2, labels: true }, { width: 140, props: { text: '```\nplain plain plain plain plain plain plain plain\n```\n' } });
 		await expect(h.stage.locator('.lang')).toHaveText(FR.Markdown.plainText);
 		await expect(h.stage.getByRole('region', { name: 'Code texte' })).toBeAttached();
 		await h.page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true }); });
@@ -736,7 +736,7 @@ test.describe('markdown with labels', () => {
 		await h.page.evaluate(() => { delete (navigator as any).clipboard; });
 	});
 	test('the English default and a partial labels object', async ({ h }) => {
-		await h.mount('Markdown', { sample: 'table', offset: 2, labels: false });
+		await h.mount('Markdown', { sample: 'table', offset: 2, labels: false }, { width: 200 });
 		await expect(h.stage.getByRole('region', { name: /^Table, \d+ columns?, \d+ rows?$/ })).toBeVisible();
 		await h.mount('Markdown', { sample: 'code', offset: 2, labels: false }, { props: { labels: { copyCode: 'Copier' } } });
 		await expect(h.stage.getByRole('button', { name: 'Copier' }).first()).toBeVisible();
