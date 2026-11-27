@@ -19,6 +19,10 @@ const COVERAGE = process.env.COVERAGE === '1';
  * src/lib/themes/ (the harness imports them all); test-only themes live in tests/fixtures/themes/ and are injected here.
  */
 export const TRUSS_THEME = process.env.TRUSS_THEME || null;
+/** `TRUSS_SCHEME=dark` runs the harness with the OS colour scheme emulated dark (the harness follows it), e.g. a theme's axe matrix in dark. */
+const TRUSS_SCHEME = process.env.TRUSS_SCHEME === 'dark' || process.env.TRUSS_SCHEME === 'light' ? process.env.TRUSS_SCHEME : undefined;
+/** `TRUSS_DENSITY=compact|comfortable` sets data-density on the harness <html> for the run (a theme's density blocks). */
+const TRUSS_DENSITY = process.env.TRUSS_DENSITY || null;
 const TEST_THEMES_DIR = new URL('./fixtures/themes/', import.meta.url);
 /** The test-only theme stylesheets (scoped to their own data-truss-theme value, so they change nothing unless selected). */
 const TEST_THEME_CSS = readdirSync(TEST_THEMES_DIR).filter((f) => f.endsWith('.css')).map((f) => readFileSync(new URL(f, TEST_THEMES_DIR), 'utf8')).join('\n');
@@ -130,10 +134,11 @@ export class Harness {
 async function prepareThemes(page: Page) {
 	if (TEST_THEME_CSS) await page.addStyleTag({ content: TEST_THEME_CSS });
 	await page.evaluate((t) => (window as any).__h.defaultTrussTheme(t), TRUSS_THEME);
+	if (TRUSS_DENSITY) await page.evaluate((d) => document.documentElement.setAttribute('data-density', d), TRUSS_DENSITY);
 }
 
 async function open(browser: Browser): Promise<Shared> {
-	const ctx = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT });
+	const ctx = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, ...(TRUSS_SCHEME ? { colorScheme: TRUSS_SCHEME } : {}) });
 	const page = await ctx.newPage();
 	const errors: string[] = [];
 	const warnings: string[] = [];

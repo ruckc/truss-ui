@@ -1,0 +1,339 @@
+/*
+ * expressive: a data console with a pulse (#288, direction C).
+ *
+ *   @import '@ruckc/truss-ui/styles.css';
+ *   @import '@ruckc/truss-ui/themes/expressive.css';
+ *   @import '@ruckc/truss-ui/themes/expressive-fonts.css';   (optional: Bricolage Grotesque and Instrument Sans)
+ *   <html data-truss-theme="expressive">
+ *
+ * One saturated hue, hot magenta (OKLCH 352°), owns the key moments: the primary action, the current route, the selected row and
+ * the headline number, on plum-tinted neutrals. Bricolage Grotesque (optical sizes 12-96) sets titles and KPIs large; Instrument
+ * Sans carries the dense UI; JetBrains Mono (the core mono) the code and chart ticks. Pill controls, soft 8/14/22/32px corners,
+ * plum-tinted elevations (dark adds a top highlight), a brand glow on primary moments, a linear() spring with a 1.108 overshoot.
+ *
+ * Every colour is written once with light-dark(); canvas and parsed-colour readers (DensityChart, Map, the code editors) resolve
+ * oklch() and light-dark() through the browser, so no hex fallback blocks are needed. Every text pairing is 4.5:1 and the focus
+ * band 3:1 in both schemes (tests/token-contrast.spec.ts, tests/focus-ring-contrast-285.spec.ts under TRUSS_THEME=expressive).
+ */
+
+/* 1. Everything that does not depend on density */
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] {
+	/* ── colour roles: light, dark (the light values are the direction's sRGB hex, the dark its showcase palette) */
+	--tr-primary: light-dark(oklch(0.544 0.225 352.6), oklch(0.719 0.19 351.8));
+	--tr-on-primary: light-dark(oklch(1 0 0), oklch(0.22 0.069 351.9));
+	--tr-primary-container: light-dark(oklch(0.922 0.047 349.3), oklch(0.359 0.129 351.9));
+	--tr-on-primary-container: light-dark(oklch(0.3204 0.1306 351.76), oklch(0.928 0.043 350.3));
+	--tr-secondary: light-dark(oklch(0.503 0.095 224.1), oklch(0.801 0.11 214.9));
+	--tr-on-secondary: light-dark(oklch(1 0 0), oklch(0.242 0.046 224.9));
+	--tr-secondary-container: light-dark(oklch(0.93 0.04 216.4), oklch(0.362 0.067 222.5));
+	--tr-on-secondary-container: light-dark(oklch(0.307 0.06 227.7), oklch(0.93 0.04 216.4));
+	--tr-accent: light-dark(oklch(0.52 0.2 294.9), oklch(0.76 0.138 295.2));
+	--tr-on-accent: light-dark(oklch(1 0 0), oklch(0.241 0.099 295.6));
+	--tr-accent-container: light-dark(oklch(0.929 0.038 295.5), oklch(0.359 0.12 294.8));
+	--tr-on-accent-container: light-dark(oklch(0.3 0.139 295), oklch(0.929 0.038 295.5));
+	--tr-success: light-dark(oklch(0.5 0.12 152), oklch(0.799 0.14 151.9));
+	--tr-on-success: light-dark(oklch(1 0 0), oklch(0.24 0.06 152));
+	--tr-success-container: light-dark(oklch(0.93 0.05 152.4), oklch(0.34 0.07 151.9));
+	--tr-on-success-container: light-dark(oklch(0.302 0.08 151.5), oklch(0.93 0.05 152.4));
+	--tr-warning: light-dark(oklch(0.505 0.108 63.5), oklch(0.839 0.13 77.7));
+	--tr-on-warning: light-dark(oklch(1 0 0), oklch(0.26 0.059 60.8));
+	--tr-warning-container: light-dark(oklch(0.929 0.059 76), oklch(0.361 0.07 62.6));
+	--tr-on-warning-container: light-dark(oklch(0.32 0.077 58), oklch(0.939 0.06 82.5));
+	--tr-danger: light-dark(oklch(0.53 0.2 29.9), oklch(0.74 0.16 37.8));
+	--tr-on-danger: light-dark(oklch(1 0 0), oklch(0.24 0.08 34.4));
+	--tr-danger-container: light-dark(oklch(0.925 0.038 25.8), oklch(0.36 0.109 28.3));
+	--tr-on-danger-container: light-dark(oklch(0.319 0.12 27.9), oklch(0.927 0.037 24));
+	/* the second stop of brand gradients (filled primary buttons, the featured stat) */
+	--tr-primary-sheen: light-dark(oklch(0.58 0.205 8), oklch(0.78 0.14 10));
+
+	/* plum-tinted neutrals; dark is a plum-black */
+	--tr-surface: light-dark(oklch(0.986 0.006 334), oklch(0.166 0.017 321.5));
+	--tr-surface-container-low: light-dark(oklch(0.972 0.008 325.6), oklch(0.19 0.019 322.2));
+	--tr-surface-container: light-dark(oklch(0.959 0.011 330.1), oklch(0.215 0.023 319.5));
+	--tr-surface-container-high: light-dark(oklch(0.937 0.014 329.1), oklch(0.25 0.024 320.1));
+	--tr-surface-container-highest: light-dark(oklch(0.927 0.013 329.6), oklch(0.289 0.026 320.7));
+	--tr-on-surface: light-dark(oklch(0.221 0.019 322.1), oklch(0.955 0.01 320.5));
+	--tr-on-surface-variant: light-dark(oklch(0.45 0.025 321.1), oklch(0.79 0.019 317.7));
+	--tr-placeholder: light-dark(oklch(0.5 0.018 319.5), oklch(0.701 0.019 320.1));
+	--tr-outline: light-dark(oklch(0.601 0.025 319), oklch(0.59 0.023 321));
+	--tr-outline-variant: light-dark(oklch(0.896 0.015 332.3), oklch(0.309 0.025 320.7));
+	--tr-scrim: light-dark(oklch(0.17 0.05 345 / 0.45), oklch(0.05 0.01 320 / 0.6));
+
+	/* syntax (4.5:1 on surface … surface-container-high) and data types (… surface-container-highest) */
+	--tr-syntax-keyword: light-dark(oklch(0.52 0.2 294.9), oklch(0.76 0.138 295.2));
+	--tr-syntax-string: light-dark(oklch(0.5 0.12 152), oklch(0.799 0.14 151.9));
+	--tr-syntax-number: light-dark(oklch(0.53 0.115 61.9), oklch(0.839 0.13 77.7));
+	--tr-syntax-comment: light-dark(oklch(0.45 0.025 321.1), oklch(0.701 0.019 320.1));
+	--tr-syntax-function: light-dark(oklch(0.512 0.211 353.9), oklch(0.719 0.19 351.8));
+	--tr-syntax-type: light-dark(oklch(0.503 0.095 224.1), oklch(0.801 0.11 214.9));
+	--tr-syntax-variable: light-dark(oklch(0.491 0.172 1.4), oklch(0.77 0.14 9.3));
+	--tr-syntax-constant: light-dark(oklch(0.477 0.102 72.8), oklch(0.823 0.114 86));
+	--tr-syntax-operator: light-dark(oklch(0.45 0.025 321.1), oklch(0.79 0.019 317.7));
+	--tr-syntax-punctuation: light-dark(oklch(0.5 0.018 319.5), oklch(0.701 0.019 320.1));
+	--tr-syntax-tag: light-dark(oklch(0.53 0.2 29.9), oklch(0.74 0.16 37.8));
+	--tr-syntax-attr: light-dark(oklch(0.4668 0.0845 180.4), oklch(0.803 0.084 179.3));
+	--tr-syntax-regexp: light-dark(oklch(0.514 0.172 316), oklch(0.8 0.11 315.5));
+	--tr-type-string: light-dark(oklch(0.5 0.12 152), oklch(0.799 0.14 151.9));
+	--tr-type-number: light-dark(oklch(0.512 0.211 353.9), oklch(0.719 0.19 351.8));
+	--tr-type-boolean: light-dark(oklch(0.52 0.2 294.9), oklch(0.76 0.138 295.2));
+	--tr-type-datetime: light-dark(oklch(0.4915 0.1324 48.74), oklch(0.839 0.13 77.7));
+	--tr-type-geo: light-dark(oklch(0.503 0.095 224.1), oklch(0.801 0.11 214.9));
+	--tr-type-json: light-dark(oklch(0.502 0.201 282.7), oklch(0.789 0.11 290.1));
+	--tr-type-ref: light-dark(oklch(0.491 0.172 1.4), oklch(0.77 0.14 9.3));
+	--tr-type-vector: light-dark(oklch(0.477 0.102 72.8), oklch(0.823 0.114 86));
+	--tr-type-sensitive: light-dark(oklch(0.53 0.2 29.9), oklch(0.74 0.16 37.8));
+
+	/* viz: series 1 is the brand; 1-4 are the direction's validated set, 5-8 extend it away from the brand and status hues */
+	--trc-s1: light-dark(oklch(0.544 0.225 352.6), oklch(0.719 0.19 351.8));
+	--trc-s2: light-dark(oklch(0.599 0.13 64.9), oklch(0.67 0.13 67.9));
+	--trc-s3: light-dark(oklch(0.5582 0.1079 228.98), oklch(0.639 0.1102 215.63));
+	--trc-s4: light-dark(oklch(0.52 0.2 294.9), oklch(0.6 0.17 295.3));
+	--trc-s5: light-dark(oklch(0.569 0.119 154.9), oklch(0.723 0.139 155.4));
+	--trc-s6: light-dark(oklch(0.567 0.156 267), oklch(0.688 0.128 269.3));
+	--trc-s7: light-dark(oklch(0.598 0.171 40.1), oklch(0.734 0.14 45.1));
+	--trc-s8: light-dark(oklch(0.601 0.025 319), oklch(0.701 0.019 320.1));
+	/* sequential: one magenta, lightness monotonic toward more contrast with the surface; diverging: teal ↔ plum neutral ↔ magenta */
+	--trc-seq-1: light-dark(oklch(0.96 0.022 352), oklch(0.26 0.06 352));
+	--trc-seq-2: light-dark(oklch(0.89 0.06 352), oklch(0.34 0.1 352));
+	--trc-seq-3: light-dark(oklch(0.8 0.11 352), oklch(0.44 0.15 352));
+	--trc-seq-4: light-dark(oklch(0.7 0.16 352), oklch(0.55 0.19 352));
+	--trc-seq-5: light-dark(oklch(0.6 0.2 352), oklch(0.66 0.19 352));
+	--trc-seq-6: light-dark(oklch(0.5 0.19 352), oklch(0.78 0.14 352));
+	--trc-seq-7: light-dark(oklch(0.39 0.15 352), oklch(0.9 0.07 352));
+	--trc-div-1: light-dark(oklch(0.42 0.09 225), oklch(0.82 0.09 220));
+	--trc-div-2: light-dark(oklch(0.58 0.1 225), oklch(0.66 0.1 222));
+	--trc-div-3: light-dark(oklch(0.8 0.06 225), oklch(0.42 0.07 225));
+	--trc-div-4: light-dark(oklch(0.95 0.008 330), oklch(0.27 0.012 330));
+	--trc-div-5: light-dark(oklch(0.82 0.08 352), oklch(0.44 0.12 352));
+	--trc-div-6: light-dark(oklch(0.62 0.17 352), oklch(0.64 0.18 352));
+	--trc-div-7: light-dark(oklch(0.45 0.17 352), oklch(0.82 0.11 352));
+
+	/* ── type */
+	--tr-font-sans: 'Instrument Sans Variable', 'Instrument Sans', 'Segoe UI Variable Text', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+	--tr-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI Variable Display', 'Helvetica Neue', system-ui, sans-serif;
+	--tr-text-xl: 21px;
+	--tr-text-4xl: clamp(3rem, 1.6rem + 5.4vw, 6rem);
+	--tr-display-tracking: -0.035em;
+	/* optical size follows the type size (auto), which is the direction's opsz 96 at title sizes and opsz 40 at section heads */
+	--tr-display-weight: 760;
+	--tr-text-title: clamp(2.25rem, 1.2rem + 3.6vw, 4.5rem);
+	--tr-text-stat: clamp(2rem, 1.5rem + 1.4vw, 2.75rem);
+	--tr-text-stat-lg: clamp(2.25rem, 1.6rem + 2.2vw, 3.4rem);
+	--tr-table-head-transform: uppercase;
+	--tr-table-head-tracking: 0.04em;
+	--tr-table-head-size: 11.5px;
+	--tr-table-head-weight: 700;
+	--tr-heading-label-tracking: 0.08em;
+	--tr-badge-font: var(--tr-font-sans);
+	--tr-badge-transform: none;
+	--tr-badge-tracking: 0;
+	--tr-badge-size: 12px;
+	--tr-badge-weight: 650;
+	--tr-crumb-size: var(--tr-text-sm);
+
+	/* ── shape: 8 / 14 / 22, xl 32; every pressable is a pill */
+	--tr-radius-sm: 8px;
+	--tr-radius-md: 14px;
+	--tr-radius-lg: 22px;
+	--tr-radius-button: var(--tr-radius-pill);
+	--tr-radius-chip: var(--tr-radius-pill);
+	--tr-radius-toggle: var(--tr-radius-pill);
+	--tr-radius-nav: var(--tr-radius-pill);
+	--tr-radius-nav-link: var(--tr-radius-pill);
+	--tr-radius-tab: var(--tr-radius-pill);
+	--tr-radius-control: var(--tr-radius-pill);
+	--tr-radius-control-item: var(--tr-radius-pill);
+	--tr-radius-progress: var(--tr-radius-pill);
+	--tr-radius-field: var(--tr-radius-md);
+	--tr-radius-card: var(--tr-radius-lg);
+	--tr-radius-dialog: 32px;
+	--tr-radius-menu: var(--tr-radius-md);
+	--tr-radius-item: 10px;
+	--tr-radius-tooltip: 12px;
+	--tr-radius-toast: var(--tr-radius-lg);
+	--tr-radius-checkbox: 6px;
+	--tr-radius-kbd: 7px;
+
+	/* ── elevation: plum-tinted in light; dark is black with a hairline top highlight */
+	--tr-elevation-1: inset 0 1px 0 light-dark(transparent, oklch(1 0 0 / 0.04)), 0 1px 2px light-dark(oklch(0.33 0.12 352 / 0.08), oklch(0 0 0 / 0.5)), 0 2px 6px -1px light-dark(oklch(0.33 0.12 352 / 0.07), transparent);
+	--tr-elevation-2: inset 0 1px 0 light-dark(transparent, oklch(1 0 0 / 0.05)), 0 2px 4px light-dark(oklch(0.33 0.12 352 / 0.06), transparent), 0 8px 20px -6px light-dark(oklch(0.33 0.12 352 / 0.16), oklch(0 0 0 / 0.6));
+	--tr-elevation-3: inset 0 1px 0 light-dark(transparent, oklch(1 0 0 / 0.06)), 0 4px 8px light-dark(oklch(0.33 0.12 352 / 0.06), transparent), 0 18px 40px -12px light-dark(oklch(0.33 0.12 352 / 0.26), oklch(0 0 0 / 0.7));
+	--tr-elevation-4: inset 0 1px 0 light-dark(transparent, oklch(1 0 0 / 0.07)), 0 8px 16px light-dark(oklch(0.33 0.12 352 / 0.08), transparent), 0 32px 72px -16px light-dark(oklch(0.33 0.12 352 / 0.36), oklch(0 0 0 / 0.8)), 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 0.04));
+
+	/* ── focus: 2px surface gap, 2px brand band (3:1 on every surface), 18px brand glow */
+	--tr-focus-color: var(--tr-primary);
+	--tr-focus-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-focus-color), 0 0 18px 4px color-mix(in oklab, var(--tr-focus-color) 45%, transparent);
+
+	/* ── surfaces */
+	--tr-card-bg: var(--tr-surface);
+	--tr-card-shadow: var(--tr-elevation-2);
+	--tr-overlay-bg: light-dark(var(--tr-surface), var(--tr-surface-container));
+	--tr-field-bg: var(--tr-surface);
+	--tr-field-bg-hover: var(--tr-surface);
+	--tr-field-border-color: var(--tr-outline);
+	--tr-field-border-color-hover: var(--tr-on-surface-variant);
+	--tr-field-shadow-focus: inset 0 0 0 1px var(--tr-primary), 0 0 0 4px color-mix(in oklab, var(--tr-primary) 22%, transparent), 0 0 20px 2px color-mix(in oklab, var(--tr-primary) 30%, transparent);
+	--tr-field-shadow-focus-invalid: inset 0 0 0 1px var(--tr-danger), 0 0 0 4px color-mix(in oklab, var(--tr-danger) 22%, transparent);
+	--tr-input-shadow-focus-invalid: inset 0 0 0 1px var(--tr-danger), 0 0 0 4px color-mix(in oklab, var(--tr-danger) 22%, transparent);
+	/* glass chrome; opaque under reduced transparency (the components swap it in) */
+	--tr-chrome-bg: light-dark(oklch(0.986 0.006 334 / 0.72), oklch(0.19 0.019 322.2 / 0.66));
+	--tr-chrome-bg-opaque: var(--tr-surface-container-low);
+	--tr-chrome-backdrop: blur(20px) saturate(1.7);
+	--tr-chrome-border-color: color-mix(in oklab, var(--tr-on-surface) 8%, transparent);
+	--tr-stat-tile-bg: var(--tr-surface-container-low);
+	--tr-stat-tile-border-color: transparent;
+	/* the headline number: a blush (dark: aubergine) card with two radial glows and a brand lift */
+	--tr-stat-featured-bg: light-dark(oklch(0.912 0.05 353), oklch(0.28 0.09 352));
+	--tr-stat-featured-image: radial-gradient(120% 90% at 100% 0%, light-dark(oklch(0.75 0.16 354 / 0.4), oklch(0.72 0.18 352 / 0.3)), transparent 60%), radial-gradient(80% 70% at 0% 110%, light-dark(oklch(0.83 0.11 55 / 0.4), oklch(0.72 0.15 45 / 0.22)), transparent 70%);
+	--tr-stat-featured-shadow: 0 6px 22px -6px color-mix(in oklab, var(--tr-primary) 70%, transparent), inset 0 0 0 1px color-mix(in oklab, var(--tr-primary) 30%, transparent);
+	--tr-stat-featured-value-size: clamp(2.25rem, 1.6rem + 2.2vw, 3.4rem);
+	--tr-avatar-ring: none;
+
+	/* ── states */
+	--tr-row-hover-bg: var(--tr-surface-container);
+	--tr-row-selected-bg: light-dark(color-mix(in oklab, var(--tr-primary) 11%, var(--tr-surface)), color-mix(in oklab, var(--tr-primary) 16%, var(--tr-surface)));
+	--tr-row-checked-bg: light-dark(color-mix(in oklab, var(--tr-primary) 8%, var(--tr-surface)), color-mix(in oklab, var(--tr-primary) 12%, var(--tr-surface)));
+	--tr-row-selected-edge: none;
+	--tr-nav-current-bg: var(--tr-primary-container);
+	--tr-nav-current-color: var(--tr-on-primary-container);
+	--tr-nav-current-shadow: 0 8px 22px -10px color-mix(in oklab, var(--tr-primary) 80%, transparent);
+	--tr-nav-current-weight: 650;
+	--tr-nav-link-current-bg: color-mix(in oklab, var(--tr-primary) 7%, transparent);
+	/* tabs: an inverted pill in a flat pill track */
+	--tr-tabs-track-bg: var(--tr-surface-container);
+	--tr-tabs-track-shadow: none;
+	--tr-tabs-track-radius: var(--tr-radius-pill);
+	--tr-tabs-track-padding: 4px;
+	--tr-tabs-rule-color: transparent;
+	--tr-tab-indicator-color: transparent;
+	--tr-tab-selected-bg: var(--tr-on-surface);
+	--tr-tab-selected-color: var(--tr-surface);
+	--tr-tab-selected-shadow: var(--tr-elevation-2);
+	--tr-item-hover-bg: var(--tr-primary-container);
+	--tr-press-scale: 0.04;
+
+	/* ── charts: dashed grid, mono ticks, a glowing brand line over a fading area */
+	--tr-chart-grid-color: var(--tr-outline-variant);
+	--tr-chart-grid-opacity: 1;
+	--tr-chart-grid-dash: 2 4;
+	--tr-chart-tick-font: var(--tr-font-mono);
+	--tr-chart-key-radius: 3px;
+	--tr-chart-line-width: 2.25;
+	--tr-chart-line-glow: drop-shadow(0 4px 6px color-mix(in oklab, currentColor 40%, transparent));
+	--tr-chart-area-opacity: 0.36;
+	--tr-chart-area-fade: linear-gradient(#000 5%, rgb(0 0 0 / 0.2) 60%, transparent);
+
+	/* ── motion: a linear() spring with a 1.108 overshoot, 420ms travel */
+	--tr-ease: cubic-bezier(0.2, 0, 0, 1);
+	--tr-ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.102, 1.085 30.7%, 1.021 39.9%, 0.993 46.6%, 0.983 52.3%, 0.991 68.3%, 1);
+	--tr-dur-fast: 120ms;
+	--tr-dur: 220ms;
+	--tr-dur-travel: 420ms;
+	--tr-dur-travel-fast: 220ms;
+
+	/* ── density-scaled sizes at the default density: bigger controls (28/36/44) and airy rows (52) */
+	--tr-text-xs: 11.5px;
+	--tr-text-sm: 12.5px;
+	--tr-text-md: 14px;
+	--tr-text-lg: 16px;
+	--tr-control-h-sm: 28px;
+	--tr-control-h: 36px;
+	--tr-control-h-lg: 44px;
+	--tr-row-h: 52px;
+	--tr-row-h-head: 40px;
+	--tr-tree-row-h: 34px;
+}
+
+/* per-intent treatments, declared on the public classes where their variables exist */
+/* every filled button lifts on a glow of its own colour; the primary one also sweeps to the sheen */
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] .tr-btn {
+	--tr-button-filled-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 6px 18px -8px color-mix(in oklab, var(--c) 80%, transparent);
+}
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] .tr-btn[data-intent='primary'] {
+	--tr-button-filled-image: linear-gradient(120deg, var(--c) 30%, var(--tr-primary-sheen));
+}
+/* a lit status dot; the live ones pulse (the component stops the pulse under reduced motion) */
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] .tr-badge {
+	--tr-badge-dot-shadow: 0 0 6px color-mix(in oklab, var(--c) 70%, transparent);
+}
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] .tr-badge:is([data-status='running'], [data-status='live'], [data-status='in progress'], [data-status='in-progress']) {
+	--tr-badge-dot-animation: tr-expressive-live 1.8s var(--tr-ease) infinite;
+}
+@keyframes tr-expressive-live {
+	0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--c) 70%, transparent); }
+	80%, 100% { box-shadow: 0 0 0 7px transparent; }
+}
+/* a large avatar is the brand gradient (the signed-in user) */
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] .tr-avatar[data-size='lg'] {
+	--cc: var(--tr-primary);
+	--on: var(--tr-on-primary);
+	--tr-avatar-image: linear-gradient(135deg, var(--tr-primary), var(--tr-primary-sheen));
+	--tr-avatar-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px color-mix(in oklab, var(--tr-primary) 50%, transparent);
+}
+
+/* 2. compact (dense): a theme element on/inside a compact element, or a compact element inside the theme */
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] [data-density='compact'] {
+	--tr-text-xs: 10.5px;
+	--tr-text-sm: 11.5px;
+	--tr-text-md: 13px;
+	--tr-text-lg: 15px;
+	--tr-control-h-sm: 24px;
+	--tr-control-h: 30px;
+	--tr-control-h-lg: 36px;
+	--tr-row-h: 38px;
+	--tr-row-h-head: 32px;
+	--tr-tree-row-h: 28px;
+	--tr-gap: 6px;
+}
+
+/* 3. an explicit default or comfortable subtree inside the theme gets the theme's scale, not classic's */
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] [data-density='default'] {
+	--tr-text-xs: 11.5px;
+	--tr-text-sm: 12.5px;
+	--tr-text-md: 14px;
+	--tr-text-lg: 16px;
+	--tr-control-h-sm: 28px;
+	--tr-control-h: 36px;
+	--tr-control-h-lg: 44px;
+	--tr-row-h: 52px;
+	--tr-row-h-head: 40px;
+	--tr-tree-row-h: 34px;
+	--tr-gap: 8px;
+}
+:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] [data-density='comfortable'] {
+	--tr-text-xs: 12.5px;
+	--tr-text-sm: 13.5px;
+	--tr-text-md: 15px;
+	--tr-text-lg: 17px;
+	--tr-control-h-sm: 32px;
+	--tr-control-h: 40px;
+	--tr-control-h-lg: 48px;
+	--tr-row-h: 60px;
+	--tr-row-h-head: 44px;
+	--tr-tree-row-h: 40px;
+	--tr-gap: 12px;
+}
+
+/* 4. media */
+/* the brand reaches further on wide-gamut screens (the same lightness, so contrast is unchanged) */
+@media (color-gamut: p3) {
+	:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] {
+		--tr-primary: light-dark(oklch(0.544 0.25 352), oklch(0.719 0.22 352));
+		--trc-s1: light-dark(oklch(0.544 0.25 352), oklch(0.719 0.22 352));
+		--tr-primary-sheen: light-dark(oklch(0.58 0.24 8), oklch(0.78 0.17 10));
+	}
+}
+@media (prefers-contrast: more) {
+	:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] {
+		--tr-outline-variant: light-dark(oklch(0.6 0.025 319), oklch(0.62 0.023 321));
+		--tr-chrome-border-color: var(--tr-outline);
+		--tr-stat-tile-border-color: var(--tr-outline-variant);
+	}
+}
+/* forced colours: the glow ring is a box-shadow the browser drops; restate the system ring tokens.css gives classic */
+@media (forced-colors: active) {
+	:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] {
+		--tr-focus-ring: 0 0 0 2px Canvas, 0 0 0 4px Highlight;
+	}
+}

@@ -55,7 +55,7 @@ Only restate the density blocks if the theme changes density-scaled tokens (`--t
 - **Glass**: `--tr-chrome-bg` (translucent) + `--tr-chrome-backdrop` + `--tr-chrome-bg-opaque`. The components drop the blur and use the opaque fill under `prefers-reduced-transparency` and where `backdrop-filter` is unsupported; nothing to add.
 - **Hook values resolve where they are declared.** A hook set in the scope can reference `--tr-*` tokens (resolved on the theme element) and late-binding values (`currentColor`, `em`, `light-dark()`), but NOT a component's internal variables (`--c`, `--ring`…): those are undefined at the theme element, which makes the hook invalid and the component falls back to classic. For a per-intent effect, declare the hook on the component's public class inside your scope, where its variables exist (next section).
 - **Your own `@media` / `@supports` blocks** are fine (same scope selector inside).
-- **Canvas consumers**: DensityChart (`--trc-s1..8`, `--trc-seq-*`), Map (`--tr-primary`, `success`, `warning`, `danger`, `outline`, `surface`, `on-surface`, `surface-container-high`, `outline-variant`, `on-primary`, `--trc-*`) and the code editors (Monaco palette: the surfaces, on-surface(-variant), outline(-variant), primary, danger, warning, success, `--trc-s*`, `--tr-syntax-*`) read the raw token strings. Canvas accepts hex, `rgb()`, `oklch()`; the Monaco palette parser accepts only hex and `rgb()`; neither accepts `light-dark()` or `var()`. Until phase 2 fixes the readers (see Gaps), give those tokens hex/rgb values with explicit dark blocks:
+- **Canvas consumers**: DensityChart (`--trc-s1..8`, `--trc-seq-*`, the chart tick / grid hooks), Map (`--tr-primary`, `success`, `warning`, `danger`, `outline`, `surface`, `on-surface`, `surface-container-high`, `outline-variant`, `on-primary`, `--trc-*`) and the code editors (Monaco palette: the surfaces, on-surface(-variant), outline(-variant), primary, danger, warning, success, `--trc-s*`, `--tr-syntax-*`) resolve their tokens through the browser at the element that draws (`readColorTokens` in `src/lib/resolve-color.ts`, exported from the package): any colour syntax works, `oklch()`, `color-mix()` and `light-dark()` included, and a theme on a subtree reaches them (the Map reads its own element, not `<html>`). They redraw when `data-theme` or `data-truss-theme` changes on the element or any ancestor, or the OS scheme changes. So write those tokens like every other colour, with `light-dark()`; no hex blocks are needed. Hex dark blocks still work if a theme prefers them, e.g.:
   ```css
   :root[data-theme='dark'] :is(:root, :root *)[data-truss-theme='x'][data-truss-theme],
   :root[data-theme='dark'][data-truss-theme='x'][data-truss-theme] { --trc-s1: #…; }
@@ -74,6 +74,9 @@ Declare these inside your scope, e.g. `:is(:root, :root *)[data-truss-theme='x']
 | `.tr-btn` (Button, and every component built on it) | `--c` fill, `--ct` text-on-surface colour, `--on` text on the fill, `--cc` container, `--on-cc` text on the container; `data-variant`, `data-intent`, `data-size` attributes |
 | `.tr-badge` | `--c` intent colour (the dot), `--cc` fill, `--on` text; `data-intent` |
 | `.tr-control` (field shell of pickers) | `--ring` (primary, danger when `data-invalid`) |
+| `.tr-avatar` (Avatar) | `--cc` fill, `--on` text; `data-size` (`sm`, `md`, `lg`), `data-hue` (0-4) |
+
+`.tr-badge` also carries `data-status` (the status word, trimmed and lower-cased, e.g. `running`) when the Badge has a `status`.
 
 Anything else in a component's `<style>` is private: if you need it, add a hook (a `var(--tr-<hook>, <classic value>)` read in the component, an entry in `scripts/theme-hooks.mjs`, a test) rather than styling the internals.
 
@@ -98,7 +101,7 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-radius-chip` | `var(--tr-radius-sm)` | Tag | Tag. |
 | `--tr-radius-toggle` | `var(--tr-radius-pill)` | ToggleChip | ToggleChip and the chips of ChipGroup. |
 | `--tr-radius-avatar` | `50%` | Avatar, AvatarGroup | Avatar (and its image), the AvatarGroup overflow count. |
-| `--tr-radius-card` | `var(--tr-radius-md)` | Card, ChartFrame (charts), Panel, Widget | Card, Panel, Widget and ChartFrame (every chart). |
+| `--tr-radius-card` | `var(--tr-radius-md)` | Card, ChartFrame (charts), Panel, StatTile (charts), Widget | Card, Panel, Widget, StatTile and ChartFrame (every chart). |
 | `--tr-radius-dialog` | `var(--tr-radius-lg)` | Dialog, Drawer | Dialog (and FormDialog, confirm and prompt dialogs), the inner edge of a Drawer. |
 | `--tr-radius-menu` | `var(--tr-radius-md)` | ContextMenu, Menu, Popover, Select | Floating surfaces: Popover (Menu, Select, Combobox, HoverCard and other popups), ContextMenu, submenus. |
 | `--tr-radius-tooltip` | `var(--tr-radius-sm)` | TooltipTip | Tooltip bubbles (TooltipTip). |
@@ -197,6 +200,10 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-item-hover-bg` | `var(--tr-surface-container-highest)` | Menu, OptionList, Select | The highlighted Menu item and the active Select / OptionList option. |
 | `--tr-button-filled-shadow` | `var(--tr-elevation-1)` | Button | Resting shadow of a filled Button (a glow theme sets a coloured lift). |
 | `--tr-button-filled-image` | `none` | Button | background-image over a filled Button’s fill, e.g. a sheen `linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`. Per-intent tints can be declared on `.tr-btn` itself (see the guide). |
+| `--tr-badge-dot-shadow` | `none` | Badge | box-shadow of a Badge's status dot, e.g. a glow `0 0 8px var(--c)` declared on `.tr-badge` (where `--c`, the intent colour, exists). |
+| `--tr-badge-dot-animation` | `none` | Badge | animation of a Badge's status dot, e.g. a pulse on `.tr-badge[data-status='running']` with the theme's own @keyframes. Always off under prefers-reduced-motion. |
+| `--tr-avatar-image` | `none` | Avatar | background-image over an Avatar’s fill (`--cc` on `.tr-avatar`), e.g. a gradient `linear-gradient(135deg, var(--cc), …)` declared on `.tr-avatar`. |
+| `--tr-avatar-ring` | `none` | Avatar | box-shadow of an Avatar, e.g. a two-tone ring `0 0 0 2px var(--tr-surface), 0 0 0 4px <brand>`. |
 | `--tr-press-scale` | `0.02` | Button | How much a pressed Button shrinks (scale = 1 - this × --tr-motion-distance). |
 
 #### Motion
@@ -216,6 +223,20 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-chart-grid-dash` | `none` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Gridline stroke-dasharray, e.g. `2 4`. |
 | `--tr-chart-tick-color` | `var(--tr-on-surface-variant)` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Axis tick labels. |
 | `--tr-chart-key-radius` | `2px` | ChartFrame (charts) | Legend swatches in ChartFrame. |
+| `--tr-chart-tick-font` | `inherit` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Axis tick label family, e.g. var(--tr-font-mono). DensityChart's canvas reads it too (falling back to --tr-font-sans). |
+| `--tr-chart-line-width` | `2` | LineChart (charts) | Stroke width of LineChart series lines. |
+| `--tr-chart-line-glow` | `none` | LineChart (charts) | filter on LineChart series lines; currentColor is the series colour there, e.g. `drop-shadow(0 4px 8px color-mix(in oklab, currentColor 45%, transparent))`. |
+| `--tr-chart-area-opacity` | `0.14` | LineChart (charts) | Fill opacity of an unstacked LineChart area (a stacked area keeps 0.55). |
+| `--tr-chart-area-fade` | `none` | LineChart (charts) | mask-image of an unstacked LineChart area, e.g. `linear-gradient(#000 10%, transparent)` to fade it toward the baseline. |
+| `--tr-stat-tile-bg` | `var(--tr-surface-container-low)` | StatTile (charts) | StatTile fill (corners: --tr-radius-card). |
+| `--tr-stat-tile-border-color` | `var(--tr-outline-variant)` | StatTile (charts) | The 1px StatTile border; transparent for a borderless tile. |
+| `--tr-stat-tile-shadow` | `none` | StatTile (charts) | StatTile shadow. |
+| `--tr-stat-featured-bg` | `var(--tr-primary-container)` | StatTile (charts) | Fill of a `featured` StatTile (the headline number). |
+| `--tr-stat-featured-image` | `none` | StatTile (charts) | background-image over the featured StatTile fill, e.g. radial glows. |
+| `--tr-stat-featured-color` | `var(--tr-on-primary-container)` | StatTile (charts) | Text, delta and trend-line colour of a featured StatTile. Keep it at 4.5:1 on the fill and the image. |
+| `--tr-stat-featured-border-color` | `transparent` | StatTile (charts) | Border colour of a featured StatTile. |
+| `--tr-stat-featured-shadow` | `none` | StatTile (charts) | Shadow of a featured StatTile, e.g. a brand glow. |
+| `--tr-stat-featured-value-size` | `var(--trc-stat-value-size, 28px)` | StatTile (charts) | Value size of a featured StatTile (size md and auto; sm keeps its own). |
 
 ## Mockup treatments → hooks
 
@@ -232,7 +253,7 @@ Each direction sheet's "What changes vs Truss 1.x" table, plus the treatments in
 | Elevation recipes | tokens `--tr-elevation-1..4` |
 | Motion curve and durations | tokens `--tr-ease`, `--tr-dur`, `--tr-dur-fast`; hooks `--tr-dur-travel(-fast)`, `--tr-ease-spring` |
 | Focus colour | `--tr-focus-color` (+ override `--tr-focus-ring` for a glow) |
-| Viz palette (`--tr-viz-1..4` in the mockups) | tokens `--trc-s1..8` (hex/rgb, see canvas consumers) |
+| Viz palette (`--tr-viz-1..4` in the mockups) | tokens `--trc-s1..8` (any colour syntax, `light-dark()` included: see canvas consumers) |
 | Table header / breadcrumb / badge / KPI-label micro-labels | `--tr-label-font/-transform/-tracking/-size/-weight`, overridden per role with `--tr-table-head-*`, `--tr-crumb-*`, `--tr-badge-*`, `--tr-stat-label-*`, `--tr-heading-label-*` |
 | Row heights and control heights per density | density-scaled tokens in the density blocks |
 
@@ -286,9 +307,13 @@ Each direction sheet's "What changes vs Truss 1.x" table, plus the treatments in
 | Glass top bar, opaque under reduced transparency | `--tr-chrome-bg`, `--tr-chrome-backdrop: blur(20px) saturate(1.7)`, `--tr-chrome-bg-opaque: var(--tr-surface-container)`; the floating pill shape is a gap |
 | `linear()` spring with 1.108 overshoot, travel 420ms | `--tr-ease-spring`, `--tr-dur: 220ms`, `--tr-dur-travel: 420ms` |
 | Selected row: primary 11% (16% dark) | `--tr-row-selected-bg: color-mix(in oklab, var(--tr-primary) 11%, var(--tr-surface))` (light-dark for 16%), `--tr-row-selected-edge: none` |
-| Validated viz palette (viz-1 = brand) | tokens `--trc-s1..4` (hex; dark blocks, see canvas consumers) |
+| Validated viz palette (viz-1 = brand) | tokens `--trc-s1..4` with `light-dark()` |
 | Bigger controls (28/36/44) and rows (52, dense 38) | density blocks |
 | Bricolage Grotesque opsz 96 display | `expressive-fonts.css` already bundles it (`--axes opsz`, the worked example): `--tr-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', …`, `--tr-display-axes: 'opsz' 96`; add Instrument Sans (`@fontsource-variable/instrument-sans`); JetBrains Mono is already the core mono |
+| Chart: mono ticks, glowing brand line, fading area, dashed grid | `--tr-chart-tick-font`, `--tr-chart-line-glow`, `--tr-chart-line-width`, `--tr-chart-area-opacity`, `--tr-chart-area-fade`, `--tr-chart-grid-dash` |
+| KPI hero card | `<StatTile featured>` + `--tr-stat-featured-bg/-image/-color/-shadow/-value-size`; plain tiles `--tr-stat-tile-bg/-border-color/-shadow` |
+| Live status dot (glow + pulse) | `.tr-badge { --tr-badge-dot-shadow }`, `.tr-badge[data-status='running'] { --tr-badge-dot-animation }` with the theme's own `@keyframes` |
+| User avatar: brand gradient + ring | `.tr-avatar[data-size='lg'] { --tr-avatar-image; --tr-avatar-ring }` |
 | Load orchestration (1100ms draw-in), sheen sweep on hover | gaps |
 
 ## Fonts
@@ -314,6 +339,9 @@ The family names are fontsource's (`'Bricolage Grotesque Variable'`); list them 
 TRUSS_THEME=tactile PW_PORT=5711 npx playwright test axe-matrix token-contrast focus-ring-contrast-285 contrast-tokens themes-288
 # narrow the axe matrix to some components
 TRUSS_THEME=tactile ONLY=Button,Tabs PW_PORT=5711 npx playwright test axe-matrix
+# the same in dark (the harness follows the emulated OS scheme), and at compact density
+TRUSS_THEME=tactile TRUSS_SCHEME=dark PW_PORT=5711 npx playwright test axe-matrix token-contrast focus-ring-contrast-285
+TRUSS_THEME=tactile TRUSS_DENSITY=compact PW_PORT=5711 npx playwright test axe-matrix
 # compact density
 #   (h.trussTheme(name) / h.theme('dark') / data-density on the stage in a spec; the harness exposes __h.trussTheme)
 # classic must stay pixel-identical (after touching any component):
@@ -339,8 +367,7 @@ Not expressible with phase-1 hooks; each needs a (small) component change: add t
 - **Floating, inset chrome** (Tactile/Expressive top bar and sidebar as rounded floating panels with margins): Navbar/Sidebar have no radius/inset hooks.
 - **Soft spring for dialogs and drawers**, dialog/menu/toast enter animations (pop-in, rise): Dialog, Drawer, Popover and Toaster use fixed fades/slides on `--tr-ease`.
 - **Per-intent filled-button gradients** beyond primary need `--c`-based declarations on `.tr-btn` (possible now, documented above) — a dedicated `--tr-button-sheen` per-intent hook would be cleaner.
-- **Chart tick family** (mono ticks), legend pill buttons, series glow/drop-shadow, area gradients, KPI hero card (radial glows): no hooks in charts beyond grid/tick colour, grid dash and key radius.
-- **Badge dot glow / pulse**, avatar gradients and ring, switch thumb gradient, checkbox check-mark spring: component internals.
-- **Canvas / parsed-colour readers**: DensityChart, Map and the code editors read raw token strings (see the rules above); making them resolve any colour through `getComputedStyle` + a canvas would let themes use `oklch()`/`light-dark()` everywhere. Map also reads tokens from `<html>` only, so a theme on a subtree does not reach a map.
+- **Chart legend pill buttons**: ChartFrame's legend keeps its own shape (tick family, series glow, area gradients and the KPI hero card are hooks now).
+- **Switch thumb gradient, checkbox check-mark spring**: component internals (Badge dot glow/pulse and Avatar gradient/ring are hooks now).
 - **Slider rail** has no `--tr-track-shadow` read yet; **Tree** selected row has its own hard-coded primary tint and edge (only `--tr-radius-item` applies).
 - **Nested different themes**: a hook set by the outer theme and not by the inner one inherits into the inner one (classic.css sets nothing). A full reset would need classic.css to restate every hook.
