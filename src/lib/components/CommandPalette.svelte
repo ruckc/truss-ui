@@ -283,7 +283,7 @@
 	.list { max-height: min(50vh, 420px); overflow: auto; padding: 0 8px 8px; }
 	.gh { padding: 8px 8px 2px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	.opt { display: flex; align-items: center; gap: 8px; height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-item, var(--tr-radius-sm)); cursor: pointer; color: var(--tr-on-surface); }
-	.opt[aria-selected='true'] { background: var(--tr-surface-container-highest); box-shadow: inset 2px 0 0 var(--tr-primary); }
+	.opt[aria-selected='true'] { background: var(--tr-item-hover-bg, var(--tr-surface-container-highest)); box-shadow: var(--tr-item-active-shadow, inset 2px 0 0 var(--tr-primary)); }
 	.lead { display: inline-flex; width: 16px; flex: none; }
 	.lbl { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.opt :global(.tr-kbd) { color: var(--tr-on-surface-variant); }

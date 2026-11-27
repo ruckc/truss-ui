@@ -22,7 +22,7 @@ describe('themes on the server', () => {
 		assert.equal(T.setTrussTheme('classic'), undefined);
 		assert.equal(T.setTrussTheme(null), undefined);
 		assert.equal(T.trussTheme(), null);
-		// every shipped stylesheet (src/lib/themes/<name>.css, not the -fonts.css companions) is listed, classic first
+		// TRUSS_THEMES lists exactly the shipped stylesheets (src/lib/themes/<name>.css, not the -fonts entry points), classic first
 		const shipped = readdirSync('src/lib/themes').filter((f) => f.endsWith('.css') && !f.endsWith('-fonts.css')).map((f) => f.slice(0, -4));
 		assert.equal(T.TRUSS_THEMES[0], 'classic');
 		assert.deepEqual([...T.TRUSS_THEMES].sort(), shipped.sort());

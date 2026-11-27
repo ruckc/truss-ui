@@ -6,7 +6,7 @@
  */
 
 /** The themes this package ships a stylesheet for. `classic` is the default look (and the rendering with no attribute at all). */
-export const TRUSS_THEMES: readonly string[] = ['classic', 'expressive'];
+export const TRUSS_THEMES: readonly string[] = ['classic', 'architectural', 'expressive'];
 
 /** A usable theme name: lower-case letters, digits and dashes, starting with a letter (the stylesheet's file name). */
 export const isTrussThemeName = (name: unknown): name is string => typeof name === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(name);

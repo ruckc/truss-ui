@@ -44,6 +44,8 @@ export const HOOKS = [
 	{ name: '--tr-radius-tab', group: 'Shape', default: 'var(--tr-radius-sm) var(--tr-radius-sm) 0 0', about: 'A line-variant Tab (the top corners). A segmented-pill theme sets var(--tr-radius-pill).' },
 	{ name: '--tr-radius-kbd', group: 'Shape', default: 'var(--tr-radius-sm)', about: 'Kbd keys.' },
 	{ name: '--tr-radius-progress', group: 'Shape', default: '3px', about: 'ProgressBar track and fill.' },
+	{ name: '--tr-slider-rail-radius', group: 'Shape', default: '2px', about: 'Corners of the Slider rail and its fill.' },
+	{ name: '--tr-slider-thumb-radius', group: 'Shape', default: '50%', about: 'The Slider thumb (a square-control theme sets 1px or 2px).' },
 
 	// ── Surfaces and elevation (the four --tr-elevation-N recipes are ordinary tokens: a theme sets them directly)
 	{ name: '--tr-canvas', group: 'Surfaces', default: 'var(--tr-surface)', about: 'The page background behind everything (body and .tr-root). A theme with raised cards on a tinted canvas sets it below --tr-surface.' },
@@ -128,6 +130,13 @@ export const HOOKS = [
 	{ name: '--tr-avatar-image', group: 'States', default: 'none', about: 'background-image over an Avatar’s fill (`--cc` on `.tr-avatar`), e.g. a gradient `linear-gradient(135deg, var(--cc), …)` declared on `.tr-avatar`.' },
 	{ name: '--tr-avatar-ring', group: 'States', default: 'none', about: 'box-shadow of an Avatar, e.g. a two-tone ring `0 0 0 2px var(--tr-surface), 0 0 0 4px <brand>`.' },
 	{ name: '--tr-press-scale', group: 'States', default: '0.02', about: 'How much a pressed Button shrinks (scale = 1 - this × --tr-motion-distance).' },
+	{ name: '--tr-press-transform', group: 'States', default: 'scale(calc(1 - var(--tr-press-scale, 0.02) * var(--tr-motion-distance)))', about: 'The whole transform of a pressed Button. A theme that presses down instead of shrinking sets `translateY(calc(1px * var(--tr-motion-distance)))` (multiply by --tr-motion-distance so reduced motion keeps it still).' },
+	{ name: '--tr-item-active-shadow', group: 'States', default: 'none (CommandPalette: inset 2px 0 0 var(--tr-primary))', about: 'box-shadow of the highlighted row in a list surface: the hovered or submenu-open Menu item (keyboard focus keeps the focus ring), the active Select / OptionList option, the active CommandPalette result. An edge bar is `inset 2px 0 0 <signal>`.' },
+	{ name: '--tr-tree-selected-bg', group: 'States', default: 'color-mix(in srgb, var(--tr-primary-container) 60%, transparent)', about: 'The selected Tree row fill (then --tr-row-selected-bg, so one setting styles table and tree selection).' },
+	{ name: '--tr-tree-selected-edge', group: 'States', default: 'inset 3px 0 0 var(--tr-primary)', about: 'box-shadow of the selected Tree row, its edge bar (then --tr-row-selected-edge). none for a band without a bar.' },
+	{ name: '--tr-slider-rail-bg', group: 'States', default: 'var(--tr-surface-container-highest)', about: 'The Slider rail (the unfilled track).' },
+	{ name: '--tr-slider-rail-shadow', group: 'States', default: 'inset 0 0 0 1px var(--tr-outline-variant)', about: 'box-shadow of the Slider rail: the default draws a 1px hairline; a sunken theme sets an inset well, a flat one none.' },
+	{ name: '--tr-slider-fill', group: 'States', default: 'var(--tr-primary)', about: 'The filled part of the Slider rail (the thumb keeps --tr-primary).' },
 
 	// ── Motion
 	{ name: '--tr-ease-spring', group: 'Motion', default: 'var(--tr-ease)', about: 'Easing of travel that may overshoot: the Switch thumb, the RadioGroup dot and the Button press. A linear() spring goes here. Reduced motion already collapses travel (--tr-dur-move), so a spring needs no media query.' },

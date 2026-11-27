@@ -290,7 +290,7 @@
 	.tr-btn[aria-pressed='true'][data-variant] { background: var(--cc); color: var(--on-cc); border-color: transparent; box-shadow: inset 0 0 0 2px var(--c); }
 	.tr-btn[aria-pressed='true'][data-variant]:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); }
 	.tr-btn[aria-pressed='true'][data-variant]:focus-visible { box-shadow: inset 0 0 0 2px var(--c), var(--tr-focus-ring); }
-	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transform: scale(calc(1 - var(--tr-press-scale, 0.02) * var(--tr-motion-distance))); }
+	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transform: var(--tr-press-transform, scale(calc(1 - var(--tr-press-scale, 0.02) * var(--tr-motion-distance)))); }
 	.tr-btn:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.tr-btn:disabled, .tr-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 	/* soft disabled stays focusable, so it keeps its focus ring (the rule above clears every other shadow, including a variant's own) */
