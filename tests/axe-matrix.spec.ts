@@ -1,4 +1,4 @@
-import { test, expect, formatAxe } from './fixtures';
+import { test, expect, formatAxe, TRUSS_THEME } from './fixtures';
 import { labelOf } from '../src/harness/combos';
 import { specs } from '../src/harness/specs';
 import { sample, wanted } from './helpers';
@@ -39,7 +39,8 @@ for (const name of Object.keys(specs)) {
 				}
 			}
 			expect(unexpected, `axe-core violations not in the known list:\n${unexpected.join('\n')}\n`).toEqual([]);
-			expect(allow.filter((r) => !seen.has(r)), 'listed in axe-known.ts but no longer occurs: remove it').toEqual([]);
+			// the list is about classic: a theme may happen to avoid a known violation (bigger controls clear target-size), which is fine
+			if (!TRUSS_THEME) expect(allow.filter((r) => !seen.has(r)), 'listed in axe-known.ts but no longer occurs: remove it').toEqual([]);
 		});
 	}
 }

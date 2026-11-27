@@ -89,7 +89,7 @@
 <script lang="ts">
 	import { useLabels } from './labels.js';
 	import type { Snippet } from 'svelte';
-	import { startDrag } from '@ruckc/truss-ui';
+	import { startDrag, readColorTokens, onThemeChange } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
 	import { cssvars, csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
@@ -249,17 +249,16 @@
 		schedule();
 		return () => { cancelAnimationFrame(raf); raf = 0; };
 	});
-	// colours come from CSS custom properties, so follow theme switches (explicit data-theme, a data-truss-theme theme, or the OS preference)
+	// colours come from CSS custom properties, so follow theme switches (data-theme or data-truss-theme on any ancestor, or the OS preference)
 	$effect(() => {
-		const mo = new MutationObserver(schedule);
-		mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-truss-theme', 'class'] });
-		// the default theme follows the OS, which changes without touching any attribute
-		const os = matchMedia('(prefers-color-scheme: dark)');
-		os.addEventListener('change', schedule);
-		return () => { mo.disconnect(); os.removeEventListener('change', schedule); };
+		if (canvas) return onThemeChange(canvas, schedule);
 	});
 
 	const cssVar = (st: CSSStyleDeclaration, name: string, fallback: string) => st.getPropertyValue(name).trim() || fallback;
+	const COLOR_TOKENS = [
+		'--tr-on-surface', '--tr-on-surface-variant', '--tr-outline-variant', '--tr-surface', '--tr-chart-tick-color', '--tr-chart-grid-color',
+		...Array.from({ length: 8 }, (_, i) => `--trc-s${i + 1}`), ...Array.from({ length: 9 }, (_, i) => `--trc-seq-${i + 1}`)
+	];
 
 	function draw() {
 		raf = 0;
@@ -273,13 +272,16 @@
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ctx.clearRect(0, 0, W, H);
 		const st = getComputedStyle(c);
+		// every colour the canvas uses, resolved by the browser at the canvas (any CSS colour syntax: oklch(), light-dark()…)
+		const col = readColorTokens(c, COLOR_TOKENS);
 		const v = cur;
 		const X = linear(v.x0, v.x1, m.left, m.left + pw), Y = linear(v.y0, v.y1, m.top + ph, m.top);
 
 		// axes
-		ctx.font = `11px ${cssVar(st, '--tr-font-sans', 'sans-serif')}`;
-		ctx.fillStyle = cssVar(st, '--tr-on-surface-variant', '#666');
-		ctx.strokeStyle = cssVar(st, '--tr-outline-variant', '#ccc');
+		ctx.font = `11px ${cssVar(st, '--tr-chart-tick-font', cssVar(st, '--tr-font-sans', 'sans-serif'))}`;
+		ctx.fillStyle = col['--tr-chart-tick-color'] ?? col['--tr-on-surface-variant'] ?? '#666';
+		ctx.strokeStyle = col['--tr-chart-grid-color'] ?? col['--tr-outline-variant'] ?? '#ccc';
+		const gridAlpha = Number.parseFloat(cssVar(st, '--tr-chart-grid-opacity', '0.6'));
 		ctx.globalAlpha = 1;
 		ctx.lineWidth = 1;
 		ctx.textBaseline = 'middle';
@@ -287,7 +289,7 @@
 		for (const t of niceTicks(v.y0, v.y1, 5).ticks) {
 			if (t < v.y0 || t > v.y1) continue;
 			const y = Math.round(Y(t)) + 0.5;
-			ctx.globalAlpha = 0.6;
+			ctx.globalAlpha = gridAlpha;
 			ctx.beginPath(); ctx.moveTo(m.left, y); ctx.lineTo(m.left + pw, y); ctx.stroke();
 			ctx.globalAlpha = 1;
 			ctx.fillText(fmtAxis(t), m.left - 8, y);
@@ -315,11 +317,7 @@
 		ctx.rect(m.left, m.top, pw, ph);
 		ctx.clip();
 		if (markers) {
-			const slots = Array.from({ length: 8 }, (_, i) => {
-				ctx.fillStyle = '#000';
-				ctx.fillStyle = cssVar(st, `--trc-s${i + 1}`, '#2a78d6');
-				return ctx.fillStyle as string;
-			});
+			const slots = Array.from({ length: 8 }, (_, i) => col[`--trc-s${i + 1}`] ?? '#2a78d6');
 			const { xs: dx, ys: dy, g, n: dn } = data;
 			const half = markerSize / 2;
 			const x0 = v.x0, x1 = v.x1, y0 = v.y0, y1 = v.y1;
@@ -336,11 +334,9 @@
 		} else {
 			const stops: [number, number, number][] = [];
 			for (let i = 1; i <= 9; i++) {
-				const raw = st.getPropertyValue(`--trc-seq-${i}`).trim();
-				if (!raw) break;
-				ctx.fillStyle = '#000';
-				ctx.fillStyle = raw;
-				stops.push(parseColor(ctx.fillStyle as string));
+				const c = col[`--trc-seq-${i}`];
+				if (!c) break;
+				stops.push(parseColor(c));
 			}
 			const colors = stops.length > 1 ? stops : DEFAULT_RAMP.map(parseColor);
 			let max = 1;
@@ -359,7 +355,7 @@
 				}
 		}
 		if (hl && !hlHidden) {
-			const core = cssVar(st, '--tr-on-surface', '#111'), halo = cssVar(st, '--tr-surface', '#fff');
+			const core = col['--tr-on-surface'] ?? '#111', halo = col['--tr-surface'] ?? '#fff';
 			const r = highlightSize / 2;
 			ctx.globalAlpha = 1;
 			for (let i = 0; i < hl.n; i++) {

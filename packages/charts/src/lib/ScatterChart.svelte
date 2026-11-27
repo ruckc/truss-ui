@@ -238,7 +238,7 @@
 	svg.act { cursor: pointer; }
 	svg:focus-visible { border-radius: var(--tr-radius-sm); box-shadow: var(--tr-focus-ring); }
 	.grid { stroke: var(--tr-chart-grid-color, var(--tr-outline-variant)); stroke-opacity: var(--tr-chart-grid-opacity, 0.6); stroke-dasharray: var(--tr-chart-grid-dash, none); stroke-width: 1; }
-	.tick { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
+	.tick { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-family: var(--tr-chart-tick-font, inherit); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
 	.axis { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.pt { fill-opacity: 0.85; stroke: var(--tr-surface-container-low); stroke-width: 2; }
 	.pt.on { fill-opacity: 1; }

@@ -1385,7 +1385,7 @@
 	th[data-align='end'] .hx { display: flex; justify-content: flex-end; }
 	.hico { display: inline-flex; flex: none; color: var(--tr-on-surface-variant); }
 	.hico[data-kind='string'] { color: var(--tr-type-string); } .hico[data-kind='number'] { color: var(--tr-type-number); } .hico[data-kind='boolean'] { color: var(--tr-type-boolean); } .hico[data-kind='datetime'] { color: var(--tr-type-datetime); } .hico[data-kind='geo'] { color: var(--tr-type-geo); } .hico[data-kind='json'] { color: var(--tr-type-json); } .hico[data-kind='ref'] { color: var(--tr-type-ref); } .hico[data-kind='vector'] { color: var(--tr-type-vector); } .hico[data-kind='sensitive'] { color: var(--tr-type-sensitive); }
-	.head { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; }
+	.head { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 	button.head { cursor: pointer; }
 	button.head:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: 2px; }
 	th[data-sortable='true']:hover { background: var(--tr-surface-container-high); }

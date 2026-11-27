@@ -21,7 +21,8 @@ const settled = async (h: Harness) => { await h.page.mouse.move(1, 1); await exp
 
 test.describe('data-truss-theme', () => {
 	// every case starts from classic, also when the run itself is under a theme (TRUSS_THEME); the fixture restores it afterwards
-	test.beforeEach(async ({ h }) => { await h.trussTheme(null); });
+	// the cases assert light values first: start from a light OS whatever the run's scheme (TRUSS_SCHEME)
+	test.beforeEach(async ({ h }) => { await h.trussTheme(null); await h.page.emulateMedia({ colorScheme: 'light' }); });
 	test.afterEach(async ({ h }) => {
 		await html(h, { 'data-density': null });
 		await h.page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference', forcedColors: 'none', contrast: 'no-preference' });

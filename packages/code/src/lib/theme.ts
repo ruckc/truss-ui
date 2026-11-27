@@ -3,6 +3,8 @@
  * The syntax colours come from the chart categorical palette (--trc-s1..8) and are nudged until they reach WCAG AA (4.5:1)
  * on every background the text can sit on (editor, current line, selection), so any brand's tokens stay readable.
  */
+import { readColorTokens } from '@ruckc/truss-ui';
+
 export type RGBA = [number, number, number, number];
 export type Mode = 'light' | 'dark';
 export type Role = 'keyword' | 'string' | 'number' | 'type' | 'function' | 'variable' | 'constant' | 'operator' | 'tag' | 'attribute' | 'regexp' | 'comment' | 'invalid' | 'delimiter' | 'meta';
@@ -255,13 +257,13 @@ export function fontMetrics(textMd?: string, leading?: string, family?: string):
 
 export interface Theme { mode: Mode; palette: Palette; metrics: Metrics }
 
-/** The theme in effect at `el`: nearest `data-theme`, else the OS preference; tokens and density as computed there. */
+/** The theme in effect at `el`: nearest `data-theme`, else the OS preference; tokens (any CSS colour syntax) and density as computed there. */
 export function readTheme(el: Element): Theme {
 	const forced = el.closest('[data-theme]')?.getAttribute('data-theme');
 	const mode: Mode = forced === 'dark' || forced === 'light' ? forced : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 	const cs = getComputedStyle(el);
-	const tokens: Tokens = {};
-	for (const name of TOKEN_VARS) tokens[name] = cs.getPropertyValue(name).trim() || undefined;
+	// resolved by the browser at `el` to #hex / rgba(), so a theme may write its tokens in any colour syntax (oklch(), light-dark()…)
+	const tokens: Tokens = readColorTokens(el, TOKEN_VARS);
 	return {
 		mode,
 		palette: buildPalette(tokens, mode),

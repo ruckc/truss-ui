@@ -34,6 +34,7 @@
 		deltaGoodDirection = 'up',
 		spark,
 		size = 'md',
+		featured = false,
 		labels
 	}: {
 		label: string;
@@ -50,6 +51,8 @@
 		spark?: number[];
 		/** `'auto'` makes the tile a width-based size container: the value size and padding follow the tile's width (`cqi`, clamped to 20-56px), so it needs no fixed size in a grid cell; it ignores height so it never collapses. `'sm'` uses `--tr-text-xl` for the value and tighter padding. The value size can also be set from outside with the `--trc-stat-value-size` custom property (default 28px). */
 		size?: 'sm' | 'md' | 'auto';
+		/** The headline number of a row of tiles: a tinted tile (the primary container in classic; a theme may give it a gradient and a glow through the `--tr-stat-featured-*` hooks) whose trend line follows its text colour. */
+		featured?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<StatTileLabels>;
 	} = $props();
@@ -75,11 +78,11 @@
 </script>
 
 <div class="host" class:auto={size === 'auto'}>
-<div class="tile" class:sm={size === 'sm'} role="group" aria-label={summary}>
+<div class="tile" class:sm={size === 'sm'} class:featured role="group" aria-label={summary}>
 	<div class="label" aria-hidden="true">{label}</div>
 	<div class="row" aria-hidden="true">
 		<div class="value">{shown}</div>
-		{#if spark && spark.length > 1}<Sparkline values={spark} {label} />{/if}
+		{#if spark && spark.length > 1}<Sparkline values={spark} {label} color={featured ? 'currentColor' : undefined} />{/if}
 	</div>
 	{#if delta != null}
 		<div class={deltaClass} data-dir={dir} aria-hidden="true">
@@ -97,7 +100,14 @@
 	.host.auto { display: block; container-type: inline-size; height: 100%; min-width: 0; }
 	.auto .tile { box-sizing: border-box; height: 100%; padding: clamp(8px, 4cqi, 20px) clamp(12px, 5cqi, 24px); gap: clamp(2px, 1.5cqi, 8px); }
 	.auto .value { font-size: var(--trc-stat-value-size, clamp(20px, 11cqi, 56px)); }
-	.tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); color: var(--tr-on-surface); font-family: var(--tr-font-sans); }
+	.tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--tr-stat-tile-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-stat-tile-border-color, var(--tr-outline-variant)); border-radius: var(--tr-radius-card, var(--tr-radius-md)); box-shadow: var(--tr-stat-tile-shadow, none); color: var(--tr-on-surface); font-family: var(--tr-font-sans); }
+	.tile.featured {
+		background-color: var(--tr-stat-featured-bg, var(--tr-primary-container)); background-image: var(--tr-stat-featured-image, none);
+		border-color: var(--tr-stat-featured-border-color, transparent); box-shadow: var(--tr-stat-featured-shadow, none); color: var(--tr-stat-featured-color, var(--tr-on-primary-container));
+	}
+	.featured .label, .featured .vs, .featured .delta.good, .featured .delta.bad, .featured .delta.neutral { color: inherit; }
+	.tile.featured:not(.sm) .value { font-size: var(--tr-stat-featured-value-size, var(--trc-stat-value-size, 28px)); }
+	.auto .tile.featured .value { font-size: var(--tr-stat-featured-value-size, var(--trc-stat-value-size, clamp(20px, 11cqi, 56px))); }
 	.tile.sm { padding: 8px 12px; gap: 2px; }
 	.tile.sm .value { font-size: var(--trc-stat-value-size, var(--tr-text-xl)); }
 	.label { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }

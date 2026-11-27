@@ -112,6 +112,7 @@
 			"Card",
 			"ChartFrame (charts)",
 			"Panel",
+			"StatTile (charts)",
 			"Widget"
 		]
 	},
@@ -951,6 +952,42 @@
 		]
 	},
 	{
+		"name": "--tr-badge-dot-shadow",
+		"group": "States",
+		"default": "none",
+		"about": "box-shadow of a Badge's status dot, e.g. a glow `0 0 8px var(--c)` declared on `.tr-badge` (where `--c`, the intent colour, exists).",
+		"readers": [
+			"Badge"
+		]
+	},
+	{
+		"name": "--tr-badge-dot-animation",
+		"group": "States",
+		"default": "none",
+		"about": "animation of a Badge's status dot, e.g. a pulse on `.tr-badge[data-status='running']` with the theme's own @keyframes. Always off under prefers-reduced-motion.",
+		"readers": [
+			"Badge"
+		]
+	},
+	{
+		"name": "--tr-avatar-image",
+		"group": "States",
+		"default": "none",
+		"about": "background-image over an Avatar’s fill (`--cc` on `.tr-avatar`), e.g. a gradient `linear-gradient(135deg, var(--cc), …)` declared on `.tr-avatar`.",
+		"readers": [
+			"Avatar"
+		]
+	},
+	{
+		"name": "--tr-avatar-ring",
+		"group": "States",
+		"default": "none",
+		"about": "box-shadow of an Avatar, e.g. a two-tone ring `0 0 0 2px var(--tr-surface), 0 0 0 4px <brand>`.",
+		"readers": [
+			"Avatar"
+		]
+	},
+	{
 		"name": "--tr-press-scale",
 		"group": "States",
 		"default": "0.02",
@@ -1043,6 +1080,135 @@
 		"about": "Legend swatches in ChartFrame.",
 		"readers": [
 			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-tick-font",
+		"group": "Charts",
+		"default": "inherit",
+		"about": "Axis tick label family, e.g. var(--tr-font-mono). DensityChart's canvas reads it too (falling back to --tr-font-sans).",
+		"readers": [
+			"BarChart (charts)",
+			"Histogram (charts)",
+			"LineChart (charts)",
+			"ScatterChart (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-line-width",
+		"group": "Charts",
+		"default": "2",
+		"about": "Stroke width of LineChart series lines.",
+		"readers": [
+			"LineChart (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-line-glow",
+		"group": "Charts",
+		"default": "none",
+		"about": "filter on LineChart series lines; currentColor is the series colour there, e.g. `drop-shadow(0 4px 8px color-mix(in oklab, currentColor 45%, transparent))`.",
+		"readers": [
+			"LineChart (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-area-opacity",
+		"group": "Charts",
+		"default": "0.14",
+		"about": "Fill opacity of an unstacked LineChart area (a stacked area keeps 0.55).",
+		"readers": [
+			"LineChart (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-area-fade",
+		"group": "Charts",
+		"default": "none",
+		"about": "mask-image of an unstacked LineChart area, e.g. `linear-gradient(#000 10%, transparent)` to fade it toward the baseline.",
+		"readers": [
+			"LineChart (charts)"
+		]
+	},
+	{
+		"name": "--tr-stat-tile-bg",
+		"group": "Charts",
+		"default": "var(--tr-surface-container-low)",
+		"about": "StatTile fill (corners: --tr-radius-card).",
+		"readers": [
+			"StatTile (charts)"
+		]
+	},
+	{
+		"name": "--tr-stat-tile-border-color",
+		"group": "Charts",
+		"default": "var(--tr-outline-variant)",
+		"about": "The 1px StatTile border; transparent for a borderless tile.",
+		"readers": [
+			"StatTile (charts)"
+		]
+	},
+	{
+		"name": "--tr-stat-tile-shadow",
+		"group": "Charts",
+		"default": "none",
+		"about": "StatTile shadow.",
+		"readers": [
+			"StatTile (charts)"
+		]
+	},
+	{
+		"name": "--tr-stat-featured-bg",
+		"group": "Charts",
+		"default": "var(--tr-primary-container)",
+		"about": "Fill of a `featured` StatTile (the headline number).",
+		"readers": [
+			"StatTile (charts)"
+		]
+	},
+	{
+		"name": "--tr-stat-featured-image",
+		"group": "Charts",
+		"default": "none",
+		"about": "background-image over the featured StatTile fill, e.g. radial glows.",
+		"readers": [
+			"StatTile (charts)"
+		]
+	},
+	{
+		"name": "--tr-stat-featured-color",
+		"group": "Charts",
+		"default": "var(--tr-on-primary-container)",
+		"about": "Text, delta and trend-line colour of a featured StatTile. Keep it at 4.5:1 on the fill and the image.",
+		"readers": [
+			"StatTile (charts)"
+		]
+	},
+	{
+		"name": "--tr-stat-featured-border-color",
+		"group": "Charts",
+		"default": "transparent",
+		"about": "Border colour of a featured StatTile.",
+		"readers": [
+			"StatTile (charts)"
+		]
+	},
+	{
+		"name": "--tr-stat-featured-shadow",
+		"group": "Charts",
+		"default": "none",
+		"about": "Shadow of a featured StatTile, e.g. a brand glow.",
+		"readers": [
+			"StatTile (charts)"
+		]
+	},
+	{
+		"name": "--tr-stat-featured-value-size",
+		"group": "Charts",
+		"default": "var(--trc-stat-value-size, 28px)",
+		"about": "Value size of a featured StatTile (size md and auto; sm keeps its own).",
+		"readers": [
+			"StatTile (charts)"
 		]
 	}
 ]

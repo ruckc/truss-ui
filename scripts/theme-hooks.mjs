@@ -123,6 +123,10 @@ export const HOOKS = [
 	{ name: '--tr-item-hover-bg', group: 'States', default: 'var(--tr-surface-container-highest)', about: 'The highlighted Menu item and the active Select / OptionList option.' },
 	{ name: '--tr-button-filled-shadow', group: 'States', default: 'var(--tr-elevation-1)', about: 'Resting shadow of a filled Button (a glow theme sets a coloured lift).' },
 	{ name: '--tr-button-filled-image', group: 'States', default: 'none', about: 'background-image over a filled Button’s fill, e.g. a sheen `linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`. Per-intent tints can be declared on `.tr-btn` itself (see the guide).' },
+	{ name: '--tr-badge-dot-shadow', group: 'States', default: 'none', about: "box-shadow of a Badge's status dot, e.g. a glow `0 0 8px var(--c)` declared on `.tr-badge` (where `--c`, the intent colour, exists)." },
+	{ name: '--tr-badge-dot-animation', group: 'States', default: 'none', about: "animation of a Badge's status dot, e.g. a pulse on `.tr-badge[data-status='running']` with the theme's own @keyframes. Always off under prefers-reduced-motion." },
+	{ name: '--tr-avatar-image', group: 'States', default: 'none', about: 'background-image over an Avatar’s fill (`--cc` on `.tr-avatar`), e.g. a gradient `linear-gradient(135deg, var(--cc), …)` declared on `.tr-avatar`.' },
+	{ name: '--tr-avatar-ring', group: 'States', default: 'none', about: 'box-shadow of an Avatar, e.g. a two-tone ring `0 0 0 2px var(--tr-surface), 0 0 0 4px <brand>`.' },
 	{ name: '--tr-press-scale', group: 'States', default: '0.02', about: 'How much a pressed Button shrinks (scale = 1 - this × --tr-motion-distance).' },
 
 	// ── Motion
@@ -135,7 +139,21 @@ export const HOOKS = [
 	{ name: '--tr-chart-grid-opacity', group: 'Charts', default: '0.6', about: 'Gridline opacity.' },
 	{ name: '--tr-chart-grid-dash', group: 'Charts', default: 'none', about: 'Gridline stroke-dasharray, e.g. `2 4`.' },
 	{ name: '--tr-chart-tick-color', group: 'Charts', default: 'var(--tr-on-surface-variant)', about: 'Axis tick labels.' },
-	{ name: '--tr-chart-key-radius', group: 'Charts', default: '2px', about: 'Legend swatches in ChartFrame.' }
+	{ name: '--tr-chart-key-radius', group: 'Charts', default: '2px', about: 'Legend swatches in ChartFrame.' },
+	{ name: '--tr-chart-tick-font', group: 'Charts', default: 'inherit', about: "Axis tick label family, e.g. var(--tr-font-mono). DensityChart's canvas reads it too (falling back to --tr-font-sans)." },
+	{ name: '--tr-chart-line-width', group: 'Charts', default: '2', about: 'Stroke width of LineChart series lines.' },
+	{ name: '--tr-chart-line-glow', group: 'Charts', default: 'none', about: 'filter on LineChart series lines; currentColor is the series colour there, e.g. `drop-shadow(0 4px 8px color-mix(in oklab, currentColor 45%, transparent))`.' },
+	{ name: '--tr-chart-area-opacity', group: 'Charts', default: '0.14', about: 'Fill opacity of an unstacked LineChart area (a stacked area keeps 0.55).' },
+	{ name: '--tr-chart-area-fade', group: 'Charts', default: 'none', about: 'mask-image of an unstacked LineChart area, e.g. `linear-gradient(#000 10%, transparent)` to fade it toward the baseline.' },
+	{ name: '--tr-stat-tile-bg', group: 'Charts', default: 'var(--tr-surface-container-low)', about: 'StatTile fill (corners: --tr-radius-card).' },
+	{ name: '--tr-stat-tile-border-color', group: 'Charts', default: 'var(--tr-outline-variant)', about: 'The 1px StatTile border; transparent for a borderless tile.' },
+	{ name: '--tr-stat-tile-shadow', group: 'Charts', default: 'none', about: 'StatTile shadow.' },
+	{ name: '--tr-stat-featured-bg', group: 'Charts', default: 'var(--tr-primary-container)', about: 'Fill of a `featured` StatTile (the headline number).' },
+	{ name: '--tr-stat-featured-image', group: 'Charts', default: 'none', about: 'background-image over the featured StatTile fill, e.g. radial glows.' },
+	{ name: '--tr-stat-featured-color', group: 'Charts', default: 'var(--tr-on-primary-container)', about: 'Text, delta and trend-line colour of a featured StatTile. Keep it at 4.5:1 on the fill and the image.' },
+	{ name: '--tr-stat-featured-border-color', group: 'Charts', default: 'transparent', about: 'Border colour of a featured StatTile.' },
+	{ name: '--tr-stat-featured-shadow', group: 'Charts', default: 'none', about: 'Shadow of a featured StatTile, e.g. a brand glow.' },
+	{ name: '--tr-stat-featured-value-size', group: 'Charts', default: 'var(--trc-stat-value-size, 28px)', about: 'Value size of a featured StatTile (size md and auto; sm keeps its own).' }
 ];
 
 /** Roots scanned for readers. */

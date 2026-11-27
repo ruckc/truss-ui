@@ -3,6 +3,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startCoverage, stopCoverage } from './coverage.mjs';
 import { createServer } from 'vite';
+import { readdirSync } from 'node:fs';
 
 let vite, T, P;
 before(async () => {
@@ -21,7 +22,10 @@ describe('themes on the server', () => {
 		assert.equal(T.setTrussTheme('classic'), undefined);
 		assert.equal(T.setTrussTheme(null), undefined);
 		assert.equal(T.trussTheme(), null);
-		assert.deepEqual([...T.TRUSS_THEMES], ['classic']);
+		// every shipped stylesheet (src/lib/themes/<name>.css, not the -fonts.css companions) is listed, classic first
+		const shipped = readdirSync('src/lib/themes').filter((f) => f.endsWith('.css') && !f.endsWith('-fonts.css')).map((f) => f.slice(0, -4));
+		assert.equal(T.TRUSS_THEMES[0], 'classic');
+		assert.deepEqual([...T.TRUSS_THEMES].sort(), shipped.sort());
 	});
 	test('an explicit element still works (a detached node in a test, say)', () => {
 		const attrs = new Map();

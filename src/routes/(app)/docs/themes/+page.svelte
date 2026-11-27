@@ -45,6 +45,18 @@
 <h2>Fonts</h2>
 <p>A theme may use its own typefaces. <code>themes/&lt;name&gt;-fonts.css</code> declares them as self-hosted, Latin-subset, variable woff2 files under the SIL Open Font License, exactly like the core <code>fonts.css</code>: the <code>url()</code> paths are relative, so your bundler hashes and serves the files as part of your own build and nothing is fetched from a CDN. Import it after the theme, or leave it out and the theme's font stacks fall back to system fonts. The licence of every family ships next to its files.</p>
 
+<h2>The themes</h2>
+<h3>Expressive</h3>
+<p><code>data-truss-theme="expressive"</code>: a data console with a pulse. One saturated hue, hot magenta, owns the key moments (the primary action, the current route, the selected row, the headline number) on plum-tinted neutrals; green, amber and vermilion keep their own lanes for status. Every pressable is a pill, corners are soft (8, 14 and 22px, dialogs 32px), elevations are plum-tinted (dark adds a hairline top highlight), and primary moments carry a brand glow: the filled primary button sweeps from magenta to a rose sheen, the focus ring adds an 18px glow around its 3:1 band, the current sidebar item lifts on a magenta shadow. Motion uses a <code>linear()</code> spring with a slight overshoot over 420ms of travel, collapsed under reduced motion.</p>
+<ul>
+	<li><strong>Type.</strong> Bricolage Grotesque, a variable grotesk with optical sizes, sets titles, stat values and dialog titles large and tight; Instrument Sans carries the dense UI; JetBrains Mono (the core mono) sets code and chart ticks. <code>themes/expressive-fonts.css</code> bundles the first two.</li>
+	<li><strong>Density.</strong> Bigger controls (28, 36 and 44px) and airy 52px table rows by default; compact brings rows to 38px and controls to 30px.</li>
+	<li><strong>Charts.</strong> A dashed grid, mono ticks, a glowing line over an area that fades to the baseline, and a magenta-led series palette. <code>&lt;StatTile featured&gt;</code> becomes a hero card with two soft radial glows.</li>
+	<li><strong>Status.</strong> Badge dots glow; a running status pulses, except under reduced motion. A large avatar wears the brand gradient and a ring.</li>
+	<li><strong>Glass.</strong> The navbar and sidebar are translucent with a blur, and turn opaque under reduced transparency.</li>
+	<li><strong>Colour syntax.</strong> Every colour, the chart palettes included, is written once in OKLCH with <code>light-dark()</code>. Canvas-drawn components (DensityChart, Map) and the code editors resolve tokens through the browser where they draw, so they follow the theme in both schemes, on <code>&lt;html&gt;</code> or a subtree. On wide-gamut screens the magenta reaches further at the same lightness.</li>
+</ul>
+
 <h2>Precedence</h2>
 <ul>
 	<li><strong>A theme beats the base tokens, whatever the stylesheet order.</strong> Theme rules are written <code>:is(:root, :root *)[data-truss-theme='name'][data-truss-theme]</code>, specificity (0,3,0), above every rule in <code>tokens.css</code> (the dark palette is (0,2,0)). No <code>!important</code> anywhere.</li>

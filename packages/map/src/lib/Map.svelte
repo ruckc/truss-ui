@@ -55,7 +55,7 @@
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { onMount, type Snippet } from 'svelte';
-	import { Button } from '@ruckc/truss-ui';
+	import { Button, readColorTokens, onThemeChange } from '@ruckc/truss-ui';
 	import 'ol/ol.css';
 	import type OLMap from 'ol/Map.js';
 	import type { Basemap, FitOptions, FitTarget, MapApi, MapFeatureInfo, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
@@ -245,9 +245,15 @@
 			// ---- design tokens → concrete colors for canvas styles
 			let T: Record<string, string> = {};
 			const P: Palettes = { ...DEFAULT_PALETTES };
+			// read at the map, so a data-truss-theme / data-theme subtree reaches it; any CSS colour syntax resolves to sRGB for the canvas
+			const TOKENS = [
+				...['primary', 'success', 'warning', 'danger', 'outline', 'surface', 'on-surface', 'surface-container-high', 'outline-variant', 'on-primary'].map((n) => `--tr-${n}`),
+				...DEFAULT_PALETTES.sequential.map((_, i) => `--trc-seq-${i + 1}`), ...DEFAULT_PALETTES.diverging.map((_, i) => `--trc-div-${i + 1}`),
+				...DEFAULT_PALETTES.categorical.map((_, i) => `--trc-s${i + 1}`)
+			];
 			const read = () => {
-				const cs = getComputedStyle(document.documentElement);
-				const tok = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
+				const C = readColorTokens(el, TOKENS);
+				const tok = (name: string, fallback: string) => C[name] ?? fallback;
 				for (const n of ['primary', 'success', 'warning', 'danger', 'outline', 'surface', 'on-surface', 'surface-container-high', 'outline-variant'])
 					T[n] = tok(`--tr-${n}`, '#888888');
 				T['on-primary'] = tok('--tr-on-primary', '#ffffff');
@@ -651,12 +657,9 @@
 			el.addEventListener('pointerleave', hideTip);
 			map.on('movestart', hideTip);
 
-			// ---- follow theme (data-theme toggle, a data-truss-theme theme, or OS preference)
+			// ---- follow theme (data-theme or data-truss-theme on the map or any ancestor, or the OS preference)
 			const restyle = () => sync?.style();
-			const mo = new MutationObserver(restyle);
-			mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-truss-theme'] });
-			const mq = matchMedia('(prefers-color-scheme: dark)');
-			mq.addEventListener('change', restyle);
+			const unwatch = onThemeChange(el, restyle);
 
 			// the container may not be laid out yet (a pane that is still sizing): fit once it has a size, and keep the map measured
 			let fitPending = fitOnLoad;
@@ -674,7 +677,7 @@
 			onready?.({ map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize });
 
 			dispose = () => {
-				mo.disconnect(); mq.removeEventListener('change', restyle); el.removeEventListener('keydown', onkey); ro.disconnect();
+				unwatch(); el.removeEventListener('keydown', onkey); ro.disconnect();
 				map.setTarget(undefined);
 			};
 		})().catch((e) => (failed = e instanceof Error ? e.message : String(e)));

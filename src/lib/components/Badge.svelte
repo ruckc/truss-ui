@@ -45,7 +45,9 @@
 		font-size: var(--tr-badge-size, var(--tr-label-size, var(--tr-text-sm))); font-weight: var(--tr-badge-weight, var(--tr-label-weight, 600)); white-space: nowrap;
 	}
 	.tr-badge :global(.tr-icon) { width: 12px; height: 12px; }
-	.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+	/* a theme may light the dot (--tr-badge-dot-shadow) and pulse it (--tr-badge-dot-animation, e.g. on [data-status='running']); never under reduced motion */
+	.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: var(--tr-badge-dot-shadow, none); animation: var(--tr-badge-dot-animation, none); }
+	@media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 	.tr-badge[data-intent='primary'] { --c: var(--tr-primary); --cc: var(--tr-primary-container); --on: var(--tr-on-primary-container); }
 	.tr-badge[data-intent='secondary'] { --c: var(--tr-secondary); --cc: var(--tr-secondary-container); --on: var(--tr-on-secondary-container); }
 	.tr-badge[data-intent='accent'] { --c: var(--tr-accent); --cc: var(--tr-accent-container); --on: var(--tr-on-accent-container); }
