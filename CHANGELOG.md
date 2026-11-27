@@ -1,3 +1,9 @@
+## [1.52.0](https://github.com/ruckc/truss-ui/compare/v1.51.1...v1.52.0) (2026-11-27)
+
+### Features
+
+* **themes:** theme hooks, data-truss-theme and per-theme CSS/font entry points ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([f523493](https://github.com/ruckc/truss-ui/commit/f5234933f2c8e642da1dcd135d3531575226024e))
+
 ## [1.51.1](https://github.com/ruckc/truss-ui/compare/v1.51.0...v1.51.1) (2026-11-27)
 
 ### Bug Fixes
