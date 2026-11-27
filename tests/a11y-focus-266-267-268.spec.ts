@@ -3,16 +3,16 @@ import type { Locator } from '@playwright/test';
 
 // #266 picker inputs are ARIA 1.2 comboboxes, #267 soft-disabled Buttons keep their focus ring, #268 Menu items get a focus ring.
 
-// The focus ring token is a colour mix at a 3px spread; resolve it on a probe so the assertions track the theme.
-const ringOf = (l: Locator) =>
-	l.evaluate((el) => {
+// The focus ring token is a two-tone shadow list; resolve it on a probe so the assertions track the theme.
+const ringOf = (l: Locator, token = '--tr-focus-ring') =>
+	l.evaluate((el, tok) => {
 		const p = document.createElement('div');
-		p.style.cssText = 'position:absolute;box-shadow:var(--tr-focus-ring)';
+		p.style.cssText = 'position:absolute;box-shadow:var(' + tok + ')';
 		el.parentElement!.appendChild(p);
 		const s = getComputedStyle(p).boxShadow;
 		p.remove();
 		return s;
-	});
+	}, token);
 const shadowOf = (l: Locator) => l.evaluate((el) => getComputedStyle(el).boxShadow);
 
 test.describe('picker inputs are comboboxes with a dialog popup (#266)', () => {
@@ -106,7 +106,7 @@ test.describe('Menu item focus ring (#268)', () => {
 		await h.page.keyboard.press('ArrowDown');
 		const focused = h.page.locator('[role=menu] button:focus-visible').first();
 		await expect(focused).toBeVisible();
-		await expect.poll(() => shadowOf(focused)).toContain(await ringOf(focused));
+		await expect.poll(() => shadowOf(focused)).toContain(await ringOf(focused, '--tr-focus-ring-inset')); // menu items keep the ring inside the list's padding
 		const idx = await focused.evaluate((el) => [...el.closest('[role=menu]')!.querySelectorAll('button')].indexOf(el as HTMLButtonElement));
 		const target = h.page.locator('[role=menu] button').nth(idx === 0 ? 1 : 0);
 		await target.hover();

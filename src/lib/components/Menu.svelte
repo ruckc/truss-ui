@@ -151,7 +151,7 @@
 	li { position: relative; }
 	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
 	button:hover:not(:disabled):not([aria-disabled='true']), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
-	button:focus-visible, a:focus-visible { box-shadow: var(--tr-focus-ring); }
+	button:focus-visible, a:focus-visible { box-shadow: var(--tr-focus-ring-inset); }
 	button:disabled, button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 	button[data-danger='true'], a[data-danger='true'] { color: var(--tr-danger); }
 	/* the action sits in space reserved at the row's trailing edge, so revealing it never widens the row or moves the meta */
@@ -159,7 +159,7 @@
 	.act { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); width: 28px; height: 28px; padding: 0; justify-content: center; opacity: 0; color: var(--tr-on-surface-variant); }
 	.act[data-danger='true'] { color: var(--tr-danger); }
 	.act:hover:not(:disabled), .act:focus-visible { opacity: 1; background: var(--tr-surface-container-highest); }
-	.act:focus-visible { box-shadow: var(--tr-focus-ring); }
+	.act:focus-visible { box-shadow: var(--tr-focus-ring-inset); }
 	li:hover > .act, li:focus-within > .act { opacity: 1; }
 	@media (pointer: coarse) { .act { opacity: 1; width: 36px; height: 36px; right: 2px; } li[data-has-act] > button:not(.act), li[data-has-act] > a, li[data-has-act] > :global(span) > :global(button), li[data-has-act] > :global(span) > :global(a) { padding-right: 44px; } }
 	.lead { display: inline-flex; width: 16px; flex: none; }
