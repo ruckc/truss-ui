@@ -1,3 +1,15 @@
+## [1.51.0](https://github.com/ruckc/truss-ui/compare/v1.50.1...v1.51.0) (2026-11-27)
+
+### Features
+
+* **grid-layout:** forward rest attributes; document that breakpoints measure the container (closes [#281](https://github.com/ruckc/truss-ui/issues/281)) ([3b09ef1](https://github.com/ruckc/truss-ui/commit/3b09ef1d2308c9c683da718dfe0cc5ca5b2142bd))
+* **grid-layout:** overflow="container" lets the app's scroll area carry the horizontal scrollbar (closes [#280](https://github.com/ruckc/truss-ui/issues/280)) ([9d45782](https://github.com/ruckc/truss-ui/commit/9d4578284121318a6f3b9a471a035cd016be4cc0))
+
+### Bug Fixes
+
+* **code:** judge detached Monaco-shaped markup on the parsed nodes, not the string ([#279](https://github.com/ruckc/truss-ui/issues/279)) ([747be15](https://github.com/ruckc/truss-ui/commit/747be15bf2b2b872c24fc721daf6e812eb9ec4d3))
+* **code:** the Monaco CSP shim converts styles only inside Monaco's own DOM (closes [#279](https://github.com/ruckc/truss-ui/issues/279)) ([2121026](https://github.com/ruckc/truss-ui/commit/212102620aee44d615e5e4597256a7ed4055c3a7))
+
 ## [1.50.1](https://github.com/ruckc/truss-ui/compare/v1.50.0...v1.50.1) (2026-11-26)
 
 ### Bug Fixes
