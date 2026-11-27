@@ -8711,6 +8711,15 @@
 				"doc": "Preset slots: a fixed slot width in px. The grid is then `cols * colWidth + (cols - 1) * gap` px wide whatever the container (slots stay the same size when the window resizes), scrolls sideways in a narrower one and leaves space after it in a wider one. `cols` still follows `slots` for the container width, and the phone layout (below `phoneBelow`) stays fluid. The unit grid is already a fixed pixel grid, so it ignores this."
 			},
 			{
+				"name": "overflow",
+				"type": "'self' | 'container'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Preset slots with `colWidth`: `self` (default) scrolls the grid sideways in its own wrapper; `container` leaves that to the nearest scrolling ancestor, so a tall dashboard's scrollbar stays in reach. See `GridLayout`."
+			},
+			{
 				"name": "guides",
 				"type": "'none' | 'drag' | 'edit'",
 				"required": false,
@@ -8765,7 +8774,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the dashboard. Wins over `labels.dashboard`."
+				"doc": "Accessible name of the dashboard. Wins over an `aria-label` attribute, which wins over `labels.dashboard`."
 			},
 			{
 				"name": "labels",
@@ -8802,6 +8811,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the new layout after the user changes it (a drop, add, remove, collapse or settings change)."
+			},
+			{
+				"name": "gridAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange' | 'role'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the grid under the widgets (a `data-testid`, a `class`, `id`...), forwarded to its root as `GridLayout` rest props. Other attributes go to the dashboard's root."
 			}
 		],
 		"labels": {
@@ -9351,6 +9369,16 @@
 				"doc": "Fixed column width in px. Every column is exactly this wide and the grid is `cols * colWidth + (cols - 1) * gap` px wide whatever its container: a narrower container scrolls the grid sideways (the grid has its own horizontal scroll area), a wider one leaves free space after it. With `breakpoints`, it applies only while the container is wide enough for the full `cols`; below that the grid is fluid again."
 			},
 			{
+				"name": "overflow",
+				"type": "'self' | 'container'",
+				"required": false,
+				"default": "'self'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Who scrolls a fixed-width grid sideways. `self` (default): the grid's own wrapper, with its scrollbar at the wrapper's bottom edge. `container`: the wrapper does not scroll, so the grid overflows into the nearest scrolling ancestor (the app's scroll area) and that ancestor's scrollbar is used, which stays reachable on a tall dashboard. Dragging, resizing, edge auto-scroll and keyboard moves then work against that ancestor (the document when none scrolls). Only matters with `colWidth`."
+			},
+			{
 				"name": "editable",
 				"type": "boolean",
 				"required": false,
@@ -9414,7 +9442,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Accessible name of the grid."
+				"doc": "Accessible name of the grid. Wins over an `aria-label` attribute, which in turn wins over `labels.layout`."
 			},
 			{
 				"name": "itemLabel",

@@ -61,6 +61,7 @@
 
 <script lang="ts">
 	import { tick } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import { cssvars } from '../cssvars.js';
 	import EmptyState from './EmptyState.svelte';
@@ -90,6 +91,7 @@
 		slots = DEFAULT_SLOTS,
 		gap,
 		colWidth,
+		overflow,
 		guides,
 		persist,
 		toolbar = true,
@@ -99,8 +101,11 @@
 		labels,
 		widgetLabels,
 		gridLabels,
-		onchange
-	}: {
+		onchange,
+		gridAttrs,
+		class: klass,
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange' | 'role'> & {
 		/** `unit`: a fine pixel grid with free sizes. `slots`: coarse slots with a few allowed shapes. */
 		mode?: 'unit' | 'slots';
 		/** The widgets on the dashboard. Bound: dragging, resizing, adding, removing, collapsing and settings write back. */
@@ -123,6 +128,8 @@
 		 * width, and the phone layout (below `phoneBelow`) stays fluid. The unit grid is already a fixed pixel grid, so it ignores this.
 		 */
 		colWidth?: number;
+		/** Preset slots with `colWidth`: `self` (default) scrolls the grid sideways in its own wrapper; `container` leaves that to the nearest scrolling ancestor, so a tall dashboard's scrollbar stays in reach. See `GridLayout`. */
+		overflow?: 'self' | 'container';
 		/** Grid lines while editing: `drag` only during a drag (the unit grid default), `edit` the whole time (the slots default), or `none`. */
 		guides?: 'none' | 'drag' | 'edit';
 		/** A localStorage key: the layout is restored from it after mount and saved on every change. Storage that is unavailable is ignored. */
@@ -133,7 +140,7 @@
 		phoneBelow?: number;
 		/** Unit grid: the height in px a collapsed widget shrinks to. */
 		collapsedHeight?: number;
-		/** Accessible name of the dashboard. Wins over `labels.dashboard`. */
+		/** Accessible name of the dashboard. Wins over an `aria-label` attribute, which wins over `labels.dashboard`. */
 		label?: string;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<DashboardLabels>;
@@ -143,10 +150,12 @@
 		gridLabels?: Partial<GridLayoutLabels>;
 		/** Called with the new layout after the user changes it (a drop, add, remove, collapse or settings change). */
 		onchange?: (layout: DashboardItem[]) => void;
+		/** Attributes for the grid under the widgets (a `data-testid`, a `class`, `id`...), forwarded to its root as `GridLayout` rest props. Other attributes go to the dashboard's root. */
+		gridAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange' | 'role'>;
 	} = $props();
 
 	const L = useLabels('Dashboard', DEFAULTS, () => labels);
-	const name = $derived(label ?? L.dashboard);
+	const name = $derived(label ?? rest['aria-label'] ?? L.dashboard);
 	let root: HTMLDivElement;
 	let width = $state(0);
 	let announcement = $state('');
@@ -233,7 +242,7 @@
 	});
 </script>
 
-<div bind:this={root} class="db" data-mode={mode} data-editing={editing || undefined} data-phone={phone || undefined} role="group" aria-label={name}>
+<div {...rest} bind:this={root} class={['db', klass]} data-mode={mode} data-editing={editing || undefined} data-phone={phone || undefined} role="group" aria-label={name}>
 	{#if toolbar}
 		<div class="bar" role="toolbar" aria-label={L.toolbar(name)}>
 			<Button variant={editing ? 'tonal' : 'outlined'} intent="neutral" size="sm" icon="edit" pressed={editing} onclick={toggleEditing}>{L.editLayout}</Button>
@@ -245,8 +254,8 @@
 	{:else}
 		<div class="grid" {@attach cssvars(() => ({ width: gridWidth }))}>
 			<GridLayout
-				items={grid} {cols} {rowHeight} gap={slotMode ? gap : 0} colWidth={slotMode && !phone ? colWidth : undefined} {sizes} {minRows} guides={guideMode} editable={editing && !phone}
-				handle="[data-widget-handle]" label={L.layout(name)} itemLabel={(g) => L.widget(titleOf(g.id))} labels={gridLabels} onchange={gridChange}
+				items={grid} {cols} {rowHeight} gap={slotMode ? gap : 0} colWidth={slotMode && !phone ? colWidth : undefined} {overflow} {sizes} {minRows} guides={guideMode} editable={editing && !phone}
+				{...gridAttrs} handle="[data-widget-handle]" label={L.layout(name)} itemLabel={(g) => L.widget(titleOf(g.id))} labels={gridLabels} onchange={gridChange}
 			>
 				{#snippet tile({ item: g })}
 					{@const it = byId.get(g.id)!}

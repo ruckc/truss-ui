@@ -463,7 +463,7 @@ export const builders: Record<string, Builder> = {
 	GridLayout: {
 		component: K.GridLayout,
 		props: (c) => bind(clean({
-			labels: c.labels ? FR.GridLayout : undefined, cols: c.cols, editable: c.editable, rowHeight: c.defaults ? undefined : 60, gap: c.defaults ? undefined : 8, handle: c.handle ? '.hd' : undefined, breakpoints: c.breakpoints ? { 0: 3, 700: c.cols } : undefined, onchange: fn('change'),
+			labels: c.labels ? FR.GridLayout : undefined, cols: c.cols, editable: c.editable, rowHeight: c.defaults ? undefined : 60, gap: c.defaults ? undefined : 8, handle: c.handle ? '.hd' : undefined, breakpoints: c.breakpoints ? { 0: 3, 700: c.cols } : undefined, overflow: c.overflow, 'data-testid': 'gl', onchange: fn('change'),
 			tile: rich(({ item }: any) => `<div class="tilebox" style="border:1px solid var(--tr-outline-variant);background:var(--tr-surface-container);border-radius:8px;padding:4px"><div class="hd" data-testid="hd-${item.id}" style="font-weight:600">Tile ${item.id}</div><span data-testid="in-${item.id}">body</span>${c.interactive ? `<button type="button" data-testid="btn-${item.id}">Act</button>` : ''}</div>`)
 		}), 'items', [
 			{ id: 'a', x: 0, y: 0, w: 4, h: 2 }, { id: 'b', x: 4, y: 0, w: 4, h: 2, static: !!c.withStatic }, { id: 'c', x: 8, y: 0, w: 4, h: 2, minW: 2, maxW: 6, minH: 1 }, { id: 'd', x: 0, y: 2, w: 6, h: 2 }

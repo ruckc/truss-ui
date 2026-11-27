@@ -52,6 +52,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import { startDrag } from '../drag.js';
 	import { cssvars, csstext } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
@@ -64,6 +65,7 @@
 		rowHeight,
 		gap,
 		colWidth,
+		overflow = 'self',
 		editable = true,
 		breakpoints,
 		handle,
@@ -74,8 +76,10 @@
 		itemLabel,
 		labels,
 		onchange,
-		tile
-	}: {
+		tile,
+		class: klass,
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange' | 'role'> & {
 		/** Tiles in grid cells. Bound: drops and resizes write the new layout back. */
 		items?: GridItem[];
 		/** Column count (the maximum when `breakpoints` is set). */
@@ -90,6 +94,12 @@
 		 * With `breakpoints`, it applies only while the container is wide enough for the full `cols`; below that the grid is fluid again.
 		 */
 		colWidth?: number;
+		/**
+		 * Who scrolls a fixed-width grid sideways. `self` (default): the grid's own wrapper, with its scrollbar at the wrapper's bottom edge. `container`: the wrapper does not
+		 * scroll, so the grid overflows into the nearest scrolling ancestor (the app's scroll area) and that ancestor's scrollbar is used, which stays reachable on a tall
+		 * dashboard. Dragging, resizing, edge auto-scroll and keyboard moves then work against that ancestor (the document when none scrolls). Only matters with `colWidth`.
+		 */
+		overflow?: 'self' | 'container';
 		/** Turn dragging, resizing and the keyboard model on or off. */
 		editable?: boolean;
 		/** Container width in px (minimum) → column count, e.g. `{ 0: 1, 600: 6, 1000: 12 }`. */
@@ -105,7 +115,7 @@
 		guides?: 'none' | 'drag' | 'edit';
 		/** Keep at least this many rows of height (and grid lines), so there is room to drop a tile below the last one. */
 		minRows?: number;
-		/** Accessible name of the grid. */
+		/** Accessible name of the grid. Wins over an `aria-label` attribute, which in turn wins over `labels.layout`. */
 		label?: string;
 		/** Accessible name of a tile. */
 		itemLabel?: (item: GridItem) => string;
@@ -156,6 +166,32 @@
 	const find = (layout: GridItem[], id: string) => layout.find((i) => i.id === id)!;
 
 	// ───────────── pointer
+	/** The element that scrolls the grid sideways: the wrapper, or in `container` mode the nearest horizontally scrollable ancestor (the document when none is). */
+	function findScroller(): HTMLElement {
+		if (overflow !== 'container') return host;
+		for (let el = host.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+			if (/auto|scroll|overlay/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth) return el;
+		}
+		return (document.scrollingElement ?? document.documentElement) as HTMLElement;
+	}
+	/** The visible horizontal extent of a scroller (the viewport for the document). */
+	function extent(sc: HTMLElement) {
+		if (sc === document.scrollingElement || sc === document.documentElement) return { left: 0, right: sc.clientWidth };
+		const r = sc.getBoundingClientRect();
+		return { left: r.left, right: r.right };
+	}
+	let scroller: HTMLElement | undefined;
+	/** Scroll just enough to bring a (keyboard-moved) tile's columns into view; the tile is placed by CSS, so its cell is computed, not measured. */
+	function reveal(it: GridItem) {
+		if (!fixed) return;
+		const sc = findScroller();
+		const { stepX } = measure();
+		const rr = root.getBoundingClientRect();
+		const left = rr.left + it.x * stepX, right = rr.left + (it.x + it.w) * stepX - (stepX - colWidth!);
+		const e = extent(sc);
+		if (left < e.left) sc.scrollLeft -= e.left - left;
+		else if (right > e.right) sc.scrollLeft += right - e.right;
+	}
 	type Drag = { id: string; mode: 'move' | 'resize'; x0: number; y0: number; sl0: number; dx: number; dy: number; stepX: number; stepY: number; orig: GridItem; moved: boolean };
 	let drag = $state<Drag | null>(null);
 
@@ -177,8 +213,9 @@
 		}
 		stopDrag = startDrag(e, { move, end: up, cursor: resize ? 'nwse-resize' : 'grabbing' });
 		if (!stopDrag) return;
+		scroller = findScroller();
 		const { stepX, stepY } = measure();
-		drag = { id: item.id, mode: resize ? 'resize' : 'move', x0: e.clientX, y0: e.clientY, sl0: host.scrollLeft, dx: 0, dy: 0, stepX, stepY, orig: find(shown, item.id), moved: false };
+		drag = { id: item.id, mode: resize ? 'resize' : 'move', x0: e.clientX, y0: e.clientY, sl0: scroller.scrollLeft, dx: 0, dy: 0, stepX, stepY, orig: find(shown, item.id), moved: false };
 		live = shown;
 		e.preventDefault();
 		el.focus({ preventScroll: true });
@@ -190,7 +227,7 @@
 	let lastEv: PointerEvent | undefined;
 	let raf = 0;
 	function edgeSpeed(x: number) {
-		const r = host.getBoundingClientRect();
+		const r = extent(scroller!);
 		if (x < r.left + EDGE) return -Math.min(1, (r.left + EDGE - x) / EDGE) * MAX_SPEED;
 		if (x > r.right - EDGE) return Math.min(1, (x - (r.right - EDGE)) / EDGE) * MAX_SPEED;
 		return 0;
@@ -199,10 +236,11 @@
 		raf = 0;
 		if (!drag || !lastEv) return;
 		const v = edgeSpeed(lastEv.clientX);
-		const before = host.scrollLeft;
-		if (v) host.scrollLeft += v;
-		if (host.scrollLeft !== before) move(lastEv);
-		if (!raf && v && host.scrollLeft !== before) raf = requestAnimationFrame(autoScroll);
+		const sc = scroller!;
+		const before = sc.scrollLeft;
+		if (v) sc.scrollLeft += v;
+		if (sc.scrollLeft !== before) move(lastEv);
+		if (!raf && v && sc.scrollLeft !== before) raf = requestAnimationFrame(autoScroll);
 	}
 	function stopAutoScroll() { cancelAnimationFrame(raf); raf = 0; lastEv = undefined; }
 	$effect(() => stopAutoScroll);
@@ -212,7 +250,7 @@
 		const d = drag;
 		lastEv = e;
 		// the scroll offset moved since the press counts as pointer travel, so a tile follows the pointer through the scrolled content
-		d.dx = e.clientX - d.x0 + host.scrollLeft - d.sl0;
+		d.dx = e.clientX - d.x0 + scroller!.scrollLeft - d.sl0;
 		d.dy = e.clientY - d.y0;
 		if (!d.moved && Math.hypot(d.dx, d.dy) < 3) return;
 		d.moved = true;
@@ -221,7 +259,7 @@
 		const to = d.mode === 'resize' && sizes ? nearestSize(sizes, o.w + gx, o.h + gy, eff - o.x) : { w: o.w + gx, h: o.h + gy };
 		const next = d.mode === 'move' ? moveItem(base, d.id, o.x + gx, o.y + gy, eff) : resizeItem(base, d.id, to.w, to.h, eff);
 		if (!sameLayout(next, live!)) live = next;
-		if (!raf && host.scrollWidth > host.clientWidth && edgeSpeed(e.clientX)) raf = requestAnimationFrame(autoScroll);
+		if (!raf && scroller!.scrollWidth > scroller!.clientWidth && edgeSpeed(e.clientX)) raf = requestAnimationFrame(autoScroll);
 	}
 	function up(_: PointerEvent, cancelled: boolean) {
 		stopDrag = undefined;
@@ -274,7 +312,7 @@
 			const next = e.shiftKey ? resizeItem(live!, item.id, to.w, to.h, eff) : moveItem(live!, item.id, cur.x + dx, cur.y + dy, eff);
 			const it = find(next, item.id);
 			if (it.x === cur.x && it.y === cur.y && it.w === cur.w && it.h === cur.h) announcement = (e.shiftKey ? L.cannotResize : L.cannotMove)(status(it));
-			else { live = next; announcement = (e.shiftKey ? L.keyResized : L.keyMoved)(status(it)); }
+			else { live = next; announcement = (e.shiftKey ? L.keyResized : L.keyMoved)(status(it)); reveal(it); }
 		}
 	}
 	function blur(e: FocusEvent) {
@@ -298,9 +336,11 @@
 </script>
 
 <SsrStyle {uid} rules={{ '': rootVars(), ...Object.fromEntries(shown.map((it, i) => [` > .tile:nth-child(${i + 2})`, cell(it)])) }} />
-<div class="glx" data-fixed={fixed} bind:this={host}>
 <div
-	bind:this={root} class="gl" data-sv={uid} {@attach cssvars(rootVars)} role="group" aria-label={label ?? L.layout} aria-describedby="{uid}-hint"
+	{...rest} class={['glx', klass]} data-fixed={fixed} data-overflow={overflow} bind:this={host} role="group" aria-label={label ?? rest['aria-label'] ?? L.layout} aria-describedby="{uid}-hint"
+>
+<div
+	bind:this={root} class="gl" data-sv={uid} {@attach cssvars(rootVars)}
 	data-editable={editable} data-dragging={!!drag || !!kb} data-guides={guides} data-cols={eff} data-fixed={fixed} data-animate={animate}
 >
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
@@ -330,7 +370,7 @@
 
 <style>
 	.glx { width: 100%; min-width: 0; }
-	.glx[data-fixed='true'] { overflow-x: auto; overflow-y: hidden; }
+	.glx[data-fixed='true']:not([data-overflow='container']) { overflow-x: auto; overflow-y: hidden; }
 	.gl { position: relative; width: 100%; }
 	.gl[data-fixed='true'] { width: var(--_cw); flex: none; }
 	.probe { position: absolute; left: 0; top: 0; width: var(--_gap); height: var(--_rh); visibility: hidden; pointer-events: none; }

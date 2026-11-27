@@ -458,6 +458,33 @@ describe('GridLayout colWidth on the server (#265)', () => {
 	});
 });
 
+describe('GridLayout overflow and rest attributes on the server (#280, #281)', () => {
+	const grid = (over) => ssr(builders.GridLayout.component, { ...builders.GridLayout.props(first('GridLayout', { cols: 12, editable: true, handle: false, breakpoints: false, withStatic: false })), ...over }).body;
+	test('overflow is a data attribute on the root, with no style attribute', () => {
+		const html = grid({ colWidth: 100, overflow: 'container' });
+		assert.match(html, /data-overflow="container"/);
+		assert.match(grid({ colWidth: 100, overflow: undefined }), /data-overflow="self"/);
+		assert.doesNotMatch(html, /<div class="glx[^>]*style=/);
+	});
+	test('rest attributes land on the outermost element, class merges and the built-in name stays', () => {
+		const html = grid({ 'data-testid': 'g', id: 'gid', class: 'extra' });
+		assert.match(html, /<div[^>]*class="glx extra[^"]*"/);
+		assert.match(html, /<div[^>]*data-testid="g"/);
+		assert.match(html, /<div[^>]*id="gid"/);
+		assert.match(grid({}), /<div[^>]*aria-label="Dashboard layout"/);
+		assert.match(grid({ 'aria-label': 'Mine' }), /aria-label="Mine"/);
+		assert.match(grid({ 'aria-label': 'Mine', label: 'Wins' }), /aria-label="Wins"/);
+		assert.doesNotMatch(grid({ 'aria-label': 'Mine', label: 'Wins' }), /aria-label="Mine"/);
+	});
+	test('Dashboard rest props go to its root and gridAttrs to the grid', () => {
+		const html = ssr(builders.Dashboard.component, { ...builders.Dashboard.props(first('Dashboard', { mode: 'slots', editing: false, state: 'ok', persist: false })), 'data-testid': 'root', class: 'dbx', gridAttrs: { 'data-testid': 'grid', class: 'gx' }, overflow: 'container', colWidth: 120 }).body;
+		assert.match(html, /<div[^>]*class="db dbx[^"]*"[^>]*>/);
+		assert.match(html, /<div[^>]*data-testid="root"/);
+		assert.match(html, /<div[^>]*class="glx gx[^"]*"/);
+		assert.match(html, /<div[^>]*data-testid="grid"/);
+	});
+});
+
 describe('Scroller, Stat and Prose on the server', () => {
 	const base = { theme: 'light', density: 'default', narrow: false };
 	test('Scroller renders a named, unfocusable region and no buttons (overflow is only known in the browser)', () => {

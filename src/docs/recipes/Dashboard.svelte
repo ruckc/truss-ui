@@ -91,6 +91,18 @@
 	a small column count; below <code>phoneBelow</code> the dashboard falls back to the fluid single column. The unit grid is already a fixed pixel grid and ignores <code>colWidth</code>.
 </p>
 <pre><code>{fixedCode}</code></pre>
+<p>
+	With a tall dashboard the sideways scrollbar of that scroll area sits at the bottom of the grid. Pass <code>overflow="container"</code> and the grid does not scroll itself: it overflows into the nearest
+	scrolling ancestor (your app's scroll area), whose scrollbar stays reachable, and dragging, resizing, edge auto-scroll and keyboard moves work against that ancestor.
+</p>
+
+<h2>Recipe: breakpoints and attributes</h2>
+<p>
+	The container's width, not the viewport's, decides the layout: <code>slots</code> and <code>phoneBelow</code> are compared with the width of the element the dashboard sits in (and, in the underlying
+	<code>GridLayout</code>, so are <code>breakpoints</code>). An app that mirrored these as viewport media queries should switch to container queries or drop them.
+	Rest attributes (<code>data-testid</code>, <code>id</code>, <code>class</code>, <code>aria-*</code>) go to the dashboard's root; <code>class</code> is merged with the internal classes, and <code>label</code> wins over an
+	<code>aria-label</code> attribute. <code>gridAttrs</code> puts attributes on the grid under the widgets, e.g. <code>gridAttrs={'{{ "data-testid": "board" }}'}</code>.
+</p>
 
 <h2>Recipe: the layout is JSON</h2>
 <p>
