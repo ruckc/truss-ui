@@ -113,7 +113,7 @@ export const specs: Record<string, Spec> = {
 	Grid: { options: { min: ['8rem', '16rem'], gap: [2, 6], as: ['div', 'section'] }, mode: 'pairwise' },
 	Dashboard: { options: { mode: ['unit', 'slots'], editing: B, state: ['ok', 'loading', 'error', 'empty'], persist: B, labels: B }, mode: 'pairwise' },
 	Widget: { options: { icon: B, subtitle: B, editing: B, collapsible: B, expandable: B, settings: ['none', 'popover', 'drawer', 'callback'], help: ['none', 'text', 'snippet'], removable: B, actions: B, state: ['ok', 'loading', 'error', 'empty'], narrow: B, labels: B }, mode: 'pairwise' },
-	GridLayout: { options: { cols: [12, 6], editable: B, handle: B, breakpoints: B, withStatic: B, labels: B }, mode: 'pairwise' },
+	GridLayout: { options: { cols: [12, 6], editable: B, handle: B, breakpoints: B, withStatic: B, labels: B, overflow: ['self', 'container'] }, mode: 'pairwise' },
 	Band: { options: { background: ['surface', 'container', 'primary'], padding: [6, 10], size: ['md', 'full'] }, mode: 'pairwise' },
 	Hero: { options: { eyebrow: B, lede: B, actions: B, media: B, align: ['start', 'center'], level: [1, 2] }, mode: 'pairwise' },
 	Dialog: { options: { size: [...sizes3, 'xl', 'full'], footer: B, alert: B, labels: B }, mode: 'pairwise' },
