@@ -3,12 +3,18 @@
  * elements with `document.createElement('style')`, sets `style` attributes with `setAttribute('style', …)`, and renders every text line
  * through `innerHTML` / `insertAdjacentHTML` strings that carry `style="top:…"`. All three are blocked by such a policy.
  *
- * `installMonacoCsp(nonce)` wraps those entry points (only once a nonce is known; without one nothing is touched):
- * - `document.createElement('style')` gives the element the nonce before Monaco fills or inserts it;
- * - `Element.setAttribute('style', v)` becomes `el.style.cssText = v` (CSSOM, which CSP allows);
- * - `innerHTML = …` and `insertAdjacentHTML(…)` strings holding `style="…"` are parsed in an policy-free document (`DOMParser`),
- *   each style attribute is moved to the CSSOM, and the finished nodes are inserted.
- * A `<template>` (frameworks fill those through `innerHTML`) gets the converted nodes in its `content`. Everything else, including HTML without a style attribute, passes straight through.
+ * `installMonacoCsp(nonce)` wraps those entry points (only once a nonce is known; without one nothing is touched). The wrappers are
+ * page-wide functions, so every conversion is limited to Monaco's own DOM; anything else takes the browser's native path, where the
+ * policy blocks `style` attributes in injected markup as usual:
+ * - `Element.setAttribute('style', v)` becomes `el.style.cssText = v` (CSSOM, which CSP allows) only inside a Monaco root (`isMonacoDom`);
+ * - `innerHTML = …` and `insertAdjacentHTML(…)` strings holding `style="…"` are parsed in a policy-free document (`DOMParser`), each
+ *   style attribute is moved to the CSSOM, and the finished nodes are inserted, only when the target is inside a Monaco root.
+ *   Monaco also renders lines into a detached scratch `<div>` and moves the result in; that target is in no root yet, so a detached
+ *   target (a `<template>` included, its nodes go to `content`) is converted only for Monaco's own line markup: the string starts with
+ *   `<div style="top:` / `width:` / `text-indent:` and every declaration is a layout property with a plain value (`SAFE_DECLARATION`);
+ *   One exact string that is not Monaco's is also converted: SvelteKit's `#svelte-announcer` template (`KIT_ANNOUNCER`).
+ * - `document.createElement('style')` gives the element the nonce before Monaco fills or inserts it. This one is not scoped: the
+ *   element cannot be told apart from page code's when it is created (see the "residual risk" note in the truss-code README).
  */
 
 import { cspNonce } from './csp.js';
@@ -22,12 +28,56 @@ let current: { nonce: string; undo: Patches } | undefined;
 
 const HAS_STYLE = /\sstyle\s*=/i;
 
+/** What Monaco builds: its editor roots, plus the context view it appends to `body`. */
+const MONACO_ROOT = '.monaco-editor, .monaco-diff-editor, .context-view';
+/** Where Monaco's own line markup starts (viewLine, viewOverlays, the word-wrap measuring container). */
+const MONACO_MARKUP = /^\s*<div style="(?:top|width|text-indent):/;
+/** The declarations Monaco writes into those strings, with the values it writes: positions and sizes, never colours, `position` or `display: none`. */
+const SAFE_DECLARATION: Record<string, RegExp> = {
+	top: /^-?[\d.]+(px)?$/, left: /^-?[\d.]+(px|%)?$/, width: /^[\d.]+(px|%)?$/, height: /^[\d.]+(px)?$/, 'line-height': /^[\d.]+(px)?$/,
+	'text-indent': /^-?[\d.]+(px)?$/, display: /^inline-block$/, 'box-sizing': /^border-box$/, 'white-space': /^(nowrap|pre)$/, 'unicode-bidi': /^isolate$/
+};
+const STYLE_ATTR = /\sstyle\s*=\s*"([^"]*)"/gi;
+
+/** Whether every `style` attribute in `html` is double-quoted (as Monaco writes it) and holds only declarations Monaco writes itself. */
+function onlyMonacoDeclarations(html: string): boolean {
+	let seen = 0;
+	for (const m of html.matchAll(STYLE_ATTR)) {
+		seen++;
+		for (const d of m[1].split(';')) {
+			if (!d.trim()) continue;
+			const i = d.indexOf(':');
+			if (!(i > 0 && SAFE_DECLARATION[d.slice(0, i).trim().toLowerCase()]?.test(d.slice(i + 1).trim()))) return false;
+		}
+	}
+	return seen === html.match(/\sstyle\s*=/gi)!.length; // only reached for strings that hold a style attribute
+}
+
+/** Whether `node` is part of Monaco's own DOM: inside an editor root or the context view. */
+export function isMonacoDom(node: Node | null): boolean {
+	const el = node instanceof Element ? node : node?.parentElement;
+	return !!el?.closest(MONACO_ROOT);
+}
+
+/**
+ * SvelteKit's own screen-reader announcer, `<div id="svelte-announcer" … style="…">`, is a static template with an inline style (a visually hidden
+ * element). Before the shim was scoped it was converted along with everything else, so keep it working: this exact string, and no other style attribute.
+ */
+const KIT_ANNOUNCER = '<div id="svelte-announcer" aria-live="assertive" aria-atomic="true" style="position: absolute; left: 0; top: 0; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap; width: 1px; height: 1px">';
+const isKitAnnouncer = (html: string): boolean => html.startsWith(KIT_ANNOUNCER) && html.match(/\sstyle\s*=/gi)!.length === 1;
+
+/** Whether a style string may be converted for this target: Monaco's DOM, or a detached scratch element given Monaco's own markup. */
+function mayConvert(target: Element | null, html: string): boolean {
+	if (isMonacoDom(target)) return true;
+	return !!target && !target.isConnected && ((MONACO_MARKUP.test(html) && onlyMonacoDeclarations(html)) || isKitAnnouncer(html));
+}
+
 /** Parses `html` in a policy-free document and replaces every `style="…"` attribute with the equivalent CSSOM declarations. */
 function toFragment(html: string): DocumentFragment {
 	// DOMParser documents have no browsing context, so no CSP applies to the attributes while parsing (a <template> in the page is not exempt)
 	const body = new DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html').body;
 	for (const el of body.querySelectorAll<HTMLElement | SVGElement>('[style]')) {
-		const css = el.getAttribute('style') ?? '';
+		const css = el.getAttribute('style')!;
 		el.removeAttribute('style');
 		el.style.cssText = css;
 	}
@@ -57,20 +107,22 @@ export function installMonacoCsp(nonce: string | undefined): () => void {
 		return el;
 	} as Document['createElement'];
 	Element.prototype.setAttribute = function (this: Element, name: string, value: string) {
-		if (String(name).toLowerCase() === 'style' && 'style' in this) (this as HTMLElement).style.cssText = String(value);
+		if (String(name).toLowerCase() === 'style' && 'style' in this && isMonacoDom(this)) (this as HTMLElement).style.cssText = String(value);
 		else undo.setAttribute.call(this, name, value);
 	};
 	Object.defineProperty(Element.prototype, 'innerHTML', {
 		...undo.innerHTML,
 		set(this: Element, v: unknown) {
 			const html = String(v);
-			if (!HAS_STYLE.test(html)) rawSet.call(this, v);
+			if (!HAS_STYLE.test(html) || !mayConvert(this, html)) rawSet.call(this, v);
 			else (this instanceof HTMLTemplateElement ? this.content : this).replaceChildren(toFragment(html));
 		}
 	});
 	Element.prototype.insertAdjacentHTML = function (this: Element, where: InsertPosition, v: string) {
 		const html = String(v);
-		if (!HAS_STYLE.test(html)) return undo.insertAdjacentHTML.call(this, where, v);
+		// beforebegin / afterend put the markup next to the target, so it is the parent that has to be Monaco's
+		const beside = /^(beforebegin|afterend)$/i.test(String(where));
+		if (!HAS_STYLE.test(html) || !mayConvert(beside ? this.parentElement : this, html)) return undo.insertAdjacentHTML.call(this, where, v);
 		const frag = toFragment(html);
 		switch (String(where).toLowerCase()) {
 			case 'beforebegin': this.before(frag); break;

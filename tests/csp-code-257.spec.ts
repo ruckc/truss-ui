@@ -68,7 +68,11 @@ test('the wrappers are a no-op without a nonce and reversible with one', async (
 		const kept = [div.getAttribute('style'), div.firstElementChild!.getAttribute('style')];
 		m.installMonacoCsp('abc');
 		const st = document.createElement('STYLE') as HTMLStyleElement;
+		// the conversions apply inside a Monaco root only (#279)
+		const root = document.createElement('div');
+		root.className = 'monaco-editor';
 		const el = document.createElement('p');
+		root.append(el);
 		el.setAttribute('style', 'top:4px');
 		el.innerHTML = '<b style="width:5px"></b><b>x</b>';
 		el.insertAdjacentHTML('beforeend', '<u style="width:6px"></u>');
