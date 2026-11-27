@@ -206,7 +206,6 @@
 	.fp[data-toggle='always'] .tog { display: inline-flex; }
 	@media (pointer: coarse) { .fp[data-toggle='touch'] .tog { display: inline-flex; } }
 	.tog:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
-	.tog :global(svg) { transition: transform var(--tr-dur) var(--tr-ease); }
+	.tog :global(svg) { transition: transform var(--tr-dur-move) var(--tr-ease); }
 	.fp[data-anchor^='top'][data-open='true'] .tog :global(svg), .fp[data-anchor^='bottom'][data-open='false'] .tog :global(svg) { transform: rotate(180deg); }
-	@media (prefers-reduced-motion: reduce) { .fp, .tog :global(svg) { transition: none; } }
 </style>

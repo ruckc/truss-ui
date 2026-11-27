@@ -125,5 +125,5 @@
 	.tr-popover[data-align='end'] { left: auto; right: 0; }
 	.tr-popover[data-flip='true'] { top: auto; bottom: calc(100% + 4px); }
 	.tr-popover[data-fixed='true'] { position: fixed; z-index: 300; right: auto; bottom: auto; margin: 0; padding: 0; overflow: visible; color: inherit; max-width: calc(100vw - 8px); }
-	@keyframes rise { from { opacity: 0; transform: translateY(-4px); } }
+	@keyframes rise { from { opacity: 0; transform: translateY(calc(-4px * var(--tr-motion-distance))); } }
 </style>

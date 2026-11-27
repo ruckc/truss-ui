@@ -96,13 +96,13 @@
 {/if}
 
 <style>
-	.card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); --_ir: calc(var(--tr-radius-md) - 1px); transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-fast) var(--tr-ease); }
+	.card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); --_ir: calc(var(--tr-radius-md) - 1px); transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-move-fast) var(--tr-ease); }
 	.card[data-elev='1'] { box-shadow: var(--tr-elevation-1); }
 	.card[data-elev='2'] { box-shadow: var(--tr-elevation-2); }
 	.card[data-elev='3'] { box-shadow: var(--tr-elevation-3); }
 	.card[data-interactive='true'] { cursor: pointer; }
 	.card[data-interactive='true']:hover { border-color: var(--tr-outline); box-shadow: var(--tr-elevation-2); }
-	.card[data-interactive='true']:active { transform: scale(0.995); }
+	.card[data-interactive='true']:active { transform: scale(calc(1 - 0.005 * var(--tr-motion-distance))); }
 	.card[data-interactive='true']:focus-visible, .card:has(.lnk:focus-visible) { outline: none; box-shadow: var(--tr-focus-ring); border-color: var(--tr-primary); }
 
 	/* href card: the link holds the content; its ::after covers the whole card, and controls in the footer sit above it */

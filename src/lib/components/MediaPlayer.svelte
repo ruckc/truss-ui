@@ -244,6 +244,7 @@
 	.mp[data-kind='video'] .el { width: 100%; height: 100%; display: block; object-fit: contain; }
 	.mp[data-kind='video'][data-custom='true'] .surface { cursor: pointer; }
 	.mp[data-fullscreen='true'] { border-radius: 0; border: 0; height: 100%; }
+	/* !important is required: the ratio is set inline (and by the SSR rule), which a plain rule cannot beat */
 	.mp[data-fullscreen='true'] .surface { flex: 1; min-height: 0; aspect-ratio: auto !important; }
 	.bar { display: flex; align-items: center; gap: var(--tr-space-1); padding: var(--tr-space-1) var(--tr-space-2); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); }
 	.mp[data-kind='audio'] .bar { border-top: 0; }

@@ -66,6 +66,11 @@
 	--tr-ease: cubic-bezier(0.2, 0, 0, 1);
 	--tr-dur-fast: 90ms;
 	--tr-dur: 160ms;
+	/* Reduced motion removes travel (translate, scale, slide, expand) but keeps fades; see the @media block after this rule. */
+	--tr-dur-move: var(--tr-dur);
+	--tr-dur-move-fast: var(--tr-dur-fast);
+	--tr-motion-distance: 1;
+	--tr-spin-factor: 1;
 
 	/* Color roles — light */
 	/* --tr-{primary,secondary,accent,success,warning,danger}-text are optional hooks, deliberately left undefined here: components fall back to the fill colour, so unset, text follows the fill colour (also on a re-themed subtree; a value defined on :root would freeze). Set one when a brand fill is too light for small text. npm run check:contrast checks the effective text colour of all six. */
@@ -151,6 +156,17 @@
 	--tr-focus-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-primary);
 	--tr-focus-ring-inset: inset 0 0 0 2px var(--tr-primary), inset 0 0 0 4px var(--tr-surface);
 	color-scheme: light;
+}
+
+/* Reduced motion: travel collapses to nothing, opacity fades and progress cues keep their durations, spinners slow down.
+   Apps override it with an ordinary rule after this stylesheet, e.g. `:root { --tr-motion-distance: 1; --tr-dur-move: var(--tr-dur); }`. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--tr-dur-move: 0.01ms;
+		--tr-dur-move-fast: 0.01ms;
+		--tr-motion-distance: 0;
+		--tr-spin-factor: 3;
+	}
 }
 
 /* The dark palette is declared twice (OS preference below, forced data-theme after it). tests-ssr/tokens-dark-sync.test.mjs fails if the two drift apart: edit both. */

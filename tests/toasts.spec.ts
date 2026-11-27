@@ -75,7 +75,7 @@ test.describe('Toasts: actions, undoable and pausing', () => {
 		expect(await log(h)).toEqual(['run']);
 	});
 
-	test('toasts slide in, but not when the user prefers reduced motion', async ({ h }) => {
+	test('toasts slide in; with reduced motion they only fade (the distance is 0, see reduced-motion-287)', async ({ h }) => {
 		const animating = () => h.page.evaluate(() => document.querySelector('.tr-toaster .toast:last-child')!.getAnimations().length);
 		const id = await h.page.evaluate(() => (window as any).__toast.toasts.push('Moving', { timeout: 0 }));
 		await expect(toastsIn(h)).toHaveCount(1);
@@ -86,7 +86,7 @@ test.describe('Toasts: actions, undoable and pausing', () => {
 		try {
 			await h.page.evaluate(() => (window as any).__toast.toasts.push('Still', { timeout: 0 }));
 			await expect(toastsIn(h)).toHaveCount(1);
-			expect(await animating()).toBe(0);
+			expect(await toastsIn(h).first().evaluate((el) => el.getAnimations().every((a) => Number(a.effect!.getComputedTiming().duration) > 0))).toBe(true);
 		} finally {
 			await h.page.emulateMedia({ reducedMotion: null });
 		}

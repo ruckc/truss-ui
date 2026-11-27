@@ -8,6 +8,7 @@
 
 <script lang="ts">
 	import { useLabels } from '../labels.js';
+	import { scrollBehavior } from '../env.js';
 	import { cssvars } from '../cssvars.js';
 	import { onMount } from 'svelte';
 	import { activeIndex, collectHeadings, scrollParent, type TocItem } from '../toc.js';
@@ -71,7 +72,6 @@
 	});
 
 	const sc = (first: HTMLElement) => pick(scroller) ?? scrollParent(first);
-	const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	$effect(() => {
 		const ids = list.map((i) => i.id);
@@ -110,7 +110,7 @@
 		if (!el || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
 		const root = sc(el);
-		const behavior = reduced() ? 'auto' : 'smooth';
+		const behavior = scrollBehavior();
 		const delta = el.getBoundingClientRect().top - (root ? root.getBoundingClientRect().top : 0) - offset;
 		if (root) root.scrollTo({ top: root.scrollTop + delta, behavior });
 		else scrollTo({ top: scrollY + delta, behavior });

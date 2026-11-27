@@ -18,7 +18,7 @@
 	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import type OLMap from 'ol/Map.js';
-	import { watchView, type ControlPosition, type HeadingStatus } from './util.js';
+	import { moveMs, watchView, type ControlPosition, type HeadingStatus } from './util.js';
 
 	let {
 		map,
@@ -97,7 +97,7 @@
 	const reset = () => {
 		const v = map!.getView();
 		// the nearest multiple of a full turn, so it never spins the long way round
-		v.animate({ rotation: Math.round(v.getRotation() / (2 * Math.PI)) * 2 * Math.PI, duration });
+		v.animate({ rotation: Math.round(v.getRotation() / (2 * Math.PI)) * 2 * Math.PI, duration: moveMs(duration) });
 		headingUp = false;
 	};
 </script>
@@ -129,6 +129,5 @@
 	.b:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.b:disabled { opacity: 0.5; cursor: default; }
 	.b[aria-pressed='true'] { background: var(--tr-primary-container); color: var(--tr-on-primary-container); }
-	svg { transition: transform 0.1s linear; }
-	@media (prefers-reduced-motion: reduce) { svg { transition: none; } }
+	svg { transition: transform var(--tr-dur-move-fast) linear; }
 </style>

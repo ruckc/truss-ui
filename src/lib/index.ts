@@ -215,7 +215,7 @@ export type { CalendarEvent, EventColor } from './calendar-events.js';
 export { startPayloadDrag, registerDropZone, cutPayload, peekCut, clearCut, announce as announceDrop } from './dnd.js';
 export type { DragPayload, DropPosition, DropHit, DropZone, PayloadDragOptions } from './dnd.js';
 export { isInside, consumeEscape, escapeConsumed } from './popover.js';
-export { openModal, closeModal, showTopLayer, scrollIntoViewIfPossible, observeResize, mediaMatches, watchMedia } from './env.js';
+export { openModal, closeModal, showTopLayer, scrollIntoViewIfPossible, observeResize, mediaMatches, watchMedia, prefersReducedMotion, scrollBehavior } from './env.js';
 export type { IconName, IconDef } from './icons/paths.js';
 export type { ColumnFilters, SortState, TreeNode, UploadItem, UploadResult, MenuEntry, MenuHeader, Option, OptionGroup, DateRange, Column, ColumnType, MenuItem, Intent, IconSource } from './types.js';
 export { serializeRows, toCsv, toTsv, toJson, displayValue } from './table-export.js';

@@ -32,6 +32,6 @@
 <a {...rest} class={['skip', klass]} {href}>{#if children}{@render children()}{:else}{L.skip}{/if}</a>
 
 <style>
-	.skip { position: absolute; z-index: 400; left: 8px; top: -48px; padding: 8px 14px; border-radius: var(--tr-radius-md); background: var(--tr-primary); color: var(--tr-on-primary); font-weight: 600; text-decoration: none; transition: top var(--tr-dur) var(--tr-ease); }
+	.skip { position: absolute; z-index: 400; left: 8px; top: -48px; padding: 8px 14px; border-radius: var(--tr-radius-md); background: var(--tr-primary); color: var(--tr-on-primary); font-weight: 600; text-decoration: none; transition: top var(--tr-dur-move) var(--tr-ease); }
 	.skip:focus { top: 8px; outline: none; box-shadow: var(--tr-focus-ring); }
 </style>

@@ -337,11 +337,11 @@ if (wanted('Tour'))
 			expect(await h.page.locator('.tr-tour .ring').first().evaluate((n: Element) => getComputedStyle(n).transitionDuration)).not.toBe('0s');
 			await h.page.emulateMedia({ reducedMotion: 'reduce' });
 			expect(await link.evaluate((n: Element) => getComputedStyle(n).animationName)).toBe('none');
-			expect(await h.page.locator('.tr-tour .ring').first().evaluate((n: Element) => getComputedStyle(n).transitionDuration)).toMatch(/^(0|1e-05)s$/);
+			expect(await h.page.locator('.tr-tour .ring').first().evaluate((n: Element) => getComputedStyle(n).transitionDuration)).toMatch(/^(1e-05s|0s)(, (1e-05s|0s))*$/);
 			await press(h, 'Escape');
 			await start(h);
 			await expect(dialog(h, 'First')).toBeVisible();
-			expect(await dialog(h, 'First').evaluate((n: Element) => getComputedStyle(n).transitionDuration)).toMatch(/^(0|1e-05)s$/);
+			expect(await dialog(h, 'First').evaluate((n: Element) => getComputedStyle(n).transitionDuration)).toMatch(/^(1e-05s|0s)(, (1e-05s|0s))*$/);
 			await h.page.emulateMedia({ reducedMotion: 'no-preference' });
 		});
 

@@ -1,5 +1,6 @@
 import type OLMap from 'ol/Map.js';
 import { labelFor } from './labels.js';
+import { prefersReducedMotion } from '@ruckc/truss-ui';
 
 export * from './style.js';
 export * from './points.js';
@@ -131,6 +132,11 @@ export function watchView(map: OLMap, cb: () => void): () => void {
 	map.on('change:view', swap);
 	cb();
 	return () => { off(); map.un('change:view', swap); };
+}
+
+/** A camera move's duration in ms: 0 under reduced motion (the view jumps instead of panning or zooming), else `ms`. */
+export function moveMs(ms: number): number {
+	return prefersReducedMotion() ? 0 : ms;
 }
 
 /** Report whether the primary pointer is coarse (touch), now and when it changes. Returns the unsubscribe. */

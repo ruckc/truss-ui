@@ -376,7 +376,7 @@
 	.probe { position: absolute; left: 0; top: 0; width: var(--_gap); height: var(--_rh); visibility: hidden; pointer-events: none; }
 	.tile { position: absolute; box-sizing: border-box; min-width: 0; min-height: 0; border-radius: var(--tr-radius-md); outline: none; }
 	.gl[data-animate='true'] .tile {
-		transition: left var(--tr-dur) var(--tr-ease), top var(--tr-dur) var(--tr-ease), width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease);
+		transition: left var(--tr-dur-move) var(--tr-ease), top var(--tr-dur-move) var(--tr-ease), width var(--tr-dur-move) var(--tr-ease), height var(--tr-dur-move) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease);
 	}
 	.body { height: 100%; display: grid; min-width: 0; min-height: 0; }
 	.body > :global(*) { min-width: 0; min-height: 0; }
@@ -398,11 +398,10 @@
 		background: color-mix(in srgb, var(--tr-primary) 12%, transparent); border: 2px dashed var(--tr-primary);
 	}
 	.gl[data-animate='true'] .ph {
-		transition: left var(--tr-dur) var(--tr-ease), top var(--tr-dur) var(--tr-ease), width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease);
+		transition: left var(--tr-dur-move) var(--tr-ease), top var(--tr-dur-move) var(--tr-ease), width var(--tr-dur-move) var(--tr-ease), height var(--tr-dur-move) var(--tr-ease);
 	}
 	.rh { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity var(--tr-dur) var(--tr-ease); z-index: 2; }
 	.rh::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 2px solid var(--tr-on-surface-variant); border-bottom: 2px solid var(--tr-on-surface-variant); border-radius: 0 0 3px 0; }
 	.tile:hover > .rh, .tile:focus-visible > .rh, .tile[data-active] > .rh, .tile[data-picked] > .rh { opacity: 0.8; }
 	@media (pointer: coarse) { .rh { opacity: 0.6; } }
-	@media (prefers-reduced-motion: reduce) { .tile, .ph, .rh { transition: none; } }
 </style>

@@ -166,18 +166,16 @@
 	.rtoggle { display: inline-flex; align-items: center; gap: var(--tr-space-1); min-height: var(--tr-control-h-sm); max-width: 100%; padding: 0 var(--tr-space-1); border: 0; border-radius: var(--tr-radius-sm); background: none; color: inherit; font: inherit; cursor: pointer; }
 	.rtoggle:hover { color: var(--tr-on-surface); }
 	.rtoggle:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
-	.chev { display: inline-flex; transition: transform var(--tr-dur) var(--tr-ease); }
+	.chev { display: inline-flex; transition: transform var(--tr-dur-move) var(--tr-ease); }
 	.chev[data-open='true'] { transform: rotate(180deg); }
 	.thinking { font-style: italic; opacity: 0.85; animation: pulse 1.6s infinite ease-in-out; }
 	.rbody { margin-top: var(--tr-space-1); padding-inline-start: var(--tr-space-3); border-inline-start: 2px solid var(--tr-outline-variant); min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
 	@keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
-	@media (prefers-reduced-motion: reduce) { .thinking { animation: none; } }
 	.tools { display: flex; flex-direction: column; gap: var(--tr-space-1); width: 100%; min-width: 0; }
 
 	.typing { display: inline-flex; gap: 4px; align-items: center; height: 1.5em; vertical-align: bottom; }
 	.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--tr-on-surface-variant); animation: bounce 1.2s infinite ease-in-out; }
 	.typing i:nth-child(2) { animation-delay: 0.15s; }
 	.typing i:nth-child(3) { animation-delay: 0.3s; }
-	@keyframes bounce { 0%, 60%, 100% { opacity: 0.35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
-	@media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 0.7; } }
+	@keyframes bounce { 0%, 60%, 100% { opacity: 0.35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(calc(-3px * var(--tr-motion-distance))); } }
 </style>

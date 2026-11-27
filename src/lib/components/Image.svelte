@@ -73,5 +73,4 @@
 	.sl[data-fit='cover'] :global(img) { object-fit: cover; }
 	.sl[data-fit='contain'] :global(img) { object-fit: contain; }
 	:global(.im[data-state='loading']) .sl :global(img), :global(.im[data-state='error']) .sl :global(img) { opacity: 0; }
-	@media (prefers-reduced-motion: reduce) { .sl :global(img) { transition: none; } }
 </style>

@@ -301,7 +301,7 @@
 	.spinner {
 		flex: none; width: 14px; height: 14px; border-radius: 50%;
 		border: 2px solid var(--pb-text); border-right-color: transparent;
-		animation: tr-pb-spin 0.7s linear infinite;
+		animation: tr-pb-spin calc(0.7s * var(--tr-spin-factor)) linear infinite;
 	}
 	.tr-pb[data-icon-only='true'] .spinner { position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-width: 1.5px; }
 	@keyframes tr-pb-spin { to { transform: rotate(360deg); } }

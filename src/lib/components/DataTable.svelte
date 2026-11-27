@@ -1359,7 +1359,7 @@
 	.sel { font-size: var(--tr-text-sm); font-weight: 600; color: var(--tr-primary-text, var(--tr-primary)); min-width: 80px; }
 	.rows { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
 	.colmenu { list-style: none; margin: 0; padding: 8px 12px; display: grid; gap: 4px; white-space: nowrap; }
-	.chk { width: 40px; padding: 0 0 0 10px !important; }
+	thead th.chk, tbody td.chk { width: 40px; padding: 0 0 0 10px; }
 	.tr-table-wrap:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.tr-table-wrap { position: relative; overflow: auto; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface); }
 	table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: var(--tr-text-md); }

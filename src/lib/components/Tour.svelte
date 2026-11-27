@@ -578,7 +578,7 @@
 	.tr-tour { position: fixed; inset: 0; z-index: 400; }
 	.shade { position: absolute; inset: 0; width: 100%; height: 100%; }
 	.scrim { fill: var(--tr-scrim); }
-	.cut, .ring { transition: x 0.2s ease, y 0.2s ease, width 0.2s ease, height 0.2s ease, rx 0.2s ease; }
+	.cut, .ring { transition: x var(--tr-dur-move) ease, y var(--tr-dur-move) ease, width var(--tr-dur-move) ease, height var(--tr-dur-move) ease, rx var(--tr-dur-move) ease; }
 	.ring { fill: none; stroke: var(--tr-primary); stroke-width: 2; }
 	.link { fill: none; stroke: var(--tr-tour-link-color, var(--tr-primary)); stroke-width: var(--tr-tour-link-width, 2); stroke-linecap: round; stroke-dasharray: 1; animation: draw 0.4s ease-out; }
 	@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -586,7 +586,7 @@
 		position: fixed; box-sizing: border-box; width: min(22rem, calc(100vw - 16px)); padding: var(--tr-space-4);
 		background: var(--tr-surface-container-high); color: var(--tr-on-surface); border: 1px solid var(--tr-outline-variant);
 		border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-3); font: 400 var(--tr-text-sm) / 1.45 var(--tr-font-sans);
-		outline: none; transition: left 0.2s ease, top 0.2s ease;
+		outline: none; transition: left var(--tr-dur-move) ease, top var(--tr-dur-move) ease;
 	}
 	.panel:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: 2px; }
 	.panel.plain { left: 50%; top: 50%; transform: translate(-50%, -50%); transition: none; }
@@ -605,7 +605,7 @@
 	.top { display: flex; align-items: center; justify-content: space-between; gap: var(--tr-space-2); margin-bottom: var(--tr-space-2); }
 	.stepper { display: flex; flex: 1; min-width: 0; align-items: center; }
 	.pip { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 1.5rem; height: 1.5rem; cursor: pointer; }
-	.pip::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tr-outline); transition: background 0.2s ease, transform 0.2s ease; }
+	.pip::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tr-outline); transition: background 0.2s ease, transform var(--tr-dur-move) ease; }
 	.pip[aria-current='step']::before { background: var(--tr-primary); transform: scale(1.4); }
 	.stepper[data-kind='segments'] { gap: 2px; }
 	.stepper[data-kind='segments'] .pip { flex: 1; }
@@ -623,7 +623,6 @@
 	}
 	.mark { position: fixed; }
 	@media (prefers-reduced-motion: reduce) {
-		.cut, .ring, .panel, .pip::before { transition: none; }
 		.link { animation: none; }
 	}
 </style>

@@ -95,8 +95,7 @@
 	li { min-width: 0; display: flex; flex-direction: column; gap: var(--tr-space-1); }
 	.th { padding: 0; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container-low); overflow: hidden; cursor: zoom-in; aspect-ratio: var(--_ratio); display: block; width: 100%; }
 	.th:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: 2px; }
-	.th img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform var(--tr-dur) var(--tr-ease); }
-	.th:hover img { transform: scale(1.04); }
+	.th img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform var(--tr-dur-move) var(--tr-ease); }
+	.th:hover img { transform: scale(calc(1 + 0.04 * var(--tr-motion-distance))); }
 	.c { font: 400 var(--tr-text-sm) var(--tr-font-sans); color: var(--tr-on-surface-variant); }
-	@media (prefers-reduced-motion: reduce) { .th img { transition: none; } .th:hover img { transform: none; } }
 </style>

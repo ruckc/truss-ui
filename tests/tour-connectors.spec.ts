@@ -294,7 +294,7 @@ if (wanted('Tour'))
 			const link = h.page.locator('.tr-tour path.link').first();
 			await expect(link).toHaveCount(1);
 			expect(await link.evaluate((n: Element) => getComputedStyle(n).animationName)).toBe('none');
-			expect(await h.page.locator('.tr-tour .ring').first().evaluate((n: Element) => getComputedStyle(n).transitionDuration)).toMatch(/^(0|1e-05)s$/);
+			expect(await h.page.locator('.tr-tour .ring').first().evaluate((n: Element) => getComputedStyle(n).transitionDuration)).toMatch(/^(1e-05s|0s)(, (1e-05s|0s))*$/);
 			await h.page.emulateMedia({ reducedMotion: 'no-preference' });
 		});
 

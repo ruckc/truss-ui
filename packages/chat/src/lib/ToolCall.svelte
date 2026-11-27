@@ -285,7 +285,7 @@
 	.summary { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tr-on-surface-variant); }
 	.status { flex: none; color: var(--tr-on-surface-variant); }
 	[data-status='failed'] .status { color: var(--tr-danger); font-weight: 600; }
-	.chev { display: inline-flex; flex: none; color: var(--tr-on-surface-variant); transition: transform var(--tr-dur) var(--tr-ease); }
+	.chev { display: inline-flex; flex: none; color: var(--tr-on-surface-variant); transition: transform var(--tr-dur-move) var(--tr-ease); }
 	.chev[data-open='true'] { transform: rotate(180deg); }
 	.details { width: 100%; box-sizing: border-box; padding: var(--tr-space-2) var(--tr-space-3) var(--tr-space-3); overflow-x: auto; overflow-wrap: anywhere; }
 	.tool[data-variant='row'] .details { border-top: 1px solid var(--tr-outline-variant); }

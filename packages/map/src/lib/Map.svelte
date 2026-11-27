@@ -61,7 +61,7 @@
 	import type { Basemap, FitOptions, FitTarget, MapApi, MapFeatureInfo, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
 	import {
 		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, drawPie, pieKey, pieStroke, addStat, autoMode, clusterProps, clusterRadius, compactCount, compileCluster, compileStyle, cssGradient, featureTitle,
-		isLight, lonLatExtent, newStat, numbersOf, popupEntries, propertyStyle, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
+		isLight, lonLatExtent, moveMs, newStat, numbersOf, popupEntries, propertyStyle, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
 		type ClusterInfo, type ClusterStyle, type Compiled, type CompiledCluster, type FeatureStyle, type HeatmapOptions, type LegendInfo, type MapStyle, type Palettes, type PointStore, type PointsInput, type PointsMode, type Props
 	} from './util.js';
 
@@ -549,13 +549,13 @@
 				view() {
 					// apply only what the consumer changed since the last value we saw: the defaults never undo a fit, a pan or a zoom
 					const c = toLonLat(view.getCenter()!);
-					if ((center[0] !== seenC![0] || center[1] !== seenC![1]) && (Math.abs(c[0] - center[0]) > 1e-5 || Math.abs(c[1] - center[1]) > 1e-5)) view.animate({ center: fromLonLat(center), duration: 250 });
-					if (zoom !== seenZ && Math.abs((view.getZoom() ?? 0) - zoom) > 0.01) view.animate({ zoom, duration: 250 });
+					if ((center[0] !== seenC![0] || center[1] !== seenC![1]) && (Math.abs(c[0] - center[0]) > 1e-5 || Math.abs(c[1] - center[1]) > 1e-5)) view.animate({ center: fromLonLat(center), duration: moveMs(250) });
+					if (zoom !== seenZ && Math.abs((view.getZoom() ?? 0) - zoom) > 0.01) view.animate({ zoom, duration: moveMs(250) });
 					seenC = [center[0], center[1]]; seenZ = zoom;
 				}
 			};
 			ctl = {
-				zoomBy: (d) => view.animate({ zoom: Math.min(Math.max((view.getZoom() ?? 0) + d, view.getMinZoom()), view.getMaxZoom()), duration: 200 }),
+				zoomBy: (d) => view.animate({ zoom: Math.min(Math.max((view.getZoom() ?? 0) + d, view.getMinZoom()), view.getMaxZoom()), duration: moveMs(200) }),
 				fit: (target, o = {}) => {
 					let ext = createEmpty();
 					if (target === undefined) {
@@ -568,11 +568,11 @@
 					}
 					if (isEmpty(ext)) return;
 					const pad = typeof o.padding === 'number' ? [o.padding, o.padding, o.padding, o.padding] : o.padding ?? [56, 56, 56, 56];
-					view.fit(ext, { padding: pad, maxZoom: o.maxZoom ?? 12, duration: o.duration ?? 300 });
+					view.fit(ext, { padding: pad, maxZoom: o.maxZoom ?? 12, duration: moveMs(o.duration ?? 300) });
 				},
 				setView: (v) => {
 					const to = { ...(v.center && { center: fromLonLat(v.center) }), ...(v.zoom !== undefined && { zoom: v.zoom }) };
-					if (v.duration) view.animate({ ...to, duration: v.duration });
+					if (v.duration) view.animate({ ...to, duration: moveMs(v.duration) });
 					else { if (to.center) view.setCenter(to.center); if (to.zoom !== undefined) view.setZoom(to.zoom); }
 				},
 				getView: () => ({
@@ -628,8 +628,8 @@
 				if (cl) {
 					// a cluster zooms in on its members (or two levels when they all sit on one spot)
 					const [x0, y0, x1, y1] = cl.bbox;
-					if (x1 - x0 < 1 && y1 - y0 < 1) view.animate({ center: [x0, y0], zoom: Math.min((view.getZoom() ?? 0) + 2, view.getMaxZoom()), duration: 300 });
-					else view.fit(cl.bbox, { padding: [60, 60, 60, 60], duration: 300, maxZoom: view.getMaxZoom() });
+					if (x1 - x0 < 1 && y1 - y0 < 1) view.animate({ center: [x0, y0], zoom: Math.min((view.getZoom() ?? 0) + 2, view.getMaxZoom()), duration: moveMs(300) });
+					else view.fit(cl.bbox, { padding: [60, 60, 60, 60], duration: moveMs(300), maxZoom: view.getMaxZoom() });
 				} else if (hit) choose(hit.f, e.coordinate);
 				else clear();
 			});

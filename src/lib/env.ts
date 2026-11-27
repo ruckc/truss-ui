@@ -46,6 +46,16 @@ export function mediaMatches(query: string): boolean {
 	return typeof matchMedia === 'function' && matchMedia(query).matches;
 }
 
+/** Whether the user asked for reduced motion (`prefers-reduced-motion: reduce`), read live; `false` where `matchMedia` is missing. */
+export function prefersReducedMotion(): boolean {
+	return mediaMatches('(prefers-reduced-motion: reduce)');
+}
+
+/** The `behavior` for a programmatic scroll: `smooth`, or `auto` (instant) under reduced motion. */
+export function scrollBehavior(): ScrollBehavior {
+	return prefersReducedMotion() ? 'auto' : 'smooth';
+}
+
 /**
  * Subscribes to a media query; calls `callback` with the new match state and returns the unsubscribe function.
  * Where `matchMedia` is missing it never fires.

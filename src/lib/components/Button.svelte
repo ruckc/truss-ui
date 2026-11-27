@@ -248,7 +248,7 @@
 		transition:
 			background-color var(--tr-dur) var(--tr-ease),
 			box-shadow var(--tr-dur) var(--tr-ease),
-			transform var(--tr-dur-fast) var(--tr-ease);
+			transform var(--tr-dur-move-fast) var(--tr-ease);
 	}
 	/* a constrained button shrinks: the label ends in an ellipsis and the icons stay whole */
 	.label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -290,7 +290,7 @@
 	.tr-btn[aria-pressed='true'][data-variant] { background: var(--cc); color: var(--on-cc); border-color: transparent; box-shadow: inset 0 0 0 2px var(--c); }
 	.tr-btn[aria-pressed='true'][data-variant]:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); }
 	.tr-btn[aria-pressed='true'][data-variant]:focus-visible { box-shadow: inset 0 0 0 2px var(--c), var(--tr-focus-ring); }
-	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transform: scale(0.98); }
+	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transform: scale(calc(1 - 0.02 * var(--tr-motion-distance))); }
 	.tr-btn:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.tr-btn:disabled, .tr-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 	/* soft disabled stays focusable, so it keeps its focus ring (the rule above clears every other shadow, including a variant's own) */
@@ -305,7 +305,7 @@
 	.spinner {
 		width: 14px; height: 14px; border-radius: 50%;
 		border: 2px solid currentColor; border-right-color: transparent;
-		animation: spin 0.7s linear infinite;
+		animation: spin calc(0.7s * var(--tr-spin-factor)) linear infinite;
 	}
 	@keyframes spin { to { transform: rotate(360deg); } }
 </style>

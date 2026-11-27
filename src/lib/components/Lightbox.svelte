@@ -324,15 +324,11 @@
 	.stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; touch-action: none; user-select: none; cursor: zoom-in; }
 	.stage[data-zoomed='true'] { cursor: grab; }
 	.pic { max-width: 100%; max-height: 100%; display: block; object-fit: contain; will-change: transform; }
-	.stage:not([data-swiping='true']) .pic { transition: transform var(--tr-dur-fast) var(--tr-ease); }
+	.stage:not([data-swiping='true']) .pic { transition: transform var(--tr-dur-move-fast) var(--tr-ease); }
 	.nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; }
 	.prev { inset-inline-start: var(--tr-space-3); }
 	.next { inset-inline-end: var(--tr-space-3); }
 	.cap { margin: 0; padding: var(--tr-space-3) var(--tr-space-5); min-height: 1.5em; text-align: center; font: 400 var(--tr-text-md, 14px) var(--tr-font-sans); }
 	.cap[data-empty='true'] { padding-block: var(--tr-space-2); }
 	@keyframes fade { from { opacity: 0; } }
-	@media (prefers-reduced-motion: reduce) {
-		.tr-lightbox[open] { animation: none; }
-		.stage:not([data-swiping='true']) .pic { transition: none; }
-	}
 </style>

@@ -128,5 +128,7 @@
 	.hd-text { display: flex; flex-direction: column; gap: var(--tr-space-2); flex: 1; min-width: 0; }
 	.hd-actions { display: flex; gap: var(--tr-gap); flex: none; }
 	@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-	@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+	@keyframes sk-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+	/* the shimmer sweeps across the block (travel): a plain opacity pulse keeps the loading cue */
+	@media (prefers-reduced-motion: reduce) { .sk { animation: sk-pulse 1.6s ease-in-out infinite; } }
 </style>
