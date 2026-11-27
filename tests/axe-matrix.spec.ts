@@ -1,4 +1,4 @@
-import { test, expect, formatAxe } from './fixtures';
+import { test, expect, formatAxe, TRUSS_THEME } from './fixtures';
 import { labelOf } from '../src/harness/combos';
 import { specs } from '../src/harness/specs';
 import { sample, wanted } from './helpers';
@@ -8,7 +8,7 @@ import { knownAxe } from './axe-known';
  * Real axe-core (WCAG 2.x A/AA + best practices) on every harness component, over the all-pairs sample of its option matrix
  * (the same sample the behavioural specs use). A component with entries in axe-known.ts is checked in one test over all its
  * combinations instead: nothing outside the list may fire, and every listed rule must still fire somewhere, so a fixed
- * violation has to leave the list.
+ * violation has to leave the list (under a TRUSS_THEME only the first half applies: a theme may fix a listed violation).
  * Narrow with ONLY=Button,Select (comma separated).
  */
 for (const name of Object.keys(specs)) {
@@ -39,7 +39,8 @@ for (const name of Object.keys(specs)) {
 				}
 			}
 			expect(unexpected, `axe-core violations not in the known list:\n${unexpected.join('\n')}\n`).toEqual([]);
-			expect(allow.filter((r) => !seen.has(r)), 'listed in axe-known.ts but no longer occurs: remove it').toEqual([]);
+			// the list is classic's: a theme may fix a known violation (bigger controls clear target-size), never add one
+			if (!TRUSS_THEME) expect(allow.filter((r) => !seen.has(r)), 'listed in axe-known.ts but no longer occurs: remove it').toEqual([]);
 		});
 	}
 }
