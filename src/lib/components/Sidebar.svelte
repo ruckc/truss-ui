@@ -85,7 +85,7 @@
 	<ul>
 		{#each items as e, i}
 			{#if 'heading' in e}
-				<li class="head" role="presentation">{#if !collapsed}{e.heading}{:else}<span class="rule"></span>{/if}</li>
+				<li class="head">{#if !collapsed}{e.heading}{:else}<span class="rule"></span>{/if}</li>
 			{:else}
 				{@const open = expanded.includes(e.id) || holdsActive(e)}
 				<li>
