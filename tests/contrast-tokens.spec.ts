@@ -114,10 +114,13 @@ test.describe('text colour role tokens', () => {
 		await h.mount('SegmentedControl', { labels: true, value: 'a', size: 'md' });
 		const on = h.stage.getByRole('radio', { checked: true });
 		expect(await textColor(on)).toBe(await primary(h));
-		const bg = await tint(on);
+		// the raised pill is the sliding indicator once it is measured (#288)
+		await expect(h.stage.getByRole('radiogroup')).toHaveAttribute('data-slid', '');
+		const pill = () => h.stage.getByRole('radiogroup').evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
+		const bg = await pill();
 		await setTokens(h, { '--tr-primary-text': MARK });
 		await expect.poll(() => textColor(on)).toBe(MARK);
-		expect(await tint(on)).toBe(bg);
+		expect(await pill()).toBe(bg);
 	});
 
 	test('--tr-primary-text recolours the hovered Breadcrumbs link', async ({ h }) => {
