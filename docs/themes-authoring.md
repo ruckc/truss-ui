@@ -109,6 +109,8 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-radius-tab` | `var(--tr-radius-sm) var(--tr-radius-sm) 0 0` | Tabs | A line-variant Tab (the top corners). A segmented-pill theme sets var(--tr-radius-pill). |
 | `--tr-radius-kbd` | `var(--tr-radius-sm)` | Kbd | Kbd keys. |
 | `--tr-radius-progress` | `3px` | ProgressBar | ProgressBar track and fill. |
+| `--tr-slider-rail-radius` | `2px` | Slider | Corners of the Slider rail and its fill. |
+| `--tr-slider-thumb-radius` | `50%` | Slider | The Slider thumb (a square-control theme sets 1px or 2px). |
 
 #### Surfaces
 
@@ -173,10 +175,10 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 
 | Hook | Default (classic) | Read by | What it does |
 | --- | --- | --- | --- |
-| `--tr-focus-color` | `var(--tr-primary)` | tokens.css | The band colour of --tr-focus-ring and --tr-focus-ring-inset (composed by tokens.css on :root and on every [data-truss-theme] element). Keep it at 3:1 against every surface. For a glow, override --tr-focus-ring itself (see the authoring guide). |
+| `--tr-focus-color` | `var(--tr-primary)` | Tree, tokens.css | The band colour of --tr-focus-ring and --tr-focus-ring-inset (composed by tokens.css on :root and on every [data-truss-theme] element). Keep it at 3:1 against every surface. For a glow, override --tr-focus-ring itself (see the authoring guide). |
 | `--tr-row-hover-bg` | `var(--tr-surface-container-low)` | DataTable | Hovered DataTable row. |
-| `--tr-row-selected-bg` | `color-mix(in srgb, var(--tr-primary-container) 55%, transparent)` | DataTable | The selected (active) DataTable row. |
-| `--tr-row-selected-edge` | `inset 3px 0 0 var(--tr-primary)` | DataTable | box-shadow on the first cell of the selected DataTable row (the edge bar). none for a band without a bar. |
+| `--tr-row-selected-bg` | `color-mix(in srgb, var(--tr-primary-container) 55%, transparent)` | DataTable, Tree | The selected (active) DataTable row (and the selected Tree row, unless --tr-tree-selected-bg is set). |
+| `--tr-row-selected-edge` | `inset 3px 0 0 var(--tr-primary)` | DataTable, Tree | box-shadow on the first cell of the selected DataTable row (the edge bar; also the selected Tree row unless --tr-tree-selected-edge is set). none for a band without a bar. |
 | `--tr-row-checked-bg` | `color-mix(in srgb, var(--tr-primary-container) 70%, transparent)` | DataTable | A checked (multi-selected) DataTable row. |
 | `--tr-nav-current-bg` | `var(--tr-primary-container)` | Sidebar | The current Sidebar item fill. |
 | `--tr-nav-current-color` | `var(--tr-on-primary-container)` | Sidebar | The current Sidebar item text colour. |
@@ -194,10 +196,17 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-tabs-track-shadow` | `inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))` | Tabs | The whole box-shadow of a line tab list. The default draws the rule; a segmented-pill theme sets a sunken well (and usually --tr-tabs-track-bg, -radius and -padding). |
 | `--tr-tabs-track-radius` | `0` | Tabs | Corners of the tab list track. |
 | `--tr-tabs-track-padding` | `0 0 1px` | Tabs | Padding of the tab list track (the 1px keeps the underline on the rule). |
-| `--tr-item-hover-bg` | `var(--tr-surface-container-highest)` | Menu, OptionList, Select | The highlighted Menu item and the active Select / OptionList option. |
+| `--tr-item-hover-bg` | `var(--tr-surface-container-highest)` | CommandPalette, Menu, OptionList, Select | The highlighted Menu item, the active Select / OptionList option and the active CommandPalette result. |
 | `--tr-button-filled-shadow` | `var(--tr-elevation-1)` | Button | Resting shadow of a filled Button (a glow theme sets a coloured lift). |
 | `--tr-button-filled-image` | `none` | Button | background-image over a filled Button’s fill, e.g. a sheen `linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`. Per-intent tints can be declared on `.tr-btn` itself (see the guide). |
 | `--tr-press-scale` | `0.02` | Button | How much a pressed Button shrinks (scale = 1 - this × --tr-motion-distance). |
+| `--tr-press-transform` | `scale(calc(1 - var(--tr-press-scale, 0.02) * var(--tr-motion-distance)))` | Button | The whole transform of a pressed Button. A theme that presses down instead of shrinking sets `translateY(calc(1px * var(--tr-motion-distance)))` (multiply by --tr-motion-distance so reduced motion keeps it still). |
+| `--tr-item-active-shadow` | `none (CommandPalette: inset 2px 0 0 var(--tr-primary))` | CommandPalette, Menu, OptionList, Select | box-shadow of the highlighted row in a list surface: the hovered or submenu-open Menu item (keyboard focus keeps the focus ring), the active Select / OptionList option, the active CommandPalette result. An edge bar is `inset 2px 0 0 <signal>`. |
+| `--tr-tree-selected-bg` | `color-mix(in srgb, var(--tr-primary-container) 60%, transparent)` | Tree | The selected Tree row fill (then --tr-row-selected-bg, so one setting styles table and tree selection). |
+| `--tr-tree-selected-edge` | `inset 3px 0 0 var(--tr-primary)` | Tree | box-shadow of the selected Tree row, its edge bar (then --tr-row-selected-edge). none for a band without a bar. |
+| `--tr-slider-rail-bg` | `var(--tr-surface-container-highest)` | Slider | The Slider rail (the unfilled track). |
+| `--tr-slider-rail-shadow` | `inset 0 0 0 1px var(--tr-outline-variant)` | Slider | box-shadow of the Slider rail: the default draws a 1px hairline; a sunken theme sets an inset well, a flat one none. |
+| `--tr-slider-fill` | `var(--tr-primary)` | Slider | The filled part of the Slider rail (the thumb keeps --tr-primary). |
 
 #### Motion
 
@@ -251,9 +260,11 @@ Each direction sheet's "What changes vs Truss 1.x" table, plus the treatments in
 | Active nav: inverted ink pill / signal underline | `--tr-nav-current-bg: var(--tr-on-surface)`, `--tr-nav-current-color: var(--tr-surface)`; NavLink `--tr-nav-link-current-bg`, `--tr-nav-link-current-shadow: inset 0 -2px 0 <signal>` |
 | Focus = signal orange | `--tr-focus-color: light-dark(oklch(.58 .2 38), oklch(.76 .165 52))` |
 | Filled button bottom bevel `inset 0 -1px 0 rgb(0 0 0 / .28)` | `--tr-button-filled-shadow: inset 0 -1px 0 oklch(0 0 0 / 0.28)` |
-| Press 1px down instead of scale | not expressible (Button press is a scale: `--tr-press-scale: 0` removes it; a translate needs a hook — gap) |
+| Press 1px down instead of scale | `--tr-press-transform: translateY(calc(1px * var(--tr-motion-distance)))` |
 | Chart: ink axes, mono ticks | `--tr-chart-grid-color`, `--tr-chart-tick-color`; mono ticks need a family hook (gap) |
-| Menu active item signal edge | `--tr-item-hover-bg`; the 2px signal edge on the active item is a gap |
+| Menu active item signal edge | `--tr-item-hover-bg`, `--tr-item-active-shadow: inset 2px 0 0 <signal>` (also the active Select / OptionList option and CommandPalette result) |
+| Square slider, flat rail | `--tr-slider-thumb-radius: 1px`, `--tr-slider-rail-radius: 0`, `--tr-slider-rail-shadow: none` (`--tr-slider-rail-bg`, `--tr-slider-fill`) |
+| Tree selection like the table's | nothing: the Tree selected row falls back to `--tr-row-selected-bg` / `--tr-row-selected-edge` (`--tr-tree-selected-bg` / `-edge` to differ) |
 
 ### Tactile (depth you can almost touch)
 
@@ -333,8 +344,8 @@ node --test tests-ssr/themes.test.mjs      # hook registry, theme scoping lint, 
 Not expressible with phase-1 hooks; each needs a (small) component change: add the hook read with the classic fallback, register it in `scripts/theme-hooks.mjs`, prove classic pixels with `theme-pixels`.
 
 - **Rounded selection band** (Tactile): DataTable paints row backgrounds on `tr`, which cannot be rounded; needs the background on the cells plus a `--tr-row-radius` hook.
-- **Edge bar on the active menu item / command result** (Architectural `inset 2px 0 0 signal`): Menu has no active-item shadow hook (CommandPalette hard-codes one in primary).
-- **Press as translate** (Architectural 1px down) and press-specific spring timing (Tactile shortens the press, springs the release): Button press is a scale with one transition.
+- ~~Edge bar on the active menu item / command result~~: done, `--tr-item-active-shadow`.
+- ~~Press as translate~~: done, `--tr-press-transform`. Press-specific spring timing (Tactile shortens the press, springs the release) remains: Button press has one transition.
 - **Segmented sliding indicator** (Tactile's animated pill behind the selected tab / option): needs a measured indicator element; hooks only style the selected item in place.
 - **Floating, inset chrome** (Tactile/Expressive top bar and sidebar as rounded floating panels with margins): Navbar/Sidebar have no radius/inset hooks.
 - **Soft spring for dialogs and drawers**, dialog/menu/toast enter animations (pop-in, rise): Dialog, Drawer, Popover and Toaster use fixed fades/slides on `--tr-ease`.
@@ -342,5 +353,5 @@ Not expressible with phase-1 hooks; each needs a (small) component change: add t
 - **Chart tick family** (mono ticks), legend pill buttons, series glow/drop-shadow, area gradients, KPI hero card (radial glows): no hooks in charts beyond grid/tick colour, grid dash and key radius.
 - **Badge dot glow / pulse**, avatar gradients and ring, switch thumb gradient, checkbox check-mark spring: component internals.
 - **Canvas / parsed-colour readers**: DensityChart, Map and the code editors read raw token strings (see the rules above); making them resolve any colour through `getComputedStyle` + a canvas would let themes use `oklch()`/`light-dark()` everywhere. Map also reads tokens from `<html>` only, so a theme on a subtree does not reach a map.
-- **Slider rail** has no `--tr-track-shadow` read yet; **Tree** selected row has its own hard-coded primary tint and edge (only `--tr-radius-item` applies).
+- ~~Slider rail, Tree selected row~~: done, `--tr-slider-rail-*`, `--tr-slider-fill`, `--tr-slider-thumb-radius`, `--tr-tree-selected-*` (the Slider rail keeps its own shadow hook rather than `--tr-track-shadow`, whose classic default differs).
 - **Nested different themes**: a hook set by the outer theme and not by the inner one inherits into the inner one (classic.css sets nothing). A full reset would need classic.css to restate every hook.

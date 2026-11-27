@@ -32,6 +32,14 @@
 	{/each}
 </div>
 
+<h2 id="architectural">Architectural</h2>
+<p><strong>Structure is the ornament.</strong> The interface is drawn like the frame it is named after: hierarchy comes from type and 1px rules instead of fills. Corners are drafted at 2, 3 and 4px and nothing is a pill (badges, avatars, the switch and count bubbles go square). Depth is a 1px plate with a hard 0, 2, 4 or 8px projection rather than a blurred shadow, so cards read as ruled plates on a tinted ground and menus and dialogs as sheets laid on top. The ink-blue primary does the work; a single International Orange signal marks what is selected, focused or live: the focus ring, the selected table and tree row edge, the active tab underline and the highlighted menu item. Motion is 70 to 120ms on one exact curve with no overshoot, and a pressed button moves 1px down instead of shrinking.</p>
+<ul>
+	<li><strong>Fonts</strong> (<code>themes/architectural-fonts.css</code>): Archivo (wide, wdth 112 at weight 780) for page titles, stat values and dialog titles; Geist for everything you read; IBM Plex Mono for the labels that measure and identify: table headers, badges, KPI labels and navigation headings are mono, uppercase and tracked, and breadcrumbs are mono as a path.</li>
+	<li><strong>Density</strong>: controls keep the 1.x heights; table rows grow to 36px (28px compact, 48px comfortable).</li>
+	<li><strong>Colour</strong>: neutrals on hue 256 with a near-even lightness step between surface levels. Fields sit on the surface with an outline border and focus to a 1px signal edge.</li>
+</ul>
+
 <h2>Use a theme</h2>
 <pre><code>@import '@ruckc/truss-ui/styles.css';
 @import '@ruckc/truss-ui/themes/tactile.css';        /* the theme: tokens and hooks */
