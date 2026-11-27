@@ -169,7 +169,7 @@
 	}
 }
 
-/* The dark palette is declared twice (OS preference below, forced data-theme after it). tests-ssr/tokens-dark-sync.test.mjs fails if the two drift apart: edit both. */
+/* The dark palette is declared twice (OS preference below, forced data-theme after it). tests-ssr/tokens.test.mjs fails if the two drift apart: edit both. */
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
