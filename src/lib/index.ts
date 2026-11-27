@@ -200,6 +200,7 @@ export type { UrlState, UrlStateOptions } from './url-state.svelte.js';
 export { readPrefs, writePrefs, applyPrefs, restorePrefs, prefsInitScript, PREFS_KEY } from './prefs.js';
 export type { Prefs, ThemePref, DensityPref } from './prefs.js';
 export { setTrussTheme, trussTheme, isTrussThemeName, TRUSS_THEMES } from './themes.js';
+export { resolveColor, resolveColors, readColorTokens, onThemeChange, parseRgb, formatRgb, type Rgba } from './resolve-color.js';
 export { writeClipboard, copyText, shareOrCopy } from './clipboard.js';
 export type { CopyTextOptions, ShareData } from './clipboard.js';
 export { startDrag } from './drag.js';
