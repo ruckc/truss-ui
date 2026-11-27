@@ -1,3 +1,14 @@
+## [1.51.1](https://github.com/ruckc/truss-ui/compare/v1.51.0...v1.51.1) (2026-11-27)
+
+### Bug Fixes
+
+* **a11y:** scrollable code, markdown and chart regions are keyboard-focusable (closes [#284](https://github.com/ruckc/truss-ui/issues/284)) ([082d1f0](https://github.com/ruckc/truss-ui/commit/082d1f0ac5115f6cbf42ef2e6c0986f54f667c24))
+* **chat:** the scrolling conversation log is a tab stop, so keyboard users can scroll it (axe scrollable-region-focusable) ([11f8b94](https://github.com/ruckc/truss-ui/commit/11f8b94bbf294a5997e7c1bf2edc650bf1f21598))
+* **density:** Tabs, Dialog and Widget headers, toasts and badges follow density; toast glyph and fullscreen scrim use their tokens (closes [#286](https://github.com/ruckc/truss-ui/issues/286)) ([9f3e69a](https://github.com/ruckc/truss-ui/commit/9f3e69afad3b732fb357f60c38a4cdb28af28b71))
+* **motion:** reduced motion removes travel but keeps fades, and apps can override it (closes [#287](https://github.com/ruckc/truss-ui/issues/287)) ([56d92ec](https://github.com/ruckc/truss-ui/commit/56d92ec3571436882edc0d6272093f36307f641c))
+* **sidebar:** section headings are plain list items, so the list holds only list items (axe list) ([9bda6d3](https://github.com/ruckc/truss-ui/commit/9bda6d344f8fdccf5a0be69ae2a9b6272545834a))
+* **tokens:** a focus ring that meets 3:1, -text tokens for every intent, one source for the dark theme (closes [#285](https://github.com/ruckc/truss-ui/issues/285)) ([98355c5](https://github.com/ruckc/truss-ui/commit/98355c5700afc93e1606917adadc6fb70684b628))
+
 ## [1.51.0](https://github.com/ruckc/truss-ui/compare/v1.50.1...v1.51.0) (2026-11-27)
 
 ### Features
