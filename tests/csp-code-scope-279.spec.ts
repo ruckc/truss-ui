@@ -47,6 +47,9 @@ test.describe('the Monaco shim leaves page code alone (#279)', () => {
 			'setAttribute': `(() => { const b = document.createElement('b'); b.textContent = 'x'; document.body.append(b); b.setAttribute('style', 'color:red'); return b; })()`,
 			// Monaco-shaped markup does not help when a declaration is not one Monaco writes
 			'Monaco-looking markup with a colour': `(() => { const d = document.createElement('div'); d.innerHTML = '<div style="top:0px;height:21px;color:red">x</div>'; document.body.append(d); return d.firstElementChild; })()`,
+			// the HTML parser also takes `/` as an attribute separator: a string scan would count one style attribute here, the parser makes two
+			'a slash-separated style beside Monaco-looking markup': `(() => { const d = document.createElement('div'); d.innerHTML = '<div style="top:0px">a</div><b/style="color:red">x</b>'; document.body.append(d); return d.querySelector('b'); })()`,
+			'a slash-separated style after the SvelteKit announcer': `(() => { const d = document.createElement('div'); d.innerHTML = '<div id="svelte-announcer" aria-live="assertive" aria-atomic="true" style="position: absolute; left: 0; top: 0; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap; width: 1px; height: 1px"></div><b/style="color:red">x</b>'; document.body.append(d); return d.querySelector('b'); })()`,
 			'Monaco-looking markup with position': `(() => { const d = document.createElement('div'); d.innerHTML = '<div style="top:0px;position:fixed">x</div>'; document.body.append(d); return d.firstElementChild; })()`
 		};
 		for (const [name, body] of Object.entries(cases)) {

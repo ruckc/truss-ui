@@ -37,20 +37,24 @@ const SAFE_DECLARATION: Record<string, RegExp> = {
 	top: /^-?[\d.]+(px)?$/, left: /^-?[\d.]+(px|%)?$/, width: /^[\d.]+(px|%)?$/, height: /^[\d.]+(px)?$/, 'line-height': /^[\d.]+(px)?$/,
 	'text-indent': /^-?[\d.]+(px)?$/, display: /^inline-block$/, 'box-sizing': /^border-box$/, 'white-space': /^(nowrap|pre)$/, 'unicode-bidi': /^isolate$/
 };
-const STYLE_ATTR = /\sstyle\s*=\s*"([^"]*)"/gi;
 
-/** Whether every `style` attribute in `html` is double-quoted (as Monaco writes it) and holds only declarations Monaco writes itself. */
-function onlyMonacoDeclarations(html: string): boolean {
-	let seen = 0;
-	for (const m of html.matchAll(STYLE_ATTR)) {
-		seen++;
-		for (const d of m[1].split(';')) {
+/** The page-free document a style-bearing string is parsed in (no browsing context, so no CSP applies while parsing). */
+const parse = (html: string): HTMLElement => new DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html').body;
+
+/**
+ * Whether every element the parser produced with a `style` attribute holds only declarations Monaco writes itself. This checks the parsed
+ * DOM, not the string: the HTML parser accepts forms a string scan misses (`<b/style="…">`, entity-encoded values), so only what the
+ * browser would actually apply is judged.
+ */
+function onlyMonacoDeclarations(body: HTMLElement): boolean {
+	for (const el of body.querySelectorAll('[style]')) {
+		for (const d of el.getAttribute('style')!.split(';')) {
 			if (!d.trim()) continue;
 			const i = d.indexOf(':');
 			if (!(i > 0 && SAFE_DECLARATION[d.slice(0, i).trim().toLowerCase()]?.test(d.slice(i + 1).trim()))) return false;
 		}
 	}
-	return seen === html.match(/\sstyle\s*=/gi)!.length; // only reached for strings that hold a style attribute
+	return true;
 }
 
 /** Whether `node` is part of Monaco's own DOM: inside an editor root or the context view. */
@@ -64,18 +68,21 @@ export function isMonacoDom(node: Node | null): boolean {
  * element). Before the shim was scoped it was converted along with everything else, so keep it working: this exact string, and no other style attribute.
  */
 const KIT_ANNOUNCER = '<div id="svelte-announcer" aria-live="assertive" aria-atomic="true" style="position: absolute; left: 0; top: 0; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap; width: 1px; height: 1px">';
-const isKitAnnouncer = (html: string): boolean => html.startsWith(KIT_ANNOUNCER) && html.match(/\sstyle\s*=/gi)!.length === 1;
+// exactly the announcer: the only element the parser gives a style attribute is the announcer itself
+const isKitAnnouncer = (html: string, body: HTMLElement): boolean => html.startsWith(KIT_ANNOUNCER) && body.querySelectorAll('[style]').length === 1;
 
 /** Whether a style string may be converted for this target: Monaco's DOM, or a detached scratch element given Monaco's own markup. */
 function mayConvert(target: Element | null, html: string): boolean {
 	if (isMonacoDom(target)) return true;
-	return !!target && !target.isConnected && ((MONACO_MARKUP.test(html) && onlyMonacoDeclarations(html)) || isKitAnnouncer(html));
+	if (!target || target.isConnected) return false;
+	const body = parse(html);
+	return (MONACO_MARKUP.test(html) && onlyMonacoDeclarations(body)) || isKitAnnouncer(html, body);
 }
 
 /** Parses `html` in a policy-free document and replaces every `style="…"` attribute with the equivalent CSSOM declarations. */
 function toFragment(html: string): DocumentFragment {
 	// DOMParser documents have no browsing context, so no CSP applies to the attributes while parsing (a <template> in the page is not exempt)
-	const body = new DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html').body;
+	const body = parse(html);
 	for (const el of body.querySelectorAll<HTMLElement | SVGElement>('[style]')) {
 		const css = el.getAttribute('style')!;
 		el.removeAttribute('style');
