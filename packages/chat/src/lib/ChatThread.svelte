@@ -162,7 +162,8 @@
 
 <div {...rest} class={['thread', klass]}>
 	<!-- aria-live="off": a log is implicitly polite, which would announce every streamed token; finished replies go through the live region below instead -->
-	<div class="log" role="log" aria-live="off" aria-label={label ?? L.conversation} bind:this={log} onscroll={(e) => { onscroll(e); measure(); }} onfocusin={infocus} onfocusout={outfocus}>
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div class="log" role="log" tabindex="0" aria-live="off" aria-label={label ?? L.conversation} bind:this={log} onscroll={(e) => { onscroll(e); measure(); }} onfocusin={infocus} onfocusout={outfocus}>
 		<div class="content" bind:this={content}>{@render children()}</div>
 	</div>
 	{#if !follow && !stepAside}
