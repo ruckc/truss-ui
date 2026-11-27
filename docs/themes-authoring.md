@@ -119,7 +119,7 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 
 | Hook | Default (classic) | Read by | What it does |
 | --- | --- | --- | --- |
-| `--tr-canvas` | `var(--tr-surface)` | base.css | The page background behind everything (body and .tr-root). A theme with raised cards on a tinted canvas sets it below --tr-surface. |
+| `--tr-canvas` | `var(--tr-surface)` | Shell, base.css | The page background behind everything (body and .tr-root). A theme with raised cards on a tinted canvas sets it below --tr-surface. |
 | `--tr-card-bg` | `var(--tr-surface-container-low)` | Card, ChartFrame (charts), Panel, Widget | Card, Panel, Widget and ChartFrame fill. |
 | `--tr-card-border-color` | `var(--tr-outline-variant)` | Card, ChartFrame (charts), Panel, Widget | The 1px border of Card, Panel, Widget and ChartFrame. A borderless theme sets transparent and draws the edge in the shadow. |
 | `--tr-card-shadow` | `none` | Card, ChartFrame (charts) | The shadow of a Card with no elevation set, and of ChartFrame (Panel keeps var(--tr-elevation-1)). A theme where every card is raised sets e.g. var(--tr-elevation-1). |
@@ -137,6 +137,9 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-chrome-bg-opaque` | `var(--tr-surface-container-low)` | Navbar, Sidebar | The opaque fill Navbar and Sidebar use under prefers-reduced-transparency: reduce (and where backdrop-filter is unsupported). |
 | `--tr-chrome-backdrop` | `none` | Navbar, Sidebar | backdrop-filter of Navbar and Sidebar, e.g. `blur(18px) saturate(1.4)`. Dropped under reduced transparency. |
 | `--tr-chrome-border-color` | `var(--tr-outline-variant)` | Navbar, Sidebar | The rule under the Navbar and beside the Sidebar. |
+| `--tr-chrome-inset` | `0px` | Navbar, Sidebar | Floating chrome: the margin around the Navbar (top and sides) and the Sidebar (every side), so they float as panels over --tr-canvas. A sticky Navbar sticks this far from the top. |
+| `--tr-chrome-radius` | `0` | Navbar, Sidebar | Corners of the Navbar and the Sidebar (pair it with --tr-chrome-inset for floating panels). |
+| `--tr-chrome-shadow` | `var(--tr-elevation-1) (Navbar), none (Sidebar)` | Navbar, Sidebar | Shadow of the Navbar (an elevated one; `elevated={false}` still removes it) and of the Sidebar, e.g. var(--tr-elevation-2) for a floating panel. |
 
 #### Type
 
@@ -183,6 +186,8 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-row-selected-bg` | `color-mix(in srgb, var(--tr-primary-container) 55%, transparent)` | DataTable, Tree | The selected (active) DataTable row (and the selected Tree row, unless --tr-tree-selected-bg is set). |
 | `--tr-row-selected-edge` | `inset 3px 0 0 var(--tr-primary)` | DataTable, Tree | box-shadow on the first cell of the selected DataTable row (the edge bar; also the selected Tree row unless --tr-tree-selected-edge is set). none for a band without a bar. |
 | `--tr-row-checked-bg` | `color-mix(in srgb, var(--tr-primary-container) 70%, transparent)` | DataTable | A checked (multi-selected) DataTable row. |
+| `--tr-row-radius` | `0` | DataTable | Rounds the ends of a hovered, selected or checked DataTable row (the band is painted on the cells, so its first and last cell take the corners). e.g. 12px for a rounded selection band. |
+| `--tr-row-rule-color` | `var(--tr-outline-variant)` | DataTable | The rule under every DataTable body row; a soft theme sets a hairline. |
 | `--tr-nav-current-bg` | `var(--tr-primary-container)` | Sidebar | The current Sidebar item fill. |
 | `--tr-nav-current-color` | `var(--tr-on-primary-container)` | Sidebar | The current Sidebar item text colour. |
 | `--tr-nav-current-shadow` | `none` | Sidebar | The current Sidebar item shadow: an edge bar (`inset 3px 0 0 <signal>`) or a raise (`var(--tr-elevation-1)`). |
@@ -199,6 +204,9 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-tabs-track-shadow` | `inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))` | Tabs | The whole box-shadow of a line tab list. The default draws the rule; a segmented-pill theme sets a sunken well (and usually --tr-tabs-track-bg, -radius and -padding). |
 | `--tr-tabs-track-radius` | `0` | Tabs | Corners of the tab list track. |
 | `--tr-tabs-track-padding` | `0 0 1px` | Tabs | Padding of the tab list track (the 1px keeps the underline on the rule). |
+| `--tr-tab-hover-bg` | `var(--tr-surface-container-high)` | Tabs | Hovered line or pill Tab fill (also over the selected tab). |
+| `--tr-segment-selected-bg` | `var(--tr-surface)` | SegmentedControl | The raised pill behind the checked SegmentedControl option. |
+| `--tr-segment-selected-shadow` | `var(--tr-elevation-1)` | SegmentedControl | Shadow of the checked SegmentedControl pill; keyboard focus shows the focus ring instead. |
 | `--tr-item-hover-bg` | `var(--tr-surface-container-highest)` | CommandPalette, Menu, OptionList, Select | The highlighted Menu item, the active Select / OptionList option and the active CommandPalette result. |
 | `--tr-button-filled-shadow` | `var(--tr-elevation-1)` | Button | Resting shadow of a filled Button (a glow theme sets a coloured lift). |
 | `--tr-button-filled-image` | `none` | Button | background-image over a filled Button’s fill, e.g. a sheen `linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`. Per-intent tints can be declared on `.tr-btn` itself (see the guide). |
@@ -214,6 +222,9 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-slider-rail-bg` | `var(--tr-surface-container-highest)` | Slider | The Slider rail (the unfilled track). |
 | `--tr-slider-rail-shadow` | `inset 0 0 0 1px var(--tr-outline-variant)` | Slider | box-shadow of the Slider rail: the default draws a 1px hairline; a sunken theme sets an inset well, a flat one none. |
 | `--tr-slider-fill` | `var(--tr-primary)` | Slider | The filled part of the Slider rail (the thumb keeps --tr-primary). |
+| `--tr-switch-thumb-bg` | `var(--tr-outline)` | Switch | The Switch thumb when off (background shorthand: a gradient works, e.g. a lit bead `radial-gradient(circle at 35% 30%, #fff, #eee)`). |
+| `--tr-switch-thumb-bg-on` | `var(--tr-on-primary)` | Switch | The Switch thumb when on. |
+| `--tr-switch-thumb-shadow` | `none` | Switch | Shadow of the Switch thumb (e.g. a drop shadow so a light thumb reads on a light track). |
 
 #### Motion
 
@@ -222,6 +233,19 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-ease-spring` | `var(--tr-ease)` | Button, RadioGroup, Switch | Easing of travel that may overshoot: the Switch thumb, the RadioGroup dot and the Button press. A linear() spring goes here. Reduced motion already collapses travel (--tr-dur-move), so a spring needs no media query. |
 | `--tr-dur-travel` | `var(--tr-dur)` | tokens.css | A theme’s travel duration. tokens.css derives --tr-dur-move from it (and collapses it under reduced motion), so set this, never --tr-dur-move, in a theme. |
 | `--tr-dur-travel-fast` | `var(--tr-dur-fast)` | tokens.css | A theme’s short travel duration; --tr-dur-move-fast derives from it. |
+| `--tr-indicator-slide` | `0` | SegmentedControl, Tabs | 1 makes the selected line-Tab pill (--tr-tab-selected-bg / -shadow) and the checked SegmentedControl pill slide to the new option on --tr-ease-spring over --tr-dur-move; 0 moves them instantly. Reduced motion collapses the slide. |
+| `--tr-press-dur` | `var(--tr-dur-move-fast)` | Button | Duration of the Button press (going down). With --tr-release-dur a theme presses quickly and springs back slowly. |
+| `--tr-press-ease` | `var(--tr-ease-spring, var(--tr-ease))` | Button | Easing of the Button press (going down), e.g. var(--tr-ease) so only the release overshoots. |
+| `--tr-release-dur` | `var(--tr-dur-move-fast)` | Button | Duration of the Button release (springing back), e.g. var(--tr-dur-move). |
+| `--tr-release-ease` | `var(--tr-ease-spring, var(--tr-ease))` | Button | Easing of the Button release. |
+| `--tr-dialog-enter-dur` | `var(--tr-dur)` | Dialog, Drawer | Duration of the Dialog pop-in and the Drawer slide-in (e.g. a soft 520ms spring). Reset it under prefers-reduced-motion if it is long: only the fade remains then. |
+| `--tr-dialog-enter-ease` | `var(--tr-ease)` | Dialog, Drawer | Easing of the Dialog and Drawer entrance; a linear() soft spring goes here. |
+| `--tr-dialog-enter-y` | `8px` | Dialog | How far a Dialog rises as it enters (scaled by --tr-motion-distance, so 0 under reduced motion). |
+| `--tr-dialog-enter-scale` | `0.02` | Dialog | How much smaller a Dialog starts (scale = 1 - this × --tr-motion-distance). |
+| `--tr-popup-enter-dur` | `var(--tr-dur)` | Popover | Duration of the Popover entrance (Menu, Select, Combobox, HoverCard and other popups). |
+| `--tr-popup-enter-ease` | `var(--tr-ease)` | Popover | Easing of the Popover entrance; a spring makes it pop. |
+| `--tr-popup-enter-y` | `-4px` | Popover | Vertical travel of the Popover entrance (scaled by --tr-motion-distance). |
+| `--tr-popup-enter-scale` | `0` | Popover | How much smaller a Popover starts (scale = 1 - this × --tr-motion-distance), e.g. 0.08 for a pop-in. |
 
 #### Charts
 
@@ -297,11 +321,12 @@ Each direction sheet's "What changes vs Truss 1.x" table, plus the treatments in
 | Canvas below raised cards | `--tr-canvas` (page), `--tr-card-bg` (raised surface), `--tr-card-shadow: var(--tr-elevation-1)`, `--tr-card-border-color: transparent` |
 | Sunken wells: inputs, segmented and tab tracks, switch track, progress | `--tr-field-shadow: inset 0 1px 2px <tint>, inset 0 0 0 1px <hairline>`, `--tr-field-border-color: transparent`, `--tr-field-shadow-focus: inset 0 0 0 1.5px var(--tr-primary), 0 0 0 4px <primary 18%>`; `--tr-track-shadow` (SegmentedControl, Switch, ProgressBar) |
 | Segmented-pill tabs in a sunken track, raised selected tab | `--tr-tabs-track-bg: var(--tr-surface-container)`, `--tr-tabs-track-shadow: <sunken>`, `--tr-tabs-track-radius: var(--tr-radius-pill)`, `--tr-tabs-track-padding: 4px`, `--tr-tabs-rule-color: transparent`, `--tr-radius-tab: var(--tr-radius-pill)`, `--tr-tab-selected-bg: <raised>`, `--tr-tab-selected-shadow: var(--tr-elevation-1)`, `--tr-tab-indicator-color: transparent`, `--tr-tab-selected-color: var(--tr-on-surface)` |
-| Selected row: rounded primary-container band | `--tr-row-selected-bg: color-mix(in oklch, var(--tr-primary-container) 70%, <raised>)`, `--tr-row-selected-edge: none`; the rounded ends are a gap |
+| Sliding segmented / tab indicator, switch thumb bead | `--tr-indicator-slide: 1` (the selected pill slides on `--tr-ease-spring`), `--tr-segment-selected-bg/-shadow`, `--tr-tab-hover-bg`; `--tr-switch-thumb-bg/-bg-on/-shadow` |
+| Selected row: rounded primary-container band | `--tr-row-selected-bg: color-mix(in oklch, var(--tr-primary-container) 70%, <raised>)`, `--tr-row-selected-edge: none`, `--tr-row-radius: 12px` (the band is painted on the cells), `--tr-row-rule-color: <hairline>` |
 | Active nav item raised | `--tr-nav-current-bg: <raised>`, `--tr-nav-current-color: var(--tr-on-surface)`, `--tr-nav-current-shadow: var(--tr-elevation-1)` |
-| Glass sidebar and top bar | `--tr-chrome-bg: oklch(from var(--tr-surface-raised) l c h / .72)`-style colour, `--tr-chrome-backdrop: blur(18px) saturate(1.4)`, `--tr-chrome-bg-opaque`; the floating inset (rounded, margin) is a gap |
+| Glass sidebar and top bar, floating inset | `--tr-chrome-bg: oklch(from var(--tr-surface-raised) l c h / .72)`-style colour, `--tr-chrome-backdrop: blur(18px) saturate(1.4)`, `--tr-chrome-bg-opaque`; floating panels: `--tr-chrome-inset`, `--tr-chrome-radius`, `--tr-chrome-shadow` |
 | Filled button: lit gradient + tinted lift | `--tr-button-filled-image: linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`; per-intent tinted lift via `.tr-btn { --tr-button-filled-shadow: … var(--c) … }` in the scope |
-| `linear()` press spring (620ms), soft spring (520ms) | `--tr-ease-spring: linear(…)`, `--tr-dur-travel`; the soft spring for dialogs/drawers and the press-and-release timing are gaps |
+| `linear()` press spring (620ms), soft spring (520ms) | `--tr-ease-spring: linear(…)`, `--tr-dur-travel`; press fast, release on the spring: `--tr-press-dur/-ease`, `--tr-release-dur/-ease`; soft spring for dialogs and drawers: `--tr-dialog-enter-dur/-ease/-y/-scale`; pop-in popups: `--tr-popup-enter-*` (reset the long ones under `prefers-reduced-motion`) |
 | Fraunces SOFT 100 display | `-fonts.css` with `--axes full`, `--tr-display-axes: 'SOFT' 100, 'WONK' 0` |
 | Compact density keeps the material (rows 32px) | the compact block |
 
@@ -371,14 +396,14 @@ node --test tests-ssr/themes.test.mjs      # hook registry, theme scoping lint, 
 
 Not expressible with phase-1 hooks; each needs a (small) component change: add the hook read with the classic fallback, register it in `scripts/theme-hooks.mjs`, prove classic pixels with `theme-pixels`.
 
-- **Rounded selection band** (Tactile): DataTable paints row backgrounds on `tr`, which cannot be rounded; needs the background on the cells plus a `--tr-row-radius` hook.
+- ~~**Rounded selection band** (Tactile)~~: done, DataTable paints row states on the cells; `--tr-row-radius`, `--tr-row-rule-color`.
 - ~~Edge bar on the active menu item / command result~~: done, `--tr-item-active-shadow`.
-- ~~Press as translate~~: done, `--tr-press-transform`. Press-specific spring timing (Tactile shortens the press, springs the release) remains: Button press has one transition.
-- **Segmented sliding indicator** (Tactile's animated pill behind the selected tab / option): needs a measured indicator element; hooks only style the selected item in place.
-- **Floating, inset chrome** (Tactile/Expressive top bar and sidebar as rounded floating panels with margins): Navbar/Sidebar have no radius/inset hooks.
-- **Soft spring for dialogs and drawers**, dialog/menu/toast enter animations (pop-in, rise): Dialog, Drawer, Popover and Toaster use fixed fades/slides on `--tr-ease`.
+- ~~Press as translate, press and release timing~~: done, `--tr-press-transform` (Architectural) and `--tr-press-dur/-ease`, `--tr-release-dur/-ease` (Tactile).
+- ~~**Segmented sliding indicator** (Tactile)~~: done, a measured indicator in Tabs (line variant) and SegmentedControl; `--tr-indicator-slide`.
+- ~~**Floating, inset chrome**~~: done, `--tr-chrome-inset`, `--tr-chrome-radius`, `--tr-chrome-shadow` on Navbar and Sidebar (a pill top bar is `--tr-chrome-radius: var(--tr-radius-pill)`).
+- ~~**Soft spring for dialogs and drawers**, dialog/menu enter animations~~: done, `--tr-dialog-enter-*` (Dialog, Drawer) and `--tr-popup-enter-*` (Popover). Toaster still enters with a Svelte `fly` from script.
 - **Per-intent filled-button gradients** beyond primary need `--c`-based declarations on `.tr-btn` (possible now, documented above) — a dedicated `--tr-button-sheen` per-intent hook would be cleaner.
 - **Chart legend pill buttons**: ChartFrame's legend keeps its own shape (tick family, series glow, area gradients and the KPI hero card are hooks now).
-- **Switch thumb gradient, checkbox check-mark spring**: component internals (Badge dot glow/pulse and Avatar gradient/ring are hooks now).
+- **Checkbox check-mark spring**: a component internal (the switch thumb has `--tr-switch-thumb-*`; Badge dot glow/pulse and Avatar gradient/ring are hooks).
 - ~~Slider rail, Tree selected row~~: done, `--tr-slider-rail-*`, `--tr-slider-fill`, `--tr-slider-thumb-radius`, `--tr-tree-selected-*` (the Slider rail keeps its own shadow hook rather than `--tr-track-shadow`, whose classic default differs).
 - **Nested different themes**: a hook set by the outer theme and not by the inner one inherits into the inner one (classic.css sets nothing). A full reset would need classic.css to restate every hook.

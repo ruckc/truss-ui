@@ -8,7 +8,7 @@ import { knownAxe } from './axe-known';
  * Real axe-core (WCAG 2.x A/AA + best practices) on every harness component, over the all-pairs sample of its option matrix
  * (the same sample the behavioural specs use). A component with entries in axe-known.ts is checked in one test over all its
  * combinations instead: nothing outside the list may fire, and every listed rule must still fire somewhere, so a fixed
- * violation has to leave the list.
+ * violation has to leave the list (under a TRUSS_THEME only the first half applies: a theme may fix a listed violation).
  * Narrow with ONLY=Button,Select (comma separated).
  */
 for (const name of Object.keys(specs)) {

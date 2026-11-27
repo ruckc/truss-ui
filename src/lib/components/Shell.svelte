@@ -324,7 +324,7 @@
 <style>
 	.shell {
 		box-sizing: border-box; padding-bottom: var(--tr-bottomnav-h, 0px);
-		display: grid; height: 100vh; height: 100dvh; min-height: 0; background: var(--tr-surface); color: var(--tr-on-surface);
+		display: grid; height: 100vh; height: 100dvh; min-height: 0; background: var(--tr-canvas, var(--tr-surface)); color: var(--tr-on-surface);
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		grid-template-rows: auto minmax(0, 1fr) auto;
 		grid-template-areas: 'hd hd hd' 'sb main as' 'ft ft ft';

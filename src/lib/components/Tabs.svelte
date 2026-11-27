@@ -50,6 +50,7 @@
 	import GeneratedStyle from './GeneratedStyle.svelte';
 	import SsrStyle from './SsrStyle.svelte';
 	import { cssvars } from '../cssvars.js';
+	import { slideIndicator } from '../slide.js';
 	import { tick, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Icon from '../icons/Icon.svelte';
@@ -439,7 +440,7 @@
 	<div {...rest} data-sv={uid} {@attach cssvars(rootVars)} class={rootClass} data-variant={variant} data-fill={fill && !!panel} data-collapse={collapse ? uid : undefined} data-icon-only={iconOnly}>
 		{#snippet tabList()}
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
-			<div class="list" role="tablist" aria-label={label ?? L.sections} bind:this={list} onkeydown={onKey}>
+			<div class="list" role="tablist" aria-label={label ?? L.sections} bind:this={list} onkeydown={onKey} {@attach slideIndicator('[role="tab"][aria-selected="true"]', () => [current, tabs.length], () => variant === 'line')}>
 				{#each tabs as t (t.id)}
 					<button
 						type="button" role="tab" id={tabId(t.id)} data-id={t.id} disabled={t.disabled} data-icon={t.icon ? '' : undefined}
@@ -466,7 +467,7 @@
 
 <style>
 	/* the rule is an inset shadow over a 1px bottom padding, so the selected underline (bottom: -1px) ends on the padding edge instead of overflowing the scroller */
-	.list { display: flex; gap: 2px; padding: var(--tr-tabs-track-padding, 0 0 1px); border-radius: var(--tr-tabs-track-radius, 0); background: var(--tr-tabs-track-bg, none); box-shadow: var(--tr-tabs-track-shadow, inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))); overflow-x: auto; }
+	.list { position: relative; display: flex; gap: 2px; padding: var(--tr-tabs-track-padding, 0 0 1px); border-radius: var(--tr-tabs-track-radius, 0); background: var(--tr-tabs-track-bg, none); box-shadow: var(--tr-tabs-track-shadow, inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))); overflow-x: auto; }
 	[role='tab'] {
 		position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--tr-tab-h); padding: 0 14px; border: 0; background: none;
 		color: var(--tr-on-surface-variant); font: 600 var(--tr-text-md) var(--tr-font-sans); white-space: nowrap; cursor: pointer; text-decoration: none;
@@ -476,11 +477,16 @@
 	/* a long label is cut with an ellipsis; icons stay whole */
 	.lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	[role='tab'] > :not(.lbl) { flex: none; }
-	[role='tab']:hover:not(:disabled) { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
+	[role='tab']:hover:not(:disabled) { background: var(--tr-tab-hover-bg, var(--tr-surface-container-high)); color: var(--tr-on-surface); }
 	[role='tab']:disabled { opacity: 0.45; cursor: not-allowed; }
 	[role='tab']:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
-	[role='tab'][aria-selected='true'] { color: var(--tr-tab-selected-color, var(--tr-primary-text, var(--tr-primary))); background: var(--tr-tab-selected-bg, none); }
-	[role='tab'][aria-selected='true']:not(:focus-visible) { box-shadow: var(--tr-tab-selected-shadow, none); }
+	[role='tab'][aria-selected='true'] { color: var(--tr-tab-selected-color, var(--tr-primary-text, var(--tr-primary))); }
+	/* the selected fill and shadow: on the tab until the line variant's indicator is measured, then on the indicator, which slides between tabs (--tr-indicator-slide) */
+	:where(.list:not(:global([data-slid]))) [role='tab'][aria-selected='true'] { background: var(--tr-tab-selected-bg, none); }
+	:where(.list:not(:global([data-slid]))) [role='tab'][aria-selected='true']:not(:focus-visible) { box-shadow: var(--tr-tab-selected-shadow, none); }
+	.list::before { content: none; position: absolute; left: var(--slide-x); top: var(--slide-y); width: var(--slide-w); height: var(--slide-h); border-radius: var(--tr-radius-tab, var(--tr-radius-sm) var(--tr-radius-sm) 0 0); background: var(--tr-tab-selected-bg, none); box-shadow: var(--tr-tab-selected-shadow, none); pointer-events: none; }
+	.list:global([data-slid])::before { content: ''; transition-property: left, top, width, height; transition-duration: calc(var(--tr-dur-move) * var(--tr-indicator-slide, 0)); transition-timing-function: var(--tr-ease-spring, var(--tr-ease)); }
+	.list:has(> [aria-selected='true']:focus-visible)::before { box-shadow: none; }
 	[role='tab'][aria-selected='true']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: var(--tr-tab-indicator-height, 3px); border-radius: 3px 3px 0 0; background: var(--tr-tab-indicator-color, var(--tr-primary)); }
 	.bar { display: flex; align-items: stretch; box-shadow: inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant)); }
 	.bar .list { flex: 1; min-width: 0; box-shadow: none; overflow: hidden; }

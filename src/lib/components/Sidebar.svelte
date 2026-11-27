@@ -128,7 +128,7 @@
 </nav>
 
 <style>
-	.sb { display: flex; flex-direction: column; width: 232px; height: 100%; padding: 8px; background: var(--tr-chrome-bg, var(--tr-surface-container-low)); -webkit-backdrop-filter: var(--tr-chrome-backdrop, none); backdrop-filter: var(--tr-chrome-backdrop, none); border-right: 1px solid var(--tr-chrome-border-color, var(--tr-outline-variant)); transition: width var(--tr-dur-move) var(--tr-ease); overflow: hidden; }
+	.sb { display: flex; flex-direction: column; width: 232px; height: calc(100% - 2 * var(--tr-chrome-inset, 0px)); margin: var(--tr-chrome-inset, 0px); padding: 8px; border-radius: var(--tr-chrome-radius, 0); box-shadow: var(--tr-chrome-shadow, none); background: var(--tr-chrome-bg, var(--tr-surface-container-low)); -webkit-backdrop-filter: var(--tr-chrome-backdrop, none); backdrop-filter: var(--tr-chrome-backdrop, none); border-right: 1px solid var(--tr-chrome-border-color, var(--tr-outline-variant)); transition: width var(--tr-dur-move) var(--tr-ease); overflow: hidden; }
 	/* a glass theme (--tr-chrome-bg translucent + --tr-chrome-backdrop) falls back to its opaque fill without backdrop-filter or under reduced transparency */
 	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 		.sb { background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); }

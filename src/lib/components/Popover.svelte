@@ -120,10 +120,10 @@
 		position: absolute; z-index: 50; top: calc(100% + 4px); left: 0; min-width: 100%;
 		background: var(--tr-overlay-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-outline-variant);
 		border-radius: var(--tr-radius-menu, var(--tr-radius-md)); box-shadow: var(--tr-elevation-2);
-		animation: rise var(--tr-dur) var(--tr-ease);
+		animation: rise var(--tr-popup-enter-dur, var(--tr-dur)) var(--tr-popup-enter-ease, var(--tr-ease));
 	}
 	.tr-popover[data-align='end'] { left: auto; right: 0; }
 	.tr-popover[data-flip='true'] { top: auto; bottom: calc(100% + 4px); }
 	.tr-popover[data-fixed='true'] { position: fixed; z-index: 300; right: auto; bottom: auto; margin: 0; padding: 0; overflow: visible; color: inherit; max-width: calc(100vw - 8px); }
-	@keyframes rise { from { opacity: 0; transform: translateY(calc(-4px * var(--tr-motion-distance))); } }
+	@keyframes rise { from { opacity: 0; transform: translateY(calc(var(--tr-popup-enter-y, -4px) * var(--tr-motion-distance))) scale(calc(1 - var(--tr-popup-enter-scale, 0) * var(--tr-motion-distance))); } }
 </style>
