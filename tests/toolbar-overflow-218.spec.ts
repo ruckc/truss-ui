@@ -1,4 +1,5 @@
-import { test, expect } from './fixtures';
+import { test, expect, expectNoAxeViolations } from './fixtures';
+import { knownAxe } from './axe-known';
 import { wanted } from './helpers';
 
 // ───────────────────────────── Toolbar overflow (#218)
@@ -25,7 +26,7 @@ if (wanted('Toolbar'))
 			await h.page.keyboard.press('End');
 			await expect(b.getByRole('button', { name: 'Add', exact: true })).toBeFocused();
 			expect(await b.evaluate((e: HTMLElement) => e.scrollLeft)).toBeGreaterThan(0);
-			expect(await h.audit()).toEqual([]);
+			await expectNoAxeViolations(h, { allow: knownAxe.Toolbar.map((k) => k.rule) }); // tracked in axe-known.ts
 		});
 
 		test('menu: nothing moves while everything fits and no menu button is shown', async ({ h }) => {
@@ -122,7 +123,7 @@ if (wanted('Toolbar'))
 			await h.stage.evaluate((e: HTMLElement) => (e.style.width = '250px'));
 			await expect(b.getByRole('button', { name: 'More actions' })).toBeVisible();
 			await expect.poll(() => stops(h)).toBe(1);
-			expect(await h.audit()).toEqual([]);
+			await expectNoAxeViolations(h, { allow: knownAxe.Toolbar.map((k) => k.rule) }); // tracked in axe-known.ts
 		});
 
 		test('menu: a wrapper with data-menu-label moves as one entry and clicks its inner button', async ({ h }) => {
@@ -155,6 +156,6 @@ if (wanted('Toolbar'))
 		test('phone width: menu mode never scrolls the page sideways', async ({ h }) => {
 			await h.mount('Toolbar', { many: true, overflow: 'menu' }, { width: 360 });
 			expect(await h.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-			expect(await h.audit()).toEqual([]);
+			await expectNoAxeViolations(h, { allow: knownAxe.Toolbar.map((k) => k.rule) }); // tracked in axe-known.ts
 		});
 	});

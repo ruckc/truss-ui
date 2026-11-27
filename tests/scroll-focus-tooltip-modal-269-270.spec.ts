@@ -1,33 +1,6 @@
-import { test, expect, type Harness } from './fixtures';
+import { test, expect, expectNoAxeViolations, type Harness } from './fixtures';
 
-/*
- * axe-core is not a dependency of this repo, so the two rules these issues name are checked here the way axe evaluates them:
- *  - scrollable-region-focusable: every element that scrolls (overflow auto/scroll and content larger than its box) is focusable itself or holds something that is;
- *  - aria-tooltip-name: every role="tooltip" element has an accessible name (its text, or aria-label / aria-labelledby).
- */
-const rules = (h: Harness) =>
-	h.page.evaluate(() => {
-		const tabbable = (e: Element) => {
-			const t = e.getAttribute('tabindex');
-			return (t !== null && Number(t) >= 0) || (t === null && e.matches('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary'));
-		};
-		const scrollable: string[] = [];
-		for (const e of document.querySelectorAll<HTMLElement>('body *')) {
-			if (e.closest('[inert],[hidden]') || e.getClientRects().length === 0) continue;
-			const cs = getComputedStyle(e);
-			const y = /auto|scroll/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 1;
-			const x = /auto|scroll/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 1;
-			if (!(x || y)) continue;
-			if (tabbable(e) || [...e.querySelectorAll('*')].some((c) => tabbable(c) && c.getClientRects().length > 0)) continue;
-			scrollable.push(`${e.tagName.toLowerCase()}.${e.className}`);
-		}
-		const tooltips: string[] = [];
-		for (const t of document.querySelectorAll('[role="tooltip"]')) {
-			const name = t.getAttribute('aria-label') || t.getAttribute('aria-labelledby') || (t as HTMLElement).innerText.trim() || t.textContent?.trim();
-			if (!name) tooltips.push(t.id);
-		}
-		return { scrollable, tooltips };
-	});
+// #269 scrollable regions are keyboard reachable (axe scrollable-region-focusable), #270 tooltips are named (axe aria-tooltip-name): real axe-core checks both through expectNoAxeViolations.
 
 const body = (h: Harness) => h.stage.locator('.body').first();
 
@@ -40,7 +13,7 @@ test.describe('Page body is keyboard-scrollable (#269)', () => {
 		await expect(b).toHaveAccessibleName('Datasets');
 		const labelledby = await b.getAttribute('aria-labelledby');
 		await expect(h.page.locator(`h1#${labelledby}`)).toHaveText('Datasets');
-		expect((await rules(h)).scrollable).toEqual([]);
+		await expectNoAxeViolations(h);
 		expect(await h.audit()).toEqual([]);
 	});
 
@@ -66,7 +39,7 @@ test.describe('Page body is keyboard-scrollable (#269)', () => {
 		await expect(b).not.toHaveAttribute('tabindex');
 		await expect(b).not.toHaveAttribute('role');
 		await expect(b).not.toHaveAttribute('aria-labelledby');
-		expect((await rules(h)).scrollable).toEqual([]);
+		await expectNoAxeViolations(h);
 	});
 
 	test('a fill page does not scroll, so it has none either', async ({ h }) => {
@@ -78,7 +51,7 @@ test.describe('Page body is keyboard-scrollable (#269)', () => {
 		await h.mount('PageShell', { link: true });
 		const b = body(h);
 		await expect(b).not.toHaveAttribute('tabindex');
-		expect((await rules(h)).scrollable).toEqual([]);
+		await expectNoAxeViolations(h);
 		await h.page.getByTestId('lnk').focus();
 		await expect(h.page.getByTestId('lnk')).toBeFocused();
 	});
@@ -132,21 +105,21 @@ test.describe('Page body is keyboard-scrollable (#269)', () => {
 		await h.mount('Dialog', {});
 		await expect(h.page.locator('dialog[open] .body')).toHaveAttribute('tabindex', '0');
 		await expect(h.page.locator('dialog[open] .body')).toHaveAccessibleName('Edit');
-		expect((await rules(h)).scrollable).toEqual([]);
+		await expectNoAxeViolations(h);
 		await h.mount('Drawer', {});
 		await h.page.setViewportSize({ width: 1100, height: 60 });
 		await expect(h.page.locator('dialog[open] .body')).toHaveAttribute('tabindex', '0');
 		await expect(h.page.locator('dialog[open] .body')).toHaveAccessibleName('Settings');
-		expect((await rules(h)).scrollable).toEqual([]);
+		await expectNoAxeViolations(h);
 	});
 
 	test('SplitPane panes and a DataTable scroll area pass the rule', async ({ h }) => {
 		await h.mount('SplitPane', {}, { width: 300 });
 		await h.stage.evaluate((e) => { (e.querySelector('.split') as HTMLElement).style.height = '20px'; });
 		await expect(h.stage.locator('.pane.first')).toHaveAttribute('tabindex', '0');
-		expect((await rules(h)).scrollable).toEqual([]);
+		await expectNoAxeViolations(h);
 		await h.mount('DataTable', { rows: 30 });
-		expect((await rules(h)).scrollable).toEqual([]);
+		await expectNoAxeViolations(h);
 		// with every control inside it out of reach the scroll area itself is the tab stop, named by the caption
 		const wrap = h.stage.locator('.tr-table-wrap');
 		await expect(wrap).not.toHaveAttribute('tabindex');
@@ -183,8 +156,6 @@ test.describe('a tooltip does not outlive the modal its trigger opens (#270)', (
 			await trigger(h).click();
 			await expect(dlg(h)).toHaveCount(1);
 			await expect(tips(h)).toHaveCount(0);
-			const r = await rules(h);
-			expect(r.tooltips).toEqual([]);
 			expect(await h.audit()).toEqual([]);
 			// closing the dialog: focus goes back to the trigger, the pointer is still over it, and the tip stays closed
 			await h.page.keyboard.press('Escape');
@@ -205,7 +176,7 @@ test.describe('a tooltip does not outlive the modal its trigger opens (#270)', (
 			await h.page.keyboard.press('Enter');
 			await expect(dlg(h)).toHaveCount(1);
 			await expect(tips(h)).toHaveCount(0);
-			expect((await rules(h)).tooltips).toEqual([]);
+			await expectNoAxeViolations(h);
 			await h.page.keyboard.press('Escape');
 			await expect(dlg(h)).toHaveCount(0);
 			await expect(trigger(h)).toBeFocused();

@@ -521,7 +521,7 @@ describe('Scroller, Stat and Prose on the server', () => {
 		assert.match(html, /<article[^>]*class="prose[^"]*"[^>]*data-size="lg"[^>]*data-wrap="true"[^>]*data-sv="[^"]+"/);
 			assert.match(html, /\{max-width:40ch\}/);
 		assert.match(html, /<h1>Title<\/h1>/);
-		assert.match(html, /<table>/);
+		assert.match(html, /<table[ >]/);
 		const plain = mk('Prose', { ...base, as: 'div', size: 'md', maxWidth: 'none', wrap: false });
 		assert.doesNotMatch(plain, /\{max-width:/);
 	});

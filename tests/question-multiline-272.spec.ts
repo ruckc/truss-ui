@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, expectNoAxeViolations } from './fixtures';
 
 const mountBatch = (h: any, extra: Record<string, unknown> = {}) => h.mount('QuestionForm', { set: 'batch', allowOther: true, skip: true, ...extra });
 
@@ -13,7 +13,7 @@ test.describe('QuestionForm · multi-line question (#272)', () => {
 		// the group is named by the first line and described by the rest
 		const group = h.stage.getByRole('group', { name: 'Fix these 3 pull requests?' });
 		await expect(group).toHaveAccessibleDescription(/#12 Add retry/);
-		expect(await h.audit()).toEqual([]);
+		await expectNoAxeViolations(h);
 	});
 
 	test('a single-line question is unchanged: no body, no description', async ({ h }) => {
@@ -26,7 +26,7 @@ test.describe('QuestionForm · multi-line question (#272)', () => {
 	test('a multiple-choice question is described too', async ({ h }) => {
 		await mountBatch(h, { set: 'batchMulti' });
 		await expect(h.stage.getByRole('group', { name: 'Run these checks?' })).toHaveAccessibleDescription(/lint/);
-		expect(await h.audit()).toEqual([]);
+		await expectNoAxeViolations(h);
 	});
 
 	test('the review page keeps the heading and body; Edit is named by the heading', async ({ h }) => {
@@ -36,14 +36,14 @@ test.describe('QuestionForm · multi-line question (#272)', () => {
 		await expect(h.stage.locator('.rq')).toHaveText('Fix these 3 pull requests?');
 		await expect(h.stage.locator('.review .qbody ul > li')).toHaveCount(2);
 		await expect(h.stage.getByRole('button', { name: 'Edit answer: Fix these 3 pull requests?' })).toBeVisible();
-		expect(await h.audit()).toEqual([]);
+		await expectNoAxeViolations(h);
 	});
 
 	test('QuestionAnswers shows the heading with the body beneath', async ({ h }) => {
 		await h.mount('QuestionAnswers', { set: 'batch' });
 		await expect(h.stage.locator('dt')).toContainText('Fix these 3 pull requests?');
 		await expect(h.stage.locator('dt .qbody ul > li')).toHaveCount(2);
-		expect(await h.audit()).toEqual([]);
+		await expectNoAxeViolations(h);
 	});
 
 	test('blank lines and CRLF are dropped; "* " items list; an empty question has no heading text', async ({ h }) => {
@@ -61,6 +61,6 @@ test.describe('QuestionForm · multi-line question (#272)', () => {
 		await mountBatch(h, { labels: true });
 		await expect(h.stage.getByRole('heading', { level: 3 })).toHaveText('Fix these 3 pull requests?');
 		await expect(h.stage.locator('.qbody ul > li')).toHaveCount(2);
-		expect(await h.audit()).toEqual([]);
+		await expectNoAxeViolations(h);
 	});
 });

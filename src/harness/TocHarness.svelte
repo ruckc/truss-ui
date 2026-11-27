@@ -49,7 +49,8 @@
 </script>
 
 <div class="wrap">
-	<div bind:this={box} class="box" class:page={pageScroll} data-testid="scroller">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div bind:this={box} class="box" class:page={pageScroll} tabindex={pageScroll ? undefined : 0} data-testid="scroller">
 		<div bind:this={doc} data-testid="doc">
 			<h2 id={explicit ? 'overview' : undefined}>Overview</h2>
 			<p class="tall">Intro text.</p>

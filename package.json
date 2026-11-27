@@ -5,6 +5,7 @@
   },
   "description": "Svelte 5 / SvelteKit design system blending Material 3 surfaces with Blueprint density",
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.65.0",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/exec": "^7.1.0",

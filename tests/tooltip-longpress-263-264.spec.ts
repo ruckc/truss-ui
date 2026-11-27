@@ -1,5 +1,5 @@
 import type { Browser, CDPSession, Page } from '@playwright/test';
-import { test, expect } from './fixtures';
+import { test, expect, expectNoAxeViolations, type Harness } from './fixtures';
 
 // #263: a role=tooltip always has an accessible name. #264: a touch long-press shows the tip (a tap still does not, #193).
 const base = `http://localhost:${process.env.PW_PORT ?? 5199}`;
@@ -20,11 +20,10 @@ const tips = (page: Page) => page.locator('[role="tooltip"]');
 const watchClicks = (page: Page, sel: string) => page.locator(sel).evaluate((e) => { (e as any).__n = 0; e.addEventListener('click', () => (e as any).__n++); });
 const clicks = (page: Page, sel: string) => page.locator(sel).evaluate((e) => (e as any).__n as number);
 
-/** Every role=tooltip on the page has an accessible name (Playwright computes it from the accessibility tree), the same rule as axe `aria-tooltip-name`. */
-async function expectNamedTips(page: Page) {
-	const n = await tips(page).count();
-	expect(n).toBeGreaterThan(0);
-	await expect(page.getByRole('tooltip', { name: /.+/ })).toHaveCount(n);
+/** A tooltip is showing and real axe-core finds nothing wrong with it (`aria-tooltip-name`: every role=tooltip has an accessible name). */
+async function expectNamedTips(h: Harness) {
+	expect(await tips(h.page).count()).toBeGreaterThan(0);
+	await expectNoAxeViolations(h);
 }
 
 test.describe('tooltip accessible name (#263)', () => {
@@ -34,7 +33,7 @@ test.describe('tooltip accessible name (#263)', () => {
 		await expect(tips(h.page)).toHaveCount(1, { timeout: 500 });
 		await expect(h.page.getByRole('tooltip', { name: 'Action' })).toHaveCount(1);
 		await expect(h.stage.locator('button')).not.toHaveAttribute('aria-describedby', /.+/); // not read twice
-		await expectNamedTips(h.page);
+		await expectNamedTips(h);
 	});
 
 	test('with a shortcut the text stays hidden from the description, and the keys name the tooltip', async ({ h }) => {
@@ -42,14 +41,14 @@ test.describe('tooltip accessible name (#263)', () => {
 		await h.stage.locator('button').focus();
 		await expect(tips(h.page)).toHaveCount(1, { timeout: 500 });
 		await expect(tips(h.page).locator('.txt')).toHaveAttribute('aria-hidden', 'true');
-		await expectNamedTips(h.page);
+		await expectNamedTips(h);
 	});
 
 	test('an open modal Drawer, whose close button has focus, has no unnamed tooltip', async ({ h }) => {
 		await h.mount('Drawer', { position: 'right', size: 'md', footer: true });
 		await expect(h.page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 		await expect(tips(h.page)).toHaveCount(1, { timeout: 1000 });
-		await expectNamedTips(h.page);
+		await expectNamedTips(h);
 	});
 });
 

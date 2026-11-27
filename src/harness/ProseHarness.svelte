@@ -28,8 +28,11 @@
 		<blockquote><p>Quoted text.</p></blockquote>
 		<hr />
 		<p><img alt="Sample" width="120" height="60" src={img} /></p>
-		<pre><code>{code}</code></pre>
-		<table><caption>Pieces</caption><thead><tr><th>Piece</th><th>Composer</th><th>Licence</th><th>Source</th><th>Year</th><th>Notes</th><th>Link</th></tr></thead>
+		<!-- a scrolling code block is reached by keyboard through its own tab stop (see Prose docs) -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<pre tabindex="0"><code>{code}</code></pre>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<table tabindex="0"><caption>Pieces</caption><thead><tr><th>Piece</th><th>Composer</th><th>Licence</th><th>Source</th><th>Year</th><th>Notes</th><th>Link</th></tr></thead>
 		<tbody><tr><td>Minuet in G major for beginners</td><td>Anonymous</td><td>Public domain</td><td>IMSLP</td><td>1725</td><td>Arranged for piano</td><td>example.com</td></tr></tbody></table>
 		<p>Last paragraph.</p>
 	</Prose>{/if}

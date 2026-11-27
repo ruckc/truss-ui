@@ -1,5 +1,6 @@
-import { test, expect } from './fixtures';
+import { test, expect, expectNoAxeViolations } from './fixtures';
 import type { Harness } from './fixtures';
+import { knownAxe } from './axe-known';
 import { wanted } from './helpers';
 
 // DataTable grouping (groupBy header / span) and detail rows (#225). 12 rows, sites Oslo/Rome/Kyiv interleaved.
@@ -76,7 +77,7 @@ if (wanted('DataTableGroup'))
 			for (const combo of [{ mode: 'header', byFn: true, detail: 'always' }, { mode: 'span', detail: 'none' }, { mode: 'header', detail: 'expand', virtual: true }] as const) {
 				await h.mount('DataTableGroup', combo);
 				await expect(h.stage.locator('tbody tr').first()).toBeVisible();
-				expect(await h.audit()).toEqual([]);
+				await expectNoAxeViolations(h, { allow: knownAxe.DataTableGroup.map((k) => k.rule) }); // what is left is tracked in axe-known.ts
 			}
 		});
 

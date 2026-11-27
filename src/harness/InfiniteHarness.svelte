@@ -54,7 +54,9 @@
 	}
 </script>
 
-<div bind:this={box} class="box" style:height={inScroller ? '200px' : undefined} style:overflow-y={inScroller ? 'auto' : undefined}>
+<!-- a scroller that holds nothing to Tab to needs a tab stop of its own -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div bind:this={box} class="box" tabindex={inScroller ? 0 : undefined} style:height={inScroller ? '200px' : undefined} style:overflow-y={inScroller ? 'auto' : undefined}>
 	<ul data-testid="items">
 		{#each Array.from({ length: n }, (_, i) => i) as i (i)}<li style="height: 30px">Item {i}</li>{/each}
 	</ul>

@@ -1,4 +1,6 @@
 import { test as base, expect, type Browser, type Locator, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import type { AxeResults } from 'axe-core';
 import { CoverageReport } from 'monocart-coverage-reports';
 import type { Combo } from '../src/harness/combos';
 
@@ -29,6 +31,33 @@ export function coverageReport(name: string) {
 	return mcr;
 }
 
+export type AxeViolation = AxeResults['violations'][number];
+export type AxeOptions = {
+	/** What to scan: the harness mount point (default), the whole document (overlays or anything outside `#stage`), or a CSS selector. */
+	include?: 'stage' | 'page' | string;
+	/** Selectors left out of the scan. */
+	exclude?: string[];
+	/** Rules to switch off for this call: say why next to the call. */
+	disableRules?: string[];
+	/** Rule ids that are allowed to fire (the known list in tests/axe-known.ts); they are dropped from the result. */
+	allow?: readonly string[];
+};
+
+/** WCAG 2.0/2.1/2.2 levels A and AA, plus axe's best practices. */
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+/**
+ * Rules that are about the page a component sits in, not the component. The bare harness page has no landmarks and no
+ * <h1>, and the rest of the content is a single component on a blank page, so these would fire for everything.
+ * Nothing here may be extended to hide a component bug: add a rule to `disableRules` on the one call instead.
+ */
+const AXE_PAGE_RULES = [
+	'region', // all content must sit in a landmark: the harness page has none, the component under test is not a page
+	'landmark-one-main', // the page needs one <main>: the harness page is a bare stage
+	'page-has-heading-one', // the page needs an <h1>: the harness page has no title of its own
+	'landmark-no-duplicate-main', // several stage mounts of a layout can legitimately hold their own <main> side by side
+	'landmark-unique' // the same component mounted twice with the same landmark name is a harness artefact, not one page
+];
+
 /** `timeOrigin` identifies the harness document: it changes when the page reloads or navigates away. */
 type Shared = { page: Page; errors: string[]; warnings: string[]; timeOrigin?: number };
 
@@ -58,6 +87,20 @@ export class Harness {
 	async events(name?: string) { const e = (await this.state()).events; return name ? e.filter((x) => x.name === name) : e; }
 	/** Structure + accessibility invariants for whatever is mounted; returns the violations. */
 	async audit(): Promise<string[]> { return this.page.evaluate(() => (window as any).__h.audit()); }
+	/**
+	 * Run real axe-core on what is mounted and return the violations. Scoped to `#stage` (every overlay in this library, including the
+	 * top-layer popovers, dialogs and toasts, is rendered inside it); pass `{ include: 'page' }` to scan the whole document.
+	 */
+	async axe(opts: AxeOptions = {}): Promise<AxeViolation[]> {
+		// a fade or slide in flight blends colours: judge contrast on the settled page (looping animations such as spinners are left running)
+		await this.page.evaluate(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]); });
+		let b = new AxeBuilder({ page: this.page }).withTags(AXE_TAGS).disableRules([...AXE_PAGE_RULES, ...(opts.disableRules ?? [])]);
+		const inc = opts.include ?? 'stage';
+		if (inc !== 'page') b = b.include(inc === 'stage' ? '#stage' : inc);
+		for (const x of opts.exclude ?? []) b = b.exclude(x);
+		const { violations } = await b.analyze();
+		return opts.allow ? violations.filter((v) => !opts.allow!.includes(v.id)) : violations;
+	}
 	async theme(t: 'light' | 'dark' | 'system') { await this.page.evaluate((x) => (window as any).__h.theme(x), t); }
 	/** Call a pure function from src/lib inside the page (dates, durations, colours, routing…). */
 	async lib<T = any>(path: string, ...args: unknown[]): Promise<T> {
@@ -131,5 +174,21 @@ export const test = base.extend<{ h: Harness }, { shared: Shared }>({
 		await shared.page.keyboard.press('Shift');
 	}
 });
+
+/** One readable block per violation: rule, impact, help, then each node's selector and the one-line reason axe gives. */
+export function formatAxe(violations: AxeViolation[]): string {
+	return violations
+		.map((v) => {
+			const nodes = v.nodes.map((n) => `    ${n.target.join(' >> ')}\n      ${(n.failureSummary ?? '').split('\n').filter(Boolean).slice(0, 2).join(' / ').replace(/\s+/g, ' ')}`);
+			return `  ${v.id} (${v.impact ?? 'n/a'}): ${v.help}\n${nodes.join('\n')}`;
+		})
+		.join('\n');
+}
+
+/** Fail with a readable report when axe finds anything. */
+export async function expectNoAxeViolations(h: Harness, opts: AxeOptions = {}) {
+	const found = await h.axe(opts);
+	expect(found, `axe-core violations:\n${formatAxe(found)}\n`).toEqual([]);
+}
 
 export { expect };

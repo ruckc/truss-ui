@@ -1,4 +1,4 @@
-import { test, expect, type Harness } from './fixtures';
+import { test, expect, expectNoAxeViolations, type Harness } from './fixtures';
 
 // Toast announcements go through two live regions that are mounted empty (#271): a region inserted together with its text is skipped by several screen readers.
 const region = (h: Harness) => h.page.getByRole('region', { name: 'Notifications' });
@@ -70,7 +70,7 @@ test.describe('Toaster live regions (#271)', () => {
 	test('axe finds nothing with toasts showing', async ({ h }) => {
 		await run(h, "toasts.success('One'); toasts.danger('Two');");
 		await expect(region(h).locator('.toast')).toHaveCount(2);
-		expect(await h.audit()).toEqual([]);
+		await expectNoAxeViolations(h);
 	});
 });
 

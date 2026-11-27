@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, expectNoAxeViolations } from './fixtures';
 import type { Locator } from '@playwright/test';
 
 // #266 picker inputs are ARIA 1.2 comboboxes, #267 soft-disabled Buttons keep their focus ring, #268 Menu items get a focus ring.
@@ -29,7 +29,7 @@ test.describe('picker inputs are comboboxes with a dialog popup (#266)', () => {
 			const inputs = h.stage.getByRole('combobox');
 			const n = await inputs.count();
 			expect(n).toBeGreaterThan(0);
-			expect(await h.audit()).toEqual([]);
+			await expectNoAxeViolations(h);
 			for (let i = 0; i < n; i++) {
 				const input = inputs.nth(i);
 				await expect(input).toHaveAttribute('aria-haspopup', 'dialog');
@@ -44,7 +44,7 @@ test.describe('picker inputs are comboboxes with a dialog popup (#266)', () => {
 				const dlg = h.page.locator(`[id="${pop}"]`);
 				await expect(dlg).toHaveAttribute('role', 'dialog');
 				await expect(dlg).toHaveAccessibleName(/\S/);
-				expect(await h.audit()).toEqual([]);
+				await expectNoAxeViolations(h);
 				await h.page.keyboard.press('Escape');
 				await expect(input).toHaveAttribute('aria-expanded', 'false');
 				await expect(input).not.toHaveAttribute('aria-controls');
@@ -55,10 +55,10 @@ test.describe('picker inputs are comboboxes with a dialog popup (#266)', () => {
 	for (const name of ['DateRangePicker', 'DateTimeRangePicker'] as const) {
 		test(`${name}: range pickers with a button trigger stay axe clean closed and open`, async ({ h }) => {
 			await h.mount(name, { label: true, value: {} });
-			expect(await h.audit()).toEqual([]);
+			await expectNoAxeViolations(h);
 			await h.stage.locator('.tr-control button').last().click();
 			await expect(h.page.locator('.tr-popover')).toBeVisible();
-			expect(await h.audit()).toEqual([]);
+			await expectNoAxeViolations(h);
 		});
 	}
 
