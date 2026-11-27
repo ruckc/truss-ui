@@ -31,7 +31,8 @@ if (wanted('DataTableGroup'))
 			await h.stage.evaluate((el: HTMLElement, v: Record<string, string>) => { for (const [k, x] of Object.entries(v)) el.style.setProperty(k, x); }, vars);
 			const rows = h.stage.locator('tbody tr[data-index]:not(.group):not(.detail)');
 			const first = rows.first(), second = rows.nth(1);
-			const bg = (l: Locator) => css(l, 'background-color');
+			// a row state is painted on the row's cells (#288: so a theme can round the band)
+			const bg = (l: Locator) => css(l.locator('td[data-ci="1"]'), 'background-color');
 			const surface = parse(await token(h, '--tr-surface'));
 			const box = (r: Locator) => r.locator('.box');
 			const colors = async (l: Locator) => ({ bg: await css(l, 'background-color'), border: await css(l, 'border-top-color') });
@@ -56,7 +57,7 @@ if (wanted('DataTableGroup'))
 			await expect(first).toHaveAttribute('data-checked', 'true');
 			await first.focus();
 			await h.page.keyboard.press('Shift'); // keyboard modality so :focus-visible matches
-			expect(await css(first, 'box-shadow')).not.toBe('none');
+			expect(await css(first, 'outline-style')).toBe('solid');
 			// the selected (active) row also has the accent bar, which a checked row lacks
 			expect(await css(first.locator('td').first(), 'box-shadow')).toBe('none');
 			await second.locator('td[data-ci="1"]').click();

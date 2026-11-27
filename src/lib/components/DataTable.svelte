@@ -1430,10 +1430,10 @@
 
 	/* Every row is exactly --rh tall so the virtual window math is exact */
 	tbody tr { height: var(--rh); }
-	tbody td { height: var(--rh); box-sizing: border-box; padding: 0 8px; border-bottom: 1px solid var(--tr-outline-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	tbody td { height: var(--rh); box-sizing: border-box; padding: 0 8px; border-bottom: 1px solid var(--tr-row-rule-color, var(--tr-outline-variant)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	tbody tr.spacer, tbody tr.spacer td { padding: 0; border: 0; pointer-events: none; }
 	tbody tr.more td { text-align: center; color: var(--tr-on-surface-variant); border-bottom: 0; }
-	tbody tr.more:hover { background: none; }
+	tbody tr.more:hover { --rbg: transparent; }
 	tbody { transition: opacity var(--tr-dur-fast) var(--tr-ease); }
 	table[data-stale] tbody tr:not(.more) { opacity: 0.55; }
 	.ld { display: inline-flex; align-items: center; gap: 8px; font-size: var(--tr-text-sm); }
@@ -1448,28 +1448,33 @@
 	button.twisty:hover { background: var(--tr-surface-container-highest); }
 
 	/* grouping: the header is a full-width row; detail rows grow with their content unless virtual (then exactly one row) */
-	tbody tr.group { cursor: pointer; background: var(--tr-surface-container); font-weight: 600; }
-	tbody tr.group:hover { background: var(--tr-surface-container-high); }
+	tbody tr.group { cursor: pointer; --rbg: var(--tr-surface-container); font-weight: 600; }
+	tbody tr.group:hover { --rbg: var(--tr-surface-container-high); }
 	tbody tr.group td, tbody tr.detail td { padding-inline: 8px; }
 	.gcount { font-weight: 400; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
 	tbody tr.detail td { height: auto; min-height: var(--rh); white-space: normal; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
 	tbody tr.detail .cell { display: block; }
 	.tr-table-wrap[data-virtual='true'] tbody tr.detail td { height: var(--rh); white-space: nowrap; }
-	tbody tr.detail:hover { background: none; }
+	tbody tr.detail:hover { --rbg: transparent; }
 	/* span mode: only the group's last row keeps the separator under the spanned cell */
 	tbody td[data-gspan]:not([data-gend]) { border-bottom-color: transparent; }
 
-	/* Material tonal hover; active row = left accent bar + soft tonal highlight */
-	tbody tr { cursor: default; transition: background-color var(--tr-dur-fast) var(--tr-ease); }
-	tbody tr:hover { background: var(--tr-row-hover-bg, var(--tr-surface-container-low)); }
-	tbody tr:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
+	/* Material tonal hover; active row = left accent bar + soft tonal highlight.
+	   A row state sets --rbg and the row's cells paint it (not the row), so a theme can round the band's ends (--tr-row-radius).
+	   The row's keyboard ring is an outline: it draws above the painted cells. */
+	tbody tr { --rbg: transparent; cursor: default; }
+	tbody td { background: var(--rbg); transition: background-color var(--tr-dur-fast) var(--tr-ease); }
+	tbody tr:hover { --rbg: var(--tr-row-hover-bg, var(--tr-surface-container-low)); }
+	tbody tr:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	tbody tr[data-dragging] { opacity: 0.5; }
-	tbody tr[data-drop='inside'] { box-shadow: inset 0 0 0 2px var(--tr-primary); background: color-mix(in srgb, var(--tr-primary-container) 40%, transparent); }
+	tbody tr[data-drop='inside'] { outline: 2px solid var(--tr-primary); outline-offset: -2px; --rbg: color-mix(in srgb, var(--tr-primary-container) 40%, transparent); }
 	/* checked rows (selectable): a stronger tint than hover, no accent bar (that marks the single selected row); combines with hover, focus and the selected row */
-	tbody tr[data-checked] { background: var(--tr-row-checked-bg, color-mix(in srgb, var(--tr-primary-container) 70%, transparent)); }
-	tbody tr[data-checked]:hover { background: color-mix(in srgb, var(--tr-primary-container) 85%, transparent); }
-	tbody tr[data-checked][data-active='true'] { background: color-mix(in srgb, var(--tr-primary-container) 80%, transparent); }
-	tbody tr[data-active='true'] { background: var(--tr-row-selected-bg, color-mix(in srgb, var(--tr-primary-container) 55%, transparent)); }
+	tbody tr[data-checked] { --rbg: var(--tr-row-checked-bg, color-mix(in srgb, var(--tr-primary-container) 70%, transparent)); }
+	tbody tr[data-checked]:hover { --rbg: color-mix(in srgb, var(--tr-primary-container) 85%, transparent); }
+	tbody tr[data-checked][data-active='true'] { --rbg: color-mix(in srgb, var(--tr-primary-container) 80%, transparent); }
+	tbody tr[data-active='true'] { --rbg: var(--tr-row-selected-bg, color-mix(in srgb, var(--tr-primary-container) 55%, transparent)); }
+	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-active='true'], [data-checked], [data-drop='inside']) > td:first-child { border-start-start-radius: var(--tr-row-radius, 0); border-end-start-radius: var(--tr-row-radius, 0); }
+	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-active='true'], [data-checked], [data-drop='inside']) > td:last-child { border-start-end-radius: var(--tr-row-radius, 0); border-end-end-radius: var(--tr-row-radius, 0); }
 	tbody tr[data-active='true'] td:first-child { box-shadow: var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary)); }
 
 	.tr-table-wrap > :global(.pager) {
