@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Badge, Input, Tabs, Switch, Card } from '@ruckc/truss-ui';
+	import { Button, Badge, Input, Tabs, Switch, Card, SegmentedControl } from '@ruckc/truss-ui';
 	import hooks from '../../../../docs/theme-hooks.json';
 	import { docThemes, themeLabel } from '../../../../docs/themes';
 
@@ -27,10 +27,20 @@
 			<Input label="Pipeline name" value="orders-sync" />
 			<Switch label="Pause after failures" checked />
 			<Tabs {tabs} value="a" />
+			<SegmentedControl options={[{ value: 'd', label: 'Day' }, { value: 'w', label: 'Week' }, { value: 'm', label: 'Month' }]} value="w" label="Range" />
 			<Card>A card on this theme's surfaces.</Card>
 		</section>
 	{/each}
 </div>
+
+<h2>Tactile</h2>
+<p><strong>Depth you can almost touch.</strong> Surfaces are material, not paint: raised cards sit on a sage-mineral canvas and cast soft, layered shadows tinted by the deep-teal primary, with a hairline edge and a lit top edge. Fields, tab and segmented tracks, switch tracks and progress bars sink in; the selected tab or segment rises out of its track as a pill that slides to the new choice on a spring. Every pressable is a pill at least 36px tall that gives a little under the finger and springs back; dialogs and drawers rise on a softer spring, menus pop. The top bar and sidebar float as rounded glass panels (opaque under reduced transparency), and the selected table row is a rounded band. Dark mode is warm umber rather than blue-black.</p>
+<ul>
+	<li><strong>Type:</strong> Fraunces (variable, SOFT axis at full) for page titles, dialog titles and numbers; Figtree for the interface; DM Mono for code. All three ship in <code>themes/tactile-fonts.css</code>.</li>
+	<li><strong>Scale:</strong> radii 10 / 14 / 20px, fields 12px, dialogs 26px; controls 28 / 36 / 44px and 44px table rows at the default density, 24 / 30 / 36px and 32px rows when compact, where the material stays.</li>
+	<li><strong>Motion:</strong> a <code>linear()</code> spring with about 8% overshoot settling in 620ms; with reduced motion every spring becomes a plain ease and travel collapses to fades.</li>
+	<li><strong>Charts:</strong> a teal-led series palette and teal sequential and teal-to-rose diverging scales.</li>
+</ul>
 
 <h2>Use a theme</h2>
 <pre><code>@import '@ruckc/truss-ui/styles.css';

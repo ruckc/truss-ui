@@ -1,0 +1,463 @@
+/*
+ * tactile: depth you can almost touch (#288).
+ *
+ *   @import '@ruckc/truss-ui/styles.css';
+ *   @import '@ruckc/truss-ui/themes/tactile.css';
+ *   @import '@ruckc/truss-ui/themes/tactile-fonts.css';   (optional: Fraunces, Figtree and DM Mono, self-hosted)
+ *   <html data-truss-theme="tactile">
+ *
+ * Surfaces are material, not paint: raised cards on a sage-mineral canvas cast shadows tinted by the deep-teal primary, inputs,
+ * tracks and wells sink in, and every pressable is a pill on a linear() spring. Fraunces (SOFT 100) for titles and numbers,
+ * Figtree for the UI, DM Mono for code. Dark mode is warm umber.
+ *
+ * Every selector carries the theme scope (0,3,0); see docs/themes-authoring.md.
+ */
+
+/* 1. Everything that does not depend on density */
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] {
+	/* palette: OKLCH, light and dark in one declaration (the canvas readers get hex below) */
+	--tr-surface: light-dark(oklch(0.981 0.007 128), oklch(0.2 0.012 58));
+	--tr-surface-container-low: light-dark(oklch(0.966 0.009 128), oklch(0.215 0.012 58));
+	--tr-surface-container: light-dark(oklch(0.95 0.011 128), oklch(0.245 0.013 60));
+	--tr-surface-container-high: light-dark(oklch(0.928 0.013 128), oklch(0.282 0.014 60));
+	--tr-surface-container-highest: light-dark(oklch(0.9 0.015 128), oklch(0.322 0.015 60));
+	--tr-on-surface: light-dark(oklch(0.24 0.022 175), oklch(0.935 0.013 80));
+	--tr-on-surface-variant: light-dark(oklch(0.43 0.02 168), oklch(0.79 0.016 74));
+	--tr-placeholder: light-dark(oklch(0.5 0.018 160), oklch(0.69 0.015 70));
+	--tr-outline: light-dark(oklch(0.6 0.02 150), oklch(0.6 0.016 70));
+	--tr-outline-variant: light-dark(oklch(0.86 0.016 130), oklch(0.36 0.014 60));
+	--tr-primary: light-dark(oklch(0.46 0.088 200), oklch(0.8 0.095 186));
+	--tr-on-primary: light-dark(oklch(0.985 0.01 190), oklch(0.24 0.045 200));
+	--tr-primary-container: light-dark(oklch(0.915 0.045 190), oklch(0.355 0.062 198));
+	--tr-on-primary-container: light-dark(oklch(0.25 0.06 205), oklch(0.93 0.045 185));
+	--tr-secondary: light-dark(oklch(0.47 0.075 272), oklch(0.8 0.06 272));
+	--tr-on-secondary: light-dark(oklch(0.985 0.01 272), oklch(0.25 0.05 272));
+	--tr-secondary-container: light-dark(oklch(0.925 0.03 272), oklch(0.35 0.055 272));
+	--tr-on-secondary-container: light-dark(oklch(0.27 0.07 272), oklch(0.92 0.035 272));
+	--tr-accent: light-dark(oklch(0.48 0.14 345), oklch(0.8 0.095 345));
+	--tr-on-accent: light-dark(oklch(0.985 0.01 345), oklch(0.26 0.07 345));
+	--tr-accent-container: light-dark(oklch(0.925 0.04 345), oklch(0.36 0.08 345));
+	--tr-on-accent-container: light-dark(oklch(0.28 0.09 345), oklch(0.93 0.04 345));
+	--tr-success: light-dark(oklch(0.47 0.11 152), oklch(0.81 0.12 152));
+	--tr-on-success: light-dark(oklch(0.985 0.01 152), oklch(0.25 0.06 152));
+	--tr-success-container: light-dark(oklch(0.925 0.055 152), oklch(0.36 0.065 152));
+	--tr-on-success-container: light-dark(oklch(0.27 0.07 152), oklch(0.93 0.06 152));
+	--tr-warning: light-dark(oklch(0.5 0.11 62), oklch(0.84 0.12 78));
+	--tr-on-warning: light-dark(oklch(0.985 0.01 62), oklch(0.27 0.06 62));
+	--tr-warning-container: light-dark(oklch(0.93 0.06 80), oklch(0.38 0.07 62));
+	--tr-on-warning-container: light-dark(oklch(0.29 0.075 58), oklch(0.94 0.06 85));
+	--tr-danger: light-dark(oklch(0.5 0.165 27), oklch(0.78 0.13 25));
+	--tr-on-danger: light-dark(oklch(0.985 0.01 27), oklch(0.25 0.08 25));
+	--tr-danger-container: light-dark(oklch(0.925 0.045 25), oklch(0.37 0.1 25));
+	--tr-on-danger-container: light-dark(oklch(0.29 0.11 25), oklch(0.93 0.045 25));
+	--tr-type-string: light-dark(oklch(0.47 0.11 152), oklch(0.8 0.11 152));
+	--tr-type-number: light-dark(oklch(0.46 0.088 200), oklch(0.8 0.095 200));
+	--tr-type-boolean: light-dark(oklch(0.47 0.13 310), oklch(0.8 0.09 310));
+	--tr-type-datetime: light-dark(oklch(0.49 0.12 50), oklch(0.8 0.1 55));
+	--tr-type-geo: light-dark(oklch(0.47 0.08 225), oklch(0.8 0.08 225));
+	--tr-type-json: light-dark(oklch(0.46 0.11 280), oklch(0.79 0.08 280));
+	--tr-type-ref: light-dark(oklch(0.47 0.14 350), oklch(0.79 0.1 350));
+	--tr-type-vector: light-dark(oklch(0.48 0.1 85), oklch(0.82 0.1 85));
+	--tr-type-sensitive: light-dark(oklch(0.48 0.165 27), oklch(0.78 0.13 25));
+	--tr-syntax-keyword: light-dark(oklch(0.46 0.12 290), oklch(0.79 0.09 290));
+	--tr-syntax-string: light-dark(oklch(0.47 0.1 152), oklch(0.8 0.11 152));
+	--tr-syntax-number: light-dark(oklch(0.5 0.12 50), oklch(0.8 0.11 55));
+	--tr-syntax-comment: light-dark(oklch(0.48 0.018 160), oklch(0.72 0.015 70));
+	--tr-syntax-function: light-dark(oklch(0.46 0.088 210), oklch(0.8 0.09 200));
+	--tr-syntax-type: light-dark(oklch(0.47 0.08 185), oklch(0.81 0.08 185));
+	--tr-syntax-variable: light-dark(oklch(0.47 0.13 350), oklch(0.79 0.1 350));
+	--tr-syntax-constant: light-dark(oklch(0.48 0.1 80), oklch(0.82 0.1 85));
+	--tr-syntax-operator: light-dark(oklch(0.43 0.02 168), oklch(0.79 0.016 74));
+	--tr-syntax-punctuation: light-dark(oklch(0.48 0.018 160), oklch(0.72 0.015 70));
+	--tr-syntax-tag: light-dark(oklch(0.48 0.165 27), oklch(0.78 0.13 25));
+	--tr-syntax-attr: light-dark(oklch(0.47 0.09 175), oklch(0.8 0.09 170));
+	--tr-syntax-regexp: light-dark(oklch(0.47 0.13 320), oklch(0.79 0.1 320));
+	--trc-s1: light-dark(oklch(0.52 0.09 200), oklch(0.74 0.1 192));
+	--trc-s2: light-dark(oklch(0.6 0.15 345), oklch(0.74 0.12 345));
+	--trc-s3: light-dark(oklch(0.63 0.13 68), oklch(0.8 0.12 78));
+	--trc-s4: light-dark(oklch(0.52 0.1 272), oklch(0.72 0.09 272));
+	--trc-s5: light-dark(oklch(0.6 0.13 150), oklch(0.76 0.13 152));
+	--trc-s6: light-dark(oklch(0.58 0.16 32), oklch(0.72 0.14 30));
+	--trc-s7: light-dark(oklch(0.42 0.07 220), oklch(0.84 0.06 215));
+	--trc-s8: light-dark(oklch(0.62 0.1 110), oklch(0.78 0.1 115));
+	--trc-seq-1: light-dark(oklch(0.955 0.02 200), oklch(0.27 0.035 195));
+	--trc-seq-2: light-dark(oklch(0.89 0.045 200), oklch(0.35 0.055 195));
+	--trc-seq-3: light-dark(oklch(0.8 0.07 200), oklch(0.45 0.075 195));
+	--trc-seq-4: light-dark(oklch(0.7 0.085 200), oklch(0.56 0.09 195));
+	--trc-seq-5: light-dark(oklch(0.6 0.09 200), oklch(0.67 0.095 195));
+	--trc-seq-6: light-dark(oklch(0.5 0.085 200), oklch(0.78 0.09 195));
+	--trc-seq-7: light-dark(oklch(0.38 0.07 200), oklch(0.88 0.06 195));
+	--trc-div-1: light-dark(oklch(0.4 0.08 205), oklch(0.84 0.07 195));
+	--trc-div-2: light-dark(oklch(0.58 0.09 200), oklch(0.66 0.09 198));
+	--trc-div-3: light-dark(oklch(0.8 0.06 195), oklch(0.43 0.07 200));
+	--trc-div-4: light-dark(oklch(0.95 0.01 110), oklch(0.27 0.012 60));
+	--trc-div-5: light-dark(oklch(0.82 0.07 350), oklch(0.45 0.09 348));
+	--trc-div-6: light-dark(oklch(0.62 0.14 348), oklch(0.66 0.12 347));
+	--trc-div-7: light-dark(oklch(0.45 0.14 345), oklch(0.84 0.08 345));
+	--tr-scrim: light-dark(oklch(0.25 0.03 180 / 0.35), oklch(0.05 0.01 50 / 0.6));
+
+	/* material: the raised surface, the hairline edge, the lit top edge and the tinted shadow layers */
+	--tr-tactile-raised: light-dark(oklch(0.994 0.004 128), oklch(0.232 0.013 60));
+	--tr-tactile-hairline: light-dark(oklch(0.3 0.03 170 / 0.1), oklch(0.95 0.02 80 / 0.075));
+	--tr-tactile-highlight: light-dark(oklch(1 0 0 / 0.8), oklch(0.98 0.03 80 / 0.07));
+	--tr-tactile-sh-a: light-dark(oklch(0.4 0.06 195 / 0.07), oklch(0.08 0.02 50 / 0.32));
+	--tr-tactile-sh-b: light-dark(oklch(0.38 0.07 195 / 0.11), oklch(0.07 0.02 50 / 0.42));
+	--tr-tactile-sh-c: light-dark(oklch(0.34 0.07 200 / 0.17), oklch(0.05 0.02 50 / 0.55));
+	--tr-tactile-sunken: inset 0 1px 2px var(--tr-tactile-sh-b), inset 0 0 0 1px var(--tr-tactile-hairline);
+	--tr-elevation-1: inset 0 1px 0 var(--tr-tactile-highlight), 0 0 0 1px var(--tr-tactile-hairline), 0 1px 1px var(--tr-tactile-sh-a), 0 2px 5px -1px var(--tr-tactile-sh-a), 0 6px 12px -6px var(--tr-tactile-sh-b);
+	--tr-elevation-2: inset 0 1px 0 var(--tr-tactile-highlight), 0 0 0 1px var(--tr-tactile-hairline), 0 1px 1px var(--tr-tactile-sh-a), 0 3px 6px -2px var(--tr-tactile-sh-a), 0 10px 22px -8px var(--tr-tactile-sh-b), 0 22px 40px -18px var(--tr-tactile-sh-a);
+	--tr-elevation-3: inset 0 1px 0 var(--tr-tactile-highlight), 0 0 0 1px var(--tr-tactile-hairline), 0 2px 3px var(--tr-tactile-sh-a), 0 8px 16px -6px var(--tr-tactile-sh-b), 0 20px 40px -14px var(--tr-tactile-sh-b), 0 36px 64px -28px var(--tr-tactile-sh-a);
+	--tr-elevation-4: inset 0 1px 0 var(--tr-tactile-highlight), 0 0 0 1px var(--tr-tactile-hairline), 0 2px 4px var(--tr-tactile-sh-a), 0 12px 24px -8px var(--tr-tactile-sh-b), 0 32px 60px -18px var(--tr-tactile-sh-c), 0 60px 100px -36px var(--tr-tactile-sh-b);
+
+	/* type */
+	--tr-font-sans: 'Figtree Variable', 'Figtree', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+	--tr-font-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	--tr-font-display: 'Fraunces Variable', 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+	--tr-display-axes: 'SOFT' 100, 'WONK' 0;
+	--tr-display-weight: 560;
+	--tr-display-tracking: -0.018em;
+	--tr-text-2xl: clamp(1.5rem, 1.2rem + 1.5vw, 2rem);
+	--tr-text-3xl: clamp(1.9rem, 1.4rem + 2.4vw, 2.6rem);
+	--tr-text-4xl: clamp(2.6rem, 1.6rem + 4.6vw, 4.4rem);
+	--tr-text-title: var(--tr-text-3xl);
+	--tr-table-head-tracking: 0.03em;
+	--tr-table-head-weight: 600;
+	--tr-heading-label-tracking: 0.09em;
+	--tr-badge-font: var(--tr-font-sans);
+	--tr-badge-tracking: 0.005em;
+
+	/* shape: 10 / 14 / 20, and every pressable is a pill */
+	--tr-radius-sm: 10px;
+	--tr-radius-md: 14px;
+	--tr-radius-lg: 20px;
+	--tr-radius-button: var(--tr-radius-pill);
+	--tr-radius-field: 12px;
+	--tr-radius-control: var(--tr-radius-pill);
+	--tr-radius-control-item: var(--tr-radius-pill);
+	--tr-radius-checkbox: 7px;
+	--tr-radius-badge: var(--tr-radius-pill);
+	--tr-radius-chip: var(--tr-radius-pill);
+	--tr-radius-toggle: var(--tr-radius-pill);
+	--tr-radius-card: var(--tr-radius-lg);
+	--tr-radius-dialog: 26px;
+	--tr-radius-menu: 18px;
+	--tr-radius-tooltip: 12px;
+	--tr-radius-toast: 20px;
+	--tr-radius-item: 11px;
+	--tr-radius-nav: 13px;
+	--tr-radius-nav-link: var(--tr-radius-pill);
+	--tr-radius-tab: var(--tr-radius-pill);
+	--tr-radius-kbd: 7px;
+	--tr-radius-progress: var(--tr-radius-pill);
+
+	/* surfaces: raised cards on a tinted canvas, sunken wells */
+	--tr-canvas: light-dark(oklch(0.946 0.012 128), oklch(0.168 0.011 58));
+	--tr-card-bg: var(--tr-tactile-raised);
+	--tr-card-border-color: transparent;
+	--tr-card-shadow: var(--tr-elevation-1);
+	--tr-overlay-bg: var(--tr-tactile-raised);
+	--tr-field-bg: var(--tr-surface-container-low);
+	--tr-field-bg-hover: var(--tr-surface-container-low);
+	--tr-field-border-color: transparent;
+	--tr-field-border-color-hover: var(--tr-outline);
+	--tr-field-shadow: var(--tr-tactile-sunken);
+	--tr-field-shadow-focus: inset 0 0 0 1.5px var(--tr-primary), 0 0 0 4px color-mix(in oklch, var(--tr-primary) 18%, transparent);
+	--tr-field-shadow-focus-invalid: inset 0 0 0 1.5px var(--tr-danger), 0 0 0 4px color-mix(in oklch, var(--tr-danger) 20%, transparent);
+	--tr-input-shadow-focus-invalid: inset 0 0 0 1.5px var(--tr-danger), 0 0 0 4px color-mix(in oklch, var(--tr-danger) 20%, transparent);
+	--tr-track-shadow: var(--tr-tactile-sunken);
+
+	/* glass chrome */
+	--tr-chrome-bg: light-dark(oklch(0.994 0.004 128 / 0.72), oklch(0.232 0.013 60 / 0.72));
+	--tr-chrome-bg-opaque: var(--tr-tactile-raised);
+	--tr-chrome-backdrop: blur(18px) saturate(1.4);
+	--tr-chrome-border-color: transparent;
+	/* the top bar and sidebar float as rounded panels over the canvas */
+	--tr-chrome-inset: 10px;
+	--tr-chrome-radius: 20px;
+	--tr-chrome-shadow: var(--tr-elevation-2);
+
+	/* states */
+	--tr-row-hover-bg: color-mix(in oklch, var(--tr-primary) 5%, var(--tr-tactile-raised));
+	--tr-row-selected-bg: color-mix(in oklch, var(--tr-primary-container) 70%, var(--tr-tactile-raised));
+	--tr-row-selected-edge: none;
+	--tr-row-checked-bg: color-mix(in oklch, var(--tr-primary-container) 55%, var(--tr-tactile-raised));
+	--tr-row-radius: 12px;
+	--tr-row-rule-color: var(--tr-tactile-hairline);
+	--tr-nav-current-bg: var(--tr-tactile-raised);
+	--tr-nav-current-color: var(--tr-on-surface);
+	--tr-nav-current-shadow: var(--tr-elevation-1);
+	--tr-nav-current-weight: 650;
+	--tr-nav-link-current-bg: var(--tr-tactile-raised);
+	--tr-nav-link-current-shadow: var(--tr-elevation-1);
+	--tr-tab-indicator-color: transparent;
+	--tr-tab-selected-color: var(--tr-on-surface);
+	--tr-tab-selected-bg: var(--tr-tactile-raised);
+	--tr-tab-selected-shadow: var(--tr-elevation-1);
+	--tr-tabs-rule-color: transparent;
+	--tr-tabs-track-bg: var(--tr-surface-container);
+	--tr-tabs-track-shadow: var(--tr-tactile-sunken);
+	--tr-tabs-track-radius: var(--tr-radius-pill);
+	--tr-tabs-track-padding: 4px;
+	--tr-tab-hover-bg: color-mix(in oklch, var(--tr-on-surface) 5%, transparent);
+	--tr-segment-selected-bg: var(--tr-tactile-raised);
+	--tr-segment-selected-shadow: var(--tr-elevation-1);
+	--tr-indicator-slide: 1;
+	--tr-switch-thumb-bg: radial-gradient(circle at 35% 30%, oklch(1 0 0), oklch(0.95 0.005 128));
+	--tr-switch-thumb-bg-on: radial-gradient(circle at 35% 30%, oklch(1 0 0), oklch(0.95 0.005 128));
+	--tr-switch-thumb-shadow: inset 0 -1px 1px oklch(0.3 0.03 170 / 0.12), 0 1px 2px oklch(0.2 0.03 170 / 0.3);
+	--tr-item-hover-bg: var(--tr-primary-container);
+	--tr-button-filled-image: linear-gradient(180deg, oklch(1 0 0 / 0.12), oklch(0 0 0 / 0.08));
+	--tr-press-scale: 0.035;
+
+	/* motion: a press spring (about 8% overshoot, 620ms) */
+	--tr-ease: cubic-bezier(0.2, 0, 0, 1);
+	--tr-ease-spring: linear(0, 0.040 3.1%, 0.140 6.3%, 0.274 9.4%, 0.421 12.5%, 0.566 15.6%, 0.699 18.8%, 0.812 21.9%, 0.905 25%, 0.976 28.1%, 1.026 31.3%, 1.059 34.4%, 1.077 37.5%, 1.083 40.6%, 1.082 43.8%, 1.074 46.9%, 1.063 50%, 1.051 53.1%, 1.039 56.3%, 1.028 59.4%, 1.018 62.5%, 1.010 65.6%, 1.003 68.8%, 0.999 71.9%, 0.996 75%, 0.994 78.1%, 0.993 81.3%, 0.993 84.4%, 0.994 87.5%, 0.994 90.6%, 0.995 93.8%, 0.996 96.9%, 1);
+	--tr-dur-fast: 110ms;
+	--tr-dur: 180ms;
+	--tr-dur-travel: 620ms;
+	--tr-dur-travel-fast: 280ms;
+	/* a press goes down fast on a plain ease and springs back; dialogs and drawers rise on a soft spring, popups pop */
+	--tr-press-dur: 80ms;
+	--tr-press-ease: var(--tr-ease);
+	--tr-release-dur: var(--tr-dur-move);
+	--tr-release-ease: var(--tr-ease-spring);
+	--tr-dialog-enter-dur: 520ms;
+	--tr-dialog-enter-ease: linear(0, 0.039 4.2%, 0.133 8.3%, 0.253 12.5%, 0.379 16.7%, 0.501 20.8%, 0.612 25%, 0.707 29.2%, 0.786 33.3%, 0.849 37.5%, 0.898 41.7%, 0.936 45.8%, 0.963 50%, 0.982 54.2%, 0.995 58.3%, 1.004 62.5%, 1.008 66.7%, 1.010 70.8%, 1.011 75%, 1.011 79.2%, 1.010 83.3%, 1.008 87.5%, 1.007 91.7%, 1.006 95.8%, 1);
+	--tr-dialog-enter-y: 18px;
+	--tr-dialog-enter-scale: 0.06;
+	--tr-popup-enter-dur: 420ms;
+	--tr-popup-enter-ease: var(--tr-ease-spring);
+	--tr-popup-enter-y: -6px;
+	--tr-popup-enter-scale: 0.08;
+
+	/* charts */
+	--tr-chart-grid-color: var(--tr-outline-variant);
+	--tr-chart-grid-opacity: 1;
+	--tr-chart-key-radius: 4px;
+
+	/* layout and the density-scaled sizes at the DEFAULT density */
+	--tr-gutter: clamp(16px, 3vw, 28px);
+	--tr-control-h-sm: 28px; --tr-control-h: 36px; --tr-control-h-lg: 44px;
+	--tr-row-h: 44px; --tr-row-h-head: 36px; --tr-tree-row-h: 32px;
+	--tr-gap: 10px;
+	--tr-text-xs: 11px; --tr-text-sm: 12.5px; --tr-text-md: 14px; --tr-text-lg: 16px; --tr-text-xl: 20px;
+}
+
+/* Filled buttons: a lit top edge and a lift tinted by the button's own intent (--c is defined on .tr-btn) */
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] .tr-btn {
+	--tr-button-filled-shadow: inset 0 1px 0 oklch(1 0 0 / 0.24), inset 0 -1px 0 oklch(0 0 0 / 0.14), 0 1px 2px color-mix(in oklab, var(--c) 30%, transparent), 0 5px 12px -4px color-mix(in oklab, var(--c) 42%, transparent);
+}
+
+/*
+ * Canvas and parsed-colour readers (DensityChart, Map, the code editors' Monaco palette) take the raw token string and do not accept
+ * light-dark() yet, so the tokens they read are restated in hex here: light in this block, dark in the two blocks after it. The values
+ * are the OKLCH palette above, converted. Delete these three blocks once the readers resolve colours through the browser.
+ */
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] {
+	--tr-primary: #00666b;
+	--tr-on-primary: #f3fcfb;
+	--tr-success: #1b6c3a;
+	--tr-warning: #8f520d;
+	--tr-danger: #ae2e2a;
+	--tr-outline: #78847a;
+	--tr-outline-variant: #cdd3c8;
+	--tr-surface: #f7faf5;
+	--tr-surface-container-low: #f2f5ef;
+	--tr-surface-container: #ecf0e8;
+	--tr-surface-container-high: #e5e9e0;
+	--tr-on-surface: #14231f;
+	--tr-on-surface-variant: #46534e;
+	--tr-syntax-keyword: #584995;
+	--tr-syntax-string: #256a3e;
+	--tr-syntax-number: #984b16;
+	--tr-syntax-comment: #55615a;
+	--tr-syntax-function: #006573;
+	--tr-syntax-type: #0b6961;
+	--tr-syntax-variable: #8e3665;
+	--tr-syntax-constant: #7b5600;
+	--tr-syntax-operator: #46534e;
+	--tr-syntax-punctuation: #55615a;
+	--tr-syntax-tag: #a72724;
+	--tr-syntax-attr: #006b58;
+	--tr-syntax-regexp: #7a3e87;
+	--trc-s1: #00787d;
+	--trc-s2: #bc5694;
+	--trc-s3: #bc781a;
+	--trc-s4: #5564a2;
+	--trc-s5: #3b9555;
+	--trc-s6: #c74d38;
+	--trc-s7: #115667;
+	--trc-s8: #8a8b3e;
+	--trc-seq-1: #e2f5f5;
+	--trc-seq-2: #b9e4e6;
+	--trc-seq-3: #86cccf;
+	--trc-seq-4: #56afb3;
+	--trc-seq-5: #2b9095;
+	--trc-seq-6: #007176;
+	--trc-seq-7: #004d51;
+	--trc-div-1: #00535c;
+	--trc-div-2: #228a8f;
+	--trc-div-3: #90caca;
+	--trc-div-4: #efefe8;
+	--trc-div-5: #e8b2ca;
+	--trc-div-6: #c15f95;
+	--trc-div-7: #882d67;
+}
+:root[data-theme='dark'] :is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme],
+:root[data-theme='dark'][data-truss-theme='tactile'][data-truss-theme] {
+	--tr-primary: #6fd2c7;
+	--tr-on-primary: #002528;
+	--tr-success: #82d79a;
+	--tr-warning: #f6c16b;
+	--tr-danger: #ff958d;
+	--tr-outline: #877f76;
+	--tr-outline-variant: #433c36;
+	--tr-surface: #1a1511;
+	--tr-surface-container-low: #1e1814;
+	--tr-surface-container: #251f1a;
+	--tr-surface-container-high: #2f2823;
+	--tr-on-surface: #eee9e0;
+	--tr-on-surface-variant: #c1b9b0;
+	--tr-syntax-keyword: #b9b1f1;
+	--tr-syntax-string: #86d29b;
+	--tr-syntax-number: #f5ab77;
+	--tr-syntax-comment: #aba39b;
+	--tr-syntax-function: #71d0d5;
+	--tr-syntax-type: #83d2c8;
+	--tr-syntax-variable: #eca0c4;
+	--tr-syntax-constant: #e2bf76;
+	--tr-syntax-operator: #c1b9b0;
+	--tr-syntax-punctuation: #aba39b;
+	--tr-syntax-tag: #ff958d;
+	--tr-syntax-attr: #80d1b5;
+	--tr-syntax-regexp: #d7a6e3;
+	--trc-s1: #51bfbb;
+	--trc-s2: #e08bbc;
+	--trc-s3: #e8b45e;
+	--trc-s4: #91a1de;
+	--trc-s5: #6bc987;
+	--trc-s6: #ef806f;
+	--trc-s7: #9ed5e3;
+	--trc-s8: #b5bf73;
+	--trc-seq-1: #0e2c2c;
+	--trc-seq-2: #0a4343;
+	--trc-seq-3: #076262;
+	--trc-seq-4: #198585;
+	--trc-seq-5: #3ea7a7;
+	--trc-seq-6: #6bcac9;
+	--trc-seq-7: #a9e4e4;
+	--trc-div-1: #93d9d9;
+	--trc-div-2: #42a3a6;
+	--trc-div-3: #0a5b5f;
+	--trc-div-4: #2b2521;
+	--trc-div-5: #793f5e;
+	--trc-div-6: #c772a0;
+	--trc-div-7: #f1b6d6;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) :is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme],
+	:root:not([data-theme='light'])[data-truss-theme='tactile'][data-truss-theme] {
+		--tr-primary: #6fd2c7;
+		--tr-on-primary: #002528;
+		--tr-success: #82d79a;
+		--tr-warning: #f6c16b;
+		--tr-danger: #ff958d;
+		--tr-outline: #877f76;
+		--tr-outline-variant: #433c36;
+		--tr-surface: #1a1511;
+		--tr-surface-container-low: #1e1814;
+		--tr-surface-container: #251f1a;
+		--tr-surface-container-high: #2f2823;
+		--tr-on-surface: #eee9e0;
+		--tr-on-surface-variant: #c1b9b0;
+		--tr-syntax-keyword: #b9b1f1;
+		--tr-syntax-string: #86d29b;
+		--tr-syntax-number: #f5ab77;
+		--tr-syntax-comment: #aba39b;
+		--tr-syntax-function: #71d0d5;
+		--tr-syntax-type: #83d2c8;
+		--tr-syntax-variable: #eca0c4;
+		--tr-syntax-constant: #e2bf76;
+		--tr-syntax-operator: #c1b9b0;
+		--tr-syntax-punctuation: #aba39b;
+		--tr-syntax-tag: #ff958d;
+		--tr-syntax-attr: #80d1b5;
+		--tr-syntax-regexp: #d7a6e3;
+		--trc-s1: #51bfbb;
+		--trc-s2: #e08bbc;
+		--trc-s3: #e8b45e;
+		--trc-s4: #91a1de;
+		--trc-s5: #6bc987;
+		--trc-s6: #ef806f;
+		--trc-s7: #9ed5e3;
+		--trc-s8: #b5bf73;
+		--trc-seq-1: #0e2c2c;
+		--trc-seq-2: #0a4343;
+		--trc-seq-3: #076262;
+		--trc-seq-4: #198585;
+		--trc-seq-5: #3ea7a7;
+		--trc-seq-6: #6bcac9;
+		--trc-seq-7: #a9e4e4;
+		--trc-div-1: #93d9d9;
+		--trc-div-2: #42a3a6;
+		--trc-div-3: #0a5b5f;
+		--trc-div-4: #2b2521;
+		--trc-div-5: #793f5e;
+		--trc-div-6: #c772a0;
+		--trc-div-7: #f1b6d6;
+	}
+}
+
+/* 2. compact: a theme element on/inside a compact element, or a compact element inside the theme. The material stays; rows drop to 32px. */
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='compact'] {
+	--tr-control-h-sm: 24px; --tr-control-h: 30px; --tr-control-h-lg: 36px;
+	--tr-row-h: 32px; --tr-row-h-head: 30px; --tr-tree-row-h: 26px;
+	--tr-gap: 6px;
+	--tr-text-xs: 10.5px; --tr-text-sm: 12px; --tr-text-md: 13px; --tr-text-lg: 15px;
+}
+
+/* 3. an explicit default or comfortable subtree inside the theme gets the theme's scale, not classic's */
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='default'] {
+	--tr-control-h-sm: 28px; --tr-control-h: 36px; --tr-control-h-lg: 44px;
+	--tr-row-h: 44px; --tr-row-h-head: 36px; --tr-tree-row-h: 32px;
+	--tr-gap: 10px;
+	--tr-text-xs: 11px; --tr-text-sm: 12.5px; --tr-text-md: 14px; --tr-text-lg: 16px;
+}
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]:is([data-density='comfortable'], [data-density='comfortable'] *),
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='comfortable'] {
+	--tr-control-h-sm: 32px; --tr-control-h: 40px; --tr-control-h-lg: 48px;
+	--tr-row-h: 52px; --tr-row-h-head: 40px; --tr-tree-row-h: 36px;
+	--tr-gap: 12px;
+	--tr-text-xs: 12px; --tr-text-sm: 13px; --tr-text-md: 15px; --tr-text-lg: 17px;
+}
+
+/* 4. media */
+@media (prefers-contrast: more) {
+	:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] {
+		--tr-outline-variant: light-dark(oklch(0.6 0.02 150), oklch(0.6 0.016 70));
+		--tr-tactile-hairline: light-dark(oklch(0.3 0.03 170 / 0.45), oklch(0.95 0.02 80 / 0.4));
+		--tr-field-border-color: var(--tr-outline);
+		--tr-card-border-color: var(--tr-outline);
+		--tr-chrome-border-color: var(--tr-outline);
+	}
+}
+/* forced colours drop every shadow: give back the edges the theme draws with them */
+@media (forced-colors: active) {
+	:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] {
+		--tr-field-border-color: CanvasText;
+		--tr-card-border-color: CanvasText;
+		--tr-chrome-border-color: CanvasText;
+		--tr-tabs-rule-color: CanvasText;
+	}
+}
+/* reduced motion: the springs become a plain ease (travel already collapses through --tr-dur-move) */
+@media (prefers-reduced-motion: reduce) {
+	:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] {
+		--tr-ease-spring: var(--tr-ease);
+		--tr-dialog-enter-dur: var(--tr-dur);
+		--tr-dialog-enter-ease: var(--tr-ease);
+		--tr-popup-enter-dur: var(--tr-dur);
+		--tr-popup-enter-ease: var(--tr-ease);
+	}
+}
