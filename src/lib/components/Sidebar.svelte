@@ -128,20 +128,27 @@
 </nav>
 
 <style>
-	.sb { display: flex; flex-direction: column; width: 232px; height: 100%; padding: 8px; background: var(--tr-surface-container-low); border-right: 1px solid var(--tr-outline-variant); transition: width var(--tr-dur-move) var(--tr-ease); overflow: hidden; }
+	.sb { display: flex; flex-direction: column; width: 232px; height: 100%; padding: 8px; background: var(--tr-chrome-bg, var(--tr-surface-container-low)); -webkit-backdrop-filter: var(--tr-chrome-backdrop, none); backdrop-filter: var(--tr-chrome-backdrop, none); border-right: 1px solid var(--tr-chrome-border-color, var(--tr-outline-variant)); transition: width var(--tr-dur-move) var(--tr-ease); overflow: hidden; }
+	/* a glass theme (--tr-chrome-bg translucent + --tr-chrome-backdrop) falls back to its opaque fill without backdrop-filter or under reduced transparency */
+	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+		.sb { background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); }
+	}
+	@media (prefers-reduced-transparency: reduce) {
+		.sb { background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+	}
 	/* collapsed: 56px less a 1px border leaves 41px for the 40px items once the side padding is 7px */
 	.sb[data-collapsed='true'] { width: 56px; padding-inline: 7px; }
 	ul { margin: 0; padding: 0; list-style: none; }
 	/* overflow-y: auto alone makes the browser compute overflow-x as auto too, so a 1px rounding overflow showed a scrollbar */
 	.sb > ul { flex: 1; overflow-x: hidden; overflow-y: auto; }
-	.head { padding: 12px 10px 4px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
+	.head { padding: 12px 10px 4px; font-family: var(--tr-heading-label-font, var(--tr-label-font, inherit)); font-size: var(--tr-heading-label-size, var(--tr-label-size, var(--tr-text-xs))); font-weight: 700; letter-spacing: var(--tr-heading-label-tracking, var(--tr-label-tracking, 0.06em)); text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	.rule { display: block; height: 1px; background: var(--tr-outline-variant); margin: 4px 4px; }
-	.item { display: flex; align-items: center; gap: 10px; width: 100%; height: calc(var(--tr-control-h) + 4px); padding: 0 10px; border: 0; border-radius: var(--tr-radius-pill); background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-md) var(--tr-font-sans); text-decoration: none; text-align: left; cursor: pointer; }
+	.item { display: flex; align-items: center; gap: 10px; width: 100%; height: calc(var(--tr-control-h) + 4px); padding: 0 10px; border: 0; border-radius: var(--tr-radius-nav, var(--tr-radius-pill)); background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-md) var(--tr-font-sans); text-decoration: none; text-align: left; cursor: pointer; }
 	.sb[data-collapsed='true'] .item { justify-content: center; padding: 0; width: 40px; }
 	.sb li > :global(.host) { display: flex; }
 	.sb[data-collapsed='true'] li { display: flex; justify-content: center; }
 	.item:hover { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
-	.item[aria-current='page'] { background: var(--tr-primary-container); color: var(--tr-on-primary-container); font-weight: 700; }
+	.item[aria-current='page'] { background: var(--tr-nav-current-bg, var(--tr-primary-container)); color: var(--tr-nav-current-color, var(--tr-on-primary-container)); font-weight: var(--tr-nav-current-weight, 700); box-shadow: var(--tr-nav-current-shadow, none); }
 	.item:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.lbl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.sub { margin: 2px 0 2px 20px; padding-left: 8px; border-left: 1px solid var(--tr-outline-variant); }

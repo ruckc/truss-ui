@@ -149,8 +149,8 @@
 	.menu { margin: 0; padding: 4px; list-style: none; min-width: 180px; }
 	li { min-width: 0; }
 	li { position: relative; }
-	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
-	button:hover:not(:disabled):not([aria-disabled='true']), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-surface-container-highest); }
+	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-item, var(--tr-radius-sm)); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
+	button:hover:not(:disabled):not([aria-disabled='true']), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-item-hover-bg, var(--tr-surface-container-highest)); }
 	button:focus-visible, a:focus-visible { box-shadow: var(--tr-focus-ring-inset); }
 	button:disabled, button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 	button[data-danger='true'], a[data-danger='true'] { color: var(--tr-danger); }
@@ -171,6 +171,6 @@
 	.hlbl { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.hdesc { font-size: var(--tr-text-xs); color: var(--tr-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sep { height: 1px; margin: 4px 0; background: var(--tr-outline-variant); }
-	.heading { padding: 6px 8px 2px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
-	.sub { position: absolute; top: -5px; left: calc(100% + 2px); z-index: 60; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); }
+	.heading { padding: 6px 8px 2px; font-family: var(--tr-heading-label-font, var(--tr-label-font, inherit)); font-size: var(--tr-heading-label-size, var(--tr-label-size, var(--tr-text-xs))); font-weight: 700; letter-spacing: var(--tr-heading-label-tracking, var(--tr-label-tracking, 0.06em)); text-transform: uppercase; color: var(--tr-on-surface-variant); }
+	.sub { position: absolute; top: -5px; left: calc(100% + 2px); z-index: 60; background: var(--tr-overlay-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-menu, var(--tr-radius-md)); box-shadow: var(--tr-elevation-2); }
 </style>

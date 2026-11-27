@@ -118,8 +118,8 @@
 <style>
 	.tr-popover {
 		position: absolute; z-index: 50; top: calc(100% + 4px); left: 0; min-width: 100%;
-		background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant);
-		border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2);
+		background: var(--tr-overlay-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-outline-variant);
+		border-radius: var(--tr-radius-menu, var(--tr-radius-md)); box-shadow: var(--tr-elevation-2);
 		animation: rise var(--tr-dur) var(--tr-ease);
 	}
 	.tr-popover[data-align='end'] { left: auto; right: 0; }

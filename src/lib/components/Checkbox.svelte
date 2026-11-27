@@ -46,7 +46,7 @@
 	.cb[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 	/* The native input overlays the visible box (transparent, same size) so it stays focusable and clickable, which lets Playwright's check()/uncheck() work without force. */
 	.native { position: absolute; z-index: 1; left: 0; top: 3px; width: 18px; height: 18px; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
-	.box { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 3px; box-sizing: border-box; border: 2px solid var(--tr-outline); border-radius: var(--tr-radius-sm); background: var(--tr-surface); color: var(--tr-on-primary); transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease); }
+	.box { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 3px; box-sizing: border-box; border: 2px solid var(--tr-outline); border-radius: var(--tr-radius-checkbox, var(--tr-radius-sm)); background: var(--tr-surface); color: var(--tr-on-primary); transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease); }
 	.box :global(svg) { width: 14px; height: 14px; }
 	.cb:hover .box { background: var(--tr-surface-container-high); }
 	.box[data-on='true'] { background: var(--tr-primary); border-color: var(--tr-primary); }

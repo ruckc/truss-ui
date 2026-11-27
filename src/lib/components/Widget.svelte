@@ -295,7 +295,7 @@
 <style>
 	.w {
 		position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden;
-		background: var(--tr-surface-container-low); color: var(--tr-on-surface); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md);
+		background: var(--tr-card-bg, var(--tr-surface-container-low)); color: var(--tr-on-surface); border: 1px solid var(--tr-card-border-color, var(--tr-outline-variant)); border-radius: var(--tr-radius-card, var(--tr-radius-md));
 	}
 	.w[data-collapsed] { height: auto; align-self: start; }
 	.w[data-fullscreen] { position: fixed; inset: 16px; z-index: 400; width: auto; height: auto; box-shadow: 0 0 0 100vmax var(--tr-scrim), var(--tr-elevation-4); }

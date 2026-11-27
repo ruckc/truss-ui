@@ -63,7 +63,7 @@
 </nav>
 
 <style>
-	ol { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--tr-text-md); }
+	ol { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; font-family: var(--tr-crumb-font, var(--tr-label-font, inherit)); font-size: var(--tr-crumb-size, var(--tr-label-size, var(--tr-text-md))); letter-spacing: var(--tr-crumb-tracking, var(--tr-label-tracking, inherit)); text-transform: var(--tr-crumb-transform, var(--tr-label-transform, inherit)); }
 	li { display: inline-flex; align-items: center; gap: 2px; color: var(--tr-on-surface-variant); }
 	a, button:not(.x) { padding: 2px 6px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); font: inherit; text-decoration: none; cursor: pointer; }
 	a:hover, li > button:hover { background: var(--tr-surface-container-high); color: var(--tr-primary-text, var(--tr-primary)); }

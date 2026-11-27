@@ -229,8 +229,8 @@
 	.fillwrap { height: 100%; min-height: 0; overflow: hidden; }
 	svg { display: block; outline: none; overflow: visible; }
 	svg:focus-visible { border-radius: var(--tr-radius-sm); box-shadow: var(--tr-focus-ring); }
-	.grid { stroke: var(--tr-outline-variant); stroke-opacity: 0.6; }
-	.tick { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
+	.grid { stroke: var(--tr-chart-grid-color, var(--tr-outline-variant)); stroke-opacity: var(--tr-chart-grid-opacity, 0.6); stroke-dasharray: var(--tr-chart-grid-dash, none); }
+	.tick { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
 	.bar { transition: opacity var(--tr-dur-fast) var(--tr-ease), filter var(--tr-dur-fast) var(--tr-ease); }
 	.bar[data-hover='true'] { filter: brightness(1.12) saturate(1.1); }
 	.bar[data-dim='true'] { opacity: 0.3; }

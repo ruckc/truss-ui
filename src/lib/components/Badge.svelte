@@ -40,9 +40,9 @@
 	.tr-badge {
 		--c: var(--tr-on-surface-variant); --cc: var(--tr-surface-container-high); --on: var(--tr-on-surface);
 		display: inline-flex; align-items: center; gap: 5px; height: var(--tr-badge-h); padding: 0 8px;
-		border-radius: var(--tr-radius-pill); background: var(--cc); color: var(--on);
-		font-family: var(--tr-font-display); letter-spacing: var(--tr-display-tracking); text-transform: var(--tr-display-transform);
-		font-size: var(--tr-text-sm); font-weight: 600; white-space: nowrap;
+		border-radius: var(--tr-radius-badge, var(--tr-radius-pill)); background: var(--cc); color: var(--on);
+		font-family: var(--tr-badge-font, var(--tr-label-font, var(--tr-font-display))); letter-spacing: var(--tr-badge-tracking, var(--tr-label-tracking, var(--tr-display-tracking))); text-transform: var(--tr-badge-transform, var(--tr-label-transform, var(--tr-display-transform)));
+		font-size: var(--tr-badge-size, var(--tr-label-size, var(--tr-text-sm))); font-weight: var(--tr-badge-weight, var(--tr-label-weight, 600)); white-space: nowrap;
 	}
 	.tr-badge :global(.tr-icon) { width: 12px; height: 12px; }
 	.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }

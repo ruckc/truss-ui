@@ -45,7 +45,7 @@
 		font: 500 var(--tr-text-xs) / 1 var(--tr-font-mono); color: inherit;
 		background: color-mix(in srgb, currentColor 10%, transparent);
 		border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-		border-bottom-width: 2px; border-radius: var(--tr-radius-sm);
+		border-bottom-width: 2px; border-radius: var(--tr-radius-kbd, var(--tr-radius-sm));
 	}
 	.then { font: var(--tr-text-xs) var(--tr-font-sans); opacity: 0.7; margin: 0 2px; }
 </style>

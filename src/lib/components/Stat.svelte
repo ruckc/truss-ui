@@ -43,13 +43,14 @@
 	.stat { display: block; }
 	.value {
 		font-family: var(--tr-font-display, var(--tr-font-sans));
-		font-size: var(--tr-text-2xl);
-		font-weight: 700;
+		font-size: var(--tr-text-stat, var(--tr-text-2xl));
+		font-weight: var(--tr-display-weight, 700);
+		font-variation-settings: var(--tr-display-axes, normal);
 		line-height: var(--tr-leading-tight, 1.15);
 		color: var(--tr-on-surface);
 	}
-	.stat[data-size='lg'] .value { font-size: var(--tr-text-3xl); }
+	.stat[data-size='lg'] .value { font-size: var(--tr-text-stat-lg, var(--tr-text-3xl)); }
 	.stat[data-tone='primary'] .value { color: var(--tr-primary-text, var(--tr-primary)); }
-	.label { margin-top: var(--tr-space-1); font-size: var(--tr-text-md); line-height: var(--tr-leading-snug, 1.3); color: var(--tr-on-surface-variant); }
+	.label { margin-top: var(--tr-space-1); font-family: var(--tr-stat-label-font, var(--tr-label-font, inherit)); font-size: var(--tr-stat-label-size, var(--tr-label-size, var(--tr-text-md))); letter-spacing: var(--tr-stat-label-tracking, var(--tr-label-tracking, inherit)); text-transform: var(--tr-stat-label-transform, var(--tr-label-transform, inherit)); line-height: var(--tr-leading-snug, 1.3); color: var(--tr-on-surface-variant); }
 	.stat[data-align='center'] { text-align: center; }
 </style>

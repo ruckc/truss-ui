@@ -18,7 +18,7 @@
 <svelte:element this={`h${level}`} class="hd {klass}" data-size={size ?? byLevel[level - 1]} {...rest}>{@render children?.()}</svelte:element>
 
 <style>
-	.hd { margin: 0; font-family: var(--tr-font-display, var(--tr-font-sans)); font-weight: 700; line-height: var(--tr-leading-tight, 1.2); color: var(--tr-on-surface); text-wrap: balance; }
+	.hd { margin: 0; font-family: var(--tr-font-display, var(--tr-font-sans)); font-weight: var(--tr-display-weight, 700); font-variation-settings: var(--tr-display-axes, normal); line-height: var(--tr-leading-tight, 1.2); color: var(--tr-on-surface); text-wrap: balance; }
 	.hd[data-size='xs'] { font-size: var(--tr-text-xs); }
 	.hd[data-size='sm'] { font-size: var(--tr-text-sm); }
 	.hd[data-size='md'] { font-size: var(--tr-text-md); }

@@ -28,9 +28,9 @@
 
 <style>
 	.grp { display: inline-flex; }
-	.slot { display: inline-flex; margin-left: -8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--tr-surface); }
+	.slot { display: inline-flex; margin-left: -8px; border-radius: var(--tr-radius-avatar, 50%); box-shadow: 0 0 0 2px var(--tr-surface); }
 	.slot:first-child { margin-left: 0; }
-	.more { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tr-surface-container-highest); color: var(--tr-on-surface); font: 700 var(--tr-text-sm) var(--tr-font-sans); }
+	.more { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--tr-radius-avatar, 50%); background: var(--tr-surface-container-highest); color: var(--tr-on-surface); font: 700 var(--tr-text-sm) var(--tr-font-sans); }
 	.more[data-size='sm'] { width: 24px; height: 24px; font-size: var(--tr-text-xs); }
 	.more[data-size='lg'] { width: 40px; height: 40px; }
 </style>

@@ -43,7 +43,7 @@
 	.txt { display: flex; flex-direction: column; align-items: flex-start; gap: var(--tr-space-4); min-width: 0; }
 	.tr-hero[data-align='center'] .txt { align-items: center; }
 	.eyebrow { margin: 0; font-size: var(--tr-text-sm); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
-	.title { margin: 0; font-family: var(--tr-font-display); font-size: var(--tr-text-4xl); font-weight: 700; line-height: var(--tr-leading-tight); letter-spacing: var(--tr-display-tracking); text-transform: var(--tr-display-transform); text-wrap: balance; }
+	.title { margin: 0; font-family: var(--tr-font-display); font-size: var(--tr-text-4xl); font-weight: var(--tr-display-weight, 700); font-variation-settings: var(--tr-display-axes, normal); line-height: var(--tr-leading-tight); letter-spacing: var(--tr-display-tracking); text-transform: var(--tr-display-transform); text-wrap: balance; }
 	.lede { margin: 0; max-width: 40rem; font-size: var(--tr-text-xl); line-height: var(--tr-leading-normal); opacity: 0.85; }
 	.act { display: flex; flex-wrap: wrap; gap: var(--tr-space-3); margin-top: var(--tr-space-2); }
 	.tr-hero[data-align='center'] .act { justify-content: center; }

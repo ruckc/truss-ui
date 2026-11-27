@@ -67,5 +67,5 @@
 
 <style>
 	.cm { display: contents; }
-	.pop { position: fixed; z-index: 300; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-3); }
+	.pop { position: fixed; z-index: 300; background: var(--tr-overlay-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-menu, var(--tr-radius-md)); box-shadow: var(--tr-elevation-3); }
 </style>

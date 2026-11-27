@@ -108,7 +108,7 @@
 	.row { display: flex; align-items: center; gap: var(--tr-space-3); min-width: 0; }
 	.id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 	.line { display: flex; align-items: center; gap: var(--tr-space-2); min-width: 0; }
-	.title { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-xl); font-weight: 700; line-height: var(--tr-leading-tight, 1.2); }
+	.title { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-title, var(--tr-text-xl)); font-weight: var(--tr-display-weight, 700); font-variation-settings: var(--tr-display-axes, normal); line-height: var(--tr-leading-tight, 1.2); }
 	.ph[data-compact='true'] .title { font-size: var(--tr-text-lg); }
 	.meta { flex: none; min-width: 0; display: inline-flex; align-items: center; gap: var(--tr-space-1); }
 	.sub { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }

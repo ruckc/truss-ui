@@ -46,24 +46,25 @@
 		--ring: var(--tr-primary);
 		display: flex; align-items: center; gap: 6px;
 		height: var(--tr-control-h); padding: 0 10px;
-		background: var(--tr-surface-container-low);
-		border: 1px solid var(--tr-outline-variant);
-		border-radius: var(--tr-radius-sm);
+		background: var(--tr-field-bg, var(--tr-surface-container-low));
+		border: 1px solid var(--tr-field-border-color, var(--tr-outline-variant));
+		border-radius: var(--tr-radius-field, var(--tr-radius-sm));
+		box-shadow: var(--tr-field-shadow, none);
 		color: var(--tr-on-surface-variant);
 		transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease);
 	}
 	.control[data-size='sm'] { height: var(--tr-control-h-sm); font-size: var(--tr-text-sm); }
 	.control[data-size='lg'] { height: var(--tr-control-h-lg); }
 	/* Material tonal fill on hover */
-	.control:hover:not([data-disabled='true']) { background: var(--tr-surface-container); border-color: var(--tr-outline); }
+	.control:hover:not([data-disabled='true']) { background: var(--tr-field-bg-hover, var(--tr-surface-container)); border-color: var(--tr-field-border-color-hover, var(--tr-outline)); }
 	/* Focus: tonal fill + 2px bottom indicator + soft glow — border width never changes, so layout doesn't shift */
 	.control:focus-within {
-		background: var(--tr-surface-container);
+		background: var(--tr-field-bg-hover, var(--tr-surface-container));
 		border-color: var(--ring);
-		box-shadow: inset 0 -2px 0 var(--ring), var(--tr-focus-ring);
+		box-shadow: var(--tr-field-shadow-focus, inset 0 -2px 0 var(--ring), var(--tr-focus-ring));
 	}
 	.control[data-invalid='true'] { --ring: var(--tr-danger); border-color: var(--tr-danger); }
-	.control[data-invalid='true']:focus-within { box-shadow: inset 0 -2px 0 var(--ring), 0 0 0 3px color-mix(in srgb, var(--tr-danger) 30%, transparent); }
+	.control[data-invalid='true']:focus-within { box-shadow: var(--tr-input-shadow-focus-invalid, inset 0 -2px 0 var(--ring), 0 0 0 3px color-mix(in srgb, var(--tr-danger) 30%, transparent)); }
 	.control[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 	input {
 		flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none;

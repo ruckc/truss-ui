@@ -96,7 +96,7 @@
 {/if}
 
 <style>
-	.card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); --_ir: calc(var(--tr-radius-md) - 1px); transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-move-fast) var(--tr-ease); }
+	.card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; text-align: left; color: inherit; text-decoration: none; font: inherit; background: var(--tr-card-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-card-border-color, var(--tr-outline-variant)); border-radius: var(--tr-radius-card, var(--tr-radius-md)); --_ir: calc(var(--tr-radius-card, var(--tr-radius-md)) - 1px); box-shadow: var(--tr-card-shadow, none); transition: box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease), transform var(--tr-dur-move-fast) var(--tr-ease); }
 	.card[data-elev='1'] { box-shadow: var(--tr-elevation-1); }
 	.card[data-elev='2'] { box-shadow: var(--tr-elevation-2); }
 	.card[data-elev='3'] { box-shadow: var(--tr-elevation-3); }

@@ -77,7 +77,7 @@
 	/* Transparent overlay on the dot: focusable and clickable (see Checkbox). */
 	.native { position: absolute; z-index: 1; left: 0; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
 	.dot { flex: none; width: 18px; height: 18px; border: 1px solid var(--tr-outline); border-radius: 50%; background: var(--tr-surface-container-low); display: grid; place-items: center; transition: box-shadow var(--tr-dur) var(--tr-ease); }
-	.dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--tr-primary); transform: scale(0); transition: transform var(--tr-dur-move-fast) var(--tr-ease); }
+	.dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--tr-primary); transform: scale(0); transition: transform var(--tr-dur-move-fast) var(--tr-ease-spring, var(--tr-ease)); }
 	input:checked + .dot { border-color: var(--tr-primary); }
 	input:checked + .dot::after { transform: scale(1); }
 	input:focus-visible + .dot { box-shadow: var(--tr-focus-ring); }

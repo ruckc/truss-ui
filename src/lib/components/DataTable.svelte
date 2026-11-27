@@ -1374,7 +1374,7 @@
 	thead th {
 		position: sticky; top: 0; z-index: 2; height: var(--tr-row-h-head, 28px); padding: 0 8px; text-align: start;
 		background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant);
-		font-size: var(--tr-text-sm); font-weight: 700; letter-spacing: 0.02em; color: var(--tr-on-surface-variant);
+		font-family: var(--tr-table-head-font, var(--tr-label-font, inherit)); font-size: var(--tr-table-head-size, var(--tr-label-size, var(--tr-text-sm))); font-weight: var(--tr-table-head-weight, var(--tr-label-weight, 700)); letter-spacing: var(--tr-table-head-tracking, var(--tr-label-tracking, 0.02em)); text-transform: var(--tr-table-head-transform, var(--tr-label-transform, inherit)); color: var(--tr-on-surface-variant);
 		white-space: nowrap; overflow: hidden;
 	}
 	th[data-align='end'], td[data-align='end'] { text-align: end; }
@@ -1461,16 +1461,16 @@
 
 	/* Material tonal hover; active row = left accent bar + soft tonal highlight */
 	tbody tr { cursor: default; transition: background-color var(--tr-dur-fast) var(--tr-ease); }
-	tbody tr:hover { background: var(--tr-surface-container-low); }
+	tbody tr:hover { background: var(--tr-row-hover-bg, var(--tr-surface-container-low)); }
 	tbody tr:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
 	tbody tr[data-dragging] { opacity: 0.5; }
 	tbody tr[data-drop='inside'] { box-shadow: inset 0 0 0 2px var(--tr-primary); background: color-mix(in srgb, var(--tr-primary-container) 40%, transparent); }
 	/* checked rows (selectable): a stronger tint than hover, no accent bar (that marks the single selected row); combines with hover, focus and the selected row */
-	tbody tr[data-checked] { background: color-mix(in srgb, var(--tr-primary-container) 70%, transparent); }
+	tbody tr[data-checked] { background: var(--tr-row-checked-bg, color-mix(in srgb, var(--tr-primary-container) 70%, transparent)); }
 	tbody tr[data-checked]:hover { background: color-mix(in srgb, var(--tr-primary-container) 85%, transparent); }
 	tbody tr[data-checked][data-active='true'] { background: color-mix(in srgb, var(--tr-primary-container) 80%, transparent); }
-	tbody tr[data-active='true'] { background: color-mix(in srgb, var(--tr-primary-container) 55%, transparent); }
-	tbody tr[data-active='true'] td:first-child { box-shadow: inset 3px 0 0 var(--tr-primary); }
+	tbody tr[data-active='true'] { background: var(--tr-row-selected-bg, color-mix(in srgb, var(--tr-primary-container) 55%, transparent)); }
+	tbody tr[data-active='true'] td:first-child { box-shadow: var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary)); }
 
 	.tr-table-wrap > :global(.pager) {
 		position: sticky; bottom: 12px; left: 100%; z-index: 3; width: max-content; margin: 12px 12px 12px auto;

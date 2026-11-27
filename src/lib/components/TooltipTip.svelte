@@ -58,7 +58,7 @@
 	.tip {
 		position: fixed; z-index: 200; max-width: 260px; padding: 4px 8px; pointer-events: none; visibility: hidden;
 		display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
-		background: var(--tr-on-surface); color: var(--tr-surface); border-radius: var(--tr-radius-sm);
+		background: var(--tr-on-surface); color: var(--tr-surface); border-radius: var(--tr-radius-tooltip, var(--tr-radius-sm));
 		font: 500 var(--tr-text-sm) / 1.35 var(--tr-font-sans); box-shadow: var(--tr-elevation-2);
 	}
 	.tip[data-ready='true'] { visibility: visible; animation: fade var(--tr-dur-fast) var(--tr-ease); }

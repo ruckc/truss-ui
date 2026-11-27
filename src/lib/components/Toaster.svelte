@@ -133,7 +133,7 @@
 		--c: var(--tr-primary); --_on: var(--tr-on-primary);
 		pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: var(--tr-toast-h); padding: 4px 4px 4px 6px;
 		background: var(--tr-surface-container-highest); color: var(--tr-on-surface);
-		border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill);
+		border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-toast, var(--tr-radius-pill));
 		box-shadow: var(--tr-elevation-3);
 	}
 	.toast[data-intent='success'] { --c: var(--tr-success); --_on: var(--tr-on-success); }

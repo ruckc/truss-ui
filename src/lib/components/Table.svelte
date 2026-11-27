@@ -99,7 +99,7 @@
 	caption { padding: 0 0 8px; text-align: start; font-weight: 600; color: var(--tr-on-surface); }
 	table :global(th), table :global(td) { padding: 0 12px; height: var(--tr-row-h, 32px); text-align: start; vertical-align: middle; }
 	[data-dense='true'] :global(th), [data-dense='true'] :global(td) { height: calc(var(--tr-row-h, 32px) - 8px); padding: 0 8px; }
-	thead th { height: var(--tr-row-h-head, 28px); background: var(--tr-surface-container); color: var(--tr-on-surface-variant); font-weight: 600; font-size: var(--tr-text-sm); white-space: nowrap; border-bottom: 1px solid var(--tr-outline-variant); }
+	thead th { height: var(--tr-row-h-head, 28px); background: var(--tr-surface-container); color: var(--tr-on-surface-variant); font-family: var(--tr-table-head-font, var(--tr-label-font, inherit)); font-weight: var(--tr-table-head-weight, var(--tr-label-weight, 600)); font-size: var(--tr-table-head-size, var(--tr-label-size, var(--tr-text-sm))); letter-spacing: var(--tr-table-head-tracking, var(--tr-label-tracking, inherit)); text-transform: var(--tr-table-head-transform, var(--tr-label-transform, inherit)); white-space: nowrap; border-bottom: 1px solid var(--tr-outline-variant); }
 	[data-sticky='true'] thead th { position: sticky; top: 0; z-index: 2; }
 	/* sticky first column: opaque so scrolled content never shows through; the corner sits above both axes */
 	[data-sticky-col='true'] :global(tr > :first-child) { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--tr-surface); }

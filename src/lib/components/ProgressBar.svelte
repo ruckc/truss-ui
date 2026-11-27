@@ -69,7 +69,7 @@
 	.pb[data-intent='neutral'] { --c: var(--tr-on-surface-variant); }
 	.meta { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: var(--tr-text-sm); font-weight: 600; color: var(--tr-on-surface-variant); }
 	.num { font-variant-numeric: tabular-nums; color: var(--tr-on-surface); }
-	.bar { position: relative; height: 6px; overflow: hidden; border-radius: 3px; background: var(--tr-surface-container-highest); }
+	.bar { position: relative; height: 6px; overflow: hidden; border-radius: var(--tr-radius-progress, 3px); background: var(--tr-surface-container-highest); box-shadow: var(--tr-track-shadow, none); }
 	.pb[data-size='sm'] .bar { height: 4px; }
 	.fill { height: 100%; border-radius: inherit; background: var(--c); transition: width var(--tr-dur) var(--tr-ease); }
 	.fill[data-indeterminate='true'] { position: absolute; width: 40%; animation: slide 1.2s var(--tr-ease) infinite; }

@@ -140,11 +140,11 @@
 
 <style>
 	ul, :global(.opts) { margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; }
-	li, .opt { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-sm); cursor: pointer; }
+	li, .opt { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-item, var(--tr-radius-sm)); cursor: pointer; }
 	.text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 	small { color: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); }
 	mark { background: none; color: var(--tr-primary-text, var(--tr-primary)); font-weight: 700; }
-	.opt[data-active='true'] { background: var(--tr-surface-container-highest); }
+	.opt[data-active='true'] { background: var(--tr-item-hover-bg, var(--tr-surface-container-highest)); }
 	.opt[aria-selected='true'] { font-weight: 600; }
 	.opt[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 	.group-label { min-height: 0; padding: 8px 8px 4px; font-size: var(--tr-text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tr-on-surface-variant); cursor: default; }

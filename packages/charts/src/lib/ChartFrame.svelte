@@ -75,7 +75,7 @@
 </figure>
 
 <style>
-	.rdc { margin: 0; padding: 12px 12px 8px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); color: var(--tr-on-surface); font-family: var(--tr-font-sans); }
+	.rdc { margin: 0; padding: 12px 12px 8px; background: var(--tr-card-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-card-border-color, var(--tr-outline-variant)); border-radius: var(--tr-radius-card, var(--tr-radius-md)); box-shadow: var(--tr-card-shadow, none); color: var(--tr-on-surface); font-family: var(--tr-font-sans); }
 	figcaption { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
 	.title { font-weight: 700; }
 	.sub { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
@@ -85,7 +85,7 @@
 	.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; padding: 0; list-style: none; }
 	.legend button { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); font: var(--tr-text-sm) var(--tr-font-sans); cursor: pointer; }
 	.legend button[aria-pressed='false'] { opacity: 0.45; text-decoration: line-through; }
-	.key { width: 10px; height: 10px; border-radius: 2px; }
+	.key { width: 10px; height: 10px; border-radius: var(--tr-chart-key-radius, 2px); }
 	.body { position: relative; }
 	.tbl { max-height: 320px; overflow: auto; }
 	.tbl:focus-visible { outline: none; box-shadow: inset var(--tr-focus-ring); }

@@ -33,8 +33,8 @@
 	small { color: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); }
 	/* Transparent overlay on the track: focusable and clickable (see Checkbox). */
 	.native { position: absolute; z-index: 1; left: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 18px; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
-	.track { position: relative; flex: none; width: 32px; height: 18px; border: 1px solid var(--tr-outline); border-radius: var(--tr-radius-pill); background: var(--tr-surface-container-highest); transition: background-color var(--tr-dur) var(--tr-ease); }
-	.thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--tr-outline); transition: transform var(--tr-dur-move) var(--tr-ease), background-color var(--tr-dur) var(--tr-ease); }
+	.track { position: relative; flex: none; width: 32px; height: 18px; border: 1px solid var(--tr-outline); border-radius: var(--tr-radius-switch, var(--tr-radius-pill)); background: var(--tr-surface-container-highest); box-shadow: var(--tr-track-shadow, none); transition: background-color var(--tr-dur) var(--tr-ease); }
+	.thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: var(--tr-radius-switch-thumb, 50%); background: var(--tr-outline); transition: transform var(--tr-dur-move) var(--tr-ease-spring, var(--tr-ease)), background-color var(--tr-dur) var(--tr-ease); }
 	.track[data-on='true'] { background: var(--tr-primary); border-color: var(--tr-primary); }
 	.track[data-on='true'] .thumb { transform: translateX(14px); background: var(--tr-on-primary); }
 	input:focus-visible + .track { box-shadow: var(--tr-focus-ring); }

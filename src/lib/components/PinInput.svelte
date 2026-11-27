@@ -166,15 +166,16 @@
 	.box {
 		--ring: var(--tr-primary);
 		width: 2.5em; height: var(--tr-control-h-lg, 40px); padding: 0; box-sizing: border-box;
-		background: var(--tr-surface-container-low); color: var(--tr-on-surface);
-		border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm);
+		background: var(--tr-field-bg, var(--tr-surface-container-low)); color: var(--tr-on-surface);
+		border: 1px solid var(--tr-field-border-color, var(--tr-outline-variant)); border-radius: var(--tr-radius-field, var(--tr-radius-sm));
+		box-shadow: var(--tr-field-shadow, none);
 		font: inherit; font-size: max(1.125em, var(--tr-text-input-min)); font-variant-numeric: tabular-nums; text-align: center;
 		transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease);
 	}
 	.pin[data-size='sm'] .box { height: var(--tr-control-h); width: 2em; }
 	.pin[data-size='lg'] .box { height: 48px; width: 3em; }
-	.box:hover:not(:disabled) { background: var(--tr-surface-container); border-color: var(--tr-outline); }
-	.box:focus { outline: none; background: var(--tr-surface-container); border-color: var(--ring); box-shadow: inset 0 -2px 0 var(--ring), var(--tr-focus-ring); }
+	.box:hover:not(:disabled) { background: var(--tr-field-bg-hover, var(--tr-surface-container)); border-color: var(--tr-field-border-color-hover, var(--tr-outline)); }
+	.box:focus { outline: none; background: var(--tr-field-bg-hover, var(--tr-surface-container)); border-color: var(--ring); box-shadow: var(--tr-field-shadow-focus, inset 0 -2px 0 var(--ring), var(--tr-focus-ring)); }
 	.pin[data-invalid='true'] .box { --ring: var(--tr-danger); border-color: var(--tr-danger); }
 	.box:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

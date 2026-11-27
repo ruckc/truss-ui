@@ -466,12 +466,12 @@
 
 <style>
 	/* the rule is an inset shadow over a 1px bottom padding, so the selected underline (bottom: -1px) ends on the padding edge instead of overflowing the scroller */
-	.list { display: flex; gap: 2px; padding-bottom: 1px; box-shadow: inset 0 -1px 0 var(--tr-outline-variant); overflow-x: auto; }
+	.list { display: flex; gap: 2px; padding: var(--tr-tabs-track-padding, 0 0 1px); border-radius: var(--tr-tabs-track-radius, 0); background: var(--tr-tabs-track-bg, none); box-shadow: var(--tr-tabs-track-shadow, inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))); overflow-x: auto; }
 	[role='tab'] {
 		position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--tr-tab-h); padding: 0 14px; border: 0; background: none;
 		color: var(--tr-on-surface-variant); font: 600 var(--tr-text-md) var(--tr-font-sans); white-space: nowrap; cursor: pointer; text-decoration: none;
 		max-width: min(var(--tr-tab-max-width, 20rem), 100%);
-		border-radius: var(--tr-radius-sm) var(--tr-radius-sm) 0 0; transition: background-color var(--tr-dur) var(--tr-ease), color var(--tr-dur) var(--tr-ease);
+		border-radius: var(--tr-radius-tab, var(--tr-radius-sm) var(--tr-radius-sm) 0 0); transition: background-color var(--tr-dur) var(--tr-ease), color var(--tr-dur) var(--tr-ease);
 	}
 	/* a long label is cut with an ellipsis; icons stay whole */
 	.lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -479,9 +479,10 @@
 	[role='tab']:hover:not(:disabled) { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
 	[role='tab']:disabled { opacity: 0.45; cursor: not-allowed; }
 	[role='tab']:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
-	[role='tab'][aria-selected='true'] { color: var(--tr-primary-text, var(--tr-primary)); }
-	[role='tab'][aria-selected='true']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--tr-primary); }
-	.bar { display: flex; align-items: stretch; box-shadow: inset 0 -1px 0 var(--tr-outline-variant); }
+	[role='tab'][aria-selected='true'] { color: var(--tr-tab-selected-color, var(--tr-primary-text, var(--tr-primary))); background: var(--tr-tab-selected-bg, none); }
+	[role='tab'][aria-selected='true']:not(:focus-visible) { box-shadow: var(--tr-tab-selected-shadow, none); }
+	[role='tab'][aria-selected='true']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: var(--tr-tab-indicator-height, 3px); border-radius: 3px 3px 0 0; background: var(--tr-tab-indicator-color, var(--tr-primary)); }
+	.bar { display: flex; align-items: stretch; box-shadow: inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant)); }
 	.bar .list { flex: 1; min-width: 0; box-shadow: none; overflow: hidden; }
 	.bar > .more { flex: none; align-self: center; margin-bottom: 1px; }
 	.bar > .more[hidden], [role='tab'][hidden] { display: none; }
@@ -505,7 +506,7 @@
 	.tab { position: relative; display: inline-flex; flex: none; max-width: min(var(--tr-tab-max-width, 15rem), 100%); align-items: center; border: 1px solid transparent; border-bottom: 0; border-radius: var(--tr-radius-sm) var(--tr-radius-sm) 0 0; margin-bottom: -1px; }
 	.tab:hover { background: var(--tr-surface-container-high); }
 	.tab[data-active='true'] { background: var(--tr-surface); border-color: var(--tr-outline-variant); }
-	.tab[data-active='true']::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--tr-primary); }
+	.tab[data-active='true']::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--tr-tab-indicator-color, var(--tr-primary)); }
 	.tab[data-dragging='true'] { opacity: 0.55; }
 	.tab[data-drop='before'] { box-shadow: inset 2px 0 0 var(--tr-primary); }
 	.tab[data-drop='after'] { box-shadow: inset -2px 0 0 var(--tr-primary); }
