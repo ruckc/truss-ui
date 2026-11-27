@@ -219,6 +219,7 @@
 		"default": "var(--tr-surface)",
 		"about": "The page background behind everything (body and .tr-root). A theme with raised cards on a tinted canvas sets it below --tr-surface.",
 		"readers": [
+			"Shell",
 			"base.css"
 		]
 	},
@@ -405,6 +406,36 @@
 		"group": "Surfaces",
 		"default": "var(--tr-outline-variant)",
 		"about": "The rule under the Navbar and beside the Sidebar.",
+		"readers": [
+			"Navbar",
+			"Sidebar"
+		]
+	},
+	{
+		"name": "--tr-chrome-inset",
+		"group": "Surfaces",
+		"default": "0px",
+		"about": "Floating chrome: the margin around the Navbar (top and sides) and the Sidebar (every side), so they float as panels over --tr-canvas. A sticky Navbar sticks this far from the top.",
+		"readers": [
+			"Navbar",
+			"Sidebar"
+		]
+	},
+	{
+		"name": "--tr-chrome-radius",
+		"group": "Surfaces",
+		"default": "0",
+		"about": "Corners of the Navbar and the Sidebar (pair it with --tr-chrome-inset for floating panels).",
+		"readers": [
+			"Navbar",
+			"Sidebar"
+		]
+	},
+	{
+		"name": "--tr-chrome-shadow",
+		"group": "Surfaces",
+		"default": "var(--tr-elevation-1) (Navbar), none (Sidebar)",
+		"about": "Shadow of the Navbar (an elevated one; `elevated={false}` still removes it) and of the Sidebar, e.g. var(--tr-elevation-2) for a floating panel.",
 		"readers": [
 			"Navbar",
 			"Sidebar"
@@ -777,6 +808,24 @@
 		]
 	},
 	{
+		"name": "--tr-row-radius",
+		"group": "States",
+		"default": "0",
+		"about": "Rounds the ends of a hovered, selected or checked DataTable row (the band is painted on the cells, so its first and last cell take the corners). e.g. 12px for a rounded selection band.",
+		"readers": [
+			"DataTable"
+		]
+	},
+	{
+		"name": "--tr-row-rule-color",
+		"group": "States",
+		"default": "var(--tr-outline-variant)",
+		"about": "The rule under every DataTable body row; a soft theme sets a hairline.",
+		"readers": [
+			"DataTable"
+		]
+	},
+	{
 		"name": "--tr-nav-current-bg",
 		"group": "States",
 		"default": "var(--tr-primary-container)",
@@ -922,6 +971,33 @@
 		]
 	},
 	{
+		"name": "--tr-tab-hover-bg",
+		"group": "States",
+		"default": "var(--tr-surface-container-high)",
+		"about": "Hovered line or pill Tab fill (also over the selected tab).",
+		"readers": [
+			"Tabs"
+		]
+	},
+	{
+		"name": "--tr-segment-selected-bg",
+		"group": "States",
+		"default": "var(--tr-surface)",
+		"about": "The raised pill behind the checked SegmentedControl option.",
+		"readers": [
+			"SegmentedControl"
+		]
+	},
+	{
+		"name": "--tr-segment-selected-shadow",
+		"group": "States",
+		"default": "var(--tr-elevation-1)",
+		"about": "Shadow of the checked SegmentedControl pill; keyboard focus shows the focus ring instead.",
+		"readers": [
+			"SegmentedControl"
+		]
+	},
+	{
 		"name": "--tr-item-hover-bg",
 		"group": "States",
 		"default": "var(--tr-surface-container-highest)",
@@ -960,6 +1036,33 @@
 		]
 	},
 	{
+		"name": "--tr-switch-thumb-bg",
+		"group": "States",
+		"default": "var(--tr-outline)",
+		"about": "The Switch thumb when off (background shorthand: a gradient works, e.g. a lit bead `radial-gradient(circle at 35% 30%, #fff, #eee)`).",
+		"readers": [
+			"Switch"
+		]
+	},
+	{
+		"name": "--tr-switch-thumb-bg-on",
+		"group": "States",
+		"default": "var(--tr-on-primary)",
+		"about": "The Switch thumb when on.",
+		"readers": [
+			"Switch"
+		]
+	},
+	{
+		"name": "--tr-switch-thumb-shadow",
+		"group": "States",
+		"default": "none",
+		"about": "Shadow of the Switch thumb (e.g. a drop shadow so a light thumb reads on a light track).",
+		"readers": [
+			"Switch"
+		]
+	},
+	{
 		"name": "--tr-ease-spring",
 		"group": "Motion",
 		"default": "var(--tr-ease)",
@@ -967,7 +1070,9 @@
 		"readers": [
 			"Button",
 			"RadioGroup",
-			"Switch"
+			"SegmentedControl",
+			"Switch",
+			"Tabs"
 		]
 	},
 	{
@@ -986,6 +1091,126 @@
 		"about": "A theme’s short travel duration; --tr-dur-move-fast derives from it.",
 		"readers": [
 			"tokens.css"
+		]
+	},
+	{
+		"name": "--tr-indicator-slide",
+		"group": "Motion",
+		"default": "0",
+		"about": "1 makes the selected line-Tab pill (--tr-tab-selected-bg / -shadow) and the checked SegmentedControl pill slide to the new option on --tr-ease-spring over --tr-dur-move; 0 moves them instantly. Reduced motion collapses the slide.",
+		"readers": [
+			"SegmentedControl",
+			"Tabs"
+		]
+	},
+	{
+		"name": "--tr-press-dur",
+		"group": "Motion",
+		"default": "var(--tr-dur-move-fast)",
+		"about": "Duration of the Button press (going down). With --tr-release-dur a theme presses quickly and springs back slowly.",
+		"readers": [
+			"Button"
+		]
+	},
+	{
+		"name": "--tr-press-ease",
+		"group": "Motion",
+		"default": "var(--tr-ease-spring, var(--tr-ease))",
+		"about": "Easing of the Button press (going down), e.g. var(--tr-ease) so only the release overshoots.",
+		"readers": [
+			"Button"
+		]
+	},
+	{
+		"name": "--tr-release-dur",
+		"group": "Motion",
+		"default": "var(--tr-dur-move-fast)",
+		"about": "Duration of the Button release (springing back), e.g. var(--tr-dur-move).",
+		"readers": [
+			"Button"
+		]
+	},
+	{
+		"name": "--tr-release-ease",
+		"group": "Motion",
+		"default": "var(--tr-ease-spring, var(--tr-ease))",
+		"about": "Easing of the Button release.",
+		"readers": [
+			"Button"
+		]
+	},
+	{
+		"name": "--tr-dialog-enter-dur",
+		"group": "Motion",
+		"default": "var(--tr-dur)",
+		"about": "Duration of the Dialog pop-in and the Drawer slide-in (e.g. a soft 520ms spring). Reset it under prefers-reduced-motion if it is long: only the fade remains then.",
+		"readers": [
+			"Dialog",
+			"Drawer"
+		]
+	},
+	{
+		"name": "--tr-dialog-enter-ease",
+		"group": "Motion",
+		"default": "var(--tr-ease)",
+		"about": "Easing of the Dialog and Drawer entrance; a linear() soft spring goes here.",
+		"readers": [
+			"Dialog",
+			"Drawer"
+		]
+	},
+	{
+		"name": "--tr-dialog-enter-y",
+		"group": "Motion",
+		"default": "8px",
+		"about": "How far a Dialog rises as it enters (scaled by --tr-motion-distance, so 0 under reduced motion).",
+		"readers": [
+			"Dialog"
+		]
+	},
+	{
+		"name": "--tr-dialog-enter-scale",
+		"group": "Motion",
+		"default": "0.02",
+		"about": "How much smaller a Dialog starts (scale = 1 - this × --tr-motion-distance).",
+		"readers": [
+			"Dialog"
+		]
+	},
+	{
+		"name": "--tr-popup-enter-dur",
+		"group": "Motion",
+		"default": "var(--tr-dur)",
+		"about": "Duration of the Popover entrance (Menu, Select, Combobox, HoverCard and other popups).",
+		"readers": [
+			"Popover"
+		]
+	},
+	{
+		"name": "--tr-popup-enter-ease",
+		"group": "Motion",
+		"default": "var(--tr-ease)",
+		"about": "Easing of the Popover entrance; a spring makes it pop.",
+		"readers": [
+			"Popover"
+		]
+	},
+	{
+		"name": "--tr-popup-enter-y",
+		"group": "Motion",
+		"default": "-4px",
+		"about": "Vertical travel of the Popover entrance (scaled by --tr-motion-distance).",
+		"readers": [
+			"Popover"
+		]
+	},
+	{
+		"name": "--tr-popup-enter-scale",
+		"group": "Motion",
+		"default": "0",
+		"about": "How much smaller a Popover starts (scale = 1 - this × --tr-motion-distance), e.g. 0.08 for a pop-in.",
+		"readers": [
+			"Popover"
 		]
 	},
 	{

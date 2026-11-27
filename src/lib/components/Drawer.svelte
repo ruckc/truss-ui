@@ -166,9 +166,9 @@
 	.tr-drawer { margin: 0; padding: 0; border: 1px solid var(--tr-outline-variant); background: var(--tr-overlay-bg, var(--tr-surface-container-low)); color: var(--tr-on-surface); box-shadow: var(--tr-elevation-4); overflow: hidden; max-width: 100vw; max-height: 100vh; }
 	.tr-drawer::backdrop { background: var(--tr-scrim); backdrop-filter: blur(3px); }
 	.tr-drawer[data-pos='right'], .tr-drawer[data-pos='left'] { top: 0; bottom: 0; height: 100vh; width: var(--w, 420px); border-radius: var(--tr-radius-dialog, var(--tr-radius-lg)) 0 0 var(--tr-radius-dialog, var(--tr-radius-lg)); }
-	.tr-drawer[data-pos='right'] { left: auto; right: 0; animation: in-r var(--tr-dur) var(--tr-ease); }
-	.tr-drawer[data-pos='left'] { left: 0; right: auto; border-radius: 0 var(--tr-radius-dialog, var(--tr-radius-lg)) var(--tr-radius-dialog, var(--tr-radius-lg)) 0; animation: in-l var(--tr-dur) var(--tr-ease); }
-	.tr-drawer[data-pos='bottom'] { top: auto; bottom: 0; left: 0; right: 0; width: 100vw; height: var(--h, 320px); border-radius: var(--tr-radius-dialog, var(--tr-radius-lg)) var(--tr-radius-dialog, var(--tr-radius-lg)) 0 0; animation: in-b var(--tr-dur) var(--tr-ease); }
+	.tr-drawer[data-pos='right'] { left: auto; right: 0; animation: in-r var(--tr-dialog-enter-dur, var(--tr-dur)) var(--tr-dialog-enter-ease, var(--tr-ease)); }
+	.tr-drawer[data-pos='left'] { left: 0; right: auto; border-radius: 0 var(--tr-radius-dialog, var(--tr-radius-lg)) var(--tr-radius-dialog, var(--tr-radius-lg)) 0; animation: in-l var(--tr-dialog-enter-dur, var(--tr-dur)) var(--tr-dialog-enter-ease, var(--tr-ease)); }
+	.tr-drawer[data-pos='bottom'] { top: auto; bottom: 0; left: 0; right: 0; width: 100vw; height: var(--h, 320px); border-radius: var(--tr-radius-dialog, var(--tr-radius-lg)) var(--tr-radius-dialog, var(--tr-radius-lg)) 0 0; animation: in-b var(--tr-dialog-enter-dur, var(--tr-dur)) var(--tr-dialog-enter-ease, var(--tr-ease)); }
 	.tr-drawer[data-size='sm'] { --w: 320px; --h: 220px; }
 	.tr-drawer[data-size='lg'] { --w: 640px; --h: 480px; }
 	.frame { display: flex; flex-direction: column; height: 100%; }

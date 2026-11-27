@@ -248,7 +248,7 @@
 		transition:
 			background-color var(--tr-dur) var(--tr-ease),
 			box-shadow var(--tr-dur) var(--tr-ease),
-			transform var(--tr-dur-move-fast) var(--tr-ease-spring, var(--tr-ease));
+			transform var(--tr-release-dur, var(--tr-dur-move-fast)) var(--tr-release-ease, var(--tr-ease-spring, var(--tr-ease)));
 	}
 	/* a constrained button shrinks: the label ends in an ellipsis and the icons stay whole */
 	.label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -291,6 +291,8 @@
 	.tr-btn[aria-pressed='true'][data-variant]:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); }
 	.tr-btn[aria-pressed='true'][data-variant]:focus-visible { box-shadow: inset 0 0 0 2px var(--c), var(--tr-focus-ring); }
 	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transform: scale(calc(1 - var(--tr-press-scale, 0.02) * var(--tr-motion-distance))); }
+	/* the press (going down) can be timed apart from the release (the resting transition above springs back) */
+	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transition-duration: var(--tr-dur), var(--tr-dur), var(--tr-press-dur, var(--tr-dur-move-fast)); transition-timing-function: var(--tr-ease), var(--tr-ease), var(--tr-press-ease, var(--tr-ease-spring, var(--tr-ease))); }
 	.tr-btn:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.tr-btn:disabled, .tr-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 	/* soft disabled stays focusable, so it keeps its focus ring (the rule above clears every other shadow, including a variant's own) */

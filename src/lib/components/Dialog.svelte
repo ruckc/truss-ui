@@ -142,7 +142,7 @@
 	.tr-dialog[data-size='full'] { --w: 100vw; height: calc(100vh - 64px); }
 	.tr-dialog[data-size='full'] .frame { height: 100%; }
 	.tr-dialog[data-size='full'] .body { flex: 1; min-height: 0; }
-	.tr-dialog[open] { animation: pop var(--tr-dur) var(--tr-ease); }
+	.tr-dialog[open] { animation: pop var(--tr-dialog-enter-dur, var(--tr-dur)) var(--tr-dialog-enter-ease, var(--tr-ease)); }
 	.tr-dialog::backdrop { background: var(--tr-scrim); backdrop-filter: blur(4px); }
 	.frame { display: flex; flex-direction: column; max-height: var(--tr-max-h, calc(100vh - 64px)); }
 	/* Blueprint-style hard divisions between header / body / footer */
@@ -161,5 +161,5 @@
 		.tr-dialog[data-size='full'] { height: var(--tr-max-h); }
 		footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 	}
-	@keyframes pop { from { opacity: 0; transform: translateY(calc(8px * var(--tr-motion-distance))) scale(calc(1 - 0.02 * var(--tr-motion-distance))); } }
+	@keyframes pop { from { opacity: 0; transform: translateY(calc(var(--tr-dialog-enter-y, 8px) * var(--tr-motion-distance))) scale(calc(1 - var(--tr-dialog-enter-scale, 0.02) * var(--tr-motion-distance))); } }
 </style>
