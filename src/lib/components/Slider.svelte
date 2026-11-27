@@ -199,11 +199,11 @@
 	.sl[data-disabled='true'] .track { cursor: not-allowed; }
 	/* !important is required: the fill's width is set inline (and by the SSR rule), which a plain rule cannot beat */
 	.sl[data-off='true'] .fill { width: 0 !important; }
-	.rail, .fill { position: absolute; top: 10px; height: 4px; border-radius: 2px; }
-	.rail { left: 0; right: 0; background: var(--tr-surface-container-highest); box-shadow: inset 0 0 0 1px var(--tr-outline-variant); }
-	.fill { background: var(--tr-primary); }
+	.rail, .fill { position: absolute; top: 10px; height: 4px; border-radius: var(--tr-slider-rail-radius, 2px); }
+	.rail { left: 0; right: 0; background: var(--tr-slider-rail-bg, var(--tr-surface-container-highest)); box-shadow: var(--tr-slider-rail-shadow, inset 0 0 0 1px var(--tr-outline-variant)); }
+	.fill { background: var(--tr-slider-fill, var(--tr-primary)); }
 	.tick { position: absolute; top: 6px; width: 1px; height: 12px; background: var(--tr-outline-variant); transform: translateX(-0.5px); }
-	.thumb { position: absolute; top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--tr-primary); border: 2px solid var(--tr-surface); box-shadow: var(--tr-elevation-1), 0 0 0 1px var(--tr-primary); outline: none; transition: box-shadow var(--tr-dur) var(--tr-ease), transform var(--tr-dur-move-fast) var(--tr-ease); }
+	.thumb { position: absolute; top: 4px; width: 16px; height: 16px; margin-left: -8px; border-radius: var(--tr-slider-thumb-radius, 50%); background: var(--tr-primary); border: 2px solid var(--tr-surface); box-shadow: var(--tr-elevation-1), 0 0 0 1px var(--tr-primary); outline: none; transition: box-shadow var(--tr-dur) var(--tr-ease), transform var(--tr-dur-move-fast) var(--tr-ease); }
 	.thumb:hover { transform: scale(calc(1 + 0.1 * var(--tr-motion-distance))); }
 	.thumb:focus-visible { box-shadow: var(--tr-elevation-1), 0 0 0 1px var(--tr-primary), var(--tr-focus-ring); }
 	.bubble { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%) scale(calc(1 - 0.1 * var(--tr-motion-distance))); padding: 2px 8px; border-radius: var(--tr-radius-pill); background: var(--tr-on-surface); color: var(--tr-surface); font: 600 var(--tr-text-xs) var(--tr-font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--tr-dur-fast) var(--tr-ease), transform var(--tr-dur-move-fast) var(--tr-ease); }
