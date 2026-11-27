@@ -98,6 +98,22 @@
 		resizes keep snapping to the columns) and a wider one leaves space after it. With <code>breakpoints</code> the container's width decides the column count and the fixed width applies only
 		while it yields the full <code>cols</code>; below that the grid is fluid again.
 	</p>
+	<p>
+		<strong>Breakpoints measure the container, not the viewport.</strong> Since 1.50 the widths in <code>breakpoints</code> are compared with the width of the element the grid sits in, so a grid in
+		a sidebar or a resized panel changes its column count when that element resizes, not when the window does. An app that mirrored the breakpoints as viewport media queries (<code>@media (min-width: ...)</code>)
+		should switch those to container queries (<code>@container</code>) or drop them.
+	</p>
+	<p>
+		<strong>Tall dashboards.</strong> The scrollbar of the grid's own scroll area sits at the bottom of the grid, out of reach when the grid is taller than the window. Set <code>overflow="container"</code>
+		and the grid does not scroll itself: it overflows into the nearest scrolling ancestor, so your app's scroll area (usually the one that scrolls both ways) provides the scrollbar. Dragging, resizing,
+		edge auto-scroll and keyboard moves then work against that ancestor, or the document when none scrolls. A sticky scrollbar pinned to the window's bottom edge is not offered: a native scrollbar cannot be
+		made sticky, and a proxy strip kept in sync with the scroll area would be a duplicate control for keyboard and screen reader users and would shift the layout, so <code>overflow="container"</code> is the supported answer.
+	</p>
+	<p>
+		<code>GridLayout</code> forwards rest attributes (<code>data-testid</code>, <code>id</code>, <code>class</code>, <code>aria-*</code>...) to its outermost element, the labelled <code>role="group"</code> that wraps the grid.
+		<code>class</code> is merged with the internal classes. The accessible name is <code>label</code> if given, otherwise an <code>aria-label</code> attribute, otherwise <code>labels.layout</code>; the keyboard help
+		(<code>aria-describedby</code>) and <code>role</code> are built in and cannot be overridden.
+	</p>
 	<div class="dash">
 		<GridLayout bind:items={fixedDash} {editable} cols={6} colWidth={120} gap={8} rowHeight={72} guides="edit" breakpoints={{ 0: 1, 560: 6 }} label="Fixed width dashboard">
 			{#snippet tile({ item })}
