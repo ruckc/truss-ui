@@ -345,3 +345,17 @@
 		--tr-tree-row-h: 44px;
 	}
 }
+
+/*
+ * Chrome heights derived from the density scale (#286). Declared wherever a density can be set so each subtree
+ * resolves them against its own --tr-control-h; at default density they equal the former fixed pixel values.
+ */
+:root,
+[data-density],
+[data-touch-targets] {
+	--tr-tab-h: calc(var(--tr-control-h) + 4px);
+	--tr-header-h: calc(var(--tr-control-h) + 12px);
+	--tr-widget-header-h: calc(var(--tr-control-h) + 8px);
+	--tr-toast-h: calc(var(--tr-control-h) + 8px);
+	--tr-badge-h: calc(var(--tr-control-h-sm) - 4px);
+}

@@ -298,8 +298,8 @@
 		background: var(--tr-surface-container-low); color: var(--tr-on-surface); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md);
 	}
 	.w[data-collapsed] { height: auto; align-self: start; }
-	.w[data-fullscreen] { position: fixed; inset: 16px; z-index: 400; width: auto; height: auto; box-shadow: 0 0 0 100vmax color-mix(in srgb, black 45%, transparent), var(--tr-elevation-4); }
-	header { flex: none; display: flex; align-items: center; gap: 4px; min-height: 40px; box-sizing: border-box; padding: 4px 4px 4px 10px; border-bottom: 1px solid var(--tr-outline-variant); }
+	.w[data-fullscreen] { position: fixed; inset: 16px; z-index: 400; width: auto; height: auto; box-shadow: 0 0 0 100vmax var(--tr-scrim), var(--tr-elevation-4); }
+	header { flex: none; display: flex; align-items: center; gap: 4px; min-height: var(--tr-widget-header-h); box-sizing: border-box; padding: 4px 4px 4px 10px; border-bottom: 1px solid var(--tr-outline-variant); }
 	.w[data-collapsed] header { border-bottom: 0; }
 	.lead { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; align-self: stretch; }
 	.lead[data-widget-handle] { cursor: grab; }

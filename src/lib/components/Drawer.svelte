@@ -187,7 +187,7 @@
 	.docked[data-open='false'] { border-width: 0; visibility: hidden; transition: width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease), border-width var(--tr-dur) var(--tr-ease), visibility 0s var(--tr-dur); }
 	.docked[data-open='false'][data-pos='right'], .docked[data-open='false'][data-pos='left'] { width: 0; }
 	.docked[data-open='false'][data-pos='bottom'] { height: 0; }
-	header { display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
+	header { display: flex; align-items: center; justify-content: space-between; height: var(--tr-header-h); flex: none; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
 	h2 { margin: 0; font-size: var(--tr-text-lg); }
 	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { flex: 1; min-height: 0; padding: 16px; overflow: auto; overscroll-behavior: contain; }

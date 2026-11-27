@@ -39,7 +39,7 @@
 <style>
 	.tr-badge {
 		--c: var(--tr-on-surface-variant); --cc: var(--tr-surface-container-high); --on: var(--tr-on-surface);
-		display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px;
+		display: inline-flex; align-items: center; gap: 5px; height: var(--tr-badge-h); padding: 0 8px;
 		border-radius: var(--tr-radius-pill); background: var(--cc); color: var(--on);
 		font-family: var(--tr-font-display); letter-spacing: var(--tr-display-tracking); text-transform: var(--tr-display-transform);
 		font-size: var(--tr-text-sm); font-weight: 600; white-space: nowrap;

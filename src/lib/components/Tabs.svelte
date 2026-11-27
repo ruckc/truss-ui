@@ -467,7 +467,7 @@
 	/* the rule is an inset shadow over a 1px bottom padding, so the selected underline (bottom: -1px) ends on the padding edge instead of overflowing the scroller */
 	.list { display: flex; gap: 2px; padding-bottom: 1px; box-shadow: inset 0 -1px 0 var(--tr-outline-variant); overflow-x: auto; }
 	[role='tab'] {
-		position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; background: none;
+		position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--tr-tab-h); padding: 0 14px; border: 0; background: none;
 		color: var(--tr-on-surface-variant); font: 600 var(--tr-text-md) var(--tr-font-sans); white-space: nowrap; cursor: pointer; text-decoration: none;
 		max-width: min(var(--tr-tab-max-width, 20rem), 100%);
 		border-radius: var(--tr-radius-sm) var(--tr-radius-sm) 0 0; transition: background-color var(--tr-dur) var(--tr-ease), color var(--tr-dur) var(--tr-ease);
@@ -508,7 +508,7 @@
 	.tab[data-dragging='true'] { opacity: 0.55; }
 	.tab[data-drop='before'] { box-shadow: inset 2px 0 0 var(--tr-primary); }
 	.tab[data-drop='after'] { box-shadow: inset -2px 0 0 var(--tr-primary); }
-	[data-variant='document'] .main { height: 34px; padding: 0 8px 0 12px; border-radius: 0; background: none; max-width: none; min-width: 0; }
+	[data-variant='document'] .main { height: calc(var(--tr-tab-h) - 2px); padding: 0 8px 0 12px; border-radius: 0; background: none; max-width: none; min-width: 0; }
 	[data-variant='document'] .tab:not(:has(.close)) .main { padding-right: 12px; }
 	[data-variant='document'] .main:hover:not(:disabled) { background: none; }
 	[data-variant='document'] .main[aria-selected='true']::after { display: none; }
