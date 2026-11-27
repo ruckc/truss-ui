@@ -23521,6 +23521,16 @@
 				"doc": "`'auto'` makes the tile a width-based size container: the value size and padding follow the tile's width (`cqi`, clamped to 20-56px), so it needs no fixed size in a grid cell; it ignores height so it never collapses. `'sm'` uses `--tr-text-xl` for the value and tighter padding. The value size can also be set from outside with the `--trc-stat-value-size` custom property (default 28px)."
 			},
 			{
+				"name": "featured",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The headline number of a row of tiles: a tinted tile (the primary container in classic; a theme may give it a gradient and a glow through the `--tr-stat-featured-*` hooks) whose trend line follows its text colour."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<StatTileLabels>",
 				"required": false,
