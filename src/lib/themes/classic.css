@@ -1,0 +1,15 @@
+/*
+ * classic: the Truss 1.x look and the default theme (#288).
+ *
+ *   @import '@ruckc/truss-ui/styles.css';
+ *   @import '@ruckc/truss-ui/themes/classic.css';
+ *   <html data-truss-theme="classic">
+ *
+ * Every token and theme hook already defaults to the classic value (tokens.css, and the fallback each component reads a hook with),
+ * so this stylesheet is intentionally empty: `data-truss-theme="classic"`, no attribute at all, and an unknown theme name all
+ * render the same pixels (tests/theme-pixels.spec.ts). It exists so apps, docs and tests can name the default explicitly, e.g. to
+ * put a classic subtree inside a page that uses another theme (a nested theme element re-derives the composed tokens, see
+ * tokens.css), and as the file a theme switcher points at.
+ *
+ * Writing a theme: see the Themes docs page, or docs/themes-authoring.md in the repository.
+ */

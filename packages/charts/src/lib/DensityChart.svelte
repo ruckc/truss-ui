@@ -249,10 +249,10 @@
 		schedule();
 		return () => { cancelAnimationFrame(raf); raf = 0; };
 	});
-	// colours come from CSS custom properties, so follow theme switches (explicit data-theme or the OS preference)
+	// colours come from CSS custom properties, so follow theme switches (explicit data-theme, a data-truss-theme theme, or the OS preference)
 	$effect(() => {
 		const mo = new MutationObserver(schedule);
-		mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+		mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-truss-theme', 'class'] });
 		// the default theme follows the OS, which changes without touching any attribute
 		const os = matchMedia('(prefers-color-scheme: dark)');
 		os.addEventListener('change', schedule);

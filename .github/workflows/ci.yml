@@ -81,6 +81,64 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # #288: the accessibility and contrast checks under every shipped theme (light and dark are covered inside the specs).
+  # Themes are discovered from src/lib/themes/*.css (minus the -fonts files and classic, which the main shards already test);
+  # with no theme yet, the throwaway tests/fixtures/themes/test.css proves the plumbing.
+  theme-list:
+    name: List themes
+    runs-on: ubuntu-latest
+    outputs:
+      themes: ${{ steps.list.outputs.themes }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: list
+        run: |
+          themes=$(node -e '
+            const fs = require("fs");
+            const t = fs.readdirSync("src/lib/themes").filter((f) => f.endsWith(".css") && !f.endsWith("-fonts.css")).map((f) => f.slice(0, -4)).filter((n) => n !== "classic");
+            process.stdout.write(JSON.stringify(t.length ? t : ["test"]));
+          ')
+          echo "themes=$themes" >> "$GITHUB_OUTPUT"
+          echo "Themes: $themes"
+
+  themes:
+    name: Theme ${{ matrix.theme }} (axe matrix + contrast, shard ${{ matrix.shard }}/2)
+    needs: theme-list
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: ${{ fromJSON(needs.theme-list.outputs.themes) }}
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: Read the Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Chromium and OS libraries
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install OS libraries only (browser restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npx playwright test axe-matrix token-contrast focus-ring-contrast-285 contrast-tokens themes-288 --shard=${{ matrix.shard }}/2
+        env:
+          CI: 'true'
+          PW_WORKERS: '2'
+          TRUSS_THEME: ${{ matrix.theme }}
+
   test-report:
     name: Merge test report and coverage
     needs: test
@@ -144,7 +202,7 @@ jobs:
     name: Release to npm (semantic versioning from commits)
     # every push to main that passes the checks and tests is versioned from its commit messages and published
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, test, test-report]
+    needs: [check, test, test-report, themes]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:

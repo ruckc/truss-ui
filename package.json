@@ -37,6 +37,7 @@
     "./base.css": "./dist/styles/base.css",
     "./fonts.css": "./dist/styles/fonts.css",
     "./styles.css": "./dist/styles/index.css",
+    "./themes/*.css": "./dist/themes/*.css",
     "./testing": {
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
@@ -82,7 +83,7 @@
     "build": "npm run docs && vite build",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && node scripts/component-count.mjs --check",
     "dev": "vite dev",
-    "docs": "node scripts/extract-api.mjs && node scripts/component-count.mjs",
+    "docs": "node scripts/extract-api.mjs && node scripts/component-count.mjs && node scripts/theme-hooks.mjs",
     "package": "svelte-kit sync && svelte-package",
     "package:all": "npm run package && npm run package --workspaces",
     "preview": "vite preview",

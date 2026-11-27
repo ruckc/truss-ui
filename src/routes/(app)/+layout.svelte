@@ -1,11 +1,28 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Shell, Navbar, Sidebar, Button, Tooltip, Icon } from '@ruckc/truss-ui';
-	import type { ComponentProps } from 'svelte';
+	import { Shell, Navbar, Sidebar, Button, Tooltip, Icon, Select, setTrussTheme, readPrefs, writePrefs } from '@ruckc/truss-ui';
+	import { onMount, type ComponentProps } from 'svelte';
+	import { docThemes, themeLabel } from '../../docs/themes';
 
 	let { children } = $props();
 	let collapsed = $state(false);
 	let theme = $state<'system' | 'light' | 'dark'>('system');
+
+	// Truss theme (#288): data-truss-theme on <html>, remembered in the prefs store. Applied after hydration, so the prerendered
+	// markup never depends on it (no mismatch); the first paint of a page load is classic until then.
+	let trussTheme = $state('classic');
+	const themeOptions = docThemes.map((n) => ({ value: n, label: themeLabel(n) }));
+	onMount(() => {
+		const saved = readPrefs().trussTheme;
+		if (saved && docThemes.includes(saved)) trussTheme = saved;
+		setTrussTheme(trussTheme === 'classic' ? null : trussTheme);
+	});
+	function pickTheme(v: string | null | undefined) {
+		const name = v && docThemes.includes(v) ? v : 'classic';
+		trussTheme = name;
+		setTrussTheme(name === 'classic' ? null : name);
+		writePrefs({ trussTheme: name === 'classic' ? '' : name });
+	}
 
 	// pages are prerendered with a trailing slash; keep the active highlight tolerant of it
 	const here = $derived(page.url.pathname.replace(/\/$/, '') || '/');
@@ -17,6 +34,7 @@
 		{ id: '/docs/getting-started', label: 'Getting started', icon: 'file', href: '/docs/getting-started/' },
 		{ id: '/docs', label: 'Components', icon: 'folder', href: '/docs/' },
 		{ id: '/docs/theming', label: 'Theming', icon: 'cog', href: '/docs/theming/' },
+		{ id: '/docs/themes', label: 'Themes', icon: 'cog', href: '/docs/themes/' },
 		{ id: '/docs/accessibility', label: 'Accessibility', icon: 'info', href: '/docs/accessibility/' },
 		{ id: '/docs/content-security-policy', label: 'Content Security Policy', icon: 'lock', href: '/docs/content-security-policy/' },
 		{ id: '/docs/localisation', label: 'Localisation', icon: 'globe', href: '/docs/localisation/' },
@@ -48,6 +66,7 @@
 				<a class="brand" href="/">◆ Truss UI</a>
 			{/snippet}
 			{#snippet end()}
+				<Select options={themeOptions} value={trussTheme} onchange={(v: string | null | undefined) => pickTheme(v)} size="sm" searchable={false} aria-label="Theme" fieldClass="theme-pick" />
 				<Tooltip text={api.theme === 'dark' ? 'Switch to light' : 'Switch to dark'}>
 					<Button variant="minimal" intent="neutral" icon="cog" aria-label="Toggle theme" onclick={api.toggleTheme} />
 				</Tooltip>
@@ -66,4 +85,5 @@
 <style>
 	.brand { font-size: var(--tr-text-lg); font-weight: 700; color: var(--tr-primary); text-decoration: none; }
 	.sp { flex: 1; }
+	:global(.theme-pick) { width: 9.5rem; }
 </style>

@@ -1,0 +1,44 @@
+/*
+ * A throwaway theme for the #288 mechanism tests (tests/themes-288.spec.ts, and TRUSS_THEME=test for the axe and contrast specs).
+ * It changes a handful of hooks and tokens in every layer a real theme uses: shape hooks, a light-dark() colour, a focus colour,
+ * a density scale with its compact variant, a travel duration, and a prefers-contrast block. Not shipped.
+ *
+ * Scope selector (the template in docs/themes-authoring.md): (0,3,0), above every base token rule (dark is (0,2,0)) and below the
+ * touch-target rules (id specificity), whatever the stylesheet order.
+ */
+:is(:root, :root *)[data-truss-theme='test'][data-truss-theme] {
+	--tr-radius-button: var(--tr-radius-pill);
+	--tr-radius-badge: 2px;
+	--tr-radius-card: 2px;
+	--tr-primary: light-dark(#6d28d9, #c4b5fd);
+	--tr-on-primary: light-dark(#ffffff, #2e1065);
+	--tr-primary-container: light-dark(#ede9fe, #4c1d95);
+	--tr-on-primary-container: light-dark(#2e1065, #ede9fe);
+	--tr-focus-color: light-dark(#b45309, #fbbf24);
+	--tr-label-transform: uppercase;
+	--tr-label-tracking: 0.08em;
+	--tr-dur-travel: 400ms;
+	--tr-ease-spring: linear(0, 0.6 20%, 1.08 45%, 0.98 70%, 1);
+	/* default density scale */
+	--tr-control-h: 36px;
+	--tr-row-h: 40px;
+}
+
+/* compact: a theme element at or inside a compact subtree, or a compact subtree inside the theme */
+:is(:root, :root *)[data-truss-theme='test'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
+:is(:root, :root *)[data-truss-theme='test'][data-truss-theme] [data-density='compact'] {
+	--tr-control-h: 30px;
+	--tr-row-h: 30px;
+}
+
+/* an explicit default-density subtree inside the theme gets the theme's default scale, not classic's */
+:is(:root, :root *)[data-truss-theme='test'][data-truss-theme] [data-density='default'] {
+	--tr-control-h: 36px;
+	--tr-row-h: 40px;
+}
+
+@media (prefers-contrast: more) {
+	:is(:root, :root *)[data-truss-theme='test'][data-truss-theme] {
+		--tr-outline-variant: light-dark(#5f6471, #9a9eac);
+	}
+}

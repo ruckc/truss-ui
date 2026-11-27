@@ -67,8 +67,8 @@
 	--tr-dur-fast: 90ms;
 	--tr-dur: 160ms;
 	/* Reduced motion removes travel (translate, scale, slide, expand) but keeps fades; see the @media block after this rule. */
-	--tr-dur-move: var(--tr-dur);
-	--tr-dur-move-fast: var(--tr-dur-fast);
+	--tr-dur-move: var(--tr-dur-travel, var(--tr-dur));
+	--tr-dur-move-fast: var(--tr-dur-travel-fast, var(--tr-dur-fast));
 	--tr-motion-distance: 1;
 	--tr-spin-factor: 1;
 
@@ -153,15 +153,35 @@
 	 * and against every surface level in light and dark; the gap keeps it apart from filled controls. It is a box-shadow list, so it composes:
 	 * `box-shadow: inset 0 -2px 0 var(--ring), var(--tr-focus-ring)`. Use --tr-focus-ring-inset where the element's own edge is clipped.
 	 */
-	--tr-focus-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-primary);
-	--tr-focus-ring-inset: inset 0 0 0 2px var(--tr-primary), inset 0 0 0 4px var(--tr-surface);
+	--tr-focus-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-focus-color, var(--tr-primary));
+	--tr-focus-ring-inset: inset 0 0 0 2px var(--tr-focus-color, var(--tr-primary)), inset 0 0 0 4px var(--tr-surface);
 	color-scheme: light;
+}
+
+/*
+ * Themes (#288): <html data-truss-theme="name"> or any subtree element selects a theme stylesheet (themes/<name>.css).
+ * Tokens defined from other tokens are resolved where they are declared, so a theme element re-declares them here: under a theme
+ * scope they follow the theme's own values (and on a subtree, the subtree's). With no theme, or `classic`, nothing changes.
+ * Precedence: this rule is (0,1,0); a theme's own rules are (0,3,0) and win; the reduced-motion and forced-colours rules below come
+ * later and include [data-truss-theme], so a theme never has to restate them. See docs/themes-authoring.md.
+ */
+[data-truss-theme] {
+	--tr-font-display: var(--tr-font-sans);
+	--tr-dur-move: var(--tr-dur-travel, var(--tr-dur));
+	--tr-dur-move-fast: var(--tr-dur-travel-fast, var(--tr-dur-fast));
+	--tr-elevation-1: 0 1px 2px rgb(var(--tr-shadow-color) / 0.14), 0 1px 3px 1px rgb(var(--tr-shadow-color) / 0.08);
+	--tr-elevation-2: 0 2px 6px 2px rgb(var(--tr-shadow-color) / 0.12), 0 1px 2px rgb(var(--tr-shadow-color) / 0.2);
+	--tr-elevation-3: 0 6px 16px 4px rgb(var(--tr-shadow-color) / 0.14), 0 2px 4px rgb(var(--tr-shadow-color) / 0.2);
+	--tr-elevation-4: 0 12px 32px 8px rgb(var(--tr-shadow-color) / 0.18), 0 4px 8px rgb(var(--tr-shadow-color) / 0.24);
+	--tr-focus-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-focus-color, var(--tr-primary));
+	--tr-focus-ring-inset: inset 0 0 0 2px var(--tr-focus-color, var(--tr-primary)), inset 0 0 0 4px var(--tr-surface);
 }
 
 /* Reduced motion: travel collapses to nothing, opacity fades and progress cues keep their durations, spinners slow down.
    Apps override it with an ordinary rule after this stylesheet, e.g. `:root { --tr-motion-distance: 1; --tr-dur-move: var(--tr-dur); }`. */
 @media (prefers-reduced-motion: reduce) {
-	:root {
+	:root,
+	[data-truss-theme] {
 		--tr-dur-move: 0.01ms;
 		--tr-dur-move-fast: 0.01ms;
 		--tr-motion-distance: 0;
@@ -302,7 +322,8 @@
 
 /* Forced colours drop box-shadow, so the ring is drawn in system colours for the browsers that keep it (and for outline fallbacks). */
 @media (forced-colors: active) {
-	:root {
+	:root,
+	[data-truss-theme] {
 		--tr-focus-ring: 0 0 0 2px Canvas, 0 0 0 4px Highlight;
 		--tr-focus-ring-inset: inset 0 0 0 2px Highlight, inset 0 0 0 4px Canvas;
 	}
@@ -362,9 +383,10 @@
  * (touch) controls and rows reach 44px (large controls 48px) whatever the density; fine pointers are untouched.
  * data-touch-targets="off" opts a subtree back out.
  */
+/* the :is(…, #\#) lifts these to id specificity (the never-matching #\# only adds weight), so a theme's density values never undo the 44px targets */
 @media (pointer: coarse) {
-	[data-touch-targets]:not([data-touch-targets='off']),
-	[data-touch-targets]:not([data-touch-targets='off']) [data-density] {
+	:is([data-touch-targets]:not([data-touch-targets='off']), #\#),
+	:is([data-touch-targets]:not([data-touch-targets='off']) :is([data-density], [data-truss-theme]), #\#) {
 		--tr-control-h-sm: 44px;
 		--tr-control-h: 44px;
 		--tr-control-h-lg: 48px;
@@ -380,7 +402,8 @@
  */
 :root,
 [data-density],
-[data-touch-targets] {
+[data-touch-targets],
+[data-truss-theme] {
 	--tr-tab-h: calc(var(--tr-control-h) + 4px);
 	--tr-header-h: calc(var(--tr-control-h) + 12px);
 	--tr-widget-header-h: calc(var(--tr-control-h) + 8px);

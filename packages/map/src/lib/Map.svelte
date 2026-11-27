@@ -651,10 +651,10 @@
 			el.addEventListener('pointerleave', hideTip);
 			map.on('movestart', hideTip);
 
-			// ---- follow theme (data-theme toggle or OS preference)
+			// ---- follow theme (data-theme toggle, a data-truss-theme theme, or OS preference)
 			const restyle = () => sync?.style();
 			const mo = new MutationObserver(restyle);
-			mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+			mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-truss-theme'] });
 			const mq = matchMedia('(prefers-color-scheme: dark)');
 			mq.addEventListener('change', restyle);
 

@@ -8,6 +8,7 @@
 
 <h1>Theming</h1>
 <p class="lede">Everything visual is a CSS custom property prefixed <code>--tr-</code>. Override any of them on <code>:root</code> (or on any element, to theme just that subtree) and every component follows.</p>
+<p>To switch the whole look at once (shape, depth, type, states and motion as well as colour), use a ready-made theme with <code>data-truss-theme</code>: see <a href="/docs/themes/">Themes</a>.</p>
 
 <h2>Change the brand colour</h2>
 <p>Colours come in <em>roles</em> as Material 3 does: a strong colour, its text colour, a tonal container and the text on that container. Override the four to retheme primary:</p>
@@ -151,7 +152,7 @@ export const handle = (&#123; event, resolve &#125;) =>
     transformPageChunk: (&#123; html &#125;) =>
       html.replace('%truss.prefs%', `&lt;script&gt;$&#123;prefsInitScript()&#125;&lt;/script&gt;`)
   &#125;);</code></pre>
-<p>Without Shell, <code>readPrefs()</code>, <code>writePrefs(&#123; theme, density &#125;)</code>, <code>applyPrefs()</code> and <code>restorePrefs()</code> do the same jobs by hand, all with guarded storage access.</p>
+<p>Without Shell, <code>readPrefs()</code>, <code>writePrefs(&#123; theme, density, trussTheme &#125;)</code>, <code>applyPrefs()</code> and <code>restorePrefs()</code> do the same jobs by hand, all with guarded storage access.</p>
 
 <h2>Text size on touch screens</h2>
 <p>iOS Safari zooms the page when a field with text smaller than 16px takes focus. <code>--tr-text-input-min</code> is the floor for the text of editable fields (Input, Textarea, NumberInput, the text inside Combobox, MultiSelect, TagInput, the date and time pickers, EditableText and the Select search box) and of the Select trigger beside them, so a row of controls stays one size. It is <code>0px</code> with a mouse and <code>16px</code> under <code>@media (pointer: coarse)</code>; field text is <code>max(inherited size, --tr-text-input-min)</code>, so the larger density sizes are untouched. Override it to change the floor, or set it to <code>0px</code> to opt out:</p>

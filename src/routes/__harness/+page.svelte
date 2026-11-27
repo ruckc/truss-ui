@@ -76,10 +76,15 @@
 	import * as markdown from '../../../packages/markdown/src/lib/parse';
 	import * as highlight from '../../../packages/markdown/src/lib/highlight';
 	import * as chat from '../../../packages/chat/src/lib/chat';
+	import * as themes from '#lib/themes.js';
+	// #288: every shipped theme stylesheet (each is scoped to its own data-truss-theme value, so loading them all changes nothing until one is selected)
+	import.meta.glob('../../lib/themes/*.css', { eager: true });
 
 	let stage: HTMLDivElement;
 	let inst: Record<string, any> | null = null;
 	let ready = $state(false);
+	/** The theme a run was started with (TRUSS_THEME, set by the fixture): `reset()` puts it back after every test. */
+	let baseTheme: string | null = null;
 
 	function clear() {
 		if (inst) { try { unmount(inst); } catch { /* already gone */ } inst = null; }
@@ -125,6 +130,7 @@
 				clear();
 				stage.style.cssText = 'padding: 24px; min-height: 200px;';
 				document.documentElement.removeAttribute('data-theme');
+				themes.setTrussTheme(baseTheme);
 				// tests stub navigator.clipboard / share as own properties, which shadow the real ones until the page reloads
 				for (const p of ['clipboard', 'share']) if (Object.prototype.hasOwnProperty.call(navigator, p)) delete (navigator as any)[p];
 				// drag-and-drop's page-wide live region outlives its test; dnd.ts recreates it on the next announcement
@@ -137,9 +143,13 @@
 			state: () => hs.snapshot(),
 			audit: () => audit(stage),
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
+			/** #288: select a Truss theme on <html> (`null` = classic) */
+			trussTheme: (name: string | null) => themes.setTrussTheme(name),
+			/** #288: the theme every test starts in and `reset()` restores (TRUSS_THEME) */
+			defaultTrussTheme: (name: string | null) => { baseTheme = name; themes.setTrussTheme(name); },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt }
+			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, themes, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };

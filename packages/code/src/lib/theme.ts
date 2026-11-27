@@ -269,10 +269,10 @@ export function readTheme(el: Element): Theme {
 	};
 }
 
-/** Calls `cb` whenever the theme or density can have changed (`data-theme`, `data-density`, class or style on any ancestor, or the OS scheme). Returns a stop function. */
+/** Calls `cb` whenever the theme or density can have changed (`data-theme`, `data-truss-theme`, `data-density`, class or style on any ancestor, or the OS scheme). Returns a stop function. */
 export function watchTheme(el: Element, cb: () => void): () => void {
 	const mo = new MutationObserver(cb);
-	for (let n: Element | null = el; n; n = n.parentElement) mo.observe(n, { attributes: true, attributeFilter: ['data-theme', 'data-density', 'class', 'style'] });
+	for (let n: Element | null = el; n; n = n.parentElement) mo.observe(n, { attributes: true, attributeFilter: ['data-theme', 'data-truss-theme', 'data-density', 'class', 'style'] });
 	const mq = matchMedia('(prefers-color-scheme: dark)');
 	mq.addEventListener('change', cb);
 	return () => { mo.disconnect(); mq.removeEventListener('change', cb); };

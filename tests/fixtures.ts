@@ -2,6 +2,7 @@ import { test as base, expect, type Browser, type Locator, type Page } from '@pl
 import AxeBuilder from '@axe-core/playwright';
 import type { AxeResults } from 'axe-core';
 import { CoverageReport } from 'monocart-coverage-reports';
+import { readdirSync, readFileSync } from 'node:fs';
 import type { Combo } from '../src/harness/combos';
 
 const BASE = `http://localhost:${process.env.PW_PORT ?? 5199}`;
@@ -11,6 +12,16 @@ const VIEWPORT = { width: 1100, height: 900 };
 const IGNORE = [/willReadFrequently/, /Failed to load resource/, /favicon/, /ERR_CONNECTION/, /ERR_NAME_NOT_RESOLVED/, /ResizeObserver loop/, /net::ERR/, /GPU stall due to ReadPixels/];
 
 const COVERAGE = process.env.COVERAGE === '1';
+
+/**
+ * #288: `TRUSS_THEME=<name>` runs every harness test under that theme (`data-truss-theme` on <html>, restored after each test),
+ * e.g. `TRUSS_THEME=tactile npx playwright test axe-matrix contrast-tokens focus-ring-contrast-285`. Shipped themes come from
+ * src/lib/themes/ (the harness imports them all); test-only themes live in tests/fixtures/themes/ and are injected here.
+ */
+export const TRUSS_THEME = process.env.TRUSS_THEME || null;
+const TEST_THEMES_DIR = new URL('./fixtures/themes/', import.meta.url);
+/** The test-only theme stylesheets (scoped to their own data-truss-theme value, so they change nothing unless selected). */
+const TEST_THEME_CSS = readdirSync(TEST_THEMES_DIR).filter((f) => f.endsWith('.css')).map((f) => readFileSync(new URL(f, TEST_THEMES_DIR), 'utf8')).join('\n');
 
 /** V8 coverage of the library source, mapped back to the original files through Vite's inline source maps. */
 export function coverageReport(name: string) {
@@ -102,12 +113,23 @@ export class Harness {
 		return opts.allow ? violations.filter((v) => !opts.allow!.includes(v.id)) : violations;
 	}
 	async theme(t: 'light' | 'dark' | 'system') { await this.page.evaluate((x) => (window as any).__h.theme(x), t); }
+	/**
+	 * Select a Truss theme (#288) on <html>: a shipped one (src/lib/themes/<name>.css) or a test one (tests/fixtures/themes/<name>.css);
+	 * `null` removes the attribute (classic). The theme the run was started with (TRUSS_THEME) is restored after the test.
+	 */
+	async trussTheme(name: string | null) { await this.page.evaluate((x) => (window as any).__h.trussTheme(x), name); }
 	/** Call a pure function from src/lib inside the page (dates, durations, colours, routing…). */
 	async lib<T = any>(path: string, ...args: unknown[]): Promise<T> {
 		return this.page.evaluate(([p, a]) => { const [mod, fn] = (p as string).split('.'); return (window as any).__h.lib[mod][fn](...(a as unknown[])); }, [path, args] as const);
 	}
 	/** A short pause for debounced/async widgets. */
 	async settle(ms = 60) { await this.page.waitForTimeout(ms); }
+}
+
+/** Inject the test-only themes and select TRUSS_THEME (it becomes the theme `reset()` restores). */
+async function prepareThemes(page: Page) {
+	if (TEST_THEME_CSS) await page.addStyleTag({ content: TEST_THEME_CSS });
+	await page.evaluate((t) => (window as any).__h.defaultTrussTheme(t), TRUSS_THEME);
 }
 
 async function open(browser: Browser): Promise<Shared> {
@@ -125,6 +147,7 @@ async function open(browser: Browser): Promise<Shared> {
 	if (COVERAGE) await page.coverage.startJSCoverage({ resetOnNavigation: false });
 	await page.goto(`${BASE}/__harness`);
 	await page.locator('#stage[data-ready="true"]').waitFor();
+	await prepareThemes(page);
 	return { page, errors, warnings, timeOrigin: await page.evaluate(() => performance.timeOrigin) };
 }
 
@@ -153,6 +176,7 @@ export const test = base.extend<{ h: Harness }, { shared: Shared }>({
 			// put the next test on a working harness document either way, then report it (unless the test already failed)
 			await shared.page.goto(`${BASE}/__harness`);
 			await shared.page.locator('#stage[data-ready="true"]').waitFor();
+			await prepareThemes(shared.page);
 			shared.timeOrigin = await shared.page.evaluate(() => performance.timeOrigin);
 			if (info.status === info.expectedStatus) throw new Error('The test reloaded or navigated the shared harness page; restore what it changed in place instead.');
 		}

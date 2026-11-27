@@ -1,0 +1,5 @@
+/*
+ * Fonts for the classic theme: Inter and JetBrains Mono, the same files styles.css already bundles (SIL OFL 1.1, Latin subset).
+ * Present so every theme has a `themes/<name>-fonts.css` entry point; an app that imports styles.css does not need it.
+ */
+@import '../styles/fonts.css';

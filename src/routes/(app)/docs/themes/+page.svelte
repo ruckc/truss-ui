@@ -1,0 +1,105 @@
+<script lang="ts">
+	import { Button, Badge, Input, Tabs, Switch, Card } from '@ruckc/truss-ui';
+	import hooks from '../../../../docs/theme-hooks.json';
+	import { docThemes, themeLabel } from '../../../../docs/themes';
+
+	const groups = [...new Set(hooks.map((h) => h.group))];
+	const tabs = [{ id: 'a', label: 'Overview' }, { id: 'b', label: 'Runs' }, { id: 'c', label: 'Alerts' }];
+</script>
+
+<svelte:head><title>Themes · Truss UI</title></svelte:head>
+
+<h1>Themes</h1>
+<p class="lede">A theme restyles every component at once: shape, depth, type, states, motion and chart colours. It is a plain stylesheet selected with one attribute, <code>data-truss-theme</code>, on <code>&lt;html&gt;</code> or on any element. <strong>classic</strong>, the look on the rest of this site, is the default and needs nothing at all. Pick a theme in the top bar to preview it across the whole site.</p>
+
+<h2>Preview</h2>
+<p>Each panel below is its own <code>data-truss-theme</code> subtree, so every theme is shown side by side on one page, in the current light or dark mode.</p>
+<div class="previews">
+	{#each docThemes as name (name)}
+		<section class="preview tr-root" data-truss-theme={name} aria-label={themeLabel(name)}>
+			<h3>{themeLabel(name)}</h3>
+			<div class="row">
+				<Button>Save</Button>
+				<Button variant="tonal">Import</Button>
+				<Button variant="outlined" intent="neutral">Cancel</Button>
+				<Badge intent="success" dot>Healthy</Badge>
+			</div>
+			<Input label="Pipeline name" value="orders-sync" />
+			<Switch label="Pause after failures" checked />
+			<Tabs {tabs} value="a" />
+			<Card>A card on this theme's surfaces.</Card>
+		</section>
+	{/each}
+</div>
+
+<h2>Use a theme</h2>
+<pre><code>@import '@ruckc/truss-ui/styles.css';
+@import '@ruckc/truss-ui/themes/tactile.css';        /* the theme: tokens and hooks */
+@import '@ruckc/truss-ui/themes/tactile-fonts.css';  /* optional: its bundled fonts */</code></pre>
+<pre><code>&lt;html data-truss-theme="tactile"&gt;           &lt;!-- the whole app --&gt;
+&lt;section data-truss-theme="tactile"&gt;        &lt;!-- or one subtree --&gt;</code></pre>
+<p>A theme is independent of light and dark (<code>data-theme</code>), density (<code>data-density</code>), <code>prefers-contrast</code>, forced colours and reduced motion or transparency: every combination works. The stylesheets are plain CSS with no runtime style injection, so a strict nonce-only Content Security Policy keeps working.</p>
+<p>To switch from script, <code>setTrussTheme(name)</code> sets the attribute (<code>null</code> removes it, which is classic) and <code>trussTheme(el)</code> reads the theme in effect. To remember the choice, <code>writePrefs(&#123; trussTheme: 'tactile' &#125;)</code> stores it with the light/dark and density preferences, <code>applyPrefs</code> and <code>restorePrefs</code> apply it, and <code>prefsInitScript()</code> applies it before first paint (see <a href="/docs/theming/">Theming</a>). The server markup never depends on the theme, so there is no hydration mismatch.</p>
+<p>Every name in <code>TRUSS_THEMES</code> has a stylesheet. An unknown name, and <code>classic</code>, render the default look.</p>
+
+<h2>Fonts</h2>
+<p>A theme may use its own typefaces. <code>themes/&lt;name&gt;-fonts.css</code> declares them as self-hosted, Latin-subset, variable woff2 files under the SIL Open Font License, exactly like the core <code>fonts.css</code>: the <code>url()</code> paths are relative, so your bundler hashes and serves the files as part of your own build and nothing is fetched from a CDN. Import it after the theme, or leave it out and the theme's font stacks fall back to system fonts. The licence of every family ships next to its files.</p>
+
+<h2>Precedence</h2>
+<ul>
+	<li><strong>A theme beats the base tokens, whatever the stylesheet order.</strong> Theme rules are written <code>:is(:root, :root *)[data-truss-theme='name'][data-truss-theme]</code>, specificity (0,3,0), above every rule in <code>tokens.css</code> (the dark palette is (0,2,0)). No <code>!important</code> anywhere.</li>
+	<li><strong>Light and dark.</strong> A theme writes each colour once with <code>light-dark(light, dark)</code>, which follows <code>color-scheme</code>: <code>data-theme</code> and the operating-system preference keep working, on <code>&lt;html&gt;</code> and inside a themed subtree.</li>
+	<li><strong>Density.</strong> A theme that changes control or row sizes states them for the default scale and again for <code>compact</code> (and <code>comfortable</code> if it differs), with selectors that cover a density set on the theme element, around it, or inside it. Touch targets (<code>data-touch-targets</code>) always win: their rules carry id specificity.</li>
+	<li><strong>Reduced motion, forced colours.</strong> These rules in <code>tokens.css</code> also apply to every theme element, after the theme's own values, so a theme cannot undo them. A theme sets its travel speed with <code>--tr-dur-travel</code> (never <code>--tr-dur-move</code>), and reduced motion still collapses it.</li>
+	<li><strong>Reduced transparency.</strong> Glass chrome (<code>--tr-chrome-bg</code> with <code>--tr-chrome-backdrop</code>) switches to <code>--tr-chrome-bg-opaque</code> and drops the blur.</li>
+	<li><strong>Subtrees.</strong> Tokens built from other tokens (the focus ring, the elevations, the display font, motion durations) are re-derived on every theme element, so a themed subtree uses its own values; its text and type re-base too. Your own overrides on <code>:root</code> still apply to classic; to tweak a theme, use the same theme selector after its stylesheet.</li>
+	<li><strong>Nesting different themes.</strong> A nested theme overrides what it sets; a hook the outer theme set and the inner one does not still inherits.</li>
+</ul>
+
+<h2>Write a theme</h2>
+<p>A theme sets base tokens (<code>--tr-primary</code>, the surfaces, <code>--tr-radius-*</code>, <code>--tr-elevation-1..4</code>, fonts, motion) and <em>hooks</em>. Hooks are optional custom properties the library leaves undefined: each component reads them with its classic value as the fallback, so they change nothing until a theme sets them, and a subtree that re-themes a base token still restyles the component as before.</p>
+<pre><code>/* themes/acme.css */
+:is(:root, :root *)[data-truss-theme='acme'][data-truss-theme] &#123;
+  --tr-primary: light-dark(#7c3aed, #c4b5fd);
+  --tr-on-primary: light-dark(#ffffff, #2e1065);
+  --tr-radius-button: var(--tr-radius-pill);   /* pill buttons */
+  --tr-radius-badge: 2px;                      /* square badges */
+  --tr-label-font: var(--tr-font-mono);        /* mono micro-labels */
+  --tr-label-transform: uppercase;
+  --tr-label-tracking: 0.08em;
+  --tr-ease-spring: linear(0, 0.6 20%, 1.08 45%, 0.98 70%, 1);
+  --tr-control-h: 36px;                        /* the default density scale */
+&#125;
+/* compact: on, around or inside a compact element */
+:is(:root, :root *)[data-truss-theme='acme'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
+:is(:root, :root *)[data-truss-theme='acme'][data-truss-theme] [data-density='compact'] &#123;
+  --tr-control-h: 30px;
+&#125;</code></pre>
+<p>Keep every text pairing at 4.5:1 and the focus ring at 3:1, in light and dark. The library's tests run the accessibility and contrast checks per theme.</p>
+
+<h2>Hook reference</h2>
+<p>Every hook, the value components use when it is unset (the classic look), and the components that read it.</p>
+{#each groups as g (g)}
+	<h3>{g}</h3>
+	<table class="api">
+		<thead><tr><th>Hook</th><th>Default</th><th>Read by</th></tr></thead>
+		<tbody>
+			{#each hooks.filter((x) => x.group === g) as x (x.name)}
+				<tr>
+					<td><code>{x.name}</code><div class="about">{x.about}</div></td>
+					<td><code>{x.default}</code></td>
+					<td>{x.readers.join(', ')}</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{/each}
+<p>The chart palettes are the existing chart tokens: <code>--trc-s1</code> … <code>--trc-s8</code> (series), <code>--trc-seq-1..7</code> and <code>--trc-div-1..7</code> (scales). A theme sets them like any token.</p>
+
+<style>
+	.previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 12px 0 24px; }
+	.preview { display: grid; gap: 12px; align-content: start; padding: 16px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-card, var(--tr-radius-md)); }
+	.preview h3 { margin: 0; }
+	.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+	.about { margin-top: 4px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
+</style>

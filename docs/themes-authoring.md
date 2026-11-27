@@ -1,0 +1,346 @@
+# Writing a Truss theme (hand-off for #288 phase 2)
+
+Phase 1 shipped the mechanism, the hooks and the test plumbing; `classic` (today's look) is the default and renders pixel-identically. Phase 2 ports one direction each — **Architectural**, **Tactile**, **Expressive** — from the mockups in `~/Projects/ruck/truss-evolution-mockups/directions/` onto the real components using only what is described here. If a treatment cannot be expressed, it is listed under [Gaps](#gaps-component-changes-for-phase-2); do not hack around it in the theme file (no `!important`, no component-internal class names unless listed as public below).
+
+## Files
+
+| What | Where |
+| --- | --- |
+| The theme | `src/lib/themes/<name>.css` → published as `@ruckc/truss-ui/themes/<name>.css` (the `./themes/*.css` export) |
+| Its fonts | `src/lib/themes/<name>-fonts.css` (required, may be just a comment) + the woff2 files and `LICENSE-<Family>.txt` in `src/lib/fonts/` |
+| Register it | add the name to `TRUSS_THEMES` in `src/lib/themes.ts` |
+| Docs | nothing to do: the switcher and the Themes page (`src/routes/(app)/docs/themes/`) list every `src/lib/themes/*.css` automatically |
+| Hook registry | `scripts/theme-hooks.mjs` (run it after adding a hook to a component; it regenerates `src/docs/theme-hooks.json`) |
+| Tests | `TRUSS_THEME=<name>` runs any harness spec under the theme; CI discovers themes from `src/lib/themes/` |
+
+A theme file may contain only rules scoped to its own name (`tests-ssr/themes.test.mjs` lints this): no `!important`, every selector contains `[data-truss-theme='<name>']` (at-rules and `@keyframes` steps excepted).
+
+## The scope template
+
+Copy this. The selector is specificity (0,3,0): above every rule in `tokens.css` (the dark palette is (0,2,0)) whatever the stylesheet order, and below the touch-target rules (id specificity).
+
+```css
+/* 1. Everything that does not depend on density */
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] {
+	/* colours: ONE declaration per token, light and dark together */
+	--tr-primary: light-dark(oklch(0.46 0.088 200), oklch(0.8 0.095 186));
+	/* … surfaces, on-*, containers, outline, scrim, syntax, type colours … */
+	/* fonts, radii, elevations, hooks … */
+	/* density-scaled tokens at the DEFAULT density */
+	--tr-control-h-sm: 28px; --tr-control-h: 36px; --tr-control-h-lg: 44px; --tr-row-h: 44px; --tr-row-h-head: 36px;
+}
+
+/* 2. compact: a theme element on/inside a compact element, or a compact element inside the theme */
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='compact'] {
+	--tr-control-h-sm: 24px; --tr-control-h: 30px; --tr-control-h-lg: 36px; --tr-row-h: 32px; --tr-row-h-head: 30px;
+}
+
+/* 3. an explicit default (and comfortable) subtree inside the theme gets the theme's scale, not classic's */
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='default'] { /* same as block 1's density values */ }
+:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='comfortable'] { /* comfortable values */ }
+
+/* 4. optional media blocks, same scope */
+@media (prefers-contrast: more) { :is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] { --tr-outline-variant: …; } }
+```
+
+Only restate the density blocks if the theme changes density-scaled tokens (`--tr-control-h-sm/-h/-h-lg`, `--tr-row-h`, `--tr-row-h-head`, `--tr-tree-row-h`, `--tr-gap`, `--tr-text-xs/sm/md/lg`). The derived chrome heights (`--tr-tab-h`, `--tr-header-h`, `--tr-badge-h`, …) recompute on theme and density elements by themselves.
+
+### Rules that keep composition working
+
+- **Dark mode**: use `light-dark(light, dark)` for every colour. `tokens.css` sets `color-scheme` from `data-theme` and the OS preference, so both work on `<html>` and in subtrees. Do not write `[data-theme='dark']` blocks unless a token is read by a canvas (see below).
+- **Motion**: set `--tr-dur`, `--tr-dur-fast`, `--tr-ease`, `--tr-ease-spring` and, for travel, `--tr-dur-travel` / `--tr-dur-travel-fast`. Never set `--tr-dur-move`, `--tr-dur-move-fast`, `--tr-motion-distance` or `--tr-spin-factor`: `tokens.css` derives them and reduced motion collapses them on every theme element, after your values.
+- **Focus**: set `--tr-focus-color` (the band). `tokens.css` composes `--tr-focus-ring` / `--tr-focus-ring-inset` from it on every theme element, and forced colours swap them for system colours. For a glow, override `--tr-focus-ring` itself with the two classic layers first and the glow appended: `0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-focus-color), 0 0 18px 4px color-mix(…)` (the focus spec reads the band and the gap from the first two layers; the forced-colours rule still wins). Keep the band ≥ 3:1 on the gap and every surface.
+- **Elevation**: set `--tr-elevation-1..4` directly (any recipe, inset layers allowed: fold a bevel / inner highlight in). Do not rely on `--tr-shadow-color` composition unless you keep the classic recipe.
+- **Glass**: `--tr-chrome-bg` (translucent) + `--tr-chrome-backdrop` + `--tr-chrome-bg-opaque`. The components drop the blur and use the opaque fill under `prefers-reduced-transparency` and where `backdrop-filter` is unsupported; nothing to add.
+- **Hook values resolve where they are declared.** A hook set in the scope can reference `--tr-*` tokens (resolved on the theme element) and late-binding values (`currentColor`, `em`, `light-dark()`), but NOT a component's internal variables (`--c`, `--ring`…): those are undefined at the theme element, which makes the hook invalid and the component falls back to classic. For a per-intent effect, declare the hook on the component's public class inside your scope, where its variables exist (next section).
+- **Your own `@media` / `@supports` blocks** are fine (same scope selector inside).
+- **Canvas consumers**: DensityChart (`--trc-s1..8`, `--trc-seq-*`), Map (`--tr-primary`, `success`, `warning`, `danger`, `outline`, `surface`, `on-surface`, `surface-container-high`, `outline-variant`, `on-primary`, `--trc-*`) and the code editors (Monaco palette: the surfaces, on-surface(-variant), outline(-variant), primary, danger, warning, success, `--trc-s*`, `--tr-syntax-*`) read the raw token strings. Canvas accepts hex, `rgb()`, `oklch()`; the Monaco palette parser accepts only hex and `rgb()`; neither accepts `light-dark()` or `var()`. Until phase 2 fixes the readers (see Gaps), give those tokens hex/rgb values with explicit dark blocks:
+  ```css
+  :root[data-theme='dark'] :is(:root, :root *)[data-truss-theme='x'][data-truss-theme],
+  :root[data-theme='dark'][data-truss-theme='x'][data-truss-theme] { --trc-s1: #…; }
+  @media (prefers-color-scheme: dark) {
+  	:root:not([data-theme='light']) :is(:root, :root *)[data-truss-theme='x'][data-truss-theme],
+  	:root:not([data-theme='light'])[data-truss-theme='x'][data-truss-theme] { --trc-s1: #…; }
+  }
+  ```
+
+### Public component classes and their variables (for component-scoped declarations)
+
+Declare these inside your scope, e.g. `:is(:root, :root *)[data-truss-theme='x'][data-truss-theme] .tr-btn { --tr-button-filled-shadow: 0 6px 18px -8px color-mix(in oklab, var(--c) 80%, transparent); }`. The variables are stable for theme authors:
+
+| Class | Variables defined on it |
+| --- | --- |
+| `.tr-btn` (Button, and every component built on it) | `--c` fill, `--ct` text-on-surface colour, `--on` text on the fill, `--cc` container, `--on-cc` text on the container; `data-variant`, `data-intent`, `data-size` attributes |
+| `.tr-badge` | `--c` intent colour (the dot), `--cc` fill, `--on` text; `data-intent` |
+| `.tr-control` (field shell of pickers) | `--ring` (primary, danger when `data-invalid`) |
+
+Anything else in a component's `<style>` is private: if you need it, add a hook (a `var(--tr-<hook>, <classic value>)` read in the component, an entry in `scripts/theme-hooks.mjs`, a test) rather than styling the internals.
+
+## Every hook
+
+Hooks are undefined by the library; each reader uses the default below as its fallback. Generated from `src/docs/theme-hooks.json` (`node scripts/theme-hooks.mjs` rewrites the JSON; the Themes docs page renders it). The label hooks chain: a role hook (`--tr-table-head-transform`) falls back to the shared one (`--tr-label-transform`), then to the classic value.
+
+Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-display`, `--tr-display-tracking/-transform`, `--tr-text-*`, `--tr-leading-*`, `--tr-radius-sm/-md/-lg/-pill`, every colour role, `--tr-scrim`, `--tr-syntax-*`, `--tr-type-*`, `--tr-elevation-1..4`, `--tr-shadow-color`, `--tr-ease`, `--tr-dur`, `--tr-dur-fast`, the density-scaled sizes, `--tr-gutter`, `--tr-navbar-h`, and the chart palettes `--trc-s1..8`, `--trc-seq-1..7`, `--trc-div-1..7`.
+
+#### Shape
+
+| Hook | Default (classic) | Read by | What it does |
+| --- | --- | --- | --- |
+| `--tr-radius-button` | `var(--tr-radius-sm)` | Button, ButtonGroup | Buttons (every variant but FAB), split and menu buttons, the ends of a ButtonGroup. A pill theme sets var(--tr-radius-pill). |
+| `--tr-radius-field` | `var(--tr-radius-sm)` | Input, PinInput, Select, base.css | Text fields and pickers: Input, Select trigger, PinInput cells and every `.tr-control` field (Textarea, Combobox, MultiSelect, TagInput, date and time pickers, ColorPicker…). |
+| `--tr-radius-control` | `var(--tr-radius-md)` | SegmentedControl | The SegmentedControl track (its options use --tr-radius-control-item). |
+| `--tr-radius-control-item` | `var(--tr-radius-sm)` | SegmentedControl | A SegmentedControl option (the raised pill inside the track). |
+| `--tr-radius-checkbox` | `var(--tr-radius-sm)` | Checkbox | The Checkbox box. |
+| `--tr-radius-switch` | `var(--tr-radius-pill)` | Switch | The Switch track. Its thumb uses --tr-radius-switch-thumb. |
+| `--tr-radius-switch-thumb` | `50%` | Switch | The Switch thumb (a square-switch theme sets 1px or 2px). |
+| `--tr-radius-badge` | `var(--tr-radius-pill)` | Badge | Badge. A square-badge theme sets var(--tr-radius-sm). |
+| `--tr-radius-chip` | `var(--tr-radius-sm)` | Tag | Tag. |
+| `--tr-radius-toggle` | `var(--tr-radius-pill)` | ToggleChip | ToggleChip and the chips of ChipGroup. |
+| `--tr-radius-avatar` | `50%` | Avatar, AvatarGroup | Avatar (and its image), the AvatarGroup overflow count. |
+| `--tr-radius-card` | `var(--tr-radius-md)` | Card, ChartFrame (charts), Panel, Widget | Card, Panel, Widget and ChartFrame (every chart). |
+| `--tr-radius-dialog` | `var(--tr-radius-lg)` | Dialog, Drawer | Dialog (and FormDialog, confirm and prompt dialogs), the inner edge of a Drawer. |
+| `--tr-radius-menu` | `var(--tr-radius-md)` | ContextMenu, Menu, Popover, Select | Floating surfaces: Popover (Menu, Select, Combobox, HoverCard and other popups), ContextMenu, submenus. |
+| `--tr-radius-tooltip` | `var(--tr-radius-sm)` | TooltipTip | Tooltip bubbles (TooltipTip). |
+| `--tr-radius-toast` | `var(--tr-radius-pill)` | Toaster | Toasts. |
+| `--tr-radius-item` | `var(--tr-radius-sm)` | CommandPalette, Menu, OptionList, Select, Tree | Rows inside a list surface: Menu items, Select / OptionList options, CommandPalette results, Tree rows. |
+| `--tr-radius-nav` | `var(--tr-radius-pill)` | Sidebar | Sidebar items. (NavLink uses --tr-radius-nav-link.) |
+| `--tr-radius-nav-link` | `var(--tr-radius-md)` | NavLink | NavLink (the navbar link style). |
+| `--tr-radius-tab` | `var(--tr-radius-sm) var(--tr-radius-sm) 0 0` | Tabs | A line-variant Tab (the top corners). A segmented-pill theme sets var(--tr-radius-pill). |
+| `--tr-radius-kbd` | `var(--tr-radius-sm)` | Kbd | Kbd keys. |
+| `--tr-radius-progress` | `3px` | ProgressBar | ProgressBar track and fill. |
+
+#### Surfaces
+
+| Hook | Default (classic) | Read by | What it does |
+| --- | --- | --- | --- |
+| `--tr-canvas` | `var(--tr-surface)` | base.css | The page background behind everything (body and .tr-root). A theme with raised cards on a tinted canvas sets it below --tr-surface. |
+| `--tr-card-bg` | `var(--tr-surface-container-low)` | Card, ChartFrame (charts), Panel, Widget | Card, Panel, Widget and ChartFrame fill. |
+| `--tr-card-border-color` | `var(--tr-outline-variant)` | Card, ChartFrame (charts), Panel, Widget | The 1px border of Card, Panel, Widget and ChartFrame. A borderless theme sets transparent and draws the edge in the shadow. |
+| `--tr-card-shadow` | `none` | Card, ChartFrame (charts) | The shadow of a Card with no elevation set, and of ChartFrame (Panel keeps var(--tr-elevation-1)). A theme where every card is raised sets e.g. var(--tr-elevation-1). |
+| `--tr-overlay-bg` | `var(--tr-surface-container-low)` | ContextMenu, Dialog, Drawer, Menu, Popover | Fill of floating surfaces: Popover (and everything built on it), ContextMenu, submenus, Dialog, Drawer. |
+| `--tr-field-bg` | `var(--tr-surface-container-low)` | Input, PinInput, Select, base.css | Resting fill of fields (Input, Select, .tr-control fields). |
+| `--tr-field-bg-hover` | `var(--tr-surface-container)` | Input, PinInput, Select, base.css | Hovered and focused field fill. |
+| `--tr-field-border-color` | `var(--tr-outline-variant)` | Input, PinInput, Select, base.css | Resting field border colour. |
+| `--tr-field-border-color-hover` | `var(--tr-outline)` | Input, PinInput, Select, base.css | Hovered field border colour. |
+| `--tr-field-shadow` | `none` | Input, PinInput, Select, base.css | Resting field shadow: a sunken well is e.g. `inset 0 1px 2px <tint>, inset 0 0 0 1px <hairline>`. |
+| `--tr-field-shadow-focus` | `inset 0 -2px 0 var(--tr-primary), var(--tr-focus-ring)` | Input, PinInput, Select, base.css | Focused field shadow (box-shadow list). The default is the 2px primary bottom bar plus the focus ring. An invalid field uses --tr-field-shadow-focus-invalid. |
+| `--tr-field-shadow-focus-invalid` | `inset 0 -2px 0 var(--tr-danger), 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-danger)` | base.css | Focused invalid field shadow (Input uses its own softer danger ring: --tr-input-shadow-focus-invalid). |
+| `--tr-input-shadow-focus-invalid` | `inset 0 -2px 0 var(--tr-danger), 0 0 0 3px color-mix(in srgb, var(--tr-danger) 30%, transparent)` | Input | Focused invalid Input shadow. |
+| `--tr-track-shadow` | `none` | ProgressBar, SegmentedControl, Switch | Sunken tracks and wells: the SegmentedControl track, the Switch track and the ProgressBar track. |
+| `--tr-chrome-bg` | `var(--tr-surface-container-low)` | Navbar, Sidebar | App chrome fill: Navbar and Sidebar. For glass, set a translucent colour and --tr-chrome-backdrop; under prefers-reduced-transparency the components switch to --tr-chrome-bg-opaque. |
+| `--tr-chrome-bg-opaque` | `var(--tr-surface-container-low)` | Navbar, Sidebar | The opaque fill Navbar and Sidebar use under prefers-reduced-transparency: reduce (and where backdrop-filter is unsupported). |
+| `--tr-chrome-backdrop` | `none` | Navbar, Sidebar | backdrop-filter of Navbar and Sidebar, e.g. `blur(18px) saturate(1.4)`. Dropped under reduced transparency. |
+| `--tr-chrome-border-color` | `var(--tr-outline-variant)` | Navbar, Sidebar | The rule under the Navbar and beside the Sidebar. |
+
+#### Type
+
+| Hook | Default (classic) | Read by | What it does |
+| --- | --- | --- | --- |
+| `--tr-display-weight` | `700 (600 for the Dialog title)` | Dialog, Heading, Hero, PageHeader, Stat, StatTile (charts) | Weight of display text: Heading, PageHeader and Hero titles, Stat and StatTile values, the Dialog title. |
+| `--tr-display-axes` | `normal` | Dialog, Heading, Hero, PageHeader, Stat, StatTile (charts) | font-variation-settings for display text, e.g. `'wdth' 112` or `'SOFT' 100, 'opsz' 96`. |
+| `--tr-text-title` | `var(--tr-text-xl)` | PageHeader | PageHeader title size. |
+| `--tr-text-stat` | `var(--tr-text-2xl)` | Stat | Stat value size (size md; lg uses --tr-text-stat-lg). |
+| `--tr-text-stat-lg` | `var(--tr-text-3xl)` | Stat | Stat value size at size lg. |
+| `--tr-label-font` | `per role` | Badge, Breadcrumbs, DataTable, Menu, Sidebar, Stat, Table | Shared micro-label family. Read (through each role hook) by table headers (DataTable, Table), Breadcrumbs, Badge, Stat labels, and the section headings of Menu and Sidebar. Each role has its own hook that falls back to this one, then to its 1.x value. |
+| `--tr-label-transform` | `per role` | Badge, Breadcrumbs, DataTable, Stat, Table | Shared micro-label text-transform, e.g. uppercase. |
+| `--tr-label-tracking` | `per role` | Badge, Breadcrumbs, DataTable, Menu, Sidebar, Stat, Table | Shared micro-label letter-spacing, e.g. 0.09em. |
+| `--tr-label-size` | `per role` | Badge, Breadcrumbs, DataTable, Menu, Sidebar, Stat, Table | Shared micro-label font size, e.g. 10.5px. |
+| `--tr-label-weight` | `per role` | Badge, DataTable, Table | Shared micro-label weight. |
+| `--tr-table-head-font` | `inherit` | DataTable, Table | DataTable and Table header cells: family (then --tr-label-font). |
+| `--tr-table-head-transform` | `inherit` | DataTable, Table | Table header text-transform (then --tr-label-transform). |
+| `--tr-table-head-tracking` | `0.02em (DataTable), inherit (Table)` | DataTable, Table | Table header letter-spacing (then --tr-label-tracking). |
+| `--tr-table-head-size` | `var(--tr-text-sm)` | DataTable, Table | Table header size (then --tr-label-size). |
+| `--tr-table-head-weight` | `700 (DataTable), 600 (Table)` | DataTable, Table | Table header weight (then --tr-label-weight). |
+| `--tr-crumb-font` | `inherit` | Breadcrumbs | Breadcrumbs family (then --tr-label-font). Unset, the trail inherits the page font. |
+| `--tr-crumb-transform` | `inherit` | Breadcrumbs | Breadcrumbs text-transform (then --tr-label-transform). |
+| `--tr-crumb-tracking` | `inherit` | Breadcrumbs | Breadcrumbs letter-spacing (then --tr-label-tracking). |
+| `--tr-crumb-size` | `var(--tr-text-md)` | Breadcrumbs | Breadcrumbs size (then --tr-label-size). |
+| `--tr-badge-font` | `var(--tr-font-display)` | Badge | Badge family (then --tr-label-font). |
+| `--tr-badge-transform` | `var(--tr-display-transform)` | Badge | Badge text-transform (then --tr-label-transform). |
+| `--tr-badge-tracking` | `var(--tr-display-tracking)` | Badge | Badge letter-spacing (then --tr-label-tracking). |
+| `--tr-badge-size` | `var(--tr-text-sm)` | Badge | Badge size (then --tr-label-size). |
+| `--tr-badge-weight` | `600` | Badge | Badge weight (then --tr-label-weight). |
+| `--tr-stat-label-font` | `inherit` | Stat | Stat label family (then --tr-label-font). |
+| `--tr-stat-label-transform` | `inherit` | Stat | Stat label text-transform (then --tr-label-transform). |
+| `--tr-stat-label-tracking` | `inherit` | Stat | Stat label letter-spacing (then --tr-label-tracking). |
+| `--tr-stat-label-size` | `var(--tr-text-md)` | Stat | Stat label size (then --tr-label-size). |
+| `--tr-heading-label-font` | `inherit` | Menu, Sidebar | Section headings inside Menu and Sidebar: family (then --tr-label-font). |
+| `--tr-heading-label-tracking` | `0.06em` | Menu, Sidebar | Menu and Sidebar section heading letter-spacing (then --tr-label-tracking). |
+| `--tr-heading-label-size` | `var(--tr-text-xs)` | Menu, Sidebar | Menu and Sidebar section heading size (then --tr-label-size). |
+
+#### States
+
+| Hook | Default (classic) | Read by | What it does |
+| --- | --- | --- | --- |
+| `--tr-focus-color` | `var(--tr-primary)` | tokens.css | The band colour of --tr-focus-ring and --tr-focus-ring-inset (composed by tokens.css on :root and on every [data-truss-theme] element). Keep it at 3:1 against every surface. For a glow, override --tr-focus-ring itself (see the authoring guide). |
+| `--tr-row-hover-bg` | `var(--tr-surface-container-low)` | DataTable | Hovered DataTable row. |
+| `--tr-row-selected-bg` | `color-mix(in srgb, var(--tr-primary-container) 55%, transparent)` | DataTable | The selected (active) DataTable row. |
+| `--tr-row-selected-edge` | `inset 3px 0 0 var(--tr-primary)` | DataTable | box-shadow on the first cell of the selected DataTable row (the edge bar). none for a band without a bar. |
+| `--tr-row-checked-bg` | `color-mix(in srgb, var(--tr-primary-container) 70%, transparent)` | DataTable | A checked (multi-selected) DataTable row. |
+| `--tr-nav-current-bg` | `var(--tr-primary-container)` | Sidebar | The current Sidebar item fill. |
+| `--tr-nav-current-color` | `var(--tr-on-primary-container)` | Sidebar | The current Sidebar item text colour. |
+| `--tr-nav-current-shadow` | `none` | Sidebar | The current Sidebar item shadow: an edge bar (`inset 3px 0 0 <signal>`) or a raise (`var(--tr-elevation-1)`). |
+| `--tr-nav-current-weight` | `700` | NavLink, Sidebar | Weight of the current Sidebar item and the current-page NavLink. |
+| `--tr-nav-link-current-bg` | `color-mix(in srgb, var(--tr-primary) 12%, transparent)` | NavLink | The current-page NavLink tint. |
+| `--tr-nav-link-current-shadow` | `none` | NavLink | The current-page NavLink shadow, e.g. an underline `inset 0 -2px 0 <signal>`; keyboard focus still shows the focus ring. |
+| `--tr-tab-indicator-color` | `var(--tr-primary)` | Tabs | The selected line-Tab underline (and the document tab top bar). transparent hides it. |
+| `--tr-tab-indicator-height` | `3px` | Tabs | The selected line-Tab underline thickness. |
+| `--tr-tab-selected-color` | `var(--tr-primary-text, var(--tr-primary))` | Tabs | Selected line-Tab label colour. |
+| `--tr-tab-selected-bg` | `none` | Tabs | Selected line-Tab fill (a segmented-pill theme sets a raised surface). |
+| `--tr-tab-selected-shadow` | `none` | Tabs | Selected line-Tab shadow (e.g. var(--tr-elevation-1)); keyboard focus still shows the focus ring. |
+| `--tr-tabs-rule-color` | `var(--tr-outline-variant)` | Tabs | The rule under a line tab list. transparent removes it. |
+| `--tr-tabs-track-bg` | `none` | Tabs | Fill behind a line tab list (a segmented track). |
+| `--tr-tabs-track-shadow` | `inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))` | Tabs | The whole box-shadow of a line tab list. The default draws the rule; a segmented-pill theme sets a sunken well (and usually --tr-tabs-track-bg, -radius and -padding). |
+| `--tr-tabs-track-radius` | `0` | Tabs | Corners of the tab list track. |
+| `--tr-tabs-track-padding` | `0 0 1px` | Tabs | Padding of the tab list track (the 1px keeps the underline on the rule). |
+| `--tr-item-hover-bg` | `var(--tr-surface-container-highest)` | Menu, OptionList, Select | The highlighted Menu item and the active Select / OptionList option. |
+| `--tr-button-filled-shadow` | `var(--tr-elevation-1)` | Button | Resting shadow of a filled Button (a glow theme sets a coloured lift). |
+| `--tr-button-filled-image` | `none` | Button | background-image over a filled Button’s fill, e.g. a sheen `linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`. Per-intent tints can be declared on `.tr-btn` itself (see the guide). |
+| `--tr-press-scale` | `0.02` | Button | How much a pressed Button shrinks (scale = 1 - this × --tr-motion-distance). |
+
+#### Motion
+
+| Hook | Default (classic) | Read by | What it does |
+| --- | --- | --- | --- |
+| `--tr-ease-spring` | `var(--tr-ease)` | Button, RadioGroup, Switch | Easing of travel that may overshoot: the Switch thumb, the RadioGroup dot and the Button press. A linear() spring goes here. Reduced motion already collapses travel (--tr-dur-move), so a spring needs no media query. |
+| `--tr-dur-travel` | `var(--tr-dur)` | tokens.css | A theme’s travel duration. tokens.css derives --tr-dur-move from it (and collapses it under reduced motion), so set this, never --tr-dur-move, in a theme. |
+| `--tr-dur-travel-fast` | `var(--tr-dur-fast)` | tokens.css | A theme’s short travel duration; --tr-dur-move-fast derives from it. |
+
+#### Charts
+
+| Hook | Default (classic) | Read by | What it does |
+| --- | --- | --- | --- |
+| `--tr-chart-grid-color` | `var(--tr-outline-variant)` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Gridlines of BarChart, LineChart, ScatterChart, Histogram. |
+| `--tr-chart-grid-opacity` | `0.6` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Gridline opacity. |
+| `--tr-chart-grid-dash` | `none` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Gridline stroke-dasharray, e.g. `2 4`. |
+| `--tr-chart-tick-color` | `var(--tr-on-surface-variant)` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Axis tick labels. |
+| `--tr-chart-key-radius` | `2px` | ChartFrame (charts) | Legend swatches in ChartFrame. |
+
+## Mockup treatments → hooks
+
+Each direction sheet's "What changes vs Truss 1.x" table, plus the treatments in its console, mapped to what to set. "Token" = a base token set directly in the scope.
+
+### Shared by all three
+
+| Treatment | Set |
+| --- | --- |
+| New palette, surfaces, outline, scrim (light + dark) | the colour tokens, with `light-dark()` |
+| Display face for page titles, stat values, dialog titles | token `--tr-font-display`; `--tr-display-weight`, `--tr-display-axes` (`'wdth' 112`, `'SOFT' 100, 'opsz' 96`…), token `--tr-display-tracking`; sizes `--tr-text-title` (PageHeader), `--tr-text-stat` / `--tr-text-stat-lg` (Stat), `--trc-stat-value-size` (StatTile) |
+| UI and mono faces | tokens `--tr-font-sans`, `--tr-font-mono` + the theme's `-fonts.css` |
+| Radius scale | tokens `--tr-radius-sm/-md/-lg/-pill`, then per-role hooks `--tr-radius-*` |
+| Elevation recipes | tokens `--tr-elevation-1..4` |
+| Motion curve and durations | tokens `--tr-ease`, `--tr-dur`, `--tr-dur-fast`; hooks `--tr-dur-travel(-fast)`, `--tr-ease-spring` |
+| Focus colour | `--tr-focus-color` (+ override `--tr-focus-ring` for a glow) |
+| Viz palette (`--tr-viz-1..4` in the mockups) | tokens `--trc-s1..8` (hex/rgb, see canvas consumers) |
+| Table header / breadcrumb / badge / KPI-label micro-labels | `--tr-label-font/-transform/-tracking/-size/-weight`, overridden per role with `--tr-table-head-*`, `--tr-crumb-*`, `--tr-badge-*`, `--tr-stat-label-*`, `--tr-heading-label-*` |
+| Row heights and control heights per density | density-scaled tokens in the density blocks |
+
+### Architectural (structure is the ornament)
+
+| Treatment | Set |
+| --- | --- |
+| Radii 2 / 3 / 4px | tokens `--tr-radius-sm: 2px; --tr-radius-md: 3px; --tr-radius-lg: 4px` |
+| Square badges and avatars, square switch | `--tr-radius-badge: var(--tr-radius-sm)`, `--tr-radius-avatar: var(--tr-radius-sm)`, `--tr-radius-switch: var(--tr-radius-sm)`, `--tr-radius-switch-thumb: 1px`; chips `--tr-radius-chip`, `--tr-radius-toggle`; toasts `--tr-radius-toast: var(--tr-radius-md)`; nav `--tr-radius-nav: var(--tr-radius-sm)` |
+| 1px plate + hard 0/2/4/8px projection | `--tr-elevation-1: 0 0 0 1px var(--tr-outline-variant)`, `-2: 0 0 0 1px <rule>, 0 2px 0 0 <proj>`, `-3: 0 0 0 1px var(--tr-outline), 4px 4px 0 0 <proj>`, `-4: 0 0 0 1px var(--tr-on-surface), 8px 8px 0 0 <proj>` (`<proj>` a `light-dark()` translucent ink) |
+| Cards as ruled plates | `--tr-card-border-color: <rule>`, `--tr-radius-card: var(--tr-radius-lg)`, `--tr-card-bg: var(--tr-surface)` |
+| Fields: surface fill, outline border, focus = 1px signal outline | `--tr-field-bg: var(--tr-surface)`, `--tr-field-border-color: var(--tr-outline)`, `--tr-field-border-color-hover: var(--tr-on-surface-variant)`, `--tr-field-shadow-focus: 0 0 0 1px <focus>` (an invalid field: `--tr-field-shadow-focus-invalid`, `--tr-input-shadow-focus-invalid` with `inset 3px 0 0 var(--tr-danger)`) |
+| Mono uppercase micro-labels with 0.09em tracking (table headers, badges, KPI labels, nav headings) | `--tr-label-font: var(--tr-font-mono); --tr-label-transform: uppercase; --tr-label-tracking: 0.09em; --tr-label-size: 10.5px`; breadcrumbs are mono but not uppercase: `--tr-crumb-transform: none; --tr-crumb-tracking: normal; --tr-crumb-size: 11.5px` |
+| Selected row: signal 11% + 3px signal edge | `--tr-row-selected-bg: color-mix(in oklch, var(--tr-accent) 11%, var(--tr-surface))`, `--tr-row-selected-edge: inset 3px 0 0 <signal>`; checked rows `--tr-row-checked-bg` |
+| Active tab: 2px signal underline, ink label | `--tr-tab-indicator-color: <signal>`, `--tr-tab-indicator-height: 2px`, `--tr-tab-selected-color: var(--tr-on-surface)`, `--tr-tabs-rule-color: <rule>` |
+| Active nav: inverted ink pill / signal underline | `--tr-nav-current-bg: var(--tr-on-surface)`, `--tr-nav-current-color: var(--tr-surface)`; NavLink `--tr-nav-link-current-bg`, `--tr-nav-link-current-shadow: inset 0 -2px 0 <signal>` |
+| Focus = signal orange | `--tr-focus-color: light-dark(oklch(.58 .2 38), oklch(.76 .165 52))` |
+| Filled button bottom bevel `inset 0 -1px 0 rgb(0 0 0 / .28)` | `--tr-button-filled-shadow: inset 0 -1px 0 oklch(0 0 0 / 0.28)` |
+| Press 1px down instead of scale | not expressible (Button press is a scale: `--tr-press-scale: 0` removes it; a translate needs a hook — gap) |
+| Chart: ink axes, mono ticks | `--tr-chart-grid-color`, `--tr-chart-tick-color`; mono ticks need a family hook (gap) |
+| Menu active item signal edge | `--tr-item-hover-bg`; the 2px signal edge on the active item is a gap |
+
+### Tactile (depth you can almost touch)
+
+| Treatment | Set |
+| --- | --- |
+| Radii 10 / 14 / 20 (+ xl 28, field 12) | tokens `--tr-radius-sm/md/lg`; `--tr-radius-field: 12px`; `--tr-radius-dialog: 26px` (xl), `--tr-radius-menu: 18px`, `--tr-radius-toast: 20px`, `--tr-radius-item: 11px`, `--tr-radius-nav: 13px`, `--tr-radius-checkbox: 7px`, `--tr-radius-kbd: 7px` |
+| Every pressable is a pill | `--tr-radius-button: var(--tr-radius-pill)`, `--tr-radius-chip`/`--tr-radius-toggle`/`--tr-radius-badge: var(--tr-radius-pill)`, `--tr-radius-control` + `--tr-radius-control-item: var(--tr-radius-pill)` |
+| Tinted 4–5 layer shadows + 1px hairline edge + inner highlight (bevel) | fold them into `--tr-elevation-1..4` (`var(--tr-edge)`-style first layer and `inset 0 1px 0 <highlight>` included) |
+| Canvas below raised cards | `--tr-canvas` (page), `--tr-card-bg` (raised surface), `--tr-card-shadow: var(--tr-elevation-1)`, `--tr-card-border-color: transparent` |
+| Sunken wells: inputs, segmented and tab tracks, switch track, progress | `--tr-field-shadow: inset 0 1px 2px <tint>, inset 0 0 0 1px <hairline>`, `--tr-field-border-color: transparent`, `--tr-field-shadow-focus: inset 0 0 0 1.5px var(--tr-primary), 0 0 0 4px <primary 18%>`; `--tr-track-shadow` (SegmentedControl, Switch, ProgressBar) |
+| Segmented-pill tabs in a sunken track, raised selected tab | `--tr-tabs-track-bg: var(--tr-surface-container)`, `--tr-tabs-track-shadow: <sunken>`, `--tr-tabs-track-radius: var(--tr-radius-pill)`, `--tr-tabs-track-padding: 4px`, `--tr-tabs-rule-color: transparent`, `--tr-radius-tab: var(--tr-radius-pill)`, `--tr-tab-selected-bg: <raised>`, `--tr-tab-selected-shadow: var(--tr-elevation-1)`, `--tr-tab-indicator-color: transparent`, `--tr-tab-selected-color: var(--tr-on-surface)` |
+| Selected row: rounded primary-container band | `--tr-row-selected-bg: color-mix(in oklch, var(--tr-primary-container) 70%, <raised>)`, `--tr-row-selected-edge: none`; the rounded ends are a gap |
+| Active nav item raised | `--tr-nav-current-bg: <raised>`, `--tr-nav-current-color: var(--tr-on-surface)`, `--tr-nav-current-shadow: var(--tr-elevation-1)` |
+| Glass sidebar and top bar | `--tr-chrome-bg: oklch(from var(--tr-surface-raised) l c h / .72)`-style colour, `--tr-chrome-backdrop: blur(18px) saturate(1.4)`, `--tr-chrome-bg-opaque`; the floating inset (rounded, margin) is a gap |
+| Filled button: lit gradient + tinted lift | `--tr-button-filled-image: linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`; per-intent tinted lift via `.tr-btn { --tr-button-filled-shadow: … var(--c) … }` in the scope |
+| `linear()` press spring (620ms), soft spring (520ms) | `--tr-ease-spring: linear(…)`, `--tr-dur-travel`; the soft spring for dialogs/drawers and the press-and-release timing are gaps |
+| Fraunces SOFT 100 display | `-fonts.css` with `--axes full`, `--tr-display-axes: 'SOFT' 100, 'WONK' 0` |
+| Compact density keeps the material (rows 32px) | the compact block |
+
+### Expressive (a data console with a pulse)
+
+| Treatment | Set |
+| --- | --- |
+| Radii 8 / 14 / 22 / xl 32 | tokens; `--tr-radius-dialog: 32px`, `--tr-radius-card: var(--tr-radius-lg)` |
+| Pill buttons and chips, pill nav and tabs | `--tr-radius-button`, `--tr-radius-chip`, `--tr-radius-toggle`, `--tr-radius-nav`, `--tr-radius-tab: var(--tr-radius-pill)`, track hooks as Tactile but flat (no sunken shadow), `--tr-tab-selected-bg: var(--tr-on-surface)`, `--tr-tab-selected-color: var(--tr-surface)` |
+| Plum-tinted elevations; dark adds a top highlight | `--tr-elevation-1..4` with `light-dark()` layers (inset highlight in the dark side) |
+| Brand glow on primary moments | `.tr-btn[data-intent='primary'] { --tr-button-filled-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 6px 18px -8px color-mix(in oklab, var(--c) 80%, transparent) }` in the scope; nav `--tr-nav-current-shadow: 0 8px 22px -10px <primary 80%>` |
+| Primary → sheen gradient on filled buttons | `.tr-btn[data-intent='primary'] { --tr-button-filled-image: linear-gradient(120deg, var(--c) 30%, <sheen>) }` in the scope |
+| Focus ring: gap + band + 18px brand glow | override `--tr-focus-ring` (two classic layers + glow), `--tr-focus-color: var(--tr-primary)` |
+| Glass top bar, opaque under reduced transparency | `--tr-chrome-bg`, `--tr-chrome-backdrop: blur(20px) saturate(1.7)`, `--tr-chrome-bg-opaque: var(--tr-surface-container)`; the floating pill shape is a gap |
+| `linear()` spring with 1.108 overshoot, travel 420ms | `--tr-ease-spring`, `--tr-dur: 220ms`, `--tr-dur-travel: 420ms` |
+| Selected row: primary 11% (16% dark) | `--tr-row-selected-bg: color-mix(in oklab, var(--tr-primary) 11%, var(--tr-surface))` (light-dark for 16%), `--tr-row-selected-edge: none` |
+| Validated viz palette (viz-1 = brand) | tokens `--trc-s1..4` (hex; dark blocks, see canvas consumers) |
+| Bigger controls (28/36/44) and rows (52, dense 38) | density blocks |
+| Bricolage Grotesque opsz 96 display | `expressive-fonts.css` already bundles it (`--axes opsz`, the worked example): `--tr-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', …`, `--tr-display-axes: 'opsz' 96`; add Instrument Sans (`@fontsource-variable/instrument-sans`); JetBrains Mono is already the core mono |
+| Load orchestration (1100ms draw-in), sheen sweep on hover | gaps |
+
+## Fonts
+
+```sh
+node scripts/theme-font.mjs <theme> <fontsource package> [--axes wght|standard|opsz|full|<axis>] [--weights 400,500,600]
+```
+
+It `npm pack`s the package into a temp dir (nothing added to package.json, no runtime dependency), refuses anything not OFL-1.1, copies the Latin woff2 into `src/lib/fonts/`, the licence to `src/lib/fonts/LICENSE-<Family>.txt`, and writes a marked `@font-face` block into `src/lib/themes/<theme>-fonts.css` (re-running replaces that family). Check `metadata.json` of the package (`npm view <pkg>` or the printed family) for the axes it ships; every extra axis costs file size, so take only what the theme uses.
+
+| Theme | Fonts (all OFL on fontsource) |
+| --- | --- |
+| architectural | `@fontsource-variable/archivo --axes standard` (wdth + wght), `@fontsource-variable/geist`, `@fontsource/ibm-plex-mono --weights 400,500,600` (static) |
+| tactile | `@fontsource-variable/fraunces --axes full` (SOFT, WONK, opsz, wght), `@fontsource-variable/figtree`, `@fontsource/dm-mono --weights 400,500` (static) |
+| expressive | Bricolage Grotesque done (`--axes opsz`); `@fontsource-variable/instrument-sans` (try `--axes standard`); mono = core JetBrains Mono |
+
+The family names are fontsource's (`'Bricolage Grotesque Variable'`); list them first in the stack, then the plain name, then system fallbacks. `tests-ssr/themes.test.mjs` checks every `url()` resolves, every bundled woff2 is used and each family has its licence. `npm run package` ships `dist/themes/*.css` and `dist/fonts/*`; `npm run check:consumer` must still pass.
+
+## Tests
+
+```sh
+# the theme's accessibility and contrast checks, light and dark (what CI runs per theme)
+TRUSS_THEME=tactile PW_PORT=5711 npx playwright test axe-matrix token-contrast focus-ring-contrast-285 contrast-tokens themes-288
+# narrow the axe matrix to some components
+TRUSS_THEME=tactile ONLY=Button,Tabs PW_PORT=5711 npx playwright test axe-matrix
+# compact density
+#   (h.trussTheme(name) / h.theme('dark') / data-density on the stage in a spec; the harness exposes __h.trussTheme)
+# classic must stay pixel-identical (after touching any component):
+PIXEL_DIR=/tmp/px PIXEL_MODE=write   npx playwright test theme-pixels   # on main first
+PIXEL_DIR=/tmp/px PIXEL_MODE=compare npx playwright test theme-pixels   # on your branch
+node --test tests-ssr/themes.test.mjs      # hook registry, theme scoping lint, fonts and licences
+```
+
+- `TRUSS_THEME=<name>` sets `data-truss-theme` on the harness `<html>` before every test and restores it after; `h.trussTheme(name | null)` switches inside a spec. Shipped themes load from `src/lib/themes/`; test-only themes from `tests/fixtures/themes/` (the `test` theme there is the phase-1 throwaway).
+- `token-contrast.spec.ts` is the browser version of `scripts/check-contrast.mjs`: every text role, type and syntax colour on every surface, on-colour/fill pairs and the placeholder, light and dark, resolved by the browser (so `oklch()` and `light-dark()` work). `focus-ring-contrast-285.spec.ts` checks the ring (3:1) on every surface and on filled buttons. `npm run check:contrast` only reads hex tokens from `tokens.css`; use the browser specs for a theme.
+- `tests/axe-known.ts` must not grow: a theme fixes its own contrast, it does not add exceptions.
+- CI: the `themes` job lists `src/lib/themes/*.css` (minus `-fonts` and `classic`; the `test` theme while there is none) and runs the specs above per theme in light and dark. Nothing to edit when adding a theme.
+- Done when, for your theme: the axe matrix and contrast specs pass in light and dark; default and compact density both work; reduced motion, reduced transparency and forced colours are handled (themes-288 shows how to assert each).
+
+## Gaps (component changes for phase 2)
+
+Not expressible with phase-1 hooks; each needs a (small) component change: add the hook read with the classic fallback, register it in `scripts/theme-hooks.mjs`, prove classic pixels with `theme-pixels`.
+
+- **Rounded selection band** (Tactile): DataTable paints row backgrounds on `tr`, which cannot be rounded; needs the background on the cells plus a `--tr-row-radius` hook.
+- **Edge bar on the active menu item / command result** (Architectural `inset 2px 0 0 signal`): Menu has no active-item shadow hook (CommandPalette hard-codes one in primary).
+- **Press as translate** (Architectural 1px down) and press-specific spring timing (Tactile shortens the press, springs the release): Button press is a scale with one transition.
+- **Segmented sliding indicator** (Tactile's animated pill behind the selected tab / option): needs a measured indicator element; hooks only style the selected item in place.
+- **Floating, inset chrome** (Tactile/Expressive top bar and sidebar as rounded floating panels with margins): Navbar/Sidebar have no radius/inset hooks.
+- **Soft spring for dialogs and drawers**, dialog/menu/toast enter animations (pop-in, rise): Dialog, Drawer, Popover and Toaster use fixed fades/slides on `--tr-ease`.
+- **Per-intent filled-button gradients** beyond primary need `--c`-based declarations on `.tr-btn` (possible now, documented above) — a dedicated `--tr-button-sheen` per-intent hook would be cleaner.
+- **Chart tick family** (mono ticks), legend pill buttons, series glow/drop-shadow, area gradients, KPI hero card (radial glows): no hooks in charts beyond grid/tick colour, grid dash and key radius.
+- **Badge dot glow / pulse**, avatar gradients and ring, switch thumb gradient, checkbox check-mark spring: component internals.
+- **Canvas / parsed-colour readers**: DensityChart, Map and the code editors read raw token strings (see the rules above); making them resolve any colour through `getComputedStyle` + a canvas would let themes use `oklch()`/`light-dark()` everywhere. Map also reads tokens from `<html>` only, so a theme on a subtree does not reach a map.
+- **Slider rail** has no `--tr-track-shadow` read yet; **Tree** selected row has its own hard-coded primary tint and edge (only `--tr-radius-item` applies).
+- **Nested different themes**: a hook set by the outer theme and not by the inner one inherits into the inner one (classic.css sets nothing). A full reset would need classic.css to restate every hook.

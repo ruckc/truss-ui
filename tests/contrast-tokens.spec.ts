@@ -4,6 +4,9 @@ const MARK = 'rgb(1, 2, 3)';
 const SEC = 'rgb(4, 5, 6)';
 
 const textColor = (loc: any) => loc.evaluate((el: Element) => getComputedStyle(el).color);
+/** The default primary as the page resolves it (classic: rgb(31, 95, 191)); under TRUSS_THEME it is the theme's. */
+const primary = (h: any): Promise<string> =>
+	h.stage.evaluate((el: HTMLElement) => { const p = document.createElement('i'); p.style.color = 'var(--tr-primary)'; el.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
 const setTokens = (h: any, vars: Record<string, string>) =>
 	h.stage.evaluate((el: HTMLElement, v: Record<string, string>) => { for (const [k, x] of Object.entries(v)) el.style.setProperty(k, x); }, vars);
 
@@ -81,7 +84,7 @@ test.describe('text colour role tokens', () => {
 		await h.mount('Link', { href: 'internal' });
 		const v = await h.stage.evaluate((el) => { const s = getComputedStyle(el); return [s.getPropertyValue('--tr-primary-text'), s.getPropertyValue('--tr-secondary-text')]; });
 		expect(v).toEqual(['', '']);
-		expect(await textColor(h.stage.locator('a').first())).toBe('rgb(31, 95, 191)');
+		expect(await textColor(h.stage.locator('a').first())).toBe(await primary(h));
 	});
 
 	const tint = (loc: any) => loc.evaluate((el: Element) => getComputedStyle(el).backgroundColor);
@@ -90,7 +93,7 @@ test.describe('text colour role tokens', () => {
 		await h.mount('NavLink', { current: true });
 		const a = h.stage.getByRole('link', { name: /Docs/ });
 		const [color0, tint0] = [await textColor(a), await tint(a)];
-		expect(color0).toBe('rgb(31, 95, 191)'); // neither token set: the default primary
+		expect(color0).toBe(await primary(h)); // neither token set: the default primary
 		await setTokens(h, { '--tr-primary-text': MARK });
 		await expect.poll(() => textColor(a)).toBe(MARK);
 		expect(await tint(a)).toBe(tint0);
@@ -110,7 +113,7 @@ test.describe('text colour role tokens', () => {
 	test('--tr-primary-text recolours the checked SegmentedControl option', async ({ h }) => {
 		await h.mount('SegmentedControl', { labels: true, value: 'a', size: 'md' });
 		const on = h.stage.getByRole('radio', { checked: true });
-		expect(await textColor(on)).toBe('rgb(31, 95, 191)');
+		expect(await textColor(on)).toBe(await primary(h));
 		const bg = await tint(on);
 		await setTokens(h, { '--tr-primary-text': MARK });
 		await expect.poll(() => textColor(on)).toBe(MARK);
@@ -122,7 +125,7 @@ test.describe('text colour role tokens', () => {
 		const a = h.stage.getByRole('link').first();
 		await a.hover();
 		await h.page.waitForTimeout(250);
-		expect(await textColor(a)).toBe('rgb(31, 95, 191)');
+		expect(await textColor(a)).toBe(await primary(h));
 		await setTokens(h, { '--tr-primary-text': MARK });
 		await expect.poll(() => textColor(a)).toBe(MARK);
 	});
@@ -132,7 +135,7 @@ test.describe('text colour role tokens', () => {
 		await h.stage.getByRole('combobox').fill('a');
 		const mark = h.page.locator('[role="option"] mark').first();
 		await mark.waitFor();
-		expect(await textColor(mark)).toBe('rgb(31, 95, 191)');
+		expect(await textColor(mark)).toBe(await primary(h));
 		await setTokens(h, { '--tr-primary-text': MARK });
 		await h.page.locator('body').evaluate((b: HTMLElement) => b.style.setProperty('--tr-primary-text', 'rgb(1, 2, 3)'));
 		await expect.poll(() => textColor(mark)).toBe('rgb(1, 2, 3)');
