@@ -118,5 +118,6 @@
 	.tb[data-overflow='scroll'], .tb[data-overflow='menu'] { flex-wrap: nowrap; min-width: 0; }
 	.tb[data-overflow='scroll'] { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 	.tb[data-overflow='scroll'] > :global(*), .tb[data-overflow='menu'] > :global(*) { flex: none; }
+	/* !important is required: a child's own display (a button's inline-flex) would otherwise beat the user-agent [hidden] rule */
 	.tb > :global([hidden]) { display: none !important; }
 </style>

@@ -111,10 +111,10 @@ if (wanted('Skeleton') || wanted('Input') || wanted('Shell')) {
 			expect(Math.round((await h.stage.locator('.sk[data-variant="action"]').first().boundingBox())!.height)).toBe(26);
 		});
 
-		test('shimmer stops under reduced motion', async ({ h }) => {
+		test('the shimmer sweep becomes an opacity pulse under reduced motion', async ({ h }) => {
 			await h.page.emulateMedia({ reducedMotion: 'reduce' });
 			await h.mount('Skeleton', { variant: 'table' });
-			expect(await h.stage.locator('.sk').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+			expect(await h.stage.locator('.sk').first().evaluate((e) => getComputedStyle(e).animationName)).toMatch(/sk-pulse$/);
 			await h.page.emulateMedia({ reducedMotion: 'no-preference' });
 		});
 	});

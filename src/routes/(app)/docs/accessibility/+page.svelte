@@ -11,7 +11,7 @@
 	<li>Required state attributes are present: <code>aria-valuenow</code> on sliders, <code>aria-checked</code> on custom radios, <code>aria-sort</code> on sortable headers, <code>aria-expanded</code> on disclosures.</li>
 	<li>Errors are tied to their field with <code>aria-invalid</code> and <code>aria-describedby</code>; toasts use <code>role="status"</code> (<code>alert</code> for danger).</li>
 	<li>Focus is always visible (a 3px glow ring) and returns to the trigger when a popover or menu closes.</li>
-	<li>Motion respects <code>prefers-reduced-motion</code>. Native <code>&lt;dialog&gt;</code> provides modal focus handling.</li>
+	<li>Motion respects <code>prefers-reduced-motion</code> (see <a href="#reduced-motion">Reduced motion</a>). Native <code>&lt;dialog&gt;</code> provides modal focus handling.</li>
 	<li>Charts offer a <strong>Table</strong> view of every value, legend items that are real buttons, and keyboard readouts, so nothing depends on hover or colour alone.</li>
 </ul>
 
@@ -36,6 +36,30 @@
 		<tr><td>Shell</td><td>A “Skip to content” link is the first focusable element</td></tr>
 	</tbody>
 </table>
+
+<h2 id="reduced-motion">Reduced motion</h2>
+<p>Under <code>prefers-reduced-motion: reduce</code> Truss removes <em>travel</em> and keeps everything else. Travel is movement across the screen: translate, scale, slide, expand, parallax, spring and bounce. These are what trigger vestibular symptoms. Opacity fades, colour changes and progress feedback are not, so they keep their normal durations.</p>
+<table class="api">
+	<thead><tr><th>Kind</th><th>Examples</th><th>Under reduced motion</th></tr></thead>
+	<tbody>
+		<tr><td>Travel</td><td>Dialog, Drawer, Popover and Toast entry; Accordion and Drawer expand; Sidebar width; Switch thumb; Slider bubble; map pan and zoom</td><td>The move is skipped (distance 0, duration about 0); the opacity fade of the same element still plays</td></tr>
+		<tr><td>Fade</td><td>Tooltip, Lightbox and Popover opacity; hover colours; chat "thinking" pulse</td><td>Unchanged</td></tr>
+		<tr><td>Progress</td><td>ProgressBar fill, Skeleton, Spinner, busy Button, spinning Icon</td><td>Still animate. Spinners rotate three times slower, Skeleton pulses instead of sweeping, and a determinate ProgressBar still moves</td></tr>
+		<tr><td>Programmatic scrolling</td><td>TableOfContents links, Tabs scroll buttons, Scroller, Carousel</td><td>Jump instantly (<code>scroll-behavior: auto</code>)</td></tr>
+	</tbody>
+</table>
+<p>This is done with tokens, not a blanket <code>!important</code> rule, so an app can change it. Components multiply their travel by <code>--tr-motion-distance</code> and use <code>--tr-dur-move</code> / <code>--tr-dur-move-fast</code> for the duration of moving properties; <code>--tr-spin-factor</code> scales spinner durations. Under reduced motion the tokens are:</p>
+<pre><code>:root &#123;
+  --tr-motion-distance: 0;      /* 1 normally */
+  --tr-dur-move: 0.01ms;        /* var(--tr-dur) normally */
+  --tr-dur-move-fast: 0.01ms;   /* var(--tr-dur-fast) normally */
+  --tr-spin-factor: 3;          /* 1 normally */
+&#125;</code></pre>
+<p>To override, set the tokens in an ordinary rule that loads after the Truss stylesheet (no <code>!important</code> is needed). Keep the motion for everyone, or only for one region:</p>
+<pre><code>@media (prefers-reduced-motion: reduce) &#123;
+  .my-hero &#123; --tr-motion-distance: 1; --tr-dur-move: var(--tr-dur); &#125;
+&#125;</code></pre>
+<p>Script-driven motion follows the same preference. <code>prefersReducedMotion()</code> and <code>scrollBehavior()</code> (<code>'auto'</code> under reduced motion, else <code>'smooth'</code>) are exported for your own code, and the reactive <code>device.reducedMotion</code> flag is available in components.</p>
 
 <h2>Notes for authors</h2>
 <ul>

@@ -31,7 +31,7 @@ body { margin: 0; }
 	color: var(--tr-danger);
 }
 .tr-visually-hidden {
-	position: absolute !important;
+	position: absolute !important; /* required: a component's own `position` (e.g. relative) must never un-hide it */
 	top: 0;
 	left: 0;
 	width: 1px;
@@ -43,12 +43,6 @@ body { margin: 0; }
 	clip: rect(0 0 0 0);
 	clip-path: inset(50%);
 	white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-	* {
-		transition-duration: 0.01ms !important;
-		animation-duration: 0.01ms !important;
-	}
 }
 
 /* ---- Shared field primitives (used by pickers, comboboxes, etc.) ---- */

@@ -885,9 +885,9 @@
 	.label { font-weight: 600; color: var(--tr-on-surface); }
 	.subtitle { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
 
-	.port { position: absolute; z-index: 3; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--tr-surface-container-highest); border: 2px solid var(--tr-outline); box-sizing: border-box; transition: transform var(--tr-dur-fast) var(--tr-ease); }
+	.port { position: absolute; z-index: 3; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--tr-surface-container-highest); border: 2px solid var(--tr-outline); box-sizing: border-box; transition: transform var(--tr-dur-move-fast) var(--tr-ease); }
 	.port[data-connectable='true'] { cursor: crosshair; }
-	.port[data-connectable='true']:hover, .port[data-hot='true'] { background: var(--tr-primary); border-color: var(--tr-primary); transform: scale(1.35); }
+	.port[data-connectable='true']:hover, .port[data-hot='true'] { background: var(--tr-primary); border-color: var(--tr-primary); transform: scale(calc(1 + 0.35 * var(--tr-motion-distance))); }
 	/* larger invisible hit area for ports */
 	.port::after { content: ''; position: absolute; inset: -6px; }
 	.plabel { position: absolute; z-index: 3; pointer-events: none; font: 600 10px var(--tr-font-sans); color: var(--tr-on-surface-variant); white-space: nowrap; }

@@ -46,6 +46,7 @@
 
 <script lang="ts">
 	import { useLabels } from '../labels.js';
+	import { scrollBehavior } from '../env.js';
 	import GeneratedStyle from './GeneratedStyle.svelte';
 	import SsrStyle from './SsrStyle.svelte';
 	import { cssvars } from '../cssvars.js';
@@ -289,7 +290,7 @@
 		const id = current;
 		tick().then(() => tabEl(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
 	});
-	const scrollBy = (dir: 1 | -1) => list?.scrollBy({ left: dir * Math.max(120, list.clientWidth * 0.6), behavior: 'smooth' });
+	const scrollBy = (dir: 1 | -1) => list?.scrollBy({ left: dir * Math.max(120, list.clientWidth * 0.6), behavior: scrollBehavior() });
 
 	function close(id: string) {
 		const i = tabs.findIndex((t) => t.id === id);

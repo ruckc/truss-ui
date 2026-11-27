@@ -161,5 +161,5 @@
 		.tr-dialog[data-size='full'] { height: var(--tr-max-h); }
 		footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 	}
-	@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+	@keyframes pop { from { opacity: 0; transform: translateY(calc(8px * var(--tr-motion-distance))) scale(calc(1 - 0.02 * var(--tr-motion-distance))); } }
 </style>

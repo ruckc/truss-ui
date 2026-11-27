@@ -87,16 +87,11 @@
 		vector-effect: non-scaling-stroke;
 	}
 	.tr-spin {
-		animation: tr-icon-spin 1s linear infinite;
+		animation: tr-icon-spin calc(1s * var(--tr-spin-factor)) linear infinite;
 	}
 	@keyframes tr-icon-spin {
 		to {
 			transform: rotate(360deg);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.tr-spin {
-			animation: none;
 		}
 	}
 	.tr-icon-custom {

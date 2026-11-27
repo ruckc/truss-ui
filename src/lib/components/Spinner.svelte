@@ -25,6 +25,6 @@
 	circle { fill: none; stroke-width: 3; }
 	.track { stroke: var(--tr-surface-container-highest); }
 	.arc { stroke: var(--c); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset var(--tr-dur) var(--tr-ease); }
-	svg[data-spin='true'] { animation: spin 0.8s linear infinite; }
+	svg[data-spin='true'] { animation: spin calc(0.8s * var(--tr-spin-factor)) linear infinite; }
 	@keyframes spin { to { transform: rotate(360deg); } }
 </style>

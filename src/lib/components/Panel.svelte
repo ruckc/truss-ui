@@ -46,7 +46,7 @@
 	.pnl:has(.body) header { border-bottom: 1px solid var(--tr-outline-variant); }
 	.tog { display: flex; align-items: center; gap: 8px; flex: 1; min-height: calc(var(--tr-control-h) + 8px); margin-left: -4px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 	.tog:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
-	.tog :global(svg) { transition: transform var(--tr-dur) var(--tr-ease); }
+	.tog :global(svg) { transition: transform var(--tr-dur-move) var(--tr-ease); }
 	.tog[aria-expanded='true'] :global(svg) { transform: rotate(90deg); }
 	.tx { display: flex; flex-direction: column; flex: 1; line-height: 1.25; }
 	.t { font-weight: 700; }

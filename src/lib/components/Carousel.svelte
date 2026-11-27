@@ -245,9 +245,9 @@
 	.dots { display: flex; justify-content: center; gap: var(--tr-space-1); }
 	/* the dot is a small circle inside a 24px square hit area */
 	.dot { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
-	.dot::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--tr-outline); transition: background var(--tr-dur) var(--tr-ease), transform var(--tr-dur) var(--tr-ease); }
+	.dot::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--tr-outline); transition: background var(--tr-dur) var(--tr-ease), transform var(--tr-dur-move) var(--tr-ease); }
 	.dot:hover::before { background: var(--tr-on-surface-variant); }
 	.dot[aria-current='true']::before { background: var(--tr-primary); transform: scale(1.25); }
 	.dot:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
-	@media (prefers-reduced-motion: reduce) { .vp { scroll-behavior: auto; } .dot::before { transition: none; } }
+	@media (prefers-reduced-motion: reduce) { .vp { scroll-behavior: auto; } }
 </style>

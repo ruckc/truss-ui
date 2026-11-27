@@ -50,6 +50,6 @@
 <pre><code>{toolbarCode}</code></pre>
 
 <style>
-	.short { height: 6rem !important; }
 	.canvas { position: relative; height: 18rem; background: repeating-linear-gradient(45deg, var(--tr-surface-container), var(--tr-surface-container) 12px, var(--tr-surface-container-high) 12px, var(--tr-surface-container-high) 24px); border-radius: var(--tr-radius-md); }
+	.canvas.short { height: 6rem; }
 </style>

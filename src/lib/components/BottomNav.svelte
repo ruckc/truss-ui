@@ -27,7 +27,7 @@
 	const rule = $derived.by(() => {
 		const w = (typeof showBelow === 'number' ? `${showBelow}px` : String(showBelow)).replace(/[^\w.%()+*/ -]/g, '');
 		const n = `nav[data-bn="${uid}"]`;
-		return `${n}{display:none}@media (max-width:${w}){${n}{display:flex}:root{--tr-bottomnav-h:calc(56px + env(safe-area-inset-bottom, 0px))}}@media print{${n}{display:none!important}:root{--tr-bottomnav-h:0px!important}}`;
+		return `${n}{display:none}@media (max-width:${w}){${n}{display:flex}:root{--tr-bottomnav-h:calc(56px + env(safe-area-inset-bottom, 0px))}}@media print{${n}{display:none}:root{--tr-bottomnav-h:0px}}`;
 	});
 </script>
 

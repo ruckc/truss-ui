@@ -66,6 +66,11 @@
 	--tr-ease: cubic-bezier(0.2, 0, 0, 1);
 	--tr-dur-fast: 90ms;
 	--tr-dur: 160ms;
+	/* Reduced motion removes travel (translate, scale, slide, expand) but keeps fades; see the @media block after this rule. */
+	--tr-dur-move: var(--tr-dur);
+	--tr-dur-move-fast: var(--tr-dur-fast);
+	--tr-motion-distance: 1;
+	--tr-spin-factor: 1;
 
 	/* Color roles — light */
 	/* --tr-primary-text / --tr-secondary-text / --tr-accent-text are optional: unset, text follows the fill colour (also on a re-themed subtree). Set them when a brand fill is too light for small text. */
@@ -145,6 +150,17 @@
 
 	--tr-focus-ring: 0 0 0 3px color-mix(in srgb, var(--tr-primary) 32%, transparent);
 	color-scheme: light;
+}
+
+/* Reduced motion: travel collapses to nothing, opacity fades and progress cues keep their durations, spinners slow down.
+   Apps override it with an ordinary rule after this stylesheet, e.g. `:root { --tr-motion-distance: 1; --tr-dur-move: var(--tr-dur); }`. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--tr-dur-move: 0.01ms;
+		--tr-dur-move-fast: 0.01ms;
+		--tr-motion-distance: 0;
+		--tr-spin-factor: 3;
+	}
 }
 
 @media (prefers-color-scheme: dark) {

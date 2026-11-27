@@ -176,7 +176,7 @@
 		padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 		background: var(--tr-surface-container-low); color: var(--tr-on-surface); border: 1px solid var(--tr-outline-variant); border-bottom: 0;
 		border-radius: var(--tr-radius-lg) var(--tr-radius-lg) 0 0; box-shadow: var(--tr-elevation-4);
-		transition: height var(--tr-dur) var(--tr-ease);
+		transition: height var(--tr-dur-move) var(--tr-ease);
 	}
 	.tr-bottom-sheet[data-dragging='true'] { transition: none; }
 	/* No child elements: the grip is a pseudo-element, so every touch lands on the button and its implicit pointer capture stays put */
@@ -187,5 +187,4 @@
 	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
 	.probe { position: absolute; left: 0; bottom: 0; width: 0; height: var(--avail); visibility: hidden; pointer-events: none; }
-	@media (prefers-reduced-motion: reduce) { .tr-bottom-sheet, .handle::before { transition: none; } }
 </style>

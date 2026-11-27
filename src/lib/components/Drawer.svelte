@@ -173,7 +173,7 @@
 	.tr-drawer[data-size='lg'] { --w: 640px; --h: 480px; }
 	.frame { display: flex; flex-direction: column; height: 100%; }
 	/* Docked: an ordinary flex/grid item; it collapses to nothing when closed while the frame keeps its size, so the content does not reflow mid-animation */
-	.docked { position: static; display: flex; flex: none; box-sizing: border-box; box-shadow: none; border-radius: 0; max-width: none; max-height: none; animation: none; transition: width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease), border-width var(--tr-dur) var(--tr-ease), visibility 0s; }
+	.docked { position: static; display: flex; flex: none; box-sizing: border-box; box-shadow: none; border-radius: 0; max-width: none; max-height: none; animation: none; transition: width var(--tr-dur-move) var(--tr-ease), height var(--tr-dur-move) var(--tr-ease), border-width var(--tr-dur-move) var(--tr-ease), visibility 0s; }
 	.docked[data-pos='right'] { border-width: 0 0 0 1px; }
 	.docked[data-pos='left'] { border-width: 0 1px 0 0; }
 	.docked[data-pos='bottom'] { border-width: 1px 0 0; }
@@ -184,7 +184,7 @@
 	.docked[data-pos='bottom'] .frame { width: 100%; height: var(--h, 320px); }
 	.docked[data-pos='right'][data-rel-w='true'] .frame, .docked[data-pos='left'][data-rel-w='true'] .frame { width: 100%; }
 	.docked[data-pos='bottom'][data-rel-h='true'] .frame { height: 100%; }
-	.docked[data-open='false'] { border-width: 0; visibility: hidden; transition: width var(--tr-dur) var(--tr-ease), height var(--tr-dur) var(--tr-ease), border-width var(--tr-dur) var(--tr-ease), visibility 0s var(--tr-dur); }
+	.docked[data-open='false'] { border-width: 0; visibility: hidden; transition: width var(--tr-dur-move) var(--tr-ease), height var(--tr-dur-move) var(--tr-ease), border-width var(--tr-dur-move) var(--tr-ease), visibility 0s var(--tr-dur); }
 	.docked[data-open='false'][data-pos='right'], .docked[data-open='false'][data-pos='left'] { width: 0; }
 	.docked[data-open='false'][data-pos='bottom'] { height: 0; }
 	header { display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
@@ -200,8 +200,7 @@
 		.tr-drawer:not(.docked)[data-pos='bottom'] { bottom: max(0px, calc(100dvh - var(--tr-vvh, 100dvh) - var(--tr-vv-top, 0px))); height: min(var(--h, 320px), calc(var(--tr-vvh, 100dvh) - env(safe-area-inset-top, 0px))); }
 		.tr-drawer:not(.docked) footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 	}
-	@keyframes in-r{ from { transform: translateX(24px); opacity: 0; } }
-	@keyframes in-l { from { transform: translateX(-24px); opacity: 0; } }
-	@keyframes in-b { from { transform: translateY(24px); opacity: 0; } }
-	@media (prefers-reduced-motion: reduce) { .tr-drawer, .docked, .docked[data-open='false'] { animation: none; transition: none; } }
+	@keyframes in-r{ from { transform: translateX(calc(24px * var(--tr-motion-distance))); opacity: 0; } }
+	@keyframes in-l { from { transform: translateX(calc(-24px * var(--tr-motion-distance))); opacity: 0; } }
+	@keyframes in-b { from { transform: translateY(calc(24px * var(--tr-motion-distance))); opacity: 0; } }
 </style>

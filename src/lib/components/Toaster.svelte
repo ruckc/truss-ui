@@ -76,9 +76,9 @@
 
 	const glyph = { primary: 'info', success: 'success', warning: 'warning', danger: 'error' } as const;
 
-	// Svelte transitions are driven from script, so the stylesheet's prefers-reduced-motion rule does not reach them:
-	// ask the media query when a toast enters or leaves (transitions only ever run in the browser).
-	const slide = () => ({ y: 16, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160 });
+	// Svelte transitions run from script, so the stylesheet cannot shrink their travel: read the motion token (0 under reduced
+	// motion, or whatever the app set) when a toast enters or leaves. The opacity fade always keeps its duration.
+	const slide = (node: Element) => fly(node, { y: 16 * Number(getComputedStyle(node).getPropertyValue('--tr-motion-distance')), duration: 160 });
 
 	// The timer pauses while the pointer is over a toast or focus is inside it, and resumes once both have left.
 	function enter(id: number) {
@@ -105,7 +105,7 @@
 			class="toast"
 			data-intent={t.intent}
 			aria-busy={t.busy || undefined}
-			transition:fly={slide()}
+			transition:slide
 			onpointerenter={() => enter(t.id)}
 			onpointerleave={(e) => leave(e, t.id)}
 			onfocusin={() => enter(t.id)}
@@ -141,8 +141,7 @@
 	.toast[data-intent='danger'] { --c: var(--tr-danger); }
 	/* Bold intent indicator: solid intent disc inside the pill */
 	.glyph { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--tr-surface); }
-	.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: tr-toast-spin 0.7s linear infinite; }
+	.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: tr-toast-spin calc(0.7s * var(--tr-spin-factor)) linear infinite; }
 	@keyframes tr-toast-spin { to { transform: rotate(360deg); } }
-	@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
 	.msg { padding-right: 4px; font-weight: 500; }
 </style>

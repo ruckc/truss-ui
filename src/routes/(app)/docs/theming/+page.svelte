@@ -86,7 +86,7 @@ node scripts/check-contrast.mjs src/theme.css</code></pre>
 	<thead><tr><th>Import</th><th>Contains</th></tr></thead>
 	<tbody>
 		<tr><td><code>@ruckc/truss-ui/tokens.css</code></td><td>The <code>--tr-*</code> design tokens only.</td></tr>
-		<tr><td><code>@ruckc/truss-ui/base.css</code></td><td>Element defaults (body font, colour and background, box-sizing), field primitives, the visually-hidden helper and reduced-motion handling. No fonts.</td></tr>
+		<tr><td><code>@ruckc/truss-ui/base.css</code></td><td>Element defaults (body font, colour and background, box-sizing), field primitives, and the visually-hidden helper. No fonts.</td></tr>
 		<tr><td><code>@ruckc/truss-ui/fonts.css</code></td><td>The bundled Inter and JetBrains Mono variable fonts.</td></tr>
 		<tr><td><code>@ruckc/truss-ui/styles.css</code></td><td>Fonts, tokens and base together.</td></tr>
 	</tbody>

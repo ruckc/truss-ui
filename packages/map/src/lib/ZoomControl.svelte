@@ -16,7 +16,7 @@
 	import { useLabels } from './labels.js';
 	import { Button } from '@ruckc/truss-ui';
 	import type OLMap from 'ol/Map.js';
-	import { watchView, watchCoarse, cornerZone, rectDistance, type ControlPosition } from './util.js';
+	import { moveMs, watchView, watchCoarse, cornerZone, rectDistance, type ControlPosition } from './util.js';
 
 	let {
 		map,
@@ -96,9 +96,9 @@
 	const zoomBy = (d: number) => {
 		const v = map!.getView();
 		goal = (v.getAnimating() && goal !== undefined ? goal : zoom) + d;
-		v.animate({ zoom: goal, duration });
+		v.animate({ zoom: goal, duration: moveMs(duration) });
 	};
-	const fit = () => map!.getView().fit(extent ?? map!.getView().getProjection().getExtent(), { duration });
+	const fit = () => map!.getView().fit(extent ?? map!.getView().getProjection().getExtent(), { duration: moveMs(duration) });
 </script>
 
 <div
@@ -126,5 +126,4 @@
 	.zc[data-pos='top-right'] { position: absolute; top: 8px; right: 8px; }
 	.zc[data-pos='bottom-left'] { position: absolute; bottom: 8px; left: 8px; }
 	.zc[data-pos='bottom-right'] { position: absolute; bottom: 8px; right: 8px; }
-	@media (prefers-reduced-motion: reduce) { .zc { transition: none; } }
 </style>

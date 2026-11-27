@@ -128,7 +128,7 @@
 </nav>
 
 <style>
-	.sb { display: flex; flex-direction: column; width: 232px; height: 100%; padding: 8px; background: var(--tr-surface-container-low); border-right: 1px solid var(--tr-outline-variant); transition: width var(--tr-dur) var(--tr-ease); overflow: hidden; }
+	.sb { display: flex; flex-direction: column; width: 232px; height: 100%; padding: 8px; background: var(--tr-surface-container-low); border-right: 1px solid var(--tr-outline-variant); transition: width var(--tr-dur-move) var(--tr-ease); overflow: hidden; }
 	/* collapsed: 56px less a 1px border leaves 41px for the 40px items once the side padding is 7px */
 	.sb[data-collapsed='true'] { width: 56px; padding-inline: 7px; }
 	ul { margin: 0; padding: 0; list-style: none; }

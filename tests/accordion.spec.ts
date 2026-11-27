@@ -191,7 +191,7 @@ if (wanted('Accordion')) {
 				return { t, slot };
 			});
 			expect(r.t).not.toBe('none');
-			expect(r.slot).toBe(0);
+			expect(r.slot).toBeLessThan(0.001);
 			await h.page.emulateMedia({ reducedMotion: 'no-preference' });
 		});
 	});

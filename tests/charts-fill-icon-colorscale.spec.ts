@@ -143,10 +143,10 @@ if (wanted('Icon'))
 			expect(await anim('.tr-icon-custom')).toContain('tr-icon-spin');
 		});
 
-		test('spin is disabled under prefers-reduced-motion', async ({ h }) => {
+		test('spin slows down under prefers-reduced-motion but keeps turning', async ({ h }) => {
 			await h.page.emulateMedia({ reducedMotion: 'reduce' });
 			await mount(h, { spin: true });
-			expect(await h.stage.locator('svg.tr-icon').evaluate((el: Element) => getComputedStyle(el).animationName)).toBe('none');
+			expect(await h.stage.locator('svg.tr-icon').evaluate((el: Element) => { const cs = getComputedStyle(el); return [cs.animationName, cs.animationDuration]; })).toEqual([expect.stringMatching(/tr-icon-spin$/), '3s']);
 			await h.page.emulateMedia({ reducedMotion: 'no-preference' });
 		});
 
