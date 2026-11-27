@@ -2,6 +2,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures';
 
+/** Shrinks the stage so even a tiny table or code block scrolls sideways: the region role, name and tab stop appear only then (#284). */
+const squeeze = (h: any) => h.stage.evaluate((el: HTMLElement) => { el.style.width = '24px'; });
 const md = (h: any, text: string, extra: Record<string, unknown> = {}) => h.mount('Markdown', { sample: 'plain', offset: 2 }, { props: { text, ...extra } });
 
 test.describe('Markdown component · structure', () => {
@@ -99,7 +101,7 @@ test.describe('Markdown component · safety', () => {
 
 test.describe('Markdown component · tables', () => {
 	test('a real table with header cells scoped to their column, in a labelled, focusable scroll region', async ({ h }) => {
-		await h.mount('Markdown', { sample: 'table', offset: 2 });
+		await h.mount('Markdown', { sample: 'table', offset: 2 }, { width: 200 }); // narrow enough to scroll sideways, which is what makes it a region (#284)
 		const region = h.stage.locator('.table');
 		await expect(region).toHaveAttribute('role', 'region');
 		await expect(region).toHaveAttribute('aria-label', 'Table, 3 columns, 3 rows');
@@ -134,9 +136,11 @@ test.describe('Markdown component · tables', () => {
 
 	test('singular labels, header-only tables and no tbody', async ({ h }) => {
 		await md(h, '| only |\n|--|');
+		await squeeze(h);
 		await expect(h.stage.locator('.table')).toHaveAttribute('aria-label', 'Table, 1 column, 0 rows');
 		expect(await h.stage.locator('tbody').count()).toBe(0);
 		await md(h, '| a |\n|--|\n| 1 |');
+		await squeeze(h);
 		await expect(h.stage.locator('.table')).toHaveAttribute('aria-label', 'Table, 1 column, 1 row');
 	});
 
@@ -155,6 +159,7 @@ test.describe('Markdown component · tables', () => {
 
 	test('cell borders, header surface and focus ring use design tokens', async ({ h }) => {
 		await md(h, '| a |\n|--|\n| 1 |\n| 2 |');
+		await squeeze(h);
 		const m = await h.stage.evaluate((el) => {
 			const cs = (s: string) => getComputedStyle(el.querySelector(s)!);
 			return { thBg: cs('th').backgroundColor, tdBg: cs('td').backgroundColor, thBorder: cs('th').borderBottomColor, last: cs('tbody tr:last-child td').borderBottomWidth, first: cs('tbody tr:first-child td').borderBottomWidth, bg: cs('.table').backgroundColor };
@@ -270,7 +275,7 @@ test.describe('Markdown component · overrides', () => {
 
 test.describe('Markdown component · code blocks', () => {
 	test('highlighted tokens, language label and an accessible scroll region', async ({ h }) => {
-		await h.mount('Markdown', { sample: 'code', offset: 2 });
+		await h.mount('Markdown', { sample: 'code', offset: 2 }, { width: 140 });
 		const first = h.stage.locator('figure.code').first();
 		await expect(first.locator('.lang')).toHaveText('ts');
 		await expect(first.locator('code')).toHaveClass(/language-ts/);

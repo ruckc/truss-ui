@@ -5,6 +5,7 @@
 	import MarkdownCode from './MarkdownCode.svelte';
 	import { use, MARKDOWN_DEFAULTS } from './context.js';
 	import { useLabels } from './labels.js';
+	import { scrollFocus } from './scrollfocus.js';
 
 	/** Renders block nodes (paragraph, heading, list, code block, blockquote, rule) with plain elements. */
 	let { nodes }: { nodes: BlockNode[] } = $props();
@@ -33,7 +34,7 @@
 	{:else if n.type === 'code'}
 		<MarkdownCode lang={n.lang} text={n.text} />
 	{:else if n.type === 'table'}
-		<div class="table" role="region" {@attach focusable} aria-label={L.table(n.head.length, n.rows.length)}>
+		<div class="table" {@attach scrollFocus(() => ({ label: L.table(n.head.length, n.rows.length) }))}>
 			<table>
 				<thead>
 					<tr>{#each n.head as cell, k}<th scope="col" data-align={n.align[k] ?? undefined}><MarkdownInlines nodes={cell} /></th>{/each}</tr>

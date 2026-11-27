@@ -55,6 +55,11 @@
 	import * as codeEditorUtil from '../../../packages/code/src/lib/editor-util';
 	import * as codeHighlight from '../../../packages/code/src/lib/highlight';
 	import * as codeMonaco from '../../../packages/code/src/lib/monaco';
+	import * as scrollFocusCore from '../../lib/scrollfocus';
+	import * as scrollFocusCode from '../../../packages/code/src/lib/scrollfocus';
+	import * as scrollFocusMarkdown from '../../../packages/markdown/src/lib/scrollfocus';
+	import * as scrollFocusCharts from '../../../packages/charts/src/lib/scrollfocus';
+	import * as scrollFocusChat from '../../../packages/chat/src/lib/scrollfocus';
 	import * as codeMonacoCsp from '../../../packages/code/src/lib/monaco-csp';
 	import * as codeEditorDefaults from '../../../packages/code/src/lib/editor-defaults.svelte';
 	import * as codeMonacoDefault from '../../../packages/code/src/lib/monaco-default';
@@ -134,7 +139,7 @@
 			theme: (t: 'light' | 'dark' | 'system') => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt }
+			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt }
 		};
 		ready = true;
 		return () => { clear(); delete (window as any).__h; };

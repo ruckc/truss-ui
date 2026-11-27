@@ -51,12 +51,12 @@ test.describe('SQL dialects', () => {
 
 	test('a code block tokenizes with the dialect', async ({ h }) => {
 		await h.mount('CodeBlock', { language: 'sql', dialect: 'sqlite' });
-		const block = h.stage.getByRole('region', { name: 'Code' });
+		const block = h.stage.locator('pre.cb');
 		await expect(block.locator('.s-keyword').first()).toHaveText('SELECT');
 		await h.mount('CodeBlock', { language: 'sql', dialect: 'postgres' });
-		await expect(h.stage.getByRole('region', { name: 'Code' }).locator('.s-keyword').first()).toHaveText('SELECT');
+		await expect(h.stage.locator('pre.cb').locator('.s-keyword').first()).toHaveText('SELECT');
 		await h.mount('CodeBlock', { language: 'json', dialect: 'postgres' });
-		await expect(h.stage.getByRole('region', { name: 'Code' }).locator('.s-number').first()).toHaveText('1');
+		await expect(h.stage.locator('pre.cb').locator('.s-number').first()).toHaveText('1');
 	});
 });
 

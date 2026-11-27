@@ -15,9 +15,8 @@ if (wanted('Table'))
 				await expect(table).toHaveAttribute('data-borders', c.borders as string);
 				await expect(table.locator('caption')).toHaveCount(c.caption ? 1 : 0);
 				await expect(table.locator('thead th')).toHaveCount(c.columns === 'none' ? 0 : 3);
-				await expect(h.stage.getByRole('region')).toHaveAttribute('tabindex', '0');
+				await expect(h.stage.locator('.wrap')).toHaveCount(1);
 				if (c.caption) {
-					await expect(h.stage.getByRole('region', { name: 'API keys' })).toHaveCount(1);
 					await expect(h.stage.getByRole('table', { name: 'API keys' })).toHaveCount(1);
 				}
 				if (c.columns === 'aligned') {
@@ -31,7 +30,7 @@ if (wanted('Table'))
 					await expect(table.locator('tbody tr').nth(1).locator('td').nth(1)).toHaveCSS('text-align', 'start');
 				}
 				if (c.columns !== 'none') await expect(table.locator('thead th').first()).toHaveCSS('position', c.sticky ? 'sticky' : 'static');
-				if (c.sticky) await expect(h.stage.getByRole('region')).toHaveCSS('max-height', '90px');
+				if (c.sticky) await expect(h.stage.locator('.wrap')).toHaveCSS('max-height', '90px');
 				if (c.hover) {
 					await table.locator('tbody tr').nth(1).hover();
 					await expect(table.locator('tbody tr').nth(1)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -57,7 +56,7 @@ if (wanted('Table'))
 			await expect(h.stage.locator('.wrap.mine')).toHaveCount(1);
 			await expect(h.stage.getByTestId('tbl')).toHaveJSProperty('tagName', 'TABLE');
 			await expect(h.stage.locator('tbody tr')).toHaveCount(0);
-			await expect(h.stage.getByRole('region')).not.toHaveAttribute('aria-label');
+			await expect(h.stage.locator('.wrap')).not.toHaveAttribute('aria-label');
 		});
 
 		test('more than 12 columns: the first 12 align via the column, the rest need data-align', async ({ h }) => {

@@ -215,6 +215,7 @@
 
 <script lang="ts">
 	import { useLabels } from './labels.js';
+	import { scrollFocus } from './scrollfocus.js';
 	import { csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { prepareMonacoCsp } from './monaco-csp.js';
@@ -615,6 +616,7 @@
 	{/if}
 
 	{#if showTable && !whole}
+		<!-- the keyboard entry point of the merge (n / p / F7 are handled for focus anywhere inside it), so it stays a tab stop even when it does not scroll -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="scroll" role="region" aria-label={L.versionsRegion} tabindex="0">
 			<table class="tbl" data-show={narrow ? tab : 'all'} aria-label={name ? L.versionsOf(name) : L.versions}>
@@ -670,8 +672,7 @@
 	{/if}
 
 	{#if showResult && !whole}
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="result" role="region" aria-label={L.result} tabindex="0">
+		<div class="result" {@attach scrollFocus(() => ({ label: L.result }))}>
 			<div class="rhead" aria-hidden="true">{L.result}</div>
 			<table class="tbl res" aria-label={name ? L.mergedOf(name) : L.merged}>
 				<colgroup><col class="c-no" /><col class="c-sym" /><col class="c-code" /></colgroup>

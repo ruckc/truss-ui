@@ -10,6 +10,7 @@
 
 <script lang="ts">
 	import { useLabels } from './labels.js';
+	import { scrollFocus } from './scrollfocus.js';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button } from '@ruckc/truss-ui';
@@ -162,7 +163,7 @@
 
 <div {...rest} class={['thread', klass]}>
 	<!-- aria-live="off": a log is implicitly polite, which would announce every streamed token; finished replies go through the live region below instead -->
-	<div class="log" role="log" aria-live="off" aria-label={label ?? L.conversation} bind:this={log} onscroll={(e) => { onscroll(e); measure(); }} onfocusin={infocus} onfocusout={outfocus}>
+	<div class="log" role="log" aria-live="off" aria-label={label ?? L.conversation} bind:this={log} onscroll={(e) => { onscroll(e); measure(); }} onfocusin={infocus} onfocusout={outfocus} {@attach scrollFocus(() => ({ role: false }))}>
 		<div class="content" bind:this={content}>{@render children()}</div>
 	</div>
 	{#if !follow && !stepAside}
@@ -174,6 +175,7 @@
 <style>
 	.thread { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
 	.log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--tr-radius-md); }
+	.log:focus-visible { outline: none; box-shadow: inset var(--tr-focus-ring); }
 	.content { display: flex; flex-direction: column; gap: var(--tr-space-4); padding: var(--tr-space-3); min-width: 0; }
 	.jump { position: absolute; inset-inline: 0; bottom: var(--tr-space-3); display: flex; justify-content: center; pointer-events: none; }
 	.jump :global(.tr-btn) { pointer-events: auto; box-shadow: var(--tr-elevation-2); }

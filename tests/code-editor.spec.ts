@@ -566,7 +566,7 @@ test.describe('CodeEditor', () => {
 			await f.mount('CodeEditor', {});
 			await expect(f.stage.getByRole('alert')).toContainText('could not be loaded');
 			await f.mount('CodeBlock', { language: 'sql' });
-			await expect(f.stage.getByRole('region', { name: 'Code' })).toContainText('SELECT'); // still readable as plain text
+			await expect(f.stage.locator('pre.cb')).toContainText('SELECT'); // still readable as plain text
 			await f.mount('DiffView', { source: 'text', layout: 'unified', granularity: 'word', collapse: true, language: 'ts', toolbar: true });
 			await expect(f.stage.locator('.row.add').first()).toBeVisible();
 			await f.page.unroute(/monaco-editor/);
@@ -581,7 +581,7 @@ test.describe('CodeBlock', () => {
 
 	test('shows the text at once and colours it once the tokenizer has loaded', async ({ h }) => {
 		await h.mount('CodeBlock', { language: 'sql', lineNumbers: false, wrap: false, maxHeight: false });
-		const block = h.stage.getByRole('region', { name: 'Code' });
+		const block = h.stage.locator('pre.cb');
 		await expect(block).toContainText('SELECT id');
 		await expect(block.locator('.s-keyword').first()).toHaveText('SELECT');
 		await expect(block.locator('.s-number')).toHaveText('42');
@@ -616,17 +616,18 @@ test.describe('CodeBlock', () => {
 		await expect(pre.locator('.s-number').first()).toBeVisible();
 		await expect(pre.locator('.s-attribute')).toHaveText('"a"'); // json keys have their own role
 		expect(await pre.evaluate((el) => el.style.maxHeight)).toBe('60px');
-		await h.mount('CodeBlock', { language: 'sql', lineNumbers: false, wrap: false, maxHeight: false }, { props: { maxHeight: '8rem', code: 'a\nb\nc', label: 'Snippet' } });
-		expect(await h.stage.locator('pre').evaluate((el) => el.style.maxHeight)).toBe('8rem');
+		await h.mount('CodeBlock', { language: 'sql', lineNumbers: false, wrap: false, maxHeight: false }, { props: { maxHeight: '3rem', code: 'a\nb\nc', label: 'Snippet' } });
+		expect(await h.stage.locator('pre').evaluate((el) => el.style.maxHeight)).toBe('3rem');
 		await expect(h.stage.getByRole('region', { name: 'Snippet' })).toBeVisible();
 		await expect(h.stage.locator('.no')).toHaveCount(0);
 		await expect(h.stage.locator('.ln')).toHaveCount(3);
 	});
 
 	test('no language: plain text, and the block is focusable with a focus ring', async ({ h }) => {
-		await h.mount('CodeBlock', { language: 'none', lineNumbers: false, wrap: false, maxHeight: false });
+		await h.mount('CodeBlock', { language: 'none', lineNumbers: false, wrap: false, maxHeight: true }, { props: { code: Array(12).fill('plain text line').join('\n') } });
 		const pre = h.stage.locator('pre');
 		await expect(pre.locator('[class^="s-"]')).toHaveCount(0);
+		await expect(pre).toHaveAttribute('tabindex', '0'); // it scrolls, so it is a tab stop (#284)
 		await pre.focus();
 		expect(await pre.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
 		await h.mount('CodeBlock', { language: 'none', lineNumbers: false, wrap: false, maxHeight: false }, { props: { path: 'q.sql' } });

@@ -135,7 +135,7 @@ test.describe('markLines', () => {
 test.describe('PatchText', () => {
 	test('colours + - @@ and # lines with symbols and screen reader text, and plain lines stay plain', async ({ h }) => {
 		await h.mount('PatchText', { lineNumbers: false, wrap: false, maxHeight: false });
-		const region = h.stage.getByRole('region', { name: 'Patch text' });
+		const region = h.stage.locator('pre.pt');
 		await expect(region).toBeVisible();
 		await expect(region.locator('[data-kind="add"]')).toContainText('new value');
 		await expect(region.locator('[data-kind="add"] .vh')).toHaveText('added: ');
@@ -164,13 +164,14 @@ test.describe('PatchText', () => {
 	});
 
 	test('takes a label, a pixel or CSS max height, and extra attributes; follows text changes', async ({ h }) => {
-		await h.mount('PatchText', { lineNumbers: false, wrap: false, maxHeight: false }, { props: { label: 'Changes to be written', maxHeight: '8rem', 'data-testid': 'pt' }, bind: ['text'] });
+		await h.mount('PatchText', { lineNumbers: false, wrap: false, maxHeight: false }, { props: { label: 'Changes to be written', maxHeight: '3rem', 'data-testid': 'pt' }, bind: ['text'] });
 		const region = h.stage.getByRole('region', { name: 'Changes to be written' });
 		await expect(region).toHaveAttribute('data-testid', 'pt');
-		await expect(region).toHaveCSS('max-height', '128px');
+		await expect(region).toHaveCSS('max-height', '48px');
 		await h.set('text', '+only');
-		await expect(region.locator('.ln')).toHaveCount(1);
-		await expect(region.locator('[data-kind="add"]')).toContainText('only');
+		const pre = h.stage.getByTestId('pt'); // it fits now, so the region role and name are gone with the tab stop (#284)
+		await expect(pre.locator('.ln')).toHaveCount(1);
+		await expect(pre.locator('[data-kind="add"]')).toContainText('only');
 	});
 });
 
@@ -191,7 +192,7 @@ test.describe('CodeBlock: rest attributes, follow, maxLines and height (#154)', 
 		await expect(pre).toHaveClass(/mine/);
 		await expect(pre).toHaveAttribute('id', 'b1');
 		await expect(pre).toHaveCSS('outline-style', 'solid');
-		await expect(pre).toHaveAttribute('role', 'region');
+		await expect(pre).not.toHaveAttribute('role'); // it fits, so no region role or tab stop (#284)
 	});
 
 	test('maxLines shows that many lines then scrolls; height is exact and wins', async ({ h }) => {

@@ -15,6 +15,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cssvars } from './cssvars.js';
+	import { scrollFocus } from './scrollfocus.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
 	import type { LegendItem } from './types.js';
@@ -69,7 +70,7 @@
 	{/if}
 
 	<div class="body" bind:clientWidth={width}>
-		{#if showTable}<div class="tbl">{@render table()}</div>{:else}{@render plot(width)}{/if}
+		{#if showTable}<div class="tbl" {@attach scrollFocus(() => ({ label: labels.table }))}>{@render table()}</div>{:else}{@render plot(width)}{/if}
 	</div>
 </figure>
 
@@ -87,6 +88,7 @@
 	.key { width: 10px; height: 10px; border-radius: 2px; }
 	.body { position: relative; }
 	.tbl { max-height: 320px; overflow: auto; }
+	.tbl:focus-visible { outline: none; box-shadow: inset var(--tr-focus-ring); }
 	.tbl :global(table) { width: 100%; border-collapse: collapse; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
 	.tbl :global(th), .tbl :global(td) { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--tr-outline-variant); }
 	.tbl :global(th:first-child), .tbl :global(td:first-child) { text-align: left; }
