@@ -130,17 +130,17 @@
 		--_b: calc(max(var(--_nav), var(--_kb)) + 16px);
 		position: fixed; z-index: 100; bottom: var(--_b); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
 	.toast {
-		--c: var(--tr-primary);
-		pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 4px 4px 6px;
+		--c: var(--tr-primary); --_on: var(--tr-on-primary);
+		pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: var(--tr-toast-h); padding: 4px 4px 4px 6px;
 		background: var(--tr-surface-container-highest); color: var(--tr-on-surface);
 		border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill);
 		box-shadow: var(--tr-elevation-3);
 	}
-	.toast[data-intent='success'] { --c: var(--tr-success); }
-	.toast[data-intent='warning'] { --c: var(--tr-warning); }
-	.toast[data-intent='danger'] { --c: var(--tr-danger); }
+	.toast[data-intent='success'] { --c: var(--tr-success); --_on: var(--tr-on-success); }
+	.toast[data-intent='warning'] { --c: var(--tr-warning); --_on: var(--tr-on-warning); }
+	.toast[data-intent='danger'] { --c: var(--tr-danger); --_on: var(--tr-on-danger); }
 	/* Bold intent indicator: solid intent disc inside the pill */
-	.glyph { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--tr-surface); }
+	.glyph { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--_on); }
 	.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: tr-toast-spin 0.7s linear infinite; }
 	@keyframes tr-toast-spin { to { transform: rotate(360deg); } }
 	@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
