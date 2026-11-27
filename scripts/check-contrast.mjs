@@ -22,7 +22,7 @@ import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MIN = 4.5;
-const TEXT = ['--tr-primary-text', '--tr-secondary-text', '--tr-accent-text'];
+const TEXT = ['--tr-primary-text', '--tr-secondary-text', '--tr-accent-text', '--tr-success-text', '--tr-warning-text', '--tr-danger-text'];
 /** Syntax highlighting colours; they sit on code blocks, whose fill is --tr-surface-container (inline code uses -high). */
 const SYNTAX = ['keyword', 'string', 'number', 'comment', 'function', 'type', 'variable', 'constant', 'operator', 'punctuation', 'tag', 'attr', 'regexp'].map((n) => `--tr-syntax-${n}`);
 /** Data-type colours (TypeGlyph); they sit on any surface, header rows included. */

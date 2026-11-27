@@ -40,7 +40,7 @@
 	.tx[data-size='xl'] { font-size: var(--tr-text-xl); }
 	.tx[data-tone='muted'] { color: var(--tr-on-surface-variant); }
 	.tx[data-tone='primary'] { color: var(--tr-primary-text, var(--tr-primary)); }
-	.tx[data-tone='success'] { color: var(--tr-success); }
-	.tx[data-tone='warning'] { color: var(--tr-warning); }
-	.tx[data-tone='danger'] { color: var(--tr-danger); }
+	.tx[data-tone='success'] { color: var(--tr-success-text, var(--tr-success)); }
+	.tx[data-tone='warning'] { color: var(--tr-warning-text, var(--tr-warning)); }
+	.tx[data-tone='danger'] { color: var(--tr-danger-text, var(--tr-danger)); }
 </style>

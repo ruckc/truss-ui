@@ -53,7 +53,7 @@
 	figcaption { display: flex; align-items: center; justify-content: space-between; gap: var(--tr-space-2); padding: 0 var(--tr-space-1) 0 var(--tr-space-3); border-bottom: 1px solid var(--tr-outline-variant); color: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); }
 	.lang { font-family: var(--tr-font-mono); }
 	pre { margin: 0; max-width: 100%; overflow-x: auto; padding: var(--tr-space-3); border: 0; border-radius: 0; background: none; color: var(--tr-on-surface); font-family: var(--tr-font-mono); font-size: 0.875em; line-height: 1.5; tab-size: 2; }
-	pre:focus-visible { outline: none; box-shadow: inset var(--tr-focus-ring); }
+	pre:focus-visible { outline: none; box-shadow: var(--tr-focus-ring-inset); }
 	code { padding: 0; background: none; font: inherit; white-space: pre; }
 	.tok-keyword { color: var(--tr-syntax-keyword); }
 	.tok-string { color: var(--tr-syntax-string); }

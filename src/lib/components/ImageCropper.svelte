@@ -274,5 +274,5 @@
 	.h[data-h='sw'] { left: 0; top: 100%; cursor: nesw-resize; }
 	.h[data-h='w'] { left: 0; top: 50%; cursor: ew-resize; }
 	.act { display: flex; gap: var(--tr-space-2); justify-content: flex-end; }
-	.err { margin: 0; color: var(--tr-error); font: 400 var(--tr-text-sm) var(--tr-font-sans); }
+	.err { margin: 0; color: var(--tr-danger-text, var(--tr-danger)); font: 400 var(--tr-text-sm) var(--tr-font-sans); }
 </style>

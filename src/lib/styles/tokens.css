@@ -68,7 +68,7 @@
 	--tr-dur: 160ms;
 
 	/* Color roles — light */
-	/* --tr-primary-text / --tr-secondary-text / --tr-accent-text are optional: unset, text follows the fill colour (also on a re-themed subtree). Set them when a brand fill is too light for small text. */
+	/* --tr-{primary,secondary,accent,success,warning,danger}-text are optional hooks, deliberately left undefined here: components fall back to the fill colour, so unset, text follows the fill colour (also on a re-themed subtree; a value defined on :root would freeze). Set one when a brand fill is too light for small text. npm run check:contrast checks the effective text colour of all six. */
 	--tr-primary: #1f5fbf;
 	--tr-on-primary: #ffffff;
 	--tr-primary-container: #d8e4ff;
@@ -85,7 +85,7 @@
 	--tr-accent-container: #ffd6f6;
 	--tr-on-accent-container: #3a0035;
 
-	--tr-success: #1b7a4b;
+	--tr-success: #177044; /* ≥4.5:1 as text on every surface level */
 	--tr-on-success: #ffffff;
 	--tr-success-container: #cdeedb;
 	--tr-on-success-container: #00210f;
@@ -143,10 +143,17 @@
 	--tr-elevation-3: 0 6px 16px 4px rgb(var(--tr-shadow-color) / 0.14), 0 2px 4px rgb(var(--tr-shadow-color) / 0.2);
 	--tr-elevation-4: 0 12px 32px 8px rgb(var(--tr-shadow-color) / 0.18), 0 4px 8px rgb(var(--tr-shadow-color) / 0.24);
 
-	--tr-focus-ring: 0 0 0 3px color-mix(in srgb, var(--tr-primary) 32%, transparent);
+	/*
+	 * Focus ring: two tones, a 2px --tr-surface gap then a 2px solid --tr-primary band. The band meets 3:1 (WCAG 1.4.11 / 2.4.11) against the gap
+	 * and against every surface level in light and dark; the gap keeps it apart from filled controls. It is a box-shadow list, so it composes:
+	 * `box-shadow: inset 0 -2px 0 var(--ring), var(--tr-focus-ring)`. Use --tr-focus-ring-inset where the element's own edge is clipped.
+	 */
+	--tr-focus-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-primary);
+	--tr-focus-ring-inset: inset 0 0 0 2px var(--tr-primary), inset 0 0 0 4px var(--tr-surface);
 	color-scheme: light;
 }
 
+/* The dark palette is declared twice (OS preference below, forced data-theme after it). tests-ssr/tokens-dark-sync.test.mjs fails if the two drift apart: edit both. */
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
@@ -158,10 +165,6 @@
 		--tr-on-secondary: #00363d;
 		--tr-secondary-container: #004f58;
 		--tr-on-secondary-container: #9eeffd;
-	--tr-accent: #f2b0e6;
-	--tr-on-accent: #521a4b;
-	--tr-accent-container: #6f2a66;
-	--tr-on-accent-container: #ffd6f6;
 		--tr-accent: #f2b0e6;
 		--tr-on-accent: #521a4b;
 		--tr-accent-container: #6f2a66;
@@ -279,6 +282,15 @@
 	--tr-type-vector: #e6c06a;
 	--tr-type-sensitive: #ffb4ab;
 	--tr-shadow-color: 0 0 0;
+}
+
+/* Forced colours drop box-shadow, so the ring is drawn in system colours for the browsers that keep it (and for outline fallbacks). */
+@media (forced-colors: active) {
+	:root {
+		--tr-focus-ring: 0 0 0 2px Canvas, 0 0 0 4px Highlight;
+		--tr-focus-ring-inset: inset 0 0 0 2px Highlight, inset 0 0 0 4px Canvas;
+	}
+	:focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; }
 }
 
 @media (pointer: coarse) {

@@ -457,7 +457,7 @@
 	.ev[data-dragging='true'] { opacity: 0.45; }
 	.ev .t { flex: none; font-variant-numeric: tabular-nums; opacity: 0.8; }
 	.ev .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.more { border: 0; background: none; padding: 0 6px; color: var(--tr-primary-text); font: var(--tr-text-xs) var(--tr-font-sans); cursor: pointer; }
+	.more { border: 0; background: none; padding: 0 6px; color: var(--tr-primary-text, var(--tr-primary)); font: var(--tr-text-xs) var(--tr-font-sans); cursor: pointer; }
 	.week { min-width: 720px; }
 	.wrow { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); }
 	.heads { background: var(--tr-surface-container-low); border-block-end: 1px solid var(--tr-outline-variant); }
@@ -477,7 +477,7 @@
 	.ghost { position: absolute; border: 2px dashed var(--tr-primary); border-radius: var(--tr-radius-sm); background: color-mix(in srgb, var(--tr-primary) 15%, transparent); pointer-events: none; }
 	.agenda { display: flex; flex-direction: column; gap: var(--tr-space-4); }
 	.agenda h3 { margin: 0 0 4px; font-size: var(--tr-text-sm); font-weight: 700; color: var(--tr-on-surface-variant); }
-	.agenda section[data-today='true'] h3 { color: var(--tr-primary-text); }
+	.agenda section[data-today='true'] h3 { color: var(--tr-primary-text, var(--tr-primary)); }
 	.agenda ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 	.agenda li { display: flex; align-items: center; gap: var(--tr-space-3); }
 	.agenda .ev { flex: 1; padding: 6px 10px; font-size: var(--tr-text-sm); }

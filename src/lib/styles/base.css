@@ -68,7 +68,7 @@ body { margin: 0; }
 .tr-control:hover:not([data-disabled='true']) { background: var(--tr-surface-container); border-color: var(--tr-outline); }
 .tr-control:focus-within { background: var(--tr-surface-container); border-color: var(--ring); box-shadow: inset 0 -2px 0 var(--ring), var(--tr-focus-ring); }
 .tr-control[data-invalid='true'] { --ring: var(--tr-danger); border-color: var(--tr-danger); }
-.tr-control[data-invalid='true']:focus-within { box-shadow: inset 0 -2px 0 var(--ring), 0 0 0 3px color-mix(in srgb, var(--tr-danger) 30%, transparent); }
+.tr-control[data-invalid='true']:focus-within { box-shadow: inset 0 -2px 0 var(--ring), 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-danger); }
 .tr-control[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .tr-bare {
 	flex: 1; min-width: 0; height: calc(var(--tr-control-h) - 2px); padding: 0; border: 0; outline: 0;
