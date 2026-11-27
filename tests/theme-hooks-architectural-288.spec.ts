@@ -96,6 +96,15 @@ test.describe('theme hooks for Architectural (#288)', () => {
 		expect(await focused.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('rgb(255, 0, 0) 0px 0px 0px 2px inset');
 	});
 
+	test('a sortable DataTable header follows the label transform (the sort button does not reset it to the UA none)', async ({ h }) => {
+		await h.mount('DataTable', { rows: 7 });
+		const head = h.stage.locator('thead button.head').first();
+		await expect(head).toBeVisible();
+		expect(await head.evaluate((el) => getComputedStyle(el).textTransform)).toBe('none');
+		await hook(h, { '--tr-label-transform': 'uppercase' });
+		expect(await head.evaluate((el) => getComputedStyle(el).textTransform)).toBe('uppercase');
+	});
+
 	test('Slider: --tr-slider-rail-bg/-shadow/-radius, --tr-slider-fill and --tr-slider-thumb-radius, classic when unset', async ({ h }) => {
 		await h.mount('Slider', { label: true });
 		const rail = '#stage .rail', fill = '#stage .fill', thumb = '#stage .thumb';
