@@ -308,7 +308,8 @@
 	.tt { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 	.t { margin: 0; font-size: var(--tr-text-md, 0.9375rem); font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.st { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.acts { flex: none; display: flex; align-items: center; gap: 2px; }
+	/* the icon buttons sit at least 24px apart centre to centre (WCAG 2.5.8 spacing): 2px apart, 4px once compact makes them 20px (#292) */
+	.acts { flex: none; display: flex; align-items: center; gap: max(2px, calc(24px - var(--tr-control-h-sm))); }
 	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { flex: 1; min-height: 0; overflow: auto; padding: 10px; box-sizing: border-box; }
 	.body[hidden] { display: none; }

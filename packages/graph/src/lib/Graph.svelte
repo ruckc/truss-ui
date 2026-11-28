@@ -912,5 +912,6 @@
 	.mmn[data-kind='danger'] { fill: var(--tr-danger); }
 	.mmn[data-selected='true'] { stroke: var(--tr-on-surface); stroke-width: 1.5; }
 	.mmv { fill: var(--tr-primary); fill-opacity: 0.12; stroke: var(--tr-primary); stroke-width: 1.5; pointer-events: none; }
-	.controls { position: absolute; right: 8px; top: 8px; display: flex; gap: 2px; padding: 2px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); box-shadow: var(--tr-elevation-2); cursor: default; }
+	/* the buttons sit at least 24px apart centre to centre (WCAG 2.5.8 spacing): 2px apart, 4px once compact makes them 20px (#292) */
+	.controls { position: absolute; right: 8px; top: 8px; display: flex; gap: max(2px, calc(24px - var(--tr-control-h-sm))); padding: 2px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); box-shadow: var(--tr-elevation-2); cursor: default; }
 </style>

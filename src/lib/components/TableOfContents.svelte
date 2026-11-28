@@ -146,7 +146,8 @@
 	.title { margin-bottom: 8px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	ol { margin: 0; padding: 0; list-style: none; border-inline-start: 1px solid var(--tr-outline-variant); }
 	a {
-		display: block; padding: 4px 8px; padding-inline-start: calc(12px + var(--lv, 0) * 12px); margin-inline-start: -1px;
+		/* a stacked list of block links (not links inside a sentence), so WCAG 2.5.8 wants 24px rows: compact type alone gives 23.4px (#292) */
+		display: block; min-height: 24px; padding: 4px 8px; padding-inline-start: calc(12px + var(--lv, 0) * 12px); margin-inline-start: -1px;
 		border-inline-start: 2px solid transparent; color: var(--tr-on-surface-variant); text-decoration: none;
 		overflow-wrap: anywhere;
 	}

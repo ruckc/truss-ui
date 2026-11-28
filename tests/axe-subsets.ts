@@ -4,6 +4,7 @@
  * family of theme hooks (shape, surfaces, type, states, motion, charts).
  *
  *   AXE_SUBSET=gate npx playwright test axe-matrix        # the gate's axe run (CI runs it with TRUSS_SCHEME=light and =dark)
+ *   AXE_SUBSET=gate-compact TRUSS_DENSITY=compact npx playwright test axe-matrix   # the gate's compact pass (light; classic too)
  *   ONLY=Button,Tabs npx playwright test axe-matrix       # still works, and narrows a subset further
  */
 
@@ -48,8 +49,17 @@ export function spread<T>(all: T[], n: number): T[] {
 	return Array.from({ length: n }, (_, i) => all[Math.round((i * (all.length - 1)) / (n - 1))]);
 }
 
+/**
+ * The gate's compact pass (#292): compact density shrinks the controls (20px small buttons, 11px text), so WCAG 2.5.8's 24px
+ * target size is what it can break. The gate's components plus those whose icon-button groups or stacked rows sit closest to it
+ * (each failed it once: Calendar, TableOfContents, Graph and GraphExplorer's controls, Map's and ZoomControl's; Widget and
+ * Dashboard are in the gate already).
+ */
+export const AXE_GATE_COMPACT = [...AXE_GATE, 'Calendar', 'TableOfContents', 'Graph', 'Map', 'MapControls'] as const;
+
 export const axeSubsets: Record<string, { components: readonly string[]; maxCombos?: number }> = {
-	gate: { components: AXE_GATE, maxCombos: GATE_MAX_COMBOS }
+	gate: { components: AXE_GATE, maxCombos: GATE_MAX_COMBOS },
+	'gate-compact': { components: AXE_GATE_COMPACT, maxCombos: GATE_MAX_COMBOS }
 };
 
 /** The subset named by AXE_SUBSET, or null for the whole matrix. Throws on an unknown name, so a typo in CI cannot run nothing. */
