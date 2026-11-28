@@ -1,3 +1,11 @@
+## [1.55.1](https://github.com/ruckc/truss-ui/compare/v1.55.0...v1.55.1) (2026-11-28)
+
+### Bug Fixes
+
+* **code:** convert Monaco's view-overlay markup under a strict style-src (closes [#296](https://github.com/ruckc/truss-ui/issues/296)) ([182d8ce](https://github.com/ruckc/truss-ui/commit/182d8ce393d689d9514d7dd8b5613dcb593c0dcd))
+* **code:** the Monaco overlay svg exception is capped below 100px tall, so it can cover a line-height strip but never the page ([#296](https://github.com/ruckc/truss-ui/issues/296)) ([aef0b27](https://github.com/ruckc/truss-ui/commit/aef0b27c4895033e2872694e6c2e8111824f3617))
+* **themes:** small UI text uses the UI face and never negative tracking (closes [#295](https://github.com/ruckc/truss-ui/issues/295)) ([a7459f3](https://github.com/ruckc/truss-ui/commit/a7459f3c9317caff007c84acc18be2a030177e51))
+
 ## [1.55.0](https://github.com/ruckc/truss-ui/compare/v1.54.1...v1.55.0) (2026-11-28)
 
 ### Features
