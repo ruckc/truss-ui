@@ -46,6 +46,7 @@
 	--tr-dialog-header-bg: initial;
 	--tr-toast-bg: initial;
 	--tr-toast-border-color: initial;
+	--tr-toast-color-scheme: initial;
 	--tr-field-bg: initial;
 	--tr-field-bg-hover: initial;
 	--tr-field-border-color: initial;
@@ -171,6 +172,8 @@
 	--tr-toast-enter-scale: initial;
 	--tr-button-sweep-dur: initial;
 	--tr-load-dur: initial;
+	--tr-rise-dur: initial;
+	--tr-stagger-step: initial;
 	--tr-load-ease: initial;
 	--tr-chart-grid-color: initial;
 	--tr-chart-grid-opacity: initial;

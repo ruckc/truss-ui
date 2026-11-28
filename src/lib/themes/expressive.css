@@ -188,6 +188,11 @@
 	--tr-stat-featured-shadow: 0 6px 22px -6px color-mix(in oklab, var(--tr-primary) 70%, transparent), inset 0 0 0 1px color-mix(in oklab, var(--tr-primary) 30%, transparent);
 	--tr-stat-featured-value-size: clamp(2.25rem, 1.6rem + 2.2vw, 3.4rem);
 	--tr-avatar-ring: none;
+	/* the toast is inverse: drawn in the other scheme (dark on a light page, light on a dark one), buttons, glyph and ring included,
+	   on the container fill, which sits next to the page's on-surface; the scheme change draws the edge */
+	--tr-toast-color-scheme: var(--tr-color-scheme-inverse);
+	--tr-toast-bg: var(--tr-surface-container);
+	--tr-toast-border-color: transparent;
 
 	/* ── states */
 	--tr-row-hover-bg: var(--tr-surface-container);
@@ -242,6 +247,9 @@
 	/* the orchestrated load: lines draw in, areas rise, KPIs count up (off under reduced motion) */
 	--tr-load-dur: 1100ms;
 	--tr-load-ease: cubic-bezier(0.16, 1, 0.3, 1);
+	/* the KPI row and the page header rise in, 70ms apart (off under reduced motion) */
+	--tr-rise-dur: 700ms;
+	--tr-stagger-step: 70ms;
 
 	/* ── motion: a linear() spring with a 1.108 overshoot, 420ms travel */
 	--tr-ease: cubic-bezier(0.2, 0, 0, 1);

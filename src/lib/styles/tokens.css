@@ -159,6 +159,9 @@
 	--tr-focus-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-focus-color, var(--tr-primary));
 	--tr-focus-ring-inset: inset 0 0 0 2px var(--tr-focus-color, var(--tr-primary)), inset 0 0 0 4px var(--tr-surface);
 	color-scheme: light;
+	/* The opposite of the page's scheme (#294), for a surface drawn inverse: `color-scheme: var(--tr-color-scheme-inverse)` makes every
+	   light-dark() colour inside it resolve the other way (a theme's colours; classic's hex palette does not follow color-scheme). */
+	--tr-color-scheme-inverse: dark;
 }
 
 /*
@@ -198,6 +201,7 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
+		--tr-color-scheme-inverse: light;
 		--tr-primary: #a8c7ff;
 		--tr-on-primary: #002f68;
 		--tr-primary-container: #0d448f;
@@ -263,6 +267,7 @@
 
 :root[data-theme='dark'] {
 	color-scheme: dark;
+	--tr-color-scheme-inverse: light;
 	--tr-primary: #a8c7ff;
 	--tr-on-primary: #002f68;
 	--tr-primary-container: #0d448f;

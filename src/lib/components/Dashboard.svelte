@@ -60,7 +60,7 @@
 </script>
 
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import { cssvars } from '../cssvars.js';
@@ -264,7 +264,7 @@
 					{@const ctx = { item: it, update: (s: unknown) => set(patch(it.id, (i) => ({ ...i, settings: s }))) } satisfies WidgetContext}
 					{#snippet body()}{@render def.render(ctx)}{/snippet}
 					{#snippet editor()}{@render def.settings!(ctx)}{/snippet}
-					<div class="cell">
+					<div class="cell" data-tr-rise {@attach cssvars(() => ({ '--_i': untrack(() => Math.min(order.indexOf(it.id), 11)) }))}>
 						<Widget
 							labels={widgetLabels}
 							title={def.title} icon={def.icon} subtitle={typeof def.subtitle === 'function' ? def.subtitle(it) : def.subtitle}
@@ -289,4 +289,9 @@
 	.grid { max-width: 100%; }
 	.cell { box-sizing: border-box; width: 100%; height: 100%; min-width: 0; min-height: 0; }
 	.db[data-mode='unit'] .cell { padding: 4px; }
+	/* the opt-in entry (#294): with --tr-rise-dur set, each widget fades and rises in reading order, --tr-stagger-step after the one before
+	   (the index is set once, when the widget mounts, capped at the 12th); 0s (classic) is off, as is reduced motion. Always ends at rest.
+	   data-tr-rise tells a StatTile or PageHeader inside not to rise a second time. */
+	.cell { animation: tr-db-rise calc(var(--tr-rise-dur, 0s) * var(--tr-motion-distance)) var(--tr-load-ease, var(--tr-ease)) calc(var(--tr-stagger-step, 0s) * var(--_i, 0) * var(--tr-motion-distance)) backwards; }
+	@keyframes tr-db-rise { from { opacity: 0; translate: 0 calc(14px * var(--tr-motion-distance)); } }
 </style>

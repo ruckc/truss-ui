@@ -76,14 +76,16 @@
 		const cs = getComputedStyle(valueEl!);
 		const dur = toMs(cs.getPropertyValue('--_load')) * Number(cs.getPropertyValue('--tr-motion-distance'));
 		if (!(dur > 0)) return;
+		// the stagger (#294): the count-up waits for the tile's rise to start (the tile's animation-delay, 0s unless a theme staggers)
+		const delay = toMs(getComputedStyle(valueEl!.closest('.tile')!).animationDelay);
 		const to = value;
 		const fmt = format ?? fmtValue;
 		const dec = (String(to).split('.')[1] ?? '').length;
 		let clock: Animation;
 		try {
-			clock = valueEl!.animate(null, { duration: dur, easing: cs.getPropertyValue('--_load-ease').trim() });
+			clock = valueEl!.animate(null, { duration: dur, delay, fill: 'backwards', easing: cs.getPropertyValue('--_load-ease').trim() });
 		} catch {
-			clock = valueEl!.animate(null, { duration: dur, easing: 'ease-out' }); // an easing the Web Animations API does not take
+			clock = valueEl!.animate(null, { duration: dur, delay, fill: 'backwards', easing: 'ease-out' }); // an easing the Web Animations API does not take
 		}
 		let raf = 0;
 		const step = () => {
@@ -131,10 +133,25 @@
 
 <style>
 	.host { display: contents; }
+	/* the opt-in stagger (#294): a tile's place among its siblings (capped at the 8th) times --tr-stagger-step delays its rise and count-up */
+	.host:nth-child(2) { --_i: 1; }
+	.host:nth-child(3) { --_i: 2; }
+	.host:nth-child(4) { --_i: 3; }
+	.host:nth-child(5) { --_i: 4; }
+	.host:nth-child(6) { --_i: 5; }
+	.host:nth-child(7) { --_i: 6; }
+	.host:nth-child(n + 8) { --_i: 7; }
 	.host.auto { display: block; container-type: inline-size; height: 100%; min-width: 0; }
 	.auto .tile { box-sizing: border-box; height: 100%; padding: clamp(8px, 4cqi, 20px) clamp(12px, 5cqi, 24px); gap: clamp(2px, 1.5cqi, 8px); }
 	.auto .value { font-size: var(--trc-stat-value-size, clamp(20px, 11cqi, 56px)); }
 	.tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--tr-stat-tile-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-stat-tile-border-color, var(--tr-outline-variant)); border-radius: var(--tr-radius-card, var(--tr-radius-md)); box-shadow: var(--tr-stat-tile-shadow, none); color: var(--tr-on-surface); font-family: var(--tr-font-sans); }
+	/* the opt-in entry rise (--tr-rise-dur, 0s unless a theme sets it): a fade and a short rise that always ends on the tile at rest; none
+	   under reduced motion (× --tr-motion-distance), and none inside a container that rises itself (a Dashboard widget) */
+	.tile {
+		animation: tr-stat-rise calc(var(--tr-rise-dur, 0s) * var(--tr-motion-distance)) var(--tr-load-ease, var(--tr-ease)) calc(var(--tr-stagger-step, 0s) * var(--_i, 0) * var(--tr-motion-distance)) backwards;
+	}
+	:global([data-tr-rise]) .tile { animation-name: none; }
+	@keyframes tr-stat-rise { from { opacity: 0; translate: 0 calc(14px * var(--tr-motion-distance)); } }
 	.tile.featured {
 		background-color: var(--tr-stat-featured-bg, var(--tr-primary-container)); background-image: var(--tr-stat-featured-image, none);
 		border-color: var(--tr-stat-featured-border-color, transparent); box-shadow: var(--tr-stat-featured-shadow, none); color: var(--tr-stat-featured-color, var(--tr-on-primary-container));
