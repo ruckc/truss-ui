@@ -1,3 +1,9 @@
+## [1.55.0](https://github.com/ruckc/truss-ui/compare/v1.54.1...v1.55.0) (2026-11-28)
+
+### Features
+
+* **themes:** inverse toast and staggered entry hooks, used by Expressive ([#294](https://github.com/ruckc/truss-ui/issues/294)) ([0e5891e](https://github.com/ruckc/truss-ui/commit/0e5891ef8771db7434650326e16c005548b673e2))
+
 ## [1.54.1](https://github.com/ruckc/truss-ui/compare/v1.54.0...v1.54.1) (2026-11-28)
 
 ### Bug Fixes
