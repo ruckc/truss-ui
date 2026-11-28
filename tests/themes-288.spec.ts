@@ -130,14 +130,16 @@ test.describe('data-truss-theme', () => {
 		expect(await ov()).toBe('rgb(95, 100, 113)');
 	});
 
-	test('a nested theme element re-derives composed tokens from its own values', async ({ h }) => {
+	test('a nested theme element starts from classic: the outer theme\'s hooks and colours do not inherit into it (#290)', async ({ h }) => {
 		await h.mount('Button', BTN);
 		await h.trussTheme('test');
 		await stage(h, { 'data-truss-theme': 'classic' });
-		// classic sets no hooks, so the outer theme's hook values still inherit; colours stay the outer theme's too
-		expect(await style(h, 'border-top-left-radius')).toBe('999px');
+		expect(await style(h, 'border-top-left-radius')).toBe('4px');
 		await settled(h);
-		expect(await style(h, 'background-color')).toBe(PURPLE);
+		expect(await style(h, 'background-color')).toBe(CLASSIC);
+		await h.theme('dark');
+		await settled(h);
+		expect(await style(h, 'background-color')).toBe(CLASSIC_DARK);
 		await stage(h, { 'data-truss-theme': null });
 	});
 

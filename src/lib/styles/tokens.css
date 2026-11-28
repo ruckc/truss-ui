@@ -4,6 +4,9 @@
  * Blueprint supplies: 32px controls, 1px structural borders, density, intent colors.
  * Theme: follows the OS by default; force with <html data-theme="light|dark">.
  */
+/* #290: every [data-truss-theme] element starts from classic (generated; specificity 0, so it only beats inheritance) */
+@import './theme-reset.css';
+
 :root {
 	/* Typography */
 	--tr-font-sans: 'Inter Variable', Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
@@ -162,6 +165,8 @@
  * Themes (#288): <html data-truss-theme="name"> or any subtree element selects a theme stylesheet (themes/<name>.css).
  * Tokens defined from other tokens are resolved where they are declared, so a theme element re-declares them here: under a theme
  * scope they follow the theme's own values (and on a subtree, the subtree's). With no theme, or `classic`, nothing changes.
+ * The other tokens a theme may set, and every hook, are reset to classic on each theme element by theme-reset.css (#290), so a
+ * theme nested in another theme does not inherit the outer one.
  * Precedence: this rule is (0,1,0); a theme's own rules are (0,3,0) and win; the reduced-motion and forced-colours rules below come
  * later and include [data-truss-theme], so a theme never has to restate them. See docs/themes-authoring.md.
  */

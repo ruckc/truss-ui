@@ -8,8 +8,9 @@
  * Every token and theme hook already defaults to the classic value (tokens.css, and the fallback each component reads a hook with),
  * so this stylesheet is intentionally empty: `data-truss-theme="classic"`, no attribute at all, and an unknown theme name all
  * render the same pixels (tests/theme-pixels.spec.ts). It exists so apps, docs and tests can name the default explicitly, e.g. to
- * put a classic subtree inside a page that uses another theme (a nested theme element re-derives the composed tokens, see
- * tokens.css), and as the file a theme switcher points at.
+ * put a classic subtree inside a page that uses another theme, and as the file a theme switcher points at. A classic subtree needs
+ * nothing from this file to render classic there: every theme element resets the hooks and base tokens to classic first
+ * (styles/theme-reset.css, #290).
  *
  * Writing a theme: see the Themes docs page, or docs/themes-authoring.md in the repository.
  */

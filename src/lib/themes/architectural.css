@@ -187,21 +187,27 @@
 }
 
 /* 2. compact: a theme element on/inside a compact element, or a compact element inside the theme */
-:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
-:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme] [data-density='compact'] {
-	--tr-row-h: 28px;
-	--tr-row-h-head: 26px;
+@scope (:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme]) to ([data-truss-theme]) {
+	:scope:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
+	:scope:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme] [data-density='compact'] {
+		--tr-row-h: 28px;
+		--tr-row-h-head: 26px;
+	}
 }
 
 /* 3. an explicit default (or comfortable) subtree inside the theme gets the theme's scale, not classic's */
-:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme] [data-density='default'] {
-	--tr-row-h: 36px;
-	--tr-row-h-head: 30px;
+@scope (:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme]) to ([data-truss-theme]) {
+	:scope:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme] [data-density='default'] {
+		--tr-row-h: 36px;
+		--tr-row-h-head: 30px;
+	}
 }
-:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme]:is([data-density='comfortable'], [data-density='comfortable'] *),
-:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme] [data-density='comfortable'] {
-	--tr-row-h: 48px;
-	--tr-row-h-head: 36px;
+@scope (:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme]) to ([data-truss-theme]) {
+	:scope:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme]:is([data-density='comfortable'], [data-density='comfortable'] *),
+	:scope:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme] [data-density='comfortable'] {
+		--tr-row-h: 48px;
+		--tr-row-h-head: 36px;
+	}
 }
 
 /* 4. More contrast: the plate edges and rules step up to the outline */

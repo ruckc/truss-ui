@@ -28,7 +28,8 @@ const walk = (d, out = []) => {
 const libFiles = ['src/lib', ...readdirSync(join(root, 'packages')).map((p) => `packages/${p}/src/lib`)]
 	.filter((d) => existsSync(join(root, d)))
 	.flatMap((d) => walk(join(root, d)))
-	.filter((f) => /\.(svelte|css|ts)$/.test(f) && !f.startsWith(themesDir));
+	// theme-reset.css (generated) sets every hook to `initial`, which is "undefined again", not a definition
+	.filter((f) => /\.(svelte|css|ts)$/.test(f) && !f.startsWith(themesDir) && !f.endsWith('styles/theme-reset.css'));
 
 test('components read every hook with a fallback (unset = the classic value), and never define one', () => {
 	const bad = [];
@@ -54,17 +55,85 @@ test('classic exists, and every theme has a valid name and a fonts entry point',
 	}
 });
 
-test('a theme stylesheet only styles inside its own [data-truss-theme] scope, with no !important', () => {
-	for (const n of themeNames) {
-		const css = strip(readFileSync(join(themesDir, `${n}.css`), 'utf8'));
-		assert.ok(!/!important/.test(css), `${n}.css uses !important`);
-		// every style rule's selector (anything before a `{` that is not an at-rule) must name this theme
-		for (const m of css.matchAll(/([^{};]+)\{/g)) {
-			const sel = m[1].trim();
-			if (!sel || sel.startsWith('@') || /^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/.test(sel)) continue; // at-rules and @keyframes steps
-			for (const part of sel.split(/,(?![^(]*\))/)) assert.ok(part.includes(`[data-truss-theme='${n}']`), `${n}.css: selector "${part.trim()}" is not scoped to [data-truss-theme='${n}']`);
-		}
+/** The rules of a stylesheet as a tree: `{ prelude, children }` for blocks, comments stripped. */
+const parseRules = (css) => {
+	const root = { prelude: '', children: [] };
+	const stack = [root];
+	let buf = '';
+	for (const ch of css) {
+		if (ch === '{') { const node = { prelude: buf.trim(), children: [] }; stack.at(-1).children.push(node); stack.push(node); buf = ''; }
+		else if (ch === '}') { stack.pop(); buf = ''; }
+		else if (ch === ';') buf = '';
+		else buf += ch;
 	}
+	return root.children;
+};
+const selectorParts = (sel) => sel.split(/,(?![^(]*\))/).map((p) => p.trim());
+
+/**
+ * The scoping lint, also used on the test themes. A rule on the theme element itself names the theme in every selector; a rule that
+ * reaches into the subtree (a component class, a density element inside) sits in `@scope (<scope>) to ([data-truss-theme])` with
+ * `&` selectors, so it stops at a nested theme element (#290) instead of styling a different theme's subtree.
+ */
+function lintTheme(n, raw) {
+	const errors = [];
+	const css = strip(raw);
+	if (/!important/.test(css)) errors.push(`${n}.css uses !important`);
+	const scope = `:is(:root, :root *)[data-truss-theme='${n}'][data-truss-theme]`;
+	const walk = (nodes) => {
+		for (const { prelude, children } of nodes) {
+			if (/^@keyframes\b/.test(prelude)) continue;
+			if (/^@scope\b/.test(prelude)) {
+				if (prelude.replace(/\s+/g, ' ') !== `@scope (${scope}) to ([data-truss-theme])`) errors.push(`${n}.css: "${prelude}" must be @scope (${scope}) to ([data-truss-theme])`);
+				// `:scope<scope>`: the same weight in every browser and bundler (`&` is :where(:scope) in the browser, but minifiers such
+				// as Lightning CSS rewrite it to :scope, so the specificity would differ between dev and a build)
+				for (const c of children) for (const part of selectorParts(c.prelude)) if (!part.startsWith(`:scope${scope}`)) errors.push(`${n}.css: "${part}" inside @scope must start with :scope${scope}`);
+				continue;
+			}
+			if (prelude.startsWith('@')) { walk(children); continue; }
+			for (const part of selectorParts(prelude)) {
+				if (!part.includes(`[data-truss-theme='${n}']`)) errors.push(`${n}.css: selector "${part}" is not scoped to [data-truss-theme='${n}']`);
+				// a descendant of the theme element (anything after the scope selector but a compound on the element itself) must use @scope
+				const at = part.indexOf(scope);
+				if (at >= 0 && /^\s+\S/.test(part.slice(at + scope.length))) errors.push(`${n}.css: "${part}" styles inside the theme without @scope, so it would leak into a nested theme`);
+			}
+		}
+	};
+	walk(parseRules(css));
+	return errors;
+}
+
+test('a theme stylesheet only styles inside its own [data-truss-theme] scope, with no !important, and stops at a nested theme', () => {
+	for (const n of themeNames) assert.deepEqual(lintTheme(n, readFileSync(join(themesDir, `${n}.css`), 'utf8')), []);
+	const testThemes = join(root, 'tests/fixtures/themes');
+	for (const f of readdirSync(testThemes).filter((x) => x.endsWith('.css'))) assert.deepEqual(lintTheme(f.replace(/\.css$/, ''), readFileSync(join(testThemes, f), 'utf8')), []);
+	// the lint catches what it is for
+	const s = ":is(:root, :root *)[data-truss-theme='x'][data-truss-theme]";
+	const caught = (css, what) => assert.match(lintTheme('x', css).join('\n'), what, css);
+	caught(`${s} .tr-btn { --a: 1; }`, /without @scope/);
+	caught('.tr-btn { --a: 1; }', /is not scoped/);
+	caught(`${s} { --a: 1 !important; }`, /!important/);
+	caught(`@scope (${s}) { :scope${s} .tr-btn { --a: 1; } }`, /must be @scope/);
+	caught(`@scope (${s}) to ([data-truss-theme]) { .tr-btn { --a: 1; } }`, /must start with/);
+	caught(`@scope (${s}) to ([data-truss-theme]) { & .tr-btn { --a: 1; } }`, /must start with/);
+	caught(`@scope (${s}) to ([data-truss-theme]) { &${s} .tr-btn { --a: 1; } }`, /must start with/);
+	assert.deepEqual(lintTheme('x', `@media (x) { :root[data-theme='dark'] ${s}:is([a], [a] *) { --a: 1; } } @scope (${s}) to ([data-truss-theme]) { :scope${s}:is([a]), :scope${s} .b { --a: 1; } }`), []);
+});
+
+test('theme-reset.css is generated: every hook is undefined again and every restorable token gets its classic value on a theme element', async () => {
+	const { resetPlan } = await import('../scripts/theme-hooks.mjs');
+	const plan = resetPlan();
+	assert.deepEqual(plan.unrestorable, []);
+	const reset = strip(readFileSync(join(root, 'src/lib/styles/theme-reset.css'), 'utf8'));
+	for (const { name } of HOOKS) assert.match(reset, new RegExp(`${name}: initial;`), `${name} is not reset`);
+	for (const k of ['--tr-primary', '--tr-surface', '--tr-radius-sm', '--tr-font-sans', '--tr-control-h', '--tr-shadow-color']) assert.ok(plan.restore.includes(k), `${k} is not restored`);
+	for (const k of ['--trc-s1', '--trc-seq-1', '--trc-div-7', '--tr-primary-text']) assert.ok(plan.initial.includes(k), `${k} is not reset`);
+	// every selector is specificity 0, so the reset only ever beats inheritance
+	for (const { prelude, children } of parseRules(reset)) {
+		const rules = prelude.startsWith('@') ? children : [{ prelude }];
+		for (const r of rules) for (const part of selectorParts(r.prelude)) assert.match(part, /^:where\(.*\)$/, `theme-reset.css: "${part}" is not wrapped in :where()`);
+	}
+	assert.match(readFileSync(join(root, 'src/lib/styles/tokens.css'), 'utf8'), /^@import '\.\/theme-reset\.css';$/m, 'tokens.css imports theme-reset.css');
 });
 
 test('theme fonts: every url() points at a bundled file in src/lib/fonts, every bundled font is used, and each family has its OFL licence', () => {
