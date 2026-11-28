@@ -13,7 +13,7 @@
 <p class="lede">A theme restyles every component at once: shape, depth, type, states, motion and chart colours. It is a plain stylesheet selected with one attribute, <code>data-truss-theme</code>, on <code>&lt;html&gt;</code> or on any element. <strong>classic</strong>, the look on the rest of this site, is the default and needs nothing at all. Pick a theme in the top bar to preview it across the whole site.</p>
 
 <h2>Preview</h2>
-<p>Each panel below is its own <code>data-truss-theme</code> subtree, so every theme is shown side by side on one page, in the current light or dark mode.</p>
+<p>Each panel below is its own <code>data-truss-theme</code> subtree, so every theme is shown side by side on one page, in the current light or dark mode. A theme subtree is isolated from the theme around it: pick another theme in the top bar and the Classic panel still shows classic.</p>
 <div class="previews">
 	{#each docThemes as name (name)}
 		<section class="preview tr-root" data-truss-theme={name} aria-label={themeLabel(name)}>
@@ -82,8 +82,8 @@
 	<li><strong>Density.</strong> A theme that changes control or row sizes states them for the default scale and again for <code>compact</code> (and <code>comfortable</code> if it differs), with selectors that cover a density set on the theme element, around it, or inside it. Touch targets (<code>data-touch-targets</code>) always win: their rules carry id specificity.</li>
 	<li><strong>Reduced motion, forced colours.</strong> These rules in <code>tokens.css</code> also apply to every theme element, after the theme's own values, so a theme cannot undo them. A theme sets its travel speed with <code>--tr-dur-travel</code> (never <code>--tr-dur-move</code>), and reduced motion still collapses it.</li>
 	<li><strong>Reduced transparency.</strong> Glass chrome (<code>--tr-chrome-bg</code> with <code>--tr-chrome-backdrop</code>) switches to <code>--tr-chrome-bg-opaque</code> and drops the blur.</li>
-	<li><strong>Subtrees.</strong> Tokens built from other tokens (the focus ring, the elevations, the display font, motion durations) are re-derived on every theme element, so a themed subtree uses its own values; its text and type re-base too. Your own overrides on <code>:root</code> still apply to classic; to tweak a theme, use the same theme selector after its stylesheet.</li>
-	<li><strong>Nesting different themes.</strong> A nested theme overrides what it sets; a hook the outer theme set and the inner one does not still inherits.</li>
+	<li><strong>Subtrees.</strong> Tokens built from other tokens (the focus ring, the elevations, the display font, motion durations) are re-derived on every theme element, so a themed subtree uses its own values; its text and type re-base too. Your own overrides on <code>:root</code> still apply to classic at the top level; to tweak a theme, use the same theme selector after its stylesheet.</li>
+	<li><strong>Nesting themes.</strong> Every theme element starts from classic, whatever it sits in: each hook goes back to undefined and each base token a theme may set (palette, radii, type, elevation, motion, density sizes, chart palettes) back to its classic value, in light and dark, then the theme applies its own. So a Classic subtree inside a Tactile page renders classic, and Expressive inside Architectural renders Expressive. The reset has specificity 0: it only replaces inherited values, so a theme on <code>&lt;html&gt;</code> renders exactly as before, and density, touch targets, reduced motion and forced colours still apply inside nested themes. One consequence: your own overrides on an ancestor (such as <code>:root &#123; --tr-primary: … &#125;</code>) do not reach into a nested theme element; target that element instead.</li>
 </ul>
 
 <h2>Write a theme</h2>
@@ -100,10 +100,14 @@
   --tr-ease-spring: linear(0, 0.6 20%, 1.08 45%, 0.98 70%, 1);
   --tr-control-h: 36px;                        /* the default density scale */
 &#125;
-/* compact: on, around or inside a compact element */
-:is(:root, :root *)[data-truss-theme='acme'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
-:is(:root, :root *)[data-truss-theme='acme'][data-truss-theme] [data-density='compact'] &#123;
-  --tr-control-h: 30px;
+/* compact: on, around or inside a compact element. A rule that reaches inside the theme
+   element goes in @scope … to ([data-truss-theme]), so it stops at a nested theme;
+   :scope plus the scope selector keeps the rule above the theme's own block. */
+@scope (:is(:root, :root *)[data-truss-theme='acme'][data-truss-theme]) to ([data-truss-theme]) &#123;
+  :scope:is(:root, :root *)[data-truss-theme='acme'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
+  :scope:is(:root, :root *)[data-truss-theme='acme'][data-truss-theme] [data-density='compact'] &#123;
+    --tr-control-h: 30px;
+  &#125;
 &#125;</code></pre>
 <p>Keep every text pairing at 4.5:1 and the focus ring at 3:1, in light and dark. The library's tests run the accessibility and contrast checks per theme.</p>
 
