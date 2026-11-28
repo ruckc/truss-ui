@@ -140,7 +140,11 @@
 		minimapPosition?: 'bottom-right' | 'bottom-left';
 		/** The minimap is hidden while the graph is narrower than this many pixels, so it does not cover nodes on phones (default 480). 0 always shows it. */
 		minimapMinWidth?: number;
-		/** Custom node components by `node.type`. Each is a snippet receiving `{ node, selected, dragging, update }` and draws the whole node. */
+		/**
+		 * Custom node components by `node.type`. Each is a snippet receiving `{ node, selected, dragging, update }` and draws the whole node.
+		 * The node box is bare (no fill) and its text inherits `--tr-on-surface`: paint a surface with tokens (`--tr-surface-container-low`,
+		 * `--tr-outline-variant`), not fixed colours, or dark mode and themes put light text on your light fill.
+		 */
 		nodeTypes?: Record<string, NodeRenderer>;
 		/** Custom component for every node that has no matching `nodeTypes` entry. */
 		node?: NodeRenderer;

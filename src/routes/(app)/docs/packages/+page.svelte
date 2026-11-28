@@ -47,7 +47,7 @@ import &#123; LineChart, BarChart, DonutChart, Histogram, ScatterChart, Sparklin
 <pre><code>import &#123; Graph, autoLayout, forceLayout, radialLayout, routeEdge &#125; from '@ruckc/truss-graph';</code></pre>
 <pre><code>&lt;Graph bind:nodes bind:edges edgeType="avoid" minimap nodeTypes=&#123;&#123; decision &#125;&#125; &#123;edgeLabel&#125; /&gt;</code></pre>
 <h3>Custom node components</h3>
-<p>Register a snippet per <code>node.type</code>. It receives <code>&#123; node, selected, dragging, update &#125;</code> and draws the whole node. Mark interactive regions with the <code>nodrag</code> class so dragging a slider or input inside a node doesn't drag the node.</p>
+<p>Register a snippet per <code>node.type</code>. It receives <code>&#123; node, selected, dragging, update &#125;</code> and draws the whole node. Mark interactive regions with the <code>nodrag</code> class so dragging a slider or input inside a node doesn't drag the node. The node box is bare and its text inherits <code>--tr-on-surface</code>, so give a custom node its surface with tokens (<code>background: var(--tr-surface-container-low)</code>, <code>border: 1px solid var(--tr-outline-variant)</code>), never a fixed colour such as <code>white</code>: in dark mode or under a theme that would put light text on a light fill.</p>
 <h3>Ports</h3>
 <p>Nodes get an input on one side and an output on the other by default. Declare <code>ports: [&#123; id, side, kind, label &#125;]</code> for any number of named ports on any side; edges pick them with <code>fromPort</code> / <code>toPort</code>.</p>
 <h3>Edge routing</h3>

@@ -14,7 +14,7 @@
 </script>
 
 {#snippet card(ctx: NodeCtx)}
-	<div style="padding:8px;border:1px solid gray;background:white;width:100%;height:100%;box-sizing:border-box">
+	<div style="padding:8px;border:1px solid var(--tr-outline-variant);background:var(--tr-surface-container-low);color:var(--tr-on-surface);width:100%;height:100%;box-sizing:border-box">
 		<HoverCard label="Preview" openDelay={20} {closeDelay}>
 			{#snippet trigger()}<a href="#x" data-testid={`ov-trigger-${ctx.node.id}`}>{ctx.node.label}</a>{/snippet}
 			{#snippet children()}<span data-testid="ov-body" style="display:block;width:140px;height:50px;padding:6px">Preview card</span>{/snippet}

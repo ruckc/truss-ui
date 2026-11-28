@@ -742,10 +742,10 @@ export const builders: Record<string, Builder> = {
 				nodeTypes: c.updater
 					// interactive custom node: renames itself through `ctx.update`, hosts a text input and a wheel-opt-out region
 					? { custom: createRawSnippet((ctx: () => any) => ({
-						render: () => `<div data-testid="upd-node" style="padding:8px;border:1px solid gray;background:white;width:100%;height:100%;box-sizing:border-box"><button type="button" data-testid="upd">rename</button> <input data-testid="upd-input" aria-label="note" /> <span data-testid="upd-state">${ctx().node.label}</span><div class="nowheel" data-testid="nowheel">scroll</div></div>`,
+						render: () => `<div data-testid="upd-node" style="padding:8px;border:1px solid var(--tr-outline-variant);background:var(--tr-surface-container-low);color:var(--tr-on-surface);width:100%;height:100%;box-sizing:border-box"><button type="button" data-testid="upd">rename</button> <input data-testid="upd-input" aria-label="note" /> <span data-testid="upd-state">${ctx().node.label}</span><div class="nowheel" data-testid="nowheel">scroll</div></div>`,
 						setup: (el: Element) => { (el.querySelector('button') as HTMLButtonElement).onclick = () => ctx().update({ label: 'Renamed' }); }
 					})) as any }
-					: c.nodeTypes ? { custom: rich((ctx) => `<div data-testid="custom-node" style="padding:8px;border:1px solid gray;background:white;width:100%;height:100%;box-sizing:border-box">custom ${ctx.node.label}</div>`) } : undefined,
+					: c.nodeTypes ? { custom: rich((ctx) => `<div data-testid="custom-node" style="padding:8px;border:1px solid var(--tr-outline-variant);background:var(--tr-surface-container-low);color:var(--tr-on-surface);width:100%;height:100%;box-sizing:border-box">custom ${ctx.node.label}</div>`) } : undefined,
 				node: c.node ? rich((ctx) => `<div data-testid="default-custom" style="padding:8px">⬡ ${ctx.node.label}</div>`) : undefined,
 				body: c.body ? rich((n) => `<small data-testid="body-extra">${n.id}</small>`) : undefined,
 				edgeLabel: c.edgeLabel ? rich((e) => (e.label ? `<span data-testid="edge-label">${e.label}</span>` : '<span></span>')) : undefined

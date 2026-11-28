@@ -79,6 +79,12 @@
 	.list { display: flex; flex-direction: column; gap: var(--tr-space-2); margin: 0; }
 	.item { display: flex; flex-direction: column; min-width: 0; }
 	.header { display: block; font-size: var(--tr-text-sm); font-weight: 600; opacity: 0.8; }
+	/* #289: on the dark primary container the extra 0.8 fade (inside .q's 0.85) drops the header below 4.5:1, so dark shows it at full strength
+	   (the same two selectors as the dark palette in tokens.css) */
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .header { opacity: 1; }
+	}
+	:global(:root[data-theme='dark']) .header { opacity: 1; }
 	.q { font-size: var(--tr-text-sm); opacity: 0.85; }
 	.a { margin: 0; font-weight: 600; }
 	.empty { font-weight: 400; font-style: italic; opacity: 0.85; }

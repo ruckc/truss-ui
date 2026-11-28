@@ -23819,7 +23819,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Custom node components by `node.type`. Each is a snippet receiving `{ node, selected, dragging, update }` and draws the whole node."
+				"doc": "Custom node components by `node.type`. Each is a snippet receiving `{ node, selected, dragging, update }` and draws the whole node. The node box is bare (no fill) and its text inherits `--tr-on-surface`: paint a surface with tokens (`--tr-surface-container-low`, `--tr-outline-variant`), not fixed colours, or dark mode and themes put light text on your light fill."
 			},
 			{
 				"name": "node",
