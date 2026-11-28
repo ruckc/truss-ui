@@ -185,3 +185,142 @@ test.describe('Expressive composes', () => {
 		expect(loaded).toEqual([true, true]);
 	});
 });
+
+/**
+ * #294 the inverse toast and the staggered entry. --tr-toast-color-scheme flips the toast's color-scheme, so every light-dark() colour
+ * inside it (fill, text, glyph, both buttons, the focus ring) comes from the other scheme; classic keeps the page's. --tr-rise-dur and
+ * --tr-stagger-step make StatTile siblings, Dashboard widgets and the PageHeader parts rise in one after the other; classic and reduced
+ * motion have neither, and every one of them ends at rest.
+ */
+test.describe('Expressive inverse toast and staggered entry (#294)', () => {
+	const clearToasts = (h: Harness) => h.page.evaluate(() => { const toasts = (window as any).__toast?.toasts; toasts?.items.map((t: { id: number }) => t.id).forEach((id: number) => toasts.dismiss(id)); });
+	const settled = (h: Harness) => h.page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+	test.beforeEach(async ({ h }) => { await h.trussTheme(null); await h.page.emulateMedia({ colorScheme: 'light' }); await h.theme('light'); });
+	test.afterEach(async ({ h }) => {
+		await clearToasts(h);
+		await h.page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference', forcedColors: 'none', contrast: 'no-preference' });
+		await h.theme('light');
+	});
+
+	/** One toast of each intent with an action; every pairing measured in sRGB (a canvas resolves oklch() and light-dark() results). */
+	async function toastPairs(h: Harness) {
+		await clearToasts(h);
+		await h.mount('Toaster', { intent: 'primary', timeout: 0, count: 0 });
+		await h.page.evaluate(() => {
+			const { toasts } = (window as any).__toast;
+			for (const intent of ['primary', 'success', 'warning', 'danger']) toasts.push(`A ${intent} toast`, { intent, timeout: 0, action: { label: 'Undo', run: () => {} } });
+		});
+		await expect(h.page.locator('.toast')).toHaveCount(4);
+		await settled(h);
+		return h.page.evaluate(() => {
+			const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+			const rgb = (c: string) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+			const lum = (c: string) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+			const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+			// the ring is `<gap> 0 0 0 2px, <band> 0 0 0 4px, …`: read the two colours by their spread
+			const ring = (s: string, w: string) => [...s.matchAll(/((?:oklch|rgba?|color)\([^)]*\))\s+0px 0px 0px (\d+)px/g)].find((m) => m[2] === w)?.[1];
+			return [...document.querySelectorAll<HTMLElement>('.toast')].map((t) => {
+				const cs = getComputedStyle(t);
+				const bg = cs.backgroundColor;
+				const [action, dismiss] = [...t.querySelectorAll('button')];
+				const glyph = getComputedStyle(t.querySelector('.glyph')!);
+				// the ring as the focused button would draw it, resolved in the toast's scheme
+				const probe = document.createElement('i');
+				action.append(probe);
+				probe.style.boxShadow = 'var(--tr-focus-ring)';
+				const focus = getComputedStyle(probe).boxShadow;
+				probe.remove();
+				const gap = ring(focus, '2')!;
+				const band = ring(focus, '4')!;
+				return {
+					scheme: cs.colorScheme,
+					text: ratio(cs.color, bg),
+					action: ratio(getComputedStyle(action).color, bg),
+					dismiss: ratio(getComputedStyle(dismiss).color, bg),
+					glyphIcon: ratio(glyph.color, glyph.backgroundColor),
+					glyphDisc: ratio(glyph.backgroundColor, bg),
+					ringOnGap: ratio(band, gap),
+					ringOnToast: ratio(band, bg)
+				};
+			});
+		});
+	}
+	const meets = (pairs: Awaited<ReturnType<typeof toastPairs>>, label: string) => {
+		for (const p of pairs) {
+			for (const k of ['text', 'action', 'dismiss', 'glyphIcon'] as const) expect(p[k], `${label} ${k}`).toBeGreaterThanOrEqual(4.5);
+			for (const k of ['glyphDisc', 'ringOnGap', 'ringOnToast'] as const) expect(p[k], `${label} ${k}`).toBeGreaterThanOrEqual(3);
+		}
+	};
+
+	test('classic keeps the page scheme; Expressive draws the toast in the other scheme, light and dark, every pairing at 4.5:1 or 3:1', async ({ h }) => {
+		for (const scheme of ['light', 'dark'] as const) {
+			await h.trussTheme(null);
+			await h.theme(scheme);
+			expect((await toastPairs(h)).map((p) => p.scheme), `classic ${scheme}`).toEqual(Array(4).fill(scheme));
+			await h.trussTheme('expressive');
+			const pairs = await toastPairs(h);
+			expect(pairs.map((p) => p.scheme), `expressive ${scheme}`).toEqual(Array(4).fill(scheme === 'light' ? 'dark' : 'light'));
+			meets(pairs, `expressive ${scheme}`);
+		}
+		// the OS preference (no data-theme) flips it too
+		await h.theme('system');
+		await h.page.emulateMedia({ colorScheme: 'dark' });
+		expect((await toastPairs(h)).map((p) => p.scheme)).toEqual(Array(4).fill('light'));
+	});
+
+	test('the inverse toast keeps its contrast under prefers-contrast: more; forced colours keep the page scheme', async ({ h }) => {
+		await h.trussTheme('expressive');
+		await h.page.emulateMedia({ contrast: 'more' });
+		for (const scheme of ['light', 'dark'] as const) {
+			await h.theme(scheme);
+			meets(await toastPairs(h), `more ${scheme}`);
+		}
+		await h.page.emulateMedia({ contrast: 'no-preference', forcedColors: 'active' });
+		await h.theme('light');
+		// whatever the page's scheme computes to under forced colours, the toast inherits it rather than flipping
+		const page = await h.page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+		expect((await toastPairs(h)).map((p) => p.scheme)).toEqual(Array(4).fill(page));
+	});
+
+	test('staggered entry: StatTile siblings, PageHeader parts and Dashboard widgets rise one after the other, never in classic or under reduced motion, and end at rest', async ({ h }) => {
+		const timing = (sel: string) => h.stage.evaluate((el, s) => [...el.querySelectorAll(s)].map((x) => `${getComputedStyle(x).animationDuration} ${getComputedStyle(x).animationDelay}`), sel);
+		// four sibling tiles (the clones carry the component's scoped classes, so they take its CSS)
+		const tiles = async () => {
+			await h.mount('StatTile', { size: 'md', value: 'number', delta: 'up', good: 'up', spark: true });
+			await h.stage.evaluate((el) => { const host = el.querySelector('.host')!; for (let i = 0; i < 3; i++) host.parentElement!.append(host.cloneNode(true)); });
+			return timing('.tile');
+		};
+		const header = async () => { await h.mount('PageHeader', { subtitle: true, actions: true, nav: 'prop', toolbar: true }); return timing('.nav, .line, .sub, .act, .tb'); };
+		const widgets = async () => { await h.mount('Dashboard', { mode: 'unit', editing: false, state: 'ok', persist: false }); return (await timing('.cell')).slice(0, 3); };
+		const off = ['0s 0s'];
+
+		for (const get of [tiles, header, widgets]) expect([...new Set(await get())]).toEqual(off);
+		await h.trussTheme('expressive');
+		expect(await tiles()).toEqual(['0.7s 0s', '0.7s 0.07s', '0.7s 0.14s', '0.7s 0.21s']);
+		expect(await header()).toEqual(['0.7s 0s', '0.7s 0.07s', '0.7s 0.14s', '0.7s 0.21s', '0.7s 0.28s']);
+		expect(await widgets()).toEqual(['0.7s 0s', '0.7s 0.07s', '0.7s 0.14s']);
+		// complete at rest: once the animations finish, every widget is opaque and in place
+		await settled(h);
+		expect(await h.stage.evaluate((el) => [...el.querySelectorAll('.cell')].map((c) => `${getComputedStyle(c).opacity} ${getComputedStyle(c).translate}`))).toEqual(Array(3).fill('1 none'));
+		await h.page.emulateMedia({ reducedMotion: 'reduce' });
+		for (const get of [tiles, header, widgets]) expect([...new Set(await get())]).toEqual(off);
+	});
+
+	test('a StatTile counts up after its own delay and lands on its value; inside a rising container it does not rise again', async ({ h }) => {
+		await h.trussTheme('expressive');
+		await h.mount('StatTile', { size: 'md', value: 'number', delta: 'up', good: 'up', spark: true });
+		const clock = await h.stage.locator('.value').evaluate((el) => el.getAnimations().map((a) => (a.effect as KeyframeEffect).getTiming()));
+		const delay = await h.stage.locator('.tile').evaluate((el) => parseFloat(getComputedStyle(el).animationDelay) * 1000);
+		expect(clock).toEqual([expect.objectContaining({ duration: 1100, delay, fill: 'backwards' })]);
+		await settled(h);
+		const name = await h.stage.locator('[role="group"]').getAttribute('aria-label');
+		expect(name).toContain(await h.stage.locator('.value').textContent());
+		await h.stage.evaluate((el) => el.setAttribute('data-tr-rise', ''));
+		expect(await h.stage.locator('.tile').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+		await h.stage.evaluate((el) => el.removeAttribute('data-tr-rise'));
+		await h.mount('PageHeader', { subtitle: true });
+		await h.stage.evaluate((el) => el.setAttribute('data-tr-rise', ''));
+		expect(await h.stage.locator('.line').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+		await h.stage.evaluate((el) => el.removeAttribute('data-tr-rise'));
+	});
+});

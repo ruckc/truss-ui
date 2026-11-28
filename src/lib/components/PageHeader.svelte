@@ -115,6 +115,17 @@
 	.act { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--tr-space-2); margin-inline-start: auto; }
 	.tb { min-width: 0; margin-top: var(--tr-space-3); }
 	.ph[data-compact='true'] .tb { margin-top: 0; flex: 0 1 auto; }
+	/* the opt-in entry (#294): with --tr-rise-dur set, the breadcrumbs, title, subtitle, actions and toolbar fade and rise in that order, each
+	   --tr-stagger-step after the one before; 0s (classic) is off, as is reduced motion (× --tr-motion-distance). Always ends at rest. */
+	.nav, .line, .sub, .act, .tb {
+		animation: tr-ph-rise calc(var(--tr-rise-dur, 0s) * var(--tr-motion-distance)) var(--tr-load-ease, var(--tr-ease)) calc(var(--tr-stagger-step, 0s) * var(--_i, 0) * var(--tr-motion-distance)) backwards;
+	}
+	.line { --_i: 1; }
+	.sub { --_i: 2; }
+	.act { --_i: 3; }
+	.tb { --_i: 4; }
+	:global([data-tr-rise]) :is(.nav, .line, .sub, .act, .tb) { animation-name: none; }
+	@keyframes tr-ph-rise { from { opacity: 0; translate: 0 calc(14px * var(--tr-motion-distance)); } }
 	/* compact with a toolbar: the title keeps its natural width (within bounds); the toolbar takes the rest and shrinks first */
 	.ph[data-tb] .id { flex: 0 1 auto; min-width: min(var(--tr-page-header-title-min, 12rem), 100%); max-width: var(--tr-page-header-title-max, 60%); }
 	.ph[data-tb] .tb { flex: 1 1 0; }

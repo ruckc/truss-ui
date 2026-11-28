@@ -136,9 +136,14 @@
 		background: var(--tr-toast-bg, var(--tr-surface-container-highest)); color: var(--tr-on-surface);
 		border: 1px solid var(--tr-toast-border-color, var(--tr-outline-variant)); border-radius: var(--tr-radius-toast, var(--tr-radius-pill));
 		box-shadow: var(--tr-elevation-3);
+		/* a theme can draw the toast inverse (#294): every light-dark() colour inside, the buttons, glyph and focus ring too, resolves to
+		   the other scheme; unset it inherits the page's */
+		color-scheme: var(--tr-toast-color-scheme, inherit);
 		/* the entrance: classic is a 160ms ease-out rise of 16px with a fade (the travel scales with --tr-motion-distance) */
 		animation: tr-toast-in var(--tr-toast-enter-dur, 160ms) var(--tr-toast-enter-ease, cubic-bezier(0.33, 1, 0.68, 1));
 	}
+	/* forced colours paint the system palette; the toast keeps the page's scheme so its system colours match the page */
+	@media (forced-colors: active) { .toast { color-scheme: inherit; } }
 	/* reduced motion keeps only the classic fade, whatever duration and spring a theme gave the entrance */
 	@media (prefers-reduced-motion: reduce) { .toast { animation-duration: 160ms; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); } }
 	@keyframes tr-toast-in { from { opacity: 0; transform: translateY(calc(var(--tr-toast-enter-y, 16px) * var(--tr-motion-distance))) scale(calc(1 - var(--tr-toast-enter-scale, 0) * var(--tr-motion-distance))); } }
