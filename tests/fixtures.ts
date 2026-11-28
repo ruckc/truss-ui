@@ -28,13 +28,15 @@ const TEST_THEMES_DIR = new URL('./fixtures/themes/', import.meta.url);
 const TEST_THEME_CSS = readdirSync(TEST_THEMES_DIR).filter((f) => f.endsWith('.css')).map((f) => readFileSync(new URL(f, TEST_THEMES_DIR), 'utf8')).join('\n');
 
 /** V8 coverage of the library source, mapped back to the original files through Vite's inline source maps. */
+const LIB_SOURCE = /\/(src|packages\/[^/]+\/src)\/lib\//;
+
 export function coverageReport(name: string) {
 	const mcr = new CoverageReport({
 		name,
 		outputDir: `coverage/raw/${name}`,
 		reports: ['raw'],
 		// only what the browser loaded from the dev server's library sources
-		entryFilter: (e) => /\/(src|packages\/[^/]+\/src)\/lib\//.test(e.url) && !/node_modules|\/@vite\/|\/@fs\/.*node_modules/.test(e.url),
+		entryFilter: (e) => LIB_SOURCE.test(e.url) && !/node_modules|\/@vite\/|\/@fs\/.*node_modules/.test(e.url),
 		sourceFilter: (p) => /(^|\/)(src|packages\/[^/]+\/src)\/lib\//.test(p) && !p.includes('node_modules')
 	});
 	// Each dev server stamps its optimized-dependency imports with its own hash (`?v=c6ae5ee2`), so the same module arrives
@@ -162,14 +164,16 @@ export const test = base.extend<{ h: Harness }, { shared: Shared }>({
 		const s = await open(browser);
 		await use(s);
 		if (COVERAGE) {
-			const entries = await s.page.coverage.stopJSCoverage();
+			// keep only the library sources before handing them to the report: the page also loaded Monaco, OpenLayers and the
+			// rest of node_modules, whose (large) entries the report would only discard after processing
+			const entries = (await s.page.coverage.stopJSCoverage()).filter((e) => LIB_SOURCE.test(e.url) && !/node_modules|\/@vite\//.test(e.url));
 			const shard = process.env.COVERAGE_SHARD ?? 'local';
 			const mcr = coverageReport(`${shard}-w${workerInfo.workerIndex}-p${process.pid}`);
 			await mcr.add(entries);
 			await mcr.generate();
 		}
 		await s.page.context().close();
-	}, { scope: 'worker' }],
+	}, { scope: 'worker', timeout: 180_000 }], // teardown writes the worker's whole coverage: a long shard outgrows the 45 s default
 	h: async ({ shared }, use, info) => {
 		const h = new Harness(shared);
 		await use(h);
