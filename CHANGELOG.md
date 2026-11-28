@@ -1,3 +1,17 @@
+## [1.54.0](https://github.com/ruckc/truss-ui/compare/v1.53.0...v1.54.0) (2026-11-28)
+
+### Features
+
+* **themes:** Architectural chart palette, ink axes, square bars and inverted segment; Expressive legend pills; drop the hex blocks ([#291](https://github.com/ruckc/truss-ui/issues/291)) ([b8127b8](https://github.com/ruckc/truss-ui/commit/b8127b8ded85838fc32fdfcf57e4c720ab7709ab))
+* **themes:** field, header, menu, toast, button, tab-track, table-inset and load-orchestration hooks ([#291](https://github.com/ruckc/truss-ui/issues/291)) ([cea6596](https://github.com/ruckc/truss-ui/commit/cea65968148abfbb6f70c7e70be6a8aa9971bb99))
+
+### Bug Fixes
+
+* **datatable:** the inset padding read skips a table that is being torn down ([#291](https://github.com/ruckc/truss-ui/issues/291)) ([df6ea41](https://github.com/ruckc/truss-ui/commit/df6ea412bbd32e02f8b9e4e3d457937b84e5df19))
+* **graph:** custom-node fixtures paint with tokens, so dark mode passes axe (closes [#289](https://github.com/ruckc/truss-ui/issues/289)) ([e6fbb62](https://github.com/ruckc/truss-ui/commit/e6fbb624f6474b502e91369f99db4d53e16f5878))
+* **navbar:** only the brand takes the display font, so controls in the bar keep the UI face ([#291](https://github.com/ruckc/truss-ui/issues/291)) ([d320cea](https://github.com/ruckc/truss-ui/commit/d320cea23ab3cfd78a5357cac99c60219a616257))
+* **themes:** isolate nested theme scopes, so a theme inside another theme renders as itself (closes [#290](https://github.com/ruckc/truss-ui/issues/290)) ([f2b55ea](https://github.com/ruckc/truss-ui/commit/f2b55ea9b75f54e624e2299dd91b077902249f38))
+
 ## [1.53.0](https://github.com/ruckc/truss-ui/compare/v1.52.0...v1.53.0) (2026-11-28)
 
 ### Features
