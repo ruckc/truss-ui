@@ -256,7 +256,7 @@
 
 	const cssVar = (st: CSSStyleDeclaration, name: string, fallback: string) => st.getPropertyValue(name).trim() || fallback;
 	const COLOR_TOKENS = [
-		'--tr-on-surface', '--tr-on-surface-variant', '--tr-outline-variant', '--tr-surface', '--tr-chart-tick-color', '--tr-chart-grid-color',
+		'--tr-on-surface', '--tr-on-surface-variant', '--tr-outline-variant', '--tr-surface', '--tr-chart-tick-color', '--tr-chart-grid-color', '--tr-chart-axis-color',
 		...Array.from({ length: 8 }, (_, i) => `--trc-s${i + 1}`), ...Array.from({ length: 9 }, (_, i) => `--trc-seq-${i + 1}`)
 	];
 
@@ -369,6 +369,17 @@
 			}
 		}
 		ctx.restore();
+		// the axis lines (left and bottom edge of the plot), over the data: only where a theme sets --tr-chart-axis-color
+		const axis = col['--tr-chart-axis-color'];
+		if (axis) {
+			const aw = Number.parseFloat(cssVar(st, '--tr-chart-axis-width', '1'));
+			const lw = Number.isFinite(aw) ? aw : 1, o = (lw % 2) / 2;
+			const x = Math.round(m.left) - o, y = Math.round(m.top + ph) + o;
+			ctx.globalAlpha = 1;
+			ctx.strokeStyle = axis;
+			ctx.lineWidth = lw;
+			ctx.beginPath(); ctx.moveTo(x, m.top); ctx.lineTo(x, y); ctx.lineTo(m.left + pw, y); ctx.stroke();
+		}
 		if (markers && maxCount !== 0) maxCount = 0;
 		inView = n;
 		mode = markers ? 'markers' : 'heatmap';

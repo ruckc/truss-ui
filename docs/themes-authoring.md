@@ -55,15 +55,7 @@ Only restate the density blocks if the theme changes density-scaled tokens (`--t
 - **Glass**: `--tr-chrome-bg` (translucent) + `--tr-chrome-backdrop` + `--tr-chrome-bg-opaque`. The components drop the blur and use the opaque fill under `prefers-reduced-transparency` and where `backdrop-filter` is unsupported; nothing to add.
 - **Hook values resolve where they are declared.** A hook set in the scope can reference `--tr-*` tokens (resolved on the theme element) and late-binding values (`currentColor`, `em`, `light-dark()`), but NOT a component's internal variables (`--c`, `--ring`…): those are undefined at the theme element, which makes the hook invalid and the component falls back to classic. For a per-intent effect, declare the hook on the component's public class inside your scope, where its variables exist (next section).
 - **Your own `@media` / `@supports` blocks** are fine (same scope selector inside).
-- **Canvas consumers**: DensityChart (`--trc-s1..8`, `--trc-seq-*`, the chart tick / grid hooks), Map (`--tr-primary`, `success`, `warning`, `danger`, `outline`, `surface`, `on-surface`, `surface-container-high`, `outline-variant`, `on-primary`, `--trc-*`) and the code editors (Monaco palette: the surfaces, on-surface(-variant), outline(-variant), primary, danger, warning, success, `--trc-s*`, `--tr-syntax-*`) resolve their tokens through the browser at the element that draws (`readColorTokens` in `src/lib/resolve-color.ts`, exported from the package): any colour syntax works, `oklch()`, `color-mix()` and `light-dark()` included, and a theme on a subtree reaches them (the Map reads its own element, not `<html>`). They redraw when `data-theme` or `data-truss-theme` changes on the element or any ancestor, or the OS scheme changes. So write those tokens like every other colour, with `light-dark()`; no hex blocks are needed. Hex dark blocks still work if a theme prefers them, e.g.:
-  ```css
-  :root[data-theme='dark'] :is(:root, :root *)[data-truss-theme='x'][data-truss-theme],
-  :root[data-theme='dark'][data-truss-theme='x'][data-truss-theme] { --trc-s1: #…; }
-  @media (prefers-color-scheme: dark) {
-  	:root:not([data-theme='light']) :is(:root, :root *)[data-truss-theme='x'][data-truss-theme],
-  	:root:not([data-theme='light'])[data-truss-theme='x'][data-truss-theme] { --trc-s1: #…; }
-  }
-  ```
+- **Canvas consumers**: DensityChart (`--trc-s1..8`, `--trc-seq-*`, the chart tick / grid hooks), Map (`--tr-primary`, `success`, `warning`, `danger`, `outline`, `surface`, `on-surface`, `surface-container-high`, `outline-variant`, `on-primary`, `--trc-*`) and the code editors (Monaco palette: the surfaces, on-surface(-variant), outline(-variant), primary, danger, warning, success, `--trc-s*`, `--tr-syntax-*`) resolve their tokens through the browser at the element that draws (`readColorTokens` in `src/lib/resolve-color.ts`, exported from the package): any colour syntax works, `oklch()`, `color-mix()` and `light-dark()` included, and a theme on a subtree reaches them (the Map reads its own element, not `<html>`). They redraw when `data-theme` or `data-truss-theme` changes on the element or any ancestor, or the OS scheme changes. So write those tokens like every other colour, with `light-dark()`, in the scope block: do not restate them as hex in `[data-theme='dark']` / `prefers-color-scheme` blocks: such a block repeats every value in a second syntax, overrides the theme's own declarations and drifts from them. None of the shipped themes has one (#291 removed Architectural's and Tactile's).
 
 ### Public component classes and their variables (for component-scoped declarations)
 
@@ -207,6 +199,7 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-tab-hover-bg` | `var(--tr-surface-container-high)` | Tabs | Hovered line or pill Tab fill (also over the selected tab). |
 | `--tr-segment-selected-bg` | `var(--tr-surface)` | SegmentedControl | The raised pill behind the checked SegmentedControl option. |
 | `--tr-segment-selected-shadow` | `var(--tr-elevation-1)` | SegmentedControl | Shadow of the checked SegmentedControl pill; keyboard focus shows the focus ring instead. |
+| `--tr-segment-selected-color` | `var(--tr-primary-text, var(--tr-primary))` | SegmentedControl | Label colour of the checked SegmentedControl option. An inverted pill (--tr-segment-selected-bg: var(--tr-on-surface)) sets var(--tr-surface). |
 | `--tr-item-hover-bg` | `var(--tr-surface-container-highest)` | CommandPalette, Menu, OptionList, Select | The highlighted Menu item, the active Select / OptionList option and the active CommandPalette result. |
 | `--tr-button-filled-shadow` | `var(--tr-elevation-1)` | Button | Resting shadow of a filled Button (a glow theme sets a coloured lift). |
 | `--tr-button-filled-image` | `none` | Button | background-image over a filled Button’s fill, e.g. a sheen `linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`. Per-intent tints can be declared on `.tr-btn` itself (see the guide). |
@@ -251,12 +244,25 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 
 | Hook | Default (classic) | Read by | What it does |
 | --- | --- | --- | --- |
-| `--tr-chart-grid-color` | `var(--tr-outline-variant)` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Gridlines of BarChart, LineChart, ScatterChart, Histogram. |
-| `--tr-chart-grid-opacity` | `0.6` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Gridline opacity. |
+| `--tr-chart-grid-color` | `var(--tr-outline-variant)` | BarChart (charts), DensityChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Gridlines of BarChart, LineChart, ScatterChart, Histogram. |
+| `--tr-chart-grid-opacity` | `0.6` | BarChart (charts), DensityChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Gridline opacity. |
 | `--tr-chart-grid-dash` | `none` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Gridline stroke-dasharray, e.g. `2 4`. |
-| `--tr-chart-tick-color` | `var(--tr-on-surface-variant)` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Axis tick labels. |
+| `--tr-chart-tick-color` | `var(--tr-on-surface-variant)` | BarChart (charts), DensityChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Axis tick labels. |
 | `--tr-chart-key-radius` | `2px` | ChartFrame (charts) | Legend swatches in ChartFrame. |
-| `--tr-chart-tick-font` | `inherit` | BarChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Axis tick label family, e.g. var(--tr-font-mono). DensityChart's canvas reads it too (falling back to --tr-font-sans). |
+| `--tr-chart-tick-font` | `inherit` | BarChart (charts), DensityChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Axis tick label family, e.g. var(--tr-font-mono). DensityChart's canvas reads it too (falling back to --tr-font-sans). |
+| `--tr-chart-axis-color` | `none` | BarChart (charts), DensityChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | The axis lines along the left and bottom edge of the plot in BarChart, LineChart, Histogram and ScatterChart (and DensityChart's canvas). Classic draws none (the gridlines carry the scale); e.g. var(--tr-on-surface) for ink axes. |
+| `--tr-chart-axis-width` | `1` | BarChart (charts), DensityChart (charts), Histogram (charts), LineChart (charts), ScatterChart (charts) | Stroke width of the axis lines (a number, in px), when --tr-chart-axis-color draws them. |
+| `--tr-chart-bar-radius` | `4` | BarChart (charts), Histogram (charts) | Corner radius (px) of the data end of BarChart and Histogram bars; 0 for square bars. Read from script at the plot (and again on a theme change), so it takes a number, not a var(). |
+| `--tr-chart-legend-radius` | `var(--tr-radius-sm)` | ChartFrame (charts) | Corners of the ChartFrame legend buttons (the series toggles); var(--tr-radius-pill) for pills. |
+| `--tr-chart-legend-bg` | `none` | ChartFrame (charts) | Fill of the ChartFrame legend buttons. |
+| `--tr-chart-legend-bg-hover` | `var(--tr-chart-legend-bg, none)` | ChartFrame (charts) | Fill of a hovered ChartFrame legend button. |
+| `--tr-chart-legend-color` | `var(--tr-on-surface-variant)` | ChartFrame (charts) | Text colour of the ChartFrame legend buttons. Keep it at 4.5:1 on --tr-chart-legend-bg. |
+| `--tr-chart-legend-weight` | `normal` | ChartFrame (charts) | Font weight of the ChartFrame legend buttons. |
+| `--tr-chart-legend-height` | `auto` | ChartFrame (charts) | Height of the ChartFrame legend buttons, e.g. 32px for pills. |
+| `--tr-chart-legend-padding` | `2px 4px` | ChartFrame (charts) | Padding of the ChartFrame legend buttons. |
+| `--tr-chart-legend-gap` | `4px 12px` | ChartFrame (charts) | Gap between the ChartFrame legend buttons (row, column). |
+| `--tr-chart-key-width` | `10px` | ChartFrame (charts) | Width of a ChartFrame legend swatch (a line swatch is wider than tall, e.g. 14px by 6px). |
+| `--tr-chart-key-height` | `10px` | ChartFrame (charts) | Height of a ChartFrame legend swatch. |
 | `--tr-chart-line-width` | `2` | LineChart (charts) | Stroke width of LineChart series lines. |
 | `--tr-chart-line-glow` | `none` | LineChart (charts) | filter on LineChart series lines; currentColor is the series colour there, e.g. `drop-shadow(0 4px 8px color-mix(in oklab, currentColor 45%, transparent))`. |
 | `--tr-chart-area-opacity` | `0.14` | LineChart (charts) | Fill opacity of an unstacked LineChart area (a stacked area keeps 0.55). |
@@ -306,7 +312,9 @@ Each direction sheet's "What changes vs Truss 1.x" table, plus the treatments in
 | Focus = signal orange | `--tr-focus-color: light-dark(oklch(.58 .2 38), oklch(.76 .165 52))` |
 | Filled button bottom bevel `inset 0 -1px 0 rgb(0 0 0 / .28)` | `--tr-button-filled-shadow: inset 0 -1px 0 oklch(0 0 0 / 0.28)` |
 | Press 1px down instead of scale | `--tr-press-transform: translateY(calc(1px * var(--tr-motion-distance)))` |
-| Chart: ink axes, mono ticks | `--tr-chart-grid-color`, `--tr-chart-tick-color`; mono ticks need a family hook (gap) |
+| Chart: ink axes, mono ticks, square bars | `--tr-chart-axis-color: var(--tr-on-surface)`, `--tr-chart-axis-width: 1`, `--tr-chart-tick-font: var(--tr-font-mono)`, `--tr-chart-bar-radius: 0`, `--tr-chart-grid-color`, `--tr-chart-tick-color` |
+| Segmented control: inverted ink selection | `--tr-segment-selected-bg: var(--tr-on-surface)`, `--tr-segment-selected-color: var(--tr-surface)`, `--tr-segment-selected-shadow: none` |
+| Chart series in the theme's palette | `--trc-s1..8` (ink, signal, then hues alternating light and dark), `--trc-seq-*` (the ink hue), `--trc-div-*` (ink → neutral → signal), each with `light-dark()`; validate with the dataviz checks (see the comment in `architectural.css`) |
 | Menu active item signal edge | `--tr-item-hover-bg`, `--tr-item-active-shadow: inset 2px 0 0 <signal>` (also the active Select / OptionList option and CommandPalette result) |
 | Square slider, flat rail | `--tr-slider-thumb-radius: 1px`, `--tr-slider-rail-radius: 0`, `--tr-slider-rail-shadow: none` (`--tr-slider-rail-bg`, `--tr-slider-fill`) |
 | Tree selection like the table's | nothing: the Tree selected row falls back to `--tr-row-selected-bg` / `--tr-row-selected-edge` (`--tr-tree-selected-bg` / `-edge` to differ) |
@@ -347,6 +355,7 @@ Each direction sheet's "What changes vs Truss 1.x" table, plus the treatments in
 | Bigger controls (28/36/44) and rows (52, dense 38) | density blocks |
 | Bricolage Grotesque opsz 96 display | `expressive-fonts.css` already bundles it (`--axes opsz`, the worked example): `--tr-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', …`, `--tr-display-axes: 'opsz' 96`; add Instrument Sans (`@fontsource-variable/instrument-sans`); JetBrains Mono is already the core mono |
 | Chart: mono ticks, glowing brand line, fading area, dashed grid | `--tr-chart-tick-font`, `--tr-chart-line-glow`, `--tr-chart-line-width`, `--tr-chart-area-opacity`, `--tr-chart-area-fade`, `--tr-chart-grid-dash` |
+| Chart legend: pill toggles with a line swatch | `--tr-chart-legend-radius: var(--tr-radius-pill)`, `--tr-chart-legend-bg/-bg-hover/-color/-weight/-height/-padding/-gap`, `--tr-chart-key-width: 14px`, `--tr-chart-key-height: 6px` |
 | KPI hero card | `<StatTile featured>` + `--tr-stat-featured-bg/-image/-color/-shadow/-value-size`; plain tiles `--tr-stat-tile-bg/-border-color/-shadow` |
 | Live status dot (glow + pulse) | `.tr-badge { --tr-badge-dot-shadow }`, `.tr-badge[data-status='running'] { --tr-badge-dot-animation }` with the theme's own `@keyframes` |
 | User avatar: brand gradient + ring | `.tr-avatar[data-size='lg'] { --tr-avatar-image; --tr-avatar-ring }` |
@@ -403,7 +412,7 @@ Not expressible with phase-1 hooks; each needs a (small) component change: add t
 - ~~**Floating, inset chrome**~~: done, `--tr-chrome-inset`, `--tr-chrome-radius`, `--tr-chrome-shadow` on Navbar and Sidebar (a pill top bar is `--tr-chrome-radius: var(--tr-radius-pill)`).
 - ~~**Soft spring for dialogs and drawers**, dialog/menu enter animations~~: done, `--tr-dialog-enter-*` (Dialog, Drawer) and `--tr-popup-enter-*` (Popover). Toaster still enters with a Svelte `fly` from script.
 - **Per-intent filled-button gradients** beyond primary need `--c`-based declarations on `.tr-btn` (possible now, documented above) — a dedicated `--tr-button-sheen` per-intent hook would be cleaner.
-- **Chart legend pill buttons**: ChartFrame's legend keeps its own shape (tick family, series glow, area gradients and the KPI hero card are hooks now).
+- ~~**Chart legend pill buttons**, ink axes, square bars~~: done, `--tr-chart-legend-*`, `--tr-chart-key-width/-height`, `--tr-chart-axis-color/-width`, `--tr-chart-bar-radius` (#291).
 - **Checkbox check-mark spring**: a component internal (the switch thumb has `--tr-switch-thumb-*`; Badge dot glow/pulse and Avatar gradient/ring are hooks).
 - ~~Slider rail, Tree selected row~~: done, `--tr-slider-rail-*`, `--tr-slider-fill`, `--tr-slider-thumb-radius`, `--tr-tree-selected-*` (the Slider rail keeps its own shadow hook rather than `--tr-track-shadow`, whose classic default differs).
 - **Nested different themes**: a hook set by the outer theme and not by the inner one inherits into the inner one (classic.css sets nothing). A full reset would need classic.css to restate every hook.

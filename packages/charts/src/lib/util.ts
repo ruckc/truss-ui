@@ -96,6 +96,8 @@ export function barPath(x: number, y0: number, y1: number, w: number, r: number,
 	const top = Math.min(y0, y1), h = Math.abs(y1 - y0);
 	if (h < 0.5) return '';
 	const rr = round ? Math.min(r, w / 2, h) : 0;
+	// square (a radius of 0 from the theme's bar-radius hook, or round = false): a plain rectangle, no degenerate curves
+	if (rr <= 0) return `M${x},${y0}V${y1}H${x + w}V${y0}Z`;
 	return y1 < y0
 		? `M${x},${y0}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + w - rr}Q${x + w},${top} ${x + w},${top + rr}V${y0}Z`
 		: `M${x},${y0}V${top + h - rr}Q${x},${top + h} ${x + rr},${top + h}H${x + w - rr}Q${x + w},${top + h} ${x + w},${top + h - rr}V${y0}Z`;

@@ -708,7 +708,8 @@ test.describe('chart util (pure)', () => {
 		const bp = (...a: unknown[]) => h.lib<string>('chartUtil.barPath', ...a);
 		expect(await bp(0, 100, 40, 20, 4)).toBe('M0,100V44Q0,40 4,40H16Q20,40 20,44V100Z'); // rising bar: round data end (top)
 		expect(await bp(0, 100, 160, 20, 4)).toMatch(/^M0,100V156Q0,160/); // falling bar: rounded at the bottom
-		expect(await bp(0, 100, 40, 20, 4, false)).toBe('M0,100V40Q0,40 0,40H20Q20,40 20,40V100Z'); // not rounded
+		expect(await bp(0, 100, 40, 20, 4, false)).toBe('M0,100V40H20V100Z'); // not rounded
+		expect(await bp(0, 100, 160, 20, 0)).toBe('M0,100V160H20V100Z'); // radius 0 (a square-bar theme), falling bar
 		expect(await bp(0, 100, 99.8, 20, 4)).toBe(''); // sliver
 		expect(await h.lib<number[]>('chartUtil.spreadLabels', [10, 11, 12], 14, 0, 100)).toEqual([10, 24, 38]);
 		expect(await h.lib<number[]>('chartUtil.spreadLabels', [100, 100, 100], 10, 0, 105)).toEqual([85, 95, 105]);

@@ -92,6 +92,8 @@
 	--tr-arch-proj-1: light-dark(oklch(0.3 0.04 256 / 0.1), oklch(0 0 0 / 0.45));
 	--tr-arch-proj-2: light-dark(oklch(0.3 0.04 256 / 0.12), oklch(0 0 0 / 0.55));
 	--tr-arch-proj-3: light-dark(oklch(0.3 0.04 256 / 0.14), oklch(0 0 0 / 0.62));
+	/* code: numbers in the signal's burnt orange */
+	--tr-syntax-number: light-dark(oklch(0.485 0.13 49), oklch(0.833 0.138 72.6));
 	/* the focus band is the signal: 3:1 on every surface, light and dark */
 	--tr-focus-color: light-dark(oklch(0.58 0.2 38), oklch(0.76 0.165 52));
 
@@ -155,6 +157,10 @@
 	--tr-tab-indicator-height: 2px;
 	--tr-tab-selected-color: var(--tr-on-surface);
 	--tr-tabs-rule-color: var(--tr-arch-rule);
+	/* the checked segment is inverted ink, like the active nav item */
+	--tr-segment-selected-bg: var(--tr-on-surface);
+	--tr-segment-selected-color: var(--tr-surface);
+	--tr-segment-selected-shadow: none;
 	--tr-item-hover-bg: var(--tr-surface-container-high);
 	--tr-item-active-shadow: inset 2px 0 0 var(--tr-arch-signal);
 	--tr-button-filled-shadow: inset 0 -1px 0 oklch(0 0 0 / 0.28);
@@ -165,11 +171,45 @@
 	--tr-dur-fast: 70ms;
 	--tr-dur: 120ms;
 
-	/* ── Charts: ink and signal lead the series, square keys */
+	/* ── Charts: ink and signal lead the series; ink axes, mono ticks, square bars and keys */
 	--tr-chart-grid-color: var(--tr-outline-variant);
 	--tr-chart-grid-opacity: 1;
 	--tr-chart-tick-color: var(--tr-on-surface-variant);
+	--tr-chart-tick-font: var(--tr-font-mono);
+	--tr-chart-axis-color: var(--tr-on-surface);
+	--tr-chart-axis-width: 1;
+	--tr-chart-bar-radius: 0;
 	--tr-chart-key-radius: 0;
+	/*
+	 * Categorical series, fixed order: ink, signal, then hues alternating light and dark so neighbours separate by lightness as well
+	 * as hue. Validated against --tr-surface (the chart plate) in both schemes: every slot >= 3:1, OKLCH L in the band (light
+	 * .43-.77, dark .48-.67), chroma >= .10, adjacent pairs OKLab dE >= 10 under protan and deutan simulation (target 8) and >= 18
+	 * for normal vision (floor 15). The chart ink and signal sit a step inside the band from --tr-primary / --tr-accent.
+	 */
+	--trc-s1: light-dark(oklch(0.44 0.12 262), oklch(0.66 0.12 258));
+	--trc-s2: light-dark(oklch(0.645 0.2 41), oklch(0.67 0.17 45));
+	--trc-s3: light-dark(oklch(0.6 0.105 185), oklch(0.6 0.105 185));
+	--trc-s4: light-dark(oklch(0.635 0.13 76), oklch(0.665 0.13 80));
+	--trc-s5: light-dark(oklch(0.5 0.17 20), oklch(0.55 0.17 22));
+	--trc-s6: light-dark(oklch(0.63 0.135 150), oklch(0.66 0.14 150));
+	--trc-s7: light-dark(oklch(0.5 0.15 300), oklch(0.55 0.15 300));
+	--trc-s8: light-dark(oklch(0.62 0.105 115), oklch(0.65 0.105 115));
+	/* sequential: the ink hue, low = near the surface (light end in light, dark end in dark), each step >= .06 L apart */
+	--trc-seq-1: light-dark(oklch(0.96 0.015 262), oklch(0.26 0.04 258));
+	--trc-seq-2: light-dark(oklch(0.89 0.04 262), oklch(0.34 0.07 258));
+	--trc-seq-3: light-dark(oklch(0.8 0.07 262), oklch(0.44 0.1 258));
+	--trc-seq-4: light-dark(oklch(0.7 0.1 262), oklch(0.55 0.12 258));
+	--trc-seq-5: light-dark(oklch(0.59 0.12 262), oklch(0.66 0.11 258));
+	--trc-seq-6: light-dark(oklch(0.48 0.12 262), oklch(0.77 0.08 258));
+	--trc-seq-7: light-dark(oklch(0.37 0.1 262), oklch(0.87 0.05 258));
+	/* diverging: ink through a neutral plate to the signal; poles dE >= 13 under protan, deutan and tritan simulation */
+	--trc-div-1: light-dark(oklch(0.4 0.11 262), oklch(0.84 0.07 258));
+	--trc-div-2: light-dark(oklch(0.56 0.12 262), oklch(0.66 0.12 258));
+	--trc-div-3: light-dark(oklch(0.78 0.07 262), oklch(0.44 0.1 258));
+	--trc-div-4: light-dark(oklch(0.95 0.004 256), oklch(0.27 0.008 256));
+	--trc-div-5: light-dark(oklch(0.8 0.09 45), oklch(0.46 0.11 42));
+	--trc-div-6: light-dark(oklch(0.66 0.17 42), oklch(0.67 0.16 45));
+	--trc-div-7: light-dark(oklch(0.5 0.15 38), oklch(0.84 0.09 52));
 
 	/* ── Layout and the density-scaled sizes at the default density (rows 32 → 36) */
 	--tr-gutter: clamp(16px, 3vw, 32px);
@@ -198,88 +238,7 @@
 /* 4. More contrast: the plate edges and rules step up to the outline */
 @media (prefers-contrast: more) {
 	:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme] {
-		--tr-arch-rule: var(--tr-outline); /* --tr-outline-variant steps up to the outline in section 5 */
-	}
-}
-
-/*
- * 5. Canvas and parsed-colour readers (DensityChart, Map, the Monaco palette) read these tokens as raw strings and do not accept
- * light-dark() (Monaco not oklch() either), so until they resolve colours themselves they get hex values: the sRGB conversions of
- * the oklch values above, light here and dark in the blocks below. Delete this section once the readers resolve any colour.
- */
-:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme] {
-	--tr-surface: #fbfcfe;
-	--tr-surface-container-low: #f1f4f8;
-	--tr-surface-container: #e9edf2;
-	--tr-surface-container-high: #e0e4eb;
-	--tr-surface-container-highest: #d6dbe3;
-	--tr-on-surface: #111821;
-	--tr-on-surface-variant: #48515c;
-	--tr-outline: #747d88;
-	--tr-outline-variant: #cbd1d8;
-	--tr-primary: #1d3562;
-	--tr-on-primary: #f8fafe;
-	--tr-success: #0b7643;
-	--tr-warning: #906106;
-	--tr-danger: #b9192e;
-	--trc-s1: #1d3562;
-	--trc-s2: #ec5500;
-	--tr-syntax-number: #974300;
-}
-:root[data-theme='dark'] :is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme],
-:root[data-theme='dark'][data-truss-theme='architectural'][data-truss-theme] {
-	--tr-surface: #0e1116;
-	--tr-surface-container-low: #13171d;
-	--tr-surface-container: #191e24;
-	--tr-surface-container-high: #21262d;
-	--tr-surface-container-highest: #2a3037;
-	--tr-on-surface: #eaedf1;
-	--tr-on-surface-variant: #b0b6bf;
-	--tr-outline: #7a818a;
-	--tr-outline-variant: #343a42;
-	--tr-primary: #accbf8;
-	--tr-on-primary: #091835;
-	--tr-success: #72d699;
-	--tr-warning: #f3c05d;
-	--tr-danger: #fb8c8d;
-	--trc-s1: #accbf8;
-	--trc-s2: #ff8739;
-	--tr-syntax-number: #ffb958;
-}
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme='light']) :is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme],
-	:root:not([data-theme='light'])[data-truss-theme='architectural'][data-truss-theme] {
-		--tr-surface: #0e1116;
-		--tr-surface-container-low: #13171d;
-		--tr-surface-container: #191e24;
-		--tr-surface-container-high: #21262d;
-		--tr-surface-container-highest: #2a3037;
-		--tr-on-surface: #eaedf1;
-		--tr-on-surface-variant: #b0b6bf;
-		--tr-outline: #7a818a;
-		--tr-outline-variant: #343a42;
-		--tr-primary: #accbf8;
-		--tr-on-primary: #091835;
-		--tr-success: #72d699;
-		--tr-warning: #f3c05d;
-		--tr-danger: #fb8c8d;
-		--trc-s1: #accbf8;
-		--trc-s2: #ff8739;
-		--tr-syntax-number: #ffb958;
-	}
-}
-@media (prefers-contrast: more) {
-	:is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme] {
-		--tr-outline-variant: #747d88;
-	}
-	:root[data-theme='dark'] :is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme],
-	:root[data-theme='dark'][data-truss-theme='architectural'][data-truss-theme] {
-		--tr-outline-variant: #7a818a;
-	}
-}
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-	:root:not([data-theme='light']) :is(:root, :root *)[data-truss-theme='architectural'][data-truss-theme],
-	:root:not([data-theme='light'])[data-truss-theme='architectural'][data-truss-theme] {
-		--tr-outline-variant: #7a818a;
+		--tr-arch-rule: var(--tr-outline);
+		--tr-outline-variant: var(--tr-outline);
 	}
 }

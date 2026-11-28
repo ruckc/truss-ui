@@ -27,6 +27,7 @@
 	import ChartFrame from './ChartFrame.svelte';
 	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
+	import { themeNumber } from './themevar.js';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import type { ChartSelection, Series } from './types.js';
@@ -153,6 +154,8 @@
 
 	const pick = (c: number, name: string, v: number) => onselect?.({ index: c, category: categories[c], series: name, value: v });
 
+	/** Corner radius of a bar's data end: the --tr-chart-bar-radius hook (a square-bar theme sets 0), read at the plot. */
+	let barRadius = $state(4);
 	const GAP = 1; // each side of a shared edge yields a 2px surface gap
 	const labelWidth = $derived(Math.min(168, Math.max(48, Math.max(0, ...categories.map((c) => c.length)) * 6.4 + 14)));
 	const trunc = (s: string, px: number) => (s.length * 6.4 > px ? `${s.slice(0, Math.max(1, Math.floor(px / 6.4) - 1))}…` : s);
@@ -183,7 +186,7 @@
 		{@const cluster = isStack ? thick : thick * nb + 2 * (nb - 1)}
 		{@const catPos = (c: number) => (horizontal ? m.top : m.left) + band * c + band / 2}
 
-		<svg width={w} height={plotH} role="img" aria-label={L.tableHint(title ?? L.name)} onpointerleave={() => (tip = null)}>
+		<svg width={w} height={plotH} role="img" aria-label={L.tableHint(title ?? L.name)} onpointerleave={() => (tip = null)} {@attach themeNumber('--tr-chart-bar-radius', (v) => (barRadius = v ?? 4))}>
 			{#each scale.ticks as t}
 				{#if horizontal}
 					<line class="grid" x1={V(t)} x2={V(t)} y1={m.top} y2={plotH - m.bottom} data-zero={t === 0} />
@@ -214,8 +217,8 @@
 				{@const a = Math.min(p0, p1) + (horizontal ? (gapLo ? GAP : 0) : gapHi ? GAP : 0)}
 				{@const bEnd = Math.max(p0, p1) - (horizontal ? (gapHi ? GAP : 0) : gapLo ? GAP : 0)}
 				{@const d = horizontal
-					? rr(a, start, bEnd - a, thick, 4, s.outer ? (s.sign === 1 ? { tr: true, br: true } : { tl: true, bl: true }) : {})
-					: rr(start, a, thick, bEnd - a, 4, s.outer ? (s.sign === 1 ? { tl: true, tr: true } : { bl: true, br: true }) : {})}
+					? rr(a, start, bEnd - a, thick, barRadius, s.outer ? (s.sign === 1 ? { tr: true, br: true } : { tl: true, bl: true }) : {})
+					: rr(start, a, thick, bEnd - a, barRadius, s.outer ? (s.sign === 1 ? { tl: true, tr: true } : { bl: true, br: true }) : {})}
 				{@const tx = horizontal ? (s.sign === 1 ? Math.max(p0, p1) : Math.min(p0, p1)) : start + thick / 2}
 				{@const ty = horizontal ? start + thick / 2 : s.sign === 1 ? Math.min(p0, p1) : Math.max(p0, p1)}
 				{#if d}
@@ -232,6 +235,8 @@
 					/>
 				{/if}
 			{/each}
+
+			<path class="axisline" d="M{m.left},{m.top}V{plotH - m.bottom}H{w - m.right}" />
 
 			{#each refs as r}
 				{#if horizontal}
@@ -298,6 +303,8 @@
 	svg { display: block; overflow: visible; }
 	.grid { stroke: var(--tr-chart-grid-color, var(--tr-outline-variant)); stroke-opacity: var(--tr-chart-grid-opacity, 0.6); stroke-dasharray: var(--tr-chart-grid-dash, none); }
 	.grid[data-zero='true'] { stroke-opacity: 1; }
+	/* the axis lines (left and bottom edge of the plot): none in classic, ink in a theme that draws them */
+	.axisline { fill: none; stroke: var(--tr-chart-axis-color, none); stroke-width: var(--tr-chart-axis-width, 1); shape-rendering: crispEdges; pointer-events: none; }
 	.tick { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-family: var(--tr-chart-tick-font, inherit); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
 	.val { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.bar { outline: none; transition: filter var(--tr-dur-fast) var(--tr-ease); }

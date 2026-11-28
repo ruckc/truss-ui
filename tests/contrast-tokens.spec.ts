@@ -112,8 +112,11 @@ test.describe('text colour role tokens', () => {
 
 	test('--tr-primary-text recolours the checked SegmentedControl option', async ({ h }) => {
 		await h.mount('SegmentedControl', { labels: true, value: 'a', size: 'md' });
+		// a theme may recolour the checked label with --tr-segment-selected-color (Architectural inverts it, #291): `initial` makes
+		// the hook guaranteed-invalid here, so the --tr-primary-text fallback under test applies whatever the theme
+		await setTokens(h, { '--tr-segment-selected-color': 'initial' });
 		const on = h.stage.getByRole('radio', { checked: true });
-		expect(await textColor(on)).toBe(await primary(h));
+		await expect.poll(() => textColor(on)).toBe(await primary(h));
 		// the raised pill is the sliding indicator once it is measured (#288)
 		await expect(h.stage.getByRole('radiogroup')).toHaveAttribute('data-slid', '');
 		const pill = () => h.stage.getByRole('radiogroup').evaluate((el) => getComputedStyle(el, '::before').backgroundColor);

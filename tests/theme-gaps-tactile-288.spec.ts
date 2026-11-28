@@ -143,10 +143,10 @@ test.describe('tactile gap hooks', () => {
 		await h.stage.evaluate((el) => el.setAttribute('data-density', 'compact'));
 		expect(await v('--tr-row-h')).toBe('32px');
 		await h.stage.evaluate((el) => el.removeAttribute('data-density'));
-		// the canvas readers get hex in both modes
-		expect(await v('--tr-primary')).toMatch(/^#[0-9a-f]{6}$/);
+		// one light-dark() declaration per colour, no hex restatement (the canvas readers resolve it, #291), in both modes
+		expect(await v('--tr-primary')).toMatch(/^light-dark\(oklch/);
 		await h.theme('dark');
-		expect(await v('--tr-primary')).toMatch(/^#[0-9a-f]{6}$/);
+		expect(await v('--tr-primary')).toMatch(/^light-dark\(oklch/);
 		// reduced motion: the soft springs become a plain ease
 		await h.page.emulateMedia({ reducedMotion: 'reduce' });
 		expect(await v('--tr-dialog-enter-dur')).toBe(await v('--tr-dur'));
