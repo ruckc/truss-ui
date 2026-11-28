@@ -12,13 +12,13 @@
  *            or a test that is not part of the gate. Anything else (library, packages, harness, fixtures, helpers, the gate specs,
  *            snapshot baselines, config, lockfile, workflows, scripts, unknown files) runs it.
  *  - sweep:  themes whose stylesheet (or font stylesheet) changed: they get the full sweep in the same workflow. `classic` is included
- *            when classic.css changed.
+ *            when classic.css changed; every theme when src/lib/styles/theme-reset.css (the generated reset all themes share) changed.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** The specs the gate runs: a change to one of them must run the gate. */
-export const GATE_SPECS = ['axe-matrix', 'token-contrast', 'focus-ring-contrast-285', 'contrast-tokens', 'themes-288', 'theme-snapshots'];
+export const GATE_SPECS = ['axe-matrix', 'token-contrast', 'focus-ring-contrast-285', 'contrast-tokens', 'themes-288', 'themes-nested-290', 'theme-snapshots'];
 
 /** Files that cannot change what the theme gate checks. */
 const IGNORABLE = [
@@ -53,6 +53,7 @@ export function plan(files, themes = listThemes()) {
 	if (files == null) return { themes, gate: true, sweep: [] };
 	const sweep = new Set();
 	for (const f of files) {
+		if (f === 'src/lib/styles/theme-reset.css') for (const t of themes) sweep.add(t);
 		const m = /^src\/lib\/themes\/([a-z][a-z0-9-]*?)(-fonts)?\.css$/.exec(f);
 		if (m && (themes.includes(m[1]) || m[1] === 'classic')) sweep.add(m[1]);
 	}

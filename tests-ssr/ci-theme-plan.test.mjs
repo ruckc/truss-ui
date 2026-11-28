@@ -39,6 +39,7 @@ test('a theme stylesheet change sweeps that theme (fonts too, classic too, unkno
 	assert.deepEqual(plan(['src/lib/themes/tactile.css'], themes), { themes, gate: true, sweep: ['tactile'] });
 	assert.deepEqual(plan(['src/lib/themes/expressive-fonts.css', 'src/lib/themes/architectural.css', 'src/lib/themes/tactile-fonts.css'], themes).sweep, ['architectural', 'expressive', 'tactile']);
 	assert.deepEqual(plan(['src/lib/themes/classic.css'], themes).sweep, ['classic']);
+	assert.deepEqual(plan(['src/lib/styles/theme-reset.css'], themes).sweep, themes);
 	assert.deepEqual(plan(['src/lib/themes/gone.css', 'src/lib/themes/sub/tactile.css'], themes).sweep, []);
 });
 
