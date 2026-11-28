@@ -1,3 +1,22 @@
+## [1.53.0](https://github.com/ruckc/truss-ui/compare/v1.52.0...v1.53.0) (2026-11-28)
+
+### Features
+
+* **datatable:** row states paint the cells, --tr-row-radius and --tr-row-rule-color hooks ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([d085da2](https://github.com/ruckc/truss-ui/commit/d085da2b5be79349cb424a7e35224302ff66674b))
+* **motion:** press/release timing, enter-animation and switch-thumb hooks ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([4780ba8](https://github.com/ruckc/truss-ui/commit/4780ba82ab4f64d6c0eb1b433e478b01a395913a))
+* **shell:** floating chrome hooks for Navbar and Sidebar ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([3bca48c](https://github.com/ruckc/truss-ui/commit/3bca48c0938ac21428ff5d0a942c5e961783f92d))
+* **tabs:** sliding selection indicator for line Tabs and SegmentedControl ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([13e9220](https://github.com/ruckc/truss-ui/commit/13e9220a55d3028a6e059e57bd07fd064d3574f0))
+* **themes:** canvas and parsed-colour readers resolve any CSS colour through the browser ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([e5f58ef](https://github.com/ruckc/truss-ui/commit/e5f58ef01df82ac815ef0f223bec459e60e247cd)), closes [#hex](https://github.com/ruckc/truss-ui/issues/hex)
+* **themes:** chart, StatTile, Badge dot and Avatar hooks ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([cfd413f](https://github.com/ruckc/truss-ui/commit/cfd413f7896bb3b71ff31f07cea6ec58d4c4540c))
+* **themes:** press-transform, active-item shadow, Tree selected and Slider rail hooks ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([4a97e33](https://github.com/ruckc/truss-ui/commit/4a97e3300723a2e628c007a0e55d8eb6607698cc))
+* **themes:** the Architectural theme ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([c47c3e4](https://github.com/ruckc/truss-ui/commit/c47c3e46e8da7a36743433e47585c22f8c90af18))
+* **themes:** the Expressive theme ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([2c4ed0b](https://github.com/ruckc/truss-ui/commit/2c4ed0b1de0801184e580c531cafe477cc69eae2))
+* **themes:** the Tactile theme ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([52b5d25](https://github.com/ruckc/truss-ui/commit/52b5d2510c60c798e18dc695588d1e21abb04fe0))
+
+### Bug Fixes
+
+* **datatable:** a sortable header follows the label text-transform ([#288](https://github.com/ruckc/truss-ui/issues/288)) ([fb5b10d](https://github.com/ruckc/truss-ui/commit/fb5b10d9c31a4734449bf740fbb89f0e41d71af7))
+
 ## [1.52.0](https://github.com/ruckc/truss-ui/compare/v1.51.1...v1.52.0) (2026-11-27)
 
 ### Features

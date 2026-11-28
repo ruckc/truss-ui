@@ -10,10 +10,10 @@ Phase 1 shipped the mechanism, the hooks and the test plumbing; `classic` (today
 | Its fonts | `src/lib/themes/<name>-fonts.css` (required, may be just a comment) + the woff2 files and `LICENSE-<Family>.txt` in `src/lib/fonts/` |
 | Register it | add the name to `TRUSS_THEMES` in `src/lib/themes.ts` |
 | Docs | nothing to do: the switcher and the Themes page (`src/routes/(app)/docs/themes/`) list every `src/lib/themes/*.css` automatically |
-| Hook registry | `scripts/theme-hooks.mjs` (run it after adding a hook to a component; it regenerates `src/docs/theme-hooks.json`) |
+| Hook registry | `scripts/theme-hooks.mjs` (run it after adding a hook to a component, or after a theme sets a new token; it regenerates `src/docs/theme-hooks.json` and the theme reset `src/lib/styles/theme-reset.css`) |
 | Tests | `TRUSS_THEME=<name>` runs any harness spec under the theme; CI discovers themes from `src/lib/themes/` |
 
-A theme file may contain only rules scoped to its own name (`tests-ssr/themes.test.mjs` lints this): no `!important`, every selector contains `[data-truss-theme='<name>']` (at-rules and `@keyframes` steps excepted).
+A theme file may contain only rules scoped to its own name (`tests-ssr/themes.test.mjs` lints this): no `!important`, every selector contains `[data-truss-theme='<name>']` (at-rules and `@keyframes` steps excepted), and a rule that styles anything *inside* the theme element (a density element, a component class) sits in `@scope (<scope>) to ([data-truss-theme])` with `:scope<scope> …` selectors, so it stops at a nested theme (see [Nested themes](#nested-themes)).
 
 ## The scope template
 
@@ -30,15 +30,22 @@ Copy this. The selector is specificity (0,3,0): above every rule in `tokens.css`
 	--tr-control-h-sm: 28px; --tr-control-h: 36px; --tr-control-h-lg: 44px; --tr-row-h: 44px; --tr-row-h-head: 36px;
 }
 
-/* 2. compact: a theme element on/inside a compact element, or a compact element inside the theme */
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='compact'] {
-	--tr-control-h-sm: 24px; --tr-control-h: 30px; --tr-control-h-lg: 36px; --tr-row-h: 32px; --tr-row-h-head: 30px;
+/* 2. compact: a theme element on/inside a compact element, or a compact element inside the theme.
+      Anything that reaches INTO the theme element goes in @scope … to ([data-truss-theme]): the rule then stops at a nested theme
+      element instead of leaking into it. Write each selector as :scope + the scope selector, (0,4,0) plus the rest: one class above
+      the plain template, the same in every browser and bundler (do not use &: browsers count it 0, minifiers rewrite it to :scope). */
+@scope (:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]) to ([data-truss-theme]) {
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='compact'] {
+		--tr-control-h-sm: 24px; --tr-control-h: 30px; --tr-control-h-lg: 36px; --tr-row-h: 32px; --tr-row-h-head: 30px;
+	}
 }
 
 /* 3. an explicit default (and comfortable) subtree inside the theme gets the theme's scale, not classic's */
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='default'] { /* same as block 1's density values */ }
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='comfortable'] { /* comfortable values */ }
+@scope (:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]) to ([data-truss-theme]) {
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='default'] { /* same as block 1's density values */ }
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='comfortable'] { /* comfortable values */ }
+}
 
 /* 4. optional media blocks, same scope */
 @media (prefers-contrast: more) { :is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] { --tr-outline-variant: …; } }
@@ -55,6 +62,7 @@ Only restate the density blocks if the theme changes density-scaled tokens (`--t
 - **Glass**: `--tr-chrome-bg` (translucent) + `--tr-chrome-backdrop` + `--tr-chrome-bg-opaque`. The components drop the blur and use the opaque fill under `prefers-reduced-transparency` and where `backdrop-filter` is unsupported; nothing to add.
 - **Hook values resolve where they are declared.** A hook set in the scope can reference `--tr-*` tokens (resolved on the theme element) and late-binding values (`currentColor`, `em`, `light-dark()`), but NOT a component's internal variables (`--c`, `--ring`…): those are undefined at the theme element, which makes the hook invalid and the component falls back to classic. For a per-intent effect, declare the hook on the component's public class inside your scope, where its variables exist (next section).
 - **Your own `@media` / `@supports` blocks** are fine (same scope selector inside).
+- **Nesting** (#290): every theme element starts from classic, so write a theme as if it sat on a classic page. See [Nested themes](#nested-themes).
 - **Canvas consumers**: DensityChart (`--trc-s1..8`, `--trc-seq-*`, the chart tick / grid hooks), Map (`--tr-primary`, `success`, `warning`, `danger`, `outline`, `surface`, `on-surface`, `surface-container-high`, `outline-variant`, `on-primary`, `--trc-*`) and the code editors (Monaco palette: the surfaces, on-surface(-variant), outline(-variant), primary, danger, warning, success, `--trc-s*`, `--tr-syntax-*`) resolve their tokens through the browser at the element that draws (`readColorTokens` in `src/lib/resolve-color.ts`, exported from the package): any colour syntax works, `oklch()`, `color-mix()` and `light-dark()` included, and a theme on a subtree reaches them (the Map reads its own element, not `<html>`). They redraw when `data-theme` or `data-truss-theme` changes on the element or any ancestor, or the OS scheme changes. So write those tokens like every other colour, with `light-dark()`; no hex blocks are needed. Hex dark blocks still work if a theme prefers them, e.g.:
   ```css
   :root[data-theme='dark'] :is(:root, :root *)[data-truss-theme='x'][data-truss-theme],
@@ -67,7 +75,7 @@ Only restate the density blocks if the theme changes density-scaled tokens (`--t
 
 ### Public component classes and their variables (for component-scoped declarations)
 
-Declare these inside your scope, e.g. `:is(:root, :root *)[data-truss-theme='x'][data-truss-theme] .tr-btn { --tr-button-filled-shadow: 0 6px 18px -8px color-mix(in oklab, var(--c) 80%, transparent); }`. The variables are stable for theme authors:
+Declare these inside your scope with `@scope`, so they stop at a nested theme, e.g. `@scope (:is(:root, :root *)[data-truss-theme='x'][data-truss-theme]) to ([data-truss-theme]) { :scope:is(:root, :root *)[data-truss-theme='x'][data-truss-theme] .tr-btn { --tr-button-filled-shadow: 0 6px 18px -8px color-mix(in oklab, var(--c) 80%, transparent); } }`. The variables are stable for theme authors:
 
 | Class | Variables defined on it |
 | --- | --- |
@@ -79,6 +87,22 @@ Declare these inside your scope, e.g. `:is(:root, :root *)[data-truss-theme='x']
 `.tr-badge` also carries `data-status` (the status word, trimmed and lower-cased, e.g. `running`) when the Badge has a `status`.
 
 Anything else in a component's `<style>` is private: if you need it, add a hook (a `var(--tr-<hook>, <classic value>)` read in the component, an entry in `scripts/theme-hooks.mjs`, a test) rather than styling the internals.
+
+### Nested themes
+
+A theme element inside another theme renders exactly like that theme on its own page (#290). `src/lib/styles/theme-reset.css`, generated by `scripts/theme-hooks.mjs` and imported by `tokens.css`, runs on every `[data-truss-theme]` element:
+
+- every hook (and every property classic leaves undefined that a shipped theme sets: the chart palettes, the optional `--tr-*-text` colours, a theme's private tokens) is set to `initial`, so each reader falls back to its classic value;
+- every base token a theme may set (the list below) gets its classic value back, light and dark (`:root[data-theme='dark']` and the OS preference, exactly as `tokens.css` declares them on `:root`); the density-scaled sizes take the classic value of the nearest `data-density`, which every density element carries as `--tr-classic-*`;
+- the chart stylesheet declares its palettes on `[data-truss-theme]` too, and `tokens.css` already re-derives the composed tokens (display font, elevations, focus rings, travel durations) there.
+
+Every reset selector is `:where()`, specificity (0,0,0): it beats only inheritance. The theme's own rules (0,3,0), the `:root` and dark-palette rules on `<html>`, a `data-density` on the same element, reduced motion, forced colours and the touch targets all win over it, so no theme, or one theme on `<html>`, renders exactly as before (`tests/theme-pixels.spec.ts`).
+
+Rules that reach into the theme subtree (density elements inside, `.tr-btn`, `.tr-badge`, `.tr-avatar`) use `@scope (<scope>) to ([data-truss-theme])`, so they stop at a nested theme element. Inside `@scope`, each selector is `:scope` followed by the scope selector (`:scope<scope> .tr-btn`), which keeps it above the theme's own (0,3,0) block; `&` is avoided because browsers count it as `:where(:scope)` (0) while minifiers such as Lightning CSS rewrite it to `:scope` (0,1,0), so its weight would differ between dev and a build. `tests/themes-nested-290.spec.ts` checks every ordered pair of shipped themes in light, dark and OS dark, with density on, around, between and inside the scopes, under reduced motion, forced colours, more contrast and touch targets.
+
+What a nested theme does **not** inherit any more: your own overrides of those tokens or hooks on an ancestor (e.g. `:root { --tr-primary: … }`). They still apply to the top-level theme, or to no theme; to restyle a nested scope, target it, e.g. `[data-truss-theme='classic'] { --tr-primary: … }` after the stylesheets.
+
+When a theme starts setting a token the reset does not know, `node scripts/theme-hooks.mjs` adds it (an unknown `--tr-*` from `tokens.css` that is not theme-settable makes it fail: add it to `SETTABLE` there).
 
 ## Every hook
 
@@ -378,11 +402,15 @@ TRUSS_THEME=tactile ONLY=Button,Tabs PW_PORT=5711 npx playwright test axe-matrix
 # the same in dark (the harness follows the emulated OS scheme), and at compact density
 TRUSS_THEME=tactile TRUSS_SCHEME=dark PW_PORT=5711 npx playwright test axe-matrix token-contrast focus-ring-contrast-285
 TRUSS_THEME=tactile TRUSS_DENSITY=compact PW_PORT=5711 npx playwright test axe-matrix
+# nested themes (#290): every ordered pair of shipped themes, light and dark, density, media, touch
+PW_PORT=5711 npx playwright test themes-nested-290
 # compact density
 #   (h.trussTheme(name) / h.theme('dark') / data-density on the stage in a spec; the harness exposes __h.trussTheme)
 # classic must stay pixel-identical (after touching any component):
 PIXEL_DIR=/tmp/px PIXEL_MODE=write   npx playwright test theme-pixels   # on main first
 PIXEL_DIR=/tmp/px PIXEL_MODE=compare npx playwright test theme-pixels   # on your branch
+# the same for a theme (on <html>) after a change to the shared machinery (tokens.css, the reset, a component):
+TRUSS_THEME=tactile PIXEL_DIR=/tmp/px-tactile PIXEL_MODE=write npx playwright test theme-pixels      # before, then PIXEL_MODE=compare after
 node --test tests-ssr/themes.test.mjs      # hook registry, theme scoping lint, fonts and licences
 ```
 
@@ -432,4 +460,4 @@ Not expressible with phase-1 hooks; each needs a (small) component change: add t
 - **Chart legend pill buttons**: ChartFrame's legend keeps its own shape (tick family, series glow, area gradients and the KPI hero card are hooks now).
 - **Checkbox check-mark spring**: a component internal (the switch thumb has `--tr-switch-thumb-*`; Badge dot glow/pulse and Avatar gradient/ring are hooks).
 - ~~Slider rail, Tree selected row~~: done, `--tr-slider-rail-*`, `--tr-slider-fill`, `--tr-slider-thumb-radius`, `--tr-tree-selected-*` (the Slider rail keeps its own shadow hook rather than `--tr-track-shadow`, whose classic default differs).
-- **Nested different themes**: a hook set by the outer theme and not by the inner one inherits into the inner one (classic.css sets nothing). A full reset would need classic.css to restate every hook.
+- ~~**Nested different themes**~~: done (#290), every theme element resets the hooks and base tokens to classic (`theme-reset.css`), and descendant rules use `@scope`; see [Nested themes](#nested-themes).
