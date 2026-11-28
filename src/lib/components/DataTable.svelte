@@ -337,7 +337,7 @@
 		height?: 'auto' | 'fill';
 		/**
 		 * `'auto'` (default): the table is exactly as wide as its columns (`Column.width`, default 160), which can leave blank space on the right of a wider container.
-		 * `'fill'`: the table is at least as wide as its container (measured with a ResizeObserver) and the leftover space is shared out. Which columns take it:
+		 * `'fill'`: the table is at least as wide as its container (measured with a ResizeObserver) and the leftover space is shared out. With a theme's `--tr-table-inset` that is the width inside the inset, so the table fills without scrolling sideways. Which columns take it:
 		 * the columns with `Column.flex`, in proportion to `flex`; if none has `flex`, every column in proportion to its width. A column you resized (a key in `widths`, also a restored `persist` or seeded one) is pinned
 		 * to that width and no longer takes leftover (if every column is pinned, the last one does); `minWidth` / `maxWidth` are respected. Resizing a column gives to or takes from the flexible columns. When the columns are wider
 		 * than the container the table scrolls horizontally as usual. Until measured (SSR) the table is `min-width: 100%`, so it already fills.
@@ -432,10 +432,13 @@
 	let menuOpen = $state(false);
 	const cols = $derived(columns.filter((c) => !hidden.includes(c.key)));
 	let avail = $state(0);
-	// clientWidth includes the scroller's side padding (a theme's --tr-table-inset), which the columns cannot use; re-read on resize
+	// clientWidth includes the scroller's side padding (a theme's --tr-table-inset), which the columns cannot use. Re-read it when the
+	// width changes, and when only the content box does: a theme switched at runtime changes the padding but not clientWidth (#293)
 	let padX = $state(0);
+	let box = $state<DOMRectReadOnly>();
 	$effect(() => {
 		void avail;
+		void box;
 		if (!wrap) return; // bind:this clears it while the table is torn down
 		const pad = getComputedStyle(wrap);
 		padX = parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight);
@@ -1109,7 +1112,7 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
+<div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
 	<table {@attach cssvars(() => ({ width: `${total}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
@@ -1362,7 +1365,7 @@
 {/snippet}
 
 <style>
-	.bar { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 6px; }
+	.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 6px; } /* a narrow host or a theme with a larger type scale wraps the buttons instead of pushing the page sideways (#293) */
 	.grow { flex: 1; }
 	.sel { font-size: var(--tr-text-sm); font-weight: 600; color: var(--tr-primary-text, var(--tr-primary)); min-width: 80px; }
 	.rows { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }

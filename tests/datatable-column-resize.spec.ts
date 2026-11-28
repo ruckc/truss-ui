@@ -260,6 +260,8 @@ if (wanted('DataTableResize') || wanted('DataTable'))
 				await mount(h, { count: 40, wide: true }, 343);
 				const T = h.stage;
 				await expect(wrapOf(T)).toBeVisible();
+				// a theme's --tr-table-inset shifts the columns right, so the Name grip can sit at the scroller's clipped edge: bring it in (#293)
+				await grip(T, 'Name').evaluate((g) => g.scrollIntoView({ block: 'nearest', inline: 'center' }));
 				const before = (await headEdges(T))[NAME].width;
 				await drag(h, grip(T, 'Name'), 40);
 				expect(Math.abs((await headEdges(T))[NAME].width - (before + 40))).toBeLessThanOrEqual(1);
