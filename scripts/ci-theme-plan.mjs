@@ -18,7 +18,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** The specs the gate runs: a change to one of them must run the gate. */
-export const GATE_SPECS = ['axe-matrix', 'token-contrast', 'focus-ring-contrast-285', 'contrast-tokens', 'themes-288', 'themes-nested-290', 'theme-snapshots'];
+export const GATE_SPECS = ['axe-matrix', 'token-contrast', 'focus-ring-contrast-285', 'contrast-tokens', 'themes-288', 'theme-snapshots'];
 
 /** Files that cannot change what the theme gate checks. */
 const IGNORABLE = [

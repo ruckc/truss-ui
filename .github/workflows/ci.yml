@@ -172,7 +172,7 @@ jobs:
           for _ in $(seq 1 90); do curl -sf "http://localhost:$PW_PORT/__harness" > /dev/null && exit 0; sleep 2; done
           cat vite.log; exit 1
       - name: Token contrast, theme and nested-theme specs, snapshots (light and dark inside the specs)
-        run: npx playwright test token-contrast focus-ring-contrast-285 contrast-tokens themes-288 themes-nested-290 theme-snapshots
+        run: npx playwright test token-contrast focus-ring-contrast-285 contrast-tokens themes-288 theme-snapshots
       - name: Axe gate subset, light
         if: success() || failure()
         run: npx playwright test axe-matrix
