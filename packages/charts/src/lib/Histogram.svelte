@@ -33,6 +33,7 @@
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import type { ChartSelection } from './types.js';
+	import { themeNumber } from './themevar.js';
 	import { activate, barPath, fmtAxis, fmtValue, linear, niceTicks, seriesColor, str } from './util.js';
 
 	let {
@@ -75,6 +76,8 @@
 	const L = useLabels('Histogram', DEFAULTS, () => labels);
 
 	let hover = $state<number | null>(null);
+	/** Corner radius of a bar's data end: the --tr-chart-bar-radius hook (a square-bar theme sets 0), read at the plot. */
+	let barRadius = $state(4);
 	let drag = $state<{ a: number; b: number } | null>(null);
 	let stop: (() => void) | undefined; // the running brush, abandoned if the chart unmounts mid-drag
 	$effect(() => () => stop?.());
@@ -135,6 +138,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
 			width={w} {height} role="group" tabindex="0"
+			{@attach themeNumber('--tr-chart-bar-radius', (v) => (barRadius = v ?? 4))}
 			aria-label={L.keys(title ?? L.name)}
 			onpointerleave={() => (hover = null)}
 			onblur={() => (hover = null)}
@@ -157,8 +161,9 @@
 			{/each}
 
 			{#each counts as c, i}
-				<path class="bar" d={barPath(X(edges[i]) + 1, Y(0), Y(c), bw, 4)} fill={color} data-dim={!!sel && !(edges[i + 1] > sel[0] && edges[i] < sel[1])} data-hover={hover === i} />
+				<path class="bar" d={barPath(X(edges[i]) + 1, Y(0), Y(c), bw, barRadius)} fill={color} data-dim={!!sel && !(edges[i + 1] > sel[0] && edges[i] < sel[1])} data-hover={hover === i} />
 			{/each}
+			<path class="axisline" d="M{m.left},{m.top}V{height - m.bottom}H{w - m.right}" />
 
 			{#if sel}
 				<rect class="brush" x={X(sel[0])} y={m.top} width={Math.max(0, X(sel[1]) - X(sel[0]))} height={height - m.top - m.bottom} />
@@ -230,6 +235,8 @@
 	svg { display: block; outline: none; overflow: visible; }
 	svg:focus-visible { border-radius: var(--tr-radius-sm); box-shadow: var(--tr-focus-ring); }
 	.grid { stroke: var(--tr-chart-grid-color, var(--tr-outline-variant)); stroke-opacity: var(--tr-chart-grid-opacity, 0.6); stroke-dasharray: var(--tr-chart-grid-dash, none); }
+	/* the axis lines (left and bottom edge of the plot): none in classic, ink in a theme that draws them */
+	.axisline { fill: none; stroke: var(--tr-chart-axis-color, none); stroke-width: var(--tr-chart-axis-width, 1); shape-rendering: crispEdges; pointer-events: none; }
 	.tick { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-family: var(--tr-chart-tick-font, inherit); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
 	.bar { transition: opacity var(--tr-dur-fast) var(--tr-ease), filter var(--tr-dur-fast) var(--tr-ease); }
 	.bar[data-hover='true'] { filter: brightness(1.12) saturate(1.1); }

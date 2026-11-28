@@ -140,6 +140,7 @@ export const HOOKS = [
 	{ name: '--tr-tab-hover-bg', group: 'States', default: 'var(--tr-surface-container-high)', about: 'Hovered line or pill Tab fill (also over the selected tab).' },
 	{ name: '--tr-segment-selected-bg', group: 'States', default: 'var(--tr-surface)', about: 'The raised pill behind the checked SegmentedControl option.' },
 	{ name: '--tr-segment-selected-shadow', group: 'States', default: 'var(--tr-elevation-1)', about: 'Shadow of the checked SegmentedControl pill; keyboard focus shows the focus ring instead.' },
+	{ name: '--tr-segment-selected-color', group: 'States', default: 'var(--tr-primary-text, var(--tr-primary))', about: 'Label colour of the checked SegmentedControl option. An inverted pill (--tr-segment-selected-bg: var(--tr-on-surface)) sets var(--tr-surface).' },
 	{ name: '--tr-item-hover-bg', group: 'States', default: 'var(--tr-surface-container-highest)', about: 'The highlighted Menu item and the active Select / OptionList option.' },
 	{ name: '--tr-button-filled-shadow', group: 'States', default: 'var(--tr-elevation-1)', about: 'Resting shadow of a filled Button (a glow theme sets a coloured lift).' },
 	{ name: '--tr-button-filled-image', group: 'States', default: 'none', about: 'background-image over a filled Button’s fill, e.g. a sheen `linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`. Per-intent tints can be declared on `.tr-btn` itself (see the guide).' },
@@ -198,6 +199,19 @@ export const HOOKS = [
 	{ name: '--tr-chart-tick-color', group: 'Charts', default: 'var(--tr-on-surface-variant)', about: 'Axis tick labels.' },
 	{ name: '--tr-chart-key-radius', group: 'Charts', default: '2px', about: 'Legend swatches in ChartFrame.' },
 	{ name: '--tr-chart-tick-font', group: 'Charts', default: 'inherit', about: "Axis tick label family, e.g. var(--tr-font-mono). DensityChart's canvas reads it too (falling back to --tr-font-sans)." },
+	{ name: '--tr-chart-axis-color', group: 'Charts', default: 'none', about: 'The axis lines along the left and bottom edge of the plot in BarChart, LineChart, Histogram and ScatterChart (and DensityChart\'s canvas). Classic draws none (the gridlines carry the scale); e.g. var(--tr-on-surface) for ink axes.' },
+	{ name: '--tr-chart-axis-width', group: 'Charts', default: '1', about: 'Stroke width of the axis lines (a number, in px), when --tr-chart-axis-color draws them.' },
+	{ name: '--tr-chart-bar-radius', group: 'Charts', default: '4', about: 'Corner radius (px) of the data end of BarChart and Histogram bars; 0 for square bars. Read from script at the plot (and again on a theme change), so it takes a number, not a var().' },
+	{ name: '--tr-chart-legend-radius', group: 'Charts', default: 'var(--tr-radius-sm)', about: 'Corners of the ChartFrame legend buttons (the series toggles); var(--tr-radius-pill) for pills.' },
+	{ name: '--tr-chart-legend-bg', group: 'Charts', default: 'none', about: 'Fill of the ChartFrame legend buttons.' },
+	{ name: '--tr-chart-legend-bg-hover', group: 'Charts', default: 'var(--tr-chart-legend-bg, none)', about: 'Fill of a hovered ChartFrame legend button.' },
+	{ name: '--tr-chart-legend-color', group: 'Charts', default: 'var(--tr-on-surface-variant)', about: 'Text colour of the ChartFrame legend buttons. Keep it at 4.5:1 on --tr-chart-legend-bg.' },
+	{ name: '--tr-chart-legend-weight', group: 'Charts', default: 'normal', about: 'Font weight of the ChartFrame legend buttons.' },
+	{ name: '--tr-chart-legend-height', group: 'Charts', default: 'auto', about: 'Height of the ChartFrame legend buttons, e.g. 32px for pills.' },
+	{ name: '--tr-chart-legend-padding', group: 'Charts', default: '2px 4px', about: 'Padding of the ChartFrame legend buttons.' },
+	{ name: '--tr-chart-legend-gap', group: 'Charts', default: '4px 12px', about: 'Gap between the ChartFrame legend buttons (row, column).' },
+	{ name: '--tr-chart-key-width', group: 'Charts', default: '10px', about: 'Width of a ChartFrame legend swatch (a line swatch is wider than tall, e.g. 14px by 6px).' },
+	{ name: '--tr-chart-key-height', group: 'Charts', default: '10px', about: 'Height of a ChartFrame legend swatch.' },
 	{ name: '--tr-chart-line-width', group: 'Charts', default: '2', about: 'Stroke width of LineChart series lines.' },
 	{ name: '--tr-chart-line-glow', group: 'Charts', default: 'none', about: 'filter on LineChart series lines; currentColor is the series colour there, e.g. `drop-shadow(0 4px 8px color-mix(in oklab, currentColor 45%, transparent))`.' },
 	{ name: '--tr-chart-area-opacity', group: 'Charts', default: '0.14', about: 'Fill opacity of an unstacked LineChart area (a stacked area keeps 0.55).' },
@@ -240,6 +254,8 @@ export function scan() {
 		for (const f of files(join(root, r))) {
 			const src = readFileSync(f, 'utf8');
 			for (const m of src.matchAll(/var\((--tr-[a-z0-9-]+)\s*,/g)) if (names.has(m[1])) readers[m[1]].add(owner(f));
+			// script reads (canvas drawing, geometry): the hook name as a string literal, e.g. cssVar(st, '--tr-chart-tick-font', …)
+			if (!f.endsWith('.css')) for (const m of src.matchAll(/['"`](--tr-[a-z0-9-]+)['"`]/g)) if (names.has(m[1])) readers[m[1]].add(owner(f));
 		}
 	return HOOKS.map((h) => ({ ...h, readers: [...readers[h.name]].sort() }));
 }

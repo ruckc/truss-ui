@@ -123,6 +123,7 @@
 	--tr-tab-hover-bg: initial;
 	--tr-segment-selected-bg: initial;
 	--tr-segment-selected-shadow: initial;
+	--tr-segment-selected-color: initial;
 	--tr-item-hover-bg: initial;
 	--tr-button-filled-shadow: initial;
 	--tr-button-filled-image: initial;
@@ -177,6 +178,19 @@
 	--tr-chart-tick-color: initial;
 	--tr-chart-key-radius: initial;
 	--tr-chart-tick-font: initial;
+	--tr-chart-axis-color: initial;
+	--tr-chart-axis-width: initial;
+	--tr-chart-bar-radius: initial;
+	--tr-chart-legend-radius: initial;
+	--tr-chart-legend-bg: initial;
+	--tr-chart-legend-bg-hover: initial;
+	--tr-chart-legend-color: initial;
+	--tr-chart-legend-weight: initial;
+	--tr-chart-legend-height: initial;
+	--tr-chart-legend-padding: initial;
+	--tr-chart-legend-gap: initial;
+	--tr-chart-key-width: initial;
+	--tr-chart-key-height: initial;
 	--tr-chart-line-width: initial;
 	--tr-chart-line-glow: initial;
 	--tr-chart-area-opacity: initial;

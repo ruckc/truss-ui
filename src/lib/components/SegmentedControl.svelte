@@ -66,7 +66,7 @@
 	button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: calc(var(--tr-control-h) - 6px); min-width: 28px; padding: 0 12px; border: 0; border-radius: var(--tr-radius-control-item, var(--tr-radius-sm)); background: none; color: var(--tr-on-surface-variant); font: 600 var(--tr-text-md) var(--tr-font-sans); cursor: pointer; transition: background-color var(--tr-dur) var(--tr-ease), color var(--tr-dur) var(--tr-ease); }
 	.seg[data-size='sm'] button { height: var(--tr-badge-h); padding: 0 8px; font-size: var(--tr-text-sm); }
 	button:hover:not(:disabled):not([aria-checked='true']) { background: var(--tr-surface-container-highest); color: var(--tr-on-surface); }
-	button[aria-checked='true'] { color: var(--tr-primary-text, var(--tr-primary)); }
+	button[aria-checked='true'] { color: var(--tr-segment-selected-color, var(--tr-primary-text, var(--tr-primary))); }
 	/* the raised pill: on the checked option until the indicator is measured, then on the indicator, which slides between options (--tr-indicator-slide) */
 	:where(.seg:not(:global([data-slid]))) button[aria-checked='true'] { background: var(--tr-segment-selected-bg, var(--tr-surface)); box-shadow: var(--tr-segment-selected-shadow, var(--tr-elevation-1)); }
 	.seg::before { content: none; position: absolute; left: var(--slide-x); top: var(--slide-y); width: var(--slide-w); height: var(--slide-h); border-radius: var(--tr-radius-control-item, var(--tr-radius-sm)); background: var(--tr-segment-selected-bg, var(--tr-surface)); box-shadow: var(--tr-segment-selected-shadow, var(--tr-elevation-1)); pointer-events: none; }

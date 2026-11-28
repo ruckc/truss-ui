@@ -224,6 +224,17 @@
 	--tr-chart-grid-dash: 2 4;
 	--tr-chart-tick-font: var(--tr-font-mono);
 	--tr-chart-key-radius: 3px;
+	/* legend: pill toggles on the container fill, with a line swatch */
+	--tr-chart-legend-radius: var(--tr-radius-pill);
+	--tr-chart-legend-bg: var(--tr-surface-container);
+	--tr-chart-legend-bg-hover: var(--tr-surface-container-high);
+	--tr-chart-legend-color: var(--tr-on-surface);
+	--tr-chart-legend-weight: 600;
+	--tr-chart-legend-height: 32px;
+	--tr-chart-legend-padding: 0 12px 0 10px;
+	--tr-chart-legend-gap: 6px;
+	--tr-chart-key-width: 14px;
+	--tr-chart-key-height: 6px;
 	--tr-chart-line-width: 2.25;
 	--tr-chart-line-glow: drop-shadow(0 4px 6px color-mix(in oklab, currentColor 40%, transparent));
 	--tr-chart-area-opacity: 0.36;

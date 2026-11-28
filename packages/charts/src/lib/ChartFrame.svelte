@@ -82,10 +82,12 @@
 	.tv { height: 24px; padding: 0 10px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); font: 600 var(--tr-text-sm) var(--tr-font-sans); cursor: pointer; }
 	.tv:hover { background: var(--tr-surface-container-high); }
 	.tv:focus-visible, .legend button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
-	.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; padding: 0; list-style: none; }
-	.legend button { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); font: var(--tr-text-sm) var(--tr-font-sans); cursor: pointer; }
+	.legend { display: flex; flex-wrap: wrap; gap: var(--tr-chart-legend-gap, 4px 12px); margin: 0 0 6px; padding: 0; list-style: none; }
+	/* the legend buttons: plain text in classic, pills (radius, fill, height, padding) in a theme that sets the hooks */
+	.legend button { display: inline-flex; align-items: center; gap: 6px; height: var(--tr-chart-legend-height, auto); padding: var(--tr-chart-legend-padding, 2px 4px); border: 0; border-radius: var(--tr-chart-legend-radius, var(--tr-radius-sm)); background: var(--tr-chart-legend-bg, none); color: var(--tr-chart-legend-color, var(--tr-on-surface-variant)); font: var(--tr-chart-legend-weight, normal) var(--tr-text-sm) var(--tr-font-sans); cursor: pointer; }
+	.legend button:hover { background: var(--tr-chart-legend-bg-hover, var(--tr-chart-legend-bg, none)); }
 	.legend button[aria-pressed='false'] { opacity: 0.45; text-decoration: line-through; }
-	.key { width: 10px; height: 10px; border-radius: var(--tr-chart-key-radius, 2px); }
+	.key { width: var(--tr-chart-key-width, 10px); height: var(--tr-chart-key-height, 10px); border-radius: var(--tr-chart-key-radius, 2px); }
 	.body { position: relative; }
 	.tbl { max-height: 320px; overflow: auto; }
 	.tbl:focus-visible { outline: none; box-shadow: inset var(--tr-focus-ring); }

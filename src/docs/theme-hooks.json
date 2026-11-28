@@ -1100,6 +1100,15 @@
 		]
 	},
 	{
+		"name": "--tr-segment-selected-color",
+		"group": "States",
+		"default": "var(--tr-primary-text, var(--tr-primary))",
+		"about": "Label colour of the checked SegmentedControl option. An inverted pill (--tr-segment-selected-bg: var(--tr-on-surface)) sets var(--tr-surface).",
+		"readers": [
+			"SegmentedControl"
+		]
+	},
+	{
 		"name": "--tr-item-hover-bg",
 		"group": "States",
 		"default": "var(--tr-surface-container-highest)",
@@ -1558,6 +1567,7 @@
 		"about": "Gridlines of BarChart, LineChart, ScatterChart, Histogram.",
 		"readers": [
 			"BarChart (charts)",
+			"DensityChart (charts)",
 			"Histogram (charts)",
 			"LineChart (charts)",
 			"ScatterChart (charts)"
@@ -1570,6 +1580,7 @@
 		"about": "Gridline opacity.",
 		"readers": [
 			"BarChart (charts)",
+			"DensityChart (charts)",
 			"Histogram (charts)",
 			"LineChart (charts)",
 			"ScatterChart (charts)"
@@ -1594,6 +1605,7 @@
 		"about": "Axis tick labels.",
 		"readers": [
 			"BarChart (charts)",
+			"DensityChart (charts)",
 			"Histogram (charts)",
 			"LineChart (charts)",
 			"ScatterChart (charts)"
@@ -1615,9 +1627,136 @@
 		"about": "Axis tick label family, e.g. var(--tr-font-mono). DensityChart's canvas reads it too (falling back to --tr-font-sans).",
 		"readers": [
 			"BarChart (charts)",
+			"DensityChart (charts)",
 			"Histogram (charts)",
 			"LineChart (charts)",
 			"ScatterChart (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-axis-color",
+		"group": "Charts",
+		"default": "none",
+		"about": "The axis lines along the left and bottom edge of the plot in BarChart, LineChart, Histogram and ScatterChart (and DensityChart's canvas). Classic draws none (the gridlines carry the scale); e.g. var(--tr-on-surface) for ink axes.",
+		"readers": [
+			"BarChart (charts)",
+			"DensityChart (charts)",
+			"Histogram (charts)",
+			"LineChart (charts)",
+			"ScatterChart (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-axis-width",
+		"group": "Charts",
+		"default": "1",
+		"about": "Stroke width of the axis lines (a number, in px), when --tr-chart-axis-color draws them.",
+		"readers": [
+			"BarChart (charts)",
+			"DensityChart (charts)",
+			"Histogram (charts)",
+			"LineChart (charts)",
+			"ScatterChart (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-bar-radius",
+		"group": "Charts",
+		"default": "4",
+		"about": "Corner radius (px) of the data end of BarChart and Histogram bars; 0 for square bars. Read from script at the plot (and again on a theme change), so it takes a number, not a var().",
+		"readers": [
+			"BarChart (charts)",
+			"Histogram (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-legend-radius",
+		"group": "Charts",
+		"default": "var(--tr-radius-sm)",
+		"about": "Corners of the ChartFrame legend buttons (the series toggles); var(--tr-radius-pill) for pills.",
+		"readers": [
+			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-legend-bg",
+		"group": "Charts",
+		"default": "none",
+		"about": "Fill of the ChartFrame legend buttons.",
+		"readers": [
+			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-legend-bg-hover",
+		"group": "Charts",
+		"default": "var(--tr-chart-legend-bg, none)",
+		"about": "Fill of a hovered ChartFrame legend button.",
+		"readers": [
+			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-legend-color",
+		"group": "Charts",
+		"default": "var(--tr-on-surface-variant)",
+		"about": "Text colour of the ChartFrame legend buttons. Keep it at 4.5:1 on --tr-chart-legend-bg.",
+		"readers": [
+			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-legend-weight",
+		"group": "Charts",
+		"default": "normal",
+		"about": "Font weight of the ChartFrame legend buttons.",
+		"readers": [
+			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-legend-height",
+		"group": "Charts",
+		"default": "auto",
+		"about": "Height of the ChartFrame legend buttons, e.g. 32px for pills.",
+		"readers": [
+			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-legend-padding",
+		"group": "Charts",
+		"default": "2px 4px",
+		"about": "Padding of the ChartFrame legend buttons.",
+		"readers": [
+			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-legend-gap",
+		"group": "Charts",
+		"default": "4px 12px",
+		"about": "Gap between the ChartFrame legend buttons (row, column).",
+		"readers": [
+			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-key-width",
+		"group": "Charts",
+		"default": "10px",
+		"about": "Width of a ChartFrame legend swatch (a line swatch is wider than tall, e.g. 14px by 6px).",
+		"readers": [
+			"ChartFrame (charts)"
+		]
+	},
+	{
+		"name": "--tr-chart-key-height",
+		"group": "Charts",
+		"default": "10px",
+		"about": "Height of a ChartFrame legend swatch.",
+		"readers": [
+			"ChartFrame (charts)"
 		]
 	},
 	{
