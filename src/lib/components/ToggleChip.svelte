@@ -54,7 +54,7 @@
 		display: inline-flex; align-items: center; gap: 4px; height: calc(var(--tr-control-h) - 4px); padding: 0 10px;
 		border: 1px solid var(--tr-outline); border-radius: var(--tr-radius-toggle, var(--tr-radius-pill));
 		background: transparent; color: var(--tr-on-surface-variant);
-		font: 600 var(--tr-text-sm) var(--tr-font-display); letter-spacing: var(--tr-display-tracking); text-transform: var(--tr-display-transform);
+		font: 600 var(--tr-text-sm) var(--tr-chip-font, var(--tr-font-display)); letter-spacing: var(--tr-chip-tracking, var(--tr-display-tracking)); text-transform: var(--tr-chip-transform, var(--tr-display-transform));
 		white-space: nowrap; cursor: pointer; user-select: none;
 		transition: background-color var(--tr-dur) var(--tr-ease), color var(--tr-dur) var(--tr-ease), border-color var(--tr-dur) var(--tr-ease);
 	}

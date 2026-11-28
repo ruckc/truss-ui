@@ -42,7 +42,7 @@
 </nav>
 
 <style>
-	.bn { position: fixed; inset: auto 0 0 0; z-index: 30; box-sizing: border-box; height: calc(56px + env(safe-area-inset-bottom, 0px)); padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); font-family: var(--tr-font-display, var(--tr-font-sans)); }
+	.bn { position: fixed; inset: auto 0 0 0; z-index: 30; box-sizing: border-box; height: calc(56px + env(safe-area-inset-bottom, 0px)); padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); font-family: var(--tr-bottom-nav-font, var(--tr-font-display, var(--tr-font-sans))); }
 	.it { flex: 1 1 0; min-width: 44px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; color: var(--tr-on-surface-variant); text-decoration: none; font-size: var(--tr-text-xs); font-weight: 500; transition: background-color var(--tr-dur) var(--tr-ease), color var(--tr-dur) var(--tr-ease); }
 	.it:hover { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
 	.it:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }

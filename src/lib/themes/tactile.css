@@ -115,7 +115,18 @@
 	--tr-font-display: 'Fraunces Variable', 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
 	--tr-display-axes: 'SOFT' 100, 'WONK' 0;
 	--tr-display-weight: 560;
-	--tr-display-tracking: -0.018em;
+	/* negative tracking only from 16px up (the min() is 0 below ~15.98px), whatever text reads the token (#295) */
+	--tr-display-tracking: max(-0.018em, min(0px, (16px - 1em) * 100 - 2px));
+	/* small UI text (Tag, ToggleChip, NavLink, BottomNav, list leads, Eyebrow) uses the UI face, untracked: the display tokens are for titles (#295) */
+	--tr-chip-font: var(--tr-font-sans);
+	--tr-chip-tracking: normal;
+	--tr-chip-transform: none;
+	--tr-nav-link-font: var(--tr-font-sans);
+	--tr-nav-link-tracking: normal;
+	--tr-nav-link-transform: none;
+	--tr-bottom-nav-font: var(--tr-font-sans);
+	--tr-list-lead-font: var(--tr-font-sans);
+	--tr-eyebrow-font: var(--tr-font-sans);
 	--tr-text-2xl: clamp(1.5rem, 1.2rem + 1.5vw, 2rem);
 	--tr-text-3xl: clamp(1.9rem, 1.4rem + 2.4vw, 2.6rem);
 	--tr-text-4xl: clamp(2.6rem, 1.6rem + 4.6vw, 4.4rem);

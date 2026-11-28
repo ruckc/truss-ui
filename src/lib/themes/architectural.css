@@ -23,7 +23,18 @@
 	--tr-font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 	--tr-display-weight: 780;
 	--tr-display-axes: 'wdth' 112;
-	--tr-display-tracking: -0.035em;
+	/* negative tracking only from 16px up (the min() is 0 below ~15.98px), whatever text reads the token (#295) */
+	--tr-display-tracking: max(-0.035em, min(0px, (16px - 1em) * 100 - 2px));
+	/* small UI text (Tag, ToggleChip, NavLink, BottomNav, list leads, Eyebrow) uses the UI face, untracked: the display tokens are for titles (#295) */
+	--tr-chip-font: var(--tr-font-sans);
+	--tr-chip-tracking: normal;
+	--tr-chip-transform: none;
+	--tr-nav-link-font: var(--tr-font-sans);
+	--tr-nav-link-tracking: normal;
+	--tr-nav-link-transform: none;
+	--tr-bottom-nav-font: var(--tr-font-sans);
+	--tr-list-lead-font: var(--tr-font-sans);
+	--tr-eyebrow-font: var(--tr-font-sans);
 	--tr-display-transform: none;
 	--tr-leading-tight: 1.02;
 	--tr-text-title: clamp(30px, 1.3rem + 2.2vw, 46px);

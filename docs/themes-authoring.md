@@ -55,6 +55,7 @@ Only restate the density blocks if the theme changes density-scaled tokens (`--t
 
 ### Rules that keep composition working
 
+- **Display type is for titles** (#295): `--tr-font-display`, `--tr-display-tracking`, `-transform`, `-weight` and `-axes` are read by title-scale text (headings, Hero, PageHeader and Dialog titles, the Navbar brand, Stat and StatTile values). Small UI text (Tag, ToggleChip, NavLink, BottomNav, ListItem leads, Eyebrow and Overline; Badge through `--tr-badge-*` / `--tr-label-*`) falls back to the display tokens only because classic's display face is the UI face; a theme with its own display face sets `--tr-chip-font/-tracking/-transform`, `--tr-nav-link-font/-tracking/-transform`, `--tr-bottom-nav-font`, `--tr-list-lead-font` and `--tr-eyebrow-font` to `var(--tr-font-sans)` / `normal` / `none`. Negative tracking closes word gaps at small sizes (a wide face's narrow space plus -0.035em made "1 face found" read "1facefound"), so never write a bare negative `--tr-display-tracking`: clamp it so it is 0 below 16px, for any text that still reads it (a small `h4` gets the global heading rule): `--tr-display-tracking: max(-0.035em, min(0px, (16px - 1em) * 100 - 2px));` (`1em` is the reading element's size; the `min()` is 0 below ~15.98px and far below the tracking from 16px up; a positive tracking passes through unchanged). `tests/theme-small-text-295.spec.ts` checks every shipped theme.
 - **Dark mode**: use `light-dark(light, dark)` for every colour. `tokens.css` sets `color-scheme` from `data-theme` and the OS preference, so both work on `<html>` and in subtrees. Do not write `[data-theme='dark']` blocks, not even for the tokens a canvas reads (see below).
 - **Motion**: set `--tr-dur`, `--tr-dur-fast`, `--tr-ease`, `--tr-ease-spring` and, for travel, `--tr-dur-travel` / `--tr-dur-travel-fast`. Never set `--tr-dur-move`, `--tr-dur-move-fast`, `--tr-motion-distance` or `--tr-spin-factor`: `tokens.css` derives them and reduced motion collapses them on every theme element, after your values.
 - **Focus**: set `--tr-focus-color` (the band). `tokens.css` composes `--tr-focus-ring` / `--tr-focus-ring-inset` from it on every theme element, and forced colours swap them for system colours. For a glow, override `--tr-focus-ring` itself with the two classic layers first and the glow appended: `0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-focus-color), 0 0 18px 4px color-mix(…)` (the focus spec reads the band and the gap from the first two layers; the forced-colours rule still wins). Keep the band ≥ 3:1 on the gap and every surface.
@@ -192,6 +193,15 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-badge-tracking` | `var(--tr-display-tracking)` | Badge | Badge letter-spacing (then --tr-label-tracking). |
 | `--tr-badge-size` | `var(--tr-text-sm)` | Badge | Badge size (then --tr-label-size). |
 | `--tr-badge-weight` | `600` | Badge | Badge weight (then --tr-label-weight). |
+| `--tr-chip-font` | `var(--tr-font-display)` | Tag, ToggleChip | Tag and ToggleChip label family. Small UI text: a theme sets it to the UI face (`var(--tr-font-sans)`), not its display face (#295). |
+| `--tr-chip-tracking` | `var(--tr-display-tracking)` | Tag, ToggleChip | Tag and ToggleChip letter-spacing; never negative at this size (#295). |
+| `--tr-chip-transform` | `var(--tr-display-transform)` | Tag, ToggleChip | Tag and ToggleChip text-transform. |
+| `--tr-nav-link-font` | `var(--tr-font-display, var(--tr-font-sans))` | NavLink | NavLink family (#295). |
+| `--tr-nav-link-tracking` | `var(--tr-display-tracking, normal)` | NavLink | NavLink letter-spacing; never negative at this size (#295). |
+| `--tr-nav-link-transform` | `var(--tr-display-transform, none)` | NavLink | NavLink text-transform. |
+| `--tr-bottom-nav-font` | `var(--tr-font-display, var(--tr-font-sans))` | BottomNav | BottomNav label family (#295). |
+| `--tr-list-lead-font` | `var(--tr-font-display, var(--tr-font-sans))` | ListItem | The ListItem lead-in family (#295). |
+| `--tr-eyebrow-font` | `var(--tr-font-display, var(--tr-font-sans))` | Eyebrow | Eyebrow and Overline family (#295). |
 | `--tr-stat-label-font` | `inherit` | Stat | Stat label family (then --tr-label-font). |
 | `--tr-stat-label-transform` | `inherit` | Stat | Stat label text-transform (then --tr-label-transform). |
 | `--tr-stat-label-tracking` | `inherit` | Stat | Stat label letter-spacing (then --tr-label-tracking). |
@@ -335,7 +345,7 @@ Each direction sheet's "What changes vs Truss 1.x" table, plus the treatments in
 | Treatment | Set |
 | --- | --- |
 | New palette, surfaces, outline, scrim (light + dark) | the colour tokens, with `light-dark()` |
-| Display face for page titles, stat values, dialog titles | token `--tr-font-display`; `--tr-display-weight`, `--tr-display-axes` (`'wdth' 112`, `'SOFT' 100, 'opsz' 96`…), token `--tr-display-tracking`; sizes `--tr-text-title` (PageHeader), `--tr-text-stat` / `--tr-text-stat-lg` (Stat), `--trc-stat-value-size` (StatTile) |
+| Display face for page titles, stat values, dialog titles | token `--tr-font-display`; `--tr-display-weight`, `--tr-display-axes` (`'wdth' 112`, `'SOFT' 100, 'opsz' 96`…), token `--tr-display-tracking` (clamped to 0 below 16px, see the rules above); small UI text opts out with `--tr-chip-*`, `--tr-nav-link-*`, `--tr-bottom-nav-font`, `--tr-list-lead-font`, `--tr-eyebrow-font`; sizes `--tr-text-title` (PageHeader), `--tr-text-stat` / `--tr-text-stat-lg` (Stat), `--trc-stat-value-size` (StatTile) |
 | UI and mono faces | tokens `--tr-font-sans`, `--tr-font-mono` + the theme's `-fonts.css` |
 | Radius scale | tokens `--tr-radius-sm/-md/-lg/-pill`, then per-role hooks `--tr-radius-*` |
 | Elevation recipes | tokens `--tr-elevation-1..4` |

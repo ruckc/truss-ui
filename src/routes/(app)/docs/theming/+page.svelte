@@ -82,6 +82,7 @@ node scripts/check-contrast.mjs src/theme.css</code></pre>
   --tr-display-tracking: 0.04em;
   --tr-display-transform: uppercase;
 &#125;</code></pre>
+<p>Small labels (Tag, ToggleChip, NavLink, BottomNav, list lead-ins, Eyebrow) follow the display tokens too, so they match the classic look. If your display face or tracking is meant for titles only, keep them in the UI face with <code>--tr-chip-font</code>, <code>--tr-chip-tracking</code>, <code>--tr-chip-transform</code>, <code>--tr-nav-link-font</code> (and <code>-tracking</code>, <code>-transform</code>), <code>--tr-bottom-nav-font</code>, <code>--tr-list-lead-font</code> and <code>--tr-eyebrow-font</code>; the shipped themes do. Negative tracking closes word gaps in small text, so clamp it to sizes of 16px and up: <code>--tr-display-tracking: max(-0.03em, min(0px, (16px - 1em) * 100 - 2px))</code>.</p>
 
 <h2>Type and spacing scales</h2>
 <p>The dense UI sizes (<code>--tr-text-xs</code> to <code>-xl</code>) are fixed. For page headings there are three fluid sizes, <code>--tr-text-2xl</code>, <code>-3xl</code> and <code>-4xl</code>, built on <code>clamp()</code>, with matching <code>--tr-leading-tight</code>, <code>-snug</code> and <code>-normal</code>. Layout uses a 4px-based spacing scale, <code>--tr-space-1</code> to <code>--tr-space-12</code> (4px to 96px), plus <code>--tr-container-max</code> and <code>--tr-gutter</code> for page width and side padding.</p>

@@ -34,7 +34,7 @@
 	.lead {
 		font-weight: var(--tr-list-lead-weight, 600);
 		color: var(--tr-list-lead-color, var(--tr-on-surface));
-		font-family: var(--tr-font-display, var(--tr-font-sans));
+		font-family: var(--tr-list-lead-font, var(--tr-font-display, var(--tr-font-sans)));
 		margin-inline-end: var(--tr-space-1);
 	}
 </style>

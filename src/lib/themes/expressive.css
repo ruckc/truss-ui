@@ -113,7 +113,18 @@
 	--tr-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI Variable Display', 'Helvetica Neue', system-ui, sans-serif;
 	--tr-text-xl: 21px;
 	--tr-text-4xl: clamp(3rem, 1.6rem + 5.4vw, 6rem);
-	--tr-display-tracking: -0.035em;
+	/* negative tracking only from 16px up (the min() is 0 below ~15.98px), whatever text reads the token (#295) */
+	--tr-display-tracking: max(-0.035em, min(0px, (16px - 1em) * 100 - 2px));
+	/* small UI text (Tag, ToggleChip, NavLink, BottomNav, list leads, Eyebrow) uses the UI face, untracked: the display tokens are for titles (#295) */
+	--tr-chip-font: var(--tr-font-sans);
+	--tr-chip-tracking: normal;
+	--tr-chip-transform: none;
+	--tr-nav-link-font: var(--tr-font-sans);
+	--tr-nav-link-tracking: normal;
+	--tr-nav-link-transform: none;
+	--tr-bottom-nav-font: var(--tr-font-sans);
+	--tr-list-lead-font: var(--tr-font-sans);
+	--tr-eyebrow-font: var(--tr-font-sans);
 	/* optical size follows the type size (auto), which is the direction's opsz 96 at title sizes and opsz 40 at section heads */
 	--tr-display-weight: 760;
 	--tr-text-title: clamp(2.25rem, 1.2rem + 3.6vw, 4.5rem);

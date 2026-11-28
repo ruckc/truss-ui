@@ -89,6 +89,15 @@
 	--tr-badge-tracking: initial;
 	--tr-badge-size: initial;
 	--tr-badge-weight: initial;
+	--tr-chip-font: initial;
+	--tr-chip-tracking: initial;
+	--tr-chip-transform: initial;
+	--tr-nav-link-font: initial;
+	--tr-nav-link-tracking: initial;
+	--tr-nav-link-transform: initial;
+	--tr-bottom-nav-font: initial;
+	--tr-list-lead-font: initial;
+	--tr-eyebrow-font: initial;
 	--tr-stat-label-font: initial;
 	--tr-stat-label-transform: initial;
 	--tr-stat-label-tracking: initial;
