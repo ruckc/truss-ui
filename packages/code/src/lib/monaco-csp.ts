@@ -15,7 +15,7 @@
  *   `position` is never on that list, with one exception judged on the parsed DOM (#296): the whitespace `<svg>` Monaco draws in a
  *   view-overlay line (`renderWhitespace`, by default inside a selection) may carry exactly `bottom:0`, `position:absolute`, `width` and
  *   `height`, when its parent is a top-level `<div style="top:…">` line and it holds nothing but `<path>` elements (`OVERLAY_SVG`).
- *   Residual risk of that exception: markup in a detached sink can put an absolutely positioned, arbitrarily sized box of SVG paths
+ *   Residual risk of that exception: markup in a detached sink can put an absolutely positioned box of SVG paths under 100px tall (any width)
  *   (filled with any colour through the `fill` presentation attribute, which `style-src` does not govern) at the bottom edge of the
  *   nearest positioned ancestor, so it can cover other content and swallow clicks on it (UI redress); paths can draw letter shapes, so a
  *   painted decoy is possible, but it cannot hold `<text>`, links, `foreignObject` or any other element, cannot be moved by
@@ -53,8 +53,10 @@ const SAFE_DECLARATION = new Map(Object.entries({
 /**
  * The only declarations allowed on Monaco's whitespace `<svg>` (`<svg style="bottom:0;position:absolute;width:…;height:…" … fill="…">`, #296), and only
  * in the shape `isOverlaySvg` checks. In place of the general list, so it cannot also take `top`, `left` or a non-zero `bottom`.
+ * Its height is one editor line, so it is capped below 100px: an svg in this shape can only ever cover a line-height strip at the bottom
+ * of its positioned ancestor, never the page (its width follows the line's whitespace, so it stays the general width pattern).
  */
-const OVERLAY_SVG = new Map([['bottom', /^0(px)?$/], ['position', /^absolute$/], ['width', SAFE_DECLARATION.get('width')!], ['height', SAFE_DECLARATION.get('height')!]]);
+const OVERLAY_SVG = new Map([['bottom', /^0(px)?$/], ['position', /^absolute$/], ['width', SAFE_DECLARATION.get('width')!], ['height', /^\d{1,2}(\.\d+)?(px)?$/]]);
 
 /**
  * Whether `el` is Monaco's whitespace `<svg>` in its exact place: the child of a view-overlay line (a top-level `<div style="top:…">`)

@@ -145,7 +145,8 @@ test.describe('Monaco view overlays under a strict style-src (#296)', () => {
 			'the svg placed by top/left': '<div style="top:0px;height:21px"><svg id="p" style="top:-500px;left:0px;position:absolute;width:10px;height:10px"></svg></div>',
 			'bottom with a colour': '<div id="p" style="top:0px;bottom:0px;color:red">x</div>',
 			'position:absolute and a background on the svg shape': '<div style="top:0px;height:21px"><svg id="p" style="bottom:0;position:absolute;width:10px;height:10px;background:red"></svg></div>',
-			'position:fixed on the svg shape': '<div style="top:0px;height:21px"><svg id="p" style="bottom:0;position:fixed;width:10px;height:10px"></svg></div>'
+			'position:fixed on the svg shape': '<div style="top:0px;height:21px"><svg id="p" style="bottom:0;position:fixed;width:10px;height:10px"></svg></div>',
+			'the svg shape taller than a line (a page-covering box)': '<div style="top:0px;height:21px"><svg id="p" style="bottom:0;position:absolute;width:2000px;height:1200px"></svg></div>'
 		};
 		const results = await page.evaluate(async (cases) => {
 			const out: Record<string, { position: string; color: string; background: string; bottom: string }> = {};
