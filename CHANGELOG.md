@@ -1,3 +1,10 @@
+## [1.54.1](https://github.com/ruckc/truss-ui/compare/v1.54.0...v1.54.1) (2026-11-28)
+
+### Bug Fixes
+
+* **a11y:** compact density meets WCAG 2.5.8 target size in 8 components (closes [#292](https://github.com/ruckc/truss-ui/issues/292)) ([50c7342](https://github.com/ruckc/truss-ui/commit/50c73428a2e3807aee6a4518c0ca7891bbb31d1d))
+* **datatable:** fill spans the content box inside a theme's inset and the toolbar wraps, so no theme overflows the page (closes [#293](https://github.com/ruckc/truss-ui/issues/293)) ([f7c8157](https://github.com/ruckc/truss-ui/commit/f7c81572d96ba48f75ff0f10450475bbd167bc60))
+
 ## [1.54.0](https://github.com/ruckc/truss-ui/compare/v1.53.0...v1.54.0) (2026-11-28)
 
 ### Features
