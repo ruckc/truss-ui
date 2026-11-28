@@ -81,36 +81,68 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # #288: the accessibility and contrast checks under every shipped theme (light and dark are covered inside the specs).
-  # Themes are discovered from src/lib/themes/*.css (minus the -fonts files and classic, which the main shards already test);
-  # with no theme yet, the throwaway tests/fixtures/themes/test.css proves the plumbing.
-  theme-list:
-    name: List themes
+  # Per-theme CI (#288, #289). Two tiers, so a push pays a few minutes per theme instead of the whole matrix:
+  #  - the gate (`themes`, every push/PR that can change what a theme renders; the release needs it): the token contrast specs,
+  #    axe on a representative subset (tests/axe-subsets.ts AXE_GATE) in light AND dark, and visual snapshots of ~25 components
+  #    (tests/theme-snapshots.spec.ts) in light and dark;
+  #  - the full sweep (.github/workflows/theme-suite.yml: the whole axe matrix in light, dark and compact plus the layout-sensitive
+  #    specs): weekly from theme-sweep.yml, and here for any theme whose stylesheet this push changed.
+  # `changes` decides both from the diff (scripts/ci-theme-plan.mjs; dry-run it locally, see that file). Themes are discovered from
+  # src/lib/themes/*.css (minus -fonts and classic, which the main shards test); with none, tests/fixtures/themes/test.css stands in.
+  changes:
+    name: Plan theme jobs
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
-      themes: ${{ steps.list.outputs.themes }}
+      themes: ${{ steps.plan.outputs.themes }}
+      gate: ${{ steps.plan.outputs.gate }}
+      sweep: ${{ steps.plan.outputs.sweep }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - id: list
+        with:
+          # a pull request checks out its merge commit: HEAD^1 is the base branch, so HEAD^1..HEAD is exactly the PR's change
+          fetch-depth: 2
+      - id: plan
         run: |
-          themes=$(node -e '
-            const fs = require("fs");
-            const t = fs.readdirSync("src/lib/themes").filter((f) => f.endsWith(".css") && !f.endsWith("-fonts.css")).map((f) => f.slice(0, -4)).filter((n) => n !== "classic");
-            process.stdout.write(JSON.stringify(t.length ? t : ["test"]));
-          ')
-          echo "themes=$themes" >> "$GITHUB_OUTPUT"
-          echo "Themes: $themes"
+          base=
+          if [ "$EVENT" = pull_request ]; then
+            base=$(git rev-parse HEAD^1)
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] && git fetch --quiet --depth=1 origin "$BEFORE"; then
+            base=$BEFORE
+          fi
+          if [ -n "$base" ]; then
+            git diff --name-only "$base" HEAD > changed.txt
+            echo "Changed files ($(wc -l < changed.txt)):"; sed 's/^/  /' changed.txt
+            plan=$(node scripts/ci-theme-plan.mjs < changed.txt)
+          else
+            echo "No usable base commit (new branch or rewritten history): running every theme job"
+            plan=$(node scripts/ci-theme-plan.mjs --all)
+          fi
+          echo "Plan: $plan"
+          {
+            echo "themes=$(node -p 'JSON.stringify(JSON.parse(process.argv[1]).themes)' "$plan")"
+            echo "gate=$(node -p 'JSON.parse(process.argv[1]).gate' "$plan")"
+            echo "sweep=$(node -p 'JSON.stringify(JSON.parse(process.argv[1]).sweep)' "$plan")"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
 
   themes:
-    name: Theme ${{ matrix.theme }} (axe matrix + contrast, shard ${{ matrix.shard }}/2)
-    needs: theme-list
+    name: Theme ${{ matrix.theme }} (contrast, axe subset light + dark, snapshots)
+    needs: changes
+    if: needs.changes.outputs.gate == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        theme: ${{ fromJSON(needs.theme-list.outputs.themes) }}
-        shard: [1, 2]
+        theme: ${{ fromJSON(needs.changes.outputs.themes) }}
+    env:
+      CI: 'true'
+      PW_WORKERS: '2'
+      PW_PORT: '5199'
+      TRUSS_THEME: ${{ matrix.theme }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -133,11 +165,43 @@ jobs:
       - name: Install OS libraries only (browser restored from cache)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npx playwright test axe-matrix token-contrast focus-ring-contrast-285 contrast-tokens themes-288 --shard=${{ matrix.shard }}/2
+      # one dev server for the three Playwright runs below (each would otherwise start and compile its own)
+      - name: Start the dev server
+        run: |
+          nohup npx vite dev --port "$PW_PORT" --strictPort > vite.log 2>&1 &
+          for _ in $(seq 1 90); do curl -sf "http://localhost:$PW_PORT/__harness" > /dev/null && exit 0; sleep 2; done
+          cat vite.log; exit 1
+      - name: Token contrast and theme specs, snapshots (light and dark inside the specs)
+        run: npx playwright test token-contrast focus-ring-contrast-285 contrast-tokens themes-288 theme-snapshots
+      - name: Axe gate subset, light
+        if: success() || failure()
+        run: npx playwright test axe-matrix
         env:
-          CI: 'true'
-          PW_WORKERS: '2'
-          TRUSS_THEME: ${{ matrix.theme }}
+          AXE_SUBSET: gate
+          TRUSS_SCHEME: light
+      - name: Axe gate subset, dark
+        if: success() || failure()
+        run: npx playwright test axe-matrix
+        env:
+          AXE_SUBSET: gate
+          TRUSS_SCHEME: dark
+      # snapshot diffs (expected / actual / diff PNGs) to look at when a snapshot fails
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: theme-gate-results-${{ matrix.theme }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # a push or PR that changes a theme's stylesheet runs that theme's full sweep too (it does not block the release: the gate does)
+  theme-sweep:
+    name: Full sweep
+    needs: changes
+    if: needs.changes.outputs.sweep != '[]' && needs.changes.outputs.sweep != ''
+    uses: ./.github/workflows/theme-suite.yml
+    with:
+      themes: ${{ needs.changes.outputs.sweep }}
 
   test-report:
     name: Merge test report and coverage
@@ -201,8 +265,9 @@ jobs:
   release:
     name: Release to npm (semantic versioning from commits)
     # every push to main that passes the checks and tests is versioned from its commit messages and published
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, test, test-report, themes]
+    # the theme gate may be skipped by its path filter (a docs-only push): skipped is fine, failed or cancelled is not
+    if: ${{ !cancelled() && !failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [check, test, test-report, changes, themes]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:

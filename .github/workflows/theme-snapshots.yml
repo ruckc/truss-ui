@@ -1,0 +1,95 @@
+name: Theme snapshots
+
+# Regenerates the visual-snapshot baselines of tests/theme-snapshots.spec.ts on CI's Ubuntu renderer (the only renderer they are
+# compared on: WSL and macOS anti-alias text differently). It uploads them as one artifact per theme (`theme-snapshots-<theme>`); nothing is committed.
+# Then, from a checkout of the same branch:
+#   scripts/theme-snapshots.sh            # downloads the latest successful run's artifact for this branch into tests/__screenshots__
+#   git add tests/__screenshots__ && git commit -m "test(themes): regenerate theme snapshots"
+# Run it after a deliberate visual change to a theme or a component, after a Playwright (Chromium) upgrade, and once to create
+# the first baselines (until then the snapshot tests skip).
+
+on:
+  workflow_dispatch:
+    inputs:
+      themes:
+        description: Themes to regenerate, comma separated (empty = every shipped theme)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: List themes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      themes: ${{ steps.list.outputs.themes }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: list
+        run: |
+          # shellcheck disable=SC2016 # the single-quoted strings are JavaScript, not shell
+          all=$(node -p 'JSON.stringify(JSON.parse(process.argv[1]).themes)' "$(node scripts/ci-theme-plan.mjs --all)")
+          # shellcheck disable=SC2016
+          themes=$(node -e '
+            const all = JSON.parse(process.argv[1]);
+            const want = process.argv[2].split(",").map((s) => s.trim()).filter(Boolean);
+            const bad = want.filter((t) => !all.includes(t));
+            if (bad.length) { console.error(`Unknown theme(s): ${bad.join(", ")}; shipped: ${all.join(", ")}`); process.exit(1); }
+            process.stdout.write(JSON.stringify(want.length ? want : all));
+          ' "$all" "$WANT")
+          echo "themes=$themes" >> "$GITHUB_OUTPUT"
+          echo "Themes: $themes"
+        env:
+          WANT: ${{ inputs.themes }}
+
+  snapshots:
+    name: Snapshots ${{ matrix.theme }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: ${{ fromJSON(needs.plan.outputs.themes) }}
+    env:
+      CI: 'true'
+      PW_WORKERS: '2'
+      TRUSS_THEME: ${{ matrix.theme }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: Read the Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Chromium and OS libraries
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install OS libraries only (browser restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Write the baselines
+        run: |
+          rm -rf "tests/__screenshots__/theme-snapshots.spec.ts/$TRUSS_THEME"
+          npx playwright test theme-snapshots --update-snapshots=all --retries=0
+      # the same run again, against what was just written: proves the snapshots are stable on this renderer before anyone commits them
+      - name: Check the baselines are stable
+        run: npx playwright test theme-snapshots --retries=0
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: theme-snapshots-${{ matrix.theme }}
+          path: tests/__screenshots__/theme-snapshots.spec.ts/${{ matrix.theme }}/
+          retention-days: 14
+          if-no-files-found: error

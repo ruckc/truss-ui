@@ -115,7 +115,8 @@ test.describe('Page body is keyboard-scrollable (#269)', () => {
 
 	test('SplitPane panes and a DataTable scroll area pass the rule', async ({ h }) => {
 		await h.mount('SplitPane', {}, { width: 300 });
-		await h.stage.evaluate((e) => { (e.querySelector('.split') as HTMLElement).style.height = '20px'; });
+		// short enough that the pane content overflows at any density and under any theme
+		await h.stage.evaluate((e) => { (e.querySelector('.split') as HTMLElement).style.height = '6px'; });
 		await expect(h.stage.locator('.pane.first')).toHaveAttribute('tabindex', '0');
 		await expectNoAxeViolations(h);
 		await h.mount('DataTable', { rows: 30 });

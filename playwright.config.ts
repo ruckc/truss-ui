@@ -25,7 +25,8 @@ export default defineConfig({
 	// compile the harness once before the workers start, so no test pays Vite's cold-start cost
 	globalSetup: './tests/global-setup.ts',
 	timeout: 45_000,
-	expect: { timeout: 5_000 },
+	// toHaveScreenshot baselines (theme-snapshots.spec.ts) carry no platform suffix: they are only ever generated on CI's Ubuntu
+	expect: { timeout: 5_000, toHaveScreenshot: { pathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}{ext}' } },
 	fullyParallel: true,
 	workers: Number(process.env.PW_WORKERS ?? 4),
 	// in CI a test that fails then passes on retry is reported as flaky instead of blocking the release

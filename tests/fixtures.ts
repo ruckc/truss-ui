@@ -20,9 +20,9 @@ const COVERAGE = process.env.COVERAGE === '1';
  */
 export const TRUSS_THEME = process.env.TRUSS_THEME || null;
 /** `TRUSS_SCHEME=dark` runs the harness with the OS colour scheme emulated dark (the harness follows it), e.g. a theme's axe matrix in dark. */
-const TRUSS_SCHEME = process.env.TRUSS_SCHEME === 'dark' || process.env.TRUSS_SCHEME === 'light' ? process.env.TRUSS_SCHEME : undefined;
+export const TRUSS_SCHEME = process.env.TRUSS_SCHEME === 'dark' || process.env.TRUSS_SCHEME === 'light' ? process.env.TRUSS_SCHEME : undefined;
 /** `TRUSS_DENSITY=compact|comfortable` sets data-density on the harness <html> for the run (a theme's density blocks). */
-const TRUSS_DENSITY = process.env.TRUSS_DENSITY || null;
+export const TRUSS_DENSITY = process.env.TRUSS_DENSITY || null;
 const TEST_THEMES_DIR = new URL('./fixtures/themes/', import.meta.url);
 /** The test-only theme stylesheets (scoped to their own data-truss-theme value, so they change nothing unless selected). */
 const TEST_THEME_CSS = readdirSync(TEST_THEMES_DIR).filter((f) => f.endsWith('.css')).map((f) => readFileSync(new URL(f, TEST_THEMES_DIR), 'utf8')).join('\n');

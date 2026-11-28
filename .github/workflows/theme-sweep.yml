@@ -1,0 +1,83 @@
+name: Theme sweep
+
+# Weekly full sweep of every theme (#289): theme-suite.yml for classic (dark, compact) and every shipped theme (light, dark, compact,
+# layout-sensitive specs). It only runs when main moved since the last successful scheduled sweep, and it never blocks a release:
+# a failure opens an issue labelled `theme-sweep` (or comments on the open one) instead. Run it by hand from the Actions tab
+# ("Run workflow"; `force` runs even when main has not changed).
+
+on:
+  schedule:
+    - cron: '17 5 * * 1' # Mondays 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Run even if main has not changed since the last successful sweep
+        type: boolean
+        default: false
+
+concurrency:
+  group: theme-sweep
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Did main change since the last sweep?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # list this workflow's earlier runs
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      themes: ${{ steps.plan.outputs.themes }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: plan
+        run: |
+          last=$(gh run list --workflow theme-sweep.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+          echo "This commit: $GITHUB_SHA; last successful sweep: ${last:-none}"
+          if [ "$FORCE" = true ] || [ "$last" != "$GITHUB_SHA" ]; then run=true; else run=false; echo "main has not changed since the last successful sweep: nothing to do"; fi
+          themes=$(node -e 'process.stdout.write(JSON.stringify(["classic", ...JSON.parse(process.argv[1]).themes]))' "$(node scripts/ci-theme-plan.mjs --all)")
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "themes=$themes" >> "$GITHUB_OUTPUT"
+          echo "Themes: $themes"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force || false }}
+
+  suite:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    uses: ./.github/workflows/theme-suite.yml
+    with:
+      themes: ${{ needs.plan.outputs.themes }}
+
+  report:
+    name: Open or update the sweep issue
+    needs: [plan, suite]
+    if: ${{ always() && needs.suite.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue, or comment on the open one
+        run: |
+          gh label create theme-sweep --repo "$REPO" --color d93f0b --description "The weekly full theme sweep failed" 2>/dev/null || true
+          body="The weekly theme sweep failed on \`${GITHUB_SHA::7}\`: $RUN_URL
+
+          It runs the whole axe matrix per theme in light, dark and compact, plus the layout-sensitive specs (.github/workflows/theme-suite.yml). Open the run, look at the failed jobs (each uploads its test-results), and reproduce locally, e.g.
+          \`TRUSS_THEME=<theme> TRUSS_SCHEME=dark PW_PORT=5711 npx playwright test axe-matrix\` (docs/themes-authoring.md, Tests)."
+          open=$(gh issue list --repo "$REPO" --label theme-sweep --state open --limit 1 --json number --jq '.[0].number // ""')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --label theme-sweep --title "Theme sweep failed" --body "$body"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

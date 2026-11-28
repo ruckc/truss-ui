@@ -14,14 +14,16 @@ if (wanted('Tabs'))
 				const tab = h.stage.getByRole('tab', { name: 'Tab A' });
 				await expect(tab).toBeVisible();
 				expect(await labelHidden(h, 'Tab A')).toBe(true);
-				expect((await tab.boundingBox())!.width).toBeLessThan(60);
+				const iconWidth = (await tab.boundingBox())!.width;
+				expect(iconWidth).toBeLessThan(60);
 				await tab.hover();
 				await expect(h.page.getByRole('tooltip')).toHaveText('Tab A');
 				await h.page.mouse.move(0, 0);
 				expect(await h.audit()).toEqual([]);
 				await h.mount('Tabs', { variant, count: 3, iconOnly: true, value: 'none' }, { width: 400 });
 				expect(await labelHidden(h, 'Tab A')).toBe(false);
-				expect((await h.stage.getByRole('tab', { name: 'Tab A' }).boundingBox())!.width).toBeGreaterThan(60);
+				// wider than the icon-only tab by at least the label (relative, so it holds under every theme's type and padding)
+				expect((await h.stage.getByRole('tab', { name: 'Tab A' }).boundingBox())!.width).toBeGreaterThan(iconWidth + 16);
 			});
 
 		test('iconOnly: keyboard activation still works and the tooltip shows on focus', async ({ h }) => {

@@ -1,0 +1,104 @@
+name: Theme suite
+
+# The FULL per-theme checks (#289), called by ci.yml (for a theme whose stylesheet a push changed) and by theme-sweep.yml (weekly):
+#  - the whole axe matrix in light, in dark (TRUSS_SCHEME=dark) and at compact density (TRUSS_DENSITY=compact);
+#  - the layout-sensitive specs (tests/axe-subsets.ts LAYOUT_SPECS: overflow, truncation, title priority, scroll regions, column
+#    sizing, grid snapping), which a theme's padding, type scale or radius can break.
+# `classic` gets dark and compact only: its light matrix and layout specs already run on every push in ci.yml's main shards.
+
+on:
+  workflow_call:
+    inputs:
+      themes:
+        description: JSON array of theme names (src/lib/themes/<name>.css; "classic" for the default look)
+        type: string
+        required: true
+
+jobs:
+  matrix:
+    name: Plan the suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      include: ${{ steps.m.outputs.include }}
+    steps:
+      - id: m
+        run: |
+          include=$(node -e '
+            const themes = JSON.parse(process.argv[1]);
+            const out = [];
+            for (const theme of themes) for (const mode of theme === "classic" ? ["dark", "compact"] : ["light", "dark", "compact", "layout"]) out.push({ theme, mode });
+            process.stdout.write(JSON.stringify(out));
+          ' "$THEMES")
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+          echo "Suite: $include"
+        env:
+          THEMES: ${{ inputs.themes }}
+
+  suite:
+    name: ${{ matrix.theme }} ${{ matrix.mode }}
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.include) }}
+    env:
+      CI: 'true'
+      PW_WORKERS: '2'
+      PW_PORT: '5199'
+      # classic is the default look: no data-truss-theme at all
+      TRUSS_THEME: ${{ matrix.theme != 'classic' && matrix.theme || '' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: Read the Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Chromium and OS libraries
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install OS libraries only (browser restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Axe matrix, light
+        if: matrix.mode == 'light'
+        run: npx playwright test axe-matrix
+        env:
+          TRUSS_SCHEME: light
+      - name: Axe matrix, dark
+        if: matrix.mode == 'dark'
+        run: npx playwright test axe-matrix
+        env:
+          TRUSS_SCHEME: dark
+      - name: Axe matrix, compact density
+        if: matrix.mode == 'compact'
+        run: npx playwright test axe-matrix
+        env:
+          TRUSS_DENSITY: compact
+      - name: Layout-sensitive specs
+        if: matrix.mode == 'layout'
+        run: |
+          read -ra specs <<< "$(node --experimental-strip-types --no-warnings -p "require('./tests/axe-subsets.ts').LAYOUT_SPECS.join(' ')")"
+          echo "Specs: ${specs[*]}"
+          npx playwright test "${specs[@]}"
+          # the same at compact density: tighter controls change what fits
+          TRUSS_DENSITY=compact npx playwright test "${specs[@]}"
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: theme-suite-${{ matrix.theme }}-${{ matrix.mode }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore

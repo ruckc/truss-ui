@@ -371,7 +371,7 @@ The family names are fontsource's (`'Bricolage Grotesque Variable'`); list them 
 ## Tests
 
 ```sh
-# the theme's accessibility and contrast checks, light and dark (what CI runs per theme)
+# the theme's accessibility and contrast checks over the whole matrix (the sweep runs this in light, dark and compact)
 TRUSS_THEME=tactile PW_PORT=5711 npx playwright test axe-matrix token-contrast focus-ring-contrast-285 contrast-tokens themes-288
 # narrow the axe matrix to some components
 TRUSS_THEME=tactile ONLY=Button,Tabs PW_PORT=5711 npx playwright test axe-matrix
@@ -389,7 +389,33 @@ node --test tests-ssr/themes.test.mjs      # hook registry, theme scoping lint, 
 - `TRUSS_THEME=<name>` sets `data-truss-theme` on the harness `<html>` before every test and restores it after; `h.trussTheme(name | null)` switches inside a spec. Shipped themes load from `src/lib/themes/`; test-only themes from `tests/fixtures/themes/` (the `test` theme there is the phase-1 throwaway).
 - `token-contrast.spec.ts` is the browser version of `scripts/check-contrast.mjs`: every text role, type and syntax colour on every surface, on-colour/fill pairs and the placeholder, light and dark, resolved by the browser (so `oklch()` and `light-dark()` work). `focus-ring-contrast-285.spec.ts` checks the ring (3:1) on every surface and on filled buttons. `npm run check:contrast` only reads hex tokens from `tokens.css`; use the browser specs for a theme.
 - `tests/axe-known.ts` must not grow: a theme fixes its own contrast, it does not add exceptions.
-- CI: the `themes` job lists `src/lib/themes/*.css` (minus `-fonts` and `classic`; the `test` theme while there is none) and runs the specs above per theme in light and dark. Nothing to edit when adding a theme.
+- CI discovers themes from `src/lib/themes/*.css` (minus `-fonts` and `classic`; the `test` theme while there is none). Nothing to edit when adding a theme. Two tiers (#289):
+  - **Per push, the gate** (`ci.yml`, job `themes`, one job per theme; the release needs it): the four contrast specs plus `themes-288`, axe on the gate subset in light and dark, and the visual snapshots. Skipped when a push changes only docs, markdown, the docs site (`src/routes/(app)`) or browser specs outside the gate; a change to `tests/fixtures.ts`, helpers, the harness, the library or packages, config, the lockfile or a workflow runs it. `scripts/ci-theme-plan.mjs` makes that call; dry-run it with `git diff --name-only main... | node scripts/ci-theme-plan.mjs`.
+  - **The full sweep** (`theme-suite.yml`): the whole axe matrix per theme in light, dark and compact, plus the layout-sensitive specs (`LAYOUT_SPECS` in `tests/axe-subsets.ts`) at default and compact density; classic gets dark and compact. It runs weekly (`theme-sweep.yml`, only when main moved since the last successful sweep; a failure opens or comments on a `theme-sweep` issue instead of blocking releases), and in the push workflow for any theme whose stylesheet (`<name>.css` or `<name>-fonts.css`) the push changed.
+
+```sh
+# the gate, locally (what CI runs per theme)
+TRUSS_THEME=tactile PW_PORT=5711 npx playwright test token-contrast focus-ring-contrast-285 contrast-tokens themes-288
+TRUSS_THEME=tactile AXE_SUBSET=gate TRUSS_SCHEME=light PW_PORT=5711 npx playwright test axe-matrix
+TRUSS_THEME=tactile AXE_SUBSET=gate TRUSS_SCHEME=dark  PW_PORT=5711 npx playwright test axe-matrix
+# the layout-sensitive specs under a theme
+TRUSS_THEME=tactile PW_PORT=5711 npx playwright test $(node --experimental-strip-types --no-warnings -p "require('./tests/axe-subsets.ts').LAYOUT_SPECS.join(' ')")
+```
+
+### Visual snapshots
+
+`tests/theme-snapshots.spec.ts` screenshots ~25 representative components (the first all-pairs combination of each) per theme, in light and dark, and compares them with `toHaveScreenshot` against `tests/__screenshots__/theme-snapshots.spec.ts/<theme>/<Component>-<scheme>.png` (tolerance: Playwright's per-pixel threshold 0.2 and at most 60 differing pixels, above the rasterisation noise and far below any real change). The baselines come from CI's Ubuntu renderer only, because WSL and macOS anti-alias text differently: locally the spec skips unless `TRUSS_SNAPSHOTS=1`, and a missing baseline skips with a message instead of failing.
+
+To create or refresh them (after a deliberate visual change, a Playwright/Chromium upgrade, or a new theme):
+
+```sh
+gh workflow run theme-snapshots.yml --ref "$(git branch --show-current)"   # or Actions → Theme snapshots → Run workflow (optional: themes)
+gh run watch                                                               # it writes the baselines, then re-runs against them to prove they are stable
+scripts/theme-snapshots.sh                                                 # downloads that run's artifacts into tests/__screenshots__/…
+git add tests/__screenshots__ && git commit -m "test(themes): regenerate theme snapshots"
+```
+
+The workflow only uploads artifacts; it does not push. A commit pushed with the workflow token would not trigger CI on itself, would bypass review, and would race the release job on main; downloading and committing keeps a person looking at the images.
 - Done when, for your theme: the axe matrix and contrast specs pass in light and dark; default and compact density both work; reduced motion, reduced transparency and forced colours are handled (themes-288 shows how to assert each).
 
 ## Gaps (component changes for phase 2)
