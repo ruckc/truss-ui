@@ -2,17 +2,11 @@ import { test, expect } from './fixtures';
 import type { Harness } from './fixtures';
 import type { Locator } from '@playwright/test';
 import { wanted } from './helpers';
+import { parseColor as parse, contrast as ratio, over, resolvedIn } from './color-util';
 
 // DataTable selectable: checked rows have a visual state; Checkbox checked vs unchecked contrast (#228).
-/** rgb()/rgba() give 0–255 channels; color-mix results come back as `color(srgb r g b / a)` with 0–1 channels. */
-const parse = (c: string) => {
-	const n = (c.match(/[\d.]+/g) ?? []).map(Number);
-	return c.trim().startsWith('color(') ? [n[0] * 255, n[1] * 255, n[2] * 255, ...n.slice(3)] : n;
-};
-const lum = ([r, g, b]: number[]) => { const f = (x: number) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-/** Composite a possibly translucent rgba over an opaque rgb. */
-const over = (fg: number[], bg: number[]) => { const a = fg[3] ?? 1; return [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a)); };
+// Theme-agnostic (#294): colours go through a CSS Color 4 parser (themes compute oklch()/color-mix()), and the accent bar is
+// whatever --tr-row-selected-edge resolves to (a theme may set it to none and mark the selected row by its fill alone).
 
 const css = (l: Locator, prop: string) => l.evaluate((e, p) => getComputedStyle(e as HTMLElement).getPropertyValue(p), prop);
 const token = (h: Harness, name: string) => h.stage.evaluate((el, n) => { const d = document.createElement('i'); d.style.color = `var(${n})`; el.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; }, name);
@@ -58,11 +52,15 @@ if (wanted('DataTableGroup'))
 			await first.focus();
 			await h.page.keyboard.press('Shift'); // keyboard modality so :focus-visible matches
 			expect(await css(first, 'outline-style')).toBe('solid');
-			// the selected (active) row also has the accent bar, which a checked row lacks
+			// the selected (active) row also has the accent bar, which a checked row lacks: classic's inset bar unless the theme's
+			// --tr-row-selected-edge says otherwise (computed in the cell's own context, so the theme and density wrappers apply)
+			const lead = second.locator('td').first();
+			const edge = await resolvedIn(lead, 'box-shadow', 'var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary))');
+			if (!(await css(lead, '--tr-row-selected-edge')).trim()) expect(edge, 'classic draws an inset accent bar').toMatch(/inset/);
 			expect(await css(first.locator('td').first(), 'box-shadow')).toBe('none');
 			await second.locator('td[data-ci="1"]').click();
 			await expect(second).toHaveAttribute('aria-selected', 'true');
-			expect(await css(second.locator('td').first(), 'box-shadow')).not.toBe('none');
+			expect(await css(lead, 'box-shadow')).toBe(edge);
 			await h.page.mouse.move(0, 0);
 			await expect.poll(() => bg(second)).not.toBe(rowAfter);
 

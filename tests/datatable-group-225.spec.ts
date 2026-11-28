@@ -1,7 +1,7 @@
 import { test, expect, expectNoAxeViolations } from './fixtures';
 import type { Harness } from './fixtures';
 import { knownAxe } from './axe-known';
-import { wanted } from './helpers';
+import { wanted, tableMetrics } from './helpers';
 
 // DataTable grouping (groupBy header / span) and detail rows (#225). 12 rows, sites Oslo/Rome/Kyiv interleaved.
 
@@ -135,9 +135,10 @@ if (wanted('DataTableGroup'))
 			const T = h.stage;
 			await expect(T.locator('table')).toHaveAttribute('aria-rowcount', String(300 + 300 + 3 + 1)); // rows + details + headers + thead
 			const wrap = T.locator('.tr-table-wrap');
+			const m = await tableMetrics(T); // measured: a theme or density sets its own row height (classic 32px)
 			const hs = await T.locator('tbody tr.detail').first().evaluate((el) => el.getBoundingClientRect().height);
-			expect(hs).toBeLessThanOrEqual(33); // one row tall
-			await wrap.evaluate((el) => (el.scrollTop = 5000));
+			expect(hs).toBeLessThanOrEqual(m.row + 1); // one row tall
+			await wrap.evaluate((el, y) => (el.scrollTop = y), (5000 / 32) * m.row); // classic: 5000px
 			const rows = T.locator('tbody tr[data-index]');
 			await expect.poll(async () => Number(await rows.first().getAttribute('data-index'))).toBeGreaterThan(100);
 			await expect(rows.first()).toHaveAttribute('aria-rowindex', /\d+/);

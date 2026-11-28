@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { wanted } from './helpers';
+import { wanted, tableMetrics } from './helpers';
 
 // ───────────────────────────── DataTable: typed cells, row events, export, streaming
 if (wanted('DataTable') || wanted('DataTableOps'))
@@ -30,9 +30,10 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			await h.mount('DataTableOps', { count: 300, virtual: true, selectable: false });
 			const T = h.stage;
 			const wrap = T.locator('.tr-table-wrap');
-			const headH = await T.locator('thead').evaluate((el) => el.getBoundingClientRect().height);
-			expect(headH).toBeGreaterThan(28); // taller than the fixed header: the extras are measured, not clipped
-			await wrap.evaluate((el) => (el.scrollTop = 3200));
+			const m = await tableMetrics(T); // measured: a theme or density sets its own row and header heights (classic 32 / 28px)
+			const fixedHead = parseFloat(await T.locator('thead th').first().evaluate((el) => { const p = document.createElement('div'); p.style.height = 'var(--tr-row-h-head, 28px)'; el.appendChild(p); const v = getComputedStyle(p).height; p.remove(); return v; }));
+			expect(m.head).toBeGreaterThan(fixedHead); // taller than the fixed header: the extras are measured, not clipped
+			await wrap.evaluate((el, y) => (el.scrollTop = y), 100 * m.row);
 			const rows = T.locator('tbody tr[data-index]');
 			await expect.poll(async () => Number(await rows.first().getAttribute('data-index'))).toBeGreaterThan(80);
 			// the row at the top edge of the viewport is the one the scroll offset predicts
@@ -41,7 +42,7 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 				const r = [...el.querySelectorAll<HTMLElement>('tbody tr[data-index]')].find((x) => x.getBoundingClientRect().bottom > top + 1)!;
 				return { i: Number(r.dataset.index), st: el.scrollTop };
 			});
-			expect(Math.abs(probe.i - Math.floor(probe.st / 32))).toBeLessThanOrEqual(1);
+			expect(Math.abs(probe.i - Math.floor(probe.st / m.row))).toBeLessThanOrEqual(1);
 		});
 
 		test('density token reaches the table', async ({ h }) => {
@@ -211,7 +212,8 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 				await h.mount('DataTableOps', { count: 200, pagination: false, virtual, selectable: false });
 				const T = h.stage;
 				const wrap = T.locator('.tr-table-wrap');
-				await wrap.evaluate((el) => (el.scrollTop = 1500));
+				const m = await tableMetrics(T);
+				await wrap.evaluate((el, y) => (el.scrollTop = y), (1500 / 32) * m.row); // classic: 1500px, ~46 rows down
 				const rows = T.locator('tbody tr[data-index]');
 				if (virtual) await expect.poll(async () => Number(await rows.first().getAttribute('data-index'))).toBeGreaterThan(30);
 				const pick = rows.nth(virtual ? 8 : 50);

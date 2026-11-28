@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 
 // the table's own live region; a mounted Toaster's always-present live regions (#271) are not the table's
 const tableStatus = (scope: import('@playwright/test').Locator) => scope.locator('[role="status"]:not([data-toast-live])');
-import { wanted } from './helpers';
+import { wanted, tableMetrics } from './helpers';
 
 const rowAt = (T: Locator, i: number) => T.locator(`tbody tr[data-index="${i}"]`);
 const cellAt = (T: Locator, i: number, ci: number) => rowAt(T, i).locator(`td[data-ci="${ci}"]`);
@@ -32,22 +32,27 @@ if (wanted('DataTableEdit') || wanted('DataTable'))
 				const rows = T.locator('tbody tr[data-index]');
 				const n0 = await rows.count();
 				expect(n0).toBeLessThan(40);
-				// scroll: the window follows
-				await wrap.evaluate((el) => (el.scrollTop = 3200));
+				const m = await tableMetrics(T); // measured, not classic's 32px: a theme or density sets its own row height
+				// scroll 100 rows down: the window follows
+				await wrap.evaluate((el, y) => (el.scrollTop = y), 100 * m.row);
 				await expect.poll(async () => Number(await rows.first().getAttribute('data-index'))).toBeGreaterThan(80);
 				await wrap.evaluate((el) => (el.scrollTop = 0));
 				// keyboard paging stays inside the viewport
 				await rowAt(T, 0).focus();
 				await h.page.keyboard.press('PageDown');
 				const idx = () => h.page.evaluate(() => Number((document.activeElement as HTMLElement).dataset.index));
-				await expect.poll(idx).toBeGreaterThan(3);
+				// a page is the rows that fit below the header, less one: measured, so a taller theme row pages fewer rows
+				const view = await tableMetrics(T);
+				const page = Math.max(1, Math.floor((view.view - view.head) / view.row) - 1);
+				expect(page).toBeGreaterThan(1);
+				await expect.poll(idx).toBe(page);
 				expect(await idx()).toBeLessThan(n0);
 				await h.page.keyboard.press('End');
 				await expect.poll(async () => h.page.evaluate(() => (document.activeElement as HTMLElement).dataset.index)).toBe('399');
 				// the parent grows: more rows are windowed in
 				await wrap.evaluate((el) => (el.scrollTop = 0));
 				await hostEl.evaluate((el) => (el.style.height = '600px'));
-				await expect.poll(async () => rows.count()).toBeGreaterThan(n0 + 6);
+				await expect.poll(async () => rows.count()).toBeGreaterThan(n0 + Math.floor(300 / m.row) - 3); // 300px more: classic n0 + 6
 				expect(await within()).toBe(true);
 				await hostEl.evaluate((el) => (el.style.height = '200px'));
 				await expect.poll(async () => rows.count()).toBeLessThan(n0);
@@ -66,7 +71,10 @@ if (wanted('DataTableEdit') || wanted('DataTable'))
 
 		test('default height keeps the table as tall as its rows (up to maxHeight)', async ({ h }) => {
 			await h.mount('DataTableEdit', { host: 'fixed', fill: 'none', virtual: false, count: 3 });
-			expect((await h.stage.locator('.tr-table-wrap').boundingBox())!.height).toBeLessThan(150);
+			const m = await tableMetrics(h.stage);
+			const tall = (await h.stage.locator('.tr-table-wrap').boundingBox())!.height;
+			expect(tall).toBeGreaterThanOrEqual(m.head + 3 * m.row - 1);
+			expect(tall).toBeLessThan(m.head + 3 * m.row + 26); // classic: under 150px, not the 320px maxHeight
 		});
 	});
 
@@ -108,8 +116,11 @@ if (wanted('DataTableEdit') || wanted('DataTable'))
 			await expect(T.locator('td[data-editing]')).toHaveCount(0);
 			await k.press('Enter');
 			expect((await h.events('activate')).length).toBe(2);
+			// a page is the rows that fit below the header, less one (classic's 32px rows reach the last row, a taller theme row less far)
+			const m = await tableMetrics(T);
+			const page = Math.max(1, Math.floor((m.view - m.head) / m.row) - 1);
 			await k.press('PageDown');
-			await expect(rowAt(T, 7)).toBeFocused();
+			await expect(rowAt(T, Math.min(7, 1 + page))).toBeFocused();
 		});
 
 		test('Enter or F2 edits, Enter saves, the table never writes rows itself', async ({ h }) => {

@@ -17,3 +17,14 @@ export const title = (i: number, c: Combo) => `#${i} ${labelOf(c)}`;
 export const wanted = (name: string) => !process.env.ONLY || process.env.ONLY.split(',').map((s) => s.trim()).includes(name);
 
 export const num = (s: string | null) => (s == null ? NaN : Number(s));
+
+/**
+ * A mounted DataTable's measured geometry: one record row's height, the header's, and the scroll viewport's. Specs derive offsets
+ * from these instead of assuming classic's 32px rows / 28px header (#294: a theme or density sets its own --tr-row-h).
+ */
+export const tableMetrics = (scope: import('@playwright/test').Locator) =>
+	scope.locator('.tr-table-wrap').first().evaluate((w) => ({
+		row: w.querySelector('tbody tr[data-index]')!.getBoundingClientRect().height,
+		head: w.querySelector('thead')!.getBoundingClientRect().height,
+		view: w.clientHeight
+	}));
