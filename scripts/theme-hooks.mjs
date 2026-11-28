@@ -10,8 +10,10 @@
  * This file is the registry: name, group, default (the fallback every reader uses) and what it does. Run it to
  *   - scan src/lib and packages/<pkg>/src/lib for every `var(--tr-<hook>, …)` read and record which components read it,
  *   - write src/docs/theme-hooks.json for the Themes docs page,
+ *   - write src/lib/styles/theme-reset.css (#290): on every theme element, each hook back to undefined and each base token a theme
+ *     may set back to its classic value, so a theme nested in another theme starts from classic instead of inheriting the outer one,
  * and with --check fail (exit 1) when a registered hook is read nowhere, a reader uses a different fallback than the registry
- * says, or the JSON is stale. tests-ssr/theme-hooks.test.mjs runs the check.
+ * says, or either output is stale. tests-ssr/themes.test.mjs runs the check.
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative, basename } from 'node:path';
@@ -237,17 +239,125 @@ export function scan() {
 }
 
 const OUT = join(root, 'src/docs/theme-hooks.json');
+const RESET_OUT = join(root, 'src/lib/styles/theme-reset.css');
+
+/* ── #290 the theme reset ── */
+
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** The custom-property declarations of the first rule whose prelude is exactly `prelude` (comments stripped), in source order. */
+export function declarations(css, prelude) {
+	const src = stripComments(css);
+	const at = src.indexOf(`${prelude} {`);
+	if (at < 0) throw new Error(`no "${prelude} {" rule`);
+	const body = src.slice(src.indexOf('{', at) + 1, src.indexOf('}', at));
+	return new Map([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim().replace(/\s+/g, ' ')]));
+}
+
+/**
+ * Base tokens a theme may set directly (docs/themes-authoring.md, "Base tokens a theme sets directly"), besides every colour role.
+ * The reset restores each of them that tokens.css defines on :root. The tokens tokens.css re-derives on every theme element itself
+ * (its `[data-truss-theme] { … }` rule: the display font, the elevations, the focus rings, the travel durations) need nothing here.
+ */
+const SETTABLE = [
+	/^--tr-font-(sans|mono)$/,
+	/^--tr-display-(tracking|transform)$/,
+	/^--tr-text-(xs|sm|md|lg|xl|2xl|3xl|4xl)$/,
+	/^--tr-leading-/,
+	/^--tr-radius-(sm|md|lg|pill)$/,
+	/^--tr-shadow-color$/,
+	/^--tr-(ease|dur|dur-fast)$/,
+	/^--tr-(control-h|control-h-sm|control-h-lg|row-h|row-h-head|tree-row-h|gap)$/,
+	/^--tr-(gutter|navbar-h)$/
+];
+/** A colour role: its classic value is a colour literal (the palette, the scrim, the syntax and data-type colours). */
+const isColour = (v) => /^(#|rgba?\(|hsla?\(|oklch\(|oklab\()/.test(v);
+/** The optional text-colour hooks tokens.css documents and leaves undefined (`--tr-primary-text`…). */
+const TEXT_HOOKS = ['primary', 'secondary', 'accent', 'success', 'warning', 'danger'].map((r) => `--tr-${r}-text`);
+const DENSITIES = ['compact', 'default', 'comfortable'];
+
+/** The custom properties (`--tr-*`, `--trc-*`) the shipped theme stylesheets declare. */
+export function themeDeclared() {
+	const dir = join(root, 'src/lib/themes');
+	const out = new Set();
+	for (const f of readdirSync(dir).filter((x) => x.endsWith('.css') && !x.endsWith('-fonts.css')).sort())
+		for (const m of stripComments(readFileSync(join(dir, f), 'utf8')).matchAll(/(--trc?-[\w-]+)\s*:/g)) out.add(m[1]);
+	return out;
+}
+
+/**
+ * What the reset does with each property: `initial` (undefined again: every hook, the optional text colours, and whatever a
+ * shipped theme sets that classic leaves undefined, such as the chart palettes and a theme's private tokens) or `restore` (the
+ * classic value from tokens.css, light and dark). `unrestorable`: tokens.css tokens a theme sets that the reset would not undo.
+ */
+export function resetPlan() {
+	const tokens = readFileSync(join(root, 'src/lib/styles/tokens.css'), 'utf8');
+	const light = declarations(tokens, ':root');
+	const dark = declarations(tokens, ":root[data-theme='dark']");
+	const rederived = declarations(tokens, '[data-truss-theme]');
+	const density = Object.fromEntries(DENSITIES.map((d) => [d, declarations(tokens, `[data-density='${d}']`)]));
+	const hooks = new Set(HOOKS.map((h) => h.name));
+	const restore = [...light].filter(([k, v]) => !rederived.has(k) && (isColour(v) || SETTABLE.some((r) => r.test(k)))).map(([k]) => k);
+	const declared = themeDeclared();
+	const unrestorable = [...declared].filter((k) => light.has(k) && !hooks.has(k) && !rederived.has(k) && !restore.includes(k));
+	const initial = [...new Set([...hooks, ...TEXT_HOOKS, ...[...declared].filter((k) => !hooks.has(k) && !light.has(k)).sort()])];
+	return { light, dark, density, restore, initial, unrestorable };
+}
+
+/** The text of src/lib/styles/theme-reset.css. */
+export function resetCss() {
+	const { light, dark, density, restore, initial, unrestorable } = resetPlan();
+	if (unrestorable.length) throw new Error(`a theme sets ${unrestorable.join(', ')}, which the theme reset does not restore: add it to SETTABLE in scripts/theme-hooks.mjs`);
+	const scaled = restore.filter((k) => density.compact.has(k));
+	const darkKeys = restore.filter((k) => dark.has(k));
+	const carried = (k) => k.replace(/^--tr-/, '--tr-classic-');
+	const decl = (k, v, indent = '\t') => `${indent}${k}: ${v};`;
+	return [
+		'/*',
+		' * GENERATED by scripts/theme-hooks.mjs from its hook registry, tokens.css and the shipped themes: run `node scripts/theme-hooks.mjs`',
+		' * after changing any of them. Do not edit by hand (tests-ssr/themes.test.mjs fails when this file is stale).',
+		' *',
+		' * Theme isolation (#290): every theme element starts from classic instead of inheriting what an outer theme set. Each hook, and',
+		' * each property classic leaves undefined that a theme sets, is undefined again (`initial`), so its readers fall back to the classic',
+		' * value; each base token a theme may set gets its classic value back, light and dark. The theme on the element then applies its own.',
+		' *',
+		' * Precedence: every selector is wrapped in :where(), specificity (0,0,0), so this beats inheritance and nothing else: the theme',
+		' * rules (0,3,0), the :root and dark-palette rules on <html>, a density on the same element, reduced motion, forced colours and the',
+		' * touch targets all win. With no theme, or one theme on <html>, nothing renders differently.',
+		' * Density: every [data-density] element also carries the classic density-scaled sizes as --tr-classic-*, so a theme scope gets the',
+		' * classic size of its nearest density, set on it, around it or between it and an outer theme.',
+		' */',
+		':where([data-truss-theme]) {',
+		...initial.map((k) => decl(k, 'initial')),
+		...restore.map((k) => decl(k, scaled.includes(k) ? `var(${carried(k)}, ${light.get(k)})` : light.get(k))),
+		'}',
+		'@media (prefers-color-scheme: dark) {',
+		"\t:where(:root:not([data-theme='light']) [data-truss-theme]) {",
+		...darkKeys.map((k) => decl(k, dark.get(k), '\t\t')),
+		'\t}',
+		'}',
+		":where(:root[data-theme='dark'] [data-truss-theme]) {",
+		...darkKeys.map((k) => decl(k, dark.get(k))),
+		'}',
+		...DENSITIES.flatMap((d) => [`:where([data-density='${d}']) {`, ...scaled.map((k) => decl(carried(k), density[d].get(k))), '}']),
+		''
+	].join('\n');
+}
 
 if (import.meta.url === `file://${process.argv[1]}`) {
 	const data = scan();
 	const json = JSON.stringify(data, null, '\t') + '\n';
+	const reset = resetCss();
 	if (process.argv.includes('--check')) {
 		const unread = data.filter((h) => h.readers.length === 0).map((h) => h.name);
 		const stale = !existsSync(OUT) || readFileSync(OUT, 'utf8') !== json;
+		const staleReset = !existsSync(RESET_OUT) || readFileSync(RESET_OUT, 'utf8') !== reset;
 		if (unread.length) console.error(`theme hooks registered but read by no component: ${unread.join(', ')}`);
 		if (stale) console.error('src/docs/theme-hooks.json is stale: run node scripts/theme-hooks.mjs');
-		process.exit(unread.length || stale ? 1 : 0);
+		if (staleReset) console.error('src/lib/styles/theme-reset.css is stale: run node scripts/theme-hooks.mjs');
+		process.exit(unread.length || stale || staleReset ? 1 : 0);
 	}
 	writeFileSync(OUT, json);
-	console.log(`theme hooks: ${data.length} hooks → src/docs/theme-hooks.json`);
+	writeFileSync(RESET_OUT, reset);
+	console.log(`theme hooks: ${data.length} hooks → src/docs/theme-hooks.json, src/lib/styles/theme-reset.css`);
 }
