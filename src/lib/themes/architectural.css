@@ -129,6 +129,12 @@
 	--tr-card-bg: var(--tr-surface);
 	--tr-card-border-color: var(--tr-arch-rule);
 	--tr-overlay-bg: var(--tr-surface);
+	/* headers are part of the plate, not a band */
+	--tr-card-header-bg: var(--tr-surface);
+	--tr-dialog-header-bg: var(--tr-surface);
+	/* a toast is a plate: the elevation's 1px edge, no second border */
+	--tr-toast-bg: var(--tr-surface);
+	--tr-toast-border-color: transparent;
 	--tr-chrome-bg: var(--tr-surface);
 	--tr-chrome-bg-opaque: var(--tr-surface);
 	--tr-chrome-border-color: var(--tr-arch-rule);
@@ -136,7 +142,10 @@
 	--tr-field-bg-hover: var(--tr-surface);
 	--tr-field-border-color: var(--tr-outline);
 	--tr-field-border-color-hover: var(--tr-on-surface-variant);
+	/* focus is all signal: the border and a 1px outline around it; an invalid field carries a 3px danger edge before focus too */
+	--tr-field-border-color-focus: var(--tr-focus-color);
 	--tr-field-shadow-focus: 0 0 0 1px var(--tr-focus-color);
+	--tr-field-shadow-invalid: inset 3px 0 0 var(--tr-danger);
 	--tr-field-shadow-focus-invalid: inset 3px 0 0 var(--tr-danger), 0 0 0 1px var(--tr-danger);
 	--tr-input-shadow-focus-invalid: inset 3px 0 0 var(--tr-danger), 0 0 0 1px var(--tr-danger);
 	--tr-slider-rail-shadow: none;

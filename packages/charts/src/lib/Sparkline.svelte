@@ -19,8 +19,13 @@
 </script>
 
 <svg {width} {height} role="img" aria-label={ariaLabel}>
-	<path d={pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke={color} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+	<path pathLength="1" d={pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke={color} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
 	{#if last}<circle cx={X(last.i)} cy={Y(last.v)} r="3.5" fill={color} stroke="var(--tr-surface-container-low)" stroke-width="2" />{/if}
 </svg>
 
-<style>svg { display: inline-block; vertical-align: middle; overflow: visible; }</style>
+<style>
+	svg { display: inline-block; vertical-align: middle; overflow: visible; }
+	/* the opt-in load orchestration (--tr-load-dur): the trend line draws in along its length; see LineChart */
+	path { animation: tr-draw calc(var(--tr-load-dur, 0s) * var(--tr-motion-distance)) var(--tr-load-ease, var(--tr-ease)) backwards; }
+	@keyframes tr-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+</style>

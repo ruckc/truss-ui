@@ -432,12 +432,19 @@
 	let menuOpen = $state(false);
 	const cols = $derived(columns.filter((c) => !hidden.includes(c.key)));
 	let avail = $state(0);
+	// clientWidth includes the scroller's side padding (a theme's --tr-table-inset), which the columns cannot use; re-read on resize
+	let padX = $state(0);
+	$effect(() => {
+		void avail;
+		const pad = getComputedStyle(wrap!);
+		padX = parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight);
+	});
 	/** Rendered widths: `w` plus, with `width="fill"`, the share of the leftover space (see the `width` prop). */
 	const eff = $derived.by(() => {
 		const out: Record<string, number> = {};
 		for (const c of cols) out[c.key] = w(c);
 		if (width !== 'fill' || !avail || !cols.length) return out;
-		let left = avail - (selectable ? 40 : 0) - cols.reduce((a, c) => a + out[c.key], 0);
+		let left = avail - padX - (selectable ? 40 : 0) - cols.reduce((a, c) => a + out[c.key], 0);
 		if (left <= 0) return out;
 		const free = cols.filter((c) => widths[c.key] === undefined);
 		const flexy = free.filter((c) => (c.flex ?? 0) > 0);
@@ -1361,7 +1368,7 @@
 	.colmenu { list-style: none; margin: 0; padding: 8px 12px; display: grid; gap: 4px; white-space: nowrap; }
 	thead th.chk, tbody td.chk { width: 40px; padding: 0 0 0 10px; }
 	.tr-table-wrap:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
-	.tr-table-wrap { position: relative; overflow: auto; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface); }
+	.tr-table-wrap { position: relative; overflow: auto; padding: 0 var(--tr-table-inset, 0px) var(--tr-table-inset, 0px); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface); }
 	table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: var(--tr-text-md); }
 	/* Frozen header */
 	.tr-table { --rh: var(--tr-row-h, 32px); position: relative; }

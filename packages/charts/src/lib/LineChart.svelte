@@ -291,7 +291,7 @@
 							d={areaPath(seg, X, Y, si)} />
 					{/each}
 				{/if}
-				<path class="line" stroke={s.color} color={s.color} d={segments(s.values).map((seg) => seg.map((i, k) => `${k ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(bands[si][i]!.hi).toFixed(1)}`).join(' ')).join(' ')} />
+				<path class="line" pathLength="1" stroke={s.color} color={s.color} d={segments(s.values).map((seg) => seg.map((i, k) => `${k ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(bands[si][i]!.hi).toFixed(1)}`).join(' ')).join(' ')} />
 			{/each}
 
 			{#each refs as r}
@@ -367,6 +367,13 @@
 	/* an unstacked area: its tint, and an optional fade toward the baseline (a mask image, e.g. linear-gradient(#000, transparent)) */
 	.area { fill-opacity: var(--tr-chart-area-opacity, 0.14); -webkit-mask-image: var(--tr-chart-area-fade, none); mask-image: var(--tr-chart-area-fade, none); }
 	.area.stack { fill-opacity: 0.55; -webkit-mask-image: none; mask-image: none; }
+	/* the load orchestration a theme can opt into (--tr-load-dur, 0s by default; no travel under reduced motion): the lines draw in
+	   along their length (pathLength 1) and the areas rise from the baseline. Nothing stays applied once it ends. */
+	.line, .area { animation-duration: calc(var(--tr-load-dur, 0s) * var(--tr-motion-distance)); animation-timing-function: var(--tr-load-ease, var(--tr-ease)); animation-fill-mode: backwards; }
+	.line { animation-name: tr-draw; }
+	.area { animation-name: tr-rise; transform-box: fill-box; transform-origin: 50% 100%; }
+	@keyframes tr-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+	@keyframes tr-rise { from { opacity: 0; transform: scaleY(0.6); } }
 	.band { fill-opacity: 0.18; stroke: none; }
 	.ref { stroke: var(--tr-on-surface); stroke-width: 1.5; stroke-dasharray: 6 3; }
 	.reflabel { fill: var(--tr-on-surface); font-size: var(--tr-text-xs); font-weight: 600; }

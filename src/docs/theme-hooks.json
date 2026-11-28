@@ -290,6 +290,44 @@
 		]
 	},
 	{
+		"name": "--tr-card-header-bg",
+		"group": "Surfaces",
+		"default": "var(--tr-surface-container)",
+		"about": "Fill of the Card and Panel header. A ruled theme sets var(--tr-card-bg) so the header is part of the plate.",
+		"readers": [
+			"Card",
+			"Panel"
+		]
+	},
+	{
+		"name": "--tr-dialog-header-bg",
+		"group": "Surfaces",
+		"default": "var(--tr-surface-container)",
+		"about": "Fill of the Dialog and Drawer header.",
+		"readers": [
+			"Dialog",
+			"Drawer"
+		]
+	},
+	{
+		"name": "--tr-toast-bg",
+		"group": "Surfaces",
+		"default": "var(--tr-surface-container-highest)",
+		"about": "Fill of a toast (Toaster). Keep var(--tr-on-surface) at 4.5:1 on it.",
+		"readers": [
+			"Toaster"
+		]
+	},
+	{
+		"name": "--tr-toast-border-color",
+		"group": "Surfaces",
+		"default": "var(--tr-outline-variant)",
+		"about": "The 1px border of a toast; transparent when the elevation draws the edge.",
+		"readers": [
+			"Toaster"
+		]
+	},
+	{
 		"name": "--tr-field-bg",
 		"group": "Surfaces",
 		"default": "var(--tr-surface-container-low)",
@@ -377,6 +415,30 @@
 		"about": "Focused invalid Input shadow.",
 		"readers": [
 			"Input"
+		]
+	},
+	{
+		"name": "--tr-field-border-color-focus",
+		"group": "Surfaces",
+		"default": "var(--tr-primary)",
+		"about": "Border colour of a focused field (Input, Select, PinInput, every `.tr-control` field: Textarea, NumberInput, the pickers…), e.g. the focus signal. An invalid field keeps its danger border.",
+		"readers": [
+			"Input",
+			"PinInput",
+			"Select",
+			"base.css"
+		]
+	},
+	{
+		"name": "--tr-field-shadow-invalid",
+		"group": "Surfaces",
+		"default": "var(--tr-field-shadow, none)",
+		"about": "Shadow of an invalid field at rest (before focus), e.g. a 3px danger edge `inset 3px 0 0 var(--tr-danger)`. Focused, it uses --tr-field-shadow-focus-invalid (--tr-input-shadow-focus-invalid for Input).",
+		"readers": [
+			"Input",
+			"PinInput",
+			"Select",
+			"base.css"
 		]
 	},
 	{
@@ -848,6 +910,15 @@
 		]
 	},
 	{
+		"name": "--tr-table-inset",
+		"group": "States",
+		"default": "0px",
+		"about": "A length: the DataTable scroller is padded this much at the sides and the bottom inside its frame, e.g. 8px, so a rounded selection band (--tr-row-radius) clears the frame (in a Card or on its own). The top stays flush, so the sticky header still meets the frame; with width=\"fill\" the columns share the width inside the padding.",
+		"readers": [
+			"DataTable"
+		]
+	},
+	{
 		"name": "--tr-nav-current-bg",
 		"group": "States",
 		"default": "var(--tr-primary-container)",
@@ -993,6 +1064,15 @@
 		]
 	},
 	{
+		"name": "--tr-tabs-track-width",
+		"group": "States",
+		"default": "auto",
+		"about": "Width of the tab list track (never wider than its container; it scrolls when the tabs do not fit). A segmented-pill theme sets max-content so the track hugs its tabs instead of spanning the row.",
+		"readers": [
+			"Tabs"
+		]
+	},
+	{
 		"name": "--tr-tab-hover-bg",
 		"group": "States",
 		"default": "var(--tr-surface-container-high)",
@@ -1045,6 +1125,42 @@
 		"group": "States",
 		"default": "none",
 		"about": "background-image over a filled Button’s fill, e.g. a sheen `linear-gradient(180deg, oklch(1 0 0 / .12), oklch(0 0 0 / .08))`. Per-intent tints can be declared on `.tr-btn` itself (see the guide).",
+		"readers": [
+			"Button"
+		]
+	},
+	{
+		"name": "--tr-button-sheen",
+		"group": "States",
+		"default": "transparent",
+		"about": "A filled Button blends from its fill into this colour toward its end (a 120deg gradient from 30%), e.g. `.tr-btn[data-intent='primary'] { --tr-button-sheen: <brand sheen> }` per intent, or in the theme scope for every intent. No --c needed.",
+		"readers": [
+			"Button"
+		]
+	},
+	{
+		"name": "--tr-button-tonal-shadow",
+		"group": "States",
+		"default": "none",
+		"about": "Resting shadow of a tonal Button: depth, e.g. a bevel `inset 0 1px 0 <highlight>` and a lift `0 1px 2px <shade>`.",
+		"readers": [
+			"Button"
+		]
+	},
+	{
+		"name": "--tr-button-outlined-shadow",
+		"group": "States",
+		"default": "none",
+		"about": "Resting shadow of an outlined Button (its 1px border stays): a bevel and a lift, as --tr-button-tonal-shadow.",
+		"readers": [
+			"Button"
+		]
+	},
+	{
+		"name": "--tr-button-sweep",
+		"group": "States",
+		"default": "none",
+		"about": "A highlight that sweeps once across a filled Button on hover: a background image three times the button width, e.g. `linear-gradient(105deg, transparent 35%, oklch(1 0 0 / .28) 50%, transparent 65%)`. Timed by --tr-button-sweep-dur; no travel under reduced motion.",
 		"readers": [
 			"Button"
 		]
@@ -1113,6 +1229,36 @@
 			"Menu",
 			"OptionList",
 			"Select"
+		]
+	},
+	{
+		"name": "--tr-item-hover-color",
+		"group": "States",
+		"default": "var(--tr-on-surface) (Menu, CommandPalette), inherit (Select, OptionList)",
+		"about": "Text colour of the highlighted row in a list surface (the --tr-item-hover-bg row): pair it with that fill, e.g. var(--tr-on-primary-container) on var(--tr-primary-container). A danger Menu item uses --tr-item-danger-hover-color.",
+		"readers": [
+			"CommandPalette",
+			"Menu",
+			"OptionList",
+			"Select"
+		]
+	},
+	{
+		"name": "--tr-item-danger-hover-bg",
+		"group": "States",
+		"default": "var(--tr-item-hover-bg, var(--tr-surface-container-highest))",
+		"about": "Fill of a highlighted danger Menu item, e.g. var(--tr-danger-container).",
+		"readers": [
+			"Menu"
+		]
+	},
+	{
+		"name": "--tr-item-danger-hover-color",
+		"group": "States",
+		"default": "var(--tr-danger)",
+		"about": "Text colour of a highlighted danger Menu item, e.g. var(--tr-on-danger-container).",
+		"readers": [
+			"Menu"
 		]
 	},
 	{
@@ -1336,6 +1482,73 @@
 		"about": "How much smaller a Popover starts (scale = 1 - this × --tr-motion-distance), e.g. 0.08 for a pop-in.",
 		"readers": [
 			"Popover"
+		]
+	},
+	{
+		"name": "--tr-toast-enter-dur",
+		"group": "Motion",
+		"default": "160ms",
+		"about": "Duration of the toast entrance (a CSS animation; the exit stays a 160ms fade and slide). Under prefers-reduced-motion the entrance is the classic 160ms fade whatever this says.",
+		"readers": [
+			"Toaster"
+		]
+	},
+	{
+		"name": "--tr-toast-enter-ease",
+		"group": "Motion",
+		"default": "cubic-bezier(0.33, 1, 0.68, 1)",
+		"about": "Easing of the toast entrance; a linear() spring makes it bounce.",
+		"readers": [
+			"Toaster"
+		]
+	},
+	{
+		"name": "--tr-toast-enter-y",
+		"group": "Motion",
+		"default": "16px",
+		"about": "How far a toast rises as it enters (scaled by --tr-motion-distance).",
+		"readers": [
+			"Toaster"
+		]
+	},
+	{
+		"name": "--tr-toast-enter-scale",
+		"group": "Motion",
+		"default": "0",
+		"about": "How much smaller a toast starts (scale = 1 - this × --tr-motion-distance).",
+		"readers": [
+			"Toaster"
+		]
+	},
+	{
+		"name": "--tr-button-sweep-dur",
+		"group": "Motion",
+		"default": "700ms",
+		"about": "How long the --tr-button-sweep highlight takes to cross a filled Button (× --tr-motion-distance, so 0 under reduced motion).",
+		"readers": [
+			"Button"
+		]
+	},
+	{
+		"name": "--tr-load-dur",
+		"group": "Motion",
+		"default": "0s",
+		"about": "The opt-in load orchestration: when a chart mounts, LineChart lines and Sparklines draw in along their length and LineChart areas rise; a StatTile with a numeric value counts up from 0 (its accessible name and the server render carry the final value from the start). 0s (classic) is off; × --tr-motion-distance, so off under reduced motion.",
+		"readers": [
+			"LineChart (charts)",
+			"Sparkline (charts)",
+			"StatTile (charts)"
+		]
+	},
+	{
+		"name": "--tr-load-ease",
+		"group": "Motion",
+		"default": "var(--tr-ease)",
+		"about": "Easing of the load orchestration, e.g. an ease-out `cubic-bezier(0.16, 1, 0.3, 1)`.",
+		"readers": [
+			"LineChart (charts)",
+			"Sparkline (charts)",
+			"StatTile (charts)"
 		]
 	},
 	{
