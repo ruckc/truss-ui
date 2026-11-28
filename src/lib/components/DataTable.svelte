@@ -436,7 +436,8 @@
 	let padX = $state(0);
 	$effect(() => {
 		void avail;
-		const pad = getComputedStyle(wrap!);
+		if (!wrap) return; // bind:this clears it while the table is torn down
+		const pad = getComputedStyle(wrap);
 		padX = parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight);
 	});
 	/** Rendered widths: `w` plus, with `width="fill"`, the share of the leftover space (see the `width` prop). */
