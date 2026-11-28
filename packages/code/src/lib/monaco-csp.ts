@@ -11,7 +11,15 @@
  *   style attribute is moved to the CSSOM, and the finished nodes are inserted, only when the target is inside a Monaco root.
  *   Monaco also renders lines into a detached scratch `<div>` and moves the result in; that target is in no root yet, so a detached
  *   target (a `<template>` included, its nodes go to `content`) is converted only for Monaco's own line markup: the string starts with
- *   `<div style="top:` / `width:` / `text-indent:` and every declaration is a layout property with a plain value (`SAFE_DECLARATION`);
+ *   `<div style="top:` / `width:` / `text-indent:` and every declaration is a layout property with a plain value (`SAFE_DECLARATION`).
+ *   `position` is never on that list, with one exception judged on the parsed DOM (#296): the whitespace `<svg>` Monaco draws in a
+ *   view-overlay line (`renderWhitespace`, by default inside a selection) may carry exactly `bottom:0`, `position:absolute`, `width` and
+ *   `height`, when its parent is a top-level `<div style="top:…">` line and it holds nothing but `<path>` elements (`OVERLAY_SVG`).
+ *   Residual risk of that exception: markup in a detached sink can put an absolutely positioned, arbitrarily sized box of SVG paths
+ *   (filled with any colour through the `fill` presentation attribute, which `style-src` does not govern) at the bottom edge of the
+ *   nearest positioned ancestor, so it can cover other content and swallow clicks on it (UI redress); paths can draw letter shapes, so a
+ *   painted decoy is possible, but it cannot hold `<text>`, links, `foreignObject` or any other element, cannot be moved by
+ *   `top`/`left`/a non-zero `bottom`, cannot be `fixed`, and nothing else gets `position`.
  *   One exact string that is not Monaco's is also converted: SvelteKit's `#svelte-announcer` template (`KIT_ANNOUNCER`).
  * - `document.createElement('style')` gives the element the nonce before Monaco fills or inserts it. This one is not scoped: the
  *   element cannot be told apart from page code's when it is created (see the "residual risk" note in the truss-code README).
@@ -32,10 +40,30 @@ const HAS_STYLE = /\sstyle\s*=/i;
 const MONACO_ROOT = '.monaco-editor, .monaco-diff-editor, .context-view';
 /** Where Monaco's own line markup starts (viewLine, viewOverlays, the word-wrap measuring container). */
 const MONACO_MARKUP = /^\s*<div style="(?:top|width|text-indent):/;
-/** The declarations Monaco writes into those strings, with the values it writes: positions and sizes, never colours, `position` or `display: none`. */
-const SAFE_DECLARATION: Record<string, RegExp> = {
-	top: /^-?[\d.]+(px)?$/, left: /^-?[\d.]+(px|%)?$/, width: /^[\d.]+(px|%)?$/, height: /^[\d.]+(px)?$/, 'line-height': /^[\d.]+(px)?$/,
+/**
+ * The declarations Monaco writes into those strings, with the values it writes: positions and sizes, never colours, `position` or `display: none`.
+ * A `Map`, so a property named `constructor` or `__proto__` finds nothing instead of an `Object.prototype` member.
+ */
+const SAFE_DECLARATION = new Map(Object.entries({
+	// `bottom`: the selection pieces, `<div class="cslr …" style="top:…;bottom:…;left:…;width:…">` (#296)
+	top: /^-?[\d.]+(px)?$/, bottom: /^-?[\d.]+(px)?$/, left: /^-?[\d.]+(px|%)?$/, width: /^[\d.]+(px|%)?$/, height: /^[\d.]+(px)?$/, 'line-height': /^[\d.]+(px)?$/,
 	'text-indent': /^-?[\d.]+(px)?$/, display: /^inline-block$/, 'box-sizing': /^border-box$/, 'white-space': /^(nowrap|pre)$/, 'unicode-bidi': /^isolate$/
+}));
+
+/**
+ * The only declarations allowed on Monaco's whitespace `<svg>` (`<svg style="bottom:0;position:absolute;width:…;height:…" … fill="…">`, #296), and only
+ * in the shape `isOverlaySvg` checks. In place of the general list, so it cannot also take `top`, `left` or a non-zero `bottom`.
+ */
+const OVERLAY_SVG = new Map([['bottom', /^0(px)?$/], ['position', /^absolute$/], ['width', SAFE_DECLARATION.get('width')!], ['height', SAFE_DECLARATION.get('height')!]]);
+
+/**
+ * Whether `el` is Monaco's whitespace `<svg>` in its exact place: the child of a view-overlay line (a top-level `<div style="top:…">`)
+ * holding only `<path>` elements. Judged on the parsed nodes.
+ */
+const isOverlaySvg = (el: Element, body: HTMLElement): boolean => {
+	const line = el.parentElement;
+	return el instanceof SVGSVGElement && line instanceof HTMLDivElement && line.parentElement === body && /^top:/.test(line.getAttribute('style') ?? '') &&
+		[...el.querySelectorAll('*')].every((c) => c instanceof SVGPathElement);
 };
 
 /** The page-free document a style-bearing string is parsed in (no browsing context, so no CSP applies while parsing). */
@@ -48,10 +76,11 @@ const parse = (html: string): HTMLElement => new DOMParser().parseFromString(`<!
  */
 function onlyMonacoDeclarations(body: HTMLElement): boolean {
 	for (const el of body.querySelectorAll('[style]')) {
+		const allowed = isOverlaySvg(el, body) ? OVERLAY_SVG : SAFE_DECLARATION;
 		for (const d of el.getAttribute('style')!.split(';')) {
 			if (!d.trim()) continue;
 			const i = d.indexOf(':');
-			if (!(i > 0 && SAFE_DECLARATION[d.slice(0, i).trim().toLowerCase()]?.test(d.slice(i + 1).trim()))) return false;
+			if (!(i > 0 && allowed.get(d.slice(0, i).trim().toLowerCase())?.test(d.slice(i + 1).trim()))) return false;
 		}
 	}
 	return true;
