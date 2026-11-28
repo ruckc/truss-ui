@@ -141,6 +141,11 @@ test.describe('text colour role tokens', () => {
 		expect(await textColor(mark)).toBe(await primary(h));
 		await setTokens(h, { '--tr-primary-text': MARK });
 		await h.page.locator('body').evaluate((b: HTMLElement) => b.style.setProperty('--tr-primary-text', 'rgb(1, 2, 3)'));
-		await expect.poll(() => textColor(mark)).toBe('rgb(1, 2, 3)');
+		try {
+			await expect.poll(() => textColor(mark)).toBe('rgb(1, 2, 3)');
+		} finally {
+			// <body> outlives the test (the harness page is shared by the worker): a token left on it reaches every later test
+			await h.page.locator('body').evaluate((b: HTMLElement) => b.style.removeProperty('--tr-primary-text'));
+		}
 	});
 });

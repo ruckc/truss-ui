@@ -244,8 +244,10 @@
 }
 
 /* Filled buttons: a lit top edge and a lift tinted by the button's own intent (--c is defined on .tr-btn) */
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] .tr-btn {
-	--tr-button-filled-shadow: inset 0 1px 0 oklch(1 0 0 / 0.24), inset 0 -1px 0 oklch(0 0 0 / 0.14), 0 1px 2px color-mix(in oklab, var(--c) 30%, transparent), 0 5px 12px -4px color-mix(in oklab, var(--c) 42%, transparent);
+@scope (:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]) to ([data-truss-theme]) {
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] .tr-btn {
+		--tr-button-filled-shadow: inset 0 1px 0 oklch(1 0 0 / 0.24), inset 0 -1px 0 oklch(0 0 0 / 0.14), 0 1px 2px color-mix(in oklab, var(--c) 30%, transparent), 0 5px 12px -4px color-mix(in oklab, var(--c) 42%, transparent);
+	}
 }
 
 /*
@@ -409,27 +411,33 @@
 }
 
 /* 2. compact: a theme element on/inside a compact element, or a compact element inside the theme. The material stays; rows drop to 32px. */
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='compact'] {
-	--tr-control-h-sm: 24px; --tr-control-h: 30px; --tr-control-h-lg: 36px;
-	--tr-row-h: 32px; --tr-row-h-head: 30px; --tr-tree-row-h: 26px;
-	--tr-gap: 6px;
-	--tr-text-xs: 10.5px; --tr-text-sm: 12px; --tr-text-md: 13px; --tr-text-lg: 15px;
+@scope (:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]) to ([data-truss-theme]) {
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]:is([data-density='compact'], [data-density='compact'] *),
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='compact'] {
+		--tr-control-h-sm: 24px; --tr-control-h: 30px; --tr-control-h-lg: 36px;
+		--tr-row-h: 32px; --tr-row-h-head: 30px; --tr-tree-row-h: 26px;
+		--tr-gap: 6px;
+		--tr-text-xs: 10.5px; --tr-text-sm: 12px; --tr-text-md: 13px; --tr-text-lg: 15px;
+	}
 }
 
 /* 3. an explicit default or comfortable subtree inside the theme gets the theme's scale, not classic's */
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='default'] {
-	--tr-control-h-sm: 28px; --tr-control-h: 36px; --tr-control-h-lg: 44px;
-	--tr-row-h: 44px; --tr-row-h-head: 36px; --tr-tree-row-h: 32px;
-	--tr-gap: 10px;
-	--tr-text-xs: 11px; --tr-text-sm: 12.5px; --tr-text-md: 14px; --tr-text-lg: 16px;
+@scope (:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]) to ([data-truss-theme]) {
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='default'] {
+		--tr-control-h-sm: 28px; --tr-control-h: 36px; --tr-control-h-lg: 44px;
+		--tr-row-h: 44px; --tr-row-h-head: 36px; --tr-tree-row-h: 32px;
+		--tr-gap: 10px;
+		--tr-text-xs: 11px; --tr-text-sm: 12.5px; --tr-text-md: 14px; --tr-text-lg: 16px;
+	}
 }
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]:is([data-density='comfortable'], [data-density='comfortable'] *),
-:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='comfortable'] {
-	--tr-control-h-sm: 32px; --tr-control-h: 40px; --tr-control-h-lg: 48px;
-	--tr-row-h: 52px; --tr-row-h-head: 40px; --tr-tree-row-h: 36px;
-	--tr-gap: 12px;
-	--tr-text-xs: 12px; --tr-text-sm: 13px; --tr-text-md: 15px; --tr-text-lg: 17px;
+@scope (:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]) to ([data-truss-theme]) {
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme]:is([data-density='comfortable'], [data-density='comfortable'] *),
+	:scope:is(:root, :root *)[data-truss-theme='tactile'][data-truss-theme] [data-density='comfortable'] {
+		--tr-control-h-sm: 32px; --tr-control-h: 40px; --tr-control-h-lg: 48px;
+		--tr-row-h: 52px; --tr-row-h-head: 40px; --tr-tree-row-h: 36px;
+		--tr-gap: 12px;
+		--tr-text-xs: 12px; --tr-text-sm: 13px; --tr-text-md: 15px; --tr-text-lg: 17px;
+	}
 }
 
 /* 4. media */
