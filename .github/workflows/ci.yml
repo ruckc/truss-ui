@@ -83,8 +83,9 @@ jobs:
 
   # Per-theme CI (#288, #289). Two tiers, so a push pays a few minutes per theme instead of the whole matrix:
   #  - the gate (`themes`, every push/PR that can change what a theme renders; the release needs it): the token contrast specs,
-  #    axe on a representative subset (tests/axe-subsets.ts AXE_GATE) in light AND dark, and visual snapshots of ~25 components
-  #    (tests/theme-snapshots.spec.ts) in light and dark;
+  #    axe on a representative subset (tests/axe-subsets.ts AXE_GATE) in light AND dark, the same subset plus the small-control
+  #    components (AXE_GATE_COMPACT) at compact density in light, for the theme and once for classic (#292), and visual snapshots
+  #    of ~25 components (tests/theme-snapshots.spec.ts) in light and dark;
   #  - the full sweep (.github/workflows/theme-suite.yml: the whole axe matrix in light, dark and compact plus the layout-sensitive
   #    specs): weekly from theme-sweep.yml, and here for any theme whose stylesheet this push changed.
   # `changes` decides both from the diff (scripts/ci-theme-plan.mjs; dry-run it locally, see that file). Themes are discovered from
@@ -185,6 +186,26 @@ jobs:
         env:
           AXE_SUBSET: gate
           TRUSS_SCHEME: dark
+      # compact density shrinks the controls (20px small buttons), so what it can break is WCAG 2.5.8's 24px target size (#292):
+      # one light pass of the gate plus the components with the tightest icon-button groups and rows
+      - name: Axe gate subset, compact
+        if: success() || failure()
+        run: npx playwright test axe-matrix
+        env:
+          AXE_SUBSET: gate-compact
+          TRUSS_SCHEME: light
+          TRUSS_DENSITY: compact
+      # classic at compact density, once per push: the main shards test classic at the default density only. It runs in the first
+      # theme's job, which already has a browser and the dev server up (a job of its own would pay the setup again).
+      - name: Axe gate subset, compact, classic
+        if: (success() || failure()) && matrix.theme == fromJSON(needs.changes.outputs.themes)[0]
+        run: npx playwright test axe-matrix
+        env:
+          AXE_SUBSET: gate-compact
+          TRUSS_SCHEME: light
+          TRUSS_DENSITY: compact
+          # empty: no data-truss-theme, the default look
+          TRUSS_THEME: ''
       # snapshot diffs (expected / actual / diff PNGs) to look at when a snapshot fails
       - uses: actions/upload-artifact@v7.0.2
         if: failure()

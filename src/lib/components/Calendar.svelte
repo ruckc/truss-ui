@@ -166,7 +166,8 @@
 
 <style>
 	.cal { width: 252px; padding: 8px; }
-	.head { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
+	/* the nav buttons sit at least 24px apart centre to centre (WCAG 2.5.8 spacing): 2px apart, 4px once compact makes them 20px (#292) */
+	.head { display: flex; align-items: center; gap: max(2px, calc(24px - var(--tr-control-h-sm))); margin-bottom: 6px; }
 	.title { flex: 1; text-align: center; font-weight: 600; }
 	.grid { outline: none; }
 	.row { display: grid; grid-template-columns: repeat(7, 1fr); }
