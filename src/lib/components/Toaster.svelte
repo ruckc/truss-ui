@@ -76,8 +76,9 @@
 
 	const glyph = { primary: 'info', success: 'success', warning: 'warning', danger: 'error' } as const;
 
-	// Svelte transitions run from script, so the stylesheet cannot shrink their travel: read the motion token (0 under reduced
-	// motion, or whatever the app set) when a toast enters or leaves. The opacity fade always keeps its duration.
+	// A toast enters with a CSS animation (so a theme can time it: --tr-toast-enter-*) and leaves with a Svelte transition, which runs
+	// from script, so the stylesheet cannot shrink its travel: read the motion token (0 under reduced motion, or whatever the app set)
+	// when it leaves. The opacity fade always keeps its duration.
 	const slide = (node: Element) => fly(node, { y: 16 * Number(getComputedStyle(node).getPropertyValue('--tr-motion-distance')), duration: 160 });
 
 	// The timer pauses while the pointer is over a toast or focus is inside it, and resumes once both have left.
@@ -105,7 +106,7 @@
 			class="toast"
 			data-intent={t.intent}
 			aria-busy={t.busy || undefined}
-			transition:slide
+			out:slide
 			onpointerenter={() => enter(t.id)}
 			onpointerleave={(e) => leave(e, t.id)}
 			onfocusin={() => enter(t.id)}
@@ -132,10 +133,15 @@
 	.toast {
 		--c: var(--tr-primary); --_on: var(--tr-on-primary);
 		pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: var(--tr-toast-h); padding: 4px 4px 4px 6px;
-		background: var(--tr-surface-container-highest); color: var(--tr-on-surface);
-		border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-toast, var(--tr-radius-pill));
+		background: var(--tr-toast-bg, var(--tr-surface-container-highest)); color: var(--tr-on-surface);
+		border: 1px solid var(--tr-toast-border-color, var(--tr-outline-variant)); border-radius: var(--tr-radius-toast, var(--tr-radius-pill));
 		box-shadow: var(--tr-elevation-3);
+		/* the entrance: classic is a 160ms ease-out rise of 16px with a fade (the travel scales with --tr-motion-distance) */
+		animation: tr-toast-in var(--tr-toast-enter-dur, 160ms) var(--tr-toast-enter-ease, cubic-bezier(0.33, 1, 0.68, 1));
 	}
+	/* reduced motion keeps only the classic fade, whatever duration and spring a theme gave the entrance */
+	@media (prefers-reduced-motion: reduce) { .toast { animation-duration: 160ms; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); } }
+	@keyframes tr-toast-in { from { opacity: 0; transform: translateY(calc(var(--tr-toast-enter-y, 16px) * var(--tr-motion-distance))) scale(calc(1 - var(--tr-toast-enter-scale, 0) * var(--tr-motion-distance))); } }
 	.toast[data-intent='success'] { --c: var(--tr-success); --_on: var(--tr-on-success); }
 	.toast[data-intent='warning'] { --c: var(--tr-warning); --_on: var(--tr-on-warning); }
 	.toast[data-intent='danger'] { --c: var(--tr-danger); --_on: var(--tr-on-danger); }

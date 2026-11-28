@@ -146,7 +146,7 @@
 	.tr-dialog::backdrop { background: var(--tr-scrim); backdrop-filter: blur(4px); }
 	.frame { display: flex; flex-direction: column; max-height: var(--tr-max-h, calc(100vh - 64px)); }
 	/* Blueprint-style hard divisions between header / body / footer */
-	header { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: var(--tr-header-h); padding: 0 8px 0 16px; background: var(--tr-surface-container); border-bottom: 1px solid var(--tr-outline-variant); }
+	header { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: var(--tr-header-h); padding: 0 8px 0 16px; background: var(--tr-dialog-header-bg, var(--tr-surface-container)); border-bottom: 1px solid var(--tr-outline-variant); }
 	h2 { margin: 0; font-size: var(--tr-text-lg); font-weight: var(--tr-display-weight, 600); font-variation-settings: var(--tr-display-axes, normal); }
 	.body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.body { padding: 16px; overflow: auto; overscroll-behavior: contain; }

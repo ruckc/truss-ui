@@ -116,7 +116,7 @@
 	.media :global(:is(img, video, picture, canvas, svg:not(.tr-icon))) { display: block; width: 100%; height: auto; }
 	.ph { display: flex; align-items: center; justify-content: center; color: var(--tr-on-surface-variant); line-height: normal; }
 	.hd, .ft { padding: 8px 12px; background: var(--tr-surface-container); }
-	.hd { border-bottom: 1px solid var(--tr-outline-variant); font-weight: 700; }
+	.hd { background: var(--tr-card-header-bg, var(--tr-surface-container)); border-bottom: 1px solid var(--tr-outline-variant); font-weight: 700; }
 	.ft { border-top: 1px solid var(--tr-outline-variant); }
 	/* the header/footer background must not cover the card's rounded border: round the corners that are the card's edge (outer radius minus the 1px border) */
 	.card > .hd:first-child, .lnk > .hd:first-child { border-top-left-radius: var(--_ir); border-top-right-radius: var(--_ir); }

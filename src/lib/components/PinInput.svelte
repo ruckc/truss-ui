@@ -175,7 +175,8 @@
 	.pin[data-size='sm'] .box { height: var(--tr-control-h); width: 2em; }
 	.pin[data-size='lg'] .box { height: 48px; width: 3em; }
 	.box:hover:not(:disabled) { background: var(--tr-field-bg-hover, var(--tr-surface-container)); border-color: var(--tr-field-border-color-hover, var(--tr-outline)); }
-	.box:focus { outline: none; background: var(--tr-field-bg-hover, var(--tr-surface-container)); border-color: var(--ring); box-shadow: var(--tr-field-shadow-focus, inset 0 -2px 0 var(--ring), var(--tr-focus-ring)); }
+	.box:focus { outline: none; background: var(--tr-field-bg-hover, var(--tr-surface-container)); border-color: var(--tr-field-border-color-focus, var(--ring)); box-shadow: var(--tr-field-shadow-focus, inset 0 -2px 0 var(--ring), var(--tr-focus-ring)); }
 	.pin[data-invalid='true'] .box { --ring: var(--tr-danger); border-color: var(--tr-danger); }
+	.pin[data-invalid='true'] .box:not(:focus) { box-shadow: var(--tr-field-shadow-invalid, var(--tr-field-shadow, none)); }
 	.box:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

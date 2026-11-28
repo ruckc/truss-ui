@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { useLabels } from './labels.js';
 	import Sparkline from './Sparkline.svelte';
 	import { fmtValue } from './util.js';
@@ -61,6 +62,39 @@
 	const deltaLabel = $derived(deltaLabelProp ?? L.vsPrevious);
 
 	const shown = $derived(typeof value === 'number' ? (format ?? fmtValue)(value) : value);
+
+	// The opt-in count-up of the load orchestration (--tr-load-dur, 0s unless a theme sets it; none under reduced motion): the visible
+	// number runs from 0 to the value once, on mount. Only the aria-hidden digits move: the tile's accessible name (the summary) carries
+	// the final value from the start, and the server renders it too. The clock is a Web Animation, so anything that waits for the page's
+	// animations to finish (a screenshot, a test) sees the final number.
+	let valueEl = $state<HTMLElement>();
+	let counting = $state<{ to: number; text: string } | null>(null);
+	const display = $derived(counting && counting.to === value ? counting.text : shown);
+	const toMs = (t: string) => (/ms\s*$/.test(t) ? 1 : 1000) * parseFloat(t);
+	onMount(() => {
+		if (typeof value !== 'number') return;
+		const cs = getComputedStyle(valueEl!);
+		const dur = toMs(cs.getPropertyValue('--_load')) * Number(cs.getPropertyValue('--tr-motion-distance'));
+		if (!(dur > 0)) return;
+		const to = value;
+		const fmt = format ?? fmtValue;
+		const dec = (String(to).split('.')[1] ?? '').length;
+		let clock: Animation;
+		try {
+			clock = valueEl!.animate(null, { duration: dur, easing: cs.getPropertyValue('--_load-ease').trim() });
+		} catch {
+			clock = valueEl!.animate(null, { duration: dur, easing: 'ease-out' }); // an easing the Web Animations API does not take
+		}
+		let raf = 0;
+		const step = () => {
+			counting = { to, text: fmt(Number((to * (clock.effect!.getComputedTiming().progress ?? 1)).toFixed(dec))) };
+			raf = requestAnimationFrame(step);
+		};
+		const done = () => { cancelAnimationFrame(raf); counting = null; };
+		clock.finished.then(done, done);
+		step();
+		return () => clock.cancel();
+	});
 	const dir = $derived(delta == null || delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down');
 	const tone = $derived(dir === 'flat' ? 'neutral' : dir === deltaGoodDirection ? 'good' : 'bad');
 	const signed = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${fmtValue(Math.abs(d))}%`;
@@ -81,7 +115,7 @@
 <div class="tile" class:sm={size === 'sm'} class:featured role="group" aria-label={summary}>
 	<div class="label" aria-hidden="true">{label}</div>
 	<div class="row" aria-hidden="true">
-		<div class="value">{shown}</div>
+		<div class="value" bind:this={valueEl}>{display}</div>
 		{#if spark && spark.length > 1}<Sparkline values={spark} {label} color={featured ? 'currentColor' : undefined} />{/if}
 	</div>
 	{#if delta != null}
@@ -112,7 +146,7 @@
 	.tile.sm .value { font-size: var(--trc-stat-value-size, var(--tr-text-xl)); }
 	.label { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
-	.value { font-size: var(--trc-stat-value-size, 28px); font-family: var(--tr-font-display, inherit); font-weight: var(--tr-display-weight, 700); font-variation-settings: var(--tr-display-axes, normal); line-height: 1.2; font-variant-numeric: tabular-nums; }
+	.value { --_load: var(--tr-load-dur, 0s); --_load-ease: var(--tr-load-ease, var(--tr-ease)); font-size: var(--trc-stat-value-size, 28px); font-family: var(--tr-font-display, inherit); font-weight: var(--tr-display-weight, 700); font-variation-settings: var(--tr-display-axes, normal); line-height: 1.2; font-variant-numeric: tabular-nums; }
 	.delta { display: inline-flex; align-items: center; gap: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
 	.delta.good { color: var(--tr-success); }
 	.delta.bad { color: var(--tr-danger); }

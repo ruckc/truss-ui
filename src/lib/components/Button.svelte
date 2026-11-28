@@ -248,7 +248,8 @@
 		transition:
 			background-color var(--tr-dur) var(--tr-ease),
 			box-shadow var(--tr-dur) var(--tr-ease),
-			transform var(--tr-release-dur, var(--tr-dur-move-fast)) var(--tr-release-ease, var(--tr-ease-spring, var(--tr-ease)));
+			transform var(--tr-release-dur, var(--tr-dur-move-fast)) var(--tr-release-ease, var(--tr-ease-spring, var(--tr-ease))),
+			background-position var(--_sweep, 0s) var(--tr-ease);
 	}
 	/* a constrained button shrinks: the label ends in an ellipsis and the icons stay whole */
 	.label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -265,13 +266,21 @@
 	.tr-btn[data-intent='danger'] { --c: var(--tr-danger); --ct: var(--tr-danger); --on: var(--tr-on-danger); --cc: var(--tr-danger-container); --on-cc: var(--tr-on-danger-container); }
 
 	/* Primary filled: solid, high contrast */
-	.tr-btn[data-variant='filled'] { background: var(--c); background-image: var(--tr-button-filled-image, none); color: var(--on); box-shadow: var(--tr-button-filled-shadow, var(--tr-elevation-1)); }
+	/* three image layers over the fill: a sweep a theme can run across on hover (--tr-button-sweep), its own image (lighting, a tint), and
+	   a sheen that blends the fill into another colour toward the end (--tr-button-sheen; transparent, so invisible, unless set) */
+	.tr-btn[data-variant='filled'] {
+		background: var(--c); color: var(--on); box-shadow: var(--tr-button-filled-shadow, var(--tr-elevation-1));
+		background-image: var(--tr-button-sweep, none), var(--tr-button-filled-image, none), linear-gradient(120deg, transparent 30%, var(--tr-button-sheen, transparent));
+		background-size: 300% 100%, auto, auto; background-position: 100% 0, 0 0, 0 0; background-repeat: no-repeat, repeat, repeat;
+	}
 	.tr-btn[data-variant='filled']:hover:not(:disabled):not([aria-disabled='true']) { background-color: color-mix(in srgb, var(--on) 10%, var(--c)); }
+	/* the sweep crosses once on hover (no travel under reduced motion) and snaps back when the pointer leaves */
+	.tr-btn[data-variant='filled']:hover:not(:disabled):not([aria-disabled='true']) { --_sweep: calc(var(--tr-button-sweep-dur, 700ms) * var(--tr-motion-distance)); background-position: 0 0, 0 0, 0 0; }
 	/* Tonal: low-contrast container, strong label — dense toolbars */
-	.tr-btn[data-variant='tonal'] { background: var(--cc); color: var(--on-cc); }
+	.tr-btn[data-variant='tonal'] { background: var(--cc); color: var(--on-cc); box-shadow: var(--tr-button-tonal-shadow, none); }
 	.tr-btn[data-variant='tonal']:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--on-cc) 10%, var(--cc)); }
 	/* Outlined: precise 1px border */
-	.tr-btn[data-variant='outlined'] { border-color: var(--tr-outline); color: var(--ct); background: transparent; }
+	.tr-btn[data-variant='outlined'] { border-color: var(--tr-outline); color: var(--ct); background: transparent; box-shadow: var(--tr-button-outlined-shadow, none); }
 	.tr-btn[data-variant='outlined']:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--c) 8%, transparent); }
 	.tr-btn[data-variant='minimal'] { color: var(--ct); background: transparent; }
 	.tr-btn[data-variant='minimal']:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--c) 10%, transparent); }
@@ -292,7 +301,7 @@
 	.tr-btn[aria-pressed='true'][data-variant]:focus-visible { box-shadow: inset 0 0 0 2px var(--c), var(--tr-focus-ring); }
 	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transform: var(--tr-press-transform, scale(calc(1 - var(--tr-press-scale, 0.02) * var(--tr-motion-distance)))); }
 	/* the press (going down) can be timed apart from the release (the resting transition above springs back) */
-	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transition-duration: var(--tr-dur), var(--tr-dur), var(--tr-press-dur, var(--tr-dur-move-fast)); transition-timing-function: var(--tr-ease), var(--tr-ease), var(--tr-press-ease, var(--tr-ease-spring, var(--tr-ease))); }
+	.tr-btn:active:not(:disabled):not([aria-disabled='true']) { transition-duration: var(--tr-dur), var(--tr-dur), var(--tr-press-dur, var(--tr-dur-move-fast)), var(--_sweep, 0s); transition-timing-function: var(--tr-ease), var(--tr-ease), var(--tr-press-ease, var(--tr-ease-spring, var(--tr-ease))), var(--tr-ease); }
 	.tr-btn:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.tr-btn:disabled, .tr-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 	/* soft disabled stays focusable, so it keeps its focus ring (the rule above clears every other shadow, including a variant's own) */

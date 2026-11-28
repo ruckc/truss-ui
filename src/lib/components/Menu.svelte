@@ -151,6 +151,9 @@
 	li { position: relative; }
 	button, a { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h); padding: 0 8px; border: 0; border-radius: var(--tr-radius-item, var(--tr-radius-sm)); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
 	button:hover:not(:disabled):not([aria-disabled='true']), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true'] { outline: none; background: var(--tr-item-hover-bg, var(--tr-surface-container-highest)); }
+	/* the highlighted item's text (a theme pairs it with --tr-item-hover-bg); a danger item has its own fill and text, so a tinted highlight cannot swallow the red */
+	:is(button:hover:not(:disabled):not([aria-disabled='true']), button:focus-visible, a:hover, a:focus-visible, button[aria-expanded='true']):not(.act):not([data-danger='true']) { color: var(--tr-item-hover-color, var(--tr-on-surface)); }
+	:is(button:hover:not(:disabled):not([aria-disabled='true']), button:focus-visible, a:hover, a:focus-visible):not(.act)[data-danger='true'] { background: var(--tr-item-danger-hover-bg, var(--tr-item-hover-bg, var(--tr-surface-container-highest))); color: var(--tr-item-danger-hover-color, var(--tr-danger)); }
 	/* the highlighted (hovered, or submenu-open) item: an edge bar or other shadow a theme sets; keyboard focus keeps the focus ring */
 	button:hover:not(:disabled):not([aria-disabled='true']):not(:focus-visible), a:hover:not(:focus-visible), button[aria-expanded='true']:not(:focus-visible) { box-shadow: var(--tr-item-active-shadow, none); }
 	button:focus-visible, a:focus-visible { box-shadow: var(--tr-focus-ring-inset); }

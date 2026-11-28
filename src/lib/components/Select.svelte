@@ -302,10 +302,11 @@
 	.trigger[data-size='lg'] { height: var(--tr-control-h-lg); }
 	.trigger:hover:not(:disabled) { background: var(--tr-field-bg-hover, var(--tr-surface-container)); border-color: var(--tr-field-border-color-hover, var(--tr-outline)); }
 	.trigger:focus-visible, .trigger[aria-expanded='true'] {
-		outline: none; background: var(--tr-field-bg-hover, var(--tr-surface-container)); border-color: var(--tr-primary);
+		outline: none; background: var(--tr-field-bg-hover, var(--tr-surface-container)); border-color: var(--tr-field-border-color-focus, var(--tr-primary));
 		box-shadow: var(--tr-field-shadow-focus, inset 0 -2px 0 var(--tr-primary), var(--tr-focus-ring));
 	}
 	.trigger[data-invalid='true'] { border-color: var(--tr-danger); }
+	.trigger[data-invalid='true']:not(:focus-visible, [aria-expanded='true']) { box-shadow: var(--tr-field-shadow-invalid, var(--tr-field-shadow, none)); }
 	.trigger:disabled { opacity: 0.5; cursor: not-allowed; }
 	.value { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.value[data-placeholder='true'] { color: var(--tr-placeholder); }
@@ -318,7 +319,7 @@
 	li, .opt { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-item, var(--tr-radius-sm)); cursor: pointer; }
 	.opt .text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 	small { color: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-weight: 400; }
-	.opt[data-active='true'] { background: var(--tr-item-hover-bg, var(--tr-surface-container-highest)); box-shadow: var(--tr-item-active-shadow, none); }
+	.opt[data-active='true'] { background: var(--tr-item-hover-bg, var(--tr-surface-container-highest)); color: var(--tr-item-hover-color, inherit); box-shadow: var(--tr-item-active-shadow, none); }
 	.opt[aria-selected='true'] { color: var(--tr-primary-text, var(--tr-primary)); font-weight: 600; }
 	.opt[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 	.group-label { min-height: 0; padding: 8px 8px 4px; font-size: var(--tr-text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tr-on-surface-variant); cursor: default; }

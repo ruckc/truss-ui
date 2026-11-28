@@ -42,7 +42,7 @@
 
 <style>
 	.pnl { background: var(--tr-card-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-card-border-color, var(--tr-outline-variant)); border-radius: var(--tr-radius-card, var(--tr-radius-md)); box-shadow: var(--tr-elevation-1); overflow: hidden; flex-shrink: 0; }
-	header { display: flex; align-items: center; gap: 8px; min-height: calc(var(--tr-control-h) + 8px); padding: 0 8px 0 12px; background: var(--tr-surface-container); }
+	header { display: flex; align-items: center; gap: 8px; min-height: calc(var(--tr-control-h) + 8px); padding: 0 8px 0 12px; background: var(--tr-card-header-bg, var(--tr-surface-container)); }
 	.pnl:has(.body) header { border-bottom: 1px solid var(--tr-outline-variant); }
 	.tog { display: flex; align-items: center; gap: 8px; flex: 1; min-height: calc(var(--tr-control-h) + 8px); margin-left: -4px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 	.tog:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }

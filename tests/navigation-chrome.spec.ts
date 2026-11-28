@@ -90,16 +90,21 @@ if (wanted('Navbar'))
 			expect(Math.round((await nav.boundingBox())!.height)).toBe(72);
 		});
 
-		test('consumes the display font tokens (no change by default)', async ({ h }) => {
-			await h.mount('Navbar', { start: true });
+		test('the brand consumes the display font tokens; the rest of the bar keeps the page font (#291; no change by default)', async ({ h }) => {
+			await h.mount('Navbar', { start: true, brand: true });
 			const nav = h.stage.locator('header.nb');
+			const brand = h.stage.locator('.brand');
 			const body = await h.page.evaluate(() => getComputedStyle(document.body).fontFamily);
 			expect(await nav.evaluate((e) => getComputedStyle(e).fontFamily)).toBe(body);
-			expect(await nav.evaluate((e) => getComputedStyle(e).textTransform)).toBe('none');
+			expect(await brand.evaluate((e) => getComputedStyle(e).fontFamily)).toBe(body);
+			expect(await brand.evaluate((e) => getComputedStyle(e).textTransform)).toBe('none');
 			await h.page.evaluate(() => { const s = document.getElementById('stage')!.style; s.setProperty('--tr-font-display', 'Georgia, serif'); s.setProperty('--tr-display-tracking', '0.1em'); s.setProperty('--tr-display-transform', 'uppercase'); });
-			expect(await nav.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('Georgia');
-			expect(await nav.evaluate((e) => getComputedStyle(e).textTransform)).toBe('uppercase');
-			expect(await nav.evaluate((e) => getComputedStyle(e).letterSpacing)).not.toBe('normal');
+			expect(await brand.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('Georgia');
+			expect(await brand.evaluate((e) => getComputedStyle(e).textTransform)).toBe('uppercase');
+			expect(await brand.evaluate((e) => getComputedStyle(e).letterSpacing)).not.toBe('normal');
+			// a control in the bar (a Select, a search field) is not set in the display face
+			expect(await nav.evaluate((e) => getComputedStyle(e).fontFamily)).toBe(body);
+			expect(await nav.evaluate((e) => getComputedStyle(e).textTransform)).toBe('none');
 		});
 
 		test('elevated=false drops the shadow but keeps the border', async ({ h }) => {

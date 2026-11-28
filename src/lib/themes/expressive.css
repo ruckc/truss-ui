@@ -210,6 +210,12 @@
 	--tr-tab-selected-color: var(--tr-surface);
 	--tr-tab-selected-shadow: var(--tr-elevation-2);
 	--tr-item-hover-bg: var(--tr-primary-container);
+	--tr-item-hover-color: var(--tr-on-primary-container);
+	--tr-item-danger-hover-bg: var(--tr-danger-container);
+	--tr-item-danger-hover-color: var(--tr-on-danger-container);
+	/* a highlight sweeps across a filled button on hover */
+	--tr-button-sweep: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 0.28) 50%, transparent 65%);
+	--tr-button-sweep-dur: 700ms;
 	--tr-press-scale: 0.04;
 
 	/* ── charts: dashed grid, mono ticks, a glowing brand line over a fading area */
@@ -222,6 +228,9 @@
 	--tr-chart-line-glow: drop-shadow(0 4px 6px color-mix(in oklab, currentColor 40%, transparent));
 	--tr-chart-area-opacity: 0.36;
 	--tr-chart-area-fade: linear-gradient(#000 5%, rgb(0 0 0 / 0.2) 60%, transparent);
+	/* the orchestrated load: lines draw in, areas rise, KPIs count up (off under reduced motion) */
+	--tr-load-dur: 1100ms;
+	--tr-load-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
 	/* ── motion: a linear() spring with a 1.108 overshoot, 420ms travel */
 	--tr-ease: cubic-bezier(0.2, 0, 0, 1);
@@ -245,7 +254,7 @@
 }
 
 /* per-intent treatments, declared on the public classes where their variables exist */
-/* every filled button lifts on a glow of its own colour; the primary one also sweeps to the sheen */
+/* every filled button lifts on a glow of its own colour; the primary one also blends into the sheen */
 @scope (:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme]) to ([data-truss-theme]) {
 	:scope:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] .tr-btn {
 		--tr-button-filled-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), 0 6px 18px -8px color-mix(in oklab, var(--c) 80%, transparent);
@@ -253,7 +262,7 @@
 }
 @scope (:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme]) to ([data-truss-theme]) {
 	:scope:is(:root, :root *)[data-truss-theme='expressive'][data-truss-theme] .tr-btn[data-intent='primary'] {
-		--tr-button-filled-image: linear-gradient(120deg, var(--c) 30%, var(--tr-primary-sheen));
+		--tr-button-sheen: var(--tr-primary-sheen);
 	}
 }
 /* a lit status dot; the live ones pulse (the component stops the pulse under reduced motion) */

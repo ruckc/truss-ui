@@ -60,10 +60,11 @@
 	/* Focus: tonal fill + 2px bottom indicator + soft glow — border width never changes, so layout doesn't shift */
 	.control:focus-within {
 		background: var(--tr-field-bg-hover, var(--tr-surface-container));
-		border-color: var(--ring);
+		border-color: var(--tr-field-border-color-focus, var(--ring));
 		box-shadow: var(--tr-field-shadow-focus, inset 0 -2px 0 var(--ring), var(--tr-focus-ring));
 	}
 	.control[data-invalid='true'] { --ring: var(--tr-danger); border-color: var(--tr-danger); }
+	.control[data-invalid='true']:not(:focus-within) { box-shadow: var(--tr-field-shadow-invalid, var(--tr-field-shadow, none)); }
 	.control[data-invalid='true']:focus-within { box-shadow: var(--tr-input-shadow-focus-invalid, inset 0 -2px 0 var(--ring), 0 0 0 3px color-mix(in srgb, var(--tr-danger) 30%, transparent)); }
 	.control[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 	input {

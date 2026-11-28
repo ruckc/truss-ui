@@ -467,7 +467,7 @@
 
 <style>
 	/* the rule is an inset shadow over a 1px bottom padding, so the selected underline (bottom: -1px) ends on the padding edge instead of overflowing the scroller */
-	.list { position: relative; display: flex; gap: 2px; padding: var(--tr-tabs-track-padding, 0 0 1px); border-radius: var(--tr-tabs-track-radius, 0); background: var(--tr-tabs-track-bg, none); box-shadow: var(--tr-tabs-track-shadow, inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))); overflow-x: auto; }
+	.list { position: relative; display: flex; gap: 2px; width: var(--tr-tabs-track-width, auto); max-width: 100%; box-sizing: border-box; padding: var(--tr-tabs-track-padding, 0 0 1px); border-radius: var(--tr-tabs-track-radius, 0); background: var(--tr-tabs-track-bg, none); box-shadow: var(--tr-tabs-track-shadow, inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))); overflow-x: auto; }
 	[role='tab'] {
 		position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--tr-tab-h); padding: 0 14px; border: 0; background: none;
 		color: var(--tr-on-surface-variant); font: 600 var(--tr-text-md) var(--tr-font-sans); white-space: nowrap; cursor: pointer; text-decoration: none;
