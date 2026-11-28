@@ -78,6 +78,19 @@ test.describe('#291 chart and segment hooks', () => {
 		}
 	});
 
+	test('nested: a classic subtree inside Architectural gets classic axes, bars, legend and segment (#290 reset)', async ({ h }) => {
+		await h.trussTheme('architectural');
+		await h.stage.evaluate((el) => el.setAttribute('data-truss-theme', 'classic'));
+		await h.mount('BarChart', { series: 2, cats: 5, stacked: false, horizontal: false, title: true });
+		expect(await css(h, 'path.axisline', 'stroke')).toBe('none');
+		await expect.poll(() => h.stage.locator('path.bar').evaluateAll((ps) => ps.map((p) => p.getAttribute('d')).join(' '))).toContain('Q');
+		expect(await css(h, '.legend .key', 'width')).toBe('10px');
+		await h.mount('SegmentedControl', { labels: true, value: 'b' });
+		const [primary] = await tokens(h, ['--tr-primary']);
+		await expect.poll(async () => toRgb(h, [await css(h, 'button[aria-checked="true"]', 'color')])).toEqual(await toRgb(h, [primary]));
+		await h.stage.evaluate((el) => el.removeAttribute('data-truss-theme'));
+	});
+
 	test("DensityChart's canvas draws the axis lines only where --tr-chart-axis-color is set", async ({ h }) => {
 		await h.mount('DensityChart', { points: 500, groups: 0, axisLabels: false, title: false, highlight: false, tooltip: false, labels: false });
 		// m.left 48, m.top 32, m.bottom 28 without axis labels: the axis column is x 47, the axis row is the plot's bottom edge
