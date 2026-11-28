@@ -913,7 +913,7 @@
 		"name": "--tr-table-inset",
 		"group": "States",
 		"default": "0px",
-		"about": "A length: the DataTable scroller is padded this much at the sides and the bottom inside its frame, e.g. 8px, so a rounded selection band (--tr-row-radius) clears the frame (in a Card or on its own). The top stays flush, so the sticky header still meets the frame; with width=\"fill\" the columns share the width inside the padding.",
+		"about": "A length: the DataTable scroller is padded this much at the sides and the bottom inside its frame, e.g. 8px, so a rounded selection band (--tr-row-radius) clears the frame (in a Card or on its own). The top stays flush, so the sticky header still meets the frame; with width=\"fill\" the columns share the width inside the padding (the content box, re-measured when a theme switch changes only the padding), so the inset never adds horizontal overflow.",
 		"readers": [
 			"DataTable"
 		]

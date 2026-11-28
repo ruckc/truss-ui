@@ -7,7 +7,8 @@ import { wanted } from './helpers';
 const mount = (h: Harness, combo: Record<string, unknown> = {}) => h.mount('DataTableResize', { count: 30, pagination: false, fill: true, ...combo });
 const colWidths = (T: Locator) => T.locator('colgroup col').evaluateAll((els) => els.map((e) => parseFloat((e as HTMLElement).style.width)));
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-const clientW = (h: Harness) => h.stage.locator('.tr-table-wrap').evaluate((e) => e.clientWidth);
+// fill spans the scroller's content box: clientWidth less a theme's --tr-table-inset at both sides (0 in classic, #293)
+const clientW = (h: Harness) => h.stage.locator('.tr-table-wrap').evaluate((e) => { const s = getComputedStyle(e); return e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); });
 const noOverflow = async (h: Harness) => {
 	const m = await h.stage.locator('.tr-table-wrap').evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth }));
 	expect(m.sw).toBeLessThanOrEqual(m.cw);
@@ -40,11 +41,12 @@ if (wanted('DataTableResize'))
 		});
 
 		test('flex shares the leftover by weight and respects maxWidth', async ({ h }) => {
-			await mount(h, { hostW: 1072, flex: 'ratio' }); // 1070 inside the wrap border: leftover 400, note 1, extra 3
+			await mount(h, { hostW: 1072, flex: 'ratio' }); // 1070 inside the wrap border: leftover 400 (less a theme's inset), note 1, extra 3
+			const left = (await clientW(h)) - 670;
 			let w = await colWidths(h.stage);
 			expect(w.slice(0, 4)).toEqual([70, 120, 120, 120]);
-			expect(w[4]).toBe(220);
-			expect(w[5]).toBe(420);
+			expect(w[4]).toBe(120 + Math.floor(left / 4));
+			expect(w[5]).toBe(120 + left - Math.floor(left / 4));
 			await noOverflow(h);
 			await mount(h, { hostW: 1070, flex: 'pinned', selectable: true }); // extra capped at 200
 			w = await colWidths(h.stage);
@@ -103,6 +105,40 @@ if (wanted('DataTableResize'))
 			await mount(h, { hostW: 1000, pagination: true });
 			expect(sum(await colWidths(h.stage))).toBe(await clientW(h));
 		});
+
+		test('an inset that changes at runtime (a theme switch) re-fills the content box (#293)', async ({ h }) => {
+			await mount(h, { hostW: 900 });
+			const wrap = h.stage.locator('.tr-table-wrap');
+			const outer = await wrap.evaluate((e) => e.clientWidth);
+			await wrap.evaluate((e) => (e as HTMLElement).style.setProperty('--tr-table-inset', '20px'));
+			await expect.poll(async () => sum(await colWidths(h.stage))).toBe(outer - 40);
+			expect(await wrap.evaluate((e) => e.clientWidth)).toBe(outer); // the padding alone does not change clientWidth
+			await noOverflow(h);
+			await wrap.evaluate((e) => (e as HTMLElement).style.removeProperty('--tr-table-inset'));
+			await expect.poll(async () => sum(await colWidths(h.stage))).toBe(await clientW(h));
+		});
+
+		// no theme inset may push the page sideways at a phone width, in any mode
+		for (const combo of [{ fill: true }, { fill: true, selectable: true }, { fill: true, virtual: true, count: 200 }, { wide: true }, { wide: true, virtual: true, count: 200 }, { fill: true, wide: true, pagination: true }])
+			test(`a 375px viewport does not overflow the page: ${JSON.stringify(combo)} (#293)`, async ({ h }) => {
+				await h.page.setViewportSize({ width: 375, height: 700 });
+				try {
+					await h.mount('DataTableResize', { count: 30, ...combo }, { width: 343 });
+					const wrap = h.stage.locator('.tr-table-wrap');
+					await expect(wrap).toBeVisible();
+					expect(await h.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+					const box = (await wrap.boundingBox())!;
+					expect(box.x + box.width).toBeLessThanOrEqual(375);
+					if (!combo.wide) {
+						expect(sum(await colWidths(h.stage))).toBeLessThanOrEqual(Math.max(await clientW(h), 670 + (combo.selectable ? 40 : 0)));
+					}
+					await wrap.evaluate((e) => (e.scrollTop = 400));
+					const th = (await h.stage.locator('thead th').first().boundingBox())!;
+					expect(Math.abs(th.y - box.y)).toBeLessThan(3); // the sticky header stays at the frame's top
+				} finally {
+					await h.page.setViewportSize({ width: 1100, height: 900 });
+				}
+			});
 	});
 
 if (wanted('DataTableGroup'))
@@ -112,13 +148,35 @@ if (wanted('DataTableGroup'))
 				test(`${mode} / detail ${detail} fills the container`, async ({ h }) => {
 					await h.mount('DataTableGroup', { mode, detail, fill: true });
 					const T = h.stage;
-					const wrap = await T.locator('.tr-table-wrap').evaluate((e) => ({ cw: e.clientWidth, sw: e.scrollWidth }));
+					const wrap = await T.locator('.tr-table-wrap').evaluate((e) => {
+						const s = getComputedStyle(e);
+						return { cw: e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), sw: e.scrollWidth, ow: e.clientWidth };
+					});
 					const tw = await T.locator('table').evaluate((e) => e.getBoundingClientRect().width);
 					expect(Math.round(tw)).toBe(wrap.cw);
-					expect(wrap.sw).toBeLessThanOrEqual(wrap.cw);
+					expect(wrap.sw).toBeLessThanOrEqual(wrap.ow);
 					if (detail === 'none' && mode === 'header') {
 						const c = await T.locator('tbody tr.group td').first().evaluate((e) => e.getBoundingClientRect().width);
 						expect(Math.round(c)).toBe(wrap.cw);
 					}
 				});
+	});
+
+if (wanted('DataTable'))
+	test.describe('DataTable inset at a 375px viewport (#293)', () => {
+		for (const combo of [{ tree: true }, { tree: true, selectable: true }, { virtual: true, rows: 200 }, { pagination: true, selectable: true }])
+			test(`no page overflow: ${JSON.stringify(combo)}`, async ({ h }) => {
+				await h.page.setViewportSize({ width: 375, height: 700 });
+				try {
+					await h.mount('DataTable', { rows: 30, ...combo }, { width: 343 });
+					const wrap = h.stage.locator('.tr-table-wrap');
+					await expect(wrap).toBeVisible();
+					await wrap.evaluate((e) => (e.scrollLeft = e.scrollWidth));
+					expect(await h.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+					const box = (await wrap.boundingBox())!;
+					expect(box.x + box.width).toBeLessThanOrEqual(375);
+				} finally {
+					await h.page.setViewportSize({ width: 1100, height: 900 });
+				}
+			});
 	});
