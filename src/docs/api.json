@@ -24220,11 +24220,20 @@
 				"name": "height",
 				"type": "number | string",
 				"required": false,
-				"default": "420",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Map height: px, or any CSS length. Default 420."
+				"doc": "Map height: px, or any CSS length (`'100%'`, `'60vh'`, `'calc(100dvh - 56px)'`). Default 420, or `'100%'` with `variant=\"bare\"`."
+			},
+			{
+				"name": "variant",
+				"type": "'default' | 'bare'",
+				"required": false,
+				"default": "'default'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`bare`: no border and no corner radius, and (unless `height` says otherwise) the full height of its container, for an edge-to-edge map."
 			},
 			{
 				"name": "fitOnLoad",
@@ -24234,7 +24243,52 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Fit the view to markers/features/points on first load (once the container has a size)."
+				"doc": "Fit the view to the data (`fitTarget`, else markers/features/points) on first load, once the container has a size. It wins over `initialView` when there is data."
+			},
+			{
+				"name": "initialView",
+				"type": "MapInitialView",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where the map starts, applied before anything is reported: `{ center: [lon, lat], zoom }`, or `{ extent: [west, south, east, north], padding?, maxZoom? }` (fitted as soon as the container has a size). Wins over `center` and `zoom`; read once, on mount. A saved view restored here never makes `onviewchange` fire."
+			},
+			{
+				"name": "controls",
+				"type": "MapControls",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which built-in toolbar buttons show: `{ zoom: false }` hides zoom in/out, `{ fit: false }` the fit button. Both show by default; the `toolbar` snippet always does."
+			},
+			{
+				"name": "fitTarget",
+				"type": "FitTarget | (() => FitTarget | undefined)",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What \"the data\" is for the fit button, `fitOnLoad`, `fitOnDataChange`, `refitOnResize` and `fit()` without an argument: anything `fit()` accepts, or a function returning it (called at each fit; `undefined` means nothing to fit). Default: the markers, GeoJSON, points and `trussInteractive` layers."
+			},
+			{
+				"name": "onfit",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Replaces what the fit button does (for example a fit with your own options). `fitOnLoad` and `fit()` are unaffected."
+			},
+			{
+				"name": "attribution",
+				"type": "MapAttribution",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "OpenLayers' attribution: `collapsed` `false` (default: expanded), `true`, or `'auto'` (collapsed while the map is narrower than 640px, measured on the map, not the viewport)."
 			},
 			{
 				"name": "fitOnDataChange",
@@ -24319,7 +24373,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Fired when the map has moved (`moveend`) and once after the initial load and fit: the centre `[lon, lat]`, zoom and visible extent `[west, south, east, north]`. Not fired for a move that changed nothing."
+				"doc": "Fired when the map has moved (`moveend`), including the load-time fit of `fitOnLoad` when it moved the view: the centre `[lon, lat]`, zoom and visible extent `[west, south, east, north]`. Not fired for the starting view (`center`/`zoom` or `initialView`) nor for a move that changed nothing."
 			},
 			{
 				"name": "onready",
@@ -24433,6 +24487,12 @@
 					"type": "(reason: string) => string",
 					"default": "(reason) => `Map failed to load: ${reason}`",
 					"doc": "Shown when the map could not be created; `reason` is the error message."
+				},
+				{
+					"key": "attributions",
+					"type": "string",
+					"default": "'Attributions'",
+					"doc": "Tooltip of the attribution's show/hide button. The provider credits themselves come from the tile sources and are not translated here."
 				}
 			]
 		},

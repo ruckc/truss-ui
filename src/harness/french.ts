@@ -846,7 +846,8 @@ export const FR = {
 		low: 'Faible',
 		high: 'Élevée',
 		legendRange: (title, from, to) => `${title} : de ${from} à ${to}`,
-		loadFailed: (reason) => `Échec du chargement de la carte : ${reason}`
+		loadFailed: (reason) => `Échec du chargement de la carte : ${reason}`,
+		attributions: 'Sources'
 	} satisfies MapLabels,
 	ZoomControl: { mapZoom: 'Zoom de la carte', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', fitToExtent: 'Ajuster à l’étendue' } satisfies ZoomControlLabels,
 	Compass: {

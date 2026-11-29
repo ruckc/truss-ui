@@ -30,6 +30,12 @@
 	<section data-testid="line"><LineChart x={[1, 2, 3]} series={[{ name: 'A', values: [1, 3, 2], color: '#e11d48' }, { name: 'B', values: [2, 1, 3], color: '#0ea5e9' }]} /></section>
 	<section data-testid="scale"><ColorScale low="0" high="10" size={180} /></section>
 	<section data-testid="map"><Map height={300} /></section>
+	<!-- #301: an edge-to-edge map filling a sized box, starting at a saved view -->
+	<section data-testid="mapbare" class="mapbox"><Map variant="bare" initialView={{ center: [10, 20], zoom: 4 }} controls={{ fit: false }} attribution={{ collapsed: 'auto' }} /></section>
 	<section data-testid="code"><CodeBlock code={'const a = 1;\nconst b = 2;'} lang="ts" maxLines={1} /></section>
 	<section data-testid="patch"><PatchText text={'@@ -1 +1 @@\n-a\n+b'} maxHeight={80} /></section>
 </div>
+
+<style>
+	.mapbox { height: 240px; }
+</style>

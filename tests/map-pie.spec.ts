@@ -197,11 +197,11 @@ test.describe('pie markers on the map', () => {
 });
 
 test.describe('onviewchange and bind:extent', () => {
-	test('fires once after the initial load, then on moveend with center, zoom and extent; bind:extent follows', async ({ h }) => {
+	test('does not fire for the starting view (#301), then fires on moveend with center, zoom and extent; bind:extent follows', async ({ h }) => {
 		await mount(h, { center: [20, 30], zoom: 5 }, {}, { bind: ['extent'] });
 		let ev = await h.events('view');
-		expect(ev).toHaveLength(1);
-		const first = ev[0].args[0] as { center: number[]; zoom: number; extent: number[] };
+		expect(ev).toHaveLength(0); // nothing moved
+		const first = await h.page.evaluate(() => (window as any).__api.getView()) as { center: number[]; zoom: number; extent: number[] };
 		expect(first.center[0]).toBeCloseTo(20, 4);
 		expect(first.center[1]).toBeCloseTo(30, 4);
 		expect(first.zoom).toBeCloseTo(5, 4);
@@ -213,7 +213,7 @@ test.describe('onviewchange and bind:extent', () => {
 		await h.page.evaluate(() => (window as any).__api.setView({ center: [-40, 10], zoom: 6 }));
 		await h.settle(400);
 		ev = await h.events('view');
-		expect(ev.length).toBeGreaterThanOrEqual(2);
+		expect(ev.length).toBeGreaterThanOrEqual(1);
 		const last = ev.at(-1)!.args[0] as typeof first;
 		expect(last.center[0]).toBeCloseTo(-40, 3);
 		expect(last.zoom).toBeCloseTo(6, 3);

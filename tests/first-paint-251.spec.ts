@@ -17,6 +17,7 @@ const SECTIONS: Record<string, string> = {
 	line: '.legend .key',
 	scale: '.cs, .bar',
 	map: '.trm',
+	mapbare: '.trm, .controls',
 	code: 'pre',
 	patch: 'pre'
 };
@@ -80,6 +81,8 @@ test.describe('first paint of the server render (no JavaScript, no CSP) matches 
 		expect(Math.abs(sl - 40)).toBeLessThanOrEqual(2);
 		// Map container height
 		expect(await page.locator('[data-testid=map] .trm').evaluate((e) => e.getBoundingClientRect().height)).toBe(300);
+		// #301: a bare map fills its 240px box, without a frame, before any script runs
+		expect(await page.locator('[data-testid=mapbare] .trm').evaluate((e) => [e.getBoundingClientRect().height, getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopLeftRadius])).toEqual([240, '0px', '0px']);
 		// chart legend swatches carry the series colours
 		expect(await page.locator('[data-testid=line] .legend .key').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor))).toEqual(['rgb(225, 29, 72)', 'rgb(14, 165, 233)']);
 		// Skeleton: the first header cell is 45% of its row

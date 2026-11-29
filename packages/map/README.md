@@ -57,11 +57,15 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `tooltip`, `featureTooltip` | Hover tooltip for points and features: `true` (the name), a `(feature) => string` formatter, or a snippet. A `role="tooltip"` the map points `aria-describedby` at; `Escape` hides it. |
 | `idBy` | Stable ids for points and GeoJSON features: a property name or `(properties, index) => id`, instead of `pt:n` / `geo:n`. |
 | `featureStyle` | Per-feature styling by function (`fill`, `opacity`, `stroke`, `strokeWidth`, `radius`, `label`, `colors`). Features may also carry `style` / simplestyle properties. `colors: string[]` draws a pie marker, see below. |
-| `onviewchange`, `extent` (bindable) | `onviewchange({ center, zoom, extent })` fires on `moveend` and once after the initial load and fit; `extent` is `[west, south, east, north]`. `bind:extent` is a read-only output. Neither fires when the view did not change, so applying `center`/`zoom` does not loop. |
+| `onviewchange`, `extent` (bindable) | `onviewchange({ center, zoom, extent })` fires on `moveend`, including a load-time fit that moved the view, but never for the starting view (`center`/`zoom`, `initialView`); `extent` is `[west, south, east, north]`. `bind:extent` is a read-only output that holds the starting view too. Neither fires when the view did not change, so applying `center`/`zoom` does not loop. |
+| `initialView` | Where the map starts, applied before anything is reported: `{ center: [lon, lat], zoom }` or `{ extent: [west, south, east, north], padding?, maxZoom? }` (fitted once the container has a size). Wins over `center`/`zoom`; `fitOnLoad` wins over it when there is data. Read once, on mount. |
+| `controls`, `fitTarget`, `onfit` | `controls={{ zoom: false }}` / `{{ fit: false }}` hide built-in buttons (both show by default; the `toolbar` snippet always shows). `fitTarget` (anything `fit()` takes, or a function returning it) is "the data" for the fit button, `fitOnLoad`, `fitOnDataChange`, `refitOnResize` and `fit()`; by default the markers, GeoJSON, points and `trussInteractive` layers. `onfit` replaces what the fit button does. |
+| `attribution` | `{ collapsed: false }` (default, expanded), `true`, or `'auto'`: collapsed while the map is narrower than 640px (the map's width, not the viewport's; a reader's own open/close stands until the map crosses 640px). The scale line always stacks above the attribution's measured height. |
+| `variant` | `'bare'`: no border, no radius, and the full height of its container unless `height` is set (an edge-to-edge map). |
 | `selected` (bindable), `onselect` | Selection of a marker, GeoJSON feature or point (or a feature of a `trussInteractive` layer, see below), by click or keyboard. `onselect` and `featurePopup` receive the `geometryType` (`Point`, `Polygon`, ...). |
 | `popup`, `featurePopup`, `toolbar` | Snippets: marker popup body, feature popup body, extra toolbar controls. |
 | `fitOnLoad`, `fitOnDataChange`, `refitOnResize` | When the view fits the data. `center` and `zoom` are applied only when you change them, so their defaults never undo a fit. |
-| `height`, `onready` | Map height; `onready(api)` receives `{ map, fit, setView, getView, updateSize, select }`. |
+| `height`, `onready` | Map height: px or any CSS length (`'100%'`, `'calc(100dvh - 56px)'`), server-rendered as a nonced rule (no `style` attribute); `onready(api)` receives `{ map, fit, setView, getView, updateSize, select }`. |
 
 Methods (via `bind:this`): `fit(target?, { padding, duration, maxZoom })`, `setView({ center, zoom, duration })`, `getView()`, `updateSize()`, `select(layer, id)`.
 
@@ -79,6 +83,18 @@ api.select('roads', 'r1');   // select from code (any vector layer with that id)
 api.select(null, 'm1');      // one of the map's own features
 api.select(null, null);      // clear
 ```
+
+### An app map, edge to edge
+
+```svelte
+<Map variant="bare" basemap={{ url, attribution }} fitOnLoad={false}
+     initialView={savedView() ?? { extent: [-125, 24, -66, 50] }}
+     controls={{ fit: true }} onfit={fitVisibleLayers}
+     attribution={{ collapsed: 'auto' }}
+     onviewchange={(v) => localStorage.setItem('view', JSON.stringify(v))} {onready} />
+```
+
+`onviewchange` only reports moves, so saving every change never overwrites the saved view with the default one.
 
 ### Pie markers
 

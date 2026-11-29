@@ -30,6 +30,8 @@
 		legendRange: (title: string, from: string, to: string) => string;
 		/** Shown when the map could not be created; `reason` is the error message. */
 		loadFailed: (reason: string) => string;
+		/** Tooltip of the attribution's show/hide button. The provider credits themselves come from the tile sources and are not translated here. */
+		attributions: string;
 	};
 	const DEFAULTS: MapLabels = {
 		map: 'Map. Arrow keys pan, plus and minus zoom.',
@@ -46,7 +48,8 @@
 		low: 'Low',
 		high: 'High',
 		legendRange: (title, from, to) => `${title}: ${from} to ${to}`,
-		loadFailed: (reason) => `Map failed to load: ${reason}`
+		loadFailed: (reason) => `Map failed to load: ${reason}`,
+		attributions: 'Attributions'
 	};
 </script>
 
@@ -58,7 +61,7 @@
 	import { Button, readColorTokens, onThemeChange } from '@ruckc/truss-ui';
 	import 'ol/ol.css';
 	import type OLMap from 'ol/Map.js';
-	import type { Basemap, FitOptions, FitTarget, MapApi, MapFeatureInfo, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
+	import type { Basemap, FitOptions, FitTarget, MapApi, MapAttribution, MapControls, MapFeatureInfo, MapInitialView, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
 	import {
 		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, drawPie, pieKey, pieStroke, addStat, autoMode, clusterProps, clusterRadius, compactCount, compileCluster, compileStyle, cssGradient, featureTitle,
 		isLight, lonLatExtent, moveMs, newStat, numbersOf, popupEntries, propertyStyle, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
@@ -91,8 +94,14 @@
 		legend = false,
 		selected = $bindable(),
 		extent = $bindable(),
-		height = 420,
+		height,
+		variant = 'default',
 		fitOnLoad = true,
+		initialView,
+		controls,
+		fitTarget,
+		onfit,
+		attribution,
 		popup,
 		toolbar,
 		onselect,
@@ -166,10 +175,28 @@
 		selected?: string;
 		/** The visible lon/lat extent `[west, south, east, north]`, updated whenever the map moves. Bindable, read-only output: setting it does nothing. */
 		extent?: [number, number, number, number];
-		/** Map height: px, or any CSS length. Default 420. */
+		/** Map height: px, or any CSS length (`'100%'`, `'60vh'`, `'calc(100dvh - 56px)'`). Default 420, or `'100%'` with `variant="bare"`. */
 		height?: number | string;
-		/** Fit the view to markers/features/points on first load (once the container has a size). */
+		/** `bare`: no border and no corner radius, and (unless `height` says otherwise) the full height of its container, for an edge-to-edge map. */
+		variant?: 'default' | 'bare';
+		/** Fit the view to the data (`fitTarget`, else markers/features/points) on first load, once the container has a size. It wins over `initialView` when there is data. */
 		fitOnLoad?: boolean;
+		/**
+		 * Where the map starts, applied before anything is reported: `{ center: [lon, lat], zoom }`, or `{ extent: [west, south, east, north], padding?, maxZoom? }`
+		 * (fitted as soon as the container has a size). Wins over `center` and `zoom`; read once, on mount. A saved view restored here never makes `onviewchange` fire.
+		 */
+		initialView?: MapInitialView;
+		/** Which built-in toolbar buttons show: `{ zoom: false }` hides zoom in/out, `{ fit: false }` the fit button. Both show by default; the `toolbar` snippet always does. */
+		controls?: MapControls;
+		/**
+		 * What "the data" is for the fit button, `fitOnLoad`, `fitOnDataChange`, `refitOnResize` and `fit()` without an argument: anything `fit()` accepts,
+		 * or a function returning it (called at each fit; `undefined` means nothing to fit). Default: the markers, GeoJSON, points and `trussInteractive` layers.
+		 */
+		fitTarget?: FitTarget | (() => FitTarget | undefined);
+		/** Replaces what the fit button does (for example a fit with your own options). `fitOnLoad` and `fit()` are unaffected. */
+		onfit?: () => void;
+		/** OpenLayers' attribution: `collapsed` `false` (default: expanded), `true`, or `'auto'` (collapsed while the map is narrower than 640px, measured on the map, not the viewport). */
+		attribution?: MapAttribution;
 		/** Fit the view again whenever `markers`, `geojson` or `points` change. Default false. */
 		fitOnDataChange?: boolean;
 		/** Re-measure the map when its container resizes (always), and also refit to the data. Default false. */
@@ -189,7 +216,10 @@
 		 * take no part unless they carry the `trussInteractive: true` property; their features then report the layer's `id` property as `layer`.
 		 */
 		onselect?: (s: MapSelection | null) => void;
-		/** Fired when the map has moved (`moveend`) and once after the initial load and fit: the centre `[lon, lat]`, zoom and visible extent `[west, south, east, north]`. Not fired for a move that changed nothing. */
+		/**
+		 * Fired when the map has moved (`moveend`), including the load-time fit of `fitOnLoad` when it moved the view: the centre `[lon, lat]`, zoom and
+		 * visible extent `[west, south, east, north]`. Not fired for the starting view (`center`/`zoom` or `initialView`) nor for a move that changed nothing.
+		 */
 		onviewchange?: (v: MapViewChange) => void;
 		/** Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`, `select`). */
 		onready?: (api: MapApi) => void;
@@ -228,11 +258,17 @@
 	export function updateSize() { ctl?.updateSize(); }
 	/** Select a feature without firing `onselect`: `layer` `null` for the map's own features, else the `id` property of an app layer; `id` `null` clears. False when not found. */
 	export function select(layer: string | null, id: string | number | null | undefined): boolean { return ctl?.select(layer, id) ?? false; }
-	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; style(): void; select(): void; view(): void } | undefined;
+	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; style(): void; select(): void; view(): void; attribution(): void } | undefined;
 	let failed = $state<string>();
 	let legendInfo = $state.raw<LegendInfo>({});
 
 	const sel = $derived(selLayer ? undefined : markers.find((m) => m.id === selected));
+	const cssHeight = $derived.by(() => { const v = height ?? (variant === 'bare' ? '100%' : 420); return typeof v === 'number' ? `${v}px` : v; });
+	const showZoom = $derived(controls?.zoom !== false);
+	const showFit = $derived(controls?.fit !== false);
+	/** Narrower than this (map width, px), `attribution={{ collapsed: 'auto' }}` collapses the credits. */
+	const NARROW = 640;
+	let root: HTMLDivElement;
 
 	onMount(() => {
 		let dispose = () => {};
@@ -427,13 +463,24 @@
 			const labelPtLayer = new VectorLayer({ source: ptSrc, style: labelStyle, declutter: true, visible: false, zIndex: 26 });
 
 			let baseLayers: any[] = [];
+			/** `attribution.collapsed`, with `'auto'` resolved against the map's own width (unknown while it has none). */
+			const narrow = () => el.clientWidth > 0 && el.clientWidth < NARROW;
+			const wantCollapsed = () => { const c = attribution?.collapsed ?? false; return c === 'auto' ? narrow() : c; };
+			const attrCtl = new Attribution({ collapsible: true, collapsed: wantCollapsed(), tipLabel: L.attributions });
+			const attrEl: HTMLElement = (attrCtl as any).element; // protected in the typings, public in practice (every control has one)
+			let wasNarrow = narrow();
+			// the starting view: initialView over center/zoom; written back to the bindings so their defaults never move it
+			const iv = initialView;
+			if (iv?.center) center = [iv.center[0], iv.center[1]];
+			if (iv?.zoom !== undefined) zoom = iv.zoom;
 			seenC = [...center]; seenZ = zoom;
 			const view = new View({ center: fromLonLat(center), zoom, minZoom, maxZoom });
+			let startExtent = iv?.extent;
 			const map = new OLMap({
 				target: el,
 				view,
 				layers: [heatLayer, geoLayer, ptLayer, markerLayer, labelGeoLayer, labelPtLayer],
-				controls: [new Attribution({ collapsible: true, collapsed: false }), new ScaleLine({ units: 'metric', minWidth: 64 })],
+				controls: [attrCtl, new ScaleLine({ units: 'metric', minWidth: 64 })],
 				keyboardEventTarget: el
 			});
 
@@ -474,13 +521,21 @@
 			};
 			let lastView = '';
 			/** Tell the consumer where the map is now, unless it is where we last said. */
-			const emitView = () => {
+			const emitView = (quiet = false) => {
 				const v = ctl!.getView() as MapViewChange;
 				const key = `${v.center}|${v.zoom}|${v.extent}`;
 				if (key === lastView) return;
 				lastView = key;
 				extent = v.extent;
-				onviewchange?.(v);
+				if (!quiet) onviewchange?.(v);
+			};
+			/** The `initialView` extent, once the container has a size: the app's own starting view, so it is recorded without an `onviewchange`. */
+			const applyStart = () => {
+				if (!startExtent || !el.clientWidth || !el.clientHeight) return;
+				const pad = typeof iv!.padding === 'number' ? [iv!.padding, iv!.padding, iv!.padding, iv!.padding] : iv!.padding ?? [0, 0, 0, 0];
+				view.fit(transformExtent(startExtent, 'EPSG:4326', 'EPSG:3857'), { padding: pad, maxZoom: iv!.maxZoom ?? view.getMaxZoom(), duration: 0 });
+				startExtent = undefined;
+				emitView(true);
 			};
 			const refreshView = () => { if (mode === 'heatmap') refreshHeat(); else if (mode === 'cluster' && store.n > NATIVE_CLUSTER_MAX) refreshAgg(); };
 			const heatGradient = () => {
@@ -547,6 +602,10 @@
 						markerLayer.changed(); geoLayer.changed(); ptLayer.changed(); labelGeoLayer.changed(); labelPtLayer.changed(); this.base();
 					},
 				limits() { view.setMinZoom(minZoom); view.setMaxZoom(maxZoom); },
+				attribution() {
+					attrCtl.setCollapsed(wantCollapsed());
+					(attrEl.querySelector('button') as HTMLButtonElement).title = L.attributions;
+				},
 				select() {
 					markerLayer.changed(); geoLayer.changed(); ptLayer.changed();
 					const m = selLayer ? undefined : markers.find((x) => x.id === selected);
@@ -577,8 +636,12 @@
 				zoomBy: (d) => view.animate({ zoom: Math.min(Math.max((view.getZoom() ?? 0) + d, view.getMinZoom()), view.getMaxZoom()), duration: moveMs(200) }),
 				fit: (target, o = {}) => {
 					let ext = createEmpty();
+					if (target === undefined && fitTarget !== undefined) {
+						target = typeof fitTarget === 'function' ? fitTarget() : fitTarget;
+						if (target === undefined) return;
+					}
 					if (target === undefined) {
-						for (const src of [markerSrc, geoSrc]) extend(ext, src.getExtent()!);
+						for (const src of [markerSrc, geoSrc, ...map.getAllLayers().filter((l: any) => !own(l) && interactive(l)).map((l: any) => l.getSource())]) extend(ext, src.getExtent()!);
 						const pe = storeExtent(store);
 						if (pe) extend(ext, pe);
 					} else {
@@ -702,18 +765,27 @@
 			const ro = new ResizeObserver(() => {
 				map.updateSize();
 				if (!el.clientWidth || !el.clientHeight) return;
+				// 'auto' follows the map's width, but only when it crosses the breakpoint: a reader who opened the credits keeps them open
+				const n = narrow();
+				if (n !== wasNarrow) { wasNarrow = n; if (attribution?.collapsed === 'auto') attrCtl.setCollapsed(n); }
+				applyStart();
 				if (fitPending || refitOnResize) { fitPending = false; ctl!.fit(undefined, { duration: 0 }); }
 			});
 			ro.observe(el);
+			// the scale line stacks above the attribution, however many lines the credits wrap to (or none, when the source has none)
+			const attrRo = new ResizeObserver(() => root.style.setProperty('--trm-attribution-h', `${attrEl.offsetHeight}px`));
+			attrRo.observe(attrEl);
 
 			sync.base(); sync.markers(); sync.geo(); sync.points();
+			applyStart();
+			emitView(true); // the starting view: `bind:extent` gets it, `onviewchange` only hears of a move
 			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; ctl.fit(undefined, { duration: 0 }); }
 			ready = true;
 			emitView();
 			onready?.({ map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize, select: ctl.select });
 
 			dispose = () => {
-				unwatch(); el.removeEventListener('keydown', onkey); ro.disconnect();
+				unwatch(); el.removeEventListener('keydown', onkey); ro.disconnect(); attrRo.disconnect();
 				map.setTarget(undefined);
 			};
 		})().catch((e) => (failed = e instanceof Error ? e.message : String(e)));
@@ -738,10 +810,11 @@
 	// a `selected` the consumer set (not one a click, the keyboard or `select()` set) names one of the map's own features
 	$effect(() => { if (selected !== mine) selLayer = undefined; if (ready) sync?.select(); });
 	$effect(() => { center; zoom; if (ready) sync?.view(); });
+	$effect(() => { attribution; L.attributions; if (ready) sync?.attribution(); });
 </script>
 
-<SsrStyle {uid} rules={{ '': `height:${typeof height === 'number' ? `${height}px` : height}` }} />
-<div class="trm" data-sv={uid} {@attach cssvars(() => ({ 'height': typeof height === 'number' ? `${height}px` : height }))}>
+<SsrStyle {uid} rules={{ '': `height:${cssHeight}` }} />
+<div class="trm" class:bare={variant === 'bare'} data-sv={uid} bind:this={root} {@attach cssvars(() => ({ 'height': cssHeight }))}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="map" bind:this={el} tabindex="0" role="application" aria-label={L.map}></div>
 
@@ -772,12 +845,16 @@
 	</div>
 	<div class="sr" aria-live="polite">{announce}</div>
 
-	<div class="controls" role="toolbar" aria-label={L.controls}>
-		<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label={L.zoomIn} onclick={() => ctl?.zoomBy(1)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label={L.zoomOut} onclick={() => ctl?.zoomBy(-1)} />
-		<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label={L.fitToData} onclick={() => ctl?.fit()} />
-		{#if toolbar}{@render toolbar()}{/if}
-	</div>
+	{#if showZoom || showFit || toolbar}
+		<div class="controls" role="toolbar" aria-label={L.controls}>
+			{#if showZoom}
+				<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label={L.zoomIn} onclick={() => ctl?.zoomBy(1)} />
+				<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label={L.zoomOut} onclick={() => ctl?.zoomBy(-1)} />
+			{/if}
+			{#if showFit}<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label={L.fitToData} onclick={() => (onfit ? onfit() : ctl?.fit())} />{/if}
+			{#if toolbar}{@render toolbar()}{/if}
+		</div>
+	{/if}
 	{#if legend && (legendInfo.size || legendInfo.color || legendInfo.clusterSize || legendInfo.clusterColor || legendInfo.heatmap)}
 		<div class="legend" role="group" aria-label={L.legend}>
 			{#each [legendInfo.size, legendInfo.clusterSize] as lg, i (i)}
@@ -808,6 +885,7 @@
 
 <style>
 	.trm { position: relative; overflow: hidden; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); }
+	.trm.bare { border: 0; border-radius: 0; }
 	.map { position: absolute; inset: 0; outline: none; }
 	.map:focus-visible { box-shadow: inset 0 0 0 2px var(--tr-primary); }
 	/* the buttons sit at least 24px apart centre to centre (WCAG 2.5.8 spacing): 2px apart, 4px once compact makes them 20px (#292) */
@@ -858,6 +936,7 @@
 	:global(.trm .ol-attribution.ol-control button:hover) { background: var(--tr-surface-container-high); color: var(--tr-on-surface); outline: none; }
 	:global(.trm .ol-attribution.ol-control button:focus) { outline: none; }
 	:global(.trm .ol-attribution.ol-control button:focus-visible) { box-shadow: var(--tr-focus-ring); }
-	:global(.trm .ol-scale-line) { left: auto; right: 8px; bottom: 36px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); padding: 2px 8px; }
+	/* above the attribution's measured height (--trm-attribution-h, set from a ResizeObserver), never lower than the classic 36px */
+	:global(.trm .ol-scale-line) { left: auto; right: 8px; bottom: max(36px, calc(var(--trm-attribution-h, 0px) + 14px)); background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); padding: 2px 8px; }
 	:global(.trm .ol-scale-line-inner) { border-color: var(--tr-on-surface-variant); color: var(--tr-on-surface-variant); font: var(--tr-text-xs) var(--tr-font-sans); }
 </style>

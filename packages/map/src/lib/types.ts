@@ -88,3 +88,30 @@ export type MapApi = {
 	 */
 	select(layer: string | null, id: string | number | null | undefined): boolean;
 };
+
+/** Where the Map starts (`initialView`): a centre and zoom, or a lon/lat extent fitted once the container has a size. */
+export type MapInitialView = {
+	/** `[lon, lat]` */
+	center?: [number, number];
+	zoom?: number;
+	/** `[west, south, east, north]`: fitted instead of `center`/`zoom` once the map has a size. */
+	extent?: [number, number, number, number];
+	/** Pixels kept free around `extent` (a number for all four sides). Default 0. */
+	padding?: number | [number, number, number, number];
+	/** Do not zoom closer than this when fitting `extent`. Default: the map's `maxZoom`. */
+	maxZoom?: number;
+};
+
+/** The built-in toolbar buttons of the Map (`controls`): each shows unless set to `false`. */
+export type MapControls = {
+	/** Zoom in and zoom out. */
+	zoom?: boolean;
+	/** Fit to data (see `fitTarget` and `onfit`). */
+	fit?: boolean;
+};
+
+/** OpenLayers' attribution control of the Map (`attribution`). */
+export type MapAttribution = {
+	/** `false` (expanded, the default), `true` (collapsed behind its button), or `'auto'`: collapsed while the map is narrower than 640px. */
+	collapsed?: boolean | 'auto';
+};
