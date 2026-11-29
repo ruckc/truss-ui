@@ -4400,6 +4400,16 @@
 				"doc": "Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off."
 			},
 			{
+				"name": "keepQuery",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keep the typed filter text, the filtered results and the open list (with the active option where it was) after picking or removing an option, so several matches can be picked in a row. Escape and blur still clear the text. Default `false`: a pick clears the text."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<MultiSelectLabels>",
 				"required": false,

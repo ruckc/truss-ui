@@ -44,6 +44,7 @@
 		'aria-invalid': ariaInv,
 		debounce = 200,
 		virtualizeAbove = 100,
+		keepQuery = false,
 		class: klass,
 		labels,
 		...rest
@@ -72,6 +73,8 @@
 		debounce?: number;
 		/** Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off. */
 		virtualizeAbove?: number;
+		/** Keep the typed filter text, the filtered results and the open list (with the active option where it was) after picking or removing an option, so several matches can be picked in a row. Escape and blur still clear the text. Default `false`: a pick clears the text. */
+		keepQuery?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MultiSelectLabels>;
 	} = $props();
@@ -120,10 +123,16 @@
 	const toggle = (v: string) => (value = value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
 	function choose(o: Option) {
 		if (canCreate && String(o.value) === q && o.label === L.create(q)) known.set(String(o.value), String(o.value));
+		const created = canCreate && String(o.value) === q;
 		toggle(String(o.value));
-		text = ''; active = 0;
-		if (loadOptions) run('');
+		if (!keepQuery || created) { text = ''; active = 0; if (loadOptions) run(''); }
 		input.focus();
+	}
+	/** `keepQuery` only: the kept filter is dropped once the list closes or the input loses focus. */
+	function dropQuery() {
+		if (!keepQuery || !text) return;
+		text = ''; active = 0; pending = false; clearTimeout(timer);
+		if (loadOptions) run('');
 	}
 	function onInput() {
 		open = true; active = 0;
@@ -162,10 +171,10 @@
 				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`)}
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
 				aria-activedescendant={open && shownFlat.length ? `${id}-list-opt-${active}` : undefined}
-				onfocus={openList} onclick={openList} oninput={onInput} onkeydown={onKey}
+				onfocus={openList} onclick={openList} oninput={onInput} onkeydown={onKey} onblur={dropQuery}
 			/>
 		</div>
-		<Popover bind:open>
+		<Popover bind:open onclose={dropQuery}>
 			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} {loading} {virtualizeAbove}
 				emptyText={allowCreate ? L.typeToCreate : L.noMatches} labels={L.list} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>

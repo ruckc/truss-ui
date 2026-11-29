@@ -47,7 +47,7 @@ export const specs: Record<string, Spec> = {
 	// ───────────── choice
 	Select: { options: { label: B, searchable: B, disabled: B, error: B, size: sizes3, value: [N, 'a'], placeholder: B, many: B }, mode: 'pairwise' },
 	Combobox: { options: { label: B, allowCustom: B, showDetail: B, disabled: B, error: B, async: B, value: [N, 'a'], placeholder: B }, mode: 'pairwise' },
-	MultiSelect: { options: { label: B, allowCreate: B, disabled: B, error: B, async: B, value: [[], ['a', 'b']], placeholder: B, labels: B }, mode: 'pairwise' },
+	MultiSelect: { options: { label: B, allowCreate: B, keepQuery: B, disabled: B, error: B, async: B, value: [[], ['a', 'b']], placeholder: B, labels: B }, mode: 'pairwise' },
 	TagInput: { options: { label: B, semicolon: B, allowDuplicates: B, validate: B, disabled: B, error: B, suggestions: B, notes: B, warns: B, value: [[], ['x']], labels: B }, mode: 'pairwise' },
 	CheckboxGroup: { options: { label: B, description: B, error: B, orientation: ['vertical', 'horizontal'], disabled: B, optionDisabled: B, optionDescriptions: B, value: [[], ['b']] }, mode: 'pairwise' },
 	Checkbox: { options: { checked: B, indeterminate: B, disabled: B, hint: B, children: B, label: B, description: B }, mode: 'pairwise' },

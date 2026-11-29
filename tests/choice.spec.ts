@@ -160,7 +160,7 @@ if (wanted('MultiSelect'))
 				const before = (await h.val('value')).length;
 				await input.fill('zeta');
 				if (c.allowCreate) {
-					await expect(h.stage.getByRole('option', { name: /Create “zeta”/ })).toBeVisible();
+					await expect(h.stage.getByRole('option', { name: /(Create “zeta”|Créer « zeta »)/ })).toBeVisible();
 					await input.press('Enter');
 					expect(await h.val('value')).toContain('zeta');
 					await input.fill('eta,');
