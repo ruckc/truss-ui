@@ -1,3 +1,13 @@
+## [1.56.0](https://github.com/ruckc/truss-ui/compare/v1.55.1...v1.56.0) (2026-11-29)
+
+### Features
+
+* **map:** controls, fitTarget/onfit, responsive attribution, variant="bare" and initialView (closes [#301](https://github.com/ruckc/truss-ui/issues/301)) ([8e35a58](https://github.com/ruckc/truss-ui/commit/8e35a58f578898bcbaf528fc06282698ffa660eb))
+
+### Bug Fixes
+
+* **map:** hit-test only the map's own layers and trussInteractive ones, add select(), keep the attribution's tokens over ol.css (closes [#300](https://github.com/ruckc/truss-ui/issues/300)) ([55c9e1f](https://github.com/ruckc/truss-ui/commit/55c9e1ff9937911328a7e69b9e88eaddb357e45c))
+
 ## [1.55.1](https://github.com/ruckc/truss-ui/compare/v1.55.0...v1.55.1) (2026-11-28)
 
 ### Bug Fixes
