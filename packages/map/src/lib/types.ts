@@ -205,6 +205,11 @@ export type MapPopupOptions = {
 	content: Snippet | HTMLElement;
 	/** Pan the map so the whole popup shows. Default true. */
 	autoPan?: boolean;
+	/**
+	 * The card's widest size: px, or any CSS length (`'min(360px, 80vw)'`). Default: the `--trm-popup-max-width` custom property
+	 * (set it on the Map or an ancestor for every popup, the selection popup included), else 260px (#306).
+	 */
+	maxWidth?: number | string;
 	/** Show the × button. Default true; Escape closes the popup either way. */
 	closeButton?: boolean;
 	/** The popup's accessible name (it is a `role="dialog"`). Default: the `details` label. */

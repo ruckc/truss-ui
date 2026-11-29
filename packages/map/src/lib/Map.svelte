@@ -402,6 +402,8 @@
 	const locOpts = $derived(locateOptions(controls?.locate));
 	const sketchMode = $derived(isDrawMode(drawMode));
 	/** Moves an element the app rendered into the popup, and detaches it again when the popup closes. */
+	/** #306: `openPopup`'s `maxWidth` (a number is px) as the card's custom property; nothing when unset, so the inherited value applies. */
+	const popupWidth = (w: number | string | undefined): Record<string, string> => w === undefined ? {} : { '--trm-popup-max-width': typeof w === 'number' ? `${w}px` : w };
 	const adopt = (content: HTMLElement) => (node: HTMLElement) => { node.append(content); return () => content.remove(); };
 	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; layers(): void; style(): void; select(): void; view(): void; attribution(): void } | undefined;
 	/** The OpenLayers vector layer of the `layers` entry `id`. */
@@ -896,7 +898,7 @@
 			};
 			el.addEventListener('keydown', onkey);
 			map.on('singleclick', (e) => {
-				if (click303()) return;
+				if (click303(e.originalEvent)) return;
 				const hit = map.forEachFeatureAtPixel(e.pixel, (f, l) => ({ f, l }), { hitTolerance: 6, layerFilter: hittable });
 				const cl = hit?.f.get('_cluster');
 				if (cl) {
@@ -1068,10 +1070,14 @@
 				return false;
 			}
 			/** Whether OpenLayers' click is not a selection: the lift of a long-press, or a click that adds a vertex. */
-			function click303(): boolean {
+			function click303(ev: Event): boolean {
 				if (pressed) { pressed = false; return true; }
-				return editor.drawing;
+				return editor.drawing || queuedClicks.has(ev);
 			}
+			// #306: a click while the first draw mode loads is a vertex, added once it is live (OpenLayers' `click` comes at once,
+			// `singleclick` 250ms later, by when the mode may be live: the event tells the buffered click from a selection)
+			const queuedClicks = new WeakSet<Event>();
+			map.on('click', (e) => { if (editor.pending) { editor.queue(e.coordinate); queuedClicks.add(e.originalEvent); } });
 			/** The theme changed: the location layer and the sketch redraw with the new tokens. */
 			function restyle303() { locLayer?.changed(); editor.restyle(); }
 
@@ -1081,7 +1087,9 @@
 				selChange: () => { hush = false; closeApp(); },
 				finish: editor.finish, abort: editor.abort, undo: editor.undo,
 				edit: () => {
-					void editor.set(drawMode, editLayer, snap);
+					editor.set(drawMode, editLayer, snap);
+					// #306: an editLayer alone loads the interactions, so even the first drawMode switch is synchronous
+					if (editLayer !== undefined) editor.preload();
 					// announced once the effects of this change have run (a selection sync resets the live region)
 					const m = drawMode;
 					if (m !== lastMode && m) void tick().then(() => { if (drawMode === m) announce = L.drawing(m); });
@@ -1207,7 +1215,7 @@
 	<!-- #303: the popup openPopup() opens, in the selection popup's card -->
 	<div class="popup" bind:this={appEl} hidden={!app}>
 		{#if app}
-			<div class="card app" class:nox={app.closeButton === false} role="dialog" aria-label={app.label ?? L.details} tabindex="-1">
+			<div class="card app" class:nox={app.closeButton === false} role="dialog" aria-label={app.label ?? L.details} tabindex="-1" {@attach cssvars(() => popupWidth(app?.maxWidth))}>
 				{#if app.closeButton !== false}<button type="button" class="x" aria-label={L.close} onclick={() => x303?.close()}>×</button>{/if}
 				<div class="body">
 					{#if typeof app.content === 'function'}{@render app.content()}{:else}<div class="adopt" {@attach adopt(app.content)}></div>{/if}
@@ -1272,7 +1280,7 @@
 	/* the buttons sit at least 24px apart centre to centre (WCAG 2.5.8 spacing): 2px apart, 4px once compact makes them 20px (#292) */
 	.controls { position: absolute; z-index: 3; left: 8px; top: 8px; display: flex; flex-direction: column; gap: max(2px, calc(24px - var(--tr-control-h-sm))); padding: 2px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); }
 	.popup[hidden] { display: none; }
-	.card { position: relative; min-width: 160px; max-width: 260px; padding: 10px 28px 10px 12px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-3); color: var(--tr-on-surface); font: var(--tr-text-md) var(--tr-font-sans); cursor: default; }
+	.card { position: relative; min-width: 160px; max-width: var(--trm-popup-max-width, 260px); padding: 10px 28px 10px 12px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-3); color: var(--tr-on-surface); font: var(--tr-text-md) var(--tr-font-sans); cursor: default; }
 	.card::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); background: var(--tr-surface-container-low); border-right: 1px solid var(--tr-outline-variant); border-bottom: 1px solid var(--tr-outline-variant); }
 	.t { font-weight: 700; }
 	.d { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); margin-top: 2px; }

@@ -2,7 +2,8 @@ import type OLMap from 'ol/Map.js';
 import type { GeoJSONFeature, MapDrawEnd, MapDrawMode, MapEditEnd } from './types.js';
 
 /**
- * @internal Drawing and editing for the Map (#303): OpenLayers' Draw, Modify, Translate and Snap, loaded on first use.
+ * @internal Drawing and editing for the Map (#303): OpenLayers' Draw, Modify, Translate and Snap, loaded once on first use (#306: then
+ * every mode switch is synchronous; clicks and keys that arrive while the first draw mode loads are buffered and replayed).
  * The target is a vector layer found by its `id` property (`editLayer`, an app layer or, later, a `layers` entry of #302), or the
  * Map's own GeoJSON layer. Kept out of Map.svelte so the component only wires props to it.
  */
@@ -26,6 +27,16 @@ export function sketchVertices(type: string, coords: any): number {
 	return type === 'Polygon' ? Math.max(0, coords[0].length - 2) : coords.length - 1;
 }
 
+type Interactions = { Draw: any; Modify: any; Translate: any; Snap: any };
+let loaded: Interactions | undefined;
+let loading: Promise<Interactions> | undefined;
+/** #306: OpenLayers' interaction classes, imported once per page (every map shares them). */
+export function loadInteractions(): Promise<Interactions> {
+	return (loading ??= Promise.all([
+		import('ol/interaction/Draw.js'), import('ol/interaction/Modify.js'), import('ol/interaction/Translate.js'), import('ol/interaction/Snap.js')
+	]).then(([a, b, c, e]) => (loaded = { Draw: a.default, Modify: b.default, Translate: c.default, Snap: e.default })));
+}
+
 export function createEditor(d: EditDeps) {
 	let mode: MapDrawMode | null = null;
 	let ints: any[] = [];
@@ -33,15 +44,22 @@ export function createEditor(d: EditDeps) {
 	let sketch: any;
 	let token = 0;
 	let unwait: (() => void) | undefined;
+	/** #306: a draw mode is waiting for the interactions to load; vertices given meanwhile (map coordinates) are added once they are live. */
+	let pending = false;
+	let queued: (number[] | 'finish')[] = [];
 
 	const teardown = () => {
 		for (const i of ints) d.map.removeInteraction(i);
 		ints = []; draw = undefined; sketch = undefined;
 		unwait?.(); unwait = undefined;
+		pending = false; queued = [];
 	};
 
-	/** Switch to `m` on the layer `layer` (`undefined`: the Map's own GeoJSON); `null` stops. A layer that is not on the map yet is waited for. */
-	async function set(m: MapDrawMode | null, layer: string | undefined, snap: boolean): Promise<void> {
+	/**
+	 * Switch to `m` on the layer `layer` (`undefined`: the Map's own GeoJSON); `null` stops. A layer that is not on the map yet is waited for.
+	 * Synchronous once the interactions are loaded; the first switch loads them (and buffers input meanwhile, see `queue`).
+	 */
+	function set(m: MapDrawMode | null, layer: string | undefined, snap: boolean): void {
 		const t = ++token;
 		teardown();
 		mode = m;
@@ -50,15 +68,23 @@ export function createEditor(d: EditDeps) {
 		if (!l) {
 			// a layer the app adds a moment later (created, then added in its own effect): start once it is there
 			const coll = d.map.getLayers();
-			const on = () => { if (d.find(layer!)) void set(m, layer, snap); };
+			const on = () => { if (d.find(layer!)) set(m, layer, snap); };
 			coll.on('add', on);
 			unwait = () => coll.un('add', on);
 			return;
 		}
-		const [{ default: Draw }, { default: Modify }, { default: Translate }, { default: Snap }] = await Promise.all([
-			import('ol/interaction/Draw.js'), import('ol/interaction/Modify.js'), import('ol/interaction/Translate.js'), import('ol/interaction/Snap.js')
-		]);
-		if (t !== token) return;
+		if (loaded) { build(loaded, m, layer, l, snap); return; }
+		pending = isDrawMode(m);
+		void loadInteractions().then((mods) => {
+			if (t !== token) return;
+			const q = queued;
+			pending = false; queued = [];
+			build(mods, m, layer, l, snap);
+			for (const at of q) if (at === 'finish') finish(); else add(at);
+		});
+	}
+
+	function build({ Draw, Modify, Translate, Snap }: Interactions, m: MapDrawMode, layer: string | undefined, l: any, snap: boolean) {
 		const source = l.getSource();
 		const tag = layer === undefined ? {} : { layer };
 		const report = (fs: any[]) => fs.map((f) => ({ ...(f.getId() !== undefined && { id: f.getId() }), feature: d.toGeoJSON(f), olFeature: f }));
@@ -99,6 +125,12 @@ export function createEditor(d: EditDeps) {
 	return {
 		set,
 		finish, abort, undo,
+		/** Load the interactions now (when `editLayer` is set before any `drawMode`), so the first switch is synchronous too. */
+		preload() { void loadInteractions(); },
+		/** A draw mode is still loading: clicks are to be `queue`d, not taken as a selection. */
+		get pending() { return pending; },
+		/** Add a vertex at `at` (map coordinates) as soon as the pending draw mode is live. */
+		queue(at: number[]) { queued.push(at); },
 		/** Whether a draw mode (point, line, polygon) is active. */
 		get drawing() { return !!draw; },
 		/**
@@ -106,6 +138,16 @@ export function createEditor(d: EditDeps) {
 		 * Backspace removes the last vertex, Escape drops the sketch. Returns whether the key was used.
 		 */
 		key(e: KeyboardEvent, center: number[]): boolean {
+			if (pending) {
+				// the keys of a draw mode that is still loading: kept in order and replayed once it is live
+				if (e.key === ' ' || (e.key === 'Enter' && mode === 'Point')) queued.push(center);
+				else if (e.key === 'Enter') queued.push('finish');
+				else if (e.key === 'Backspace') queued.pop();
+				else if (e.key === 'Escape') queued = [];
+				else return false;
+				e.preventDefault();
+				return true;
+			}
 			if (!draw) return false;
 			if (e.key === ' ' || (e.key === 'Enter' && mode === 'Point')) add(center);
 			else if (e.key === 'Enter') finish();
