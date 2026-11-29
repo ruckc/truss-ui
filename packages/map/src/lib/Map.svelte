@@ -47,6 +47,11 @@
 		locateUnsupported: string;
 		/** Announced when `drawMode` changes: how to draw or edit with the pointer and the keyboard. */
 		drawing: (mode: 'Point' | 'LineString' | 'Polygon' | 'modify' | 'move') => string;
+		// #302
+		/** Accessible name and tooltip of the basemap switcher. */
+		basemap: string;
+		/** The switcher's name for a `basemaps` entry without a `label`, by its `id` (the `esriBasemaps` presets, `osm`, `none`; any other id as itself). */
+		basemapName: (id: string) => string;
 	};
 	const DEFAULTS: MapLabels = {
 		map: 'Map. Arrow keys pan, plus and minus zoom.',
@@ -77,7 +82,9 @@
 			Polygon: 'Drawing an area: click to add corners and double-click to finish. Keyboard: Space adds a corner at the centre, Enter finishes, Backspace removes the last corner, Escape cancels.',
 			modify: 'Editing shapes: drag a vertex to move it, or drag an edge to add one.',
 			move: 'Moving features: drag a feature to move it.'
-		})[mode]
+		})[mode],
+		basemap: 'Basemap',
+		basemapName: (id) => ({ 'esri-imagery': 'Imagery', 'esri-streets': 'Streets', 'esri-topo': 'Topographic', 'esri-hybrid': 'Imagery with labels', osm: 'OpenStreetMap', none: 'None' })[id] ?? id
 	};
 </script>
 
@@ -86,9 +93,13 @@
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
-	import { Button, readColorTokens, onThemeChange } from '@ruckc/truss-ui';
+	import { Button, MenuButton, readColorTokens, onThemeChange } from '@ruckc/truss-ui';
 	import 'ol/ol.css';
 	import type OLMap from 'ol/Map.js';
+	// #302: layers, basemap stacks and the switcher
+	import type { LayerManager } from './layers-ol.js';
+	import type { MapLayer, BasemapOption } from './types.js';
+	import { basemapTiles, pickBasemap } from './basemaps.js';
 	import type { Basemap, FitOptions, FitTarget, MapApi, MapAttribution, MapControls, MapFeatureInfo, MapInitialView, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
 	import type { MapContextMenuEvent, MapDrawEnd, MapDrawMode, MapEditEnd, MapLocateError, MapLocation, MapPopupOptions } from './types.js';
 	import { createEditor, isDrawMode } from './edit.js';
@@ -96,7 +107,7 @@
 	import { wireContextMenu } from './contextmenu.js';
 	import {
 		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, drawPie, pieKey, pieStroke, addStat, autoMode, clusterProps, clusterRadius, compactCount, compileCluster, compileStyle, cssGradient, featureTitle,
-		isLight, lonLatExtent, moveMs, newStat, numbersOf, popupEntries, propertyStyle, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
+		isLight, lonLatExtent, moveMs, newStat, numbersOf, popupEntries, propertyStyle, drawableSymbol, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
 		type ClusterInfo, type ClusterStyle, type Compiled, type CompiledCluster, type FeatureStyle, type HeatmapOptions, type LegendInfo, type MapStyle, type Palettes, type PointStore, type PointsInput, type PointsMode, type Props
 	} from './util.js';
 
@@ -149,11 +160,20 @@
 		onlocate,
 		onlocateerror,
 		oncontextmenu,
-		labels
+		labels,
+		// #302
+		layers,
+		basemaps,
+		basemapId = $bindable(),
+		onbasemapchange
 	}: {
 		/** [lon, lat] */
 		center?: [number, number];
 		zoom?: number;
+		/**
+		 * `'osm'` (default), `'none'` (a themed graticule), `{ url, attribution?, maxZoom?, opacity?, themed? }` (XYZ tiles), `{ osm: true, ... }`, or a stack
+		 * `{ layers: [...], themed? }` drawn bottom to top (imagery, then label overlays). Only OSM tiles are `themed` (inverted in dark mode) by default.
+		 */
 		basemap?: Basemap;
 		markers?: MapMarker[];
 		/** GeoJSON FeatureCollection/Feature. Optional `properties.kind` picks the intent color. */
@@ -297,6 +317,18 @@
 		oncontextmenu?: (e: MapContextMenuEvent) => void;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MapLabels>;
+		/**
+		 * Data layers, each an OpenLayers vector layer the Map manages: `{ id, geojson | source | loader, style?, visible?, zIndex?, interactive?, label?, opacity? }`.
+		 * Matched by `id`; only what changed is applied. Interactive layers (the default) take part in selection, which reports their `id` as `layer`.
+		 * Pass a plain array (or `$state.raw`), as for `geojson`.
+		 */
+		layers?: MapLayer[];
+		/** Basemaps to choose from (`{ id, label?, ...basemap }`, e.g. `Object.values(esriBasemaps)`). With two or more, the toolbar shows a switcher (`controls.basemap`). Wins over `basemap`. */
+		basemaps?: BasemapOption[];
+		/** The `id` of the `basemaps` entry shown; bindable. Unset or unknown, the first entry shows. */
+		basemapId?: string;
+		/** The switcher picked a basemap (to remember it, say). */
+		onbasemapchange?: (id: string) => void;
 	} = $props();
 
 	const L = useLabels('Map', DEFAULTS, () => labels);
@@ -359,7 +391,11 @@
 	const sketchMode = $derived(isDrawMode(drawMode));
 	/** Moves an element the app rendered into the popup, and detaches it again when the popup closes. */
 	const adopt = (content: HTMLElement) => (node: HTMLElement) => { node.append(content); return () => content.remove(); };
-	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; style(): void; select(): void; view(): void; attribution(): void } | undefined;
+	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; layers(): void; style(): void; select(): void; view(): void; attribution(): void } | undefined;
+	/** The OpenLayers vector layer of the `layers` entry `id`. */
+	export function layer(id: string) { return layerMgr?.layer(id); }
+	/** Load a `loader` layer again now. */
+	export function reloadLayer(id: string) { layerMgr?.reload(id); }
 	let failed = $state<string>();
 	let legendInfo = $state.raw<LegendInfo>({});
 
@@ -367,6 +403,11 @@
 	const cssHeight = $derived.by(() => { const v = height ?? (variant === 'bare' ? '100%' : 420); return typeof v === 'number' ? `${v}px` : v; });
 	const showZoom = $derived(controls?.zoom !== false);
 	const showFit = $derived(controls?.fit !== false);
+	// #302: the basemap shown (a `basemaps` entry wins over `basemap`) and the switcher
+	const activeBasemap = $derived(pickBasemap(basemaps, basemapId));
+	const showBasemap = $derived(controls?.basemap !== false && (basemaps?.length ?? 0) > 1);
+	const basemapItems = $derived((basemaps ?? []).map((b) => ({ label: b.label ?? L.basemapName(b.id), checked: b.id === activeBasemap?.id, onselect: () => { basemapId = b.id; onbasemapchange?.(b.id); } })));
+	let layerMgr: LayerManager | undefined;
 	/** Narrower than this (map width, px), `attribution={{ collapsed: 'auto' }}` collapses the credits. */
 	const NARROW = 640;
 	let root: HTMLDivElement;
@@ -380,12 +421,14 @@
 				{ default: OLMap }, { default: View }, { default: TileLayer }, { default: VectorLayer }, { default: VectorSource },
 				{ default: OSM }, { default: XYZ }, { default: Overlay }, { default: Feature }, { default: Point }, { default: GeoJSON },
 				{ Style, Circle: CircleStyle, Fill, Stroke, Text, Icon }, { fromLonLat, toLonLat, transformExtent }, { default: Attribution }, { default: ScaleLine },
-				{ default: Graticule }, { createEmpty, extend, isEmpty, boundingExtent, getCenter, intersects }, { default: Cluster }, { default: Heatmap }
+				{ default: Graticule }, { createEmpty, extend, isEmpty, boundingExtent, getCenter, intersects }, { default: Cluster }, { default: Heatmap },
+				{ createOlStyle }, { LayerManager }
 			] = await Promise.all([
 				import('ol/Map.js'), import('ol/View.js'), import('ol/layer/Tile.js'), import('ol/layer/Vector.js'), import('ol/source/Vector.js'),
 				import('ol/source/OSM.js'), import('ol/source/XYZ.js'), import('ol/Overlay.js'), import('ol/Feature.js'), import('ol/geom/Point.js'), import('ol/format/GeoJSON.js'),
 				import('ol/style.js'), import('ol/proj.js'), import('ol/control/Attribution.js'), import('ol/control/ScaleLine.js'),
-				import('ol/layer/Graticule.js'), import('ol/extent.js'), import('ol/source/Cluster.js'), import('ol/layer/Heatmap.js')
+				import('ol/layer/Graticule.js'), import('ol/extent.js'), import('ol/source/Cluster.js'), import('ol/layer/Heatmap.js'),
+				import('./ol-style.js'), import('./layers-ol.js')
 			]);
 			if (dead) return;
 
@@ -500,8 +543,6 @@
 			};
 			const isSel = (f: any) => !selLayer && selected !== undefined && String(f.getId()) === selected;
 			const zoomOk = () => labelMinZoom === undefined || (view.getZoom() ?? 0) >= labelMinZoom;
-			const labelText = (text: string | undefined, offsetY: number) => text === undefined || declutter || !zoomOk() ? undefined
-				: new Text({ text: String(text), offsetY, font: '600 12px Inter Variable, system-ui, sans-serif', fill: new Fill({ color: T['on-surface'] }), stroke: new Stroke({ color: T.surface, width: 3 }) });
 			/**
 			 * GeoJSON features and individual points. Precedence: `featureStyle` function, the feature's own `style`/simplestyle
 			 * properties, the data-driven `style`, then the `kind` tone. A selected feature gets a heavier outline (shapes) or a halo (points).
@@ -510,26 +551,11 @@
 				const p: Props = f.getProperties();
 				const t = f.getGeometry()?.getType();
 				const o: FeatureStyle = { ...propertyStyle(p), ...featureStyle?.(p, { id: f.getId(), type: t }) };
-				const base = compiled.color?.(p) ?? tone(f.get('kind'));
-				const fillC = o.fill ?? base, op = o.opacity ?? compiled.opacity, on = isSel(f);
-				const strokeC = typeof o.stroke === 'object' ? o.stroke.color : o.stroke, strokeW = typeof o.stroke === 'object' ? o.stroke.width : undefined;
-				if (t === 'Point' || t === 'MultiPoint') {
-					const r = o.radius ?? compiled.size?.(p) ?? 5;
-					if (o.colors?.length) {
-						const pie = new Style({ image: pieIcon(o.colors, r, pieStroke(o.stroke, o.strokeWidth)), text: labelText(o.label, r + 12) });
-						return on ? [pieRing(r), pie] : pie;
-					}
-					const dot = new Style({
-						image: new CircleStyle({ radius: on ? r + 2 : r, fill: new Fill({ color: op === undefined ? fillC : rgba(fillC, op) }), stroke: new Stroke({ color: strokeC ?? T.surface, width: o.strokeWidth ?? strokeW ?? 1.5 }) }),
-						text: labelText(o.label, r + 12)
-					});
-					return on ? [new Style({ image: new CircleStyle({ radius: r + 8, fill: new Fill({ color: rgba(fillC, 0.25) }) }) }), dot] : dot;
-				}
-				return new Style({
-					stroke: new Stroke({ color: strokeC ?? base, width: (o.strokeWidth ?? strokeW ?? 2.5) + (on ? 1.5 : 0), lineCap: 'round', lineJoin: 'round' }),
-					fill: new Fill({ color: rgba(fillC, Math.min(1, (op ?? 0.14) + (on ? 0.14 : 0))) }),
-					text: labelText(o.label, 0)
-				});
+				const pt = t === 'Point' || t === 'MultiPoint';
+				// the shared builder (createOlStyle, exported for app layers) draws it; data-driven size and opacity fill what the feature leaves out
+				const look: FeatureStyle = { ...o, opacity: o.opacity ?? compiled.opacity, ...(pt && { radius: o.radius ?? compiled.size?.(p) ?? 5 }) };
+				const out = createOlStyle(look, { selected: isSel(f), geometryType: t, tokens: T as any, color: compiled.color?.(p) ?? tone(f.get('kind')), labels: !declutter && zoomOk() });
+				return out.length === 1 ? out[0] : out;
 			};
 			const pointStyle = (f: any) => {
 				const cl = f.get('_cluster');
@@ -543,7 +569,7 @@
 				const o: FeatureStyle = { ...propertyStyle(p), ...featureStyle?.(p, { id: f.getId(), type: t }) };
 				if (o.label === undefined) return undefined;
 				const pt = t === 'Point' || t === 'MultiPoint';
-				const r = o.radius ?? compiled.size?.(p) ?? 5;
+				const r0 = o.radius ?? compiled.size?.(p) ?? 5, r = drawableSymbol(o.symbol) ? Math.max(r0, 9) : r0;
 				return new Style({ text: new Text({ text: String(o.label), offsetY: pt ? r + 12 : 0, font: '600 12px Inter Variable, system-ui, sans-serif', fill: new Fill({ color: T['on-surface'] }), stroke: new Stroke({ color: T.surface, width: 3 }) }) });
 			};
 
@@ -564,6 +590,7 @@
 			const labelPtLayer = new VectorLayer({ source: ptSrc, style: labelStyle, declutter: true, visible: false, zIndex: 26 });
 
 			let baseLayers: any[] = [];
+			let baseKey = '';
 			/** `attribution.collapsed`, with `'auto'` resolved against the map's own width (unknown while it has none). */
 			const narrow = () => el.clientWidth > 0 && el.clientWidth < NARROW;
 			const wantCollapsed = () => { const c = attribution?.collapsed ?? false; return c === 'auto' ? narrow() : c; };
@@ -583,6 +610,13 @@
 				layers: [heatLayer, geoLayer, ptLayer, markerLayer, labelGeoLayer, labelPtLayer],
 				controls: [attrCtl, new ScaleLine({ units: 'metric', minWidth: 64 })],
 				keyboardEventTarget: el
+			});
+			// #302: the `layers` prop's vector layers (styled by the same builder; selection, tokens and label zoom come from the Map)
+			layerMgr = new LayerManager({
+				map, tokens: () => T as any, labels: () => zoomOk(),
+				selected: (l, f) => selLayer === l && selected !== undefined && String(f.getId()) === selected,
+				// a layer went (or its features were replaced): a selection in a layer that left is cleared, anything else rechecked
+				changed: () => { if (selLayer && !map.getAllLayers().includes(selLayer)) clear(); else sync!.select(); }
 			});
 
 			const overlay = new Overlay({ element: popupEl, positioning: 'bottom-center', offset: [0, -16], stopEvent: true });
@@ -648,18 +682,27 @@
 
 			// ---- sync functions (called from effects)
 			sync = {
+				// #302: a basemap is a stack of tile layers (a `basemaps` entry wins over `basemap`); only `themed` layers carry the dark-mode filter.
+				// Unchanged tiles are kept (a theme change only redraws the graticule).
 				base() {
+					const tiles = basemapTiles(activeBasemap ?? basemap);
+					const key = JSON.stringify(tiles);
+					if (key === baseKey && tiles !== 'none') return;
+					baseKey = key;
 					for (const l of baseLayers) map.removeLayer(l);
 					baseLayers = [];
-					const osm = basemap === 'osm' ? ({} as { attribution?: string; maxZoom?: number }) : typeof basemap === 'object' && 'osm' in basemap ? basemap : undefined;
-					if (osm) baseLayers = [new TileLayer({ source: new OSM({ attributions: osm.attribution, maxZoom: osm.maxZoom ?? 19 }), className: 'tr-basemap', zIndex: 0 })];
-					else if (basemap === 'none') {
+					if (tiles === 'none') {
 						baseLayers = [new Graticule({ strokeStyle: new Stroke({ color: rgba(T.outline, 0.45), width: 1 }), showLabels: true, wrapX: true, zIndex: 0,
 							latLabelStyle: new Text({ font: '11px Inter Variable, system-ui', fill: new Fill({ color: T.outline }) }),
 							lonLabelStyle: new Text({ font: '11px Inter Variable, system-ui', fill: new Fill({ color: T.outline }) }) })];
-					} else if (typeof basemap === 'object' && 'url' in basemap) baseLayers = [new TileLayer({ source: new XYZ({ url: basemap.url, attributions: basemap.attribution, maxZoom: basemap.maxZoom ?? 19 }), className: 'tr-basemap', zIndex: 0 })];
+					} else baseLayers = tiles.map((t) => new TileLayer({
+						source: t.osm ? new OSM({ attributions: t.attribution, maxZoom: t.maxZoom }) : new XYZ({ url: t.url, attributions: t.attribution, maxZoom: t.maxZoom, ...(t.minZoom !== undefined && { minZoom: t.minZoom }) }),
+						className: t.themed ? 'tr-basemap' : 'tr-basemap tr-basemap-plain', zIndex: 0, ...(t.opacity !== undefined && { opacity: t.opacity })
+					}));
 					for (const l of baseLayers) map.addLayer(l);
 				},
+				// #302: the `layers` prop
+				layers() { layerMgr!.sync(layers ?? []); },
 				markers() {
 					markerSrc.clear();
 					markerSrc.addFeatures(markers.filter((m) => validLonLat(m.lon, m.lat)).map((m) => {
@@ -700,7 +743,7 @@
 				style() {
 						read(); clusterStyles.clear(); recompile(); heatLayer.setGradient(heatGradient());
 						labelGeoLayer.setVisible(declutter); labelPtLayer.setVisible(declutter);
-						markerLayer.changed(); geoLayer.changed(); ptLayer.changed(); labelGeoLayer.changed(); labelPtLayer.changed(); this.base();
+						markerLayer.changed(); geoLayer.changed(); ptLayer.changed(); labelGeoLayer.changed(); labelPtLayer.changed(); this.base(); layerMgr?.restyle();
 					},
 				limits() { view.setMinZoom(minZoom); view.setMaxZoom(maxZoom); },
 				attribution() {
@@ -708,7 +751,7 @@
 					(attrEl.querySelector('button') as HTMLButtonElement).title = L.attributions;
 				},
 				select() {
-					markerLayer.changed(); geoLayer.changed(); ptLayer.changed();
+					markerLayer.changed(); geoLayer.changed(); ptLayer.changed(); layerMgr?.redraw();
 					const m = selLayer ? undefined : markers.find((x) => x.id === selected);
 					const f: any = m || selected === undefined ? undefined : selLayer ? selLayer.getSource()?.getFeatureById(selected) : geoSrc.getFeatureById(selected) ?? ptSrc.getFeatureById(selected) ?? aggSrc.getFeatureById(selected);
 					const g = f?.getGeometry();
@@ -742,7 +785,7 @@
 						if (target === undefined) return;
 					}
 					if (target === undefined) {
-						for (const src of [markerSrc, geoSrc, ...map.getAllLayers().filter((l: any) => !own(l) && interactive(l)).map((l: any) => l.getSource())]) extend(ext, src.getExtent()!);
+						for (const src of [markerSrc, geoSrc, ...map.getAllLayers().filter((l: any) => !own(l) && (interactive(l) || (layerMgr!.owns(l) && l.getVisible()))).map((l: any) => l.getSource())]) extend(ext, src.getExtent()!);
 						const pe = storeExtent(store);
 						if (pe) extend(ext, pe);
 					} else {
@@ -1059,7 +1102,7 @@
 			const attrRo = new ResizeObserver(() => root.style.setProperty('--trm-attribution-h', `${attrEl.offsetHeight}px`));
 			attrRo.observe(attrEl);
 
-			sync.base(); sync.markers(); sync.geo(); sync.points();
+			sync.base(); sync.markers(); sync.geo(); sync.points(); sync.layers();
 			applyStart();
 			emitView(true); // the starting view: `bind:extent` gets it, `onviewchange` only hears of a move
 			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; ctl.fit(undefined, { duration: 0 }); }
@@ -1067,13 +1110,14 @@
 			emitView();
 			// set before onready runs: an app callback that throws must not leave the observers behind
 			dispose = () => {
-				unwatch(); el.removeEventListener('keydown', onkey); ro.disconnect(); attrRo.disconnect(); dispose303();
+				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); ro.disconnect(); attrRo.disconnect(); dispose303();
 				map.setTarget(undefined);
 			};
 			x303.edit(); x303.ctx();
 			onready?.({
 				map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize, select: ctl.select,
-				openPopup, closePopup, finishDrawing, abortDrawing, undoLastPoint
+				openPopup, closePopup, finishDrawing, abortDrawing, undoLastPoint,
+				layer: (id) => layerMgr?.layer(id), reloadLayer: (id) => layerMgr?.reload(id)
 			});
 		})().catch((e) => (failed = e instanceof Error ? e.message : String(e)));
 
@@ -1093,7 +1137,12 @@
 	$effect(() => { featureStyle; declutter; labelMinZoom; if (ready) sync?.style(); });
 	$effect(() => { minZoom; maxZoom; if (ready) sync?.limits(); });
 	$effect(() => { style; if (ready) sync?.style(); });
-	$effect(() => { basemap; if (ready) sync?.base(); });
+	$effect(() => { basemap; activeBasemap; if (ready) sync?.base(); });
+	// #302: each layer's own fields are read here, so a change to one (even inside a `$state` list) resyncs; the sync itself is untracked
+	$effect(() => {
+		for (const l of layers ?? []) { l.id; l.geojson; l.source; l.loader; l.onload; l.style; l.simplestyle; l.visible; l.zIndex; l.interactive; l.label; l.opacity; l.declutter; }
+		if (ready) untrack(() => { sync?.layers(); refit(); });
+	});
 	// a `selected` the consumer set (not one a click, the keyboard or `select()` set) names one of the map's own features
 	$effect(() => { if (selected !== mine) selLayer = undefined; if (ready) sync?.select(); });
 	$effect(() => { center; zoom; if (ready) sync?.view(); });
@@ -1150,7 +1199,7 @@
 	</div>
 	<div class="sr" aria-live="polite">{announce}</div>
 
-	{#if showZoom || showFit || locOpts || toolbar}
+	{#if showZoom || showFit || showBasemap || locOpts || toolbar}
 		<div class="controls" role="toolbar" aria-label={L.controls}>
 			{#if showZoom}
 				<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label={L.zoomIn} onclick={() => ctl?.zoomBy(1)} />
@@ -1158,6 +1207,8 @@
 			{/if}
 			{#if showFit}<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label={L.fitToData} onclick={() => (onfit ? onfit() : ctl?.fit())} />{/if}
 			{#if locOpts}<Button variant="minimal" intent="neutral" size="sm" icon="locate" aria-label={L.locate} pressed={tracking} onclick={() => x303?.pressLocate()} data-testid="trm-locate" />{/if}
+			<!-- #302: the basemap switcher (a menu of checkable entries: Menu's keyboard, focus return and Escape) -->
+			{#if showBasemap}<MenuButton label={L.basemap} icon="layers" iconOnly variant="minimal" intent="neutral" size="sm" items={basemapItems} />{/if}
 			{#if toolbar}{@render toolbar()}{/if}
 		</div>
 	{/if}
@@ -1232,10 +1283,10 @@
 	.notice { position: absolute; z-index: 4; top: 8px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 112px); padding: 8px 32px 8px 12px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); color: var(--tr-on-surface); font: var(--tr-text-sm) var(--tr-font-sans); }
 	.err { position: absolute; inset: auto 8px 8px; padding: 8px 12px; border-radius: var(--tr-radius-md); background: var(--tr-danger-container); color: var(--tr-on-danger-container); }
 
-	/* Dark mode: tint raster tiles to the theme */
-	:global(:root[data-theme='dark'] .tr-basemap) { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.7); }
+	/* Dark mode: tint themed raster tiles to the theme (OSM by default); `themed: false` layers (`tr-basemap-plain`: imagery, topo, overlays) keep their colours (#302) */
+	:global(:root[data-theme='dark'] .tr-basemap:not(.tr-basemap-plain)) { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.7); }
 	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light']) .tr-basemap) { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.7); }
+		:global(:root:not([data-theme='light']) .tr-basemap:not(.tr-basemap-plain)) { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.7); }
 	}
 	/*
 	 * Restyle OpenLayers' built-in controls with design tokens. ol.css loads after these rules, and some of its selectors weigh as much as

@@ -200,6 +200,8 @@ export const specs: Record<string, Spec> = {
 		mode: 'pairwise'
 	},
 	Map: { options: { basemap: ['none'], markers: B, geojson: B, popup: B, toolbar: B, selected: [N, 'a'], fitOnLoad: B, labels: B }, mode: 'pairwise' },
+	// #302: data layers, a basemap list and its switcher
+	MapLayers: { options: { switcher: B, layers: B, hybrid: B, labels: B }, mode: 'pairwise' },
 	MapControls: { options: { which: ['zoom', 'compass', 'scale', 'attribution', 'all'], reveal: ['always', 'proximity'], extra: B, segmented: B, labels: B }, mode: 'pairwise' },
 
 	// ───────────── code

@@ -9,6 +9,7 @@
 			"@ruckc/truss-chart": ["./packages/charts/src/lib/index.ts"],
 			"@ruckc/truss-graph": ["./packages/graph/src/lib/index.ts"],
 			"@ruckc/truss-ol": ["./packages/map/src/lib/index.ts"],
+			"@ruckc/truss-ol/ol-style": ["./packages/map/src/lib/ol-style.ts"],
 			"@ruckc/truss-code": ["./packages/code/src/lib/index.ts"],
 			"@ruckc/truss-markdown": ["./packages/markdown/src/lib/index.ts"],
 			"@ruckc/truss-chat": ["./packages/chat/src/lib/index.ts"]

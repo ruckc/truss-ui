@@ -24265,7 +24265,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Tile source: `osm`, `none` (a themed graticule that works offline) or a custom XYZ URL."
+				"doc": "`'osm'` (default), `'none'` (a themed graticule), `{ url, attribution?, maxZoom?, opacity?, themed? }` (XYZ tiles), `{ osm: true, ... }`, or a stack `{ layers: [...], themed? }` drawn bottom to top (imagery, then label overlays). Only OSM tiles are `themed` (inverted in dark mode) by default."
 			},
 			{
 				"name": "markers",
@@ -24685,6 +24685,42 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "layers",
+				"type": "MapLayer[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Data layers, each an OpenLayers vector layer the Map manages: `{ id, geojson | source | loader, style?, visible?, zIndex?, interactive?, label?, opacity? }`. Matched by `id`; only what changed is applied. Interactive layers (the default) take part in selection, which reports their `id` as `layer`. Pass a plain array (or `$state.raw`), as for `geojson`."
+			},
+			{
+				"name": "basemaps",
+				"type": "BasemapOption[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Basemaps to choose from (`{ id, label?, ...basemap }`, e.g. `Object.values(esriBasemaps)`). With two or more, the toolbar shows a switcher (`controls.basemap`). Wins over `basemap`."
+			},
+			{
+				"name": "basemapId",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The `id` of the `basemaps` entry shown; bindable. Unset or unknown, the first entry shows."
+			},
+			{
+				"name": "onbasemapchange",
+				"type": "(id: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The switcher picked a basemap (to remember it, say)."
 			}
 		],
 		"labels": {
@@ -24828,6 +24864,18 @@
 					"type": "(mode: 'Point' | 'LineString' | 'Polygon' | 'modify' | 'move') => string",
 					"default": "(mode) => ({ Point: 'Drawing a point: click the map, or press Enter to place it at the centre. Arrow keys pan.', LineString: 'Drawing a line: click to add points and double-click to finish. Keyboard: Space adds a point at the centre, Enter finishes, Backspace removes the last point, Escape cancels.', Polygon: 'Drawing an area: click to add corners and double-click to finish. Keyboard: Space adds a corner at the centre, Enter finishes, Backspace removes the last corner, Escape cancels.', modify: 'Editing shapes: drag a vertex to move it, or drag an edge to add one.', move: 'Moving features: drag a feature to move it.' })[mode]",
 					"doc": "Announced when `drawMode` changes: how to draw or edit with the pointer and the keyboard."
+				},
+				{
+					"key": "basemap",
+					"type": "string",
+					"default": "'Basemap'",
+					"doc": "Accessible name and tooltip of the basemap switcher."
+				},
+				{
+					"key": "basemapName",
+					"type": "(id: string) => string",
+					"default": "(id) => ({ 'esri-imagery': 'Imagery', 'esri-streets': 'Streets', 'esri-topo': 'Topographic', 'esri-hybrid': 'Imagery with labels', osm: 'OpenStreetMap', none: 'None' })[id] ?? id",
+					"doc": "The switcher's name for a `basemaps` entry without a `label`, by its `id` (the `esriBasemaps` presets, `osm`, `none`; any other id as itself)."
 				}
 			]
 		},

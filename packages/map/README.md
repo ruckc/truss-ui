@@ -46,7 +46,9 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | Prop | Purpose |
 | --- | --- |
 | `center` (bindable), `zoom` (bindable), `minZoom`, `maxZoom` | The view. `center` is `[lon, lat]`; zoom limits default to 1 and 19. |
-| `basemap` | `'osm'`, `'none'` (themed graticule, works offline), `{ url, attribution?, maxZoom? }` or `{ osm: true, attribution?, maxZoom? }`. |
+| `basemap` | `'osm'`, `'none'` (themed graticule, works offline), `{ url, attribution?, maxZoom?, minZoom?, opacity?, themed? }`, `{ osm: true, attribution?, maxZoom?, opacity?, themed? }`, or a stack `{ layers: [...], themed? }` drawn bottom to top. See [Basemaps](#basemaps). |
+| `basemaps`, `basemapId` (bindable), `onbasemapchange` | A list of `{ id, label?, ...basemap }` (`{ none: true }` for the graticule) with a switcher in the toolbar; wins over `basemap`. |
+| `layers` | Data layers, each a managed vector layer: `{ id, geojson \| source \| loader, style?, simplestyle?, visible?, zIndex?, interactive?, label?, opacity?, declutter?, onload? }[]`. See [Layers](#layers). |
 | `markers` | `{ id, lon, lat, label?, description?, kind?, colors?, radius?, stroke? }[]`. Invalid coordinates are skipped. |
 | `geojson` | A GeoJSON Feature or FeatureCollection. |
 | `points` | A large point set: `{ lon, lat, ...properties }[]` or a GeoJSON FeatureCollection of points. |
@@ -60,6 +62,7 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `onviewchange`, `extent` (bindable) | `onviewchange({ center, zoom, extent })` fires on `moveend`, including a load-time fit that moved the view, but never for the starting view (`center`/`zoom`, `initialView`); `extent` is `[west, south, east, north]`. `bind:extent` is a read-only output that holds the starting view too. Neither fires when the view did not change, so applying `center`/`zoom` does not loop. |
 | `initialView` | Where the map starts, applied before anything is reported: `{ center: [lon, lat], zoom }` or `{ extent: [west, south, east, north], padding?, maxZoom? }` (fitted once the container has a size). Wins over `center`/`zoom`; `fitOnLoad` wins over it when there is data. Read once, on mount. |
 | `controls`, `fitTarget`, `onfit` | `controls={{ zoom: false }}` / `{{ fit: false }}` hide built-in buttons (both show by default; the `toolbar` snippet always shows); `{{ locate: true }}` adds "Show my location". `fitTarget` (anything `fit()` takes, or a function returning it) is "the data" for the fit button, `fitOnLoad`, `fitOnDataChange`, `refitOnResize` and `fit()`; by default the markers, GeoJSON, points and `trussInteractive` layers. `onfit` replaces what the fit button does. |
+| `controls`, `fitTarget`, `onfit` | `controls={{ zoom: false }}` / `{{ fit: false }}` / `{{ basemap: false }}` hide built-in buttons (all show by default, the basemap switcher once `basemaps` lists two or more; the `toolbar` snippet always shows). `fitTarget` (anything `fit()` takes, or a function returning it) is "the data" for the fit button, `fitOnLoad`, `fitOnDataChange`, `refitOnResize` and `fit()`; by default the markers, GeoJSON, points and `trussInteractive` layers. `onfit` replaces what the fit button does. |
 | `attribution` | `{ collapsed: false }` (default, expanded), `true`, or `'auto'`: collapsed while the map is narrower than 640px (the map's width, not the viewport's; a reader's own open/close stands until the map crosses 640px). The scale line always stacks above the attribution's measured height. |
 | `variant` | `'bare'`: no border, no radius, and the full height of its container unless `height` is set (an edge-to-edge map). |
 | `selected` (bindable), `onselect` | Selection of a marker, GeoJSON feature or point (or a feature of a `trussInteractive` layer, see below), by click or keyboard. `onselect` and `featurePopup` receive the `geometryType` (`Point`, `Polygon`, ...). |
@@ -71,10 +74,72 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `height`, `onready` | Map height: px or any CSS length (`'100%'`, `'calc(100dvh - 56px)'`), server-rendered as a nonced rule (no `style` attribute); `onready(api)` receives `{ map, fit, setView, getView, updateSize, select, openPopup, closePopup, finishDrawing, abortDrawing, undoLastPoint }`. |
 
 Methods (via `bind:this`): `fit(target?, { padding, duration, maxZoom })`, `setView({ center, zoom, duration })`, `getView()`, `updateSize()`, `select(layer, id)`, `openPopup(lonLat, options)`, `closePopup()`, `finishDrawing()`, `abortDrawing()`, `undoLastPoint()`.
+| `height`, `onready` | Map height: px or any CSS length (`'100%'`, `'calc(100dvh - 56px)'`), server-rendered as a nonced rule (no `style` attribute); `onready(api)` receives `{ map, fit, setView, getView, updateSize, select, layer, reloadLayer }`. |
+
+Methods (via `bind:this`): `fit(target?, { padding, duration, maxZoom })`, `setView({ center, zoom, duration })`, `getView()`, `updateSize()`, `select(layer, id)`, `layer(id)` (the OpenLayers layer of a `layers` entry), `reloadLayer(id)`.
+
+### Layers
+
+Each `layers` entry is an OpenLayers vector layer the Map creates and keeps in step with the list, matched by `id`: only what changed is applied, so an unchanged layer (and its features) is never rebuilt. Features come from `geojson` (lon/lat, replaced when you pass a new object), your own `source` (EPSG:3857; never cleared), or a bbox `loader`. Feature ids are the GeoJSON `id`, else `properties.id`, else the index.
+
+- **Style:** `style` is a `FeatureStyle` for every feature or `(properties, { id, type }) => FeatureStyle`. A feature's own `style` object and simplestyle properties win over it (`simplestyle: false` turns that off); whatever neither sets takes the theme tokens.
+- **Order and visibility:** `zIndex` defaults to `30 + index` (above the built-in GeoJSON, points and markers; later entries on top); `visible`, `opacity`, `declutter` (read when the layer is created) and `label` (kept as the OpenLayers layer's `label` property, for your layer list).
+- **Selection:** layers are `interactive` by default: click, hover, Enter/Shift+Enter, `onselect` (`layer: id`), `select(id, featureId)`, the popup and the default fit all include them. `interactive: false` leaves a layer out of hit testing (the fit still covers it while visible).
+- **Loader:** `loader({ bbox, zoom, signal })` is called after the map moves (debounced 250ms) with the view padded by a quarter, unless the last answer covered the view. Resolve to GeoJSON, or `{ geojson, truncated: true }` when the box held more than you sent (the next move loads again). A request the view outran is aborted (`signal`) and its answer ignored. `onload({ loading, count, truncated, error? })` reports progress; `reloadLayer(id)` loads again now.
+- Pass a plain array (or `$state.raw`), as for `geojson`; each entry's own fields are still watched, so a change inside a `$state` list applies too.
+
+```svelte
+<Map {layers} onselect={(s) => s?.type === 'feature' && openFeature(s.layer, s.id)} />
+<script>
+	const layers = $derived(appLayers.map((l, i) => ({
+		id: l.id, label: l.name, visible: l.visible, zIndex: 100 - i,
+		style: (p) => ({ markerColor: l.color, stroke: l.color, fill: l.color, opacity: 0.25, label: l.labelProperty && p[l.labelProperty] }),
+		...(l.count > 5000
+			? { loader: ({ bbox, signal }) => fetchFeatures(l.id, { bbox, signal }).then((r) => ({ geojson: r.collection, truncated: r.hasMore })), onload: (s) => (loadState[l.id] = s) }
+			: { geojson: l.features })
+	})));
+</script>
+```
+
+### Styles and simplestyle
+
+`propertyStyle(properties)` reads [simplestyle-spec 1.1](https://github.com/mapbox/simplestyle-spec): `marker-color`, `marker-size` (`small` 5px, `medium` 7px, `large` 10px radius, or a radius in px), `marker-symbol`, `stroke`, `stroke-width`, `stroke-opacity`, `fill`, `fill-opacity`, and `title` as the label. Points use `marker-color` (then `fill`). The spec's grey defaults are not applied: what a feature leaves out takes the layer style, then the theme.
+
+`marker-symbol` is drawn as text inside the marker when it is one or two characters (a letter, a digit, an emoji) or a number up to 999, in black or white for contrast (the `on-primary` token on the default marker); the marker grows to a 9px radius to hold it. Maki icon names (`rail`, `cafe`) are not drawn, because no icon set is bundled: draw those with your own `ol/style` icon in a style of your own.
+
+For layers you build yourself, the same builder is exported from `@ruckc/truss-ol/ol-style` (it imports `ol`, so load it from client-only code; the Map loads it lazily):
+
+```ts
+import { createFeatureStyle, createOlStyle, readMapTokens } from '@ruckc/truss-ol/ol-style';
+import { onThemeChange } from '@ruckc/truss-ui';
+
+const style = createFeatureStyle({ style: { markerColor: '#d33' }, tokens: () => readMapTokens(el), selected: (f) => f.getId() === sel });
+layer.setStyle(style);                                   // the Map's look: tokens, selection halo, labels, simplestyle, cached per look
+onThemeChange(el, () => { style.reset(); layer.changed(); });
+createOlStyle({ markerColor: '#d33', symbol: 'A', label: 'Depot' }, { geometryType: 'Point', selected: true, tokens }); // Style[]
+```
+
+### Basemaps
+
+```svelte
+<script>
+	import { Map, esriBasemaps } from '@ruckc/truss-ol';
+	let basemapId = $state(localStorage.getItem('basemap') ?? 'esri-streets');
+</script>
+<Map basemaps={[esriBasemaps.streets, esriBasemaps.imagery, esriBasemaps.hybrid, esriBasemaps.topo]} bind:basemapId
+     onbasemapchange={(id) => localStorage.setItem('basemap', id)} />
+```
+
+- **Stacks:** `{ layers: [{ url, attribution?, maxZoom?, minZoom?, opacity?, themed? }, ...] }` draws its layers bottom to top: imagery first, then label or boundary overlays. Changing `basemap` swaps only the tile layers (identical tiles are kept); the map and the view stay.
+- **Switcher:** with two or more `basemaps`, a layers button in the toolbar opens a menu of them (checkable items, arrow keys, Enter, Escape returns focus). Names come from `label`, else `MapLabels.basemapName(id)` (which names the presets, `osm` and `none`); its accessible name is `MapLabels.basemap`. Hide it with `controls={{ basemap: false }}`. `basemapId` unset or unknown shows the first entry.
+- **Dark mode (`themed`):** in dark mode a themed tile layer is inverted and hue-rotated to match the theme. Only OpenStreetMap tiles (`'osm'`, `{ osm: true }`) are themed by default; tile URLs, stacks and the Esri presets are not, so aerial imagery and hillshades keep their real colours. Set `themed: true` on a basemap, a stack, or one layer of a stack (a layer's own value wins). Unthemed layers carry the `tr-basemap-plain` class.
+- **Esri presets:** `esriBasemaps.imagery` (World_Imagery), `.streets` (World_Street_Map), `.topo` (World_Topo_Map) and `.hybrid` (World_Imagery under Reference/World_Boundaries_and_Places, also exported alone as `esriLabels`), each with the credits Esri's service publishes ("Powered by Esri" and the data sources). They are `basemaps` entries, and each also works as `basemap`. Override `id`, `label` or the layers by spreading: `{ ...esriBasemaps.imagery, id: 'imagery', label: t('Imagery') }`.
+
+**Esri's terms.** These tiles are Esri's, under Esri's terms (the Esri Master License Agreement and the ArcGIS Online terms of use linked from each service, e.g. https://goto.arcgisonline.com/maps/World_Imagery), not under this package's MIT licence. They load without an API key, but whether your use is allowed (commercial use, volume, whether you need an ArcGIS account) is for you to check with Esri. Keep the attribution visible, and do not bulk-download or cache the tiles for offline use (Esri publishes separate export services for that).
 
 ### Your own layers
 
-Layers your app adds through `onready(api) → api.map` are left alone: clicks, the pointer cursor, the tooltip and keyboard selection only see the
+Prefer `layers` (below), which the Map creates, styles and hit-tests for you. Layers your app adds through `onready(api) → api.map` are left alone: clicks, the pointer cursor, the tooltip and keyboard selection only see the
 map's own markers, GeoJSON features and points. A vector layer takes part when it opts in with the `trussInteractive: true` property; its `id`
 property names it in `onselect`, in `featurePopup`'s `feature.layer`, and in `select()`. Its features need ids (`feature.setId`).
 
@@ -135,9 +200,9 @@ Supported: `geojson` points, `markers`, `points` in `'points'` mode, and the sin
 <Map {points} pointsMode="points" idBy="code" featureStyle={(p) => ({ colors: p.status.map((s) => COLORS[s]), radius: 9 })} />
 ```
 
-### Basemap and selection
+### Selection
 
-`basemap={{ url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' }}` creates an XYZ source with that template. Changing `basemap` at runtime swaps only the tile layer: the map instance and the view are kept. A click on empty map clears the selection and calls `onselect(null)`.
+A click on empty map clears the selection and calls `onselect(null)`; so does removing the `layers` entry that holds the selected feature.
 
 ### Large point sets
 
