@@ -185,7 +185,8 @@ test.describe('GeoJSON popups and selection', () => {
 		await expect(h.stage.locator('.popup .card')).toHaveCount(0);
 		await h.set('selected', undefined);
 		await expect(h.stage.locator('.popup .card')).toHaveCount(0);
-		// a point from the point set is selectable by click, too
+		// a point from the point set is selectable by click, too (once the popups' auto-pan, #305, has come to rest)
+		await h.settle(400);
 		await clickAt(h, await pixelOf(h, 20, 20));
 		expect(await h.val('selected')).toBe('q1');
 		expect(((await h.events('select')).at(-1)!.args[0] as any).properties).toMatchObject({ name: 'Quake', lon: 20 });

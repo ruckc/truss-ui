@@ -119,6 +119,7 @@
 		geojson,
 		featureStyle,
 		featurePopup,
+		popupAutoPan = true,
 		fitOnDataChange = false,
 		refitOnResize = false,
 		minZoom = 1,
@@ -269,8 +270,15 @@
 		maxZoom?: number;
 		/** Custom popup body for the selected marker. */
 		popup?: Snippet<[marker: MapMarker]>;
-		/** Custom popup body for a selected GeoJSON feature or point; without it the popup lists the feature's properties. */
-		featurePopup?: Snippet<[feature: MapFeatureInfo]>;
+		/**
+		 * Custom popup body for a selected GeoJSON feature, point or layer feature; without it the popup lists the feature's properties.
+		 * `false` shows no popup for features (selection, its halo, `onselect` and the keyboard still work): open your own with
+		 * `onselect={(s) => s && api.openPopup(s.lonLat, { content })}`. One layer can opt out alone with `popup: false` on its `layers` entry
+		 * (or the `trussPopup: false` property on a `trussInteractive` layer of your own).
+		 */
+		featurePopup?: Snippet<[feature: MapFeatureInfo]> | false;
+		/** Pan the map so the whole selection popup shows when a marker or feature is selected, as `openPopup`'s `autoPan` does. Default true. */
+		popupAutoPan?: boolean;
 		/** Extra controls appended to the toolbar. */
 		toolbar?: Snippet;
 		/**
@@ -340,6 +348,10 @@
 	// the app layer (`trussInteractive`, or picked by `select(layerId, …)`) the selected feature belongs to; undefined for the map's own features
 	let selLayer = $state.raw<any>(undefined);
 	let fsel = $state.raw<MapFeatureInfo | null>(null);
+	/** #305: the selected feature's layer shows no popup (`popup: false` on its `layers` entry, or `trussPopup: false` on an app layer). */
+	let layerNoPopup = $state(false);
+	/** #305: the selection popup is off for the selected feature (`featurePopup={false}`, or its layer's own setting). */
+	const noPopup = $derived(!!fsel && (featurePopup === false || layerNoPopup));
 	let tip = $state.raw<MapFeatureInfo | null>(null);
 	let tipEl: HTMLDivElement;
 	const uid = $props.id();
@@ -390,6 +402,8 @@
 	const locOpts = $derived(locateOptions(controls?.locate));
 	const sketchMode = $derived(isDrawMode(drawMode));
 	/** Moves an element the app rendered into the popup, and detaches it again when the popup closes. */
+	/** #306: `openPopup`'s `maxWidth` (a number is px) as the card's custom property; nothing when unset, so the inherited value applies. */
+	const popupWidth = (w: number | string | undefined): Record<string, string> => w === undefined ? {} : { '--trm-popup-max-width': typeof w === 'number' ? `${w}px` : w };
 	const adopt = (content: HTMLElement) => (node: HTMLElement) => { node.append(content); return () => content.remove(); };
 	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; layers(): void; style(): void; select(): void; view(): void; attribution(): void } | undefined;
 	/** The OpenLayers vector layer of the `layers` entry `id`. */
@@ -679,6 +693,7 @@
 			};
 
 			let clicked: { id: string; at: number[] } | undefined; // where a click landed, to anchor the popup of a shape
+			let panKey: string | undefined; // #305: the selection whose popup was last panned into view
 
 			// ---- sync functions (called from effects)
 			sync = {
@@ -759,6 +774,7 @@
 						const pos = clicked && clicked.id === selected ? clicked.at : g.getType() === 'Point' ? g.getCoordinates() : getCenter(g.getExtent());
 						const { geometry, ...properties } = f.getProperties();
 						const layer = selLayer ? layerIdOf(selLayer) : undefined;
+						layerNoPopup = !!selLayer && selLayer.get('trussPopup') === false;
 						fsel = { id: selected!, properties, geometryType: g.getType(), lonLat: toLonLat(pos) as [number, number], ...(layer !== undefined && { layer }) };
 						announce = featureTitle(properties);
 						overlay.setPosition(pos);
@@ -766,6 +782,12 @@
 						fsel = null;
 						announce = m?.label ?? '';
 						overlay.setPosition(m ? fromLonLat([m.lon, m.lat]) : undefined);
+					}
+					// #305: a new selection pans its popup into view, once it has rendered (not when it is hidden, nor on a resync of the same selection)
+					const key = m || g ? `${selLayer ? layerIdOf(selLayer) : ''}|${selected}` : undefined;
+					if (key !== panKey) {
+						panKey = key;
+						if (key && popupAutoPan) void tick().then(() => { if (panKey === key && !popupEl.hidden) overlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 }); });
 					}
 				},
 				view() {
@@ -814,7 +836,7 @@
 					const k = String(id);
 					if (!(l ? l.getSource().getFeatureById(k) : markerSrc.getFeatureById(k) ?? geoSrc.getFeatureById(k) ?? ptSrc.getFeatureById(k) ?? aggSrc.getFeatureById(k))) return false;
 					x303?.selChange();
-					clicked = undefined; selLayer = l; selected = mine = k; sync!.select();
+					clicked = panKey = undefined; selLayer = l; selected = mine = k; sync!.select();
 					return true;
 				}
 			};
@@ -847,10 +869,11 @@
 				selLayer = own(l) ? undefined : l;
 				const id = String(raw);
 				clicked = at ? { id, at } : undefined;
-				selected = mine = id;
+				selected = mine = id; panKey = undefined; // a click or key always pans its popup into view, even on the selected feature
 				sync!.select();
-				if (l === markerLayer && sel) onselect?.({ type: 'marker', marker: sel });
-				else if (fsel) onselect?.({ type: 'feature', id: raw, properties: fsel.properties, geometryType: fsel.geometryType, ...(fsel.layer !== undefined && { layer: fsel.layer }) });
+				// #305: `lonLat` is where the click landed; from the keyboard, the marker or the feature's popup anchor
+				if (l === markerLayer && sel) onselect?.({ type: 'marker', marker: sel, lonLat: at ? toLonLat(at) as [number, number] : [sel.lon, sel.lat] });
+				else if (fsel) onselect?.({ type: 'feature', id: raw, properties: fsel.properties, geometryType: fsel.geometryType, lonLat: fsel.lonLat, ...(fsel.layer !== undefined && { layer: fsel.layer }) });
 				else clear();
 			};
 			/** Features shown inside the current view, in a stable order, for keyboard selection: the map's own, then the `trussInteractive` layers'. */
@@ -875,7 +898,7 @@
 			};
 			el.addEventListener('keydown', onkey);
 			map.on('singleclick', (e) => {
-				if (click303()) return;
+				if (click303(e.originalEvent)) return;
 				const hit = map.forEachFeatureAtPixel(e.pixel, (f, l) => ({ f, l }), { hitTolerance: 6, layerFilter: hittable });
 				const cl = hit?.f.get('_cluster');
 				if (cl) {
@@ -1047,10 +1070,14 @@
 				return false;
 			}
 			/** Whether OpenLayers' click is not a selection: the lift of a long-press, or a click that adds a vertex. */
-			function click303(): boolean {
+			function click303(ev: Event): boolean {
 				if (pressed) { pressed = false; return true; }
-				return editor.drawing;
+				return editor.drawing || queuedClicks.has(ev);
 			}
+			// #306: a click while the first draw mode loads is a vertex, added once it is live (OpenLayers' `click` comes at once,
+			// `singleclick` 250ms later, by when the mode may be live: the event tells the buffered click from a selection)
+			const queuedClicks = new WeakSet<Event>();
+			map.on('click', (e) => { if (editor.pending) { editor.queue(e.coordinate); queuedClicks.add(e.originalEvent); } });
 			/** The theme changed: the location layer and the sketch redraw with the new tokens. */
 			function restyle303() { locLayer?.changed(); editor.restyle(); }
 
@@ -1060,7 +1087,9 @@
 				selChange: () => { hush = false; closeApp(); },
 				finish: editor.finish, abort: editor.abort, undo: editor.undo,
 				edit: () => {
-					void editor.set(drawMode, editLayer, snap);
+					editor.set(drawMode, editLayer, snap);
+					// #306: an editLayer alone loads the interactions, so even the first drawMode switch is synchronous
+					if (editLayer !== undefined) editor.preload();
 					// announced once the effects of this change have run (a selection sync resets the live region)
 					const m = drawMode;
 					if (m !== lastMode && m) void tick().then(() => { if (drawMode === m) announce = L.drawing(m); });
@@ -1140,7 +1169,7 @@
 	$effect(() => { basemap; activeBasemap; if (ready) sync?.base(); });
 	// #302: each layer's own fields are read here, so a change to one (even inside a `$state` list) resyncs; the sync itself is untracked
 	$effect(() => {
-		for (const l of layers ?? []) { l.id; l.geojson; l.source; l.loader; l.onload; l.style; l.simplestyle; l.visible; l.zIndex; l.interactive; l.label; l.opacity; l.declutter; }
+		for (const l of layers ?? []) { l.id; l.geojson; l.source; l.loader; l.onload; l.style; l.simplestyle; l.visible; l.zIndex; l.interactive; l.popup; l.label; l.opacity; l.declutter; }
 		if (ready) untrack(() => { sync?.layers(); refit(); });
 	});
 	// a `selected` the consumer set (not one a click, the keyboard or `select()` set) names one of the map's own features
@@ -1161,7 +1190,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="map" bind:this={el} tabindex="0" role="application" aria-label={L.map}></div>
 
-	<div class="popup" bind:this={popupEl} hidden={!!app || hush || (!sel && !fsel)}>
+	<div class="popup" bind:this={popupEl} hidden={!!app || hush || (!sel && !fsel) || noPopup}>
 		{#if sel}
 			<div class="card" role="dialog" aria-label={sel.label ?? L.location}>
 				<button type="button" class="x" aria-label={L.close} onclick={() => { selected = undefined; onselect?.(null); }}>×</button>
@@ -1186,7 +1215,7 @@
 	<!-- #303: the popup openPopup() opens, in the selection popup's card -->
 	<div class="popup" bind:this={appEl} hidden={!app}>
 		{#if app}
-			<div class="card app" class:nox={app.closeButton === false} role="dialog" aria-label={app.label ?? L.details} tabindex="-1">
+			<div class="card app" class:nox={app.closeButton === false} role="dialog" aria-label={app.label ?? L.details} tabindex="-1" {@attach cssvars(() => popupWidth(app?.maxWidth))}>
 				{#if app.closeButton !== false}<button type="button" class="x" aria-label={L.close} onclick={() => x303?.close()}>×</button>{/if}
 				<div class="body">
 					{#if typeof app.content === 'function'}{@render app.content()}{:else}<div class="adopt" {@attach adopt(app.content)}></div>{/if}
@@ -1251,7 +1280,7 @@
 	/* the buttons sit at least 24px apart centre to centre (WCAG 2.5.8 spacing): 2px apart, 4px once compact makes them 20px (#292) */
 	.controls { position: absolute; z-index: 3; left: 8px; top: 8px; display: flex; flex-direction: column; gap: max(2px, calc(24px - var(--tr-control-h-sm))); padding: 2px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); }
 	.popup[hidden] { display: none; }
-	.card { position: relative; min-width: 160px; max-width: 260px; padding: 10px 28px 10px 12px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-3); color: var(--tr-on-surface); font: var(--tr-text-md) var(--tr-font-sans); cursor: default; }
+	.card { position: relative; min-width: 160px; max-width: var(--trm-popup-max-width, 260px); padding: 10px 28px 10px 12px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-3); color: var(--tr-on-surface); font: var(--tr-text-md) var(--tr-font-sans); cursor: default; }
 	.card::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); background: var(--tr-surface-container-low); border-right: 1px solid var(--tr-outline-variant); border-bottom: 1px solid var(--tr-outline-variant); }
 	.t { font-weight: 700; }
 	.d { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); margin-top: 2px; }

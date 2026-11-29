@@ -66,6 +66,8 @@ export type MapLayer = {
 	zIndex?: number;
 	/** Take part in click, hover, keyboard selection and the default fit. Default true. */
 	interactive?: boolean;
+	/** Show the Map's selection popup for this layer's features. `false` keeps the selection, its halo and `onselect`: open your own popup there (#305). Default true. */
+	popup?: boolean;
 	/** A human-readable name, kept as the OpenLayers layer's `label` property (for a layer list you build). */
 	label?: string;
 	/** 0 to 1. Default 1. */
@@ -78,9 +80,19 @@ export type MapLayer = {
 export type MapViewChange = { center: [number, number]; zoom: number; extent: [number, number, number, number] };
 
 export type MapSelection =
-	| { type: 'marker'; marker: MapMarker }
+	| {
+			type: 'marker';
+			marker: MapMarker;
+			/** `[lon, lat]` where the click landed; from the keyboard, the marker's own position (#305). */
+			lonLat: [number, number];
+	  }
 	| {
 			type: 'feature';
+			/**
+			 * `[lon, lat]` where the click or tap landed; from the keyboard, the feature's popup anchor (a point's own position, the centre of a
+			 * line's or polygon's extent). Open your own popup there: `api.openPopup(s.lonLat, { content })` with `featurePopup={false}` (#305).
+			 */
+			lonLat: [number, number];
 			id?: string | number;
 			properties: Record<string, unknown>;
 			/** `Point`, `LineString`, `Polygon`, `MultiPolygon`, ... */
@@ -193,6 +205,11 @@ export type MapPopupOptions = {
 	content: Snippet | HTMLElement;
 	/** Pan the map so the whole popup shows. Default true. */
 	autoPan?: boolean;
+	/**
+	 * The card's widest size: px, or any CSS length (`'min(360px, 80vw)'`). Default: the `--trm-popup-max-width` custom property
+	 * (set it on the Map or an ancestor for every popup, the selection popup included), else 260px (#306).
+	 */
+	maxWidth?: number | string;
 	/** Show the × button. Default true; Escape closes the popup either way. */
 	closeButton?: boolean;
 	/** The popup's accessible name (it is a `role="dialog"`). Default: the `details` label. */

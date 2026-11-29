@@ -24551,12 +24551,22 @@
 			},
 			{
 				"name": "featurePopup",
-				"type": "Snippet<[feature: MapFeatureInfo]>",
+				"type": "Snippet<[feature: MapFeatureInfo]> | false",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Custom popup body for a selected GeoJSON feature or point; without it the popup lists the feature's properties."
+				"doc": "Custom popup body for a selected GeoJSON feature, point or layer feature; without it the popup lists the feature's properties. `false` shows no popup for features (selection, its halo, `onselect` and the keyboard still work): open your own with `onselect={(s) => s && api.openPopup(s.lonLat, { content })}`. One layer can opt out alone with `popup: false` on its `layers` entry (or the `trussPopup: false` property on a `trussInteractive` layer of your own)."
+			},
+			{
+				"name": "popupAutoPan",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pan the map so the whole selection popup shows when a marker or feature is selected, as `openPopup`'s `autoPan` does. Default true."
 			},
 			{
 				"name": "toolbar",
