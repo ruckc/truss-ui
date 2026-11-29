@@ -70,13 +70,13 @@ const tiles = (service: string) => `${ARC}/${service}/MapServer/tile/{z}/{y}/{x}
 const POWERED = 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>';
 // The credits are each service's own `copyrightText` (its REST endpoint, `?f=json`), as Esri asks them to be shown. "Powered by Esri" is its
 // own item, identical across the presets, so a stack (the hybrid) shows it once and each layer's credit as its own item.
-const IMAGERY = `Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community`;
-const STREETS = `Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, © OpenStreetMap contributors, and the GIS User Community`;
-const TOPO = `Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), © OpenStreetMap contributors, and the GIS User Community`;
-const PLACES = 'Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community';
+const IMAGERY_CREDIT = `Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community`;
+const STREETS_CREDIT = `Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, © OpenStreetMap contributors, and the GIS User Community`;
+const TOPO_CREDIT = `Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), © OpenStreetMap contributors, and the GIS User Community`;
+const PLACES_CREDIT = 'Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community';
 
 /** Esri's place-name and boundary overlay (Reference/World_Boundaries_and_Places), to stack over imagery. */
-export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries_and_Places'), attribution: [POWERED, PLACES], maxZoom: 19 };
+export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries_and_Places'), attribution: [POWERED, PLACES_CREDIT], maxZoom: 19 };
 
 /**
  * Esri ArcGIS Online basemaps as `basemaps` entries (each also works as `basemap`): World_Imagery, World_Street_Map, World_Topo_Map, and
@@ -89,8 +89,8 @@ export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries
  * services. See https://goto.arcgisonline.com/maps/World_Imagery and the other services' pages.
  */
 export const esriBasemaps = {
-	imagery: { id: 'esri-imagery', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY], maxZoom: 19 }] },
-	streets: { id: 'esri-streets', layers: [{ url: tiles('World_Street_Map'), attribution: [POWERED, STREETS], maxZoom: 19 }] },
-	topo: { id: 'esri-topo', layers: [{ url: tiles('World_Topo_Map'), attribution: [POWERED, TOPO], maxZoom: 19 }] },
-	hybrid: { id: 'esri-hybrid', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY], maxZoom: 19 }, esriLabels] }
+	imagery: { id: 'esri-imagery', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY_CREDIT], maxZoom: 19 }] },
+	streets: { id: 'esri-streets', layers: [{ url: tiles('World_Street_Map'), attribution: [POWERED, STREETS_CREDIT], maxZoom: 19 }] },
+	topo: { id: 'esri-topo', layers: [{ url: tiles('World_Topo_Map'), attribution: [POWERED, TOPO_CREDIT], maxZoom: 19 }] },
+	hybrid: { id: 'esri-hybrid', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY_CREDIT], maxZoom: 19 }, esriLabels] }
 } satisfies Record<string, BasemapOption & BasemapStack>;

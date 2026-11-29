@@ -59,6 +59,9 @@ function exprStrings(node) {
 // A `*_DEFAULTS` / `*Labels` object is the label table itself. A `LABELS` / `WORDS` array of plain strings is not (it is shown as is): it is scanned.
 const isLabelsDecl = (node) =>
 	ts.isVariableDeclaration(node) && ((ts.isIdentifier(node.name) && (/(^|_)DEFAULTS$|Labels$/.test(node.name.text) || (/(^|_)LABELS$/.test(node.name.text) && !isStringList(node.initializer)))) || (node.type && /Labels\b/.test(node.type.getText())));
+// A `*_CREDIT` / `*_CREDITS` constant holds a third party's attribution, shown verbatim as its licence requires (a map provider's copyright
+// line): it is never translated, so it is not interface text.
+const isCreditDecl = (node) => ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && /(^|_)CREDITS?$/.test(node.name.text);
 /** An array literal held by a variable named `*_LABELS`, `*_WORDS`, `*_NAMES` or `*_TEXTS` (a list of words that are shown as is). */
 const inWordList = (p) => {
 	let d = p.parent;
@@ -102,7 +105,7 @@ function scanTs(code, out, prose) {
 		ts.forEachChild(n, mark);
 	};
 	function visit(n) {
-		if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n) || ts.isTypeNode(n) || ts.isInterfaceDeclaration(n) || ts.isTypeAliasDeclaration(n) || ts.isThrowStatement(n) || isLabelsDecl(n)) return;
+		if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n) || ts.isTypeNode(n) || ts.isInterfaceDeclaration(n) || ts.isTypeAliasDeclaration(n) || ts.isThrowStatement(n) || isLabelsDecl(n) || isCreditDecl(n)) return;
 		if (ts.isCallExpression(n) || ts.isNewExpression(n)) {
 			const name = calleeName(n.expression);
 			if (name && SKIP_CALL.test(name)) return;

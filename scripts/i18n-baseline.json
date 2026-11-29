@@ -1,8 +1,1 @@
-{
-	"packages/map/src/lib/basemaps.ts": [
-		"Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community",
-		"Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
-		"Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), © OpenStreetMap contributors, and the GIS User Community",
-		"Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, © OpenStreetMap contributors, and the GIS User Community"
-	]
-}
+{}

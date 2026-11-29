@@ -9,6 +9,10 @@ const svelte = (markup, script = '') => `<script lang="ts">\n${script}\n</script
 const find = (markup, script) => scanSource('x.svelte', svelte(markup, script));
 
 describe('i18n scanner', () => {
+	test('a *_CREDIT / *_CREDITS constant (a provider attribution shown verbatim) is not interface text', () => {
+		assert.deepEqual(scanSource('x.ts', `const IMAGERY_CREDIT = 'Source: Esri, Vantor and the GIS User Community';\nconst MAP_CREDITS = ['Esri, HERE, Garmin'];\nexport const shown = () => 'Loading the map';`), ['Loading the map']);
+	});
+
 	test('finds attribute values on elements and label-ish props on components', () => {
 		const got = find(`<button aria-label="Close dialog" title="Close">x</button><input placeholder="Search…" /><img alt="A cat" src="a.png" /><Button label="Save" ariaLabel="Open menu" /><Icon name="cross" />`);
 		assert.deepEqual(got, ['A cat', 'Close', 'Close dialog', 'Open menu', 'Save', 'Search…']);
