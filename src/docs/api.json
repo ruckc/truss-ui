@@ -24310,7 +24310,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called when an item is chosen."
+				"doc": "A click or the keyboard selected a marker, GeoJSON feature or point (or cleared the selection: `null`). Layers your app adds to `api.map` take no part unless they carry the `trussInteractive: true` property; their features then report the layer's `id` property as `layer`."
 			},
 			{
 				"name": "onviewchange",
@@ -24328,7 +24328,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`)."
+				"doc": "Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`, `select`)."
 			},
 			{
 				"name": "labels",

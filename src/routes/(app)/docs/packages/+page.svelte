@@ -135,6 +135,10 @@ async function expand(n) &#123;
 
 <h3>Popups and selection</h3>
 <p>Click a marker, GeoJSON feature or single point, or focus the map and press <kbd>Enter</kbd> (next visible feature), <kbd>Shift</kbd>+<kbd>Enter</kbd> (previous) and <kbd>Escape</kbd> (clear). The selection is announced to screen readers. <code>bind:selected</code> holds the id: what <code>idBy</code> returns (a property name, or <code>(properties, index) =&gt; id</code>; ids must be unique), else a GeoJSON <code>id</code>, <code>properties.id</code>, or <code>geo:&lt;n&gt;</code> / <code>pt:&lt;n&gt;</code>. <code>onselect</code> receives <code>&#123; type: 'feature', id, properties, geometryType &#125;</code>. The popup lists the feature's properties and takes a <code>featurePopup</code> snippet receiving <code>&#123; id, properties, geometryType, lonLat &#125;</code>, where <code>geometryType</code> is the GeoJSON type (<code>Point</code>, <code>LineString</code>, <code>Polygon</code>, ...). The pointer cursor appears over any feature.</p>
+<p>Layers your app adds through <code>api.map</code> are left alone: clicks, the pointer cursor, the tooltip and keyboard selection only see the map's own markers, GeoJSON features and points. A vector layer opts in with the <code>trussInteractive: true</code> property, and its <code>id</code> property names it: <code>onselect</code> and the <code>featurePopup</code> feature carry <code>layer</code>. Its features need ids. <code>select(layer, id)</code> (on the <code>onready</code> api and the component) selects from code without firing <code>onselect</code>, like setting <code>selected</code>: <code>layer</code> is <code>null</code> for the map's own features or the <code>id</code> of any vector layer; <code>id</code> <code>null</code> clears; it returns <code>false</code> when nothing matches.</p>
+<pre><code>api.map.addLayer(new VectorLayer(&#123; source, properties: &#123; id: 'roads', trussInteractive: true &#125; &#125;));
+// onselect → &#123; type: 'feature', id: 'r1', properties, geometryType: 'LineString', layer: 'roads' &#125;
+api.select('roads', 'r1');</code></pre>
 
 <h3>View control</h3>
 <pre><code>let map: Map;

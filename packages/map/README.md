@@ -58,12 +58,27 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `idBy` | Stable ids for points and GeoJSON features: a property name or `(properties, index) => id`, instead of `pt:n` / `geo:n`. |
 | `featureStyle` | Per-feature styling by function (`fill`, `opacity`, `stroke`, `strokeWidth`, `radius`, `label`, `colors`). Features may also carry `style` / simplestyle properties. `colors: string[]` draws a pie marker, see below. |
 | `onviewchange`, `extent` (bindable) | `onviewchange({ center, zoom, extent })` fires on `moveend` and once after the initial load and fit; `extent` is `[west, south, east, north]`. `bind:extent` is a read-only output. Neither fires when the view did not change, so applying `center`/`zoom` does not loop. |
-| `selected` (bindable), `onselect` | Selection of a marker, GeoJSON feature or point, by click or keyboard. `onselect` and `featurePopup` receive the `geometryType` (`Point`, `Polygon`, ...). |
+| `selected` (bindable), `onselect` | Selection of a marker, GeoJSON feature or point (or a feature of a `trussInteractive` layer, see below), by click or keyboard. `onselect` and `featurePopup` receive the `geometryType` (`Point`, `Polygon`, ...). |
 | `popup`, `featurePopup`, `toolbar` | Snippets: marker popup body, feature popup body, extra toolbar controls. |
 | `fitOnLoad`, `fitOnDataChange`, `refitOnResize` | When the view fits the data. `center` and `zoom` are applied only when you change them, so their defaults never undo a fit. |
-| `height`, `onready` | Map height; `onready(api)` receives `{ map, fit, setView, getView, updateSize }`. |
+| `height`, `onready` | Map height; `onready(api)` receives `{ map, fit, setView, getView, updateSize, select }`. |
 
-Methods (via `bind:this`): `fit(target?, { padding, duration, maxZoom })`, `setView({ center, zoom, duration })`, `getView()`, `updateSize()`.
+Methods (via `bind:this`): `fit(target?, { padding, duration, maxZoom })`, `setView({ center, zoom, duration })`, `getView()`, `updateSize()`, `select(layer, id)`.
+
+### Your own layers
+
+Layers your app adds through `onready(api) → api.map` are left alone: clicks, the pointer cursor, the tooltip and keyboard selection only see the
+map's own markers, GeoJSON features and points. A vector layer takes part when it opts in with the `trussInteractive: true` property; its `id`
+property names it in `onselect`, in `featurePopup`'s `feature.layer`, and in `select()`. Its features need ids (`feature.setId`).
+
+```ts
+const roads = new VectorLayer({ source, properties: { id: 'roads', trussInteractive: true } });
+api.map.addLayer(roads);
+// onselect: { type: 'feature', id: 'r1', properties, geometryType: 'LineString', layer: 'roads' }
+api.select('roads', 'r1');   // select from code (any vector layer with that id); no onselect, like setting `selected`
+api.select(null, 'm1');      // one of the map's own features
+api.select(null, null);      // clear
+```
 
 ### Pie markers
 

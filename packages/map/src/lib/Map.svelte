@@ -184,10 +184,14 @@
 		featurePopup?: Snippet<[feature: MapFeatureInfo]>;
 		/** Extra controls appended to the toolbar. */
 		toolbar?: Snippet;
+		/**
+		 * A click or the keyboard selected a marker, GeoJSON feature or point (or cleared the selection: `null`). Layers your app adds to `api.map`
+		 * take no part unless they carry the `trussInteractive: true` property; their features then report the layer's `id` property as `layer`.
+		 */
 		onselect?: (s: MapSelection | null) => void;
 		/** Fired when the map has moved (`moveend`) and once after the initial load and fit: the centre `[lon, lat]`, zoom and visible extent `[west, south, east, north]`. Not fired for a move that changed nothing. */
 		onviewchange?: (v: MapViewChange) => void;
-		/** Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`). */
+		/** Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`, `select`). */
 		onready?: (api: MapApi) => void;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MapLabels>;
@@ -198,7 +202,9 @@
 	let el: HTMLDivElement;
 	let popupEl: HTMLDivElement;
 	let ready = $state(false);
-	let ctl: { zoomBy(d: number): void; fit(target?: FitTarget, o?: FitOptions): void; setView(v: Partial<Pick<MapViewState, 'center' | 'zoom'>> & { duration?: number }): void; getView(): MapViewState; updateSize(): void } | undefined;
+	let ctl: { zoomBy(d: number): void; fit(target?: FitTarget, o?: FitOptions): void; setView(v: Partial<Pick<MapViewState, 'center' | 'zoom'>> & { duration?: number }): void; getView(): MapViewState; updateSize(): void; select: MapApi['select'] } | undefined;
+	// the app layer (`trussInteractive`, or picked by `select(layerId, …)`) the selected feature belongs to; undefined for the map's own features
+	let selLayer = $state.raw<any>(undefined);
 	let fsel = $state.raw<MapFeatureInfo | null>(null);
 	let tip = $state.raw<MapFeatureInfo | null>(null);
 	let tipEl: HTMLDivElement;
@@ -209,6 +215,8 @@
 	let seenC: [number, number] | undefined;
 	let seenZ: number | undefined;
 	let announce = $state('');
+	/** The `selected` value the map itself set last (click, keyboard, `select()`), to tell it from one the consumer set. */
+	let mine: string | undefined;
 
 	/** Fit the view to a lon/lat extent, `{ lon, lat }` points, GeoJSON, or (no argument) everything on the map. */
 	export function fit(target?: FitTarget, options?: FitOptions) { ctl?.fit(target, options); }
@@ -218,11 +226,13 @@
 	export function getView(): MapViewState | undefined { return ctl?.getView(); }
 	/** Re-measure the container (the map does this by itself when its container resizes). */
 	export function updateSize() { ctl?.updateSize(); }
+	/** Select a feature without firing `onselect`: `layer` `null` for the map's own features, else the `id` property of an app layer; `id` `null` clears. False when not found. */
+	export function select(layer: string | null, id: string | number | null | undefined): boolean { return ctl?.select(layer, id) ?? false; }
 	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; style(): void; select(): void; view(): void } | undefined;
 	let failed = $state<string>();
 	let legendInfo = $state.raw<LegendInfo>({});
 
-	const sel = $derived(markers.find((m) => m.id === selected));
+	const sel = $derived(selLayer ? undefined : markers.find((m) => m.id === selected));
 
 	onMount(() => {
 		let dispose = () => {};
@@ -305,6 +315,8 @@
 				for (const k of cprops) { const st = out[k] = newStat(); for (const m of members) { const v = m.get(k); addStat(st, typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN); } }
 				return out;
 			};
+			/** An app layer's name for `onselect`, `select()` and `MapFeatureInfo.layer`: its `id` property. */
+			const layerIdOf = (l: any): string | undefined => { const v = l.get('id'); return v === undefined || v === null ? undefined : String(v); };
 			const idOf = (p: Props, i: number): string | undefined => {
 				const v = typeof idBy === 'function' ? idBy(p, i) : idBy ? p[idBy] : undefined;
 				return v === undefined || v === null || v === '' ? undefined : String(v);
@@ -326,7 +338,7 @@
 			const pieRing = (r: number) => new Style({ image: new CircleStyle({ radius: r + 6, fill: new Fill({ color: rgba(T.primary, 0.25) }), stroke: new Stroke({ color: T.primary, width: 2.5 }) }) });
 
 			const markerStyle = (f: any) => {
-				const on = f.getId() === selected;
+				const on = !selLayer && f.getId() === selected;
 				const c = tone(f.get('kind'));
 				const colors: string[] | undefined = f.get('colors');
 				if (colors?.length) {
@@ -349,7 +361,7 @@
 					})
 				];
 			};
-			const isSel = (f: any) => selected !== undefined && String(f.getId()) === selected;
+			const isSel = (f: any) => !selLayer && selected !== undefined && String(f.getId()) === selected;
 			const zoomOk = () => labelMinZoom === undefined || (view.getZoom() ?? 0) >= labelMinZoom;
 			const labelText = (text: string | undefined, offsetY: number) => text === undefined || declutter || !zoomOk() ? undefined
 				: new Text({ text: String(text), offsetY, font: '600 12px Inter Variable, system-ui, sans-serif', fill: new Fill({ color: T['on-surface'] }), stroke: new Stroke({ color: T.surface, width: 3 }) });
@@ -537,13 +549,14 @@
 				limits() { view.setMinZoom(minZoom); view.setMaxZoom(maxZoom); },
 				select() {
 					markerLayer.changed(); geoLayer.changed(); ptLayer.changed();
-					const m = markers.find((x) => x.id === selected);
-					const f: any = m || selected === undefined ? undefined : geoSrc.getFeatureById(selected) ?? ptSrc.getFeatureById(selected) ?? aggSrc.getFeatureById(selected);
-					if (f) {
-						const g = f.getGeometry();
+					const m = selLayer ? undefined : markers.find((x) => x.id === selected);
+					const f: any = m || selected === undefined ? undefined : selLayer ? selLayer.getSource()?.getFeatureById(selected) : geoSrc.getFeatureById(selected) ?? ptSrc.getFeatureById(selected) ?? aggSrc.getFeatureById(selected);
+					const g = f?.getGeometry();
+					if (g) {
 						const pos = clicked && clicked.id === selected ? clicked.at : g.getType() === 'Point' ? g.getCoordinates() : getCenter(g.getExtent());
 						const { geometry, ...properties } = f.getProperties();
-						fsel = { id: selected!, properties, geometryType: g.getType(), lonLat: toLonLat(pos) as [number, number] };
+						const layer = selLayer ? layerIdOf(selLayer) : undefined;
+						fsel = { id: selected!, properties, geometryType: g.getType(), lonLat: toLonLat(pos) as [number, number], ...(layer !== undefined && { layer }) };
 						announce = featureTitle(properties);
 						overlay.setPosition(pos);
 					} else {
@@ -586,12 +599,26 @@
 					zoom: view.getZoom() ?? 0,
 					extent: transformExtent(view.calculateExtent(map.getSize()), 'EPSG:3857', 'EPSG:4326') as [number, number, number, number]
 				}),
-				updateSize: () => map.updateSize()
+				updateSize: () => map.updateSize(),
+				select: (layer, id) => {
+					if (id === null || id === undefined) { clicked = undefined; selLayer = undefined; selected = mine = undefined; sync!.select(); return true; }
+					const l: any = layer === null ? undefined : map.getAllLayers().find((x: any) => layerIdOf(x) === layer && typeof x.getSource()?.getFeatureById === 'function');
+					if (layer !== null && !l) return false;
+					const k = String(id);
+					if (!(l ? l.getSource().getFeatureById(k) : markerSrc.getFeatureById(k) ?? geoSrc.getFeatureById(k) ?? ptSrc.getFeatureById(k) ?? aggSrc.getFeatureById(k))) return false;
+					clicked = undefined; selLayer = l; selected = mine = k; sync!.select();
+					return true;
+				}
 			};
 
 			// ---- user interaction
-			/** Only data layers take part in hit tests: not the basemap (graticule lines are features) nor the heatmap. */
-			const hittable = (l: any) => l !== heatLayer && l !== labelGeoLayer && l !== labelPtLayer && !baseLayers.includes(l);
+			/**
+			 * Only the map's own data layers take part in hit tests (not the basemap, the heatmap nor the label layers), plus the layers your
+			 * app added with the `trussInteractive: true` property: clicks, hover, the tooltip and keyboard selection never touch any other layer.
+			 */
+			const own = (l: any) => l === markerLayer || l === geoLayer || l === ptLayer;
+			const interactive = (l: any) => l.get('trussInteractive') === true && l.getVisible() && typeof l.getSource?.()?.getFeatures === 'function';
+			const hittable = (l: any) => own(l) || interactive(l);
 			map.on('moveend', () => {
 				const c = toLonLat(view.getCenter()!);
 				center = [Number(c[0].toFixed(5)), Number(c[1].toFixed(5))];
@@ -600,28 +627,37 @@
 				refreshView();
 				emitView();
 			});
-			/** Select a feature (marker, GeoJSON feature or point) as a click or the keyboard would; `at` anchors the popup for shapes. */
-			const choose = (f: any, at?: number[]) => {
-				const id = String(f.getId());
+			const clear = () => { selLayer = undefined; selected = mine = undefined; sync!.select(); onselect?.(null); };
+			/**
+			 * Select a feature (marker, GeoJSON feature, point, or a feature of a `trussInteractive` layer `l`) as a click or the keyboard would;
+			 * `at` anchors the popup for shapes. A feature without an id, or one that cannot be found again, clears the selection instead.
+			 */
+			const choose = (f: any, l: any, at?: number[]) => {
+				const raw = f.getId();
+				if (raw === undefined) { clear(); return; }
+				selLayer = own(l) ? undefined : l;
+				const id = String(raw);
 				clicked = at ? { id, at } : undefined;
-				selected = id;
+				selected = mine = id;
 				sync!.select();
-				if (markerSrc.getFeatureById(id)) onselect?.({ type: 'marker', marker: markers.find((x) => x.id === id)! });
-				else onselect?.({ type: 'feature', id: f.getId(), properties: fsel!.properties, geometryType: fsel!.geometryType });
+				if (l === markerLayer && sel) onselect?.({ type: 'marker', marker: sel });
+				else if (fsel) onselect?.({ type: 'feature', id: raw, properties: fsel.properties, geometryType: fsel.geometryType, ...(fsel.layer !== undefined && { layer: fsel.layer }) });
+				else clear();
 			};
-			const clear = () => { selected = undefined; sync!.select(); onselect?.(null); };
-			/** Features shown inside the current view, in a stable order, for keyboard selection. */
+			/** Features shown inside the current view, in a stable order, for keyboard selection: the map's own, then the `trussInteractive` layers'. */
 			const visible = () => {
 				const ext = view.calculateExtent(map.getSize());
-				const out: any[] = [];
-				for (const src of [markerSrc, geoSrc, ptLayer.getSource()!]) for (const f of src.getFeatures() as any[]) if (!f.get('_cluster') && intersects(f.getGeometry().getExtent(), ext)) out.push(f);
+				const out: { f: any; l: any }[] = [];
+				const layers = [[markerLayer, markerSrc], [geoLayer, geoSrc], [ptLayer, ptLayer.getSource()!], ...map.getAllLayers().filter((l: any) => !own(l) && interactive(l)).map((l: any) => [l, l.getSource()])];
+				for (const [l, src] of layers) for (const f of src.getFeatures() as any[]) if (!f.get('_cluster') && f.getId() !== undefined && f.getGeometry() && intersects(f.getGeometry().getExtent(), ext)) out.push({ f, l });
 				return out;
 			};
 			const cycle = (dir: number) => {
 				const list = visible();
 				if (!list.length) return;
-				const at = list.findIndex((f) => String(f.getId()) === selected);
-				choose(list[at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + dir + list.length) % list.length]);
+				const at = list.findIndex((x) => String(x.f.getId()) === selected && (own(x.l) ? !selLayer : x.l === selLayer));
+				const next = list[at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + dir + list.length) % list.length];
+				choose(next.f, next.l);
 			};
 			const onkey = (e: KeyboardEvent) => {
 				if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycle(e.shiftKey ? -1 : 1); }
@@ -636,7 +672,7 @@
 					const [x0, y0, x1, y1] = cl.bbox;
 					if (x1 - x0 < 1 && y1 - y0 < 1) view.animate({ center: [x0, y0], zoom: Math.min((view.getZoom() ?? 0) + 2, view.getMaxZoom()), duration: moveMs(300) });
 					else view.fit(cl.bbox, { padding: [60, 60, 60, 60], duration: moveMs(300), maxZoom: view.getMaxZoom() });
-				} else if (hit) choose(hit.f, e.coordinate);
+				} else if (hit) choose(hit.f, hit.l, e.coordinate);
 				else clear();
 			});
 			map.on('pointermove', (e) => {
@@ -674,7 +710,7 @@
 			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; ctl.fit(undefined, { duration: 0 }); }
 			ready = true;
 			emitView();
-			onready?.({ map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize });
+			onready?.({ map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize, select: ctl.select });
 
 			dispose = () => {
 				unwatch(); el.removeEventListener('keydown', onkey); ro.disconnect();
@@ -699,7 +735,8 @@
 	$effect(() => { minZoom; maxZoom; if (ready) sync?.limits(); });
 	$effect(() => { style; if (ready) sync?.style(); });
 	$effect(() => { basemap; if (ready) sync?.base(); });
-	$effect(() => { selected; if (ready) sync?.select(); });
+	// a `selected` the consumer set (not one a click, the keyboard or `select()` set) names one of the map's own features
+	$effect(() => { if (selected !== mine) selLayer = undefined; if (ready) sync?.select(); });
 	$effect(() => { center; zoom; if (ready) sync?.view(); });
 </script>
 
@@ -807,12 +844,20 @@
 	@media (prefers-color-scheme: dark) {
 		:global(:root:not([data-theme='light']) .tr-basemap) { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.7); }
 	}
-	/* Restyle OpenLayers' built-in controls with design tokens */
-	:global(.trm .ol-attribution) { right: 8px; bottom: 8px; max-width: 70%; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); font: var(--tr-text-xs) var(--tr-font-sans); color: var(--tr-on-surface-variant); }
-	:global(.trm .ol-attribution ul) { margin: 0; padding: 2px 10px; color: var(--tr-on-surface-variant); text-shadow: none; }
-	:global(.trm .ol-attribution a) { color: var(--tr-primary-text, var(--tr-primary)); }
-	:global(.trm .ol-attribution button) { background: none; color: var(--tr-on-surface-variant); }
-	:global(.trm .ol-attribution button:hover) { background: var(--tr-surface-container-high); }
+	/*
+	 * Restyle OpenLayers' built-in controls with design tokens. ol.css loads after these rules, and some of its selectors weigh as much as
+	 * `.trm .ol-attribution` (0,2,0): `.ol-attribution:not(.ol-collapsed)` (a translucent white background, unreadable under the dark text
+	 * tokens, #300), `.ol-attribution.ol-uncollapsible` (position, radius) and `.ol-control button:hover/:focus` (0,2,1: colour, outline).
+	 * So every attribution rule names `.ol-control` too, (0,3,0) and up, and wins whatever the load order. The scale line's own rules
+	 * (`.ol-scale-line`, `.ol-scale-line-inner`, 0,1,0) never tie with `.trm .ol-scale-line` (0,2,0).
+	 */
+	:global(.trm .ol-attribution.ol-control) { right: 8px; bottom: 8px; max-width: 70%; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); font: var(--tr-text-xs) var(--tr-font-sans); color: var(--tr-on-surface-variant); }
+	:global(.trm .ol-attribution.ol-control ul) { margin: 0; padding: 2px 10px; color: var(--tr-on-surface-variant); text-shadow: none; }
+	:global(.trm .ol-attribution.ol-control a) { color: var(--tr-primary-text, var(--tr-primary)); }
+	:global(.trm .ol-attribution.ol-control button) { background: none; color: var(--tr-on-surface-variant); }
+	:global(.trm .ol-attribution.ol-control button:hover) { background: var(--tr-surface-container-high); color: var(--tr-on-surface); outline: none; }
+	:global(.trm .ol-attribution.ol-control button:focus) { outline: none; }
+	:global(.trm .ol-attribution.ol-control button:focus-visible) { box-shadow: var(--tr-focus-ring); }
 	:global(.trm .ol-scale-line) { left: auto; right: 8px; bottom: 36px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); padding: 2px 8px; }
 	:global(.trm .ol-scale-line-inner) { border-color: var(--tr-on-surface-variant); color: var(--tr-on-surface-variant); font: var(--tr-text-xs) var(--tr-font-sans); }
 </style>

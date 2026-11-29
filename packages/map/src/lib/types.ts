@@ -28,7 +28,15 @@ export type MapViewChange = { center: [number, number]; zoom: number; extent: [n
 
 export type MapSelection =
 	| { type: 'marker'; marker: MapMarker }
-	| { type: 'feature'; id?: string | number; properties: Record<string, unknown>; /** `Point`, `LineString`, `Polygon`, `MultiPolygon`, ... */ geometryType: string };
+	| {
+			type: 'feature';
+			id?: string | number;
+			properties: Record<string, unknown>;
+			/** `Point`, `LineString`, `Polygon`, `MultiPolygon`, ... */
+			geometryType: string;
+			/** The `id` property of the app layer the feature belongs to (a layer added with `trussInteractive: true`); absent for the map's own features. */
+			layer?: string;
+	  };
 
 /** A GeoJSON or point feature as the popup and selection report it. */
 export type MapFeatureInfo = {
@@ -39,6 +47,8 @@ export type MapFeatureInfo = {
 	geometryType: string;
 	/** Where the popup is anchored. */
 	lonLat: [number, number];
+	/** The `id` property of the app layer the feature belongs to (see `trussInteractive`); absent for the map's own features. */
+	layer?: string;
 };
 
 /** The view as `getView()` reports it and `setView()` accepts. */
@@ -71,4 +81,10 @@ export type MapApi = {
 	getView(): MapViewState;
 	/** Re-measure the container (call after resizing it yourself; the map already does this when its container resizes). */
 	updateSize(): void;
+	/**
+	 * Select a feature as a click would, without firing `onselect` (like setting `selected`): `layer` is `null` for the map's own markers,
+	 * GeoJSON features and points, or the `id` property of a vector layer your app added (`new VectorLayer({ properties: { id: 'roads' } })`).
+	 * `id` `null`/`undefined` clears the selection. Returns false (and changes nothing) when the layer or the feature is not found.
+	 */
+	select(layer: string | null, id: string | number | null | undefined): boolean;
 };

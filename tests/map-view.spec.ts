@@ -107,9 +107,10 @@ test.describe('fit, setView and getView', () => {
 			m.fit([0, 0, 10, 10], { duration: 0 });
 			const b = m.getView();
 			m.updateSize();
-			return { a: [a.center[0].toFixed(2), a.center[1].toFixed(2), a.zoom], bz: b.zoom };
+			return { a: [a.center[0].toFixed(2), a.center[1].toFixed(2), a.zoom], bz: b.zoom, sel: [m.select(null, 'nope'), m.select(null, null)] };
 		});
 		expect(out.a).toEqual(['12.00', '34.00', 6]);
+		expect(out.sel).toEqual([false, true]);
 		expect(out.bz).toBeGreaterThan(3);
 	});
 });
