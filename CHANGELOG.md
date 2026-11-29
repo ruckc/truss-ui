@@ -1,3 +1,9 @@
+## [1.59.1](https://github.com/ruckc/truss-ui/compare/v1.59.0...v1.59.1) (2026-11-29)
+
+### Bug Fixes
+
+* **i18n:** provider credits are named *_CREDIT and skipped by the scanner, so the i18n baseline stays empty ([#308](https://github.com/ruckc/truss-ui/issues/308)) ([a568711](https://github.com/ruckc/truss-ui/commit/a568711d4bfc3c9013cd0b88db2d7ed9e8af260d))
+
 ## [1.59.0](https://github.com/ruckc/truss-ui/compare/v1.58.0...v1.59.0) (2026-11-29)
 
 ### Features
