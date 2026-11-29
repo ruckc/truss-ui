@@ -1,3 +1,15 @@
+## [1.59.0](https://github.com/ruckc/truss-ui/compare/v1.58.0...v1.59.0) (2026-11-29)
+
+### Features
+
+* **map:** featurePopup={false}, popup: false per layer, popupAutoPan, and lonLat in onselect (closes [#305](https://github.com/ruckc/truss-ui/issues/305)) ([0ca0421](https://github.com/ruckc/truss-ui/commit/0ca04219ec81ebccab4e5773b9fa68ffac4d08b9))
+
+### Bug Fixes
+
+* **context-menu:** children is optional; with none no trigger wrapper or listeners render and open(x, y, target?) is the only way in (closes [#307](https://github.com/ruckc/truss-ui/issues/307)) ([badcaca](https://github.com/ruckc/truss-ui/commit/badcaca0a7394edfcb222cce4e9fec44899f28f5))
+* **map:** popup maxWidth and --trm-popup-max-width; drawMode switches no longer drop input (closes [#306](https://github.com/ruckc/truss-ui/issues/306)) ([07123c5](https://github.com/ruckc/truss-ui/commit/07123c5be532807f4ccd90e1de0ecc44f67d8448))
+* **map:** stacked basemap credits are separate attribution items, shared fragments shown once (closes [#308](https://github.com/ruckc/truss-ui/issues/308)) ([96313a2](https://github.com/ruckc/truss-ui/commit/96313a25bf781123733de7267ea21b8d6bdc4e38))
+
 ## [1.58.0](https://github.com/ruckc/truss-ui/compare/v1.57.0...v1.58.0) (2026-11-29)
 
 ### Features
