@@ -1,3 +1,9 @@
+## [1.58.0](https://github.com/ruckc/truss-ui/compare/v1.57.0...v1.58.0) (2026-11-29)
+
+### Features
+
+* **map:** layers, basemap stacks and switcher, themed basemaps, complete simplestyle (closes [#302](https://github.com/ruckc/truss-ui/issues/302)) ([b1e3291](https://github.com/ruckc/truss-ui/commit/b1e3291de985904f92871c15198dd4c8941957c8)), closes [#300](https://github.com/ruckc/truss-ui/issues/300)
+
 ## [1.57.0](https://github.com/ruckc/truss-ui/compare/v1.56.0...v1.57.0) (2026-11-29)
 
 ### Features
