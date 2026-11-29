@@ -1326,6 +1326,7 @@
 	 */
 	:global(.trm .ol-attribution.ol-control) { right: 8px; bottom: 8px; max-width: 70%; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); font: var(--tr-text-xs) var(--tr-font-sans); color: var(--tr-on-surface-variant); }
 	:global(.trm .ol-attribution.ol-control ul) { margin: 0; padding: 2px 10px; color: var(--tr-on-surface-variant); text-shadow: none; }
+	:global(.trm .ol-attribution.ol-control li:not(:last-child)::after) { content: ' | '; white-space: pre; }
 	:global(.trm .ol-attribution.ol-control a) { color: var(--tr-primary-text, var(--tr-primary)); }
 	:global(.trm .ol-attribution.ol-control button) { background: none; color: var(--tr-on-surface-variant); }
 	:global(.trm .ol-attribution.ol-control button:hover) { background: var(--tr-surface-container-high); color: var(--tr-on-surface); outline: none; }

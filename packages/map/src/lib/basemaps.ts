@@ -3,8 +3,11 @@
 /** An XYZ tile layer: `url` with `{z}`, `{x}`, `{y}` (or `{-y}`) placeholders. */
 export type BasemapTiles = {
 	url: string;
-	/** Credits shown in the attribution control (HTML is allowed, as OpenLayers renders it). */
-	attribution?: string;
+	/**
+	 * Credits shown in the attribution control (HTML is allowed, as OpenLayers renders it). A list gives one item per entry; identical
+	 * entries across the layers of a stack (a shared "Powered by Esri") are shown once.
+	 */
+	attribution?: string | string[];
 	/** The deepest zoom the source serves; the map upsamples beyond it. Default 19. */
 	maxZoom?: number;
 	/** The shallowest zoom the source serves. Default 0. */
@@ -18,7 +21,7 @@ export type BasemapTiles = {
 	themed?: boolean;
 };
 /** OpenStreetMap's own tiles with your `attribution` and/or `maxZoom`. Themed (inverted in dark mode) unless `themed: false`. */
-export type BasemapOsm = { osm: true; attribution?: string; maxZoom?: number; opacity?: number; themed?: boolean };
+export type BasemapOsm = { osm: true; attribution?: string | string[]; maxZoom?: number; opacity?: number; themed?: boolean };
 /** One layer of a basemap stack. */
 export type BasemapLayer = BasemapTiles | BasemapOsm;
 /** Several tile layers drawn bottom to top: imagery first, then label or boundary overlays. `themed` is the default for its layers. */
@@ -39,7 +42,7 @@ export type Basemap = 'osm' | 'none' | BasemapTiles | BasemapOsm | BasemapStack;
 export type BasemapOption = { id: string; label?: string } & (BasemapTiles | BasemapOsm | BasemapStack | { none: true });
 
 /** A basemap layer as the map builds it. */
-export type TileSpec = { osm: boolean; url?: string; attribution?: string; maxZoom: number; minZoom?: number; opacity?: number; themed: boolean };
+export type TileSpec = { osm: boolean; url?: string; attribution?: string | string[]; maxZoom: number; minZoom?: number; opacity?: number; themed: boolean };
 
 const tile = (l: BasemapLayer, themed?: boolean): TileSpec => {
 	const osm = 'osm' in l && l.osm === true;
@@ -65,14 +68,15 @@ export function pickBasemap(list: BasemapOption[] | undefined, id: string | unde
 const ARC = 'https://server.arcgisonline.com/ArcGIS/rest/services';
 const tiles = (service: string) => `${ARC}/${service}/MapServer/tile/{z}/{y}/{x}`;
 const POWERED = 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>';
-// The credits are each service's own `copyrightText` (its REST endpoint, `?f=json`), as Esri asks them to be shown.
-const IMAGERY = `${POWERED} | Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community`;
-const STREETS = `${POWERED} | Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, © OpenStreetMap contributors, and the GIS User Community`;
-const TOPO = `${POWERED} | Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), © OpenStreetMap contributors, and the GIS User Community`;
-const PLACES = `${POWERED} | Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community`;
+// The credits are each service's own `copyrightText` (its REST endpoint, `?f=json`), as Esri asks them to be shown. "Powered by Esri" is its
+// own item, identical across the presets, so a stack (the hybrid) shows it once and each layer's credit as its own item.
+const IMAGERY = `Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community`;
+const STREETS = `Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, © OpenStreetMap contributors, and the GIS User Community`;
+const TOPO = `Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), © OpenStreetMap contributors, and the GIS User Community`;
+const PLACES = 'Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community';
 
 /** Esri's place-name and boundary overlay (Reference/World_Boundaries_and_Places), to stack over imagery. */
-export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries_and_Places'), attribution: PLACES, maxZoom: 19 };
+export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries_and_Places'), attribution: [POWERED, PLACES], maxZoom: 19 };
 
 /**
  * Esri ArcGIS Online basemaps as `basemaps` entries (each also works as `basemap`): World_Imagery, World_Street_Map, World_Topo_Map, and
@@ -85,8 +89,8 @@ export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries
  * services. See https://goto.arcgisonline.com/maps/World_Imagery and the other services' pages.
  */
 export const esriBasemaps = {
-	imagery: { id: 'esri-imagery', layers: [{ url: tiles('World_Imagery'), attribution: IMAGERY, maxZoom: 19 }] },
-	streets: { id: 'esri-streets', layers: [{ url: tiles('World_Street_Map'), attribution: STREETS, maxZoom: 19 }] },
-	topo: { id: 'esri-topo', layers: [{ url: tiles('World_Topo_Map'), attribution: TOPO, maxZoom: 19 }] },
-	hybrid: { id: 'esri-hybrid', layers: [{ url: tiles('World_Imagery'), attribution: IMAGERY, maxZoom: 19 }, esriLabels] }
+	imagery: { id: 'esri-imagery', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY], maxZoom: 19 }] },
+	streets: { id: 'esri-streets', layers: [{ url: tiles('World_Street_Map'), attribution: [POWERED, STREETS], maxZoom: 19 }] },
+	topo: { id: 'esri-topo', layers: [{ url: tiles('World_Topo_Map'), attribution: [POWERED, TOPO], maxZoom: 19 }] },
+	hybrid: { id: 'esri-hybrid', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY], maxZoom: 19 }, esriLabels] }
 } satisfies Record<string, BasemapOption & BasemapStack>;

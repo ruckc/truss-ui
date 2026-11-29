@@ -90,8 +90,9 @@ test.describe('#302 simplestyle and basemap helpers', () => {
 		expect(e.topo.layers[0].url).toContain('/World_Topo_Map/');
 		expect(e.hybrid.layers.map((l: any) => l.url.split('/services/')[1])).toEqual(['World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}']);
 		for (const b of Object.values(e) as any[]) {
-			expect(b.layers[0].attribution).toMatch(/^Powered by <a href="https:\/\/www\.esri\.com"/);
-			expect(b.layers[0].attribution).toContain('GIS User Community');
+			expect(b.layers[0].attribution[0]).toMatch(/^Powered by <a href="https:\/\/www\.esri\.com"/);
+			expect(b.layers[0].attribution[1]).toContain('GIS User Community');
+			expect(b.layers[0].attribution[1]).not.toContain('Powered by');
 			expect((await h.lib('mapUtil.basemapTiles', b)).every((l: any) => !l.themed)).toBe(true);
 		}
 	});
@@ -417,6 +418,39 @@ test.describe('#302 bbox loader', () => {
 		await run(h, `api.reloadLayer('big')`);
 		await h.settle(200);
 		expect(await loads(h)).toBe(1);
+	});
+});
+
+test.describe('#308 attribution of stacked basemaps', () => {
+	const items = (h: Harness) => h.stage.locator('.ol-attribution li').evaluateAll((els) => els.map((e) => e.textContent));
+	const hybrid = (h: Harness) => h.page.evaluate(() => (window as any).__h.lib.mapUtil.esriBasemaps.hybrid);
+
+	test('the hybrid shows "Powered by Esri" once and each layer\'s credit as its own item, with a separator', async ({ h }) => {
+		const b = await hybrid(h);
+		const layers = b.layers.map((l: any) => ({ ...l, url: NO_TILES(l.url.includes('Reference') ? 'ref' : 'img') }));
+		await mount(h, { basemap: { layers } }, { combo: { basemap: undefined } });
+		const li = await items(h);
+		expect(li.length).toBe(3);
+		expect(li.filter((t) => t!.includes('Powered by Esri')).length).toBe(1);
+		expect(li[1]).toContain('GIS User Community');
+		expect(li[2]).toContain('Esri, HERE, Garmin');
+		expect((await h.stage.locator('.ol-attribution').innerText()).match(/Powered by Esri/g)?.length).toBe(1);
+		expect(await h.stage.locator('.ol-attribution li').first().evaluate((e) => getComputedStyle(e, '::after').content)).toBe('" | "');
+		expect(await h.stage.locator('.ol-attribution li').last().evaluate((e) => getComputedStyle(e, '::after').content)).toMatch(/none|normal/);
+	});
+
+	test('switching the basemap updates the credits; a custom stack de-duplicates a shared fragment', async ({ h }) => {
+		const mk = (k: string, attribution: string | string[]) => ({ url: NO_TILES(k), attribution });
+		await mount(h, { basemap: { layers: [mk('a', ['Shared', 'One']), mk('b', ['Shared', 'Two'])] } }, { combo: { basemap: undefined }, bind: ['basemap'] });
+		expect(await items(h)).toEqual(['Shared', 'One', 'Two']);
+		await h.set('basemap', { layers: [mk('c', 'Only three')] });
+		await h.settle(400);
+		expect(await items(h)).toEqual(['Only three']);
+		await mount(h, { basemaps: [{ id: 'p', layers: [mk('a', ['Shared', 'One'])] }, { id: 'q', layers: [mk('b', ['Shared', 'Two'])] }], basemapId: 'p' }, { combo: { basemap: undefined }, bind: ['basemapId'] });
+		expect(await items(h)).toEqual(['Shared', 'One']);
+		await h.set('basemapId', 'q');
+		await h.settle(400);
+		expect(await items(h)).toEqual(['Shared', 'Two']);
 	});
 });
 
