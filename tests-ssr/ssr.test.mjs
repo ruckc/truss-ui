@@ -1072,6 +1072,11 @@ describe('ResponsivePanel and MenuItem links on the server (#304)', () => {
 		assert.match(html, /<a href="\/help" rel="help"/);
 		assert.doesNotMatch(html, /<a href="\/help"[^>]*target=/);
 	});
+	test('a ContextMenu with no children renders nothing (#307)', () => {
+		const html = ssr(K.ContextMenu, { items: [{ label: 'One' }], longPress: true }).body;
+		assert.doesNotMatch(html, /class="cm"/);
+		assert.doesNotMatch(html, /role="menu"/);
+	});
 	test('a ContextMenu renders only its content until opened', () => {
 		const html = ssr(K.ContextMenu, { children, items: [{ label: 'One' }], longPress: true }).body;
 		assert.match(html, /<p>Body<\/p>/);

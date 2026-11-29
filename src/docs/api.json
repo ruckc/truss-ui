@@ -1076,11 +1076,11 @@
 			{
 				"name": "children",
 				"type": "Snippet",
-				"required": true,
+				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Content, as a Svelte snippet."
+				"doc": "The area that opens the menu on right-click, the ContextMenu key and (with `longPress`) a touch long-press. Leave it out when the menu is opened only from code with `open(x, y, target?)` (a map's own `oncontextmenu`): nothing is rendered in its place and no listeners are attached."
 			},
 			{
 				"name": "label",

@@ -23,6 +23,13 @@
 
 <ContextMenu bind:this={menu} {items}>…</ContextMenu>
 <!-- menu.close() closes it and returns focus -->`;
+	const bare = `<script>
+  let menu;
+</${'script'}>
+
+<!-- no children: no trigger wrapper is rendered and no listeners are attached -->
+<ContextMenu bind:this={menu} onopen={itemsAt} label="Map location" />
+<Map oncontextmenu={(e) => menu.open(e.x, e.y)} … />`;
 </script>
 
 <h2>Recipe: long-press on touch screens</h2>
@@ -46,3 +53,11 @@
 	else to the focusable element that was pressed (or the <code>target</code> you passed).
 </p>
 <pre><code>{api}</code></pre>
+
+<h2>Recipe: a menu with no trigger area</h2>
+<p>
+	<code>children</code> is optional. Without it nothing is rendered in the trigger's place and no right-click, long-press or ContextMenu-key listeners are attached: the menu opens only
+	through <code>open(x, y, target?)</code>, for example from a map's own <code>oncontextmenu</code>. Keyboard behaviour, Escape and viewport clamping are the same. Focus goes into the menu and, on
+	close, returns to the <code>target</code> if you passed one, else to the element that had focus before <code>open()</code>.
+</p>
+<pre><code>{bare}</code></pre>

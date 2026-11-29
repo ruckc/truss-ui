@@ -35,7 +35,11 @@
 	let { items = [], children, label, labels, longPress = false, onopen, onclose }: {
 		/** The menu's entries. `onopen` can supply them per opening instead. */
 		items?: MenuEntry[];
-		children: Snippet;
+		/**
+		 * The area that opens the menu on right-click, the ContextMenu key and (with `longPress`) a touch long-press. Leave it out when the menu is opened only from code with
+		 * `open(x, y, target?)` (a map's own `oncontextmenu`): nothing is rendered in its place and no listeners are attached.
+		 */
+		children?: Snippet;
 		/** Accessible name of the menu (default “Context menu”). Wins over `labels.menu`. */
 		label?: string;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
@@ -71,7 +75,10 @@
 		if (!list.length) return false;
 		// focus returns where it was, or else to the focusable element that was pressed (a map viewport, a row)
 		const active = document.activeElement as HTMLElement | null;
-		opener = active && active !== document.body && !box?.contains(active) ? active : (target?.closest<HTMLElement>(FOCUSABLE) ?? null);
+		const pressed = target?.closest<HTMLElement>(FOCUSABLE) ?? null;
+		const prior = active && active !== document.body && !box?.contains(active) ? active : null;
+		// without a trigger area the `target` given to open() is where focus returns, else wherever it was
+		opener = !children && source === 'api' && pressed ? pressed : (prior ?? pressed);
 		opened = onopen ? list : null;
 		at = { x, y };
 		pos = { left: x, top: y };
@@ -96,7 +103,7 @@
 	export function open(x: number, y: number, target?: Element | null): boolean {
 		return openAt(x, y, 'api', target ?? null);
 	}
-	/** Closes the menu and returns focus to the element that had it (or the pressed target). */
+	/** Closes the menu and returns focus to the element that had it (or the pressed target; with no `children`, the `target` given to `open()` first). */
 	export function close() {
 		if (!at) return;
 		dismiss();
@@ -137,9 +144,11 @@
 />
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="cm" id="{uid}-host" bind:this={host} tabindex="-1" role="presentation" oncontextmenu={onContext} onkeydown={onKey}>{@render children()}</div>
+{#if children}
+	<div class="cm" id="{uid}-host" bind:this={host} tabindex="-1" role="presentation" oncontextmenu={onContext} onkeydown={onKey}>{@render children()}</div>
+{/if}
 {#if at}
-	<div class="pop" data-tr-popover data-tr-owner="{uid}-host" bind:this={box} {@attach cssvars(() => ({ 'left': `${pos.left}px` }))} {@attach cssvars(() => ({ 'top': `${pos.top}px` }))}>
+	<div class="pop" data-tr-popover data-tr-owner={children ? `${uid}-host` : undefined} bind:this={box} {@attach cssvars(() => ({ 'left': `${pos.left}px` }))} {@attach cssvars(() => ({ 'top': `${pos.top}px` }))}>
 		<Menu items={opened ?? items} label={label ?? L.menu} autofocus onclose={close} />
 	</div>
 {/if}
