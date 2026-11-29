@@ -136,6 +136,7 @@ export class LayerManager {
 		l.setZIndex(spec.zIndex ?? 30 + i);
 		l.setOpacity(spec.opacity ?? 1);
 		l.set('trussInteractive', spec.interactive !== false);
+		l.set('trussPopup', spec.popup !== false);
 		l.set('label', spec.label);
 	}
 

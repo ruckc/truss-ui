@@ -214,7 +214,7 @@ test.describe('#302 layers', () => {
 		// click: the #300 hit testing reports the layer
 		await clickAt(h, -4, 0);
 		expect(await h.val('selected')).toBe('p1');
-		expect((await h.events('select')).at(-1)!.args[0]).toEqual({ type: 'feature', id: 'p1', properties: { name: 'Depot', 'marker-color': '#ff0000', 'marker-symbol': '1', 'marker-size': 'large' }, geometryType: 'Point', layer: 'pois' });
+		expect((await h.events('select')).at(-1)!.args[0]).toEqual({ type: 'feature', id: 'p1', properties: { name: 'Depot', 'marker-color': '#ff0000', 'marker-symbol': '1', 'marker-size': 'large' }, geometryType: 'Point', layer: 'pois', lonLat: [expect.closeTo(-4, 4), expect.closeTo(0, 4)] });
 		expect((await look(h, 'pois', 'p1')).n).toBe(2); // the selection halo
 		await expect(h.stage.locator('.popup .card')).toContainText('Depot');
 		// select() by layer id and feature id

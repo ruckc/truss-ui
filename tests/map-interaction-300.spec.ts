@@ -74,7 +74,7 @@ test.describe('#300 hit testing', () => {
 		await expect(h.stage.locator('.tip')).toHaveText('Road one');
 		await clickAt(h, 4, 0);
 		expect(await h.val('selected')).toBe('r1');
-		expect((await h.events('select')).at(-1)!.args[0]).toEqual({ type: 'feature', id: 'r1', properties: { name: 'Road one' }, geometryType: 'Point', layer: 'roads' });
+		expect((await h.events('select')).at(-1)!.args[0]).toEqual({ type: 'feature', id: 'r1', properties: { name: 'Road one' }, geometryType: 'Point', layer: 'roads', lonLat: [expect.closeTo(4, 4), expect.closeTo(0, 4)] });
 		await expect(h.stage.locator('.popup .t')).toHaveText('Road one');
 		// an app feature whose id equals a marker's: the app feature is selected, not the marker (no marker popup, no marker halo)
 		await clickAt(h, 0, 3);
