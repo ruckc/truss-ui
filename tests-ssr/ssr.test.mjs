@@ -1039,6 +1039,16 @@ describe('BottomSheet and useVisualViewport (#215)', () => {
 	});
 });
 
+describe('MenuItem links on the server (#304)', () => {
+	test('a Menu link item renders target, the default rel and the new-tab hint', () => {
+		const html = ssr(K.Menu, { items: [{ label: 'Directions', href: 'https://maps.example/dir', target: '_blank' }, { label: 'Help', href: '/help', rel: 'help' }] }).body;
+		assert.match(html, /<a href="https:\/\/maps\.example\/dir" target="_blank" rel="noopener noreferrer"/);
+		assert.match(html, /Directions(<!--[^>]*-->)?<span class="tr-visually-hidden[^"]*"> \(opens in new tab\)<\/span>/);
+		assert.match(html, /<a href="\/help" rel="help"/);
+		assert.doesNotMatch(html, /<a href="\/help"[^>]*target=/);
+	});
+});
+
 describe('Timeline timeWidth on the server (#218)', () => {
 	test('timeWidth becomes the column variable: a length, px for a number, fit-content for auto, none by default', () => {
 		assert.match(mk('Timeline', { count: 2, timeWidth: '140px' }), /\{--tl-time:140px\}/);

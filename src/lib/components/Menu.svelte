@@ -1,5 +1,14 @@
+<script module lang="ts">
+	export type MenuLabels = {
+		/** Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'`). Keep the leading space out: it is added for you. */
+		newTab: string;
+	};
+	const DEFAULTS: MenuLabels = { newTab: '(opens in new tab)' };
+</script>
+
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { useLabels } from '../labels.js';
 	import Icon from '../icons/Icon.svelte';
 	import MenuItemBody from './MenuItemBody.svelte';
 	import Menu from './Menu.svelte';
@@ -13,7 +22,8 @@
 		autofocus = false,
 		onclose,
 		onback,
-		owner
+		owner,
+		labels
 	}: {
 		items: MenuEntry[];
 		label?: string;
@@ -25,7 +35,10 @@
 		onback?: () => void;
 		/** `id` of the element that owns this menu (written to `data-tr-owner`); inside a Popover the Popover's owner applies. */
 		owner?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<MenuLabels>;
 	} = $props();
+	const L = useLabels('Menu', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	let root: HTMLUListElement;
@@ -63,6 +76,9 @@
 		await tick();
 		root?.querySelector<HTMLButtonElement>(`:scope > li:nth-child(${i + 1}) .sub [role^='menuitem']:not(:disabled)`)?.focus();
 	}
+	/** A link's `rel`: as given, else `noopener noreferrer` for a new tab. */
+	const relOf = (it: MenuItem) => it.rel ?? (it.target === '_blank' ? 'noopener noreferrer' : undefined);
+
 	function choose(it: MenuItem, i: number) {
 		if (it.disabled) return; // a disabled item with a tooltip stays focusable
 		if (it.items) return openSubmenu(i);
@@ -112,9 +128,9 @@
 			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
 				{#snippet entry()}
 				{#if it.href && !it.items && !it.disabled}
-					<a href={it.href} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={(e) => follow(e, it)}>
+					<a href={it.href} target={it.target} rel={relOf(it)} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={(e) => follow(e, it)}>
 						<span class="lead">{#if it.icon}<Icon name={it.icon} />{/if}</span>
-						<MenuItemBody item={it} id="{uid}-{i}" />
+						<MenuItemBody item={it} id="{uid}-{i}" newTab={it.target === '_blank' ? L.newTab : undefined} />
 					</a>
 				{:else}
 				<button

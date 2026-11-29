@@ -2,8 +2,10 @@
 	export type SplitButtonLabels = {
 		/** Accessible name of the caret button that opens the menu, given the button's `label`. */
 		more: (label: string) => string;
+		/** Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'`). */
+		newTab: string;
 	};
-	const DEFAULTS: SplitButtonLabels = { more: (label) => `More ${label} options` };
+	const DEFAULTS: SplitButtonLabels = { more: (label) => `More ${label} options`, newTab: '(opens in new tab)' };
 </script>
 
 <script lang="ts">
@@ -47,7 +49,14 @@
 	let menu = $state<HTMLUListElement>();
 	const uid = $props.id();
 
-	const enabled = () => [...(menu?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]; // a disabled item with a tooltip is aria-disabled, so it stays reachable
+	const enabled = () => [...(menu?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? [])]; // a disabled item with a tooltip is aria-disabled, so it stays reachable
+
+	/** A link item (`href`): a plain click with `onselect` runs it instead of following the link (client routing); modified clicks keep the native behaviour. */
+	function follow(e: MouseEvent, item: MenuItem) {
+		if (item.onselect && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); item.onselect(); }
+		// close after the browser has handled the click, so the anchor is still in the DOM for it
+		setTimeout(() => (open = false), 0);
+	}
 
 	async function toggle(force?: boolean) {
 		open = force ?? !open;
@@ -59,7 +68,7 @@
 
 	function onMenuKey(e: KeyboardEvent) {
 		const els = enabled();
-		const i = els.indexOf(document.activeElement as HTMLButtonElement);
+		const i = els.indexOf(document.activeElement as HTMLElement);
 		if (e.key === 'ArrowDown') els[(i + 1) % els.length]?.focus();
 		else if (e.key === 'ArrowUp') els[(i - 1 + els.length) % els.length]?.focus();
 		else if (e.key === 'Home') els[0]?.focus();
@@ -95,18 +104,29 @@
 			{#each items as item, i}
 				<li role="none">
 					{#snippet entry()}
+					{@const labelledby = item.description || item.meta || item.tooltip ? `${uid}-${i}-l` : undefined}
+					{@const describedby = item.description || item.meta || item.tooltip ? [item.description && `${uid}-${i}-d`, item.meta && `${uid}-${i}-m`, item.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined}
+					{#if item.href && !item.disabled}
+					<a
+						href={item.href} target={item.target} rel={item.rel ?? (item.target === '_blank' ? 'noopener noreferrer' : undefined)} role="menuitem"
+						data-rich={item.description ? '' : undefined} aria-labelledby={labelledby} aria-describedby={describedby} onclick={(e) => follow(e, item)}
+					>
+						{#if item.icon}<Icon name={item.icon} />{/if}<MenuItemBody {item} id="{uid}-{i}" newTab={item.target === '_blank' ? L.newTab : undefined} />
+					</a>
+					{:else}
 					<button
 						type="button"
 						role="menuitem"
 						disabled={item.disabled && !item.tooltip}
 						aria-disabled={item.disabled && item.tooltip ? true : undefined}
 						data-rich={item.description ? '' : undefined}
-						aria-labelledby={item.description || item.meta || item.tooltip ? `${uid}-${i}-l` : undefined}
-						aria-describedby={item.description || item.meta || item.tooltip ? [item.description && `${uid}-${i}-d`, item.meta && `${uid}-${i}-m`, item.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined}
+						aria-labelledby={labelledby}
+						aria-describedby={describedby}
 						onclick={() => { if (item.disabled) return; open = false; item.onselect?.(); }}
 					>
 						{#if item.icon}<Icon name={item.icon} />{/if}<MenuItemBody {item} id="{uid}-{i}" />
 					</button>
+					{/if}
 					{/snippet}
 					{#if item.tooltip}<Tooltip text={item.tooltip} block placement="right">{@render entry()}</Tooltip>{:else}{@render entry()}{/if}
 				</li>
@@ -126,11 +146,15 @@
 		width: max-content; max-width: min(20rem, calc(100vw - 16px));
 		margin: 0; padding: 4px; list-style: none; box-sizing: border-box;
 	}
-	.menu button {
+	.menu button, .menu a {
 		display: flex; align-items: center; gap: 8px; width: 100%; height: var(--tr-control-h);
 		padding: 0 10px; border: 0; border-radius: var(--tr-radius-sm); background: none;
 		color: var(--tr-on-surface); font: inherit; text-align: left; white-space: nowrap; cursor: pointer;
 	}
+	.menu a { box-sizing: border-box; text-decoration: none; }
+	.menu a[data-rich] { height: auto; min-height: var(--tr-control-h); padding-block: 4px; }
+	.menu a:hover, .menu a:focus-visible { outline: none; background: var(--tr-surface-container-highest); }
+	.menu a:focus-visible { box-shadow: var(--tr-focus-ring-inset); }
 	.menu button[data-rich] { height: auto; min-height: var(--tr-control-h); padding-block: 4px; }
 	.menu button:hover:not(:disabled):not([aria-disabled='true']), .menu button:focus-visible { outline: none; background: var(--tr-surface-container-highest); }
 	.menu button:focus-visible { box-shadow: var(--tr-focus-ring-inset); }

@@ -290,6 +290,7 @@ export type { CalloutLabels } from './components/Callout.svelte';
 export type { CarouselLabels } from './components/Carousel.svelte';
 export type { CommandPaletteLabels } from './components/CommandPalette.svelte';
 export type { ContextMenuLabels } from './components/ContextMenu.svelte';
+export type { MenuLabels } from './components/Menu.svelte';
 export type { DesktopOnlyLabels } from './components/DesktopOnly.svelte';
 export type { DrawerLabels } from './components/Drawer.svelte';
 export type { GalleryLabels } from './components/Gallery.svelte';

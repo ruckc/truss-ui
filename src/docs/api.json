@@ -1351,8 +1351,29 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "`id` of the element that owns this menu (written to `data-tr-owner`); inside a Popover the Popover's owner applies."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<MenuLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
 			}
 		],
+		"labels": {
+			"type": "MenuLabels",
+			"component": "Menu",
+			"keys": [
+				{
+					"key": "newTab",
+					"type": "string",
+					"default": "'(opens in new tab)'",
+					"doc": "Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'`). Keep the leading space out: it is added for you."
+				}
+			]
+		},
 		"source": "src/lib/components/Menu.svelte"
 	},
 	{
@@ -1823,6 +1844,12 @@
 					"type": "(label: string) => string",
 					"default": "(label) => `More ${label} options`",
 					"doc": "Accessible name of the caret button that opens the menu, given the button's `label`."
+				},
+				{
+					"key": "newTab",
+					"type": "string",
+					"default": "'(opens in new tab)'",
+					"doc": "Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'`)."
 				}
 			]
 		},
