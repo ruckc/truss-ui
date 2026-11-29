@@ -1039,13 +1039,20 @@ describe('BottomSheet and useVisualViewport (#215)', () => {
 	});
 });
 
-describe('MenuItem links on the server (#304)', () => {
+describe('MenuItem links and ContextMenu on the server (#304)', () => {
+	let children;
+	before(async () => { children = (await vite.ssrLoadModule('/src/harness/kit.ts')).html('<p>Body</p>'); });
 	test('a Menu link item renders target, the default rel and the new-tab hint', () => {
 		const html = ssr(K.Menu, { items: [{ label: 'Directions', href: 'https://maps.example/dir', target: '_blank' }, { label: 'Help', href: '/help', rel: 'help' }] }).body;
 		assert.match(html, /<a href="https:\/\/maps\.example\/dir" target="_blank" rel="noopener noreferrer"/);
 		assert.match(html, /Directions(<!--[^>]*-->)?<span class="tr-visually-hidden[^"]*"> \(opens in new tab\)<\/span>/);
 		assert.match(html, /<a href="\/help" rel="help"/);
 		assert.doesNotMatch(html, /<a href="\/help"[^>]*target=/);
+	});
+	test('a ContextMenu renders only its content until opened', () => {
+		const html = ssr(K.ContextMenu, { children, items: [{ label: 'One' }], longPress: true }).body;
+		assert.match(html, /<p>Body<\/p>/);
+		assert.doesNotMatch(html, /role="menu"/);
 	});
 });
 

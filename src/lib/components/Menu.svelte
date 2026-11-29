@@ -76,6 +76,13 @@
 		await tick();
 		root?.querySelector<HTMLButtonElement>(`:scope > li:nth-child(${i + 1}) .sub [role^='menuitem']:not(:disabled)`)?.focus();
 	}
+	/** A submenu that would leave the viewport opens on the other side of its item (when there is room there) and grows upward from its item's bottom. */
+	let flip = $state({ x: false, y: false });
+	const fitSub = (node: HTMLElement) => {
+		const r = node.getBoundingClientRect(), li = node.parentElement!.getBoundingClientRect();
+		flip = { x: r.right > innerWidth - 4 && li.left - r.width - 2 >= 4, y: r.bottom > innerHeight - 4 };
+		return () => { flip = { x: false, y: false }; };
+	};
 	/** A link's `rel`: as given, else `noopener noreferrer` for a new tab. */
 	const relOf = (it: MenuItem) => it.rel ?? (it.target === '_blank' ? 'noopener noreferrer' : undefined);
 
@@ -152,7 +159,7 @@
 					</button>
 				{/if}
 				{#if it.items && openSub === i}
-					<div class="sub">
+					<div class="sub" data-flip-x={flip.x || undefined} data-flip-y={flip.y || undefined} {@attach fitSub}>
 						<Menu items={it.items} label={it.label} {onclose} onback={() => { openSub = null; root?.querySelector<HTMLButtonElement>(`[data-i="${i}"]`)?.focus(); }} />
 					</div>
 				{/if}
@@ -193,5 +200,7 @@
 	.hdesc { font-size: var(--tr-text-xs); color: var(--tr-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sep { height: 1px; margin: 4px 0; background: var(--tr-outline-variant); }
 	.heading { padding: 6px 8px 2px; font-family: var(--tr-heading-label-font, var(--tr-label-font, inherit)); font-size: var(--tr-heading-label-size, var(--tr-label-size, var(--tr-text-xs))); font-weight: 700; letter-spacing: var(--tr-heading-label-tracking, var(--tr-label-tracking, 0.06em)); text-transform: uppercase; color: var(--tr-on-surface-variant); }
+	.sub[data-flip-x] { left: auto; right: calc(100% + 2px); }
+	.sub[data-flip-y] { top: auto; bottom: -5px; }
 	.sub { position: absolute; top: -5px; left: calc(100% + 2px); z-index: 60; background: var(--tr-overlay-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-menu, var(--tr-radius-md)); box-shadow: var(--tr-elevation-2); }
 </style>

@@ -1066,11 +1066,12 @@
 			{
 				"name": "items",
 				"type": "MenuEntry[]",
-				"required": true,
+				"required": false,
+				"default": "[]",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The items to render."
+				"doc": "The menu's entries. `onopen` can supply them per opening instead."
 			},
 			{
 				"name": "children",
@@ -1098,6 +1099,34 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "longPress",
+				"type": "boolean | number",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Open on a touch long-press too (iOS fires no `contextmenu`): `true` holds for the shared long-press time (500ms), a number sets it in ms. A press that drifts more than 10px is a pan and opens nothing, the click that follows the long-press is swallowed, and the browser's own long-press menu is suppressed."
+			},
+			{
+				"name": "onopen",
+				"type": "(e: ContextMenuOpenEvent) => MenuEntry[] | void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called before the menu opens with where and how it opens. Return the entries for this opening (items that depend on the position: \"What's here\", \"Directions to here\"), or nothing to show `items`. Returning an empty list opens nothing."
+			},
+			{
+				"name": "onclose",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the menu closes (an item chosen, Escape, a press outside, a scroll, `close()`)."
 			}
 		],
 		"labels": {
