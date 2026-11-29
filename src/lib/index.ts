@@ -218,6 +218,8 @@ export type { CalendarEvent, EventColor } from './calendar-events.js';
 export { startPayloadDrag, registerDropZone, cutPayload, peekCut, clearCut, announce as announceDrop } from './dnd.js';
 export type { DragPayload, DropPosition, DropHit, DropZone, PayloadDragOptions } from './dnd.js';
 export { isInside, consumeEscape, escapeConsumed } from './popover.js';
+/** Touch long-press on an element (held 500ms, under 10px drift): the gesture the tooltips use, shared with the Map's context menu (#303). */
+export { longPress, LONG_PRESS_MS } from './tip.js';
 export { openModal, closeModal, showTopLayer, scrollIntoViewIfPossible, observeResize, mediaMatches, watchMedia, prefersReducedMotion, scrollBehavior } from './env.js';
 export type { IconName, IconDef } from './icons/paths.js';
 export type { ColumnFilters, SortState, TreeNode, UploadItem, UploadResult, MenuEntry, MenuHeader, Option, OptionGroup, DateRange, Column, ColumnType, MenuItem, Intent, IconSource } from './types.js';

@@ -1,4 +1,5 @@
 import type OLMap from 'ol/Map.js';
+import type { Snippet } from 'svelte';
 
 export type MarkerKind = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
@@ -87,6 +88,16 @@ export type MapApi = {
 	 * `id` `null`/`undefined` clears the selection. Returns false (and changes nothing) when the layer or the feature is not found.
 	 */
 	select(layer: string | null, id: string | number | null | undefined): boolean;
+	/** Open the map's popup at `[lon, lat]` with your content (#303). It replaces the selection popup: one popup shows at a time. */
+	openPopup(lonLat: [number, number], options: MapPopupOptions): void;
+	/** Close the popup `openPopup` opened (its `onclose` runs). Does nothing when none is open. */
+	closePopup(): void;
+	/** Finish the line or polygon being drawn (`drawMode`), as Enter does. */
+	finishDrawing(): void;
+	/** Drop the sketch being drawn, as Escape does. */
+	abortDrawing(): void;
+	/** Remove the last vertex of the sketch being drawn, as Backspace does. */
+	undoLastPoint(): void;
 };
 
 /** Where the Map starts (`initialView`): a centre and zoom, or a lon/lat extent fitted once the container has a size. */
@@ -108,10 +119,97 @@ export type MapControls = {
 	zoom?: boolean;
 	/** Fit to data (see `fitTarget` and `onfit`). */
 	fit?: boolean;
+	/** "Show my location" (off by default): `true`, or options. See `onlocate` / `onlocateerror`. */
+	locate?: boolean | MapLocateOptions;
 };
 
 /** OpenLayers' attribution control of the Map (`attribution`). */
 export type MapAttribution = {
 	/** `false` (expanded, the default), `true` (collapsed behind its button), or `'auto'`: collapsed while the map is narrower than 640px. */
 	collapsed?: boolean | 'auto';
+};
+
+// ---- #303: popup, draw and edit, locate, context menu
+
+/** What `openPopup` takes. */
+export type MapPopupOptions = {
+	/** The popup body: a snippet, or an element you rendered (it is moved into the popup, and detached again when the popup closes). */
+	content: Snippet | HTMLElement;
+	/** Pan the map so the whole popup shows. Default true. */
+	autoPan?: boolean;
+	/** Show the × button. Default true; Escape closes the popup either way. */
+	closeButton?: boolean;
+	/** The popup's accessible name (it is a `role="dialog"`). Default: the `details` label. */
+	label?: string;
+	/** Runs once when the popup closes: × button, Escape, a click on the map, a new selection, another `openPopup`, or `closePopup()`. */
+	onclose?: () => void;
+};
+
+/** What the map draws or edits (`drawMode`): a new point, line or polygon, the vertices of existing features (`modify`), or whole features (`move`). */
+export type MapDrawMode = 'Point' | 'LineString' | 'Polygon' | 'modify' | 'move';
+
+/** A GeoJSON Feature in lon/lat (EPSG:4326). */
+export type GeoJSONFeature = { type: 'Feature'; id?: string | number; geometry: { type: string; coordinates: unknown } | null; properties: Record<string, unknown> | null };
+
+/** What `ondrawend` receives. */
+export type MapDrawEnd = {
+	/** The new feature as GeoJSON (lon/lat). */
+	feature: GeoJSONFeature;
+	/**
+	 * The OpenLayers feature. With `editLayer` it is added to that layer's source right after this call: give it an id (`olFeature.setId(saved.id)`)
+	 * once you have saved it, or remove it again (`source.removeFeature(olFeature)`). Without `editLayer` it is not added anywhere; add `feature` to your `geojson`.
+	 */
+	olFeature: any;
+	/** The `editLayer` it was drawn into; absent for the map's own GeoJSON. */
+	layer?: string;
+};
+
+/** What `onmodifyend` and `onmoveend` receive: every feature the gesture changed, with its new geometry. */
+export type MapEditEnd = {
+	features: { id?: string | number; feature: GeoJSONFeature; olFeature: any }[];
+	/** The `editLayer`; absent for the map's own GeoJSON. */
+	layer?: string;
+};
+
+/** The `locate` control's options (`controls={{ locate: { ... } }}`). */
+export type MapLocateOptions = {
+	/** Keep the view centred on each new position until the reader pans the map; pressing the button again re-centres and resumes. Default false. */
+	follow?: boolean;
+	/** Zoom in to at least this level on the first fix. Default 15. */
+	zoom?: number;
+	/** `PositionOptions.enableHighAccuracy`. Default true. */
+	enableHighAccuracy?: boolean;
+	/** `PositionOptions.timeout` in ms. Default 15000. */
+	timeout?: number;
+	/** `PositionOptions.maximumAge` in ms. Default 30000. */
+	maximumAge?: number;
+};
+
+/** What `onlocate` receives, on every position update while the locate control is on. */
+export type MapLocation = {
+	/** `[lon, lat]` */
+	lonLat: [number, number];
+	/** Radius of the accuracy circle, in metres. */
+	accuracy: number;
+	heading: number | null;
+	speed: number | null;
+	timestamp: number;
+};
+
+/** What `onlocateerror` receives: `denied` (permission refused), `unavailable`, `timeout` or `unsupported` (no Geolocation API). `message` is the text the map shows. */
+export type MapLocateError = { code: 'denied' | 'unavailable' | 'timeout' | 'unsupported'; message: string };
+
+/** What `oncontextmenu` receives: a right-click, a touch long-press, or the ContextMenu key / Shift+F10 on the focused map. */
+export type MapContextMenuEvent = {
+	/** `[lon, lat]` of the point (the map centre, or the selected feature, from the keyboard). */
+	lonLat: [number, number];
+	/** The point in map pixels, from the map's top-left corner. */
+	pixel: [number, number];
+	/** The point in viewport (client) pixels: where to open a menu (`ContextMenu.open(x, y)`). */
+	x: number;
+	y: number;
+	/** The feature under the point (the selected one, from the keyboard): the map's own or a `trussInteractive` layer's. */
+	feature?: MapFeatureInfo;
+	/** What opened it. */
+	source: 'mouse' | 'touch' | 'keyboard';
 };

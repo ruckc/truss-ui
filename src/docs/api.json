@@ -24592,7 +24592,90 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`, `select`)."
+				"doc": "Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`, `select`, `openPopup`, `closePopup`, `finishDrawing`, `abortDrawing`, `undoLastPoint`)."
+			},
+			{
+				"name": "drawMode",
+				"type": "MapDrawMode | null",
+				"required": false,
+				"default": "null",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Draw or edit (`null`, the default, does neither): `'Point'`, `'LineString'` or `'Polygon'` draws a new feature (`ondrawend`), `'modify'` drags vertices of existing ones (`onmodifyend`), `'move'` drags whole features (`onmoveend`). The target is `editLayer`, else the map's own `geojson`. While drawing, clicks do not select, and the focused map takes Space (add a vertex at the centre), Enter (finish), Backspace and Escape."
+			},
+			{
+				"name": "editLayer",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The vector layer `drawMode` works on, by its `id` property: a layer your app added to `api.map` (`properties: { id: 'places' }`). Drawn features are added to its source. Without it, `modify` and `move` edit the map's own GeoJSON features and a drawn feature is only reported (add it to `geojson`). A layer that is not on the map yet is waited for."
+			},
+			{
+				"name": "snap",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Snap the pointer to the vertices and edges of the features being edited. Default true."
+			},
+			{
+				"name": "ondrawend",
+				"type": "(e: MapDrawEnd) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "A point, line or polygon was drawn: its GeoJSON (lon/lat) and the OpenLayers feature."
+			},
+			{
+				"name": "onmodifyend",
+				"type": "(e: MapEditEnd) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Vertices were dragged (`drawMode: 'modify'`): the changed features with their new geometry."
+			},
+			{
+				"name": "onmoveend",
+				"type": "(e: MapEditEnd) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Features were dragged (`drawMode: 'move'`)."
+			},
+			{
+				"name": "onlocate",
+				"type": "(l: MapLocation) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The locate control (`controls.locate`) has a position: on the first fix and every update while it is on."
+			},
+			{
+				"name": "onlocateerror",
+				"type": "(e: MapLocateError) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The locate control failed: permission denied, no position, a timeout, or no Geolocation API. The map shows `message` too."
+			},
+			{
+				"name": "oncontextmenu",
+				"type": "(e: MapContextMenuEvent) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "A right-click, a touch long-press, or the ContextMenu key / Shift+F10 on the focused map (at the selected feature, else the centre): where (`lonLat`, map `pixel`, viewport `x`/`y`) and the feature there. Setting it suppresses the browser's own menu on the map."
 			},
 			{
 				"name": "labels",
@@ -24703,6 +24786,48 @@
 					"type": "string",
 					"default": "'Attributions'",
 					"doc": "Tooltip of the attribution's show/hide button. The provider credits themselves come from the tile sources and are not translated here."
+				},
+				{
+					"key": "details",
+					"type": "string",
+					"default": "'Details'",
+					"doc": "Accessible name of a popup opened with `openPopup` when it passes no `label`."
+				},
+				{
+					"key": "locate",
+					"type": "string",
+					"default": "'Show my location'",
+					"doc": "Accessible name of the locate button (`controls={{ locate: true }}`)."
+				},
+				{
+					"key": "located",
+					"type": "(accuracy: number) => string",
+					"default": "(accuracy) => `Showing your location, accurate to about ${Math.round(accuracy)} metres`",
+					"doc": "Announced when the locate control first finds the reader; `accuracy` in metres."
+				},
+				{
+					"key": "locateDenied",
+					"type": "string",
+					"default": "'Location access was denied. Allow it in the browser to show where you are.'",
+					"doc": "Shown when the reader refused location access."
+				},
+				{
+					"key": "locateUnavailable",
+					"type": "string",
+					"default": "'Your location could not be found.'",
+					"doc": "Shown when the position could not be found (no fix, or it took too long)."
+				},
+				{
+					"key": "locateUnsupported",
+					"type": "string",
+					"default": "'This browser cannot share its location.'",
+					"doc": "Shown when the browser has no Geolocation API."
+				},
+				{
+					"key": "drawing",
+					"type": "(mode: 'Point' | 'LineString' | 'Polygon' | 'modify' | 'move') => string",
+					"default": "(mode) => ({ Point: 'Drawing a point: click the map, or press Enter to place it at the centre. Arrow keys pan.', LineString: 'Drawing a line: click to add points and double-click to finish. Keyboard: Space adds a point at the centre, Enter finishes, Backspace removes the last point, Escape cancels.', Polygon: 'Drawing an area: click to add corners and double-click to finish. Keyboard: Space adds a corner at the centre, Enter finishes, Backspace removes the last corner, Escape cancels.', modify: 'Editing shapes: drag a vertex to move it, or drag an edge to add one.', move: 'Moving features: drag a feature to move it.' })[mode]",
+					"doc": "Announced when `drawMode` changes: how to draw or edit with the pointer and the keyboard."
 				}
 			]
 		},

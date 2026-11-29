@@ -88,6 +88,20 @@ describe('CSP nonce on the server', () => {
 		csp.resetCsp();
 	});
 
+	test('truss-ol Map (#303): the locate control, drawMode and oncontextmenu render on the server without a style attribute, a popup or a notice', async () => {
+		const Map = (await vite.ssrLoadModule('/packages/map/src/lib/Map.svelte')).default;
+		const html = render(Map, { props: { controls: { locate: { follow: true } }, drawMode: 'Polygon', editLayer: 'places', oncontextmenu: () => {}, onlocate: () => {} } }).body;
+		assert.match(html, /aria-label="Show my location"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*aria-label="Show my location"/);
+		assert.match(html, /class="trm [^"]*\bdrawing"/);
+		assert.doesNotMatch(html, /class="card app|class="notice/);
+		assert.deepEqual(html.match(/<[a-z][^>]*\sstyle="/g) ?? [], []);
+		const locate = await vite.ssrLoadModule('/packages/map/src/lib/locate.ts');
+		let code;
+		locate.watchLocation(locate.locateOptions(true), () => {}, (c) => (code = c))();
+		assert.equal(code, 'unsupported'); // no navigator on the server
+		assert.equal(locate.locateOptions(false), undefined);
+	});
+
 	test('setCspNonce is per request: two renders do not leak into each other, and no style attribute is server-rendered', () => {
 		const a = render(Page, { props: { data: { nonce: 'req-a' } } }).body;
 		const b = render(Page, { props: { data: { nonce: 'req-b' } } }).body;

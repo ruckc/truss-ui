@@ -50,7 +50,8 @@ export const LONG_PRESS_LINGER = 1500;
  * Touch long-press on `node`: a touch held for `LONG_PRESS_MS` without drifting more than `LONG_PRESS_SLOP` px calls `show`. The tip stays while the finger is down and
  * calls `hide` `LONG_PRESS_LINGER` ms after it lifts (`reset` cancels that, the next tap anywhere closes the tip through the owner's `hide`). The click that follows a long-press
  * is swallowed so the control does not activate, and the native context menu / callout is suppressed while the press is pending or shown. Taps are untouched (#193).
- * `show` gets the `pointerdown` that started the press (where the finger went down); `ms` overrides how long the touch must be held (ContextMenu `longPress`).
+ * `show` gets the `pointerdown` that started the press: its `x`/`y` are where the finger went down, which owners that open something there use
+ * (the Map's context menu, #303; ContextMenu `longPress`, #304). `ms` overrides how long the touch must be held.
  * Returns `reset` (cancel the linger timer; call it from the owner's `hide`) and `dispose`.
  */
 export function longPress(node: HTMLElement, show: (start: PointerEvent) => void, hide: () => void, ms = LONG_PRESS_MS) {
