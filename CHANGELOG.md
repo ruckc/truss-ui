@@ -1,3 +1,16 @@
+## [1.57.0](https://github.com/ruckc/truss-ui/compare/v1.56.0...v1.57.0) (2026-11-29)
+
+### Features
+
+* **context-menu:** touch long-press, imperative open(x, y) / close(), onopen entries and viewport-safe submenus ([#304](https://github.com/ruckc/truss-ui/issues/304)) ([b35bfc4](https://github.com/ruckc/truss-ui/commit/b35bfc488cecfc4bd8acdb60edba7907807357cf)), closes [#10](https://github.com/ruckc/truss-ui/issues/10)
+* **map:** openPopup/closePopup, drawMode with editLayer, a locate control and oncontextmenu (closes [#303](https://github.com/ruckc/truss-ui/issues/303)) ([ef532a0](https://github.com/ruckc/truss-ui/commit/ef532a07d2dd17e283147a9008e6d218f5ff54ce))
+* **menu:** MenuItem target and rel on link items, in Menu, MenuButton, ContextMenu and SplitButton ([#304](https://github.com/ruckc/truss-ui/issues/304)) ([1968ceb](https://github.com/ruckc/truss-ui/commit/1968cebe816eb5625d5856837ac5e998c4408ae7)), closes [#11](https://github.com/ruckc/truss-ui/issues/11)
+* **responsive-panel:** ResponsivePanel, a side panel that is a draggable bottom sheet on narrow screens (closes [#304](https://github.com/ruckc/truss-ui/issues/304)) ([3038cb5](https://github.com/ruckc/truss-ui/commit/3038cb582eab4608a19311901ec06b1a8e92eaad)), closes [#if](https://github.com/ruckc/truss-ui/issues/if) [#15](https://github.com/ruckc/truss-ui/issues/15)
+
+### Bug Fixes
+
+* **release:** add-ons require at least the core of their own release, not just the same major ([ad036c3](https://github.com/ruckc/truss-ui/commit/ad036c3506a0bd0dd542d2d97e5d558dcd278f53))
+
 ## [1.56.0](https://github.com/ruckc/truss-ui/compare/v1.55.1...v1.56.0) (2026-11-29)
 
 ### Features
