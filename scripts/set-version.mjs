@@ -13,7 +13,6 @@ if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) {
 	process.exit(1);
 }
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const major = version.split('.')[0];
 const dirs = ['.', 'packages/charts', 'packages/graph', 'packages/map', 'packages/markdown', 'packages/chat', 'packages/code'];
 const indents = new Map();
 const read = (p) => {
@@ -27,8 +26,9 @@ for (const d of dirs) {
 	const file = join(d, 'package.json');
 	const pkg = read(file);
 	pkg.version = version;
-	// add-ons need the core of the same major
-	if (pkg.peerDependencies?.['@ruckc/truss-ui']) pkg.peerDependencies['@ruckc/truss-ui'] = `^${major}.0.0`;
+	// add-ons import core exports added in the same lockstep release (readColorTokens, longPress, …): require at least this core,
+	// so a newer add-on beside an older core is an npm peer warning instead of a missing-export error at runtime
+	if (pkg.peerDependencies?.['@ruckc/truss-ui']) pkg.peerDependencies['@ruckc/truss-ui'] = `^${version}`;
 	if (pkg.dependencies?.['@ruckc/truss-markdown']) pkg.dependencies['@ruckc/truss-markdown'] = `^${version}`; // chat needs exactly this release of markdown
 	write(file, pkg);
 }
@@ -40,7 +40,7 @@ for (const d of dirs) {
 	if (!entry) continue;
 	entry.version = version;
 	if (entry.dependencies?.['@ruckc/truss-markdown']) entry.dependencies['@ruckc/truss-markdown'] = `^${version}`;
-	if (entry.peerDependencies?.['@ruckc/truss-ui']) entry.peerDependencies['@ruckc/truss-ui'] = `^${major}.0.0`;
+	if (entry.peerDependencies?.['@ruckc/truss-ui']) entry.peerDependencies['@ruckc/truss-ui'] = `^${version}`;
 }
 if (lock.version) lock.version = version;
 write('package-lock.json', lock);
