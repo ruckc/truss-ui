@@ -205,7 +205,7 @@ api.openPopup(lonLat, &#123; content: place, label: hit.name, onclose: () =&gt; 
 
 <h3>Context menu</h3>
 <p><code>oncontextmenu(&#123; lonLat, pixel, x, y, feature?, source &#125;)</code> fires on a right-click, a touch long-press (the 500ms press the tooltips use; its lift does not select or clear, and it is the drawing's while a draw mode is on) and, on the focused map, the <kbd>ContextMenu</kbd> key or <kbd>Shift</kbd>+<kbd>F10</kbd> (at the selected feature, else the map centre). <code>x</code>/<code>y</code> are viewport coordinates for a menu, <code>pixel</code> is relative to the map and <code>feature</code> is what is under the point (the map's own or a <code>trussInteractive</code> layer's). Setting it suppresses the browser's menu on the map. The map hands back coordinates only: pair it with the truss-ui <code>ContextMenu</code>, whose <code>open(x, y)</code> comes with #304.</p>
-<pre><code>&lt;!-- ContextMenu.open(x, y) arrives with #304 --&gt;
+<pre><code>&lt;!-- a ContextMenu with no children: open(x, y) places it, and focus returns to the map when it closes --&gt;
 &lt;ContextMenu bind:this=&#123;menu&#125; items=&#123;menuItems&#125; /&gt;
 &lt;Map oncontextmenu=&#123;(e) =&gt; &#123; here = e.lonLat; menu.open(e.x, e.y); &#125;&#125; /&gt;</code></pre>
 
