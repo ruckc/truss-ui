@@ -80,6 +80,7 @@ import MenuButtonTriggerHarness from './MenuButtonTriggerHarness.svelte';
 import MenuLayersHarness from './MenuLayersHarness.svelte';
 import MenuActionHarness from './MenuActionHarness.svelte';
 import ContextMenuApiHarness from './ContextMenuApiHarness.svelte';
+import ResponsivePanelHarness from './ResponsivePanelHarness.svelte';
 import TruncateHarness from './TruncateHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
 import MapRefHarness from './MapRefHarness.svelte';
@@ -580,6 +581,7 @@ export const builders: Record<string, Builder> = {
 	},
 	BottomNav: { component: BottomNavFrameHarness, props: (c) => { const all = [['Home', 'home'], ['Docs', 'book'], ['Cart', 'cart'], ['Account', 'user']] as const; return { framed: c.framed ?? true, 'data-x': 'y', showBelow: c.showBelow, items: all.slice(0, c.items).map(([label, icon], i) => ({ label, href: `#${label.toLowerCase()}`, icon: c.icons ? icon : undefined, current: c.current && i === 0 })) }; } },
 	BottomSheet: { component: BottomSheetHarness, props: (c) => bind(bind(bind(clean({ labels: c.labels ? FR.BottomSheet : undefined, snaps: opt(c.snaps) === 'px' ? [80, 200, 320] : undefined, field: c.field }), 'snap', c.snap), 'height', 0), 'inset', 0), settle: 30 },
+	ResponsivePanel: { component: ResponsivePanelHarness, props: (c) => bind(bind(bind(bind(clean({ labels: c.labels ? FR.ResponsivePanel : undefined, side: opt(c.side) as 'left' | 'right' | undefined, width: opt(c.width) as string | undefined, sheetBelow: opt(c.sheetBelow) as number | string | undefined, snaps: opt(c.snaps) === 'px' ? [80, 200, 320] : undefined, label: c.label as string | undefined }), 'snap', c.snap ?? 0), 'sheet', false), 'height', 0), 'inset', 0), settle: 30 },
 	BottomNavShell: { component: BottomNavShellHarness, props: (c) => ({ ...c }) },
 	Shell: { component: ShellHarness, props: (c) => ({ ...c, labels: c.labels ? FR.Shell : undefined }), settle: 50 },
 

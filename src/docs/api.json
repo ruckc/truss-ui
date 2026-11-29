@@ -13266,7 +13266,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
 		"summary": "A non-modal sheet over the page with snap points (peek, half, full): drag the handle (velocity snapping), tap it to cycle, or use the arrow keys; Escape lowers one snap. Aware of the safe area and the on-screen keyboard, renders at its snap without JavaScript, and publishes its visible height and inset (bind:height, bind:inset) so the content behind can add padding.",
-		"notes": "A snap point: a number is px, `\"50%\"` a share of the room above the keyboard and below the top safe area.",
+		"notes": "",
 		"extends": [],
 		"props": [
 			{
@@ -13281,7 +13281,7 @@
 			},
 			{
 				"name": "snaps",
-				"type": "(number | `${number}%`)[]",
+				"type": "Snap[]",
 				"required": false,
 				"default": "[120, '50%', '100%']",
 				"bindable": false,
@@ -14752,6 +14752,160 @@
 			}
 		],
 		"source": "src/lib/components/Popover.svelte"
+	},
+	{
+		"name": "ResponsivePanel",
+		"package": "@ruckc/truss-ui",
+		"category": "Overlays",
+		"summary": "One panel, one copy of its content: a side panel next to your content on wide screens and a non-modal, draggable bottom sheet with snap points on narrow ones (the BottomSheet handle: drag with velocity snapping, tap to cycle, arrow keys, Escape lowers one snap). The switch is a media query, so the server render is already right for the device and nothing moves after hydration; the content behind stays interactive.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "side",
+				"type": "'left' | 'right'",
+				"required": false,
+				"default": "'left'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which edge the side panel sits on while the viewport is wide. Place the panel in a row flex (or grid) parent next to the content, before it for `left` and after it for `right`."
+			},
+			{
+				"name": "width",
+				"type": "string",
+				"required": false,
+				"default": "'360px'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSS width of the side panel (default `\"360px\"`); it never exceeds its parent."
+			},
+			{
+				"name": "sheetBelow",
+				"type": "number | string",
+				"required": false,
+				"default": "narrowBreakpoint()",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport width at or below which the panel is a bottom sheet (`max-width`, inclusive): px, or any CSS length (`\"40rem\"`). Default: the app-wide narrow breakpoint (640, see `configureBreakpoints`). The switch is a media query in a generated `<style>`, so the server render is already right for the device and nothing moves after hydration."
+			},
+			{
+				"name": "snap",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "As a bottom sheet: the index into `snaps` it rests at. Dragging, tapping the handle, the arrow keys and Escape change it; it is kept while the panel is a side panel."
+			},
+			{
+				"name": "snaps",
+				"type": "Snap[]",
+				"required": false,
+				"default": "[120, '50%', '100%']",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "As a bottom sheet: resting heights, smallest first (at least one): px numbers or percentage strings (of the visible viewport minus the top safe area). The first is the peek."
+			},
+			{
+				"name": "sheet",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Output: `true` while the panel renders as a bottom sheet. Read after mount (it is `false` in the server render); the layout itself never waits for it."
+			},
+			{
+				"name": "height",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Output: the panel's visible height in px (following the drag and the animation while it is a sheet)."
+			},
+			{
+				"name": "inset",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Output: px the sheet covers from the bottom of the layout viewport (its height plus the on-screen keyboard), for padding the content behind it; 0 while it is a side panel."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the panel region (default “Panel”). Wins over `labels.panel`."
+			},
+			{
+				"name": "handleLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the sheet's drag handle button (default “Resize panel”). Wins over `labels.resize`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ResponsivePanelLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content, as a Svelte snippet."
+			}
+		],
+		"labels": {
+			"type": "ResponsivePanelLabels",
+			"component": "ResponsivePanel",
+			"keys": [
+				{
+					"key": "panel",
+					"type": "string",
+					"default": "'Panel'",
+					"doc": "Accessible name of the panel (a landmark region)."
+				},
+				{
+					"key": "resize",
+					"type": "string",
+					"default": "'Resize panel'",
+					"doc": "Accessible name of the drag handle button shown while the panel is a bottom sheet."
+				}
+			]
+		},
+		"source": "src/lib/components/ResponsivePanel.svelte"
 	},
 	{
 		"name": "SchemaForm",

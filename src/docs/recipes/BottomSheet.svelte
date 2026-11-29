@@ -33,3 +33,8 @@
 <p>
 	The server renders the sheet at its initial snap with plain CSS (<code>env(safe-area-inset-*)</code>, <code>100dvh</code>), so the first paint is right. Reduced motion removes the height animation.
 </p>
+<h2>Recipe: a side panel on wide screens</h2>
+<p>
+	BottomSheet is a sheet at every width. When the same content should be a side panel on a desktop and a sheet on a phone, use <code>ResponsivePanel</code>: one element,
+	switched by a media query, so there is no <code>device.phone</code> branch and nothing moves after hydration.
+</p>

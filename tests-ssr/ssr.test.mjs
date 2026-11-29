@@ -1039,9 +1039,32 @@ describe('BottomSheet and useVisualViewport (#215)', () => {
 	});
 });
 
-describe('MenuItem links and ContextMenu on the server (#304)', () => {
+describe('ResponsivePanel and MenuItem links on the server (#304)', () => {
 	let children;
 	before(async () => { children = (await vite.ssrLoadModule('/src/harness/kit.ts')).html('<p>Body</p>'); });
+	test('renders the side panel with the sheet media rule and the snap height, so the first paint is right on any device', () => {
+		const html = ssr(K.ResponsivePanel, { children, snap: 1, snaps: [76, '50%', '90%'], label: 'Layers' }).body;
+		assert.match(html, /<section[^>]*aria-label="Layers"/);
+		assert.match(html, /<section[^>]*data-side="left"/);
+		assert.match(html, /--w:360px/);
+		assert.match(html, /--h:calc\(var\(--avail\) \* 0\.5\)/);
+		assert.match(html, /@media \(max-width:640px\)\{\[data-sv="[^"]+"\]\[data-sv="[^"]+"\]\{position:fixed/);
+		assert.match(html, />\.handle\{display:block\}/);
+		assert.match(html, /<button[^>]*aria-expanded="true"[^>]*aria-controls="[^"]+-body"/);
+		assert.doesNotMatch(html, /style="/);
+		assertSane(html, 'ResponsivePanel');
+	});
+	test('sheetBelow, side, width and the default labels; a hostile length cannot end the rule', () => {
+		assert.match(ssr(K.ResponsivePanel, { children, sheetBelow: 900 }).body, /max-width:900px/);
+		assert.match(ssr(K.ResponsivePanel, { children, sheetBelow: '48rem' }).body, /max-width:48rem/);
+		assert.doesNotMatch(ssr(K.ResponsivePanel, { children, sheetBelow: '1px){}body{x:y' }).body, /\}body\{x/);
+		const html = ssr(K.ResponsivePanel, { children, side: 'right', width: '22rem', snap: 9 }).body;
+		assert.match(html, /data-side="right"/);
+		assert.match(html, /--w:22rem/);
+		assert.match(html, /--h:calc\(var\(--avail\) \* 1\)/);
+		assert.match(html, /aria-label="Panel"/);
+		assert.match(html, /aria-label="Resize panel"/);
+	});
 	test('a Menu link item renders target, the default rel and the new-tab hint', () => {
 		const html = ssr(K.Menu, { items: [{ label: 'Directions', href: 'https://maps.example/dir', target: '_blank' }, { label: 'Help', href: '/help', rel: 'help' }] }).body;
 		assert.match(html, /<a href="https:\/\/maps\.example\/dir" target="_blank" rel="noopener noreferrer"/);

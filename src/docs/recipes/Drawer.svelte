@@ -29,6 +29,10 @@
 	the moment a canvas such as a map should re-measure itself.
 </p>
 <p>
+	<code>bottomBelow</code> is decided by script, so the server renders the wide layout and a phone swaps after hydration, and the bottom drawer cannot be dragged.
+	For a side panel that is a draggable bottom sheet with snap points on a phone, with a correct first paint, use <code>ResponsivePanel</code>.
+</p>
+<p>
 	<strong>Height semantics.</strong> A <code>height</code> (or <code>width</code>) given as a percentage, such as <code>"42%"</code>, resolves against the docked drawer's
 	<em>parent</em>, whose height must be definite (a fixed height, or a flex or grid track), and the inner frame then fills the drawer. It is the same on a bottom sheet
 	reached through <code>bottomBelow</code>, while it opens and once it has opened. The body always has <code>min-height: 0; overflow: auto</code>, so a long list scrolls

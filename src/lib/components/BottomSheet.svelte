@@ -16,13 +16,10 @@
 	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { startDrag } from '../drag.js';
+	import { sheetHandle, snapCss as css, snapForKey, snapSizes, type Snap } from '../sheet.js';
 	import { getVisualViewport } from '../env.js';
 	import { useVisualViewport } from '../viewport.js';
 	setPageNav(null); // a Page inside does not inherit the layout's nav line
-
-	/** A snap point: a number is px, `"50%"` a share of the room above the keyboard and below the top safe area. */
-	type Snap = number | `${number}%`;
 
 	let {
 		snap = $bindable(0),
@@ -58,13 +55,10 @@
 	const uid = $props.id();
 	const last = $derived(Math.max(0, snaps.length - 1));
 	const cur = $derived(Math.min(Math.max(0, Math.round(snap) || 0), last));
-	const css = (s: Snap) => (typeof s === 'number' ? `min(${Math.max(0, s)}px, var(--avail))` : `calc(var(--avail) * ${parseFloat(s) / 100})`);
 
 	let el = $state<HTMLElement>();
 	let probe = $state<HTMLElement>();
 	let dragH = $state<number>();
-	let suppress = false;
-	let stop: (() => void) | undefined;
 
 	// While mounted, mirror the visual viewport into --tr-vvh / --tr-vv-top / --tr-keyboard-inset (ref-counted with the overlays)
 	$effect(() => useVisualViewport());
@@ -88,59 +82,14 @@
 		};
 	};
 
-	$effect(() => () => stop?.());
-
 	/** The px of each snap right now (percentages resolve against the probe, which is as tall as the room available). */
-	const sizes = () => {
-		const avail = probe!.offsetHeight;
-		return snaps.map((s) => (typeof s === 'number' ? Math.min(Math.max(0, s), avail) : (avail * parseFloat(s)) / 100));
-	};
-	const nearest = (h: number) => {
-		const px = sizes();
-		let best = 0;
-		for (let i = 1; i < px.length; i++) if (Math.abs(px[i] - h) < Math.abs(px[best] - h)) best = i;
-		return best;
-	};
+	const sizes = () => snapSizes(snaps, probe!.offsetHeight);
 	const go = (i: number) => (snap = Math.min(Math.max(0, i), last));
-
-	function onpointerdown(e: PointerEvent) {
-		if (stop) return;
-		const start = el!.offsetHeight;
-		const px = sizes();
-		const lo = Math.min(...px), hi = Math.max(...px);
-		let samples: { t: number; y: number }[] = [];
-		let moved = false;
-		const finish = () => { stop = undefined; dragH = undefined; };
-		stop = startDrag(e, {
-			threshold: 4,
-			cursor: 'grabbing',
-			move(ev, _dx, dy) {
-				moved = true;
-				dragH = Math.min(Math.max(start - dy, lo), hi);
-				samples.push({ t: ev.timeStamp, y: ev.clientY });
-				samples = samples.filter((s) => ev.timeStamp - s.t <= 100);
-			},
-			end(ev, cancelled) {
-				const h = dragH ?? start;
-				if (moved) { suppress = true; setTimeout(() => (suppress = false)); }
-				// velocity (px/ms, downward positive) over the last 100ms; a pointer that rested before release carries none
-				const a = samples[0], b = samples[samples.length - 1];
-				const v = !cancelled && a && b && b.t > a.t && ev.timeStamp - b.t < 80 ? (b.y - a.y) / (b.t - a.t) : 0;
-				if (moved) go(nearest(h - v * 200));
-				finish();
-			}
-		});
-		// a press that is not a drag (a mouse button other than the primary) leaves `stop` unset
-	}
-
-	function onclick() {
-		if (suppress) return;
-		go(cur >= last ? 0 : cur + 1);
-	}
+	const handle = sheetHandle({ el: () => el!, sizes, drag: (h) => (dragH = h), go });
+	$effect(() => () => handle.dispose());
 
 	function onhandlekey(e: KeyboardEvent) {
-		const k = e.key;
-		const to = k === 'ArrowUp' ? cur + 1 : k === 'ArrowDown' ? cur - 1 : k === 'Home' ? 0 : k === 'End' ? last : undefined;
+		const to = snapForKey(e.key, cur, last);
 		if (to === undefined) return;
 		e.preventDefault();
 		go(to);
@@ -162,7 +111,7 @@
 >
 	<button
 		type="button" class="handle" aria-label={handleLabel ?? L.resize} aria-expanded={cur > 0} aria-controls="{uid}-body"
-		onpointerdown={onpointerdown} {onclick} onkeydown={onhandlekey}
+		onpointerdown={handle.pointerdown} onclick={() => handle.click(cur, last)} onkeydown={onhandlekey}
 	></button>
 	<div class="body" id="{uid}-body" {@attach scrollFocus()}>{@render children()}</div>
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
