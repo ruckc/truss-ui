@@ -37,6 +37,14 @@
 
 <MenuButton label="Conversations" icon="chat" {items} />`;
 
+	const linkItems = [{ label: 'Open in Google Maps', icon: 'external-link', href: 'https://www.google.com/maps', target: '_blank' }, { label: 'Help', href: '#help' }];
+	const linkCode = `const items = [
+  { label: 'Directions in Google Maps', href: directionsUrl(at), target: '_blank' },  // rel="noopener noreferrer"
+  { label: 'Help', href: '/help', rel: 'help' }
+];
+
+<MenuButton label="Share" {items} />`;
+
 	const NOW = Date.now();
 	const recentItems = [{ label: 'Weekly headcount', time: NOW - 5 * 60_000 }, { label: 'Budget review', time: NOW - 3 * 3_600_000, meta: 'draft' }, { label: 'Roadmap', time: NOW - 2 * 86_400_000, shortcut: 'mod+r' }];
 	const recentCode = `const items = [
@@ -120,3 +128,14 @@ const items = $derived(
 </p>
 <div class="demo"><MenuButton label="Recent" icon="clock" items={recentItems} /></div>
 <pre><code>{recentCode}</code></pre>
+
+<h2>Recipe: links that open a new tab</h2>
+<p>
+	An item with <code>href</code> is a real link (middle-click and the browser's "open in new tab" work). <code>target</code> and <code>rel</code> go on it: with
+	<code>target: '_blank'</code> the <code>rel</code> defaults to <code>noopener noreferrer</code>, the row gets a trailing external-link icon and its accessible name ends
+	in "(opens in new tab)" (translatable as <code>Menu.newTab</code>, and <code>SplitButton.newTab</code>), like <code>Link</code>. An explicit <code>rel</code> wins. On a phone such a link
+	can hand off to an app (Google Maps). It works in <code>Menu</code>, <code>MenuButton</code>, <code>ContextMenu</code> and <code>SplitButton</code>; a plain click on an item that also has
+	<code>onselect</code> runs it instead of following the link.
+</p>
+<div class="demo"><MenuButton label="Share" icon="share" items={linkItems} /></div>
+<pre><code>{linkCode}</code></pre>

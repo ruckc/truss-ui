@@ -79,6 +79,8 @@ import NavbarMenuEndHarness from './NavbarMenuEndHarness.svelte';
 import MenuButtonTriggerHarness from './MenuButtonTriggerHarness.svelte';
 import MenuLayersHarness from './MenuLayersHarness.svelte';
 import MenuActionHarness from './MenuActionHarness.svelte';
+import ContextMenuApiHarness from './ContextMenuApiHarness.svelte';
+import ResponsivePanelHarness from './ResponsivePanelHarness.svelte';
 import TruncateHarness from './TruncateHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
 import MapRefHarness from './MapRefHarness.svelte';
@@ -198,6 +200,7 @@ const menuItems = (c: Combo) => {
 	if (c.dividers) items.push({ divider: true });
 	if (c.nested) items.push({ label: 'Open recent', icon: c.icons ? 'folder' : undefined, items: [{ label: 'a.csv', onselect: fn('a.csv') }, { label: 'More', items: [{ label: 'deep', onselect: fn('deep') }] }] });
 	items.push({ label: 'Delete', danger: !!c.danger, disabled: !!c.disabled, icon: c.icons ? 'trash' : undefined, onselect: fn('delete') });
+	if (c.links) items.push({ label: 'Docs', href: 'https://example.com/docs', target: '_blank' }, { label: 'Same tab', href: '#same', target: c.links === 'rel' ? '_self' : undefined, rel: c.links === 'rel' ? 'external' : undefined });
 	return items;
 };
 
@@ -283,10 +286,10 @@ export const builders: Record<string, Builder> = {
 	},
 	PageHeaderToolbar: { component: PageHeaderToolbarHarness, props: (c) => clean({ title: c.title, compact: c.compact, titleMin: c.titleMin }), settle: 50 },
 	Toolbar: { component: ToolbarHarness, props: (c) => ({ orientation: c.orientation, overflow: c.overflow, many: c.many, disabledItem: c.disabledItem, input: c.input, segmented: c.segmented }) },
-	SplitButton: { component: K.SplitButton, props: (c) => ({ labels: c.labels ? FR.SplitButton : undefined, label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'refresh'), collapseLabelBelow: c.collapse as number | true | undefined, onclick: fn('click'), items: [{ label: 'With debug', icon: c.itemIcons ? 'cog' : undefined, meta: c.meta ? 'just now' : undefined, description: c.descriptions ? 'Run with the debugger' : undefined, onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }] }) },
-	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, collapseLabelBelow: c.collapse as number | true | undefined, align: c.align, icon: iconSrc(c.icon, c.iconKind, 'cog'), tooltip: c.tooltip as string | false | undefined, trigger: c.trigger ? html('<span data-testid="trig">AL</span>') as any : undefined, 'data-testid': 'mb', items: menuItems({ icons: true, nested: true, meta: c.meta, descriptions: c.descriptions, header: c.header }) }) },
+	SplitButton: { component: K.SplitButton, props: (c) => ({ labels: c.labels ? FR.SplitButton : undefined, label: 'Run', variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'refresh'), collapseLabelBelow: c.collapse as number | true | undefined, onclick: fn('click'), items: [{ label: 'With debug', icon: c.itemIcons ? 'cog' : undefined, meta: c.meta ? 'just now' : undefined, description: c.descriptions ? 'Run with the debugger' : undefined, onselect: fn('debug') }, { label: 'Schedule', disabled: !!c.disabledItem, onselect: fn('schedule') }, ...(c.links ? [{ label: 'Docs', href: 'https://example.com/docs', target: '_blank' }, { label: 'Changelog', href: '#changelog', onselect: c.links === 'select' ? fn('changelog') : undefined }] : [])] }) },
+	MenuButton: { component: K.MenuButton, props: (c) => ({ label: 'Actions', variant: c.variant, intent: c.intent, size: c.size, iconOnly: c.iconOnly, collapseLabelBelow: c.collapse as number | true | undefined, align: c.align, icon: iconSrc(c.icon, c.iconKind, 'cog'), tooltip: c.tooltip as string | false | undefined, trigger: c.trigger ? html('<span data-testid="trig">AL</span>') as any : undefined, 'data-testid': 'mb', items: menuItems({ icons: true, nested: true, meta: c.meta, descriptions: c.descriptions, header: c.header, links: c.links }) }) },
 	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
-	ContextMenu: { component: K.ContextMenu, props: (c) => ({ labels: c.labels ? FR.ContextMenu : undefined, items: menuItems({ nested: c.nested, icons: c.icons, disabled: c.disabled, meta: c.meta, descriptions: c.descriptions }), children: html('<div data-testid="ctx-target" tabindex="0" style="padding:30px;border:1px dashed gray">Right-click me</div>') }) },
+	ContextMenu: { component: K.ContextMenu, props: (c) => ({ labels: c.labels ? FR.ContextMenu : undefined, items: menuItems({ nested: c.nested, icons: c.icons, disabled: c.disabled, meta: c.meta, descriptions: c.descriptions, links: c.links }), children: html('<div data-testid="ctx-target" tabindex="0" style="padding:30px;border:1px dashed gray">Right-click me</div>') }) },
 
 	Icon: { component: K.Icon, props: (c) => clean({ name: c.kind === 'def' ? { path: CUSTOM_PATH, viewBox: c.viewBox as string | undefined } : c.kind === 'snippet' ? html('<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>') : c.kind === 'children' ? undefined : c.name, size: c.size, title: c.title ? 'Icon title' : undefined, children: c.kind === 'children' ? html('<svg data-testid="kids" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>') : undefined }) },
 	Kbd: { component: K.Kbd, props: (c) => clean({ labels: c.labels ? FR.Kbd : undefined, keys: c.keys ?? 'mod+shift+p', class: c.klass ? 'x-kbd' : undefined, ...c.rest }) },
@@ -566,6 +569,7 @@ export const builders: Record<string, Builder> = {
 	ContainedChrome: { component: ContainedChromeHarness, props: (c) => clean({ size: c.size, sticky: c.sticky, variant: c.variant }) },
 	SkipLink: { component: K.SkipLink, props: (c) => clean({ labels: c.labels ? FR.SkipLink : undefined, href: opt(c.href), children: c.label ? text('Jump to main') : undefined }) },
 	Truncate: { component: TruncateHarness, props: (c) => clean({ width: c.width, label: c.label, tooltip: c.tooltip as string | false | undefined }) },
+	ContextMenuApi: { component: ContextMenuApiHarness, props: (c) => clean({ longPress: c.longPress as boolean | number | undefined, dynamic: c.dynamic as boolean | undefined, empty: c.empty as boolean | undefined, noItems: c.noItems as boolean | undefined }) },
 	MenuAction: { component: MenuActionHarness, props: (c) => clean({ keepOpen: c.keepOpen, timed: c.timed as boolean | undefined }) },
 	MenuLayers: { component: MenuLayersHarness, props: (c) => clean({ keepOpen: c.keepOpen }) },
 	MenuButtonTrigger: { component: MenuButtonTriggerHarness, props: (c) => clean({ tooltip: c.tooltip as string | undefined }) },
@@ -577,6 +581,7 @@ export const builders: Record<string, Builder> = {
 	},
 	BottomNav: { component: BottomNavFrameHarness, props: (c) => { const all = [['Home', 'home'], ['Docs', 'book'], ['Cart', 'cart'], ['Account', 'user']] as const; return { framed: c.framed ?? true, 'data-x': 'y', showBelow: c.showBelow, items: all.slice(0, c.items).map(([label, icon], i) => ({ label, href: `#${label.toLowerCase()}`, icon: c.icons ? icon : undefined, current: c.current && i === 0 })) }; } },
 	BottomSheet: { component: BottomSheetHarness, props: (c) => bind(bind(bind(clean({ labels: c.labels ? FR.BottomSheet : undefined, snaps: opt(c.snaps) === 'px' ? [80, 200, 320] : undefined, field: c.field }), 'snap', c.snap), 'height', 0), 'inset', 0), settle: 30 },
+	ResponsivePanel: { component: ResponsivePanelHarness, props: (c) => bind(bind(bind(bind(clean({ labels: c.labels ? FR.ResponsivePanel : undefined, side: opt(c.side) as 'left' | 'right' | undefined, width: opt(c.width) as string | undefined, sheetBelow: opt(c.sheetBelow) as number | string | undefined, snaps: opt(c.snaps) === 'px' ? [80, 200, 320] : undefined, label: c.label as string | undefined }), 'snap', c.snap ?? 0), 'sheet', false), 'height', 0), 'inset', 0), settle: 30 },
 	BottomNavShell: { component: BottomNavShellHarness, props: (c) => ({ ...c }) },
 	Shell: { component: ShellHarness, props: (c) => ({ ...c, labels: c.labels ? FR.Shell : undefined }), settle: 50 },
 

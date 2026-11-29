@@ -142,6 +142,7 @@ export const specs: Record<string, Spec> = {
 	Sidebar: { options: { labels: B, shortcut: B, collapsed: B, active: [N, 'b'], headings: B, children: B, badges: B, hrefs: B }, mode: 'pairwise' },
 	BottomNav: { options: { showBelow: [99999, 640, 400], current: B, icons: B, items: [2, 4] } },
 	BottomSheet: { options: { labels: B, snaps: [N, 'px'], snap: [0, 1, 2], field: B } },
+	ResponsivePanel: { options: { labels: B, side: ['left', 'right'], snaps: [N, 'px'], snap: [0, 1, 2] }, mode: 'pairwise' },
 	Shell: { options: { labels: B, header: B, sidebar: B, aside: B, footer: B, sidebarCollapsed: B, asideOpen: B, theme: ['system', 'light', 'dark'], narrow: B }, mode: 'pairwise' },
 
 	// ───────────── data & feedback

@@ -56,6 +56,10 @@ export type MenuItem = {
 	items?: MenuEntry[];
 	/** Renders the item as a real link, so client routers and middle-click / open-in-new-tab work. If `onselect` is also set, a plain click runs it instead of following the link. */
 	href?: string;
+	/** With `href`: the link's `target`, e.g. `"_blank"` for a new tab (an "Open in Google Maps" item). A new tab gets an external-link icon and "(opens in new tab)" in its accessible name (`labels.newTab`). */
+	target?: string;
+	/** With `href`: the link's `rel`. Defaults to `"noopener noreferrer"` when `target` is `"_blank"`. */
+	rel?: string;
 	onselect?: () => void;
 };
 /**

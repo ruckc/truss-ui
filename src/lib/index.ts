@@ -116,6 +116,7 @@ export { default as ContextMenu } from './components/ContextMenu.svelte';
 export { default as Alert } from './components/Alert.svelte';
 export { default as Drawer } from './components/Drawer.svelte';
 export { default as BottomSheet } from './components/BottomSheet.svelte';
+export { default as ResponsivePanel } from './components/ResponsivePanel.svelte';
 export { default as Breadcrumbs } from './components/Breadcrumbs.svelte';
 export type { BreadcrumbsLabels } from './components/Breadcrumbs.svelte';
 export { default as BottomNav } from './components/BottomNav.svelte';
@@ -286,10 +287,13 @@ export type { GanttTask, GanttDependency, GanttDependencyType, GanttPatch, Gantt
 // Translatable labels of the overlay, navigation and layout components (#274)
 export type { AvatarGroupLabels } from './components/AvatarGroup.svelte';
 export type { BottomSheetLabels } from './components/BottomSheet.svelte';
+export type { ResponsivePanelLabels } from './components/ResponsivePanel.svelte';
+export type { Snap as SheetSnap } from './sheet.js';
 export type { CalloutLabels } from './components/Callout.svelte';
 export type { CarouselLabels } from './components/Carousel.svelte';
 export type { CommandPaletteLabels } from './components/CommandPalette.svelte';
-export type { ContextMenuLabels } from './components/ContextMenu.svelte';
+export type { ContextMenuLabels, ContextMenuOpenEvent } from './components/ContextMenu.svelte';
+export type { MenuLabels } from './components/Menu.svelte';
 export type { DesktopOnlyLabels } from './components/DesktopOnly.svelte';
 export type { DrawerLabels } from './components/Drawer.svelte';
 export type { GalleryLabels } from './components/Gallery.svelte';

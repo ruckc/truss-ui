@@ -1,5 +1,14 @@
+<script module lang="ts">
+	export type MenuLabels = {
+		/** Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'`). Keep the leading space out: it is added for you. */
+		newTab: string;
+	};
+	const DEFAULTS: MenuLabels = { newTab: '(opens in new tab)' };
+</script>
+
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { useLabels } from '../labels.js';
 	import Icon from '../icons/Icon.svelte';
 	import MenuItemBody from './MenuItemBody.svelte';
 	import Menu from './Menu.svelte';
@@ -13,7 +22,8 @@
 		autofocus = false,
 		onclose,
 		onback,
-		owner
+		owner,
+		labels
 	}: {
 		items: MenuEntry[];
 		label?: string;
@@ -25,7 +35,10 @@
 		onback?: () => void;
 		/** `id` of the element that owns this menu (written to `data-tr-owner`); inside a Popover the Popover's owner applies. */
 		owner?: string;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<MenuLabels>;
 	} = $props();
+	const L = useLabels('Menu', DEFAULTS, () => labels);
 
 	const uid = $props.id();
 	let root: HTMLUListElement;
@@ -63,6 +76,16 @@
 		await tick();
 		root?.querySelector<HTMLButtonElement>(`:scope > li:nth-child(${i + 1}) .sub [role^='menuitem']:not(:disabled)`)?.focus();
 	}
+	/** A submenu that would leave the viewport opens on the other side of its item (when there is room there) and grows upward from its item's bottom. */
+	let flip = $state({ x: false, y: false });
+	const fitSub = (node: HTMLElement) => {
+		const r = node.getBoundingClientRect(), li = node.parentElement!.getBoundingClientRect();
+		flip = { x: r.right > innerWidth - 4 && li.left - r.width - 2 >= 4, y: r.bottom > innerHeight - 4 };
+		return () => { flip = { x: false, y: false }; };
+	};
+	/** A link's `rel`: as given, else `noopener noreferrer` for a new tab. */
+	const relOf = (it: MenuItem) => it.rel ?? (it.target === '_blank' ? 'noopener noreferrer' : undefined);
+
 	function choose(it: MenuItem, i: number) {
 		if (it.disabled) return; // a disabled item with a tooltip stays focusable
 		if (it.items) return openSubmenu(i);
@@ -112,9 +135,9 @@
 			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
 				{#snippet entry()}
 				{#if it.href && !it.items && !it.disabled}
-					<a href={it.href} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={(e) => follow(e, it)}>
+					<a href={it.href} target={it.target} rel={relOf(it)} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={(e) => follow(e, it)}>
 						<span class="lead">{#if it.icon}<Icon name={it.icon} />{/if}</span>
-						<MenuItemBody item={it} id="{uid}-{i}" />
+						<MenuItemBody item={it} id="{uid}-{i}" newTab={it.target === '_blank' ? L.newTab : undefined} />
 					</a>
 				{:else}
 				<button
@@ -136,7 +159,7 @@
 					</button>
 				{/if}
 				{#if it.items && openSub === i}
-					<div class="sub">
+					<div class="sub" data-flip-x={flip.x || undefined} data-flip-y={flip.y || undefined} {@attach fitSub}>
 						<Menu items={it.items} label={it.label} {onclose} onback={() => { openSub = null; root?.querySelector<HTMLButtonElement>(`[data-i="${i}"]`)?.focus(); }} />
 					</div>
 				{/if}
@@ -177,5 +200,7 @@
 	.hdesc { font-size: var(--tr-text-xs); color: var(--tr-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sep { height: 1px; margin: 4px 0; background: var(--tr-outline-variant); }
 	.heading { padding: 6px 8px 2px; font-family: var(--tr-heading-label-font, var(--tr-label-font, inherit)); font-size: var(--tr-heading-label-size, var(--tr-label-size, var(--tr-text-xs))); font-weight: 700; letter-spacing: var(--tr-heading-label-tracking, var(--tr-label-tracking, 0.06em)); text-transform: uppercase; color: var(--tr-on-surface-variant); }
+	.sub[data-flip-x] { left: auto; right: calc(100% + 2px); }
+	.sub[data-flip-y] { top: auto; bottom: -5px; }
 	.sub { position: absolute; top: -5px; left: calc(100% + 2px); z-index: 60; background: var(--tr-overlay-bg, var(--tr-surface-container-low)); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-menu, var(--tr-radius-md)); box-shadow: var(--tr-elevation-2); }
 </style>
