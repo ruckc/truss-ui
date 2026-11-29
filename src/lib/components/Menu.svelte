@@ -89,7 +89,7 @@
 		flip = { x, y };
 		// where it sits now: flipped sides are mirrored, then whatever still overhangs is shifted back (the top edge wins when it is taller than the viewport)
 		const left = x ? li.left - 2 - r.width : r.left, top = y ? li.bottom + 5 - r.height : r.top;
-		const dx = Math.max(M - left, Math.min(0, innerWidth - M - (left + r.width))) , dy = Math.max(M - top, Math.min(0, innerHeight - M - (top + r.height)));
+		const dx = Math.max(M - left, Math.min(0, innerWidth - M - (left + r.width))), dy = Math.max(M - top, Math.min(0, innerHeight - M - (top + r.height)));
 		if (dx || dy) node.style.setProperty('translate', `${Math.round(dx)}px ${Math.round(dy)}px`);
 		return () => { flip = { x: false, y: false }; };
 	};
