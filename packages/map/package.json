@@ -28,7 +28,7 @@
 		"ol": "^10.0.0"
 	},
 	"devDependencies": {
-		"ol": "^10.0.0"
+		"ol": "^10.11.0"
 	},
 	"author": "Curtis Ruck",
 	"homepage": "https://truss.ruck.io",
