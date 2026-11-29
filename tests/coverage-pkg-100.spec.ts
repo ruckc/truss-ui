@@ -193,7 +193,7 @@ test.describe('Map defaults, theme tokens and failures', () => {
 		await h.mount('Map', MAP, { omit: ['center', 'markers'] });
 		await ready(h);
 		await expect(h.stage.locator('.err')).toHaveCount(0);
-		await expect(h.stage.locator('.popup')).toBeHidden();
+		await expect(h.stage.locator('.popup:visible')).toHaveCount(0); // the selection popup and the app popup (#303): neither shows
 		await h.stage.getByRole('button', { name: 'Zoom in' }).click();
 		await h.settle(400);
 		await expect(h.stage.locator('.err')).toHaveCount(0);
