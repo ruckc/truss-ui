@@ -76,11 +76,21 @@
 		await tick();
 		root?.querySelector<HTMLButtonElement>(`:scope > li:nth-child(${i + 1}) .sub [role^='menuitem']:not(:disabled)`)?.focus();
 	}
-	/** A submenu that would leave the viewport opens on the other side of its item (when there is room there) and grows upward from its item's bottom. */
+	/**
+	 * A submenu that would leave the viewport opens on the other side of its item when there is room there (and grows upward from its item's bottom),
+	 * else it is clamped inside the viewport (a phone: it then overlaps its parent rather than leaving the screen). Measured once, as it opens, before any flip.
+	 */
 	let flip = $state({ x: false, y: false });
+	const M = 4;
 	const fitSub = (node: HTMLElement) => {
 		const r = node.getBoundingClientRect(), li = node.parentElement!.getBoundingClientRect();
-		flip = { x: r.right > innerWidth - 4 && li.left - r.width - 2 >= 4, y: r.bottom > innerHeight - 4 };
+		const x = r.right > innerWidth - M && li.left - r.width - 2 >= M;
+		const y = r.bottom > innerHeight - M && li.bottom + 5 - r.height >= M;
+		flip = { x, y };
+		// where it sits now: flipped sides are mirrored, then whatever still overhangs is shifted back (the top edge wins when it is taller than the viewport)
+		const left = x ? li.left - 2 - r.width : r.left, top = y ? li.bottom + 5 - r.height : r.top;
+		const dx = Math.max(M - left, Math.min(0, innerWidth - M - (left + r.width))) , dy = Math.max(M - top, Math.min(0, innerHeight - M - (top + r.height)));
+		if (dx || dy) node.style.setProperty('translate', `${Math.round(dx)}px ${Math.round(dy)}px`);
 		return () => { flip = { x: false, y: false }; };
 	};
 	/** A link's `rel`: as given, else `noopener noreferrer` for a new tab. */
