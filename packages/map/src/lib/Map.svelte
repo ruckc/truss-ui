@@ -32,6 +32,21 @@
 		loadFailed: (reason: string) => string;
 		/** Tooltip of the attribution's show/hide button. The provider credits themselves come from the tile sources and are not translated here. */
 		attributions: string;
+		// #303
+		/** Accessible name of a popup opened with `openPopup` when it passes no `label`. */
+		details: string;
+		/** Accessible name of the locate button (`controls={{ locate: true }}`). */
+		locate: string;
+		/** Announced when the locate control first finds the reader; `accuracy` in metres. */
+		located: (accuracy: number) => string;
+		/** Shown when the reader refused location access. */
+		locateDenied: string;
+		/** Shown when the position could not be found (no fix, or it took too long). */
+		locateUnavailable: string;
+		/** Shown when the browser has no Geolocation API. */
+		locateUnsupported: string;
+		/** Announced when `drawMode` changes: how to draw or edit with the pointer and the keyboard. */
+		drawing: (mode: 'Point' | 'LineString' | 'Polygon' | 'modify' | 'move') => string;
 	};
 	const DEFAULTS: MapLabels = {
 		map: 'Map. Arrow keys pan, plus and minus zoom.',
@@ -49,7 +64,20 @@
 		high: 'High',
 		legendRange: (title, from, to) => `${title}: ${from} to ${to}`,
 		loadFailed: (reason) => `Map failed to load: ${reason}`,
-		attributions: 'Attributions'
+		attributions: 'Attributions',
+		details: 'Details',
+		locate: 'Show my location',
+		located: (accuracy) => `Showing your location, accurate to about ${Math.round(accuracy)} metres`,
+		locateDenied: 'Location access was denied. Allow it in the browser to show where you are.',
+		locateUnavailable: 'Your location could not be found.',
+		locateUnsupported: 'This browser cannot share its location.',
+		drawing: (mode) => ({
+			Point: 'Drawing a point: click the map, or press Enter to place it at the centre. Arrow keys pan.',
+			LineString: 'Drawing a line: click to add points and double-click to finish. Keyboard: Space adds a point at the centre, Enter finishes, Backspace removes the last point, Escape cancels.',
+			Polygon: 'Drawing an area: click to add corners and double-click to finish. Keyboard: Space adds a corner at the centre, Enter finishes, Backspace removes the last corner, Escape cancels.',
+			modify: 'Editing shapes: drag a vertex to move it, or drag an edge to add one.',
+			move: 'Moving features: drag a feature to move it.'
+		})[mode]
 	};
 </script>
 
@@ -57,11 +85,15 @@
 	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { Button, readColorTokens, onThemeChange } from '@ruckc/truss-ui';
 	import 'ol/ol.css';
 	import type OLMap from 'ol/Map.js';
 	import type { Basemap, FitOptions, FitTarget, MapApi, MapAttribution, MapControls, MapFeatureInfo, MapInitialView, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
+	import type { MapContextMenuEvent, MapDrawEnd, MapDrawMode, MapEditEnd, MapLocateError, MapLocation, MapPopupOptions } from './types.js';
+	import { createEditor, isDrawMode } from './edit.js';
+	import { locateOptions, watchLocation } from './locate.js';
+	import { wireContextMenu } from './contextmenu.js';
 	import {
 		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, drawPie, pieKey, pieStroke, addStat, autoMode, clusterProps, clusterRadius, compactCount, compileCluster, compileStyle, cssGradient, featureTitle,
 		isLight, lonLatExtent, moveMs, newStat, numbersOf, popupEntries, propertyStyle, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
@@ -107,6 +139,16 @@
 		onselect,
 		onviewchange,
 		onready,
+		// #303: draw and edit, locate, context menu
+		drawMode = null,
+		editLayer,
+		snap = true,
+		ondrawend,
+		onmodifyend,
+		onmoveend,
+		onlocate,
+		onlocateerror,
+		oncontextmenu,
 		labels
 	}: {
 		/** [lon, lat] */
@@ -221,8 +263,38 @@
 		 * visible extent `[west, south, east, north]`. Not fired for the starting view (`center`/`zoom` or `initialView`) nor for a move that changed nothing.
 		 */
 		onviewchange?: (v: MapViewChange) => void;
-		/** Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`, `select`). */
+		/** Called once the map exists, with the imperative API (`map`, `fit`, `setView`, `getView`, `updateSize`, `select`, `openPopup`, `closePopup`, `finishDrawing`, `abortDrawing`, `undoLastPoint`). */
 		onready?: (api: MapApi) => void;
+		// ---- #303
+		/**
+		 * Draw or edit (`null`, the default, does neither): `'Point'`, `'LineString'` or `'Polygon'` draws a new feature (`ondrawend`), `'modify'` drags
+		 * vertices of existing ones (`onmodifyend`), `'move'` drags whole features (`onmoveend`). The target is `editLayer`, else the map's own `geojson`.
+		 * While drawing, clicks do not select, and the focused map takes Space (add a vertex at the centre), Enter (finish), Backspace and Escape.
+		 */
+		drawMode?: MapDrawMode | null;
+		/**
+		 * The vector layer `drawMode` works on, by its `id` property: a layer your app added to `api.map` (`properties: { id: 'places' }`).
+		 * Drawn features are added to its source. Without it, `modify` and `move` edit the map's own GeoJSON features and a drawn feature is only
+		 * reported (add it to `geojson`). A layer that is not on the map yet is waited for.
+		 */
+		editLayer?: string;
+		/** Snap the pointer to the vertices and edges of the features being edited. Default true. */
+		snap?: boolean;
+		/** A point, line or polygon was drawn: its GeoJSON (lon/lat) and the OpenLayers feature. */
+		ondrawend?: (e: MapDrawEnd) => void;
+		/** Vertices were dragged (`drawMode: 'modify'`): the changed features with their new geometry. */
+		onmodifyend?: (e: MapEditEnd) => void;
+		/** Features were dragged (`drawMode: 'move'`). */
+		onmoveend?: (e: MapEditEnd) => void;
+		/** The locate control (`controls.locate`) has a position: on the first fix and every update while it is on. */
+		onlocate?: (l: MapLocation) => void;
+		/** The locate control failed: permission denied, no position, a timeout, or no Geolocation API. The map shows `message` too. */
+		onlocateerror?: (e: MapLocateError) => void;
+		/**
+		 * A right-click, a touch long-press, or the ContextMenu key / Shift+F10 on the focused map (at the selected feature, else the centre): where
+		 * (`lonLat`, map `pixel`, viewport `x`/`y`) and the feature there. Setting it suppresses the browser's own menu on the map.
+		 */
+		oncontextmenu?: (e: MapContextMenuEvent) => void;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MapLabels>;
 	} = $props();
@@ -258,6 +330,35 @@
 	export function updateSize() { ctl?.updateSize(); }
 	/** Select a feature without firing `onselect`: `layer` `null` for the map's own features, else the `id` property of an app layer; `id` `null` clears. False when not found. */
 	export function select(layer: string | null, id: string | number | null | undefined): boolean { return ctl?.select(layer, id) ?? false; }
+
+	// ---- #303: the app popup, drawing and editing, the locate control, the context menu
+	let appEl: HTMLDivElement;
+	/** The popup `openPopup` opened. While it shows it takes the selection popup's place (one popup at a time). */
+	let app = $state.raw<MapPopupOptions | null>(null);
+	/** The selection popup stays closed after an app popup replaced it, until the selection changes. */
+	let hush = $state(false);
+	/** A locate error, shown on the map until dismissed or the next try. */
+	let notice = $state<string>();
+	/** The locate control is on (watching the position). */
+	let tracking = $state(false);
+	let x303: {
+		open(at: [number, number], o: MapPopupOptions): void; close(): void; selChange(): void;
+		finish(): void; abort(): void; undo(): void; edit(): void; ctx(): void; pressLocate(): void; stopLocate(): void;
+	} | undefined;
+	/** Open the map's popup at `[lon, lat]` with your content (a snippet or an element). It replaces the selection popup. */
+	export function openPopup(lonLat: [number, number], options: MapPopupOptions) { x303?.open(lonLat, options); }
+	/** Close the popup `openPopup` opened. */
+	export function closePopup() { x303?.close(); }
+	/** Finish the line or polygon being drawn (Enter). */
+	export function finishDrawing() { x303?.finish(); }
+	/** Drop the sketch being drawn (Escape). */
+	export function abortDrawing() { x303?.abort(); }
+	/** Remove the last vertex of the sketch (Backspace). */
+	export function undoLastPoint() { x303?.undo(); }
+	const locOpts = $derived(locateOptions(controls?.locate));
+	const sketchMode = $derived(isDrawMode(drawMode));
+	/** Moves an element the app rendered into the popup, and detaches it again when the popup closes. */
+	const adopt = (content: HTMLElement) => (node: HTMLElement) => { node.append(content); return () => content.remove(); };
 	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; style(): void; select(): void; view(): void; attribution(): void } | undefined;
 	let failed = $state<string>();
 	let legendInfo = $state.raw<LegendInfo>({});
@@ -664,11 +765,12 @@
 				}),
 				updateSize: () => map.updateSize(),
 				select: (layer, id) => {
-					if (id === null || id === undefined) { clicked = undefined; selLayer = undefined; selected = mine = undefined; sync!.select(); return true; }
+					if (id === null || id === undefined) { x303?.selChange(); clicked = undefined; selLayer = undefined; selected = mine = undefined; sync!.select(); return true; }
 					const l: any = layer === null ? undefined : map.getAllLayers().find((x: any) => layerIdOf(x) === layer && typeof x.getSource()?.getFeatureById === 'function');
 					if (layer !== null && !l) return false;
 					const k = String(id);
 					if (!(l ? l.getSource().getFeatureById(k) : markerSrc.getFeatureById(k) ?? geoSrc.getFeatureById(k) ?? ptSrc.getFeatureById(k) ?? aggSrc.getFeatureById(k))) return false;
+					x303?.selChange();
 					clicked = undefined; selLayer = l; selected = mine = k; sync!.select();
 					return true;
 				}
@@ -690,7 +792,7 @@
 				refreshView();
 				emitView();
 			});
-			const clear = () => { selLayer = undefined; selected = mine = undefined; sync!.select(); onselect?.(null); };
+			const clear = () => { x303?.selChange(); selLayer = undefined; selected = mine = undefined; sync!.select(); onselect?.(null); };
 			/**
 			 * Select a feature (marker, GeoJSON feature, point, or a feature of a `trussInteractive` layer `l`) as a click or the keyboard would;
 			 * `at` anchors the popup for shapes. A feature without an id, or one that cannot be found again, clears the selection instead.
@@ -698,6 +800,7 @@
 			const choose = (f: any, l: any, at?: number[]) => {
 				const raw = f.getId();
 				if (raw === undefined) { clear(); return; }
+				x303?.selChange();
 				selLayer = own(l) ? undefined : l;
 				const id = String(raw);
 				clicked = at ? { id, at } : undefined;
@@ -723,11 +826,13 @@
 				choose(next.f, next.l);
 			};
 			const onkey = (e: KeyboardEvent) => {
+				if (key303(e)) return;
 				if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycle(e.shiftKey ? -1 : 1); }
 				else if (e.key === 'Escape') { hideTip(); if (selected !== undefined) clear(); }
 			};
 			el.addEventListener('keydown', onkey);
 			map.on('singleclick', (e) => {
+				if (click303()) return;
 				const hit = map.forEachFeatureAtPixel(e.pixel, (f, l) => ({ f, l }), { hitTolerance: 6, layerFilter: hittable });
 				const cl = hit?.f.get('_cluster');
 				if (cl) {
@@ -756,8 +861,186 @@
 			el.addEventListener('pointerleave', hideTip);
 			map.on('movestart', hideTip);
 
+			// ---- #303: the app popup, drawing and editing, the locate control, the context menu
+			// The app popup: its own overlay and element, styled like the selection popup, which it hides while it shows.
+			const appOverlay = new Overlay({ element: appEl, positioning: 'bottom-center', offset: [0, -16], stopEvent: true });
+			map.addOverlay(appOverlay);
+			/** Where focus goes back to when the app popup closes (what had it when the popup opened). */
+			let returnTo: HTMLElement | null = null;
+			const closeApp = (restore = true) => {
+				const a = app;
+				if (!a) return;
+				const active = document.activeElement;
+				const inside = appEl.contains(active) || active === document.body;
+				app = null;
+				appOverlay.setPosition(undefined);
+				a.onclose?.();
+				if (restore && inside) (returnTo?.isConnected ? returnTo : el).focus({ preventScroll: true });
+				returnTo = null;
+			};
+			const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+			const openApp = async (lonLat: [number, number], o: MapPopupOptions) => {
+				if (!validLonLat(lonLat[0], lonLat[1])) return;
+				const active = document.activeElement as HTMLElement | null;
+				// a popup replacing another keeps the first one's way back
+				const back = app ? returnTo : active && active !== document.body ? active : null;
+				closeApp(false);
+				returnTo = back;
+				hideTip();
+				app = o; hush = true;
+				appOverlay.setPosition(fromLonLat(lonLat));
+				await tick();
+				if (app !== o) return;
+				const card = appEl.querySelector<HTMLElement>('.card')!;
+				(card.querySelector<HTMLElement>(`.body :is(${FOCUSABLE})`) ?? card).focus({ preventScroll: true });
+				if (o.autoPan !== false) appOverlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 });
+			};
+			// Escape inside either popup closes it and gives focus back; other keys there are the popup's own (never the map's Enter or arrows)
+			const popKey = (e: KeyboardEvent) => {
+				if (e.key !== 'Escape') return;
+				e.stopPropagation();
+				if (e.currentTarget === appEl) closeApp();
+				else { el.focus({ preventScroll: true }); clear(); }
+			};
+			appEl.addEventListener('keydown', popKey);
+			popupEl.addEventListener('keydown', popKey);
+
+			// Drawing and editing (edit.ts): ol/interaction/* load when a drawMode is first set.
+			let sketchKey = '', sketchStyle: any;
+			const sketch = () => {
+				const k = `${T.primary}|${T.surface}`;
+				if (k !== sketchKey) {
+					sketchKey = k;
+					sketchStyle = new Style({
+						image: new CircleStyle({ radius: 6, fill: new Fill({ color: T.primary }), stroke: new Stroke({ color: T.surface, width: 2 }) }),
+						stroke: new Stroke({ color: T.primary, width: 2.5, lineDash: [6, 4] }),
+						fill: new Fill({ color: rgba(T.primary, 0.15) })
+					});
+				}
+				return sketchStyle;
+			};
+			const gj = new GeoJSON();
+			const editor = createEditor({
+				map, own: geoLayer, style: sketch,
+				find: (id) => map.getAllLayers().find((l: any) => layerIdOf(l) === id && typeof l.getSource?.()?.getFeatures === 'function'),
+				toGeoJSON: (f) => gj.writeFeatureObject(f, { featureProjection: 'EPSG:3857', dataProjection: 'EPSG:4326' }) as any,
+				events: () => ({ drawend: ondrawend, modifyend: onmodifyend, moveend: onmoveend })
+			});
+			let lastMode: MapDrawMode | null = null;
+
+			// The locate control (locate.ts): an accuracy circle and a dot in the primary colour, on a layer of its own that takes no clicks.
+			let stopWatch: (() => void) | undefined;
+			let locSrc: any, locLayer: any, circular: any, lastFix: MapLocation | undefined;
+			/** The reader moved the map since we last centred it: `follow` pauses, and the button re-centres instead of turning off. */
+			let panned = false;
+			const locStyle = (f: any) => f.get('acc')
+				? new Style({ fill: new Fill({ color: rgba(T.primary, 0.12) }), stroke: new Stroke({ color: rgba(T.primary, 0.5), width: 1 }) })
+				: [new Style({ image: new CircleStyle({ radius: 13, fill: new Fill({ color: rgba(T.primary, 0.2) }) }) }), new Style({ image: new CircleStyle({ radius: 7, fill: new Fill({ color: T.primary }), stroke: new Stroke({ color: T.surface, width: 2.5 }) }) })];
+			const centreOn = (l: MapLocation, zoomTo?: number) => view.animate({ center: fromLonLat(l.lonLat), ...(zoomTo !== undefined && { zoom: Math.max(view.getZoom()!, zoomTo) }), duration: moveMs(400) });
+			const stopLocate = () => { stopWatch?.(); stopWatch = undefined; tracking = false; locSrc?.clear(); lastFix = undefined; };
+			const startLocate = async () => {
+				notice = undefined; tracking = true; panned = false;
+				if (!locSrc) {
+					circular = (await import('ol/geom/Polygon.js')).circular;
+					locSrc = new VectorSource();
+					map.addLayer(locLayer = new VectorLayer({ source: locSrc, style: locStyle, zIndex: 30 }));
+				}
+				if (!tracking) return; // turned off (or unmounted) while loading
+				let first = true;
+				const o = locOpts!;
+				stopWatch = watchLocation(o, (l) => {
+					lastFix = l;
+					locSrc.clear(true);
+					locSrc.addFeatures([new Feature({ geometry: circular(l.lonLat, l.accuracy, 64).transform('EPSG:4326', 'EPSG:3857'), acc: true }), new Feature(new Point(fromLonLat(l.lonLat)))]);
+					if (first || (o.follow && !panned)) centreOn(l, first ? o.zoom : undefined);
+					if (first) announce = L.located(l.accuracy);
+					first = false;
+					onlocate?.(l);
+				}, (code) => {
+					stopLocate();
+					const message = code === 'denied' ? L.locateDenied : code === 'unsupported' ? L.locateUnsupported : L.locateUnavailable;
+					notice = message;
+					onlocateerror?.({ code, message });
+				});
+			};
+			map.on('pointerdrag', () => { panned = true; });
+
+			// The context menu (contextmenu.ts): right-click and touch long-press; the keyboard is in key303.
+			let ctxWire: ReturnType<typeof wireContextMenu> | undefined;
+			/** A long-press just reported itself: the click OpenLayers makes of its lift must not select or clear. */
+			let pressed = false;
+			const onDown = () => { pressed = false; };
+			el.addEventListener('pointerdown', onDown, true);
+			const infoOf = (f: any, l: any, at: number[]): MapFeatureInfo => {
+				const g = f.getGeometry(), { geometry, ...properties } = f.getProperties(), layer = own(l) ? undefined : layerIdOf(l);
+				return { id: String(f.getId()), properties, geometryType: g.getType(), lonLat: toLonLat(g.getType() === 'Point' ? g.getCoordinates() : at) as [number, number], ...(layer !== undefined && { layer }) };
+			};
+			const fireCtx = (pixel: number[], source: MapContextMenuEvent['source'], feature?: MapFeatureInfo) => {
+				const r = el.getBoundingClientRect();
+				const ll = toLonLat(map.getCoordinateFromPixel(pixel));
+				oncontextmenu?.({ lonLat: [ll[0], ll[1]], pixel: [pixel[0], pixel[1]], x: r.left + pixel[0], y: r.top + pixel[1], ...(feature && { feature }), source });
+			};
+			const ctxAt = (x: number, y: number, source: 'mouse' | 'touch') => {
+				const r = el.getBoundingClientRect(), px = [x - r.left, y - r.top];
+				if (source === 'touch') pressed = true;
+				const hit = map.forEachFeatureAtPixel(px, (f, l) => ({ f, l }), { hitTolerance: 6, layerFilter: hittable });
+				fireCtx(px, source, hit && !hit.f.get('_cluster') && hit.f.getId() !== undefined ? infoOf(hit.f, hit.l, map.getCoordinateFromPixel(px)) : undefined);
+			};
+			/** The keyboard: at the selected feature (where its popup points), else the map centre. */
+			const ctxKey = () => {
+				ctxWire?.keyboard();
+				const m: any = sel ? markerSrc.getFeatureById(sel.id) : undefined;
+				const at = fsel ? fromLonLat(fsel.lonLat) : m ? m.getGeometry().getCoordinates() : view.getCenter()!;
+				fireCtx(map.getPixelFromCoordinate(at), 'keyboard', fsel ?? (m ? infoOf(m, markerLayer, at) : undefined));
+			};
+
+			/** Keys on the focused map for #303; true when used, or when they come from inside it (a popup, an OpenLayers control), so the map's own handler skips them. */
+			function key303(e: KeyboardEvent): boolean {
+				const t = e.target as Node;
+				if (t !== el) return true; // a key in a popup or on an OpenLayers control (the attribution button) is theirs
+				if (e.key.startsWith('Arrow')) panned = true;
+				if (editor.key(e, view.getCenter()!)) return true;
+				if (oncontextmenu && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) { e.preventDefault(); ctxKey(); return true; }
+				return false;
+			}
+			/** Whether OpenLayers' click is not a selection: the lift of a long-press, or a click that adds a vertex. */
+			function click303(): boolean {
+				if (pressed) { pressed = false; return true; }
+				return editor.drawing;
+			}
+			/** The theme changed: the location layer and the sketch redraw with the new tokens. */
+			function restyle303() { locLayer?.changed(); editor.restyle(); }
+
+			x303 = {
+				open: (at, o) => void openApp(at, o),
+				close: () => closeApp(),
+				selChange: () => { hush = false; closeApp(); },
+				finish: editor.finish, abort: editor.abort, undo: editor.undo,
+				edit: () => {
+					void editor.set(drawMode, editLayer, snap);
+					// announced once the effects of this change have run (a selection sync resets the live region)
+					const m = drawMode;
+					if (m !== lastMode && m) void tick().then(() => { if (drawMode === m) announce = L.drawing(m); });
+					lastMode = m;
+				},
+				ctx: () => {
+					if (oncontextmenu && !ctxWire) ctxWire = wireContextMenu(el, ctxAt, () => !editor.drawing);
+					else if (!oncontextmenu && ctxWire) { ctxWire.dispose(); ctxWire = undefined; }
+				},
+				pressLocate: () => {
+					if (!tracking) void startLocate();
+					else if (panned && lastFix) { panned = false; centreOn(lastFix); }
+					else stopLocate();
+				},
+				stopLocate
+			};
+			const dispose303 = () => {
+				editor.dispose(); stopLocate(); ctxWire?.dispose();
+				appEl.removeEventListener('keydown', popKey); popupEl.removeEventListener('keydown', popKey); el.removeEventListener('pointerdown', onDown, true);
+			};
+
 			// ---- follow theme (data-theme or data-truss-theme on the map or any ancestor, or the OS preference)
-			const restyle = () => sync?.style();
+			const restyle = () => { sync?.style(); restyle303(); };
 			const unwatch = onThemeChange(el, restyle);
 
 			// the container may not be laid out yet (a pane that is still sizing): fit once it has a size, and keep the map measured
@@ -782,12 +1065,16 @@
 			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; ctl.fit(undefined, { duration: 0 }); }
 			ready = true;
 			emitView();
-			onready?.({ map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize, select: ctl.select });
-
+			// set before onready runs: an app callback that throws must not leave the observers behind
 			dispose = () => {
-				unwatch(); el.removeEventListener('keydown', onkey); ro.disconnect(); attrRo.disconnect();
+				unwatch(); el.removeEventListener('keydown', onkey); ro.disconnect(); attrRo.disconnect(); dispose303();
 				map.setTarget(undefined);
 			};
+			x303.edit(); x303.ctx();
+			onready?.({
+				map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize, select: ctl.select,
+				openPopup, closePopup, finishDrawing, abortDrawing, undoLastPoint
+			});
 		})().catch((e) => (failed = e instanceof Error ? e.message : String(e)));
 
 		return () => { dead = true; dispose(); };
@@ -811,14 +1098,21 @@
 	$effect(() => { if (selected !== mine) selLayer = undefined; if (ready) sync?.select(); });
 	$effect(() => { center; zoom; if (ready) sync?.view(); });
 	$effect(() => { attribution; L.attributions; if (ready) sync?.attribution(); });
+	// #303
+	$effect(() => { drawMode; editLayer; snap; if (ready) untrack(() => x303?.edit()); });
+	$effect(() => { oncontextmenu; if (ready) untrack(() => x303?.ctx()); });
+	$effect(() => { if (!locOpts && ready) untrack(() => x303?.stopLocate()); });
+	/** A `selected` the consumer set closes the app popup and lets the selection popup show again (the map's own changes do this themselves). */
+	let seenSel: string | undefined;
+	$effect(() => { const s = selected; untrack(() => { if (s !== seenSel) { seenSel = s; if (s !== mine) x303?.selChange(); } }); });
 </script>
 
 <SsrStyle {uid} rules={{ '': `height:${cssHeight}` }} />
-<div class="trm" class:bare={variant === 'bare'} data-sv={uid} bind:this={root} {@attach cssvars(() => ({ 'height': cssHeight }))}>
+<div class="trm" class:bare={variant === 'bare'} class:drawing={sketchMode} data-sv={uid} bind:this={root} {@attach cssvars(() => ({ 'height': cssHeight }))}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="map" bind:this={el} tabindex="0" role="application" aria-label={L.map}></div>
 
-	<div class="popup" bind:this={popupEl} hidden={!sel && !fsel}>
+	<div class="popup" bind:this={popupEl} hidden={!!app || hush || (!sel && !fsel)}>
 		{#if sel}
 			<div class="card" role="dialog" aria-label={sel.label ?? L.location}>
 				<button type="button" class="x" aria-label={L.close} onclick={() => { selected = undefined; onselect?.(null); }}>×</button>
@@ -840,18 +1134,30 @@
 			</div>
 		{/if}
 	</div>
+	<!-- #303: the popup openPopup() opens, in the selection popup's card -->
+	<div class="popup" bind:this={appEl} hidden={!app}>
+		{#if app}
+			<div class="card app" class:nox={app.closeButton === false} role="dialog" aria-label={app.label ?? L.details} tabindex="-1">
+				{#if app.closeButton !== false}<button type="button" class="x" aria-label={L.close} onclick={() => x303?.close()}>×</button>{/if}
+				<div class="body">
+					{#if typeof app.content === 'function'}{@render app.content()}{:else}<div class="adopt" {@attach adopt(app.content)}></div>{/if}
+				</div>
+			</div>
+		{/if}
+	</div>
 	<div class="tip" bind:this={tipEl} id={tipId} role="tooltip" hidden={!tip || (!featureTooltip && !tipText)}>
 		{#if tip}{#if featureTooltip}{@render featureTooltip(tip)}{:else}{tipText}{/if}{/if}
 	</div>
 	<div class="sr" aria-live="polite">{announce}</div>
 
-	{#if showZoom || showFit || toolbar}
+	{#if showZoom || showFit || locOpts || toolbar}
 		<div class="controls" role="toolbar" aria-label={L.controls}>
 			{#if showZoom}
 				<Button variant="minimal" intent="neutral" size="sm" icon="plus" aria-label={L.zoomIn} onclick={() => ctl?.zoomBy(1)} />
 				<Button variant="minimal" intent="neutral" size="sm" icon="minus" aria-label={L.zoomOut} onclick={() => ctl?.zoomBy(-1)} />
 			{/if}
 			{#if showFit}<Button variant="minimal" intent="neutral" size="sm" icon="expand" aria-label={L.fitToData} onclick={() => (onfit ? onfit() : ctl?.fit())} />{/if}
+			{#if locOpts}<Button variant="minimal" intent="neutral" size="sm" icon="locate" aria-label={L.locate} pressed={tracking} onclick={() => x303?.pressLocate()} data-testid="trm-locate" />{/if}
 			{#if toolbar}{@render toolbar()}{/if}
 		</div>
 	{/if}
@@ -879,6 +1185,9 @@
 				{/if}
 			{/each}
 		</div>
+	{/if}
+	{#if notice}
+		<div class="notice" role="alert">{notice}<button type="button" class="x" aria-label={L.close} onclick={() => (notice = undefined)}>×</button></div>
 	{/if}
 	{#if failed}<div class="err" role="alert">{L.loadFailed(failed)}</div>{/if}
 </div>
@@ -915,6 +1224,12 @@
 	.lcat { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 	.lcat li { display: flex; align-items: center; gap: 6px; }
 	.lcat i { display: block; width: 10px; height: 10px; border-radius: 50%; }
+	/* #303: the app popup (a dialog that takes focus itself when its content has nothing focusable), the keyboard crosshair while drawing, the locate notice */
+	.card.app { outline: none; }
+	.card.app.nox { padding-right: 12px; }
+	.adopt { display: contents; }
+	.trm.drawing .map:focus-visible::after { content: ''; position: absolute; left: 50%; top: 50%; width: 21px; height: 21px; margin: -10px 0 0 -10px; pointer-events: none; background: linear-gradient(var(--tr-primary), var(--tr-primary)) center / 2px 100% no-repeat, linear-gradient(var(--tr-primary), var(--tr-primary)) center / 100% 2px no-repeat; }
+	.notice { position: absolute; z-index: 4; top: 8px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 112px); padding: 8px 32px 8px 12px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); color: var(--tr-on-surface); font: var(--tr-text-sm) var(--tr-font-sans); }
 	.err { position: absolute; inset: auto 8px 8px; padding: 8px 12px; border-radius: var(--tr-radius-md); background: var(--tr-danger-container); color: var(--tr-on-danger-container); }
 
 	/* Dark mode: tint raster tiles to the theme */

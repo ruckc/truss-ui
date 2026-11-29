@@ -50,9 +50,10 @@ export const LONG_PRESS_LINGER = 1500;
  * Touch long-press on `node`: a touch held for `LONG_PRESS_MS` without drifting more than `LONG_PRESS_SLOP` px calls `show`. The tip stays while the finger is down and
  * calls `hide` `LONG_PRESS_LINGER` ms after it lifts (`reset` cancels that, the next tap anywhere closes the tip through the owner's `hide`). The click that follows a long-press
  * is swallowed so the control does not activate, and the native context menu / callout is suppressed while the press is pending or shown. Taps are untouched (#193).
+ * `show` receives where the press started (client coordinates), for an owner that opens something there (the Map's context menu, #303).
  * Returns `reset` (cancel the linger timer; call it from the owner's `hide`) and `dispose`.
  */
-export function longPress(node: HTMLElement, show: () => void, hide: () => void) {
+export function longPress(node: HTMLElement, show: (at: { x: number; y: number }) => void, hide: () => void) {
 	let pending: ReturnType<typeof setTimeout> | undefined;
 	let linger: ReturnType<typeof setTimeout> | undefined;
 	let id = -1, x = 0, y = 0;
@@ -76,7 +77,7 @@ export function longPress(node: HTMLElement, show: () => void, hide: () => void)
 		swallow = false;
 		id = e.pointerId; x = e.clientX; y = e.clientY;
 		node.setAttribute('data-tr-pressing', '');
-		pending = setTimeout(() => { pending = undefined; shown = true; swallow = true; show(); }, LONG_PRESS_MS);
+		pending = setTimeout(() => { pending = undefined; shown = true; swallow = true; show({ x, y }); }, LONG_PRESS_MS);
 	};
 	const move = (e: PointerEvent) => { if (e.pointerId === id && !shown && Math.hypot(e.clientX - x, e.clientY - y) > LONG_PRESS_SLOP) end(); };
 	const up = (e: PointerEvent) => { if (e.pointerId === id) end(); };
