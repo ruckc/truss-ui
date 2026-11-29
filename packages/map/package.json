@@ -20,6 +20,11 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"svelte": "./dist/index.js"
+		},
+		"./ol-style": {
+			"types": "./dist/ol-style.d.ts",
+			"svelte": "./dist/ol-style.js",
+			"default": "./dist/ol-style.js"
 		}
 	},
 	"peerDependencies": {

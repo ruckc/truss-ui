@@ -1,0 +1,92 @@
+/** Basemap descriptions (pure data, no OpenLayers): the `basemap` and `basemaps` props, their normalisation, and the Esri presets. */
+
+/** An XYZ tile layer: `url` with `{z}`, `{x}`, `{y}` (or `{-y}`) placeholders. */
+export type BasemapTiles = {
+	url: string;
+	/** Credits shown in the attribution control (HTML is allowed, as OpenLayers renders it). */
+	attribution?: string;
+	/** The deepest zoom the source serves; the map upsamples beyond it. Default 19. */
+	maxZoom?: number;
+	/** The shallowest zoom the source serves. Default 0. */
+	minZoom?: number;
+	/** 0 to 1. Default 1. */
+	opacity?: number;
+	/**
+	 * Tint this layer to the dark theme (a CSS invert and hue-rotate filter on `.tr-basemap`). Default `false` for tile URLs, so imagery,
+	 * hillshades and label overlays keep their real colours. In a stack, a layer's own `themed` wins over the stack's.
+	 */
+	themed?: boolean;
+};
+/** OpenStreetMap's own tiles with your `attribution` and/or `maxZoom`. Themed (inverted in dark mode) unless `themed: false`. */
+export type BasemapOsm = { osm: true; attribution?: string; maxZoom?: number; opacity?: number; themed?: boolean };
+/** One layer of a basemap stack. */
+export type BasemapLayer = BasemapTiles | BasemapOsm;
+/** Several tile layers drawn bottom to top: imagery first, then label or boundary overlays. `themed` is the default for its layers. */
+export type BasemapStack = { layers: BasemapLayer[]; themed?: boolean };
+
+/**
+ * Basemap: OpenStreetMap tiles (`'osm'`), none (themed graticule, works offline), any XYZ tile source (`{ url }`), OSM tiles with your own
+ * `attribution`/`maxZoom` (`{ osm: true }`), or a stack of tile layers (`{ layers: [...] }`). Only OSM tiles are themed (inverted in dark mode)
+ * by default; set `themed` to choose.
+ */
+export type Basemap = 'osm' | 'none' | BasemapTiles | BasemapOsm | BasemapStack;
+
+/**
+ * One entry of the `basemaps` list the built-in switcher offers: an `id` (what `bind:basemapId` holds) and a `label`, plus the basemap itself
+ * (`{ url }`, `{ osm: true }`, `{ layers }`, or `{ none: true }` for the plain graticule). Without a `label` the switcher shows the
+ * `basemapName` text of `MapLabels` for the `id` (it names the `esriBasemaps` presets, `osm` and `none`).
+ */
+export type BasemapOption = { id: string; label?: string } & (BasemapTiles | BasemapOsm | BasemapStack | { none: true });
+
+/** A basemap layer as the map builds it. */
+export type TileSpec = { osm: boolean; url?: string; attribution?: string; maxZoom: number; minZoom?: number; opacity?: number; themed: boolean };
+
+const tile = (l: BasemapLayer, themed?: boolean): TileSpec => {
+	const osm = 'osm' in l && l.osm === true;
+	const t = l as BasemapTiles;
+	return { osm, url: osm ? undefined : t.url, attribution: l.attribution, maxZoom: l.maxZoom ?? 19, minZoom: osm ? undefined : t.minZoom, opacity: l.opacity, themed: l.themed ?? themed ?? osm };
+};
+
+/** The tile layers a basemap (or a `basemaps` entry) draws, bottom to top, or `'none'` for the graticule. Anything unrecognised draws nothing. */
+export function basemapTiles(b: Basemap | BasemapOption | undefined): TileSpec[] | 'none' {
+	if (b === 'none' || (typeof b === 'object' && 'none' in b && b.none)) return 'none';
+	if (b === 'osm') return [tile({ osm: true })];
+	if (!b || typeof b !== 'object') return [];
+	if ('layers' in b) return b.layers.map((l) => tile(l, b.themed));
+	if ('url' in b || 'osm' in b) return [tile(b as BasemapLayer)];
+	return [];
+}
+
+/** The `basemaps` entry `id` names, else the first; `undefined` for an empty list. */
+export function pickBasemap(list: BasemapOption[] | undefined, id: string | undefined): BasemapOption | undefined {
+	return list?.find((b) => b.id === id) ?? list?.[0];
+}
+
+const ARC = 'https://server.arcgisonline.com/ArcGIS/rest/services';
+const tiles = (service: string) => `${ARC}/${service}/MapServer/tile/{z}/{y}/{x}`;
+const POWERED = 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>';
+// The credits are each service's own `copyrightText` (its REST endpoint, `?f=json`), as Esri asks them to be shown.
+const IMAGERY = `${POWERED} | Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community`;
+const STREETS = `${POWERED} | Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, © OpenStreetMap contributors, and the GIS User Community`;
+const TOPO = `${POWERED} | Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), © OpenStreetMap contributors, and the GIS User Community`;
+const PLACES = `${POWERED} | Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community`;
+
+/** Esri's place-name and boundary overlay (Reference/World_Boundaries_and_Places), to stack over imagery. */
+export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries_and_Places'), attribution: PLACES, maxZoom: 19 };
+
+/**
+ * Esri ArcGIS Online basemaps as `basemaps` entries (each also works as `basemap`): World_Imagery, World_Street_Map, World_Topo_Map, and
+ * World_Imagery with the World_Boundaries_and_Places labels on top. Each carries the attribution Esri's service publishes. None is themed,
+ * so dark mode never inverts them.
+ *
+ * These are Esri's services, used under Esri's terms (the Esri Master License Agreement and the ArcGIS Online terms of use), not under this
+ * package's licence: the tiles load without an API key, but whether your use is allowed (commercial use, traffic, an ArcGIS account) is
+ * between you and Esri. Esri asks for the attribution to stay visible and does not allow bulk tile download or offline caching from these
+ * services. See https://goto.arcgisonline.com/maps/World_Imagery and the other services' pages.
+ */
+export const esriBasemaps = {
+	imagery: { id: 'esri-imagery', layers: [{ url: tiles('World_Imagery'), attribution: IMAGERY, maxZoom: 19 }] },
+	streets: { id: 'esri-streets', layers: [{ url: tiles('World_Street_Map'), attribution: STREETS, maxZoom: 19 }] },
+	topo: { id: 'esri-topo', layers: [{ url: tiles('World_Topo_Map'), attribution: TOPO, maxZoom: 19 }] },
+	hybrid: { id: 'esri-hybrid', layers: [{ url: tiles('World_Imagery'), attribution: IMAGERY, maxZoom: 19 }, esriLabels] }
+} satisfies Record<string, BasemapOption & BasemapStack>;

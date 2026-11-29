@@ -847,7 +847,9 @@ export const FR = {
 		high: 'Élevée',
 		legendRange: (title, from, to) => `${title} : de ${from} à ${to}`,
 		loadFailed: (reason) => `Échec du chargement de la carte : ${reason}`,
-		attributions: 'Sources'
+		attributions: 'Sources',
+		basemap: 'Fond de carte',
+		basemapName: (id) => ({ 'esri-imagery': 'Imagerie', 'esri-streets': 'Rues', 'esri-topo': 'Topographie', 'esri-hybrid': 'Imagerie avec noms', osm: 'OpenStreetMap', none: 'Aucun' })[id] ?? id
 	} satisfies MapLabels,
 	ZoomControl: { mapZoom: 'Zoom de la carte', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', fitToExtent: 'Ajuster à l’étendue' } satisfies ZoomControlLabels,
 	Compass: {

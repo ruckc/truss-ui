@@ -12,3 +12,7 @@ export type { MapMarker, MarkerKind, Basemap, MapSelection, MapFeatureInfo, MapV
 export type { MapStyle, SizeSpec, ColorSpec, FeatureStyle, PieStroke, LegendInfo, ClusterStyle, ClusterSizeSpec, ClusterColorSpec, ClusterBy, ClusterAgg, ClusterInfo } from './style.js';
 export type { PointsInput, PointInput, PointsMode, HeatmapOptions } from './points.js';
 export type { ControlPosition, ScaleUnit, HeadingStatus } from './util.js';
+// #302: data layers, basemap stacks and presets, simplestyle (OpenLayers styles themselves are in `@ruckc/truss-ol/ol-style`)
+export type { MapLayer, MapLayerRequest, MapLayerData, MapLayerLoadState, BasemapTiles, BasemapOsm, BasemapLayer, BasemapStack, BasemapOption } from './types.js';
+export { esriBasemaps, esriLabels, basemapTiles } from './basemaps.js';
+export { propertyStyle, drawableSymbol, MARKER_SIZES, SIMPLESTYLE_KEYS } from './style.js';

@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '@ruckc/truss-ui';
 
 export * from './style.js';
 export * from './points.js';
+export * from './basemaps.js';
 
 /** Where a standalone control sits inside its (positioned) parent. `none` leaves placement to you. */
 export type ControlPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'none';

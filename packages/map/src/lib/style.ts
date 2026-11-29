@@ -293,16 +293,26 @@ export function drawPie(colors: string[], radius: number, stroke: PieStroke, rat
 
 /** Per-feature drawing overrides. Any field left out keeps the feature's default (or data-driven) look. */
 export type FeatureStyle = {
-	/** Fill colour of polygons and points. */
+	/** Fill colour of polygons, and of points that have no `markerColor`. */
 	fill?: string;
-	/** Fill opacity 0 to 1. */
+	/** Fill opacity 0 to 1 (polygons, and points). */
 	opacity?: number;
 	/** Outline / line colour. For a pie (`colors`) the outline as `{ color, width }`; a plain colour string works there too. */
 	stroke?: string | PieStroke;
 	/** Outline / line width in px. */
 	strokeWidth?: number;
+	/** Outline / line opacity 0 to 1. Default: the colour as given. */
+	strokeOpacity?: number;
 	/** Point radius in px. */
 	radius?: number;
+	/** Points only: the marker's colour (simplestyle `marker-color`). Wins over `fill` for points; polygons and lines ignore it. */
+	markerColor?: string;
+	/**
+	 * Points only: a symbol drawn inside the marker (simplestyle `marker-symbol`). One or two characters (a letter, a digit, an emoji) or a
+	 * number up to 999 are drawn in black or white, whichever reads on the marker, and the marker grows to at least a 9px radius to hold it.
+	 * Anything longer (a Maki icon name such as `rail`) is not drawn: no icon set is bundled.
+	 */
+	symbol?: string;
 	/**
 	 * Points only: draw a pie marker instead of a dot. One colour is a filled circle; two to six (extra ones are ignored) are equal slices
 	 * starting at 12 o'clock and running clockwise. Any CSS colour, e.g. hex strings straight from your data. Wins over `fill`.
@@ -312,17 +322,49 @@ export type FeatureStyle = {
 	label?: string;
 };
 
-const SIMPLE: Record<string, keyof FeatureStyle> = { fill: 'fill', 'fill-opacity': 'opacity', stroke: 'stroke', 'stroke-width': 'strokeWidth', 'marker-size': 'radius', title: 'label' };
+/** simplestyle-spec `marker-size` names as marker radii in px (`marker-size` may also be a radius in px). */
+export const MARKER_SIZES = { small: 5, medium: 7, large: 10 } as const;
+
+/** The simplestyle-spec 1.1 keys, and `title` (the label). A default popup leaves them out. */
+export const SIMPLESTYLE_KEYS = ['marker-size', 'marker-symbol', 'marker-color', 'stroke', 'stroke-opacity', 'stroke-width', 'fill', 'fill-opacity', 'title'] as const;
+
+const num = (v: unknown): number | undefined => {
+	const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+	return Number.isFinite(n) ? n : undefined;
+};
+const unit = (v: unknown) => { const n = num(v); return n === undefined ? undefined : Math.min(Math.max(n, 0), 1); };
+const str = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : col(v));
+const col = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined);
+const size = (v: unknown) => { const k = typeof v === 'string' ? v.trim().toLowerCase() : ''; return k in MARKER_SIZES ? MARKER_SIZES[k as keyof typeof MARKER_SIZES] : num(v); };
+
+/** How each simplestyle key (and `title`) reads into a {@link FeatureStyle} field. */
+const SIMPLE: [string, keyof FeatureStyle, (v: unknown) => unknown][] = [
+	['fill', 'fill', col], ['fill-opacity', 'opacity', unit], ['stroke', 'stroke', col], ['stroke-width', 'strokeWidth', num], ['stroke-opacity', 'strokeOpacity', unit],
+	['marker-size', 'radius', size], ['marker-color', 'markerColor', col], ['marker-symbol', 'symbol', str], ['title', 'label', (v) => v]
+];
 
 /**
- * The style a GeoJSON feature carries in its own properties: a `style` object (`{ fill, opacity, stroke, strokeWidth, radius, label }`)
- * and/or the simplestyle keys `fill`, `fill-opacity`, `stroke`, `stroke-width`, `marker-size` (a radius in px here) and `title`. A `style` object wins over simplestyle keys.
+ * The style a GeoJSON feature carries in its own properties: a `style` object ({@link FeatureStyle}) and/or the simplestyle-spec 1.1 keys
+ * `marker-color`, `marker-size` (`small`, `medium`, `large`, or a radius in px), `marker-symbol`, `stroke`, `stroke-width`, `stroke-opacity`,
+ * `fill` and `fill-opacity`, plus `title` (the label). Numbers may be numeric strings, opacities are clamped to 0..1, and values that do not
+ * parse are ignored. A `style` object wins over the simplestyle keys. The spec's own defaults (grey markers) are not applied: what a feature
+ * leaves out takes the layer's style, then the theme.
  */
 export function propertyStyle(p: Props): FeatureStyle {
 	const out: FeatureStyle = {};
-	for (const [k, to] of Object.entries(SIMPLE)) if (p[k] !== undefined && p[k] !== null) (out as Record<string, unknown>)[to] = p[k];
+	for (const [k, to, read] of SIMPLE) {
+		const v = p[k] === undefined || p[k] === null ? undefined : read(p[k]);
+		if (v !== undefined) (out as Record<string, unknown>)[to] = v;
+	}
 	const s = p.style;
 	return s && typeof s === 'object' ? { ...out, ...(s as FeatureStyle) } : out;
+}
+
+/** The part of a marker symbol ({@link FeatureStyle.symbol}) that can be drawn as text: at most two characters (an emoji counts as one), or a number up to 999; else `undefined`. */
+export function drawableSymbol(s: string | undefined): string | undefined {
+	if (!s) return undefined;
+	if (/^\d{1,3}$/.test(s)) return s;
+	return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].length <= 2 ? s : undefined;
 }
 
 /** A feature's heading for a popup: its `name`, `title`, `label`, or `id` property, else `Feature`. */
@@ -333,7 +375,7 @@ export function featureTitle(p: Props): string {
 
 /** The properties a default popup lists: at most `max` entries, without styling keys, empty values and internals; objects as JSON. */
 export function popupEntries(p: Props, max = 8): [string, string][] {
-	const skip = new Set(['geometry', 'style', 'kind', ...Object.keys(SIMPLE), '_cluster']);
+	const skip = new Set(['geometry', 'style', 'kind', ...SIMPLESTYLE_KEYS, '_cluster']);
 	const out: [string, string][] = [];
 	for (const [k, v] of Object.entries(p)) {
 		if (skip.has(k) || v === undefined || v === null || v === '') continue;

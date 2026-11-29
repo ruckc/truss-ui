@@ -4,7 +4,7 @@ import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, De
 import { Graph } from '@ruckc/truss-graph';
 import { Markdown } from '@ruckc/truss-markdown';
 import * as C from '@ruckc/truss-chat';
-import { Map as OLMap } from '@ruckc/truss-ol';
+import { Map as OLMap, esriBasemaps } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
 import MergeViewHarness from './MergeViewHarness.svelte';
 import LabelsLabHarness from './LabelsLabHarness.svelte';
@@ -837,6 +837,25 @@ export const builders: Record<string, Builder> = {
 	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ labels: c.labels ? FR.QuestionAnswers : undefined, questions: questionSets[c.set], declined: c.declined }) },
 	/** The Map with its exported methods (fit, setView, getView, updateSize) reachable as window.__mapRef. */
 	MapRef: { component: MapRefHarness, props: () => ({ height: 320, basemap: 'none' }), settle: 500 },
+	/** #302: `layers` (simplestyle points, lines and a hidden layer) and a `basemaps` list with its switcher. Tiles come from a path that serves none, so nothing is fetched. */
+	MapLayers: {
+		component: OLMap,
+		props: (c) => {
+			const local = (b: { id: string; layers: { url: string }[] }) => ({ ...b, layers: b.layers.map((l, i) => ({ ...l, url: `/__no-tiles/${b.id}-${i}/{z}/{x}/{y}.png` })) });
+			const pt = (id: string, lon: number, lat: number, properties: Record<string, unknown>) => ({ type: 'Feature', id, properties, geometry: { type: 'Point', coordinates: [lon, lat] } });
+			return bind(bind(clean({
+				labels: c.labels ? FR.Map : undefined, height: 320, center: [0, 10], zoom: 3, fitOnLoad: false,
+				basemaps: [local(esriBasemaps.streets), local(esriBasemaps.hybrid), { id: 'none', none: true }],
+				controls: c.switcher ? undefined : { basemap: false },
+				layers: c.layers ? [
+					{ id: 'pois', label: 'Points of interest', geojson: { type: 'FeatureCollection', features: [pt('p1', -20, 10, { name: 'Depot', 'marker-color': '#c0392b', 'marker-symbol': '1', 'marker-size': 'large' }), pt('p2', 20, 15, { name: 'Gate', 'marker-symbol': 'rail' })] } },
+					{ id: 'routes', label: 'Routes', style: { stroke: '#2a78d6', strokeWidth: 3 }, geojson: { type: 'FeatureCollection', features: [{ type: 'Feature', id: 'r1', properties: { name: 'Route', 'stroke-opacity': 0.6 }, geometry: { type: 'LineString', coordinates: [[-30, 0], [30, 20]] } }] } },
+					{ id: 'hidden', visible: false, geojson: { type: 'FeatureCollection', features: [] } }
+				] : undefined
+			}), 'basemapId', c.hybrid ? 'esri-hybrid' : undefined), 'selected', undefined);
+		},
+		settle: 700
+	},
 	MapControls: {
 		component: MapControlsHarness,
 		props: (c) => bind(bind(clean({ labels: c.labels ? { zoom: FR.ZoomControl, compass: FR.Compass, scale: FR.ScaleBar, attribution: FR.Attribution } : undefined, which: c.which, reveal: c.reveal, extra: c.extra, variant: c.segmented ? 'segmented' : undefined, showRatio: c.segmented, onstatus: fn('status') }), 'headingUp', false), 'hide', false),
