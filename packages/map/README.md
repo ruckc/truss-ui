@@ -68,6 +68,7 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `selected` (bindable), `onselect` | Selection of a marker, GeoJSON feature or point (or a feature of a `trussInteractive` layer, see below), by click or keyboard. `onselect` and `featurePopup` receive the `geometryType` (`Point`, `Polygon`, ...); `onselect` also gets `lonLat`, where the click landed (from the keyboard: the marker, or the feature's popup anchor). |
 | `popup`, `featurePopup`, `toolbar` | Snippets: marker popup body, feature popup body, extra toolbar controls. `featurePopup={false}` turns the built-in feature popup off (see [Your own popup](#your-own-popup-for-a-selection)). |
 | `popupAutoPan` | Pan the map so the selection popup shows whole when a marker or feature is selected. Default true. |
+| `wheelZoom` | When the mouse wheel zooms: `'always'` (default, on hover, no click first), `'focus'` (only once the map has focus) or `'modifier'` (Ctrl, or ⌘ on a Mac, + wheel; a plain wheel scrolls the page and shows a brief hint, the `wheelHint` label). Dragging pans in every mode. |
 | `drawMode`, `editLayer`, `snap`, `ondrawend`, `onmodifyend`, `onmoveend` | Draw a point, line or polygon, drag vertices (`'modify'`) or whole features (`'move'`) on an app layer (by its `id` property) or the map's GeoJSON. See below. |
 | `onlocate`, `onlocateerror` | The `controls.locate` button's positions and errors. |
 | `oncontextmenu` | Right-click, touch long-press, ContextMenu key / Shift+F10: `{ lonLat, pixel, x, y, feature?, source }`. |

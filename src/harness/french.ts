@@ -859,6 +859,7 @@ export const FR = {
 		locateUnsupported: 'Ce navigateur ne peut pas partager sa position.',
 		drawing: (mode) => ({ Point: 'Dessin d’un point', LineString: 'Dessin d’une ligne', Polygon: 'Dessin d’une surface', modify: 'Modification des formes', move: 'Déplacement des éléments' })[mode],
 		basemap: 'Fond de carte',
+		wheelHint: (key) => `Utilisez ${key} + molette pour zoomer`,
 		basemapName: (id) => ({ 'esri-imagery': 'Imagerie', 'esri-streets': 'Rues', 'esri-topo': 'Topographie', 'esri-hybrid': 'Imagerie avec noms', osm: 'OpenStreetMap', none: 'Aucun' })[id] ?? id
 	} satisfies MapLabels,
 	ZoomControl: { mapZoom: 'Zoom de la carte', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', fitToExtent: 'Ajuster à l’étendue' } satisfies ZoomControlLabels,
