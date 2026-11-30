@@ -48,7 +48,7 @@ if (wanted('GridLayout'))
 			await expect(gl(h)).toHaveAttribute('data-cols', '80');
 			expect(await rel(h, 'wide')).toEqual([70 * PITCH, 2 * PITCH, 30 * PITCH, 10 * PITCH]);
 			expect(await cell(h, 'wide')).toEqual([70, 2, 30, 10]);
-			expect((await box(gl(h))).width).toBe(100 * PITCH);
+			expect((await box(gl(h))).width).toBe((100 + 4) * PITCH); // editable: 4 free columns right of the right-most tile (#315)
 			expect(await host(h).evaluate((el: HTMLElement) => [getComputedStyle(el).overflowX, el.scrollWidth > el.clientWidth])).toEqual(['auto', true]);
 			expect(await h.events('change')).toHaveLength(0); // nothing is rewritten just because the window is narrower
 			// overflow="container": the wrapper does not scroll, the canvas overflows into the scroll area

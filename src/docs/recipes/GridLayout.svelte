@@ -25,13 +25,14 @@
 	<code>x * pitch</code>, <code>y * pitch</code>, <code>w * pitch</code> by <code>h * pitch</code> px at every window size. Inset your own gutter inside the tile (a few px of padding) so tiles sit on the lattice.
 	The visible column count is <code>floor(container width / pitch)</code>: it is on the grid as <code>data-cols</code>, in the read-only bindable <code>visibleCols</code> and passed to <code>oncolschange</code>,
 	so the app can say how much canvas is on screen. Tiles are never clamped to it: a tile past the right edge widens the canvas and the area scrolls sideways (the grid's own scroll area, or the nearest
-	scrolling ancestor with <code>overflow="container"</code>). The canvas is at least as tall as its scroll area and keeps a few free rows below the lowest tile, growing as tiles move down.
+	scrolling ancestor with <code>overflow="container"</code>). The canvas is at least as tall as its scroll area and keeps a few free rows below the lowest tile, growing as tiles move down. While editable it also keeps
+	free columns to the right of the right-most tile (<code>max(4, keyStep)</code>), so that tile can be widened or dragged into new columns.
 	<code>guides</code> draws the cell lattice. <code>cols</code>, <code>colWidth</code>, <code>gap</code>, <code>rowHeight</code> and <code>breakpoints</code> do not apply in pitch mode.
 </p>
 <p>
 	Nothing floats up: <code>compact</code> defaults to <code>none</code> in pitch mode, so a tile dropped under empty space stays there. A move or resize that would overlap another tile pushes that tile down
 	just far enough, and the push cascades to the tiles it hits in turn; nothing is pulled back up afterwards. <code>onchange</code> and <code>items</code> therefore change only the edited tile and the
-	tiles it pushed. Drag and resize snap to whole cells, and holding a dragged tile near any edge of the scroll area scrolls it.
+	tiles it pushed. Drag and resize snap to whole cells, and holding a dragged or resized tile near any edge of the scroll area scrolls it; the canvas grows ahead of the tile, so it can go as far right or down as you like.
 </p>
 <p>
 	Keyboard: focus a tile and press <kbd>Enter</kbd> to pick it up. The arrow keys move it one cell, <kbd>Shift</kbd> plus the arrow keys move it <code>keyStep</code> cells (4 by default),
