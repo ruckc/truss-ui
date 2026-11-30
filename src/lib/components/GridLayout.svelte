@@ -134,7 +134,8 @@
 		 * Pitch mode: a fixed-cell canvas. Every cell is `pitch` px wide and tall with no gap (inset your own gutter inside the tile), and a tile's box is exactly
 		 * `x * pitch`, `y * pitch`, `w * pitch`, `h * pitch` px whatever the window size. The visible column count is `floor(container width / pitch)` (`data-cols`,
 		 * `visibleCols`, `oncolschange`); tiles are never clamped to it, and anything past the right edge scrolls sideways (see `overflow`). The canvas is at least as tall
-		 * as the scroll area and keeps a few free rows below the lowest tile. `cols`, `colWidth`, `gap`, `rowHeight` and `breakpoints` are ignored, and `compact` defaults to `none`.
+		 * as the scroll area and keeps a few free rows below the lowest tile; while editable it also keeps `max(4, keyStep)` free columns right of the right-most tile,
+		 * and grows during a drag or resize, which auto-scrolls near every edge of the scroll area. `cols`, `colWidth`, `gap`, `rowHeight` and `breakpoints` are ignored, and `compact` defaults to `none`.
 		 * Arrow keys move a picked-up tile one cell, Shift plus arrow keys move it `keyStep` cells, Alt plus arrow keys resize it (Alt plus Shift by `keyStep`).
 		 * Below `stackBelow` px the grid shows the usual one-column stacked layout instead (read-only, so the canvas layout is never rewritten).
 		 */
@@ -193,9 +194,15 @@
 	const shown = $derived(live ?? base);
 	/** Free rows kept below the lowest tile in pitch mode, so there is room to drop a tile under it. */
 	const FREE = 4;
+	const step = $derived(Math.max(1, Math.round(keyStep)));
 	const rows = $derived(pitched ? Math.max(bottom(shown) + FREE, minRows, Math.floor(areaH / P)) : Math.max(bottom(shown), minRows));
-	/** Canvas columns in pitch mode: the visible ones, or more when a tile reaches past them. */
-	const canvasCols = $derived(shown.reduce((m, i) => Math.max(m, i.x + i.w), vcols));
+	const right = (layout: GridItem[]) => layout.reduce((m, i) => Math.max(m, i.x + i.w), 0);
+	/**
+	 * Canvas columns in pitch mode: the visible ones, or more when a tile reaches past them. While editable the canvas keeps free columns right of the right-most tile
+	 * (like the free rows below), so a tile can be widened or dragged into new columns; during a drag, resize or keyboard move it follows the preview, so it grows as a
+	 * tile nears the edge (and edge auto-scroll keeps going), and never shrinks under the committed layout until the drop.
+	 */
+	const canvasCols = $derived(canEdit ? Math.max(vcols, Math.max(right(base), live ? right(live) : 0) + Math.max(FREE, step)) : Math.max(vcols, right(shown)));
 	$effect(() => {
 		if (!pitchSet || !width) return;
 		const n = vcols;
@@ -242,11 +249,14 @@
 
 	// ───────────── pointer
 	const docScroller = () => (document.scrollingElement ?? document.documentElement) as HTMLElement;
-	/** The element that scrolls the grid sideways: the wrapper, or in `container` mode the nearest horizontally scrollable ancestor (the document when none is). */
+	/**
+	 * The element that scrolls the grid sideways: the wrapper, or in `container` mode the nearest horizontally scrollable ancestor (the document when none is).
+	 * A pitch canvas can grow during a drag, so there any ancestor that would scroll sideways counts, even while the canvas still fits it.
+	 */
 	function findScroller(): HTMLElement {
 		if (overflow !== 'container') return host;
 		for (let el = host.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
-			if (/auto|scroll|overlay/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth) return el;
+			if (/auto|scroll|overlay/.test(getComputedStyle(el).overflowX) && (pitched || el.scrollWidth > el.clientWidth)) return el;
 		}
 		return docScroller();
 	}
@@ -362,7 +372,8 @@
 		const to = d.mode === 'resize' && sizes ? nearestSize(sizes, o.w + gx, o.h + gy, eff - o.x) : { w: o.w + gx, h: o.h + gy };
 		const next = d.mode === 'move' ? moveItem(base, d.id, o.x + gx, o.y + gy, eff, mode) : resizeItem(base, d.id, to.w, to.h, eff, mode);
 		if (!sameLayout(next, live!)) live = next;
-		if (!raf && ((scroller!.scrollWidth > scroller!.clientWidth && edgeSpeed(e.clientX)) || edgeSpeedY(e.clientY))) raf = requestAnimationFrame(autoScroll);
+		// a pitch canvas may only overflow once the preview above has grown it, so there the edge alone starts the auto-scroll (a frame that cannot scroll stops it)
+		if (!raf && (((pitched || scroller!.scrollWidth > scroller!.clientWidth) && edgeSpeed(e.clientX)) || edgeSpeedY(e.clientY))) raf = requestAnimationFrame(autoScroll);
 	}
 	function up(_: PointerEvent, cancelled: boolean) {
 		stopDrag = undefined;
@@ -379,7 +390,6 @@
 
 	// ───────────── keyboard
 	let kb = $state<{ id: string } | null>(null);
-	const step = $derived(Math.max(1, Math.round(keyStep)));
 	const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 	const status = (it: GridItem) => (pitched ? L.pitchStatus : L.status)(it.x + 1, it.y + 1, it.w, it.h);
 
