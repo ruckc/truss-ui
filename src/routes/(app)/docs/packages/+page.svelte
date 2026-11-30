@@ -1,3 +1,30 @@
+<script lang="ts">
+	import { Button } from '@ruckc/truss-ui';
+	import { Map, type GeoJSONFeature, type MapEditEnd } from '@ruckc/truss-ol';
+
+	// The live example of editSelected: an edit replaces the feature's geometry in `shapes`; Undo puts its `previous` geometry back
+	type Shape = { type: 'Feature'; id: string; properties: Record<string, unknown>; geometry: GeoJSONFeature['geometry'] };
+	let shapes = $state.raw<Shape[]>([
+		{ type: 'Feature', id: 'depot', properties: { name: 'Depot' }, geometry: { type: 'Point', coordinates: [-4, 3] } },
+		{ type: 'Feature', id: 'route', properties: { name: 'Route' }, geometry: { type: 'LineString', coordinates: [[-8, -3], [-2, -1], [4, -4]] } },
+		{ type: 'Feature', id: 'yard', properties: { name: 'Yard' }, geometry: { type: 'Polygon', coordinates: [[[2, 1], [8, 1], [8, 6], [2, 6], [2, 1]]] } }
+	]);
+	let undo = $state.raw<{ id: string; geometry: Shape['geometry'] }[]>([]);
+	const setGeometry = (id: string, geometry: Shape['geometry']) => { shapes = shapes.map((f) => (f.id === id ? { ...f, geometry } : f)); };
+	const edited = (e: MapEditEnd) => {
+		for (const f of e.features) {
+			undo = [...undo, { id: String(f.id), geometry: f.previous ?? null }];
+			setGeometry(String(f.id), f.feature.geometry);
+		}
+	};
+	const undoLast = () => {
+		const last = undo.at(-1);
+		if (!last) return;
+		undo = undo.slice(0, -1);
+		setGeometry(last.id, last.geometry);
+	};
+</script>
+
 <svelte:head><title>Packages · Truss UI</title></svelte:head>
 
 <h1>Packages</h1>
@@ -199,6 +226,29 @@ api.openPopup(lonLat, &#123; content: place, label: hit.name, onclose: () =&gt; 
 <pre><code>&lt;Map bind:this=&#123;map&#125; drawMode=&#123;editing?.mode ?? null&#125; editLayer=&#123;editing?.layerId&#125;
   ondrawend=&#123;async (&#123; feature, olFeature &#125;) =&gt; &#123; const saved = await save(feature); if (saved) olFeature.setId(saved.id); else places.removeFeature(olFeature); &#125;&#125;
   onmodifyend=&#123;(&#123; features &#125;) =&gt; update(features)&#125; onmoveend=&#123;(&#123; features &#125;) =&gt; update(features)&#125; /&gt;</code></pre>
+<h3>Edit the selected feature</h3>
+<p><code>editSelected</code> edits the selected feature in place, with no mode to pick: select a point and drag it; select a line or a polygon and its vertices show as handles, with a "+" at the middle of each edge. Drag a vertex to move it, drag a "+" to add a vertex there, drag the shape itself to move it whole, and click a vertex to remove it (a line keeps at least 2, a polygon ring 3). A drag anywhere else pans the map as usual, and clearing or changing the selection ends the editing. It applies to the map's own <code>geojson</code> and to every layer; a <code>layers</code> entry opts out with <code>editable: false</code>, or, without <code>editSelected</code>, opts in alone with <code>editable: true</code> (an app layer of your own takes the <code>trussEditable</code> property). It is off while a <code>drawMode</code> is set, so drawing new features works as before.</p>
+<p>Every change reports through <code>onmodifyend</code> (vertices) or <code>onmoveend</code> (the whole feature), with the <code>layer</code>, each feature's <code>id</code>, its new GeoJSON and its <code>previous</code> geometry (GeoJSON in lon/lat), so an Undo is one assignment. <code>drawMode: 'modify'</code> and <code>'move'</code> report <code>previous</code> too.</p>
+<p>The focused map takes the keyboard while an editable feature is selected: <kbd>[</kbd> and <kbd>]</kbd> pick the previous and next vertex, <kbd>Alt</kbd> + arrow keys move the active vertex (or the whole feature when none is active, or a point; add <kbd>Shift</kbd> to go further), <kbd>Delete</kbd> or <kbd>Backspace</kbd> removes the active vertex, and <kbd>Escape</kbd> lets go of it. With no active vertex, or on a point, <kbd>Delete</kbd> calls <code>ondeleterequest(&#123; layer, id, feature, olFeature &#125;)</code>: remove the feature from your data. Plain arrow keys still pan. Each action is announced (the <code>editing</code>, <code>vertex</code>, <code>vertexRemoved</code>, <code>vertexMinimum</code>, <code>moved</code>, <code>changed</code>, <code>noVertex</code> and <code>deleteRequested</code> labels). The handles are drawn in the primary and surface colours of the theme.</p>
+<pre><code>&lt;Map geojson=&#123;&#123; type: 'FeatureCollection', features: shapes &#125;&#125; editSelected
+  onmodifyend=&#123;edited&#125; onmoveend=&#123;edited&#125;
+  ondeleterequest=&#123;(&#123; id &#125;) =&gt; (shapes = shapes.filter((f) =&gt; f.id !== id))&#125; /&gt;
+
+const edited = (e: MapEditEnd) =&gt; &#123;
+  for (const f of e.features) &#123;
+    undo.push(&#123; id: f.id, geometry: f.previous &#125;);
+    shapes = shapes.map((s) =&gt; (s.id === f.id ? &#123; ...s, geometry: f.feature.geometry &#125; : s));
+  &#125;
+&#125;;</code></pre>
+<p>Try it: select the depot, the route or the yard.</p>
+<div class="live-edit">
+	<Map geojson={{ type: 'FeatureCollection', features: shapes }} basemap="none" center={[0, 1]} zoom={4} fitOnLoad={false} height={340} editSelected featurePopup={false}
+		onmodifyend={edited} onmoveend={edited} ondeleterequest={({ id }) => { shapes = shapes.filter((f) => f.id !== id); }} />
+	<div class="live-bar">
+		<Button size="sm" variant="outlined" intent="neutral" disabled={!undo.length} onclick={undoLast}>Undo</Button>
+		<span>{undo.length} {undo.length === 1 ? 'edit' : 'edits'}</span>
+	</div>
+</div>
 <p>The <code>layers</code> prop (#302) is not merged yet; <code>editLayer</code> names a layer by the same <code>id</code> property <code>select()</code> and <code>trussInteractive</code> use, so a <code>layers</code> entry with an <code>id</code> will be a valid <code>editLayer</code> as it is.</p>
 
 <h3>My location</h3>
@@ -374,3 +424,8 @@ useMonaco();
 	<li><code>QuestionForm</code>: one question per page with a review step (skipped for a single question; or a tabbed, keyboard-driven mode); <code>QuestionAnswers</code> shows the answered state. See its page for mapping an ACP form elicitation onto it.</li>
 </ul>
 
+
+<style>
+	.live-edit { margin: 8px 0 16px; }
+	.live-bar { display: flex; gap: 8px; align-items: center; margin-top: 8px; color: var(--tr-on-surface-variant); font: var(--tr-text-sm) var(--tr-font-sans); }
+</style>

@@ -138,6 +138,7 @@ export class LayerManager {
 		l.set('trussInteractive', spec.interactive !== false);
 		l.set('trussPopup', spec.popup !== false);
 		l.set('label', spec.label);
+		l.set('trussEditable', spec.editable);
 	}
 
 	#drop(e: Entry) {

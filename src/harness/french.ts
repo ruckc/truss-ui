@@ -860,6 +860,16 @@ export const FR = {
 		drawing: (mode) => ({ Point: 'Dessin d’un point', LineString: 'Dessin d’une ligne', Polygon: 'Dessin d’une surface', modify: 'Modification des formes', move: 'Déplacement des éléments' })[mode],
 		basemap: 'Fond de carte',
 		wheelHint: (key) => `Utilisez ${key} + molette pour zoomer`,
+		editing: (type) => /LineString|Polygon/.test(type)
+			? 'Modifiable : faites glisser un sommet pour le déplacer, une poignée plus pour en ajouter un, ou la forme pour la déplacer ; cliquez sur un sommet pour le supprimer. Clavier : [ et ] choisissent un sommet, Alt et les flèches le déplacent, Suppr le supprime.'
+			: 'Modifiable : faites-le glisser pour le déplacer, ou utilisez Alt et les flèches. Suppr le supprime.',
+		vertex: (n, total) => `Sommet ${n} sur ${total}`,
+		vertexRemoved: (left) => `Sommet supprimé, il en reste ${left}`,
+		vertexMinimum: (min) => `Impossible de supprimer ce sommet : la forme en exige au moins ${min}`,
+		moved: 'Déplacé',
+		changed: 'Forme modifiée',
+		noVertex: 'Aucun sommet sélectionné',
+		deleteRequested: 'Suppression demandée',
 		basemapName: (id) => ({ 'esri-imagery': 'Imagerie', 'esri-streets': 'Rues', 'esri-topo': 'Topographie', 'esri-hybrid': 'Imagerie avec noms', osm: 'OpenStreetMap', none: 'Aucun' })[id] ?? id
 	} satisfies MapLabels,
 	ZoomControl: { mapZoom: 'Zoom de la carte', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', fitToExtent: 'Ajuster à l’étendue' } satisfies ZoomControlLabels,
