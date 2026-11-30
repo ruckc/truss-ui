@@ -16484,6 +16484,26 @@
 				"doc": "Active filters by column key: text → string, select → string[], number → { min, max }."
 			},
 			{
+				"name": "search",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Quick search across the rows. Bindable. Keeps the rows where any visible column's display text (what `displayValue` returns, also for a column with a `cell` snippet) contains it, ignoring case and accents. Combines with the column filters and the sort, and returns to the first page. In a tree, the parents of matching rows stay. With `remote` the table only reports it."
+			},
+			{
+				"name": "searchable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a search field in the bar that edits `search` (debounced like the typed filters, at once on Enter or clear)."
+			},
+			{
 				"name": "sort",
 				"type": "SortState",
 				"required": false,
@@ -16621,6 +16641,24 @@
 					"type": "string",
 					"default": "'Visible columns'",
 					"doc": "Accessible name of the column chooser list."
+				},
+				{
+					"key": "search",
+					"type": "string",
+					"default": "'Search rows'",
+					"doc": "Accessible name of the quick search field (`searchable`)."
+				},
+				{
+					"key": "searchPlaceholder",
+					"type": "string",
+					"default": "'Search…'",
+					"doc": "Placeholder of the quick search field."
+				},
+				{
+					"key": "clearSearch",
+					"type": "string",
+					"default": "'Clear search'",
+					"doc": "Accessible name of the quick search field's clear button."
 				},
 				{
 					"key": "selectAllPage",

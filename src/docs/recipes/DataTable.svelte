@@ -100,6 +100,14 @@ map.on('click', (e) => (selected = e.features[0]?.id));
 
 // or scroll without selecting; resolves to false when no visible row has the key
 await table.scrollToRow('parcel-42');`;
+	const searchCode = `let q = $state('');
+
+<!-- the built-in field in the bar -->
+<DataTable {columns} {rows} {rowKey} searchable bind:search={q} filterable="menu" />
+
+<!-- or your own control -->
+<SearchField bind:value={q} />
+<DataTable {columns} {rows} {rowKey} search={q} />`;
 	const dv = `import { displayValue } from '@ruckc/truss-ui';
 
 {displayValue(row, column, locale)}   // same text the table shows by default`;
@@ -216,6 +224,21 @@ await table.scrollToRow('parcel-42');`;
 	does the same without selecting and resolves to whether the row was found (a row the filters hide is not).
 </p>
 <pre><code>{syncCode}</code></pre>
+
+<h2>Recipe: quick search</h2>
+<p>
+	<code>search</code> (bindable) keeps the rows where any visible column's display text contains the query: the text <code>displayValue</code>
+	returns, so formatted numbers and dates match as shown, also for a column with a <code>cell</code> snippet. Case and accents are ignored
+	("elo" finds "Élodie"). It combines with the column filters and the sort, returns to the first page, and in a tree keeps the parents of matching
+	rows. <code>searchable</code> adds a search field to the bar, next to the Columns and Copy / Export buttons; it commits after the same debounce as
+	the typed filters (<code>filterDelay</code>), and at once on Enter or clear. Its placeholder and accessible names are the <code>search</code>,
+	<code>searchPlaceholder</code> and <code>clearSearch</code> labels. With <code>remote</code>, the table only reports <code>search</code> for your
+	data source to apply.
+</p>
+<div class="demo">
+	<DataTable caption="Searchable" {columns} {rows} rowKey={(r) => String(r.id)} searchable pagination={false} />
+</div>
+<pre><code>{searchCode}</code></pre>
 
 <h2>Recipe: displayValue</h2>
 <p>

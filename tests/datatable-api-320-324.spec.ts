@@ -266,14 +266,108 @@ if (wanted('DataTable'))
 
 		test('#323 scrollToRow(key) opens the collapsed tree parents of a nested row', async ({ h }) => {
 			const rows = makeRows(30).map((r) => (r.id === 30 ? { ...r, kids: [{ id: 31, name: 'child', team: 'red', note: '', kids: [{ id: 32, name: 'grandchild', team: 'red', note: '' }] }] } : r));
-			await mount(h, 30, { props: { rows }, fns: { getChildren: '(ev) => (r) => r.kids' } });
+			await mount(h, 30, { props: { rows }, fns: { getChildren: '(ev) => (r) => r.kids' }, bind: ['hiddenColumns'] });
 			const T = h.stage;
 			await expect(T.locator('tbody tr[data-index]')).toHaveCount(30);
 			expect(await scrollTo(h, '32')).toBe(true);
 			await expect(T.locator('tbody tr[data-index]')).toHaveCount(32);
 			await expect.poll(() => inView(h, '32')).toBe(true);
 			expect(await scrollTo(h, '99')).toBe(false); // searched the whole tree, not there
+			await h.set('hiddenColumns', undefined); // unset: no column is hidden
+			await expect.poll(() => headers(h)).toEqual(['ID', 'Name', 'Team', 'Note']);
 			expect(await scrollTo(h, '1')).toBe(true);
 			await expect.poll(() => inView(h, '1')).toBe(true);
+			// a nested row the filters hide is not found, even though it is in the tree
+			await mount(h, 30, { props: { rows, filters: { name: 'grandchild' } }, fns: { getChildren: '(ev) => (r) => r.kids' } });
+			await expect(T.locator('tbody tr[data-index]')).toHaveCount(3);
+			expect(await scrollTo(h, '31')).toBe(true); // the parent of a match stays
+			await expect(T.locator('tbody tr[data-index]')).toHaveCount(3);
+			expect(await scrollTo(h, '5')).toBe(false);
+		});
+			// ── #324 quick search
+		const SROWS = [
+			{ id: 1, name: 'Élodie', team: 'red', note: 'n1' },
+			{ id: 2, name: 'elodie', team: 'green', note: 'n2' },
+			{ id: 3, name: 'Zoë', team: 'red', note: 'n3' },
+			{ id: 1234, name: 'Big', team: 'blue', note: 'n4' },
+			{ id: 5, name: 'ELOISE', team: 'red', note: 'hidden-only' }
+		];
+		const ids = (h: Harness) => h.stage.locator('tbody tr[data-index] td[data-ci="0"]').allInnerTexts();
+		test('#324 search matches visible display text, ignoring case and accents', async ({ h }) => {
+			await mount(h, 5, { props: { rows: SROWS, locale: 'en-US' , search: '' }, bind: ['search', 'hiddenColumns'] });
+			await h.set('search', 'ELO');
+			await expect.poll(() => ids(h)).toEqual(['1', '2', '5']);
+			await h.set('search', '  zoe ');
+			await expect.poll(() => ids(h)).toEqual(['3']);
+			await h.set('search', 'élô');
+			await expect.poll(() => ids(h)).toEqual(['1', '2', '5']);
+			await h.set('search', '1,234'); // the display text (Column.type number, locale), not the raw value
+			await expect.poll(() => ids(h)).toEqual(['1,234']);
+			await h.set('search', 'hidden-only'); // a hidden column is not searched
+			await expect.poll(() => ids(h)).toEqual([]);
+			await expect(h.stage.getByText('No matching rows')).toBeVisible();
+			await h.set('hiddenColumns', []);
+			await expect.poll(() => ids(h)).toEqual(['5']);
+			await h.set('search', '');
+			await expect.poll(() => ids(h)).toEqual(['1', '2', '3', '1,234', '5']);
+		});
+
+		test('#324 search combines with the column filters and the sort, and returns to the first page', async ({ h }) => {
+			await mount(h, 5, { props: { rows: SROWS, filters: { team: ['red'] }, sort: { key: 'id', dir: -1 } , search: '' }, bind: ['search'] });
+			await expect.poll(() => ids(h)).toEqual(['5', '3', '1']);
+			await h.set('search', 'elo');
+			await expect.poll(() => ids(h)).toEqual(['5', '1']);
+			await h.mount('DataTable', { rows: 60 }, { props: { columns: COLS, rows: makeRows(60), pagination: true, pageSize: 10 , search: '' }, bind: ['search'] });
+			const T = h.stage;
+			await T.getByRole('button', { name: 'Next page' }).click();
+			await T.getByRole('button', { name: 'Next page' }).click();
+			await expect(T.locator('tbody tr[data-index="0"] td[data-ci="0"]')).toHaveText('21');
+			await h.set('search', 'row-2'); // row-2, row-20…row-29: two pages
+			await expect(T.locator('tbody tr[data-index="0"] td[data-ci="0"]')).toHaveText('2');
+			await expect(T.locator('tbody tr[data-index]')).toHaveCount(10);
+		});
+
+		test('#324 a tree keeps the parents of matching rows; remote only reports the search', async ({ h }) => {
+			const rows = [{ id: 1, name: 'parent', team: 'red', note: '', kids: [{ id: 2, name: 'needle', team: 'red', note: '' }] }, { id: 3, name: 'other', team: 'red', note: '' }];
+			await mount(h, 2, { props: { rows, search: 'NEEDLE' }, fns: { getChildren: '(ev) => (r) => r.kids' } });
+			await expect.poll(() => ids(h)).toEqual(['1', '2']);
+			await mount(h, 5, { props: { rows: SROWS, remote: true, searchable: true , search: '' }, bind: ['search'] });
+			await h.stage.getByRole('textbox', { name: 'Search rows' }).fill('zoe');
+			await h.page.keyboard.press('Enter');
+			expect(await h.val('search')).toBe('zoe');
+			expect(await ids(h)).toHaveLength(5); // the data source filters
+		});
+
+		test('#324 searchable: a toolbar search field, debounced, at once on Enter or clear; follows the prop', async ({ h }) => {
+			await mount(h, 5, { props: { rows: SROWS, searchable: true, columnMenu: true, filterDelay: 400 , search: '' }, bind: ['search'] });
+			const T = h.stage;
+			const field = T.getByRole('textbox', { name: 'Search rows' });
+			await expect(field).toHaveAttribute('placeholder', 'Search…');
+			expect(await T.locator('.bar').evaluate((b) => !!b.querySelector('.qs') && !!b.querySelector('button[aria-haspopup="true"]'))).toBe(true); // beside the Columns menu
+			await field.fill('zoe');
+			expect(await h.val('search')).toBe(''); // still debouncing
+			await expect.poll(() => h.val('search')).toBe('zoe');
+			await expect.poll(() => ids(h)).toEqual(['3']);
+			await field.fill('big');
+			await h.page.keyboard.press('Enter'); // at once
+			expect(await h.val('search')).toBe('big');
+			await expect.poll(() => ids(h)).toEqual(['1,234']);
+			await T.getByRole('button', { name: 'Clear search' }).click();
+			expect(await h.val('search')).toBe('');
+			await expect(field).toHaveValue('');
+			await expect.poll(() => ids(h)).toHaveLength(5);
+			await h.set('search', 'elo'); // the app sets it: the field follows
+			await expect(field).toHaveValue('elo');
+			await expect.poll(() => ids(h)).toEqual(['1', '2', '5']);
+			expect(await h.audit()).toEqual([]);
+		});
+
+		test('#324 the search field labels are translatable', async ({ h }) => {
+			await h.mount('DataTable', { rows: 7, labels: true, searchable: true, pagination: false });
+			const T = h.stage;
+			const field = T.getByRole('textbox', { name: 'Rechercher dans les lignes' });
+			await expect(field).toHaveAttribute('placeholder', 'Rechercher…');
+			await field.fill('row-1');
+			await expect(T.getByRole('button', { name: 'Effacer la recherche' })).toBeVisible();
 		});
 	});

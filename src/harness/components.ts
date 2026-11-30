@@ -599,7 +599,7 @@ export const builders: Record<string, Builder> = {
 			return bind(bind(bind(bind(clean({
 				caption: 'Table', columns: columns(c), rows, rowKey: (r: any) => String(r.id), maxHeight: '320px', labels: c.labels ? FR.DataTable : undefined, paginationLabels: c.labels ? FR.Pagination : undefined,
 				pagination: c.pagination, pageSize: c.pageSize, virtual: c.virtual, rowHeight: 32,
-				selectable: c.selectable, columnMenu: c.columnMenu, filterable: c.filterable, remote: c.remote,
+				selectable: c.selectable, columnMenu: c.columnMenu, filterable: c.filterable, remote: c.remote, searchable: c.searchable,
 				getChildren: c.tree ? (r: any) => r.kids : undefined,
 				toolbar: c.toolbar ? html('<span data-testid="toolbar">Toolbar</span>') : undefined,
 				cell: c.cell ? rich((row, col) => (col.key === 'team' ? `<b data-testid="cell-team">${row.team}</b>` : `<span>${row[col.key]}</span>`)) : undefined,

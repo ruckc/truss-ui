@@ -31,6 +31,7 @@ if (wanted('DataTable'))
 				await expect(T.locator('tr.filters')).toHaveCount(rowUI ? 1 : 0);
 				await expect(T.locator('button.hf')).toHaveCount(menuUI ? 3 : 0); // a funnel on each filterable column heading
 				await expect(T.getByRole('button', { name: 'Columns' })).toHaveCount(c.columnMenu ? 1 : 0);
+				await expect(T.getByRole('textbox', { name: 'Search rows' })).toHaveCount(c.searchable ? 1 : 0);
 				await expect(T.locator('thead th.chk')).toHaveCount(c.selectable ? (rowUI ? 2 : 1) : 0); // header cell (+ filter-row cell)
 				if (c.virtual) await expect(T.locator('table')).toHaveAttribute('aria-rowcount', String(total + 1));
 				if (c.cell && total > 0) await expect(T.getByTestId('cell-team').first()).toBeVisible();

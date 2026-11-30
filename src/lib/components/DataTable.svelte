@@ -29,6 +29,12 @@
 		columns: string;
 		/** Accessible name of the column chooser list. */
 		visibleColumns: string;
+		/** Accessible name of the quick search field (`searchable`). */
+		search: string;
+		/** Placeholder of the quick search field. */
+		searchPlaceholder: string;
+		/** Accessible name of the quick search field's clear button. */
+		clearSearch: string;
 		// ----- selection and rows
 		/** Accessible name of the select-all checkbox of a paginated table. */
 		selectAllPage: string;
@@ -134,6 +140,9 @@
 		customFormat: 'custom format',
 		columns: 'Columns',
 		visibleColumns: 'Visible columns',
+		search: 'Search rows',
+		searchPlaceholder: 'Search…',
+		clearSearch: 'Clear search',
 		selectAllPage: 'Select all rows on this page',
 		selectAll: 'Select all rows',
 		selectRow: 'Select row',
@@ -197,6 +206,7 @@
 	import Menu from './Menu.svelte';
 	import NumberInput from './NumberInput.svelte';
 	import Popover from './Popover.svelte';
+	import SearchField from './SearchField.svelte';
 	import Select from './Select.svelte';
 	import Spinner from './Spinner.svelte';
 
@@ -266,6 +276,8 @@
 		// column filtering / sorting
 		filterable = false,
 		filters = $bindable({}),
+		search = $bindable(''),
+		searchable = false,
 		sort = $bindable(null),
 		remote = false,
 		filterDelay,
@@ -437,6 +449,14 @@
 		filterable?: boolean | 'row' | 'menu' | 'both';
 		/** Active filters by column key: text → string, select → string[], number → { min, max }. */
 		filters?: ColumnFilters;
+		/**
+		 * Quick search across the rows. Bindable. Keeps the rows where any visible column's display text (what `displayValue` returns, also for a
+		 * column with a `cell` snippet) contains it, ignoring case and accents. Combines with the column filters and the sort, and returns to the
+		 * first page. In a tree, the parents of matching rows stay. With `remote` the table only reports it.
+		 */
+		search?: string;
+		/** Shows a search field in the bar that edits `search` (debounced like the typed filters, at once on Enter or clear). */
+		searchable?: boolean;
 		sort?: SortState;
 		/** Your data source filters and sorts: the table only reports `filters`/`sort` (bind them) and shows `rows` as-is. */
 		remote?: boolean;
@@ -526,9 +546,13 @@
 		v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && (v as { min?: number; max?: number }).min == null && (v as { max?: number }).max == null);
 	const activeFilters = $derived(Object.entries(filters).filter(([, v]) => isActive(v)));
 	const activeCount = $derived(activeFilters.length);
-	const clientFilter = $derived(!remote && activeCount > 0);
+	/** Case- and accent-insensitive form of a text, for the quick search. */
+	const fold = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+	const query = $derived(fold(search.trim()));
+	const clientFilter = $derived(!remote && (activeCount > 0 || query !== ''));
 
 	function matches(row: T): boolean {
+		if (query && !cols.some((c) => fold(displayValue(row, c, locale)).includes(query))) return false;
 		for (const [key, v] of activeFilters) {
 			const kind = columns.find((c) => c.key === key)?.filter;
 			const raw = row[key];
@@ -581,6 +605,18 @@
 		timers[key] = setTimeout(commit, delay);
 	}
 	$effect(() => () => Object.values(timers).forEach(clearTimeout));
+	// the search field keeps its own draft, committed after the same debounce (at once on Enter or clear)
+	let searchDraft = $state('');
+	$effect(() => {
+		const q = search;
+		untrack(() => (searchDraft = q));
+	});
+	const commitSearch = (v: string) => { clearTimeout(timers['\0search']); search = v; };
+	function typedSearch(v: string) {
+		searchDraft = v;
+		clearTimeout(timers['\0search']);
+		timers['\0search'] = setTimeout(() => (search = v), delay);
+	}
 	$effect(() => {
 		// keep drafts in step when filters change from outside (e.g. cleared)
 		const f = filters;
@@ -748,7 +784,7 @@
 	});
 	// filter/sort changes restart from the top
 	$effect(() => {
-		filters; sort;
+		filters; sort; void search;
 		untrack(() => { edit = null; page = 0; calledAt = -1; if (wrap) { wrap.scrollTop = 0; scrollTop = 0; } });
 	});
 
@@ -864,7 +900,7 @@
 			}
 			return null;
 		};
-		return walk(kept ? kept.roots : rows, []);
+		return walk(rows, []);
 	}
 	/**
 	 * Scroll the row with this key into view, without moving focus. It switches to the row's page when paged, scrolls a virtual list to it,
@@ -1177,7 +1213,7 @@
 		{ label: L.download('JSON'), icon: 'download', onselect: () => download('json') }
 	]);
 
-	const showBar = $derived(selectable || columnMenu || !!toolbar || !!status || activeCount > 0 || !pagination);
+	const showBar = $derived(selectable || searchable || columnMenu || !!toolbar || !!status || activeCount > 0 || !pagination);
 	const fmt = (n: number) => n.toLocaleString();
 </script>
 
@@ -1205,6 +1241,15 @@
 {#if showBar}
 	<div class="bar">
 		{#if selectable}<span class="sel" aria-live="polite">{checked.length ? L.selected(checked.length, fmt(checked.length)) : ''}</span>{/if}
+		{#if searchable}
+			<div class="qs">
+				<SearchField
+					size="sm" aria-label={L.search} placeholder={L.searchPlaceholder} clearLabel={L.clearSearch}
+					bind:value={() => searchDraft, typedSearch}
+					onsearch={commitSearch}
+				/>
+			</div>
+		{/if}
 		<div class="grow">{#if toolbar}{@render toolbar()}{/if}</div>
 		{#if activeCount > 0}
 			<Button variant="minimal" intent="neutral" size="sm" icon="cross" onclick={clearFilters}>{activeCount === 1 ? L.clearFilter : L.clearFilters(activeCount)}</Button>
@@ -1494,6 +1539,8 @@
 <style>
 	.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 6px; } /* a narrow host or a theme with a larger type scale wraps the buttons instead of pushing the page sideways (#293) */
 	.grow { flex: 1; }
+	.qs { flex: 0 1 240px; min-width: 140px; }
+	.qs :global(.tr-field) { margin: 0; }
 	.sel { font-size: var(--tr-text-sm); font-weight: 600; color: var(--tr-primary-text, var(--tr-primary)); min-width: 80px; }
 	.rows { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
 	.colmenu { list-style: none; margin: 0; padding: 8px 12px; display: grid; gap: 4px; white-space: nowrap; }
