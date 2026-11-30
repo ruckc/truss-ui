@@ -190,4 +190,90 @@ if (wanted('DataTable'))
 			await rows.nth(4).locator('td[data-ci="0"]').focus(); // same row again
 			expect(await focusIds(h)).toEqual([2, 3, 2, 3, 5]);
 		});
+			// ── #323 an app-set `selected` scrolls into view; scrollToRow(key)
+		/** Row `id` is rendered and fully inside the scroller, below the sticky header and above the floating pager. */
+		const inView = (h: Harness, id: string) =>
+			h.stage.locator('.tr-table-wrap').evaluate((w, id) => {
+				const tr = [...w.querySelectorAll('tbody tr[data-index]')].find((t) => (t.querySelector('td[data-ci="0"]') as HTMLElement | null)?.innerText.trim() === id);
+				if (!tr) return false;
+				const r = tr.getBoundingClientRect(), v = w.getBoundingClientRect(), head = w.querySelector('thead')!.getBoundingClientRect().height;
+				const pager = w.querySelector(':scope > .pager');
+				return r.top >= v.top + head - 1 && r.bottom <= (pager ? pager.getBoundingClientRect().top : v.bottom) + 1;
+			}, id);
+		const scrollTo = (h: Harness, key: string) => h.page.evaluate((k) => (window as any).__h.call('scrollToRow', k), key) as Promise<boolean>;
+		const scrollerTop = (h: Harness) => h.stage.locator('.tr-table-wrap').evaluate((w) => w.scrollTop);
+
+		test('#323 virtual: an app-set selected row is scrolled into view without taking focus', async ({ h }) => {
+			await mount(h, 400, { props: { virtual: true }, bind: ['selected'] });
+			const copy = h.stage.getByRole('button', { name: 'Copy / Export' });
+			await copy.focus();
+			await h.set('selected', '300');
+			await expect.poll(() => inView(h, '300')).toBe(true);
+			await expect(h.stage.locator('tbody tr[data-active="true"]')).toHaveCount(1);
+			await expect(copy).toBeFocused();
+			// back up the list, then a row already in view does not move the scroller
+			await h.set('selected', '12');
+			await expect.poll(() => inView(h, '12')).toBe(true);
+			const top = await scrollerTop(h);
+			await h.set('selected', '13');
+			await expect.poll(() => h.stage.locator('tbody tr[data-active="true"]').innerText()).toContain('13');
+			expect(await scrollerTop(h)).toBe(top);
+			await h.set('selected', undefined); // cleared: nothing to scroll to
+			await h.set('selected', 'nope'); // unknown key: ignored
+			expect(await scrollerTop(h)).toBe(top);
+			expect(h.errors).toEqual([]);
+		});
+
+		test('#323 paged: an app-set selected row switches to its page; a selection made in the table does not', async ({ h }) => {
+			await mount(h, 60, { props: { pagination: true, pageSize: 10 }, bind: ['selected'] });
+			const T = h.stage;
+			await h.set('selected', '40'); // the last row of page 4, under the floating pager unless scrolled
+			await expect.poll(() => inView(h, '40')).toBe(true);
+			await expect(T.locator('tbody tr[data-index="0"] td[data-ci="0"]')).toHaveText('31');
+			await h.set('selected', '2');
+			await expect.poll(() => inView(h, '2')).toBe(true);
+			await expect(T.locator('tbody tr[data-index="0"] td[data-ci="0"]')).toHaveText('1');
+			// the user clicks a row, then pages on: the table does not jump back to the selected row
+			await T.locator('tbody tr[data-index="3"]').click();
+			expect(await h.val('selected')).toBe('4');
+			await T.getByRole('button', { name: 'Next page' }).click();
+			await h.settle();
+			await expect(T.locator('tbody tr[data-index="0"] td[data-ci="0"]')).toHaveText('11');
+			// keys select too, and are the table's own
+			await T.locator('tbody tr[data-index="2"]').focus();
+			await h.page.keyboard.press('Space');
+			expect(await h.val('selected')).toBe('13');
+			await h.page.keyboard.press('Enter');
+			await expect(T.locator('tbody tr[data-index="0"] td[data-ci="0"]')).toHaveText('11');
+		});
+
+		test('#323 scrollToRow(key): resolves whether the row exists; opens a collapsed group', async ({ h }) => {
+			await mount(h, 60, { props: { groupBy: 'team' } });
+			const T = h.stage;
+			await T.locator('tbody tr.group', { hasText: 'blue' }).click(); // collapse blue
+			await expect(T.locator('tbody tr.group[data-collapsed]')).toHaveCount(1);
+			expect(await scrollTo(h, '60')).toBe(true); // 60 is blue
+			await expect(T.locator('tbody tr.group[data-collapsed]')).toHaveCount(0);
+			await expect.poll(() => inView(h, '60')).toBe(true);
+			expect(await scrollTo(h, '1')).toBe(true);
+			await expect.poll(() => inView(h, '1')).toBe(true);
+			expect(await scrollTo(h, 'missing')).toBe(false);
+			// a row the filters hide is not found
+			await h.mount('DataTable', { rows: 10 }, { props: { columns: COLS, rows: makeRows(10), pagination: false, filters: { name: 'row-1' } } });
+			expect(await scrollTo(h, '5')).toBe(false);
+			expect(await scrollTo(h, '10')).toBe(true);
+		});
+
+		test('#323 scrollToRow(key) opens the collapsed tree parents of a nested row', async ({ h }) => {
+			const rows = makeRows(30).map((r) => (r.id === 30 ? { ...r, kids: [{ id: 31, name: 'child', team: 'red', note: '', kids: [{ id: 32, name: 'grandchild', team: 'red', note: '' }] }] } : r));
+			await mount(h, 30, { props: { rows }, fns: { getChildren: '(ev) => (r) => r.kids' } });
+			const T = h.stage;
+			await expect(T.locator('tbody tr[data-index]')).toHaveCount(30);
+			expect(await scrollTo(h, '32')).toBe(true);
+			await expect(T.locator('tbody tr[data-index]')).toHaveCount(32);
+			await expect.poll(() => inView(h, '32')).toBe(true);
+			expect(await scrollTo(h, '99')).toBe(false); // searched the whole tree, not there
+			expect(await scrollTo(h, '1')).toBe(true);
+			await expect.poll(() => inView(h, '1')).toBe(true);
+		});
 	});

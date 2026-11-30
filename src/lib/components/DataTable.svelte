@@ -310,7 +310,10 @@
 		 * render `{text}` for the rest. Display only: sorting, filtering and export keep using the raw value.
 		 */
 		cell?: Snippet<[row: T, column: Column<T>, text: string]>;
-		/** Active (highlighted) row id. */
+		/**
+		 * Active (highlighted) row id. Bindable. When the app changes it (not a click or key in the table), the row is scrolled into view
+		 * without taking focus, as `scrollToRow` does: across a virtual list, on its page when paged, in a collapsed group or tree parent.
+		 */
 		selected?: string;
 		/** Show checkbox column; `checked` holds the checked row ids. */
 		selectable?: boolean;
@@ -836,6 +839,69 @@
 		(ci < 0 ? tr : tr?.querySelector<HTMLElement>(`td[data-ci="${ci}"]`))?.focus();
 	}
 
+	// ---------- scroll a row into view (an app-set `selected`, or `scrollToRow`)
+	/** The `selected` the table itself set last (a click or key), so a change made by the app can be told apart. */
+	let ownSel: string | undefined = untrack(() => selected);
+	function select(id: string) {
+		ownSel = id;
+		selected = id;
+	}
+	$effect(() => {
+		const s = selected;
+		untrack(() => {
+			if (s != null && s !== ownSel) void scrollToRow(s);
+			ownSel = s;
+		});
+	});
+	/** Keys of the tree ancestors of `key` (outermost first), or null when no row has that key. */
+	function ancestorsOf(key: string): string[] | null {
+		const walk = (list: T[], path: string[]): string[] | null => {
+			for (const r of list) {
+				const k = rowKey(r);
+				if (k === key) return path;
+				const found = walk(getChildren?.(r) ?? [], [...path, k]);
+				if (found) return found;
+			}
+			return null;
+		};
+		return walk(kept ? kept.roots : rows, []);
+	}
+	/**
+	 * Scroll the row with this key into view, without moving focus. It switches to the row's page when paged, scrolls a virtual list to it,
+	 * and opens a collapsed group or the collapsed tree parents it is in. A row the filters hide is not shown. Reach it with `bind:this`.
+	 * Resolves to whether the row was found. Setting `selected` from the app does this on its own.
+	 */
+	export async function scrollToRow(key: string): Promise<boolean> {
+		if (!flatRows.some((f) => f.key === key)) {
+			const up = getChildren ? ancestorsOf(key) : null;
+			if (!up) return false;
+			for (const k of up) expanded.add(k);
+		}
+		const gk = flatRows.find((f) => f.key === key)?.gk;
+		if (grouped && gk !== undefined) collapsedGroups.delete(gk);
+		let i = flat.findIndex((f) => f.kind === 'row' && f.key === key);
+		if (i < 0) return false;
+		if (pagination) {
+			page = Math.floor(i / pageSize);
+			i -= page * pageSize;
+		}
+		await tick();
+		const el = wrap;
+		if (!el) return false;
+		let top = headH + i * rowH, h = rowH;
+		if (!virtual) {
+			const tr = el.querySelector<HTMLElement>(`tbody tr[data-index="${i}"]`)!;
+			const r = tr.getBoundingClientRect();
+			top = r.top - el.getBoundingClientRect().top - el.clientTop + el.scrollTop;
+			h = r.height;
+		}
+		const pager = el.querySelector<HTMLElement>(':scope > .pager');
+		const bottom = el.clientHeight - (pager ? pager.offsetHeight + 24 : 0);
+		const next = top - headH < el.scrollTop ? top - headH : top + h > el.scrollTop + bottom ? top + h - bottom : el.scrollTop;
+		if (next !== el.scrollTop) { el.scrollTop = next; scrollTop = el.scrollTop; }
+		return true;
+	}
+
 	// ---------- inline editing
 	// Cell mode: with editable columns, ArrowRight on a row moves focus into its cells (Left / Right / Up / Down move between
 	// them, Left on the first cell or Escape returns to the row). Enter or F2 on an editable cell edits it; the table only reports
@@ -903,7 +969,7 @@
 		if (e.key === 'F2' || e.key === 'Enter') {
 			e.preventDefault();
 			if (isEditable(f.row, cols[ci])) startEdit(index, ci);
-			else if (e.key === 'Enter') { selected = rowKey(f.row); onactivate?.(f.row); }
+			else if (e.key === 'Enter') { select(rowKey(f.row)); onactivate?.(f.row); }
 		}
 		else if (e.key === 'Escape') focusIndex(index);
 		else if (e.key === 'ArrowLeft') { e.preventDefault(); focusIndex(index, ci - 1); if (ci === 0) focusIndex(index); }
@@ -932,8 +998,8 @@
 		else if (ondroprow && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && peekCut()) { e.preventDefault(); pasteOnRow(f.row); }
 		else if (e.key === 'Escape' && cutIds.length) { e.preventDefault(); clearCut(); announce(L.cutCancelled); }
 		else if (e.key === 'F2' && editing) { e.preventDefault(); startEdit(index, cols.findIndex((c) => isEditable(f.row, c))); }
-		else if (e.key === 'Enter') { e.preventDefault(); selected = id; onactivate?.(f.row); }
-		else if (e.key === ' ') { e.preventDefault(); selected = id; }
+		else if (e.key === 'Enter') { e.preventDefault(); select(id); onactivate?.(f.row); }
+		else if (e.key === ' ') { e.preventDefault(); select(id); }
 		else if (f.expandable && e.key === 'ArrowRight' && !expanded.has(id)) toggleExpand(id);
 		else if (f.expandable && e.key === 'ArrowLeft' && expanded.has(id)) toggleExpand(id);
 		else if (f.detailable && e.key === 'ArrowRight' && !openDetail.has(id)) toggleDetail(id);
@@ -1289,7 +1355,7 @@
 					aria-rowindex={virtual ? index + 2 : undefined}
 					aria-level={getChildren ? lvl : undefined}
 					aria-expanded={f.expandable ? expanded.has(id) || !!kept : f.detailable ? openDetail.has(id) : undefined}
-					onclick={() => (selected = id)}
+					onclick={() => select(id)}
 					ondblclick={(e) => rowDblclick(e, f, index)}
 					oncontextmenu={(e) => rowContext(e, f)}
 					onfocusin={(e) => rowFocusIn(e, f)}

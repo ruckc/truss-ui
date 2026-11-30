@@ -90,6 +90,16 @@ let hidden = $state<string[]>();   // undefined: Column.hidden (or the stored st
     { label: 'Rename column', icon: 'edit', onselect: () => rename(column.key) },
     { label: 'Delete column', icon: 'trash', danger: true, onselect: () => remove(column.key) }
   ]} />`;
+	const syncCode = `let table: DataTable<Feature>;
+let selected = $state<string>();
+
+// map → table: setting selected scrolls the row into view (its page, a virtual list, a collapsed group or tree parent)
+map.on('click', (e) => (selected = e.features[0]?.id));
+
+<DataTable bind:this={table} bind:selected {columns} {rows} {rowKey} virtual pagination={false} />
+
+// or scroll without selecting; resolves to false when no visible row has the key
+await table.scrollToRow('parcel-42');`;
 	const dv = `import { displayValue } from '@ruckc/truss-ui';
 
 {displayValue(row, column, locale)}   // same text the table shows by default`;
@@ -197,6 +207,15 @@ let hidden = $state<string[]>();   // undefined: Column.hidden (or the stored st
 	the matching feature on a map while the user walks the table with the keyboard.
 </p>
 <pre><code>{'<DataTable {columns} {rows} {rowKey} onfocusrow={(row) => (hovered = row.id)} />'}</code></pre>
+
+<h2>Recipe: sync the selection from a map</h2>
+<p>
+	When the app changes <code>selected</code> (not a click or key in the table), the row is scrolled into view: a paged table switches to the
+	row's page, a virtual list scrolls to it, and a collapsed group or tree parent around it opens. Focus stays where it is, so a map click does not
+	pull the keyboard into the table, and a row already in view does not move. <code>scrollToRow(key)</code>, reached with <code>bind:this</code>,
+	does the same without selecting and resolves to whether the row was found (a row the filters hide is not).
+</p>
+<pre><code>{syncCode}</code></pre>
 
 <h2>Recipe: displayValue</h2>
 <p>

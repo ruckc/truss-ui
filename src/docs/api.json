@@ -16113,7 +16113,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Active (highlighted) row id."
+				"doc": "Active (highlighted) row id. Bindable. When the app changes it (not a click or key in the table), the row is scrolled into view without taking focus, as `scrollToRow` does: across a virtual list, on its page when paged, in a collapsed group or tree parent."
 			},
 			{
 				"name": "selectable",
