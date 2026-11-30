@@ -1,3 +1,9 @@
+## [1.60.0](https://github.com/ruckc/truss-ui/compare/v1.59.2...v1.60.0) (2026-11-30)
+
+### Features
+
+* **multiselect:** keepQuery keeps the filter text and open list while picking several (closes [#310](https://github.com/ruckc/truss-ui/issues/310)) ([bd796c6](https://github.com/ruckc/truss-ui/commit/bd796c661022d7edf76e4ac9c71d33f693b29bd4))
+
 ## [1.59.2](https://github.com/ruckc/truss-ui/compare/v1.59.1...v1.59.2) (2026-11-29)
 
 ### Bug Fixes
