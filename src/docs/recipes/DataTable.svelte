@@ -189,6 +189,15 @@ let hidden = $state<string[]>();   // undefined: Column.hidden (or the stored st
 </p>
 <pre><code>{headMenuCode}</code></pre>
 
+<h2>Recipe: follow the focused row</h2>
+<p>
+	<code>onfocusrow(row)</code> reports every change of the focused row: the row itself taking focus, a click on one of its cells, the arrow keys
+	(also between cells in cell-navigation mode) and a programmatic <code>focus()</code>. It is called once per change, so moving between the cells
+	of one row does not call it again, and focus on a row's inner controls (its checkbox, expander or an editor) does not count. Use it to highlight
+	the matching feature on a map while the user walks the table with the keyboard.
+</p>
+<pre><code>{'<DataTable {columns} {rows} {rowKey} onfocusrow={(row) => (hovered = row.id)} />'}</code></pre>
+
 <h2>Recipe: displayValue</h2>
 <p>
 	<code>displayValue(row, column, locale?)</code> is the function the table uses for default cell text: <code>Column.format</code> if set,

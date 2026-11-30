@@ -16362,7 +16362,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "A row received focus (mouse or keyboard); not called for focus inside a row's inner controls."
+				"doc": "The focused row changed: the row or one of its cells took focus, by a click, a cell click, the arrow keys (also between cells in cell-navigation mode) or a programmatic focus. Called once per change: not again until another row takes focus (moving between one row's cells does not call it); not called for focus on a row's inner controls (checkbox, expander, editor)."
 			},
 			{
 				"name": "rowMenu",

@@ -162,4 +162,32 @@ if (wanted('DataTable'))
 			await T.getByRole('button', { name: 'Team column menu' }).click();
 			await expect(T.getByRole('dialog', { name: 'Team column menu' }).getByRole('menu')).toHaveCount(0);
 		});
+			// ── #322 onfocusrow
+		const focusIds = async (h: Harness) => (await h.events('focus')).map((e) => e.args[0]);
+		test('#322 onfocusrow fires once per change of the focused row: cell clicks, arrows in cell mode, programmatic focus', async ({ h }) => {
+			const cols = COLS.map((c) => (c.key === 'name' || c.key === 'team' ? { ...c, editable: true } : c));
+			await mount(h, 6, { props: { columns: cols, selectable: true }, fns: { onfocusrow: '(ev) => (r) => ev("focus", r.id)' } });
+			const rows = h.stage.locator('tbody tr[data-index]');
+			await rows.nth(1).locator('td[data-ci="1"]').click(); // a cell click
+			expect(await focusIds(h)).toEqual([2]);
+			await rows.nth(1).locator('td[data-ci="2"]').click(); // another cell, same row: no new call
+			expect(await focusIds(h)).toEqual([2]);
+			await h.page.keyboard.press('ArrowDown'); // cell mode: down to the next row's cell
+			await expect(rows.nth(2).locator('td[data-ci="2"]')).toBeFocused();
+			expect(await focusIds(h)).toEqual([2, 3]);
+			await h.page.keyboard.press('ArrowLeft'); // same row
+			await h.page.keyboard.press('ArrowUp');
+			await expect(rows.nth(1).locator('td[data-ci="1"]')).toBeFocused();
+			expect(await focusIds(h)).toEqual([2, 3, 2]);
+			await h.page.keyboard.press('Escape'); // back to the row itself: same row
+			await expect(rows.nth(1)).toBeFocused();
+			await h.page.keyboard.press('ArrowDown'); // row mode
+			expect(await focusIds(h)).toEqual([2, 3, 2, 3]);
+			await rows.nth(4).evaluate((el) => (el as HTMLElement).focus()); // programmatic
+			expect(await focusIds(h)).toEqual([2, 3, 2, 3, 5]);
+			await rows.nth(5).locator('input[type="checkbox"]').focus(); // an inner control is not the row
+			expect(await focusIds(h)).toEqual([2, 3, 2, 3, 5]);
+			await rows.nth(4).locator('td[data-ci="0"]').focus(); // same row again
+			expect(await focusIds(h)).toEqual([2, 3, 2, 3, 5]);
+		});
 	});

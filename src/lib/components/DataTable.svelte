@@ -383,7 +383,11 @@
 		oncancel?: () => void;
 		/** Enter or double-click on a row (Space only selects). */
 		onactivate?: (row: T) => void;
-		/** A row received focus (mouse or keyboard); not called for focus inside a row's inner controls. */
+		/**
+		 * The focused row changed: the row or one of its cells took focus, by a click, a cell click, the arrow keys (also between cells in
+		 * cell-navigation mode) or a programmatic focus. Called once per change: not again until another row takes focus (moving between one row's cells does not call it); not called for focus
+		 * on a row's inner controls (checkbox, expander, editor).
+		 */
 		onfocusrow?: (row: T) => void;
 		/** Context menu for a row: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu. */
 		rowMenu?: (row: T) => MenuEntry[];
@@ -954,6 +958,15 @@
 	}
 
 	// ---------- row events: focus, double-click, context menu
+	/** The row `onfocusrow` last reported, so moving between the cells of one row does not report it again. */
+	let focusedRow: string | undefined;
+	function rowFocusIn(e: FocusEvent, f: Flat) {
+		if (e.target !== e.currentTarget && !(e.target as HTMLElement).matches('td[data-ci]')) return; // an inner control, not the row
+		const id = rowKey(f.row);
+		if (id === focusedRow) return;
+		focusedRow = id;
+		onfocusrow?.(f.row);
+	}
 	const inControl = (e: Event) => !!(e.target as HTMLElement).closest('button, a, input, select, textarea, label');
 	function rowDblclick(e: MouseEvent, f: Flat, index: number) {
 		if (inControl(e)) return;
@@ -1279,7 +1292,7 @@
 					onclick={() => (selected = id)}
 					ondblclick={(e) => rowDblclick(e, f, index)}
 					oncontextmenu={(e) => rowContext(e, f)}
-					onfocus={() => onfocusrow?.(f.row)}
+					onfocusin={(e) => rowFocusIn(e, f)}
 					onkeydown={(e) => rowKeydown(e, f, index)}
 					onpointerdown={(e) => rowPointerDown(e, f)}
 				>
