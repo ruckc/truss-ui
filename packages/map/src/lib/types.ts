@@ -214,6 +214,8 @@ export type MapPopupOptions = {
 	closeButton?: boolean;
 	/** The popup's accessible name (it is a `role="dialog"`). Default: the `details` label. */
 	label?: string;
+	/** Move focus into the popup (the first control, else the card). Default true; `false` opens and announces the popup but leaves focus where it is (#325). */
+	focus?: boolean;
 	/** Runs once when the popup closes: × button, Escape, a click on the map, a new selection, another `openPopup`, or `closePopup()`. */
 	onclose?: () => void;
 };
