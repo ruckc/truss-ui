@@ -301,7 +301,11 @@
 		const resize = !!t.closest('.rh');
 		const el = e.currentTarget as HTMLElement;
 		if (!resize) {
-			if (handle ? !t.closest(handle) || !el.contains(t.closest(handle)) : t.closest(INTERACTIVE) && t.closest(INTERACTIVE) !== el) return;
+			const grip = handle ? t.closest(handle) : null;
+			if (handle && (!grip || !el.contains(grip))) return;
+			// a control inside the tile, the handle included, keeps its press (#314); a handle that is itself a button is still the grip
+			const control = t.closest(INTERACTIVE);
+			if (control && control !== el && control !== grip && el.contains(control)) return;
 		}
 		stopDrag = startDrag(e, { move, end: up, cursor: resize ? 'nwse-resize' : 'grabbing' });
 		if (!stopDrag) return;
