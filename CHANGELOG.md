@@ -1,3 +1,9 @@
+## [1.61.0](https://github.com/ruckc/truss-ui/compare/v1.60.0...v1.61.0) (2026-11-30)
+
+### Features
+
+* **grid-layout:** pitch mode, a fixed-cell canvas with free placement, no clamping and keyboard steps (closes [#312](https://github.com/ruckc/truss-ui/issues/312)) ([5db4ff3](https://github.com/ruckc/truss-ui/commit/5db4ff3bbd36203ecfa4af869880ebec79356d34))
+
 ## [1.60.0](https://github.com/ruckc/truss-ui/compare/v1.59.2...v1.60.0) (2026-11-30)
 
 ### Features
