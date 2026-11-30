@@ -1,3 +1,10 @@
+## [1.61.1](https://github.com/ruckc/truss-ui/compare/v1.61.0...v1.61.1) (2026-11-30)
+
+### Bug Fixes
+
+* **grid-layout:** a control inside the handle keeps its press and never starts a drag (closes [#314](https://github.com/ruckc/truss-ui/issues/314)) ([246ecac](https://github.com/ruckc/truss-ui/commit/246ecacf561c321cf4354c63350d7f2b4d6aee81))
+* **map:** the wheel zooms without a click first; wheelZoom always|focus|modifier (closes [#313](https://github.com/ruckc/truss-ui/issues/313)) ([237e858](https://github.com/ruckc/truss-ui/commit/237e858214d25c1f7dc54eee7f2385feb7e27e43))
+
 ## [1.61.0](https://github.com/ruckc/truss-ui/compare/v1.60.0...v1.61.0) (2026-11-30)
 
 ### Features
