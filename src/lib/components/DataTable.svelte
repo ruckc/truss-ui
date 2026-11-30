@@ -261,6 +261,7 @@
 		locale,
 		headerExtra,
 		header,
+		headerMenu,
 		exporters,
 		// column filtering / sorting
 		filterable = false,
@@ -409,6 +410,12 @@
 		locale?: string;
 		/** Replaces each column's label text (the sort indicator, resize handle, column menu and keyboard handling stay). Keep it inline text-level content so the header stays one line; use `Column.icon` for a plain glyph. */
 		header?: Snippet<[column: Column<T>]>;
+		/**
+		 * App entries for a column's heading menu (Rename column, Delete column...), appended after the built-in sort, filter and hide
+		 * entries, below a divider. Same entries as `Menu`. A column with entries gets the heading menu even without `filterable="menu"`:
+		 * a menu button in the heading, right-click, Shift+F10 or the Menu key. Return an empty list for a column without app entries.
+		 */
+		headerMenu?: (column: Column<T>) => MenuEntry[];
 		/** Rendered on its own line BELOW each column's label, for genuinely multi-line content such as null %, stats or a sparkline. This makes every header taller; for a single-line glyph use `Column.icon`. */
 		headerExtra?: Snippet<[column: Column<T>]>;
 		/** Extra entries in the toolbar's Copy / Export menu, e.g. SQL `VALUES`. */
@@ -599,7 +606,14 @@
 	let headMenu = $state<{ key: string; el: HTMLElement; opener?: HTMLElement | null } | null>(null);
 	const headCol = $derived(columns.find((c) => c.key === headMenu?.key));
 	let headMenuEl = $state<HTMLDivElement>();
-	const hasHeadMenu = (c: Column<T>) => menuFilters && (!!c.filter || !!c.sortable);
+	const appEntries = (c: Column<T>) => headerMenu?.(c) ?? [];
+	const headItems = $derived(headCol ? appEntries(headCol) : []);
+	const hasHeadMenu = (c: Column<T>) => (menuFilters && (!!c.filter || !!c.sortable)) || appEntries(c).length > 0;
+	function closeHeadMenu(refocus: boolean) {
+		const o = headMenu?.opener;
+		headMenu = null;
+		if (refocus) o?.focus();
+	}
 	function openHeadMenu(c: Column<T>, th: HTMLElement, opener?: HTMLElement) {
 		filterMenu = null;
 		headMenu = { key: c.key, el: th, opener: opener ?? th.querySelector<HTMLElement>('button.hf, button.head') };
@@ -1174,12 +1188,13 @@
 								</button>
 							{:else}<span class="head">{@render label(c)}</span>{/if}
 							{#if hlabel(c) && hicon(c)}<span id="{editId}-ic-{c.key}" hidden>{hlabel(c)}</span>{/if}
-							{#if menuFilters && c.filter}
+							{#if (menuFilters && c.filter) || appEntries(c).length}
+								{@const funnel = menuFilters && !!c.filter}
 								<button
 									type="button" class="hf" data-on={isActive(filters[c.key])} aria-haspopup="dialog" aria-expanded={headMenu?.key === c.key}
-									aria-label={L.columnMenu(c.header)} title={L.filterAndSort}
+									aria-label={L.columnMenu(c.header)} title={funnel ? L.filterAndSort : L.columnMenu(c.header)}
 									onclick={(e) => (headMenu?.key === c.key ? (headMenu = null) : openHeadMenu(c, e.currentTarget.closest('th')!, e.currentTarget))}
-								><Icon name="filter" /></button>
+								><Icon name={funnel ? 'filter' : 'more'} /></button>
 							{/if}
 						</div>
 						{#if headerExtra}<div class="hx">{@render headerExtra(c)}</div>{/if}
@@ -1333,16 +1348,16 @@
 </div>
 
 {#if headMenu && headCol}
-	<Popover open={true} fixed anchor={headMenu.el} onclose={(r) => { const o = headMenu?.opener; headMenu = null; if (r) o?.focus(); }}>
+	<Popover open={true} fixed anchor={headMenu.el} onclose={(r) => closeHeadMenu(!!r)}>
 		<div class="hmenu" role="dialog" aria-label={L.columnMenu(headCol.header)} bind:this={headMenuEl}>
-			{#if headCol.sortable}
+			{#if menuFilters && headCol.sortable}
 				<div class="hsec" role="group" aria-label={L.sort}>
 					<button type="button" class="hi" data-on={sort?.key === headCol.key && sort.dir === 1} onclick={() => setSort(headCol!, 1)}><Icon name="sort-asc" />{L.sortAscending}</button>
 					<button type="button" class="hi" data-on={sort?.key === headCol.key && sort.dir === -1} onclick={() => setSort(headCol!, -1)}><Icon name="sort-desc" />{L.sortDescending}</button>
 					<button type="button" class="hi" disabled={sort?.key !== headCol.key} onclick={() => setSort(headCol!, null)}><Icon name="cross" />{L.clearSort}</button>
 				</div>
 			{/if}
-			{#if headCol.filter}
+			{#if menuFilters && headCol.filter}
 				<div class="hsec">
 					<div class="hlabel">{L.filter}</div>
 					{#if headCol.filter === 'text'}{@render textCtl(headCol)}
@@ -1359,6 +1374,9 @@
 			{/if}
 			{#if columnMenu && cols.length > 1}
 				<div class="hsec"><button type="button" class="hi" onclick={() => { toggleCol(headCol!.key); headMenu = null; }}><Icon name="minus" />{L.hideColumn}</button></div>
+			{/if}
+			{#if headItems.length}
+				<div class="hsec happ"><Menu items={headItems} label={L.columnMenu(headCol.header)} onclose={() => closeHeadMenu(true)} /></div>
 			{/if}
 		</div>
 	</Popover>
@@ -1455,6 +1473,7 @@
 	.hi:disabled { opacity: 0.45; cursor: not-allowed; }
 	.hi[data-on='true'] { color: var(--tr-primary-text, var(--tr-primary)); font-weight: 700; }
 	.fmenu.inline { padding: 0; max-height: 160px; }
+	.hsec.happ { padding: 2px 0; }
 
 	/* Filter row sits under the header, also frozen */
 	thead tr.filters th { top: var(--hh, 28px); z-index: 2; height: 34px; padding: 4px 6px; font-weight: 400; background: var(--tr-surface-container-low); overflow: visible; }

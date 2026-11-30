@@ -16437,6 +16437,15 @@
 				"doc": "Replaces each column's label text (the sort indicator, resize handle, column menu and keyboard handling stay). Keep it inline text-level content so the header stays one line; use `Column.icon` for a plain glyph."
 			},
 			{
+				"name": "headerMenu",
+				"type": "(column: Column<T>) => MenuEntry[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "App entries for a column's heading menu (Rename column, Delete column...), appended after the built-in sort, filter and hide entries, below a divider. Same entries as `Menu`. A column with entries gets the heading menu even without `filterable=\"menu\"`: a menu button in the heading, right-click, Shift+F10 or the Menu key. Return an empty list for a column without app entries."
+			},
+			{
 				"name": "headerExtra",
 				"type": "Snippet<[column: Column<T>]>",
 				"required": false,

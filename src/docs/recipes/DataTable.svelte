@@ -85,6 +85,11 @@ let hidden = $state<string[]>();   // undefined: Column.hidden (or the stored st
 
 <DataTable {columns} {rows} {rowKey} columnMenu bind:hiddenColumns={hidden} persist="parcels-table" />
 <Button onclick={() => (hidden = [])}>Show all columns</Button>`;
+	const headMenuCode = `<DataTable {columns} {rows} {rowKey} filterable="menu" columnMenu
+  headerMenu={(column) => [
+    { label: 'Rename column', icon: 'edit', onselect: () => rename(column.key) },
+    { label: 'Delete column', icon: 'trash', danger: true, onselect: () => remove(column.key) }
+  ]} />`;
 	const dv = `import { displayValue } from '@ruckc/truss-ui';
 
 {displayValue(row, column, locale)}   // same text the table shows by default`;
@@ -174,6 +179,15 @@ let hidden = $state<string[]>();   // undefined: Column.hidden (or the stored st
 	<code>hiddenColumns</code> passed at mount wins over the stored one, so leave it <code>undefined</code> when you want the stored state.
 </p>
 <pre><code>{visCode}</code></pre>
+
+<h2>Recipe: column actions in the heading menu</h2>
+<p>
+	<code>headerMenu(column)</code> returns <code>MenuEntry</code> items (the same entries as <code>Menu</code>: icons, dividers, headings, submenus,
+	links) for a column's heading menu. They come after the built-in sort, filter and Hide column entries, below a divider. A column with app entries
+	gets the heading menu even without <code>filterable="menu"</code>: a menu button in its heading, right-click, Shift+F10 or the Menu key. Return an
+	empty list for columns without actions. Choosing an entry closes the menu and returns focus to the heading.
+</p>
+<pre><code>{headMenuCode}</code></pre>
 
 <h2>Recipe: displayValue</h2>
 <p>

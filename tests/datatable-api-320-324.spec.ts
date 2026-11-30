@@ -112,4 +112,54 @@ if (wanted('DataTable'))
 			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').hidden).toEqual(['id']);
 			expect(h.errors).toEqual([]);
 		});
+			// ── #321 headerMenu
+		const HM = `(ev) => (c) => c.key === 'team' ? [] : [{ label: 'Rename ' + c.header, icon: 'edit', onselect: () => ev('rename', c.key) }, { divider: true }, { label: 'Delete column', danger: true, onselect: () => ev('delete', c.key) }]`;
+		test('#321 headerMenu entries open from a menu button on columns that have them, without filterable', async ({ h }) => {
+			await mount(h, 4, { fns: { headerMenu: HM } });
+			const T = h.stage;
+			await expect(T.getByRole('button', { name: 'Team column menu' })).toHaveCount(0); // no entries: no button, no menu
+			const btn = T.getByRole('button', { name: 'Name column menu' });
+			await btn.click();
+			const dlg = T.getByRole('dialog', { name: 'Name column menu' });
+			await expect(dlg).toBeVisible();
+			await expect(dlg.getByRole('menuitem', { name: 'Rename Name' })).toBeFocused();
+			await expect(dlg.getByRole('button', { name: 'Sort ascending' })).toHaveCount(0); // no built-in entries without filterable="menu"
+			await dlg.getByRole('menuitem', { name: 'Rename Name' }).click();
+			await expect(dlg).toHaveCount(0);
+			await expect(btn).toBeFocused();
+			expect((await h.events('rename')).map((e) => e.args)).toEqual([['name']]);
+			// keyboard: Shift+F10 on the heading's sort button, Escape closes
+			await T.getByRole('button', { name: 'ID', exact: true }).focus();
+			await h.page.keyboard.press('Shift+F10');
+			const idm = T.getByRole('dialog', { name: 'ID column menu' });
+			await expect(idm.getByRole('menuitem', { name: 'Rename ID' })).toBeFocused();
+			await h.page.keyboard.press('ArrowDown');
+			await h.page.keyboard.press('Enter');
+			await expect(idm).toHaveCount(0);
+			expect((await h.events('delete')).map((e) => e.args)).toEqual([['id']]);
+			// right-click on a heading with entries opens it; the button toggles it shut
+			await T.locator('thead th', { hasText: 'Name' }).first().click({ button: 'right' });
+			await expect(T.getByRole('dialog', { name: 'Name column menu' })).toBeVisible();
+			await btn.click();
+			await expect(T.getByRole('dialog', { name: 'Name column menu' })).toHaveCount(0);
+			expect(h.errors).toEqual([]);
+		});
+
+		test('#321 headerMenu entries come after the built-in sort, filter and hide entries, below a divider', async ({ h }) => {
+			await mount(h, 4, { props: { filterable: 'menu', columnMenu: true }, fns: { headerMenu: HM } });
+			const T = h.stage;
+			await T.getByRole('button', { name: 'Name column menu' }).click();
+			const dlg = T.getByRole('dialog', { name: 'Name column menu' });
+			await expect(dlg.getByRole('button', { name: 'Sort ascending' })).toBeVisible();
+			const order = await dlg.locator('.hsec').evaluateAll((els) => els.map((e) => (e.querySelector('[role="menu"]') ? 'app' : e.textContent!.trim().slice(0, 4))));
+			expect(order).toEqual(['Sort', 'Filt', 'Hide', 'app']);
+			const sep = await dlg.locator('.hsec.happ').evaluate((e) => getComputedStyle(e).borderTopStyle);
+			expect(sep).toBe('solid'); // the divider between the built-in and the app entries
+			await expect(dlg.getByRole('menu', { name: 'Name column menu' }).getByRole('separator')).toHaveCount(1); // the app's own divider
+			await dlg.getByRole('menuitem', { name: 'Delete column' }).click();
+			expect((await h.events('delete')).map((e) => e.args)).toEqual([['name']]);
+			// a column with only built-in entries keeps the funnel; Team (a filter, no app entries) has no app section
+			await T.getByRole('button', { name: 'Team column menu' }).click();
+			await expect(T.getByRole('dialog', { name: 'Team column menu' }).getByRole('menu')).toHaveCount(0);
+		});
 	});
