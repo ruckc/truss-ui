@@ -15,6 +15,10 @@
 	const phone = `<!-- below NARROW_BREAKPOINT (640): stack the panes, or show one of them -->
 <SplitPane narrow="stack">...</SplitPane>
 <SplitPane narrow="first" breakpoint={767}>...</SplitPane>`;
+	const rail = `<SplitPane collapsible="first" bind:collapsed collapsedSize={28} collapsedLabel="Layers" persist="app.layers">
+  ...
+</SplitPane>`;
+	let railShut = $state(true);
 	const remember = `<SplitPane bind:size persist="app.sidebar" collapsible="first" bind:collapsed>
   ...
 </SplitPane>`;
@@ -56,6 +60,25 @@
 	</SplitPane>
 </div>
 <pre><code>{remember}</code></pre>
+<p>
+	<code>persist</code> stores the size <em>and</em> <code>collapsed</code> under the same key, as JSON (<code>{'{"size":"280px","collapsed":true}'}</code>), and restores both on mount.
+	A value stored by an earlier version (the bare size, <code>'280px'</code> or <code>35</code>) still restores the size and leaves <code>collapsed</code> as you set it; the next change rewrites it in the new format.
+</p>
+
+<h2>Recipe: a collapsed bar</h2>
+<p>
+	By default a collapsed pane leaves only the hairline divider, and its expand button can sit under content that overlaps it (a map's attribution, say).
+	<code>collapsedSize</code> (a number of pixels, or a CSS length such as <code>'1.75rem'</code>) keeps a bar of that size where the pane was. It holds the expand button, which stays in the tab order and is named by <code>labels.expand</code>,
+	and an optional <code>collapsedLabel</code>, turned to read top to bottom in a side bar and left to right in a top or bottom strip. A click anywhere on the bar expands the pane. It works for either pane, either orientation and <code>sizeFrom="second"</code>.
+	Without <code>collapsedSize</code> nothing changes. With <code>narrow</code> the bar is dropped together with the divider, so a stacked column shows both panes as they are.
+</p>
+<div class="demo">
+	<SplitPane collapsible="first" bind:collapsed={railShut} collapsedSize={28} collapsedLabel="Layers" minFirst="120px" minSecond="30%">
+		{#snippet first()}<div class="pad">Layers</div>{/snippet}
+		{#snippet second()}<div class="pad">Map</div>{/snippet}
+	</SplitPane>
+</div>
+<pre><code>{rail}</code></pre>
 
 <h2>Recipe: a phone layout</h2>
 <p>

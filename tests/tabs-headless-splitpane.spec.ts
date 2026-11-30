@@ -202,29 +202,29 @@ if (wanted('SplitPane'))
 				expect(await h.val('size')).toBe('300px');
 				await sep(h).focus();
 				await h.page.keyboard.press('ArrowRight');
-				await expect.poll(() => s.get(key)).toBe('316px');
+				await expect.poll(() => s.get(key)).toBe('{"size":"316px","collapsed":false}');
 				await sep(h).dblclick({ position: { x: 0.5, y: 5 } }); // resets to the mount size, not the stored one
 				expect(await h.val('size')).toBe('200px');
-				await expect.poll(() => s.get(key)).toBe('200px');
+				await expect.poll(() => s.get(key)).toBe('{"size":"200px","collapsed":false}');
 
-				// percentages are stored as numbers and come back as numbers
+				// a value stored by an earlier version (the bare size) still restores, and percentages come back as numbers
 				await s.set(key, '35');
 				await h.mount('SplitPane', { ...split, size: 50 }, { props: { persist: key } });
 				await expect.poll(() => h.val('size')).toBe(35);
 				await sep(h).focus();
 				await h.page.keyboard.press('ArrowRight');
-				await expect.poll(() => s.get(key)).toBe('37');
+				await expect.poll(() => s.get(key)).toBe('{"size":37,"collapsed":false}');
 
 				// garbage is ignored and overwritten with the current size
 				await s.set(key, 'wide');
 				await h.mount('SplitPane', { ...split, size: 50 }, { props: { persist: key } });
 				expect(await h.val('size')).toBe(50);
-				await expect.poll(() => s.get(key)).toBe('50');
+				await expect.poll(() => s.get(key)).toBe('{"size":50,"collapsed":false}');
 
 				// nothing stored: the bound size is written on mount; a stored value equal to the size changes nothing
 				await s.del(key);
 				await h.mount('SplitPane', { ...split, size: 60 }, { props: { persist: key } });
-				await expect.poll(() => s.get(key)).toBe('60');
+				await expect.poll(() => s.get(key)).toBe('{"size":60,"collapsed":false}');
 				await h.mount('SplitPane', { ...split, size: 60 }, { props: { persist: key } });
 				expect(await h.val('size')).toBe(60);
 
