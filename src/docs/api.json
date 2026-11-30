@@ -16131,7 +16131,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Active (highlighted) row id."
+				"doc": "Active (highlighted) row id. Bindable. When the app changes it (not a click or key in the table), the row is scrolled into view without taking focus, as `scrollToRow` does: across a virtual list, on its page when paged, in a collapsed group or tree parent."
 			},
 			{
 				"name": "selectable",
@@ -16161,7 +16161,16 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Show a column visibility menu."
+				"doc": "Show a column visibility menu (the Columns button in the bar, and Hide column in a heading's menu). It never hides the last visible column."
+			},
+			{
+				"name": "hiddenColumns",
+				"type": "string[]",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keys of the hidden columns. Bindable: the Columns menu and Hide column write it, and the app can set it. Left unset, it starts from `Column.hidden` (or, with `persist`, the stored visibility). A value that would hide every column keeps the first one visible."
 			},
 			{
 				"name": "widths",
@@ -16180,7 +16189,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "localStorage key: column widths are restored on mount and written whenever they change, as JSON keyed by column key. Stale or unknown keys and invalid values are ignored; restored values are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one. Unavailable storage is ignored."
+				"doc": "localStorage key: column widths and visibility are restored on mount and written whenever they change, as JSON `{ widths: { [key]: px }, hidden: [key] }` (a value written by an older version, the widths object alone, is still restored). Stale or unknown keys and invalid values are ignored; restored widths are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one, and so does a `hiddenColumns` the app passes at mount (leave it `undefined` to let the stored visibility apply). Unavailable storage is ignored."
 			},
 			{
 				"name": "oncolumnresize",
@@ -16371,7 +16380,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "A row received focus (mouse or keyboard); not called for focus inside a row's inner controls."
+				"doc": "The focused row changed: the row or one of its cells took focus, by a click, a cell click, the arrow keys (also between cells in cell-navigation mode) or a programmatic focus. Called once per change: not again until another row takes focus (moving between one row's cells does not call it); not called for focus on a row's inner controls (checkbox, expander, editor)."
 			},
 			{
 				"name": "rowMenu",
@@ -16446,6 +16455,15 @@
 				"doc": "Replaces each column's label text (the sort indicator, resize handle, column menu and keyboard handling stay). Keep it inline text-level content so the header stays one line; use `Column.icon` for a plain glyph."
 			},
 			{
+				"name": "headerMenu",
+				"type": "(column: Column<T>) => MenuEntry[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "App entries for a column's heading menu (Rename column, Delete column...), appended after the built-in sort, filter and hide entries, below a divider. Same entries as `Menu`. A column with entries gets the heading menu even without `filterable=\"menu\"`: a menu button in the heading, right-click, Shift+F10 or the Menu key. Return an empty list for a column without app entries."
+			},
+			{
 				"name": "headerExtra",
 				"type": "Snippet<[column: Column<T>]>",
 				"required": false,
@@ -16482,6 +16500,26 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Active filters by column key: text → string, select → string[], number → { min, max }."
+			},
+			{
+				"name": "search",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Quick search across the rows. Bindable. Keeps the rows where any visible column's display text (what `displayValue` returns, also for a column with a `cell` snippet) contains it, ignoring case and accents. Combines with the column filters and the sort, and returns to the first page. In a tree, the parents of matching rows stay. With `remote` the table only reports it."
+			},
+			{
+				"name": "searchable",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a search field in the bar that edits `search` (debounced like the typed filters, at once on Enter or clear)."
 			},
 			{
 				"name": "sort",
@@ -16621,6 +16659,24 @@
 					"type": "string",
 					"default": "'Visible columns'",
 					"doc": "Accessible name of the column chooser list."
+				},
+				{
+					"key": "search",
+					"type": "string",
+					"default": "'Search rows'",
+					"doc": "Accessible name of the quick search field (`searchable`)."
+				},
+				{
+					"key": "searchPlaceholder",
+					"type": "string",
+					"default": "'Search…'",
+					"doc": "Placeholder of the quick search field."
+				},
+				{
+					"key": "clearSearch",
+					"type": "string",
+					"default": "'Clear search'",
+					"doc": "Accessible name of the quick search field's clear button."
 				},
 				{
 					"key": "selectAllPage",

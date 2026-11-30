@@ -147,7 +147,7 @@ export const specs: Record<string, Spec> = {
 
 	// ───────────── data & feedback
 	DataTable: {
-		options: { pagination: B, virtual: B, selectable: B, columnMenu: B, filterable: [false, 'row', 'menu', 'both'], remote: B, tree: B, toolbar: B, cell: B, infinite: B, rows: [0, 7, 60], pageSize: [5, 10], labels: B },
+		options: { pagination: B, virtual: B, selectable: B, columnMenu: B, filterable: [false, 'row', 'menu', 'both'], remote: B, tree: B, toolbar: B, cell: B, infinite: B, rows: [0, 7, 60], pageSize: [5, 10], labels: B, searchable: B },
 		where: (c) => !(c.virtual && c.pagination) && !(c.infinite && c.pagination) && !(c.rows === 0 && (c.tree || c.infinite)),
 		mode: 'pairwise'
 	},

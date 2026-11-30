@@ -95,6 +95,8 @@ export type Column<R> = {
 	maxWidth?: number;
 	/** Defaults to `end` for number, date and datetime columns. */
 	align?: 'start' | 'end';
+	/** DataTable: the column starts hidden (the initial `hiddenColumns` when the app does not pass one). The Columns menu (`columnMenu`) can show it. */
+	hidden?: boolean;
 	sortable?: boolean;
 	/** Defaults to true (except the last column). */
 	resizable?: boolean;

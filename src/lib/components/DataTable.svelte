@@ -29,6 +29,12 @@
 		columns: string;
 		/** Accessible name of the column chooser list. */
 		visibleColumns: string;
+		/** Accessible name of the quick search field (`searchable`). */
+		search: string;
+		/** Placeholder of the quick search field. */
+		searchPlaceholder: string;
+		/** Accessible name of the quick search field's clear button. */
+		clearSearch: string;
 		// ----- selection and rows
 		/** Accessible name of the select-all checkbox of a paginated table. */
 		selectAllPage: string;
@@ -134,6 +140,9 @@
 		customFormat: 'custom format',
 		columns: 'Columns',
 		visibleColumns: 'Visible columns',
+		search: 'Search rows',
+		searchPlaceholder: 'Search…',
+		clearSearch: 'Clear search',
 		selectAllPage: 'Select all rows on this page',
 		selectAll: 'Select all rows',
 		selectRow: 'Select row',
@@ -197,6 +206,7 @@
 	import Menu from './Menu.svelte';
 	import NumberInput from './NumberInput.svelte';
 	import Popover from './Popover.svelte';
+	import SearchField from './SearchField.svelte';
 	import Select from './Select.svelte';
 	import Spinner from './Spinner.svelte';
 
@@ -223,6 +233,7 @@
 		selectable = false,
 		checked = $bindable([]),
 		columnMenu = false,
+		hiddenColumns = $bindable(),
 		widths = $bindable({}),
 		persist,
 		oncolumnresize,
@@ -260,10 +271,13 @@
 		locale,
 		headerExtra,
 		header,
+		headerMenu,
 		exporters,
 		// column filtering / sorting
 		filterable = false,
 		filters = $bindable({}),
+		search = $bindable(''),
+		searchable = false,
 		sort = $bindable(null),
 		remote = false,
 		filterDelay,
@@ -308,16 +322,30 @@
 		 * render `{text}` for the rest. Display only: sorting, filtering and export keep using the raw value.
 		 */
 		cell?: Snippet<[row: T, column: Column<T>, text: string]>;
-		/** Active (highlighted) row id. */
+		/**
+		 * Active (highlighted) row id. Bindable. When the app changes it (not a click or key in the table), the row is scrolled into view
+		 * without taking focus, as `scrollToRow` does: across a virtual list, on its page when paged, in a collapsed group or tree parent.
+		 */
 		selected?: string;
 		/** Show checkbox column; `checked` holds the checked row ids. */
 		selectable?: boolean;
 		checked?: string[];
-		/** Show a column visibility menu. */
+		/** Show a column visibility menu (the Columns button in the bar, and Hide column in a heading's menu). It never hides the last visible column. */
 		columnMenu?: boolean;
+		/**
+		 * Keys of the hidden columns. Bindable: the Columns menu and Hide column write it, and the app can set it. Left unset, it starts from
+		 * `Column.hidden` (or, with `persist`, the stored visibility). A value that would hide every column keeps the first one visible.
+		 */
+		hiddenColumns?: string[];
 		/** Column widths in px by column key, set by resizing (drag or ArrowLeft/ArrowRight on the handle). Bindable; seed it to restore saved widths. A key that is absent uses `Column.width` (default 160). */
 		widths?: Record<string, number>;
-		/** localStorage key: column widths are restored on mount and written whenever they change, as JSON keyed by column key. Stale or unknown keys and invalid values are ignored; restored values are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one. Unavailable storage is ignored. */
+		/**
+		 * localStorage key: column widths and visibility are restored on mount and written whenever they change, as JSON
+		 * `{ widths: { [key]: px }, hidden: [key] }` (a value written by an older version, the widths object alone, is still restored).
+		 * Stale or unknown keys and invalid values are ignored; restored widths are clamped to each column's `minWidth`/`maxWidth`.
+		 * A width already present in `widths` (a seeded binding) wins over the stored one, and so does a `hiddenColumns` the app passes
+		 * at mount (leave it `undefined` to let the stored visibility apply). Unavailable storage is ignored.
+		 */
 		persist?: string;
 		/** A resize changed a column's width (called on every step of a drag, and on each key press), with the clamped width in px. */
 		oncolumnresize?: (key: Column<T>['key'], width: number) => void;
@@ -370,7 +398,11 @@
 		oncancel?: () => void;
 		/** Enter or double-click on a row (Space only selects). */
 		onactivate?: (row: T) => void;
-		/** A row received focus (mouse or keyboard); not called for focus inside a row's inner controls. */
+		/**
+		 * The focused row changed: the row or one of its cells took focus, by a click, a cell click, the arrow keys (also between cells in
+		 * cell-navigation mode) or a programmatic focus. Called once per change: not again until another row takes focus (moving between one row's cells does not call it); not called for focus
+		 * on a row's inner controls (checkbox, expander, editor).
+		 */
 		onfocusrow?: (row: T) => void;
 		/** Context menu for a row: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu. */
 		rowMenu?: (row: T) => MenuEntry[];
@@ -397,6 +429,12 @@
 		locale?: string;
 		/** Replaces each column's label text (the sort indicator, resize handle, column menu and keyboard handling stay). Keep it inline text-level content so the header stays one line; use `Column.icon` for a plain glyph. */
 		header?: Snippet<[column: Column<T>]>;
+		/**
+		 * App entries for a column's heading menu (Rename column, Delete column...), appended after the built-in sort, filter and hide
+		 * entries, below a divider. Same entries as `Menu`. A column with entries gets the heading menu even without `filterable="menu"`:
+		 * a menu button in the heading, right-click, Shift+F10 or the Menu key. Return an empty list for a column without app entries.
+		 */
+		headerMenu?: (column: Column<T>) => MenuEntry[];
 		/** Rendered on its own line BELOW each column's label, for genuinely multi-line content such as null %, stats or a sparkline. This makes every header taller; for a single-line glyph use `Column.icon`. */
 		headerExtra?: Snippet<[column: Column<T>]>;
 		/** Extra entries in the toolbar's Copy / Export menu, e.g. SQL `VALUES`. */
@@ -411,6 +449,14 @@
 		filterable?: boolean | 'row' | 'menu' | 'both';
 		/** Active filters by column key: text → string, select → string[], number → { min, max }. */
 		filters?: ColumnFilters;
+		/**
+		 * Quick search across the rows. Bindable. Keeps the rows where any visible column's display text (what `displayValue` returns, also for a
+		 * column with a `cell` snippet) contains it, ignoring case and accents. Combines with the column filters and the sort, and returns to the
+		 * first page. In a tree, the parents of matching rows stay. With `remote` the table only reports it.
+		 */
+		search?: string;
+		/** Shows a search field in the bar that edits `search` (debounced like the typed filters, at once on Enter or clear). */
+		searchable?: boolean;
 		sort?: SortState;
 		/** Your data source filters and sorts: the table only reports `filters`/`sort` (bind them) and shows `rows` as-is. */
 		remote?: boolean;
@@ -428,9 +474,17 @@
 
 	// ---------- columns / widths
 	const w = (c: Column<T>) => widths[c.key] ?? c.width ?? 160;
-	let hidden = $state<string[]>([]);
+	const defaultHidden = () => columns.filter((c) => c.hidden).map((c) => c.key);
+	/** The app passed `hiddenColumns` at mount: it wins over the stored visibility (as a seeded width does). */
+	const seededHidden = untrack(() => hiddenColumns !== undefined);
+	if (!seededHidden) hiddenColumns = untrack(defaultHidden);
+	const hidden = $derived(hiddenColumns ?? []);
 	let menuOpen = $state(false);
-	const cols = $derived(columns.filter((c) => !hidden.includes(c.key)));
+	/** The visible columns; never empty while there are columns (the last visible one cannot be hidden). */
+	const cols = $derived.by(() => {
+		const shown = columns.filter((c) => !hidden.includes(c.key));
+		return shown.length || !columns.length ? shown : [columns[0]];
+	});
 	let avail = $state(0);
 	// clientWidth includes the scroller's side padding (a theme's --tr-table-inset), which the columns cannot use. Re-read it when the
 	// width changes, and when only the content box does: a theme switched at runtime changes the padding but not clientWidth (#293)
@@ -478,7 +532,7 @@
 	const ew = (c: Column<T>) => eff[c.key] ?? w(c);
 	const colWidths = $derived([...(selectable ? [40] : []), ...cols.map((c) => ew(c))]);
 	const total = $derived(cols.reduce((a, c) => a + ew(c), selectable ? 40 : 0));
-	const toggleCol = (key: string) => (hidden = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]);
+	const toggleCol = (key: string) => (hiddenColumns = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]);
 	const alignOf = (c: Column<T>) => c.align ?? (c.type === 'number' || c.type === 'date' || c.type === 'datetime' || (!c.type && (c.dataType === 'number' || c.dataType === 'datetime')) ? 'end' : 'start');
 	/** The header glyph: `Column.icon`, else the glyph of `Column.dataType` (labelled with the kind). */
 	const hicon = (c: Column<T>) => c.icon ?? (c.dataType ? kindIcons[c.dataType] : undefined);
@@ -492,9 +546,13 @@
 		v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && (v as { min?: number; max?: number }).min == null && (v as { max?: number }).max == null);
 	const activeFilters = $derived(Object.entries(filters).filter(([, v]) => isActive(v)));
 	const activeCount = $derived(activeFilters.length);
-	const clientFilter = $derived(!remote && activeCount > 0);
+	/** Case- and accent-insensitive form of a text, for the quick search. */
+	const fold = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+	const query = $derived(fold(search.trim()));
+	const clientFilter = $derived(!remote && (activeCount > 0 || query !== ''));
 
 	function matches(row: T): boolean {
+		if (query && !cols.some((c) => fold(displayValue(row, c, locale)).includes(query))) return false;
 		for (const [key, v] of activeFilters) {
 			const kind = columns.find((c) => c.key === key)?.filter;
 			const raw = row[key];
@@ -547,6 +605,18 @@
 		timers[key] = setTimeout(commit, delay);
 	}
 	$effect(() => () => Object.values(timers).forEach(clearTimeout));
+	// the search field keeps its own draft, committed after the same debounce (at once on Enter or clear)
+	let searchDraft = $state('');
+	$effect(() => {
+		const q = search;
+		untrack(() => (searchDraft = q));
+	});
+	const commitSearch = (v: string) => { clearTimeout(timers['\0search']); search = v; };
+	function typedSearch(v: string) {
+		searchDraft = v;
+		clearTimeout(timers['\0search']);
+		timers['\0search'] = setTimeout(() => (search = v), delay);
+	}
 	$effect(() => {
 		// keep drafts in step when filters change from outside (e.g. cleared)
 		const f = filters;
@@ -579,7 +649,14 @@
 	let headMenu = $state<{ key: string; el: HTMLElement; opener?: HTMLElement | null } | null>(null);
 	const headCol = $derived(columns.find((c) => c.key === headMenu?.key));
 	let headMenuEl = $state<HTMLDivElement>();
-	const hasHeadMenu = (c: Column<T>) => menuFilters && (!!c.filter || !!c.sortable);
+	const appEntries = (c: Column<T>) => headerMenu?.(c) ?? [];
+	const headItems = $derived(headCol ? appEntries(headCol) : []);
+	const hasHeadMenu = (c: Column<T>) => (menuFilters && (!!c.filter || !!c.sortable)) || appEntries(c).length > 0;
+	function closeHeadMenu(refocus: boolean) {
+		const o = headMenu?.opener;
+		headMenu = null;
+		if (refocus) o?.focus();
+	}
 	function openHeadMenu(c: Column<T>, th: HTMLElement, opener?: HTMLElement) {
 		filterMenu = null;
 		headMenu = { key: c.key, el: th, opener: opener ?? th.querySelector<HTMLElement>('button.hf, button.head') };
@@ -707,7 +784,7 @@
 	});
 	// filter/sort changes restart from the top
 	$effect(() => {
-		filters; sort;
+		filters; sort; void search;
 		untrack(() => { edit = null; page = 0; calledAt = -1; if (wrap) { wrap.scrollTop = 0; scrollTop = 0; } });
 	});
 
@@ -728,8 +805,10 @@
 	const toggleDetail = (id: string) => flip(openDetail, id);
 	const toggleGroup = (gk: string) => flip(collapsedGroups, gk);
 
-	// ---------- persisted widths: restore once per key (seeded `widths` win), then write every change
+	// ---------- persisted widths and visibility: restore once per key (a seeded `widths` / `hiddenColumns` wins), then write every change.
+	// Stored as { widths, hidden }; older versions stored the widths object itself, which is still restored.
 	let restored: string | undefined;
+	const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 	$effect(() => {
 		const key = persist;
 		restored = key ? restored : undefined;
@@ -738,17 +817,25 @@
 			if (restored !== key) {
 				restored = key;
 				const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-				if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+				const v2 = isObj(saved) && isObj(saved.widths);
+				const sw = v2 ? saved.widths : saved;
+				if (isObj(sw)) {
 					for (const c of columns) {
-						const v = Object.hasOwn(saved, c.key) ? (saved as Record<string, unknown>)[c.key] : undefined;
+						const v = Object.hasOwn(sw, c.key) ? sw[c.key] : undefined;
 						if (widths[c.key] === undefined && typeof v === 'number' && Number.isFinite(v) && v > 0) widths[c.key] = clampWidth(c, v);
 					}
+				}
+				if (v2 && Array.isArray(saved.hidden) && !seededHidden) {
+					const h = columns.map((c) => c.key).filter((k) => (saved.hidden as unknown[]).includes(k));
+					if (h.length < columns.length) hiddenColumns = h;
 				}
 			}
 			const out: Record<string, number> = {};
 			for (const c of columns) if (widths[c.key] !== undefined) out[c.key] = widths[c.key];
-			if (Object.keys(out).length) localStorage.setItem(key, JSON.stringify(out));
-		} catch { /* storage unavailable or unreadable: widths just aren't remembered */ }
+			const hid = columns.map((c) => c.key).filter((k) => hidden.includes(k));
+			// nothing changed yet (no width, default visibility, nothing stored): leave storage alone
+			if (Object.keys(out).length || hid.join('\0') !== untrack(defaultHidden).join('\0') || localStorage.getItem(key) !== null) localStorage.setItem(key, JSON.stringify({ widths: out, hidden: hid }));
+		} catch { /* storage unavailable or unreadable: widths and visibility just aren't remembered */ }
 	});
 
 	// ---------- resize
@@ -786,6 +873,69 @@
 		await reveal(i);
 		const tr = wrap.querySelector<HTMLElement>(`tr[data-index="${i}"]`);
 		(ci < 0 ? tr : tr?.querySelector<HTMLElement>(`td[data-ci="${ci}"]`))?.focus();
+	}
+
+	// ---------- scroll a row into view (an app-set `selected`, or `scrollToRow`)
+	/** The `selected` the table itself set last (a click or key), so a change made by the app can be told apart. */
+	let ownSel: string | undefined = untrack(() => selected);
+	function select(id: string) {
+		ownSel = id;
+		selected = id;
+	}
+	$effect(() => {
+		const s = selected;
+		untrack(() => {
+			if (s != null && s !== ownSel) void scrollToRow(s);
+			ownSel = s;
+		});
+	});
+	/** Keys of the tree ancestors of `key` (outermost first), or null when no row has that key. */
+	function ancestorsOf(key: string): string[] | null {
+		const walk = (list: T[], path: string[]): string[] | null => {
+			for (const r of list) {
+				const k = rowKey(r);
+				if (k === key) return path;
+				const found = walk(getChildren?.(r) ?? [], [...path, k]);
+				if (found) return found;
+			}
+			return null;
+		};
+		return walk(rows, []);
+	}
+	/**
+	 * Scroll the row with this key into view, without moving focus. It switches to the row's page when paged, scrolls a virtual list to it,
+	 * and opens a collapsed group or the collapsed tree parents it is in. A row the filters hide is not shown. Reach it with `bind:this`.
+	 * Resolves to whether the row was found. Setting `selected` from the app does this on its own.
+	 */
+	export async function scrollToRow(key: string): Promise<boolean> {
+		if (!flatRows.some((f) => f.key === key)) {
+			const up = getChildren ? ancestorsOf(key) : null;
+			if (!up) return false;
+			for (const k of up) expanded.add(k);
+		}
+		const gk = flatRows.find((f) => f.key === key)?.gk;
+		if (grouped && gk !== undefined) collapsedGroups.delete(gk);
+		let i = flat.findIndex((f) => f.kind === 'row' && f.key === key);
+		if (i < 0) return false;
+		if (pagination) {
+			page = Math.floor(i / pageSize);
+			i -= page * pageSize;
+		}
+		await tick();
+		const el = wrap;
+		if (!el) return false;
+		let top = headH + i * rowH, h = rowH;
+		if (!virtual) {
+			const tr = el.querySelector<HTMLElement>(`tbody tr[data-index="${i}"]`)!;
+			const r = tr.getBoundingClientRect();
+			top = r.top - el.getBoundingClientRect().top - el.clientTop + el.scrollTop;
+			h = r.height;
+		}
+		const pager = el.querySelector<HTMLElement>(':scope > .pager');
+		const bottom = el.clientHeight - (pager ? pager.offsetHeight + 24 : 0);
+		const next = top - headH < el.scrollTop ? top - headH : top + h > el.scrollTop + bottom ? top + h - bottom : el.scrollTop;
+		if (next !== el.scrollTop) { el.scrollTop = next; scrollTop = el.scrollTop; }
+		return true;
 	}
 
 	// ---------- inline editing
@@ -855,7 +1005,7 @@
 		if (e.key === 'F2' || e.key === 'Enter') {
 			e.preventDefault();
 			if (isEditable(f.row, cols[ci])) startEdit(index, ci);
-			else if (e.key === 'Enter') { selected = rowKey(f.row); onactivate?.(f.row); }
+			else if (e.key === 'Enter') { select(rowKey(f.row)); onactivate?.(f.row); }
 		}
 		else if (e.key === 'Escape') focusIndex(index);
 		else if (e.key === 'ArrowLeft') { e.preventDefault(); focusIndex(index, ci - 1); if (ci === 0) focusIndex(index); }
@@ -884,8 +1034,8 @@
 		else if (ondroprow && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && peekCut()) { e.preventDefault(); pasteOnRow(f.row); }
 		else if (e.key === 'Escape' && cutIds.length) { e.preventDefault(); clearCut(); announce(L.cutCancelled); }
 		else if (e.key === 'F2' && editing) { e.preventDefault(); startEdit(index, cols.findIndex((c) => isEditable(f.row, c))); }
-		else if (e.key === 'Enter') { e.preventDefault(); selected = id; onactivate?.(f.row); }
-		else if (e.key === ' ') { e.preventDefault(); selected = id; }
+		else if (e.key === 'Enter') { e.preventDefault(); select(id); onactivate?.(f.row); }
+		else if (e.key === ' ') { e.preventDefault(); select(id); }
 		else if (f.expandable && e.key === 'ArrowRight' && !expanded.has(id)) toggleExpand(id);
 		else if (f.expandable && e.key === 'ArrowLeft' && expanded.has(id)) toggleExpand(id);
 		else if (f.detailable && e.key === 'ArrowRight' && !openDetail.has(id)) toggleDetail(id);
@@ -910,6 +1060,15 @@
 	}
 
 	// ---------- row events: focus, double-click, context menu
+	/** The row `onfocusrow` last reported, so moving between the cells of one row does not report it again. */
+	let focusedRow: string | undefined;
+	function rowFocusIn(e: FocusEvent, f: Flat) {
+		if (e.target !== e.currentTarget && !(e.target as HTMLElement).matches('td[data-ci]')) return; // an inner control, not the row
+		const id = rowKey(f.row);
+		if (id === focusedRow) return;
+		focusedRow = id;
+		onfocusrow?.(f.row);
+	}
 	const inControl = (e: Event) => !!(e.target as HTMLElement).closest('button, a, input, select, textarea, label');
 	function rowDblclick(e: MouseEvent, f: Flat, index: number) {
 		if (inControl(e)) return;
@@ -1054,7 +1213,7 @@
 		{ label: L.download('JSON'), icon: 'download', onselect: () => download('json') }
 	]);
 
-	const showBar = $derived(selectable || columnMenu || !!toolbar || !!status || activeCount > 0 || !pagination);
+	const showBar = $derived(selectable || searchable || columnMenu || !!toolbar || !!status || activeCount > 0 || !pagination);
 	const fmt = (n: number) => n.toLocaleString();
 </script>
 
@@ -1082,6 +1241,15 @@
 {#if showBar}
 	<div class="bar">
 		{#if selectable}<span class="sel" aria-live="polite">{checked.length ? L.selected(checked.length, fmt(checked.length)) : ''}</span>{/if}
+		{#if searchable}
+			<div class="qs">
+				<SearchField
+					size="sm" aria-label={L.search} placeholder={L.searchPlaceholder} clearLabel={L.clearSearch}
+					bind:value={() => searchDraft, typedSearch}
+					onsearch={commitSearch}
+				/>
+			</div>
+		{/if}
 		<div class="grow">{#if toolbar}{@render toolbar()}{/if}</div>
 		{#if activeCount > 0}
 			<Button variant="minimal" intent="neutral" size="sm" icon="cross" onclick={clearFilters}>{activeCount === 1 ? L.clearFilter : L.clearFilters(activeCount)}</Button>
@@ -1103,7 +1271,7 @@
 				<Popover bind:open={menuOpen} align="end">
 					<ul class="colmenu" aria-label={L.visibleColumns}>
 						{#each columns as c}
-							<li><Checkbox checked={!hidden.includes(c.key)} disabled={!hidden.includes(c.key) && cols.length === 1} onchange={() => toggleCol(c.key)}>{c.header}</Checkbox></li>
+							<li><Checkbox checked={cols.includes(c)} disabled={cols.includes(c) && cols.length === 1} onchange={() => toggleCol(c.key)}>{c.header}</Checkbox></li>
 						{/each}
 					</ul>
 				</Popover>
@@ -1144,12 +1312,13 @@
 								</button>
 							{:else}<span class="head">{@render label(c)}</span>{/if}
 							{#if hlabel(c) && hicon(c)}<span id="{editId}-ic-{c.key}" hidden>{hlabel(c)}</span>{/if}
-							{#if menuFilters && c.filter}
+							{#if (menuFilters && c.filter) || appEntries(c).length}
+								{@const funnel = menuFilters && !!c.filter}
 								<button
 									type="button" class="hf" data-on={isActive(filters[c.key])} aria-haspopup="dialog" aria-expanded={headMenu?.key === c.key}
-									aria-label={L.columnMenu(c.header)} title={L.filterAndSort}
+									aria-label={L.columnMenu(c.header)} title={funnel ? L.filterAndSort : L.columnMenu(c.header)}
 									onclick={(e) => (headMenu?.key === c.key ? (headMenu = null) : openHeadMenu(c, e.currentTarget.closest('th')!, e.currentTarget))}
-								><Icon name="filter" /></button>
+								><Icon name={funnel ? 'filter' : 'more'} /></button>
 							{/if}
 						</div>
 						{#if headerExtra}<div class="hx">{@render headerExtra(c)}</div>{/if}
@@ -1231,10 +1400,10 @@
 					aria-rowindex={virtual ? index + 2 : undefined}
 					aria-level={getChildren ? lvl : undefined}
 					aria-expanded={f.expandable ? expanded.has(id) || !!kept : f.detailable ? openDetail.has(id) : undefined}
-					onclick={() => (selected = id)}
+					onclick={() => select(id)}
 					ondblclick={(e) => rowDblclick(e, f, index)}
 					oncontextmenu={(e) => rowContext(e, f)}
-					onfocus={() => onfocusrow?.(f.row)}
+					onfocusin={(e) => rowFocusIn(e, f)}
 					onkeydown={(e) => rowKeydown(e, f, index)}
 					onpointerdown={(e) => rowPointerDown(e, f)}
 				>
@@ -1303,16 +1472,16 @@
 </div>
 
 {#if headMenu && headCol}
-	<Popover open={true} fixed anchor={headMenu.el} onclose={(r) => { const o = headMenu?.opener; headMenu = null; if (r) o?.focus(); }}>
+	<Popover open={true} fixed anchor={headMenu.el} onclose={(r) => closeHeadMenu(!!r)}>
 		<div class="hmenu" role="dialog" aria-label={L.columnMenu(headCol.header)} bind:this={headMenuEl}>
-			{#if headCol.sortable}
+			{#if menuFilters && headCol.sortable}
 				<div class="hsec" role="group" aria-label={L.sort}>
 					<button type="button" class="hi" data-on={sort?.key === headCol.key && sort.dir === 1} onclick={() => setSort(headCol!, 1)}><Icon name="sort-asc" />{L.sortAscending}</button>
 					<button type="button" class="hi" data-on={sort?.key === headCol.key && sort.dir === -1} onclick={() => setSort(headCol!, -1)}><Icon name="sort-desc" />{L.sortDescending}</button>
 					<button type="button" class="hi" disabled={sort?.key !== headCol.key} onclick={() => setSort(headCol!, null)}><Icon name="cross" />{L.clearSort}</button>
 				</div>
 			{/if}
-			{#if headCol.filter}
+			{#if menuFilters && headCol.filter}
 				<div class="hsec">
 					<div class="hlabel">{L.filter}</div>
 					{#if headCol.filter === 'text'}{@render textCtl(headCol)}
@@ -1329,6 +1498,9 @@
 			{/if}
 			{#if columnMenu && cols.length > 1}
 				<div class="hsec"><button type="button" class="hi" onclick={() => { toggleCol(headCol!.key); headMenu = null; }}><Icon name="minus" />{L.hideColumn}</button></div>
+			{/if}
+			{#if headItems.length}
+				<div class="hsec happ"><Menu items={headItems} label={L.columnMenu(headCol.header)} onclose={() => closeHeadMenu(true)} /></div>
 			{/if}
 		</div>
 	</Popover>
@@ -1367,6 +1539,8 @@
 <style>
 	.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 6px; } /* a narrow host or a theme with a larger type scale wraps the buttons instead of pushing the page sideways (#293) */
 	.grow { flex: 1; }
+	.qs { flex: 0 1 240px; min-width: 140px; }
+	.qs :global(.tr-field) { margin: 0; }
 	.sel { font-size: var(--tr-text-sm); font-weight: 600; color: var(--tr-primary-text, var(--tr-primary)); min-width: 80px; }
 	.rows { font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); font-variant-numeric: tabular-nums; }
 	.colmenu { list-style: none; margin: 0; padding: 8px 12px; display: grid; gap: 4px; white-space: nowrap; }
@@ -1425,6 +1599,7 @@
 	.hi:disabled { opacity: 0.45; cursor: not-allowed; }
 	.hi[data-on='true'] { color: var(--tr-primary-text, var(--tr-primary)); font-weight: 700; }
 	.fmenu.inline { padding: 0; max-height: 160px; }
+	.hsec.happ { padding: 2px 0; }
 
 	/* Filter row sits under the header, also frozen */
 	thead tr.filters th { top: var(--hh, 28px); z-index: 2; height: 34px; padding: 4px 6px; font-weight: 400; background: var(--tr-surface-container-low); overflow: visible; }

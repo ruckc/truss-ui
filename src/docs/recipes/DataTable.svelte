@@ -76,6 +76,38 @@
   canDropOnRow={(payload, row) => row.isFolder}
   ondroprow={(payload, row) => move(payload.items, row.id)}
   rowMenu={(row) => [{ label: 'Move to…', items: folders.map((f) => ({ label: f.name, onselect: () => move([row], f.id) })) }]} />`;
+	const visCode = `const columns: Column<Feature>[] = [
+  { key: 'name', header: 'Name' },
+  { key: 'area', header: 'Area', type: 'number' },
+  { key: 'wkt', header: 'Geometry', hidden: true }   // starts hidden
+];
+let hidden = $state<string[]>();   // undefined: Column.hidden (or the stored state) applies
+
+<DataTable {columns} {rows} {rowKey} columnMenu bind:hiddenColumns={hidden} persist="parcels-table" />
+<Button onclick={() => (hidden = [])}>Show all columns</Button>`;
+	const headMenuCode = `<DataTable {columns} {rows} {rowKey} filterable="menu" columnMenu
+  headerMenu={(column) => [
+    { label: 'Rename column', icon: 'edit', onselect: () => rename(column.key) },
+    { label: 'Delete column', icon: 'trash', danger: true, onselect: () => remove(column.key) }
+  ]} />`;
+	const syncCode = `let table: DataTable<Feature>;
+let selected = $state<string>();
+
+// map → table: setting selected scrolls the row into view (its page, a virtual list, a collapsed group or tree parent)
+map.on('click', (e) => (selected = e.features[0]?.id));
+
+<DataTable bind:this={table} bind:selected {columns} {rows} {rowKey} virtual pagination={false} />
+
+// or scroll without selecting; resolves to false when no visible row has the key
+await table.scrollToRow('parcel-42');`;
+	const searchCode = `let q = $state('');
+
+<!-- the built-in field in the bar -->
+<DataTable {columns} {rows} {rowKey} searchable bind:search={q} filterable="menu" />
+
+<!-- or your own control -->
+<SearchField bind:value={q} />
+<DataTable {columns} {rows} {rowKey} search={q} />`;
 	const dv = `import { displayValue } from '@ruckc/truss-ui';
 
 {displayValue(row, column, locale)}   // same text the table shows by default`;
@@ -155,6 +187,58 @@
 	to <code>rowMenu</code>. Touch: rows keep native scrolling, so use the menu or the keyboard keys there.
 </p>
 <pre><code>{dndCode}</code></pre>
+
+<h2>Recipe: column visibility</h2>
+<p>
+	<code>Column.hidden</code> starts a column hidden, and <code>bind:hiddenColumns</code> holds the keys of the hidden columns: the built-in
+	Columns menu (<code>columnMenu</code>) and a heading's Hide column write it, and the app can set it to drive its own controls. The last visible
+	column is never hidden; a value that hides every column keeps the first one. With <code>persist</code>, visibility is stored with the widths as
+	<code>{'{ widths, hidden }'}</code> and restored on mount; a value stored by an older version (the widths object alone) still restores. A
+	<code>hiddenColumns</code> passed at mount wins over the stored one, so leave it <code>undefined</code> when you want the stored state.
+</p>
+<pre><code>{visCode}</code></pre>
+
+<h2>Recipe: column actions in the heading menu</h2>
+<p>
+	<code>headerMenu(column)</code> returns <code>MenuEntry</code> items (the same entries as <code>Menu</code>: icons, dividers, headings, submenus,
+	links) for a column's heading menu. They come after the built-in sort, filter and Hide column entries, below a divider. A column with app entries
+	gets the heading menu even without <code>filterable="menu"</code>: a menu button in its heading, right-click, Shift+F10 or the Menu key. Return an
+	empty list for columns without actions. Choosing an entry closes the menu and returns focus to the heading.
+</p>
+<pre><code>{headMenuCode}</code></pre>
+
+<h2>Recipe: follow the focused row</h2>
+<p>
+	<code>onfocusrow(row)</code> reports every change of the focused row: the row itself taking focus, a click on one of its cells, the arrow keys
+	(also between cells in cell-navigation mode) and a programmatic <code>focus()</code>. It is called once per change, so moving between the cells
+	of one row does not call it again, and focus on a row's inner controls (its checkbox, expander or an editor) does not count. Use it to highlight
+	the matching feature on a map while the user walks the table with the keyboard.
+</p>
+<pre><code>{'<DataTable {columns} {rows} {rowKey} onfocusrow={(row) => (hovered = row.id)} />'}</code></pre>
+
+<h2>Recipe: sync the selection from a map</h2>
+<p>
+	When the app changes <code>selected</code> (not a click or key in the table), the row is scrolled into view: a paged table switches to the
+	row's page, a virtual list scrolls to it, and a collapsed group or tree parent around it opens. Focus stays where it is, so a map click does not
+	pull the keyboard into the table, and a row already in view does not move. <code>scrollToRow(key)</code>, reached with <code>bind:this</code>,
+	does the same without selecting and resolves to whether the row was found (a row the filters hide is not).
+</p>
+<pre><code>{syncCode}</code></pre>
+
+<h2>Recipe: quick search</h2>
+<p>
+	<code>search</code> (bindable) keeps the rows where any visible column's display text contains the query: the text <code>displayValue</code>
+	returns, so formatted numbers and dates match as shown, also for a column with a <code>cell</code> snippet. Case and accents are ignored
+	("elo" finds "Élodie"). It combines with the column filters and the sort, returns to the first page, and in a tree keeps the parents of matching
+	rows. <code>searchable</code> adds a search field to the bar, next to the Columns and Copy / Export buttons; it commits after the same debounce as
+	the typed filters (<code>filterDelay</code>), and at once on Enter or clear. Its placeholder and accessible names are the <code>search</code>,
+	<code>searchPlaceholder</code> and <code>clearSearch</code> labels. With <code>remote</code>, the table only reports <code>search</code> for your
+	data source to apply.
+</p>
+<div class="demo">
+	<DataTable caption="Searchable" {columns} {rows} rowKey={(r) => String(r.id)} searchable pagination={false} />
+</div>
+<pre><code>{searchCode}</code></pre>
 
 <h2>Recipe: displayValue</h2>
 <p>
