@@ -2,7 +2,7 @@
 	export type SplitButtonLabels = {
 		/** Accessible name of the caret button that opens the menu, given the button's `label`. */
 		more: (label: string) => string;
-		/** Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'`). */
+		/** Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'` or a named target). */
 		newTab: string;
 	};
 	const DEFAULTS: SplitButtonLabels = { more: (label) => `More ${label} options`, newTab: '(opens in new tab)' };
@@ -42,6 +42,8 @@
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<SplitButtonLabels>;
 	} = $props();
+	/** Any target but the current browsing context (`_self`, `_parent`, `_top`) opens a new tab the first time, named targets included (#317). */
+	const opensTab = (t?: string) => !!t && !['_self', '_parent', '_top'].includes(t);
 	const L = useLabels('SplitButton', DEFAULTS, () => labels);
 
 	let open = $state(false);
@@ -111,7 +113,7 @@
 						href={item.href} target={item.target} rel={item.rel ?? (item.target === '_blank' ? 'noopener noreferrer' : undefined)} role="menuitem"
 						data-rich={item.description ? '' : undefined} aria-labelledby={labelledby} aria-describedby={describedby} onclick={(e) => follow(e, item)}
 					>
-						{#if item.icon}<Icon name={item.icon} />{/if}<MenuItemBody {item} id="{uid}-{i}" newTab={item.target === '_blank' ? L.newTab : undefined} />
+						{#if item.icon}<Icon name={item.icon} />{/if}<MenuItemBody {item} id="{uid}-{i}" newTab={opensTab(item.target) ? L.newTab : undefined} />
 					</a>
 					{:else}
 					<button

@@ -68,3 +68,20 @@ test.describe('MenuItem target / rel (#304)', () => {
 		await h.page.evaluate(() => { location.hash = ''; });
 	});
 });
+
+test.describe('named link targets (#317)', () => {
+	test('Menu: a named target gets the new-tab icon and hint, and no default rel', async ({ h }) => {
+		await h.mount('Menu', { links: 'named' });
+		const docs = h.page.getByRole('menuitem', { name: 'Docs (opens in new tab)' });
+		await expect(docs).toHaveAttribute('target', 'google-maps');
+		await expect(docs).not.toHaveAttribute('rel', /./);
+		await expect(h.page.getByRole('menuitem', { name: 'Same tab', exact: true })).toBeVisible();
+	});
+	test('SplitButton: a named target gets the hint, and no default rel', async ({ h }) => {
+		await h.mount('SplitButton', { links: 'named' });
+		await h.stage.locator('[data-trigger]').click();
+		const docs = h.page.getByRole('menuitem', { name: 'Docs (opens in new tab)' });
+		await expect(docs).toHaveAttribute('target', 'google-maps');
+		await expect(docs).not.toHaveAttribute('rel', /./);
+	});
+});

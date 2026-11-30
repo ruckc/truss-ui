@@ -56,9 +56,9 @@ export type MenuItem = {
 	items?: MenuEntry[];
 	/** Renders the item as a real link, so client routers and middle-click / open-in-new-tab work. If `onselect` is also set, a plain click runs it instead of following the link. */
 	href?: string;
-	/** With `href`: the link's `target`, e.g. `"_blank"` for a new tab (an "Open in Google Maps" item). A new tab gets an external-link icon and "(opens in new tab)" in its accessible name (`labels.newTab`). */
+	/** With `href`: the link's `target`, e.g. `"_blank"` for a new tab (an "Open in Google Maps" item), or a name such as `"google-maps"` to reuse one tab across clicks. Any target but `_self` / `_parent` / `_top` opens a new tab and gets an external-link icon and "(opens in new tab)" in its accessible name (`labels.newTab`). */
 	target?: string;
-	/** With `href`: the link's `rel`. Defaults to `"noopener noreferrer"` when `target` is `"_blank"`. */
+	/** With `href`: the link's `rel`. Defaults to `"noopener noreferrer"` when `target` is `"_blank"` only: a named target keeps no default `rel`, because with `noopener` / `noreferrer` Chromium opens a fresh tab on every click instead of reusing the named one. */
 	rel?: string;
 	onselect?: () => void;
 };

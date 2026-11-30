@@ -1,6 +1,6 @@
 <script module lang="ts">
 	export type MenuLabels = {
-		/** Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'`). Keep the leading space out: it is added for you. */
+		/** Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'` or a named target). Keep the leading space out: it is added for you. */
 		newTab: string;
 	};
 	const DEFAULTS: MenuLabels = { newTab: '(opens in new tab)' };
@@ -94,6 +94,8 @@
 		return () => { flip = { x: false, y: false }; };
 	};
 	/** A link's `rel`: as given, else `noopener noreferrer` for a new tab. */
+	/** Any target but the current browsing context (`_self`, `_parent`, `_top`) opens a new tab the first time, named targets included (#317). */
+	const opensTab = (t?: string) => !!t && !['_self', '_parent', '_top'].includes(t);
 	const relOf = (it: MenuItem) => it.rel ?? (it.target === '_blank' ? 'noopener noreferrer' : undefined);
 
 	function choose(it: MenuItem, i: number) {
@@ -147,7 +149,7 @@
 				{#if it.href && !it.items && !it.disabled}
 					<a href={it.href} target={it.target} rel={relOf(it)} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={(e) => follow(e, it)}>
 						<span class="lead">{#if it.icon}<Icon name={it.icon} />{/if}</span>
-						<MenuItemBody item={it} id="{uid}-{i}" newTab={it.target === '_blank' ? L.newTab : undefined} />
+						<MenuItemBody item={it} id="{uid}-{i}" newTab={opensTab(it.target) ? L.newTab : undefined} />
 					</a>
 				{:else}
 				<button
