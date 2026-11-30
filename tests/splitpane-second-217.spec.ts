@@ -91,7 +91,7 @@ if (wanted('SplitPane'))
 			await mount(h, { sizeFrom: 'second', size: '280px', persist: key });
 			await sep(h).focus();
 			await h.page.keyboard.press('ArrowLeft');
-			await expect.poll(() => ls(h).get(key)).toBe('296px');
+			await expect.poll(() => ls(h).get(key)).toBe('{"size":"296px","collapsed":false}');
 			await ls(h).set(key, '350px');
 			await mount(h, { sizeFrom: 'second', size: '280px', persist: key });
 			await expect.poll(() => w(h, 'second')).toBeCloseTo(350, 0);
@@ -105,7 +105,7 @@ if (wanted('SplitPane'))
 				await h.mount('SplitPane', { orientation: 'horizontal' }, { omit: ['size'], props: { minFirst: 100, minSecond: 100, sizeFrom, defaultSize: '420px', persist: key } });
 				await expect.poll(() => w(h, sizeFrom)).toBeCloseTo(420, 0);
 				expect(await attr(h, 'aria-valuenow')).toBe(420);
-				await expect.poll(() => ls(h).get(key)).toBe('420px');
+				await expect.poll(() => ls(h).get(key)).toBe('{"size":"420px","collapsed":false}');
 				await ls(h).set(key, '300px');
 				await h.mount('SplitPane', { orientation: 'horizontal' }, { omit: ['size'], props: { minFirst: 100, minSecond: 100, sizeFrom, defaultSize: '420px', persist: key } });
 				await expect.poll(() => w(h, sizeFrom)).toBeCloseTo(300, 0);

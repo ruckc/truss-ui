@@ -35,6 +35,8 @@
 		persist,
 		collapsible,
 		collapsed = $bindable(false),
+		collapsedSize,
+		collapsedLabel,
 		label,
 		narrow,
 		breakpoint = narrowBreakpoint(),
@@ -60,12 +62,19 @@
 		minSecond?: Len;
 		/** Size used when `size` is unset (and nothing persisted), and that double-click restores (same units as `size`). Defaults to the size the pane had when it mounted, before any persisted value was applied. */
 		defaultSize?: Len;
-		/** localStorage key: the size is read on mount and written whenever it changes. Unavailable storage is ignored. */
+		/** localStorage key: the size and `collapsed` are read on mount and written (as JSON, `{"size":"280px","collapsed":true}`) whenever either changes. A value stored by an earlier version (the bare size, `'280px'` or `35`) still restores the size. Unavailable storage is ignored. */
 		persist?: string;
 		/** Which pane the divider can collapse: a button on the divider, and Enter on the focused divider toggles it. */
 		collapsible?: 'first' | 'second';
 		/** Whether the collapsible pane is collapsed. The size is kept, so expanding restores it. */
 		collapsed?: boolean;
+		/**
+		 * With `collapsible`: the size of the bar a collapsed pane leaves behind, a number of pixels or any CSS length (`28`, `'1.75rem'`). The bar holds the expand button (keyboard reachable, named by `labels.expand`) and `collapsedLabel`, and a click anywhere on it expands the pane.
+		 * Unset, a collapsed pane leaves only the hairline divider. With `narrow` the bar is dropped along with the divider (a stacked column shows both panes as they are).
+		 */
+		collapsedSize?: number | string;
+		/** Text shown in the collapsed bar (needs `collapsedSize`); a side bar turns it to read top to bottom. Decorative: the button is named by `labels.expand`. */
+		collapsedLabel?: string;
 		/** Accessible name of the divider (default “Resize panes”). Wins over `labels.resize`. */
 		label?: string;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
@@ -99,8 +108,8 @@
 		const h = narrowSize === undefined || narrowSize === '' ? '' : `height:${len(narrowSize)};`;
 		const n = `.split[data-sp="${uid}"][data-sp="${uid}"]`;
 		const body = narrow === 'stack'
-			? `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.pane{flex:1 0 auto;min-height:12rem;overflow:visible}${h ? `${n}>.pane.first{flex:none;${h}overflow:auto}` : ''}${n}>.divider{display:none}`
-			: `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.divider,${n}>.pane.${narrow === 'first' ? 'second' : 'first'}{display:none}${n}>.pane.${narrow}{flex:1 1 auto;min-height:0}`;
+			? `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.pane{flex:1 0 auto;min-height:12rem;overflow:visible}${h ? `${n}>.pane.first{flex:none;${h}overflow:auto}` : ''}${n}>.divider,${n}>.rail{display:none}${n}>.pane[data-rail]{visibility:visible;overflow:auto}`
+			: `${n}{display:flex;flex-direction:column;overflow:auto}${n}>.rail{display:none}${n}>.pane[data-rail]{visibility:visible;overflow:auto}${n}>.divider,${n}>.pane.${narrow === 'first' ? 'second' : 'first'}{display:none}${n}>.pane.${narrow}{flex:1 1 auto;min-height:0}`;
 		return `@media (max-width:${w}){${body}}`;
 	});
 
@@ -159,24 +168,43 @@
 		return () => ro.disconnect();
 	});
 
-	// restore the persisted size on mount, then write every change
+	// restore the persisted size (and collapsed) on mount, then write every change. Stored: JSON `{size, collapsed}`, or the bare size an earlier version wrote.
+	const SIZE = /^\s*-?\d+(\.\d+)?\s*(px|%)?\s*$/;
+	const asLen = (v: unknown): Len | undefined => {
+		if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+		if (typeof v !== 'string' || !SIZE.test(v)) return undefined;
+		return /^\s*-?[\d.]+\s*$/.test(v) ? Number(v) : v.trim();
+	};
+	function readSaved(saved: string): { size?: Len; collapsed?: boolean } {
+		if (saved.trimStart().startsWith('{')) {
+			let o: any; // starts with `{`, so a parse is an object
+			try { o = JSON.parse(saved); } catch { return {}; }
+			return { size: asLen(o.size), collapsed: typeof o.collapsed === 'boolean' ? o.collapsed : undefined };
+		}
+		return { size: asLen(saved) };
+	}
 	let restored: string | undefined;
 	$effect(() => {
 		const key = persist;
 		const now = eff;
+		const shutNow = collapsed;
 		restored = key ? restored : undefined;
 		if (!key) return;
 		try {
 			if (restored !== key) {
 				restored = key;
 				const saved = localStorage.getItem(key);
-				if (saved !== null && /^\s*-?\d+(\.\d+)?\s*(px|%)?\s*$/.test(saved)) {
-					const v: Len = /^\s*-?[\d.]+\s*$/.test(saved) ? Number(saved) : saved.trim();
-					if (v !== now) { size = v; return; }
+				if (saved !== null) {
+					const r = readSaved(saved);
+					const sz = r.size !== undefined && r.size !== now;
+					const cl = r.collapsed !== undefined && r.collapsed !== shutNow;
+					if (sz) size = r.size;
+					if (cl) collapsed = r.collapsed!;
+					if (sz || cl) return;
 				}
 			}
-			localStorage.setItem(key, String(now));
-		} catch { /* storage unavailable: the size just isn't remembered */ }
+			localStorage.setItem(key, JSON.stringify({ size: now, collapsed: shutNow }));
+		} catch { /* storage unavailable or unreadable: the state just isn't remembered */ }
 	});
 
 	let stop: (() => void) | undefined;
@@ -209,7 +237,10 @@
 
 	// the pane that is being sized is the one that collapses to 0; collapsing the other gives the sized pane everything but the divider
 	const sizedShut = $derived(shut && (collapsible === 'second') === !!own);
-	const css = $derived(shut ? (sizedShut ? '0px' : 'calc(100% - 1px)') : `${cur.n}${cur.u}`);
+	// with `collapsedSize` the collapsed pane keeps a bar of that size, holding the expand button, instead of nothing
+	const bar = $derived(collapsedSize === undefined || collapsedSize === '' ? '' : (typeof collapsedSize === 'number' ? `${collapsedSize}px` : String(collapsedSize)).replace(/[^\w.%()+*/ -]/g, ''));
+	const rail = $derived(shut && !!bar);
+	const css = $derived(shut ? (sizedShut ? bar || '0px' : `calc(100% - 1px${bar ? ` - ${bar}` : ''})`) : `${cur.n}${cur.u}`);
 	// separator values use the unit of `size`: percent, or pixels
 	const full = $derived(Math.max(cur.u === '%' ? 100 : total, cur.n));
 	const vmin = $derived(sizedShut || !total ? 0 : fromPx(lo, cur.u));
@@ -220,10 +251,10 @@
 	const toggleLabel = $derived((shut ? L.expand : L.collapse)(collapsible === 'second' ? 'second' : 'first'));
 </script>
 
-<SsrStyle {uid} rules={{ '': { '--size': css } }} />
+<SsrStyle {uid} rules={{ '': { '--size': css, '--rail': rail ? bar : null } }} />
 {#if rule}<GeneratedStyle css={rule} />{/if}
-<div class="split" bind:this={root} data-sp={narrow ? uid : undefined} data-orientation={orientation} data-sized={sizeFrom} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} data-sv={uid} {@attach cssvars(() => ({ '--size': css }))}>
-	<div class="pane first" inert={shut && collapsible === 'first'} {@attach scrollFocus()}>{@render first()}</div>
+<div class="split" bind:this={root} data-sp={narrow ? uid : undefined} data-orientation={orientation} data-sized={sizeFrom} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} data-rail={rail ? '' : undefined} data-sv={uid} {@attach cssvars(() => ({ '--size': css, '--rail': rail ? bar : null }))}>
+	<div class="pane first" inert={shut && collapsible === 'first'} data-rail={rail && collapsible === 'first' ? '' : undefined} {@attach scrollFocus()}>{@render first()}</div>
 	<div class="divider">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
@@ -232,18 +263,26 @@
 			onpointerdown={onDown}
 			ondblclick={reset} onkeydown={onKey}
 		></div>
-		{#if collapsible}
+		{#if collapsible && !rail}
 			<button
 				type="button" class="toggle" tabindex="-1" aria-expanded={!shut} aria-label={toggleLabel}
 				onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onclick={() => (collapsed = !collapsed)}
 			><Icon name={arrow} /></button>
 		{/if}
 	</div>
-	<div class="pane second" inert={shut && collapsible === 'second'} {@attach scrollFocus()}>{@render second()}</div>
+	<div class="pane second" inert={shut && collapsible === 'second'} data-rail={rail && collapsible === 'second' ? '' : undefined} {@attach scrollFocus()}>{@render second()}</div>
+	{#if rail}
+		<!-- the button is the keyboard path (its click bubbles here); the bar itself is the larger pointer target -->
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div class="rail" data-side={collapsible} onclick={() => (collapsed = false)}>
+			<button type="button" class="toggle" aria-expanded="false" aria-label={toggleLabel}><Icon name={arrow} /></button>
+			{#if collapsedLabel}<span class="label" aria-hidden="true">{collapsedLabel}</span>{/if}
+		</div>
+	{/if}
 </div>
 
 <style>
-	.split { display: grid; width: 100%; height: 100%; min-height: 0; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); overflow: hidden; background: var(--tr-surface); }
+	.split { position: relative; display: grid; width: 100%; height: 100%; min-height: 0; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); overflow: hidden; background: var(--tr-surface); }
 	.split[data-nested='true'] { border: 0; border-radius: 0; background: transparent; }
 	.split[data-orientation='horizontal'] { grid-template-columns: var(--size) 1px minmax(0, 1fr); }
 	.split[data-orientation='vertical'] { grid-template-rows: var(--size) 1px minmax(0, 1fr); }
@@ -280,5 +319,18 @@
 	[data-orientation='vertical'][data-collapsed='second'] .toggle { transform: translate(-50%, -100%); }
 	.toggle:hover { background: var(--tr-surface-container-highest); color: var(--tr-on-surface); }
 	.toggle:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	/* the collapsed bar: laid over the pane's (now bar-sized) track; the pane's own content is hidden, not unmounted */
+	.pane[data-rail] { visibility: hidden; overflow: hidden; }
+	.rail { position: absolute; z-index: 3; display: flex; align-items: center; gap: var(--tr-space-2); padding: var(--tr-space-1); background: var(--tr-surface-container); color: var(--tr-on-surface-variant); cursor: pointer; overflow: hidden; }
+	.rail:hover { background: var(--tr-surface-container-high); }
+	.split[data-rail] .rail .toggle { position: static; transform: none; flex: none; opacity: 1; }
+	.rail .label { font-size: var(--tr-text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+	[data-orientation='horizontal'] > .rail { top: 0; bottom: 0; width: var(--rail); flex-direction: column; padding-inline: 0; }
+	[data-orientation='horizontal'] > .rail .label { writing-mode: vertical-rl; }
+	[data-orientation='vertical'] > .rail { left: 0; right: 0; height: var(--rail); flex-direction: row; padding-block: 0; }
+	[data-orientation='horizontal'] > .rail[data-side='first'] { left: 0; }
+	[data-orientation='horizontal'] > .rail[data-side='second'] { right: 0; }
+	[data-orientation='vertical'] > .rail[data-side='first'] { top: 0; }
+	[data-orientation='vertical'] > .rail[data-side='second'] { bottom: 0; }
 	@media (hover: none) { .toggle { opacity: 1; } }
 </style>
