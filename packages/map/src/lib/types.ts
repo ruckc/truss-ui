@@ -74,6 +74,11 @@ export type MapLayer = {
 	opacity?: number;
 	/** Hide overlapping labels and symbols (OpenLayers' `declutter`). Read when the layer is created. Default false. */
 	declutter?: boolean;
+	/**
+	 * #316: the selected feature of this layer can be edited in place (see the Map's `editSelected`): `true` on this layer alone, `false` to
+	 * keep this layer read-only under `editSelected`. Default: the Map's `editSelected`.
+	 */
+	editable?: boolean;
 };
 
 /** What `onviewchange` receives, and what `bind:extent` holds: the view after the map moved. */
@@ -239,9 +244,26 @@ export type MapDrawEnd = {
 
 /** What `onmodifyend` and `onmoveend` receive: every feature the gesture changed, with its new geometry. */
 export type MapEditEnd = {
-	features: { id?: string | number; feature: GeoJSONFeature; olFeature: any }[];
-	/** The `editLayer`; absent for the map's own GeoJSON. */
+	features: {
+		id?: string | number;
+		/** The feature after the change, as GeoJSON (lon/lat). */
+		feature: GeoJSONFeature;
+		olFeature: any;
+		/** #316: the geometry before the change, as GeoJSON (lon/lat): put it back (`olFeature.setGeometry(...)`, or your data) to undo. */
+		previous?: GeoJSONFeature['geometry'];
+	}[];
+	/** The `editLayer` (with `drawMode`), or the layer of the edited feature (with `editSelected`); absent for the map's own GeoJSON. */
 	layer?: string;
+};
+
+/** #316: what `ondeleterequest` receives: Delete or Backspace on the focused map, with an editable feature selected and no vertex active. */
+export type MapDeleteRequest = {
+	/** The feature's layer; absent for the map's own GeoJSON. */
+	layer?: string;
+	id?: string | number;
+	/** The feature as GeoJSON (lon/lat). */
+	feature: GeoJSONFeature;
+	olFeature: any;
 };
 
 /** The `locate` control's options (`controls={{ locate: { ... } }}`). */

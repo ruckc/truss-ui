@@ -55,6 +55,23 @@
 		// #313
 		/** The hint shown over a `wheelZoom="modifier"` map when the wheel is used without the modifier; `key` is `Ctrl` (`⌘` on a Mac). */
 		wheelHint: (key: string) => string;
+		// #316
+		/** Announced when an editable feature is selected (`editSelected`, or `editable` on its layer): how to edit it. `type` is its geometry type (`Point`, `LineString`, ...). */
+		editing: (type: string) => string;
+		/** Announced when `[` or `]` picks a vertex of the selected feature: its number, and how many there are. */
+		vertex: (n: number, total: number) => string;
+		/** Announced when a vertex was removed; `left` is how many remain. */
+		vertexRemoved: (left: number) => string;
+		/** Announced when a vertex cannot be removed: a line keeps 2, a polygon ring 3 (`min`). */
+		vertexMinimum: (min: number) => string;
+		/** Announced when the selected feature, or its active vertex, was moved. */
+		moved: string;
+		/** Announced when a vertex was dragged, or one was added. */
+		changed: string;
+		/** Announced when Escape lets go of the active vertex. */
+		noVertex: string;
+		/** Announced when Delete asked the app to delete the selected feature (`ondeleterequest`). */
+		deleteRequested: string;
 	};
 	const DEFAULTS: MapLabels = {
 		map: 'Map. Arrow keys pan, plus and minus zoom.',
@@ -88,6 +105,16 @@
 		})[mode],
 		basemap: 'Basemap',
 		wheelHint: (key) => `Use ${key} + scroll to zoom`,
+		editing: (type) => /LineString|Polygon/.test(type)
+			? 'Editable: drag a vertex to move it, a plus handle to add one, or the shape to move it; click a vertex to remove it. Keyboard: [ and ] pick a vertex, Alt and the arrow keys move it, Delete removes it.'
+			: 'Editable: drag it to move it, or press Alt and the arrow keys. Delete removes it.',
+		vertex: (n, total) => `Vertex ${n} of ${total}`,
+		vertexRemoved: (left) => `Vertex removed, ${left} left`,
+		vertexMinimum: (min) => `Cannot remove this vertex: the shape needs at least ${min}`,
+		moved: 'Moved',
+		changed: 'Shape changed',
+		noVertex: 'No vertex selected',
+		deleteRequested: 'Delete requested',
 		basemapName: (id) => ({ 'esri-imagery': 'Imagery', 'esri-streets': 'Streets', 'esri-topo': 'Topographic', 'esri-hybrid': 'Imagery with labels', osm: 'OpenStreetMap', none: 'None' })[id] ?? id
 	};
 </script>
@@ -105,8 +132,9 @@
 	import type { MapLayer, BasemapOption } from './types.js';
 	import { basemapTiles, pickBasemap } from './basemaps.js';
 	import type { Basemap, FitOptions, FitTarget, MapApi, MapAttribution, MapControls, MapFeatureInfo, MapInitialView, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
-	import type { MapContextMenuEvent, MapDrawEnd, MapDrawMode, MapEditEnd, MapLocateError, MapLocation, MapPopupOptions } from './types.js';
+	import type { MapContextMenuEvent, MapDeleteRequest, MapDrawEnd, MapDrawMode, MapEditEnd, MapLocateError, MapLocation, MapPopupOptions } from './types.js';
 	import { createEditor, isDrawMode } from './edit.js';
+	import { createSelectEditor } from './select-edit.js';
 	import { locateOptions, watchLocation } from './locate.js';
 	import { wireContextMenu } from './contextmenu.js';
 	import {
@@ -163,6 +191,9 @@
 		ondrawend,
 		onmodifyend,
 		onmoveend,
+		// #316
+		editSelected = false,
+		ondeleterequest,
 		onlocate,
 		onlocateerror,
 		oncontextmenu,
@@ -324,6 +355,19 @@
 		onmodifyend?: (e: MapEditEnd) => void;
 		/** Features were dragged (`drawMode: 'move'`). */
 		onmoveend?: (e: MapEditEnd) => void;
+		/**
+		 * #316: edit the selected feature in place, with no mode to pick: a point is dragged; a line or polygon shows its vertices and a "+" at
+		 * each edge midpoint: drag a vertex to move it, a "+" to add one, the shape to move it, and click a vertex to remove it (a line keeps 2,
+		 * a ring 3). A drag anywhere else pans; clearing or changing the selection ends the editing. Changes report through `onmodifyend` and
+		 * `onmoveend`, with each feature's `previous` geometry (for an undo). Applies to the map's own `geojson` and every layer (a `layers` entry,
+		 * or a `trussInteractive` app layer) unless it sets `editable: false` (`trussEditable: false` on an app layer); with `editSelected` off, a
+		 * layer opts in alone with `editable: true`. The focused map takes Alt+arrows (move the point or the active vertex; Shift for further),
+		 * `[` / `]` (pick a vertex), Delete or Backspace (remove the vertex, else `ondeleterequest`) and Escape (let go of the vertex).
+		 * Off while a `drawMode` is set. Default false.
+		 */
+		editSelected?: boolean;
+		/** #316: Delete or Backspace on the focused map with an editable feature selected and no vertex active: remove the feature yourself (and undo it, if you like). */
+		ondeleterequest?: (e: MapDeleteRequest) => void;
 		/** The locate control (`controls.locate`) has a position: on the first fix and every update while it is on. */
 		onlocate?: (l: MapLocation) => void;
 		/** The locate control failed: permission denied, no position, a timeout, or no Geolocation API. The map shows `message` too. */
@@ -449,15 +493,15 @@
 			const [
 				{ default: OLMap }, { default: View }, { default: TileLayer }, { default: VectorLayer }, { default: VectorSource },
 				{ default: OSM }, { default: XYZ }, { default: Overlay }, { default: Feature }, { default: Point }, { default: GeoJSON },
-				{ Style, Circle: CircleStyle, Fill, Stroke, Text, Icon }, { fromLonLat, toLonLat, transformExtent }, { default: Attribution }, { default: ScaleLine },
+				{ Style, Circle: CircleStyle, Fill, Stroke, Text, Icon, RegularShape }, { fromLonLat, toLonLat, transformExtent }, { default: Attribution }, { default: ScaleLine },
 				{ default: Graticule }, { createEmpty, extend, isEmpty, boundingExtent, getCenter, intersects }, { default: Cluster }, { default: Heatmap },
-				{ createOlStyle }, { LayerManager }
+				{ createOlStyle }, { LayerManager }, { default: Collection }, { default: MultiPoint }
 			] = await Promise.all([
 				import('ol/Map.js'), import('ol/View.js'), import('ol/layer/Tile.js'), import('ol/layer/Vector.js'), import('ol/source/Vector.js'),
 				import('ol/source/OSM.js'), import('ol/source/XYZ.js'), import('ol/Overlay.js'), import('ol/Feature.js'), import('ol/geom/Point.js'), import('ol/format/GeoJSON.js'),
 				import('ol/style.js'), import('ol/proj.js'), import('ol/control/Attribution.js'), import('ol/control/ScaleLine.js'),
 				import('ol/layer/Graticule.js'), import('ol/extent.js'), import('ol/source/Cluster.js'), import('ol/layer/Heatmap.js'),
-				import('./ol-style.js'), import('./layers-ol.js')
+				import('./ol-style.js'), import('./layers-ol.js'), import('ol/Collection.js'), import('ol/geom/MultiPoint.js')
 			]);
 			if (dead) return;
 
@@ -728,6 +772,20 @@
 			};
 
 			let clicked: { id: string; at: number[] } | undefined; // where a click landed, to anchor the popup of a shape
+			// #316: the selected feature is edited in place when its layer is editable (select-edit.ts), unless a drawMode is set
+			let selEdit: ReturnType<typeof createSelectEditor>;
+			let selF: any;
+			/** The selection's announcement, made only when it differs from the last one: a resync of the same selection (the app saved an edit) leaves what the live region said since (`Moved`, a located position) alone. */
+			let selText: string | undefined;
+			const say = (t: string) => { if (t !== selText) announce = selText = t; };
+			/** Whether the selected feature `f` is edited now. */
+			const editSync = (f: any): boolean => {
+				selF = f;
+				const l = selLayer ?? (f && geoSrc.hasFeature(f) ? geoLayer : undefined);
+				const on = !!l && !drawMode && (l === geoLayer ? editSelected : l.get('trussEditable') ?? editSelected) === true;
+				selEdit.sync(f, selLayer ? layerIdOf(selLayer) : undefined, on);
+				return on;
+			};
 			let panKey: string | undefined; // #305: the selection whose popup was last panned into view
 
 			// ---- sync functions (called from effects)
@@ -752,7 +810,7 @@
 					for (const l of baseLayers) map.addLayer(l);
 				},
 				// #302: the `layers` prop
-				layers() { layerMgr!.sync(layers ?? []); },
+				layers() { layerMgr!.sync(layers ?? []); editSync(selF); },
 				markers() {
 					markerSrc.clear();
 					markerSrc.addFeatures(markers.filter((m) => validLonLat(m.lon, m.lat)).map((m) => {
@@ -811,11 +869,13 @@
 						const layer = selLayer ? layerIdOf(selLayer) : undefined;
 						layerNoPopup = !!selLayer && selLayer.get('trussPopup') === false;
 						fsel = { id: selected!, properties, geometryType: g.getType(), lonLat: toLonLat(pos) as [number, number], ...(layer !== undefined && { layer }) };
-						announce = featureTitle(properties);
+						// #316: an editable feature's announcement says how to edit it
+						say([featureTitle(properties), editSync(f) && L.editing(g.getType())].filter(Boolean).join('. '));
 						overlay.setPosition(pos);
 					} else {
 						fsel = null;
-						announce = m?.label ?? '';
+						editSync(undefined);
+						say(m?.label ?? '');
 						overlay.setPosition(m ? fromLonLat([m.lon, m.lat]) : undefined);
 					}
 					// #305: a new selection pans its popup into view, once it has rendered (not when it is hidden, nor on a resync of the same selection)
@@ -933,7 +993,7 @@
 			};
 			el.addEventListener('keydown', onkey);
 			map.on('singleclick', (e) => {
-				if (click303(e.originalEvent)) return;
+				if (click303(e.originalEvent, e.pixel)) return;
 				const hit = map.forEachFeatureAtPixel(e.pixel, (f, l) => ({ f, l }), { hitTolerance: 6, layerFilter: hittable });
 				const cl = hit?.f.get('_cluster');
 				if (cl) {
@@ -947,7 +1007,7 @@
 			map.on('pointermove', (e) => {
 				if (e.dragging) { hideTip(); return; }
 				const hit = map.forEachFeatureAtPixel(e.pixel, (f, l) => ({ f, l }), { hitTolerance: 6, layerFilter: hittable });
-				el.style.cursor = hit ? 'pointer' : '';
+				el.style.cursor = selEdit.hover(e.pixel) ? 'move' : hit ? 'pointer' : '';
 				const f: any = hit && hit.l !== markerLayer && !hit.f.get('_cluster') ? hit.f : undefined;
 				if (!f || !(tooltip || featureTooltip)) { hideTip(); return; }
 				if (f === tipFeature) return;
@@ -1028,6 +1088,20 @@
 				events: () => ({ drawend: ondrawend, modifyend: onmodifyend, moveend: onmoveend })
 			});
 			let lastMode: MapDrawMode | null = null;
+			selEdit = createSelectEditor({
+				map, ol: { Collection, VectorLayer, VectorSource, Feature, Style, CircleStyle, RegularShape, Fill, Stroke, MultiPoint, Point },
+				tokens: () => ({ primary: T.primary, surface: T.surface }),
+				labels: L, toGeoJSON: (f) => gj.writeFeatureObject(f, { featureProjection: 'EPSG:3857', dataProjection: 'EPSG:4326' }) as any,
+				announce: (t) => { announce = t; },
+				events: () => ({ modifyend: onmodifyend, moveend: onmoveend, deleterequest: ondeleterequest }),
+				// the popup follows the edited feature
+				changed: (f) => {
+					const g = f.getGeometry(), pos = g.getType() === 'Point' ? g.getCoordinates() : getCenter(g.getExtent());
+					clicked = undefined;
+					overlay.setPosition(pos);
+					fsel = { ...fsel!, lonLat: toLonLat(pos) as [number, number] };
+				}
+			});
 
 			// The locate control (locate.ts): an accuracy circle and a dot in the primary colour, on a layer of its own that takes no clicks.
 			let stopWatch: (() => void) | undefined;
@@ -1100,13 +1174,14 @@
 				const t = e.target as Node;
 				if (t !== el) return true; // a key in a popup or on an OpenLayers control (the attribution button) is theirs
 				if (e.key.startsWith('Arrow')) panned = true;
-				if (editor.key(e, view.getCenter()!)) return true;
+				if (editor.key(e, view.getCenter()!) || selEdit.key(e)) return true;
 				if (oncontextmenu && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) { e.preventDefault(); ctxKey(); return true; }
 				return false;
 			}
 			/** Whether OpenLayers' click is not a selection: the lift of a long-press, or a click that adds a vertex. */
-			function click303(ev: Event): boolean {
+			function click303(ev: Event, pixel: number[]): boolean {
 				if (pressed) { pressed = false; return true; }
+				if (selEdit.click(pixel)) return true; // #316: a click on a vertex of the edited feature removes it
 				return editor.drawing || queuedClicks.has(ev);
 			}
 			// #306: a click while the first draw mode loads is a vertex, added once it is live (OpenLayers' `click` comes at once,
@@ -1114,7 +1189,7 @@
 			const queuedClicks = new WeakSet<Event>();
 			map.on('click', (e) => { if (editor.pending) { editor.queue(e.coordinate); queuedClicks.add(e.originalEvent); } });
 			/** The theme changed: the location layer and the sketch redraw with the new tokens. */
-			function restyle303() { locLayer?.changed(); editor.restyle(); }
+			function restyle303() { locLayer?.changed(); editor.restyle(); selEdit.restyle(); }
 
 			x303 = {
 				open: (at, o) => void openApp(at, o),
@@ -1123,6 +1198,7 @@
 				finish: editor.finish, abort: editor.abort, undo: editor.undo,
 				edit: () => {
 					editor.set(drawMode, editLayer, snap);
+					editSync(selF);
 					// #306: an editLayer alone loads the interactions, so even the first drawMode switch is synchronous
 					if (editLayer !== undefined) editor.preload();
 					// announced once the effects of this change have run (a selection sync resets the live region)
@@ -1142,7 +1218,7 @@
 				stopLocate
 			};
 			const dispose303 = () => {
-				editor.dispose(); stopLocate(); ctxWire?.dispose();
+				editor.dispose(); selEdit.dispose(); stopLocate(); ctxWire?.dispose();
 				appEl.removeEventListener('keydown', popKey); popupEl.removeEventListener('keydown', popKey); el.removeEventListener('pointerdown', onDown, true);
 			};
 
@@ -1166,17 +1242,18 @@
 			const attrRo = new ResizeObserver(() => root.style.setProperty('--trm-attribution-h', `${attrEl.offsetHeight}px`));
 			attrRo.observe(attrEl);
 
+			// set before the first sync and before onready runs: bad data that throws (the map then shows `loadFailed`) or an app callback
+			// that throws must not leave the observers behind (a theme change would reach an unmounted map)
+			dispose = () => {
+				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); attrRo.disconnect(); dispose303();
+				map.setTarget(undefined);
+			};
 			sync.base(); sync.markers(); sync.geo(); sync.points(); sync.layers();
 			applyStart();
 			emitView(true); // the starting view: `bind:extent` gets it, `onviewchange` only hears of a move
 			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; ctl.fit(undefined, { duration: 0 }); }
 			ready = true;
 			emitView();
-			// set before onready runs: an app callback that throws must not leave the observers behind
-			dispose = () => {
-				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); attrRo.disconnect(); dispose303();
-				map.setTarget(undefined);
-			};
 			x303.edit(); x303.ctx();
 			onready?.({
 				map, fit: ctl.fit, setView: ctl.setView, getView: ctl.getView, updateSize: ctl.updateSize, select: ctl.select,
@@ -1204,7 +1281,7 @@
 	$effect(() => { basemap; activeBasemap; if (ready) sync?.base(); });
 	// #302: each layer's own fields are read here, so a change to one (even inside a `$state` list) resyncs; the sync itself is untracked
 	$effect(() => {
-		for (const l of layers ?? []) { l.id; l.geojson; l.source; l.loader; l.onload; l.style; l.simplestyle; l.visible; l.zIndex; l.interactive; l.popup; l.label; l.opacity; l.declutter; }
+		for (const l of layers ?? []) { l.id; l.geojson; l.source; l.loader; l.onload; l.style; l.simplestyle; l.visible; l.zIndex; l.interactive; l.popup; l.label; l.opacity; l.declutter; l.editable; }
 		if (ready) untrack(() => { sync?.layers(); refit(); });
 	});
 	// a `selected` the consumer set (not one a click, the keyboard or `select()` set) names one of the map's own features
@@ -1212,7 +1289,7 @@
 	$effect(() => { center; zoom; if (ready) sync?.view(); });
 	$effect(() => { attribution; L.attributions; if (ready) sync?.attribution(); });
 	// #303
-	$effect(() => { drawMode; editLayer; snap; if (ready) untrack(() => x303?.edit()); });
+	$effect(() => { drawMode; editLayer; snap; editSelected; if (ready) untrack(() => x303?.edit()); });
 	$effect(() => { oncontextmenu; if (ready) untrack(() => x303?.ctx()); });
 	$effect(() => { if (!locOpts && ready) untrack(() => x303?.stopLocate()); });
 	/** A `selected` the consumer set closes the app popup and lets the selection popup show again (the map's own changes do this themselves). */

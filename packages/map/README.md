@@ -48,7 +48,7 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `center` (bindable), `zoom` (bindable), `minZoom`, `maxZoom` | The view. `center` is `[lon, lat]`; zoom limits default to 1 and 19. |
 | `basemap` | `'osm'`, `'none'` (themed graticule, works offline), `{ url, attribution?, maxZoom?, minZoom?, opacity?, themed? }`, `{ osm: true, attribution?, maxZoom?, opacity?, themed? }`, or a stack `{ layers: [...], themed? }` drawn bottom to top. See [Basemaps](#basemaps). |
 | `basemaps`, `basemapId` (bindable), `onbasemapchange` | A list of `{ id, label?, ...basemap }` (`{ none: true }` for the graticule) with a switcher in the toolbar; wins over `basemap`. |
-| `layers` | Data layers, each a managed vector layer: `{ id, geojson \| source \| loader, style?, simplestyle?, visible?, zIndex?, interactive?, label?, opacity?, declutter?, onload? }[]`. See [Layers](#layers). |
+| `layers` | Data layers, each a managed vector layer: `{ id, geojson \| source \| loader, style?, simplestyle?, visible?, zIndex?, interactive?, label?, opacity?, declutter?, editable?, onload? }[]`. See [Layers](#layers). |
 | `markers` | `{ id, lon, lat, label?, description?, kind?, colors?, radius?, stroke? }[]`. Invalid coordinates are skipped. |
 | `geojson` | A GeoJSON Feature or FeatureCollection. |
 | `points` | A large point set: `{ lon, lat, ...properties }[]` or a GeoJSON FeatureCollection of points. |
@@ -70,6 +70,7 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `popupAutoPan` | Pan the map so the selection popup shows whole when a marker or feature is selected. Default true. |
 | `wheelZoom` | When the mouse wheel zooms: `'always'` (default, on hover, no click first), `'focus'` (only once the map has focus) or `'modifier'` (Ctrl, or ⌘ on a Mac, + wheel; a plain wheel scrolls the page and shows a brief hint, the `wheelHint` label). Dragging pans in every mode. |
 | `drawMode`, `editLayer`, `snap`, `ondrawend`, `onmodifyend`, `onmoveend` | Draw a point, line or polygon, drag vertices (`'modify'`) or whole features (`'move'`) on an app layer (by its `id` property) or the map's GeoJSON. See below. |
+| `editSelected`, `ondeleterequest` | Edit the selected feature in place, with no mode to pick: drag a point; drag a line's or polygon's vertex handles, its "+" midpoint handles (insert a vertex) or its body; click a vertex to remove it. `editable` on a `layers` entry opts that layer in or out. See [Edit the selected feature](#edit-the-selected-feature). |
 | `onlocate`, `onlocateerror` | The `controls.locate` button's positions and errors. |
 | `oncontextmenu` | Right-click, touch long-press, ContextMenu key / Shift+F10: `{ lonLat, pixel, x, y, feature?, source }`. |
 | `fitOnLoad`, `fitOnDataChange`, `refitOnResize` | When the view fits the data. `center` and `zoom` are applied only when you change them, so their defaults never undo a fit. |
@@ -199,11 +200,43 @@ api.select(null, null);      // clear
 ```
 
 To turn it off for one layer only, give its `layers` entry `popup: false` (or a `trussInteractive` layer of your own the `trussPopup: false` property). The built-in popup pans into view when it opens (`popupAutoPan`, default true), as `openPopup`'s `autoPan` does.
-- **Draw and edit:** `drawMode` `'Point' | 'LineString' | 'Polygon' | 'modify' | 'move' | null` on `editLayer` (the `id` property of a vector layer you added; drawn features go into its source) or the map's own `geojson` (drawn features are only reported). `ondrawend({ feature, olFeature, layer })`, `onmodifyend` / `onmoveend({ features: [{ id, feature, olFeature }], layer })`, with GeoJSON in lon/lat. `snap` (default true), a sketch in the primary colour, clicks do not select while drawing. Keyboard on the focused map: Space adds a vertex at the centre, Enter finishes (or places a point), Backspace undoes, Escape cancels; `finishDrawing()`, `abortDrawing()`, `undoLastPoint()` on the api. The interactions load once, when `drawMode` or `editLayer` is first set; after that every mode switch is synchronous. Clicks and drawing keys given while the very first draw mode still loads are buffered and replayed in order once it is live (never dropped, never taken as a selection); set `editLayer` up front to have the interactions ready before the first switch.
+- **Draw and edit:** `drawMode` `'Point' | 'LineString' | 'Polygon' | 'modify' | 'move' | null` on `editLayer` (the `id` property of a vector layer you added; drawn features go into its source) or the map's own `geojson` (drawn features are only reported). `ondrawend({ feature, olFeature, layer })`, `onmodifyend` / `onmoveend({ features: [{ id, feature, olFeature, previous }], layer })`, with GeoJSON in lon/lat (`previous` is the geometry before the gesture, for an undo). `snap` (default true), a sketch in the primary colour, clicks do not select while drawing. Keyboard on the focused map: Space adds a vertex at the centre, Enter finishes (or places a point), Backspace undoes, Escape cancels; `finishDrawing()`, `abortDrawing()`, `undoLastPoint()` on the api. The interactions load once, when `drawMode` or `editLayer` is first set; after that every mode switch is synchronous. Clicks and drawing keys given while the very first draw mode still loads are buffered and replayed in order once it is live (never dropped, never taken as a selection); set `editLayer` up front to have the interactions ready before the first switch.
 - **Locate:** `controls={{ locate: true }}` or `{ follow, zoom, enableHighAccuracy, timeout, maximumAge }` adds a "Show my location" button: an accuracy circle and a dot in the primary colour, `onlocate({ lonLat, accuracy, heading, speed, timestamp })` on every update, an `onlocateerror({ code: 'denied' | 'unavailable' | 'timeout' | 'unsupported', message })` plus a `role="alert"` notice. `follow` keeps the view on the position until the reader pans; the next press re-centres, a press while centred stops.
 - **Context menu:** `oncontextmenu({ lonLat, pixel, x, y, feature?, source })` on right-click, touch long-press, and the ContextMenu key or Shift+F10 on the focused map (at the selected feature, else the centre). It only reports where; open truss-ui's `ContextMenu` with `open(x, y)` (#304).
 
 All new texts are `MapLabels` keys: `details`, `locate`, `located`, `locateDenied`, `locateUnavailable`, `locateUnsupported`, `drawing`.
+
+#### Edit the selected feature
+
+`editSelected` makes the selected feature editable as soon as it is selected, Google-My-Maps style, with no `drawMode` to pick:
+
+- **Point:** drag it to move it.
+- **Line or polygon:** vertex handles and a "+" at the middle of each edge. Drag a vertex to move it, drag a "+" to insert a vertex, drag the body to move the whole shape, click a vertex to remove it (a line keeps 2 vertices, a polygon ring 3).
+- A drag anywhere else (another feature, the empty map) pans as usual. Clearing or changing the selection ends the editing.
+- Changes report through `onmodifyend` (vertices) and `onmoveend` (the whole feature): `{ features: [{ id, feature, olFeature, previous }], layer }`, where `previous` is the geometry before the change (GeoJSON, lon/lat) for an undo.
+- **Keyboard** on the focused map: `[` / `]` pick the previous / next vertex; Alt + arrows move the active vertex, or the whole feature when none is active (a point always), by a few pixels (Shift: four times as far); Delete or Backspace removes the active vertex; Escape lets go of it. With no active vertex (or on a point) Delete calls `ondeleterequest({ layer, id, feature, olFeature })`: remove the feature from your data. Plain arrows still pan, Enter and Space still cycle the selection.
+- Every action is announced in the map's live region, with the `MapLabels` keys `editing`, `vertex`, `vertexRemoved`, `vertexMinimum`, `moved`, `changed`, `noVertex` and `deleteRequested`.
+- The handles are drawn in the theme's primary and surface colours and follow theme changes.
+
+It covers the map's own `geojson` and every layer (`layers` entries and `trussInteractive` layers of your own). A `layers` entry with `editable: false` stays read-only; without `editSelected`, `editable: true` makes that layer alone editable (an app layer takes the `trussEditable` property). Markers and `points` are not editable. While a `drawMode` is set, `editSelected` rests: drawing and `'modify'` / `'move'` work as before.
+
+```svelte
+<script lang="ts">
+	import { Map, type MapEditEnd } from '@ruckc/truss-ol';
+	let shapes = $state.raw(initial);
+	const history: { id: string; geometry: unknown }[] = [];
+	const edited = (e: MapEditEnd) => {
+		for (const f of e.features) {
+			history.push({ id: String(f.id), geometry: f.previous });
+			shapes = shapes.map((s) => (s.id === f.id ? { ...s, geometry: f.feature.geometry } : s));
+		}
+	};
+</script>
+
+<Map geojson={{ type: 'FeatureCollection', features: shapes }} editSelected
+     onmodifyend={edited} onmoveend={edited}
+     ondeleterequest={({ id }) => (shapes = shapes.filter((s) => s.id !== id))} />
+```
 
 ### Pie markers
 

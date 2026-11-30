@@ -87,7 +87,10 @@ export function createEditor(d: EditDeps) {
 	function build({ Draw, Modify, Translate, Snap }: Interactions, m: MapDrawMode, layer: string | undefined, l: any, snap: boolean) {
 		const source = l.getSource();
 		const tag = layer === undefined ? {} : { layer };
-		const report = (fs: any[]) => fs.map((f) => ({ ...(f.getId() !== undefined && { id: f.getId() }), feature: d.toGeoJSON(f), olFeature: f }));
+		// #316: each feature's geometry when the gesture started, reported as `previous` (for an undo)
+		const before = new WeakMap<any, GeoJSONFeature['geometry']>();
+		const keep = (e: any) => { for (const f of e.features.getArray()) before.set(f, d.toGeoJSON(f).geometry); };
+		const report = (fs: any[]) => fs.map((f) => ({ ...(f.getId() !== undefined && { id: f.getId() }), feature: d.toGeoJSON(f), olFeature: f, previous: before.get(f) }));
 		if (isDrawMode(m)) {
 			// with an editLayer the drawn feature goes into its source; without one it is only reported (the app adds it to `geojson`)
 			draw = new Draw({ ...(layer !== undefined && { source }), type: m, style: d.style });
@@ -97,10 +100,12 @@ export function createEditor(d: EditDeps) {
 			ints.push(draw);
 		} else if (m === 'modify') {
 			const mod = new Modify({ source, style: d.style });
+			mod.on('modifystart', keep);
 			mod.on('modifyend', (e: any) => d.events().modifyend?.({ features: report(e.features.getArray()), ...tag }));
 			ints.push(mod);
 		} else {
 			const tr = new Translate({ layers: [l], hitTolerance: 6 });
+			tr.on('translatestart', keep);
 			tr.on('translateend', (e: any) => d.events().moveend?.({ features: report(e.features.getArray()), ...tag }));
 			ints.push(tr);
 		}

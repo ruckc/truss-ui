@@ -790,7 +790,7 @@ export const builders: Record<string, Builder> = {
 	Map: {
 		component: OLMap,
 		props: (c) => bind(bind(clean({
-			labels: c.labels ? FR.Map : undefined, basemap: c.basemap, height: 320, fitOnLoad: c.fitOnLoad,
+			labels: c.labels ? FR.Map : undefined, basemap: c.basemap, height: 320, fitOnLoad: c.fitOnLoad, editSelected: c.editSelected,
 			markers: c.markers ? [{ id: 'a', lon: -122.4, lat: 37.8, label: 'SF', description: 'West', kind: 'success' }, { id: 'b', lon: 2.35, lat: 48.85, label: 'Paris', kind: 'warning' }] : [],
 			geojson: c.geojson ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: 'Line', kind: 'primary' }, geometry: { type: 'LineString', coordinates: [[-10, 10], [20, 40]] } }, { type: 'Feature', properties: { name: 'Zone' }, geometry: { type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] } }] } : undefined,
 			popup: c.popup ? rich((m) => `<div data-testid="popup-body">${m.label}</div>`) : undefined,
