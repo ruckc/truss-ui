@@ -186,7 +186,7 @@ api.select(null, null);      // clear
 <!-- anywhere: api.openPopup(lonLat, { content: place, label: hit.name, onclose }) / api.closePopup() -->
 ```
 
-- **Popup:** `openPopup(lonLat, { content: Snippet | HTMLElement, autoPan?, closeButton?, label?, maxWidth?, onclose? })` and `closePopup()` (on the api and the component) use the selection popup's card and arrow. One popup at a time: it replaces the selection popup until the selection changes. A `role="dialog"`; focus moves in (first control, else the card) and back on close; `Escape`, the × button, a click on the map, a new selection or another `openPopup` close it. The card is at most 260px wide: `maxWidth` (px, or any CSS length such as `'min(360px, 80vw)'`) widens one popup, and the `--trm-popup-max-width` custom property on the Map or an ancestor sets it for every popup, the selection popup included.
+- **Popup:** `openPopup(lonLat, { content: Snippet | HTMLElement, autoPan?, closeButton?, label?, maxWidth?, focus?, onclose? })` and `closePopup()` (on the api and the component) use the selection popup's card and arrow. One popup at a time: it replaces the selection popup until the selection changes. A `role="dialog"`; focus moves in (first control, else the card; `focus: false` leaves it where it is, e.g. in an attribute table) and back on close; `Escape`, the × button, a click on the map, a new selection or another `openPopup` close it. The card is at most 260px wide: `maxWidth` (px, or any CSS length such as `'min(360px, 80vw)'`) widens one popup, and the `--trm-popup-max-width` custom property on the Map or an ancestor sets it for every popup, the selection popup included.
 
 #### Your own popup for a selection
 

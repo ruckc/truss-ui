@@ -1053,7 +1053,8 @@
 				await tick();
 				if (app !== o) return;
 				const card = appEl.querySelector<HTMLElement>('.card')!;
-				(card.querySelector<HTMLElement>(`.body :is(${FOCUSABLE})`) ?? card).focus({ preventScroll: true });
+				// #325: `focus: false` leaves focus where it is (the popup still opens and is announced)
+				if (o.focus !== false) (card.querySelector<HTMLElement>(`.body :is(${FOCUSABLE})`) ?? card).focus({ preventScroll: true });
 				if (o.autoPan !== false) appOverlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 });
 			};
 			// Escape inside either popup closes it and gives focus back; other keys there are the popup's own (never the map's Enter or arrows)
