@@ -1,3 +1,10 @@
+## [1.61.2](https://github.com/ruckc/truss-ui/compare/v1.61.1...v1.61.2) (2026-11-30)
+
+### Bug Fixes
+
+* **grid-layout:** pitch canvas keeps free columns to the right and auto-scrolls sideways while dragging or resizing (closes [#315](https://github.com/ruckc/truss-ui/issues/315)) ([29d29a2](https://github.com/ruckc/truss-ui/commit/29d29a26b3868f229904ae689167f5472abe21bd))
+* **menu:** a named link target counts as a new tab for the icon and hint; rel stays _blank-only (closes [#317](https://github.com/ruckc/truss-ui/issues/317)) ([f39e19a](https://github.com/ruckc/truss-ui/commit/f39e19a6d35ecf466c86d279997a4aa50c5ebeec))
+
 ## [1.61.1](https://github.com/ruckc/truss-ui/compare/v1.61.0...v1.61.1) (2026-11-30)
 
 ### Bug Fixes
