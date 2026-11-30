@@ -9502,6 +9502,62 @@
 				"doc": "Keep at least this many rows of height (and grid lines), so there is room to drop a tile below the last one."
 			},
 			{
+				"name": "pitch",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pitch mode: a fixed-cell canvas. Every cell is `pitch` px wide and tall with no gap (inset your own gutter inside the tile), and a tile's box is exactly `x * pitch`, `y * pitch`, `w * pitch`, `h * pitch` px whatever the window size. The visible column count is `floor(container width / pitch)` (`data-cols`, `visibleCols`, `oncolschange`); tiles are never clamped to it, and anything past the right edge scrolls sideways (see `overflow`). The canvas is at least as tall as the scroll area and keeps a few free rows below the lowest tile. `cols`, `colWidth`, `gap`, `rowHeight` and `breakpoints` are ignored, and `compact` defaults to `none`. Arrow keys move a picked-up tile one cell, Shift plus arrow keys move it `keyStep` cells, Alt plus arrow keys resize it (Alt plus Shift by `keyStep`). Below `stackBelow` px the grid shows the usual one-column stacked layout instead (read-only, so the canvas layout is never rewritten)."
+			},
+			{
+				"name": "stackBelow",
+				"type": "number",
+				"required": false,
+				"default": "768",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pitch mode applies when the container is at least this many px wide; below it tiles stack full width in one column, in (y, x) order, each `h * pitch` px tall with no gap."
+			},
+			{
+				"name": "compact",
+				"type": "GridCompact",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How the layout settles. `vertical` (default, but `none` in pitch mode): tiles float up into free space. `none`: tiles keep their row; a move or resize that overlaps another tile pushes that tile down just far enough (cascading to the tiles it then hits) and nothing is pulled up afterwards, so empty rows stay empty."
+			},
+			{
+				"name": "keyStep",
+				"type": "number",
+				"required": false,
+				"default": "4",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pitch mode: cells moved by Shift plus an arrow key, and resized by Alt plus Shift plus an arrow key."
+			},
+			{
+				"name": "visibleCols",
+				"type": "number",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Pitch mode, read-only: the number of whole columns that fit in the container (`floor(width / pitch)`). Bind it to show how much canvas is on screen."
+			},
+			{
+				"name": "oncolschange",
+				"type": "(cols: number) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Pitch mode: called with the visible column count when it changes (and once when it is first measured)."
+			},
+			{
 				"name": "label",
 				"type": "string",
 				"required": false,
@@ -9627,7 +9683,7 @@
 					"key": "keyResized",
 					"type": "(status: string) => string",
 					"default": "(status) => `Resized to ${status}`",
-					"doc": "Announcement for Shift with an arrow key that resizes a picked-up tile."
+					"doc": "Announcement for an arrow key that resizes a picked-up tile (Shift plus arrow, or Alt plus arrow in pitch mode)."
 				},
 				{
 					"key": "cannotMove",
@@ -9640,6 +9696,24 @@
 					"type": "(status: string) => string",
 					"default": "(status) => `Cannot resize further. ${status}`",
 					"doc": "Announcement when a picked-up tile cannot resize any further."
+				},
+				{
+					"key": "pitchHint",
+					"type": "string",
+					"default": "'Press Enter or Space to pick up a tile. Arrow keys move it one cell, Shift plus arrow keys move it further, Alt plus arrow keys resize it, Enter drops it and Escape cancels.'",
+					"doc": "Keyboard help in pitch mode (`pitch`), read with every tile: arrows move one cell, Shift moves further, Alt resizes."
+				},
+				{
+					"key": "pitchStatus",
+					"type": "(column: number, row: number, width: number, height: number) => string",
+					"default": "(column, row, width, height) => `column ${column}, row ${row}, ${width} ${width === 1 ? 'cell' : 'cells'} wide, ${height} ${height === 1 ? 'cell' : 'cells'} tall.`",
+					"doc": "A tile's place and size in pitch mode, in cells; columns and rows are 1-based."
+				},
+				{
+					"key": "pitchPickedUp",
+					"type": "(name: string, status: string, step: number) => string",
+					"default": "(name, status, step) => `Picked up ${name}. ${status} Arrow keys move one cell, Shift plus arrow keys move ${step} cells, Alt plus arrow keys resize, Enter drops, Escape cancels.`",
+					"doc": "Announcement after a keyboard pick-up in pitch mode; `step` is the Shift step in cells (`keyStep`)."
 				}
 			]
 		},

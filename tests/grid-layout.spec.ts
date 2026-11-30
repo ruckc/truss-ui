@@ -86,7 +86,11 @@ if (wanted('GridLayout'))
 				const tiles = h.stage.locator('.tile');
 				await expect(tiles).toHaveCount(4);
 				await expect(h.stage.getByRole('group', { name: 'Dashboard layout' })).toHaveCount(1);
-				await expect(h.stage.locator('.gl')).toHaveAttribute('data-cols', String(c.cols));
+				// pitch mode (#312): the column count is however many 16px cells fit in the container
+				const pitched = typeof c.pitch === 'number';
+				const colsNow = pitched ? String(Math.floor(await h.stage.locator('.glx').evaluate((el: HTMLElement) => el.clientWidth) / 16)) : String(c.cols);
+				await expect(h.stage.locator('.gl')).toHaveAttribute('data-cols', colsNow);
+				const resizeKey = pitched ? 'Alt+ArrowDown' : 'Shift+ArrowDown'; // Shift moves by keyStep in pitch mode
 				// tiles never overlap and stay inside the grid
 				const boxes = await tiles.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
 				const gl = (await h.stage.locator('.gl').boundingBox())!;
@@ -115,7 +119,7 @@ if (wanted('GridLayout'))
 				await d.press('Enter');
 				await expect(live(h)).toContainText('Picked up Tile d');
 				await expect(d).toHaveAttribute('data-picked', 'true');
-				await d.press('Shift+ArrowDown');
+				await d.press(resizeKey);
 				await expect(live(h)).toContainText('Resized');
 				expect(await cell(h, 'd')).toEqual([dx, dy, dw, dh + 1]);
 				expect(await h.events('change')).toHaveLength(0); // nothing is committed until the drop
@@ -126,7 +130,7 @@ if (wanted('GridLayout'))
 
 				// keyboard: Escape cancels
 				await d.press(' ');
-				await d.press('Shift+ArrowDown');
+				await d.press(resizeKey);
 				await d.press('Escape');
 				await expect(live(h)).toContainText('Cancelled');
 				expect(await cell(h, 'd')).toEqual([dx, dy, dw, dh + 1]);
@@ -161,12 +165,13 @@ if (wanted('GridLayout'))
 				const hit = tile(h, 'd');
 				await hit.hover();
 				const bb = (await hit.boundingBox())!;
-				const rowStep = 68; // rowHeight 60 + gap 8
+				const rowStep = pitched ? 16 : 68; // rowHeight 60 + gap 8, or one 16px cell
+				const dh0 = (await bound(h, 'd'))[3];
 				await drag(h, { x: bb.x + bb.width - 6, y: bb.y + bb.height - 6 }, 0, rowStep * 2);
 				await expect(h.stage.locator('.ph')).toHaveCount(1);
 				await h.page.mouse.up();
 				await expect(h.stage.locator('.ph')).toHaveCount(0);
-				expect((await bound(h, 'd'))[3]).toBe(4);
+				expect((await bound(h, 'd'))[3]).toBe(dh0 + 2);
 				expect(await h.events('change')).toHaveLength(1);
 
 				// pointer: drag a tile below the rest (whole tile, or only the handle when one is set)

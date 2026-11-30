@@ -34,9 +34,12 @@ export function bottom(items: GridItem[]): number {
 	return items.reduce((m, i) => Math.max(m, i.y + i.h), 0);
 }
 
-/** Clamp one item into `cols` columns: size within its min/max (and the grid), position inside the grid. */
+/**
+ * Clamp one item into `cols` columns: size within its min/max (and the grid), position inside the grid. `cols` may be `Infinity` (a canvas with
+ * no right edge): then only `x >= 0`, `y >= 0` and the item's own min/max sizes apply.
+ */
 export function clampItem(item: GridItem, cols: number): GridItem {
-	const c = Math.max(1, int(cols, 1));
+	const c = cols === Infinity ? Infinity : Math.max(1, int(cols, 1));
 	const minW = between(int(item.minW ?? 1, 1), 1, c);
 	const maxW = between(int(item.maxW ?? c, c), minW, c);
 	const minH = Math.max(1, int(item.minH ?? 1, 1));
@@ -49,26 +52,33 @@ export function clampItem(item: GridItem, cols: number): GridItem {
 const byPosition = (a: GridItem, b: GridItem) => a.y - b.y || a.x - b.x;
 
 /**
+ * How a layout settles. `vertical`: tiles float up into free space (classic dashboard). `none`: tiles keep their `y`; a tile that would overlap is
+ * pushed down just far enough (cascading to the tiles it then hits) and nothing is pulled up afterwards (a free-placement canvas).
+ */
+export type GridCompact = 'vertical' | 'none';
+
+/**
  * Settle a layout. Static items and `anchorId` keep their cells; every other item is pushed down past
  * whatever it collides with, then pulled up as far as it can go (vertical compaction). The anchor itself
  * is not compacted, so a tile being dragged stays where it was put. When the anchor moved down (`fromY` is where
  * it started), a tile that was below that start and now collides with it hops above the anchor if there is
  * room, so a tile can be dragged down past its neighbours (a swap) instead of shoving them ahead of it.
  */
-function settle(layout: GridItem[], anchorId?: string, fromY = Infinity): GridItem[] {
+function settle(layout: GridItem[], anchorId?: string, fromY = Infinity, mode: GridCompact = 'vertical'): GridItem[] {
+	const pull = mode !== 'none';
 	const anchor = layout.find((i) => i.id === anchorId);
 	const placed = layout.filter((i) => i.static || i.id === anchorId);
 	const rest = layout.filter((i) => !(i.static || i.id === anchorId)).sort(byPosition);
 	const hit = (it: GridItem) => placed.find((p) => collides(it, p));
 	for (const it of rest) {
 		const first = hit(it);
-		if (first && first === anchor && it.y >= fromY && anchor.y > fromY && anchor.y - it.h >= 0) {
+		if (pull && first && first === anchor && it.y >= fromY && anchor.y > fromY && anchor.y - it.h >= 0) {
 			const y = it.y;
 			it.y = anchor.y - it.h;
 			if (hit(it)) it.y = y;
 		}
 		for (let c = hit(it); c; c = hit(it)) it.y = c.y + c.h;
-		while (it.y > 0) {
+		while (pull && it.y > 0) {
 			it.y -= 1;
 			if (hit(it)) { it.y += 1; break; }
 		}
@@ -77,33 +87,33 @@ function settle(layout: GridItem[], anchorId?: string, fromY = Infinity): GridIt
 	return layout;
 }
 
-/** Clamp every item and compact the layout vertically. */
-export function compact(items: GridItem[], cols: number): GridItem[] {
-	return settle(items.map((i) => clampItem(i, cols)));
+/** Clamp every item and compact the layout vertically (`mode` `none`: only push overlapping tiles down, never pull anything up). */
+export function compact(items: GridItem[], cols: number, mode: GridCompact = 'vertical'): GridItem[] {
+	return settle(items.map((i) => clampItem(i, cols)), undefined, Infinity, mode);
 }
 
 /** Fit a layout to a (possibly narrower) column count: clamp, resolve collisions, compact. */
 export const fitToCols = compact;
 
-function change(items: GridItem[], id: string, cols: number, edit: (i: GridItem) => GridItem): GridItem[] {
+function change(items: GridItem[], id: string, cols: number, mode: GridCompact, edit: (i: GridItem) => GridItem): GridItem[] {
 	const layout = items.map((i) => clampItem(i, cols));
 	const at = layout.findIndex((i) => i.id === id);
-	if (at < 0 || layout[at].static) return settle(layout);
+	if (at < 0 || layout[at].static) return settle(layout, undefined, Infinity, mode);
 	const from = layout[at].y;
 	const next = clampItem(edit(layout[at]), cols);
-	if (layout.some((o) => o.static && collides(next, o))) return settle(layout); // a static tile is an obstacle, not something to push
+	if (layout.some((o) => o.static && collides(next, o))) return settle(layout, undefined, Infinity, mode); // a static tile is an obstacle, not something to push
 	layout[at] = next;
-	return settle(layout, id, from);
+	return settle(layout, id, from, mode);
 }
 
-/** Move an item to (x, y): clamped to the grid, colliding items are pushed down, the rest compact around it. */
-export function moveItem(items: GridItem[], id: string, x: number, y: number, cols: number): GridItem[] {
-	return change(items, id, cols, (i) => ({ ...i, x, y }));
+/** Move an item to (x, y): clamped to the grid, colliding items are pushed down, the rest compact around it (unless `mode` is `none`). */
+export function moveItem(items: GridItem[], id: string, x: number, y: number, cols: number, mode: GridCompact = 'vertical'): GridItem[] {
+	return change(items, id, cols, mode, (i) => ({ ...i, x, y }));
 }
 
 /** Resize an item to w by h cells, within its min/max and the grid edge; colliding items are pushed down. */
-export function resizeItem(items: GridItem[], id: string, w: number, h: number, cols: number): GridItem[] {
-	return change(items, id, cols, (i) => ({ ...i, w: Math.min(w, Math.max(1, cols - i.x)), h })); // grow towards the edge, never shift
+export function resizeItem(items: GridItem[], id: string, w: number, h: number, cols: number, mode: GridCompact = 'vertical'): GridItem[] {
+	return change(items, id, cols, mode, (i) => ({ ...i, w: Math.min(w, Math.max(1, cols - i.x)), h })); // grow towards the edge, never shift
 }
 
 /**

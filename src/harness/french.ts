@@ -117,7 +117,10 @@ export const FR = {
 		keyMoved: (status) => `Déplacé à ${status}`,
 		keyResized: (status) => `Redimensionné à ${status}`,
 		cannotMove: (status) => `Impossible de déplacer davantage. ${status}`,
-		cannotResize: (status) => `Impossible de redimensionner davantage. ${status}`
+		cannotResize: (status) => `Impossible de redimensionner davantage. ${status}`,
+		pitchHint: 'Appuyez sur Entrée ou Espace pour saisir une tuile. Les flèches la déplacent d’une case, Maj et les flèches la déplacent plus loin, Alt et les flèches la redimensionnent, Entrée la dépose et Échap annule.',
+		pitchStatus: (column, row, width, height) => `colonne ${column}, ligne ${row}, ${width} ${plural(width, 'case', 'cases')} de large, ${height} ${plural(height, 'case', 'cases')} de haut.`,
+		pitchPickedUp: (name, status, step) => `${name} saisi. ${status} Les flèches déplacent d’une case, Maj et les flèches de ${step} cases, Alt et les flèches redimensionnent, Entrée dépose, Échap annule.`
 	} satisfies GridLayoutLabels,
 	KanbanBoard: {
 		board: 'Tableau',

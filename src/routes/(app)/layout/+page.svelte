@@ -22,6 +22,7 @@
 	let active = $state<string>();
 	let size = $state(40);
 	let editable = $state(true);
+	let pitchDash = $state<GridItem[]>([{ id: 'one', x: 0, y: 0, w: 12, h: 8 }, { id: 'two', x: 12, y: 0, w: 16, h: 6 }, { id: 'far', x: 56, y: 10, w: 20, h: 6 }]);
 	let fixedDash = $state<GridItem[]>([{ id: 'one', x: 0, y: 0, w: 2, h: 2 }, { id: 'two', x: 2, y: 0, w: 3, h: 1 }, { id: 'three', x: 2, y: 1, w: 3, h: 1 }]);
 	let dash = $state<GridItem[]>([
 		{ id: 'cpu', x: 0, y: 0, w: 4, h: 2, minW: 2 }, { id: 'mem', x: 4, y: 0, w: 4, h: 2, minW: 2 }, { id: 'net', x: 8, y: 0, w: 4, h: 2, minW: 2 },
@@ -122,6 +123,21 @@
 		</GridLayout>
 	</div>
 
+	<h2>Grid layout as a fixed-pitch canvas (pitch)</h2>
+	<p>
+		<code>pitch={'{16}'}</code> makes every cell 16 px square with no gap, so a tile keeps its pixel box at every window size: the visible column count is the container width divided by 16
+		(<code>data-cols</code>, <code>visibleCols</code>, <code>oncolschange</code>), tiles are never clamped to it (the canvas widens and scrolls sideways instead), and nothing floats up
+		(<code>compact</code> defaults to <code>none</code>: an overlap pushes tiles down, cascading). Arrow keys move a picked-up tile one cell, <kbd>Shift</kbd> plus arrows move it 4 (<code>keyStep</code>),
+		<kbd>Alt</kbd> plus arrows resize it. Below <code>stackBelow</code> (768 px by default, 480 here) it stacks in one read-only column.
+	</p>
+	<div class="dash pitch">
+		<GridLayout bind:items={pitchDash} {editable} pitch={16} stackBelow={480} overflow="container" guides="edit" label="Pitch canvas">
+			{#snippet tile({ item })}
+				<div class="inset"><div class="stat"><strong>{item.id}</strong><small>{item.w} × {item.h} at {item.x},{item.y}</small></div></div>
+			{/snippet}
+		</GridLayout>
+	</div>
+
 	<h2>Data table — selection, column menu, tree, resize, sort, frozen header</h2>
 	<DataTable caption="Hosts" {columns} {rows} rowKey={(r) => r.id} selectable columnMenu bind:checked bind:selected={active} pageSize={8} maxHeight="340px">
 		{#snippet toolbar()}
@@ -145,6 +161,9 @@
 	.stat[data-static] { background: var(--tr-surface-container); }
 	.stat span { font-size: var(--tr-text-xl); font-weight: 600; }
 	.stat small { color: var(--tr-on-surface-variant); margin-top: auto; }
+	.pitch { height: 280px; overflow: auto; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
+	.inset { height: 100%; padding: 4px; box-sizing: border-box; }
+	.inset .stat { height: 100%; box-sizing: border-box; }
 	.pad { padding: 12px; }
 	.pad p { margin: 4px 0 0; color: var(--tr-on-surface-variant); }
 </style>

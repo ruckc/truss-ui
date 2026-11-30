@@ -84,7 +84,7 @@ export { default as Stat } from './components/Stat.svelte';
 export { default as Prose } from './components/Prose.svelte';
 export { default as GridLayout } from './components/GridLayout.svelte';
 export type { GridLayoutLabels } from './components/GridLayout.svelte';
-export type { GridItem } from './grid-layout';
+export type { GridItem, GridCompact } from './grid-layout';
 export { default as Dashboard } from './components/Dashboard.svelte';
 export type { DashboardLabels } from './components/Dashboard.svelte';
 export { default as Widget } from './components/Widget.svelte';

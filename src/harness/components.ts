@@ -106,6 +106,8 @@ import { hs } from './state.svelte';
 const CUSTOM_PATH = '<circle cx="8" cy="8" r="5"/>';
 const iconSrc = (on: unknown, kind: unknown, name: string): any =>
 	!on ? undefined : kind === 'def' ? { path: CUSTOM_PATH, viewBox: '0 0 16 16' } : kind === 'snippet' ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : name;
+/** GridLayout pitch combos: the 12-column harness tiles scaled up k times, so they are big enough to grab on a 16px lattice. */
+const scaleTile = (i: Record<string, any>, k: number) => ({ ...i, ...Object.fromEntries(['x', 'y', 'w', 'h', 'minW', 'maxW', 'minH'].filter((p) => i[p] != null).map((p) => [p, i[p] * k])) });
 /** `n` labelled boxes for layout samples (a snippet needs one root, so they sit in a `display: contents` wrapper). */
 const boxes = (n: number) => html(`<span style="display:contents">${Array.from({ length: n }, (_, i) => `<span data-box style="display:block;padding:4px 8px;border:1px solid currentColor">Item ${i + 1}</span>`).join('')}</span>`);
 
@@ -468,11 +470,11 @@ export const builders: Record<string, Builder> = {
 	GridLayout: {
 		component: K.GridLayout,
 		props: (c) => bind(clean({
-			labels: c.labels ? FR.GridLayout : undefined, cols: c.cols, editable: c.editable, rowHeight: c.defaults ? undefined : 60, gap: c.defaults ? undefined : 8, handle: c.handle ? '.hd' : undefined, breakpoints: c.breakpoints ? { 0: 3, 700: c.cols } : undefined, overflow: c.overflow, 'data-testid': 'gl', onchange: fn('change'),
+			labels: c.labels ? FR.GridLayout : undefined, cols: c.cols, editable: c.editable, rowHeight: c.defaults ? undefined : 60, gap: c.defaults ? undefined : 8, handle: c.handle ? '.hd' : undefined, breakpoints: c.breakpoints ? { 0: 3, 700: c.cols } : undefined, overflow: c.overflow, pitch: opt(c.pitch), compact: opt(c.compact), keyStep: opt(c.keyStep), stackBelow: opt(c.stackBelow), guides: opt(c.guides), oncolschange: fn('colschange'), 'data-testid': 'gl', onchange: fn('change'),
 			tile: rich(({ item }: any) => `<div class="tilebox" style="border:1px solid var(--tr-outline-variant);background:var(--tr-surface-container);border-radius:8px;padding:4px"><div class="hd" data-testid="hd-${item.id}" style="font-weight:600">Tile ${item.id}</div><span data-testid="in-${item.id}">body</span>${c.interactive ? `<button type="button" data-testid="btn-${item.id}">Act</button>` : ''}</div>`)
 		}), 'items', [
 			{ id: 'a', x: 0, y: 0, w: 4, h: 2 }, { id: 'b', x: 4, y: 0, w: 4, h: 2, static: !!c.withStatic }, { id: 'c', x: 8, y: 0, w: 4, h: 2, minW: 2, maxW: 6, minH: 1 }, { id: 'd', x: 0, y: 2, w: 6, h: 2 }
-		].map((i) => ({ ...i, x: Math.min(i.x, c.cols - i.w) })))
+		].map((i) => ({ ...i, x: Math.min(i.x, c.cols - i.w) })).map((i: any) => (typeof c.pitch === 'number' ? scaleTile(i, 4) : i)))
 	},
 	Dashboard: {
 		component: DashboardHarness,
