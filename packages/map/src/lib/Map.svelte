@@ -52,6 +52,9 @@
 		basemap: string;
 		/** The switcher's name for a `basemaps` entry without a `label`, by its `id` (the `esriBasemaps` presets, `osm`, `none`; any other id as itself). */
 		basemapName: (id: string) => string;
+		// #313
+		/** The hint shown over a `wheelZoom="modifier"` map when the wheel is used without the modifier; `key` is `Ctrl` (`⌘` on a Mac). */
+		wheelHint: (key: string) => string;
 	};
 	const DEFAULTS: MapLabels = {
 		map: 'Map. Arrow keys pan, plus and minus zoom.',
@@ -84,6 +87,7 @@
 			move: 'Moving features: drag a feature to move it.'
 		})[mode],
 		basemap: 'Basemap',
+		wheelHint: (key) => `Use ${key} + scroll to zoom`,
 		basemapName: (id) => ({ 'esri-imagery': 'Imagery', 'esri-streets': 'Streets', 'esri-topo': 'Topographic', 'esri-hybrid': 'Imagery with labels', osm: 'OpenStreetMap', none: 'None' })[id] ?? id
 	};
 </script>
@@ -155,6 +159,7 @@
 		drawMode = null,
 		editLayer,
 		snap = true,
+		wheelZoom = 'always',
 		ondrawend,
 		onmodifyend,
 		onmoveend,
@@ -306,6 +311,11 @@
 		 * reported (add it to `geojson`). A layer that is not on the map yet is waited for.
 		 */
 		editLayer?: string;
+		/**
+		 * When the mouse wheel zooms (#313). `'always'` (the default): on hover, no click first. `'focus'`: only once the map has focus (OpenLayers' own default).
+		 * `'modifier'`: only with Ctrl (⌘ on a Mac); a plain wheel scrolls the page and shows a brief hint (`labels.wheelHint`). Dragging pans in every mode.
+		 */
+		wheelZoom?: 'always' | 'focus' | 'modifier';
 		/** Snap the pointer to the vertices and edges of the features being edited. Default true. */
 		snap?: boolean;
 		/** A point, line or polygon was drawn: its GeoJSON (lon/lat) and the OpenLayers feature. */
@@ -344,6 +354,11 @@
 	let el: HTMLDivElement;
 	let popupEl: HTMLDivElement;
 	let ready = $state(false);
+	/** #313: the wheel interaction follows `wheelZoom`; the hint shows briefly when a `'modifier'` map gets a plain wheel. */
+	let applyWheel: (() => void) | undefined;
+	let hint = $state(false);
+	const macKey = () => /Mac|iPhone|iPad/.test(navigator.platform);
+	$effect(() => { wheelZoom; if (ready) untrack(() => applyWheel?.()); });
 	let ctl: { zoomBy(d: number): void; fit(target?: FitTarget, o?: FitOptions): void; setView(v: Partial<Pick<MapViewState, 'center' | 'zoom'>> & { duration?: number }): void; getView(): MapViewState; updateSize(): void; select: MapApi['select'] } | undefined;
 	// the app layer (`trussInteractive`, or picked by `select(layerId, …)`) the selected feature belongs to; undefined for the map's own features
 	let selLayer = $state.raw<any>(undefined);
@@ -618,13 +633,33 @@
 			seenC = [...center]; seenZ = zoom;
 			const view = new View({ center: fromLonLat(center), zoom, minZoom, maxZoom });
 			let startExtent = iv?.extent;
+			const [{ defaults: defaultInteractions }, { default: MouseWheelZoom }, { platformModifierKeyOnly, focusWithTabindex }] =
+				await Promise.all([import('ol/interaction/defaults.js'), import('ol/interaction/MouseWheelZoom.js'), import('ol/events/condition.js')]);
+			if (dead) return;
+			// #313: OpenLayers' default interactions act only on a focused map; DragPan and the rest must not, and the wheel follows `wheelZoom`
+			let wheel: any;
 			const map = new OLMap({
 				target: el,
 				view,
+				interactions: defaultInteractions({ onFocusOnly: false, mouseWheelZoom: false }),
 				layers: [heatLayer, geoLayer, ptLayer, markerLayer, labelGeoLayer, labelPtLayer],
 				controls: [attrCtl, new ScaleLine({ units: 'metric', minWidth: 64 })],
 				keyboardEventTarget: el
 			});
+			applyWheel = () => {
+				if (wheel) map.removeInteraction(wheel);
+				wheel = new MouseWheelZoom(wheelZoom === 'modifier' ? { condition: platformModifierKeyOnly } : wheelZoom === 'focus' ? { condition: focusWithTabindex } : {});
+				map.addInteraction(wheel);
+			};
+			applyWheel();
+			let hintTimer: ReturnType<typeof setTimeout> | undefined;
+			const onwheel = (e: WheelEvent) => {
+				if (wheelZoom !== 'modifier' || e.ctrlKey || e.metaKey) return;
+				hint = true;
+				clearTimeout(hintTimer);
+				hintTimer = setTimeout(() => (hint = false), 1500);
+			};
+			el.addEventListener('wheel', onwheel, { passive: true });
 			// #302: the `layers` prop's vector layers (styled by the same builder; selection, tokens and label zoom come from the Map)
 			layerMgr = new LayerManager({
 				map, tokens: () => T as any, labels: () => zoomOk(),
@@ -1139,7 +1174,7 @@
 			emitView();
 			// set before onready runs: an app callback that throws must not leave the observers behind
 			dispose = () => {
-				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); ro.disconnect(); attrRo.disconnect(); dispose303();
+				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); attrRo.disconnect(); dispose303();
 				map.setTarget(undefined);
 			};
 			x303.edit(); x303.ctx();
@@ -1189,6 +1224,8 @@
 <div class="trm" class:bare={variant === 'bare'} class:drawing={sketchMode} data-sv={uid} bind:this={root} {@attach cssvars(() => ({ 'height': cssHeight }))}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="map" bind:this={el} tabindex="0" role="application" aria-label={L.map}></div>
+
+	<div class="whint" class:on={hint} role="status"><span>{hint ? L.wheelHint(macKey() ? '⌘' : 'Ctrl') : ''}</span></div>
 
 	<div class="popup" bind:this={popupEl} hidden={!!app || hush || (!sel && !fsel) || noPopup}>
 		{#if sel}
@@ -1276,6 +1313,10 @@
 	.trm { position: relative; overflow: hidden; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); }
 	.trm.bare { border: 0; border-radius: 0; }
 	.map { position: absolute; inset: 0; outline: none; }
+	.whint { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: var(--tr-scrim); color: var(--tr-on-surface); pointer-events: none; opacity: 0; transition: opacity 200ms ease; }
+	.whint.on { opacity: 1; }
+	.whint span:not(:empty) { padding: 8px 14px; border-radius: var(--tr-radius-md); background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); font: var(--tr-text-md) var(--tr-font-sans); }
+	@media (prefers-reduced-motion: reduce) { .whint { transition: none; } }
 	.map:focus-visible { box-shadow: inset 0 0 0 2px var(--tr-primary); }
 	/* the buttons sit at least 24px apart centre to centre (WCAG 2.5.8 spacing): 2px apart, 4px once compact makes them 20px (#292) */
 	.controls { position: absolute; z-index: 3; left: 8px; top: 8px; display: flex; flex-direction: column; gap: max(2px, calc(24px - var(--tr-control-h-sm))); padding: 2px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); }
