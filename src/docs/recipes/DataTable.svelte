@@ -76,6 +76,15 @@
   canDropOnRow={(payload, row) => row.isFolder}
   ondroprow={(payload, row) => move(payload.items, row.id)}
   rowMenu={(row) => [{ label: 'Move to…', items: folders.map((f) => ({ label: f.name, onselect: () => move([row], f.id) })) }]} />`;
+	const visCode = `const columns: Column<Feature>[] = [
+  { key: 'name', header: 'Name' },
+  { key: 'area', header: 'Area', type: 'number' },
+  { key: 'wkt', header: 'Geometry', hidden: true }   // starts hidden
+];
+let hidden = $state<string[]>();   // undefined: Column.hidden (or the stored state) applies
+
+<DataTable {columns} {rows} {rowKey} columnMenu bind:hiddenColumns={hidden} persist="parcels-table" />
+<Button onclick={() => (hidden = [])}>Show all columns</Button>`;
 	const dv = `import { displayValue } from '@ruckc/truss-ui';
 
 {displayValue(row, column, locale)}   // same text the table shows by default`;
@@ -155,6 +164,16 @@
 	to <code>rowMenu</code>. Touch: rows keep native scrolling, so use the menu or the keyboard keys there.
 </p>
 <pre><code>{dndCode}</code></pre>
+
+<h2>Recipe: column visibility</h2>
+<p>
+	<code>Column.hidden</code> starts a column hidden, and <code>bind:hiddenColumns</code> holds the keys of the hidden columns: the built-in
+	Columns menu (<code>columnMenu</code>) and a heading's Hide column write it, and the app can set it to drive its own controls. The last visible
+	column is never hidden; a value that hides every column keeps the first one. With <code>persist</code>, visibility is stored with the widths as
+	<code>{'{ widths, hidden }'}</code> and restored on mount; a value stored by an older version (the widths object alone) still restores. A
+	<code>hiddenColumns</code> passed at mount wins over the stored one, so leave it <code>undefined</code> when you want the stored state.
+</p>
+<pre><code>{visCode}</code></pre>
 
 <h2>Recipe: displayValue</h2>
 <p>

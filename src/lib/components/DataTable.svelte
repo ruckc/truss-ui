@@ -223,6 +223,7 @@
 		selectable = false,
 		checked = $bindable([]),
 		columnMenu = false,
+		hiddenColumns = $bindable(),
 		widths = $bindable({}),
 		persist,
 		oncolumnresize,
@@ -313,11 +314,22 @@
 		/** Show checkbox column; `checked` holds the checked row ids. */
 		selectable?: boolean;
 		checked?: string[];
-		/** Show a column visibility menu. */
+		/** Show a column visibility menu (the Columns button in the bar, and Hide column in a heading's menu). It never hides the last visible column. */
 		columnMenu?: boolean;
+		/**
+		 * Keys of the hidden columns. Bindable: the Columns menu and Hide column write it, and the app can set it. Left unset, it starts from
+		 * `Column.hidden` (or, with `persist`, the stored visibility). A value that would hide every column keeps the first one visible.
+		 */
+		hiddenColumns?: string[];
 		/** Column widths in px by column key, set by resizing (drag or ArrowLeft/ArrowRight on the handle). Bindable; seed it to restore saved widths. A key that is absent uses `Column.width` (default 160). */
 		widths?: Record<string, number>;
-		/** localStorage key: column widths are restored on mount and written whenever they change, as JSON keyed by column key. Stale or unknown keys and invalid values are ignored; restored values are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one. Unavailable storage is ignored. */
+		/**
+		 * localStorage key: column widths and visibility are restored on mount and written whenever they change, as JSON
+		 * `{ widths: { [key]: px }, hidden: [key] }` (a value written by an older version, the widths object alone, is still restored).
+		 * Stale or unknown keys and invalid values are ignored; restored widths are clamped to each column's `minWidth`/`maxWidth`.
+		 * A width already present in `widths` (a seeded binding) wins over the stored one, and so does a `hiddenColumns` the app passes
+		 * at mount (leave it `undefined` to let the stored visibility apply). Unavailable storage is ignored.
+		 */
 		persist?: string;
 		/** A resize changed a column's width (called on every step of a drag, and on each key press), with the clamped width in px. */
 		oncolumnresize?: (key: Column<T>['key'], width: number) => void;
@@ -428,9 +440,17 @@
 
 	// ---------- columns / widths
 	const w = (c: Column<T>) => widths[c.key] ?? c.width ?? 160;
-	let hidden = $state<string[]>([]);
+	const defaultHidden = () => columns.filter((c) => c.hidden).map((c) => c.key);
+	/** The app passed `hiddenColumns` at mount: it wins over the stored visibility (as a seeded width does). */
+	const seededHidden = untrack(() => hiddenColumns !== undefined);
+	if (!seededHidden) hiddenColumns = untrack(defaultHidden);
+	const hidden = $derived(hiddenColumns ?? []);
 	let menuOpen = $state(false);
-	const cols = $derived(columns.filter((c) => !hidden.includes(c.key)));
+	/** The visible columns; never empty while there are columns (the last visible one cannot be hidden). */
+	const cols = $derived.by(() => {
+		const shown = columns.filter((c) => !hidden.includes(c.key));
+		return shown.length || !columns.length ? shown : [columns[0]];
+	});
 	let avail = $state(0);
 	// clientWidth includes the scroller's side padding (a theme's --tr-table-inset), which the columns cannot use. Re-read it when the
 	// width changes, and when only the content box does: a theme switched at runtime changes the padding but not clientWidth (#293)
@@ -478,7 +498,7 @@
 	const ew = (c: Column<T>) => eff[c.key] ?? w(c);
 	const colWidths = $derived([...(selectable ? [40] : []), ...cols.map((c) => ew(c))]);
 	const total = $derived(cols.reduce((a, c) => a + ew(c), selectable ? 40 : 0));
-	const toggleCol = (key: string) => (hidden = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]);
+	const toggleCol = (key: string) => (hiddenColumns = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]);
 	const alignOf = (c: Column<T>) => c.align ?? (c.type === 'number' || c.type === 'date' || c.type === 'datetime' || (!c.type && (c.dataType === 'number' || c.dataType === 'datetime')) ? 'end' : 'start');
 	/** The header glyph: `Column.icon`, else the glyph of `Column.dataType` (labelled with the kind). */
 	const hicon = (c: Column<T>) => c.icon ?? (c.dataType ? kindIcons[c.dataType] : undefined);
@@ -728,8 +748,10 @@
 	const toggleDetail = (id: string) => flip(openDetail, id);
 	const toggleGroup = (gk: string) => flip(collapsedGroups, gk);
 
-	// ---------- persisted widths: restore once per key (seeded `widths` win), then write every change
+	// ---------- persisted widths and visibility: restore once per key (a seeded `widths` / `hiddenColumns` wins), then write every change.
+	// Stored as { widths, hidden }; older versions stored the widths object itself, which is still restored.
 	let restored: string | undefined;
+	const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 	$effect(() => {
 		const key = persist;
 		restored = key ? restored : undefined;
@@ -738,17 +760,25 @@
 			if (restored !== key) {
 				restored = key;
 				const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-				if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+				const v2 = isObj(saved) && isObj(saved.widths);
+				const sw = v2 ? saved.widths : saved;
+				if (isObj(sw)) {
 					for (const c of columns) {
-						const v = Object.hasOwn(saved, c.key) ? (saved as Record<string, unknown>)[c.key] : undefined;
+						const v = Object.hasOwn(sw, c.key) ? sw[c.key] : undefined;
 						if (widths[c.key] === undefined && typeof v === 'number' && Number.isFinite(v) && v > 0) widths[c.key] = clampWidth(c, v);
 					}
+				}
+				if (v2 && Array.isArray(saved.hidden) && !seededHidden) {
+					const h = columns.map((c) => c.key).filter((k) => (saved.hidden as unknown[]).includes(k));
+					if (h.length < columns.length) hiddenColumns = h;
 				}
 			}
 			const out: Record<string, number> = {};
 			for (const c of columns) if (widths[c.key] !== undefined) out[c.key] = widths[c.key];
-			if (Object.keys(out).length) localStorage.setItem(key, JSON.stringify(out));
-		} catch { /* storage unavailable or unreadable: widths just aren't remembered */ }
+			const hid = columns.map((c) => c.key).filter((k) => hidden.includes(k));
+			// nothing changed yet (no width, default visibility, nothing stored): leave storage alone
+			if (Object.keys(out).length || hid.join('\0') !== untrack(defaultHidden).join('\0') || localStorage.getItem(key) !== null) localStorage.setItem(key, JSON.stringify({ widths: out, hidden: hid }));
+		} catch { /* storage unavailable or unreadable: widths and visibility just aren't remembered */ }
 	});
 
 	// ---------- resize
@@ -1103,7 +1133,7 @@
 				<Popover bind:open={menuOpen} align="end">
 					<ul class="colmenu" aria-label={L.visibleColumns}>
 						{#each columns as c}
-							<li><Checkbox checked={!hidden.includes(c.key)} disabled={!hidden.includes(c.key) && cols.length === 1} onchange={() => toggleCol(c.key)}>{c.header}</Checkbox></li>
+							<li><Checkbox checked={cols.includes(c)} disabled={cols.includes(c) && cols.length === 1} onchange={() => toggleCol(c.key)}>{c.header}</Checkbox></li>
 						{/each}
 					</ul>
 				</Popover>

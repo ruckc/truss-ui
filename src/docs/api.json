@@ -1399,7 +1399,7 @@
 					"key": "newTab",
 					"type": "string",
 					"default": "'(opens in new tab)'",
-					"doc": "Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'`). Keep the leading space out: it is added for you."
+					"doc": "Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'` or a named target). Keep the leading space out: it is added for you."
 				}
 			]
 		},
@@ -1878,7 +1878,7 @@
 					"key": "newTab",
 					"type": "string",
 					"default": "'(opens in new tab)'",
-					"doc": "Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'`)."
+					"doc": "Screen-reader hint added to the name of a link item that opens in a new tab (`target: '_blank'` or a named target)."
 				}
 			]
 		},
@@ -9508,7 +9508,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Pitch mode: a fixed-cell canvas. Every cell is `pitch` px wide and tall with no gap (inset your own gutter inside the tile), and a tile's box is exactly `x * pitch`, `y * pitch`, `w * pitch`, `h * pitch` px whatever the window size. The visible column count is `floor(container width / pitch)` (`data-cols`, `visibleCols`, `oncolschange`); tiles are never clamped to it, and anything past the right edge scrolls sideways (see `overflow`). The canvas is at least as tall as the scroll area and keeps a few free rows below the lowest tile. `cols`, `colWidth`, `gap`, `rowHeight` and `breakpoints` are ignored, and `compact` defaults to `none`. Arrow keys move a picked-up tile one cell, Shift plus arrow keys move it `keyStep` cells, Alt plus arrow keys resize it (Alt plus Shift by `keyStep`). Below `stackBelow` px the grid shows the usual one-column stacked layout instead (read-only, so the canvas layout is never rewritten)."
+				"doc": "Pitch mode: a fixed-cell canvas. Every cell is `pitch` px wide and tall with no gap (inset your own gutter inside the tile), and a tile's box is exactly `x * pitch`, `y * pitch`, `w * pitch`, `h * pitch` px whatever the window size. The visible column count is `floor(container width / pitch)` (`data-cols`, `visibleCols`, `oncolschange`); tiles are never clamped to it, and anything past the right edge scrolls sideways (see `overflow`). The canvas is at least as tall as the scroll area and keeps a few free rows below the lowest tile; while editable it also keeps `max(4, keyStep)` free columns right of the right-most tile, and grows during a drag or resize, which auto-scrolls near every edge of the scroll area. `cols`, `colWidth`, `gap`, `rowHeight` and `breakpoints` are ignored, and `compact` defaults to `none`. Arrow keys move a picked-up tile one cell, Shift plus arrow keys move it `keyStep` cells, Alt plus arrow keys resize it (Alt plus Shift by `keyStep`). Below `stackBelow` px the grid shows the usual one-column stacked layout instead (read-only, so the canvas layout is never rewritten)."
 			},
 			{
 				"name": "stackBelow",
@@ -16143,7 +16143,16 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Show a column visibility menu."
+				"doc": "Show a column visibility menu (the Columns button in the bar, and Hide column in a heading's menu). It never hides the last visible column."
+			},
+			{
+				"name": "hiddenColumns",
+				"type": "string[]",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keys of the hidden columns. Bindable: the Columns menu and Hide column write it, and the app can set it. Left unset, it starts from `Column.hidden` (or, with `persist`, the stored visibility). A value that would hide every column keeps the first one visible."
 			},
 			{
 				"name": "widths",
@@ -16162,7 +16171,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "localStorage key: column widths are restored on mount and written whenever they change, as JSON keyed by column key. Stale or unknown keys and invalid values are ignored; restored values are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one. Unavailable storage is ignored."
+				"doc": "localStorage key: column widths and visibility are restored on mount and written whenever they change, as JSON `{ widths: { [key]: px }, hidden: [key] }` (a value written by an older version, the widths object alone, is still restored). Stale or unknown keys and invalid values are ignored; restored widths are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one, and so does a `hiddenColumns` the app passes at mount (leave it `undefined` to let the stored visibility apply). Unavailable storage is ignored."
 			},
 			{
 				"name": "oncolumnresize",
@@ -24708,6 +24717,16 @@
 				"doc": "The vector layer `drawMode` works on, by its `id` property: a layer your app added to `api.map` (`properties: { id: 'places' }`). Drawn features are added to its source. Without it, `modify` and `move` edit the map's own GeoJSON features and a drawn feature is only reported (add it to `geojson`). A layer that is not on the map yet is waited for."
 			},
 			{
+				"name": "wheelZoom",
+				"type": "'always' | 'focus' | 'modifier'",
+				"required": false,
+				"default": "'always'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When the mouse wheel zooms (#313). `'always'` (the default): on hover, no click first. `'focus'`: only once the map has focus (OpenLayers' own default). `'modifier'`: only with Ctrl (⌘ on a Mac); a plain wheel scrolls the page and shows a brief hint (`labels.wheelHint`). Dragging pans in every mode."
+			},
+			{
 				"name": "snap",
 				"type": "boolean",
 				"required": false,
@@ -24970,6 +24989,12 @@
 					"type": "(id: string) => string",
 					"default": "(id) => ({ 'esri-imagery': 'Imagery', 'esri-streets': 'Streets', 'esri-topo': 'Topographic', 'esri-hybrid': 'Imagery with labels', osm: 'OpenStreetMap', none: 'None' })[id] ?? id",
 					"doc": "The switcher's name for a `basemaps` entry without a `label`, by its `id` (the `esriBasemaps` presets, `osm`, `none`; any other id as itself)."
+				},
+				{
+					"key": "wheelHint",
+					"type": "(key: string) => string",
+					"default": "(key) => `Use ${key} + scroll to zoom`",
+					"doc": "The hint shown over a `wheelZoom=\"modifier\"` map when the wheel is used without the modifier; `key` is `Ctrl` (`⌘` on a Mac)."
 				}
 			]
 		},

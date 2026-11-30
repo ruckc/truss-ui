@@ -1,0 +1,115 @@
+import { test, expect } from './fixtures';
+import type { Harness } from './fixtures';
+import { wanted } from './helpers';
+
+// ───────────────────────────── DataTable app API: column visibility (#320), heading menu entries (#321), onfocusrow (#322),
+// scroll a selected row into view (#323), quick search (#324)
+type Opts = { props?: Record<string, unknown>; fns?: Record<string, string>; bind?: string[]; omit?: string[] };
+
+const COLS = [
+	{ key: 'id', header: 'ID', width: 70, type: 'number', sortable: true },
+	{ key: 'name', header: 'Name', width: 160, sortable: true, filter: 'text' },
+	{ key: 'team', header: 'Team', width: 120, filter: 'select' },
+	{ key: 'note', header: 'Note', width: 120, hidden: true }
+];
+const makeRows = (n: number) =>
+	Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `row-${i + 1}`, team: ['red', 'green', 'blue'][i % 3], note: `n${i + 1}` }));
+
+const mount = (h: Harness, n: number, o: Opts = {}) =>
+	h.mount('DataTable', { rows: n }, { ...o, props: { columns: COLS, rows: makeRows(n), pagination: false, ...o.props } });
+const headers = (h: Harness) => h.stage.locator('thead tr:first-child th').allInnerTexts();
+const KEY = 'dt-api-320';
+const stored = (h: Harness) => h.page.evaluate((k) => localStorage.getItem(k), KEY);
+const put = (h: Harness, v: unknown) => h.page.evaluate(([k, s]) => localStorage.setItem(k, s), [KEY, JSON.stringify(v)] as const);
+
+if (wanted('DataTable'))
+	test.describe('DataTable app API (#320-#324)', () => {
+		test.beforeEach(async ({ h }) => { await h.page.evaluate(() => localStorage.clear()); });
+		test.afterEach(async ({ h }) => { await h.page.evaluate(() => localStorage.clear()); });
+
+		// ── #320 column visibility
+		test('#320 Column.hidden starts hidden; bind:hiddenColumns follows the Columns menu and the app', async ({ h }) => {
+			await mount(h, 5, { props: { columnMenu: true }, bind: ['hiddenColumns'] });
+			expect(await headers(h)).toEqual(['ID', 'Name', 'Team']);
+			expect(await h.val('hiddenColumns')).toEqual(['note']); // seeded from Column.hidden and written back
+			await h.stage.getByRole('button', { name: 'Columns' }).click();
+			const list = h.stage.getByRole('list', { name: 'Visible columns' });
+			await expect(list.getByRole('checkbox', { name: 'Note' })).not.toBeChecked();
+			await list.getByRole('checkbox', { name: 'Note' }).check();
+			await expect.poll(() => h.val('hiddenColumns')).toEqual([]);
+			expect(await headers(h)).toEqual(['ID', 'Name', 'Team', 'Note']);
+			await list.getByRole('checkbox', { name: 'Team' }).uncheck();
+			await expect.poll(() => h.val('hiddenColumns')).toEqual(['team']);
+			await h.page.keyboard.press('Escape');
+
+			// the app sets it
+			await h.set('hiddenColumns', ['id', 'name', 'team']);
+			await expect.poll(() => headers(h)).toEqual(['Note']);
+			await h.stage.getByRole('button', { name: 'Columns' }).click();
+			await expect(list.getByRole('checkbox', { name: 'Note' })).toBeDisabled(); // the last visible column cannot be hidden
+			await h.page.keyboard.press('Escape');
+			// hiding every column keeps the first one
+			await h.set('hiddenColumns', ['id', 'name', 'team', 'note']);
+			await expect.poll(() => headers(h)).toEqual(['ID']);
+			await h.stage.getByRole('button', { name: 'Columns' }).click();
+			await expect(list.getByRole('checkbox', { name: 'ID' })).toBeChecked();
+			await expect(list.getByRole('checkbox', { name: 'ID' })).toBeDisabled();
+			expect(h.errors).toEqual([]);
+		});
+
+		test('#320 a hiddenColumns passed at mount wins over Column.hidden', async ({ h }) => {
+			await mount(h, 3, { props: { hiddenColumns: ['team'] } });
+			expect(await headers(h)).toEqual(['ID', 'Name', 'Note']);
+		});
+
+		test('#320 persist: visibility round-trips with the widths', async ({ h }) => {
+			await mount(h, 5, { props: { columnMenu: true, persist: KEY } });
+			expect(await stored(h)).toBeNull(); // default visibility, no widths: nothing written
+			await h.stage.getByRole('button', { name: 'Columns' }).click();
+			const list = h.stage.getByRole('list', { name: 'Visible columns' });
+			await list.getByRole('checkbox', { name: 'Note' }).check();
+			await list.getByRole('checkbox', { name: 'Team' }).uncheck();
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: {}, hidden: ['team'] });
+			await h.page.keyboard.press('Escape');
+			await h.stage.getByRole('separator', { name: 'Resize Name column' }).focus();
+			await h.page.keyboard.press('ArrowRight');
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: { name: 172 }, hidden: ['team'] });
+
+			await h.reset();
+			await mount(h, 5, { props: { columnMenu: true, persist: KEY }, bind: ['hiddenColumns'] });
+			await expect.poll(() => headers(h)).toEqual(['ID', 'Name', 'Note']);
+			expect(await h.val('hiddenColumns')).toEqual(['team']);
+			expect(await h.stage.locator('colgroup col').nth(1).evaluate((e) => (e as HTMLElement).style.width)).toBe('172px');
+
+			// back to the default visibility is still written (it differs from what is stored)
+			await h.stage.getByRole('button', { name: 'Columns' }).click();
+			await list.getByRole('checkbox', { name: 'Team' }).check();
+			await list.getByRole('checkbox', { name: 'Note' }).uncheck();
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').hidden).toEqual(['note']);
+		});
+
+		test('#320 persist: the old widths-only format still restores; Column.hidden applies', async ({ h }) => {
+			await put(h, { name: 210, team: 'wide' });
+			await mount(h, 5, { props: { persist: KEY } });
+			await expect.poll(() => h.stage.locator('colgroup col').nth(1).evaluate((e) => (e as HTMLElement).style.width)).toBe('210px');
+			expect(await headers(h)).toEqual(['ID', 'Name', 'Team']);
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: { name: 210 }, hidden: ['note'] }); // rewritten in the new format
+		});
+
+		test('#320 persist: unknown keys are dropped, hiding every column is ignored, a seeded hiddenColumns wins', async ({ h }) => {
+			await put(h, { widths: { name: 200 }, hidden: ['gone', 'team', 7] });
+			await mount(h, 3, { props: { persist: KEY } });
+			await expect.poll(() => headers(h)).toEqual(['ID', 'Name', 'Note']);
+			await put(h, { widths: {}, hidden: ['id', 'name', 'team', 'note'] });
+			await mount(h, 3, { props: { persist: KEY } });
+			await expect.poll(() => headers(h)).toEqual(['ID', 'Name', 'Team']); // Column.hidden default
+			await put(h, { widths: {}, hidden: 'team' });
+			await mount(h, 3, { props: { persist: KEY } });
+			await expect.poll(() => headers(h)).toEqual(['ID', 'Name', 'Team']);
+			await put(h, { widths: {}, hidden: ['team'] });
+			await mount(h, 3, { props: { persist: KEY, hiddenColumns: ['id'] } });
+			await expect.poll(() => headers(h)).toEqual(['Name', 'Team', 'Note']);
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').hidden).toEqual(['id']);
+			expect(h.errors).toEqual([]);
+		});
+	});

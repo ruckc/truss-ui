@@ -29,8 +29,8 @@ if (wanted('DataTableResize') || wanted('DataTable'))
 			for (let i = 0; i < 3; i++) await h.page.keyboard.press('ArrowRight');
 			const grown = (await colWidths(T))[NAME];
 			expect(grown).toBeGreaterThan(120);
-			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').name).toBe(grown);
-			expect(JSON.parse((await stored(h))!)).toEqual({ name: grown });
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').widths?.name).toBe(grown);
+			expect(JSON.parse((await stored(h))!)).toEqual({ widths: { name: grown }, hidden: [] });
 
 			await h.reset();
 			await mount(h);
@@ -46,7 +46,7 @@ if (wanted('DataTableResize') || wanted('DataTable'))
 			// the next write drops the stale key
 			await h.stage.getByRole('separator', { name: 'Resize Team column' }).focus();
 			await h.page.keyboard.press('ArrowRight');
-			await expect.poll(async () => Object.keys(JSON.parse((await stored(h)) ?? '{}')).sort().join()).toBe('name,team');
+			await expect.poll(async () => Object.keys(JSON.parse((await stored(h)) ?? '{}').widths ?? {}).sort().join()).toBe('name,team');
 		});
 
 		for (const [label, raw] of [['not JSON', '{oops'], ['an array', '[1,2,3]'], ['a number', '42'], ['null', 'null'], ['a string', '"x"'], ['inherited keys', '{"__proto__":{"name":500},"toString":9}']] as const)
@@ -75,7 +75,7 @@ if (wanted('DataTableResize') || wanted('DataTable'))
 			await mount(h, { seed: { name: 333 } });
 			await expect.poll(async () => (await colWidths(h.stage))[TEAM]).toBe(250);
 			expect((await colWidths(h.stage))[NAME]).toBe(333);
-			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').name).toBe(333);
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').widths?.name).toBe(333);
 		});
 
 		test('changing the key writes to the new key without re-restoring; removing it stops writing', async ({ h }) => {
@@ -87,7 +87,7 @@ if (wanted('DataTableResize') || wanted('DataTable'))
 			await T.getByTestId('key-b').click();
 			await expect.poll(async () => (await colWidths(T))[TEAM]).toBe(200); // restored for the new key, name kept
 			expect((await colWidths(T))[NAME]).toBe(150);
-			await expect.poll(async () => JSON.parse((await stored(h, KEY + '-b')) ?? '{}').name).toBe(150);
+			await expect.poll(async () => JSON.parse((await stored(h, KEY + '-b')) ?? '{}').widths?.name).toBe(150);
 			await T.getByTestId('key-off').click();
 			const before = await stored(h, KEY + '-b');
 			await T.getByRole('separator', { name: 'Resize Name column' }).focus();
