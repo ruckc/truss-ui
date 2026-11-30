@@ -24829,6 +24829,25 @@
 				"doc": "Features were dragged (`drawMode: 'move'`)."
 			},
 			{
+				"name": "editSelected",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "#316: edit the selected feature in place, with no mode to pick: a point is dragged; a line or polygon shows its vertices and a \"+\" at each edge midpoint: drag a vertex to move it, a \"+\" to add one, the shape to move it, and click a vertex to remove it (a line keeps 2, a ring 3). A drag anywhere else pans; clearing or changing the selection ends the editing. Changes report through `onmodifyend` and `onmoveend`, with each feature's `previous` geometry (for an undo). Applies to the map's own `geojson` and every layer (a `layers` entry, or a `trussInteractive` app layer) unless it sets `editable: false` (`trussEditable: false` on an app layer); with `editSelected` off, a layer opts in alone with `editable: true`. The focused map takes Alt+arrows (move the point or the active vertex; Shift for further), `[` / `]` (pick a vertex), Delete or Backspace (remove the vertex, else `ondeleterequest`) and Escape (let go of the vertex). Off while a `drawMode` is set. Default false."
+			},
+			{
+				"name": "ondeleterequest",
+				"type": "(e: MapDeleteRequest) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "#316: Delete or Backspace on the focused map with an editable feature selected and no vertex active: remove the feature yourself (and undo it, if you like)."
+			},
+			{
 				"name": "onlocate",
 				"type": "(l: MapLocation) => void",
 				"required": false,
@@ -25060,6 +25079,54 @@
 					"type": "(key: string) => string",
 					"default": "(key) => `Use ${key} + scroll to zoom`",
 					"doc": "The hint shown over a `wheelZoom=\"modifier\"` map when the wheel is used without the modifier; `key` is `Ctrl` (`⌘` on a Mac)."
+				},
+				{
+					"key": "editing",
+					"type": "(type: string) => string",
+					"default": "(type) => /LineString|Polygon/.test(type) ? 'Editable: drag a vertex to move it, a plus handle to add one, or the shape to move it; click a vertex to remove it. Keyboard: [ and ] pick a vertex, Alt and the arrow keys move it, Delete removes it.' : 'Editable: drag it to move it, or press Alt and the arrow keys. Delete removes it.'",
+					"doc": "Announced when an editable feature is selected (`editSelected`, or `editable` on its layer): how to edit it. `type` is its geometry type (`Point`, `LineString`, ...)."
+				},
+				{
+					"key": "vertex",
+					"type": "(n: number, total: number) => string",
+					"default": "(n, total) => `Vertex ${n} of ${total}`",
+					"doc": "Announced when `[` or `]` picks a vertex of the selected feature: its number, and how many there are."
+				},
+				{
+					"key": "vertexRemoved",
+					"type": "(left: number) => string",
+					"default": "(left) => `Vertex removed, ${left} left`",
+					"doc": "Announced when a vertex was removed; `left` is how many remain."
+				},
+				{
+					"key": "vertexMinimum",
+					"type": "(min: number) => string",
+					"default": "(min) => `Cannot remove this vertex: the shape needs at least ${min}`",
+					"doc": "Announced when a vertex cannot be removed: a line keeps 2, a polygon ring 3 (`min`)."
+				},
+				{
+					"key": "moved",
+					"type": "string",
+					"default": "'Moved'",
+					"doc": "Announced when the selected feature, or its active vertex, was moved."
+				},
+				{
+					"key": "changed",
+					"type": "string",
+					"default": "'Shape changed'",
+					"doc": "Announced when a vertex was dragged, or one was added."
+				},
+				{
+					"key": "noVertex",
+					"type": "string",
+					"default": "'No vertex selected'",
+					"doc": "Announced when Escape lets go of the active vertex."
+				},
+				{
+					"key": "deleteRequested",
+					"type": "string",
+					"default": "'Delete requested'",
+					"doc": "Announced when Delete asked the app to delete the selected feature (`ondeleterequest`)."
 				}
 			]
 		},
