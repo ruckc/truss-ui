@@ -1,3 +1,16 @@
+## [1.64.0](https://github.com/ruckc/truss-ui/compare/v1.63.1...v1.64.0) (2026-12-01)
+
+### Features
+
+* **combobox, multiselect:** a match count and listMaxHeight, with scroll fades (closes [#332](https://github.com/ruckc/truss-ui/issues/332)) ([92cd91a](https://github.com/ruckc/truss-ui/commit/92cd91a024de3860e44b711a2e147721c218b36e))
+* **combobox, multiselect:** paged loadOptions with auto-loading, retry and resolveLabels (closes [#333](https://github.com/ruckc/truss-ui/issues/333)) ([b21b3b3](https://github.com/ruckc/truss-ui/commit/b21b3b395a7edbae38220a1556f4ca28eeea962d))
+* **split-pane:** only shows a single pane at full size and keeps the other mounted (closes [#334](https://github.com/ruckc/truss-ui/issues/334)) ([e7d0825](https://github.com/ruckc/truss-ui/commit/e7d08254d8f1fbc4046602617b2b1630182a4eaa))
+
+### Bug Fixes
+
+* **map:** a press on an unselected editable feature selects it at once, so tap-then-drag moves it (closes [#335](https://github.com/ruckc/truss-ui/issues/335)) ([eba7e9f](https://github.com/ruckc/truss-ui/commit/eba7e9f3b3475fe9cc7f3b09b1ca4391ca1dd873))
+* **option-list:** hovering a row no longer scrolls a virtualized list back to it ([81adc1c](https://github.com/ruckc/truss-ui/commit/81adc1c880c0dfb57d4bcb6057795f80fb7e5c3d))
+
 ## [1.63.1](https://github.com/ruckc/truss-ui/compare/v1.63.0...v1.63.1) (2026-12-01)
 
 ### Bug Fixes
