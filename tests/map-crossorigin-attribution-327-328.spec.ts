@@ -55,3 +55,171 @@ test.describe('#327 crossOrigin', () => {
 		expect((await h.lib('mapUtil.basemapTiles', { osm: true }))[0].crossOrigin).toBeUndefined();
 	});
 });
+
+const CREDITS = ['Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>', 'Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, NGCC, and the GIS User Community', 'Second provider credit that is also long enough to need an ellipsis in a one-line strip'];
+const SWITCHED = ['Powered by Esri again', 'Other credit text of a different basemap'];
+const basemap = (k: string, attribution: string[] = CREDITS) => ({ url: NO_TILES(k), attribution });
+/** Geometry of the strip and its list right now. */
+const strip = (h: Harness) => h.stage.locator('.ol-attribution').evaluate((a) => {
+	const ul = a.querySelector('ul')!, lis = [...ul.querySelectorAll('li')], font = parseFloat(getComputedStyle(lis[0]).fontSize), map = a.closest('.trm')!.getBoundingClientRect();
+	return {
+		width: a.getBoundingClientRect().width, mapWidth: map.width, ulHeight: ul.getBoundingClientRect().height, line: font * 1.4, font,
+		firstFull: lis[0].scrollWidth <= lis[0].clientWidth + 1 && lis[0].getBoundingClientRect().right <= ul.getBoundingClientRect().right + 1,
+		truncated: lis.slice(1).some((l) => l.scrollWidth > l.clientWidth + 1), whiteSpace: getComputedStyle(ul).whiteSpace, display: getComputedStyle(ul).display,
+		textSize: getComputedStyle(a).fontSize, transition: getComputedStyle(a).transitionDuration
+	};
+});
+const oneLine = (s: { ulHeight: number; line: number }) => s.ulHeight < s.line * 1.6;
+const moreBtn = (h: Harness) => h.stage.locator('.ol-attribution .trm-attr-more');
+const away = (h: Harness) => h.page.mouse.move(1, 1);
+const expanded = (h: Harness) => moreBtn(h).getAttribute('aria-expanded');
+
+test.describe('#328 compact attribution', () => {
+	test('one line with an ellipsis, the first credit in full, max-width min(420px, 55%) and tokens for the text', async ({ h }) => {
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact' } });
+		await away(h);
+		await h.settle(500);
+		const s = await strip(h);
+		expect(oneLine(s)).toBe(true);
+		expect(s.whiteSpace).toBe('nowrap');
+		expect(s.firstFull).toBe(true);
+		expect(s.truncated).toBe(true);
+		expect(s.width).toBeLessThanOrEqual(Math.min(420, s.mapWidth * 0.55) + 1);
+		expect(await h.stage.locator('.ol-attribution li').first().innerText()).toBe('Powered by Esri');
+		expect(await expanded(h)).toBe('false');
+		expect(await h.stage.locator('.ol-attribution').getAttribute('style')).not.toContain('max-width'); // the sizes come from the stylesheet
+		// the default is still the wrapping list
+		await mount(h, { basemap: basemap('a') });
+		await away(h);
+		const d = await strip(h);
+		expect(d.display).not.toBe('flex');
+		expect(await moreBtn(h).isVisible()).toBe(false);
+	});
+
+	test('hover expands to the full wrapped list and leaving folds it again', async ({ h }) => {
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact' } });
+		await away(h);
+		await h.settle(500);
+		expect(oneLine(await strip(h))).toBe(true);
+		await h.stage.locator('.ol-attribution').hover();
+		await h.settle(600);
+		const e = await strip(h);
+		expect(oneLine(e)).toBe(false);
+		expect(e.truncated).toBe(false);
+		expect(await expanded(h)).toBe('true');
+		await away(h);
+		await h.settle(600);
+		expect(oneLine(await strip(h))).toBe(true);
+	});
+
+	test('keyboard: the button is reachable, focus expands, Escape folds, and a tap toggles', async ({ h }) => {
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact' } });
+		await away(h);
+		await expect(moreBtn(h)).toHaveAccessibleName('Show all attributions');
+		await moreBtn(h).focus();
+		await h.settle(600);
+		expect(oneLine(await strip(h))).toBe(false);
+		expect(await expanded(h)).toBe('true');
+		await h.page.keyboard.press('Escape');
+		await h.settle(600);
+		expect(oneLine(await strip(h))).toBe(true);
+		expect(await expanded(h)).toBe('false');
+		await moreBtn(h).blur();
+		// a tap (a click with no hover or focus on it): first expands, the second folds
+		await moreBtn(h).evaluate((b: HTMLElement) => b.click());
+		await h.settle(600);
+		expect(oneLine(await strip(h))).toBe(false);
+		expect(await expanded(h)).toBe('true');
+		await moreBtn(h).evaluate((b: HTMLElement) => b.click());
+		await h.settle(600);
+		expect(oneLine(await strip(h))).toBe(true);
+		// Escape with the pointer over it folds it too, until the pointer leaves
+		await h.stage.locator('.ol-attribution').hover();
+		await h.settle(500);
+		await h.page.keyboard.press('Escape');
+		await h.settle(500);
+		expect(oneLine(await strip(h))).toBe(true);
+		await away(h);
+		await h.stage.locator('.ol-attribution').hover();
+		await h.settle(500);
+		expect(oneLine(await strip(h))).toBe(false);
+	});
+
+	test("collapsed still decides: collapsed: true keeps OpenLayers' button, and opening it shows the strip", async ({ h }) => {
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact', collapsed: true } });
+		await away(h);
+		expect(await moreBtn(h).isVisible()).toBe(false);
+		await expect(h.stage.locator('.ol-attribution > button:not(.trm-attr-more)')).toBeVisible();
+		await h.stage.locator('.ol-attribution > button:not(.trm-attr-more)').click();
+		await away(h);
+		await h.settle(600);
+		expect(oneLine(await strip(h))).toBe(true);
+		expect(await moreBtn(h).isVisible()).toBe(true);
+		await expect(h.stage.locator('.ol-attribution > button:not(.trm-attr-more)')).toBeHidden();
+	});
+
+	test('labels: the toggle is translated', async ({ h }) => {
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact' } }, { combo: { labels: true } });
+		await expect(moreBtn(h)).toHaveAccessibleName('Afficher toutes les sources');
+	});
+
+	test('expandFor: full at first, then the strip; a basemap switch opens it again; hover holds it open', async ({ h }) => {
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact', expandFor: 1500 } }, { bind: ['basemap'], combo: { basemap: undefined } });
+		await away(h);
+		expect(oneLine(await strip(h))).toBe(false);
+		await h.settle(2000);
+		expect(oneLine(await strip(h))).toBe(true);
+		await h.set('basemap', basemap('b', SWITCHED));
+		await h.settle(150);
+		expect(await h.stage.locator('.ol-attribution li').first().innerText()).toBe('Powered by Esri again');
+		await expect(h.stage.locator('.ol-attribution')).toHaveClass(/trm-attr-open/); // the short list may fit one line: the state is the class
+		await h.settle(2000);
+		await expect(h.stage.locator('.ol-attribution')).not.toHaveClass(/trm-attr-open/);
+		// hovered through the whole window: it stays open, and folds once the pointer leaves
+		await h.set('basemap', basemap('c'));
+		await h.settle(150);
+		await h.stage.locator('.ol-attribution').hover();
+		await h.settle(2200);
+		expect(oneLine(await strip(h))).toBe(false);
+		await away(h);
+		await h.settle(900);
+		expect(oneLine(await strip(h))).toBe(true);
+	});
+
+	test('expandFor with focus: held open while focused, folds when focus leaves; unset folds at once', async ({ h }) => {
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact', expandFor: 400 } });
+		await away(h);
+		await moreBtn(h).focus();
+		await h.settle(1000);
+		expect(oneLine(await strip(h))).toBe(false);
+		await moreBtn(h).blur();
+		await h.settle(700);
+		expect(oneLine(await strip(h))).toBe(true);
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact' } });
+		await away(h);
+		await h.settle(500);
+		expect(oneLine(await strip(h))).toBe(true);
+	});
+
+	test('animation: max-width eases over 400ms, and not at all under prefers-reduced-motion', async ({ h }) => {
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact' } });
+		expect((await strip(h)).transition).toBe('0.4s');
+		await h.page.emulateMedia({ reducedMotion: 'reduce' });
+		expect((await strip(h)).transition).toBe('0s');
+		await h.page.emulateMedia({ reducedMotion: 'no-preference' });
+	});
+
+	test('axe: compact, folded and expanded, in light and dark', async ({ h }) => {
+		await mount(h, { basemap: basemap('a'), attribution: { mode: 'compact' } });
+		await away(h);
+		await h.settle(500);
+		expect(await h.axe({ include: '.ol-attribution' })).toEqual([]);
+		await moreBtn(h).focus();
+		await h.settle(500);
+		expect(await h.axe({ include: '.ol-attribution' })).toEqual([]);
+		await h.page.emulateMedia({ colorScheme: 'dark' });
+		await h.settle(300);
+		expect(await h.axe({ include: '.ol-attribution' })).toEqual([]);
+		await h.page.emulateMedia({ colorScheme: 'light' });
+	});
+});
