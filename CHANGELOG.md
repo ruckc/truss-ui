@@ -1,3 +1,9 @@
+## [1.64.1](https://github.com/ruckc/truss-ui/compare/v1.64.0...v1.64.1) (2026-12-01)
+
+### Bug Fixes
+
+* **map:** openPopup's auto-pan waits for the release of a press that selects and drags an editable feature (closes [#337](https://github.com/ruckc/truss-ui/issues/337)) ([addd90a](https://github.com/ruckc/truss-ui/commit/addd90a6eb63d05aa5619becc1c92e299e714050))
+
 ## [1.64.0](https://github.com/ruckc/truss-ui/compare/v1.63.1...v1.64.0) (2026-12-01)
 
 ### Features
