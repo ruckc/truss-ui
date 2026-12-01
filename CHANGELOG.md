@@ -1,3 +1,16 @@
+## [1.62.0](https://github.com/ruckc/truss-ui/compare/v1.61.2...v1.62.0) (2026-12-01)
+
+### Features
+
+* **datatable:** an app-set selected row scrolls into view; scrollToRow(key) (closes [#323](https://github.com/ruckc/truss-ui/issues/323)) ([8196cdb](https://github.com/ruckc/truss-ui/commit/8196cdb698ba757bce2e27015522644ca254a99f))
+* **datatable:** column visibility as API: Column.hidden, bind:hiddenColumns, persisted with the widths (closes [#320](https://github.com/ruckc/truss-ui/issues/320)) ([3d753a2](https://github.com/ruckc/truss-ui/commit/3d753a269caddca2ec3f10d43b71ca330b64b084))
+* **datatable:** headerMenu(column) appends app entries to the column heading menu (closes [#321](https://github.com/ruckc/truss-ui/issues/321)) ([3b4600c](https://github.com/ruckc/truss-ui/commit/3b4600c5cbf12c7f07b6bf895cbe451e45519313))
+* **datatable:** onfocusrow fires on every change of the focused row, once per change (closes [#322](https://github.com/ruckc/truss-ui/issues/322)) ([807f033](https://github.com/ruckc/truss-ui/commit/807f0339fddc434f4aad982a054a90850cf57b8d))
+* **datatable:** quick search across the visible columns (search prop, searchable toolbar field) (closes [#324](https://github.com/ruckc/truss-ui/issues/324)) ([d072e9d](https://github.com/ruckc/truss-ui/commit/d072e9de2467bf2e6df9357cdafe7c4237b23c0e)), closes [#323](https://github.com/ruckc/truss-ui/issues/323)
+* **map:** editSelected, direct editing of the selected feature with vertex and midpoint handles (closes [#316](https://github.com/ruckc/truss-ui/issues/316)) ([4011bea](https://github.com/ruckc/truss-ui/commit/4011bea9cfa8aaafed1dd841df6cf2c678ab9586))
+* **map:** openPopup focus option keeps focus where it is (closes [#325](https://github.com/ruckc/truss-ui/issues/325)) ([e60b667](https://github.com/ruckc/truss-ui/commit/e60b667a8833f8af1108c5464c68a31cca8dd6de))
+* **split-pane:** persist saves collapsed; collapsedSize keeps a visible bar with the expand control (closes [#318](https://github.com/ruckc/truss-ui/issues/318), closes [#319](https://github.com/ruckc/truss-ui/issues/319)) ([8423423](https://github.com/ruckc/truss-ui/commit/84234230a359726ffabb525ac296d9e700756015))
+
 ## [1.61.2](https://github.com/ruckc/truss-ui/compare/v1.61.1...v1.61.2) (2026-11-30)
 
 ### Bug Fixes
