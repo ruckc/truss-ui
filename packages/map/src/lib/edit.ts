@@ -37,6 +37,9 @@ export function loadInteractions(): Promise<Interactions> {
 	]).then(([a, b, c, e]) => (loaded = { Draw: a.default, Modify: b.default, Translate: c.default, Snap: e.default })));
 }
 
+/** #335: the interaction classes when already imported (a press on an editable feature attaches them synchronously), else undefined. */
+export const interactionsNow = (): Interactions | undefined => loaded;
+
 export function createEditor(d: EditDeps) {
 	let mode: MapDrawMode | null = null;
 	let ints: any[] = [];

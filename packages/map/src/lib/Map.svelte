@@ -136,7 +136,7 @@
 	import { basemapTiles, pickBasemap } from './basemaps.js';
 	import type { Basemap, FitOptions, FitTarget, MapApi, MapAttribution, MapControls, MapFeatureInfo, MapInitialView, MapMarker, MapSelection, MapViewChange, MapViewState } from './types.js';
 	import type { MapContextMenuEvent, MapDeleteRequest, MapDrawEnd, MapDrawMode, MapEditEnd, MapLocateError, MapLocation, MapPopupOptions } from './types.js';
-	import { createEditor, isDrawMode } from './edit.js';
+	import { createEditor, interactionsNow, isDrawMode, loadInteractions } from './edit.js';
 	import { createSelectEditor } from './select-edit.js';
 	import { locateOptions, watchLocation } from './locate.js';
 	import { wireContextMenu } from './contextmenu.js';
@@ -364,7 +364,8 @@
 		/**
 		 * #316: edit the selected feature in place, with no mode to pick: a point is dragged; a line or polygon shows its vertices and a "+" at
 		 * each edge midpoint: drag a vertex to move it, a "+" to add one, the shape to move it, and click a vertex to remove it (a line keeps 2,
-		 * a ring 3). A drag anywhere else pans; clearing or changing the selection ends the editing. Changes report through `onmodifyend` and
+		 * a ring 3). #335: a press on an editable feature that is not selected selects it at once, so a drag from it moves it (one `onselect`).
+		 * A drag anywhere else pans; clearing or changing the selection ends the editing. Changes report through `onmodifyend` and
 		 * `onmoveend`, with each feature's `previous` geometry (for an undo). Applies to the map's own `geojson` and every layer (a `layers` entry,
 		 * or a `trussInteractive` app layer) unless it sets `editable: false` (`trussEditable: false` on an app layer); with `editSelected` off, a
 		 * layer opts in alone with `editable: true`. The focused map takes Alt+arrows (move the point or the active vertex; Shift for further),
@@ -825,11 +826,13 @@
 			/** The selection's announcement, made only when it differs from the last one: a resync of the same selection (the app saved an edit) leaves what the live region said since (`Moved`, a located position) alone. */
 			let selText: string | undefined;
 			const say = (t: string) => { if (t !== selText) announce = selText = t; };
+			/** Whether a feature of the layer `l` is edited once selected: the map's GeoJSON with `editSelected`, an app layer by its `editable`, never markers nor points. */
+			const editableIn = (l: any): boolean => !drawMode && (l === geoLayer ? editSelected : l !== markerLayer && l !== ptLayer && (l.get('trussEditable') ?? editSelected)) === true;
 			/** Whether the selected feature `f` is edited now. */
 			const editSync = (f: any): boolean => {
 				selF = f;
 				const l = selLayer ?? (f && geoSrc.hasFeature(f) ? geoLayer : undefined);
-				const on = !!l && !drawMode && (l === geoLayer ? editSelected : l.get('trussEditable') ?? editSelected) === true;
+				const on = !!l && editableIn(l);
 				selEdit.sync(f, selLayer ? layerIdOf(selLayer) : undefined, on);
 				editedKey = on ? `${selLayer ? layerIdOf(selLayer) : ''}|${f.getId()}` : undefined;
 				return on;
@@ -893,6 +896,8 @@
 				layers() {
 					if (selEdit.dragging) { held.layers = true; return; }
 					layerMgr!.sync(layers ?? []); editSync(selF);
+					// #335: an editable layer loads the interactions ahead, so the first press on one of its features can drag it
+					if (layers?.some((x) => x.editable)) void loadInteractions();
 				},
 				markers() {
 					markerSrc.clear();
@@ -1095,7 +1100,31 @@
 				else if (e.key === 'Escape') { hideTip(); if (selected !== undefined) clear(); }
 			};
 			el.addEventListener('keydown', onkey);
+			/**
+			 * #335: a primary press on a feature of an editable layer that is not the selection selects it at once, not 250ms later on
+			 * `singleclick`, so a drag that starts with that same press moves it (or drags a vertex handle under it). OpenLayers dispatches a
+			 * map browser event to the map's own listeners first and only then to the interactions, newest first, over a copy of the list taken
+			 * after the listeners ran: the Translate and Modify attached here (synchronously, the classes being loaded) are the first to see
+			 * this very pointerdown, take the press and keep DragPan from panning (a press on a vertex drags it; a "+" the reader could not
+			 * see yet inserts nothing, the body under it moves). The `singleclick` of a press that selected this way is
+			 * skipped (`onselect` fires once, and its lift never removes the vertex it landed on). Other presses select on `singleclick`.
+			 */
+			let downChose = false;
+			(map as any).on('pointerdown', (e: any) => {
+				downChose = false;
+				const o = e.originalEvent as PointerEvent;
+				if (o.isPrimary === false || o.button > 0) return;
+				const hit = map.forEachFeatureAtPixel(e.pixel, (f, l) => ({ f, l }), { hitTolerance: 6, layerFilter: hittable });
+				// the selection by its id, not its object: a hit test before the next render can still return a feature that new data replaced
+				if (!hit || hit.f.get('_cluster') || hit.f.getId() === undefined || !editableIn(hit.l) || (String(hit.f.getId()) === selected && hit.l === (selLayer ?? geoLayer))) return;
+				// the first press before the classes load selects on `singleclick`, as before
+				if (!interactionsNow()) { void loadInteractions(); return; }
+				choose(hit.f, hit.l, e.coordinate);
+				selEdit.pressSelected();
+				downChose = true;
+			});
 			map.on('singleclick', (e) => {
+				if (downChose) { downChose = false; return; }
 				if (click303(e.originalEvent, e.pixel)) return;
 				const hit = map.forEachFeatureAtPixel(e.pixel, (f, l) => ({ f, l }), { hitTolerance: 6, layerFilter: hittable });
 				const cl = hit?.f.get('_cluster');
@@ -1313,8 +1342,9 @@
 				edit: () => {
 					editor.set(drawMode, editLayer, snap);
 					editSync(selF);
-					// #306: an editLayer alone loads the interactions, so even the first drawMode switch is synchronous
-					if (editLayer !== undefined) editor.preload();
+					// #306: an editLayer alone loads the interactions, so even the first drawMode switch is synchronous;
+					// #335: editSelected too, so the first press on a feature can select and drag it at once
+					if (editLayer !== undefined || editSelected) editor.preload();
 					// announced once the effects of this change have run (a selection sync resets the live region)
 					const m = drawMode;
 					if (m !== lastMode && m) void tick().then(() => { if (drawMode === m) announce = L.drawing(m); });
