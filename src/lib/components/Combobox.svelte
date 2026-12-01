@@ -26,7 +26,7 @@
 	import { consumeEscape } from '../popover.js';
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import type { Option, OptionGroup } from '../types.js';
-	import { filterEntries, flatten } from '../option-groups.js';
+	import { filterEntries, flatten, unwrapLoad, type LoadResult } from '../option-groups.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	let {
@@ -49,6 +49,8 @@
 		defaultValue: _dv,
 		debounce = 200,
 		virtualizeAbove = 100,
+		listMaxHeight,
+		showCount = true,
 		fieldClass,
 		fieldAttrs,
 		class: klass = '',
@@ -64,7 +66,7 @@
 		/** `description` is shown under the label in the list and is the option's accessible description (`aria-describedby`), not part of its accessible name. An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role="group"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized. */
 		options?: (Option | OptionGroup)[];
 		/** Async source (server search). Receives the query and an AbortSignal for stale requests. May return groups too. */
-		loadOptions?: (query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>;
+		loadOptions?: (query: string, signal: AbortSignal) => Promise<LoadResult<Option | OptionGroup>>;
 		value?: string;
 		/** The text currently in the input (what the user typed, or the selected label). Bindable; writing to it replaces the input text. */
 		text?: string;
@@ -93,6 +95,10 @@
 		debounce?: number;
 		/** Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off. */
 		virtualizeAbove?: number;
+		/** The tallest the option list grows before it scrolls: a number (px) or a CSS length. Default `min(360px, 50dvh)`, so a short viewport keeps the list inside it. Virtualization works with any height. */
+		listMaxHeight?: number | string;
+		/** Show a compact count under the list ("14 matches" while typing, "Showing 50 of 1,240" when `loadOptions` returns a `total`, "680 options" without a query only when the list overflows) and announce it politely. `false` turns both off. */
+		showCount?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<ComboboxLabels>;
 	} = $props();
@@ -107,6 +113,8 @@
 	let active = $state(0);
 	let items = $state<(Option | OptionGroup)[]>([]);
 	let loading = $state(false);
+	/** The server's total for the current results (`loadOptions` returning `{ options, total }`). */
+	let total = $state<number | undefined>();
 	let input: HTMLInputElement;
 	const known = new SvelteMap<string, Option>();
 	const flat = $derived(flatten<Option, OptionGroup>(options));
@@ -137,10 +145,11 @@
 		try {
 			const r = await loadOptions!(q, c.signal);
 			if (c.signal.aborted) return;
-			items = r;
-			for (const o of flatten<Option, OptionGroup>(r)) known.set(String(o.value), o);
+			const u = unwrapLoad(r);
+			items = u.options; total = u.total;
+			for (const o of flatten<Option, OptionGroup>(u.options)) known.set(String(o.value), o);
 		} catch {
-			if (!c.signal.aborted) items = [];
+			if (!c.signal.aborted) items = [], total = undefined;
 		} finally {
 			if (!c.signal.aborted) { loading = false; pending = false; }
 		}
@@ -159,7 +168,7 @@
 	function choose(o: Option) {
 		value = String(o.value); known.set(value, o);
 		text = o.label; dirty = false; open = false;
-		if (loadOptions) { ctrl?.abort(); pending = false; items = []; } // the next open starts from the full list
+		if (loadOptions) { ctrl?.abort(); pending = false; items = [], total = undefined; } // the next open starts from the full list
 	}
 	function settle() {
 		if (dirty) {
@@ -202,7 +211,7 @@
 			{/if}
 		</div>
 		<Popover bind:open>
-			<OptionList id="{id}-list" options={shown} {active} selected={value ? [value] : []} query={dirty ? text.trim() : ''} {loading} {virtualizeAbove}
+			<OptionList id="{id}-list" options={shown} {active} selected={value ? [value] : []} query={dirty ? text.trim() : ''} {loading} {virtualizeAbove} {listMaxHeight} {showCount} {total}
 				emptyText={allowCustom ? L.useText : L.noMatches} labels={L.list} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>
 	</div>

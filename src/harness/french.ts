@@ -15,6 +15,15 @@ import type { MarkdownLabels } from '@ruckc/truss-markdown';
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 const FRAME = { chart: 'Graphique', table: 'Tableau', legend: 'Légende' };
 
+const nfFr = new Intl.NumberFormat('fr-FR');
+const OPTION_LIST_FR: OptionListLabels = {
+	loading: 'Chargement…',
+	noMatches: 'Aucun résultat',
+	matches: (n) => `${nfFr.format(n)} ${plural(n, 'résultat', 'résultats')}`,
+	matchesOf: (shown, total) => `${nfFr.format(shown)} sur ${nfFr.format(total)}`,
+	options: (n) => `${nfFr.format(n)} ${plural(n, 'option', 'options')}`
+};
+
 export const FR = {
 	Breadcrumbs: { navigation: 'Fil d’Ariane', more: 'Afficher le chemin' } satisfies BreadcrumbsLabels,
 	Dialog: { close: 'Fermer la boîte de dialogue' } satisfies DialogLabels,
@@ -476,14 +485,14 @@ export const FR = {
 		swatches: 'Nuancier',
 		invalid: 'Saisissez une couleur hexadécimale comme #1f5fbf'
 	} satisfies ColorPickerLabels,
-	OptionList: { loading: 'Chargement…', noMatches: 'Aucun résultat' } satisfies OptionListLabels,
+	OptionList: OPTION_LIST_FR satisfies OptionListLabels,
 	Combobox: {
 		placeholder: 'Tapez pour chercher…',
 		notInList: 'Absent de la liste',
 		clear: 'Effacer',
 		noMatches: 'Aucun résultat',
 		useText: 'Appuyez sur Entrée pour utiliser ce texte',
-		list: { loading: 'Chargement…' }
+		list: OPTION_LIST_FR
 	} satisfies ComboboxLabels,
 	MultiSelect: {
 		placeholder: 'Ajouter…',
@@ -491,7 +500,7 @@ export const FR = {
 		remove: (n) => `Retirer ${n}`,
 		noMatches: 'Aucun résultat',
 		typeToCreate: 'Tapez pour créer une étiquette',
-		list: { loading: 'Chargement…' }
+		list: OPTION_LIST_FR
 	} satisfies MultiSelectLabels,
 	Select: {
 		placeholder: 'Choisir…',
