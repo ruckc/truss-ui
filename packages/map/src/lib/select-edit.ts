@@ -80,6 +80,11 @@ export type SelectEditDeps = {
 	events(): { modifyend?: (e: MapEditEnd) => void; moveend?: (e: MapEditEnd) => void; deleterequest?: (e: MapDeleteRequest) => void };
 	/** The feature changed shape or place (the popup follows it). */
 	changed(f: any): void;
+	/**
+	 * #330: the drag is over: called after `modifyend` / `moveend` went to the app (so an edit it wrote back synchronously is in its data
+	 * by now), or after the editor let go of a feature mid-drag. Data held back during the drag is applied here.
+	 */
+	idle(): void;
 };
 
 /** Pixels around a vertex or a "+" handle that a press or click takes as that handle. */
@@ -95,6 +100,8 @@ export function createSelectEditor(d: SelectEditDeps) {
 	let active = -1;
 	/** Modify inserted a vertex on this press: the click that ends it must not remove that vertex again. */
 	let inserted = false;
+	/** #330: a vertex or body drag is in progress (between Modify's or Translate's start and end events). */
+	let dragging = false;
 	let styleKey = '';
 	let looks: { vertex: any; active: any; mid: any[] } | undefined;
 
@@ -152,9 +159,14 @@ export function createSelectEditor(d: SelectEditDeps) {
 	};
 	const midAt = (pixel: number[]) => !!cur && midpoints(read().parts).some((m) => dist(pixel, m) <= TOL);
 	const onDown = () => { inserted = false; };
+	const begin = () => { dragging = true; };
+	/** The end of a drag, once its event reached the app. */
+	const end = () => { dragging = false; d.idle(); };
 
 	function detach() {
 		token++;
+		// a drag cut short (the selection changed) never sees its end event: what it held back is applied after this
+		if (dragging) { dragging = false; queueMicrotask(d.idle); }
 		if (!cur) return;
 		for (const i of cur.ints) map.removeInteraction(i);
 		cur.overlay.setMap(null);
@@ -170,12 +182,14 @@ export function createSelectEditor(d: SelectEditDeps) {
 		// Translate first: Modify, added after it, sees a press first and keeps the presses on a handle (OpenLayers runs the last interaction first)
 		const tr = new mods.Translate({ features: new ol.Collection([f]), hitTolerance: 6 });
 		let before: GeoJSONFeature['geometry'] = null;
-		tr.on('translatestart', () => { before = prevOf(); });
+		tr.on('translatestart', () => { before = prevOf(); begin(); });
 		tr.on('translateend', () => {
-			if (same(before, prevOf())) return; // a press that moved nothing
-			d.events().moveend?.(report(before));
-			d.announce(d.labels.moved);
-			d.changed(f);
+			if (!same(before, prevOf())) { // not a press that moved nothing
+				d.events().moveend?.(report(before));
+				d.announce(d.labels.moved);
+				d.changed(f);
+			}
+			end();
 		});
 		ints.push(tr);
 		if (shaped) {
@@ -190,12 +204,14 @@ export function createSelectEditor(d: SelectEditDeps) {
 				style: () => undefined
 			});
 			let start: GeoJSONFeature['geometry'] = null;
-			mod.on('modifystart', () => { start = prevOf(); inserted = true; });
+			mod.on('modifystart', () => { start = prevOf(); inserted = true; begin(); });
 			mod.on('modifyend', () => {
-				if (same(start, prevOf())) return;
-				d.events().modifyend?.(report(start));
-				d.announce(d.labels.changed);
-				d.changed(f);
+				if (!same(start, prevOf())) {
+					d.events().modifyend?.(report(start));
+					d.announce(d.labels.changed);
+					d.changed(f);
+				}
+				end();
 			});
 			ints.push(mod);
 		}
@@ -309,6 +325,8 @@ export function createSelectEditor(d: SelectEditDeps) {
 			e.preventDefault();
 			return true;
 		},
+		/** #330: a vertex or body drag is in progress: the Map holds data replacements back until `idle`. */
+		get dragging() { return dragging; },
 		/** The theme changed: the handles take the new tokens. */
 		restyle() { looks = undefined; cur?.overlay.changed(); },
 		dispose() { detach(); }

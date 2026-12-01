@@ -467,7 +467,7 @@
 	/** #306: `openPopup`'s `maxWidth` (a number is px) as the card's custom property; nothing when unset, so the inherited value applies. */
 	const popupWidth = (w: number | string | undefined): Record<string, string> => w === undefined ? {} : { '--trm-popup-max-width': typeof w === 'number' ? `${w}px` : w };
 	const adopt = (content: HTMLElement) => (node: HTMLElement) => { node.append(content); return () => content.remove(); };
-	let sync: { limits(): void; markers(): void; geo(): void; points(): void; base(): void; layers(): void; style(): void; select(): void; view(): void; attribution(): void } | undefined;
+	let sync: { limits(): void; markers(): void; geo(): boolean; points(): void; base(): void; layers(): void; style(): void; select(): void; view(): void; attribution(): void } | undefined;
 	/** The OpenLayers vector layer of the `layers` entry `id`. */
 	export function layer(id: string) { return layerMgr?.layer(id); }
 	/** Load a `loader` layer again now. */
@@ -828,9 +828,14 @@
 				const l = selLayer ?? (f && geoSrc.hasFeature(f) ? geoLayer : undefined);
 				const on = !!l && !drawMode && (l === geoLayer ? editSelected : l.get('trussEditable') ?? editSelected) === true;
 				selEdit.sync(f, selLayer ? layerIdOf(selLayer) : undefined, on);
+				editedKey = on ? `${selLayer ? layerIdOf(selLayer) : ''}|${f.getId()}` : undefined;
 				return on;
 			};
 			let panKey: string | undefined; // #305: the selection whose popup was last panned into view
+			/** #330: data replaced during an edit drag waits for its end (`selEdit`'s `idle`), then the latest is applied. */
+			const held = { geo: false, layers: false };
+			/** #330: the edited feature (`layer|id`): when a data replacement removes it, the editing ends and the selection clears. */
+			let editedKey: string | undefined;
 
 			// ---- sync functions (called from effects)
 			sync = {
@@ -854,7 +859,10 @@
 					for (const l of baseLayers) map.addLayer(l);
 				},
 				// #302: the `layers` prop
-				layers() { layerMgr!.sync(layers ?? []); editSync(selF); },
+				layers() {
+					if (selEdit.dragging) { held.layers = true; return; }
+					layerMgr!.sync(layers ?? []); editSync(selF);
+				},
 				markers() {
 					markerSrc.clear();
 					markerSrc.addFeatures(markers.filter((m) => validLonLat(m.lon, m.lat)).map((m) => {
@@ -864,12 +872,14 @@
 					}));
 				},
 				geo() {
+					if (selEdit.dragging) { held.geo = true; return false; }
 					geoSrc.clear();
 					if (geojson) geoSrc.addFeatures(new GeoJSON().readFeatures(geojson, { featureProjection: 'EPSG:3857' }));
 					// every feature gets a stable id so it can be selected: its GeoJSON id, properties.id, or its position
 					geoSrc.getFeatures().forEach((f: any, i: number) => { const v = idOf(f.getProperties(), i); if (v !== undefined) f.setId(v); else if (f.getId() === undefined) f.setId(String(f.get('id') ?? `geo:${i}`)); });
 					recompile();
 					geoLayer.changed();
+					return true;
 				},
 				points() {
 					store = toStore(points);
@@ -914,6 +924,9 @@
 					const m = selLayer ? undefined : markers.find((x) => x.id === selected);
 					const f: any = m || selected === undefined ? undefined : selLayer ? selLayer.getSource()?.getFeatureById(selected) : geoSrc.getFeatureById(selected) ?? ptSrc.getFeatureById(selected) ?? aggSrc.getFeatureById(selected);
 					const g = f?.getGeometry();
+					const key = m || g ? `${selLayer ? layerIdOf(selLayer) : ''}|${selected}` : undefined;
+					// #330: the edited feature left with a data replacement: the editing ends and the selection clears
+					if (!key && editedKey !== undefined && editedKey === `${selLayer ? layerIdOf(selLayer) : ''}|${selected}`) { editedKey = undefined; clear(); return; }
 					if (g) {
 						const pos = clicked && clicked.id === selected ? clicked.at : g.getType() === 'Point' ? g.getCoordinates() : getCenter(g.getExtent());
 						const { geometry, ...properties } = f.getProperties();
@@ -930,7 +943,6 @@
 						overlay.setPosition(m ? fromLonLat([m.lon, m.lat]) : undefined);
 					}
 					// #305: a new selection pans its popup into view, once it has rendered (not when it is hidden, nor on a resync of the same selection)
-					const key = m || g ? `${selLayer ? layerIdOf(selLayer) : ''}|${selected}` : undefined;
 					if (key !== panKey) {
 						panKey = key;
 						if (key && popupAutoPan) void tick().then(() => { if (panKey === key && !popupEl.hidden) overlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 }); });
@@ -1152,6 +1164,11 @@
 					clicked = undefined;
 					overlay.setPosition(pos);
 					fsel = { ...fsel!, lonLat: toLonLat(pos) as [number, number] };
+				},
+				// #330: data held back during a drag is applied after its end event reached the app
+				idle: () => {
+					if (held.geo) { held.geo = false; sync!.geo(); sync!.select(); refit(); }
+					if (held.layers) { held.layers = false; sync!.layers(); refit(); }
 				}
 			});
 
@@ -1325,7 +1342,8 @@
 		queueMicrotask(() => { refitQueued = false; ctl?.fit(); });
 	};
 	$effect(() => { markers; if (ready) { sync?.markers(); sync?.select(); refit(); } });
-	$effect(() => { geojson; idBy; if (ready) { sync?.geo(); sync?.select(); refit(); } });
+	// #330: held back (false) while an edit drag is on, then the latest data is applied when it ends
+	$effect(() => { geojson; idBy; if (ready && sync?.geo()) { sync.select(); refit(); } });
 	$effect(() => { points; pointsMode; clusterDistance; heatmap; clusterStyle; idBy; if (ready) { sync?.points(); refit(); } });
 	$effect(() => { featureStyle; declutter; labelMinZoom; if (ready) sync?.style(); });
 	$effect(() => { minZoom; maxZoom; if (ready) sync?.limits(); });
