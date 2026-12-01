@@ -1,3 +1,9 @@
+## [1.64.2](https://github.com/ruckc/truss-ui/compare/v1.64.1...v1.64.2) (2026-12-01)
+
+### Bug Fixes
+
+* **types:** export LoadPage, LoadResult and OptionsLoader for typing paged loaders (closes [#338](https://github.com/ruckc/truss-ui/issues/338)) ([d4eaf78](https://github.com/ruckc/truss-ui/commit/d4eaf7872b1e967a4842b43f342356175b1e7d1b))
+
 ## [1.64.1](https://github.com/ruckc/truss-ui/compare/v1.64.0...v1.64.1) (2026-12-01)
 
 ### Bug Fixes
