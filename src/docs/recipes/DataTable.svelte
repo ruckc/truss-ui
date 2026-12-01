@@ -190,11 +190,14 @@ await table.scrollToRow('parcel-42');`;
 
 <h2>Recipe: column visibility</h2>
 <p>
-	<code>Column.hidden</code> starts a column hidden, and <code>bind:hiddenColumns</code> holds the keys of the hidden columns: the built-in
+	<code>Column.hidden</code> hides a column the first time it appears (including columns added after mount, when <code>columns</code> changes), unless the user or the app already chose, and <code>bind:hiddenColumns</code> holds the keys of the hidden columns: the built-in
 	Columns menu (<code>columnMenu</code>) and a heading's Hide column write it, and the app can set it to drive its own controls. The last visible
-	column is never hidden; a value that hides every column keeps the first one. With <code>persist</code>, visibility is stored with the widths as
-	<code>{'{ widths, hidden }'}</code> and restored on mount; a value stored by an older version (the widths object alone) still restores. A
-	<code>hiddenColumns</code> passed at mount wins over the stored one, so leave it <code>undefined</code> when you want the stored state.
+	column is never hidden; a value that hides every column keeps the first one. With <code>persist</code>, the widths and the user's per-column choices are stored as
+	<code>{'{ widths, shown: [key], hidden: [key] }'}</code> and restored on mount: only columns the user explicitly showed or hid are listed, so
+	<code>Column.hidden</code> keeps applying to every column they never touched, including ones that appear later. Values stored by older versions
+	still restore (the widths object alone means no visibility choices; <code>{'{ widths, hidden }'}</code> lists user-hidden keys). Writing
+	<code>hiddenColumns</code> counts as a choice for each key you add (hidden) or remove (shown). A <code>hiddenColumns</code> passed at mount wins
+	over the stored one, so leave it <code>undefined</code> when you want the stored state.
 </p>
 <pre><code>{visCode}</code></pre>
 

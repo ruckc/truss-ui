@@ -30,7 +30,7 @@ if (wanted('DataTableResize') || wanted('DataTable'))
 			const grown = (await colWidths(T))[NAME];
 			expect(grown).toBeGreaterThan(120);
 			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').widths?.name).toBe(grown);
-			expect(JSON.parse((await stored(h))!)).toEqual({ widths: { name: grown }, hidden: [] });
+			expect(JSON.parse((await stored(h))!)).toEqual({ widths: { name: grown }, shown: [], hidden: [] });
 
 			await h.reset();
 			await mount(h);

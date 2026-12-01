@@ -16170,7 +16170,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Keys of the hidden columns. Bindable: the Columns menu and Hide column write it, and the app can set it. Left unset, it starts from `Column.hidden` (or, with `persist`, the stored visibility). A value that would hide every column keeps the first one visible."
+				"doc": "Keys of the hidden columns. Bindable: the Columns menu and Hide column write it, and the app can set it. Left unset, it starts from `Column.hidden` (or, with `persist`, the stored choices); a column added later gets its `Column.hidden` when it first appears, unless the user or the app already chose. Writing it counts as an explicit choice for every key it adds or removes. A value that would hide every column keeps the first one visible."
 			},
 			{
 				"name": "widths",
@@ -16189,7 +16189,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "localStorage key: column widths and visibility are restored on mount and written whenever they change, as JSON `{ widths: { [key]: px }, hidden: [key] }` (a value written by an older version, the widths object alone, is still restored). Stale or unknown keys and invalid values are ignored; restored widths are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one, and so does a `hiddenColumns` the app passes at mount (leave it `undefined` to let the stored visibility apply). Unavailable storage is ignored."
+				"doc": "localStorage key: column widths and visibility are restored on mount and written whenever they change, as JSON `{ widths: { [key]: px }, shown: [key], hidden: [key] }`. `shown` and `hidden` hold only the columns the user (or the app, via `hiddenColumns`) explicitly showed or hid, so `Column.hidden` keeps applying to columns never touched. Older values are still restored: the widths object alone (no visibility choices) and `{ widths, hidden }` (each listed key is user-hidden). Stale or unknown keys and invalid values are ignored; restored widths are clamped to each column's `minWidth`/`maxWidth`. A width already present in `widths` (a seeded binding) wins over the stored one, and so does a `hiddenColumns` the app passes at mount (leave it `undefined` to let the stored visibility apply). Unavailable storage is ignored."
 			},
 			{
 				"name": "oncolumnresize",

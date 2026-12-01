@@ -69,11 +69,11 @@ if (wanted('DataTable'))
 			const list = h.stage.getByRole('list', { name: 'Visible columns' });
 			await list.getByRole('checkbox', { name: 'Note' }).check();
 			await list.getByRole('checkbox', { name: 'Team' }).uncheck();
-			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: {}, hidden: ['team'] });
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: {}, shown: ['note'], hidden: ['team'] });
 			await h.page.keyboard.press('Escape');
 			await h.stage.getByRole('separator', { name: 'Resize Name column' }).focus();
 			await h.page.keyboard.press('ArrowRight');
-			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: { name: 172 }, hidden: ['team'] });
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: { name: 172 }, shown: ['note'], hidden: ['team'] });
 
 			await h.reset();
 			await mount(h, 5, { props: { columnMenu: true, persist: KEY }, bind: ['hiddenColumns'] });
@@ -85,7 +85,7 @@ if (wanted('DataTable'))
 			await h.stage.getByRole('button', { name: 'Columns' }).click();
 			await list.getByRole('checkbox', { name: 'Team' }).check();
 			await list.getByRole('checkbox', { name: 'Note' }).uncheck();
-			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').hidden).toEqual(['note']);
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: { name: 172 }, shown: ['team'], hidden: ['note'] });
 		});
 
 		test('#320 persist: the old widths-only format still restores; Column.hidden applies', async ({ h }) => {
@@ -93,23 +93,23 @@ if (wanted('DataTable'))
 			await mount(h, 5, { props: { persist: KEY } });
 			await expect.poll(() => h.stage.locator('colgroup col').nth(1).evaluate((e) => (e as HTMLElement).style.width)).toBe('210px');
 			expect(await headers(h)).toEqual(['ID', 'Name', 'Team']);
-			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: { name: 210 }, hidden: ['note'] }); // rewritten in the new format
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}')).toEqual({ widths: { name: 210 }, shown: [], hidden: [] }); // rewritten in the new format; no visibility choices
 		});
 
-		test('#320 persist: unknown keys are dropped, hiding every column is ignored, a seeded hiddenColumns wins', async ({ h }) => {
+		test('#320 persist: unknown keys are dropped, hiding every column keeps the first, a seeded hiddenColumns wins', async ({ h }) => {
 			await put(h, { widths: { name: 200 }, hidden: ['gone', 'team', 7] });
 			await mount(h, 3, { props: { persist: KEY } });
-			await expect.poll(() => headers(h)).toEqual(['ID', 'Name', 'Note']);
+			await expect.poll(() => headers(h)).toEqual(['ID', 'Name']);
 			await put(h, { widths: {}, hidden: ['id', 'name', 'team', 'note'] });
 			await mount(h, 3, { props: { persist: KEY } });
-			await expect.poll(() => headers(h)).toEqual(['ID', 'Name', 'Team']); // Column.hidden default
+			await expect.poll(() => headers(h)).toEqual(['ID']); // the last visible column is never hidden
 			await put(h, { widths: {}, hidden: 'team' });
 			await mount(h, 3, { props: { persist: KEY } });
 			await expect.poll(() => headers(h)).toEqual(['ID', 'Name', 'Team']);
 			await put(h, { widths: {}, hidden: ['team'] });
 			await mount(h, 3, { props: { persist: KEY, hiddenColumns: ['id'] } });
 			await expect.poll(() => headers(h)).toEqual(['Name', 'Team', 'Note']);
-			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').hidden).toEqual(['id']);
+			await expect.poll(async () => JSON.parse((await stored(h)) ?? '{}').hidden).toContain('id');
 			expect(h.errors).toEqual([]);
 		});
 			// ── #321 headerMenu

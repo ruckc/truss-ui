@@ -334,14 +334,17 @@
 		columnMenu?: boolean;
 		/**
 		 * Keys of the hidden columns. Bindable: the Columns menu and Hide column write it, and the app can set it. Left unset, it starts from
-		 * `Column.hidden` (or, with `persist`, the stored visibility). A value that would hide every column keeps the first one visible.
+		 * `Column.hidden` (or, with `persist`, the stored choices); a column added later gets its `Column.hidden` when it first appears, unless the user or the app already chose.
+		 * Writing it counts as an explicit choice for every key it adds or removes. A value that would hide every column keeps the first one visible.
 		 */
 		hiddenColumns?: string[];
 		/** Column widths in px by column key, set by resizing (drag or ArrowLeft/ArrowRight on the handle). Bindable; seed it to restore saved widths. A key that is absent uses `Column.width` (default 160). */
 		widths?: Record<string, number>;
 		/**
 		 * localStorage key: column widths and visibility are restored on mount and written whenever they change, as JSON
-		 * `{ widths: { [key]: px }, hidden: [key] }` (a value written by an older version, the widths object alone, is still restored).
+		 * `{ widths: { [key]: px }, shown: [key], hidden: [key] }`. `shown` and `hidden` hold only the columns the user (or the app, via
+		 * `hiddenColumns`) explicitly showed or hid, so `Column.hidden` keeps applying to columns never touched. Older values are still restored:
+		 * the widths object alone (no visibility choices) and `{ widths, hidden }` (each listed key is user-hidden).
 		 * Stale or unknown keys and invalid values are ignored; restored widths are clamped to each column's `minWidth`/`maxWidth`.
 		 * A width already present in `widths` (a seeded binding) wins over the stored one, and so does a `hiddenColumns` the app passes
 		 * at mount (leave it `undefined` to let the stored visibility apply). Unavailable storage is ignored.
@@ -474,10 +477,17 @@
 
 	// ---------- columns / widths
 	const w = (c: Column<T>) => widths[c.key] ?? c.width ?? 160;
-	const defaultHidden = () => columns.filter((c) => c.hidden).map((c) => c.key);
 	/** The app passed `hiddenColumns` at mount: it wins over the stored visibility (as a seeded width does). */
 	const seededHidden = untrack(() => hiddenColumns !== undefined);
-	if (!seededHidden) hiddenColumns = untrack(defaultHidden);
+	/** Explicit visibility choices by key (true = hidden, false = shown): the user's (menu, Hide column, restored) or the app's (`hiddenColumns`). A column with no choice follows `Column.hidden` the first time it appears. */
+	const choice = new Map<string, boolean>();
+	const seen = new Set<string>();
+	/** The `hiddenColumns` this component last wrote or saw; a different value is an app write. */
+	let known: string[] = [];
+	if (seededHidden) {
+		known = [...untrack(() => hiddenColumns!)];
+		for (const c of untrack(() => columns)) choice.set(c.key, known.includes(c.key));
+	} else hiddenColumns = [];
 	const hidden = $derived(hiddenColumns ?? []);
 	let menuOpen = $state(false);
 	/** The visible columns; never empty while there are columns (the last visible one cannot be hidden). */
@@ -532,7 +542,32 @@
 	const ew = (c: Column<T>) => eff[c.key] ?? w(c);
 	const colWidths = $derived([...(selectable ? [40] : []), ...cols.map((c) => ew(c))]);
 	const total = $derived(cols.reduce((a, c) => a + ew(c), selectable ? 40 : 0));
-	const toggleCol = (key: string) => (hiddenColumns = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key]);
+	function toggleCol(key: string) {
+		const was = hidden.includes(key);
+		choice.set(key, !was);
+		known = was ? hidden.filter((k) => k !== key) : [...hidden, key];
+		hiddenColumns = known;
+	}
+	// Visibility: apply app writes as explicit choices, then give each column its default (`Column.hidden`) the first time it appears.
+	$effect(() => {
+		const cur = hiddenColumns ?? [];
+		const cs = columns;
+		untrack(() => {
+			if (persist) restore(persist);
+			if (cur.length !== known.length || cur.some((k, i) => k !== known[i])) {
+				for (const k of cur) if (!known.includes(k)) choice.set(k, true);
+				for (const k of known) if (!cur.includes(k)) choice.set(k, false);
+				known = [...cur];
+			}
+			const next = [...known];
+			for (const c of cs) {
+				if (seen.has(c.key)) continue;
+				seen.add(c.key);
+				if ((choice.get(c.key) ?? !!c.hidden) && !next.includes(c.key)) next.push(c.key);
+			}
+			if (next.length !== known.length) hiddenColumns = known = next;
+		});
+	});
 	const alignOf = (c: Column<T>) => c.align ?? (c.type === 'number' || c.type === 'date' || c.type === 'datetime' || (!c.type && (c.dataType === 'number' || c.dataType === 'datetime')) ? 'end' : 'start');
 	/** The header glyph: `Column.icon`, else the glyph of `Column.dataType` (labelled with the kind). */
 	const hicon = (c: Column<T>) => c.icon ?? (c.dataType ? kindIcons[c.dataType] : undefined);
@@ -806,36 +841,46 @@
 	const toggleGroup = (gk: string) => flip(collapsedGroups, gk);
 
 	// ---------- persisted widths and visibility: restore once per key (a seeded `widths` / `hiddenColumns` wins), then write every change.
-	// Stored as { widths, hidden }; older versions stored the widths object itself, which is still restored.
+	// Stored as { widths, shown, hidden }: the columns the user explicitly showed or hid. Older versions stored the widths object itself
+	// (no visibility choices) or { widths, hidden } (each listed key is a user-hidden column); both are still restored.
 	let restored: string | undefined;
 	const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+	function restore(key: string) {
+		if (restored === key) return;
+		restored = key;
+		try {
+			const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+			const v2 = isObj(saved) && isObj(saved.widths);
+			const sw = v2 ? saved.widths : saved;
+			if (isObj(sw)) {
+				for (const c of columns) {
+					const v = Object.hasOwn(sw, c.key) ? sw[c.key] : undefined;
+					if (widths[c.key] === undefined && typeof v === 'number' && Number.isFinite(v) && v > 0) widths[c.key] = clampWidth(c, v);
+				}
+			}
+			if (v2 && !seededHidden) {
+				for (const [list, val] of [['shown', false], ['hidden', true]] as const) {
+					const l = saved[list];
+					if (Array.isArray(l)) for (const k of l) if (typeof k === 'string' && !choice.has(k)) choice.set(k, val);
+				}
+			}
+		} catch { /* unreadable: nothing is restored */ }
+	}
 	$effect(() => {
 		const key = persist;
 		restored = key ? restored : undefined;
+		void hiddenColumns; // a visibility change re-runs this
 		if (!key) return;
 		try {
-			if (restored !== key) {
-				restored = key;
-				const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-				const v2 = isObj(saved) && isObj(saved.widths);
-				const sw = v2 ? saved.widths : saved;
-				if (isObj(sw)) {
-					for (const c of columns) {
-						const v = Object.hasOwn(sw, c.key) ? sw[c.key] : undefined;
-						if (widths[c.key] === undefined && typeof v === 'number' && Number.isFinite(v) && v > 0) widths[c.key] = clampWidth(c, v);
-					}
-				}
-				if (v2 && Array.isArray(saved.hidden) && !seededHidden) {
-					const h = columns.map((c) => c.key).filter((k) => (saved.hidden as unknown[]).includes(k));
-					if (h.length < columns.length) hiddenColumns = h;
-				}
-			}
+			restore(key);
 			const out: Record<string, number> = {};
 			for (const c of columns) if (widths[c.key] !== undefined) out[c.key] = widths[c.key];
-			const hid = columns.map((c) => c.key).filter((k) => hidden.includes(k));
-			// nothing changed yet (no width, default visibility, nothing stored): leave storage alone
-			if (Object.keys(out).length || hid.join('\0') !== untrack(defaultHidden).join('\0') || localStorage.getItem(key) !== null) localStorage.setItem(key, JSON.stringify({ widths: out, hidden: hid }));
-		} catch { /* storage unavailable or unreadable: widths and visibility just aren't remembered */ }
+			const dflt = new Map(columns.map((c) => [c.key, !!c.hidden]));
+			const shown = [...choice].filter(([, v]) => !v).map(([k]) => k);
+			const hid = [...choice].filter(([, v]) => v).map(([k]) => k);
+			// nothing differs from the defaults yet (no width, no choice against `Column.hidden`, nothing stored): leave storage alone
+			if (Object.keys(out).length || [...choice].some(([k, v]) => v !== (dflt.get(k) ?? false)) || localStorage.getItem(key) !== null) localStorage.setItem(key, JSON.stringify({ widths: out, shown, hidden: hid }));
+		} catch { /* storage unavailable: widths and visibility just aren't remembered */ }
 	});
 
 	// ---------- resize
