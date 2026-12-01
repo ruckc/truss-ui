@@ -1,3 +1,14 @@
+## [1.63.0](https://github.com/ruckc/truss-ui/compare/v1.62.0...v1.63.0) (2026-12-01)
+
+### Features
+
+* **map:** compact attribution, a one-line strip that expands on hover, focus or tap (closes [#328](https://github.com/ruckc/truss-ui/issues/328)) ([98dd41b](https://github.com/ruckc/truss-ui/commit/98dd41b6fe58474523628f3d3694634fa0c734e8))
+* **map:** crossOrigin on tile sources, anonymous for the Esri presets (closes [#327](https://github.com/ruckc/truss-ui/issues/327)) ([b0ec67d](https://github.com/ruckc/truss-ui/commit/b0ec67ddd60f40546d4b7018d1ce0f362d616a58))
+
+### Bug Fixes
+
+* **grid-layout:** the pointer is captured only once a drag moves, and only the handle shows the grab cursor (closes [#326](https://github.com/ruckc/truss-ui/issues/326)) ([fe82a30](https://github.com/ruckc/truss-ui/commit/fe82a30d728c945db6e418de4d49552ba40f3928))
+
 ## [1.62.0](https://github.com/ruckc/truss-ui/compare/v1.61.2...v1.62.0) (2026-12-01)
 
 ### Features
