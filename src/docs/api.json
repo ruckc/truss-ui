@@ -4030,7 +4030,7 @@
 			},
 			{
 				"name": "loadOptions",
-				"type": "(query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>",
+				"type": "(query: string, signal: AbortSignal) => Promise<LoadResult<Option | OptionGroup>>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -4197,6 +4197,25 @@
 				"doc": "Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off."
 			},
 			{
+				"name": "listMaxHeight",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The tallest the option list grows before it scrolls: a number (px) or a CSS length. Default `min(360px, 50dvh)`, so a short viewport keeps the list inside it. Virtualization works with any height."
+			},
+			{
+				"name": "showCount",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a compact count under the list (\"14 matches\" while typing, \"Showing 50 of 1,240\" when `loadOptions` returns a `total`, \"680 options\" without a query only when the list overflows) and announce it politely. `false` turns both off."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<ComboboxLabels>",
 				"required": false,
@@ -4279,7 +4298,7 @@
 			},
 			{
 				"name": "loadOptions",
-				"type": "(query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>",
+				"type": "(query: string, signal: AbortSignal) => Promise<LoadResult<Option | OptionGroup>>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -4398,6 +4417,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off."
+			},
+			{
+				"name": "listMaxHeight",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The tallest the option list grows before it scrolls: a number (px) or a CSS length. Default `min(360px, 50dvh)`, so a short viewport keeps the list inside it. Virtualization works with any height."
+			},
+			{
+				"name": "showCount",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a compact count under the list (\"14 matches\" while typing, \"Showing 50 of 1,240\" when `loadOptions` returns a `total`, \"680 options\" without a query only when the list overflows) and announce it politely. `false` turns both off."
 			},
 			{
 				"name": "keepQuery",

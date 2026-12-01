@@ -15,6 +15,11 @@
   { group: 'enzarb', options: [{ value: 'enzarb/web', label: 'web' }, { value: 'enzarb/api', label: 'api' }] },
   { group: 'ruckc', options: [{ value: 'ruckc/truss', label: 'truss' }] }   // { label, options } works too
 ]} />`;
+	let tall = $state<string>();
+	const many = Array.from({ length: 120 }, (_, i) => ({ value: `n${i}`, label: i < 14 ? `Riverwood ${i + 1}` : `Neighborhood ${i + 1}` }));
+	const countCode = `<Combobox label="Neighborhood" bind:value={tall} options={many} listMaxHeight="40dvh" />
+<Combobox loadOptions={async (q) => ({ options: await search(q, 50), total: await count(q) })} />   // "Showing 50 of 1,240"
+<Combobox options={many} showCount={false} />`;
 	const detailCode = `<Combobox allowCustom showDetail bind:value {options} unknownText="Not a listed model" />`;
 	const code = `<Combobox allowCustom bind:value bind:text {options}
   oninput={(e) => validate(e.currentTarget.value)}
@@ -46,6 +51,18 @@
 </p>
 <div class="demo"><Combobox label="Repository" bind:value={repo} options={repos} /></div>
 <pre><code>{groupCode}</code></pre>
+
+<h2>Recipe: a match count and a taller list</h2>
+<p>
+	The list shows a compact count under the rows so a scrolling list never looks capped: "14 matches" (or "1 match") while a query is active, and "120 options" without one, but only while
+	the list overflows (a short list needs no count). A polite live region announces the same text once typing pauses. <code>loadOptions</code> may return <code>{'{ options, total }'}</code>;
+	when the total is above the loaded rows the line reads "Showing 50 of 1,240". The words come from <code>labels.list</code> (<code>matches(n)</code>, <code>matchesOf(shown, total)</code>, <code>options(n)</code>),
+	and <code>showCount={'{false}'}</code> turns the line and the announcement off. The list is at most <code>listMaxHeight</code> tall (a px number or any CSS length; default <code>min(360px, 50dvh)</code>, so a
+	short viewport keeps it inside the screen), and a soft fade at the top and bottom edge shows that it scrolls further. Virtualization (<code>virtualizeAbove</code>) works with any height.
+	MultiSelect takes the same props. Type "riverwood" below.
+</p>
+<div class="demo"><Combobox label="Neighborhood" bind:value={tall} options={many} listMaxHeight="40dvh" /></div>
+<pre><code>{countCode}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }

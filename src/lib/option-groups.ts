@@ -30,3 +30,9 @@ export function sectionsOf<O extends Opt, G extends GroupOf<O> = GroupOf<O>>(ent
 		? { group: e.group ?? e.label, gi, items: withGroupState(e).map((o) => ({ o, i: i++ })) }
 		: { gi, items: [{ o: e, i: i++ }] })).filter((s) => s.items.length);
 }
+
+/** What a `loadOptions` loader may return: the entries, or `{ options, total }` when the server knows how many entries match in all (the list then reads "Showing 50 of 1,240"). */
+export type LoadResult<E> = E[] | { options: E[]; total?: number };
+
+/** The entries and the optional server total of a loader result. */
+export const unwrapLoad = <E>(r: LoadResult<E>): { options: E[]; total?: number } => (Array.isArray(r) ? { options: r } : { options: r.options, total: r.total });

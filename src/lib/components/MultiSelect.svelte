@@ -25,7 +25,7 @@
 	import OptionList from './OptionList.svelte';
 	import type { Option, OptionGroup } from '../types.js';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { filterEntries, flatten } from '../option-groups.js';
+	import { filterEntries, flatten, unwrapLoad, type LoadResult } from '../option-groups.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	let {
@@ -44,6 +44,8 @@
 		'aria-invalid': ariaInv,
 		debounce = 200,
 		virtualizeAbove = 100,
+		listMaxHeight,
+		showCount = true,
 		keepQuery = false,
 		class: klass,
 		labels,
@@ -54,7 +56,7 @@
 		/** An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role="group"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized. */
 		options?: (Option | OptionGroup)[];
 		/** Async source (server search). May return groups too. */
-		loadOptions?: (query: string, signal: AbortSignal) => Promise<(Option | OptionGroup)[]>;
+		loadOptions?: (query: string, signal: AbortSignal) => Promise<LoadResult<Option | OptionGroup>>;
 		value?: string[];
 		label?: string;
 		/** Accessible name when no visible `label` is shown. */
@@ -73,6 +75,10 @@
 		debounce?: number;
 		/** Render only the visible options once more than this many are listed (a virtualized listbox with `aria-setsize` / `aria-posinset` on every option). `Infinity` turns it off. */
 		virtualizeAbove?: number;
+		/** The tallest the option list grows before it scrolls: a number (px) or a CSS length. Default `min(360px, 50dvh)`, so a short viewport keeps the list inside it. Virtualization works with any height. */
+		listMaxHeight?: number | string;
+		/** Show a compact count under the list ("14 matches" while typing, "Showing 50 of 1,240" when `loadOptions` returns a `total`, "680 options" without a query only when the list overflows) and announce it politely. `false` turns both off. */
+		showCount?: boolean;
 		/** Keep the typed filter text, the filtered results and the open list (with the active option where it was) after picking or removing an option, so several matches can be picked in a row. Escape and blur still clear the text. Default `false`: a pick clears the text. */
 		keepQuery?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
@@ -88,6 +94,8 @@
 	let active = $state(0);
 	let items = $state<(Option | OptionGroup)[]>([]);
 	let loading = $state(false);
+	/** The server's total for the current results (`loadOptions` returning `{ options, total }`). */
+	let total = $state<number | undefined>();
 	let input: HTMLInputElement;
 	const known = new SvelteMap<string, string>();
 	$effect(() => { for (const o of flatten<Option, OptionGroup>(options)) known.set(String(o.value), o.label); });
@@ -114,9 +122,10 @@
 		try {
 			const r = await loadOptions!(term, c.signal);
 			if (c.signal.aborted) return;
-			items = r;
-			for (const o of flatten<Option, OptionGroup>(r)) known.set(String(o.value), o.label);
-		} catch { if (!c.signal.aborted) items = []; }
+			const u = unwrapLoad(r);
+			items = u.options; total = u.total;
+			for (const o of flatten<Option, OptionGroup>(u.options)) known.set(String(o.value), o.label);
+		} catch { if (!c.signal.aborted) items = [], total = undefined; }
 		finally { if (!c.signal.aborted) { loading = false; pending = false; } }
 	}
 
@@ -175,7 +184,7 @@
 			/>
 		</div>
 		<Popover bind:open onclose={dropQuery}>
-			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} {loading} {virtualizeAbove}
+			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} {loading} {virtualizeAbove} {listMaxHeight} {showCount} {total} extraRows={canCreate ? 1 : 0}
 				emptyText={allowCreate ? L.typeToCreate : L.noMatches} labels={L.list} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>
 	</div>

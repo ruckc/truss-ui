@@ -134,6 +134,7 @@
 		"readers": [
 			"ContextMenu",
 			"Menu",
+			"OptionList",
 			"Popover",
 			"Select"
 		]
