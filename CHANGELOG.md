@@ -1,3 +1,11 @@
+## [1.63.1](https://github.com/ruckc/truss-ui/compare/v1.63.0...v1.63.1) (2026-12-01)
+
+### Bug Fixes
+
+* **datatable:** Column.hidden applies to columns that appear later; persist stores per-column user choices (closes [#329](https://github.com/ruckc/truss-ui/issues/329)) ([3791291](https://github.com/ruckc/truss-ui/commit/379129101bb3097b84e3a676d8962cfdb3d9fa03))
+* **map:** editSelected defers a mid-drag data replacement and rebinds editing to the new feature (closes [#330](https://github.com/ruckc/truss-ui/issues/330)) ([8bd7dfa](https://github.com/ruckc/truss-ui/commit/8bd7dfa2a36e7ea6a92bafee177c9f012c820612))
+* **map:** no selection auto-pan between a press and an edit drag; the popup clears the marker (closes [#331](https://github.com/ruckc/truss-ui/issues/331)) ([d7ad215](https://github.com/ruckc/truss-ui/commit/d7ad215cd64d0ccc2213ab97b7229cada6711884))
+
 ## [1.63.0](https://github.com/ruckc/truss-ui/compare/v1.62.0...v1.63.0) (2026-12-01)
 
 ### Features
