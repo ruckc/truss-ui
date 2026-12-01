@@ -200,6 +200,19 @@ export type MapControls = {
 export type MapAttribution = {
 	/** `false` (expanded, the default), `true` (collapsed behind its button), or `'auto'`: collapsed while the map is narrower than 640px. */
 	collapsed?: boolean | 'auto';
+	/**
+	 * `'compact'`: while expanded, the credits are one line (no wrapping, smaller text, at most min(420px, 55%) wide). The first item
+	 * always shows in full and the rest end in an ellipsis. The whole list shows on hover, on focus inside the strip, or after a tap on its
+	 * toggle button (a second tap, or Escape, folds it again). Default: the full, wrapping list. `collapsed` still decides whether the
+	 * credits are behind OpenLayers' button at all: compact only changes how the expanded state looks, so `collapsed: true` (or `'auto'` on a
+	 * narrow map) shows the button, and opening it shows the strip.
+	 */
+	mode?: 'compact';
+	/**
+	 * With `mode: 'compact'`, milliseconds to show the whole list at first and again whenever the credits change (a basemap switch), before
+	 * folding to the strip. It stays open while the pointer or focus is on it and folds when they leave. Unset or 0: the strip at once.
+	 */
+	expandFor?: number;
 };
 
 // ---- #303: popup, draw and edit, locate, context menu

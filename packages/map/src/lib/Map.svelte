@@ -32,6 +32,8 @@
 		loadFailed: (reason: string) => string;
 		/** Tooltip of the attribution's show/hide button. The provider credits themselves come from the tile sources and are not translated here. */
 		attributions: string;
+		/** Accessible name of the compact attribution's button, which shows or folds the whole list (`attribution.mode: 'compact'`). */
+		attributionsToggle: string;
 		// #303
 		/** Accessible name of a popup opened with `openPopup` when it passes no `label`. */
 		details: string;
@@ -90,6 +92,7 @@
 		legendRange: (title, from, to) => `${title}: ${from} to ${to}`,
 		loadFailed: (reason) => `Map failed to load: ${reason}`,
 		attributions: 'Attributions',
+		attributionsToggle: 'Show all attributions',
 		details: 'Details',
 		locate: 'Show my location',
 		located: (accuracy) => `Showing your location, accurate to about ${Math.round(accuracy)} metres`,
@@ -208,7 +211,7 @@
 		center?: [number, number];
 		zoom?: number;
 		/**
-		 * `'osm'` (default), `'none'` (a themed graticule), `{ url, attribution?, maxZoom?, opacity?, themed? }` (XYZ tiles), `{ osm: true, ... }`, or a stack
+		 * `'osm'` (default), `'none'` (a themed graticule), `{ url, attribution?, maxZoom?, crossOrigin?, opacity?, themed? }` (XYZ tiles), `{ osm: true, ... }`, or a stack
 		 * `{ layers: [...], themed? }` drawn bottom to top (imagery, then label overlays). Only OSM tiles are `themed` (inverted in dark mode) by default.
 		 */
 		basemap?: Basemap;
@@ -670,6 +673,47 @@
 			const attrCtl = new Attribution({ collapsible: true, collapsed: wantCollapsed(), tipLabel: L.attributions });
 			const attrEl: HTMLElement = (attrCtl as any).element; // protected in the typings, public in practice (every control has one)
 			let wasNarrow = narrow();
+			// `attribution.mode: 'compact'`: a one-line strip (CSS, on the classes below) that shows the whole list while `open` (a tap, or the
+			// `expandFor` window), hovered or focused. `esc` forces it folded (Escape, a second tap) until the pointer or focus leaves.
+			const attrMore = document.createElement('button');
+			attrMore.type = 'button'; attrMore.className = 'trm-attr-more'; attrMore.textContent = '…';
+			let attrOpen = false, attrEsc = false, attrWaiting = false, attrKey = '';
+			let attrTimer: ReturnType<typeof setTimeout> | undefined;
+			const compact = () => attribution?.mode === 'compact';
+			const canHover = () => matchMedia('(hover: hover)').matches;
+			const attrExpanded = () => attrOpen || (!attrEsc && (attrEl.matches(':focus-within') || (canHover() && attrEl.matches(':hover'))));
+			const attrAria = () => attrMore.setAttribute('aria-expanded', String(compact() && attrExpanded()));
+			const attrSetOpen = (v: boolean) => { attrOpen = v; attrEl.classList.toggle('trm-attr-open', v); attrAria(); };
+			const attrFold = () => { clearTimeout(attrTimer); attrTimer = undefined; attrWaiting = false; attrEsc = true; attrEl.classList.add('trm-attr-esc'); attrSetOpen(false); };
+			/** The intro window: the whole list for `expandFor` ms (on mount and whenever the credits change), held while hovered or focused. */
+			const attrIntro = () => {
+				clearTimeout(attrTimer); attrTimer = undefined; attrWaiting = false;
+				const ms = attribution?.expandFor ?? 0;
+				if (!compact() || !(ms > 0) || !attrEl.querySelector('li')) return;
+				attrEsc = false; attrEl.classList.remove('trm-attr-esc'); attrSetOpen(true);
+				attrTimer = setTimeout(() => { attrTimer = undefined; attrRelease(); }, ms);
+			};
+			const attrRelease = () => {
+				if (attrEl.matches(':focus-within') || (canHover() && attrEl.matches(':hover'))) { attrWaiting = true; return; }
+				attrWaiting = false; attrSetOpen(false);
+			};
+			const attrLeft = () => {
+				attrEsc = false; attrEl.classList.remove('trm-attr-esc');
+				if (attrWaiting && !attrTimer) attrRelease();
+				attrAria();
+			};
+			attrMore.addEventListener('click', () => {
+				if (attrExpanded()) attrFold();
+				else { clearTimeout(attrTimer); attrTimer = undefined; attrWaiting = false; attrEsc = false; attrEl.classList.remove('trm-attr-esc'); attrSetOpen(true); }
+			});
+			attrEl.addEventListener('keydown', (e) => { if (e.key === 'Escape' && compact() && attrExpanded()) { e.stopPropagation(); attrFold(); } });
+			attrEl.addEventListener('pointerleave', attrLeft);
+			attrEl.addEventListener('pointerenter', attrAria);
+			attrEl.addEventListener('focusin', attrAria);
+			attrEl.addEventListener('focusout', (e) => { if (!attrEl.contains((e as FocusEvent).relatedTarget as Node | null)) attrLeft(); });
+			// OpenLayers rewrites the list only when the credits change (a basemap switch, a layer toggled)
+			const attrMo = new MutationObserver(attrIntro);
+			attrMo.observe(attrEl.querySelector('ul')!, { childList: true });
 			// the starting view: initialView over center/zoom; written back to the bindings so their defaults never move it
 			const iv = initialView;
 			if (iv?.center) center = [iv.center[0], iv.center[1]];
@@ -804,7 +848,7 @@
 							latLabelStyle: new Text({ font: '11px Inter Variable, system-ui', fill: new Fill({ color: T.outline }) }),
 							lonLabelStyle: new Text({ font: '11px Inter Variable, system-ui', fill: new Fill({ color: T.outline }) }) })];
 					} else baseLayers = tiles.map((t) => new TileLayer({
-						source: t.osm ? new OSM({ attributions: t.attribution, maxZoom: t.maxZoom }) : new XYZ({ url: t.url, attributions: t.attribution, maxZoom: t.maxZoom, ...(t.minZoom !== undefined && { minZoom: t.minZoom }) }),
+						source: t.osm ? new OSM({ attributions: t.attribution, maxZoom: t.maxZoom }) : new XYZ({ url: t.url, attributions: t.attribution, maxZoom: t.maxZoom, ...(t.minZoom !== undefined && { minZoom: t.minZoom }), ...(t.crossOrigin !== undefined && { crossOrigin: t.crossOrigin }) }),
 						className: t.themed ? 'tr-basemap' : 'tr-basemap tr-basemap-plain', zIndex: 0, ...(t.opacity !== undefined && { opacity: t.opacity })
 					}));
 					for (const l of baseLayers) map.addLayer(l);
@@ -857,6 +901,13 @@
 				attribution() {
 					attrCtl.setCollapsed(wantCollapsed());
 					(attrEl.querySelector('button') as HTMLButtonElement).title = L.attributions;
+					attrEl.classList.toggle('trm-attr-compact', compact());
+					if (compact()) attrEl.appendChild(attrMore); else attrMore.remove(); // only a compact strip has the extra button
+					attrMore.setAttribute('aria-label', L.attributionsToggle); attrMore.title = L.attributionsToggle;
+					if (!compact()) { attrSetOpen(false); attrEsc = false; attrEl.classList.remove('trm-attr-esc'); }
+					const k = `${compact()}:${attribution?.expandFor ?? 0}`;
+					if (k !== attrKey) { attrKey = k; attrIntro(); }
+					attrAria();
 				},
 				select() {
 					markerLayer.changed(); geoLayer.changed(); ptLayer.changed(); layerMgr?.redraw();
@@ -1246,7 +1297,7 @@
 			// set before the first sync and before onready runs: bad data that throws (the map then shows `loadFailed`) or an app callback
 			// that throws must not leave the observers behind (a theme change would reach an unmounted map)
 			dispose = () => {
-				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); attrRo.disconnect(); dispose303();
+				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); attrRo.disconnect(); attrMo.disconnect(); clearTimeout(attrTimer); dispose303();
 				map.setTarget(undefined);
 			};
 			sync.base(); sync.markers(); sync.geo(); sync.points(); sync.layers();
@@ -1288,7 +1339,7 @@
 	// a `selected` the consumer set (not one a click, the keyboard or `select()` set) names one of the map's own features
 	$effect(() => { if (selected !== mine) selLayer = undefined; if (ready) sync?.select(); });
 	$effect(() => { center; zoom; if (ready) sync?.view(); });
-	$effect(() => { attribution; L.attributions; if (ready) sync?.attribution(); });
+	$effect(() => { attribution; L.attributions; L.attributionsToggle; if (ready) sync?.attribution(); });
 	// #303
 	$effect(() => { drawMode; editLayer; snap; editSelected; if (ready) untrack(() => x303?.edit()); });
 	$effect(() => { oncontextmenu; if (ready) untrack(() => x303?.ctx()); });
@@ -1446,11 +1497,34 @@
 	:global(.trm .ol-attribution.ol-control) { right: 8px; bottom: 8px; max-width: 70%; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); font: var(--tr-text-xs) var(--tr-font-sans); color: var(--tr-on-surface-variant); }
 	:global(.trm .ol-attribution.ol-control ul) { margin: 0; padding: 2px 10px; color: var(--tr-on-surface-variant); text-shadow: none; }
 	:global(.trm .ol-attribution.ol-control li:not(:last-child)::after) { content: ' | '; white-space: pre; }
-	:global(.trm .ol-attribution.ol-control a) { color: var(--tr-primary-text, var(--tr-primary)); }
+	:global(.trm .ol-attribution.ol-control a) { color: var(--tr-primary-text, var(--tr-primary)); text-decoration: underline; }
 	:global(.trm .ol-attribution.ol-control button) { background: none; color: var(--tr-on-surface-variant); }
 	:global(.trm .ol-attribution.ol-control button:hover) { background: var(--tr-surface-container-high); color: var(--tr-on-surface); outline: none; }
 	:global(.trm .ol-attribution.ol-control button:focus) { outline: none; }
 	:global(.trm .ol-attribution.ol-control button:focus-visible) { box-shadow: var(--tr-focus-ring); }
+	/*
+	 * #328 compact attribution (`attribution.mode: 'compact'`): while expanded, a one-line strip; the first credit is `flex: none` (always in
+	 * full, as Esri's terms ask), the others truncate. Expanded (hover, focus inside, a tap, the `expandFor` window): the full wrapping list.
+	 * OpenLayers' own button is hidden while the strip is shown (the strip has its own, which folds and expands it) and comes back collapsed.
+	 */
+	:global(.trm .ol-attribution.ol-control:not(.trm-attr-compact) > .trm-attr-more), :global(.trm .ol-attribution.ol-control.ol-collapsed > .trm-attr-more) { display: none; }
+	:global(.trm .ol-attribution.ol-control > .trm-attr-more) { order: -1; flex: none; font: inherit; line-height: 1; cursor: pointer; border-radius: var(--tr-radius-pill); }
+	:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed) > button:not(.trm-attr-more)) { display: none; }
+	:global(.trm .ol-attribution.ol-control.trm-attr-compact) { max-width: min(420px, 55%); }
+	:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed) ul) { display: flex; flex-wrap: nowrap; min-width: 0; overflow: hidden; white-space: nowrap; font-size: var(--tr-text-xs); line-height: 1.4; }
+	:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed) li) { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed) li:first-child) { flex: none; overflow: visible; }
+	:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed):is(.trm-attr-open, :focus-within:not(.trm-attr-esc))) { max-width: 70%; }
+	:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed):is(.trm-attr-open, :focus-within:not(.trm-attr-esc)) ul) { flex-wrap: wrap; white-space: normal; }
+	:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed):is(.trm-attr-open, :focus-within:not(.trm-attr-esc)) li) { flex: 0 1 auto; overflow: visible; text-overflow: clip; }
+	@media (hover: hover) {
+		:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed):hover:not(.trm-attr-esc)) { max-width: 70%; }
+		:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed):hover:not(.trm-attr-esc) ul) { flex-wrap: wrap; white-space: normal; }
+		:global(.trm .ol-attribution.ol-control.trm-attr-compact:not(.ol-collapsed):hover:not(.trm-attr-esc) li) { flex: 0 1 auto; overflow: visible; text-overflow: clip; }
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.trm .ol-attribution.ol-control.trm-attr-compact) { transition: max-width 400ms ease; }
+	}
 	/* above the attribution's measured height (--trm-attribution-h, set from a ResizeObserver), never lower than the classic 36px */
 	:global(.trm .ol-scale-line) { left: auto; right: 8px; bottom: max(36px, calc(var(--trm-attribution-h, 0px) + 14px)); background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); padding: 2px 8px; }
 	:global(.trm .ol-scale-line-inner) { border-color: var(--tr-on-surface-variant); color: var(--tr-on-surface-variant); font: var(--tr-text-xs) var(--tr-font-sans); }

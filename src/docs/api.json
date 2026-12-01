@@ -24423,7 +24423,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`'osm'` (default), `'none'` (a themed graticule), `{ url, attribution?, maxZoom?, opacity?, themed? }` (XYZ tiles), `{ osm: true, ... }`, or a stack `{ layers: [...], themed? }` drawn bottom to top (imagery, then label overlays). Only OSM tiles are `themed` (inverted in dark mode) by default."
+				"doc": "`'osm'` (default), `'none'` (a themed graticule), `{ url, attribution?, maxZoom?, crossOrigin?, opacity?, themed? }` (XYZ tiles), `{ osm: true, ... }`, or a stack `{ layers: [...], themed? }` drawn bottom to top (imagery, then label overlays). Only OSM tiles are `themed` (inverted in dark mode) by default."
 			},
 			{
 				"name": "markers",
@@ -25019,6 +25019,12 @@
 					"type": "string",
 					"default": "'Attributions'",
 					"doc": "Tooltip of the attribution's show/hide button. The provider credits themselves come from the tile sources and are not translated here."
+				},
+				{
+					"key": "attributionsToggle",
+					"type": "string",
+					"default": "'Show all attributions'",
+					"doc": "Accessible name of the compact attribution's button, which shows or folds the whole list (`attribution.mode: 'compact'`)."
 				},
 				{
 					"key": "details",

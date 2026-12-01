@@ -854,6 +854,7 @@ export const FR = {
 		legendRange: (title, from, to) => `${title} : de ${from} à ${to}`,
 		loadFailed: (reason) => `Échec du chargement de la carte : ${reason}`,
 		attributions: 'Sources',
+		attributionsToggle: 'Afficher toutes les sources',
 		details: 'Détails',
 		locate: 'Afficher ma position',
 		located: (accuracy) => `Votre position, précise à environ ${Math.round(accuracy)} mètres`,

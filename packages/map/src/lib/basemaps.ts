@@ -12,6 +12,12 @@ export type BasemapTiles = {
 	maxZoom?: number;
 	/** The shallowest zoom the source serves. Default 0. */
 	minZoom?: number;
+	/**
+	 * The CORS mode the tile `<img>` requests use: `'anonymous'`, `'use-credentials'`, or `null` (the default, no CORS: the tiles load as
+	 * opaque responses, which a service worker cannot measure and which count for about 7 MB of storage quota each in Chromium). CORS tiles
+	 * need a server that answers with `Access-Control-Allow-Origin`, and let the map canvas be exported. The `esriBasemaps` presets set `'anonymous'`.
+	 */
+	crossOrigin?: 'anonymous' | 'use-credentials' | null;
 	/** 0 to 1. Default 1. */
 	opacity?: number;
 	/**
@@ -42,12 +48,12 @@ export type Basemap = 'osm' | 'none' | BasemapTiles | BasemapOsm | BasemapStack;
 export type BasemapOption = { id: string; label?: string } & (BasemapTiles | BasemapOsm | BasemapStack | { none: true });
 
 /** A basemap layer as the map builds it. */
-export type TileSpec = { osm: boolean; url?: string; attribution?: string | string[]; maxZoom: number; minZoom?: number; opacity?: number; themed: boolean };
+export type TileSpec = { osm: boolean; url?: string; attribution?: string | string[]; maxZoom: number; minZoom?: number; crossOrigin?: 'anonymous' | 'use-credentials' | null; opacity?: number; themed: boolean };
 
 const tile = (l: BasemapLayer, themed?: boolean): TileSpec => {
 	const osm = 'osm' in l && l.osm === true;
 	const t = l as BasemapTiles;
-	return { osm, url: osm ? undefined : t.url, attribution: l.attribution, maxZoom: l.maxZoom ?? 19, minZoom: osm ? undefined : t.minZoom, opacity: l.opacity, themed: l.themed ?? themed ?? osm };
+	return { osm, url: osm ? undefined : t.url, attribution: l.attribution, maxZoom: l.maxZoom ?? 19, minZoom: osm ? undefined : t.minZoom, crossOrigin: osm ? undefined : t.crossOrigin, opacity: l.opacity, themed: l.themed ?? themed ?? osm };
 };
 
 /** The tile layers a basemap (or a `basemaps` entry) draws, bottom to top, or `'none'` for the graticule. Anything unrecognised draws nothing. */
@@ -76,7 +82,7 @@ const TOPO_CREDIT = `Sources: Esri, HERE, Garmin, Intermap, increment P Corp., G
 const PLACES_CREDIT = 'Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community';
 
 /** Esri's place-name and boundary overlay (Reference/World_Boundaries_and_Places), to stack over imagery. */
-export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries_and_Places'), attribution: [POWERED, PLACES_CREDIT], maxZoom: 19 };
+export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries_and_Places'), attribution: [POWERED, PLACES_CREDIT], maxZoom: 19, crossOrigin: 'anonymous' };
 
 /**
  * Esri ArcGIS Online basemaps as `basemaps` entries (each also works as `basemap`): World_Imagery, World_Street_Map, World_Topo_Map, and
@@ -89,8 +95,8 @@ export const esriLabels: BasemapTiles = { url: tiles('Reference/World_Boundaries
  * services. See https://goto.arcgisonline.com/maps/World_Imagery and the other services' pages.
  */
 export const esriBasemaps = {
-	imagery: { id: 'esri-imagery', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY_CREDIT], maxZoom: 19 }] },
-	streets: { id: 'esri-streets', layers: [{ url: tiles('World_Street_Map'), attribution: [POWERED, STREETS_CREDIT], maxZoom: 19 }] },
-	topo: { id: 'esri-topo', layers: [{ url: tiles('World_Topo_Map'), attribution: [POWERED, TOPO_CREDIT], maxZoom: 19 }] },
-	hybrid: { id: 'esri-hybrid', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY_CREDIT], maxZoom: 19 }, esriLabels] }
+	imagery: { id: 'esri-imagery', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY_CREDIT], maxZoom: 19, crossOrigin: 'anonymous' }] },
+	streets: { id: 'esri-streets', layers: [{ url: tiles('World_Street_Map'), attribution: [POWERED, STREETS_CREDIT], maxZoom: 19, crossOrigin: 'anonymous' }] },
+	topo: { id: 'esri-topo', layers: [{ url: tiles('World_Topo_Map'), attribution: [POWERED, TOPO_CREDIT], maxZoom: 19, crossOrigin: 'anonymous' }] },
+	hybrid: { id: 'esri-hybrid', layers: [{ url: tiles('World_Imagery'), attribution: [POWERED, IMAGERY_CREDIT], maxZoom: 19, crossOrigin: 'anonymous' }, esriLabels] }
 } satisfies Record<string, BasemapOption & BasemapStack>;
