@@ -1,3 +1,10 @@
+## [1.64.3](https://github.com/ruckc/truss-ui/compare/v1.64.2...v1.64.3) (2026-12-01)
+
+### Bug Fixes
+
+* **map:** a resize during an edit or draw gesture keeps the coordinate under the pointer, so the dragged feature stays under it (closes [#339](https://github.com/ruckc/truss-ui/issues/339)) ([8d06966](https://github.com/ruckc/truss-ui/commit/8d06966514f50874c8c9540213ff752e6586b356))
+* **multiselect, tag-input:** disabled chips stay readable (4.5:1) and are exposed as disabled (closes [#340](https://github.com/ruckc/truss-ui/issues/340)) ([d45a030](https://github.com/ruckc/truss-ui/commit/d45a030192618d33408ea9633f62be58bda43ac1))
+
 ## [1.64.2](https://github.com/ruckc/truss-ui/compare/v1.64.1...v1.64.2) (2026-12-01)
 
 ### Bug Fixes
