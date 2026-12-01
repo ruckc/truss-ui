@@ -11261,6 +11261,15 @@
 				"doc": "Layout at or below `breakpoint` (a viewport width): `'stack'` puts the panes one above the other in a scrolling column, each at least `12rem` high (a fill-height pane such as a DataTable keeps a usable height; `narrowSize` sets the first pane's height) and without the divider; `'first'` or `'second'` shows only that pane, filling the SplitPane's height so a fill-height child such as a DataTable has room (the other stays mounted, hidden, so its state is kept). Unset keeps the split at every width. Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched."
 			},
 			{
+				"name": "only",
+				"type": "'first' | 'second'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show just this pane, at the full size of the container: no divider, toggle or collapsed bar, and nothing to focus or resize. The other pane stays mounted but hidden (`display: none`, `inert`), so its state survives. `size`, `collapsed` and `persist` are untouched (nothing is written while it is set), so clearing it restores the exact previous layout. Wins over `narrow`. Pure CSS through a data attribute, so the server render has no layout shift."
+			},
+			{
 				"name": "breakpoint",
 				"type": "number | string",
 				"required": false,
@@ -24724,7 +24733,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Pan the map so the whole selection popup shows when a marker or feature is selected, as `openPopup`'s `autoPan` does. Default true."
+				"doc": "Pan the map so the whole selection popup shows when a marker or feature is selected, as `openPopup`'s `autoPan` does. Default true. For an editable selection it waits for the pointer's release (never between a press and a drag); a drag skips it (#331)."
 			},
 			{
 				"name": "toolbar",

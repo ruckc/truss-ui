@@ -15,6 +15,11 @@
 	const phone = `<!-- below NARROW_BREAKPOINT (640): stack the panes, or show one of them -->
 <SplitPane narrow="stack">...</SplitPane>
 <SplitPane narrow="first" breakpoint={767}>...</SplitPane>`;
+	const onlyCode = `<!-- the table disappears while no layer is active; the map stays mounted and takes the full height -->
+<SplitPane only={activeLayer ? undefined : 'first'} persist="app.table">
+  {#snippet first()}<Map />{/snippet}
+  {#snippet second()}<AttributeTable />{/snippet}
+</SplitPane>`;
 	const rail = `<SplitPane collapsible="first" bind:collapsed collapsedSize={28} collapsedLabel="Layers" persist="app.layers">
   ...
 </SplitPane>`;
@@ -88,6 +93,14 @@
 	The switch is a generated media rule, so the server render has no layout shift. <code>size</code>, <code>collapsed</code> and <code>persist</code> are not changed by it.
 </p>
 <pre><code>{phone}</code></pre>
+
+<h2>Recipe: a single pane</h2>
+<p>
+	<code>only="first"</code> or <code>"second"</code> renders just that pane at the full size of the container, with no divider, toggle or collapsed bar, and nothing to focus or resize.
+	The other pane stays mounted but hidden (<code>display: none</code> and <code>inert</code>), so its state survives; wrapping the SplitPane in an <code>if</code> block would remount the visible one instead.
+	<code>size</code>, <code>collapsed</code> and <code>persist</code> are untouched (nothing is written while <code>only</code> is set), so clearing it restores the previous layout exactly. It wins over <code>narrow</code>, and it is pure CSS through a data attribute, so the server render has no layout shift.
+</p>
+<pre><code>{onlyCode}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; height: 160px; }

@@ -634,6 +634,30 @@ describe('SplitPane narrow layout on the server (#191)', () => {
 	});
 });
 
+describe('SplitPane only on the server (#334)', () => {
+	const pane = async (props) => {
+		const { createRawSnippet } = await vite.ssrLoadModule('svelte');
+		const s = (t) => createRawSnippet(() => ({ render: () => `<div>${t}</div>` }));
+		return ssr(K.SplitPane, { first: s('A'), second: s('B'), ...props }).body;
+	};
+	test('only marks the split in the first paint, keeps both panes, and drops the divider, bar and toggle', async () => {
+		for (const only of ['first', 'second']) {
+			const html = await pane({ only, collapsible: 'first', collapsed: true, collapsedSize: 28 });
+			assert.match(html, new RegExp(`class="split[^"]*"[^>]*data-only="${only}"`));
+			assert.match(html, />A</);
+			assert.match(html, />B</);
+			assert.doesNotMatch(html, /role="separator"|class="divider|class="rail|class="toggle|data-collapsed|data-rail/);
+			assert.match(html, only === 'first' ? /class="pane second[^"]*"[^>]*inert/ : /class="pane first[^"]*"[^>]*inert/);
+		}
+	});
+	test('only wins over narrow (no media rule) and without it nothing changes', async () => {
+		assert.doesNotMatch(await pane({ only: 'first', narrow: 'second' }), /@media|data-sp=/);
+		const html = await pane({});
+		assert.doesNotMatch(html, /data-only/);
+		assert.match(html, /role="separator"/);
+	});
+});
+
 describe('app-wide narrow breakpoint and SplitPane sizeFrom on the server (#217)', () => {
 	const items = [{ label: 'Home', href: '/', icon: 'home', current: true }];
 	const s = async (t) => (await vite.ssrLoadModule('svelte')).createRawSnippet(() => ({ render: () => `<div>${t}</div>` }));

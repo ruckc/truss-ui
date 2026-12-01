@@ -39,6 +39,7 @@
 		collapsedLabel,
 		label,
 		narrow,
+		only,
 		breakpoint = narrowBreakpoint(),
 		narrowSize,
 		labels,
@@ -85,6 +86,11 @@
 		 * Pure CSS (a generated media rule), so the server render has no layout shift. `size`, `collapsed` and `persist` are untouched.
 		 */
 		narrow?: 'stack' | 'first' | 'second';
+		/**
+		 * Show just this pane, at the full size of the container: no divider, toggle or collapsed bar, and nothing to focus or resize. The other pane stays mounted but hidden (`display: none`, `inert`), so its state survives.
+		 * `size`, `collapsed` and `persist` are untouched (nothing is written while it is set), so clearing it restores the exact previous layout. Wins over `narrow`. Pure CSS through a data attribute, so the server render has no layout shift.
+		 */
+		only?: 'first' | 'second';
 		/** Viewport width (px, or any CSS length such as `48rem`) at or below which `narrow` applies. Defaults to the app-wide narrow breakpoint (`NARROW_BREAKPOINT`, 640, unless `configureBreakpoints` changed it), the width BottomNav and Navbar swap at. */
 		breakpoint?: number | string;
 		/** With `narrow="stack"`: the first pane's height when stacked, any CSS length (`60dvh`, `24rem`). Unset, each pane is at least `12rem` high and takes its natural height or its share of the free space, so a pane that fills its parent (a DataTable, a graph, a map) is never collapsed. */
@@ -102,7 +108,7 @@
 	const uid = $props.id();
 	// the server cannot know the viewport, so the phone layout is a generated media rule (anything that could end it early is stripped from the length)
 	const rule = $derived.by(() => {
-		if (!narrow) return '';
+		if (!narrow || only) return '';
 		const len = (v: number | string) => (typeof v === 'number' ? `${v}px` : String(v)).replace(/[^\w.%()+*/ -]/g, '');
 		const w = len(breakpoint);
 		const h = narrowSize === undefined || narrowSize === '' ? '' : `height:${len(narrowSize)};`;
@@ -131,7 +137,7 @@
 	const write = (n: number, u: Unit): Len => (u === '%' ? n : `${Math.round(n * 100) / 100}px`);
 
 	const cur = $derived(parse(eff, '%'));
-	const shut = $derived(!!collapsible && collapsed);
+	const shut = $derived(!!collapsible && collapsed && !only); // `only` suspends the collapsed layout without touching `collapsed`
 	const own = $derived(sizeFrom === 'second' ? 1 : 0); // the sized pane
 	const sgn = $derived(own ? -1 : 1); // moving the divider forward grows the first pane and shrinks the second
 	const minPx = (v: Len) => { const p = parse(v, 'px'); return toPx(p.n, p.u); };
@@ -186,6 +192,7 @@
 	let restored: string | undefined;
 	$effect(() => {
 		const key = persist;
+		if (only) return; // the layout is suspended: nothing is read or written until it is cleared
 		const now = eff;
 		const shutNow = collapsed;
 		restored = key ? restored : undefined;
@@ -253,8 +260,9 @@
 
 <SsrStyle {uid} rules={{ '': { '--size': css, '--rail': rail ? bar : null } }} />
 {#if rule}<GeneratedStyle css={rule} />{/if}
-<div class="split" bind:this={root} data-sp={narrow ? uid : undefined} data-orientation={orientation} data-sized={sizeFrom} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} data-rail={rail ? '' : undefined} data-sv={uid} {@attach cssvars(() => ({ '--size': css, '--rail': rail ? bar : null }))}>
-	<div class="pane first" inert={shut && collapsible === 'first'} data-rail={rail && collapsible === 'first' ? '' : undefined} {@attach scrollFocus()}>{@render first()}</div>
+<div class="split" bind:this={root} data-sp={narrow && !only ? uid : undefined} data-only={only} data-orientation={orientation} data-sized={sizeFrom} data-dragging={dragging} data-nested={nested} data-collapsed={shut ? collapsible : undefined} data-rail={rail ? '' : undefined} data-sv={uid} {@attach cssvars(() => ({ '--size': css, '--rail': rail ? bar : null }))}>
+	<div class="pane first" inert={(shut && collapsible === 'first') || only === 'second'} data-rail={rail && collapsible === 'first' ? '' : undefined} {@attach scrollFocus()}>{@render first()}</div>
+	{#if !only}
 	<div class="divider">
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
@@ -270,7 +278,8 @@
 			><Icon name={arrow} /></button>
 		{/if}
 	</div>
-	<div class="pane second" inert={shut && collapsible === 'second'} data-rail={rail && collapsible === 'second' ? '' : undefined} {@attach scrollFocus()}>{@render second()}</div>
+	{/if}
+	<div class="pane second" inert={(shut && collapsible === 'second') || only === 'first'} data-rail={rail && collapsible === 'second' ? '' : undefined} {@attach scrollFocus()}>{@render second()}</div>
 	{#if rail}
 		<!-- the button is the keyboard path (its click bubbles here); the bar itself is the larger pointer target -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -288,6 +297,9 @@
 	.split[data-orientation='vertical'] { grid-template-rows: var(--size) 1px minmax(0, 1fr); }
 	.split[data-sized='second'][data-orientation='horizontal'] { grid-template-columns: minmax(0, 1fr) 1px var(--size); }
 	.split[data-sized='second'][data-orientation='vertical'] { grid-template-rows: minmax(0, 1fr) 1px var(--size); }
+	/* `only`: one full-size track; the other pane stays mounted, hidden */
+	.split[data-only][data-orientation][data-sized] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+	.split[data-only='first'] > .pane.second, .split[data-only='second'] > .pane.first { display: none; }
 	.pane:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.pane { min-width: 0; min-height: 0; overflow: auto; }
 
