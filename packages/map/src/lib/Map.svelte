@@ -142,7 +142,7 @@
 	import { wireContextMenu } from './contextmenu.js';
 	import {
 		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, drawPie, pieKey, pieStroke, addStat, autoMode, clusterProps, clusterRadius, compactCount, compileCluster, compileStyle, cssGradient, featureTitle,
-		isLight, lonLatExtent, moveMs, newStat, numbersOf, popupEntries, propertyStyle, drawableSymbol, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
+		isLight, lonLatExtent, markerReach, moveMs, newStat, numbersOf, popupEntries, propertyStyle, drawableSymbol, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
 		type ClusterInfo, type ClusterStyle, type Compiled, type CompiledCluster, type FeatureStyle, type HeatmapOptions, type LegendInfo, type MapStyle, type Palettes, type PointStore, type PointsInput, type PointsMode, type Props
 	} from './util.js';
 
@@ -316,7 +316,10 @@
 		 * (or the `trussPopup: false` property on a `trussInteractive` layer of your own).
 		 */
 		featurePopup?: Snippet<[feature: MapFeatureInfo]> | false;
-		/** Pan the map so the whole selection popup shows when a marker or feature is selected, as `openPopup`'s `autoPan` does. Default true. */
+		/**
+		 * Pan the map so the whole selection popup shows when a marker or feature is selected, as `openPopup`'s `autoPan` does. Default true.
+		 * For an editable selection it waits for the pointer's release (never between a press and a drag); a drag skips it (#331).
+		 */
 		popupAutoPan?: boolean;
 		/** Extra controls appended to the toolbar. */
 		toolbar?: Snippet;
@@ -832,6 +835,34 @@
 				return on;
 			};
 			let panKey: string | undefined; // #305: the selection whose popup was last panned into view
+			/** #305/#331: pan the selection popup into view, once it has rendered, unless the selection changed, the popup is hidden or an edit drag is on. */
+			const panNow = (key: string) => void tick().then(() => { if (panKey === key && !popupEl.hidden && !selEdit.dragging) overlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 }); });
+			/**
+			 * #331: the auto-pan of an editable selection waits for the pointer: until a press is released (not during it, so the feature stays
+			 * under the finger that grabs it), else PAN_WAIT ms with no press. A drag in the meantime (an edit or a pan) skips it.
+			 */
+			const PAN_WAIT = 300;
+			let panWait: { key: string; timer?: ReturnType<typeof setTimeout> } | undefined;
+			let pressing = false;
+			// after the whole release (OpenLayers ends a drag in its own pointerup listener, after this one)
+			const panRelease = () => { const w = panWait; panWait = undefined; if (w) { clearTimeout(w.timer); setTimeout(() => panNow(w.key)); } };
+			const panSkip = () => { clearTimeout(panWait?.timer); panWait = undefined; };
+			const panDefer = (key: string) => { panSkip(); panWait = { key }; if (!pressing) panWait.timer = setTimeout(panRelease, PAN_WAIT); };
+			const panDown = () => { pressing = true; clearTimeout(panWait?.timer); };
+			const panUp = () => { pressing = false; panRelease(); };
+			el.addEventListener('pointerdown', panDown, true);
+			window.addEventListener('pointerup', panUp, true);
+			window.addEventListener('pointercancel', panUp, true);
+			map.on('pointerdrag', panSkip);
+			/** #331: the selection popup's offset clears a point's marker (its radius and halo, from the resolved style); 16px above anything else. */
+			const POPUP_OFFSET = [0, -16];
+			let selPoint: { at: number[]; offset: number[] } | undefined;
+			const offsetFor = (f: any, l: any) => {
+				const fn = f.getStyleFunction() ?? l.getStyleFunction();
+				const r = markerReach(fn(f, view.getResolution()!)) ?? 8;
+				// the card's arrow reaches 8px below it, and 4px of air
+				return [0, -Math.max(16, Math.ceil(r + 12))];
+			};
 			/** #330: data replaced during an edit drag waits for its end (`selEdit`'s `idle`), then the latest is applied. */
 			const held = { geo: false, layers: false };
 			/** #330: the edited feature (`layer|id`): when a data replacement removes it, the editing ends and the selection clears. */
@@ -927,6 +958,8 @@
 					const key = m || g ? `${selLayer ? layerIdOf(selLayer) : ''}|${selected}` : undefined;
 					// #330: the edited feature left with a data replacement: the editing ends and the selection clears
 					if (!key && editedKey !== undefined && editedKey === `${selLayer ? layerIdOf(selLayer) : ''}|${selected}`) { editedKey = undefined; clear(); return; }
+					let editing = false;
+					selPoint = undefined;
 					if (g) {
 						const pos = clicked && clicked.id === selected ? clicked.at : g.getType() === 'Point' ? g.getCoordinates() : getCenter(g.getExtent());
 						const { geometry, ...properties } = f.getProperties();
@@ -934,18 +967,25 @@
 						layerNoPopup = !!selLayer && selLayer.get('trussPopup') === false;
 						fsel = { id: selected!, properties, geometryType: g.getType(), lonLat: toLonLat(pos) as [number, number], ...(layer !== undefined && { layer }) };
 						// #316: an editable feature's announcement says how to edit it
-						say([featureTitle(properties), editSync(f) && L.editing(g.getType())].filter(Boolean).join('. '));
+						editing = editSync(f);
+						say([featureTitle(properties), editing && L.editing(g.getType())].filter(Boolean).join('. '));
 						overlay.setPosition(pos);
+						if (g.getType() === 'Point') selPoint = { at: pos, offset: offsetFor(f, selLayer ?? (geoSrc.hasFeature(f) ? geoLayer : ptLayer)) };
 					} else {
 						fsel = null;
 						editSync(undefined);
 						say(m?.label ?? '');
 						overlay.setPosition(m ? fromLonLat([m.lon, m.lat]) : undefined);
+						const mf = m && markerSrc.getFeatureById(m.id);
+						if (mf) selPoint = { at: fromLonLat([m!.lon, m!.lat]), offset: offsetFor(mf, markerLayer) };
 					}
-					// #305: a new selection pans its popup into view, once it has rendered (not when it is hidden, nor on a resync of the same selection)
+					overlay.setOffset(selPoint?.offset ?? POPUP_OFFSET);
+					// #305: a new selection pans its popup into view, once it has rendered (not when it is hidden, nor on a resync of the same selection);
+					// #331: an editable one waits for the pointer's release (panDefer)
 					if (key !== panKey) {
 						panKey = key;
-						if (key && popupAutoPan) void tick().then(() => { if (panKey === key && !popupEl.hidden) overlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 }); });
+						panSkip();
+						if (key && popupAutoPan) { if (editing) panDefer(key); else panNow(key); }
 					}
 				},
 				view() {
@@ -1112,7 +1152,10 @@
 				returnTo = back;
 				hideTip();
 				app = o; hush = true;
-				appOverlay.setPosition(fromLonLat(lonLat));
+				const p = fromLonLat(lonLat);
+				appOverlay.setPosition(p);
+				// #331: anchored on the selected point, the popup clears its marker as the selection popup does
+				appOverlay.setOffset(selPoint && Math.hypot(p[0] - selPoint.at[0], p[1] - selPoint.at[1]) <= view.getResolution()! ? selPoint.offset : POPUP_OFFSET);
 				await tick();
 				if (app !== o) return;
 				const card = appEl.querySelector<HTMLElement>('.card')!;
@@ -1163,9 +1206,11 @@
 					const g = f.getGeometry(), pos = g.getType() === 'Point' ? g.getCoordinates() : getCenter(g.getExtent());
 					clicked = undefined;
 					overlay.setPosition(pos);
+					if (selPoint) selPoint.at = pos;
 					fsel = { ...fsel!, lonLat: toLonLat(pos) as [number, number] };
 				},
-				// #330: data held back during a drag is applied after its end event reached the app
+				// #331: no auto-pan once an edit drag starts; #330: data held back during it is applied after its end event reached the app
+				dragstart: panSkip,
 				idle: () => {
 					if (held.geo) { held.geo = false; sync!.geo(); sync!.select(); refit(); }
 					if (held.layers) { held.layers = false; sync!.layers(); refit(); }
@@ -1289,6 +1334,7 @@
 			const dispose303 = () => {
 				editor.dispose(); selEdit.dispose(); stopLocate(); ctxWire?.dispose();
 				appEl.removeEventListener('keydown', popKey); popupEl.removeEventListener('keydown', popKey); el.removeEventListener('pointerdown', onDown, true);
+				panSkip(); el.removeEventListener('pointerdown', panDown, true); window.removeEventListener('pointerup', panUp, true); window.removeEventListener('pointercancel', panUp, true);
 			};
 
 			// ---- follow theme (data-theme or data-truss-theme on the map or any ancestor, or the OS preference)

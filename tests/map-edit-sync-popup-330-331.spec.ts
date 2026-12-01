@@ -227,3 +227,128 @@ test.describe('#330 data replaced while editing', () => {
 		expect(h.errors).toEqual([]);
 	});
 });
+
+test.describe('#331 selection popup', () => {
+	// a point near the top edge: its popup needs a pan to show whole
+	const TOP = (editable: boolean) => [{ id: 'a', editable, geojson: fc(pt('a1', 0, 7.6, 'Top')) }];
+	const popup = (h: Harness) => h.stage.locator('.trm .popup:not([hidden]) .card').first();
+
+	test('an editable selection does not pan between the press and the drag; a drag skips the pan', async ({ h }) => {
+		await mount(h, { geojson: undefined, layers: TOP(true), featurePopup: undefined }, { combo: { editSelected: false } });
+		const c0 = await center(h);
+		const p = await pixelOf(h, 0, 7.6);
+		await h.page.mouse.move(p.x, p.y);
+		await h.page.evaluate(() => (window as any).__api.select('a', 'a1'));
+		await h.page.mouse.down();
+		await h.settle(500); // past the wait for a press: the pointer is still down, so no pan
+		await expect(popup(h)).toBeVisible();
+		expect(await center(h)).toEqual(c0);
+		await h.page.mouse.move(p.x + 40, p.y + 20, { steps: 6 });
+		expect(await center(h)).toEqual(c0);
+		await h.page.mouse.up();
+		await h.settle(500);
+		expect(await center(h)).toEqual(c0); // the drag skipped it
+		expect(await lastArg(h, 'move')).toMatchObject({ ids: ['a1'], layer: 'a' });
+		expect(h.errors).toEqual([]);
+	});
+
+	test('a press with no drag: the pan waits for the release; with no press it comes on its own', async ({ h }) => {
+		await mount(h, { geojson: undefined, layers: TOP(true), featurePopup: undefined }, { combo: { editSelected: false } });
+		const c0 = await center(h);
+		const p = await pixelOf(h, 0, 7.6);
+		await h.page.mouse.move(p.x, p.y);
+		await h.page.evaluate(() => (window as any).__api.select('a', 'a1'));
+		await h.page.mouse.down();
+		await h.settle(500);
+		expect(await center(h)).toEqual(c0);
+		await h.page.mouse.up();
+		await h.settle(150);
+		await expect.poll(async () => (await center(h))[1]).toBeGreaterThan(c0[1] + 0.2);
+		// a fresh selection with no press pans after the short wait
+		await select(h, null, null);
+		await h.page.evaluate(() => (window as any).__api.setView({ center: [0, 0] }));
+		await h.settle(100);
+		await h.page.evaluate(() => (window as any).__api.select('a', 'a1'));
+		await h.settle(100);
+		expect((await center(h))[1]).toBeCloseTo(0, 3);
+		await expect.poll(async () => (await center(h))[1]).toBeGreaterThan(0.2);
+		// a layer that is not editable pans at once, as before
+		await mount(h, { geojson: undefined, layers: TOP(false), featurePopup: undefined }, { combo: { editSelected: false } });
+		await h.page.evaluate(() => (window as any).__api.select('a', 'a1'));
+		await h.settle(150);
+		expect((await center(h))[1]).toBeGreaterThan(0.2);
+		expect(h.errors).toEqual([]);
+	});
+
+	/** The rendered marker's reach from its centre (largest image radius plus half its stroke), from the resolved style. */
+	const reach = (h: Harness, id: string, layer?: string) =>
+		h.page.evaluate(([id, layer, fo]) => {
+			const api = (window as any).__api, f = eval(fo)(id, layer), l = layer ? api.layer(layer) : api.map.getAllLayers().find((x: any) => x.getZIndex() === 10);
+			const st = [l.getStyleFunction()(f, api.map.getView().getResolution())].flat();
+			return Math.max(...st.map((s: any) => { const i = s.getImage(); return i ? i.getRadius() + (i.getStroke()?.getWidth() ?? 0) / 2 : 0; }));
+		}, [id, layer, featureOf] as const);
+	const bottomAbove = async (h: Harness, lon: number, lat: number, r: number, card = popup(h)) => {
+		const box = (await card.boundingBox())!;
+		const p = await pixelOf(h, lon, lat);
+		expect(box.y + box.height).toBeLessThan(p.y - r);
+		expect(box.y + box.height + 8).toBeLessThanOrEqual(p.y - r); // the arrow clears it too
+	};
+
+	test("a point's popup sits above its marker and halo; openPopup on the selected point does too", async ({ h }) => {
+		const fns = { ...FNS, onselect: "(ev) => (s) => { ev('select', s && s.id); }" };
+		await mount(h, { geojson: fc(pt('pt', 0, 0, 'Pin'), ln(LINE)), featurePopup: undefined }, { fns, combo: { editSelected: false } });
+		await select(h, null, 'pt');
+		await expect(popup(h)).toBeVisible();
+		const r = await reach(h, 'pt');
+		expect(r).toBeGreaterThan(12); // the selection halo
+		await bottomAbove(h, 0, 0, r);
+		// openPopup at the selected point's lon/lat takes the same offset; elsewhere the plain 16px
+		const offsets = () => h.page.evaluate(() => (window as any).__api.map.getOverlays().getArray().map((o: any) => o.getOffset()[1]));
+		await h.page.evaluate(() => { const d = document.createElement('p'); d.textContent = 'App'; (window as any).__api.openPopup([0, 0], { content: d, focus: false, autoPan: false }); });
+		await h.settle(150);
+		const app = h.stage.locator('.trm .popup:not([hidden]) .card.app');
+		await expect(app).toBeVisible();
+		await bottomAbove(h, 0, 0, r, app);
+		await h.page.evaluate(() => { const d = document.createElement('p'); d.textContent = 'App'; (window as any).__api.openPopup([3, 3], { content: d, focus: false, autoPan: false }); });
+		await h.settle(150);
+		expect(await offsets()).toContain(-16);
+		await h.page.evaluate(() => (window as any).__api.closePopup());
+		// a shape keeps the plain offset
+		await select(h, null, 'ln');
+		expect((await offsets()).filter((v: number) => v !== -14)).toEqual([-16, -16]);
+		expect(h.errors).toEqual([]);
+	});
+
+	test('a marker, a layer point and a feature with its own style (no image: a fallback) clear their marks', async ({ h }) => {
+		await mount(h, { geojson: undefined, markers: [{ id: 'm1', lon: 0, lat: 0, label: 'M' }], layers: [{ id: 'a', geojson: fc(pt('a1', 4, -2, 'A'), pt('a2', -4, -2, 'B')) }], featurePopup: undefined }, { combo: { editSelected: false } });
+		await select(h, null, 'm1');
+		await expect(popup(h)).toBeVisible();
+		await bottomAbove(h, 0, 0, 14); // the selected marker's halo
+		await select(h, 'a', 'a1');
+		await bottomAbove(h, 4, -2, await reach(h, 'a1', 'a'));
+		// a feature style of its own wins over the layer's; with no image, the popup keeps a fallback clearance (8px: a 20px offset)
+		await h.page.evaluate(() => {
+			const l = (window as any).__api.layer('a'), f = l.getSource().getFeatureById('a2'), s = [l.getStyleFunction()(f, 1)].flat()[0];
+			f.setStyle(new s.constructor({}));
+		});
+		await select(h, 'a', 'a2');
+		const off = await h.page.evaluate(() => (window as any).__api.map.getOverlays().getArray()[0].getOffset());
+		expect(off).toEqual([0, -20]);
+		expect(h.errors).toEqual([]);
+	});
+
+	test('markerReach reads circles, shapes and icons, with their stroke and scale', async ({ h }) => {
+		await mount(h);
+		const out = await h.page.evaluate(() => {
+			const { markerReach } = (window as any).__h.lib.mapUtil;
+			const circle = (r: number, w?: number, sc = 1) => ({ getImage: () => ({ getRadius: () => r, getStroke: () => (w === undefined ? null : { getWidth: () => w }), getScaleArray: () => [sc, sc] }) });
+			const icon = (size: number[] | null, sc = 1) => ({ getImage: () => ({ getSize: () => size, getScaleArray: () => [sc, -sc] }) });
+			return [
+				markerReach(undefined), markerReach([]), markerReach({ getImage: () => null }),
+				markerReach(circle(5, 2)), markerReach([circle(5, 2), circle(13)]), markerReach(circle(4, undefined, 2)),
+				markerReach(icon([20, 30], 0.5)), markerReach(icon(null))
+			];
+		});
+		expect(out).toEqual([undefined, undefined, undefined, 6, 13, 8, 7.5, 0]);
+	});
+});

@@ -148,3 +148,18 @@ export function watchCoarse(cb: (coarse: boolean) => void): () => void {
 	mq.addEventListener('change', on);
 	return () => mq.removeEventListener('change', on);
 }
+
+/**
+ * #331: how far a point's rendered marker reaches from its centre, in px: the largest image over the feature's resolved OpenLayers styles
+ * (a circle or shape's radius plus half its stroke, else half an icon's height), times its scale. Undefined when no style draws an image.
+ */
+export function markerReach(styles: unknown): number | undefined {
+	let out: number | undefined;
+	for (const s of [styles].flat() as any[]) {
+		const img = s?.getImage?.();
+		if (!img) continue;
+		const r = typeof img.getRadius === 'function' ? img.getRadius() + (img.getStroke()?.getWidth() ?? 0) / 2 : (img.getSize()?.[1] ?? 0) / 2;
+		out = Math.max(out ?? 0, r * Math.abs(img.getScaleArray()[1]));
+	}
+	return out;
+}

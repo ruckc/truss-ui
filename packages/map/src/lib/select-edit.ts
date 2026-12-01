@@ -80,6 +80,8 @@ export type SelectEditDeps = {
 	events(): { modifyend?: (e: MapEditEnd) => void; moveend?: (e: MapEditEnd) => void; deleterequest?: (e: MapDeleteRequest) => void };
 	/** The feature changed shape or place (the popup follows it). */
 	changed(f: any): void;
+	/** #331: a vertex or body drag moved the feature (Modify's `modifystart`, Translate's `translating`), not a press alone. */
+	dragstart(): void;
 	/**
 	 * #330: the drag is over: called after `modifyend` / `moveend` went to the app (so an edit it wrote back synchronously is in its data
 	 * by now), or after the editor let go of a feature mid-drag. Data held back during the drag is applied here.
@@ -183,6 +185,7 @@ export function createSelectEditor(d: SelectEditDeps) {
 		const tr = new mods.Translate({ features: new ol.Collection([f]), hitTolerance: 6 });
 		let before: GeoJSONFeature['geometry'] = null;
 		tr.on('translatestart', () => { before = prevOf(); begin(); });
+		tr.on('translating', () => d.dragstart());
 		tr.on('translateend', () => {
 			if (!same(before, prevOf())) { // not a press that moved nothing
 				d.events().moveend?.(report(before));
@@ -204,7 +207,7 @@ export function createSelectEditor(d: SelectEditDeps) {
 				style: () => undefined
 			});
 			let start: GeoJSONFeature['geometry'] = null;
-			mod.on('modifystart', () => { start = prevOf(); inserted = true; begin(); });
+			mod.on('modifystart', () => { start = prevOf(); inserted = true; begin(); d.dragstart(); });
 			mod.on('modifyend', () => {
 				if (!same(start, prevOf())) {
 					d.events().modifyend?.(report(start));
