@@ -1380,6 +1380,40 @@
 
 			// the container may not be laid out yet (a pane that is still sizing): fit once it has a size, and keep the map measured
 			let fitPending = fitOnLoad;
+			/**
+			 * #339: while a gesture is on (a press held on the map, an edit drag, a sketch being drawn), a change of the map's size keeps the map
+			 * coordinate under the pointer where it was, so a Translate, Modify or Draw goes on in the same frame (with no gesture, OpenLayers
+			 * keeps the centre). Whoever measured the map (OpenLayers' own ResizeObserver, ours below, the app's `updateSize()`), the view
+			 * moves by the difference once the size changed. The pointer's last place: its client position, and its pixel in the map then.
+			 */
+			let last: { x: number; y: number; px: number[] } | undefined;
+			const gesture = () => pressing || selEdit.dragging || editor.sketching;
+			map.on('change:size', (e: any) => {
+				const s0 = e.oldValue as number[] | undefined, s1 = map.getSize()!, a = gesture() ? last : undefined, r = map.getViewport()!.getBoundingClientRect();
+				// the pointer's pixel in the new frame (a resize that goes on over several frames, a pane's transition, anchors each step)
+				if (last) last = { ...last, px: [last.x - r.left, last.y - r.top] };
+				if (!a || !s0 || !s1[0] || !s1[1]) return;
+				const dx = a.px[0] - s0[0] / 2 - (a.x - r.left - s1[0] / 2), dy = a.px[1] - s0[1] / 2 - (a.y - r.top - s1[1] / 2);
+				const res = view.getResolution()!, rot = view.getRotation(), c = view.getCenter()!, mx = dx * res, my = -dy * res;
+				view.setCenter([c[0] + mx * Math.cos(rot) - my * Math.sin(rot), c[1] + mx * Math.sin(rot) + my * Math.cos(rot)]);
+				// the pointer events that follow read the new frame (OpenLayers takes their coordinates from the last rendered one)
+				map.renderSync();
+			});
+			/**
+			 * Before OpenLayers sees a pointer event: a container that changed size since the last measure (the ResizeObserver runs after the
+			 * events of a frame) is measured now, or OpenLayers would scale this event's pixel by the new size over the old one.
+			 */
+			const track = (e: PointerEvent) => {
+				if (!gesture() && !el.contains(e.target as Node)) return;
+				const s = map.getSize(), vp = map.getViewport()!;
+				if (s && (vp.offsetWidth !== s[0] || vp.offsetHeight !== s[1])) map.updateSize();
+				last = { x: e.clientX, y: e.clientY, px: map.getEventPixel(e) };
+			};
+			for (const t of ['pointerdown', 'pointermove', 'pointerup'] as const) window.addEventListener(t, track, true);
+			/** A refit (`refitOnResize`) that a gesture held back: after its release. */
+			let refitHeld = false;
+			const refitAfter = () => setTimeout(() => { if (refitHeld && !gesture()) { refitHeld = false; ctl!.fit(undefined, { duration: 0 }); } });
+			window.addEventListener('pointerup', refitAfter);
 			const ro = new ResizeObserver(() => {
 				map.updateSize();
 				if (!el.clientWidth || !el.clientHeight) return;
@@ -1387,7 +1421,9 @@
 				const n = narrow();
 				if (n !== wasNarrow) { wasNarrow = n; if (attribution?.collapsed === 'auto') attrCtl.setCollapsed(n); }
 				applyStart();
-				if (fitPending || refitOnResize) { fitPending = false; ctl!.fit(undefined, { duration: 0 }); }
+				// #339: a refit mid-gesture would move the view under the pointer: it waits for the release
+				if (refitOnResize && !fitPending && gesture()) refitHeld = true;
+				else if (fitPending || refitOnResize) { fitPending = false; ctl!.fit(undefined, { duration: 0 }); }
 			});
 			ro.observe(el);
 			// the scale line stacks above the attribution, however many lines the credits wrap to (or none, when the source has none)
@@ -1397,7 +1433,7 @@
 			// set before the first sync and before onready runs: bad data that throws (the map then shows `loadFailed`) or an app callback
 			// that throws must not leave the observers behind (a theme change would reach an unmounted map)
 			dispose = () => {
-				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); attrRo.disconnect(); attrMo.disconnect(); clearTimeout(attrTimer); dispose303();
+				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); for (const t of ['pointerdown', 'pointermove', 'pointerup'] as const) window.removeEventListener(t, track, true); window.removeEventListener('pointerup', refitAfter); attrRo.disconnect(); attrMo.disconnect(); clearTimeout(attrTimer); dispose303();
 				map.setTarget(undefined);
 			};
 			sync.base(); sync.markers(); sync.geo(); sync.points(); sync.layers();
