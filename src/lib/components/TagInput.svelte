@@ -79,13 +79,15 @@
 <div class="tr-field">
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<div class="tr-control ti" data-invalid={!!msg} data-disabled={disabled} onclick={() => input.focus()}>
+	<div class="tr-control tr-chips ti" data-invalid={!!msg} data-disabled={disabled} onclick={() => input.focus()}>
+		<span class="chips" role={disabled ? 'group' : undefined} aria-disabled={disabled ? 'true' : undefined} aria-label={disabled && value.length ? (label ?? ariaLabel) : undefined}>
 		{#each value as t, i (`${i}:${t}`)}
 			{@const w = warn?.(t)}
 			{@const tip = [w, note?.(t)].filter(Boolean).join(' · ') || undefined}
-			<Tag intent={w ? 'warning' : 'primary'} icon={w ? 'warning' : undefined} title={tip} aria-describedby={tip ? `${id}-tip-${i}` : undefined} onremove={() => (value = value.filter((_, k) => k !== i))}>{t}</Tag>
+			<Tag intent={disabled ? 'neutral' : w ? 'warning' : 'primary'} icon={w ? 'warning' : undefined} title={tip} aria-describedby={tip ? `${id}-tip-${i}` : undefined} onremove={disabled ? undefined : () => (value = value.filter((_, k) => k !== i))}>{t}</Tag>
 			{#if tip}<span hidden id="{id}-tip-{i}">{tip}</span>{/if}
 		{/each}
+		</span>
 		<input
 			class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} placeholder={value.length ? '' : (placeholder ?? L.placeholder)} autocomplete="off"
 			oninput={() => { local = undefined; if (separators.includes(text.slice(-1)) && text.trim().length > 1) add(text.slice(0, -1)); }}
@@ -103,6 +105,7 @@
 
 <style>
 	.ti { flex-wrap: wrap; padding: 3px 6px; gap: 4px; cursor: text; }
+	.chips { display: contents; }
 	.sug { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 	.ti .tr-bare { flex: 1 1 80px; height: var(--tr-control-h-sm); }
 </style>
