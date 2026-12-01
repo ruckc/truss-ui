@@ -1,5 +1,5 @@
 import type OLMap from 'ol/Map.js';
-import { loadInteractions } from './edit.js';
+import { interactionsNow, loadInteractions } from './edit.js';
 import type { GeoJSONFeature, MapDeleteRequest, MapEditEnd } from './types.js';
 
 /**
@@ -102,6 +102,8 @@ export function createSelectEditor(d: SelectEditDeps) {
 	let active = -1;
 	/** Modify inserted a vertex on this press: the click that ends it must not remove that vertex again. */
 	let inserted = false;
+	/** #335: the press in progress selected the feature: its "+" handles were not on show, so this press inserts no vertex there. */
+	let fresh = false;
 	/** #330: a vertex or body drag is in progress (between Modify's or Translate's start and end events). */
 	let dragging = false;
 	let styleKey = '';
@@ -160,7 +162,7 @@ export function createSelectEditor(d: SelectEditDeps) {
 		return best;
 	};
 	const midAt = (pixel: number[]) => !!cur && midpoints(read().parts).some((m) => dist(pixel, m) <= TOL);
-	const onDown = () => { inserted = false; };
+	const onDown = () => { inserted = false; fresh = false; };
 	const begin = () => { dragging = true; };
 	/** The end of a drag, once its event reached the app. */
 	const end = () => { dragging = false; d.idle(); };
@@ -201,7 +203,8 @@ export function createSelectEditor(d: SelectEditDeps) {
 				features: new ol.Collection([f]),
 				pixelTolerance: TOL,
 				// only a press on a vertex or a "+" is Modify's: the rest of the shape is Translate's, the rest of the map pans
-				condition: (e: any) => primary(e) && (vertexAt(e.pixel) >= 0 || midAt(e.pixel)),
+				// (#335: on the press that selected the shape, a "+" is not one yet: the body under it moves)
+				condition: (e: any) => primary(e) && (vertexAt(e.pixel) >= 0 || (!fresh && midAt(e.pixel))),
 				deleteCondition: () => false,
 				// the overlay draws the handles; Modify's own pointer dot would suggest any edge point can be dragged
 				style: () => undefined
@@ -261,6 +264,9 @@ export function createSelectEditor(d: SelectEditDeps) {
 			if (!f || !editable) { detach(); return; }
 			if (cur?.f === f) { cur!.layer = layer; return; }
 			detach();
+			// #335: synchronous once the classes are loaded, so a press that selected the feature is dragged by the Translate added here
+			const now = interactionsNow();
+			if (now) { attach(f, layer, now); return; }
 			const t = token;
 			void loadInteractions().then((mods) => { if (t === token) attach(f, layer, mods); });
 		},
@@ -328,6 +334,8 @@ export function createSelectEditor(d: SelectEditDeps) {
 			e.preventDefault();
 			return true;
 		},
+		/** #335: the selection was made by the press in progress (its pointerdown): until the next press, a "+" handle inserts nothing. */
+		pressSelected() { fresh = true; },
 		/** #330: a vertex or body drag is in progress: the Map holds data replacements back until `idle`. */
 		get dragging() { return dragging; },
 		/** The theme changed: the handles take the new tokens. */

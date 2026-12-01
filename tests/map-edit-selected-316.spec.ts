@@ -102,12 +102,12 @@ test.describe('#316 pointer', () => {
 		expect(h.errors).toEqual([]);
 	});
 
-	test('a drag on another feature, or on the empty map, pans and moves nothing', async ({ h }) => {
-		await mount(h);
+	test('a drag on the empty map, or on a feature that is not editable, pans and moves nothing', async ({ h }) => {
+		await mount(h, { layers: [{ id: 'ro', editable: false, geojson: { type: 'FeatureCollection', features: [{ type: 'Feature', id: 'r1', properties: {}, geometry: { type: 'LineString', coordinates: [[-6, -8], [6, -8]] } }] } }] });
 		await clickAt(h, -8, 4);
 		const pt = await coords(h, 'pt'), ln = await coords(h, 'ln');
 		const c0 = await center(h);
-		await drag(h, -3, -4, 60, 30); // the line, not selected
+		await drag(h, -3, -8, 60, 30); // a read-only layer's line
 		const c1 = await center(h);
 		expect(c1[0]).toBeLessThan(c0[0] - 1);
 		await drag(h, -3, 10, -40, 0); // empty map (the view moved: lon -3 is now further left)
@@ -118,6 +118,11 @@ test.describe('#316 pointer', () => {
 		expect(await h.events('modify')).toEqual([]);
 		expect(await h.val('selected')).toBe('pt');
 		await expect(mapEl(h)).not.toHaveCSS('cursor', 'move');
+		// #335: a drag on another editable feature selects it on the press and moves it
+		await drag(h, -3, -4, 0, 30);
+		expect(await h.val('selected')).toBe('ln');
+		expect((await lastArg(h, 'move')).ids).toEqual(['ln']);
+		expect(await coords(h, 'pt')).toEqual(pt);
 	});
 
 	test('a selected line: drag a vertex, drag a "+" to insert one, click a vertex to remove it, never below two', async ({ h }) => {
