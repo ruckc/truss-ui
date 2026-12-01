@@ -681,15 +681,16 @@ test.describe('Combobox (edge paths)', () => {
 		expect(h.errors).toEqual([]);
 	});
 
-	test('async: a failing loader empties the list without throwing; Enter while pending without allowCustom does nothing', async ({ h }) => {
+	test('async: a failing loader leaves only a retry row without throwing (#333); Enter while pending without allowCustom does nothing', async ({ h }) => {
 		await h.mount('Combobox', { async: true, loader: 'fail' });
 		const input = h.stage.getByRole('combobox');
 		await input.click();
-		await expect(h.stage.getByText('No matches')).toBeVisible();
+		await expect(h.stage.getByRole('option', { name: /Retry/ })).toBeVisible();
+		await expect(h.stage.getByText('No matches')).toHaveCount(0);
 		await input.fill('x');
 		await input.press('Enter');
 		expect(await h.val('value')).toBeUndefined();
-		await expect(h.stage.getByText('No matches')).toBeVisible();
+		await expect(h.stage.getByRole('option', { name: /Retry/ })).toBeVisible();
 		expect(h.errors).toEqual([]);
 	});
 });
@@ -741,7 +742,7 @@ test.describe('MultiSelect (edge paths)', () => {
 		await expect(h.stage.getByRole('listbox')).toHaveCount(0);
 	});
 
-	test('async: debounce + abort, Enter while pending creates, failures empty the list', async ({ h }) => {
+	test('async: debounce + abort, Enter while pending creates, failures leave a retry row', async ({ h }) => {
 		await h.mount('MultiSelect', { async: true, loader: 'slow', allowCreate: true, value: [] });
 		const input = h.stage.getByRole('combobox');
 		await input.click();
@@ -774,7 +775,7 @@ test.describe('MultiSelect (edge paths)', () => {
 		await h.mount('MultiSelect', { async: true, loader: 'fail', value: [] });
 		const f = h.stage.getByRole('combobox');
 		await f.click();
-		await expect(h.stage.getByText('No matches')).toBeVisible();
+		await expect(h.stage.getByRole('option', { name: /Retry/ })).toBeVisible(); // #333: a failed load leaves a retry row
 		await f.fill('zz');
 		await f.press('Enter'); // pending, no create allowed
 		expect(await h.val('value')).toEqual([]);
@@ -1139,7 +1140,7 @@ test.describe('MultiSelect / Combobox async edge paths', () => {
 		await c.click(); // starts a request that will fail in 120ms
 		await c.fill('x'); // supersedes it before it settles
 		await h.settle(400);
-		await expect(h.stage.getByText('No matches')).toBeVisible();
+		await expect(h.stage.getByRole('option', { name: /Retry/ })).toHaveCount(1); // the new query failed too: one retry row (#333)
 		await c.press('Escape');
 		await c.press('Escape'); // nothing open and nothing edited
 		await expect(h.stage.getByRole('listbox')).toHaveCount(0);
@@ -1149,7 +1150,7 @@ test.describe('MultiSelect / Combobox async edge paths', () => {
 		await m.click();
 		await m.fill('x');
 		await h.settle(400);
-		await expect(h.stage.getByText('No matches')).toBeVisible();
+		await expect(h.stage.getByRole('option', { name: /Retry/ })).toHaveCount(1);
 		expect(h.errors).toEqual([]);
 	});
 });

@@ -186,7 +186,30 @@ const upload = async (_f: File, progress: (n: number) => void) => { for (const p
 const failLoad = async () => { await sleep(5); throw new Error('boom'); };
 const slowLoad = async (q: string, signal: AbortSignal) => { await sleep(q === 'slow' ? 300 : 10); return signal.aborted ? [] : people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
 const slowFailLoad = async () => { await sleep(120); throw new Error('late boom'); };
-const loaderFor = (k: unknown) => (k === 'fail' ? failLoad : k === 'slow' ? slowLoad : k === 'slowFail' ? slowFailLoad : load);
+/**
+ * #333: a paged source of 1,240 items in pages of 50. `window.__paged` steers it from a test: `delay` (ms, or `delays[query]`), `fail`
+ * (throw instead of answering), `mode` (`cursor`: `{ options, total, nextCursor }`; `offset`: `{ options, total }`; `bare`: no total, a
+ * cursor only), and it logs every `calls` entry (query, cursor, offset, aborted) and every `resolved` batch. It never looks at the
+ * AbortSignal, so a late answer for an old query really arrives and the component has to drop it.
+ */
+type PagedCtl = { delay: number; delays: Record<string, number>; fail: boolean; mode: 'cursor' | 'offset' | 'bare'; calls: { query: string; cursor?: unknown; offset: number; aborted: boolean }[]; resolved: string[][] };
+const pagedItems = Array.from({ length: 1240 }, (_, i) => ({ value: `p${i + 1}`, label: `Item ${String(i + 1).padStart(4, '0')}` }));
+const pagedCtl = (): PagedCtl => ((window as any).__paged ??= { delay: 0, delays: {}, fail: false, mode: 'cursor', calls: [], resolved: [] });
+const pagedLoad = async (q: string, signal: AbortSignal, page: { cursor?: unknown; offset: number }) => {
+	const c = pagedCtl();
+	const call = { query: q, ...page, aborted: false };
+	c.calls.push(call);
+	signal.addEventListener('abort', () => (call.aborted = true));
+	await sleep(c.delays[q] ?? c.delay);
+	if (c.fail) throw new Error('page failed');
+	const all = pagedItems.filter((o) => o.label.toLowerCase().includes(q.toLowerCase()));
+	const start = c.mode === 'offset' ? page.offset : Number(page.cursor ?? 0);
+	const options = all.slice(start, start + 50);
+	const next = start + options.length < all.length ? String(start + options.length) : undefined;
+	return c.mode === 'offset' ? { options, total: all.length } : c.mode === 'bare' ? { options, nextCursor: next } : { options, total: all.length, nextCursor: next };
+};
+const pagedResolve = async (values: string[]) => { pagedCtl().resolved.push(values); await sleep(10); return pagedItems.filter((o) => values.includes(o.value)); };
+const loaderFor = (k: unknown) => (k === 'fail' ? failLoad : k === 'slow' ? slowLoad : k === 'slowFail' ? slowFailLoad : k === 'paged' ? pagedLoad : load);
 const uploaderFor = (k: unknown) =>
 	k === 'fail' ? async () => { await sleep(5); throw new Error('Server said no'); }
 	: k === 'soft' ? async () => { await sleep(5); return { error: 'Not a valid CSV' }; }
@@ -318,8 +341,8 @@ export const builders: Record<string, Builder> = {
 
 	// ───────────── choice
 	Select: { component: K.Select, props: (c) => bind(clean({ labels: c.labels ? FR.Select : undefined, options: c.many ? manyOptions : c.nullOption ? [{ value: null, label: 'None' }, { value: 'a', label: 'Alpha', icon: iconSrc(c.iconOptions, c.iconKind, 'info') }, { value: 'b', label: 'Bravo' }] : c.iconOptions ? [{ value: 'a', label: 'Alpha', icon: iconSrc(true, c.iconKind, 'info') }, { value: 'b', label: 'Bravo', disabled: true }, { value: 'c', label: 'Charlie' }, { value: 'd', label: 'Delta', disabled: true }] : people, label: c.label ? 'Pick' : undefined, ariaLabel: c.label ? undefined : 'Pick', searchable: c.searchable, disabled: c.disabled, error: c.error ? 'Required' : undefined, size: c.size, placeholder: c.placeholder ? 'Choose one…' : undefined }), 'value', c.value === 'null' ? null : opt(c.value)) },
-	Combobox: { component: K.Combobox, props: (c) => bind(bind(clean({ labels: c.labels ? FR.Combobox : undefined, ...(c.async ? { loadOptions: loaderFor(c.loader) } : { options: people }), label: c.label ? 'Person' : undefined, ariaLabel: c.label ? undefined : 'Person', allowCustom: c.allowCustom, showDetail: c.showDetail, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Search…' : undefined, debounce: 10, oninput: c.oninput ? (e: Event) => hs.event('input', [(e.currentTarget as HTMLInputElement).value]) : undefined, onkeydown: c.onkeydown ? (e: KeyboardEvent) => { hs.event('keydown', [e.key]); if (e.key === 'Enter') e.preventDefault(); } : undefined }), 'value', opt(c.value)), 'text', ''), settle: 30 },
-	MultiSelect: { component: K.MultiSelect, props: (c) => bind(clean({ labels: c.labels ? FR.MultiSelect : undefined, ...(c.async ? { loadOptions: loaderFor(c.loader) } : { options: people }), label: c.label ? 'Tags' : undefined, ariaLabel: c.label ? undefined : 'Tags', allowCreate: c.allowCreate, keepQuery: c.keepQuery, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Add…' : undefined, debounce: 10 }), 'value', c.value) },
+	Combobox: { component: K.Combobox, props: (c) => bind(bind(clean({ labels: c.labels ? FR.Combobox : undefined, ...(c.async ? { loadOptions: loaderFor(c.loader) } : { options: people }), resolveLabels: c.resolve ? pagedResolve : undefined, label: c.label ? 'Person' : undefined, ariaLabel: c.label ? undefined : 'Person', allowCustom: c.allowCustom, showDetail: c.showDetail, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Search…' : undefined, debounce: 10, oninput: c.oninput ? (e: Event) => hs.event('input', [(e.currentTarget as HTMLInputElement).value]) : undefined, onkeydown: c.onkeydown ? (e: KeyboardEvent) => { hs.event('keydown', [e.key]); if (e.key === 'Enter') e.preventDefault(); } : undefined }), 'value', opt(c.value)), 'text', ''), settle: 30 },
+	MultiSelect: { component: K.MultiSelect, props: (c) => bind(clean({ labels: c.labels ? FR.MultiSelect : undefined, ...(c.async ? { loadOptions: loaderFor(c.loader) } : { options: people }), resolveLabels: c.resolve ? pagedResolve : undefined, label: c.label ? 'Tags' : undefined, ariaLabel: c.label ? undefined : 'Tags', allowCreate: c.allowCreate, keepQuery: c.keepQuery, disabled: c.disabled, error: c.error ? 'Required' : undefined, placeholder: c.placeholder ? 'Add…' : undefined, debounce: 10 }), 'value', c.value) },
 	TagInput: { component: K.TagInput, props: (c) => bind(clean({ labels: c.labels ? FR.TagInput : undefined, label: c.label ? 'Labels' : undefined, ariaLabel: c.label ? undefined : 'Labels', separators: c.semicolon ? [';', 'Enter'] : undefined, allowDuplicates: c.allowDuplicates, validate: c.validate ? (t: string) => (t.length > 5 ? 'Too long' : undefined) : undefined, disabled: c.disabled, error: c.error ? 'Required' : undefined, suggestions: c.suggestions ? ['read', 'write', 'exec'] : undefined, note: c.notes ? (t: string) => `Note for ${t}` : undefined, warn: c.warns ? (t: string) => (t.includes('*') ? `${t} is broad` : undefined) : undefined }), 'value', c.value) },
 	CheckboxGroup: { component: K.CheckboxGroup, props: (c) => bind(clean({ 'data-testid': 'cg', label: c.label ? 'Modes' : undefined, description: c.description ? 'Pick any' : undefined, error: c.error ? 'Pick at least one' : undefined, orientation: c.orientation, disabled: c.disabled, options: [{ value: 'a', label: 'Alpha', description: c.optionDescriptions ? 'First mode' : undefined, attrs: { 'data-testid': 'cg-a' } }, { value: 'b', label: 'Beta' }, { value: 'c', label: 'Gamma', disabled: !!c.optionDisabled }] }), 'value', c.value) },
 	Checkbox: { component: K.Checkbox, props: (c) => bind(clean({ 'data-testid': 'cb', indeterminate: c.indeterminate, disabled: c.disabled, hint: c.hint ? 'Some hint' : undefined, label: c.label ? 'Label text' : undefined, description: c.description ? 'Helper text' : undefined, children: c.children ? text('Accept') : undefined, onchange: c.onchange ? fn('change') : undefined, 'aria-label': c.children || c.label ? undefined : 'Accept' }), 'checked', c.checked) },

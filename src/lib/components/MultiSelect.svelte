@@ -25,12 +25,14 @@
 	import OptionList from './OptionList.svelte';
 	import type { Option, OptionGroup } from '../types.js';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { filterEntries, flatten, unwrapLoad, type LoadResult } from '../option-groups.js';
+	import { filterEntries, flatten, type LoadPage, type LoadResult } from '../option-groups.js';
+	import { PagedOptions, resolveMissing } from '../paged-options.svelte.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	let {
 		options = [],
 		loadOptions,
+		resolveLabels,
 		value = $bindable([]),
 		label,
 		ariaLabel,
@@ -55,8 +57,15 @@
 		class?: string;
 		/** An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role="group"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized. */
 		options?: (Option | OptionGroup)[];
-		/** Async source (server search). May return groups too. */
-		loadOptions?: (query: string, signal: AbortSignal) => Promise<LoadResult<Option | OptionGroup>>;
+		/**
+		 * Async source (server search). Receives the query, an AbortSignal for stale requests, and where the page starts (`{ offset: 0 }`
+		 * for the first, then `{ cursor: nextCursor, offset: loaded }`). Returns the options (groups too), or `{ options, total?, nextCursor? }`:
+		 * with a `nextCursor`, or a `total` above what has loaded, the list loads the next page as it scrolls near the end (or the keyboard
+		 * reaches the last option), with a loading row while it loads and a retry row if it fails. A new query aborts the page in flight.
+		 */
+		loadOptions?: (query: string, signal: AbortSignal, page: LoadPage) => Promise<LoadResult<Option | OptionGroup>>;
+		/** Labels for selected values that are not among the loaded options (`loadOptions`): called once, in a batch, with the unknown values on mount and whenever `value` gains some; cached by value. The chips then show labels, not raw values. */
+		resolveLabels?: (values: string[]) => Promise<Option[]>;
 		value?: string[];
 		label?: string;
 		/** Accessible name when no visible `label` is shown. */
@@ -79,7 +88,7 @@
 		listMaxHeight?: number | string;
 		/** Show a compact count under the list ("14 matches" while typing, "Showing 50 of 1,240" when `loadOptions` returns a `total`, "680 options" without a query only when the list overflows) and announce it politely. `false` turns both off. */
 		showCount?: boolean;
-		/** Keep the typed filter text, the filtered results and the open list (with the active option where it was) after picking or removing an option, so several matches can be picked in a row. Escape and blur still clear the text. Default `false`: a pick clears the text. */
+		/** Keep the typed filter text, the filtered results (with every page a paged `loadOptions` loaded) and the open list (with the active option where it was) after picking or removing an option, so several matches can be picked in a row. Escape and blur still clear the text. Default `false`: a pick clears the text. */
 		keepQuery?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MultiSelectLabels>;
@@ -92,16 +101,17 @@
 	let open = $state(false);
 	let text = $state('');
 	let active = $state(0);
-	let items = $state<(Option | OptionGroup)[]>([]);
-	let loading = $state(false);
-	/** The server's total for the current results (`loadOptions` returning `{ options, total }`). */
-	let total = $state<number | undefined>();
 	let input: HTMLInputElement;
 	const known = new SvelteMap<string, string>();
 	$effect(() => { for (const o of flatten<Option, OptionGroup>(options)) known.set(String(o.value), o.label); });
+	/** The loaded pages of `loadOptions` for the current query. */
+	const pl = new PagedOptions(() => loadOptions!, (opts) => { for (const o of opts) known.set(String(o.value), o.label); });
+	/** Values already sent to `resolveLabels`. */
+	const asked = new Set<string>();
+	$effect(() => { if (resolveLabels) resolveMissing(value, (v) => known.has(v), asked, resolveLabels, (o) => known.set(String(o.value), o.label)); });
 
 	const q = $derived(text.trim());
-	const base = $derived(loadOptions ? items : filterEntries<Option, OptionGroup>(options, (o) => o.label.toLowerCase().includes(q.toLowerCase())));
+	const base = $derived(loadOptions ? pl.items : filterEntries<Option, OptionGroup>(options, (o) => o.label.toLowerCase().includes(q.toLowerCase())));
 	const baseFlat = $derived(flatten<Option, OptionGroup>(base));
 	const canCreate = $derived(
 		allowCreate && !!q && !value.includes(q) && !baseFlat.some((o) => o.label.toLowerCase() === q.toLowerCase() || String(o.value) === q)
@@ -109,24 +119,22 @@
 	const shown = $derived<(Option | OptionGroup)[]>(canCreate ? [...base, { value: q, label: L.create(q), icon: 'plus' }] : base);
 	/** Every option in keyboard order, group headings left out. */
 	const shownFlat = $derived(flatten<Option, OptionGroup>(shown));
+	/** Rows the keyboard moves through: the options (and the Create row), and the retry row after a failed page. */
+	const rows = $derived(shownFlat.length + (pl.failed ? 1 : 0));
 
 	let timer: ReturnType<typeof setTimeout>;
-	let ctrl: AbortController | undefined;
 	/** A typed query has not produced results yet: the list on screen is stale. */
 	let pending = $state(false);
-	$effect(() => () => { clearTimeout(timer); ctrl?.abort(); });
+	$effect(() => () => { clearTimeout(timer); pl.abort(); });
 	async function run(term: string) {
-		ctrl?.abort();
-		const c = (ctrl = new AbortController());
-		loading = true;
-		try {
-			const r = await loadOptions!(term, c.signal);
-			if (c.signal.aborted) return;
-			const u = unwrapLoad(r);
-			items = u.options; total = u.total;
-			for (const o of flatten<Option, OptionGroup>(u.options)) known.set(String(o.value), o.label);
-		} catch { if (!c.signal.aborted) items = [], total = undefined; }
-		finally { if (!c.signal.aborted) { loading = false; pending = false; } }
+		if (await pl.start(term)) pending = false;
+	}
+	/** Move the active option by `d`; reaching the last loaded option of a paged source loads the next page (and ArrowDown waits there for it). */
+	function step(d: number) {
+		const last = baseFlat.length - 1;
+		if (d > 0 && active === last && (pl.hasMore || pl.more)) { pl.next(); return; }
+		active = (active + d + rows) % Math.max(rows, 1);
+		if (active === last) pl.next();
 	}
 
 	const toggle = (v: string) => (value = value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
@@ -146,19 +154,21 @@
 	function onInput() {
 		open = true; active = 0;
 		if (text.endsWith(',') && allowCreate) { text = text.slice(0, -1); if (q && !value.includes(q)) { value = [...value, q]; text = ''; } return; }
-		if (loadOptions) { pending = true; ctrl?.abort(); clearTimeout(timer); timer = setTimeout(() => run(q), debounce); }
+		if (loadOptions) { pending = true; pl.abort(); clearTimeout(timer); timer = setTimeout(() => run(q), debounce); }
 	}
 	const nameOf = (v: string) => known.get(v) ?? v;
 	const removeLabel = (v: string) => L.remove(nameOf(v));
-	function openList() { if (disabled) return; open = true; if (loadOptions && !q) run(''); }
+	// focus and click both open the list: load only when it opens, not twice
+	function openList() { if (disabled || open) return; open = true; if (loadOptions && !q) run(''); }
 	function onKey(e: KeyboardEvent) {
-		const n = shownFlat.length;
-		if (e.key === 'ArrowDown') { e.preventDefault(); open ? (active = (active + 1) % Math.max(n, 1)) : openList(); }
-		else if (e.key === 'ArrowUp') { e.preventDefault(); open ? (active = (active - 1 + n) % Math.max(n, 1)) : openList(); }
+		if (e.key === 'ArrowDown') { e.preventDefault(); open ? step(1) : openList(); }
+		else if (e.key === 'ArrowUp') { e.preventDefault(); open ? step(-1) : openList(); }
+		else if (e.key === 'End' && open && loadOptions && baseFlat.length) { active = baseFlat.length - 1; pl.next(); } // the caret moves to the end too
 		else if (e.key === 'Enter' && pending) {
 			e.preventDefault(); // results for what was typed haven't arrived — don't pick from the old list
 			if (allowCreate && q && !value.includes(q)) { known.set(q, q); value = [...value, q]; text = ''; }
 		}
+		else if (e.key === 'Enter' && open && pl.failed && active === shownFlat.length) { e.preventDefault(); pl.retry(); }
 		else if (e.key === 'Enter' && open && shownFlat[active]) { e.preventDefault(); choose(shownFlat[active]); }
 		else if (e.key === 'Backspace' && !text && value.length) value = value.slice(0, -1);
 	}
@@ -179,12 +189,14 @@
 				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} placeholder={value.length ? '' : (placeholder ?? L.placeholder)} {disabled} autocomplete="off"
 				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`)}
 				role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="{id}-list"
-				aria-activedescendant={open && shownFlat.length ? `${id}-list-opt-${active}` : undefined}
+				aria-activedescendant={open && active < rows ? `${id}-list-opt-${active}` : undefined}
 				onfocus={openList} onclick={openList} oninput={onInput} onkeydown={onKey} onblur={dropQuery}
 			/>
 		</div>
 		<Popover bind:open onclose={dropQuery}>
-			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} {loading} {virtualizeAbove} {listMaxHeight} {showCount} {total} extraRows={canCreate ? 1 : 0}
+			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} loading={pl.loading} {listMaxHeight} {showCount} extraRows={canCreate ? 1 : 0}
+				virtualizeAbove={pl.paged ? 0 : virtualizeAbove} total={pl.total}
+				hasMore={pl.hasMore && !pending} loadingMore={pl.more} failed={pl.failed} onmore={() => pl.next()} onretry={() => pl.retry()}
 				emptyText={allowCreate ? L.typeToCreate : L.noMatches} labels={L.list} onchoose={choose} onhover={(i) => (active = i)} />
 		</Popover>
 	</div>

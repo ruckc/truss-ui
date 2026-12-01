@@ -31,8 +31,14 @@ export function sectionsOf<O extends Opt, G extends GroupOf<O> = GroupOf<O>>(ent
 		: { gi, items: [{ o: e, i: i++ }] })).filter((s) => s.items.length);
 }
 
-/** What a `loadOptions` loader may return: the entries, or `{ options, total }` when the server knows how many entries match in all (the list then reads "Showing 50 of 1,240"). */
-export type LoadResult<E> = E[] | { options: E[]; total?: number };
+/**
+ * What a `loadOptions` loader may return: the entries, or `{ options, total, nextCursor }`. `total` is how many entries match in all (the
+ * list then reads "Showing 50 of 1,240"); a `nextCursor`, or a `total` above what has loaded, means more pages follow (#333).
+ */
+export type LoadResult<E> = E[] | { options: E[]; total?: number; nextCursor?: unknown };
+/** Where the next page starts: the first page gets `{ offset: 0 }`, later ones the previous page's `nextCursor` and the number of options loaded so far. */
+export type LoadPage = { cursor?: unknown; offset: number };
 
-/** The entries and the optional server total of a loader result. */
-export const unwrapLoad = <E>(r: LoadResult<E>): { options: E[]; total?: number } => (Array.isArray(r) ? { options: r } : { options: r.options, total: r.total });
+/** The entries, the optional server total and the cursor of the next page of a loader result. */
+export const unwrapLoad = <E>(r: LoadResult<E>): { options: E[]; total?: number; nextCursor?: unknown } =>
+	(Array.isArray(r) ? { options: r } : { options: r.options, total: r.total, nextCursor: r.nextCursor });
