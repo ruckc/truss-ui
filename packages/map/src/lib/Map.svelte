@@ -845,18 +845,20 @@
 			 * under the finger that grabs it), else PAN_WAIT ms with no press. A drag in the meantime (an edit or a pan) skips it.
 			 */
 			const PAN_WAIT = 300;
-			let panWait: { key: string; timer?: ReturnType<typeof setTimeout> } | undefined;
+			// the waiting pans, by popup: the selection popup's and the app popup's (`openPopup`, #337), so neither cancels the other
+			const panWait = new Map<'sel' | 'app', () => void>();
+			let panTimer: ReturnType<typeof setTimeout> | undefined;
 			let pressing = false;
 			// after the whole release (OpenLayers ends a drag in its own pointerup listener, after this one)
-			const panRelease = () => { const w = panWait; panWait = undefined; if (w) { clearTimeout(w.timer); setTimeout(() => panNow(w.key)); } };
-			const panSkip = () => { clearTimeout(panWait?.timer); panWait = undefined; };
-			const panDefer = (key: string) => { panSkip(); panWait = { key }; if (!pressing) panWait.timer = setTimeout(panRelease, PAN_WAIT); };
-			const panDown = () => { pressing = true; clearTimeout(panWait?.timer); };
+			const panRelease = () => { clearTimeout(panTimer); const runs = [...panWait.values()]; panWait.clear(); for (const run of runs) setTimeout(run); };
+			const panSkip = (which?: 'sel' | 'app') => { if (which) panWait.delete(which); else panWait.clear(); if (!panWait.size) clearTimeout(panTimer); };
+			const panDefer = (which: 'sel' | 'app', run: () => void) => { panWait.set(which, run); if (!pressing) { clearTimeout(panTimer); panTimer = setTimeout(panRelease, PAN_WAIT); } };
+			const panDown = () => { pressing = true; clearTimeout(panTimer); };
 			const panUp = () => { pressing = false; panRelease(); };
 			el.addEventListener('pointerdown', panDown, true);
 			window.addEventListener('pointerup', panUp, true);
 			window.addEventListener('pointercancel', panUp, true);
-			map.on('pointerdrag', panSkip);
+			map.on('pointerdrag', () => panSkip());
 			/** #331: the selection popup's offset clears a point's marker (its radius and halo, from the resolved style); 16px above anything else. */
 			const POPUP_OFFSET = [0, -16];
 			let selPoint: { at: number[]; offset: number[] } | undefined;
@@ -989,8 +991,8 @@
 					// #331: an editable one waits for the pointer's release (panDefer)
 					if (key !== panKey) {
 						panKey = key;
-						panSkip();
-						if (key && popupAutoPan) { if (editing) panDefer(key); else panNow(key); }
+						panSkip('sel');
+						if (key && popupAutoPan) { if (editing) panDefer('sel', () => panNow(key)); else panNow(key); }
 					}
 				},
 				view() {
@@ -1190,7 +1192,12 @@
 				const card = appEl.querySelector<HTMLElement>('.card')!;
 				// #325: `focus: false` leaves focus where it is (the popup still opens and is announced)
 				if (o.focus !== false) (card.querySelector<HTMLElement>(`.body :is(${FOCUSABLE})`) ?? card).focus({ preventScroll: true });
-				if (o.autoPan !== false) appOverlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 });
+				if (o.autoPan !== false) {
+					const pan = () => { if (app === o && !selEdit.dragging) appOverlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 }); };
+					// #337: opened while a press is held or an edit drag is on (an app answering `onselect` on the press that selects an editable
+					// feature, #335), the pan waits for the release as the selection popup's does (#331); a drag in the meantime skips it
+					if (pressing || selEdit.dragging) panDefer('app', pan); else pan();
+				}
 			};
 			// Escape inside either popup closes it and gives focus back; other keys there are the popup's own (never the map's Enter or arrows)
 			const popKey = (e: KeyboardEvent) => {
