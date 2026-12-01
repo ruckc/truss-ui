@@ -30,4 +30,20 @@ test.describe('GridLayout handle with a control inside (#314)', () => {
 		await h.page.mouse.up();
 		await expect.poll(async () => (await h.events('change')).length).toBeGreaterThan(0);
 	});
+
+	test('#326: a double-click in the handle reaches the tile content, and only the handle shows the grab cursor', async ({ h }) => {
+		await mount(h);
+		const hd = h.stage.getByTestId('hd-a');
+		await hd.evaluate((n) => n.addEventListener('dblclick', (e) => ((window as any).__dbl326 = (e.target as Element).getAttribute('data-testid'))));
+		await hd.dblclick({ position: { x: 6, y: 6 } });
+		expect(await h.page.evaluate(() => (window as any).__dbl326)).toBe('hd-a');
+		expect(await h.events('change')).toHaveLength(0);
+		const cursor = (loc: any) => loc.evaluate((n: Element) => getComputedStyle(n).cursor);
+		await h.stage.getByTestId('in-a').hover();
+		expect(await cursor(h.stage.getByTestId('in-a'))).toBe('auto');
+		await hd.hover({ position: { x: 6, y: 6 } });
+		expect(await cursor(hd)).toBe('grab');
+		await h.stage.getByTestId('menu-a').hover();
+		expect(await cursor(h.stage.getByTestId('menu-a'))).not.toBe('grab');
+	});
 });

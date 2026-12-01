@@ -317,7 +317,8 @@
 			const control = t.closest(INTERACTIVE);
 			if (control && control !== el && control !== grip && el.contains(control)) return;
 		}
-		stopDrag = startDrag(e, { move, end: up, cursor: resize ? 'nwse-resize' : 'grabbing' });
+		// the pointer is captured only once it travels (#326): a click or double-click inside the tile still reaches its content
+		stopDrag = startDrag(e, { move, end: up, cursor: resize ? 'nwse-resize' : 'grabbing', threshold: 3 });
 		if (!stopDrag) return;
 		scroller = findScroller();
 		vscroller = pitched ? findVScroller() : undefined;
@@ -326,6 +327,13 @@
 		live = shown;
 		e.preventDefault();
 		el.focus({ preventScroll: true });
+	}
+	/** With a `handle`, only the handle shows the grab cursor (#326): the tile is marked while the pointer is over a grip that is not a control. */
+	function grip(e: PointerEvent) {
+		if (!handle) return;
+		const el = e.currentTarget as HTMLElement, t = e.target as Element;
+		const g = t.closest(handle), control = t.closest(INTERACTIVE);
+		el.toggleAttribute('data-grip', !!g && el.contains(g) && !(control && control !== el && control !== g && el.contains(control)));
 	}
 	let stopDrag: (() => void) | undefined;
 	$effect(() => () => stopDrag?.());
@@ -470,7 +478,7 @@
 >
 <div
 	bind:this={root} class="gl" data-sv={uid} {@attach cssvars(rootVars)}
-	data-editable={canEdit} data-dragging={!!drag || !!kb} data-guides={guides} data-cols={pitched ? vcols : eff} data-fixed={fixed} data-pitch={pitched || undefined} data-animate={animate}
+	data-editable={canEdit} data-handle={handle ? true : undefined} data-dragging={!!drag || !!kb} data-guides={guides} data-cols={pitched ? vcols : eff} data-fixed={fixed} data-pitch={pitched || undefined} data-animate={animate}
 >
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
 	{#each shown as item (item.id)}
@@ -483,7 +491,7 @@
 			data-id={item.id} data-static={item.static || undefined} data-picked={picked || undefined} data-active={active || undefined}
 			data-x={item.x} data-y={item.y} data-w={item.w} data-h={item.h}
 			{@attach csstext(() => style(item))}
-			onpointerdown={(e) => down(e, item)} onkeydown={(e) => key(e, item)} onfocusout={blur}
+			onpointerdown={(e) => down(e, item)} onpointerover={grip} onkeydown={(e) => key(e, item)} onfocusout={blur}
 		>
 			<div class="body">{@render tile({ item })}</div>
 			{#if canEdit && !item.static}<span class="rh" aria-hidden="true"></span>{/if}
@@ -510,6 +518,8 @@
 	.body { height: 100%; display: grid; min-width: 0; min-height: 0; }
 	.body > :global(*) { min-width: 0; min-height: 0; }
 	.gl[data-editable='true'] .tile:not([data-static]) { cursor: grab; touch-action: none; }
+	.gl[data-editable='true'][data-handle] .tile:not([data-static]) { cursor: auto; }
+	.gl[data-editable='true'][data-handle] .tile:global([data-grip]):not([data-static]) { cursor: grab; }
 	.tile:focus-visible { box-shadow: var(--tr-focus-ring); }
 	.tile[data-picked] { box-shadow: 0 0 0 2px var(--tr-primary), var(--tr-elevation-3); z-index: 3; }
 	.tile[data-active], .gl[data-animate='true'] .tile[data-active] { z-index: 4; transition: none; box-shadow: var(--tr-elevation-4); cursor: grabbing; }
