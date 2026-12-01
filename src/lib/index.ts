@@ -320,3 +320,5 @@ export type { ToasterLabels } from './components/Toaster.svelte';
 export type { TourLabels } from './components/Tour.svelte';
 export type { TreeLabels } from './components/Tree.svelte';
 export type { ClipboardLabels } from './clipboard.js';
+export type { LoadPage, LoadResult } from './option-groups.js';
+export type { OptionsLoader } from './paged-options.svelte.js';
