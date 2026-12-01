@@ -4030,12 +4030,21 @@
 			},
 			{
 				"name": "loadOptions",
-				"type": "(query: string, signal: AbortSignal) => Promise<LoadResult<Option | OptionGroup>>",
+				"type": "(query: string, signal: AbortSignal, page: LoadPage) => Promise<LoadResult<Option | OptionGroup>>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Async source (server search). Receives the query and an AbortSignal for stale requests. May return groups too."
+				"doc": "Async source (server search). Receives the query, an AbortSignal for stale requests, and where the page starts (`{ offset: 0 }` for the first, then `{ cursor: nextCursor, offset: loaded }`). Returns the options (groups too), or `{ options, total?, nextCursor? }`: with a `nextCursor`, or a `total` above what has loaded, the list loads the next page as it scrolls near the end (or the keyboard reaches the last option), with a loading row while it loads and a retry row if it fails. A new query aborts the page in flight."
+			},
+			{
+				"name": "resolveLabels",
+				"type": "(values: string[]) => Promise<Option[]>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Labels for a `value` that is not among the loaded options (`loadOptions`): called with the unknown values on mount and when `value` changes, cached by value. The input then shows the label, not the raw value."
 			},
 			{
 				"name": "value",
@@ -4298,12 +4307,21 @@
 			},
 			{
 				"name": "loadOptions",
-				"type": "(query: string, signal: AbortSignal) => Promise<LoadResult<Option | OptionGroup>>",
+				"type": "(query: string, signal: AbortSignal, page: LoadPage) => Promise<LoadResult<Option | OptionGroup>>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Async source (server search). May return groups too."
+				"doc": "Async source (server search). Receives the query, an AbortSignal for stale requests, and where the page starts (`{ offset: 0 }` for the first, then `{ cursor: nextCursor, offset: loaded }`). Returns the options (groups too), or `{ options, total?, nextCursor? }`: with a `nextCursor`, or a `total` above what has loaded, the list loads the next page as it scrolls near the end (or the keyboard reaches the last option), with a loading row while it loads and a retry row if it fails. A new query aborts the page in flight."
+			},
+			{
+				"name": "resolveLabels",
+				"type": "(values: string[]) => Promise<Option[]>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Labels for selected values that are not among the loaded options (`loadOptions`): called once, in a batch, with the unknown values on mount and whenever `value` gains some; cached by value. The chips then show labels, not raw values."
 			},
 			{
 				"name": "value",
@@ -4445,7 +4463,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Keep the typed filter text, the filtered results and the open list (with the active option where it was) after picking or removing an option, so several matches can be picked in a row. Escape and blur still clear the text. Default `false`: a pick clears the text."
+				"doc": "Keep the typed filter text, the filtered results (with every page a paged `loadOptions` loaded) and the open list (with the active option where it was) after picking or removing an option, so several matches can be picked in a row. Escape and blur still clear the text. Default `false`: a pick clears the text."
 			},
 			{
 				"name": "labels",

@@ -21,7 +21,10 @@ const OPTION_LIST_FR: OptionListLabels = {
 	noMatches: 'Aucun résultat',
 	matches: (n) => `${nfFr.format(n)} ${plural(n, 'résultat', 'résultats')}`,
 	matchesOf: (shown, total) => `${nfFr.format(shown)} sur ${nfFr.format(total)}`,
-	options: (n) => `${nfFr.format(n)} ${plural(n, 'option', 'options')}`
+	options: (n) => `${nfFr.format(n)} ${plural(n, 'option', 'options')}`,
+	loadingMore: 'Chargement de la suite…',
+	loadFailed: 'Impossible de charger les options.',
+	retry: 'Réessayer'
 };
 
 export const FR = {

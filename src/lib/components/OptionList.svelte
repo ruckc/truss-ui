@@ -10,6 +10,12 @@
 		matchesOf: (shown: number, total: number) => string;
 		/** The count line without a query, shown when the list overflows its height: `680 options`. */
 		options: (n: number) => string;
+		/** The row at the end of the list while the next page of a paged `loadOptions` loads. */
+		loadingMore: string;
+		/** The retry row after a page failed to load. */
+		loadFailed: string;
+		/** The action of the retry row (read with `loadFailed`: "Couldn't load options. Retry"). */
+		retry: string;
 	};
 	const nf = new Intl.NumberFormat('en-US');
 	const DEFAULTS: OptionListLabels = {
@@ -17,11 +23,15 @@
 		noMatches: 'No matches',
 		matches: (n) => (n === 1 ? '1 match' : `${nf.format(n)} matches`),
 		matchesOf: (shown, total) => `Showing ${nf.format(shown)} of ${nf.format(total)}`,
-		options: (n) => (n === 1 ? '1 option' : `${nf.format(n)} options`)
+		options: (n) => (n === 1 ? '1 option' : `${nf.format(n)} options`),
+		loadingMore: 'Loading more…',
+		loadFailed: 'Couldn’t load options.',
+		retry: 'Retry'
 	};
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { useLabels } from '../labels.js';
 	import Icon from '../icons/Icon.svelte';
 	import VirtualList from './VirtualList.svelte';
@@ -41,6 +51,10 @@
 	 * the source reports a larger `total`, and "680 options" without a query only while the list overflows (a short list needs no count).
 	 * A debounced polite live region announces the same text. A soft fade at the top and bottom edge shows that the list scrolls further.
 	 * The list is at most `listMaxHeight` tall, by default the smaller of 360px and half the viewport.
+	 *
+	 * Paged sources (#333): while `hasMore`, scrolling to within about two rows of the end calls `onmore`; `loadingMore` shows a
+	 * loading row at the end (and `aria-busy`), and `failed` a retry row, an option with index `options.length` (so the owner's
+	 * keyboard reaches it) that calls `onretry`. With a `total` above what is loaded, `aria-setsize` on virtualized rows is the total.
 	 */
 
 	let {
@@ -58,6 +72,11 @@
 		showCount = true,
 		total,
 		extraRows = 0,
+		hasMore = false,
+		loadingMore = false,
+		failed = false,
+		onmore,
+		onretry,
 		labels
 	}: {
 		id: string;
@@ -79,6 +98,16 @@
 		total?: number;
 		/** Trailing rows that are not matches (the "Create" row), left out of the count. */
 		extraRows?: number;
+		/** The source has more pages: scrolling near the end calls `onmore`. */
+		hasMore?: boolean;
+		/** A further page is loading: a loading row ends the list. */
+		loadingMore?: boolean;
+		/** Loading failed: a retry row (an option after the last one) ends the list. */
+		failed?: boolean;
+		/** Called when the list scrolls within about two rows of its end while `hasMore`. */
+		onmore?: () => void;
+		/** Called when the retry row is chosen. */
+		onretry?: () => void;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<OptionListLabels>;
 	} = $props();
@@ -102,13 +131,16 @@
 	let above = $state(false);
 	let below = $state(false);
 	const maxCss = $derived(typeof listMaxHeight === 'number' ? `${listMaxHeight}px` : (listMaxHeight ?? 'min(360px, 50dvh)'));
+	/** How close to the end (px, about two rows) the list asks for the next page. */
+	const NEAR = 72;
 	function edges(el: HTMLElement) {
 		above = el.scrollTop > 1;
 		below = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+		if (hasMore && el.scrollTop + el.clientHeight >= el.scrollHeight - NEAR) onmore?.();
 	}
-	/** On the scrolling element: tracks whether it scrolls further up or down, re-measuring when the rows or the height cap change. */
+	/** On the scrolling element: tracks whether it scrolls further up or down (and nears the end), re-measuring when the rows, the height cap or the paging change. */
 	const watch: Attachment<HTMLElement> = (el) => {
-		flat.length; maxCss;
+		flat.length; maxCss; hasMore;
 		const on = () => edges(el);
 		el.addEventListener('scroll', on, { passive: true });
 		const stop = observeResize(el, on);
@@ -118,6 +150,8 @@
 	const emptyMsg = $derived(emptyText ?? L.noMatches);
 	const overflows = $derived(above || below);
 	const n = $derived(flat.length - extraRows);
+	const setsize = $derived(total !== undefined && total > n ? total : flat.length);
+	const busy = $derived(loading || loadingMore || undefined);
 	const countText = $derived(
 		!showCount || loading || n <= 0 ? ''
 		: total !== undefined && total > n ? L.matchesOf(n, total)
@@ -125,19 +159,37 @@
 		: overflows ? L.options(n)
 		: ''
 	);
-	// what the live region says: the count, or the empty text, once typing has paused
-	const spoken = $derived(countText || (showCount && !loading && n <= 0 ? emptyMsg : ''));
+	// what the live region says: the failure, the count, or the empty text, once typing has paused
+	const spoken = $derived(failed && showCount ? L.loadFailed : countText || (showCount && !loading && n <= 0 ? emptyMsg : ''));
 	let announced = $state('');
 	$effect(() => {
 		const t = spoken;
 		const h = setTimeout(() => (announced = t), 300);
 		return () => clearTimeout(h);
 	});
+	// Keep the active option in view when the keyboard (or the owner) moves it, or when a new list replaces the old one. Not when
+	// the pointer made it active (hovering a row while wheel-scrolling would pull the list back to it), and not when rows were only
+	// appended or re-derived unchanged (a next page, a toggled selection), so the scroll position stays where the user left it.
+	let hovered = -1;
+	let lastActive = -1;
+	let lastFlat: Option[] = [];
+	const extends_ = (prev: Option[], next: Option[]) => prev.length > 0 && next.length >= prev.length && prev.every((o, i) => o.value === next[i].value);
 	$effect(() => {
-		options; // re-run when the list changes
-		if (virtual) vlist?.scrollToIndex(active);
-		else document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: 'nearest' });
+		const a = active;
+		const f = flat;
+		const moved = a !== lastActive;
+		const byPointer = moved && a === hovered;
+		const kept = extends_(lastFlat, f);
+		hovered = -1; lastActive = a; lastFlat = f;
+		if (byPointer || (!moved && kept)) return;
+		// untracked: scrollToIndex reads the list's measured offsets, which change on every scroll
+		untrack(() => (virtual ? vlist?.scrollToIndex(a) : document.getElementById(`${id}-opt-${a}`)?.scrollIntoView({ block: 'nearest' })));
 	});
+	function hover(i: number) {
+		if (i === active) return;
+		hovered = i;
+		onhover?.(i);
+	}
 </script>
 
 {#snippet option(o: Option, i: number)}
@@ -152,11 +204,11 @@
 		aria-disabled={o.disabled}
 		aria-labelledby={nameId(i)}
 		aria-describedby={o.description ? descId(i) : undefined}
-		aria-setsize={virtual ? flat.length : undefined}
+		aria-setsize={virtual ? setsize : undefined}
 		aria-posinset={virtual ? i + 1 : undefined}
 		data-active={i === active}
 		onpointerdown={(e: Event) => e.preventDefault()}
-		onpointermove={() => onhover?.(i)}
+		onpointermove={() => hover(i)}
 		onclick={() => !o.disabled && onchoose(o)}
 	>
 		{#if o.icon}<Icon name={o.icon} />{/if}
@@ -182,12 +234,13 @@
 		estimatedHeight={36}
 		maxHeight={maxCss}
 		pinned={active}
+		footer={tail}
 		tabindex={-1}
-		aria-busy={loading || undefined}
+		aria-busy={busy}
 		class="opts"
 	/>
 {:else}
-	<ul {id} role="listbox" aria-busy={loading || undefined} {@attach watch}>
+	<ul {id} role="listbox" aria-busy={busy} {@attach watch}>
 		{#each sections as s (s.gi)}
 			{#if s.group !== undefined}
 				<li role="presentation" class="grp">
@@ -200,8 +253,9 @@
 				{@render option(s.items[0].o, s.items[0].i)}
 			{/if}
 		{:else}
-			<li class="empty" role="presentation">{loading ? L.loading : emptyMsg}</li>
+			{#if !failed}<li class="empty" role="presentation">{loading ? L.loading : emptyMsg}</li>{/if}
 		{/each}
+		{@render tail()}
 	</ul>
 {/if}
 {#if countText}<div class="count tr-option-count" aria-hidden="true">{countText}</div>{/if}
@@ -209,6 +263,28 @@
 </div>
 
 {#snippet vrow(o: Option, i: number)}{@render option(o, i)}{/snippet}
+
+<!-- the loading row and the retry row that end a paged list (inside the listbox, after the options) -->
+{#snippet tail()}
+	{#if loadingMore}
+		<svelte:element this={virtual ? 'div' : 'li'} class="more" role="presentation"><span class="spin" aria-hidden="true"></span>{L.loadingMore}</svelte:element>
+	{/if}
+	{#if failed}
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus, a11y_no_noninteractive_element_interactions, a11y_no_static_element_interactions -->
+		<svelte:element
+			this={virtual ? 'div' : 'li'}
+			class="opt retry"
+			id={optionId(flat.length)}
+			role="option"
+			aria-selected="false"
+			data-active={active === flat.length}
+			onpointerdown={(e: Event) => e.preventDefault()}
+			onclick={() => onretry?.()}
+		>
+			<Icon name="refresh" /><span class="text">{L.loadFailed} <u>{L.retry}</u></span>
+		</svelte:element>
+	{/if}
+{/snippet}
 
 <style>
 	.ol { position: relative; }
@@ -230,4 +306,8 @@
 	li.grp { display: block; min-height: 0; padding: 0; cursor: default; }
 	ul[role='group'] { max-height: none; overflow: visible; padding: 0; }
 	li.empty { color: var(--tr-on-surface-variant); cursor: default; }
+	.more { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; color: var(--tr-on-surface-variant); cursor: default; }
+	.spin { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--tr-outline-variant); border-top-color: var(--tr-primary); animation: tr-ol-spin calc(0.8s * var(--tr-spin-factor, 1)) linear infinite; }
+	@keyframes tr-ol-spin { to { transform: rotate(360deg); } }
+	.retry .text { display: block; }
 </style>
