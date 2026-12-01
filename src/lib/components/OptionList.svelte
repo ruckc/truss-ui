@@ -22,6 +22,7 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { useLabels } from '../labels.js';
 	import Icon from '../icons/Icon.svelte';
 	import VirtualList from './VirtualList.svelte';
@@ -133,11 +134,29 @@
 		const h = setTimeout(() => (announced = t), 300);
 		return () => clearTimeout(h);
 	});
+	// Keep the active option in view when the keyboard (or the owner) moves it, or when a new list replaces the old one. Not when
+	// the pointer made it active (hovering a row while wheel-scrolling would pull the list back to it), and not when rows were only
+	// appended or re-derived unchanged (a next page, a toggled selection), so the scroll position stays where the user left it.
+	let hovered = -1;
+	let lastActive = -1;
+	let lastFlat: Option[] = [];
+	const extends_ = (prev: Option[], next: Option[]) => prev.length > 0 && next.length >= prev.length && prev.every((o, i) => o.value === next[i].value);
 	$effect(() => {
-		options; // re-run when the list changes
-		if (virtual) vlist?.scrollToIndex(active);
-		else document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: 'nearest' });
+		const a = active;
+		const f = flat;
+		const moved = a !== lastActive;
+		const byPointer = moved && a === hovered;
+		const kept = extends_(lastFlat, f);
+		hovered = -1; lastActive = a; lastFlat = f;
+		if (byPointer || (!moved && kept)) return;
+		// untracked: scrollToIndex reads the list's measured offsets, which change on every scroll
+		untrack(() => (virtual ? vlist?.scrollToIndex(a) : document.getElementById(`${id}-opt-${a}`)?.scrollIntoView({ block: 'nearest' })));
 	});
+	function hover(i: number) {
+		if (i === active) return;
+		hovered = i;
+		onhover?.(i);
+	}
 </script>
 
 {#snippet option(o: Option, i: number)}
@@ -156,7 +175,7 @@
 		aria-posinset={virtual ? i + 1 : undefined}
 		data-active={i === active}
 		onpointerdown={(e: Event) => e.preventDefault()}
-		onpointermove={() => onhover?.(i)}
+		onpointermove={() => hover(i)}
 		onclick={() => !o.disabled && onchoose(o)}
 	>
 		{#if o.icon}<Icon name={o.icon} />{/if}
