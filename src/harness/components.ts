@@ -185,7 +185,7 @@ const load = async (q: string) => { await sleep(15); return people.filter((p) =>
 const upload = async (_f: File, progress: (n: number) => void) => { for (const p of [25, 60, 100]) { await sleep(10); progress(p); } };
 /** Optional misbehaving sources/uploaders for error and abort paths (`loader` / `uploader` combo keys). */
 const failLoad = async () => { await sleep(5); throw new Error('boom'); };
-const slowLoad = async (q: string, signal: AbortSignal) => { await sleep(q === 'slow' ? 300 : 10); return signal.aborted ? [] : people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
+const slowLoad = async (q: string, signal: AbortSignal) => { await sleep(q.startsWith('slow') ? 300 : 10); return signal.aborted ? [] : people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
 const slowFailLoad = async () => { await sleep(120); throw new Error('late boom'); };
 /**
  * #333: a paged source of 1,240 items in pages of 50. `window.__paged` steers it from a test: `delay` (ms, or `delays[query]`), `fail`

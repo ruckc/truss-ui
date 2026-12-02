@@ -660,9 +660,9 @@ test.describe('Combobox (edge paths)', () => {
 		await expect(h.stage.getByRole('option', { name: /Alpha/ })).toBeVisible();
 		await input.press('Escape');
 		await input.fill('slow'); // takes 300ms
-		await input.fill('Br'); // supersedes it (aborts the first)
+		await input.fill('slowbr'); // supersedes it (aborts the first), and is itself slow: still pending at the Enter below on any machine
 		await input.press('Enter'); // pending: held back, custom text settles
-		expect(await h.val('value')).toBe('Br');
+		expect(await h.val('value')).toBe('slowbr');
 		await input.fill('Bra');
 		await h.settle(150); // the previous list is stale until the debounced request returns
 		await expect(h.stage.getByRole('option', { name: /Bravo/ })).toBeVisible();
