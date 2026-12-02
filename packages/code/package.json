@@ -34,7 +34,7 @@
 	"peerDependencies": {
 		"svelte": "^5.20.0",
 		"@ruckc/truss-ui": "^1.64.3",
-		"monaco-editor": "^0.57.0"
+		"monaco-editor": "^0.58.0"
 	},
 	"peerDependenciesMeta": {
 		"monaco-editor": {
@@ -42,7 +42,7 @@
 		}
 	},
 	"devDependencies": {
-		"monaco-editor": "^0.57.0"
+		"monaco-editor": "^0.58.0"
 	},
 	"author": "Curtis Ruck",
 	"homepage": "https://truss.ruck.io",
