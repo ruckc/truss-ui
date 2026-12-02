@@ -10,7 +10,7 @@ const STATE = Symbol.for('@ruckc/truss-ui:csp');
 /** @internal The nonce without the component context (`configureCsp` or the meta tag): usable outside component initialisation. */
 export function ambientNonce(): string | undefined {
 	const state = (globalThis as Record<symbol, { nonce?: string } | undefined>)[STATE];
-	const m = typeof document === 'undefined' ? null : document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"], meta[name="csp-nonce"]');
+	const m = typeof document === 'undefined' ? null : document.head.querySelector<HTMLMetaElement>('meta[property="csp-nonce"], meta[name="csp-nonce"]');
 	return state?.nonce || m?.nonce || m?.content || undefined;
 }
 
