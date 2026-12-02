@@ -23,6 +23,7 @@ import FormSpreadHarness from './FormSpreadHarness.svelte';
 import TableHarness from './TableHarness.svelte';
 import ListHarness from './ListHarness.svelte';
 import ManyTagsHarness from './ManyTagsHarness.svelte';
+import GeneratedStyleHarness from './GeneratedStyleHarness.svelte';
 import VirtualListHarness from './VirtualListHarness.svelte';
 import InfiniteHarness from './InfiniteHarness.svelte';
 import MasonryHarness from './MasonryHarness.svelte';
@@ -483,6 +484,7 @@ export const builders: Record<string, Builder> = {
 	Masonry: { component: MasonryHarness, props: (c) => clean({ count: c.count, columns: opt(c.columns), minColumnWidth: c.minColumnWidth, gap: c.gap, keyed: c.keyed }) },
 	LargeChoice: { component: LargeChoiceHarness, props: (c) => bind(clean({ kind: c.kind, count: c.count, described: c.described, grouped: c.grouped, virtualizeAbove: c.virtualizeAbove }), 'value', c.kind === 'multiselect' ? [] : undefined) },
 	ListItems: { component: ListItemsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, ordered: c.ordered, marker: c.marker, itemHeight: c.itemHeight, variable: c.variable, height: opt(c.height) }) },
+	GeneratedStyle: { component: GeneratedStyleHarness, props: (c) => clean({ pkg: c.pkg, css: c.css, nonce: c.nonce, ambient: c.ambient }) },
 	ManyTags: { component: ManyTagsHarness, props: (c) => ({ count: c.count, kind: c.kind }) },
 	List: { component: ListHarness, props: (c) => ({ ordered: c.ordered, marker: c.marker, gap: c.gap, size: c.size, plain: c.plain, lead: typeof c.lead === 'string' ? c.lead : c.lead ? 'Tight scope.' : undefined, leadWeight: c.leadWeight }) },
 	Scroller: { component: ScrollerHarness, props: (c) => clean({ ...c.rest, theme: c.theme, density: c.density, narrow: c.narrow, count: c.count, wrapped: c.wrapped, empty: c.empty, snap: c.snap, controls: c.controls, fade: c.fade, gap: c.gap, itemWidth: opt(c.itemWidth) }) },
