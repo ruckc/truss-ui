@@ -6,7 +6,9 @@ import { test, expect } from './fixtures';
 // - every generated `<style>` looked up the CSP meta tag with a document-wide querySelector, which walks the whole DOM when there is no such tag.
 // Measured on a dev build (Chromium, this suite's machine), 3,000 tags: mount 669 -> 304 ms, recolour 467 -> 167 ms; an ItemList of 3,000 rows
 // with two tags each: mount 1546 -> 650 ms; a server-rendered 3,000-row list: hydrated at 3442 -> 2218 ms (the same as with uncoloured tags).
-// The budgets are several times the fixed numbers; the counts are what a regression would change outright.
+// The budgets are several times the fixed numbers; the counts are what a regression would change outright. On CI or under coverage
+// (instrumented code on a shared runner, about 10x slower) the time budgets get a x4 allowance: there the counts are the real guard.
+const SLOW = process.env.CI || process.env.COVERAGE === '1' ? 4 : 1;
 
 const frames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
@@ -82,8 +84,8 @@ test.describe('#341 thousands of coloured tags', () => {
 		expect(r.after).not.toBe(r.first);
 		expect(r.styles, 'no per-instance <style> in the browser').toBe(0);
 		expect(r.lookups, 'document-wide querySelector calls while mounting').toBeLessThan(50);
-		expect(r.mount, 'mount').toBeLessThan(2500);
-		expect(r.update, 'recolour every tag').toBeLessThan(1500);
+		expect(r.mount, 'mount').toBeLessThan(2500 * SLOW);
+		expect(r.update, 'recolour every tag').toBeLessThan(1500 * SLOW);
 	});
 
 	test('an ItemList of 3,000 rows with meta tags mounts, recolours and toggles within budget', async ({ h }) => {
@@ -91,9 +93,9 @@ test.describe('#341 thousands of coloured tags', () => {
 		console.log(`#341 list n=3000: mount ${r.mount.toFixed(0)}ms, update ${r.update.toFixed(0)}ms, toggle ${r.toggle.toFixed(0)}ms, lookups ${r.lookups}, <style> ${r.styles}`);
 		expect(r.styles).toBe(0);
 		expect(r.lookups).toBeLessThan(50);
-		expect(r.mount).toBeLessThan(4000);
-		expect(r.update).toBeLessThan(1500);
-		expect(r.toggle).toBeLessThan(1500);
+		expect(r.mount).toBeLessThan(4000 * SLOW);
+		expect(r.update).toBeLessThan(1500 * SLOW);
+		expect(r.toggle).toBeLessThan(1500 * SLOW);
 	});
 
 	test('a server-rendered list of 3,000 coloured tags paints from its <style> rules, then hydrates without them', async ({ browser }) => {
@@ -104,7 +106,7 @@ test.describe('#341 thousands of coloured tags', () => {
 		// hydration drops them, and the CSSOM values keep the colour
 		expect(r.styles).toBe(0);
 		expect(r.before).toBe('#e11d48');
-		expect(r.hydrated).toBeLessThan(12_000);
-		expect(r.update).toBeLessThan(1500);
+		expect(r.hydrated).toBeLessThan(12_000 * SLOW);
+		expect(r.update).toBeLessThan(1500 * SLOW);
 	});
 });

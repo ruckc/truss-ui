@@ -104,7 +104,8 @@ test.describe('env helpers with the browser APIs present', () => {
 			document.body.append(el);
 			let sizes = 0;
 			const stop = env.observeResize(el, () => sizes++);
-			await new Promise((res) => setTimeout(res, 50));
+			// the first observation arrives after a layout: wait for it (a fixed 50ms was not enough on a busy CI runner)
+			for (let t = 0; t < 100 && !sizes; t++) await new Promise((res) => setTimeout(res, 20));
 			stop();
 			const seen: boolean[] = [];
 			const unwatch = env.watchMedia('(min-width: 1px)', (m: boolean) => seen.push(m));
