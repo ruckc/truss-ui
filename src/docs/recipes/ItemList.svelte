@@ -28,6 +28,14 @@
 </div>
 <pre><code>{code}</code></pre>
 
+<h2>Long lists</h2>
+<p>
+	Thousands of rows render fine, but keep each row's own components cheap: a snippet that renders a component with an async derived
+	(<code>let x = $derived(await …)</code>) registers async work with Svelte's scheduler once per row, even when the value is already
+	passed in and the <code>await</code> is never reached. Across thousands of rows that cost seconds. Load the data once above the list
+	and pass plain values into the rows. Past a few hundred rows, page the list or let the user filter it.
+</p>
+
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
 </style>
