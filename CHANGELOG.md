@@ -1,3 +1,13 @@
+## [1.64.4](https://github.com/ruckc/truss-ui/compare/v1.64.3...v1.64.4) (2026-12-02)
+
+### Bug Fixes
+
+* **csp:** build SsrStyle rules on both sides (rendered on the server only), and cover GeneratedStyle in the browser ([9e577a3](https://github.com/ruckc/truss-ui/commit/9e577a3cba933bcef181b9621e39df88bfd4a0d7)), closes [#341](https://github.com/ruckc/truss-ui/issues/341)
+
+### Performance Improvements
+
+* **csp:** render SsrStyle rules on the server only and look up the CSP meta tag in <head> (closes [#341](https://github.com/ruckc/truss-ui/issues/341)) ([5c52562](https://github.com/ruckc/truss-ui/commit/5c52562c3e9907c65e2495c8da14e84b6bee5f7d))
+
 ## [1.64.3](https://github.com/ruckc/truss-ui/compare/v1.64.2...v1.64.3) (2026-12-01)
 
 ### Bug Fixes
