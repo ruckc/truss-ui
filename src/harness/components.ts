@@ -304,6 +304,14 @@ const ganttSample = () => [
 	{ id: 'launch', name: 'Launch', start: '2026-12-03', end: '2026-12-03', milestone: true, dependencies: [{ id: 'qa', type: 'FS' }] }
 ];
 
+/** LogView samples (#298): a CI job with a warning and a failure, ANSI colours, and a long log with an error every 50 lines. */
+export const logLines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}: ${(i + 1) % 50 ? 'ok, step done' : 'error: step failed'}`).join('\n');
+const LOG: Record<string, string> = {
+	ci: ['$ npm ci', 'added 812 packages in 9s', 'npm warn deprecated inflight@1.0.6: not supported', '$ npm test', '> vitest run', ' ✓ src/a.test.ts (4 tests)', ' ✘ src/b.test.ts > adds numbers', 'AssertionError: expected 3 to be 4', '    at src/b.test.ts:12:5', ' Tests  1 failed | 4 passed', 'Process completed with exit code 1.'].join('\n'),
+	ansi: '\u001b[1m$ cargo build\u001b[0m\n\u001b[32m   Compiling\u001b[0m truss v1.0.0\n\u001b[33mwarning\u001b[0m: unused variable `x`\n\u001b[31;1merror[E0308]\u001b[0m: mismatched types\n\u001b[36minfo\u001b[39m: \u001b[2mdim\u001b[22m \u001b[4munderlined\u001b[24m \u001b[3mitalic\u001b[23m \u001b[90mgrey\u001b[0m \u001b[44mblue background\u001b[49m \u001b]0;title\u0007done',
+	long: logLines(200)
+};
+
 export const builders: Record<string, Builder> = {
 	// ───────────── actions
 	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, disabledReason: c.reason as string | undefined, focusableWhenDisabled: c.focusable as boolean | undefined, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', shortcut: c.shortcut as string | undefined, collapseLabelBelow: c.collapse as number | true | undefined, count: opt(c.count), 'aria-describedby': c.describedby as string | undefined, pressed: c.pressed && !c.href ? true : undefined, tooltip: c.tooltip as string | false | undefined, children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
@@ -480,6 +488,7 @@ export const builders: Record<string, Builder> = {
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
 	// standalone item: `lead` is a string, a snippet, an empty string or absent (combo keys are not in specs.ts on purpose)
 	ListItem: { component: K.ListItem, props: (c) => clean({ lead: c.lead === 'snippet' ? html('<em data-testid="rich-lead">Rich lead</em>') : c.lead === 'text' ? 'Tight scope.' : c.lead === 'empty' ? '' : undefined, children: c.body === false ? undefined : text('Item body') }) },
+	LogView: { component: K.LogView, props: (c) => bind(clean({ text: LOG[c.sample as string] ?? LOG.ci, title: c.title ? 'Build log' : undefined, lineNumbers: c.lineNumbers, ansi: c.ansi, tail: opt(c.tail as number | undefined), copy: c.copy, labels: c.labels ? FR.LogView : undefined, 'data-testid': 'log' }), 'wrap', c.wrap ?? false) },
 	VirtualList: { component: VirtualListHarness, props: (c) => clean({ count: c.count, variable: c.variable, itemHeight: c.itemHeight, overscan: c.overscan, role: c.role, buttons: c.buttons, pinned: opt(c.pinned), infinite: c.infinite, keyed: c.keyed, height: c.height === 'none' ? null : c.height, maxHeight: opt(c.maxHeight), estimatedHeight: c.estimatedHeight }) },
 	InfiniteScroll: { component: InfiniteHarness, props: (c) => clean({ labels: c.labels ? FR.InfiniteScroll : undefined, pageSize: c.pageSize, max: c.max, button: c.button, href: opt(c.href), failTimes: c.failTimes, sync: c.sync, inScroller: c.inScroller, rootMargin: c.rootMargin, endLabel: opt(c.endLabel), delay: c.delay }) },
 	Masonry: { component: MasonryHarness, props: (c) => clean({ count: c.count, columns: opt(c.columns), minColumnWidth: c.minColumnWidth, gap: c.gap, keyed: c.keyed }) },

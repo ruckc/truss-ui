@@ -101,6 +101,7 @@ export const specs: Record<string, Spec> = {
 	MediaPlayer: { options: { kind: ['video', 'audio'], tracks: [0, 1, 2], sources: ['single', 'multiple'], poster: B, loop: B, muted: B, native: B, labels: B }, mode: 'pairwise' },
 	DescriptionList: { options: { layout: ['stacked', 'inline', 'grid'], dividers: B, source: ['items', 'children'] }, mode: 'pairwise' },
 	List: { options: { ordered: B, marker: ['disc', 'check', 'dash', 'none'], gap: [1, 2, 3, 4, 5, 6], size: sizes2, plain: B, lead: B, leadWeight: ['medium', 'semibold', 'bold'] }, mode: 'pairwise' },
+	LogView: { options: { sample: ['ci', 'ansi', 'long'], title: B, lineNumbers: B, wrap: B, ansi: ['render', 'strip'], tail: [N, 5], copy: B, labels: B }, mode: 'pairwise' },
 	VirtualList: { options: { count: [0, 1, 300], variable: B, role: ['list', 'listbox'], buttons: B, infinite: B, keyed: B, overscan: [0, 4] }, where: (c) => !(c.role === 'listbox' && c.buttons), mode: 'pairwise' },
 	InfiniteScroll: { options: { labels: B, button: ['fallback', 'always', 'never'], inScroller: B, sync: B, failTimes: [0, 1], endLabel: [N, 'That is all'] }, mode: 'pairwise' },
 	Masonry: { options: { count: [0, 1, 12], columns: [N, 2, 4], minColumnWidth: [150, 300], gap: [1, 3, 6], keyed: B }, mode: 'pairwise' },

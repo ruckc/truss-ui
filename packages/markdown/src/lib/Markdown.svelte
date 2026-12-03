@@ -3,13 +3,16 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { parseMarkdown } from './parse.js';
 	import MarkdownBlocks from './MarkdownBlocks.svelte';
-	import { provide, type MarkdownLabels } from './context.js';
+	import { provide, LOG_LANGUAGES, type MarkdownLabels, type MarkdownLogOptions } from './context.js';
 
 	let {
 		text,
 		headingOffset = 2,
 		code,
 		link,
+		logLanguages = LOG_LANGUAGES,
+		plainFences = 'code',
+		logOptions,
 		labels,
 		class: klass = '',
 		...rest
@@ -18,17 +21,23 @@
 		text: string;
 		/** Added to the heading level, capped at 6: with `2`, `#` renders as `<h3>`, so rendered text never adds a page-level heading. */
 		headingOffset?: number;
-		/** Renders a fenced code block in place of the default `<pre><code>`, for syntax highlighting or a copy button. Receives the language (empty when none) and the code. */
+		/** Renders a fenced code block in place of the default `<pre><code>`, for syntax highlighting or a copy button. Receives the language (empty when none) and the code. It renders every fence, log fences too. */
 		code?: Snippet<[{ lang: string; text: string }]>;
 		/** Renders a link in place of the default `<a target="_blank" rel="noopener noreferrer">`, for client-side routing or a link preview. Only http, https and mailto links reach it; `children` is the link text. */
 		link?: Snippet<[{ href: string; children: Snippet }]>;
+		/** Fence languages rendered by a compact `LogView` (monospace lines, error highlighting, ANSI colours, copy) instead of a code block. Matched without case. `[]` renders every fence as a code block, as before 1.66. */
+		logLanguages?: readonly string[];
+		/** What a fence without a language renders as: a code block with a “text” header (`'code'`, the default) or a `LogView` (`'log'`), e.g. for CI output pasted without a language. */
+		plainFences?: 'code' | 'log';
+		/** Props for the `LogView` of a log fence: `lineNumbers`, `tail`, `wrap`, `maxHeight`, the error and warning patterns, ... */
+		logOptions?: MarkdownLogOptions;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MarkdownLabels>;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
 	} = $props();
 
-	provide({ get labels() { return labels; }, get headingOffset() { return headingOffset; }, get code() { return code; }, get link() { return link; } });
+	provide({ get labels() { return labels; }, get headingOffset() { return headingOffset; }, get code() { return code; }, get link() { return link; }, get logLanguages() { return logLanguages; }, get plainFences() { return plainFences; }, get logOptions() { return logOptions; } });
 	const nodes = $derived(parseMarkdown(text));
 </script>
 
@@ -59,5 +68,6 @@
 	.md :global([data-align='right']) { text-align: right; }
 	.md :global(li.task) { list-style: none; margin-inline-start: -1.25em; }
 	.md :global(li.task input) { margin: 0 0.3em 0 0; vertical-align: middle; }
+	.md :global(.md-log) { margin: 0 0 0.6em; }
 	.md :global(hr) { margin: 0.8em 0; border: 0; border-top: 1px solid var(--tr-outline-variant); }
 </style>
