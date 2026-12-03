@@ -8,6 +8,8 @@ export type KnownAxe = { rule: string; reason: string; todo: string };
 
 const TARGET = 'WCAG 2.2 target size (24px): the dense/compact controls are smaller by design and rely on the spacing exception only at default density';
 const NAME = 'The aria-label differs from the visible text (label-in-name, WCAG 2.5.3): voice-control users saying the visible words do not match';
+const PDF_TARGET = "The document's own links (and the annotations a host draws over its text) are hit areas at the size and place the PDF gives them, e.g. ~10px for a link around a 12pt line: an essential presentation that 2.5.8 exempts, which axe cannot tell";
+const PDF_TODO = 'Give each hit area an invisible 24px minimum that overflows the drawn box where neighbours allow';
 const CONTRAST_DISABLED = 'Disabled/placeholder-style text is drawn with the muted token; axe does not treat these elements as inactive controls';
 
 export const knownAxe: Record<string, KnownAxe[]> = {
@@ -37,6 +39,7 @@ export const knownAxe: Record<string, KnownAxe[]> = {
 		{ rule: 'nested-interactive', reason: 'The zone (role=button) contains the native file input and the "browse" link', todo: 'Move the input out of the button, or make the zone a <label> for it' }
 	],
 	GanttChart: [{ rule: 'scrollable-region-focusable', reason: 'The timeline pane scrolls and holds nothing focusable; the task grid beside it is the keyboard surface', todo: 'Give the timeline a tab stop (it needs a name and arrow-key scrolling)' }],
+	PdfViewer: [{ rule: 'target-size', reason: PDF_TARGET, todo: PDF_TODO }],
 	InputGroup: [{ rule: 'target-size', reason: TARGET, todo: 'Enlarge the add-on buttons' }],
 	Menu: [{ rule: 'label-content-name-mismatch', reason: NAME, todo: 'Include the visible label in the aria-label of items that also show a description or shortcut' }],
 	ProviderButton: [{ rule: 'color-contrast', reason: 'White on the Facebook brand blue is 4.23:1; brand guidelines fix the colour', todo: 'Darken the brand fill slightly or use a dark label' }],

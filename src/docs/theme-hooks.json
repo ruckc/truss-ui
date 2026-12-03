@@ -943,6 +943,7 @@
 		"default": "var(--tr-primary)",
 		"about": "The band colour of --tr-focus-ring and --tr-focus-ring-inset (composed by tokens.css on :root and on every [data-truss-theme] element). Keep it at 3:1 against every surface. For a glow, override --tr-focus-ring itself (see the authoring guide).",
 		"readers": [
+			"PdfViewer (pdf)",
 			"Tree",
 			"tokens.css"
 		]

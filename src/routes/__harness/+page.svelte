@@ -79,6 +79,13 @@
 	import * as markdown from '../../../packages/markdown/src/lib/parse';
 	import * as highlight from '../../../packages/markdown/src/lib/highlight';
 	import * as chat from '../../../packages/chat/src/lib/chat';
+	import * as pdfQuote from '../../../packages/pdf/src/lib/quote-match';
+	import * as pdfPaging from '../../../packages/pdf/src/lib/paging';
+	import * as pdfPages from '../../../packages/pdf/src/lib/pages';
+	import * as pdfJs from '../../../packages/pdf/src/lib/pdfjs';
+	import * as pdfAssets from '../../../packages/pdf/src/lib/assets';
+	import * as pdfBidi from '../../../packages/pdf/src/lib/bidi';
+	import * as pdfFixtures from '../../harness/pdf-fixtures';
 	import * as themes from '#lib/themes.js';
 	import * as resolveColor from '#lib/resolve-color.js';
 	// #288: every shipped theme stylesheet (each is scoped to its own data-truss-theme value, so loading them all changes nothing until one is selected)
@@ -153,7 +160,7 @@
 			defaultTrussTheme: (name: string | null) => { baseTheme = name; themes.setTrussTheme(name); },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, mapEdit, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, themes, resolveColor, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt, pwaMod, logMod }
+			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, mapEdit, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, pdfQuote, pdfPaging, pdfPages, pdfJs, pdfAssets, pdfBidi, pdfFixtures, themes, resolveColor, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt, pwaMod, logMod }
 		};
 		// #302: truss-ol's OpenLayers style entry imports `ol`, so it stays out of the server render: loaded here, tests wait for it
 		import('../../../packages/map/src/lib/ol-style').then((m) => { if ((window as any).__h) (window as any).__h.lib.mapOlStyle = m; });

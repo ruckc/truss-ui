@@ -13,7 +13,7 @@ if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) {
 	process.exit(1);
 }
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dirs = ['.', 'packages/charts', 'packages/graph', 'packages/map', 'packages/markdown', 'packages/chat', 'packages/code'];
+const dirs = ['.', 'packages/charts', 'packages/graph', 'packages/map', 'packages/markdown', 'packages/chat', 'packages/code', 'packages/pdf'];
 const indents = new Map();
 const read = (p) => {
 	const text = readFileSync(join(root, p), 'utf8');

@@ -11,6 +11,7 @@ import type { CodeBlockLabels, PatchTextLabels, CodeEditorLabels, DiffEditorLabe
 import type { GraphLabels } from '@ruckc/truss-graph';
 import type { MapLabels, ZoomControlLabels, CompassLabels, ScaleBarLabels, AttributionLabels } from '@ruckc/truss-ol';
 import type { MarkdownLabels } from '@ruckc/truss-markdown';
+import type { PdfViewerLabels } from '@ruckc/truss-pdf';
 
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 const FRAME = { chart: 'Graphique', table: 'Tableau', legend: 'Légende' };
@@ -910,6 +911,34 @@ export const FR = {
 		codeRegion: (language) => `Code ${language}`,
 		table: (columns, rows) => `Tableau, ${columns} ${plural(columns, 'colonne', 'colonnes')}, ${rows} ${plural(rows, 'ligne', 'lignes')}`
 	} satisfies MarkdownLabels,
+	PdfViewer: {
+		document: 'Document',
+		toolbar: 'Commandes du document',
+		previous: 'Page précédente',
+		next: 'Page suivante',
+		pageNumber: 'Numéro de page',
+		of: (total) => `sur ${total}`,
+		pageStatus: (page, total) => `Page ${page} sur ${total}`,
+		zoom: 'Zoom',
+		fitPage: 'Page entière',
+		fitWidth: 'Pleine largeur',
+		loading: 'Chargement du PDF',
+		rendering: 'Rendu de la page',
+		loadFailed: 'Impossible de charger ce PDF',
+		renderFailed: 'Impossible d’afficher cette page',
+		retry: 'Réessayer',
+		drawBox: 'Tracer un cadre à annoter',
+		annotateSelection: 'Annoter le texte sélectionné',
+		annotation: (n) => `Annotation ${n}`,
+		quoteFound: 'Citation surlignée',
+		quotePartial: 'Citation surlignée en partie',
+		quoteMissing: 'Citation introuvable sur cette page',
+		regionFound: 'Zone encadrée',
+		regionPartial: 'La zone dépasse en partie de la page',
+		regionMissing: 'La zone est hors de la page',
+		link: (url) => `Lien : ${url}`,
+		goToPage: (page) => `Aller à la page ${page}`
+	} satisfies PdfViewerLabels,
 	AvatarGroup: { people: (n) => `${n} personnes`, more: (n) => `${n} de plus` } satisfies AvatarGroupLabels,
 	BottomSheet: { sheet: 'Feuille', resize: 'Redimensionner la feuille' } satisfies BottomSheetLabels,
 	ResponsivePanel: { panel: 'Panneau', resize: 'Redimensionner le panneau' } satisfies ResponsivePanelLabels,

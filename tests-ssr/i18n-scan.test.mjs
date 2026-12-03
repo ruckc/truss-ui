@@ -91,6 +91,6 @@ describe('labels reader copies', () => {
 	const reader = (path) => readFileSync(path, 'utf8').match(/\/\/ <reader>\n[\s\S]*?\/\/ <\/reader>\n/)[0];
 	test('every package carries a copy identical to the core reader', () => {
 		const core = reader('src/lib/labels.ts');
-		for (const p of ['charts', 'graph', 'map', 'code', 'markdown', 'chat']) assert.equal(reader(`packages/${p}/src/lib/labels.ts`), core, p);
+		for (const p of ['charts', 'graph', 'map', 'code', 'markdown', 'chat', 'pdf']) assert.equal(reader(`packages/${p}/src/lib/labels.ts`), core, p);
 	});
 });
