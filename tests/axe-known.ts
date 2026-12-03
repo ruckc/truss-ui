@@ -11,6 +11,7 @@ const NAME = 'The aria-label differs from the visible text (label-in-name, WCAG 
 const CONTRAST_DISABLED = 'Disabled/placeholder-style text is drawn with the muted token; axe does not treat these elements as inactive controls';
 
 export const knownAxe: Record<string, KnownAxe[]> = {
+	AppShell: [{ rule: 'label-content-name-mismatch', reason: 'Without an avatarUrl the account trigger shows the Avatar initials ("JD"), which are not part of its name ("Account: Jane Doe"); the Avatar is aria-hidden, but axe reads its visible text', todo: 'Decide whether avatar initials count as a visible label; if so, name the trigger with them or draw the initials without text nodes' }],
 	ButtonGroup: [{ rule: 'target-size', reason: TARGET, todo: 'Raise the minimum hit area of sm buttons in a group to 24px (padding, not visual size)' }],
 	CardInput: [{ rule: 'color-contrast', reason: 'The card-brand badge shown while the field is disabled uses the muted on-surface token (2.4:1)', todo: 'Use on-surface-variant for the brand text, or exempt it by marking it aria-disabled' }],
 	ChatMessage: [{ rule: 'color-contrast', reason: 'The streaming "thinking" label uses the disabled-text token (2.5:1)', todo: 'Use on-surface-variant for .thinking' }],

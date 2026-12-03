@@ -41,6 +41,7 @@ import BottomNavFrameHarness from './BottomNavFrameHarness.svelte';
 import BottomNavShellHarness from './BottomNavShellHarness.svelte';
 import BottomSheetHarness from './BottomSheetHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
+import AppShellHarness from './AppShellHarness.svelte';
 import ToolbarHarness from './ToolbarHarness.svelte';
 import PageHeaderToolbarHarness from './PageHeaderToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
@@ -616,6 +617,7 @@ export const builders: Record<string, Builder> = {
 	BottomSheet: { component: BottomSheetHarness, props: (c) => bind(bind(bind(clean({ labels: c.labels ? FR.BottomSheet : undefined, snaps: opt(c.snaps) === 'px' ? [80, 200, 320] : undefined, field: c.field }), 'snap', c.snap), 'height', 0), 'inset', 0), settle: 30 },
 	ResponsivePanel: { component: ResponsivePanelHarness, props: (c) => bind(bind(bind(bind(clean({ labels: c.labels ? FR.ResponsivePanel : undefined, side: opt(c.side) as 'left' | 'right' | undefined, width: opt(c.width) as string | undefined, sheetBelow: opt(c.sheetBelow) as number | string | undefined, snaps: opt(c.snaps) === 'px' ? [80, 200, 320] : undefined, label: c.label as string | undefined }), 'snap', c.snap ?? 0), 'sheet', false), 'height', 0), 'inset', 0), settle: 30 },
 	BottomNavShell: { component: BottomNavShellHarness, props: (c) => ({ ...c }) },
+	AppShell: { component: AppShellHarness, props: (c) => clean({ ...c, labels: c.labels ? FR.AppShell : undefined }) as any },
 	Shell: { component: ShellHarness, props: (c) => ({ ...c, labels: c.labels ? FR.Shell : undefined }), settle: 50 },
 
 	// ───────────── data & feedback

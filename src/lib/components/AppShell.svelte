@@ -1,0 +1,213 @@
+<script module lang="ts">
+	export type AppShellLabels = {
+		/** Text of the default sign-in link (signed out). */
+		signIn: string;
+		/** The account menu's Sign out entry. */
+		signOut: string;
+		/** The "Install app" entry in the account menu, and the install button shown to signed-out visitors. */
+		install: string;
+		/** Accessible name of the account menu itself (the list of entries). */
+		menu: string;
+		/** Accessible name of the account menu's trigger (the avatar button), given the user's name. */
+		account: (name: string) => string;
+	};
+	const DEFAULTS: AppShellLabels = { signIn: 'Sign in', signOut: 'Sign out', install: 'Install app', menu: 'Account menu', account: (name) => `Account: ${name}` };
+
+	/** The signed-in user, as the account menu shows them. */
+	export type AppShellUser = { name: string; email: string; avatarUrl?: string | null };
+	/** Anything that can install the app (a PWA's `beforeinstallprompt` wrapper, e.g. `createPwa()`). Read reactively: a `$state` field updates the menu. */
+	export type AppShellInstallPrompt = { readonly canInstall: boolean; install(): void | Promise<void> };
+
+	/** `href` with `redirect=<path>` appended (after `?`, or `&` when it already has a query). */
+	function withRedirect(href: string, path: string): string {
+		return `${href}${href.includes('?') ? '&' : '?'}redirect=${encodeURIComponent(path)}`;
+	}
+</script>
+
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { useLabels } from '../labels.js';
+	import { device } from '../device.svelte.js';
+	import type { MenuEntry } from '../types.js';
+	import Shell, { type ShellApi } from './Shell.svelte';
+	import Navbar from './Navbar.svelte';
+	import MenuButton from './MenuButton.svelte';
+	import Avatar from './Avatar.svelte';
+	import Button from './Button.svelte';
+	import Toaster from './Toaster.svelte';
+	import DialogHost from './DialogHost.svelte';
+
+	let {
+		user = null,
+		brandHref = '/',
+		mark,
+		name,
+		signInHref,
+		currentPath,
+		signOutAction,
+		onsignout,
+		installPrompt,
+		accountItems = [],
+		actions,
+		signedOut,
+		hosts = true,
+		children,
+		sidebar,
+		aside,
+		footer,
+		bottomNav,
+		theme = $bindable('system'),
+		density = $bindable(),
+		persistPrefs = false,
+		touchTargets = false,
+		breakpoint = 840,
+		sidebarCollapsed = $bindable(false),
+		sidebarOpen = $bindable(false),
+		asideOpen = $bindable(true),
+		labels
+	}: {
+		/** The signed-in user, or `null` (signed out: the sign-in link, or `signedOut`, replaces the account menu). */
+		user?: AppShellUser | null;
+		/** The brand's home link. */
+		brandHref?: string;
+		/** The brand's mark (logo), before the name. Without a `name` the mark is the home link's only content, so it must carry the name itself (`role="img"` with an `aria-label`, or an `<img alt>`). */
+		mark?: Snippet;
+		/** The product name next to the mark, as text or a snippet. Without `mark` and `name` there is no brand link. */
+		name?: string | Snippet;
+		/**
+		 * Where "Sign in" goes; `redirect=<path + search>` is appended so the visitor comes back to the same page. Without it (and without `signedOut`) nothing is shown signed out.
+		 * The path is `currentPath` when given (the server render and hydration then agree), else `location`, read once mounted (the server and the first client render use the bare href)
+		 * and again when the link is clicked.
+		 */
+		signInHref?: string;
+		/** The current path and search for the sign-in redirect. In SvelteKit pass `currentPath={page.url.pathname + page.url.search}`, so the server-rendered link already carries it. */
+		currentPath?: string;
+		/** Where Sign out POSTs (a real form submit from a hidden form, CSRF-safe and independent of client routing). Without it and without `onsignout` the menu has no Sign out entry. */
+		signOutAction?: string;
+		/** Runs first when Sign out is chosen (clear caches, say); awaited, then the form is submitted. A rejection is logged and signing out goes on. */
+		onsignout?: () => void | Promise<void>;
+		/** Adds "Install app" to the account menu (and a button for signed-out visitors) while `canInstall` is true. */
+		installPrompt?: AppShellInstallPrompt;
+		/** Entries between the menu's header (name and email) and Sign out. The shell adds the header, the dividers, "Install app" and "Sign out" around them. */
+		accountItems?: MenuEntry[];
+		/** Content before the avatar or sign-in link (a call to action). `narrow` is true at or below the app-wide narrow breakpoint (640 px by default, see `configureBreakpoints`); false on the server. */
+		actions?: Snippet<[{ narrow: boolean }]>;
+		/** Replaces the default sign-in link when there is no `user`. */
+		signedOut?: Snippet;
+		/**
+		 * Render `<Toaster />` and `<DialogHost />` once, after the frame. Set `false` if the app already renders them: a second Toaster shows every toast twice
+		 * (only the first announces it), and a second DialogHost opens every `dialogs.*` request twice.
+		 */
+		hosts?: boolean;
+		/** The page, in Shell's scrolling `main`. */
+		children: Snippet;
+		/** Shell's left navigation (a drawer below `breakpoint`). */
+		sidebar?: Snippet<[api: ShellApi & { collapsed: boolean }]>;
+		/** Shell's right inspector panel. */
+		aside?: Snippet<[api: ShellApi]>;
+		/** Shell's status bar. */
+		footer?: Snippet<[api: ShellApi]>;
+		/** Shell's bottom tab bar (a `<BottomNav>`). */
+		bottomNav?: Snippet<[api: ShellApi]>;
+		/** See Shell. */
+		theme?: 'system' | 'light' | 'dark';
+		/** See Shell. */
+		density?: 'compact' | 'default' | 'comfortable';
+		/** See Shell. */
+		persistPrefs?: boolean | string;
+		/** See Shell. */
+		touchTargets?: boolean;
+		/** px below which Shell's sidebar becomes a drawer (see Shell). */
+		breakpoint?: number;
+		/** See Shell. */
+		sidebarCollapsed?: boolean;
+		/** See Shell. */
+		sidebarOpen?: boolean;
+		/** See Shell. */
+		asideOpen?: boolean;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<AppShellLabels>;
+	} = $props();
+	const L = useLabels('AppShell', DEFAULTS, () => labels);
+
+	// The sign-in redirect: `currentPath` on both sides; otherwise the browser's location once mounted (never during hydration, so the markup matches).
+	let here = $state<string>();
+	$effect(() => {
+		if (currentPath !== undefined) return;
+		const sync = () => (here = location.pathname + location.search);
+		sync();
+		addEventListener('popstate', sync);
+		return () => removeEventListener('popstate', sync);
+	});
+	const path = $derived(currentPath ?? here);
+	const signIn = $derived(signInHref === undefined ? undefined : path === undefined ? signInHref : withRedirect(signInHref, path));
+	/** A client-side router may have moved on since mount without a popstate: read the location again as the link is followed. */
+	function refreshSignIn(e: MouseEvent) {
+		if (currentPath !== undefined || signInHref === undefined) return;
+		here = location.pathname + location.search;
+		(e.currentTarget as HTMLAnchorElement).href = withRedirect(signInHref, here);
+	}
+
+	let signOutForm = $state<HTMLFormElement>();
+	async function signOut() {
+		try {
+			await onsignout?.();
+		} catch (err) {
+			console.error('AppShell: onsignout failed; signing out anyway', err);
+		}
+		signOutForm?.requestSubmit();
+	}
+
+	const canInstall = $derived(!!installPrompt?.canInstall);
+	const install = () => void installPrompt?.install();
+
+	const entries = $derived.by((): MenuEntry[] => {
+		if (!user) return [];
+		const middle: MenuEntry[] = [...accountItems, ...(canInstall ? [{ label: L.install, icon: 'install', onselect: install }] : [])];
+		const tail: MenuEntry[] = signOutAction !== undefined || onsignout ? [{ label: L.signOut, icon: 'sign-out', onselect: () => void signOut() }] : [];
+		const header: MenuEntry = { type: 'header', label: user.name, description: user.email, avatar: { src: user.avatarUrl ?? undefined, name: user.name } };
+		return [header, ...[middle, tail].filter((g) => g.length).flatMap((g): MenuEntry[] => [{ divider: true }, ...g])];
+	});
+</script>
+
+<Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen {persistPrefs} {touchTargets} {breakpoint}>
+	{#snippet header(_api: ShellApi)}
+		<Navbar {brandHref} brand={mark || name ? brand : undefined} elevated={false} class="tr-app-bar">
+			{#snippet end()}
+				{#if actions}{@render actions({ narrow: device.narrow })}{/if}
+				{#if user}
+					<!-- the button is named by its aria-label; the avatar is hidden so it does not repeat the name as an image inside it -->
+					<MenuButton label={L.menu} aria-label={L.account(user.name)} align="end" items={entries} data-testid="account-menu">
+						{#snippet trigger()}<span class="av" aria-hidden="true"><Avatar src={user.avatarUrl ?? undefined} name={user.name} size="sm" /></span>{/snippet}
+					</MenuButton>
+					{#if signOutAction !== undefined}<form method="POST" action={signOutAction} bind:this={signOutForm} hidden></form>{/if}
+				{:else}
+					{#if canInstall}
+						<Button variant="minimal" size="sm" icon="install" collapseLabelBelow onclick={install} data-testid="install-app">{L.install}</Button>
+					{/if}
+					{#if signedOut}
+						{@render signedOut()}
+					{:else if signIn !== undefined}
+						<Button href={signIn} variant="filled" size="sm" icon="sign-in" data-sveltekit-reload data-testid="sign-in" onclick={refreshSignIn}>{L.signIn}</Button>
+					{/if}
+				{/if}
+			{/snippet}
+		</Navbar>
+	{/snippet}
+	{@render children()}
+</Shell>
+
+{#snippet brand()}
+	{#if mark}{@render mark()}{/if}
+	{#if typeof name === 'string'}<span class="name">{name}</span>{:else if name}<span class="name">{@render name()}</span>{/if}
+{/snippet}
+
+{#if hosts}
+	<Toaster />
+	<DialogHost />
+{/if}
+
+<style>
+	.name { font-weight: 500; white-space: nowrap; }
+	.av { display: inline-flex; }
+</style>

@@ -1,0 +1,112 @@
+<script lang="ts">
+	import { AppShell, Button, toasts } from '#lib';
+	import type { AppShellLabels, MenuEntry } from '#lib';
+	import { hs } from './state.svelte';
+
+	/** #342: an AppShell in a fixed-height box, with every slot wired to something a test can find. */
+	let {
+		signedIn = true,
+		avatar = false,
+		items = true,
+		install = false,
+		actions = true,
+		mark = true,
+		name = 'string',
+		signedOut = false,
+		signInHref = '/auth/google',
+		currentPath = undefined,
+		signOutAction = '/auth/logout',
+		onsignout = 'none',
+		hosts = true,
+		footer = false,
+		parts = false,
+		persistPrefs = undefined,
+		labels = undefined
+	}: {
+		signedIn?: boolean;
+		avatar?: boolean;
+		items?: boolean;
+		install?: boolean;
+		actions?: boolean;
+		mark?: boolean;
+		name?: 'string' | 'snippet' | 'none';
+		signedOut?: boolean;
+		/** `null` leaves it unset. */
+		signInHref?: string | null;
+		currentPath?: string;
+		/** `null` leaves it unset. */
+		signOutAction?: string | null;
+		/** `none`; `async` resolves after 300 ms; `throw` rejects; `sync` returns at once. */
+		onsignout?: 'none' | 'async' | 'throw' | 'sync';
+		hosts?: boolean;
+		footer?: boolean;
+		/** A sidebar (with a collapse toggle) and an aside, to check that Shell's bindable state comes back out. */
+		parts?: boolean;
+		persistPrefs?: boolean | string;
+		labels?: Partial<AppShellLabels>;
+	} = $props();
+
+	// a stand-in for a PWA install prompt: `install()` records the call and the prompt is gone
+	// svelte-ignore state_referenced_locally
+	let can = $state(install);
+	const prompt = { get canInstall() { return can; }, install: () => { hs.event('install', []); can = false; } };
+
+	const user = $derived(signedIn ? { name: 'Jane Doe', email: 'jane@example.com', avatarUrl: avatar ? 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' : null } : null);
+	let theme = $state<'system' | 'light' | 'dark'>('system');
+	let density = $state<'compact' | 'default' | 'comfortable'>();
+	let collapsed = $state(false);
+	let sbOpen = $state(false);
+	let asOpen = $state(true);
+	const accountItems: MenuEntry[] | undefined = $derived(items ? [{ label: 'Settings', icon: 'cog', href: '#settings' }, { label: 'Connected apps', icon: 'key', onselect: () => hs.event('apps', []) }] : undefined);
+	const signout = $derived(
+		onsignout === 'async'
+			? () => new Promise<void>((r) => { hs.event('signout-start', []); setTimeout(() => { hs.event('signout-done', []); r(); }, 300); })
+			: onsignout === 'throw'
+				? () => Promise.reject(new Error('cache clear failed'))
+				: onsignout === 'sync'
+					? () => void hs.event('signout-done', [])
+					: undefined
+	);
+</script>
+
+<div style="height: 420px; position: relative; overflow: hidden; contain: layout paint;">
+	<AppShell
+		{user}
+		{accountItems}
+		{persistPrefs}
+		bind:theme
+		bind:density
+		bind:sidebarCollapsed={collapsed}
+		bind:sidebarOpen={sbOpen}
+		bind:asideOpen={asOpen}
+		sidebar={parts ? sidebarSnip : undefined}
+		aside={parts ? asideSnip : undefined}
+		installPrompt={prompt}
+		signInHref={signInHref ?? undefined}
+		{currentPath}
+		signOutAction={signOutAction ?? undefined}
+		onsignout={signout}
+		{hosts}
+		{labels}
+		mark={mark ? markSnip : undefined}
+		name={name === 'string' ? 'Ruck Tasks' : name === 'snippet' ? nameSnip : undefined}
+		actions={actions ? actionsSnip : undefined}
+		signedOut={signedOut ? signedOutSnip : undefined}
+		footer={footer ? footerSnip : undefined}
+	>
+		<p data-testid="content">Main content</p>
+		<p data-testid="bound">{theme}|{density}|{collapsed}|{sbOpen}|{asOpen}</p>
+		<button type="button" data-testid="toast" onclick={() => toasts.push('Saved')}>Toast</button>
+	</AppShell>
+</div>
+
+<!-- alone (no name) the mark names the home link -->
+{#snippet markSnip()}<svg data-testid="mark" width="20" height="20" viewBox="0 0 20 20" {...name === 'none' ? { role: 'img', 'aria-label': 'Ruck Tasks' } : { 'aria-hidden': 'true' }}><circle cx="10" cy="10" r="8" fill="currentColor" /></svg>{/snippet}
+{#snippet nameSnip()}<em data-testid="name-snippet">Ruck Maps</em>{/snippet}
+{#snippet actionsSnip({ narrow }: { narrow: boolean })}
+	<Button href="#connect" variant="minimal" size="sm" icon="sparkles" collapseLabelBelow data-testid="connect-link" data-narrow={narrow}>Connect an agent</Button>
+{/snippet}
+{#snippet signedOutSnip()}<Button href="#join" size="sm" data-testid="custom-sign-in">Join us</Button>{/snippet}
+{#snippet footerSnip()}<span data-testid="footer">Status</span>{/snippet}
+{#snippet sidebarSnip(api: { toggleSidebar: () => void })}<button type="button" data-testid="toggle-sidebar" onclick={api.toggleSidebar}>Toggle</button>{/snippet}
+{#snippet asideSnip()}<p>Details</p>{/snippet}

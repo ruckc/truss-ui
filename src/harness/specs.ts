@@ -143,6 +143,7 @@ export const specs: Record<string, Spec> = {
 	BottomNav: { options: { showBelow: [99999, 640, 400], current: B, icons: B, items: [2, 4] } },
 	BottomSheet: { options: { labels: B, snaps: [N, 'px'], snap: [0, 1, 2], field: B } },
 	ResponsivePanel: { options: { labels: B, side: ['left', 'right'], snaps: [N, 'px'], snap: [0, 1, 2] }, mode: 'pairwise' },
+	AppShell: { options: { signedIn: B, avatar: B, items: B, install: B, actions: B, signedOut: B, name: ['string', 'snippet', 'none'], labels: B }, mode: 'pairwise' },
 	Shell: { options: { labels: B, header: B, sidebar: B, aside: B, footer: B, sidebarCollapsed: B, asideOpen: B, theme: ['system', 'light', 'dark'], narrow: B }, mode: 'pairwise' },
 
 	// ───────────── data & feedback

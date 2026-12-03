@@ -8422,6 +8422,307 @@
 		"source": "src/lib/components/Accordion.svelte"
 	},
 	{
+		"name": "AppShell",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "The signed-in app frame on Shell and Navbar: a brand (mark and name) home link, an account menu (avatar trigger, name and email header, your entries, Install app, Sign out as a real POST), a sign-in link that returns to the current page, an actions slot before the avatar, and Toaster plus DialogHost rendered once. Passes Shell's sidebar, aside, footer, bottomNav, theme, density and persistPrefs through.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "user",
+				"type": "AppShellUser | null",
+				"required": false,
+				"default": "null",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The signed-in user, or `null` (signed out: the sign-in link, or `signedOut`, replaces the account menu)."
+			},
+			{
+				"name": "brandHref",
+				"type": "string",
+				"required": false,
+				"default": "'/'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The brand's home link."
+			},
+			{
+				"name": "mark",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The brand's mark (logo), before the name. Without a `name` the mark is the home link's only content, so it must carry the name itself (`role=\"img\"` with an `aria-label`, or an `<img alt>`)."
+			},
+			{
+				"name": "name",
+				"type": "string | Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The product name next to the mark, as text or a snippet. Without `mark` and `name` there is no brand link."
+			},
+			{
+				"name": "signInHref",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where \"Sign in\" goes; `redirect=<path + search>` is appended so the visitor comes back to the same page. Without it (and without `signedOut`) nothing is shown signed out. The path is `currentPath` when given (the server render and hydration then agree), else `location`, read once mounted (the server and the first client render use the bare href) and again when the link is clicked."
+			},
+			{
+				"name": "currentPath",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current path and search for the sign-in redirect. In SvelteKit pass `currentPath={page.url.pathname + page.url.search}`, so the server-rendered link already carries it."
+			},
+			{
+				"name": "signOutAction",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where Sign out POSTs (a real form submit from a hidden form, CSRF-safe and independent of client routing). Without it and without `onsignout` the menu has no Sign out entry."
+			},
+			{
+				"name": "onsignout",
+				"type": "() => void | Promise<void>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Runs first when Sign out is chosen (clear caches, say); awaited, then the form is submitted. A rejection is logged and signing out goes on."
+			},
+			{
+				"name": "installPrompt",
+				"type": "AppShellInstallPrompt",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Adds \"Install app\" to the account menu (and a button for signed-out visitors) while `canInstall` is true."
+			},
+			{
+				"name": "accountItems",
+				"type": "MenuEntry[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Entries between the menu's header (name and email) and Sign out. The shell adds the header, the dividers, \"Install app\" and \"Sign out\" around them."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet<[{ narrow: boolean }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content before the avatar or sign-in link (a call to action). `narrow` is true at or below the app-wide narrow breakpoint (640 px by default, see `configureBreakpoints`); false on the server."
+			},
+			{
+				"name": "signedOut",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Replaces the default sign-in link when there is no `user`."
+			},
+			{
+				"name": "hosts",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Render `<Toaster />` and `<DialogHost />` once, after the frame. Set `false` if the app already renders them: a second Toaster shows every toast twice (only the first announces it), and a second DialogHost opens every `dialogs.*` request twice."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The page, in Shell's scrolling `main`."
+			},
+			{
+				"name": "sidebar",
+				"type": "Snippet<[api: ShellApi & { collapsed: boolean }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shell's left navigation (a drawer below `breakpoint`)."
+			},
+			{
+				"name": "aside",
+				"type": "Snippet<[api: ShellApi]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shell's right inspector panel."
+			},
+			{
+				"name": "footer",
+				"type": "Snippet<[api: ShellApi]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shell's status bar."
+			},
+			{
+				"name": "bottomNav",
+				"type": "Snippet<[api: ShellApi]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shell's bottom tab bar (a `<BottomNav>`)."
+			},
+			{
+				"name": "theme",
+				"type": "'system' | 'light' | 'dark'",
+				"required": false,
+				"default": "'system'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "density",
+				"type": "'compact' | 'default' | 'comfortable'",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "persistPrefs",
+				"type": "boolean | string",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "touchTargets",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "breakpoint",
+				"type": "number",
+				"required": false,
+				"default": "840",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "px below which Shell's sidebar becomes a drawer (see Shell)."
+			},
+			{
+				"name": "sidebarCollapsed",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "sidebarOpen",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "asideOpen",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<AppShellLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			}
+		],
+		"labels": {
+			"type": "AppShellLabels",
+			"component": "AppShell",
+			"keys": [
+				{
+					"key": "signIn",
+					"type": "string",
+					"default": "'Sign in'",
+					"doc": "Text of the default sign-in link (signed out)."
+				},
+				{
+					"key": "signOut",
+					"type": "string",
+					"default": "'Sign out'",
+					"doc": "The account menu's Sign out entry."
+				},
+				{
+					"key": "install",
+					"type": "string",
+					"default": "'Install app'",
+					"doc": "The \"Install app\" entry in the account menu, and the install button shown to signed-out visitors."
+				},
+				{
+					"key": "menu",
+					"type": "string",
+					"default": "'Account menu'",
+					"doc": "Accessible name of the account menu itself (the list of entries)."
+				},
+				{
+					"key": "account",
+					"type": "(name: string) => string",
+					"default": "(name) => `Account: ${name}`",
+					"doc": "Accessible name of the account menu's trigger (the avatar button), given the user's name."
+				}
+			]
+		},
+		"source": "src/lib/components/AppShell.svelte"
+	},
+	{
 		"name": "AspectRatio",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
