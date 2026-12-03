@@ -188,6 +188,8 @@ export { default as CommandPaletteTrigger } from './components/CommandPaletteTri
 export { default as ShortcutSheet } from './components/ShortcutSheet.svelte';
 export { default as Icon } from './icons/Icon.svelte';
 export { toasts } from './toast.svelte.js';
+export { createPwa, Pwa } from './pwa.svelte.js';
+export type { PwaOptions, PwaLabels } from './pwa.svelte.js';
 export { dialogs } from './dialogs.svelte.js';
 export { hotkeys } from './hotkeys.svelte.js';
 export { commands, registerCommand, fuzzyScore } from './commands.svelte.js';

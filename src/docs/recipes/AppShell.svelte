@@ -6,10 +6,12 @@
 </p>
 <pre><code>&lt;script lang="ts"&gt;
 	import &#123; page &#125; from '$app/state';
+	import &#123; onMount &#125; from 'svelte';
 	import &#123; AppShell, Button &#125; from '@ruckc/truss-ui';
-	import &#123; pwa &#125; from '$lib/pwa.svelte'; // anything with canInstall and install()
+	import &#123; pwa &#125; from '$lib/pwa'; // export const pwa = createPwa(); or anything with canInstall and install()
 	import BrandMark from '$lib/BrandMark.svelte';
 	let &#123; data, children &#125; = $props();
+	onMount(() =&gt; pwa.start());
 &lt;/script&gt;
 
 &lt;AppShell
@@ -27,6 +29,15 @@
 	&#123;/snippet&#125;
 	&#123;@render children()&#125;
 &lt;/AppShell&gt;</code></pre>
+
+<h2>Recipe: the install prompt and updates with createPwa</h2>
+<p>
+	<code>createPwa()</code> returns a store with <code>online</code>, <code>installed</code>, <code>canInstall</code> + <code>install()</code> (it keeps the <code>beforeinstallprompt</code> event)
+	and <code>updateReady</code> + <code>applyUpdate()</code>. Create it once in a module (it is safe on the server), call <code>start()</code> in the browser, and pass it as <code>installPrompt</code>.
+	It does not care how the service worker is built: by default it watches <code>navigator.serviceWorker.ready</code>, and when a new worker is waiting it shows a "New version available"
+	toast whose Reload posts <code>&#123; type: 'skip-waiting' &#125;</code> to it (<code>skipWaitingMessage</code>) and reloads once it takes over. Pass <code>registration</code> to watch another one,
+	or <code>registration: false</code> and call <code>pwa.notifyUpdate(apply)</code> from your worker library (vite-plugin-pwa's <code>onNeedRefresh</code>, say); <code>onupdate</code> replaces the toast.
+</p>
 
 <h2>Recipe: the sign-in redirect without a hydration mismatch</h2>
 <p>
