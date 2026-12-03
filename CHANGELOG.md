@@ -1,3 +1,9 @@
+## [1.67.0](https://github.com/ruckc/truss-ui/compare/v1.66.0...v1.67.0) (2026-12-03)
+
+### Features
+
+* **pdf:** @ruckc/truss-pdf, a hardened pdf.js viewer with paging, jump-to and annotations (part of [#345](https://github.com/ruckc/truss-ui/issues/345)) ([828c869](https://github.com/ruckc/truss-ui/commit/828c869a4cef768278d01fc82e6bc5b8a5d7bace))
+
 ## [1.66.0](https://github.com/ruckc/truss-ui/compare/v1.65.1...v1.66.0) (2026-12-03)
 
 ### Features

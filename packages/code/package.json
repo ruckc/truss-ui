@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-code",
-	"version": "1.66.0",
+	"version": "1.67.0",
 	"description": "Read-only code blocks, diff and merge views, plus an optional Monaco code editor, styled with Truss UI",
 	"type": "module",
 	"license": "MIT",
@@ -33,7 +33,7 @@
 	},
 	"peerDependencies": {
 		"svelte": "^5.20.0",
-		"@ruckc/truss-ui": "^1.66.0",
+		"@ruckc/truss-ui": "^1.67.0",
 		"monaco-editor": "^0.58.0"
 	},
 	"peerDependenciesMeta": {
