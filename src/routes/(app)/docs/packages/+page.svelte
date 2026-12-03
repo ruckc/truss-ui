@@ -1,6 +1,16 @@
 <script lang="ts">
 	import { Button } from '@ruckc/truss-ui';
 	import { Map, type GeoJSONFeature, type MapEditEnd } from '@ruckc/truss-ol';
+	import { PdfViewer, type PdfGoToResult } from '@ruckc/truss-pdf';
+	import { samplePdf, pdfAnnotations } from '../../../../harness/pdf-fixtures';
+
+	// the live PdfViewer example: a generated four-page PDF, the harness annotations, and a jump picked from buttons
+	const pdfBytes = samplePdf();
+	let pdfPage = $state(1);
+	let pdfSelected = $state<string | null>(null);
+	let pdfViewer = $state<ReturnType<typeof PdfViewer>>();
+	let pdfResult = $state<PdfGoToResult | ''>('');
+	const jump = async (t: Parameters<NonNullable<typeof pdfViewer>['goTo']>[0]) => (pdfResult = (await pdfViewer?.goTo(t)) ?? '');
 
 	// The live example of editSelected: an edit replaces the feature's geometry in `shapes`; Undo puts its `previous` geometry back
 	type Shape = { type: 'Feature'; id: string; properties: Record<string, unknown>; geometry: GeoJSONFeature['geometry'] };
@@ -39,6 +49,7 @@
 		<tr><td><code>@ruckc/truss-ol</code></td><td>An OpenLayers map styled by the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>ol</code></td></tr>
 		<tr><td><code>@ruckc/truss-code</code></td><td>A Monaco code editor, read-only code blocks and diff views (static, multi-file and editable), themed from the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>monaco-editor</code></td></tr>
 		<tr><td><code>@ruckc/truss-markdown</code></td><td>A safe Markdown renderer: a typed AST drawn with Svelte elements, with syntax-highlighted code blocks.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
+		<tr><td><code>@ruckc/truss-pdf</code></td><td>A hardened pdf.js viewer: whole-page paging, a selectable text layer, jumps to a page, region, quote or destination, and annotation overlays.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>pdfjs-dist</code></td></tr>
 		<tr><td><code>@ruckc/truss-chat</code></td><td>Chat building blocks: thread, messages, tool calls, composer, status line and a question form.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>@ruckc/truss-markdown</code></td></tr>
 	</tbody>
 </table>
@@ -429,7 +440,33 @@ useMonaco();
 </ul>
 
 
+<h2 id="pdf">PDF · <code>@ruckc/truss-pdf</code></h2>
+<p>An inline PDF viewer on pdf.js, made for untrusted files. It shows one page at a time, fitted to the page or to the width, and turns whole pages with the buttons, PgUp/PgDn, the arrows, Home/End, the wheel or trackpad (one page per gesture, never half-scrolled) and swipes; the page box jumps to a page. The text layer can be selected and copied. pdf.js, its worker and its data files load lazily in the browser, never on the server.</p>
+<pre><code>npm install @ruckc/truss-pdf</code></pre>
+<pre><code>import &#123; PdfViewer, PdfDialog, configurePdf &#125; from '@ruckc/truss-pdf';
+&lt;PdfViewer src=&#123;urlOrBytes&#125; bind:page bind:selected &#123;annotations&#125; &#123;target&#125; &#123;targetKey&#125; ontarget=&#123;report&#125; onselect=&#123;open&#125; oncreate=&#123;save&#125; bind:this=&#123;viewer&#125; /&gt;</code></pre>
+<div class="live-edit">
+	<PdfViewer bind:this={pdfViewer} src={pdfBytes} title="sample.pdf" height={460} bind:page={pdfPage} bind:selected={pdfSelected} annotations={pdfAnnotations} oncreate={() => {}} />
+	<div class="live-bar">
+		<Button size="sm" variant="outlined" onclick={() => jump({ quote: 'termination clause applies' })}>Quote</Button>
+		<Button size="sm" variant="outlined" onclick={() => jump({ page: 2, quote: 'termination clause applies after ninety days' })}>Partial quote</Button>
+		<Button size="sm" variant="outlined" onclick={() => jump({ page: 4, x: 148, y: 596, width: 140, height: 18 })}>Region (crop box)</Button>
+		<Button size="sm" variant="outlined" onclick={() => jump({ dest: 'chapter-3' })}>Destination</Button>
+		<Button size="sm" variant="outlined" onclick={() => jump({ annotation: 'clause', focus: true })}>Annotation</Button>
+		<span>Page {pdfPage}{pdfResult ? `, last jump: ${pdfResult}` : ''}{pdfSelected ? `, selected: ${pdfSelected}` : ''}</span>
+	</div>
+</div>
+<ul>
+	<li><strong>Jump to a location.</strong> Pass a <code>target</code> (applied once the document has loaded, and again when <code>target</code> or <code>targetKey</code> changes), or call <code>goTo(target)</code> on the instance (<code>bind:this</code>); it resolves with <code>'found'</code>, <code>'partial'</code> or <code>'missing'</code>, and <code>ontarget</code> reports the same, so the app can say "quote not found on page 4". Targets: <code>&#123; page &#125;</code>; <code>&#123; page, x, y, width, height &#125;</code>, a region in PDF user space (points, origin at the bottom-left; the page's rotation and crop box are handled), outlined and centred in the view (its top when it is taller than the view; <code>partial</code> when it lies partly off the page); <code>&#123; page?, quote, strict? &#125;</code>, found fuzzily in the text layer (case, accents, ligatures, punctuation, whitespace and line-end hyphens do not matter, an elision <code>…</code> matches piecewise, and the longest run of at least three words is a <code>partial</code> match), on <code>page</code> first and then the nearest pages (<code>strict</code>: that page only); <code>&#123; dest &#125;</code>, a named destination or an outline title; <code>&#123; annotation, focus? &#125;</code>. A page turn by the user cancels a jump still in flight.</li>
+	<li><strong>Annotations.</strong> <code>annotations</code> is a list of <code>&#123; id, page, target: &#123; boxes &#125; | &#123; quote &#125;, tone?, label?, muted? &#125;</code>, drawn over the page and never written into the PDF. Tones map to the intent tokens (<code>danger</code>, <code>warning</code> (the default), <code>success</code>, <code>info</code> and <code>primary</code>, <code>neutral</code>); <code>muted</code> quiets one. The label shows in a tooltip on hover and focus and is the accessible name; click, Enter or Space selects (<code>bind:selected</code>, <code>onselect(id)</code>) and the selected one is emphasized. Tab reaches the annotations of the page in reading order, then the document's links. Update the array to change them: the selection is kept by id.</li>
+	<li><strong>Creating annotations.</strong> With <code>oncreate</code>, the toolbar offers a draw-a-box tool (Escape leaves it) and an "annotate the selected text" button; <code>oncreate(&#123; page, boxes, text &#125;)</code> gets the boxes in user space (one per line of a selection) and the text. Storing them is up to the app.</li>
+	<li><strong>Hardened for untrusted files.</strong> Every document is opened with <code>isEvalSupported: false</code> and <code>enableXfa: false</code> (exported as <code>SAFE_PDF_OPTIONS</code> and applied after any other option). No document JavaScript runs: no scripting manager is created and the PDF's own annotation layer (forms, actions) is never rendered. The viewer draws the document's links itself: internal ones jump, <code>http(s)</code> and <code>mailto</code> ones open in a new tab with <code>rel="noopener noreferrer"</code> (or call <code>onlink(url)</code> so the app can ask first), and no other scheme is clickable. Labels, quotes, titles and link addresses are text, never HTML, and wrapped in bidi isolates. pdf.js logs errors only.</li>
+	<li><strong>Assets.</strong> Under Vite nothing needs configuring: the worker is <code>pdfjs-dist/build/pdf.worker.min.mjs?url</code> and the CMaps, standard fonts and wasm decoders are hashed assets fetched on demand. To serve them yourself (another bundler, a CDN, or ICC colour management, which the bundled default leaves off), call <code>configurePdf(&#123; workerSrc, cMapUrl, standardFontDataUrl, wasmUrl &#125;)</code> once at startup; <code>loader</code> loads another pdf.js build.</li>
+	<li><strong>Dialog.</strong> <code>PdfDialog</code> puts the viewer in a full-size <code>Dialog</code> with the same props and <code>goTo</code>.</li>
+	<li><strong>Planned.</strong> A review workflow on top of this API (an item panel with filters and counts, next and previous, host-defined actions with confirmation and auto-advance), and a plain-text mode with the same jump, highlight and review API for documents that are not PDFs.</li>
+</ul>
+
 <style>
 	.live-edit { margin: 8px 0 16px; }
-	.live-bar { display: flex; gap: 8px; align-items: center; margin-top: 8px; color: var(--tr-on-surface-variant); font: var(--tr-text-sm) var(--tr-font-sans); }
+	.live-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; color: var(--tr-on-surface-variant); font: var(--tr-text-sm) var(--tr-font-sans); }
 </style>

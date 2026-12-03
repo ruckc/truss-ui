@@ -6,6 +6,8 @@ import { Markdown } from '@ruckc/truss-markdown';
 import * as C from '@ruckc/truss-chat';
 import { Map as OLMap, esriBasemaps } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
+import { PdfViewer, PdfDialog } from '@ruckc/truss-pdf';
+import { samplePdf, badPdf, pdfAnnotations } from './pdf-fixtures';
 import MergeViewHarness from './MergeViewHarness.svelte';
 import LabelsLabHarness from './LabelsLabHarness.svelte';
 import ScreenFlexHarness from './ScreenFlexHarness.svelte';
@@ -960,6 +962,21 @@ export const builders: Record<string, Builder> = {
 			fileAttrs: c.attrs ? (f: { path: string }) => ({ 'data-review': f.path }) : undefined, load: c.load ? async () => codeNew : undefined
 		}), 'layout', c.layout), 'viewed', []), 'collapsed', []), 'selected', undefined),
 		settle: 300
+	},
+	PdfViewer: {
+		component: PdfViewer,
+		props: (c) => bind(bind(bind(clean({
+			src: c.doc === 'bad' ? badPdf() : c.doc === 'none' ? undefined : samplePdf(), title: 'sample.pdf', height: 560,
+			labels: c.labels ? FR.PdfViewer : undefined, toolbar: c.toolbar === false ? false : undefined, annotations: c.annotations ? pdfAnnotations : undefined,
+			onselect: fn('select'), oncreate: c.create ? fn('create') : undefined, ontarget: fn('target'), 'data-testid': 'pdf',
+			actions: c.actions ? html('<button type="button" data-testid="pdf-action">Download</button>') : undefined
+		}), 'page', 1), 'mode', c.mode ?? 'page'), 'selected', null),
+		settle: 800
+	},
+	PdfDialog: {
+		component: PdfDialog,
+		props: (c) => bind(bind(clean({ title: 'report \u202Egnp.pdf', src: samplePdf(), labels: c.labels ? FR.PdfViewer : undefined, ontarget: fn('target') }), 'open', true), 'page', 1),
+		settle: 800
 	},
 	DiffEditor: {
 		component: DiffEditor,

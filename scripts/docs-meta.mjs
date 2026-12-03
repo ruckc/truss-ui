@@ -9,6 +9,7 @@ export const OL = '@ruckc/truss-ol';
 export const CODE = '@ruckc/truss-code';
 export const MARKDOWN = '@ruckc/truss-markdown';
 export const CHAT = '@ruckc/truss-chat';
+export const PDF = '@ruckc/truss-pdf';
 
 /** [category, summary, package?, file?] */
 export const meta = {
@@ -222,7 +223,11 @@ export const meta = {
 	DiffView: ['Code', 'A static diff from two texts or a unified patch: unified or split layout, word or character marks, collapsed unchanged regions, change navigation and +/\u2212 symbols.', CODE],
 	DiffFiles: ['Code', 'A multi-file diff: changed-files tree, per-file collapse, a viewed checkbox, status badges, +/\u2212 stats and n/p navigation across files.', CODE],
 	DiffEditor: ['Code', 'Monaco\'s diff editor for editable side-by-side or inline diffs, with the same theme as CodeEditor.', CODE],
-	MergeView: ['Code', 'A three-way merge: base, ours and theirs side by side with a result below, one-sided changes applied automatically, per-conflict accept / both / base / edit actions, bind:result with git-style markers and n/p navigation.', CODE]
+	MergeView: ['Code', 'A three-way merge: base, ours and theirs side by side with a result below, one-sided changes applied automatically, per-conflict accept / both / base / edit actions, bind:result with git-style markers and n/p navigation.', CODE],
+
+	// PDF
+	PdfViewer: ['PDF', 'An inline pdf.js viewer with hardened defaults for untrusted files: one page at a time, fit page or fit width, whole-page paging by buttons, keys, wheel and swipe, a selectable text layer, jumps to a page, region, fuzzy quote or named destination (goTo reports found, partial or missing), and host-supplied annotation overlays with tooltips, selection and optional drawing.', PDF],
+	PdfDialog: ['PDF', 'A PdfViewer in a full-size Dialog, with every viewer prop passed through and goTo forwarded.', PDF]
 };
 
 /** Source files for components that don't live in src/lib/components. */
@@ -258,7 +263,9 @@ export const files = {
 	ThreadEvent: 'packages/chat/src/lib/ThreadEvent.svelte',
 	ChatStatus: 'packages/chat/src/lib/ChatStatus.svelte',
 	QuestionForm: 'packages/chat/src/lib/QuestionForm.svelte',
-	QuestionAnswers: 'packages/chat/src/lib/QuestionAnswers.svelte'
+	QuestionAnswers: 'packages/chat/src/lib/QuestionAnswers.svelte',
+	PdfViewer: 'packages/pdf/src/lib/PdfViewer.svelte',
+	PdfDialog: 'packages/pdf/src/lib/PdfDialog.svelte'
 };
 
-export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Chat', 'Charts', 'Graph', 'Maps', 'Code'];
+export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Chat', 'Charts', 'Graph', 'Maps', 'Code', 'PDF'];

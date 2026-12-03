@@ -216,6 +216,8 @@ export const specs: Record<string, Spec> = {
 	MergeView: { options: { theme: ['light', 'dark'], narrow: B, sample: ['conflicts', 'clean', 'empty'], language: ['ts', 'none'], labels: B }, mode: 'pairwise' },
 	DiffEditor: { options: { sideBySide: B, readonly: B, language: ['sql', 'none'], labels: B }, mode: 'pairwise' },
 	Markdown: { options: { sample: ['plain', 'rich', 'code', 'xss', 'table', 'gfm', 'empty'], offset: [2, 0], labels: B }, mode: 'pairwise' },
+	PdfViewer: { options: { doc: ['sample', 'bad', 'none'], mode: ['page', 'fit-width'], annotations: B, create: B, toolbar: [true, false], actions: B, labels: B }, mode: 'pairwise' },
+	PdfDialog: { options: { labels: B }, mode: 'pairwise' },
 	MarkdownOverrides: { options: { via: ['markdown', 'message', 'codeblock', 'prop', 'thread', 'both'] }, mode: 'pairwise' },
 	ChatThread: { options: { count: [0, 3, 30], streaming: B, labels: B }, mode: 'pairwise' },
 	ChatKit: { options: { theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], narrow: B }, mode: 'pairwise' },

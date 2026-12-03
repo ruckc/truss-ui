@@ -28129,5 +28129,376 @@
 			]
 		},
 		"source": "packages/code/src/lib/PatchText.svelte"
+	},
+	{
+		"name": "PdfDialog",
+		"package": "@ruckc/truss-pdf",
+		"category": "PDF",
+		"summary": "A PdfViewer in a full-size Dialog, with every viewer prop passed through and goTo forwarded.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "open",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the dialog is open. Bindable. The document is loaded while it is open and released when it closes."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The dialog title (the document's name; bidi-isolated)."
+			}
+		],
+		"source": "packages/pdf/src/lib/PdfDialog.svelte"
+	},
+	{
+		"name": "PdfViewer",
+		"package": "@ruckc/truss-pdf",
+		"category": "PDF",
+		"summary": "An inline pdf.js viewer with hardened defaults for untrusted files: one page at a time, fit page or fit width, whole-page paging by buttons, keys, wheel and swipe, a selectable text layer, jumps to a page, region, fuzzy quote or named destination (goTo reports found, partial or missing), and host-supplied annotation overlays with tooltips, selection and optional drawing.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "src",
+				"type": "PdfSource | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The document: a URL, or its bytes (`ArrayBuffer` or `Uint8Array`, copied before pdf.js takes them). Nothing loads until this is set."
+			},
+			{
+				"name": "page",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The 1-based page on screen. Bindable."
+			},
+			{
+				"name": "pageCount",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The document's page count once loaded (0 before). Bindable, read-only."
+			},
+			{
+				"name": "mode",
+				"type": "('page' | 'fit-width')",
+				"required": false,
+				"default": "'page'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "`page` fits the whole page; `fit-width` fits the width and scrolls a tall page. Bindable."
+			},
+			{
+				"name": "annotations",
+				"type": "PdfAnnotation[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Overlays drawn over the pages (never written into the PDF). Update the array to change them; selection is kept by id."
+			},
+			{
+				"name": "selected",
+				"type": "string | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The id of the emphasized annotation. Bindable: a click or Enter on an annotation sets it."
+			},
+			{
+				"name": "onselect",
+				"type": "(id: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with an annotation's id when the user selects it (click, Enter or Space)."
+			},
+			{
+				"name": "oncreate",
+				"type": "(detail: PdfCreateDetail) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Turns on creating annotations: a draw-a-box tool and an \"annotate the selected text\" button. Called with what was drawn or selected."
+			},
+			{
+				"name": "target",
+				"type": "PdfTarget | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where to go: applied when the document has loaded, and again when `target` or `targetKey` changes."
+			},
+			{
+				"name": "targetKey",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Change it to apply the same `target` again (e.g. a counter)."
+			},
+			{
+				"name": "ontarget",
+				"type": "(result: PdfGoToResult, target: PdfTarget) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the outcome of each `target` (and `goTo`), so the host can say \"quote not found on page 4\"."
+			},
+			{
+				"name": "onlink",
+				"type": "(url: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the user activates a link of the document to a web address, instead of opening it, so the host can ask first. Without it, http(s) and mailto links open in a new tab with `rel=\"noopener noreferrer\"`; other schemes are never clickable."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The document's name, for the page area's accessible name (bidi-isolated)."
+			},
+			{
+				"name": "height",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSS height (px when a number). Default: 32rem; `100%` fills a sized parent."
+			},
+			{
+				"name": "toolbar",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the toolbar (paging, page number, zoom, create tools)."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Extra controls at the end of the toolbar (a download button, a close button)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<PdfViewerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"labels": {
+			"type": "PdfViewerLabels",
+			"component": "PdfViewer",
+			"keys": [
+				{
+					"key": "document",
+					"type": "string",
+					"default": "'Document'",
+					"doc": "Accessible name of the page area when no `title` is given."
+				},
+				{
+					"key": "toolbar",
+					"type": "string",
+					"default": "'Document controls'",
+					"doc": "Accessible name of the toolbar."
+				},
+				{
+					"key": "previous",
+					"type": "string",
+					"default": "'Previous page'",
+					"doc": ""
+				},
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next page'",
+					"doc": ""
+				},
+				{
+					"key": "pageNumber",
+					"type": "string",
+					"default": "'Page number'",
+					"doc": "Accessible name of the page number box."
+				},
+				{
+					"key": "of",
+					"type": "(total: number) => string",
+					"default": "(total) => `of ${total}`",
+					"doc": "After the page number box."
+				},
+				{
+					"key": "pageStatus",
+					"type": "(page: number, total: number) => string",
+					"default": "(page, total) => `Page ${page} of ${total}`",
+					"doc": "Announced on a page turn, and part of the page area's name."
+				},
+				{
+					"key": "zoom",
+					"type": "string",
+					"default": "'Zoom'",
+					"doc": "Accessible name of the zoom switch."
+				},
+				{
+					"key": "fitPage",
+					"type": "string",
+					"default": "'Fit page'",
+					"doc": ""
+				},
+				{
+					"key": "fitWidth",
+					"type": "string",
+					"default": "'Fit width'",
+					"doc": ""
+				},
+				{
+					"key": "loading",
+					"type": "string",
+					"default": "'Loading PDF'",
+					"doc": ""
+				},
+				{
+					"key": "rendering",
+					"type": "string",
+					"default": "'Rendering page'",
+					"doc": ""
+				},
+				{
+					"key": "loadFailed",
+					"type": "string",
+					"default": "'Could not load this PDF'",
+					"doc": ""
+				},
+				{
+					"key": "renderFailed",
+					"type": "string",
+					"default": "'Could not render this page'",
+					"doc": ""
+				},
+				{
+					"key": "retry",
+					"type": "string",
+					"default": "'Retry'",
+					"doc": ""
+				},
+				{
+					"key": "drawBox",
+					"type": "string",
+					"default": "'Draw a box to annotate'",
+					"doc": "The draw-a-box tool (shown with `oncreate`)."
+				},
+				{
+					"key": "annotateSelection",
+					"type": "string",
+					"default": "'Annotate the selected text'",
+					"doc": "Creates an annotation from the selected text (shown with `oncreate`)."
+				},
+				{
+					"key": "annotation",
+					"type": "(n: number) => string",
+					"default": "(n) => `Annotation ${n}`",
+					"doc": "Accessible name of an annotation without a label (its 1-based position on the page)."
+				},
+				{
+					"key": "quoteFound",
+					"type": "string",
+					"default": "'Quote highlighted'",
+					"doc": ""
+				},
+				{
+					"key": "quotePartial",
+					"type": "string",
+					"default": "'Part of the quote highlighted'",
+					"doc": ""
+				},
+				{
+					"key": "quoteMissing",
+					"type": "string",
+					"default": "'Quote not found on this page'",
+					"doc": ""
+				},
+				{
+					"key": "regionFound",
+					"type": "string",
+					"default": "'Area outlined'",
+					"doc": ""
+				},
+				{
+					"key": "regionPartial",
+					"type": "string",
+					"default": "'The area lies partly outside the page'",
+					"doc": ""
+				},
+				{
+					"key": "regionMissing",
+					"type": "string",
+					"default": "'The area lies outside the page'",
+					"doc": ""
+				},
+				{
+					"key": "link",
+					"type": "(url: string) => string",
+					"default": "(url) => `Link: ${url}`",
+					"doc": "Accessible name of a link of the document to a web address."
+				},
+				{
+					"key": "goToPage",
+					"type": "(page: number) => string",
+					"default": "(page) => `Go to page ${page}`",
+					"doc": "Accessible name of a link of the document to one of its pages."
+				}
+			]
+		},
+		"source": "packages/pdf/src/lib/PdfViewer.svelte"
 	}
 ]

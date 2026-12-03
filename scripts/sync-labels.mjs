@@ -14,7 +14,7 @@ const file = `import { getContext } from 'svelte';
 ${reader}`;
 const check = process.argv.includes('--check');
 let bad = 0;
-for (const p of ['charts', 'graph', 'map', 'code', 'markdown', 'chat']) {
+for (const p of ['charts', 'graph', 'map', 'code', 'markdown', 'chat', 'pdf']) {
 	const path = `packages/${p}/src/lib/labels.ts`;
 	let cur = '';
 	try { cur = readFileSync(path, 'utf8'); } catch { /* new */ }

@@ -1,0 +1,54 @@
+{
+	"name": "@ruckc/truss-pdf",
+	"version": "1.66.0",
+	"description": "A hardened pdf.js viewer for Truss UI: whole-page paging, jump to a page, region, quote or destination, and annotation overlays",
+	"type": "module",
+	"license": "MIT",
+	"scripts": {
+		"package": "svelte-package -i src/lib -o dist"
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"sideEffects": [
+		"**/*.css"
+	],
+	"svelte": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"svelte": "./dist/index.js"
+		}
+	},
+	"peerDependencies": {
+		"@ruckc/truss-ui": "^1.66.0",
+		"svelte": "^5.20.0"
+	},
+	"author": "Curtis Ruck",
+	"homepage": "https://truss.ruck.io",
+	"bugs": {
+		"url": "https://github.com/ruckc/truss-ui/issues"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ruckc/truss-ui.git",
+		"directory": "packages/pdf"
+	},
+	"keywords": [
+		"svelte",
+		"sveltekit",
+		"truss",
+		"pdf",
+		"pdfjs",
+		"viewer",
+		"annotations"
+	],
+	"dependencies": {
+		"pdfjs-dist": "^6.5.438"
+	}
+}
