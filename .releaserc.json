@@ -28,7 +28,7 @@
       "@semantic-release/exec",
       {
         "prepareCmd": "node scripts/set-version.mjs ${nextRelease.version} && npm run package:all",
-        "publishCmd": "npm publish && npm publish --workspace packages/charts --workspace packages/graph --workspace packages/map --workspace packages/markdown --workspace packages/chat --workspace packages/code && (npm publish --workspace packages/pdf || echo '::warning::@ruckc/truss-pdf did not publish (its first OIDC publish validates the pending trusted publisher); the other packages are released')"
+        "publishCmd": "npm publish && npm publish --workspace packages/charts --workspace packages/graph --workspace packages/map --workspace packages/markdown --workspace packages/chat --workspace packages/code --workspace packages/pdf"
       }
     ],
     [
