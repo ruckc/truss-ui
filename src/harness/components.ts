@@ -79,6 +79,7 @@ import RovingHarness from './RovingHarness.svelte';
 import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
 import NavbarMenuEndHarness from './NavbarMenuEndHarness.svelte';
+import NavbarOverlapHarness from './NavbarOverlapHarness.svelte';
 import MenuButtonTriggerHarness from './MenuButtonTriggerHarness.svelte';
 import MenuLayersHarness from './MenuLayersHarness.svelte';
 import MenuActionHarness from './MenuActionHarness.svelte';
@@ -607,6 +608,7 @@ export const builders: Record<string, Builder> = {
 	MenuAction: { component: MenuActionHarness, props: (c) => clean({ keepOpen: c.keepOpen, timed: c.timed as boolean | undefined }) },
 	MenuLayers: { component: MenuLayersHarness, props: (c) => clean({ keepOpen: c.keepOpen }) },
 	MenuButtonTrigger: { component: MenuButtonTriggerHarness, props: (c) => clean({ tooltip: c.tooltip as string | undefined }) },
+	NavbarOverlap: { component: NavbarOverlapHarness, props: (c) => clean({ collapseBelow: c.collapseBelow, menuAlign: c.menuAlign }) },
 	NavbarMenuEnd: { component: NavbarMenuEndHarness, props: (c) => clean({ collapseBelow: c.collapseBelow }) },
 	Navbar: { component: K.Navbar, props: (c) => clean({ brand: c.brand ? html('<strong>Acme</strong>') : undefined, sticky: c.sticky, variant: c.variant, elevated: c.elevated, class: 'extra', collapseBelow: c.collapseBelow, menuAlign: c.menuAlign, menuPosition: c.menuPosition, menuFooter: c.menuFooter ? html('<p>Footer note</p>') : undefined, contained: c.contained, menu: c.menu ? html('<nav aria-label="Site"><ul style="display:flex;gap:8px;margin:0;padding:0;list-style:none"><li><a href="#alpha">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></nav>') : undefined, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
 	Sidebar: {
