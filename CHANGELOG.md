@@ -1,3 +1,9 @@
+## [1.68.0](https://github.com/ruckc/truss-ui/compare/v1.67.0...v1.68.0) (2026-12-03)
+
+### Features
+
+* **pdf:** ReviewPanel and PdfReview, next/previous review with host actions, confirmation and auto-advance (closes [#345](https://github.com/ruckc/truss-ui/issues/345)) ([1dd9a87](https://github.com/ruckc/truss-ui/commit/1dd9a87d5408235667eebb38ceb297103d0555fd))
+
 ## [1.67.0](https://github.com/ruckc/truss-ui/compare/v1.66.0...v1.67.0) (2026-12-03)
 
 ### Features
