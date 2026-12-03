@@ -106,6 +106,22 @@ test.describe('BottomSheet', () => {
 		expect(await h.val('snap')).toBe(0);
 	});
 
+	test('however fast the flick, it goes one snap further, not past several (the velocity nudge is bounded)', async ({ h }) => {
+		await mount(h, { snap: 0 });
+		// back-to-back events: microseconds apart, so the measured velocity is enormous
+		await h.page.evaluate(() => {
+			const el = document.querySelector('.tr-bottom-sheet .handle')!;
+			const r = el.getBoundingClientRect();
+			const ev = (t: string, y: number, target: EventTarget) => target.dispatchEvent(new PointerEvent(t, { pointerId: 9, clientX: r.x + 50, clientY: y, button: 0, bubbles: true, isPrimary: true }));
+			ev('pointerdown', r.y + 10, el);
+			ev('pointermove', r.y - 20, window);
+			ev('pointermove', r.y - 50, window);
+			ev('pointerup', r.y - 50, window);
+		});
+		await settled(h.page);
+		expect(await h.val('snap')).toBe(1);
+	});
+
 	test('a press that barely moves is a tap, and a cancelled drag settles on the nearest snap', async ({ h }) => {
 		await mount(h, { snap: 0 });
 		const { x, y } = await center(h.page);

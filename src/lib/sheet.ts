@@ -62,7 +62,12 @@ export function sheetHandle(o: SheetHandleOptions) {
 					// velocity (px/ms, downward positive) over the last 100ms; a pointer that rested before release carries none
 					const a = samples[0], b = samples[samples.length - 1];
 					const v = !cancelled && a && b && b.t > a.t && ev.timeStamp - b.t < 80 ? (b.y - a.y) / (b.t - a.t) : 0;
-					if (moved) o.go(nearestSnap(px, (h ?? start) - v * 200));
+					// the velocity nudges at most one snap past where the sheet would settle at rest: a flick goes one snap further,
+					// however fast the pointer (a fast machine reports tiny intervals, so an unbounded projection could skip snaps)
+					if (moved) {
+						const rest = nearestSnap(px, h ?? start);
+						o.go(Math.min(Math.max(nearestSnap(px, (h ?? start) - v * 200), rest - 1), rest + 1));
+					}
 					stop = undefined;
 					o.drag(undefined);
 				}
