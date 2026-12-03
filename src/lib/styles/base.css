@@ -68,6 +68,10 @@ body { margin: 0; }
 .tr-control[data-invalid='true']:not(:focus-within) { box-shadow: var(--tr-field-shadow-invalid, var(--tr-field-shadow, none)); }
 .tr-control[data-invalid='true']:focus-within { box-shadow: var(--tr-field-shadow-focus-invalid, inset 0 -2px 0 var(--ring), 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-danger)); }
 .tr-control[data-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+/* Chip fields (MultiSelect, TagInput): the control is not faded as a whole, because that dims the chip text below 4.5:1 (axe does not
+   treat it as disabled-control text). The frame and the input fade; the chips switch to a neutral surface at full strength. */
+.tr-control.tr-chips[data-disabled='true'] { opacity: 1; background: color-mix(in srgb, var(--tr-field-bg, var(--tr-surface-container-low)) 50%, transparent); border-color: color-mix(in srgb, var(--tr-field-border-color, var(--tr-outline-variant)) 50%, transparent); }
+.tr-control.tr-chips[data-disabled='true'] .tr-bare { opacity: 0.5; cursor: not-allowed; }
 .tr-bare {
 	flex: 1; min-width: 0; height: calc(var(--tr-control-h) - 2px); padding: 0; border: 0; outline: 0;
 	background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min));

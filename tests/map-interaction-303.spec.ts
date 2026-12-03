@@ -2,6 +2,17 @@ import { test, expect, type Harness } from './fixtures';
 import { MAP } from './map-helpers';
 
 /**
+ * Whether the next native `contextmenu` was default-prevented. The listener is installed by an awaited evaluate before the click (an un-awaited
+ * one could still be pending when the click fires, leaving a promise that never settles: the test then timed out and the page closed under it).
+ */
+const armContextMenu = (h: { page: import('@playwright/test').Page }) =>
+	h.page.evaluate(() => { delete (window as any).__ctxPrevented; document.addEventListener('contextmenu', (e) => { (window as any).__ctxPrevented = e.defaultPrevented; }, { once: true }); });
+const contextMenuPrevented = async (h: { page: import('@playwright/test').Page }) => {
+	await h.page.waitForFunction(() => (window as any).__ctxPrevented !== undefined, undefined, { timeout: 5000 });
+	return h.page.evaluate(() => (window as any).__ctxPrevented as boolean);
+};
+
+/**
  * #303 (from Ruck Maps): the Map's imperative popup (`openPopup` / `closePopup`), drawing and editing (`drawMode`, `editLayer`, `ondrawend`,
  * `onmodifyend`, `onmoveend`), the locate control (`controls.locate`, `onlocate`, `onlocateerror`) and the context-menu hook (`oncontextmenu`).
  */
@@ -521,9 +532,9 @@ test.describe('#303 context menu', () => {
 	test('a right-click reports where (lonLat, map pixel, viewport x/y) and the feature there, and suppresses the browser menu', async ({ h }) => {
 		await mountWith(h, `const a = new F({ geometry: new P(xy(4, 0)), name: 'Road one' }); a.setId('r1'); m.addLayer(new V({ source: new S({ features: [a] }), properties: { id: 'roads', trussInteractive: true } }));`, {}, CTX);
 		const p = await pixelOf(h, 2, 1);
-		const prevented = h.page.evaluate(() => new Promise<boolean>((r) => document.addEventListener('contextmenu', (e) => r(e.defaultPrevented), { once: true })));
+		await armContextMenu(h);
 		await h.page.mouse.click(p.x, p.y, { button: 'right' });
-		expect(await prevented).toBe(true);
+		expect(await contextMenuPrevented(h)).toBe(true);
 		const e = await lastArg(h, 'ctx');
 		expect(e.source).toBe('mouse');
 		expect(e.lonLat[0]).toBeCloseTo(2, 1);
@@ -597,9 +608,9 @@ test.describe('#303 context menu', () => {
 
 		// without oncontextmenu nothing is wired: the browser's menu is not suppressed
 		await mountWith(h);
-		const prevented = h.page.evaluate(() => new Promise<boolean>((r) => document.addEventListener('contextmenu', (e) => r(e.defaultPrevented), { once: true })));
+		await armContextMenu(h);
 		await h.page.mouse.click(p.x, p.y, { button: 'right' });
-		expect(await prevented).toBe(false);
+		expect(await contextMenuPrevented(h)).toBe(false);
 		expect(h.errors).toEqual([]);
 	});
 
@@ -614,9 +625,9 @@ test.describe('#303 context menu', () => {
 		expect(await h.page.evaluate(() => (window as any).__ctx?.source)).toBe('mouse');
 		await h.page.evaluate(() => { (window as any).__h.set('oncontextmenu', undefined); delete (window as any).__ctx; });
 		await h.settle(100);
-		const prevented = h.page.evaluate(() => new Promise<boolean>((r) => document.addEventListener('contextmenu', (e) => r(e.defaultPrevented), { once: true })));
+		await armContextMenu(h);
 		await h.page.mouse.click(box.x + 100, box.y + 100, { button: 'right' });
-		expect(await prevented).toBe(false);
+		expect(await contextMenuPrevented(h)).toBe(false);
 		expect(await h.page.evaluate(() => (window as any).__ctx)).toBeUndefined();
 	});
 });

@@ -178,13 +178,15 @@
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-anchor">
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div class="tr-control multi" data-invalid={invalid} data-disabled={disabled} onclick={() => input.focus()}>
+		<div class="tr-control tr-chips multi" data-invalid={invalid} data-disabled={disabled} onclick={() => input.focus()}>
+			<span class="chips" role={disabled ? 'group' : undefined} aria-disabled={disabled ? 'true' : undefined} aria-label={disabled && value.length ? (label ?? ariaLabel) : undefined}>
 			{#each value as v (v)}
 				<span class="chip">
 					{nameOf(v)}
 					<button type="button" aria-label={removeLabel(v)} {disabled} onclick={(e) => { e.stopPropagation(); toggle(v); }}><Icon name="cross" /></button>
 				</span>
 			{/each}
+			</span>
 			<input
 				class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} placeholder={value.length ? '' : (placeholder ?? L.placeholder)} {disabled} autocomplete="off"
 				aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], err && `${id}-err`)}
@@ -208,6 +210,9 @@
 	.multi { flex-wrap: wrap; padding: 3px 6px; gap: 4px; cursor: text; }
 	.multi .tr-bare { flex: 1 1 80px; height: var(--tr-control-h-sm); }
 	.chip { display: inline-flex; align-items: center; gap: 2px; height: var(--tr-control-h-sm); padding: 0 2px 0 8px; border-radius: var(--tr-radius-pill); background: var(--tr-primary-container); color: var(--tr-on-primary-container); font-size: var(--tr-text-sm); font-weight: 600; }
+	.chips { display: contents; }
+	.multi[data-disabled='true'] .chip { background: var(--tr-surface-container-high); color: var(--tr-on-surface-variant); }
+	.multi[data-disabled='true'] .chip button { opacity: 0.5; cursor: not-allowed; }
 	.chip button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 	.chip button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
 	.chip button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }

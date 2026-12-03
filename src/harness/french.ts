@@ -2,7 +2,7 @@
 // controls by these names, and the SSR test renders a page with it. The Localisation docs page shows the same shape.
 import type { BreadcrumbsLabels, DialogLabels, PaginationLabels } from '@ruckc/truss-ui';
 import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLabels, MediaPlayerLabels, ReorderListLabels, WidgetLabels, DashboardLabels, GridLayoutLabels, KanbanBoardLabels, EventCalendarLabels, GanttChartLabels, DataTableLabels } from '@ruckc/truss-ui';
-import type { AvatarGroupLabels, BottomSheetLabels, ResponsivePanelLabels, CalloutLabels, CarouselLabels, CommandPaletteLabels, ContextMenuLabels, MenuLabels, DesktopOnlyLabels, DrawerLabels, GalleryLabels, HoverCardLabels, InfiniteScrollLabels, KbdLabels, LightboxLabels, LinkLabels, ProgressBarLabels, ProviderButtonLabels, ShellLabels, ShortcutSheetLabels, ShowMoreLabels, SidebarLabels, SkipLinkLabels, SplitButtonLabels, SplitPaneLabels, StepperLabels, TableOfContentsLabels, TabsLabels, ToasterLabels, TourLabels, TreeLabels, ClipboardLabels } from '@ruckc/truss-ui';
+import type { AvatarGroupLabels, BottomSheetLabels, ResponsivePanelLabels, CalloutLabels, CarouselLabels, CommandPaletteLabels, ContextMenuLabels, MenuLabels, DesktopOnlyLabels, DrawerLabels, GalleryLabels, HoverCardLabels, InfiniteScrollLabels, KbdLabels, LightboxLabels, LinkLabels, ProgressBarLabels, ProviderButtonLabels, ShellLabels, AppShellLabels, ShortcutSheetLabels, ShowMoreLabels, LogViewLabels, SidebarLabels, SkipLinkLabels, SplitButtonLabels, SplitPaneLabels, StepperLabels, TableOfContentsLabels, TabsLabels, ToasterLabels, TourLabels, TreeLabels, ClipboardLabels } from '@ruckc/truss-ui';
 import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels, RatingLabels, WizardLabels, FloatingPanelLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
 import type { ToolCallLabels, ToolCallsLabels, ChatMessageLabels, ChatThreadLabels, ChatSessionsLabels, QuestionAnswersLabels, QuestionFormLabels } from '@ruckc/truss-chat';
@@ -979,9 +979,11 @@ export const FR = {
 		signup: (provider) => `S’inscrire avec ${provider}`,
 		continue: (provider) => `Continuer avec ${provider}`
 	} satisfies ProviderButtonLabels,
+	AppShell: { signIn: 'Se connecter', signOut: 'Se déconnecter', install: 'Installer l’application', menu: 'Menu du compte', account: (name) => `Compte : ${name}` } satisfies AppShellLabels,
 	Shell: { navigation: 'Navigation principale', details: 'Détails', resize: (name) => `Redimensionner le panneau ${name.toLowerCase()}` } satisfies ShellLabels,
 	ShortcutSheet: { title: 'Raccourcis clavier', none: 'Aucun raccourci n’est enregistré.', show: 'Afficher les raccourcis clavier', general: 'Général' } satisfies ShortcutSheetLabels,
 	ShowMore: { more: 'Afficher plus', less: 'Afficher moins' } satisfies ShowMoreLabels,
+	LogView: { log: 'Journal', error: 'Erreur :', warning: 'Avertissement :', copy: 'Copier le journal', copied: 'Copié', showMore: (n: number) => `Afficher ${n} de plus`, showAll: () => 'Tout afficher', hidden: (n: number) => (n === 1 ? '1 ligne précédente masquée' : `${n} lignes précédentes masquées`) } satisfies LogViewLabels,
 	Sidebar: {
 		primary: 'Principale',
 		expand: 'Développer la barre latérale',

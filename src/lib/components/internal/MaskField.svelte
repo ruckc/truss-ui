@@ -19,7 +19,6 @@
 		name,
 		disabled = false,
 		size = 'md',
-		left,
 		right,
 		onchange,
 		onfocus,
@@ -50,8 +49,6 @@
 		name?: string;
 		disabled?: boolean;
 		size?: 'sm' | 'md' | 'lg';
-		/** Content before the text, inside the control. */
-		left?: Snippet;
 		/** Content after the text, inside the control. */
 		right?: Snippet;
 		onchange?: (value: V) => void;
@@ -93,7 +90,6 @@
 <div {...fieldAttrs} class={['tr-field', fieldClass, fieldAttrs?.class]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-control" data-size={size} data-invalid={invalid} data-disabled={disabled}>
-		{#if left}<span class="slot">{@render left()}</span>{/if}
 		<input
 			autocomplete="off" spellcheck="false" {...rest} class={['tr-bare', klass]} {id} type={inputType} {disabled} value={text}
 			aria-label={label ? undefined : ariaLabel} aria-invalid={invalid || undefined}

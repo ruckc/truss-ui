@@ -28,8 +28,16 @@ export function cspNonce(): string | undefined {
 	if (ctx) return ctx;
 	if (state.nonce) return state.nonce;
 	if (typeof document === 'undefined') return undefined;
-	const m = document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"], meta[name="csp-nonce"]');
+	const m = metaNonce();
 	return m?.nonce || m?.content || undefined;
+}
+
+/**
+ * The `<meta property|name="csp-nonce">` tag. Looked up in `<head>` only (#341): a miss over the whole document walks every node, and one lookup per
+ * component instance made mounting thousands of them quadratic.
+ */
+function metaNonce(): HTMLMetaElement | null {
+	return document.head.querySelector<HTMLMetaElement>('meta[property="csp-nonce"], meta[name="csp-nonce"]');
 }
 
 /** Restores the defaults. Meant for tests. */

@@ -147,7 +147,10 @@ export type MapApi = {
 	fit(target?: FitTarget, options?: FitOptions): void;
 	setView(view: Partial<Pick<MapViewState, 'center' | 'zoom'>> & { duration?: number }): void;
 	getView(): MapViewState;
-	/** Re-measure the container (call after resizing it yourself; the map already does this when its container resizes). */
+	/**
+	 * Re-measure the container (call after resizing it yourself; the map already does this when its container resizes). During a press,
+	 * an edit drag or a draw, the coordinate under the pointer stays under it; otherwise the centre stays.
+	 */
 	updateSize(): void;
 	/**
 	 * Select a feature as a click would, without firing `onselect` (like setting `selected`): `layer` is `null` for the map's own markers,

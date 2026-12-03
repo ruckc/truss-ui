@@ -1,6 +1,6 @@
 <script lang="ts">
 	import GeneratedStyle from './GeneratedStyle.svelte';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import { narrowBreakpoint } from '../breakpoints.js';
@@ -72,7 +72,14 @@
 	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> = $props();
 
 	const uid = $props.id();
-	let collapsed = $state(false);
+	// `mqHit`: the viewport is at or below `collapseBelow`. `crowded`: the bar is wider than the space it has, so the nav yields to the drawer even above the breakpoint (#297).
+	let mqHit = $state(false);
+	let crowded = $state(false);
+	const collapsed = $derived(mqHit || crowded);
+	let bar = $state<HTMLElement>();
+	let regS = $state<HTMLElement>();
+	let regC = $state<HTMLElement>();
+	let regE = $state<HTMLElement>();
 	let open = $state(false);
 	let trigger = $state<HTMLElement>();
 	// The drawer's physical side: `left` is the start side, so it flips in a right-to-left page (read when the menu opens).
@@ -97,13 +104,33 @@
 		return css;
 	});
 
+	$effect(() => { if (!collapsed) open = false; });
 	$effect(() => {
-		if (!collapsible) { collapsed = false; return; }
+		if (!collapsible) { mqHit = false; return; }
 		const mq = matchMedia(`(max-width: ${width})`);
-		const sync = () => { collapsed = mq.matches; if (!collapsed) open = false; };
+		const sync = () => (mqHit = mq.matches);
 		sync();
 		mq.addEventListener('change', sync);
 		return () => mq.removeEventListener('change', sync);
+	});
+	// The nav yields before it runs into the actions: the width the bar needs (the start and end columns are equal, so twice the wider one, plus the centre,
+	// gaps and padding) is measured while the nav is shown and remembered, so the nav comes back once there is room for it again.
+	$effect(() => {
+		if (!collapsible || !bar || !regS || !regC || !regE) { crowded = false; return; }
+		const [b, s, c, e] = [bar, regS, regC, regE];
+		let need = 0;
+		const natural = (el: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
+		const measure = () => {
+			if (mqHit) return;
+			const cs = getComputedStyle(b);
+			const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+			if (!crowded) need = 2 * Math.max(natural(s), natural(e)) + natural(c) + 2 * (parseFloat(cs.columnGap) || 0);
+			crowded = need > room + 0.5;
+		};
+		const ro = new ResizeObserver(measure);
+		for (const el of [b, s, c, e]) ro.observe(el);
+		untrack(measure);
+		return () => ro.disconnect();
 	});
 	$effect(() => { if (open && trigger) rtl = getComputedStyle(trigger).direction === 'rtl'; });
 	$effect(() => {
@@ -136,14 +163,14 @@
 {/snippet}
 
 {#if collapsible || hides}<GeneratedStyle css={rule} />{/if}
-<header {...rest} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
-	<div {...startAttrs} class="s">
+<header {...rest} bind:this={bar} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-crowded={crowded || undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
+	<div {...startAttrs} bind:this={regS} class="s">
 		{#if collapsible && menuPosition === 'left'}{@render menuBtn()}{/if}
 		{#if brand}{#if brandHref}<a class="brand" href={brandHref}>{@render brand()}</a>{:else}<span class="brand">{@render brand()}</span>{/if}{/if}
 		{#if start}{@render start()}{/if}
 	</div>
-	<div {...centerAttrs} class="c">{#if menu && !collapsed && menuAlign !== 'end'}{@render links()}{/if}{#if center}{@render center()}{/if}</div>
-	<div {...endAttrs} class="e">
+	<div {...centerAttrs} bind:this={regC} class="c">{#if menu && !collapsed && menuAlign !== 'end'}{@render links()}{/if}{#if center}{@render center()}{/if}</div>
+	<div {...endAttrs} bind:this={regE} class="e">
 		{#if menu && !collapsed && menuAlign === 'end'}{@render links()}{/if}
 		{#if end}{@render end()}{/if}
 		{#if collapsible && menuPosition !== 'left'}{@render menuBtn()}{/if}
@@ -184,6 +211,7 @@
 	a.brand:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
 	.tr-nb-xm { display: contents; }
 	.tr-nb-mb { display: inline-flex; }
+	.nb[data-crowded] .tr-nb-mb { display: inline-flex; }
 	.drawer-menu :global(ul) { flex-direction: column; align-items: stretch; }
 	.drawer-menu :global(a) { display: flex; }
 </style>

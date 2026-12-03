@@ -388,7 +388,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Renders a fenced code block in place of the default `<pre><code>`, for syntax highlighting or a copy button. Receives the language (empty when none) and the code."
+				"doc": "Renders a fenced code block in place of the default `<pre><code>`, for syntax highlighting or a copy button. Receives the language (empty when none) and the code. It renders every fence, log fences too."
 			},
 			{
 				"name": "link",
@@ -398,6 +398,35 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Renders a link in place of the default `<a target=\"_blank\" rel=\"noopener noreferrer\">`, for client-side routing or a link preview. Only http, https and mailto links reach it; `children` is the link text."
+			},
+			{
+				"name": "logLanguages",
+				"type": "readonly string[]",
+				"required": false,
+				"default": "LOG_LANGUAGES",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fence languages rendered by a compact `LogView` (monospace lines, error highlighting, ANSI colours, copy) instead of a code block. Matched without case. `[]` renders every fence as a code block, as before 1.66."
+			},
+			{
+				"name": "plainFences",
+				"type": "'code' | 'log'",
+				"required": false,
+				"default": "'code'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What a fence without a language renders as: a code block with a “text” header (`'code'`, the default) or a `LogView` (`'log'`), e.g. for CI output pasted without a language."
+			},
+			{
+				"name": "logOptions",
+				"type": "MarkdownLogOptions",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Props for the `LogView` of a log fence: `lineNumbers`, `tail`, `wrap`, `maxHeight`, the error and warning patterns, ..."
 			},
 			{
 				"name": "labels",
@@ -3421,12 +3450,12 @@
 			},
 			{
 				"name": "autocorrect",
-				"type": "'on' | 'off'",
+				"type": "'on' | 'off' | '' | null",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "iOS Safari: automatic correction (`on`/`off`). Off by default with `mono`."
+				"doc": "iOS Safari: automatic correction (`on`/`off`). Off by default with `mono`. The same type as Svelte's own `autocorrect` attribute, so spread textarea attributes fit."
 			},
 			{
 				"name": "minRows",
@@ -8420,6 +8449,307 @@
 			}
 		],
 		"source": "src/lib/components/Accordion.svelte"
+	},
+	{
+		"name": "AppShell",
+		"package": "@ruckc/truss-ui",
+		"category": "Layout",
+		"summary": "The signed-in app frame on Shell and Navbar: a brand (mark and name) home link, an account menu (avatar trigger, name and email header, your entries, Install app, Sign out as a real POST), a sign-in link that returns to the current page, an actions slot before the avatar, and Toaster plus DialogHost rendered once. Passes Shell's sidebar, aside, footer, bottomNav, theme, density and persistPrefs through.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "user",
+				"type": "AppShellUser | null",
+				"required": false,
+				"default": "null",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The signed-in user, or `null` (signed out: the sign-in link, or `signedOut`, replaces the account menu)."
+			},
+			{
+				"name": "brandHref",
+				"type": "string",
+				"required": false,
+				"default": "'/'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The brand's home link."
+			},
+			{
+				"name": "mark",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The brand's mark (logo), before the name. Without a `name` the mark is the home link's only content, so it must carry the name itself (`role=\"img\"` with an `aria-label`, or an `<img alt>`)."
+			},
+			{
+				"name": "name",
+				"type": "string | Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The product name next to the mark, as text or a snippet. Without `mark` and `name` there is no brand link."
+			},
+			{
+				"name": "signInHref",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where \"Sign in\" goes; `redirect=<path + search>` is appended so the visitor comes back to the same page. Without it (and without `signedOut`) nothing is shown signed out. The path is `currentPath` when given (the server render and hydration then agree), else `location`, read once mounted (the server and the first client render use the bare href) and again when the link is clicked."
+			},
+			{
+				"name": "currentPath",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The current path and search for the sign-in redirect. In SvelteKit pass `currentPath={page.url.pathname + page.url.search}`, so the server-rendered link already carries it."
+			},
+			{
+				"name": "signOutAction",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Where Sign out POSTs (a real form submit from a hidden form, CSRF-safe and independent of client routing). Without it and without `onsignout` the menu has no Sign out entry."
+			},
+			{
+				"name": "onsignout",
+				"type": "() => void | Promise<void>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Runs first when Sign out is chosen (clear caches, say); awaited, then the form is submitted. A rejection is logged and signing out goes on."
+			},
+			{
+				"name": "installPrompt",
+				"type": "AppShellInstallPrompt",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Adds \"Install app\" to the account menu (and a button for signed-out visitors) while `canInstall` is true."
+			},
+			{
+				"name": "accountItems",
+				"type": "MenuEntry[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Entries between the menu's header (name and email) and Sign out. The shell adds the header, the dividers, \"Install app\" and \"Sign out\" around them."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet<[{ narrow: boolean }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content before the avatar or sign-in link (a call to action). `narrow` is true at or below the app-wide narrow breakpoint (640 px by default, see `configureBreakpoints`); false on the server."
+			},
+			{
+				"name": "signedOut",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Replaces the default sign-in link when there is no `user`."
+			},
+			{
+				"name": "hosts",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Render `<Toaster />` and `<DialogHost />` once, after the frame. Set `false` if the app already renders them: a second Toaster shows every toast twice (only the first announces it), and a second DialogHost opens every `dialogs.*` request twice."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The page, in Shell's scrolling `main`."
+			},
+			{
+				"name": "sidebar",
+				"type": "Snippet<[api: ShellApi & { collapsed: boolean }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shell's left navigation (a drawer below `breakpoint`)."
+			},
+			{
+				"name": "aside",
+				"type": "Snippet<[api: ShellApi]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shell's right inspector panel."
+			},
+			{
+				"name": "footer",
+				"type": "Snippet<[api: ShellApi]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shell's status bar."
+			},
+			{
+				"name": "bottomNav",
+				"type": "Snippet<[api: ShellApi]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Shell's bottom tab bar (a `<BottomNav>`)."
+			},
+			{
+				"name": "theme",
+				"type": "'system' | 'light' | 'dark'",
+				"required": false,
+				"default": "'system'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "density",
+				"type": "'compact' | 'default' | 'comfortable'",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "persistPrefs",
+				"type": "boolean | string",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "touchTargets",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "breakpoint",
+				"type": "number",
+				"required": false,
+				"default": "840",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "px below which Shell's sidebar becomes a drawer (see Shell)."
+			},
+			{
+				"name": "sidebarCollapsed",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "sidebarOpen",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "asideOpen",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<AppShellLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			}
+		],
+		"labels": {
+			"type": "AppShellLabels",
+			"component": "AppShell",
+			"keys": [
+				{
+					"key": "signIn",
+					"type": "string",
+					"default": "'Sign in'",
+					"doc": "Text of the default sign-in link (signed out)."
+				},
+				{
+					"key": "signOut",
+					"type": "string",
+					"default": "'Sign out'",
+					"doc": "The account menu's Sign out entry."
+				},
+				{
+					"key": "install",
+					"type": "string",
+					"default": "'Install app'",
+					"doc": "The \"Install app\" entry in the account menu, and the install button shown to signed-out visitors."
+				},
+				{
+					"key": "menu",
+					"type": "string",
+					"default": "'Account menu'",
+					"doc": "Accessible name of the account menu itself (the list of entries)."
+				},
+				{
+					"key": "account",
+					"type": "(name: string) => string",
+					"default": "(name) => `Account: ${name}`",
+					"doc": "Accessible name of the account menu's trigger (the avatar button), given the user's name."
+				}
+			]
+		},
+		"source": "src/lib/components/AppShell.svelte"
 	},
 	{
 		"name": "AspectRatio",
@@ -18855,6 +19185,197 @@
 			]
 		},
 		"source": "src/lib/components/Lightbox.svelte"
+	},
+	{
+		"name": "LogView",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A compact viewer for log and command output (CI jobs): monospace lines without a header, optional line numbers, error and warning lines tinted with a gutter marker and an announced prefix, ANSI colours on theme tokens (or stripped), wrap or horizontal scroll, a tail with Show more / Show all, a copy button and windowing past 1000 lines.",
+		"notes": "A compact viewer for log and command output (CI jobs, build steps, a terminal session): monospace lines with no header by default, optional line numbers, error and warning lines tinted with a marker in the gutter, ANSI colours mapped to theme tokens (or stripped), wrapping or horizontal scrolling, a tail of the last lines with Show more / Show all, a copy button, and windowed rendering for long logs. Text only: escape sequences are parsed into styled runs rendered as elements, never as HTML. A highlighted line starts with a visually hidden \"Error:\" or \"Warning:\" so a screen reader hears why it stands out. The scrolling area becomes a named, focusable region while it scrolls (keyboard scrolling); past `virtualizeAbove` lines it is a windowed list whose rows announce their position.",
+		"extends": [],
+		"props": [
+			{
+				"name": "text",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The log: lines separated by `\\n` or `\\r\\n` (one trailing newline is ignored). It may hold ANSI escape sequences."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A heading line above the log, which also names its scrolling area. Without it there is no header."
+			},
+			{
+				"name": "lineNumbers",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows each line's number (its position in the whole log, also in tail mode) in a gutter."
+			},
+			{
+				"name": "wrap",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Wraps long lines instead of scrolling sideways. Bindable."
+			},
+			{
+				"name": "ansi",
+				"type": "'render' | 'strip'",
+				"required": false,
+				"default": "'render'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "ANSI escape sequences: `render` maps the 16 basic SGR colours, bold, dim, italic and underline to theme tokens; `strip` removes them. Other sequences are always removed."
+			},
+			{
+				"name": "errorPattern",
+				"type": "RegExp | false",
+				"required": false,
+				"default": "LOG_ERROR",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lines whose text (without escape sequences) matches are errors: tinted, marked in the gutter and announced. `false` turns it off. Default `/error|fail|✘|panic/i`."
+			},
+			{
+				"name": "warningPattern",
+				"type": "RegExp | false",
+				"required": false,
+				"default": "LOG_WARNING",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lines that match (and are not errors) are warnings. `false` turns it off. Default `/warn/i`."
+			},
+			{
+				"name": "tail",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows only the last `tail` lines, scrolled to the end, with buttons that reveal `tail` more earlier lines or all of them."
+			},
+			{
+				"name": "maxHeight",
+				"type": "number | string",
+				"required": false,
+				"default": "'24rem'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The height cap of the scrolling area: a number (px) or a CSS length; `'none'` lets a short log grow (a windowed log keeps the default)."
+			},
+			{
+				"name": "virtualizeAbove",
+				"type": "number",
+				"required": false,
+				"default": "1000",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Past this many shown lines only the lines in view are rendered (a `VirtualList`)."
+			},
+			{
+				"name": "copy",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a button that copies the whole log as plain text."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<LogViewLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it."
+			}
+		],
+		"labels": {
+			"type": "LogViewLabels",
+			"component": "LogView",
+			"keys": [
+				{
+					"key": "log",
+					"type": "string",
+					"default": "'Log'",
+					"doc": "Accessible name of the log's scrolling area when it has no `title`."
+				},
+				{
+					"key": "error",
+					"type": "string",
+					"default": "'Error:'",
+					"doc": "Visually hidden prefix of a line highlighted as an error, read before its text."
+				},
+				{
+					"key": "warning",
+					"type": "string",
+					"default": "'Warning:'",
+					"doc": "Visually hidden prefix of a line highlighted as a warning, read before its text."
+				},
+				{
+					"key": "copy",
+					"type": "string",
+					"default": "'Copy log'",
+					"doc": "Name and tooltip of the copy button."
+				},
+				{
+					"key": "copied",
+					"type": "string",
+					"default": "'Copied'",
+					"doc": "What the copy button says, and announces, after a successful copy."
+				},
+				{
+					"key": "showMore",
+					"type": "(n: number) => string",
+					"default": "(n) => `Show ${n} more`",
+					"doc": "Tail mode: the button that reveals up to `n` more earlier lines."
+				},
+				{
+					"key": "showAll",
+					"type": "(total: number) => string",
+					"default": "() => 'Show all'",
+					"doc": "Tail mode: the button that reveals every line (`total` of them)."
+				},
+				{
+					"key": "hidden",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} earlier ${n === 1 ? 'line' : 'lines'} hidden`",
+					"doc": "Tail mode: how many earlier lines are hidden, read before the buttons."
+				}
+			]
+		},
+		"source": "src/lib/components/LogView.svelte"
 	},
 	{
 		"name": "MediaPlayer",

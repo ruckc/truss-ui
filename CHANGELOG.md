@@ -1,3 +1,57 @@
+## [1.66.0](https://github.com/ruckc/truss-ui/compare/v1.65.1...v1.66.0) (2026-12-03)
+
+### Features
+
+* **log-view:** LogView, a compact log viewer with error highlighting, ANSI, tail and virtualization; markdown log fences (closes [#298](https://github.com/ruckc/truss-ui/issues/298)) ([941875f](https://github.com/ruckc/truss-ui/commit/941875f1b74a3c62540cf378e89af985e6d6e553))
+
+### Bug Fixes
+
+* **deps:** support svelte 5.60 and monaco-editor 0.58 (supersedes [#344](https://github.com/ruckc/truss-ui/issues/344)) ([657f0be](https://github.com/ruckc/truss-ui/commit/657f0bef9c2351fdcd16cbb6d26b4c27fee0f73a))
+* **markdown:** console fences stay shell-highlighted code blocks; log and output render LogView ([f89545e](https://github.com/ruckc/truss-ui/commit/f89545e649f50a647520912550ea709cb0908fb4))
+* **navbar:** nav items yield to the actions instead of running into them (closes [#297](https://github.com/ruckc/truss-ui/issues/297)) ([a5e28fe](https://github.com/ruckc/truss-ui/commit/a5e28fed2ab0b8ac6b4b5c792945a25df31b963d))
+
+## [1.65.1](https://github.com/ruckc/truss-ui/compare/v1.65.0...v1.65.1) (2026-12-03)
+
+### Bug Fixes
+
+* **app-shell:** installPrompt accepts createPwa() as is (install may return anything) (closes [#343](https://github.com/ruckc/truss-ui/issues/343)) ([b960bea](https://github.com/ruckc/truss-ui/commit/b960beae1ca3fa966dca1c75093ff8514ba38ffa))
+
+## [1.65.0](https://github.com/ruckc/truss-ui/compare/v1.64.4...v1.65.0) (2026-12-03)
+
+### Features
+
+* **app-shell:** AppShell, the signed-in app frame on Shell with brand, account menu, sign in/out, install and actions (closes [#342](https://github.com/ruckc/truss-ui/issues/342)) ([429e389](https://github.com/ruckc/truss-ui/commit/429e389ec910e945008f07f3a3af151a965fa976))
+* **pwa:** createPwa store for install, online state and update prompts ([3f281f8](https://github.com/ruckc/truss-ui/commit/3f281f82feb908e6f34eab70baba5305a37788f5))
+
+## [1.64.4](https://github.com/ruckc/truss-ui/compare/v1.64.3...v1.64.4) (2026-12-02)
+
+### Bug Fixes
+
+* **csp:** build SsrStyle rules on both sides (rendered on the server only), and cover GeneratedStyle in the browser ([9e577a3](https://github.com/ruckc/truss-ui/commit/9e577a3cba933bcef181b9621e39df88bfd4a0d7)), closes [#341](https://github.com/ruckc/truss-ui/issues/341)
+
+### Performance Improvements
+
+* **csp:** render SsrStyle rules on the server only and look up the CSP meta tag in <head> (closes [#341](https://github.com/ruckc/truss-ui/issues/341)) ([5c52562](https://github.com/ruckc/truss-ui/commit/5c52562c3e9907c65e2495c8da14e84b6bee5f7d))
+
+## [1.64.3](https://github.com/ruckc/truss-ui/compare/v1.64.2...v1.64.3) (2026-12-01)
+
+### Bug Fixes
+
+* **map:** a resize during an edit or draw gesture keeps the coordinate under the pointer, so the dragged feature stays under it (closes [#339](https://github.com/ruckc/truss-ui/issues/339)) ([8d06966](https://github.com/ruckc/truss-ui/commit/8d06966514f50874c8c9540213ff752e6586b356))
+* **multiselect, tag-input:** disabled chips stay readable (4.5:1) and are exposed as disabled (closes [#340](https://github.com/ruckc/truss-ui/issues/340)) ([d45a030](https://github.com/ruckc/truss-ui/commit/d45a030192618d33408ea9633f62be58bda43ac1))
+
+## [1.64.2](https://github.com/ruckc/truss-ui/compare/v1.64.1...v1.64.2) (2026-12-01)
+
+### Bug Fixes
+
+* **types:** export LoadPage, LoadResult and OptionsLoader for typing paged loaders (closes [#338](https://github.com/ruckc/truss-ui/issues/338)) ([d4eaf78](https://github.com/ruckc/truss-ui/commit/d4eaf7872b1e967a4842b43f342356175b1e7d1b))
+
+## [1.64.1](https://github.com/ruckc/truss-ui/compare/v1.64.0...v1.64.1) (2026-12-01)
+
+### Bug Fixes
+
+* **map:** openPopup's auto-pan waits for the release of a press that selects and drags an editable feature (closes [#337](https://github.com/ruckc/truss-ui/issues/337)) ([addd90a](https://github.com/ruckc/truss-ui/commit/addd90a6eb63d05aa5619becc1c92e299e714050))
+
 ## [1.64.0](https://github.com/ruckc/truss-ui/compare/v1.63.1...v1.64.0) (2026-12-01)
 
 ### Features

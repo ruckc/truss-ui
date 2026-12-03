@@ -22,6 +22,8 @@ import WizardHarness from './WizardHarness.svelte';
 import FormSpreadHarness from './FormSpreadHarness.svelte';
 import TableHarness from './TableHarness.svelte';
 import ListHarness from './ListHarness.svelte';
+import ManyTagsHarness from './ManyTagsHarness.svelte';
+import GeneratedStyleHarness from './GeneratedStyleHarness.svelte';
 import VirtualListHarness from './VirtualListHarness.svelte';
 import InfiniteHarness from './InfiniteHarness.svelte';
 import MasonryHarness from './MasonryHarness.svelte';
@@ -39,6 +41,7 @@ import BottomNavFrameHarness from './BottomNavFrameHarness.svelte';
 import BottomNavShellHarness from './BottomNavShellHarness.svelte';
 import BottomSheetHarness from './BottomSheetHarness.svelte';
 import ShellHarness from './ShellHarness.svelte';
+import AppShellHarness from './AppShellHarness.svelte';
 import ToolbarHarness from './ToolbarHarness.svelte';
 import PageHeaderToolbarHarness from './PageHeaderToolbarHarness.svelte';
 import ToasterHarness from './ToasterHarness.svelte';
@@ -76,6 +79,7 @@ import RovingHarness from './RovingHarness.svelte';
 import GraphOverlayHarness from './GraphOverlayHarness.svelte';
 import TourHarness from './TourHarness.svelte';
 import NavbarMenuEndHarness from './NavbarMenuEndHarness.svelte';
+import NavbarOverlapHarness from './NavbarOverlapHarness.svelte';
 import MenuButtonTriggerHarness from './MenuButtonTriggerHarness.svelte';
 import MenuLayersHarness from './MenuLayersHarness.svelte';
 import MenuActionHarness from './MenuActionHarness.svelte';
@@ -184,7 +188,7 @@ const load = async (q: string) => { await sleep(15); return people.filter((p) =>
 const upload = async (_f: File, progress: (n: number) => void) => { for (const p of [25, 60, 100]) { await sleep(10); progress(p); } };
 /** Optional misbehaving sources/uploaders for error and abort paths (`loader` / `uploader` combo keys). */
 const failLoad = async () => { await sleep(5); throw new Error('boom'); };
-const slowLoad = async (q: string, signal: AbortSignal) => { await sleep(q === 'slow' ? 300 : 10); return signal.aborted ? [] : people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
+const slowLoad = async (q: string, signal: AbortSignal) => { await sleep(q.startsWith('slow') ? 300 : 10); return signal.aborted ? [] : people.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())); };
 const slowFailLoad = async () => { await sleep(120); throw new Error('late boom'); };
 /**
  * #333: a paged source of 1,240 items in pages of 50. `window.__paged` steers it from a test: `delay` (ms, or `delays[query]`), `fail`
@@ -300,6 +304,14 @@ const ganttSample = () => [
 	{ id: 'qa', name: 'QA', start: '2026-11-30', end: '2026-12-02', dependencies: [{ id: 'api', type: 'FF' }, { id: 'ui', type: 'SF' }] },
 	{ id: 'launch', name: 'Launch', start: '2026-12-03', end: '2026-12-03', milestone: true, dependencies: [{ id: 'qa', type: 'FS' }] }
 ];
+
+/** LogView samples (#298): a CI job with a warning and a failure, ANSI colours, and a long log with an error every 50 lines. */
+export const logLines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}: ${(i + 1) % 50 ? 'ok, step done' : 'error: step failed'}`).join('\n');
+const LOG: Record<string, string> = {
+	ci: ['$ npm ci', 'added 812 packages in 9s', 'npm warn deprecated inflight@1.0.6: not supported', '$ npm test', '> vitest run', ' ✓ src/a.test.ts (4 tests)', ' ✘ src/b.test.ts > adds numbers', 'AssertionError: expected 3 to be 4', '    at src/b.test.ts:12:5', ' Tests  1 failed | 4 passed', 'Process completed with exit code 1.'].join('\n'),
+	ansi: '\u001b[1m$ cargo build\u001b[0m\n\u001b[32m   Compiling\u001b[0m truss v1.0.0\n\u001b[33mwarning\u001b[0m: unused variable `x`\n\u001b[31;1merror[E0308]\u001b[0m: mismatched types\n\u001b[36minfo\u001b[39m: \u001b[2mdim\u001b[22m \u001b[4munderlined\u001b[24m \u001b[3mitalic\u001b[23m \u001b[90mgrey\u001b[0m \u001b[44mblue background\u001b[49m \u001b]0;title\u0007done',
+	long: logLines(200)
+};
 
 export const builders: Record<string, Builder> = {
 	// ───────────── actions
@@ -477,11 +489,14 @@ export const builders: Record<string, Builder> = {
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
 	// standalone item: `lead` is a string, a snippet, an empty string or absent (combo keys are not in specs.ts on purpose)
 	ListItem: { component: K.ListItem, props: (c) => clean({ lead: c.lead === 'snippet' ? html('<em data-testid="rich-lead">Rich lead</em>') : c.lead === 'text' ? 'Tight scope.' : c.lead === 'empty' ? '' : undefined, children: c.body === false ? undefined : text('Item body') }) },
+	LogView: { component: K.LogView, props: (c) => bind(clean({ text: LOG[c.sample as string] ?? LOG.ci, title: c.title ? 'Build log' : undefined, lineNumbers: c.lineNumbers, ansi: c.ansi, tail: opt(c.tail as number | undefined), copy: c.copy, labels: c.labels ? FR.LogView : undefined, 'data-testid': 'log' }), 'wrap', c.wrap ?? false) },
 	VirtualList: { component: VirtualListHarness, props: (c) => clean({ count: c.count, variable: c.variable, itemHeight: c.itemHeight, overscan: c.overscan, role: c.role, buttons: c.buttons, pinned: opt(c.pinned), infinite: c.infinite, keyed: c.keyed, height: c.height === 'none' ? null : c.height, maxHeight: opt(c.maxHeight), estimatedHeight: c.estimatedHeight }) },
 	InfiniteScroll: { component: InfiniteHarness, props: (c) => clean({ labels: c.labels ? FR.InfiniteScroll : undefined, pageSize: c.pageSize, max: c.max, button: c.button, href: opt(c.href), failTimes: c.failTimes, sync: c.sync, inScroller: c.inScroller, rootMargin: c.rootMargin, endLabel: opt(c.endLabel), delay: c.delay }) },
 	Masonry: { component: MasonryHarness, props: (c) => clean({ count: c.count, columns: opt(c.columns), minColumnWidth: c.minColumnWidth, gap: c.gap, keyed: c.keyed }) },
 	LargeChoice: { component: LargeChoiceHarness, props: (c) => bind(clean({ kind: c.kind, count: c.count, described: c.described, grouped: c.grouped, virtualizeAbove: c.virtualizeAbove }), 'value', c.kind === 'multiselect' ? [] : undefined) },
 	ListItems: { component: ListItemsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, ordered: c.ordered, marker: c.marker, itemHeight: c.itemHeight, variable: c.variable, height: opt(c.height) }) },
+	GeneratedStyle: { component: GeneratedStyleHarness, props: (c) => clean({ pkg: c.pkg, css: c.css, nonce: c.nonce, ambient: c.ambient }) },
+	ManyTags: { component: ManyTagsHarness, props: (c) => ({ count: c.count, kind: c.kind }) },
 	List: { component: ListHarness, props: (c) => ({ ordered: c.ordered, marker: c.marker, gap: c.gap, size: c.size, plain: c.plain, lead: typeof c.lead === 'string' ? c.lead : c.lead ? 'Tight scope.' : undefined, leadWeight: c.leadWeight }) },
 	Scroller: { component: ScrollerHarness, props: (c) => clean({ ...c.rest, theme: c.theme, density: c.density, narrow: c.narrow, count: c.count, wrapped: c.wrapped, empty: c.empty, snap: c.snap, controls: c.controls, fade: c.fade, gap: c.gap, itemWidth: opt(c.itemWidth) }) },
 	Stat: { component: StatHarness, props: (c) => clean({ ...c.rest, theme: c.theme, density: c.density, narrow: c.narrow, content: c.content, tone: c.tone, size: c.size, align: c.align }) },
@@ -602,6 +617,7 @@ export const builders: Record<string, Builder> = {
 	MenuAction: { component: MenuActionHarness, props: (c) => clean({ keepOpen: c.keepOpen, timed: c.timed as boolean | undefined }) },
 	MenuLayers: { component: MenuLayersHarness, props: (c) => clean({ keepOpen: c.keepOpen }) },
 	MenuButtonTrigger: { component: MenuButtonTriggerHarness, props: (c) => clean({ tooltip: c.tooltip as string | undefined }) },
+	NavbarOverlap: { component: NavbarOverlapHarness, props: (c) => clean({ collapseBelow: c.collapseBelow, menuAlign: c.menuAlign }) },
 	NavbarMenuEnd: { component: NavbarMenuEndHarness, props: (c) => clean({ collapseBelow: c.collapseBelow }) },
 	Navbar: { component: K.Navbar, props: (c) => clean({ brand: c.brand ? html('<strong>Acme</strong>') : undefined, sticky: c.sticky, variant: c.variant, elevated: c.elevated, class: 'extra', collapseBelow: c.collapseBelow, menuAlign: c.menuAlign, menuPosition: c.menuPosition, menuFooter: c.menuFooter ? html('<p>Footer note</p>') : undefined, contained: c.contained, menu: c.menu ? html('<nav aria-label="Site"><ul style="display:flex;gap:8px;margin:0;padding:0;list-style:none"><li><a href="#alpha">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></nav>') : undefined, start: c.start ? html('<strong>Brand</strong>') : undefined, center: c.center ? html('<span>Center</span>') : undefined, end: c.end ? html('<span>End</span>') : undefined }) },
 	Sidebar: {
@@ -612,6 +628,7 @@ export const builders: Record<string, Builder> = {
 	BottomSheet: { component: BottomSheetHarness, props: (c) => bind(bind(bind(clean({ labels: c.labels ? FR.BottomSheet : undefined, snaps: opt(c.snaps) === 'px' ? [80, 200, 320] : undefined, field: c.field }), 'snap', c.snap), 'height', 0), 'inset', 0), settle: 30 },
 	ResponsivePanel: { component: ResponsivePanelHarness, props: (c) => bind(bind(bind(bind(clean({ labels: c.labels ? FR.ResponsivePanel : undefined, side: opt(c.side) as 'left' | 'right' | undefined, width: opt(c.width) as string | undefined, sheetBelow: opt(c.sheetBelow) as number | string | undefined, snaps: opt(c.snaps) === 'px' ? [80, 200, 320] : undefined, label: c.label as string | undefined }), 'snap', c.snap ?? 0), 'sheet', false), 'height', 0), 'inset', 0), settle: 30 },
 	BottomNavShell: { component: BottomNavShellHarness, props: (c) => ({ ...c }) },
+	AppShell: { component: AppShellHarness, props: (c) => clean({ ...c, labels: c.labels ? FR.AppShell : undefined }) as any },
 	Shell: { component: ShellHarness, props: (c) => ({ ...c, labels: c.labels ? FR.Shell : undefined }), settle: 50 },
 
 	// ───────────── data & feedback

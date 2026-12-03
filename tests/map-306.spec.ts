@@ -63,7 +63,7 @@ test.describe('#306 drawMode switches', () => {
 		expect(await hasDraw(h)).toBe(false);
 		const p = await pixelOf(h, 2, 1);
 		// the switch and the click in one go: no frame in between
-		await Promise.all([h.set('drawMode', 'Point'), h.page.mouse.click(p.x, p.y)]);
+		await h.set('drawMode', 'Point'); await h.page.mouse.click(p.x, p.y); // the switch first, then the click at once (in parallel the click could land before the switch)
 		await h.settle(400);
 		const d = await draws(h);
 		expect(d.map((g) => g.type)).toEqual(['Point']);
@@ -114,7 +114,7 @@ test.describe('#306 the first switch', () => {
 		try {
 			await mount(h, { geojson: { type: 'Feature', id: 'z', properties: { name: 'Zone' }, geometry: { type: 'Point', coordinates: [2, 1] } } }, ['drawMode']);
 			const p = await pixelOf(h, 2, 1); // on a feature: without the buffer the click would select it
-			await Promise.all([h.set('drawMode', 'Point'), h.page.mouse.click(p.x, p.y)]);
+			await h.set('drawMode', 'Point'); await h.page.mouse.click(p.x, p.y); // the switch first, then the click at once (in parallel the click could land before the switch)
 			await h.settle(400); // OpenLayers' singleclick comes 250ms after the click: still not a selection
 			expect(await h.events('select')).toEqual([]);
 			expect(await hasDraw(h)).toBe(false);
@@ -185,7 +185,7 @@ test.describe('#306 the first switch', () => {
 			});
 			await h.settle(1000); // the modules arrive in the background
 			const p = await pixelOf(h, -3, 2);
-			await Promise.all([h.set('drawMode', 'Point'), h.page.mouse.click(p.x, p.y)]);
+			await h.set('drawMode', 'Point'); await h.page.mouse.click(p.x, p.y); // the switch first, then the click at once (in parallel the click could land before the switch)
 			await h.settle(400);
 			const d = await draws(h);
 			expect(d.map((g) => g.type)).toEqual(['Point']);

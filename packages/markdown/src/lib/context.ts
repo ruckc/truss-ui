@@ -1,4 +1,11 @@
-import { getContext, setContext, type Snippet } from 'svelte';
+import { getContext, setContext, type ComponentProps, type Snippet } from 'svelte';
+import type { LogView } from '@ruckc/truss-ui';
+
+/** The options a log fence hands to `LogView` (everything but its text). */
+export type MarkdownLogOptions = Omit<ComponentProps<typeof LogView>, 'text'>;
+/** The fence languages rendered by `LogView` unless `logLanguages` says otherwise. */
+// `console` is left out: by convention (GitHub, most docs) it is a shell session with `$` prompts, which keeps its bash highlighting
+export const LOG_LANGUAGES: readonly string[] = ['log', 'output'];
 
 /** The built-in texts of the rendered Markdown (the component name for `configureLabels` and `setLabels` is `Markdown`). */
 export type MarkdownLabels = {
@@ -30,6 +37,9 @@ export type MarkdownContext = {
 	readonly headingOffset: number;
 	readonly code: Snippet<[{ lang: string; text: string }]> | undefined;
 	readonly link: Snippet<[{ href: string; children: Snippet }]> | undefined;
+	readonly logLanguages: readonly string[];
+	readonly plainFences: 'code' | 'log';
+	readonly logOptions: MarkdownLogOptions | undefined;
 };
 
 const KEY = Symbol('truss-markdown');

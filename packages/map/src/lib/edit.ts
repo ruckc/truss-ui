@@ -141,6 +141,8 @@ export function createEditor(d: EditDeps) {
 		queue(at: number[]) { queued.push(at); },
 		/** Whether a draw mode (point, line, polygon) is active. */
 		get drawing() { return !!draw; },
+		/** #339: a sketch is in progress (its first vertex is placed, it is not finished or dropped yet). */
+		get sketching() { return !!sketch; },
 		/**
 		 * The keyboard on the focused map while drawing: Space adds a vertex at the map centre (`center`), Enter finishes (or places a point),
 		 * Backspace removes the last vertex, Escape drops the sketch. Returns whether the key was used.

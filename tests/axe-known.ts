@@ -11,6 +11,7 @@ const NAME = 'The aria-label differs from the visible text (label-in-name, WCAG 
 const CONTRAST_DISABLED = 'Disabled/placeholder-style text is drawn with the muted token; axe does not treat these elements as inactive controls';
 
 export const knownAxe: Record<string, KnownAxe[]> = {
+	AppShell: [{ rule: 'label-content-name-mismatch', reason: 'Without an avatarUrl the account trigger shows the Avatar initials ("JD"), which are not part of its name ("Account: Jane Doe"); the Avatar is aria-hidden, but axe reads its visible text', todo: 'Decide whether avatar initials count as a visible label; if so, name the trigger with them or draw the initials without text nodes' }],
 	ButtonGroup: [{ rule: 'target-size', reason: TARGET, todo: 'Raise the minimum hit area of sm buttons in a group to 24px (padding, not visual size)' }],
 	CardInput: [{ rule: 'color-contrast', reason: 'The card-brand badge shown while the field is disabled uses the muted on-surface token (2.4:1)', todo: 'Use on-surface-variant for the brand text, or exempt it by marking it aria-disabled' }],
 	ChatMessage: [{ rule: 'color-contrast', reason: 'The streaming "thinking" label uses the disabled-text token (2.5:1)', todo: 'Use on-surface-variant for .thinking' }],
@@ -38,7 +39,6 @@ export const knownAxe: Record<string, KnownAxe[]> = {
 	GanttChart: [{ rule: 'scrollable-region-focusable', reason: 'The timeline pane scrolls and holds nothing focusable; the task grid beside it is the keyboard surface', todo: 'Give the timeline a tab stop (it needs a name and arrow-key scrolling)' }],
 	InputGroup: [{ rule: 'target-size', reason: TARGET, todo: 'Enlarge the add-on buttons' }],
 	Menu: [{ rule: 'label-content-name-mismatch', reason: NAME, todo: 'Include the visible label in the aria-label of items that also show a description or shortcut' }],
-	MultiSelect: [{ rule: 'color-contrast', reason: 'A disabled field (opacity 0.5) dims its chips to 3:1; disabled controls are exempt, but axe does not see the chip text as part of one', todo: 'Mark the disabled chips aria-disabled, or keep them at 4.5:1' }],
 	ProviderButton: [{ rule: 'color-contrast', reason: 'White on the Facebook brand blue is 4.23:1; brand guidelines fix the colour', todo: 'Darken the brand fill slightly or use a dark label' }],
 	SkipLink: [{ rule: 'skip-link', reason: 'The harness page has no #main for the link to jump to; real pages do', todo: 'Mount SkipLink in the harness with a focusable target' }],
 	Slider: [{ rule: 'color-contrast', reason: CONTRAST_DISABLED, todo: 'Keep the label and value at 4.5:1 when disabled' }],
