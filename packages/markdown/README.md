@@ -22,6 +22,18 @@ npm install @ruckc/truss-markdown @ruckc/truss-ui
 <Markdown text={'# Hello\n\nSome **bold** text and `code`.'} />
 ```
 
+### Log fences
+
+Fences tagged `log`, `console` or `output` render with Truss UI's compact `LogView` (error and warning lines highlighted, ANSI colours, copy) instead of a code block.
+
+```svelte
+<Markdown text={comment} plainFences="log" />                      <!-- fences without a language too (opt-in) -->
+<Markdown text={comment} logOptions={{ tail: 30, lineNumbers: true }} />
+<Markdown text={comment} logLanguages={[]} />                      <!-- every fence a code block, as before -->
+```
+
+A `code` snippet, when given, still renders every fence.
+
 ## License
 
 MIT

@@ -388,7 +388,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Renders a fenced code block in place of the default `<pre><code>`, for syntax highlighting or a copy button. Receives the language (empty when none) and the code."
+				"doc": "Renders a fenced code block in place of the default `<pre><code>`, for syntax highlighting or a copy button. Receives the language (empty when none) and the code. It renders every fence, log fences too."
 			},
 			{
 				"name": "link",
@@ -398,6 +398,35 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Renders a link in place of the default `<a target=\"_blank\" rel=\"noopener noreferrer\">`, for client-side routing or a link preview. Only http, https and mailto links reach it; `children` is the link text."
+			},
+			{
+				"name": "logLanguages",
+				"type": "readonly string[]",
+				"required": false,
+				"default": "LOG_LANGUAGES",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Fence languages rendered by a compact `LogView` (monospace lines, error highlighting, ANSI colours, copy) instead of a code block. Matched without case. `[]` renders every fence as a code block, as before 1.66."
+			},
+			{
+				"name": "plainFences",
+				"type": "'code' | 'log'",
+				"required": false,
+				"default": "'code'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What a fence without a language renders as: a code block with a “text” header (`'code'`, the default) or a `LogView` (`'log'`), e.g. for CI output pasted without a language."
+			},
+			{
+				"name": "logOptions",
+				"type": "MarkdownLogOptions",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Props for the `LogView` of a log fence: `lineNumbers`, `tail`, `wrap`, `maxHeight`, the error and warning patterns, ..."
 			},
 			{
 				"name": "labels",
@@ -19156,6 +19185,197 @@
 			]
 		},
 		"source": "src/lib/components/Lightbox.svelte"
+	},
+	{
+		"name": "LogView",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A compact viewer for log and command output (CI jobs): monospace lines without a header, optional line numbers, error and warning lines tinted with a gutter marker and an announced prefix, ANSI colours on theme tokens (or stripped), wrap or horizontal scroll, a tail with Show more / Show all, a copy button and windowing past 1000 lines.",
+		"notes": "A compact viewer for log and command output (CI jobs, build steps, a terminal session): monospace lines with no header by default, optional line numbers, error and warning lines tinted with a marker in the gutter, ANSI colours mapped to theme tokens (or stripped), wrapping or horizontal scrolling, a tail of the last lines with Show more / Show all, a copy button, and windowed rendering for long logs. Text only: escape sequences are parsed into styled runs rendered as elements, never as HTML. A highlighted line starts with a visually hidden \"Error:\" or \"Warning:\" so a screen reader hears why it stands out. The scrolling area becomes a named, focusable region while it scrolls (keyboard scrolling); past `virtualizeAbove` lines it is a windowed list whose rows announce their position.",
+		"extends": [],
+		"props": [
+			{
+				"name": "text",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The log: lines separated by `\\n` or `\\r\\n` (one trailing newline is ignored). It may hold ANSI escape sequences."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A heading line above the log, which also names its scrolling area. Without it there is no header."
+			},
+			{
+				"name": "lineNumbers",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows each line's number (its position in the whole log, also in tail mode) in a gutter."
+			},
+			{
+				"name": "wrap",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Wraps long lines instead of scrolling sideways. Bindable."
+			},
+			{
+				"name": "ansi",
+				"type": "'render' | 'strip'",
+				"required": false,
+				"default": "'render'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "ANSI escape sequences: `render` maps the 16 basic SGR colours, bold, dim, italic and underline to theme tokens; `strip` removes them. Other sequences are always removed."
+			},
+			{
+				"name": "errorPattern",
+				"type": "RegExp | false",
+				"required": false,
+				"default": "LOG_ERROR",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lines whose text (without escape sequences) matches are errors: tinted, marked in the gutter and announced. `false` turns it off. Default `/error|fail|✘|panic/i`."
+			},
+			{
+				"name": "warningPattern",
+				"type": "RegExp | false",
+				"required": false,
+				"default": "LOG_WARNING",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lines that match (and are not errors) are warnings. `false` turns it off. Default `/warn/i`."
+			},
+			{
+				"name": "tail",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows only the last `tail` lines, scrolled to the end, with buttons that reveal `tail` more earlier lines or all of them."
+			},
+			{
+				"name": "maxHeight",
+				"type": "number | string",
+				"required": false,
+				"default": "'24rem'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The height cap of the scrolling area: a number (px) or a CSS length; `'none'` lets a short log grow (a windowed log keeps the default)."
+			},
+			{
+				"name": "virtualizeAbove",
+				"type": "number",
+				"required": false,
+				"default": "1000",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Past this many shown lines only the lines in view are rendered (a `VirtualList`)."
+			},
+			{
+				"name": "copy",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows a button that copies the whole log as plain text."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<LogViewLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it."
+			}
+		],
+		"labels": {
+			"type": "LogViewLabels",
+			"component": "LogView",
+			"keys": [
+				{
+					"key": "log",
+					"type": "string",
+					"default": "'Log'",
+					"doc": "Accessible name of the log's scrolling area when it has no `title`."
+				},
+				{
+					"key": "error",
+					"type": "string",
+					"default": "'Error:'",
+					"doc": "Visually hidden prefix of a line highlighted as an error, read before its text."
+				},
+				{
+					"key": "warning",
+					"type": "string",
+					"default": "'Warning:'",
+					"doc": "Visually hidden prefix of a line highlighted as a warning, read before its text."
+				},
+				{
+					"key": "copy",
+					"type": "string",
+					"default": "'Copy log'",
+					"doc": "Name and tooltip of the copy button."
+				},
+				{
+					"key": "copied",
+					"type": "string",
+					"default": "'Copied'",
+					"doc": "What the copy button says, and announces, after a successful copy."
+				},
+				{
+					"key": "showMore",
+					"type": "(n: number) => string",
+					"default": "(n) => `Show ${n} more`",
+					"doc": "Tail mode: the button that reveals up to `n` more earlier lines."
+				},
+				{
+					"key": "showAll",
+					"type": "(total: number) => string",
+					"default": "() => 'Show all'",
+					"doc": "Tail mode: the button that reveals every line (`total` of them)."
+				},
+				{
+					"key": "hidden",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} earlier ${n === 1 ? 'line' : 'lines'} hidden`",
+					"doc": "Tail mode: how many earlier lines are hidden, read before the buttons."
+				}
+			]
+		},
+		"source": "src/lib/components/LogView.svelte"
 	},
 	{
 		"name": "MediaPlayer",

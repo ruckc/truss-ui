@@ -43,6 +43,7 @@
 	import * as wizard from '#lib/wizard.js';
 	import * as labelsMod from '#lib/labels.js';
 	import * as pwaMod from '#lib/pwa.svelte.js';
+	import * as logMod from '#lib/log.js';
 	import * as media from '#lib/media.js';
 	import * as maskMod from '#lib/mask.js';
 	import * as formatted from '#lib/formatted.js';
@@ -152,7 +153,7 @@
 			defaultTrussTheme: (name: string | null) => { baseTheme = name; themes.setTrussTheme(name); },
 			/** the shared stores, for tests that drive them directly */
 			api: { isTyping, hotkeys, commands, dialogs, toasts, fuzzyScore },
-			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, mapEdit, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, themes, resolveColor, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt, pwaMod }
+			lib: { relativeTimeMod, diffWordsMod, deviceMod, breakpointsMod, datatypes, status, date, time, duration, color, tableExport, keys, routing, graphLayout, gridLayout, popover, env, prefs, clipboard, urlStateMod, iconRegistry, drag, testing, form, schema, pagination, password, tourGeometry, chartUtil, mapUtil, mapEdit, codeLang, codeTheme, codeEditorUtil, codeHighlight, codeMonaco, scrollFocusCore, scrollFocusCode, scrollFocusMarkdown, scrollFocusCharts, scrollFocusChat, codeMonacoCsp, codeMonacoDefault, codeEditorDefaults, codeFallback, codeSyntax, codePatchText, codeDiff, codeMerge, codePatch, codeFiles, codeMoves, codeRows, codeVirtual, markdown, highlight, chat, themes, resolveColor, dashboard, kanban, calendarEvents, rating, pin, toc, wizard, labelsMod, media, virtualMod, masonryMod, maskMod, formatted, gantt, pwaMod, logMod }
 		};
 		// #302: truss-ol's OpenLayers style entry imports `ol`, so it stays out of the server render: loaded here, tests wait for it
 		import('../../../packages/map/src/lib/ol-style').then((m) => { if ((window as any).__h) (window as any).__h.lib.mapOlStyle = m; });

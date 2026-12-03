@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { Button, Tooltip } from '@ruckc/truss-ui';
+	import { Button, Tooltip, LogView } from '@ruckc/truss-ui';
 	import { highlight, resolveLanguage, type Token } from './highlight.js';
 	import { use, MARKDOWN_DEFAULTS } from './context.js';
 	import { useLabels } from './labels.js';
 	import { scrollFocus } from './scrollfocus.js';
 
-	/** A fenced code block: highlighted tokens inside a scrollable `<pre>`, a language label and a Copy button, or the caller's `code` snippet. */
+	/** A fenced code block: highlighted tokens inside a scrollable `<pre>`, a language label and a Copy button; a `LogView` for a log fence (#298); or the caller's `code` snippet. */
 	let { lang, text }: { lang: string; text: string } = $props();
 	const ctx = use();
 	const L = useLabels('Markdown', MARKDOWN_DEFAULTS, () => ctx.labels);
@@ -14,6 +14,7 @@
 	/** One flat run of tokens, with a plain "\n" token between lines. */
 	const tokens = $derived(highlight(text, lang).flatMap((line, i): Token[] => (i ? [{ type: 'plain', text: '\n' }, ...line] : line)));
 	const label = $derived(lang || L.plainText);
+	const log = $derived(lang ? ctx.logLanguages.some((l) => l.toLowerCase() === lang.toLowerCase()) : ctx.plainFences === 'log');
 	let status = $state<'' | 'copied' | 'failed'>('');
 	let timer: ReturnType<typeof setTimeout>;
 	onDestroy(() => clearTimeout(timer));
@@ -32,6 +33,8 @@
 
 {#if ctx.code}
 	{@render ctx.code({ lang, text })}
+{:else if log}
+	<LogView {...ctx.logOptions} {text} class="md-log {ctx.logOptions?.class ?? ''}" data-lang={lang || undefined} />
 {:else}
 	<figure class="code" data-lang={resolveLanguage(lang) ?? 'plain'}>
 		<figcaption>

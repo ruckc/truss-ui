@@ -369,6 +369,28 @@ describe('server output shape', () => {
 		assert.match(code, /tok-keyword/);
 		assert.doesNotMatch(code, /<pre[^>]*(aria-label|tabindex)/);
 	});
+	test('LogView (#298) renders lines, levels, ANSI classes, the tail and a window of a long log on the server', () => {
+		const ansi = ssr(K.LogView, { text: '\u001b[32mok\u001b[0m\n\u001b[31merror: boom\u001b[0m\nwarn: slow\n', lineNumbers: true, maxHeight: 200 }).body;
+		assertSane(ansi, 'LogView');
+		assert.doesNotMatch(ansi, /\u001b/);
+		assert.match(ansi, /class="fg2[^"]*">ok</);
+		assert.match(ansi, /data-level="error"/);
+		assert.match(ansi, /Error: <\/span>/);
+		assert.match(ansi, /Warning: <\/span>/);
+		assert.match(ansi, /--tr-log-max:200px/); // first-paint height without a style attribute
+		assert.doesNotMatch(ansi, /\sstyle="/);
+		assert.match(ansi, /aria-label="Copy log"/);
+		const tail = ssr(K.LogView, { text: Array.from({ length: 30 }, (_, i) => `line ${i + 1}`).join('\n'), tail: 5, title: 'Build' }).body;
+		assert.match(tail, /Show 5 more/);
+		assert.match(tail, /25 earlier lines hidden/);
+		assert.equal((tail.match(/class="line svelte/g) ?? []).length, 5);
+		const long = ssr(K.LogView, { text: Array.from({ length: 5000 }, (_, i) => `line ${i + 1}`).join('\n') }).body;
+		assert.match(long, /aria-setsize="5000"/);
+		assert.ok((long.match(/class="line svelte/g) ?? []).length < 60, 'only a window of a long log is rendered');
+		const fence = ssr(builders.Markdown.component, { text: '```log\nerror: x\n```\n\n```\nplain\n```', plainFences: 'log' }).body;
+		assert.equal((fence.match(/class="tr-log/g) ?? []).length, 2);
+		assert.doesNotMatch(fence, /<figure class="code/);
+	});
 	test('CommentThread renders on the server with absolute times, Markdown and no raw HTML', () => {
 		const html = mk('CommentThread', { reply: true, events: true, role: true, plain: false, format: 'long', timed: true, avatar: false, slot: false });
 		assert.match(html, /<section[^>]*aria-label="Issue 42"/);
