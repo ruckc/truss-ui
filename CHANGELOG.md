@@ -1,3 +1,9 @@
+## [1.65.1](https://github.com/ruckc/truss-ui/compare/v1.65.0...v1.65.1) (2026-12-03)
+
+### Bug Fixes
+
+* **app-shell:** installPrompt accepts createPwa() as is (install may return anything) (closes [#343](https://github.com/ruckc/truss-ui/issues/343)) ([b960bea](https://github.com/ruckc/truss-ui/commit/b960beae1ca3fa966dca1c75093ff8514ba38ffa))
+
 ## [1.65.0](https://github.com/ruckc/truss-ui/compare/v1.64.4...v1.65.0) (2026-12-03)
 
 ### Features
