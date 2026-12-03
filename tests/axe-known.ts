@@ -40,6 +40,7 @@ export const knownAxe: Record<string, KnownAxe[]> = {
 	],
 	GanttChart: [{ rule: 'scrollable-region-focusable', reason: 'The timeline pane scrolls and holds nothing focusable; the task grid beside it is the keyboard surface', todo: 'Give the timeline a tab stop (it needs a name and arrow-key scrolling)' }],
 	PdfViewer: [{ rule: 'target-size', reason: PDF_TARGET, todo: PDF_TODO }],
+	PdfReview: [{ rule: 'target-size', reason: `It embeds a PdfViewer with annotations. ${PDF_TARGET}`, todo: 'Fixed together with PdfViewer' }],
 	InputGroup: [{ rule: 'target-size', reason: TARGET, todo: 'Enlarge the add-on buttons' }],
 	Menu: [{ rule: 'label-content-name-mismatch', reason: NAME, todo: 'Include the visible label in the aria-label of items that also show a description or shortcut' }],
 	ProviderButton: [{ rule: 'color-contrast', reason: 'White on the Facebook brand blue is 4.23:1; brand guidelines fix the colour', todo: 'Darken the brand fill slightly or use a dark label' }],

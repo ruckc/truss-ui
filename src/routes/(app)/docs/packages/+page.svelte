@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Button } from '@ruckc/truss-ui';
 	import { Map, type GeoJSONFeature, type MapEditEnd } from '@ruckc/truss-ol';
-	import { PdfViewer, type PdfGoToResult } from '@ruckc/truss-pdf';
-	import { samplePdf, pdfAnnotations } from '../../../../harness/pdf-fixtures';
+	import { PdfViewer, PdfReview, type PdfGoToResult, type PdfAnnotation, type ReviewActionDetail } from '@ruckc/truss-pdf';
+	import { samplePdf, pdfAnnotations, reviewItems, reviewFilters, reviewActions, reviewStatuses, reviewResult, type Finding } from '../../../../harness/pdf-fixtures';
 
 	// the live PdfViewer example: a generated four-page PDF, the harness annotations, and a jump picked from buttons
 	const pdfBytes = samplePdf();
@@ -11,6 +11,18 @@
 	let pdfViewer = $state<ReturnType<typeof PdfViewer>>();
 	let pdfResult = $state<PdfGoToResult | ''>('');
 	const jump = async (t: Parameters<NonNullable<typeof pdfViewer>['goTo']>[0]) => (pdfResult = (await pdfViewer?.goTo(t)) ?? '');
+
+	// the live PdfReview example: EvalBot-style integrity findings on the same PDF. Accept asks first (with the excerpt and a note), Dismiss
+	// runs at once, Reopen needs a reason; the "server" takes 400 ms, then the finding's status changes and the review moves on
+	let findings = $state<Finding[]>(reviewItems());
+	let finding = $state<string | null>('f-heading');
+	let reviewLog = $state('');
+	const reviewAnnotations = $derived<PdfAnnotation[]>(pdfAnnotations.map((a) => ({ ...a, muted: findings.some((f) => f.annotation === a.id && f.status !== 'open') })));
+	async function review(ids: string[], action: string, { note }: ReviewActionDetail) {
+		await new Promise((r) => setTimeout(r, 400));
+		findings = findings.map((f) => (ids.includes(f.id) ? { ...f, status: reviewResult[action] ?? f.status } : f));
+		reviewLog = `${action} ${ids.join(', ')}${note ? ` (note: ${note})` : ''}`;
+	}
 
 	// The live example of editSelected: an edit replaces the feature's geometry in `shapes`; Undo puts its `previous` geometry back
 	type Shape = { type: 'Feature'; id: string; properties: Record<string, unknown>; geometry: GeoJSONFeature['geometry'] };
@@ -49,7 +61,7 @@
 		<tr><td><code>@ruckc/truss-ol</code></td><td>An OpenLayers map styled by the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>ol</code></td></tr>
 		<tr><td><code>@ruckc/truss-code</code></td><td>A Monaco code editor, read-only code blocks and diff views (static, multi-file and editable), themed from the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>monaco-editor</code></td></tr>
 		<tr><td><code>@ruckc/truss-markdown</code></td><td>A safe Markdown renderer: a typed AST drawn with Svelte elements, with syntax-highlighted code blocks.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
-		<tr><td><code>@ruckc/truss-pdf</code></td><td>A hardened pdf.js viewer: whole-page paging, a selectable text layer, jumps to a page, region, quote or destination, and annotation overlays.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>pdfjs-dist</code></td></tr>
+		<tr><td><code>@ruckc/truss-pdf</code></td><td>A hardened pdf.js viewer: whole-page paging, a selectable text layer, jumps to a page, region, quote or destination, annotation overlays, and a review panel with next / previous and host actions.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>pdfjs-dist</code></td></tr>
 		<tr><td><code>@ruckc/truss-chat</code></td><td>Chat building blocks: thread, messages, tool calls, composer, status line and a question form.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>@ruckc/truss-markdown</code></td></tr>
 	</tbody>
 </table>
@@ -443,7 +455,7 @@ useMonaco();
 <h2 id="pdf">PDF · <code>@ruckc/truss-pdf</code></h2>
 <p>An inline PDF viewer on pdf.js, made for untrusted files. It shows one page at a time, fitted to the page or to the width, and turns whole pages with the buttons, PgUp/PgDn, the arrows, Home/End, the wheel or trackpad (one page per gesture, never half-scrolled) and swipes; the page box jumps to a page. The text layer can be selected and copied. pdf.js, its worker and its data files load lazily in the browser, never on the server.</p>
 <pre><code>npm install @ruckc/truss-pdf</code></pre>
-<pre><code>import &#123; PdfViewer, PdfDialog, configurePdf &#125; from '@ruckc/truss-pdf';
+<pre><code>import &#123; PdfViewer, PdfDialog, PdfReview, ReviewPanel, configurePdf &#125; from '@ruckc/truss-pdf';
 &lt;PdfViewer src=&#123;urlOrBytes&#125; bind:page bind:selected &#123;annotations&#125; &#123;target&#125; &#123;targetKey&#125; ontarget=&#123;report&#125; onselect=&#123;open&#125; oncreate=&#123;save&#125; bind:this=&#123;viewer&#125; /&gt;</code></pre>
 <div class="live-edit">
 	<PdfViewer bind:this={pdfViewer} src={pdfBytes} title="sample.pdf" height={460} bind:page={pdfPage} bind:selected={pdfSelected} annotations={pdfAnnotations} oncreate={() => {}} />
@@ -463,10 +475,53 @@ useMonaco();
 	<li><strong>Hardened for untrusted files.</strong> Every document is opened with <code>isEvalSupported: false</code> and <code>enableXfa: false</code> (exported as <code>SAFE_PDF_OPTIONS</code> and applied after any other option). No document JavaScript runs: no scripting manager is created and the PDF's own annotation layer (forms, actions) is never rendered. The viewer draws the document's links itself: internal ones jump, <code>http(s)</code> and <code>mailto</code> ones open in a new tab with <code>rel="noopener noreferrer"</code> (or call <code>onlink(url)</code> so the app can ask first), and no other scheme is clickable. Labels, quotes, titles and link addresses are text, never HTML, and wrapped in bidi isolates. pdf.js logs errors only.</li>
 	<li><strong>Assets.</strong> Under Vite nothing needs configuring: the worker is <code>pdfjs-dist/build/pdf.worker.min.mjs?url</code> and the CMaps, standard fonts and wasm decoders are hashed assets fetched on demand. To serve them yourself (another bundler, a CDN, or ICC colour management, which the bundled default leaves off), call <code>configurePdf(&#123; workerSrc, cMapUrl, standardFontDataUrl, wasmUrl &#125;)</code> once at startup; <code>loader</code> loads another pdf.js build.</li>
 	<li><strong>Dialog.</strong> <code>PdfDialog</code> puts the viewer in a full-size <code>Dialog</code> with the same props and <code>goTo</code>.</li>
-	<li><strong>Planned.</strong> A review workflow on top of this API (an item panel with filters and counts, next and previous, host-defined actions with confirmation and auto-advance), and a plain-text mode with the same jump, highlight and review API for documents that are not PDFs.</li>
+	<li><strong>Planned.</strong> A plain-text mode with the same jump, highlight and review API for documents that are not PDFs, and exporting annotations as real PDF annotations.</li>
+</ul>
+
+<h3 id="pdf-review">Review workflow</h3>
+<p><code>PdfReview</code> puts a <code>ReviewPanel</code> beside the viewer (stacked under it on a phone): the items are grouped by page after a "Document" group, the filter segments carry their counts, Previous / Next and <kbd>j</kbd> / <kbd>k</kbd> (or <kbd>]</kbd> / <kbd>[</kbd>) move through them and bring each one's annotation into view, and the host's actions run on the selected item, with their shortcuts, an optional confirmation (an excerpt and a note) and auto-advance once the host has updated <code>items</code>. Here, integrity findings in a submission: Accept (<kbd>A</kbd>), Dismiss (<kbd>D</kbd>), Reopen (<kbd>Shift</kbd>+<kbd>R</kbd>) and Comment.</p>
+<pre><code>&lt;PdfReview src=&#123;url&#125; &#123;annotations&#125; items=&#123;findings&#125; &#123;filters&#125; &#123;actions&#125; &#123;statuses&#125; bulk bind:current onaction=&#123;(action, f, &#123; note &#125;) =&gt; save(action, f, note)&#125;&gt;
+	&#123;#snippet detail(f)&#125;&lt;blockquote&gt;&#123;f.excerpt&#125;&lt;/blockquote&gt;&#123;/snippet&#125;
+&lt;/PdfReview&gt;</code></pre>
+<div class="live-edit">
+	<PdfReview
+		src={pdfBytes}
+		title="submission.pdf"
+		annotations={reviewAnnotations}
+		items={findings}
+		filters={reviewFilters}
+		actions={reviewActions}
+		statuses={reviewStatuses}
+		bulk
+		bind:current={finding}
+		height={520}
+		onaction={(action, f, d) => review([f.id], action, d)}
+		onbulkaction={(action, fs, d) => review(fs.map((f) => f.id), action, d)}
+	>
+		{#snippet detail(f)}
+			<div class="finding">
+				<span>Kind: {f.kind}</span>
+				{#if f.excerpt}<blockquote><bdi>{f.excerpt}</bdi></blockquote>{/if}
+			</div>
+		{/snippet}
+	</PdfReview>
+	<div class="live-bar">
+		<Button size="sm" variant="outlined" onclick={() => ((findings = reviewItems()), (finding = 'f-heading'), (reviewLog = ''))}>Reset</Button>
+		<span>Selected: {finding ?? 'none'}{reviewLog ? `, last action: ${reviewLog}` : ''}</span>
+	</div>
+</div>
+<ul>
+	<li><strong>Items.</strong> <code>&#123; id, page?, annotation?, target?, title, description?, tone?, status &#125;</code> and any fields of your own (the panel is generic over the item type and hands each item back). An item without a page is listed in the Document group; navigating goes to its <code>annotation</code> (scrolled into view and selected), else its <code>target</code>, else its page.</li>
+	<li><strong>Filters and statuses.</strong> <code>filters: &#123; id, label, match &#125;[]</code> are segments with counts (<code>bind:filter</code>; default one "All"); <code>statuses</code> gives each status a label and a tone.</li>
+	<li><strong>Actions.</strong> <code>&#123; id, label, shortcut?, tone?, applies?, confirm?, bulk?, confirmBulk? &#125;</code>. <code>onaction(id, item, &#123; note &#125;)</code> may be async: the panel is busy until it settles and a rejection becomes a danger toast. <code>confirm(item)</code> returns <code>&#123; title, message?, excerpt?, confirmLabel?, tone?, note? &#125;</code> to ask first; <code>note</code> adds a note field (optional, required or prefilled).</li>
+	<li><strong>Auto-advance.</strong> Update <code>items</code> after an action: the selection follows its id; when the item leaves the filter the next one takes its place (the previous one at the end), and an empty state shows when none are left. A live region announces each move and each outcome.</li>
+	<li><strong>Bulk.</strong> <code>bulk</code> adds checkboxes and a bar with the actions marked <code>bulk</code>, run through <code>onbulkaction(id, items, &#123; note &#125;)</code>.</li>
+	<li><strong>On its own.</strong> <code>&lt;ReviewPanel viewer=&#123;viewerInstance&#125; bind:selected ...&gt;</code> beside a <code>PdfViewer</code> sharing <code>bind:selected</code>. The keys are heard inside the review only, so two reviews on a page do not fight; <code>handleKey(e)</code> makes them page-wide.</li>
 </ul>
 
 <style>
 	.live-edit { margin: 8px 0 16px; }
+	.finding { display: grid; gap: 4px; }
+	.finding blockquote { margin: 0; padding: 4px 8px; border-inline-start: 3px solid var(--tr-outline); background: var(--tr-surface-container); }
 	.live-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; color: var(--tr-on-surface-variant); font: var(--tr-text-sm) var(--tr-font-sans); }
 </style>

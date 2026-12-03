@@ -227,7 +227,9 @@ export const meta = {
 
 	// PDF
 	PdfViewer: ['PDF', 'An inline pdf.js viewer with hardened defaults for untrusted files: one page at a time, fit page or fit width, whole-page paging by buttons, keys, wheel and swipe, a selectable text layer, jumps to a page, region, fuzzy quote or named destination (goTo reports found, partial or missing), and host-supplied annotation overlays with tooltips, selection and optional drawing.', PDF],
-	PdfDialog: ['PDF', 'A PdfViewer in a full-size Dialog, with every viewer prop passed through and goTo forwarded.', PDF]
+	PdfDialog: ['PDF', 'A PdfViewer in a full-size Dialog, with every viewer prop passed through and goTo forwarded.', PDF],
+	ReviewPanel: ['PDF', 'A review list that drives a PdfViewer: items grouped by page (and a Document group), filter segments with counts, previous / next with j/k and [/] keys, host-defined actions with shortcuts, an optional confirmation with an excerpt and a note, auto-advance when an action takes the item out of the filter, a detail snippet, bulk selection and live announcements.', PDF],
+	PdfReview: ['PDF', 'A PdfViewer and a ReviewPanel side by side in a SplitPane (stacked on narrow screens), with the review keys scoped to it and goTo, next and previous forwarded.', PDF]
 };
 
 /** Source files for components that don't live in src/lib/components. */
@@ -265,7 +267,9 @@ export const files = {
 	QuestionForm: 'packages/chat/src/lib/QuestionForm.svelte',
 	QuestionAnswers: 'packages/chat/src/lib/QuestionAnswers.svelte',
 	PdfViewer: 'packages/pdf/src/lib/PdfViewer.svelte',
-	PdfDialog: 'packages/pdf/src/lib/PdfDialog.svelte'
+	PdfDialog: 'packages/pdf/src/lib/PdfDialog.svelte',
+	ReviewPanel: 'packages/pdf/src/lib/ReviewPanel.svelte',
+	PdfReview: 'packages/pdf/src/lib/PdfReview.svelte'
 };
 
 export const categoryOrder = ['Foundations', 'Actions', 'Text & numbers', 'Choice', 'Date & time', 'Files', 'Layout', 'Navigation', 'Overlays', 'Data display', 'Feedback', 'Chat', 'Charts', 'Graph', 'Maps', 'Code', 'PDF'];

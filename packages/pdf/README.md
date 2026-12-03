@@ -1,6 +1,6 @@
 # @ruckc/truss-pdf
 
-A PDF viewer for [Truss UI](https://truss.ruck.io), built on [pdf.js](https://mozilla.github.io/pdf.js/) with hardened defaults for untrusted files: one page at a time, whole-page paging, a selectable text layer, jumps to a page, region, quote or destination, and annotation overlays the host controls.
+A PDF viewer for [Truss UI](https://truss.ruck.io), built on [pdf.js](https://mozilla.github.io/pdf.js/) with hardened defaults for untrusted files: one page at a time, whole-page paging, a selectable text layer, jumps to a page, region, quote or destination, annotation overlays the host controls, and a review workflow (next / previous through a list of items, with host-defined actions).
 
 Docs: <https://truss.ruck.io/docs/packages>
 
@@ -45,6 +45,52 @@ npm install @ruckc/truss-pdf @ruckc/truss-ui
 - **Links of the document**: internal links jump; `http(s)` and `mailto` links open in a new tab with `rel="noopener noreferrer"`, or call `onlink(url)` instead so you can confirm first. Other schemes are never clickable.
 - `PdfDialog` wraps the viewer in a full-size `Dialog` with the same props and `goTo`.
 
+## Review workflow
+
+`ReviewPanel` steps through a list of items about the document (integrity findings, redactions, comments, a QA checklist) and drives the viewer; `PdfReview` lays the two out side by side.
+
+```svelte
+<script lang="ts">
+	import { PdfReview, type ReviewItem, type ReviewAction, type ReviewFilter } from '@ruckc/truss-pdf';
+
+	type Finding = ReviewItem & { excerpt?: string };
+	let findings = $state<Finding[]>([
+		{ id: 'f1', page: 2, annotation: 'a1', title: 'Hidden text', status: 'open', tone: 'danger', excerpt: '…' },
+		{ id: 'f2', title: 'JavaScript on open', status: 'open' } // no page: the "Document" group
+	]);
+	const filters: ReviewFilter<Finding>[] = [
+		{ id: 'open', label: 'Open', match: (f) => f.status === 'open' },
+		{ id: 'done', label: 'Reviewed', match: (f) => f.status !== 'open' },
+		{ id: 'all', label: 'All', match: () => true }
+	];
+	const actions: ReviewAction<Finding>[] = [
+		{ id: 'accept', label: 'Accept', shortcut: 'a', tone: 'success', applies: (f) => f.status === 'open',
+		  confirm: (f) => ({ title: 'Send this text to the judges?', excerpt: f.excerpt, note: true }) },
+		{ id: 'dismiss', label: 'Dismiss', shortcut: 'd', tone: 'neutral', applies: (f) => f.status === 'open' },
+		{ id: 'reopen', label: 'Reopen', shortcut: 'r', applies: (f) => f.status !== 'open' }
+	];
+	async function onaction(action: string, f: Finding, { note }: { note?: string }) {
+		await api.review(f.id, action, note); // a rejection shows a toast; the panel is busy meanwhile
+		findings = findings.map((x) => (x.id === f.id ? { ...x, status: action === 'reopen' ? 'open' : action } : x));
+	}
+</script>
+
+<PdfReview src={url} title="submission.pdf" {annotations} items={findings} {filters} {actions} {onaction} bind:current>
+	{#snippet detail(f)}<blockquote>{f.excerpt}</blockquote>{/snippet}
+</PdfReview>
+```
+
+- **Items** (`ReviewItem`): `{ id, page?, annotation?, target?, title, description?, tone?, status }`, plus any fields of your own (the panel is generic and hands the item back to `filters`, `actions`, `onaction` and `detail`). Items without a `page` are listed first, in a "Document" group; the rest are grouped by page, in your order within a page. That order is the navigation order.
+- **Filters**: `filters: { id, label, match }[]` become segments with their counts (`bind:filter`); without them there is one "All" segment. `statuses` gives each status a label and a tone for its tag.
+- **Navigation**: Previous / Next, an "n of m" indicator, and `j` / `k` and `]` / `[` (ignored in text fields, contenteditables and dialogs, with a modifier, and while an action runs). Moving to an item scrolls its `annotation` into view and selects it (`goTo({ annotation })`), else goes to its `target`, else to its `page`; a document-level item leaves the viewer where it is. `onnavigate(item, result)` reports the outcome. `bind:current` is the selected item's id (set it to move there); a click on an annotation in the viewer selects its item.
+- **Actions**: `actions: { id, label, shortcut?, tone?, applies?, confirm?, bulk?, confirmBulk? }[]` are buttons for the selected item, with their shortcuts. `onaction(id, item, { note })` may return a promise: the panel is busy (`aria-busy`, buttons and keys off) until it settles, and a rejection shows a danger toast (mount the core `Toaster`). When `confirm(item)` returns `{ title, message?, excerpt?, confirmLabel?, tone?, note? }`, a dialog asks first; the excerpt is quoted as bidi-isolated text, and `note` (`true`, or `{ label?, placeholder?, required?, value? }`) adds a note field whose text `onaction` receives.
+- **Auto-advance and optimistic updates**: update `items` after an action. The selection follows its `id` across updates; when the selected item leaves the filter (or the list), the item that takes its place is selected, the previous one when it was the last, and an empty state when none are left.
+- **Detail**: the `detail` snippet renders your content for the selected item (an excerpt, notes, an analysis).
+- **Bulk**: `bulk` adds checkboxes (`bind:checked`), a check-all box, and a bar with the actions marked `bulk: true`, each run on the checked items it applies to through `onbulkaction(id, items, { note })` (with `confirmBulk(items)` asked first).
+- **Accessibility**: each page's group is a list named by its heading, and the selected row is `aria-current`. A polite live region announces each move ("2 of 5: Hidden text") and each outcome ("Accept: Hidden text. 3 of 4: …"). Every text is a label (`ReviewPanelLabels`, `PdfReviewLabels`), and item titles, descriptions, excerpts and statuses are bidi-isolated text, never HTML.
+- **Layout**: `PdfReview` puts the viewer and the panel in a core `SplitPane` (`panelWidth`, the divider resizes it) and stacks the panel under the viewer at or below `breakpoint` (the app-wide narrow breakpoint by default). Its props are the viewer's (`src`, `title`, `annotations`, `bind:page`, `bind:mode`, `bind:selected`, any other in `viewerProps`, the toolbar snippet as `toolbar`, `viewerLabels`) and the panel's; `goTo`, `next`, `previous` and `handleKey` are forwarded.
+- **Keys and scope**: the review keys are heard inside the `PdfReview` (or the `ReviewPanel` on its own), so two reviews on a page never fight. For page-wide keys call `handleKey(e)` from your own `svelte:window` listener (and pass `keys={false}`). A standalone `ReviewPanel` beside a `PdfViewer` takes `viewer` (the viewer instance) and shares `bind:selected` with it.
+
 ## Security defaults
 
 - `getDocument` always gets `isEvalSupported: false` and `enableXfa: false` (after any other option, so nothing overrides them).
@@ -69,7 +115,6 @@ No `'unsafe-inline'` is needed in `style-src`: the package sets dynamic values t
 
 ## Planned
 
-- The review workflow (issue #345, part 4): an item panel with filters, next/previous, host-defined actions with confirmation and auto-advance, built on `goTo`, `selected` and `annotations`.
 - A plain-text mode with the same jump, highlight and review API for non-PDF documents (text extracted from DOCX, per page).
 - Exporting annotations as real PDF annotations.
 

@@ -6,8 +6,9 @@ import { Markdown } from '@ruckc/truss-markdown';
 import * as C from '@ruckc/truss-chat';
 import { Map as OLMap, esriBasemaps } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
-import { PdfViewer, PdfDialog } from '@ruckc/truss-pdf';
-import { samplePdf, badPdf, pdfAnnotations } from './pdf-fixtures';
+import { PdfViewer, PdfDialog, ReviewPanel } from '@ruckc/truss-pdf';
+import { samplePdf, badPdf, pdfAnnotations, reviewItems, reviewFilters, reviewActions, reviewStatuses } from './pdf-fixtures';
+import PdfReviewHarness from './PdfReviewHarness.svelte';
 import MergeViewHarness from './MergeViewHarness.svelte';
 import LabelsLabHarness from './LabelsLabHarness.svelte';
 import ScreenFlexHarness from './ScreenFlexHarness.svelte';
@@ -977,6 +978,21 @@ export const builders: Record<string, Builder> = {
 		component: PdfDialog,
 		props: (c) => bind(bind(clean({ title: 'report \u202Egnp.pdf', src: samplePdf(), labels: c.labels ? FR.PdfViewer : undefined, ontarget: fn('target') }), 'open', true), 'page', 1),
 		settle: 800
+	},
+	// #345 phase 2: the review workflow (PdfReview, or a PdfViewer beside a ReviewPanel), and the panel on its own
+	PdfReview: {
+		component: PdfReviewHarness,
+		props: (c) => bind(bind(bind(bind(bind(bind(clean({ standalone: c.standalone, filters: c.filters, bulk: c.bulk, detail: c.detail, labels: c.labels }), 'items', reviewItems()), 'filter', undefined), 'current', opt(c.current) ?? null), 'checked', []), 'selected', null), 'page', 1),
+		settle: 800
+	},
+	ReviewPanel: {
+		component: ReviewPanel as unknown as Component<any>, // its exports (next, previous, handleKey) do not fit the plain Component type
+		props: (c) => bind(bind(bind(clean({
+			items: c.empty ? [] : reviewItems(), filters: c.filters ? reviewFilters : undefined, actions: reviewActions, statuses: c.statuses ? reviewStatuses : undefined, bulk: c.bulk,
+			onaction: fn('action'), onbulkaction: fn('bulkaction'), labels: c.labels ? FR.ReviewPanel : undefined, style: 'height: 480px', 'data-testid': 'panel',
+			// a stand-in viewer that records the jumps (and no onnavigate)
+			viewer: c.viewer ? { goTo: (t: unknown) => (fn('goTo')(t), Promise.resolve('found')) } : undefined
+		}), 'current', opt(c.current) ?? null), 'filter', undefined), 'checked', [])
 	},
 	DiffEditor: {
 		component: DiffEditor,

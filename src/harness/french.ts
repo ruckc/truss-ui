@@ -11,7 +11,7 @@ import type { CodeBlockLabels, PatchTextLabels, CodeEditorLabels, DiffEditorLabe
 import type { GraphLabels } from '@ruckc/truss-graph';
 import type { MapLabels, ZoomControlLabels, CompassLabels, ScaleBarLabels, AttributionLabels } from '@ruckc/truss-ol';
 import type { MarkdownLabels } from '@ruckc/truss-markdown';
-import type { PdfViewerLabels } from '@ruckc/truss-pdf';
+import type { PdfViewerLabels, ReviewPanelLabels, PdfReviewLabels } from '@ruckc/truss-pdf';
 
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 const FRAME = { chart: 'Graphique', table: 'Tableau', legend: 'Légende' };
@@ -27,6 +27,35 @@ const OPTION_LIST_FR: OptionListLabels = {
 	loadFailed: 'Impossible de charger les options.',
 	retry: 'Réessayer'
 };
+
+const REVIEW_FR = {
+	panel: 'Revue',
+	filters: 'Filtre',
+	all: 'Tous',
+	filterOption: (label, count) => `${label} (${count})`,
+	list: 'Éléments',
+	document: 'Document',
+	page: (page) => `Page ${page}`,
+	navigation: 'Navigation de la revue',
+	previous: 'Élément précédent',
+	next: 'Élément suivant',
+	position: (n, total) => `${n} sur ${total}`,
+	count: (total) => `${total} ${plural(total, 'élément', 'éléments')}`,
+	announce: (n, total, title) => `${n} sur ${total} : ${title}`,
+	actions: 'Actions',
+	done: (action, target) => `${action} : ${target}.`,
+	failed: (action, error) => `Échec de « ${action} » : ${error}`,
+	cleared: 'Plus aucun élément dans cette vue',
+	empty: 'Rien à revoir',
+	emptyFilter: 'Aucun élément ne correspond à ce filtre',
+	cancel: 'Annuler',
+	note: 'Note (facultative)',
+	check: (title) => `Sélectionner ${title}`,
+	checkAll: 'Tout sélectionner',
+	checked: (n) => `${n} ${plural(n, 'sélectionné', 'sélectionnés')}`,
+	bulk: 'Actions groupées',
+	uncheck: 'Effacer la sélection'
+} satisfies ReviewPanelLabels;
 
 export const FR = {
 	Breadcrumbs: { navigation: 'Fil d’Ariane', more: 'Afficher le chemin' } satisfies BreadcrumbsLabels,
@@ -939,6 +968,8 @@ export const FR = {
 		link: (url) => `Lien : ${url}`,
 		goToPage: (page) => `Aller à la page ${page}`
 	} satisfies PdfViewerLabels,
+	ReviewPanel: REVIEW_FR,
+	PdfReview: { resize: 'Redimensionner le panneau de revue' } satisfies PdfReviewLabels,
 	AvatarGroup: { people: (n) => `${n} personnes`, more: (n) => `${n} de plus` } satisfies AvatarGroupLabels,
 	BottomSheet: { sheet: 'Feuille', resize: 'Redimensionner la feuille' } satisfies BottomSheetLabels,
 	ResponsivePanel: { panel: 'Panneau', resize: 'Redimensionner le panneau' } satisfies ResponsivePanelLabels,

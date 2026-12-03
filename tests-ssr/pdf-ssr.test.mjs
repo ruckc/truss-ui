@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import { startCoverage, stopCoverage } from './coverage.mjs';
 import { createServer } from 'vite';
 
-let vite, render, PdfViewer, PdfDialog, fixtures, FR;
+let vite, render, PdfViewer, PdfDialog, PdfReview, ReviewPanel, fixtures, FR;
 before(async () => {
 	await startCoverage();
 	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
 	({ render } = await vite.ssrLoadModule('svelte/server'));
-	({ PdfViewer, PdfDialog } = await vite.ssrLoadModule('/packages/pdf/src/lib/index.ts'));
+	({ PdfViewer, PdfDialog, PdfReview, ReviewPanel } = await vite.ssrLoadModule('/packages/pdf/src/lib/index.ts'));
 	fixtures = await vite.ssrLoadModule('/src/harness/pdf-fixtures.ts');
 	({ FR } = await vite.ssrLoadModule('/src/harness/french.ts'));
 });
@@ -59,5 +59,29 @@ describe('PdfViewer on the server', () => {
 		// the check above does see a module that was loaded
 		const pages = [...vite.moduleGraph.idToModuleMap].find(([id]) => id.endsWith('packages/pdf/src/lib/pages.ts'))[1];
 		assert.ok(pages.ssrModule || pages.ssrTransformResult);
+	});
+});
+
+describe('the review on the server', () => {
+	test('ReviewPanel renders the filters, the groups and the selected item, with the titles as bidi-isolated text', () => {
+		const items = fixtures.reviewItems();
+		const html = render(ReviewPanel, { props: { items, filters: fixtures.reviewFilters, actions: fixtures.reviewActions, statuses: fixtures.reviewStatuses, current: 'f-fox', bulk: true } }).body;
+		assert.match(html, /role="region" aria-label="Review"/);
+		assert.match(html, />Open \(4\)</);
+		assert.match(html, />Document<\/h3>[\s\S]*>Page 1<\/h3>[\s\S]*>Page 2<\/h3>/);
+		assert.match(html, /aria-current="true"/);
+		assert.match(html, /3 of 4/);
+		assert.match(html, /<bdi>Prompt \u202Eedirrevo\u202C injection<\/bdi>/);
+		assert.doesNotMatch(html, /\sstyle=/);
+		const fr = render(ReviewPanel, { props: { items: [], labels: FR.ReviewPanel } }).body;
+		assert.match(fr, /Rien à revoir/);
+	});
+
+	test('PdfReview renders the viewer and the panel, and loads no pdf.js', () => {
+		const html = render(PdfReview, { props: { src: fixtures.samplePdf(), title: 'a.pdf', items: fixtures.reviewItems(), filters: fixtures.reviewFilters } }).body;
+		assert.match(html, /aria-label="Document controls"/);
+		assert.match(html, /aria-label="Review"/);
+		assert.match(html, /aria-label="Resize the review panel"/);
+		assert.deepEqual(loadedPdfJs(), []);
 	});
 });

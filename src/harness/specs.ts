@@ -218,6 +218,8 @@ export const specs: Record<string, Spec> = {
 	Markdown: { options: { sample: ['plain', 'rich', 'code', 'xss', 'table', 'gfm', 'empty'], offset: [2, 0], labels: B }, mode: 'pairwise' },
 	PdfViewer: { options: { doc: ['sample', 'bad', 'none'], mode: ['page', 'fit-width'], annotations: B, create: B, toolbar: [true, false], actions: B, labels: B }, mode: 'pairwise' },
 	PdfDialog: { options: { labels: B }, mode: 'pairwise' },
+	PdfReview: { options: { standalone: B, filters: B, bulk: B, detail: B, current: [N, 'f-fox'], labels: B }, mode: 'pairwise' },
+	ReviewPanel: { options: { empty: B, filters: B, statuses: B, bulk: B, viewer: B, current: [N, 'f-half'], labels: B }, mode: 'pairwise' },
 	MarkdownOverrides: { options: { via: ['markdown', 'message', 'codeblock', 'prop', 'thread', 'both'] }, mode: 'pairwise' },
 	ChatThread: { options: { count: [0, 3, 30], streaming: B, labels: B }, mode: 'pairwise' },
 	ChatKit: { options: { theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], narrow: B }, mode: 'pairwise' },

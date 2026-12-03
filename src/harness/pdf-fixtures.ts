@@ -1,7 +1,7 @@
 // Tiny PDFs for the @ruckc/truss-pdf harness, written by hand (no PDF library): known text in the standard Helvetica font, a rotated page,
 // a page with a crop box away from the origin, named destinations, an outline item and link annotations. Built in memory, so the server
 // render and the browser use the same bytes and nothing is served from disk.
-import type { PdfAnnotation } from '@ruckc/truss-pdf';
+import type { PdfAnnotation, ReviewAction, ReviewFilter, ReviewItem, ReviewStatuses } from '@ruckc/truss-pdf';
 
 type Text = [x: number, y: number, size: number, text: string];
 type Dest = [page: number, kind: string, ...args: (number | null)[]];
@@ -143,3 +143,49 @@ export const pdfAnnotations: PdfAnnotation[] = [
 	{ id: 'clause', page: 2, target: { quote: 'termination clause' }, tone: 'warning', label: 'Clause' },
 	{ id: 'gone', page: 2, target: { quote: 'no such words anywhere in it' } }
 ];
+
+/** A finding of the review fixtures: a review item with fields of the host's own (kept and handed back by the panel). */
+export type Finding = ReviewItem & { kind: string; excerpt?: string };
+
+/**
+ * Integrity findings on the sample PDF (EvalBot-style): a document-level one, two on page 1 (annotations `heading` and `fox`, the second
+ * titled with a right-to-left override), an accepted one on page 2 (annotation `clause`), one on page 2 found by a quote (no annotation)
+ * and a dismissed one on page 4 (page only). Open, in list order: js, f-heading, f-fox, f-half. f-clause has no tone (the default).
+ */
+export function reviewItems(): Finding[] {
+	return [
+		{ id: 'f-heading', page: 1, annotation: 'heading', title: 'Hidden text', description: 'White on white', status: 'open', tone: 'danger', kind: 'hidden', excerpt: 'Page one heading' },
+		{ id: 'f-fox', page: 1, annotation: 'fox', title: 'Prompt ‮edirrevo‬ injection', status: 'open', tone: 'warning', kind: 'injection', excerpt: 'The quick ‮kcab‬ brown fox' },
+		{ id: 'f-clause', page: 2, annotation: 'clause', title: 'Clause', status: 'accepted', kind: 'injection' },
+		{ id: 'f-half', page: 2, target: { page: 2, quote: 'Second half of page two' }, title: 'Tiny text', status: 'open', tone: 'primary', kind: 'hidden' },
+		{ id: 'f-crop', page: 4, title: 'Text outside the crop box', status: 'dismissed', tone: 'neutral', kind: 'hidden' },
+		{ id: 'js', title: 'Active content: JavaScript action', description: 'Runs when the file opens', status: 'open', tone: 'danger', kind: 'active' }
+	];
+}
+
+export const reviewFilters: ReviewFilter<Finding>[] = [
+	{ id: 'open', label: 'Open', match: (f) => f.status === 'open' },
+	{ id: 'accepted', label: 'Accepted', match: (f) => f.status === 'accepted' },
+	{ id: 'dismissed', label: 'Dismissed', match: (f) => f.status === 'dismissed' },
+	{ id: 'all', label: 'All', match: () => true }
+];
+
+export const reviewStatuses: ReviewStatuses = { open: { label: 'Open', tone: 'warning' }, accepted: { label: 'Accepted', tone: 'success' }, dismissed: { label: 'Dismissed' } };
+
+/**
+ * Accept (a confirmation with the excerpt and an optional note), Dismiss (no confirmation), Reopen (a required note, prefilled), Comment (no shortcut
+ * or tone, an optional note; the status stays); all but Reopen also in bulk.
+ */
+export const reviewActions: ReviewAction<Finding>[] = [
+	{
+		id: 'accept', label: 'Accept', shortcut: 'a', tone: 'success', bulk: true, applies: (f) => f.status === 'open',
+		confirm: (f) => ({ title: 'Send this text to the judges?', message: 'Accepted text is graded like the rest of the submission.', excerpt: f.excerpt, confirmLabel: 'Send to judges', note: true }),
+		confirmBulk: (fs) => ({ title: `Accept ${fs.length} findings?`, tone: 'warning' })
+	},
+	{ id: 'dismiss', label: 'Dismiss', shortcut: 'd', tone: 'neutral', bulk: true, applies: (f) => f.status === 'open' },
+	{ id: 'reopen', label: 'Reopen', shortcut: 'shift+r', tone: 'danger', applies: (f) => f.status !== 'open', confirm: () => ({ title: 'Reopen this finding?', note: { label: 'Reason', placeholder: 'Why reopen it?', required: true, value: 'Needs another look' } }) },
+	{ id: 'comment', label: 'Comment', bulk: true, confirm: () => ({ title: 'Comment on this finding', note: { label: 'Comment' } }) }
+];
+
+/** The status an action leaves a finding in. */
+export const reviewResult: Record<string, string | undefined> = { accept: 'accepted', dismiss: 'dismissed', reopen: 'open' };

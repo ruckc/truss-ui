@@ -28161,6 +28161,281 @@
 		"source": "packages/pdf/src/lib/PdfDialog.svelte"
 	},
 	{
+		"name": "PdfReview",
+		"package": "@ruckc/truss-pdf",
+		"category": "PDF",
+		"summary": "A PdfViewer and a ReviewPanel side by side in a SplitPane (stacked on narrow screens), with the review keys scoped to it and goTo, next and previous forwarded.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "src",
+				"type": "PdfSource | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The document (`PdfViewer.src`)."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The document's name (`PdfViewer.title`)."
+			},
+			{
+				"name": "annotations",
+				"type": "PdfAnnotation[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The viewer's overlays; `ReviewItem.annotation` refers to their ids."
+			},
+			{
+				"name": "page",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The page on screen. Bindable."
+			},
+			{
+				"name": "mode",
+				"type": "'page' | 'fit-width'",
+				"required": false,
+				"default": "'page'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The viewer's zoom mode. Bindable."
+			},
+			{
+				"name": "selected",
+				"type": "string | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The selected annotation, shared by the viewer and the panel. Bindable."
+			},
+			{
+				"name": "items",
+				"type": "T[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What to review (`ReviewPanel.items`)."
+			},
+			{
+				"name": "filters",
+				"type": "ReviewFilter<T>[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The filter segments (`ReviewPanel.filters`)."
+			},
+			{
+				"name": "filter",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The id of the active filter. Bindable."
+			},
+			{
+				"name": "current",
+				"type": "string | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The id of the selected item. Bindable."
+			},
+			{
+				"name": "checked",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The ids of the checked items (with `bulk`). Bindable."
+			},
+			{
+				"name": "actions",
+				"type": "ReviewAction<T>[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The actions offered on the selected item (`ReviewPanel.actions`)."
+			},
+			{
+				"name": "onaction",
+				"type": "(action: string, item: T, detail: ReviewActionDetail) => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Runs an action (`ReviewPanel.onaction`)."
+			},
+			{
+				"name": "onbulkaction",
+				"type": "(action: string, items: T[], detail: ReviewActionDetail) => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Runs a bulk action (`ReviewPanel.onbulkaction`)."
+			},
+			{
+				"name": "onnavigate",
+				"type": "(item: T, result: PdfGoToResult) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called after each move with the item and the outcome of `goTo`."
+			},
+			{
+				"name": "statuses",
+				"type": "ReviewStatuses",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label and tone of each status."
+			},
+			{
+				"name": "bulk",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Checkboxes and a bulk bar."
+			},
+			{
+				"name": "detail",
+				"type": "Snippet<[T]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Host content for the selected item."
+			},
+			{
+				"name": "keys",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Handle the review keys pressed anywhere inside the review (default true)."
+			},
+			{
+				"name": "toolbar",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Extra controls at the end of the viewer's toolbar (the viewer's `actions` snippet)."
+			},
+			{
+				"name": "viewerProps",
+				"type": "Omit<(ComponentProps<typeof PdfViewer>), 'src' | 'title' | 'annotations' | 'page' | 'mode' | 'selected' | 'actions' | 'labels' | 'height'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Any other `PdfViewer` prop (`oncreate`, `onlink`, `ontarget`...)."
+			},
+			{
+				"name": "height",
+				"type": "number | string",
+				"required": false,
+				"default": "'40rem'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "CSS height of the whole review (px when a number)."
+			},
+			{
+				"name": "panelWidth",
+				"type": "string",
+				"required": false,
+				"default": "'360px'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Width of the panel while side by side (a CSS length; the divider changes it)."
+			},
+			{
+				"name": "breakpoint",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport width at or below which the panel stacks under the viewer (default: the app-wide narrow breakpoint)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ReviewPanelLabels & PdfReviewLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The panel's labels (`ReviewPanelLabels`) and the divider's (`resize`)."
+			},
+			{
+				"name": "viewerLabels",
+				"type": "Partial<PdfViewerLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"labels": {
+			"type": "PdfReviewLabels",
+			"component": "PdfReview",
+			"keys": [
+				{
+					"key": "resize",
+					"type": "string",
+					"default": "'Resize the review panel'",
+					"doc": "Accessible name of the divider between the viewer and the panel."
+				}
+			]
+		},
+		"source": "packages/pdf/src/lib/PdfReview.svelte"
+	},
+	{
 		"name": "PdfViewer",
 		"package": "@ruckc/truss-pdf",
 		"category": "PDF",
@@ -28500,5 +28775,338 @@
 			]
 		},
 		"source": "packages/pdf/src/lib/PdfViewer.svelte"
+	},
+	{
+		"name": "ReviewPanel",
+		"package": "@ruckc/truss-pdf",
+		"category": "PDF",
+		"summary": "A review list that drives a PdfViewer: items grouped by page (and a Document group), filter segments with counts, previous / next with j/k and [/] keys, host-defined actions with shortcuts, an optional confirmation with an excerpt and a note, auto-advance when an action takes the item out of the filter, a detail snippet, bulk selection and live announcements.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "items",
+				"type": "T[]",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What to review. Update the array (e.g. a new status after an action): the selection follows the ids."
+			},
+			{
+				"name": "filters",
+				"type": "ReviewFilter<T>[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The filter segments, each with its count. Default: one \"All\" segment."
+			},
+			{
+				"name": "filter",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The id of the active filter. Bindable. Default: the first."
+			},
+			{
+				"name": "current",
+				"type": "string | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The id of the selected item. Bindable: setting it moves the viewer there."
+			},
+			{
+				"name": "selected",
+				"type": "string | null",
+				"required": false,
+				"default": "null",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The id of the annotation shown as selected. Bindable: bind it to the viewer's `selected` too, so a click on an annotation selects its item."
+			},
+			{
+				"name": "viewer",
+				"type": "ReviewViewer",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The viewer to move (`PdfViewer`, `PdfDialog`, or anything with its `goTo`)."
+			},
+			{
+				"name": "actions",
+				"type": "ReviewAction<T>[]",
+				"required": false,
+				"default": "[]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The actions offered on the selected item."
+			},
+			{
+				"name": "onaction",
+				"type": "(action: string, item: T, detail: ReviewActionDetail) => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Runs an action. May return a promise: the panel is busy until it settles, and a rejection shows a toast. Then update `items`."
+			},
+			{
+				"name": "onbulkaction",
+				"type": "(action: string, items: T[], detail: ReviewActionDetail) => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Runs a bulk action on the checked items it applies to (with `bulk`)."
+			},
+			{
+				"name": "onnavigate",
+				"type": "(item: T, result: PdfGoToResult) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called after each move with the item and the outcome of the viewer's `goTo`."
+			},
+			{
+				"name": "statuses",
+				"type": "ReviewStatuses",
+				"required": false,
+				"default": "{}",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label and tone of each status."
+			},
+			{
+				"name": "bulk",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Checkboxes on the items and a bulk bar for the actions marked `bulk`."
+			},
+			{
+				"name": "checked",
+				"type": "string[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The ids of the checked items. Bindable."
+			},
+			{
+				"name": "detail",
+				"type": "Snippet<[T]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Host content for the selected item (an excerpt, notes, an analysis)."
+			},
+			{
+				"name": "keys",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Handle the keys pressed inside the panel. `PdfReview` turns it off and passes the keys of the whole review (`handleKey`)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ReviewPanelLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"labels": {
+			"type": "ReviewPanelLabels",
+			"component": "ReviewPanel",
+			"keys": [
+				{
+					"key": "panel",
+					"type": "string",
+					"default": "'Review'",
+					"doc": "Accessible name of the panel."
+				},
+				{
+					"key": "filters",
+					"type": "string",
+					"default": "'Filter'",
+					"doc": "Accessible name of the filter segments."
+				},
+				{
+					"key": "all",
+					"type": "string",
+					"default": "'All'",
+					"doc": "The default filter, when the host defines none."
+				},
+				{
+					"key": "filterOption",
+					"type": "(label: string, count: number) => string",
+					"default": "(label, count) => `${label} (${count})`",
+					"doc": "A filter segment: its label and the number of items it matches."
+				},
+				{
+					"key": "list",
+					"type": "string",
+					"default": "'Items'",
+					"doc": "Accessible name of the item list."
+				},
+				{
+					"key": "document",
+					"type": "string",
+					"default": "'Document'",
+					"doc": "Heading of the items without a page."
+				},
+				{
+					"key": "page",
+					"type": "(page: number) => string",
+					"default": "(page) => `Page ${page}`",
+					"doc": "Heading of a page's items."
+				},
+				{
+					"key": "navigation",
+					"type": "string",
+					"default": "'Review navigation'",
+					"doc": "Accessible name of the previous / next group."
+				},
+				{
+					"key": "previous",
+					"type": "string",
+					"default": "'Previous item'",
+					"doc": ""
+				},
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next item'",
+					"doc": ""
+				},
+				{
+					"key": "position",
+					"type": "(n: number, total: number) => string",
+					"default": "(n, total) => `${n} of ${total}`",
+					"doc": "The indicator while an item is selected."
+				},
+				{
+					"key": "count",
+					"type": "(total: number) => string",
+					"default": "(total) => `${total} ${total === 1 ? 'item' : 'items'}`",
+					"doc": "The indicator while none is."
+				},
+				{
+					"key": "announce",
+					"type": "(n: number, total: number, title: string) => string",
+					"default": "(n, total, title) => `${n} of ${total}: ${title}`",
+					"doc": "Announced when an item is selected; `title` is bidi-isolated."
+				},
+				{
+					"key": "actions",
+					"type": "string",
+					"default": "'Actions'",
+					"doc": "Accessible name of the selected item's actions."
+				},
+				{
+					"key": "done",
+					"type": "(action: string, target: string) => string",
+					"default": "(action, target) => `${action}: ${target}.`",
+					"doc": "Announced when an action has run (a sentence: the next item may follow it); `target` is the item's title or the bulk count."
+				},
+				{
+					"key": "failed",
+					"type": "(action: string, error: string) => string",
+					"default": "(action, error) => `${action} failed: ${error}`",
+					"doc": "The toast (and announcement) when an action fails."
+				},
+				{
+					"key": "cleared",
+					"type": "string",
+					"default": "'No items left in this view'",
+					"doc": "Announced when the last item of the view has gone."
+				},
+				{
+					"key": "empty",
+					"type": "string",
+					"default": "'Nothing to review'",
+					"doc": "Shown without any items."
+				},
+				{
+					"key": "emptyFilter",
+					"type": "string",
+					"default": "'No items match this filter'",
+					"doc": "Shown when the filter matches no item."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "The dialog's dismissing button."
+				},
+				{
+					"key": "note",
+					"type": "string",
+					"default": "'Note (optional)'",
+					"doc": "The note field of a confirmation."
+				},
+				{
+					"key": "check",
+					"type": "(title: string) => string",
+					"default": "(title) => `Select ${title}`",
+					"doc": "Accessible name of an item's bulk checkbox; `title` is bidi-isolated."
+				},
+				{
+					"key": "checkAll",
+					"type": "string",
+					"default": "'Select all'",
+					"doc": "Accessible name of the check-all box."
+				},
+				{
+					"key": "checked",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} selected`",
+					"doc": "The bulk bar's count."
+				},
+				{
+					"key": "bulk",
+					"type": "string",
+					"default": "'Bulk actions'",
+					"doc": "Accessible name of the bulk bar."
+				},
+				{
+					"key": "uncheck",
+					"type": "string",
+					"default": "'Clear selection'",
+					"doc": "Clears the bulk selection."
+				}
+			]
+		},
+		"source": "packages/pdf/src/lib/ReviewPanel.svelte"
 	}
 ]
