@@ -1,3 +1,11 @@
+## [1.68.1](https://github.com/ruckc/truss-ui/compare/v1.68.0...v1.68.1) (2026-12-03)
+
+### Bug Fixes
+
+* **bottom-sheet:** a flick goes one snap further however fast it is (the velocity nudge is bounded to the next snap) ([a0f5425](https://github.com/ruckc/truss-ui/commit/a0f54254f95b6f16da1977e6b42c1941aceff673))
+* **bottom-sheet:** read the release position once (no second unreachable null branch) ([d005582](https://github.com/ruckc/truss-ui/commit/d005582464889fe9bc0c0b95e4e66a0bae899c4c))
+* **release:** publish @ruckc/truss-pdf, non-fatal until its first OIDC publish validates the trusted publisher ([1918008](https://github.com/ruckc/truss-ui/commit/1918008ed7d13899ae7935b7c051ffe1726e30c4))
+
 ## [1.68.0](https://github.com/ruckc/truss-ui/compare/v1.67.0...v1.68.0) (2026-12-03)
 
 ### Features

@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-pdf",
-	"version": "1.68.0",
+	"version": "1.68.1",
 	"description": "A hardened pdf.js viewer for Truss UI: whole-page paging, jump to a page, region, quote or destination, annotation overlays and a review workflow",
 	"type": "module",
 	"license": "MIT",
@@ -24,7 +24,7 @@
 		}
 	},
 	"peerDependencies": {
-		"@ruckc/truss-ui": "^1.68.0",
+		"@ruckc/truss-ui": "^1.68.1",
 		"svelte": "^5.20.0"
 	},
 	"author": "Curtis Ruck",
