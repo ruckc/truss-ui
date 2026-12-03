@@ -5,7 +5,8 @@
 	"type": "module",
 	"license": "MIT",
 	"scripts": {
-		"package": "svelte-package -i src/lib -o dist"
+		"package": "svelte-package -i src/lib -o dist",
+		"prepack": "npm run package"
 	},
 	"files": [
 		"dist",
