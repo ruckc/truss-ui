@@ -1,4 +1,4 @@
-import type * as Monaco from 'monaco-editor';
+import type { IStandaloneEditorConstructionOptions } from 'monaco-editor';
 
 /**
  * Which tokenizer the read-only views (`CodeBlock`, `DiffView`, `MergeView`) colour with: `monaco` loads Monaco through the registered loader,
@@ -19,7 +19,7 @@ export interface CodeEditorDefaults {
 	/** The tokenizer for the read-only views, app-wide; a `CodeBlock`'s own `highlighter` prop wins. Unset, `CodeBlock` uses `auto` and the diff and merge views use `monaco`. */
 	highlighter?: Highlighter;
 	/** Monaco options applied to every editor beneath each editor's own `options` (the two are merged key by key). */
-	options?: Monaco.editor.IStandaloneEditorConstructionOptions;
+	options?: IStandaloneEditorConstructionOptions;
 }
 
 let current = $state.raw<CodeEditorDefaults>({});
