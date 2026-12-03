@@ -8,8 +8,8 @@
 	import &#123; page &#125; from '$app/state';
 	import &#123; onMount &#125; from 'svelte';
 	import &#123; AppShell, Button &#125; from '@ruckc/truss-ui';
-	import &#123; pwa &#125; from '$lib/pwa'; // export const pwa = createPwa(); or anything with canInstall and install()
-	import BrandMark from '$lib/BrandMark.svelte';
+	import &#123; pwa &#125; from '#lib/pwa'; // export const pwa = createPwa(); or anything with canInstall and install()
+	import BrandMark from '#lib/BrandMark.svelte';
 	let &#123; data, children &#125; = $props();
 	onMount(() =&gt; pwa.start());
 &lt;/script&gt;

@@ -19,7 +19,7 @@ configureLabels({
 	const layout = `<!-- +layout.svelte: the language of this request, safe with concurrent server renders -->
 <script lang="ts">
   import { setLabels } from '@ruckc/truss-ui';
-  import { fr } from '$lib/i18n/fr';
+  import { fr } from '#lib/i18n/fr';
 
   let { data, children } = $props();   // data.lang from your load function
   setLabels(data.lang === 'fr' ? fr : {});

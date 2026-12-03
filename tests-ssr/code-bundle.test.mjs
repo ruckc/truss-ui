@@ -52,7 +52,10 @@ test('configureCodeEditor is exported from /lite and, used alone, bundles no Mon
 	const { size, touchesMonaco, files } = await bundle(`import { configureCodeEditor } from '/packages/code/src/lib/lite.ts'; configureCodeEditor({ autoSurround: 'never' });`);
 	assert.equal(touchesMonaco.length, 0, 'no chunk contains a monaco-editor module');
 	assert.ok(!files.some((f) => f.type === 'chunk' && Object.keys(f.modules).some((m) => m.endsWith('CodeEditor.svelte'))), 'the editor component is not pulled in');
-	assert.ok(size < 20_000, `the config module is tiny (${size} bytes)`);
+	// `$state.raw` pulls in Svelte's client runtime, which every Svelte app ships anyway and which grows with Svelte releases (~22 kB in 5.60):
+	// measure only what is not Svelte, i.e. the config module itself
+	const own = files.flatMap((f) => (f.type === 'chunk' ? Object.entries(f.modules) : [])).filter(([m]) => !m.includes('/node_modules/svelte/')).reduce((n, [, i]) => n + i.renderedLength, 0);
+	assert.ok(own < 2_000, `the config module is tiny (${own} bytes besides the Svelte runtime, ${size} in all)`);
 });
 
 test('a CodeBlock with copy and the highlighter option, from the main entry, bundles no Monaco unless an editor is imported', async () => {

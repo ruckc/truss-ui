@@ -3421,12 +3421,12 @@
 			},
 			{
 				"name": "autocorrect",
-				"type": "'on' | 'off'",
+				"type": "'on' | 'off' | '' | null",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "iOS Safari: automatic correction (`on`/`off`). Off by default with `mono`."
+				"doc": "iOS Safari: automatic correction (`on`/`off`). Off by default with `mono`. The same type as Svelte's own `autocorrect` attribute, so spread textarea attributes fit."
 			},
 			{
 				"name": "minRows",

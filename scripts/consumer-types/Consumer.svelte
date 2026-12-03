@@ -3,7 +3,8 @@
 	// too complex for TypeScript ("Expression produces a union type that is too complex to represent", #259).
 	// Note: the error only shows from the packaged .d.ts; from source it does not reproduce, so this is a smoke check for
 	// the props shapes and `scripts/check-consumer-types.mjs` type-checks the same file against `dist`.
-	import { CopyButton, MenuButton, SplitButton, ProviderButton, ConfirmPopover, Button, AppShell, createPwa } from '../../dist/index.js';
+	import { CopyButton, MenuButton, SplitButton, ProviderButton, ConfirmPopover, Button, AppShell, createPwa, Textarea } from '../../dist/index.js';
+	import type { HTMLTextareaAttributes } from 'svelte/elements';
 	// #343: the documented `installPrompt={pwa}` with `pwa = createPwa()` type-checks as is
 	const pwa = createPwa();
 
@@ -11,6 +12,10 @@
 	let copied = $state<boolean | undefined>();
 	let open = $state(false);
 	const items = [{ label: 'One', onclick: () => {} }];
+	// A wrapper forwarding textarea attributes (as truss-chat's ChatComposer does): Svelte 5.60 types `autocorrect` as `'on' | 'off' | '' | null`,
+	// so Textarea's own `autocorrect` must accept the same, or the spread fails (and TypeScript also reports a union too complex to represent)
+	let draft = $state('');
+	const inputAttrs = $state<Omit<HTMLTextareaAttributes, 'value' | 'defaultValue' | 'rows' | 'children'>>();
 </script>
 
 <CopyButton text={token} />
@@ -24,3 +29,4 @@
 </ConfirmPopover>
 <Button href="/x" variant="tonal">Link</Button>
 <AppShell user={null} installPrompt={pwa} signInHref="/login"><p>Page</p></AppShell>
+<Textarea {...inputAttrs} bind:value={draft} minRows={1} maxRows={8} autosize placeholder="Message" aria-label={inputAttrs?.['aria-label'] ?? 'Message'} onkeydown={() => {}} class={['field', inputAttrs?.class]} />
