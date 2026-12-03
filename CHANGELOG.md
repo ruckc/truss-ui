@@ -1,3 +1,15 @@
+## [1.66.0](https://github.com/ruckc/truss-ui/compare/v1.65.1...v1.66.0) (2026-12-03)
+
+### Features
+
+* **log-view:** LogView, a compact log viewer with error highlighting, ANSI, tail and virtualization; markdown log fences (closes [#298](https://github.com/ruckc/truss-ui/issues/298)) ([941875f](https://github.com/ruckc/truss-ui/commit/941875f1b74a3c62540cf378e89af985e6d6e553))
+
+### Bug Fixes
+
+* **deps:** support svelte 5.60 and monaco-editor 0.58 (supersedes [#344](https://github.com/ruckc/truss-ui/issues/344)) ([657f0be](https://github.com/ruckc/truss-ui/commit/657f0bef9c2351fdcd16cbb6d26b4c27fee0f73a))
+* **markdown:** console fences stay shell-highlighted code blocks; log and output render LogView ([f89545e](https://github.com/ruckc/truss-ui/commit/f89545e649f50a647520912550ea709cb0908fb4))
+* **navbar:** nav items yield to the actions instead of running into them (closes [#297](https://github.com/ruckc/truss-ui/issues/297)) ([a5e28fe](https://github.com/ruckc/truss-ui/commit/a5e28fed2ab0b8ac6b4b5c792945a25df31b963d))
+
 ## [1.65.1](https://github.com/ruckc/truss-ui/compare/v1.65.0...v1.65.1) (2026-12-03)
 
 ### Bug Fixes
