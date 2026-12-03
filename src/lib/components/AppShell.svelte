@@ -16,7 +16,8 @@
 	/** The signed-in user, as the account menu shows them. */
 	export type AppShellUser = { name: string; email: string; avatarUrl?: string | null };
 	/** Anything that can install the app (a PWA's `beforeinstallprompt` wrapper, e.g. `createPwa()`). Read reactively: a `$state` field updates the menu. */
-	export type AppShellInstallPrompt = { readonly canInstall: boolean; install(): void | Promise<void> };
+	/** What `installPrompt` needs: `createPwa()` fits as is. `install` may return anything (its result is not used; a promise is awaited). */
+	export type AppShellInstallPrompt = { readonly canInstall: boolean; install(): unknown };
 
 	/** `href` with `redirect=<path>` appended (after `?`, or `&` when it already has a query). */
 	function withRedirect(href: string, path: string): string {
