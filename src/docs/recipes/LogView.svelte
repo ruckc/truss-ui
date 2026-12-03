@@ -24,7 +24,7 @@
 <!-- your own error and warning patterns; false turns one off -->
 <LogView text={log} errorPattern={/^E\\d{4}|FATAL/} warningPattern={false} ansi="strip" />`;
 
-	const md = `<Markdown text={comment} />                      <!-- \`\`\`log, \`\`\`console and \`\`\`output fences use LogView -->
+	const md = `<Markdown text={comment} />                      <!-- \`\`\`log and \`\`\`output fences use LogView -->
 <Markdown text={comment} plainFences="log" />    <!-- fences without a language too -->
 <Markdown text={comment} logOptions={{ tail: 30, lineNumbers: true }} />
 <Markdown text={comment} logLanguages={[]} />   <!-- every fence a code block, as before -->`;
@@ -54,7 +54,7 @@
 
 <h2>Recipe: log fences in Markdown</h2>
 <p>
-	<code>@ruckc/truss-markdown</code> renders fences tagged <code>log</code>, <code>console</code> or <code>output</code> with <code>LogView</code>. A fence without a language stays a code block unless
+	<code>@ruckc/truss-markdown</code> renders fences tagged <code>log</code> or <code>output</code> with <code>LogView</code>. A fence without a language stays a code block unless
 	<code>plainFences="log"</code>. A <code>code</code> snippet, when given, still renders every fence.
 </p>
 <pre><code>{md}</code></pre>

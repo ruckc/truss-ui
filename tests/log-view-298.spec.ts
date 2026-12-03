@@ -314,14 +314,14 @@ test.describe('LogView · axe', () => {
 test.describe('Markdown log fences', () => {
 	const md = (h: Harness, text: string, extra: Record<string, unknown> = {}) => h.mount('Markdown', { sample: 'plain', offset: 2 }, { props: { text, ...extra } });
 
-	test('log, console and output fences render a LogView; a fence without a language stays a code block by default', async ({ h }) => {
+	test('log and output fences render a LogView; console (a shell session) and a fence without a language stay code blocks by default', async ({ h }) => {
 		await md(h, '```log\nok\nerror: boom\n```\n\n```Console\n$ ls\n```\n\n```output\ndone\n```\n\n```\nplain text\n```\n\n```js\nconst a = 1;\n```');
 		const logs = h.stage.locator('.md .tr-log');
-		await expect(logs).toHaveCount(3);
+		await expect(logs).toHaveCount(2);
 		await expect(logs.first()).toHaveAttribute('data-lang', 'log');
 		await expect(logs.first().locator('.line[data-level="error"]')).toHaveText('Error: error: boom');
-		await expect(h.stage.locator('figure.code')).toHaveCount(2);
-		await expect(h.stage.locator('figure.code').first()).toHaveAttribute('data-lang', 'plain');
+		await expect(h.stage.locator('figure.code')).toHaveCount(3);
+		await expect(h.stage.locator('figure.code').first()).toHaveAttribute('data-lang', 'bash'); // ```Console: a shell session, highlighted as before
 		expect(await h.audit()).toEqual([]);
 	});
 

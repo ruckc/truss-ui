@@ -24,7 +24,7 @@ npm install @ruckc/truss-markdown @ruckc/truss-ui
 
 ### Log fences
 
-Fences tagged `log`, `console` or `output` render with Truss UI's compact `LogView` (error and warning lines highlighted, ANSI colours, copy) instead of a code block.
+Fences tagged `log` or `output` render with Truss UI's compact `LogView` (error and warning lines highlighted, ANSI colours, copy) instead of a code block. (`console` keeps its shell highlighting, since it usually holds a `$` session; add it with `logLanguages={['log', 'output', 'console']}`.)
 
 ```svelte
 <Markdown text={comment} plainFences="log" />                      <!-- fences without a language too (opt-in) -->

@@ -4,7 +4,8 @@ import type { LogView } from '@ruckc/truss-ui';
 /** The options a log fence hands to `LogView` (everything but its text). */
 export type MarkdownLogOptions = Omit<ComponentProps<typeof LogView>, 'text'>;
 /** The fence languages rendered by `LogView` unless `logLanguages` says otherwise. */
-export const LOG_LANGUAGES: readonly string[] = ['log', 'console', 'output'];
+// `console` is left out: by convention (GitHub, most docs) it is a shell session with `$` prompts, which keeps its bash highlighting
+export const LOG_LANGUAGES: readonly string[] = ['log', 'output'];
 
 /** The built-in texts of the rendered Markdown (the component name for `configureLabels` and `setLabels` is `Markdown`). */
 export type MarkdownLabels = {
