@@ -215,7 +215,7 @@ test.describe('AppShell actions, hosts and labels', () => {
 	test('Toaster and DialogHost are rendered once, and not at all with hosts=false', async ({ h }) => {
 		await h.mount('AppShell');
 		await h.stage.getByTestId('toast').click();
-		await expect(h.page.getByText('Saved', { exact: true })).toHaveCount(1);
+		await expect(h.page.locator('.toast').filter({ hasText: 'Saved' })).toHaveCount(1); // the visible toasts: the live region repeats the text for screen readers
 		await expect(h.stage.locator('[data-toast-live="polite"]')).toHaveCount(1);
 		await h.mount('AppShell', {}, { props: { hosts: false } });
 		await expect(h.stage.locator('[data-toast-live="polite"]')).toHaveCount(0);
