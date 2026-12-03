@@ -1,3 +1,10 @@
+## [1.65.0](https://github.com/ruckc/truss-ui/compare/v1.64.4...v1.65.0) (2026-12-03)
+
+### Features
+
+* **app-shell:** AppShell, the signed-in app frame on Shell with brand, account menu, sign in/out, install and actions (closes [#342](https://github.com/ruckc/truss-ui/issues/342)) ([429e389](https://github.com/ruckc/truss-ui/commit/429e389ec910e945008f07f3a3af151a965fa976))
+* **pwa:** createPwa store for install, online state and update prompts ([3f281f8](https://github.com/ruckc/truss-ui/commit/3f281f82feb908e6f34eab70baba5305a37788f5))
+
 ## [1.64.4](https://github.com/ruckc/truss-ui/compare/v1.64.3...v1.64.4) (2026-12-02)
 
 ### Bug Fixes
