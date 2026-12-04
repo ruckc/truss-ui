@@ -24,8 +24,15 @@
 		navToggle = false,
 		startSlot = false,
 		sidebar = false,
+		sidebarCollapsed = false,
+		peekOnHover = undefined,
+		peekDelays = undefined,
 		labels = undefined
 	}: {
+		/** #347 */
+		sidebarCollapsed?: boolean;
+		peekOnHover?: boolean;
+		peekDelays?: { open?: number; close?: number };
 		signedIn?: boolean;
 		avatar?: boolean;
 		items?: boolean;
@@ -62,7 +69,8 @@
 	const user = $derived(signedIn ? { name: 'Jane Doe', email: 'jane@example.com', avatarUrl: avatar ? 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' : null } : null);
 	let theme = $state<'system' | 'light' | 'dark'>('system');
 	let density = $state<'compact' | 'default' | 'comfortable'>();
-	let collapsed = $state(false);
+	// svelte-ignore state_referenced_locally
+	let collapsed = $state(sidebarCollapsed);
 	let sbOpen = $state(false);
 	let asOpen = $state(true);
 	const accountItems: MenuEntry[] | undefined = $derived(items ? [{ label: 'Settings', icon: 'cog', href: '#settings' }, { label: 'Connected apps', icon: 'key', onselect: () => hs.event('apps', []) }] : undefined);
@@ -89,6 +97,8 @@
 		bind:asideOpen={asOpen}
 		sidebar={parts || sidebar ? sidebarSnip : undefined}
 		{navToggle}
+		{peekOnHover}
+		{peekDelays}
 		start={startSlot ? startSnip : undefined}
 		aside={parts ? asideSnip : undefined}
 		installPrompt={prompt}
@@ -118,6 +128,6 @@
 {/snippet}
 {#snippet signedOutSnip()}<Button href="#join" size="sm" data-testid="custom-sign-in">Join us</Button>{/snippet}
 {#snippet footerSnip()}<span data-testid="footer">Status</span>{/snippet}
-{#snippet sidebarSnip(api: { toggleSidebar: () => void })}<button type="button" data-testid="toggle-sidebar" onclick={api.toggleSidebar}>Toggle</button>{/snippet}
+{#snippet sidebarSnip(api: { toggleSidebar: () => void; collapsed: boolean; peeking: boolean })}<button type="button" data-testid="toggle-sidebar" data-peeking={api.peeking} onclick={api.toggleSidebar}>{api.collapsed ? 'T' : 'Toggle'}</button>{#if api.collapsed && peekOnHover}<button type="button" data-testid="rail-only">R</button>{/if}{/snippet}
 {#snippet asideSnip()}<p>Details</p>{/snippet}
 {#snippet startSnip()}<span data-testid="start-slot">Crumb</span>{/snippet}

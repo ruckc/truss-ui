@@ -33,6 +33,7 @@
 	import { device } from '../device.svelte.js';
 	import type { MenuEntry } from '../types.js';
 	import Shell, { type ShellApi } from './Shell.svelte';
+	import type { PeekDelays } from '../peek.svelte.js';
 	import Navbar from './Navbar.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import Avatar from './Avatar.svelte';
@@ -68,6 +69,8 @@
 		navToggle = false,
 		start,
 		sidebarCollapsed = $bindable(false),
+		peekOnHover = false,
+		peekDelays,
 		sidebarOpen = $bindable(false),
 		asideOpen = $bindable(true),
 		labels
@@ -108,7 +111,7 @@
 		/** The page, in Shell's scrolling `main`. */
 		children: Snippet;
 		/** Shell's left navigation (a drawer below `breakpoint`). */
-		sidebar?: Snippet<[api: ShellApi & { collapsed: boolean }]>;
+		sidebar?: Snippet<[api: ShellApi & { collapsed: boolean; peeking: boolean }]>;
 		/** Shell's right inspector panel. */
 		aside?: Snippet<[api: ShellApi]>;
 		/** Shell's status bar. */
@@ -136,6 +139,10 @@
 		start?: Snippet;
 		/** See Shell. */
 		sidebarCollapsed?: boolean;
+		/** See Shell: a collapsed sidebar shows its expanded content as an overlay above `main` on hover, focus or a tap on the rail. */
+		peekOnHover?: boolean;
+		/** See Shell. */
+		peekDelays?: PeekDelays;
 		/** See Shell. */
 		sidebarOpen?: boolean;
 		/** See Shell. */
@@ -188,7 +195,7 @@
 	});
 </script>
 
-<Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen {persistPrefs} {touchTargets} {breakpoint} sidebarSide={navToggle ? 'start' : 'left'}>
+<Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen {persistPrefs} {touchTargets} {breakpoint} {peekOnHover} {peekDelays} sidebarSide={navToggle ? 'start' : 'left'}>
 	{#snippet header(api: ShellApi)}
 		{#if showToggle}<GeneratedStyle css={toggleRule} />{/if}
 		<Navbar {brandHref} brand={mark || name ? brand : undefined} elevated={false} class="tr-app-bar">

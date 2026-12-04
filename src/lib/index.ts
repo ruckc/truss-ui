@@ -314,6 +314,7 @@ export type { LinkLabels } from './components/Link.svelte';
 export type { ProgressBarLabels } from './components/ProgressBar.svelte';
 export type { ProviderButtonLabels } from './components/ProviderButton.svelte';
 export type { ShellLabels } from './components/Shell.svelte';
+export type { PeekDelays } from './peek.svelte.js';
 export type { AppShellLabels, AppShellUser, AppShellInstallPrompt } from './components/AppShell.svelte';
 export type { ShortcutSheetLabels } from './components/ShortcutSheet.svelte';
 export type { ShowMoreLabels } from './components/ShowMore.svelte';
