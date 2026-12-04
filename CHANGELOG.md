@@ -1,3 +1,10 @@
+## [1.72.1](https://github.com/ruckc/truss-ui/compare/v1.72.0...v1.72.1) (2026-12-04)
+
+### Bug Fixes
+
+* **charts:** hour-only en-US tick labels and 2-digit hours in 24-hour locales (closes [#354](https://github.com/ruckc/truss-ui/issues/354)) ([6c63fbb](https://github.com/ruckc/truss-ui/commit/6c63fbb9eb3542291de1a24b55469f4320b75cb4))
+* **peek:** Escape restores focus only to a rendered, focusable rail item, falling back to the row's link (closes [#353](https://github.com/ruckc/truss-ui/issues/353)) ([f707b21](https://github.com/ruckc/truss-ui/commit/f707b2195f8958ce5b57b64ab7d882e8a5bef051))
+
 ## [1.72.0](https://github.com/ruckc/truss-ui/compare/v1.71.0...v1.72.0) (2026-12-04)
 
 ### Features
