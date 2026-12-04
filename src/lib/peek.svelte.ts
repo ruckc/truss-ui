@@ -12,12 +12,32 @@ const INTERACTIVE = `${FOCUSABLE}, label, summary, [role="button"], [role="link"
 
 const focusables = (root: Element) => [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
 
-/** The element in `to` that stands for `el` (inside `from`): the same `href`, else the same `data-peek-id`, else the one at the same position among the focusable elements (or the first). */
+/** Whether `el` is rendered (not `display: none`, `visibility: hidden` or zero-sized). */
+const rendered = (el: HTMLElement) => el.getClientRects().length > 0 && (typeof el.checkVisibility !== 'function' || el.checkVisibility({ visibilityProperty: true }));
+
+/** Whether `el` (inside `root`) can take focus now: tabbable, rendered, not disabled, and not inert below `root` (which may itself be inert while the peek is open). */
+function canFocus(el: HTMLElement, root: Element): boolean {
+	if (!el.matches(FOCUSABLE) || (el as HTMLButtonElement).disabled || !rendered(el)) return false;
+	const inert = el.closest('[inert]');
+	return !inert || !root.contains(inert) || inert === root;
+}
+
+/**
+ * The element in `to` that stands for `el` (inside `from`): the same `href`, else the same `data-peek-id`, else the one at the same position among
+ * the focusable elements (or the first). Only an element that can take focus is returned: a match that is not rendered (a row action hidden in the
+ * rail) gives way to its row's link or button, then the next match, then the first focusable element of `to`.
+ */
 function counterpart(el: Element, from: Element, to: Element): HTMLElement | undefined {
 	const href = el.closest('a[href]')?.getAttribute('href');
 	const key = el.closest('[data-peek-id]')?.getAttribute('data-peek-id');
 	const all = focusables(to);
-	return (href != null && all.find((x) => x.getAttribute('href') === href)) || (key != null && all.find((x) => x.getAttribute('data-peek-id') === key)) || all[Math.max(0, focusables(from).indexOf(el as HTMLElement))] || all[0];
+	const ok = all.filter((x) => canFocus(x, to));
+	const order = [href != null && all.find((x) => x.getAttribute('href') === href), key != null && all.find((x) => x.getAttribute('data-peek-id') === key), all[Math.max(0, focusables(from).indexOf(el as HTMLElement))]].filter(Boolean) as HTMLElement[];
+	const best = order[0];
+	if (!best || ok.includes(best)) return best || ok[0];
+	const row = best.closest('[data-peek-id], li, .tr-sidebar-row');
+	const inRow = row ? ok.filter((x) => row.contains(x)) : [];
+	return inRow.find((x) => x.matches('a[href]')) || inRow[0] || order.find((x) => ok.includes(x)) || ok[0];
 }
 
 /** The scrolling elements of a rail or overlay copy: the root itself, then each element marked `data-peek-scroll`, in document order. */
