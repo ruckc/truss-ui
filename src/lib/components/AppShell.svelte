@@ -10,8 +10,10 @@
 		menu: string;
 		/** Accessible name of the account menu's trigger (the avatar button), given the user's name. */
 		account: (name: string) => string;
+		/** Accessible name of the navigation toggle (`navToggle`), the hamburger that opens the sidebar drawer. */
+		navigation: string;
 	};
-	const DEFAULTS: AppShellLabels = { signIn: 'Sign in', signOut: 'Sign out', install: 'Install app', menu: 'Account menu', account: (name) => `Account: ${name}` };
+	const DEFAULTS: AppShellLabels = { signIn: 'Sign in', signOut: 'Sign out', install: 'Install app', menu: 'Account menu', account: (name) => `Account: ${name}`, navigation: 'Navigation menu' };
 
 	/** The signed-in user, as the account menu shows them. */
 	export type AppShellUser = { name: string; email: string; avatarUrl?: string | null };
@@ -35,6 +37,7 @@
 	import MenuButton from './MenuButton.svelte';
 	import Avatar from './Avatar.svelte';
 	import Button from './Button.svelte';
+	import GeneratedStyle from './GeneratedStyle.svelte';
 	import Toaster from './Toaster.svelte';
 	import DialogHost from './DialogHost.svelte';
 
@@ -62,6 +65,8 @@
 		persistPrefs = false,
 		touchTargets = false,
 		breakpoint = 840,
+		navToggle = false,
+		start,
 		sidebarCollapsed = $bindable(false),
 		sidebarOpen = $bindable(false),
 		asideOpen = $bindable(true),
@@ -120,6 +125,15 @@
 		touchTargets?: boolean;
 		/** px below which Shell's sidebar becomes a drawer (see Shell). */
 		breakpoint?: number;
+		/**
+		 * Show a hamburger button at the very start of the app bar that opens the `sidebar` drawer, and open that drawer from the start side (left, or right in a right-to-left page).
+		 * Off by default, so existing apps are unchanged. It appears only with a `sidebar`, and only in drawer mode (at or below `breakpoint`); above it the sidebar is inline and
+		 * the toggle is not shown (collapsing the inline sidebar stays the Sidebar's own button). Visibility is a generated media rule, so the server render has no layout shift.
+		 * The button has `aria-expanded`; focus returns to it when the drawer closes.
+		 */
+		navToggle?: boolean;
+		/** Content at the start of the app bar after the navigation toggle and before the brand. */
+		start?: Snippet;
 		/** See Shell. */
 		sidebarCollapsed?: boolean;
 		/** See Shell. */
@@ -130,6 +144,9 @@
 		labels?: Partial<AppShellLabels>;
 	} = $props();
 	const L = useLabels('AppShell', DEFAULTS, () => labels);
+	const uid = $props.id();
+	const showToggle = $derived(navToggle && !!sidebar);
+	const toggleRule = $derived(`span[data-asn="${uid}"]{display:none}@media (max-width:${Math.round(Number(breakpoint)) || 0}px){span[data-asn="${uid}"]{display:inline-flex}}`);
 
 	// The sign-in redirect: `currentPath` on both sides; otherwise the browser's location once mounted (never during hydration, so the markup matches).
 	let here = $state<string>();
@@ -171,9 +188,16 @@
 	});
 </script>
 
-<Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen {persistPrefs} {touchTargets} {breakpoint}>
-	{#snippet header(_api: ShellApi)}
+<Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen {persistPrefs} {touchTargets} {breakpoint} sidebarSide={navToggle ? 'start' : 'left'}>
+	{#snippet header(api: ShellApi)}
+		{#if showToggle}<GeneratedStyle css={toggleRule} />{/if}
 		<Navbar {brandHref} brand={mark || name ? brand : undefined} elevated={false} class="tr-app-bar">
+			{#snippet lead()}
+				{#if showToggle}
+					<span data-asn={uid} class="nav-toggle"><Button variant="minimal" intent="neutral" icon="menu" aria-label={L.navigation} aria-expanded={sidebarOpen} onclick={api.toggleSidebar} data-testid="nav-toggle" /></span>
+				{/if}
+				{#if start}{@render start()}{/if}
+			{/snippet}
 			{#snippet end()}
 				{#if actions}{@render actions({ narrow: device.narrow })}{/if}
 				{#if user}
@@ -210,5 +234,6 @@
 
 <style>
 	.name { font-weight: 500; white-space: nowrap; }
+	.nav-toggle { align-items: center; }
 	.av { display: inline-flex; }
 </style>

@@ -8674,6 +8674,25 @@
 				"doc": "px below which Shell's sidebar becomes a drawer (see Shell)."
 			},
 			{
+				"name": "navToggle",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a hamburger button at the very start of the app bar that opens the `sidebar` drawer, and open that drawer from the start side (left, or right in a right-to-left page). Off by default, so existing apps are unchanged. It appears only with a `sidebar`, and only in drawer mode (at or below `breakpoint`); above it the sidebar is inline and the toggle is not shown (collapsing the inline sidebar stays the Sidebar's own button). Visibility is a generated media rule, so the server render has no layout shift. The button has `aria-expanded`; focus returns to it when the drawer closes."
+			},
+			{
+				"name": "start",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content at the start of the app bar after the navigation toggle and before the brand."
+			},
+			{
 				"name": "sidebarCollapsed",
 				"type": "boolean",
 				"required": false,
@@ -8746,6 +8765,12 @@
 					"type": "(name: string) => string",
 					"default": "(name) => `Account: ${name}`",
 					"doc": "Accessible name of the account menu's trigger (the avatar button), given the user's name."
+				},
+				{
+					"key": "navigation",
+					"type": "string",
+					"default": "'Navigation menu'",
+					"doc": "Accessible name of the navigation toggle (`navToggle`), the hamburger that opens the sidebar drawer."
 				}
 			]
 		},
@@ -10344,6 +10369,15 @@
 				"doc": "Start of the range."
 			},
 			{
+				"name": "lead",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "@internal Content before everything else in the start region, before the menu button and the brand (AppShell's navigation toggle)."
+			},
+			{
 				"name": "center",
 				"type": "Snippet",
 				"required": false,
@@ -11150,6 +11184,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "px below which the sidebar becomes a drawer."
+			},
+			{
+				"name": "sidebarSide",
+				"type": "'left' | 'start'",
+				"required": false,
+				"default": "'left'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which side the sidebar drawer opens from below `breakpoint`. `'left'` (default): always the physical left. `'start'`: the start side, the right in a right-to-left page."
 			},
 			{
 				"name": "navLabel",

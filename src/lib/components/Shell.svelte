@@ -50,6 +50,7 @@
 		touchTargets = false,
 		persistPrefs = false,
 		breakpoint = 840,
+		sidebarSide = 'left',
 		navLabel,
 		asideLabel,
 		asideNarrow = 'drawer',
@@ -103,6 +104,8 @@
 		persistPrefs?: boolean | string;
 		/** px below which the sidebar becomes a drawer. */
 		breakpoint?: number;
+		/** Which side the sidebar drawer opens from below `breakpoint`. `'left'` (default): always the physical left. `'start'`: the start side, the right in a right-to-left page. */
+		sidebarSide?: 'left' | 'start';
 		/** Accessible name of the sidebar drawer (default “Navigation”). Wins over `labels.navigation`. */
 		navLabel?: string;
 		/** Name of the aside (default “Details”). Wins over `labels.details`. */
@@ -209,6 +212,9 @@
 		return () => { if (prev === undefined) delete el.dataset.density; else el.dataset.density = prev; };
 	});
 
+	// `start` flips in a right-to-left page; read when the drawer opens
+	let rtl = $state(false);
+	$effect(() => { if (sidebarOpen && sidebarSide === 'start') rtl = getComputedStyle(document.documentElement).direction === 'rtl'; });
 	const toggleSidebar = () => (narrow ? (sidebarOpen = !sidebarOpen) : (sidebarCollapsed = !sidebarCollapsed));
 	const toggleTheme = () => {
 		const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -318,7 +324,7 @@
 </div>
 
 {#if sidebar && narrow}
-	<Drawer bind:open={sidebarOpen} title={navText} position="left" size="sm">{@render sidebar({ ...api, collapsed: false })}</Drawer>
+	<Drawer bind:open={sidebarOpen} title={navText} position={sidebarSide === 'start' && rtl ? 'right' : 'left'} size="sm">{@render sidebar({ ...api, collapsed: false })}</Drawer>
 {/if}
 
 <style>

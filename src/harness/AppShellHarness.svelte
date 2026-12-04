@@ -21,6 +21,9 @@
 		footer = false,
 		parts = false,
 		persistPrefs = undefined,
+		navToggle = false,
+		startSlot = false,
+		sidebar = false,
 		labels = undefined
 	}: {
 		signedIn?: boolean;
@@ -43,6 +46,11 @@
 		/** A sidebar (with a collapse toggle) and an aside, to check that Shell's bindable state comes back out. */
 		parts?: boolean;
 		persistPrefs?: boolean | string;
+		/** #346 */
+		navToggle?: boolean;
+		startSlot?: boolean;
+		/** A sidebar without the aside. */
+		sidebar?: boolean;
 		labels?: Partial<AppShellLabels>;
 	} = $props();
 
@@ -79,7 +87,9 @@
 		bind:sidebarCollapsed={collapsed}
 		bind:sidebarOpen={sbOpen}
 		bind:asideOpen={asOpen}
-		sidebar={parts ? sidebarSnip : undefined}
+		sidebar={parts || sidebar ? sidebarSnip : undefined}
+		{navToggle}
+		start={startSlot ? startSnip : undefined}
 		aside={parts ? asideSnip : undefined}
 		installPrompt={prompt}
 		signInHref={signInHref ?? undefined}
@@ -110,3 +120,4 @@
 {#snippet footerSnip()}<span data-testid="footer">Status</span>{/snippet}
 {#snippet sidebarSnip(api: { toggleSidebar: () => void })}<button type="button" data-testid="toggle-sidebar" onclick={api.toggleSidebar}>Toggle</button>{/snippet}
 {#snippet asideSnip()}<p>Details</p>{/snippet}
+{#snippet startSnip()}<span data-testid="start-slot">Crumb</span>{/snippet}

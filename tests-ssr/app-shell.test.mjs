@@ -56,4 +56,14 @@ describe('AppShell on the server', () => {
 		assert.match(html, /<span>cta<\/span>/);
 		assert.doesNotMatch(html, /data-toast-live/);
 	});
+
+	test('navToggle (#346): the toggle and its media rule are in the markup (the server cannot know the viewport), absent when off or without a sidebar', () => {
+		const sidebar = snip('<nav>Side</nav>');
+		const on = body({ user: null, name: 'Ruck', sidebar, navToggle: true, breakpoint: 700 });
+		assert.match(on, /data-testid="nav-toggle"/);
+		assert.match(on, /@media \(max-width:700px\)/);
+		assert.ok(on.indexOf('nav-toggle') < on.indexOf('class="brand'));
+		assert.doesNotMatch(body({ user: null, name: 'Ruck', sidebar }), /nav-toggle/);
+		assert.doesNotMatch(body({ user: null, name: 'Ruck', navToggle: true }), /nav-toggle/);
+	});
 });

@@ -8,6 +8,7 @@
 	let {
 		brand,
 		brandHref,
+		lead,
 		start,
 		center,
 		end,
@@ -33,6 +34,8 @@
 		/** Renders the brand inside `<a href>` (a home link). Ignored without `brand`. */
 		brandHref?: string;
 		start?: Snippet;
+		/** @internal Content before everything else in the start region, before the menu button and the brand (AppShell's navigation toggle). */
+		lead?: Snippet;
 		center?: Snippet;
 		end?: Snippet;
 		sticky?: boolean;
@@ -165,6 +168,7 @@
 {#if collapsible || hides}<GeneratedStyle css={rule} />{/if}
 <header {...rest} bind:this={bar} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-crowded={crowded || undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
 	<div {...startAttrs} bind:this={regS} class="s">
+		{#if lead}{@render lead()}{/if}
 		{#if collapsible && menuPosition === 'left'}{@render menuBtn()}{/if}
 		{#if brand}{#if brandHref}<a class="brand" href={brandHref}>{@render brand()}</a>{:else}<span class="brand">{@render brand()}</span>{/if}{/if}
 		{#if start}{@render start()}{/if}

@@ -1039,7 +1039,7 @@ export const FR = {
 		signup: (provider) => `S’inscrire avec ${provider}`,
 		continue: (provider) => `Continuer avec ${provider}`
 	} satisfies ProviderButtonLabels,
-	AppShell: { signIn: 'Se connecter', signOut: 'Se déconnecter', install: 'Installer l’application', menu: 'Menu du compte', account: (name) => `Compte : ${name}` } satisfies AppShellLabels,
+	AppShell: { signIn: 'Se connecter', signOut: 'Se déconnecter', install: 'Installer l’application', menu: 'Menu du compte', account: (name) => `Compte : ${name}`, navigation: 'Menu de navigation' } satisfies AppShellLabels,
 	Shell: { navigation: 'Navigation principale', details: 'Détails', resize: (name) => `Redimensionner le panneau ${name.toLowerCase()}` } satisfies ShellLabels,
 	ShortcutSheet: { title: 'Raccourcis clavier', none: 'Aucun raccourci n’est enregistré.', show: 'Afficher les raccourcis clavier', general: 'Général' } satisfies ShortcutSheetLabels,
 	ShowMore: { more: 'Afficher plus', less: 'Afficher moins' } satisfies ShowMoreLabels,

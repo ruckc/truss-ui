@@ -70,3 +70,10 @@
 	<code>sidebarOpen</code> and <code>asideOpen</code> (all bindable), <code>persistPrefs</code>, <code>touchTargets</code> and <code>breakpoint</code>.
 	The <code>narrow</code> flag of <code>actions</code> follows the app-wide narrow breakpoint (640 px unless <code>configureBreakpoints</code> changed it), not Shell's <code>breakpoint</code>.
 </p>
+<p>
+	<code>navToggle</code> (off by default) adds a hamburger at the very start of the app bar, before the brand, that opens the <code>sidebar</code> drawer from the start side (the left, or the right in a
+	right-to-left page). It shows only with a <code>sidebar</code> and only at or below <code>breakpoint</code>, where the sidebar is a drawer; above it the sidebar is inline and the toggle is hidden
+	(collapsing the inline sidebar stays the Sidebar's own button). Its visibility is a generated media rule, so the server render matches and nothing shifts. It carries <code>aria-expanded</code>, is named by
+	<code>labels.navigation</code>, and focus returns to it when the drawer closes. The <code>start</code> snippet renders after the toggle and before the brand. Shell's new <code>sidebarSide="start"</code>
+	(default <code>'left'</code>, unchanged) is what <code>navToggle</code> requests.
+</p>
