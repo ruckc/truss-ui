@@ -12,6 +12,19 @@ body { margin: 0; }
 [data-density]:not(:root) { font-size: var(--tr-text-md); }
 /* A themed subtree (#288) re-bases its type and text colour the same way: inherited values were resolved with the outer theme's tokens */
 [data-truss-theme]:not(:root) { font-family: var(--tr-font-sans); font-size: var(--tr-text-md); color: var(--tr-on-surface); }
+/*
+ * #348: a top-layer surface (Popover, ConfirmPopover, Tooltip, Menu, the Combobox/Select/MultiSelect lists, the pickers, ContextMenu)
+ * is painted in the top layer but stays a DOM descendant of its anchor, so it would inherit that anchor's text styles (a nowrap table cell,
+ * a right-aligned row, an uppercase heading). Reset the inheritable text properties at the surface root. `:where()` keeps the specificity
+ * at zero: a component's own rule or a theme hook (`var(--tr-x, fallback)`) always wins. `direction` (and `lang`) stay inherited on purpose,
+ * and so does `visibility` for a surface that hides itself (a tip before it is placed) because its own rule outranks this one.
+ */
+:where([data-tr-popover]) {
+	white-space: normal; text-align: start; overflow-wrap: break-word; word-break: normal;
+	letter-spacing: normal; word-spacing: normal; text-transform: none; text-indent: 0;
+	font-family: var(--tr-font-sans); font-size: var(--tr-text-md); font-weight: normal; font-style: normal; font-variant: normal;
+	line-height: 1.4; color: var(--tr-on-surface); text-shadow: none; cursor: auto; visibility: visible;
+}
 *,
 *::before,
 *::after {

@@ -60,6 +60,7 @@ import MaskHarness from './MaskHarness.svelte';
 import PaletteLabHarness from './PaletteLabHarness.svelte';
 import PopoverLabHarness from './PopoverLabHarness.svelte';
 import ClipLabHarness from './ClipLabHarness.svelte';
+import InheritLabHarness from './InheritLabHarness.svelte';
 import KeysCommandsHarness from './KeysCommandsHarness.svelte';
 import InputGroupHarness from './InputGroupHarness.svelte';
 import FloatingPanelHarness from './FloatingPanelHarness.svelte';
@@ -585,6 +586,7 @@ export const builders: Record<string, Builder> = {
 		}
 	},
 	PaletteLab: { component: PaletteLabHarness, props: (c) => clean({ paletteLabels: c.labels ? FR.CommandPalette : undefined, sheetLabels: c.labels ? FR.ShortcutSheet : undefined, providers: c.providers, paletteShortcut: c.paletteShortcut, sheetShortcut: c.sheetShortcut, recents: c.recents, storageKey: c.storageKey, withCommands: c.withCommands, showShortcuts: c.showShortcuts, commandPrefix: c.commandPrefix, commandPlaceholder: c.commandPlaceholder }) },
+	InheritLab: { component: InheritLabHarness, props: (c) => clean({ comp: c.comp }) },
 	ClipLab: { component: ClipLabHarness, props: (c) => clean({ host: c.host, comp: c.comp, pad: c.pad, hostH: c.hostH }) },
 	PopoverLab: { component: PopoverLabHarness, props: (c) => clean({ fixed: c.fixed, placement: c.placement, align: c.align, x: c.x, y: c.y, width: c.width, height: c.height, owner: c.owner }) },
 	FormSpread: { component: FormSpreadHarness, props: (c) => ({ kind: c.kind }), settle: 20 },
