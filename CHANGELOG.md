@@ -1,3 +1,14 @@
+## [1.71.0](https://github.com/ruckc/truss-ui/compare/v1.70.0...v1.71.0) (2026-12-04)
+
+### Features
+
+* **app-shell:** navToggle="always" also collapses the docked sidebar from the start of the bar (closes [#349](https://github.com/ruckc/truss-ui/issues/349)) ([06b8ba9](https://github.com/ruckc/truss-ui/commit/06b8ba9b70d1761530f4f89b0dc636214b992073))
+
+### Bug Fixes
+
+* **checkbox:** a hovered checked box keeps its primary fill, so the tick stays legible (it turned grey: 1.1:1 in dark, 1.2:1 in light) ([616dd6c](https://github.com/ruckc/truss-ui/commit/616dd6c653d65c704668588de7dd98403369c556))
+* **sidebar:** item icons keep their position across collapsed, expanded and peek states (closes [#350](https://github.com/ruckc/truss-ui/issues/350)) ([a0dce6a](https://github.com/ruckc/truss-ui/commit/a0dce6ac0f58a639b981b1494fade37705ef7fd9))
+
 ## [1.70.0](https://github.com/ruckc/truss-ui/compare/v1.69.0...v1.70.0) (2026-12-04)
 
 ### Features
