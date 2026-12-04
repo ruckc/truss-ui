@@ -1,3 +1,5 @@
+import { formatDateFull } from './axis-ticks.js';
+
 export const MAX_SERIES = 8;
 /** Color follows the entity (its index in the full series list), never its rank among visible ones. */
 export const seriesColor = (i: number) => `var(--trc-s${(i % MAX_SERIES) + 1})`;
@@ -52,13 +54,12 @@ export const str = (v: unknown) => (v == null ? '' : String(v));
 export const fmtAxis = (n: number) => compact.format(n);
 export const fmtValue = (n: number) => full.format(n);
 
-export function fmtX(v: number, span: number, isDate: boolean) {
-	if (!isDate) return fmtValue(v);
-	const d = new Date(v);
-	const day = 864e5;
-	if (span <= 2 * day) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-	if (span <= 365 * day) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-	return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+/**
+ * Default x text for tooltips and tables: numbers plainly; dates with the time of day when `withTime` (by default when the span is two
+ * days or less; just the time within one day), else the date (month and year past a year's span).
+ */
+export function fmtX(v: number, span: number, isDate: boolean, withTime = span <= 2 * 864e5, locale = 'en-US') {
+	return isDate ? formatDateFull(v, span, withTime, locale) : fmtValue(v);
 }
 
 /**

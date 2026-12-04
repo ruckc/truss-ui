@@ -778,12 +778,14 @@ test.describe('LineChart corners', () => {
 	test('time axes: hours, days and months; a single point; wide charts thin the ticks', async ({ h }) => {
 		const mk = (n: number, step: number) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * step));
 		const vals = (n: number) => [{ name: 'S', values: Array.from({ length: n }, (_, i) => i * 2 + 1) }];
-		await h.mount('LineChart', { ...LINE, dates: true }, { props: { x: mk(6, 3600e3), series: vals(6) } });
+		// local hours that stay inside one day (#351: a tick at local midnight shows the date instead of the time)
+		await h.mount('LineChart', { ...LINE, dates: true }, { props: { x: Array.from({ length: 6 }, (_, i) => new Date(2026, 0, 1, 12 + i)), series: vals(6) } });
 		await expect(h.stage.locator('.tick').last()).toHaveText(/\d{1,2}:\d{2}\s?[AP]M/);
+		// #351: ticks are never finer than the data, so points 20 days apart get monthly ticks and points 200 days apart yearly ones
 		await h.mount('LineChart', { ...LINE, dates: true }, { props: { x: mk(6, 20 * day), series: vals(6) } });
-		await expect(h.stage.locator('.tick').last()).toHaveText(/^[A-Z][a-z]{2} \d{1,2}$/);
+		await expect(h.stage.locator('.tick').last()).toHaveText(/^[A-Z][a-z]{2}( \d{4})?$/);
 		await h.mount('LineChart', { ...LINE, dates: true }, { props: { x: mk(6, 200 * day), series: vals(6) } });
-		await expect(h.stage.locator('.tick').last()).toHaveText(/^[A-Z][a-z]{2} \d{4}$/);
+		await expect(h.stage.locator('.tick').last()).toHaveText(/^\d{4}$/);
 		await h.stage.getByRole('button', { name: 'Table' }).click();
 		await expect(h.stage.locator('thead th').first()).toHaveText('Date');
 		// one point: zero-width x domain

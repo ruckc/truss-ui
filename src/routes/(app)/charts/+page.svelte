@@ -28,6 +28,9 @@
 	const sample = Array.from({ length: 600 }, (_, i) => { const u = ((i * 9301 + 49297) % 233280) / 233280, v = ((i * 7919 + 12345) % 104729) / 104729; return 180 + 45 * Math.sqrt(-2 * Math.log(u || 0.001)) * Math.cos(2 * Math.PI * v); });
 	let brushed = $state<[number, number] | null>(null);
 	const q = ['Q1', 'Q2', 'Q3', 'Q4'];
+	// 48 hourly buckets (the last two days): x labels thin to every 3, 6 or 12 hours on whole hours as the width shrinks (#351)
+	const hours = Array.from({ length: 48 }, (_, i) => new Date(2026, 11, 2, 15 + i));
+	const hourly = [{ name: 'Cores', values: hours.map((_, i) => Math.round((2 + 1.5 * Math.sin(i / 4)) * 10) / 10) }];
 	const rev = [
 		{ name: 'North', values: [120, 150, 170, 210] },
 		{ name: 'South', values: [80, 95, 90, 130] },
@@ -64,6 +67,8 @@
 	<div class="grid">
 		<div class="wide"><LineChart title="Traffic" subtitle="Daily, last 30 days" {x} series={req} /></div>
 		<div class="wide"><LineChart title="Throughput (area)" area x={x} series={[req[0]]} /></div>
+		<div class="wide"><LineChart title="Average use" subtitle="48 hourly points · x labels thinned to fit, on whole hours" x={hours} series={hourly} zeroBaseline /></div>
+		<div class="wide"><BarChart title="Use per hour" subtitle="Date categories · a time axis" categories={hours} series={hourly} /></div>
 		<LineChart title="Forecast" subtitle="Range band, reference line, x formatter" {x} series={[{ name: 'Requests', values: trend }]} {band} referenceLines={[{ value: 500, label: 'Capacity target' }]} xFormat={(v) => `Day ${Math.round((+v - t0) / day) + 1}`} />
 		<LineChart title="Daily usage vs. solar generation" subtitle="Direct labels, series ending at 28 and 25 (kWh / day)" x={solar} series={usage} yFormat={(n) => `${n} kWh`} />
 		<LineChart title="Clustered ends" subtitle="Labels spaced by line height, leader lines where moved" x={solar} series={cluster} />

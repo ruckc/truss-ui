@@ -41,7 +41,8 @@
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import type { ChartSelection, ScatterPoint } from './types.js';
-	import { fmtAxis, fmtValue, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, MAX_SERIES } from './util.js';
+	import { axisProbe, ESTIMATE, everyAxis, numberAxis, type AxisLayout, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
+	import { fmtAxis, fmtValue, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, MAX_SERIES } from './util.js';
 
 	let {
 		points,
@@ -58,6 +59,11 @@
 		xScale: xScaleKind = 'linear',
 		yScale: yScaleKind = 'linear',
 		onselect,
+		minLabelGap = 10,
+		maxTicks,
+		tickFormat,
+		ticks: tickValues,
+		rotateLabels = false,
 		labels
 	}: {
 		/** `size` encodes a third value as marker diameter; `group` picks the (fixed-order, max 8) palette colour and legend entry. */
@@ -87,6 +93,16 @@
 		yScale?: 'linear' | 'log';
 		/** Called with the point (`index` into `points`, `x`, `y`, `value` = y, `group`, `label`) when it is clicked (the nearest point within 28px) or Enter / Space is pressed on the point reached with the arrow keys. Also makes the table view's rows buttons. Sets a pointer cursor on the plot. */
 		onselect?: (d: ChartSelection) => void;
+		/** Least space (px) between two x-axis labels; the x step grows (1, 2, 5 × 10ⁿ) until the measured labels keep it. Default 10. */
+		minLabelGap?: number;
+		/** Most x-axis ticks to show (after the fit by width). */
+		maxTicks?: number;
+		/** Text of an x-axis tick; `ctx.interval` is `{ kind: 'number', step }` (or `{ kind: 'category', every }` on a log axis). Default: `xFormat`, else compact numbers. */
+		tickFormat?: (x: number, ctx: TickContext) => string;
+		/** Exact x-axis ticks, drawn as given instead of the automatic choice. */
+		ticks?: number[];
+		/** Opt-in fallback: `true` draws the x labels at -45°; `'auto'` only when level labels would have to thin out. Default `false`. */
+		rotateLabels?: RotateOption;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<ScatterChartLabels>;
 	} = $props();
@@ -132,6 +148,13 @@
 		vals.length ? (log ? logTicks(Math.min(...vals), Math.max(...vals)) : niceTicks(Math.min(...vals), Math.max(...vals), count)) : log ? logTicks(1, 10) : niceTicks(0, 1, 5);
 	const xAx = $derived(axis(vis.map((p) => p.x), xLog, 6));
 	const yAx = $derived(axis(vis.map((p) => p.y), yLog, 5));
+	/** The x-axis label measure: an estimate until the probe in the svg is mounted, then the real font. */
+	let measure = $state<Measure>(ESTIMATE);
+	/** The x ticks for plot width `w`: the axis's nice step, grown until the measured labels fit (#351). */
+	const xAxis = (X: (v: number) => number, w: number): AxisLayout<number> => {
+		const o = { pos: X, measure, lo: 0, hi: w, gap: minLabelGap, maxTicks, rotate: rotateLabels, ticks: tickValues, format: (v: number, c: TickContext) => str(tickFormat ? tickFormat(v, c) : xTick(v)) };
+		return xLog ? everyAxis(xAx.ticks, o) : numberAxis(xAx.min, xAx.max, { ...o, startStep: xAx.ticks[1] - xAx.ticks[0] });
+	};
 	const cur = $derived(active != null ? (vis[active] ?? null) : null);
 	const readout = (p: (typeof vis)[number]) =>
 		`${p.label ?? L.point}${p.group ? `, ${p.group}` : ''}: ${xLabel ?? L.x} ${fx(p.x)}, ${yLabel ?? L.y} ${fy(p.y)}${p.size != null ? `, ${sizeLabel.toLowerCase()} ${sizeFormat(p.size)}` : ''}`;
@@ -153,8 +176,10 @@
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
 		{@const height = H}
-		{@const m = { top: 14, right: 16, bottom: xLabel ? 44 : 28, left: yLabel ? 62 : 48 }}
-		{@const X = (xLog ? logLinear : linear)(xAx.min, xAx.max, m.left, w - m.right)}
+		{@const left = yLabel ? 62 : 48}
+		{@const X = (xLog ? logLinear : linear)(xAx.min, xAx.max, left, w - 16)}
+		{@const ax = xAxis(X, w)}
+		{@const m = { top: 14, right: 16, bottom: Math.max(28, ax.extent) + (xLabel ? 16 : 0), left }}
 		{@const Y = (yLog ? logLinear : linear)(yAx.min, yAx.max, height - m.bottom, m.top)}
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -188,9 +213,14 @@
 				<line class="grid" x1={m.left} x2={w - m.right} y1={Y(t)} y2={Y(t)} />
 				<text class="tick" x={m.left - 8} y={Y(t)} text-anchor="end" dominant-baseline="middle">{yTick(t)}</text>
 			{/each}
-			{#each xAx.ticks as t}
-				<text class="tick" x={X(t)} y={height - m.bottom + 16} text-anchor="middle">{xTick(t)}</text>
+			{#each ax.ticks as t}
+				{#if ax.rotated}
+					<text class="tick xt" data-v={t.value} x={t.x} y={height - m.bottom + 12} text-anchor="end" transform="rotate(-45 {t.x} {height - m.bottom + 12})">{t.text}</text>
+				{:else}
+					<text class="tick xt" data-v={t.value} x={t.x} y={height - m.bottom + 16} text-anchor="middle">{t.text}</text>
+				{/if}
 			{/each}
+			<text class="xprobe" visibility="hidden" aria-hidden="true" {@attach axisProbe((v) => (measure = v))}></text>
 			{#if xLabel}<text class="axis" x={(m.left + w - m.right) / 2} y={height - 6} text-anchor="middle">{xLabel}</text>{/if}
 			{#if yLabel}<text class="axis" transform="translate(12 {(m.top + height - m.bottom) / 2}) rotate(-90)" text-anchor="middle">{yLabel}</text>{/if}
 
@@ -242,7 +272,7 @@
 	.grid { stroke: var(--tr-chart-grid-color, var(--tr-outline-variant)); stroke-opacity: var(--tr-chart-grid-opacity, 0.6); stroke-dasharray: var(--tr-chart-grid-dash, none); stroke-width: 1; }
 	/* the axis lines (left and bottom edge of the plot): none in classic, ink in a theme that draws them */
 	.axisline { fill: none; stroke: var(--tr-chart-axis-color, none); stroke-width: var(--tr-chart-axis-width, 1); shape-rendering: crispEdges; pointer-events: none; }
-	.tick { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-family: var(--tr-chart-tick-font, inherit); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
+	.tick, .xprobe { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-family: var(--tr-chart-tick-font, inherit); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
 	.axis { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
 	.pt { fill-opacity: 0.85; stroke: var(--tr-surface-container-low); stroke-width: 2; }
 	.pt.on { fill-opacity: 1; }

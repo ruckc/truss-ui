@@ -9,6 +9,8 @@ export { default as StatTile } from './StatTile.svelte';
 export { default as ColorScale } from './ColorScale.svelte';
 export { seriesColor, niceTicks, linear, gradientFrom } from './util.js';
 export type { ScaleKind } from './util.js';
+export { TIME_LADDER } from './axis-ticks.js';
+export type { AxisInterval, TimeInterval, CategoryInterval, NumberInterval, TickContext, RotateOption } from './axis-ticks.js';
 export type { Series, ScatterPoint, Band, ReferenceLine, ChartSelection } from './types.js';
 export type { DensityPoint, DensityHighlight, DensityHover } from './density.js';
 export type { BarChartLabels } from './BarChart.svelte';

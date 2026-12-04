@@ -25,6 +25,25 @@ npm install @ruckc/truss-chart
 <StatTile label="Requests" value={12840} delta={0.12} />
 ```
 
+### X-axis labels
+
+`LineChart`, `BarChart` (vertical), `Histogram` and `ScatterChart` measure their x labels with the axis font and thin the ticks until each label clears the next, recomputing on resize, so labels never overlap and the first and last are never clipped. For 48 hourly points, pass the timestamps as Dates:
+
+```svelte
+<script lang="ts">
+	const hours = Array.from({ length: 48 }, (_, i) => new Date(Date.now() - (47 - i) * 3600e3));
+</script>
+
+<!-- ticks on whole hours: every 3 or 6 hours on a desktop, every 12 hours on a phone; the date at midnight -->
+<LineChart x={hours} series={[{ name: 'Cores', values }]} />
+<BarChart categories={hours} {series} stacked />
+```
+
+- Time axes step through 1s, 5s, 15s, 30s, 1m, 5m, 15m, 30m, 1h, 3h, 6h, 12h, 1d, 2d, 7d, 1 month, 3 months and 1 year (never finer than the data), on local boundaries. The default text follows the interval: "2:00 PM" below a day, "Dec 3" at midnight, "Dec 2, 6:00 PM" on a first tick that is not midnight, "Dec 4" at day steps, then months and years, in `locale` (default `'en-US'`).
+- Category axes show every Nth name (the first, and the last when it fits). Numeric axes keep 1, 2, 5 × 10ⁿ steps.
+- `minLabelGap` (px, default 10), `maxTicks`, `ticks` (exact ticks) and `rotateLabels` (`true` or `'auto'`, default `false`: -45° labels as an opt-in fallback).
+- `tickFormat(value, { interval, index, first, boundary })` gets the chosen density, e.g. `interval.name === '3h'` or `interval.unit === 'day'`, so the text can read "14:00" when dense and "Dec 4" at day steps. Tooltips and the table keep the full value of every point.
+
 ## License
 
 MIT

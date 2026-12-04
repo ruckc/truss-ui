@@ -36,6 +36,7 @@
 	import Tooltip from './Tooltip.svelte';
 	import { watchFill } from './fill.js';
 	import type { Series, Band, ReferenceLine, ChartSelection } from './types.js';
+	import { axisProbe, ESTIMATE, everyAxis, numberAxis, timeAxis, type AxisLayout, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
 	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES } from './util.js';
 
 	let {
@@ -55,6 +56,12 @@
 		xScale = 'linear',
 		yScale: yScaleKind = 'linear',
 		onselect,
+		minLabelGap = 10,
+		maxTicks,
+		tickFormat,
+		ticks: xTickValues,
+		rotateLabels = false,
+		locale = 'en-US',
 		labels
 	}: {
 		/** Shared x positions: numbers or Dates. */
@@ -108,6 +115,23 @@
 		yScale?: 'linear' | 'log';
 		/** Called with the nearest `x` / `index`, the `series` and its raw `value` when the plot is clicked (the series nearest the pointer) or Enter / Space is pressed on a position reached with the arrow keys (the first visible series with a value). Also makes the table view's value cells buttons. Sets a pointer cursor on the plot. */
 		onselect?: (d: ChartSelection) => void;
+		/** Least space (px) between two x-axis labels; ticks thin out until their measured labels keep it. Default 10. */
+		minLabelGap?: number;
+		/** Most x-axis ticks to show (after the fit by width). */
+		maxTicks?: number;
+		/**
+		 * Text of an x-axis tick (a Date when `x` holds Dates). `ctx.interval` is the density the axis chose (for dates
+		 * `{ kind: 'time', unit, step, name }`, e.g. `name: '3h'` or `'1d'`), so the text can follow it: "14:00" at hour steps,
+		 * "Dec 4" at day steps. Also `index`, `first` and `boundary` (a new day below 1-day steps). Wins over `xFormat` on the axis;
+		 * tooltips and the table keep `xFormat` (the full value of every point).
+		 */
+		tickFormat?: (x: number | Date, ctx: TickContext) => string;
+		/** Exact x-axis ticks (numbers or Dates), drawn as given instead of the automatic choice. */
+		ticks?: (number | Date)[];
+		/** Opt-in fallback: `true` draws the x labels at -45° (more of them fit; the plot gives up bottom room for them); `'auto'` only when level labels would have to thin out. Default `false`. */
+		rotateLabels?: RotateOption;
+		/** Locale of the default date texts (axis, tooltip, table). Default `'en-US'`. */
+		locale?: string;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<LineChartLabels>;
 	} = $props();
@@ -138,7 +162,25 @@
 	const bandLabel = $derived(band?.label ?? L.band);
 	const refs = $derived(referenceLines.filter((r) => !yLog || isPos(r.value)));
 	const xSpan = $derived(Math.max(...xs) - Math.min(...xs));
-	const fx = (v: number) => (xFormat ? xFormat(isDate ? new Date(v) : v) : fmtX(v, xSpan, isDate));
+	/** Smallest gap between neighbouring x values: below a day, dates show their time of day in the tooltip and table. */
+	const xStep = $derived(xs.reduce((a, v, i) => (i ? Math.min(a, Math.abs(v - xs[i - 1])) : a), Infinity));
+	const fx = (v: number) => (xFormat ? xFormat(isDate ? new Date(v) : v) : fmtX(v, xSpan, isDate, xSpan <= 1728e5 || xStep < 864e5, locale));
+	/** The x-axis label measure: an estimate until the probe in the svg is mounted, then the real font. */
+	let measure = $state<Measure>(ESTIMATE);
+	const asX = (v: number) => (isDate ? new Date(v) : v);
+	/** The x ticks and their labels for plot width `w` and x scale `X`: thinned until the measured labels fit (#351). */
+	const xAxis = (X: (v: number) => number, w: number): AxisLayout<number> => {
+		if (!xs.length) return { interval: null, ticks: [], rotated: false, extent: 0 };
+		const lo = Math.min(...xs), hi = Math.max(...xs);
+		const format = tickFormat ? (v: number, c: TickContext) => str(tickFormat(asX(v), c)) : xFormat ? (v: number) => str(xFormat(asX(v))) : undefined;
+		const o = { pos: X, measure, lo: 0, hi: w, gap: minLabelGap, maxTicks, rotate: rotateLabels, ticks: xTickValues?.map((t) => +t) };
+		if (isDate) return timeAxis(lo, hi, { ...o, format, locale, minStep: xStep });
+		const fmt = format ?? fmtValue;
+		if (xLog) return everyAxis(logTicks(lo, hi).ticks.filter((t) => t >= lo && t <= hi), { ...o, format: fmt });
+		if (xs.length <= 8) return everyAxis(xs, { ...o, format: fmt });
+		const start = niceTicks(lo, hi, Math.max(2, Math.floor(w / 100))).ticks;
+		return numberAxis(lo, hi, { ...o, format: fmt, startStep: start[1] - start[0] });
+	};
 	const refsText = $derived(refs.map((r) => L.referenceLine(r.label ?? L.reference, yFormat(r.value))).join(', '));
 	const rangeText = (b: { lo: number; hi: number }) => `${yFormat(b.lo)} – ${yFormat(b.hi)}`;
 
@@ -227,18 +269,20 @@
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
 		{@const height = H}
-		{@const Y = (yLog ? logLinear : linear)(yDom.min, yDom.max, height - 26, 12)}
-		{@const ends = vis.map((s, si) => { const k = s.values.findLastIndex((v) => v != null); return k < 0 ? null : { s, xi: k, y: Y(bands[si][k]!.hi) }; }).filter((e) => !!e)}
+		{@const endAt = vis.map((s, si) => ({ s, si, xi: s.values.findLastIndex((v) => v != null) })).filter((e) => e.xi >= 0)}
 		{@const lh = meas?.lh ?? 20}
 		{@const gap = labelGap(lh)}
-		{@const labelLo = 12 + lh / 2}
-		{@const labelHi = height - 26 - lh / 2}
-		{@const widest = Math.max(0, ...ends.map((e) => meas?.w[e.s.name] ?? estimateLabelWidth(e.s.name)))}
+		{@const widest = Math.max(0, ...endAt.map((e) => meas?.w[e.s.name] ?? estimateLabelWidth(e.s.name)))}
 		{@const gutter = 24 + Math.ceil(widest) + 6}
-		{@const show = cand && (directLabels === true || (labelsFit(ends.length, gap, labelLo, labelHi) && gutter <= w * 0.4))}
-		{@const m = { top: 12, right: show ? gutter : 14, bottom: 26, left: 46 }}
-		{@const X = (xLog ? logLinear : linear)(Math.min(...xs), Math.max(...xs), m.left, w - m.right)}
-		{@const xTicks = xLog ? logTicks(Math.min(...xs), Math.max(...xs)).ticks.filter((t) => t >= Math.min(...xs) && t <= Math.max(...xs)) : xs.length <= 8 ? xs : niceTicks(Math.min(...xs), Math.max(...xs), Math.max(2, Math.floor(w / 100))).ticks.filter((t) => t >= Math.min(...xs) && t <= Math.max(...xs))}
+		{@const show = cand && (directLabels === true || (labelsFit(endAt.length, gap, 12 + lh / 2, height - 26 - lh / 2) && gutter <= w * 0.4))}
+		{@const right = show ? gutter : 14}
+		{@const X = (xLog ? logLinear : linear)(Math.min(...xs), Math.max(...xs), 46, w - right)}
+		{@const ax = xAxis(X, w)}
+		{@const m = { top: 12, right, bottom: Math.max(26, ax.extent), left: 46 }}
+		{@const Y = (yLog ? logLinear : linear)(yDom.min, yDom.max, height - m.bottom, 12)}
+		{@const ends = endAt.map((e) => ({ s: e.s, xi: e.xi, y: Y(bands[e.si][e.xi]!.hi) }))}
+		{@const labelLo = 12 + lh / 2}
+		{@const labelHi = height - m.bottom - lh / 2}
 		{@const labelY = spreadLabels(ends.map((e) => e.y), gap, labelLo, labelHi)}
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -275,9 +319,14 @@
 				<line class="grid" x1={m.left} x2={w - m.right} y1={Y(t)} y2={Y(t)} />
 				<text class="tick" x={m.left - 8} y={Y(t)} text-anchor="end" dominant-baseline="middle">{yTick(t)}</text>
 			{/each}
-			{#each xTicks as t}
-				<text class="tick" x={X(t)} y={height - 8} text-anchor="middle">{fx(t)}</text>
+			{#each ax.ticks as t}
+				{#if ax.rotated}
+					<text class="tick xt" data-v={t.value} x={t.x} y={height - m.bottom + 12} text-anchor="end" transform="rotate(-45 {t.x} {height - m.bottom + 12})">{t.text}</text>
+				{:else}
+					<text class="tick xt" data-v={t.value} x={t.x} y={height - 8} text-anchor="middle">{t.text}</text>
+				{/if}
 			{/each}
+			<text class="xprobe" visibility="hidden" aria-hidden="true" {@attach axisProbe((v) => (measure = v))}></text>
 
 			{#if bandData}
 				{#each segments(bandData.lo.map((_, i) => (bandAt(i) ? 0 : null)), true) as seg}
@@ -366,7 +415,7 @@
 	.grid { stroke: var(--tr-chart-grid-color, var(--tr-outline-variant)); stroke-opacity: var(--tr-chart-grid-opacity, 0.6); stroke-dasharray: var(--tr-chart-grid-dash, none); stroke-width: 1; }
 	/* the axis lines (left and bottom edge of the plot): none in classic, ink in a theme that draws them */
 	.axisline { fill: none; stroke: var(--tr-chart-axis-color, none); stroke-width: var(--tr-chart-axis-width, 1); shape-rendering: crispEdges; pointer-events: none; }
-	.tick { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-family: var(--tr-chart-tick-font, inherit); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
+	.tick, .xprobe { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-family: var(--tr-chart-tick-font, inherit); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
 	.line { fill: none; stroke-width: var(--tr-chart-line-width, 2); stroke-linejoin: round; stroke-linecap: round; filter: var(--tr-chart-line-glow, none); }
 	/* an unstacked area: its tint, and an optional fade toward the baseline (a mask image, e.g. linear-gradient(#000, transparent)) */
 	.area { fill-opacity: var(--tr-chart-area-opacity, 0.14); -webkit-mask-image: var(--tr-chart-area-fade, none); mask-image: var(--tr-chart-area-fade, none); }

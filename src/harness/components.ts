@@ -239,6 +239,10 @@ const menuItems = (c: Combo) => {
 	return items;
 };
 
+/** #351: `n` hourly timestamps in local time from Dec 2 2026 15:00 (48 of them cross two midnights), as on a "last 48 hours" usage page. */
+const hourly = (n: number) => Array.from({ length: n }, (_, i) => new Date(2026, 11, 2, 15 + i));
+/** An hour as a category name, the way an app might format it itself ("Wed 15:00"). */
+const hourName = (d: Date) => d.toLocaleString('en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const xs = (n: number, dates = false) => Array.from({ length: n }, (_, i) => (dates ? new Date(Date.UTC(2026, 0, 1 + i)) : i));
 const seriesN = (n: number, len: number, o: { nulls?: boolean; negatives?: boolean } = {}) =>
 	Array.from({ length: n }, (_, i) => ({
@@ -751,8 +755,8 @@ export const builders: Record<string, Builder> = {
 	Toaster: { component: ToasterHarness, props: (c) => ({ labels: c.labels ? FR.Toaster : undefined, intent: c.intent, timeout: c.timeout, count: c.count, nav: c.nav, dialog: c.dialog }), settle: 30 },
 
 	// ───────────── visualisation
-	LineChart: { component: LineChart, props: (c) => clean({ labels: c.labels ? FR.LineChart : undefined, x: xs(10, c.dates), series: seriesN(c.series, 10, { nulls: c.nulls }), area: c.area, stacked: c.stacked, zeroBaseline: c.zeroBaseline, directLabels: c.directLabels, title: c.title ? 'Traffic' : undefined, subtitle: c.subtitle ? 'Daily' : undefined }) },
-	BarChart: { component: BarChart, props: (c) => clean({ labels: c.labels ? FR.BarChart : undefined, categories: Array.from({ length: c.cats }, (_, i) => `Cat ${i + 1}`), series: seriesN(c.series, c.cats, { negatives: c.negatives }), stacked: c.stacked, horizontal: c.horizontal, showValues: c.showValues, title: c.title ? 'Revenue' : undefined }) },
+	LineChart: { component: LineChart, props: (c) => clean({ labels: c.labels ? FR.LineChart : undefined, x: c.hourly ? hourly(c.hourly) : xs(10, c.dates), series: seriesN(c.series, c.hourly || 10, { nulls: c.nulls }), area: c.area, stacked: c.stacked, zeroBaseline: c.zeroBaseline, directLabels: c.directLabels, title: c.title ? 'Traffic' : undefined, subtitle: c.subtitle ? 'Daily' : undefined }) },
+	BarChart: { component: BarChart, props: (c) => clean({ labels: c.labels ? FR.BarChart : undefined, categories: c.hourly ? hourly(c.hourly) : c.hourNames ? hourly(c.hourNames).map(hourName) : Array.from({ length: c.cats }, (_, i) => `Cat ${i + 1}`), series: seriesN(c.series, c.hourly || c.hourNames || c.cats, { negatives: c.negatives }), stacked: c.stacked, horizontal: c.horizontal, showValues: c.showValues, title: c.title ? 'Revenue' : undefined }) },
 	DonutChart: { component: DonutChart, props: (c) => clean({ labels: c.labels ? FR.DonutChart : undefined, slices: Array.from({ length: c.slices }, (_, i) => ({ name: `Slice ${i + 1}`, value: 10 + i * 7 })), centerLabel: c.centerLabel ? 'Total' : undefined, format: c.format ? (n: number) => `${n} u` : undefined, title: c.title ? 'Share' : undefined, size: c.size }) },
 	Histogram: { component: Histogram, props: (c) => bind(clean({ labels: c.labels ? FR.Histogram : undefined, values: c.data === 'empty' ? [] : c.data === 'few' ? [1, 2, 2, 3, 5, 8, 9] : lorem, bins: c.bins, domain: c.domain ? [0, 100] : undefined, title: c.title ? 'Latency' : undefined }), 'range', c.range ? [20, 60] : null) },
 	Sparkline: { component: Sparkline, props: (c) => ({ values: ({ flat: [5, 5, 5, 5], trend: [1, 3, 2, 5, 8], nulls: [1, null, 3, null, 2], single: [4], allnull: [null, null, null] } as Record<string, (number | null)[]>)[c.values], width: c.width, height: c.height, color: c.color ? 'var(--tr-primary)' : undefined, label: c.label === null ? null : c.label ? 'Revenue' : undefined }) },

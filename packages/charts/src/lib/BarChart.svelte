@@ -31,6 +31,7 @@
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
 	import type { ChartSelection, Series } from './types.js';
+	import { axisProbe, ESTIMATE, everyAxis, formatDateFull, hasTimeOfDay, piecewise, timeAxis, type AxisLayout, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
 	import { activate, fmtAxis, fmtValue, linear, str, niceTicks, seriesColor, MAX_SERIES } from './util.js';
 
 	let {
@@ -46,9 +47,19 @@
 		details,
 		yFormat: yFormatProp,
 		onselect,
+		minLabelGap = 10,
+		maxTicks,
+		tickFormat,
+		ticks: tickValues,
+		rotateLabels = false,
+		locale = 'en-US',
 		labels
 	}: {
-		categories: string[];
+		/**
+		 * The category names, or Dates in time order (e.g. 48 hourly buckets): Date categories get a time axis whose ticks sit on
+		 * nice boundaries (every 3 hours, midnight, …) and show their full date and time in the tooltip, table and accessible names.
+		 */
+		categories: string[] | Date[];
 		/** Up to 8 series (fixed-order palette). Negative values are allowed everywhere, including stacked bars. */
 		series: Series[];
 		title?: string;
@@ -73,11 +84,49 @@
 		yFormat?: (n: number) => string;
 		/** Called with the bar's `category`, `series`, category `index` and raw `value` when a bar is clicked or activated with Enter / Space (bars are focusable). Also makes the table view's value cells buttons. Sets a pointer cursor on the bars. */
 		onselect?: (d: ChartSelection) => void;
+		/** Least space (px) between two category-axis labels; labels thin out (every Nth category) until they keep it. Default 10. */
+		minLabelGap?: number;
+		/** Most category-axis labels to show (after the fit by width). */
+		maxTicks?: number;
+		/**
+		 * Text of a category-axis label (vertical bars). `ctx.interval` is the density the axis chose: `{ kind: 'category', every }`
+		 * for names, `{ kind: 'time', unit, step, name }` for Date categories (e.g. `'3h'`, `'1d'`). Tooltips and the table keep the full name.
+		 */
+		tickFormat?: (category: string | Date, ctx: TickContext) => string;
+		/** Exact category-axis labels to show (category names, or Dates for Date categories) instead of the automatic choice. */
+		ticks?: (string | Date)[];
+		/** Opt-in fallback: `true` draws the category labels at -45° (the plot gives up bottom room for them); `'auto'` only when level labels would have to thin out. Default `false`. */
+		rotateLabels?: RotateOption;
+		/** Locale of the date texts of Date categories. Default `'en-US'`. */
+		locale?: string;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<BarChartLabels>;
 	} = $props();
 
 	const L = useLabels('BarChart', DEFAULTS, () => labels);
+
+	const times = $derived(categories.map((c) => +c));
+	const isTime = $derived(categories[0] instanceof Date);
+	/** The full text of each category: its name, or its date (with the time of day when the data has one). */
+	const cats = $derived.by(() => {
+		if (!isTime) return categories as string[];
+		const span = Math.max(...times) - Math.min(...times);
+		return times.map((t) => formatDateFull(t, span, hasTimeOfDay(times), locale));
+	});
+	/** The category-axis label measure: an estimate until the probe in the svg is mounted, then the real font. */
+	let measure = $state<Measure>(ESTIMATE);
+	/** Category-axis labels for plot width `w`: every Nth name, or time ticks for Date categories, thinned until they fit (#351). */
+	const xAxis = (catPos: (c: number) => number, w: number): AxisLayout<number> => {
+		const o = { measure, lo: 0, hi: w, gap: minLabelGap, maxTicks, rotate: rotateLabels };
+		if (isTime) {
+			// tick positions interpolate between the bars, in time order whatever the order of the categories
+			const order = times.map((_, i) => i).sort((a, b) => times[a] - times[b]);
+			const format = tickFormat && ((t: number, c: TickContext) => str(tickFormat(new Date(t), c)));
+			return timeAxis(Math.min(...times), Math.max(...times), { ...o, pos: piecewise(order.map((i) => times[i]), order.map(catPos)), ticks: tickValues?.map((t) => +t), format, locale, minStep: Math.min(...times.slice(1).map((t, i) => Math.abs(t - times[i]))) });
+		}
+		const forced = tickValues?.map((t) => cats.indexOf(t as string)).filter((i) => i >= 0);
+		return everyAxis(cats.map((_, i) => i), { ...o, pos: catPos, ticks: forced, format: (i, c) => (tickFormat ? str(tickFormat(cats[i], c)) : cats[i]) });
+	};
 
 	type Ref = { value: number; label?: string };
 	const yFormat = $derived(yFormatProp ?? fmtValue);
@@ -145,19 +194,19 @@
 	const fmt = $derived((n: number) => (percent ? `${fmtValue(n)}%` : yFormat(n)));
 	const refText = (r: Ref) => (r.label ? `${r.label} · ${fmt(r.value)}` : fmt(r.value));
 	const tipFor = (s: Seg, ser: { name: string; color: string }, x: number, y: number): Tip => ({
-		x, y, cat: categories[s.c], name: ser.name, value: s.v, color: ser.color,
+		x, y, cat: cats[s.c], name: ser.name, value: s.v, color: ser.color,
 		share: percent ? Math.abs(s.hi - s.lo) : undefined, detail: details?.[s.c]
 	});
 	// built in script: interpolating these in markup would add unreachable `?? ''` branches
 	const barLabel = (cat: string, name: string, v: number, share: number) => `${cat}, ${name}: ${str(yFormat(v))}${percent ? ` (${fmtValue(share)}%)` : ''}`;
 	const tipName = (t: Tip) => `${t.name}${t.share != null ? ` · ${fmtValue(t.share)}%` : ''}`;
 
-	const pick = (c: number, name: string, v: number) => onselect?.({ index: c, category: categories[c], series: name, value: v });
+	const pick = (c: number, name: string, v: number) => onselect?.({ index: c, category: cats[c], ...(isTime ? { x: categories[c] as Date } : {}), series: name, value: v });
 
 	/** Corner radius of a bar's data end: the --tr-chart-bar-radius hook (a square-bar theme sets 0), read at the plot. */
 	let barRadius = $state(4);
 	const GAP = 1; // each side of a shared edge yields a 2px surface gap
-	const labelWidth = $derived(Math.min(168, Math.max(48, Math.max(0, ...categories.map((c) => c.length)) * 6.4 + 14)));
+	const labelWidth = $derived(Math.min(168, Math.max(48, Math.max(0, ...cats.map((c) => c.length)) * 6.4 + 14)));
 	const trunc = (s: string, px: number) => (s.length * 6.4 > px ? `${s.slice(0, Math.max(1, Math.floor(px / 6.4) - 1))}…` : s);
 
 	// height='fill': plot = container height minus the frame's own chrome (title, legend, key, padding)
@@ -175,11 +224,13 @@
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
 		{@const height = H}
-		{@const m = horizontal ? { top: refs.length ? 24 : 10, right: showValues ? 56 : 14, bottom: 26, left: labelWidth } : { top: showValues ? 22 : 12, right: 12, bottom: 28, left: 46 }}
+		{@const m0 = horizontal ? { top: refs.length ? 24 : 10, right: showValues ? 56 : 14, bottom: 26, left: labelWidth } : { top: showValues ? 22 : 12, right: 12, bottom: 28, left: 46 }}
 		{@const bandN = Math.max(categories.length, 1)}
-		{@const plotH = horizontal ? Math.max(height, bandN * (isStack ? 30 : Math.max(1, vis.length) * 16 + 14) + m.top + m.bottom) : height}
+		{@const plotH = horizontal ? Math.max(height, bandN * (isStack ? 30 : Math.max(1, vis.length) * 16 + 14) + m0.top + m0.bottom) : height}
+		{@const band = horizontal ? (plotH - m0.top - m0.bottom) / bandN : (w - m0.left - m0.right) / bandN}
+		{@const ax = horizontal ? null : xAxis((c) => m0.left + band * c + band / 2, w)}
+		{@const m = { ...m0, bottom: Math.max(m0.bottom, ax?.extent ?? 0) }}
 		{@const V = horizontal ? linear(scale.min, scale.max, m.left, w - m.right) : linear(scale.min, scale.max, plotH - m.bottom, m.top)}
-		{@const band = horizontal ? (plotH - m.top - m.bottom) / bandN : (w - m.left - m.right) / bandN}
 		{@const groupT = band * (horizontal ? 0.72 : 0.7)}
 		{@const nb = Math.max(1, vis.length)}
 		{@const thick = isStack ? Math.min(groupT, horizontal ? 28 : 56) : Math.max(4, Math.min(horizontal ? 22 : 40, (groupT - 2 * (nb - 1)) / nb))}
@@ -197,13 +248,20 @@
 				{/if}
 			{/each}
 
-			{#each categories as cat, c}
-				{#if horizontal}
+			{#if ax}
+				{#each ax.ticks as t}
+					{#if ax.rotated}
+						<text class="tick xt" data-v={t.value} x={t.x} y={plotH - m.bottom + 12} text-anchor="end" transform="rotate(-45 {t.x} {plotH - m.bottom + 12})">{t.text}</text>
+					{:else}
+						<text class="tick xt" data-v={t.value} x={t.x} y={plotH - 8} text-anchor="middle">{t.text}</text>
+					{/if}
+				{/each}
+				<text class="xprobe" visibility="hidden" aria-hidden="true" {@attach axisProbe((v) => (measure = v))}></text>
+			{:else}
+				{#each cats as cat, c}
 					<text class="tick cat" x={m.left - 8} y={catPos(c)} text-anchor="end" dominant-baseline="middle">{trunc(cat, m.left - 14)}<title>{cat}</title></text>
-				{:else}
-					<text class="tick" x={catPos(c)} y={plotH - 8} text-anchor="middle">{cat}</text>
-				{/if}
-			{/each}
+				{/each}
+			{/if}
 
 			{#each segs as s (`${s.c}:${s.k}`)}
 				{@const ser = vis[s.k]}
@@ -224,8 +282,8 @@
 				{#if d}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
-						class="bar" class:act={!!onselect} fill={ser.color} role={onselect ? 'button' : 'img'} tabindex="0" data-cat={categories[s.c]} data-series={ser.name}
-						aria-label={barLabel(categories[s.c], ser.name, s.v, Math.abs(s.hi - s.lo))}
+						class="bar" class:act={!!onselect} fill={ser.color} role={onselect ? 'button' : 'img'} tabindex="0" data-cat={cats[s.c]} data-series={ser.name}
+						aria-label={barLabel(cats[s.c], ser.name, s.v, Math.abs(s.hi - s.lo))}
 						{d}
 						onpointermove={() => (tip = tipFor(s, ser, tx, ty))}
 						onfocus={() => (tip = tipFor(s, ser, tx, ty))}
@@ -249,7 +307,7 @@
 			{/each}
 
 			{#if showValues && !percent}
-				{#each categories as cat, c}
+				{#each cats as cat, c}
 					{#if isStack || vis.length}
 						{#each isStack ? [{ v: totals[c], k: 0 }] : vis.map((s, k) => ({ v: s.values[c] ?? 0, k })) as lab}
 							{@const end = isStack ? V(lab.v >= 0 ? Math.max(0, ...segs.filter((x) => x.c === c).map((x) => x.hi)) : Math.min(0, ...segs.filter((x) => x.c === c).map((x) => x.lo))) : V(lab.v)}
@@ -278,7 +336,7 @@
 		<table>
 			<thead><tr><th>{L.category}</th>{#each all as s}<th>{s.name}</th>{/each}{#if details}<th>{L.details}</th>{/if}</tr></thead>
 			<tbody>
-				{#each categories as c, i}
+				{#each cats as c, i}
 					<tr><td>{c}</td>{#each all as s}<td>{#if s.values[i] == null}—{:else if onselect}<button type="button" class="act" onclick={() => pick(i, s.name, s.values[i]!)}>{yFormat(s.values[i]!)}</button>{:else}{yFormat(s.values[i]!)}{/if}</td>{/each}{#if details}<td>{details[i] ?? ''}</td>{/if}</tr>
 				{/each}
 			</tbody>
@@ -305,7 +363,7 @@
 	.grid[data-zero='true'] { stroke-opacity: 1; }
 	/* the axis lines (left and bottom edge of the plot): none in classic, ink in a theme that draws them */
 	.axisline { fill: none; stroke: var(--tr-chart-axis-color, none); stroke-width: var(--tr-chart-axis-width, 1); shape-rendering: crispEdges; pointer-events: none; }
-	.tick { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-family: var(--tr-chart-tick-font, inherit); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
+	.tick, .xprobe { fill: var(--tr-chart-tick-color, var(--tr-on-surface-variant)); font-family: var(--tr-chart-tick-font, inherit); font-size: var(--tr-text-xs); font-variant-numeric: tabular-nums; }
 	.val { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.bar { outline: none; transition: filter var(--tr-dur-fast) var(--tr-ease); }
 	.bar.act { cursor: pointer; }
