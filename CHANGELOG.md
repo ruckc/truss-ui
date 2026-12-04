@@ -1,3 +1,13 @@
+## [1.70.0](https://github.com/ruckc/truss-ui/compare/v1.69.0...v1.70.0) (2026-12-04)
+
+### Features
+
+* **shell, sidebar:** opt-in peekOnHover shows a collapsed sidebar as an overlay without reflowing main (closes [#347](https://github.com/ruckc/truss-ui/issues/347)) ([82f7a32](https://github.com/ruckc/truss-ui/commit/82f7a3205ada01f9469a92eefd205ef71454a219))
+
+### Bug Fixes
+
+* **popover:** top-layer surfaces reset inherited text styles (white-space, alignment, case, spacing) from their anchor (closes [#348](https://github.com/ruckc/truss-ui/issues/348)) ([834af6b](https://github.com/ruckc/truss-ui/commit/834af6bbb52165d8db4ec89fff063ca99e461e25))
+
 ## [1.69.0](https://github.com/ruckc/truss-ui/compare/v1.68.1...v1.69.0) (2026-12-04)
 
 ### Features
