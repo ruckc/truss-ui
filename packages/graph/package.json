@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-graph",
-	"version": "1.71.0",
+	"version": "1.72.0",
 	"description": "Zero-dependency node/edge graph editor for Truss UI",
 	"type": "module",
 	"license": "MIT",
@@ -21,7 +21,7 @@
 	},
 	"peerDependencies": {
 		"svelte": "^5.20.0",
-		"@ruckc/truss-ui": "^1.71.0"
+		"@ruckc/truss-ui": "^1.72.0"
 	},
 	"author": "Curtis Ruck",
 	"homepage": "https://truss.ruck.io",
