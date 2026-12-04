@@ -111,7 +111,8 @@
 	<ul>
 		{#each items as e, i}
 			{#if 'heading' in e}
-				<li class="head">{#if !asRail}{e.heading}{:else}<span class="rule"></span>{/if}</li>
+				<!-- the rail keeps the heading's box (its text hidden, a rule drawn over it), so the items below sit at the same y collapsed, expanded and in the peek -->
+				<li class="head"><span class="ht" aria-hidden={asRail || undefined}>{e.heading}</span>{#if asRail}<span class="rule"></span>{/if}</li>
 			{:else}
 				{@const open = expanded.includes(e.id) || holdsActive(e)}
 				<li>
@@ -124,7 +125,7 @@
 							aria-describedby={e.shortcut ? `${pfx}-${e.id}-sc` : undefined} aria-keyshortcuts={e.shortcut ? ariaKeyShortcuts(e.shortcut) : undefined} aria-current={active === e.id ? 'page' : undefined} aria-expanded={e.children ? open : undefined} aria-label={asRail ? e.label : undefined}
 							onclick={() => (e.children ? toggle(e.id) : (active = e.id))}
 						>
-							{#if e.icon}<Icon name={e.icon} size={20} />{/if}
+							{#if e.icon}<span class="ic"><Icon name={e.icon} size={20} /></span>{/if}
 							{#if !asRail}
 								<span class="lbl">{e.label}</span>
 								{#if e.badge != null}<Badge dot={false} intent="primary">{String(e.badge)}</Badge>{/if}
@@ -148,13 +149,18 @@
 	</ul>
 	{#if showToggle}
 		<button type="button" class="collapse" data-peek-id="tr-collapse" aria-label={collapsed ? L.expand : L.collapseSidebar} onclick={() => (collapsed = !collapsed)}>
-			<Icon name={collapsed ? 'chevrons-right' : 'chevrons-left'} />{#if !asRail}<span>{collapsed ? L.expand : L.collapse}</span>{/if}
+			<span class="ic"><Icon name={collapsed ? 'chevrons-right' : 'chevrons-left'} /></span>{#if !asRail}<span>{collapsed ? L.expand : L.collapse}</span>{/if}
 		</button>
 	{/if}
 {/snippet}
 
 <style>
-	.sb { display: flex; flex-direction: column; width: 232px; height: calc(100% - 2 * var(--tr-chrome-inset, 0px)); margin: var(--tr-chrome-inset, 0px); padding: 8px; border-radius: var(--tr-chrome-radius, 0); box-shadow: var(--tr-chrome-shadow, none); background: var(--tr-chrome-bg, var(--tr-surface-container-low)); -webkit-backdrop-filter: var(--tr-chrome-backdrop, none); backdrop-filter: var(--tr-chrome-backdrop, none); border-right: 1px solid var(--tr-chrome-border-color, var(--tr-outline-variant)); transition: width var(--tr-dur-move) var(--tr-ease); overflow: hidden; }
+	/*
+	 * Geometry (#350): every row's icon box starts --tr-sidebar-icon-inset from the sidebar's inline-start edge and every row is --tr-sidebar-item-h tall, in both states
+	 * (the side padding stays 8px, the rows' start padding is the inset less that), so icons keep their x and y and only the labels come and go. The rail is the icon box
+	 * with the inset on each side. Headings keep their box in the rail (see the markup).
+	 */
+	.sb { display: flex; flex-direction: column; width: 232px; height: calc(100% - 2 * var(--tr-chrome-inset, 0px)); margin: var(--tr-chrome-inset, 0px); padding: 8px; border-radius: var(--tr-chrome-radius, 0); box-shadow: var(--tr-chrome-shadow, none); background: var(--tr-chrome-bg, var(--tr-surface-container-low)); -webkit-backdrop-filter: var(--tr-chrome-backdrop, none); backdrop-filter: var(--tr-chrome-backdrop, none); border-inline-end: 1px solid var(--tr-chrome-border-color, var(--tr-outline-variant)); transition: width var(--tr-dur-move) var(--tr-ease); overflow: hidden; }
 	/* a glass theme (--tr-chrome-bg translucent + --tr-chrome-backdrop) falls back to its opaque fill without backdrop-filter or under reduced transparency */
 	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 		.sb { background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); }
@@ -162,8 +168,7 @@
 	@media (prefers-reduced-transparency: reduce) {
 		.sb { background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 	}
-	/* collapsed: 56px less a 1px border leaves 41px for the 40px items once the side padding is 7px */
-	.sb[data-collapsed='true'] { width: 56px; padding-inline: 7px; }
+	.sb[data-collapsed='true'] { width: var(--tr-sidebar-rail-width, calc(2 * var(--tr-sidebar-icon-inset, 18px) + var(--tr-sidebar-icon-size, 20px))); }
 	/* the peek: the expanded sidebar in the top layer over the rail, placed by peek.vars */
 	.peek { position: fixed; inset: auto; inset-block-start: var(--peek-top, 0px); inset-inline-start: var(--peek-start, 0px); height: var(--peek-h, 100%); margin: 0; border: 0; color: var(--tr-on-surface); background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); box-shadow: var(--tr-elevation-3); transition: none; }
 	.peek:popover-open { display: flex; }
@@ -174,19 +179,19 @@
 	ul { margin: 0; padding: 0; list-style: none; }
 	/* overflow-y: auto alone makes the browser compute overflow-x as auto too, so a 1px rounding overflow showed a scrollbar */
 	.sb > ul { flex: 1; overflow-x: hidden; overflow-y: auto; }
-	.head { padding: 12px 10px 4px; font-family: var(--tr-heading-label-font, var(--tr-label-font, inherit)); font-size: var(--tr-heading-label-size, var(--tr-label-size, var(--tr-text-xs))); font-weight: 700; letter-spacing: var(--tr-heading-label-tracking, var(--tr-label-tracking, 0.06em)); text-transform: uppercase; color: var(--tr-on-surface-variant); }
-	.rule { display: block; height: 1px; background: var(--tr-outline-variant); margin: 4px 4px; }
-	.item { display: flex; align-items: center; gap: 10px; width: 100%; height: calc(var(--tr-control-h) + 4px); padding: 0 10px; border: 0; border-radius: var(--tr-radius-nav, var(--tr-radius-pill)); background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-md) var(--tr-font-sans); text-decoration: none; text-align: left; cursor: pointer; }
-	.sb[data-collapsed='true'] .item { justify-content: center; padding: 0; width: 40px; }
+	.head { position: relative; padding: 12px 10px 4px; padding-inline-start: calc(var(--tr-sidebar-icon-inset, 18px) - 8px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--tr-heading-label-font, var(--tr-label-font, inherit)); font-size: var(--tr-heading-label-size, var(--tr-label-size, var(--tr-text-xs))); font-weight: 700; letter-spacing: var(--tr-heading-label-tracking, var(--tr-label-tracking, 0.06em)); text-transform: uppercase; color: var(--tr-on-surface-variant); }
+	.sb[data-collapsed='true'] .ht { visibility: hidden; }
+	.rule { position: absolute; inset-inline: 4px; top: 50%; height: 1px; background: var(--tr-outline-variant); }
+	.item { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--tr-sidebar-item-h, calc(var(--tr-control-h) + 4px)); padding: 0 10px; padding-inline-start: calc(var(--tr-sidebar-icon-inset, 18px) - 8px); border: 0; border-radius: var(--tr-radius-nav, var(--tr-radius-pill)); background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-md) var(--tr-font-sans); text-decoration: none; text-align: start; cursor: pointer; }
+	.ic { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--tr-sidebar-icon-size, 20px); height: var(--tr-sidebar-icon-size, 20px); }
 	.sb li > :global(.host) { display: flex; }
-	.sb[data-collapsed='true'] li { display: flex; justify-content: center; }
 	.item:hover { background: var(--tr-surface-container-high); color: var(--tr-on-surface); }
 	.item[aria-current='page'] { background: var(--tr-nav-current-bg, var(--tr-primary-container)); color: var(--tr-nav-current-color, var(--tr-on-primary-container)); font-weight: var(--tr-nav-current-weight, 700); box-shadow: var(--tr-nav-current-shadow, none); }
 	.item:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.lbl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.sub { margin: 2px 0 2px 20px; padding-left: 8px; border-left: 1px solid var(--tr-outline-variant); }
+	.sub { margin: 2px 0; margin-inline-start: 20px; padding-inline-start: 8px; border-inline-start: 1px solid var(--tr-outline-variant); }
 	.child { height: 30px; font-size: var(--tr-text-sm); }
-	.collapse { display: flex; align-items: center; gap: 10px; height: calc(var(--tr-control-h) + 4px); padding: 0 10px; border: 0; border-top: 1px solid var(--tr-outline-variant); border-radius: 0; background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-sm) var(--tr-font-sans); cursor: pointer; }
+	.collapse { display: flex; align-items: center; gap: 10px; height: var(--tr-sidebar-item-h, calc(var(--tr-control-h) + 4px)); padding: 0 10px; padding-inline-start: calc(var(--tr-sidebar-icon-inset, 18px) - 8px); border: 0; border-top: 1px solid var(--tr-outline-variant); border-radius: 0; background: none; color: var(--tr-on-surface-variant); font: 500 var(--tr-text-sm) var(--tr-font-sans); cursor: pointer; }
 	.collapse:hover { color: var(--tr-on-surface); }
 	.collapse:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--tr-primary); }
 </style>

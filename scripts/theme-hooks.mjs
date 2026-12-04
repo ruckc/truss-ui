@@ -177,6 +177,12 @@ export const HOOKS = [
 	{ name: '--tr-switch-thumb-bg-on', group: 'States', default: 'var(--tr-on-primary)', about: 'The Switch thumb when on.' },
 	{ name: '--tr-switch-thumb-shadow', group: 'States', default: 'none', about: 'Shadow of the Switch thumb (e.g. a drop shadow so a light thumb reads on a light track).' },
 
+	// ── Layout: the Sidebar rail geometry (#350); the .tr-sidebar-row / .tr-sidebar-icon / .tr-sidebar-rail utilities read them too, for custom Shell sidebar content
+	{ name: '--tr-sidebar-icon-inset', group: 'Layout', default: '18px', about: 'Sidebar: the offset of every item\'s icon box from the sidebar\'s inline-start edge, the same collapsed, expanded and in the peek overlay, so icons never move (only labels come and go). The rail is this inset on both sides of the icon box.' },
+	{ name: '--tr-sidebar-icon-size', group: 'Layout', default: '20px', about: 'Sidebar: the square box each item\'s icon is centred in (the glyph stays 20px).' },
+	{ name: '--tr-sidebar-item-h', group: 'Layout', default: 'calc(var(--tr-control-h) + 4px)', about: 'Sidebar: the height of an item row and of the collapse button, the same in every state.' },
+	{ name: '--tr-sidebar-rail-width', group: 'Layout', default: 'calc(2 * var(--tr-sidebar-icon-inset, 18px) + var(--tr-sidebar-icon-size, 20px))', about: 'Sidebar: the width of the collapsed rail (56px by default). Keep it at least the icon inset plus the icon box plus 8px, or the rail clips its items.' },
+
 	// ── Motion
 	{ name: '--tr-ease-spring', group: 'Motion', default: 'var(--tr-ease)', about: 'Easing of travel that may overshoot: the Switch thumb, the RadioGroup dot and the Button press. A linear() spring goes here. Reduced motion already collapses travel (--tr-dur-move), so a spring needs no media query.' },
 	{ name: '--tr-dur-travel', group: 'Motion', default: 'var(--tr-dur)', about: 'A theme’s travel duration. tokens.css derives --tr-dur-move from it (and collapses it under reduced motion), so set this, never --tr-dur-move, in a theme.' },

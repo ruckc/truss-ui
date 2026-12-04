@@ -8675,13 +8675,13 @@
 			},
 			{
 				"name": "navToggle",
-				"type": "boolean",
+				"type": "boolean | 'always'",
 				"required": false,
 				"default": "false",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Show a hamburger button at the very start of the app bar that opens the `sidebar` drawer, and open that drawer from the start side (left, or right in a right-to-left page). Off by default, so existing apps are unchanged. It appears only with a `sidebar`, and only in drawer mode (at or below `breakpoint`); above it the sidebar is inline and the toggle is not shown (collapsing the inline sidebar stays the Sidebar's own button). Visibility is a generated media rule, so the server render has no layout shift. The button has `aria-expanded`; focus returns to it when the drawer closes."
+				"doc": "Show a hamburger button at the very start of the app bar that opens the `sidebar` drawer, and open that drawer from the start side (left, or right in a right-to-left page). Off by default, so existing apps are unchanged. It appears only with a `sidebar`, and only in drawer mode (at or below `breakpoint`); above it the sidebar is inline and the toggle is not shown (collapsing the inline sidebar stays the Sidebar's own button). Visibility is a generated media rule, so the server render has no layout shift. The button has `aria-expanded`; focus returns to it when the drawer closes. `'always'` shows the same button at every width. In drawer mode it behaves as above; at or above `breakpoint` it collapses and expands the docked sidebar (`sidebarCollapsed`), with `aria-expanded` (true while expanded), `aria-controls` (the sidebar region) and the names `labels.collapseNavigation` / `labels.expandNavigation`. Which of the two it does is read from Shell's layout when it is pressed. The server renders the docked attributes (it cannot know the viewport); they switch once mounted."
 			},
 			{
 				"name": "start",
@@ -8790,6 +8790,18 @@
 					"type": "string",
 					"default": "'Navigation menu'",
 					"doc": "Accessible name of the navigation toggle (`navToggle`), the hamburger that opens the sidebar drawer."
+				},
+				{
+					"key": "collapseNavigation",
+					"type": "string",
+					"default": "'Collapse navigation'",
+					"doc": "Accessible name of the navigation toggle with `navToggle=\"always\"` above the breakpoint, while the docked sidebar is expanded."
+				},
+				{
+					"key": "expandNavigation",
+					"type": "string",
+					"default": "'Expand navigation'",
+					"doc": "Accessible name of the navigation toggle with `navToggle=\"always\"` above the breakpoint, while the docked sidebar is collapsed."
 				}
 			]
 		},
@@ -11039,53 +11051,53 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
 		"summary": "The application frame: header, collapsible sidebar, resizable aside and status bar, responsive down to a drawer.",
-		"notes": "Narrow viewport: the sidebar lives in a drawer.",
+		"notes": "Below `breakpoint` the sidebar lives in a drawer and `api.toggleSidebar` opens it; at or above it the sidebar is docked, `api.toggleSidebar` collapses it, and its region has the id `api.sidebarId`.",
 		"extends": [],
 		"props": [
 			{
 				"name": "header",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Top bar; usually a `<Navbar>`. Narrow viewport: the sidebar lives in a drawer."
+				"doc": "Top bar; usually a `<Navbar>`. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
 			},
 			{
 				"name": "sidebar",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; }) & { collapsed: boolean; peeking: boolean }]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; }) & { collapsed: boolean; peeking: boolean }]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer. With `peekOnHover` it is rendered a second time, in the peek overlay, with `collapsed: false` and `peeking: true` (the rail keeps `peeking: false`). Narrow viewport: the sidebar lives in a drawer."
+				"doc": "Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer. With `peekOnHover` it is rendered a second time, in the peek overlay, with `collapsed: false` and `peeking: true` (the rail keeps `peeking: false`). Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
 			},
 			{
 				"name": "aside",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Right inspector panel. Resizable by its left edge. Narrow viewport: the sidebar lives in a drawer."
+				"doc": "Right inspector panel. Resizable by its left edge. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
 			},
 			{
 				"name": "footer",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Status bar. Narrow viewport: the sidebar lives in a drawer."
+				"doc": "Status bar. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
 			},
 			{
 				"name": "bottomNav",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "A `<BottomNav>` (fixed to the viewport bottom on narrow screens). Rendered outside the grid; the shell reserves its height through `--tr-bottomnav-h`, so `main` and the footer end above the bar. Narrow viewport: the sidebar lives in a drawer."
+				"doc": "A `<BottomNav>` (fixed to the viewport bottom on narrow screens). Rendered outside the grid; the shell reserves its height through `--tr-bottomnav-h`, so `main` and the footer end above the bar. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
 			},
 			{
 				"name": "children",

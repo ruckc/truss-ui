@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { AppShell, Button, toasts } from '#lib';
+	import { AppShell, Button, Sidebar, toasts } from '#lib';
 	import type { AppShellLabels, MenuEntry } from '#lib';
 	import { hs } from './state.svelte';
 
@@ -24,11 +24,16 @@
 		navToggle = false,
 		startSlot = false,
 		sidebar = false,
+		sidebarItems = false,
+		sidebarCollapsible = true,
 		sidebarCollapsed = false,
 		peekOnHover = undefined,
 		peekDelays = undefined,
 		labels = undefined
 	}: {
+		/** #349: the sidebar is a real item-based Sidebar (bound to `sidebarCollapsed`); `sidebarCollapsible` is its `collapsible`. */
+		sidebarItems?: boolean;
+		sidebarCollapsible?: boolean;
 		/** #347 */
 		sidebarCollapsed?: boolean;
 		peekOnHover?: boolean;
@@ -54,7 +59,7 @@
 		parts?: boolean;
 		persistPrefs?: boolean | string;
 		/** #346 */
-		navToggle?: boolean;
+		navToggle?: boolean | 'always';
 		startSlot?: boolean;
 		/** A sidebar without the aside. */
 		sidebar?: boolean;
@@ -95,7 +100,7 @@
 		bind:sidebarCollapsed={collapsed}
 		bind:sidebarOpen={sbOpen}
 		bind:asideOpen={asOpen}
-		sidebar={parts || sidebar ? sidebarSnip : undefined}
+		sidebar={sidebarItems ? itemsSnip : parts || sidebar ? sidebarSnip : undefined}
 		{navToggle}
 		{peekOnHover}
 		{peekDelays}
@@ -129,5 +134,6 @@
 {#snippet signedOutSnip()}<Button href="#join" size="sm" data-testid="custom-sign-in">Join us</Button>{/snippet}
 {#snippet footerSnip()}<span data-testid="footer">Status</span>{/snippet}
 {#snippet sidebarSnip(api: { toggleSidebar: () => void; collapsed: boolean; peeking: boolean })}<button type="button" data-testid="toggle-sidebar" data-peeking={api.peeking} onclick={api.toggleSidebar}>{api.collapsed ? 'T' : 'Toggle'}</button>{#if api.collapsed && peekOnHover}<button type="button" data-testid="rail-only">R</button>{/if}{/snippet}
+{#snippet itemsSnip()}<Sidebar items={[{ heading: 'Main' }, { id: 'home', label: 'Home', icon: 'home' }, { id: 'docs', label: 'Docs', icon: 'file' }]} bind:collapsed collapsible={sidebarCollapsible} />{/snippet}
 {#snippet asideSnip()}<p>Details</p>{/snippet}
 {#snippet startSnip()}<span data-testid="start-slot">Crumb</span>{/snippet}

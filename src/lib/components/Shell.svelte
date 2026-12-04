@@ -26,7 +26,10 @@
 	export type ShellApi = {
 		/** Narrow viewport: the sidebar lives in a drawer. */
 		narrow: boolean;
+		/** Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). */
 		toggleSidebar: () => void;
+		/** The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`. */
+		sidebarId: string;
 		theme: 'system' | 'light' | 'dark';
 		toggleTheme: () => void;
 		density: 'compact' | 'default' | 'comfortable' | undefined;
@@ -34,6 +37,7 @@
 	};
 
 	const uid = $props.id();
+	/** Below `breakpoint` the sidebar lives in a drawer and `api.toggleSidebar` opens it; at or above it the sidebar is docked, `api.toggleSidebar` collapses it, and its region has the id `api.sidebarId`. */
 	let {
 		header,
 		sidebar,
@@ -241,7 +245,15 @@
 	const peek = new Peek(() => peekable, () => peekDelays);
 	const peeking = $derived(peekable && peek.open);
 	$effect(() => { if (!peekable) untrack(() => void peek.close()); });
-	const api = $derived<ShellApi>({ narrow, toggleSidebar, theme, toggleTheme, density, setDensity: (d) => (density = d) });
+	// collapsing under the pointer (a toggle pressed by keyboard, the Sidebar's own button) must not open a peek until the pointer has left the rail
+	let wasCollapsed = untrack(() => sidebarCollapsed);
+	$effect(() => {
+		const c = sidebarCollapsed;
+		if (c && !wasCollapsed) untrack(() => peek.hold());
+		wasCollapsed = c;
+	});
+	const sidebarId = `${uid}-sb`;
+	const api = $derived<ShellApi>({ narrow, toggleSidebar, sidebarId, theme, toggleTheme, density, setDensity: (d) => (density = d) });
 	const panel = $derived(narrow && asideNarrow === 'panel' && !!aside && asideOpen);
 	const sheet = $derived(narrow && asideNarrow === 'sheet' && !!aside);
 	const gripLabel = $derived(L.resize(asideText));
@@ -313,7 +325,7 @@
 	{#if header}<div class="hd" bind:clientHeight={hdH}>{@render header(api)}</div>{/if}
 
 	{#if sidebar && !narrow}
-		<div class="sb" role="presentation" inert={peeking} {@attach peek.rail}>{@render sidebar({ ...api, collapsed: sidebarCollapsed, peeking: false })}</div>
+		<div class="sb" id={sidebarId} role="presentation" inert={peeking} {@attach peek.rail}>{@render sidebar({ ...api, collapsed: sidebarCollapsed, peeking: false })}</div>
 		{#if peeking}
 			<div class="peek" popover="manual" {@attach cssvars(peek.vars)} {@attach peek.overlay}><PeekLayer>{@render sidebar({ ...api, collapsed: false, peeking: true })}</PeekLayer></div>
 		{/if}

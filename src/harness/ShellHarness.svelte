@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Shell, Navbar, Sidebar, Button, Link } from '#lib';
+	import { Shell, Navbar, Sidebar, Button, Link, Icon } from '#lib';
 	import type { ComponentProps } from 'svelte';
 
 	let {
@@ -27,8 +27,10 @@
 		peekOnHover = undefined,
 		peekDelays = undefined,
 		sidebarSide = undefined,
-		hrefs = false
-	}: {peekOnHover?: boolean; peekDelays?: { open?: number; close?: number }; sidebarSide?: 'left' | 'start'; hrefs?: boolean; labels?: ComponentProps<typeof Shell>['labels'];persistPrefs?: boolean | string; touchTargets?: boolean; bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
+		hrefs = false,
+		custom = false,
+		groups = false
+	}: {/** #350: custom sidebar content laid out with the .tr-sidebar-* utilities */ custom?: boolean; /** #350: a group (closed) and a second heading */ groups?: boolean; peekOnHover?: boolean; peekDelays?: { open?: number; close?: number }; sidebarSide?: 'left' | 'start'; hrefs?: boolean; labels?: ComponentProps<typeof Shell>['labels'];persistPrefs?: boolean | string; touchTargets?: boolean; bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
@@ -42,7 +44,7 @@
 	let dens = $state(density);
 	let active = $state('home');
 	// svelte-ignore state_referenced_locally
-	const items = [{ heading: 'Main' }, { id: 'home', label: 'Home', icon: 'home' as const, href: hrefs ? '#home' : undefined }, { id: 'docs', label: 'Docs', icon: 'file' as const, href: hrefs ? '#docs' : undefined }];
+	const items = [{ heading: 'Main' }, { id: 'home', label: 'Home', icon: 'home' as const, href: hrefs ? '#home' : undefined }, { id: 'docs', label: 'Docs', icon: 'file' as const, href: hrefs ? '#docs' : undefined }, ...(groups ? [{ id: 'grp', label: 'Projects', icon: 'folder' as const, children: [{ id: 'p1', label: 'Alpha' }] }, { heading: 'More' }, { id: 'cog', label: 'Settings', icon: 'cog' as const }] : [])];
 </script>
 
 <div style="{bare ? "display: contents;" : tall ? "position: fixed; inset: 0; z-index: 10; background: var(--tr-surface);" : "height: 520px; position: relative;"} overflow: hidden; contain: layout paint;">
@@ -68,7 +70,9 @@
 		{#snippet end()}<Button variant="minimal" intent="neutral" icon="info" aria-label="Toggle aside" onclick={() => (open = !open)} /><Button variant="minimal" intent="neutral" icon="cog" aria-label="Toggle theme" onclick={api.toggleTheme} />{/snippet}
 	</Navbar>
 {/snippet}
-{#snippet sb(api: any)}<span hidden data-testid="sb-api" data-narrow={api.narrow} data-collapsed={api.collapsed} data-peeking={api.peeking}></span><Sidebar {items} bind:active bind:collapsed />{/snippet}
+{#snippet sb(api: any)}<span hidden data-testid="sb-api" data-narrow={api.narrow} data-collapsed={api.collapsed} data-peeking={api.peeking}></span>{#if custom}<div class={['custom-nav', api.collapsed && 'tr-sidebar-rail']} data-testid="custom-nav" style:inline-size={api.collapsed ? undefined : '232px'}>
+	{#each items as it}{#if 'id' in it}<button type="button" class="tr-sidebar-row" data-peek-id={it.id} aria-label={api.collapsed ? it.label : undefined} style="border:0;background:none;color:inherit;font:inherit"><span class="tr-sidebar-icon"><Icon name={it.icon} size={20} /></span>{#if !api.collapsed}<span>{it.label}</span>{/if}</button>{/if}{/each}
+</div>{:else}<Sidebar {items} bind:active bind:collapsed />{/if}{/snippet}
 {#snippet asd()}
 	{#if asideFlush}
 		<div data-testid="chat" style="display:flex;flex-direction:column;flex:1;min-height:0">
