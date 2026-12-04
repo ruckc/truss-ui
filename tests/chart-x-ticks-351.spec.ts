@@ -48,8 +48,8 @@ function niceHours(ls: Box[]) {
 		expect(d.getMinutes()).toBe(0);
 		expect(d.getHours() % (step / HOUR)).toBe(0);
 		if (d.getHours() === 0) expect(l.text).toMatch(/^Dec \d{1,2}$/); // a new day shows the date
-		else if (k === 0) expect(l.text).toMatch(/^Dec 2, \d{1,2}:00 [AP]M$/); // the first tick carries its date
-		else expect(l.text).toMatch(/^\d{1,2}:00 [AP]M$/);
+		else if (k === 0) expect(l.text).toMatch(/^Dec 2, \d{1,2}\s[AP]M$/); // the first tick carries its date
+		else expect(l.text).toMatch(/^\d{1,2}\s[AP]M$/);
 	});
 	return step;
 }
@@ -118,20 +118,20 @@ if (wanted('LineChart')) {
 		});
 
 		test('rotateLabels: true draws -45° labels with room below; auto rotates only when it shows more', async ({ h }) => {
-			await mountAt(h, 'LineChart', { ...LINE, hourly: 48 }, 1205);
+			await mountAt(h, 'LineChart', { ...LINE, hourly: 48 }, 800);
 			const flat = await labels(h);
 			const gridBottom = async () => h.stage.locator('path.axisline').evaluate((p) => p.getBoundingClientRect().bottom);
 			const flatBottom = await gridBottom();
-			await mountAt(h, 'LineChart', { ...LINE, hourly: 48 }, 1205, { rotateLabels: true });
+			await mountAt(h, 'LineChart', { ...LINE, hourly: 48 }, 800, { rotateLabels: true });
 			await expect(h.stage.locator('svg text.xt').first()).toHaveAttribute('transform', /rotate\(-45/);
 			expect((await labels(h)).length).toBeGreaterThan(flat.length);
 			expect(await gridBottom()).toBeLessThan(flatBottom - 10); // the plot gives up bottom room
 			const svg = await h.stage.locator('svg[role=group]').evaluate((e) => e.getBoundingClientRect().bottom);
 			for (const l of await labels(h)) expect(l.b).toBeLessThanOrEqual(svg + 0.5);
-			await mountAt(h, 'LineChart', { ...LINE, hourly: 48 }, 1205, { rotateLabels: 'auto' });
+			await mountAt(h, 'LineChart', { ...LINE, hourly: 48 }, 800, { rotateLabels: 'auto' });
 			await expect(h.stage.locator('svg text.xt').first()).toHaveAttribute('transform', /rotate\(-45/);
 			// a few labels that fit level stay level under 'auto'
-			await mountAt(h, 'LineChart', { ...LINE, hourly: 6 }, 1205, { rotateLabels: 'auto' });
+			await mountAt(h, 'LineChart', { ...LINE, hourly: 6 }, 800, { rotateLabels: 'auto' });
 			await expect(h.stage.locator('svg text.xt').first()).not.toHaveAttribute('transform', /rotate/);
 			expect(await h.axe()).toEqual([]);
 		});
@@ -344,7 +344,7 @@ test.describe('axis-ticks (pure)', () => {
 			const squeezed = timeAxis(-60e12, 20e12, { pos: () => 50, measure: ESTIMATE, lo: 0, hi: 1000, gap: 10 });
 			const point = timeAxis(lo, lo, { pos: () => 50, measure: ESTIMATE, lo: 0, hi: 100, gap: 10, ticks: [lo] });
 			return {
-				w390: at(390), w1920: at(1920), capped: at(1920, { maxTicks: 3 }), rot: at(600, { rotate: true }), auto: at(600, { rotate: 'auto' }),
+				w390: at(390), w1920: at(1920), capped: at(1920, { maxTicks: 3 }), rot: at(400, { rotate: true }), auto: at(400, { rotate: 'auto' }),
 				tiny: [tiny.interval.name, t(tiny)], none: t(none), months: [months.interval.name, t(months)], years: [years.interval.name, t(years).slice(0, 2)],
 				days: [days.interval.name, t(days).slice(0, 2)], secs: [secs.interval.name, t(secs).slice(0, 2)],
 				forced: [forced.interval.name, t(forced)], forced2: [forced2.interval.name, t(forced2)],
@@ -353,7 +353,7 @@ test.describe('axis-ticks (pure)', () => {
 		});
 		expect(r.w390.name).toBe('12h');
 		expect(r.w1920.name).toBe('3h');
-		expect(r.w1920.texts.slice(0, 4)).toEqual(['Dec 2, 3:00 PM', '6:00 PM', '9:00 PM', 'Dec 3']);
+		expect(r.w1920.texts.slice(0, 4)).toEqual(['Dec 2, 3 PM', '6 PM', '9 PM', 'Dec 3']);
 		for (const a of [r.w390, r.w1920]) for (let k = 1; k < a.xs.length; k++) expect(a.xs[k][0] - a.xs[k - 1][1]).toBeGreaterThanOrEqual(10);
 		expect(r.capped.texts.length).toBeLessThanOrEqual(3);
 		expect(r.rot.rotated).toBe(true);

@@ -121,6 +121,7 @@ export function piecewise(values: number[], positions: number[]) {
 
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const SUBDAY = ['second', 'minute', 'hour'];
+const wholeHour = (t: number) => { const d = new Date(t); return d.getMinutes() === 0 && d.getSeconds() === 0; };
 /** A time tick starts a new period: a new day below 1-day steps, a new year at day steps and longer. */
 export function timeBoundary(t: number, prev: number | undefined, i: TimeInterval) {
 	if (prev == null) return false;
@@ -137,15 +138,20 @@ const dtf = (locale: string, o: Intl.DateTimeFormatOptions) => {
 };
 
 /**
- * The default time-tick text for the chosen interval: the time of day below 1-day steps ("2:00 PM", "14:00" in en-GB), the date alone
+ * The default time-tick text for the chosen interval: the time of day below 1-day steps ("2:00 PM", or "2 PM" when `hourOnly` (no tick
+ * has minutes or seconds); "14:00" in en-GB, always with two-digit hours and minutes), the date alone
  * at local midnight ("Dec 4") and the date with the time on the first tick when it is not midnight; "Dec 4" at day and week steps; the
  * month ("Feb", with the year on the first tick and in January) at month steps; the year beyond.
  */
-export function formatTimeTick(t: number, ctx: TickContext, locale = 'en-US') {
+export function formatTimeTick(t: number, ctx: TickContext, locale = 'en-US', hourOnly = false) {
 	const i = ctx.interval as TimeInterval;
 	const d = new Date(t);
 	if (SUBDAY.includes(i.unit)) {
-		const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', ...(i.unit === 'second' ? { second: '2-digit' } : {}) };
+		// 24-hour locales write two digits ("06:00") and keep the ":00"; 12-hour ones drop it ("6 PM") when no tick has minutes
+		const h24 = /^h2[34]$/.test(dtf(locale, { hour: 'numeric' }).resolvedOptions().hourCycle ?? '');
+		const time: Intl.DateTimeFormatOptions = h24 || !hourOnly || i.unit !== 'hour'
+			? { hour: h24 ? '2-digit' : 'numeric', minute: '2-digit', ...(i.unit === 'second' ? { second: '2-digit' } : {}) }
+			: { hour: 'numeric' };
 		const midnight = d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0;
 		if (midnight && (ctx.boundary || ctx.first)) return dtf(locale, { month: 'short', day: 'numeric' }).format(d);
 		if (ctx.first || ctx.boundary) return dtf(locale, { month: 'short', day: 'numeric', ...time }).format(d);
@@ -208,7 +214,8 @@ const SIN45 = Math.SQRT1_2;
 type Cand<V> = { interval: AxisInterval; values: V[] | null };
 export type LayoutOptions<V> = {
 	pos: (v: V) => number;
-	format: (v: V, ctx: TickContext) => string;
+	/** `all` is every value of the candidate being placed (the default time format reads it to decide on hour-only labels). */
+	format: (v: V, ctx: TickContext, all: V[]) => string;
 	boundary?: (v: V, prev: V | undefined, interval: AxisInterval) => boolean;
 	measure: Measure;
 	/** The chart's box: labels stay inside [lo, hi]. */
@@ -223,7 +230,7 @@ export type LayoutOptions<V> = {
 export function place<V>(values: V[], interval: AxisInterval, o: LayoutOptions<V>, rotated = false): PlacedTick<V>[] {
 	const lh = o.measure.fontPx * 1.2;
 	return values.map((value, index) => {
-		const text = o.format(value, { interval, index, first: index === 0, boundary: !!o.boundary?.(value, values[index - 1], interval) });
+		const text = o.format(value, { interval, index, first: index === 0, boundary: !!o.boundary?.(value, values[index - 1], interval) }, values);
 		const width = o.measure.width(text);
 		const pos = o.pos(value);
 		// rotated: the text hangs down-left from its anchor (text-anchor end), so its left edge is width·cos45 (plus half a line) left of it
@@ -307,7 +314,7 @@ export const nearestInterval = (ms: number) => TIME_LADDER.reduce((a, b) => (Mat
 /** A time axis over [min, max] (epoch ms). `format` gets the chosen interval; the default is `formatTimeTick` in `locale`. */
 export function timeAxis(min: number, max: number, o: AxisOptions<number> & { format?: (t: number, ctx: TickContext) => string; locale?: string; minStep?: number }): AxisLayout<number> {
 	const lo = Math.min(min, max), hi = Math.max(min, max);
-	const opts: LayoutOptions<number> = { ...o, format: o.format ?? ((t, ctx) => formatTimeTick(t, ctx, o.locale)), boundary: (t, p, i) => timeBoundary(t, p, i as TimeInterval) };
+	const opts: LayoutOptions<number> = { ...o, format: o.format ?? ((t, ctx, all) => formatTimeTick(t, ctx, o.locale, all.every(wholeHour))), boundary: (t, p, i) => timeBoundary(t, p, i as TimeInterval) };
 	if (o.ticks) {
 		const ts = [...o.ticks].sort((a, b) => a - b);
 		return fixed(ts, nearestInterval(ts.length > 1 ? Math.max(1, ts[1] - ts[0]) : hi - lo || DAY), opts);

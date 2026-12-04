@@ -780,7 +780,7 @@ test.describe('LineChart corners', () => {
 		const vals = (n: number) => [{ name: 'S', values: Array.from({ length: n }, (_, i) => i * 2 + 1) }];
 		// local hours that stay inside one day (#351: a tick at local midnight shows the date instead of the time)
 		await h.mount('LineChart', { ...LINE, dates: true }, { props: { x: Array.from({ length: 6 }, (_, i) => new Date(2026, 0, 1, 12 + i)), series: vals(6) } });
-		await expect(h.stage.locator('.tick').last()).toHaveText(/\d{1,2}:\d{2}\s?[AP]M/);
+		await expect(h.stage.locator('.tick').last()).toHaveText(/^\d{1,2}\s?[AP]M$/);
 		// #351: ticks are never finer than the data, so points 20 days apart get monthly ticks and points 200 days apart yearly ones
 		await h.mount('LineChart', { ...LINE, dates: true }, { props: { x: mk(6, 20 * day), series: vals(6) } });
 		await expect(h.stage.locator('.tick').last()).toHaveText(/^[A-Z][a-z]{2}( \d{4})?$/);
