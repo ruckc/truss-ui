@@ -16,7 +16,7 @@
 	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
-	import { escapeConsumed } from '../popover.js';
+	import { escapeConsumed, afterEscape } from '../popover.js';
 	import { trackOverlay } from '../viewport.js';
 	import { openModal, closeModal } from '../env.js';
 	setPageNav(null); // a Page inside does not inherit the layout's nav line
@@ -120,12 +120,7 @@
 		const t = e.target as Element; // a keydown's target is always an element
 		if (t.closest('dialog[open], [data-tr-popover]')) return;
 		claimed.add(e);
-		// (an event stopped on the way never reaches window; the next keydown then just removes the listener)
-		const settle = (ev: Event) => {
-			window.removeEventListener('keydown', settle);
-			if (ev === e && !escapeConsumed(e)) dismiss();
-		};
-		window.addEventListener('keydown', settle);
+		afterEscape(e, dismiss);
 	}
 
 	const dismiss = () => { open = false; if (!modal) onclose?.(); };

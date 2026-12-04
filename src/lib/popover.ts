@@ -47,3 +47,18 @@ export function consumeEscape(e: KeyboardEvent, keepDefault = false): void {
 export function escapeConsumed(e: Event): boolean {
 	return e.defaultPrevented || consumed.has(e);
 }
+
+/**
+ * @internal For a layer that sits underneath others (a docked Drawer, the sidebar peek): runs `fn` once this Escape keydown has
+ * bubbled all the way up to `window`, unless a layer above used it up on the way (`consumeEscape`). Layers above may listen on
+ * their own element, on `document` or on `window` (a fixed Popover, a Tooltip), so the lower layer decides last: this listener is
+ * added to `window` during the dispatch, after theirs. An event stopped on the way never reaches `window`; the next keydown then
+ * just removes the listener.
+ */
+export function afterEscape(e: KeyboardEvent, fn: () => void): void {
+	const settle = (ev: Event) => {
+		removeEventListener('keydown', settle);
+		if (ev === e && !escapeConsumed(e)) fn();
+	};
+	addEventListener('keydown', settle);
+}

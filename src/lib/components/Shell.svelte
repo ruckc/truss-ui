@@ -123,6 +123,9 @@
 		 * background is clicked or tapped (a tap on a rail item keeps its own action). It closes when the pointer leaves (`peekDelays.close`), focus leaves, on Escape
 		 * (focus returns to the matching rail item), a press outside, or a link or plain button activated inside it. The rail is inert meanwhile; the shell root
 		 * carries `data-peeking`. A `<Sidebar>` in the overlay shows its expanded layout whatever its `collapsed` prop.
+		 * The overlay opens at the rail's scroll position, so its rows sit over the rail's, and the rail takes the overlay's on close. A `<Sidebar>` does this
+		 * itself; in a custom snippet mark the scrolling element with `data-peek-scroll` (elements are paired between the two copies in document order).
+		 * Escape closes a popover, menu or list open inside the overlay first; an HTML5 drag started in it closes it at once.
 		 */
 		peekOnHover?: boolean;
 		/** ms before a hover opens the peek (`open`, default 150) and after the pointer leaves before it closes (`close`, default 300). */
