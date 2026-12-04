@@ -8590,7 +8590,7 @@
 			},
 			{
 				"name": "sidebar",
-				"type": "Snippet<[api: ShellApi & { collapsed: boolean }]>",
+				"type": "Snippet<[api: ShellApi & { collapsed: boolean; peeking: boolean }]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
@@ -8698,6 +8698,25 @@
 				"required": false,
 				"default": "false",
 				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "peekOnHover",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell: a collapsed sidebar shows its expanded content as an overlay above `main` on hover, focus or a tap on the rail."
+			},
+			{
+				"name": "peekDelays",
+				"type": "PeekDelays",
+				"required": false,
+				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "See Shell."
@@ -11034,12 +11053,12 @@
 			},
 			{
 				"name": "sidebar",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; }) & { collapsed: boolean }]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; }) & { collapsed: boolean; peeking: boolean }]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer. Narrow viewport: the sidebar lives in a drawer."
+				"doc": "Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer. With `peekOnHover` it is rendered a second time, in the peek overlay, with `collapsed: false` and `peeking: true` (the rail keeps `peeking: false`). Narrow viewport: the sidebar lives in a drawer."
 			},
 			{
 				"name": "aside",
@@ -11194,6 +11213,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Which side the sidebar drawer opens from below `breakpoint`. `'left'` (default): always the physical left. `'start'`: the start side, the right in a right-to-left page."
+			},
+			{
+				"name": "peekOnHover",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `sidebarCollapsed`, at or above `breakpoint` only: show the expanded sidebar as an overlay above `main` (the rail keeps its width, so `main` never reflows) when the pointer rests on the rail (`peekDelays.open`), keyboard focus enters it (at once, focus moves to the matching item in the overlay), or the rail's background is clicked or tapped (a tap on a rail item keeps its own action). It closes when the pointer leaves (`peekDelays.close`), focus leaves, on Escape (focus returns to the matching rail item), a press outside, or a link or plain button activated inside it. The rail is inert meanwhile; the shell root carries `data-peeking`. A `<Sidebar>` in the overlay shows its expanded layout whatever its `collapsed` prop."
+			},
+			{
+				"name": "peekDelays",
+				"type": "PeekDelays",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "ms before a hover opens the peek (`open`, default 150) and after the pointer leaves before it closes (`close`, default 300)."
 			},
 			{
 				"name": "navLabel",
@@ -11425,6 +11463,25 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Show the collapse button at the bottom. `false` hides it (the `collapsed` state still applies, so a fixed icon rail is possible). Inside a Shell's narrow-layout drawer it is hidden automatically: the drawer is always expanded."
+			},
+			{
+				"name": "peekOnHover",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "While `collapsed`, show the expanded sidebar as an overlay beside the page (the rail keeps its width, so nothing reflows) when the pointer rests on the rail (`peekDelays.open`), keyboard focus enters it (at once, focus moves to the same item in the overlay), or the rail's background is clicked or tapped (a tap on an item keeps its own action). It closes when the pointer leaves (`peekDelays.close`), focus leaves, on Escape (focus returns to the same rail item), a press outside, or an item activated. The rail is inert meanwhile and carries `data-peeking`. Inside a Shell use Shell's `peekOnHover` instead (this one then does nothing)."
+			},
+			{
+				"name": "peekDelays",
+				"type": "PeekDelays",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "ms before a hover opens the peek (`open`, default 150) and after the pointer leaves before it closes (`close`, default 300)."
 			},
 			{
 				"name": "labels",

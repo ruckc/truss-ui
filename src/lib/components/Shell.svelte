@@ -20,6 +20,8 @@
 	import Drawer from './Drawer.svelte';
 	import SkipLink from './SkipLink.svelte';
 	import { readPrefs, writePrefs, PREFS_KEY } from '../prefs.js';
+	import { Peek, type PeekDelays } from '../peek.svelte.js';
+	import PeekLayer from './internal/PeekLayer.svelte';
 
 	export type ShellApi = {
 		/** Narrow viewport: the sidebar lives in a drawer. */
@@ -51,6 +53,8 @@
 		persistPrefs = false,
 		breakpoint = 840,
 		sidebarSide = 'left',
+		peekOnHover = false,
+		peekDelays,
 		navLabel,
 		asideLabel,
 		asideNarrow = 'drawer',
@@ -59,8 +63,11 @@
 	}: {
 		/** Top bar; usually a `<Navbar>`. */
 		header?: Snippet<[api: ShellApi]>;
-		/** Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer. */
-		sidebar?: Snippet<[api: ShellApi & { collapsed: boolean }]>;
+		/**
+		 * Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer.
+		 * With `peekOnHover` it is rendered a second time, in the peek overlay, with `collapsed: false` and `peeking: true` (the rail keeps `peeking: false`).
+		 */
+		sidebar?: Snippet<[api: ShellApi & { collapsed: boolean; peeking: boolean }]>;
 		/** Right inspector panel. Resizable by its left edge. */
 		aside?: Snippet<[api: ShellApi]>;
 		/** Status bar. */
@@ -106,6 +113,16 @@
 		breakpoint?: number;
 		/** Which side the sidebar drawer opens from below `breakpoint`. `'left'` (default): always the physical left. `'start'`: the start side, the right in a right-to-left page. */
 		sidebarSide?: 'left' | 'start';
+		/**
+		 * With `sidebarCollapsed`, at or above `breakpoint` only: show the expanded sidebar as an overlay above `main` (the rail keeps its width, so `main` never reflows)
+		 * when the pointer rests on the rail (`peekDelays.open`), keyboard focus enters it (at once, focus moves to the matching item in the overlay), or the rail's
+		 * background is clicked or tapped (a tap on a rail item keeps its own action). It closes when the pointer leaves (`peekDelays.close`), focus leaves, on Escape
+		 * (focus returns to the matching rail item), a press outside, or a link or plain button activated inside it. The rail is inert meanwhile; the shell root
+		 * carries `data-peeking`. A `<Sidebar>` in the overlay shows its expanded layout whatever its `collapsed` prop.
+		 */
+		peekOnHover?: boolean;
+		/** ms before a hover opens the peek (`open`, default 150) and after the pointer leaves before it closes (`close`, default 300). */
+		peekDelays?: PeekDelays;
 		/** Accessible name of the sidebar drawer (default “Navigation”). Wins over `labels.navigation`. */
 		navLabel?: string;
 		/** Name of the aside (default “Details”). Wins over `labels.details`. */
@@ -131,7 +148,7 @@
 	const clampW = (n: number) => Math.min(720, Math.max(240, n));
 	let narrow = $state(false);
 	// a Sidebar reads this: below `breakpoint` it lives in an always-expanded drawer, so its collapse button is hidden
-	setContext('tr-shell', { get drawer() { return narrow; } });
+	setContext('tr-shell', { get drawer() { return narrow; }, get peek() { return peekOnHover; } });
 	/** Drawer mode closed the aside on narrowing; reopen it on widening. */
 	let reopenAside = false;
 	$effect(() => {
@@ -220,6 +237,10 @@
 		const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
 		theme = dark ? 'light' : 'dark';
 	};
+	const peekable = $derived(peekOnHover && sidebarCollapsed && !narrow && !!sidebar);
+	const peek = new Peek(() => peekable, () => peekDelays);
+	const peeking = $derived(peekable && peek.open);
+	$effect(() => { if (!peekable) untrack(() => void peek.close()); });
 	const api = $derived<ShellApi>({ narrow, toggleSidebar, theme, toggleTheme, density, setDensity: (d) => (density = d) });
 	const panel = $derived(narrow && asideNarrow === 'panel' && !!aside && asideOpen);
 	const sheet = $derived(narrow && asideNarrow === 'sheet' && !!aside);
@@ -286,13 +307,16 @@
 <svelte:window bind:innerHeight={vh} />
 
 <SsrStyle {uid} rules={{ '': { '--aside-w': `${asideWidth}px` } }} />
-<div class="shell" data-narrow={narrow} data-sheet={sheet} data-resizing={resizing} data-sv={uid} {@attach cssvars(() => ({ '--aside-w': `${asideWidth}px` }))}>
+<div class="shell" data-narrow={narrow} data-sheet={sheet} data-peeking={peeking} data-resizing={resizing} data-sv={uid} {@attach cssvars(() => ({ '--aside-w': `${asideWidth}px` }))}>
 	<SkipLink href="#tr-main" />
 
 	{#if header}<div class="hd" bind:clientHeight={hdH}>{@render header(api)}</div>{/if}
 
 	{#if sidebar && !narrow}
-		<div class="sb" role="presentation">{@render sidebar({ ...api, collapsed: sidebarCollapsed })}</div>
+		<div class="sb" role="presentation" inert={peeking} {@attach peek.rail}>{@render sidebar({ ...api, collapsed: sidebarCollapsed, peeking: false })}</div>
+		{#if peeking}
+			<div class="peek" popover="manual" {@attach cssvars(peek.vars)} {@attach peek.overlay}><PeekLayer>{@render sidebar({ ...api, collapsed: false, peeking: true })}</PeekLayer></div>
+		{/if}
 	{/if}
 
 	<main id="tr-main" tabindex="-1" hidden={panel} {@attach scrollFocus(() => ({ role: false }))}>{@render children()}</main>
@@ -324,7 +348,7 @@
 </div>
 
 {#if sidebar && narrow}
-	<Drawer bind:open={sidebarOpen} title={navText} position={sidebarSide === 'start' && rtl ? 'right' : 'left'} size="sm">{@render sidebar({ ...api, collapsed: false })}</Drawer>
+	<Drawer bind:open={sidebarOpen} title={navText} position={sidebarSide === 'start' && rtl ? 'right' : 'left'} size="sm">{@render sidebar({ ...api, collapsed: false, peeking: false })}</Drawer>
 {/if}
 
 <style>
@@ -346,6 +370,13 @@
 	.hd { grid-area: hd; min-width: 0; }
 	.sb { grid-area: sb; min-height: 0; overflow: hidden; }
 	main[hidden] { display: none; }
+	/* the peek: the expanded sidebar in the top layer over the rail (escapes .sb's overflow and any containing block), placed by peek.vars */
+	.peek { position: fixed; inset: auto; inset-block-start: var(--peek-top, 0px); inset-inline-start: var(--peek-start, 0px); height: var(--peek-h, 100%); max-width: calc(100vw - var(--peek-start, 0px)); margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--tr-surface-container-low); color: var(--tr-on-surface); box-shadow: var(--tr-elevation-3); }
+	.peek:popover-open { display: flex; flex-direction: column; }
+	@media (prefers-reduced-motion: no-preference) {
+		.peek:popover-open { animation: peek-in var(--tr-dur) var(--tr-ease); }
+	}
+	@keyframes peek-in { from { opacity: 0; translate: calc(var(--peek-dir, 1) * -8px) 0; } }
 	main:focus-visible, .as-body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	main { grid-area: main; position: relative; min-width: 0; min-height: 0; overflow: auto; outline: none; }
 	.as { grid-area: as; position: relative; width: var(--aside-w); min-height: 0; background: var(--tr-surface-container-low); border-left: 1px solid var(--tr-outline-variant); }

@@ -23,8 +23,12 @@
 		links = 0,
 		persistPrefs = undefined,
 		touchTargets = false,
-		labels = undefined
-	}: {labels?: ComponentProps<typeof Shell>['labels'];persistPrefs?: boolean | string; touchTargets?: boolean; bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
+		labels = undefined,
+		peekOnHover = undefined,
+		peekDelays = undefined,
+		sidebarSide = undefined,
+		hrefs = false
+	}: {peekOnHover?: boolean; peekDelays?: { open?: number; close?: number }; sidebarSide?: 'left' | 'start'; hrefs?: boolean; labels?: ComponentProps<typeof Shell>['labels'];persistPrefs?: boolean | string; touchTargets?: boolean; bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
@@ -37,12 +41,13 @@
 	// svelte-ignore state_referenced_locally
 	let dens = $state(density);
 	let active = $state('home');
-	const items = [{ heading: 'Main' }, { id: 'home', label: 'Home', icon: 'home' as const }, { id: 'docs', label: 'Docs', icon: 'file' as const }];
+	// svelte-ignore state_referenced_locally
+	const items = [{ heading: 'Main' }, { id: 'home', label: 'Home', icon: 'home' as const, href: hrefs ? '#home' : undefined }, { id: 'docs', label: 'Docs', icon: 'file' as const, href: hrefs ? '#docs' : undefined }];
 </script>
 
 <div style="{bare ? "display: contents;" : tall ? "position: fixed; inset: 0; z-index: 10; background: var(--tr-surface);" : "height: 520px; position: relative;"} overflow: hidden; contain: layout paint;">
 	<Shell
-		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} bind:density={dens} bind:asideHeight={ah} {persistPrefs} {touchTargets} {asideFlush} {asideNarrow} {storageKey} {labels}
+		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} bind:density={dens} bind:asideHeight={ah} {persistPrefs} {touchTargets} {asideFlush} {asideNarrow} {storageKey} {labels} {peekOnHover} {peekDelays} {sidebarSide}
 		breakpoint={breakpoint ?? (narrow ? 99999 : 1)} {asideLabel}
 		header={header ? hdr : undefined} sidebar={sidebar ? sb : undefined} aside={aside ? asd : undefined} footer={footer ? ftr : undefined}
 	>
@@ -63,7 +68,7 @@
 		{#snippet end()}<Button variant="minimal" intent="neutral" icon="info" aria-label="Toggle aside" onclick={() => (open = !open)} /><Button variant="minimal" intent="neutral" icon="cog" aria-label="Toggle theme" onclick={api.toggleTheme} />{/snippet}
 	</Navbar>
 {/snippet}
-{#snippet sb(api: any)}<span hidden data-testid="sb-api" data-narrow={api.narrow}></span><Sidebar {items} bind:active bind:collapsed />{/snippet}
+{#snippet sb(api: any)}<span hidden data-testid="sb-api" data-narrow={api.narrow} data-collapsed={api.collapsed} data-peeking={api.peeking}></span><Sidebar {items} bind:active bind:collapsed />{/snippet}
 {#snippet asd()}
 	{#if asideFlush}
 		<div data-testid="chat" style="display:flex;flex-direction:column;flex:1;min-height:0">

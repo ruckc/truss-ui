@@ -77,3 +77,7 @@
 	<code>labels.navigation</code>, and focus returns to it when the drawer closes. The <code>start</code> snippet renders after the toggle and before the brand. Shell's new <code>sidebarSide="start"</code>
 	(default <code>'left'</code>, unchanged) is what <code>navToggle</code> requests.
 </p>
+<p>
+	<code>peekOnHover</code> and <code>peekDelays</code> go to Shell too: with <code>sidebarCollapsed</code>, the collapsed sidebar shows its expanded content as an overlay above the page
+	on hover, keyboard focus or a tap on the rail's background, and <code>main</code> never reflows. See Shell's recipe for the details.
+</p>

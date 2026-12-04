@@ -12,6 +12,10 @@
   {#snippet aside()}<Chat />{/snippet}
   <Page />
 </Shell>`;
+	const peekCode = `<Shell bind:sidebarCollapsed peekOnHover peekDelays={{ open: 150, close: 300 }}>
+  {#snippet sidebar()}<Sidebar {items} bind:active bind:collapsed={sidebarCollapsed} />{/snippet}
+  <Terminal />
+</Shell>`;
 </script>
 
 <h2>Recipe: a chat that replaces the page on phones</h2>
@@ -37,3 +41,24 @@
 	<code>asideFlush</code> removes the aside body's padding and outer scroll in the column, sheet and panel layouts. The body becomes a <code>min-height: 0</code> flex column, so a
 	child such as a chat thread plus composer fills it edge to edge and scrolls its own log.
 </p>
+
+<h2>Recipe: peek at a collapsed sidebar without reflowing the page</h2>
+<p>
+	With <code>sidebarCollapsed</code>, <code>peekOnHover</code> (off by default) shows the expanded sidebar as an overlay above <code>main</code>. The rail keeps its width, so
+	<code>main</code> and anything sized to it (a terminal, a canvas) never reflow. It works at or above <code>breakpoint</code> only; below it the sidebar is a drawer as before.
+	The overlay is in the top layer, so <code>.sb</code>'s <code>overflow: hidden</code> and any containing block around the shell do not clip it; it has the rail's top and height,
+	starts at the rail's inline-start edge (the right in a right-to-left page) and carries <code>--tr-elevation-3</code>. It is positioned through the CSSOM (CSP-safe).
+</p>
+<ul>
+	<li>It opens when the pointer rests on the rail (<code>peekDelays.open</code>, 150 ms), when keyboard focus enters the rail (at once: focus moves to the same item in the overlay,
+		matched by <code>href</code>, then <code>data-peek-id</code>, then position), or on a click or tap on the rail's background. A tap on a rail icon keeps its own action (it navigates):
+		on touch, tap the empty part of the rail to peek.</li>
+	<li>It closes when the pointer leaves it (<code>peekDelays.close</code>, 300 ms; not while the keyboard is in it), when focus leaves it, on Escape (focus returns to the matching rail item),
+		on a press outside, and when a link or a plain button inside is activated (navigation). Disclosures (<code>aria-expanded</code>) and menu triggers keep it open.</li>
+	<li>While it is open the rail is <code>inert</code> and the shell root has <code>data-peeking="true"</code>. Nothing extra is announced. Under reduced motion it appears without the fade and slide.</li>
+	<li>The <code>sidebar</code> snippet receives <code>collapsed</code> and <code>peeking</code>: the rail gets <code>collapsed: true, peeking: false</code>, the overlay copy
+		<code>collapsed: false, peeking: true</code>. A <code>&lt;Sidebar bind:collapsed&gt;</code> inside the overlay shows its expanded layout whatever its <code>collapsed</code> prop,
+		and its button there reads "Expand sidebar" and pins the sidebar open.</li>
+	<li>Peeking is client-only state: the server render and the collapsed layout are unchanged.</li>
+</ul>
+<pre><code>{peekCode}</code></pre>
