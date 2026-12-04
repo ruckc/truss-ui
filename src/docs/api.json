@@ -22934,12 +22934,12 @@
 		"props": [
 			{
 				"name": "categories",
-				"type": "string[]",
+				"type": "string[] | Date[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Category labels along the category axis."
+				"doc": "The category names, or Dates in time order (e.g. 48 hourly buckets): Date categories get a time axis whose ticks sit on nice boundaries (every 3 hours, midnight, …) and show their full date and time in the tooltip, table and accessible names."
 			},
 			{
 				"name": "series",
@@ -23043,6 +23043,63 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the bar's `category`, `series`, category `index` and raw `value` when a bar is clicked or activated with Enter / Space (bars are focusable). Also makes the table view's value cells buttons. Sets a pointer cursor on the bars."
+			},
+			{
+				"name": "minLabelGap",
+				"type": "number",
+				"required": false,
+				"default": "10",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Least space (px) between two category-axis labels; labels thin out (every Nth category) until they keep it. Default 10."
+			},
+			{
+				"name": "maxTicks",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Most category-axis labels to show (after the fit by width)."
+			},
+			{
+				"name": "tickFormat",
+				"type": "(category: string | Date, ctx: TickContext) => string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text of a category-axis label (vertical bars). `ctx.interval` is the density the axis chose: `{ kind: 'category', every }` for names, `{ kind: 'time', unit, step, name }` for Date categories (e.g. `'3h'`, `'1d'`). Tooltips and the table keep the full name."
+			},
+			{
+				"name": "ticks",
+				"type": "(string | Date)[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Exact category-axis labels to show (category names, or Dates for Date categories) instead of the automatic choice."
+			},
+			{
+				"name": "rotateLabels",
+				"type": "RotateOption",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Opt-in fallback: `true` draws the category labels at -45° (the plot gives up bottom room for them); `'auto'` only when level labels would have to thin out. Default `false`."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Locale of the date texts of Date categories. Default `'en-US'`."
 			},
 			{
 				"name": "labels",
@@ -23907,6 +23964,53 @@
 				"doc": "Called with the bin (`index`, `x0` / `x1` = its range, `x` = `x0`, `value` = its count) when a bin is clicked (a click without drag, which still clears the brush) or Enter / Space is pressed on the bin reached with the arrow keys (Enter still brushes it too). Also makes the table view's ranges buttons. Sets a pointer cursor on the plot."
 			},
 			{
+				"name": "minLabelGap",
+				"type": "number",
+				"required": false,
+				"default": "10",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Least space (px) between two x-axis labels; the bin edges labelled thin out (every Nth) until they keep it. Default 10."
+			},
+			{
+				"name": "maxTicks",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Most x-axis labels to show (after the fit by width)."
+			},
+			{
+				"name": "tickFormat",
+				"type": "(x: number, ctx: TickContext) => string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text of an x-axis label (a bin edge); `ctx.interval` is `{ kind: 'category', every }`, every Nth edge labelled. Default: `xFormat`."
+			},
+			{
+				"name": "ticks",
+				"type": "number[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Exact x-axis ticks (values on the axis), drawn as given instead of the automatic choice."
+			},
+			{
+				"name": "rotateLabels",
+				"type": "RotateOption",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Opt-in fallback: `true` draws the x labels at -45°; `'auto'` only when level labels would have to thin out. Default `false`."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<HistogramLabels>",
 				"required": false,
@@ -24139,6 +24243,63 @@
 				"doc": "Called with the nearest `x` / `index`, the `series` and its raw `value` when the plot is clicked (the series nearest the pointer) or Enter / Space is pressed on a position reached with the arrow keys (the first visible series with a value). Also makes the table view's value cells buttons. Sets a pointer cursor on the plot."
 			},
 			{
+				"name": "minLabelGap",
+				"type": "number",
+				"required": false,
+				"default": "10",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Least space (px) between two x-axis labels; ticks thin out until their measured labels keep it. Default 10."
+			},
+			{
+				"name": "maxTicks",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Most x-axis ticks to show (after the fit by width)."
+			},
+			{
+				"name": "tickFormat",
+				"type": "(x: number | Date, ctx: TickContext) => string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text of an x-axis tick (a Date when `x` holds Dates). `ctx.interval` is the density the axis chose (for dates `{ kind: 'time', unit, step, name }`, e.g. `name: '3h'` or `'1d'`), so the text can follow it: \"14:00\" at hour steps, \"Dec 4\" at day steps. Also `index`, `first` and `boundary` (a new day below 1-day steps). Wins over `xFormat` on the axis; tooltips and the table keep `xFormat` (the full value of every point)."
+			},
+			{
+				"name": "ticks",
+				"type": "(number | Date)[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Exact x-axis ticks (numbers or Dates), drawn as given instead of the automatic choice."
+			},
+			{
+				"name": "rotateLabels",
+				"type": "RotateOption",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Opt-in fallback: `true` draws the x labels at -45° (more of them fit; the plot gives up bottom room for them); `'auto'` only when level labels would have to thin out. Default `false`."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Locale of the default date texts (axis, tooltip, table). Default `'en-US'`."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<LineChartLabels>",
 				"required": false,
@@ -24354,6 +24515,53 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the point (`index` into `points`, `x`, `y`, `value` = y, `group`, `label`) when it is clicked (the nearest point within 28px) or Enter / Space is pressed on the point reached with the arrow keys. Also makes the table view's rows buttons. Sets a pointer cursor on the plot."
+			},
+			{
+				"name": "minLabelGap",
+				"type": "number",
+				"required": false,
+				"default": "10",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Least space (px) between two x-axis labels; the x step grows (1, 2, 5 × 10ⁿ) until the measured labels keep it. Default 10."
+			},
+			{
+				"name": "maxTicks",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Most x-axis ticks to show (after the fit by width)."
+			},
+			{
+				"name": "tickFormat",
+				"type": "(x: number, ctx: TickContext) => string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Text of an x-axis tick; `ctx.interval` is `{ kind: 'number', step }` (or `{ kind: 'category', every }` on a log axis). Default: `xFormat`, else compact numbers."
+			},
+			{
+				"name": "ticks",
+				"type": "number[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Exact x-axis ticks, drawn as given instead of the automatic choice."
+			},
+			{
+				"name": "rotateLabels",
+				"type": "RotateOption",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Opt-in fallback: `true` draws the x labels at -45°; `'auto'` only when level labels would have to thin out. Default `false`."
 			},
 			{
 				"name": "labels",
