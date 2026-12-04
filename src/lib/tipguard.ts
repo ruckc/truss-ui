@@ -43,9 +43,14 @@ export function notePress(e: PointerEvent): void { pressed = e.pointerType !== '
 /** A modal dialog just closed (programmatically): the pointer may be over a control that was behind it. */
 export function modalClosed(): void { held = true; }
 
+/** Closes every open tip (and cancels any about to open): what they hang from just went inert or out of sight (a modal opened, the sidebar peek covered its rail). */
+export function hideTips(): void {
+	for (const hide of [...hides]) hide();
+}
+
 /** A modal dialog just opened: closes every open tip and remembers where focus will return to. */
 export function modalOpened(): void {
-	for (const hide of [...hides]) hide();
+	hideTips();
 	held = true;
 	restore = typeof document !== 'undefined' && document.activeElement !== document.body ? document.activeElement : null;
 }

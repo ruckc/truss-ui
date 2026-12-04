@@ -72,6 +72,8 @@
 		 * (`peekDelays.open`), keyboard focus enters it (at once, focus moves to the same item in the overlay), or the rail's background is clicked or tapped (a tap on
 		 * an item keeps its own action). It closes when the pointer leaves (`peekDelays.close`), focus leaves, on Escape (focus returns to the same rail item), a press
 		 * outside, or an item activated. The rail is inert meanwhile and carries `data-peeking`. Inside a Shell use Shell's `peekOnHover` instead (this one then does nothing).
+		 * The overlay opens at the rail's scroll position (its item list carries `data-peek-scroll`) and the rail takes the overlay's on close. Escape closes a
+		 * popover or menu open inside the overlay first; an HTML5 drag started in it closes it at once.
 		 */
 		peekOnHover?: boolean;
 		/** ms before a hover opens the peek (`open`, default 150) and after the pointer leaves before it closes (`close`, default 300). */
@@ -108,7 +110,8 @@
 {/if}
 
 {#snippet body(asRail: boolean, pfx: string)}
-	<ul>
+	<!-- data-peek-scroll: the peek overlay opens at the rail's scroll (also inside Shell's peek) -->
+	<ul data-peek-scroll>
 		{#each items as e, i}
 			{#if 'heading' in e}
 				<!-- the rail keeps the heading's box (its text hidden, a rule drawn over it), so the items below sit at the same y collapsed, expanded and in the peek -->

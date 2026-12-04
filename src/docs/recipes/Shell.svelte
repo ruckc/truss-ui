@@ -18,7 +18,7 @@
 </Shell>`;
 	const railCode = `<Shell bind:sidebarCollapsed peekOnHover>
   {#snippet sidebar({ collapsed })}
-    <nav class={['my-nav', collapsed && 'tr-sidebar-rail']} aria-label="Primary">
+    <nav class={['my-nav', collapsed && 'tr-sidebar-rail']} aria-label="Primary" data-peek-scroll>
       {#each links as l (l.href)}
         <a class="tr-sidebar-row" href={l.href} aria-label={collapsed ? l.label : undefined}>
           <span class="tr-sidebar-icon"><Icon name={l.icon} size={20} /></span>
@@ -73,6 +73,12 @@
 		on touch, tap the empty part of the rail to peek.</li>
 	<li>It closes when the pointer leaves it (<code>peekDelays.close</code>, 300 ms; not while the keyboard is in it), when focus leaves it, on Escape (focus returns to the matching rail item),
 		on a press outside, and when a link or a plain button inside is activated (navigation). Disclosures (<code>aria-expanded</code>) and menu triggers keep it open.</li>
+	<li>Escape closes only the topmost layer: with a Popover, ConfirmPopover, menu, Select list, Tooltip or picker open inside the overlay, the first Escape closes that and the peek stays;
+		the next one closes the peek. Your own layers inside take part by calling <code>consumeEscape(e)</code> on the Escape they use.</li>
+	<li>An HTML5 drag started in the overlay (an item dragged onto the page) closes it at once, and hovering the rail does not reopen it until the pointer has really moved off the rail.</li>
+	<li>Scroll: the overlay opens at the rail's scroll position, so each row sits exactly over its rail row, and on close the rail takes the overlay's scroll position, so it shows where
+		the user scrolled to. A <code>&lt;Sidebar&gt;</code> does this on its own. In custom content, mark the element that scrolls with <code>data-peek-scroll</code> in the snippet
+		(both copies render it); several marked elements are paired in document order.</li>
 	<li>While it is open the rail is <code>inert</code> and the shell root has <code>data-peeking="true"</code>. Nothing extra is announced. Under reduced motion it appears without the fade and slide.</li>
 	<li>The <code>sidebar</code> snippet receives <code>collapsed</code> and <code>peeking</code>: the rail gets <code>collapsed: true, peeking: false</code>, the overlay copy
 		<code>collapsed: false, peeking: true</code>. A <code>&lt;Sidebar bind:collapsed&gt;</code> inside the overlay shows its expanded layout whatever its <code>collapsed</code> prop,

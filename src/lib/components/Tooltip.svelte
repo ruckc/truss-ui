@@ -34,7 +34,8 @@
 	let host = $state<HTMLSpanElement>();
 	let timer: ReturnType<typeof setTimeout>;
 
-	const show = (now = false) => { clearTimeout(timer); timer = setTimeout(() => (open = true), now ? 0 : delay); };
+	// not on a control that went inert meanwhile: a collapsed sidebar rail item whose focus just opened the peek over it (its tip would linger there and take the first Escape)
+	const show = (now = false) => { clearTimeout(timer); timer = setTimeout(() => { if (!host!.closest('[inert]')) open = true; }, now ? 0 : delay); };
 	let press: ReturnType<typeof longPress> | undefined;
 	const hide = () => { clearTimeout(timer); press?.reset(); open = false; };
 	$effect(() => () => clearTimeout(timer));

@@ -11,6 +11,12 @@
 	<code>data-peeking</code>. Under reduced motion it appears without animation. The overlay's collapse button reads "Expand sidebar" and pins the sidebar open.
 </p>
 <p>
+	A long sidebar keeps its place: the overlay opens at the rail's scroll position, so each item sits exactly over its rail icon, and on close the rail takes the overlay's scroll
+	position. The item list carries <code>data-peek-scroll</code>, the marker Shell's peek uses for custom sidebar content too. Escape closes only the topmost layer: a popover or
+	menu open inside the overlay closes first, and the next Escape closes the peek. An HTML5 drag started in the overlay closes it at once, and it does not reopen until the pointer has
+	really moved off the rail.
+</p>
+<p>
 	Inside a <code>Shell</code>, use Shell's <code>peekOnHover</code> instead (it also covers custom sidebar content); the Sidebar's own option then does nothing. In Shell's narrow-layout
 	drawer there is no peek.
 </p>

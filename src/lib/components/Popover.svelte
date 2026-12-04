@@ -3,7 +3,7 @@
 	setPageNav(null); // a Page inside does not inherit the layout's nav line
 	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
-	import { ensureId } from '../popover.js';
+	import { ensureId, consumeEscape } from '../popover.js';
 	import { showTopLayer, observeResize } from '../env.js';
 
 	/**
@@ -90,7 +90,9 @@
 			const t = e.target as Node;
 			if (!host.contains(t) && !el!.contains(t)) close(false);
 		};
-		const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(true); } };
+		// Escape closes only the topmost layer: the one used here is marked (`consumeEscape`), so a layer underneath (a docked
+		// Drawer, the sidebar peek) leaves it alone; those decide once the keydown has reached `window` (`afterEscape`), after this.
+		const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { consumeEscape(e); close(true); } };
 		window.addEventListener('pointerdown', down);
 		// Fixed popovers may live outside the anchor's subtree, so listen globally
 		const keyTarget: EventTarget = fixed && anchor ? window : host;
