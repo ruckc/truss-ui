@@ -159,6 +159,10 @@
 	--tr-switch-thumb-bg: initial;
 	--tr-switch-thumb-bg-on: initial;
 	--tr-switch-thumb-shadow: initial;
+	--tr-sidebar-icon-inset: initial;
+	--tr-sidebar-icon-size: initial;
+	--tr-sidebar-item-h: initial;
+	--tr-sidebar-rail-width: initial;
 	--tr-ease-spring: initial;
 	--tr-dur-travel: initial;
 	--tr-dur-travel-fast: initial;

@@ -15,3 +15,16 @@
 	drawer there is no peek.
 </p>
 <pre><code>{code}</code></pre>
+
+<h2>Recipe: icons that stay put</h2>
+<p>
+	Collapsing, expanding and peeking never move an item's icon: each icon box starts <code>--tr-sidebar-icon-inset</code> (18 px) from the sidebar's inline-start edge, every row is
+	<code>--tr-sidebar-item-h</code> (the control height + 4 px) tall, and the rail is <code>--tr-sidebar-rail-width</code>, the inset on both sides of the 20 px icon box
+	(<code>--tr-sidebar-icon-size</code>), 56 px. Only the labels, badges and chevrons appear to the right. In a right-to-left page it mirrors: the icons keep the same offset from the right edge.
+	A heading keeps its box in the rail (its text hidden and a rule drawn across it) so the items under it do not move; heading text stays on one line (long headings end in an ellipsis).
+	Rows that only exist expanded, the children of an open group, push down what follows them. These are theme hooks (see Themes); custom Shell sidebar content can use the
+	<code>.tr-sidebar-row</code>, <code>.tr-sidebar-icon</code> and <code>.tr-sidebar-rail</code> utilities to line up the same way (see Shell).
+</p>
+<p>
+	With AppShell's <code>navToggle="always"</code> the toggle in the bar collapses the sidebar, so pass <code>collapsible=&#123;false&#125;</code> to hide the button at the bottom.
+</p>

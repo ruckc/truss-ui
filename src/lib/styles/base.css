@@ -61,6 +61,14 @@ body { margin: 0; }
 }
 
 /* ---- Shared field primitives (used by pickers, comboboxes, etc.) ---- */
+/*
+ * Sidebar geometry for custom Shell sidebar content (#350), the same as Sidebar's: a row placed at the rail's inline-start edge keeps its
+ * icon box at --tr-sidebar-icon-inset and its height at --tr-sidebar-item-h collapsed, expanded and in the peek overlay; the rail is
+ * --tr-sidebar-rail-width. Unthemed, these are 18px, 20px, the control height + 4px and 56px.
+ */
+.tr-sidebar-rail { inline-size: var(--tr-sidebar-rail-width, calc(2 * var(--tr-sidebar-icon-inset, 18px) + var(--tr-sidebar-icon-size, 20px))); }
+.tr-sidebar-row { display: flex; align-items: center; gap: 10px; inline-size: 100%; block-size: var(--tr-sidebar-item-h, calc(var(--tr-control-h) + 4px)); padding-block: 0; padding-inline: var(--tr-sidebar-icon-inset, 18px) 10px; white-space: nowrap; overflow: hidden; }
+.tr-sidebar-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; inline-size: var(--tr-sidebar-icon-size, 20px); block-size: var(--tr-sidebar-icon-size, 20px); }
 .tr-field { position: relative; }
 .tr-anchor { position: relative; }
 .tr-control {

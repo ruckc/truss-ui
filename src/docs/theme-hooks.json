@@ -1438,6 +1438,46 @@
 		]
 	},
 	{
+		"name": "--tr-sidebar-icon-inset",
+		"group": "Layout",
+		"default": "18px",
+		"about": "Sidebar: the offset of every item's icon box from the sidebar's inline-start edge, the same collapsed, expanded and in the peek overlay, so icons never move (only labels come and go). The rail is this inset on both sides of the icon box.",
+		"readers": [
+			"Sidebar",
+			"base.css"
+		]
+	},
+	{
+		"name": "--tr-sidebar-icon-size",
+		"group": "Layout",
+		"default": "20px",
+		"about": "Sidebar: the square box each item's icon is centred in (the glyph stays 20px).",
+		"readers": [
+			"Sidebar",
+			"base.css"
+		]
+	},
+	{
+		"name": "--tr-sidebar-item-h",
+		"group": "Layout",
+		"default": "calc(var(--tr-control-h) + 4px)",
+		"about": "Sidebar: the height of an item row and of the collapse button, the same in every state.",
+		"readers": [
+			"Sidebar",
+			"base.css"
+		]
+	},
+	{
+		"name": "--tr-sidebar-rail-width",
+		"group": "Layout",
+		"default": "calc(2 * var(--tr-sidebar-icon-inset, 18px) + var(--tr-sidebar-icon-size, 20px))",
+		"about": "Sidebar: the width of the collapsed rail (56px by default). Keep it at least the icon inset plus the icon box plus 8px, or the rail clips its items.",
+		"readers": [
+			"Sidebar",
+			"base.css"
+		]
+	},
+	{
 		"name": "--tr-ease-spring",
 		"group": "Motion",
 		"default": "var(--tr-ease)",

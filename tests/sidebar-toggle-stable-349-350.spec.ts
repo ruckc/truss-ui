@@ -1,12 +1,36 @@
 import { test, expect, formatAxe } from './fixtures';
 import type { Harness } from './fixtures';
+import type { Locator } from '@playwright/test';
 
 // #349: AppShell `navToggle="always"`: the start-of-bar toggle also collapses and expands the docked sidebar.
+// #350: Sidebar item icons keep their x and y collapsed, expanded and in the #347 peek overlay (and custom Shell content can do the same).
 
 const FAST = { open: 40, close: 40 };
 const toggle = (h: Harness) => h.stage.getByTestId('nav-toggle');
 const navSb = (h: Harness) => h.stage.locator('div.sb nav.sb');
 
+/** Wait for running transitions and animations (the width transition, the peek's slide) under `el`. */
+const settled = (l: Locator) => l.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
+
+type Box = { id: string; x: number; y: number; w: number };
+/** The icon box of every item (rows with `data-peek-id`) under `scope`, in viewport px. */
+async function icons(scope: Locator): Promise<Box[]> {
+	await settled(scope);
+	return scope.evaluate((el) =>
+		[...el.querySelectorAll('[data-peek-id]')].map((i) => {
+			const r = i.querySelector('.ic, .tr-sidebar-icon')!.getBoundingClientRect();
+			return { id: i.getAttribute('data-peek-id')!, x: r.x, y: r.y, w: r.width };
+		})
+	);
+}
+function same(a: Box[], b: Box[], what: string) {
+	expect(b.map((x) => x.id), what).toEqual(a.map((x) => x.id));
+	for (let i = 0; i < a.length; i++) {
+		expect(Math.abs(a[i].x - b[i].x), `${what}: ${a[i].id} x ${a[i].x} vs ${b[i].x}`).toBeLessThanOrEqual(0.5);
+		expect(Math.abs(a[i].y - b[i].y), `${what}: ${a[i].id} y ${a[i].y} vs ${b[i].y}`).toBeLessThanOrEqual(0.5);
+		expect(a[i].w).toBe(b[i].w);
+	}
+}
 /** Rest the pointer on the rail's background, below its items. */
 async function hoverRail(h: Harness, sel: string) {
 	const b = (await h.stage.locator(sel).first().boundingBox())!;
@@ -133,6 +157,115 @@ test.describe('AppShell navToggle="always" (#349)', () => {
 		await toggle(h).click();
 		await expect(navSb(h)).toHaveAttribute('data-collapsed', 'true');
 		v = await h.axe({ allow: ['label-content-name-mismatch'] });
+		expect(v, formatAxe(v)).toEqual([]);
+	});
+});
+
+test.describe('Sidebar icons keep their place (#350)', () => {
+	test.afterEach(async ({ h }) => {
+		await h.page.mouse.move(1090, 890);
+		await h.page.evaluate(() => document.documentElement.removeAttribute('dir'));
+	});
+
+	for (const dir of ['ltr', 'rtl'] as const) {
+		test(`standalone Sidebar with headings, a group, badges and shortcuts: collapsed = peek = expanded (${dir})`, async ({ h }) => {
+			if (dir === 'rtl') await h.page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+			await h.mount('Sidebar', { collapsed: true, headings: true, children: true, badges: true, shortcut: true }, { props: { peekOnHover: true, peekDelays: { open: 40, close: 5000 } } });
+			const rail = h.stage.locator('nav.sb:not(.peek)');
+			const railBox = (await rail.boundingBox())!;
+			const collapsed = await icons(rail);
+			expect(collapsed.length).toBe(4); // a, b, g and the collapse button
+			// the icon sits at the inset from the rail's inline-start edge (18px), the rail is inset * 2 + the icon box (56px)
+			expect(railBox.width).toBe(56);
+			const inset = dir === 'ltr' ? collapsed[0].x - railBox.x : railBox.x + railBox.width - (collapsed[0].x + collapsed[0].w);
+			expect(inset).toBe(18);
+			await hoverRail(h, 'nav.sb');
+			const peek = h.stage.locator('nav.peek');
+			await expect(peek).toBeVisible();
+			await settled(peek);
+			const pb = (await peek.boundingBox())!;
+			// the overlay's start edge is the rail's
+			if (dir === 'ltr') expect(Math.abs(pb.x - railBox.x)).toBeLessThanOrEqual(0.5);
+			else expect(Math.abs(pb.x + pb.width - (railBox.x + railBox.width))).toBeLessThanOrEqual(0.5);
+			same(collapsed, await icons(peek), 'peek');
+			await h.page.keyboard.press('Escape');
+			await expect(peek).toHaveCount(0);
+			await h.set('collapsed', false);
+			await expect(rail).toHaveAttribute('data-collapsed', 'false');
+			same(collapsed, await icons(rail), 'expanded');
+		});
+	}
+
+	test('in a Shell, with two headings and a group: rail = peek = expanded, the overlay starts at the rail', async ({ h }) => {
+		await h.mount('Shell', { sidebarCollapsed: true }, { props: { peekOnHover: true, peekDelays: { open: 40, close: 5000 }, groups: true } });
+		const region = h.stage.locator('div.sb');
+		const rb = (await region.boundingBox())!;
+		const collapsed = await icons(region);
+		expect(collapsed.map((b) => b.id)).toEqual(['home', 'docs', 'grp', 'cog', 'tr-collapse']);
+		await hoverRail(h, 'div.sb');
+		const peek = h.stage.locator('div.peek');
+		await expect(peek).toBeVisible();
+		await settled(peek);
+		const pb = (await peek.boundingBox())!;
+		expect(Math.abs(pb.x - rb.x)).toBeLessThanOrEqual(0.5);
+		expect(Math.abs(pb.y - rb.y)).toBeLessThanOrEqual(0.5);
+		same(collapsed, await icons(peek), 'peek');
+		await h.page.keyboard.press('Escape');
+		await h.page.mouse.move(700, 300);
+		await expect(peek).toHaveCount(0);
+		await h.stage.getByRole('button', { name: 'Toggle navigation' }).click();
+		await expect(navSb(h)).toHaveAttribute('data-collapsed', 'false');
+		same(collapsed, await icons(region), 'expanded');
+	});
+
+	test('a floating-chrome theme (tactile) keeps them too', async ({ h }) => {
+		await h.trussTheme('tactile');
+		await h.mount('Shell', { sidebarCollapsed: true }, { props: { peekOnHover: true, peekDelays: { open: 40, close: 5000 }, groups: true } });
+		const region = h.stage.locator('div.sb');
+		const collapsed = await icons(region);
+		await hoverRail(h, 'div.sb');
+		const peek = h.stage.locator('div.peek');
+		await expect(peek).toBeVisible();
+		same(collapsed, await icons(peek), 'peek');
+		await h.page.keyboard.press('Escape');
+		await h.page.mouse.move(700, 300);
+		await h.stage.getByRole('button', { name: 'Toggle navigation' }).click();
+		await expect(navSb(h)).toHaveAttribute('data-collapsed', 'false');
+		same(collapsed, await icons(region), 'expanded');
+	});
+
+	test('custom Shell sidebar content with the .tr-sidebar-* utilities lines up with Sidebar', async ({ h }) => {
+		await h.mount('Shell', { sidebarCollapsed: true }, { props: { peekOnHover: true, peekDelays: { open: 40, close: 5000 }, custom: true } });
+		const region = h.stage.locator('div.sb');
+		const rb = (await region.boundingBox())!;
+		expect(rb.width).toBe(56);
+		const collapsed = await icons(region);
+		expect(collapsed.map((b) => b.id)).toEqual(['home', 'docs']);
+		expect(collapsed[0].x - rb.x).toBe(18);
+		expect(collapsed[0].w).toBe(20);
+		await hoverRail(h, 'div.sb');
+		const peek = h.stage.locator('div.peek');
+		await expect(peek).toBeVisible();
+		same(collapsed, await icons(peek), 'peek');
+		await h.page.keyboard.press('Escape');
+		await h.page.mouse.move(700, 300);
+		await h.stage.getByRole('button', { name: 'Toggle navigation' }).click();
+		await expect(h.stage.getByTestId('sb-api')).toHaveAttribute('data-collapsed', 'false');
+		same(collapsed, await icons(region), 'expanded');
+		// the same place as an item-based Sidebar's icons
+		await h.mount('Shell', { sidebarCollapsed: true }, {});
+		const sb = await icons(h.stage.locator('div.sb'));
+		expect(sb[0].x).toBe(collapsed[0].x);
+	});
+
+	test('axe clean: collapsed rail with a hidden heading, and expanded', async ({ h }) => {
+		await h.mount('Sidebar', { collapsed: true, headings: true, children: true });
+		let v = await h.axe();
+		expect(v, formatAxe(v)).toEqual([]);
+		await expect(h.stage.getByText('Main')).toBeHidden(); // the heading keeps its box in the rail, its text hidden (and not exposed)
+		await h.set('collapsed', false);
+		await expect(h.stage.getByText('Main')).toBeVisible();
+		v = await h.axe();
 		expect(v, formatAxe(v)).toEqual([]);
 	});
 });

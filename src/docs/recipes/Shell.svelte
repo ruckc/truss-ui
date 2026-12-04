@@ -16,6 +16,24 @@
   {#snippet sidebar()}<Sidebar {items} bind:active bind:collapsed={sidebarCollapsed} />{/snippet}
   <Terminal />
 </Shell>`;
+	const railCode = `<Shell bind:sidebarCollapsed peekOnHover>
+  {#snippet sidebar({ collapsed })}
+    <nav class={['my-nav', collapsed && 'tr-sidebar-rail']} aria-label="Primary">
+      {#each links as l (l.href)}
+        <a class="tr-sidebar-row" href={l.href} aria-label={collapsed ? l.label : undefined}>
+          <span class="tr-sidebar-icon"><Icon name={l.icon} size={20} /></span>
+          {#if !collapsed}<span>{l.label}</span>{/if}
+        </a>
+      {/each}
+    </nav>
+  {/snippet}
+  <Page />
+</Shell>
+
+<style>
+  .my-nav { width: 232px; }
+  .my-nav.tr-sidebar-rail { width: var(--tr-sidebar-rail-width, calc(2 * var(--tr-sidebar-icon-inset, 18px) + var(--tr-sidebar-icon-size, 20px))); }
+</style>`;
 </script>
 
 <h2>Recipe: a chat that replaces the page on phones</h2>
@@ -62,3 +80,15 @@
 	<li>Peeking is client-only state: the server render and the collapsed layout are unchanged.</li>
 </ul>
 <pre><code>{peekCode}</code></pre>
+
+<h2>Recipe: custom sidebar content whose icons do not move</h2>
+<p>
+	An item-based <code>Sidebar</code> keeps every icon at the same x and y collapsed, expanded and in the peek overlay: only the labels come and go. Custom <code>sidebar</code> content
+	can do the same with the global utilities, which read the same theme hooks as Sidebar: <code>.tr-sidebar-row</code> (a row as tall as a Sidebar item,
+	<code>--tr-sidebar-item-h</code>, with its start padding at <code>--tr-sidebar-icon-inset</code>), <code>.tr-sidebar-icon</code> (the square icon box, <code>--tr-sidebar-icon-size</code>)
+	and <code>.tr-sidebar-rail</code> (the collapsed width, <code>--tr-sidebar-rail-width</code>). Unthemed they are 18 px, 20 px, the control height + 4 px and 56 px. Place the rows at the
+	sidebar region's inline-start edge (Shell's <code>.sb</code> has no padding) and render the same rows in both states, so the overlay copy lines up with the rail: the overlay starts at the
+	rail's inline-start edge and top. In your own CSS read the hooks with the same fallbacks, e.g. <code>var(--tr-sidebar-icon-inset, 18px)</code>; a theme may set them.
+	The region carries the id in <code>api.sidebarId</code>, for a toggle's <code>aria-controls</code>.
+</p>
+<pre><code>{railCode}</code></pre>
