@@ -48,8 +48,10 @@
 	.native { position: absolute; z-index: 1; left: 0; top: 3px; width: 18px; height: 18px; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
 	.box { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 3px; box-sizing: border-box; border: 2px solid var(--tr-outline); border-radius: var(--tr-radius-checkbox, var(--tr-radius-sm)); background: var(--tr-surface); color: var(--tr-on-primary); transition: background-color var(--tr-dur) var(--tr-ease), box-shadow var(--tr-dur) var(--tr-ease); }
 	.box :global(svg) { width: 14px; height: 14px; }
-	.cb:hover .box { background: var(--tr-surface-container-high); }
+	.cb:hover .box[data-on='false'] { background: var(--tr-surface-container-high); }
 	.box[data-on='true'] { background: var(--tr-primary); border-color: var(--tr-primary); }
+	/* checked and hovered stays primary (the tick is on-primary), with the filled button's hover tint, not the unchecked box's grey */
+	.cb:hover .box[data-on='true'] { background: color-mix(in srgb, var(--tr-on-primary) 10%, var(--tr-primary)); }
 	input:focus-visible + .box { box-shadow: var(--tr-focus-ring); }
 	.text { display: flex; flex-direction: column; padding-top: 3px; }
 	.lbl { font-weight: 500; }
