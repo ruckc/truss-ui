@@ -4,7 +4,7 @@
 	const code = `<Text as="span" mono>9f2c4e1a</Text>        <!-- ids, hashes, hosts -->
 <Text as="span" numeric>1,204 / 98,300</Text>  <!-- tabular figures: digits line up -->`;
 	const wrapCode = `<Text as="code" mono wrap="anywhere">{relayToken}</Text>   <!-- wraps a long token instead of overflowing -->`;
-	const token = 'trk_live_9f2c4e1ab7d34c0e8a51f6b29d0c3e7741aa05bd92c8e6f1d3b4a7c0e5f8912d';
+	const token = 'demo_token_not_a_secret_9f2c4e1ab7d34c0e8a51f6b29d0c3e7741aa05bd92c8e6f1d3b4a7c0e5f8912d';
 </script>
 
 <h2>Recipe: mono and numeric</h2>
