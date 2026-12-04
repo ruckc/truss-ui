@@ -1,3 +1,13 @@
+## [1.72.0](https://github.com/ruckc/truss-ui/compare/v1.71.0...v1.72.0) (2026-12-04)
+
+### Features
+
+* **charts:** x-axis labels are thinned to fit (time, category and numeric axes), recomputed on resize (closes [#351](https://github.com/ruckc/truss-ui/issues/351)) ([b7413a5](https://github.com/ruckc/truss-ui/commit/b7413a59c5e791edbcefd37ead20f84c9c498386))
+
+### Bug Fixes
+
+* **peek:** the overlay opens at the rail's scroll, Escape closes only the topmost layer inside it, and a drag doesn't reopen it (closes [#352](https://github.com/ruckc/truss-ui/issues/352)) ([b9f7957](https://github.com/ruckc/truss-ui/commit/b9f7957b5a44da9d9097befb0db45d59aed3cc9b))
+
 ## [1.71.0](https://github.com/ruckc/truss-ui/compare/v1.70.0...v1.71.0) (2026-12-04)
 
 ### Features
