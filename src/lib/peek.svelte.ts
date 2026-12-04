@@ -95,6 +95,14 @@ export class Peek {
 		this.#quiet = false;
 	}
 
+	/** The rail just changed under the pointer (it was collapsed): hovering does not open the peek until the pointer has left the rail. Does nothing when the pointer is elsewhere. */
+	hold() {
+		if (!this.#rail?.matches(':hover')) return;
+		this.#clear();
+		this.#blocked = true;
+		addEventListener('pointermove', this.#unblock, true);
+	}
+
 	#later(ms: number, fn: () => void) {
 		this.#clear();
 		this.#timer = setTimeout(fn, ms);

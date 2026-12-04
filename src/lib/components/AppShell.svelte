@@ -12,8 +12,21 @@
 		account: (name: string) => string;
 		/** Accessible name of the navigation toggle (`navToggle`), the hamburger that opens the sidebar drawer. */
 		navigation: string;
+		/** Accessible name of the navigation toggle with `navToggle="always"` above the breakpoint, while the docked sidebar is expanded. */
+		collapseNavigation: string;
+		/** Accessible name of the navigation toggle with `navToggle="always"` above the breakpoint, while the docked sidebar is collapsed. */
+		expandNavigation: string;
 	};
-	const DEFAULTS: AppShellLabels = { signIn: 'Sign in', signOut: 'Sign out', install: 'Install app', menu: 'Account menu', account: (name) => `Account: ${name}`, navigation: 'Navigation menu' };
+	const DEFAULTS: AppShellLabels = {
+		signIn: 'Sign in',
+		signOut: 'Sign out',
+		install: 'Install app',
+		menu: 'Account menu',
+		account: (name) => `Account: ${name}`,
+		navigation: 'Navigation menu',
+		collapseNavigation: 'Collapse navigation',
+		expandNavigation: 'Expand navigation'
+	};
 
 	/** The signed-in user, as the account menu shows them. */
 	export type AppShellUser = { name: string; email: string; avatarUrl?: string | null };
@@ -133,8 +146,12 @@
 		 * Off by default, so existing apps are unchanged. It appears only with a `sidebar`, and only in drawer mode (at or below `breakpoint`); above it the sidebar is inline and
 		 * the toggle is not shown (collapsing the inline sidebar stays the Sidebar's own button). Visibility is a generated media rule, so the server render has no layout shift.
 		 * The button has `aria-expanded`; focus returns to it when the drawer closes.
+		 *
+		 * `'always'` shows the same button at every width. In drawer mode it behaves as above; at or above `breakpoint` it collapses and expands the docked sidebar
+		 * (`sidebarCollapsed`), with `aria-expanded` (true while expanded), `aria-controls` (the sidebar region) and the names `labels.collapseNavigation` / `labels.expandNavigation`.
+		 * Which of the two it does is read from Shell's layout when it is pressed. The server renders the docked attributes (it cannot know the viewport); they switch once mounted.
 		 */
-		navToggle?: boolean;
+		navToggle?: boolean | 'always';
 		/** Content at the start of the app bar after the navigation toggle and before the brand. */
 		start?: Snippet;
 		/** See Shell. */
@@ -152,7 +169,8 @@
 	} = $props();
 	const L = useLabels('AppShell', DEFAULTS, () => labels);
 	const uid = $props.id();
-	const showToggle = $derived(navToggle && !!sidebar);
+	const showToggle = $derived(!!navToggle && !!sidebar);
+	const always = $derived(navToggle === 'always');
 	const toggleRule = $derived(`span[data-asn="${uid}"]{display:none}@media (max-width:${Math.round(Number(breakpoint)) || 0}px){span[data-asn="${uid}"]{display:inline-flex}}`);
 
 	// The sign-in redirect: `currentPath` on both sides; otherwise the browser's location once mounted (never during hydration, so the markup matches).
@@ -197,11 +215,20 @@
 
 <Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen {persistPrefs} {touchTargets} {breakpoint} {peekOnHover} {peekDelays} sidebarSide={navToggle ? 'start' : 'left'}>
 	{#snippet header(api: ShellApi)}
-		{#if showToggle}<GeneratedStyle css={toggleRule} />{/if}
+		{#if showToggle && !always}<GeneratedStyle css={toggleRule} />{/if}
 		<Navbar {brandHref} brand={mark || name ? brand : undefined} elevated={false} class="tr-app-bar">
 			{#snippet lead()}
 				{#if showToggle}
-					<span data-asn={uid} class="nav-toggle"><Button variant="minimal" intent="neutral" icon="menu" aria-label={L.navigation} aria-expanded={sidebarOpen} onclick={api.toggleSidebar} data-testid="nav-toggle" /></span>
+					<!-- `'always'`: the same button in both layouts; Shell's toggleSidebar reads the layout when it is pressed (the drawer below the breakpoint, sidebarCollapsed above) -->
+					{@const docked = always && !api.narrow}
+					<span data-asn={uid} class={['nav-toggle', always && 'always']}>
+						<Button
+							variant="minimal" intent="neutral" icon="menu" data-testid="nav-toggle" onclick={api.toggleSidebar}
+							aria-label={docked ? (sidebarCollapsed ? L.expandNavigation : L.collapseNavigation) : L.navigation}
+							aria-expanded={docked ? !sidebarCollapsed : sidebarOpen}
+							aria-controls={docked ? api.sidebarId : undefined}
+						/>
+					</span>
 				{/if}
 				{#if start}{@render start()}{/if}
 			{/snippet}
@@ -242,5 +269,6 @@
 <style>
 	.name { font-weight: 500; white-space: nowrap; }
 	.nav-toggle { align-items: center; }
+	.nav-toggle.always { display: inline-flex; }
 	.av { display: inline-flex; }
 </style>

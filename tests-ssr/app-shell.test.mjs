@@ -66,4 +66,22 @@ describe('AppShell on the server', () => {
 		assert.doesNotMatch(body({ user: null, name: 'Ruck', sidebar }), /nav-toggle/);
 		assert.doesNotMatch(body({ user: null, name: 'Ruck', navToggle: true }), /nav-toggle/);
 	});
+
+	test('navToggle="always" (#349): the toggle without the media rule, with the docked attributes; aria-controls names the sidebar region in the same markup', () => {
+		const sidebar = snip('<nav>Side</nav>');
+		const html = body({ user: null, name: 'Ruck', sidebar, navToggle: 'always', breakpoint: 700 });
+		const btn = html.match(/<button[^>]*data-testid="nav-toggle"[^>]*>/)?.[0];
+		assert.ok(btn);
+		assert.doesNotMatch(html, /@media \(max-width:700px\)/);
+		assert.match(html, /class="nav-toggle always/);
+		assert.match(btn, /aria-label="Collapse navigation"/);
+		assert.match(btn, /aria-expanded="true"/);
+		const id = btn.match(/aria-controls="([^"]+)"/)?.[1];
+		assert.ok(id);
+		assert.match(html, new RegExp(`<div class="sb[^"]*" id="${id}"`));
+		assert.ok(html.indexOf('nav-toggle') < html.indexOf('class="brand'));
+		const collapsed = body({ user: null, name: 'Ruck', sidebar, navToggle: 'always', sidebarCollapsed: true }).match(/<button[^>]*data-testid="nav-toggle"[^>]*>/)?.[0];
+		assert.match(collapsed, /aria-label="Expand navigation"/);
+		assert.match(collapsed, /aria-expanded="false"/);
+	});
 });

@@ -77,6 +77,24 @@
 	<code>labels.navigation</code>, and focus returns to it when the drawer closes. The <code>start</code> snippet renders after the toggle and before the brand. Shell's new <code>sidebarSide="start"</code>
 	(default <code>'left'</code>, unchanged) is what <code>navToggle</code> requests.
 </p>
+<h2>Recipe: one navigation toggle at the start of the bar, at every width</h2>
+<p>
+	<code>navToggle="always"</code> shows the same hamburger above the breakpoint too, where it collapses and expands the docked sidebar (the bindable <code>sidebarCollapsed</code>)
+	instead of opening the drawer. Docked, it carries <code>aria-expanded</code> (true while the sidebar is expanded), <code>aria-controls</code> (the sidebar region, whose id comes from
+	Shell's <code>api.sidebarId</code>) and the names <code>labels.collapseNavigation</code> / <code>labels.expandNavigation</code> ("Collapse navigation" / "Expand navigation"); at or below
+	<code>breakpoint</code> it is the drawer toggle exactly as with <code>navToggle</code>, named <code>labels.navigation</code>. It is one element whose job is read from Shell's layout when it is
+	pressed, and it is visible at every width with no media rule, so the server render and the first paint agree (the server renders the docked attributes; they switch once mounted
+	if the viewport is narrow). <code>navToggle=&#123;true&#125;</code> keeps the drawer-only behaviour.
+</p>
+<p>
+	With <code>peekOnHover</code>, expanding from the toggle closes an open peek, and collapsing while the pointer rests on the sidebar does not open one until the pointer has left the rail.
+	An item-based <code>Sidebar</code> keeps its own collapse button at the bottom unless you hide it; with the toggle in the bar, <code>collapsible=&#123;false&#125;</code> is the recommended pairing,
+	so there is one control. Bind <code>collapsed</code> to the same state:
+</p>
+<pre><code>&lt;AppShell navToggle="always" bind:sidebarCollapsed peekOnHover name="Ruck Tasks"&gt;
+	&#123;#snippet sidebar()&#125;&lt;Sidebar &#123;items&#125; bind:active bind:collapsed=&#123;sidebarCollapsed&#125; collapsible=&#123;false&#125; /&gt;&#123;/snippet&#125;
+	&#123;@render children()&#125;
+&lt;/AppShell&gt;</code></pre>
 <p>
 	<code>peekOnHover</code> and <code>peekDelays</code> go to Shell too: with <code>sidebarCollapsed</code>, the collapsed sidebar shows its expanded content as an overlay above the page
 	on hover, keyboard focus or a tap on the rail's background, and <code>main</code> never reflows. See Shell's recipe for the details.
