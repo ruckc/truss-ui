@@ -1,6 +1,6 @@
 {
 	"name": "@ruckc/truss-ol",
-	"version": "1.68.1",
+	"version": "1.69.0",
 	"description": "OpenLayers map styled with Truss UI",
 	"type": "module",
 	"license": "MIT",
@@ -29,7 +29,7 @@
 	},
 	"peerDependencies": {
 		"svelte": "^5.20.0",
-		"@ruckc/truss-ui": "^1.68.1",
+		"@ruckc/truss-ui": "^1.69.0",
 		"ol": "^10.0.0"
 	},
 	"devDependencies": {

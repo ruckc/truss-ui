@@ -1,3 +1,9 @@
+## [1.69.0](https://github.com/ruckc/truss-ui/compare/v1.68.1...v1.69.0) (2026-12-04)
+
+### Features
+
+* **app-shell:** opt-in navToggle, a start-side hamburger for the drawer sidebar, and a start slot (closes [#346](https://github.com/ruckc/truss-ui/issues/346)) ([f30452b](https://github.com/ruckc/truss-ui/commit/f30452b416d5497efcc0a3010935b02b5b3fa908))
+
 ## [1.68.1](https://github.com/ruckc/truss-ui/compare/v1.68.0...v1.68.1) (2026-12-03)
 
 ### Bug Fixes
