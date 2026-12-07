@@ -358,7 +358,7 @@
 		"name": "Markdown",
 		"package": "@ruckc/truss-markdown",
 		"category": "Typography",
-		"summary": "Renders Markdown (paragraphs, headings, emphasis, code, lists, quotes, http/https/mailto links) as Svelte elements from a typed AST: no HTML injection, with snippet overrides for code blocks and links.",
+		"summary": "Renders Markdown safely without {@html} or a sanitiser: the text is parsed to a typed AST and drawn with Svelte elements, so HTML in it shows as text. GitHub-flavoured tables, task lists, strikethrough and autolinks, highlighted code blocks, http/https/mailto links only, and snippet overrides for code blocks and links.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -506,8 +506,8 @@
 		"name": "Prose",
 		"package": "@ruckc/truss-ui",
 		"category": "Typography",
-		"summary": "A token-styled wrapper for raw HTML ({@html}, Markdown output): headings, paragraphs, lists, links, code, quotes, images and horizontally scrolling tables.",
-		"notes": "A token-styled wrapper for HTML you do not control: Markdown output, CMS content or `{@html}`. `base.css` leaves bare elements alone, so such markup would otherwise come out unstyled. Scoped descendant rules style `h1` to `h4`, `p`, `ul`/`ol` (as `List`), `a` (as `Link`), `strong`, `em`, `code`, `pre`, `blockquote`, `hr`, `img` and `table`, with vertical rhythm from the spacing scale and light and dark from the tokens. The component never inserts HTML itself: pass it as children, for example `<Prose>{@html html}</Prose>` (sanitise untrusted HTML first). A scrolling `pre` cannot be given `tabindex=\"0\"` from CSS, so add it in the source markup if keyboard users need to scroll it. Tables scroll sideways with `display: block`, which keeps their rows and cells in the accessibility tree.",
+		"summary": "A token-styled wrapper for HTML that already exists (a CMS field, a prerendered page): headings, paragraphs, lists, links, code, quotes, images and horizontally scrolling tables. For Markdown text, use Markdown from @ruckc/truss-markdown, which needs no {@html}.",
+		"notes": "A token-styled wrapper for HTML that already exists: CMS content, a prerendered page or other `{@html}` output. For Markdown text, use `Markdown` from `@ruckc/truss-markdown` instead: it draws Svelte elements from a parsed tree, styles them itself and needs no `{@html}` or sanitiser. `base.css` leaves bare elements alone, so such markup would otherwise come out unstyled. Scoped descendant rules style `h1` to `h4`, `p`, `ul`/`ol` (as `List`), `a` (as `Link`), `strong`, `em`, `code`, `pre`, `blockquote`, `hr`, `img` and `table`, with vertical rhythm from the spacing scale and light and dark from the tokens. The component never inserts HTML itself: pass it as children, for example `<Prose>{@html html}</Prose>` (sanitise untrusted HTML first). A scrolling `pre` cannot be given `tabindex=\"0\"` from CSS, so add it in the source markup if keyboard users need to scroll it. Tables scroll sideways with `display: block`, which keeps their rows and cells in the accessibility tree.",
 		"extends": [],
 		"props": [
 			{
@@ -22925,6 +22925,66 @@
 		"source": "packages/chat/src/lib/ToolCall.svelte"
 	},
 	{
+		"name": "ToolCalls",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "A labelled group of ToolCall chips that wraps onto new lines, so many calls fit a narrow sidebar or a phone.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the group (default: \"Tool calls\")."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it."
+			},
+			{
+				"name": "children",
+				"type": "Snippet",
+				"required": true,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The `ToolCall`s. Chips wrap onto new lines, so many of them fit a narrow sidebar or a phone."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ToolCallsLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			}
+		],
+		"labels": {
+			"type": "ToolCallsLabels",
+			"component": "ToolCalls",
+			"keys": [
+				{
+					"key": "toolCalls",
+					"type": "string",
+					"default": "'Tool calls'",
+					"doc": "Accessible name of the group."
+				}
+			]
+		},
+		"source": "packages/chat/src/lib/ToolCalls.svelte"
+	},
+	{
 		"name": "BarChart",
 		"package": "@ruckc/truss-chart",
 		"category": "Charts",
@@ -25295,6 +25355,159 @@
 		"source": "packages/graph/src/lib/Graph.svelte"
 	},
 	{
+		"name": "Attribution",
+		"package": "@ruckc/truss-ol",
+		"category": "Maps",
+		"summary": "Lists the attributions of the map's visible layer sources, styled like the rest of the map chrome.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "map",
+				"type": "OLMap | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The OpenLayers map whose visible layers' source attributions are listed (owned by your app)."
+			},
+			{
+				"name": "position",
+				"type": "ControlPosition",
+				"required": false,
+				"default": "'bottom-right'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which edge it attaches to."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<AttributionLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			}
+		],
+		"labels": {
+			"type": "AttributionLabels",
+			"component": "Attribution",
+			"keys": [
+				{
+					"key": "attribution",
+					"type": "string",
+					"default": "'Map attribution'",
+					"doc": "Accessible name of the attribution box. The attribution texts themselves (provider names such as \"OpenStreetMap contributors\") come from your layer sources and are not translated here."
+				}
+			]
+		},
+		"source": "packages/map/src/lib/Attribution.svelte"
+	},
+	{
+		"name": "Compass",
+		"package": "@ruckc/truss-ol",
+		"category": "Maps",
+		"summary": "A needle that turns with the map rotation; a click animates back to north-up. Optional heading-up mode follows the direction the device faces, from the orientation sensor on the device only.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "map",
+				"type": "OLMap | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The OpenLayers map this control drives (owned by your app)."
+			},
+			{
+				"name": "headingUp",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Rotate the map so the direction the device faces is up. Reads the device orientation sensor on this device only; nothing is sent anywhere. Where the platform asks (iOS), a permission prompt appears: turn this on from a click. If permission is refused or there is no sensor API, it turns itself off and `onstatus` reports why."
+			},
+			{
+				"name": "headingControl",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show a toggle button for heading-up (a click is the user gesture iOS needs for the permission prompt)."
+			},
+			{
+				"name": "duration",
+				"type": "number",
+				"required": false,
+				"default": "250",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "position",
+				"type": "ControlPosition",
+				"required": false,
+				"default": "'top-right'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which edge it attaches to."
+			},
+			{
+				"name": "onstatus",
+				"type": "(status: HeadingStatus) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": ""
+			},
+			{
+				"name": "labels",
+				"type": "Partial<CompassLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			}
+		],
+		"labels": {
+			"type": "CompassLabels",
+			"component": "Compass",
+			"keys": [
+				{
+					"key": "compass",
+					"type": "(bearing: number) => string",
+					"default": "(bearing) => `Compass: bearing ${bearing} degrees. Reset to north`",
+					"doc": "Accessible name of the compass button: the bearing in whole degrees, and what a press does."
+				},
+				{
+					"key": "resetToNorth",
+					"type": "string",
+					"default": "'Reset to north'",
+					"doc": "Tooltip of the compass button."
+				},
+				{
+					"key": "followHeading",
+					"type": "string",
+					"default": "'Follow device heading'",
+					"doc": "Accessible name and tooltip of the heading-up toggle."
+				}
+			]
+		},
+		"source": "packages/map/src/lib/Compass.svelte"
+	},
+	{
 		"name": "Map",
 		"package": "@ruckc/truss-ol",
 		"category": "Maps",
@@ -26044,6 +26257,252 @@
 			]
 		},
 		"source": "packages/map/src/lib/Map.svelte"
+	},
+	{
+		"name": "ScaleBar",
+		"package": "@ruckc/truss-ol",
+		"category": "Maps",
+		"summary": "Metric and imperial scale bars sized to round lengths, as plain bars or a USGS-style segmented bar, with an optional 1 : 24,000 ratio line. The scale is also given in words to screen readers.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "map",
+				"type": "OLMap | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The OpenLayers map this control reads (owned by your app)."
+			},
+			{
+				"name": "units",
+				"type": "ScaleUnit[]",
+				"required": false,
+				"default": "['metric', 'imperial']",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "One bar per unit system, top to bottom."
+			},
+			{
+				"name": "maxWidth",
+				"type": "number",
+				"required": false,
+				"default": "120",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Longest a bar may be, in px. Lengths are 1, 2 or 5 times a power of ten, or ¼ / ½."
+			},
+			{
+				"name": "position",
+				"type": "ControlPosition",
+				"required": false,
+				"default": "'bottom-left'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which edge it attaches to."
+			},
+			{
+				"name": "variant",
+				"type": "'bar' | 'segmented'",
+				"required": false,
+				"default": "'bar'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`bar` is one bracketed bar per unit; `segmented` is a USGS-style bar of alternating dark and light segments with labels at 0, the inner boundaries and the end (2 or 4 segments, whichever keeps the labels apart)."
+			},
+			{
+				"name": "showRatio",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Add a representative fraction line (`1 : 24,000`) above the bars. Computed from the view resolution at the map centre, assuming the OGC standard 0.28 mm CSS pixel, to 2 significant figures."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ScaleBarLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			}
+		],
+		"labels": {
+			"type": "ScaleBarLabels",
+			"component": "ScaleBar",
+			"keys": [
+				{
+					"key": "scale",
+					"type": "(description: string) => string",
+					"default": "(description) => `Scale: ${description}`",
+					"doc": "Accessible name of the scale: the description of its bars (see `description`)."
+				},
+				{
+					"key": "unit",
+					"type": "(unit: string, value: number) => string",
+					"default": "(unit: string, value: number): string => `${value} ${UNIT_NAMES[unit][value === 1 ? 0 : 1]}`",
+					"doc": "A bar's length in words, e.g. \"1 mile\", \"2 kilometres\". `unit` is the symbol (km, m, cm, mi, ft, in): the visible bars keep the symbols, only the spoken words are translated."
+				},
+				{
+					"key": "ratio",
+					"type": "(denominator: string) => string",
+					"default": "(denominator: string): string => `1 to ${denominator}`",
+					"doc": "The representative fraction in words, e.g. \"1 to 24,000\"; `denominator` is already formatted."
+				},
+				{
+					"key": "description",
+					"type": "(bars: string[], ratio: string | undefined) => string",
+					"default": "(bars, ratio) => bars.join(', ') + (ratio ? `; ${ratio}` : '')",
+					"doc": "The bars (each described by `unit`) and the ratio (described by `ratio`, when shown) as one sentence."
+				}
+			]
+		},
+		"source": "packages/map/src/lib/ScaleBar.svelte"
+	},
+	{
+		"name": "ZoomControl",
+		"package": "@ruckc/truss-ol",
+		"category": "Maps",
+		"summary": "Themed zoom in and out buttons for a Map (disabled at the view's zoom limits), with an optional fit-to-extent button and a proximity mode that shows the buttons only while the pointer nears their corner.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "map",
+				"type": "OLMap | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The OpenLayers map this control drives (owned by your app)."
+			},
+			{
+				"name": "reveal",
+				"type": "'always' | 'proximity'",
+				"required": false,
+				"default": "'always'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`proximity` shows the buttons only while the pointer is within `distance` px of the map corner region the control sits in (or a button has focus); hidden on touch screens. The region runs from the map corner (set by `position`) to the control's far edges, so the buttons appear when the pointer approaches that corner from anywhere in the map, not only near the buttons. With `position=\"none\"` it is the control's own box."
+			},
+			{
+				"name": "showFit",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Add a button that fits the view to `extent`."
+			},
+			{
+				"name": "extent",
+				"type": "[number, number, number, number]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extent for the fit button, in the view projection. Defaults to the projection's extent."
+			},
+			{
+				"name": "distance",
+				"type": "number",
+				"required": false,
+				"default": "160",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Reach of the reveal zone, in px from the corner region's nearest edge (default 160)."
+			},
+			{
+				"name": "delta",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "duration",
+				"type": "number",
+				"required": false,
+				"default": "200",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			},
+			{
+				"name": "position",
+				"type": "ControlPosition",
+				"required": false,
+				"default": "'top-left'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Which edge it attaches to."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the control (default: \"Map zoom\")."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ZoomControlLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			}
+		],
+		"labels": {
+			"type": "ZoomControlLabels",
+			"component": "ZoomControl",
+			"keys": [
+				{
+					"key": "mapZoom",
+					"type": "string",
+					"default": "'Map zoom'",
+					"doc": "Accessible name of the control (the `label` prop replaces it)."
+				},
+				{
+					"key": "zoomIn",
+					"type": "string",
+					"default": "'Zoom in'",
+					"doc": "Accessible name of the zoom-in button."
+				},
+				{
+					"key": "zoomOut",
+					"type": "string",
+					"default": "'Zoom out'",
+					"doc": "Accessible name of the zoom-out button."
+				},
+				{
+					"key": "fitToExtent",
+					"type": "string",
+					"default": "'Fit to extent'",
+					"doc": "Accessible name of the fit button (`showFit`)."
+				}
+			]
+		},
+		"source": "packages/map/src/lib/ZoomControl.svelte"
 	},
 	{
 		"name": "CodeBlock",

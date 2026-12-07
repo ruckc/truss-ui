@@ -5,7 +5,9 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	/**
-	 * A token-styled wrapper for HTML you do not control: Markdown output, CMS content or `{@html}`. `base.css`
+	 * A token-styled wrapper for HTML that already exists: CMS content, a prerendered page or other `{@html}` output.
+	 * For Markdown text, use `Markdown` from `@ruckc/truss-markdown` instead: it draws Svelte elements from a parsed
+	 * tree, styles them itself and needs no `{@html}` or sanitiser. `base.css`
 	 * leaves bare elements alone, so such markup would otherwise come out unstyled. Scoped descendant rules
 	 * style `h1` to `h4`, `p`, `ul`/`ol` (as `List`), `a` (as `Link`), `strong`, `em`, `code`, `pre`, `blockquote`,
 	 * `hr`, `img` and `table`, with vertical rhythm from the spacing scale and light and dark from the tokens.
