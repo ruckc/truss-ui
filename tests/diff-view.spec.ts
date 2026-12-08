@@ -1,5 +1,8 @@
 import { test, expect, type Harness } from './fixtures';
 
+/** Syntax colours can come from Monaco once a test in this worker has loaded it: the first tokenization there is as slow as a Monaco load on a busy runner. */
+const SYNTAX_MS = 15_000;
+
 type Props = Record<string, unknown>;
 const mount = async (h: Harness, combo: Props = {}, props?: Props, opts: Parameters<Harness['mount']>[2] = {}) => {
 	await h.mount('DiffView', { source: 'text', layout: 'unified', granularity: 'word', collapse: true, language: 'none', toolbar: true, ...combo }, { ...opts, props });
@@ -357,7 +360,7 @@ test.describe('DiffView: syntax and theme', () => {
 	test('code is coloured by the built-in tokenizer, and tokenized as whole documents', async ({ h }) => {
 		await builtinHighlighter(h);
 		await mount(h, { language: 'ts' });
-		await expect(h.stage.locator('.s-keyword').first()).toHaveText('const');
+		await expect(h.stage.locator('.s-keyword').first()).toHaveText('const', { timeout: SYNTAX_MS });
 		await expect(h.stage.locator('.s-number').first()).toBeVisible();
 		await mount(h, { language: 'ts' }, { old: '/*\n one\n*/\nlet a = 1;\n', new: '/*\n two\n*/\nlet a = 1;\n', collapse: false });
 		// the middle line is inside a block comment: only whole-document tokenizing knows that
@@ -373,7 +376,7 @@ test.describe('DiffView: syntax and theme', () => {
 	test('colours reach 4.5:1 on added, removed and neutral rows in light and dark', async ({ h }) => {
 		await builtinHighlighter(h);
 		await mount(h, { language: 'ts' });
-		await expect(h.stage.locator('.s-keyword').first()).toBeVisible();
+		await expect(h.stage.locator('.s-keyword').first()).toBeVisible({ timeout: SYNTAX_MS });
 		for (const mode of ['light', 'dark'] as const) {
 			await h.theme(mode);
 			await h.page.waitForTimeout(150);
@@ -395,7 +398,7 @@ test.describe('DiffView: syntax and theme', () => {
 
 	test('follows the theme and density live', async ({ h }) => {
 		await mount(h, { language: 'ts' });
-		await expect(h.stage.locator('.s-keyword').first()).toBeVisible();
+		await expect(h.stage.locator('.s-keyword').first()).toBeVisible({ timeout: SYNTAX_MS });
 		const bg = () => h.stage.locator('.dv').evaluate((el) => getComputedStyle(el).backgroundColor);
 		await h.theme('light');
 		await expect.poll(bg).toBe('rgb(251, 251, 254)');
@@ -416,7 +419,7 @@ test.describe('DiffView: syntax and theme', () => {
 
 	test('a diff removed before the tokenizer answers is dropped', async ({ h }) => {
 		await mount(h, { language: 'ts' });
-		await expect(h.stage.locator('.s-keyword').first()).toBeVisible();
+		await expect(h.stage.locator('.s-keyword').first()).toBeVisible({ timeout: SYNTAX_MS });
 		await h.page.evaluate(async () => { const p = (window as any).__h.mount('DiffView', { source: 'text', layout: 'unified', granularity: 'word', collapse: true, language: 'ts', toolbar: true }); (window as any).__h.clear(); await p; });
 		await h.settle(300);
 		await expect(h.stage.locator('.dv')).toHaveCount(0);

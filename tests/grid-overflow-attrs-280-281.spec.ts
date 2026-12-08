@@ -71,7 +71,9 @@ if (wanted('GridLayout'))
 			await expect.poll(() => sl(h)).toBeGreaterThan(100);
 			expect(await host(h).evaluate((el: HTMLElement) => el.scrollLeft)).toBe(0);
 			await h.page.mouse.up();
-			// read the position once the drag has ended: sampled before the release, a slow runner's auto-scroll was still moving
+			// read the position once the drag has ended: sampled before the release, a slow runner's auto-scroll was still moving;
+			// and let the dropped tile finish animating into its cell, or the second press can land where it was mid-flight
+			await h.animations();
 			const at = await sl(h);
 			expect((await bound(h, 'a'))[0]).toBeGreaterThan(Math.round((sb.x + sb.width - 30 - from.x) / STEP));
 			const b2 = await centre(tile(h, 'a'));
