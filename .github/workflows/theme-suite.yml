@@ -65,9 +65,11 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+          key: playwright-${{ runner.os }}-${{ runner.environment }}-${{ steps.pw.outputs.version }}
       # --with-deps and install-deps use apt (root). A self-hosted enzarb pod has no root but its image already carries the
-      # libraries Chrome needs, so there only the browser is downloaded.
+      # libraries Chrome needs, so there only the browser is downloaded. The cache key carries runner.environment because
+      # actions/cache stores paths relative to the workspace: a GitHub-hosted entry (HOME /home/runner) restores to the wrong
+      # place on enzarb (HOME /ci/home). The self-hosted install always runs: a no-op when the browser is already in place.
       - name: Install Chromium and OS libraries
         if: steps.pw-cache.outputs.cache-hit != 'true' && runner.environment == 'github-hosted'
         run: npx playwright install --with-deps chromium
@@ -75,7 +77,7 @@ jobs:
         if: steps.pw-cache.outputs.cache-hit == 'true' && runner.environment == 'github-hosted'
         run: npx playwright install-deps chromium
       - name: Install Chromium (self-hosted, no OS packages)
-        if: steps.pw-cache.outputs.cache-hit != 'true' && runner.environment != 'github-hosted'
+        if: runner.environment != 'github-hosted'
         run: npx playwright install chromium
       - name: Axe matrix, light
         if: matrix.mode == 'light'
