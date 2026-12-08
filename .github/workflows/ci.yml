@@ -32,7 +32,7 @@ jobs:
       - run: npm run build
 
   test:
-    # 4 shards, as many Playwright workers as the runner has CPUs (at most 4): enzarb runs at most 4 jobs at once for this
+    # 4 shards, as many Playwright workers as the runner has CPUs (capped below): enzarb runs at most 4 jobs at once for this
     # repository, so more shards only queue, and each one pays ~2 minutes of setup (npm ci, the browser, the dev server)
     name: Browser tests (shard ${{ matrix.shard }}/4)
     runs-on: enzarb
@@ -72,7 +72,9 @@ jobs:
         run: npx playwright install chromium
       - name: Browser tests
         run: |
-          PW_WORKERS=$(nproc); [ "$PW_WORKERS" -gt 4 ] && PW_WORKERS=4
+          # at most 2 for now: under gVisor a pod's /tmp, caches and /dev/shm live in memory, and with 4 workers a medium (8 GiB)
+          # runner can be OOM-killed; raise to 4 once enzarb keeps them on disk (enzarb #153)
+          PW_WORKERS=$(nproc); [ "$PW_WORKERS" -gt 2 ] && PW_WORKERS=2
           export PW_WORKERS; echo "Playwright workers: $PW_WORKERS ($(nproc) CPUs)"
           npx playwright test --shard=${{ matrix.shard }}/4
         env:
