@@ -1,6 +1,5 @@
 import { test as base, expect, type Browser, type Locator, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-import type { AxeResults } from 'axe-core';
+import axeCore, { type AxeResults, type ElementContext, type RunOptions } from 'axe-core';
 import { CoverageReport } from 'monocart-coverage-reports';
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Combo } from '../src/harness/combos';
@@ -76,7 +75,8 @@ const AXE_PAGE_RULES = [
 ];
 
 /** `timeOrigin` identifies the harness document: it changes when the page reloads or navigates away. */
-type Shared = { page: Page; errors: string[]; warnings: string[]; timeOrigin?: number };
+type Shared = { page: Page; errors: string[]; warnings: string[]; timeOrigin?: number; cover?: () => Promise<CoverageEntry[]> };
+type CoverageEntry = { url: string; scriptId: string; source: string; functions: unknown[] };
 
 export class Harness {
 	constructor(private shared: Shared) {}
@@ -111,11 +111,17 @@ export class Harness {
 	async axe(opts: AxeOptions = {}): Promise<AxeViolation[]> {
 		// a fade or slide in flight blends colours: judge contrast on the settled page (looping animations such as spinners are left running)
 		await this.page.evaluate(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]); });
-		let b = new AxeBuilder({ page: this.page }).withTags(AXE_TAGS).disableRules([...AXE_PAGE_RULES, ...(opts.disableRules ?? [])]);
+		// axe-core goes into the page once per document, not once per scan as @axe-core/playwright does: the shared page lives
+		// for the whole worker, and with JS coverage on, the debugger keeps every script evaluated in it, so a fresh copy of the
+		// 1.5 MB source on each of axe-matrix's scans grew the renderer by about 1 GB in 13 minutes and got CI runners OOM-killed.
+		// No component renders an iframe, so the main frame is the whole scan.
+		if (!(await this.page.evaluate(() => 'axe' in window))) await this.page.evaluate(axeCore.source);
 		const inc = opts.include ?? 'stage';
-		if (inc !== 'page') b = b.include(inc === 'stage' ? '#stage' : inc);
-		for (const x of opts.exclude ?? []) b = b.exclude(x);
-		const { violations } = await b.analyze();
+		const exclude = (opts.exclude ?? []).map((x) => [x]);
+		const context: ElementContext = inc === 'page' ? (exclude.length ? { exclude } : 'html') : { include: [[inc === 'stage' ? '#stage' : inc]], exclude };
+		const rules = Object.fromEntries([...AXE_PAGE_RULES, ...(opts.disableRules ?? [])].map((id) => [id, { enabled: false }]));
+		const options: RunOptions = { runOnly: { type: 'tag', values: AXE_TAGS }, rules };
+		const { violations } = await this.page.evaluate(([c, o]) => (window as any).axe.run(c, o) as Promise<AxeResults>, [context, options] as const);
 		return opts.allow ? violations.filter((v) => !opts.allow!.includes(v.id)) : violations;
 	}
 	async theme(t: 'light' | 'dark' | 'system') { await this.page.evaluate((x) => (window as any).__h.theme(x), t); }
@@ -130,6 +136,18 @@ export class Harness {
 	}
 	/** A short pause for debounced/async widgets. */
 	async settle(ms = 60) { await this.page.waitForTimeout(ms); }
+	/**
+	 * Waits until every finite animation and transition on the page has finished (at most 10 s): measure a box or a colour after this,
+	 * not after a guessed delay, which a slow or busy runner outlasts (a dialog still scaling in measured 98% of its width).
+	 * Two frames first, so that a transition a hover or a mount has just started is already listed.
+	 */
+	async animations() {
+		await this.page.evaluate(async () => {
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+			const finite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+			await Promise.race([Promise.all(finite.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 10_000))]);
+		});
+	}
 }
 
 /** Inject the test-only themes and select TRUSS_THEME (it becomes the theme `reset()` restores). */
@@ -137,6 +155,43 @@ async function prepareThemes(page: Page) {
 	if (TEST_THEME_CSS) await page.addStyleTag({ content: TEST_THEME_CSS });
 	await page.evaluate((t) => (window as any).__h.defaultTrussTheme(t), TRUSS_THEME);
 	if (TRUSS_DENSITY) await page.evaluate((d) => document.documentElement.setAttribute('data-density', d), TRUSS_DENSITY);
+}
+
+/**
+ * V8 block coverage of the library sources, recorded over CDP for the page's whole life; the returned function hands over the
+ * counts. Playwright's page.coverage would keep the debugger on throughout,
+ * and the debugger keeps every script the page ever ran (each page.evaluate, and axe-core per scan, included): one page held
+ * for a whole shard grew by gigabytes and got CI runners OOM-killed. Here the debugger is on only while a snapshot reads the
+ * sources.
+ */
+async function v8Coverage(page: Page): Promise<() => Promise<CoverageEntry[]>> {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Profiler.enable');
+	await cdp.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
+	return async () => {
+		// enabling the debugger reports every script still alive before it returns; only the library sources are kept: the page
+		// also loaded Monaco, OpenLayers and the rest of node_modules, whose (large) entries the report would only discard
+		const urls = new Map<string, string>();
+		const parsed = (e: { scriptId: string; url: string }) => {
+			if (LIB_SOURCE.test(e.url) && !/node_modules|\/@vite\//.test(e.url)) urls.set(e.scriptId, e.url);
+		};
+		cdp.on('Debugger.scriptParsed', parsed);
+		try {
+			await cdp.send('Debugger.enable');
+			const { result } = await cdp.send('Profiler.takePreciseCoverage');
+			const entries: CoverageEntry[] = [];
+			for (const r of result) {
+				const url = urls.get(r.scriptId);
+				if (!url) continue;
+				const { scriptSource } = await cdp.send('Debugger.getScriptSource', { scriptId: r.scriptId });
+				entries.push({ url, scriptId: r.scriptId, source: scriptSource, functions: r.functions });
+			}
+			return entries;
+		} finally {
+			cdp.off('Debugger.scriptParsed', parsed);
+			await cdp.send('Debugger.disable');
+		}
+	};
 }
 
 async function open(browser: Browser): Promise<Shared> {
@@ -151,25 +206,22 @@ async function open(browser: Browser): Promise<Shared> {
 		if (m.type() === 'error') errors.push(`console.error: ${t}`);
 		else if (m.type() === 'warning') warnings.push(`console.warn: ${t}`);
 	});
-	if (COVERAGE) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+	const cover = COVERAGE ? await v8Coverage(page) : undefined;
 	await page.goto(`${BASE}/__harness`);
 	await page.locator('#stage[data-ready="true"]').waitFor();
 	await prepareThemes(page);
-	return { page, errors, warnings, timeOrigin: await page.evaluate(() => performance.timeOrigin) };
+	return { page, errors, warnings, cover, timeOrigin: await page.evaluate(() => performance.timeOrigin) };
 }
 
 export const test = base.extend<{ h: Harness }, { shared: Shared }>({
 	// One browser page per worker: switching components is a function call, not a navigation
 	shared: [async ({ browser }, use, workerInfo) => {
 		const s = await open(browser);
+		const mcr = COVERAGE ? coverageReport(`${process.env.COVERAGE_SHARD ?? 'local'}-w${workerInfo.workerIndex}-p${process.pid}`) : undefined;
 		await use(s);
-		if (COVERAGE) {
-			// keep only the library sources before handing them to the report: the page also loaded Monaco, OpenLayers and the
-			// rest of node_modules, whose (large) entries the report would only discard after processing
-			const entries = (await s.page.coverage.stopJSCoverage()).filter((e) => LIB_SOURCE.test(e.url) && !/node_modules|\/@vite\//.test(e.url));
-			const shard = process.env.COVERAGE_SHARD ?? 'local';
-			const mcr = coverageReport(`${shard}-w${workerInfo.workerIndex}-p${process.pid}`);
-			await mcr.add(entries);
+		if (mcr) {
+			// one snapshot at the end: the report loses counts when it adds up several snapshots of the same source
+			await mcr.add(await s.cover!());
 			await mcr.generate();
 		}
 		await s.page.context().close();

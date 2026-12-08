@@ -27,7 +27,7 @@ const open = async (h: Harness, comp: string, host: string, extra: Record<string
 	await trigger.click();
 	const pop = popover(h);
 	await expect(pop).toBeVisible();
-	await h.settle(120); // the rise animation
+	await h.animations(); // the rise animation
 	return { trigger, pop };
 };
 /** The popover is fully inside the viewport and the topmost thing at a point near its bottom edge. */

@@ -12,7 +12,13 @@ let held = false; // a modal opened or closed under a still pointer: the browser
 let restore: Element | null = null;
 
 // page-wide listeners, present while at least one tip source is mounted: the last one unmounting removes them (nothing leaks onto window)
-const onDown = (e: PointerEvent) => { pressed = e.pointerType !== 'touch' ? e.target : null; restore = null; held = false; };
+// a press inside the open dialog (its Copy button, say) is still the dialog's business: focus goes back to the trigger when it closes, so
+// keep `restore`, or that trigger's tip would open as the dialog closes and take the next Escape (meant for a drawer underneath)
+const onDown = (e: PointerEvent) => {
+	pressed = e.pointerType !== 'touch' ? e.target : null;
+	if (!(e.target instanceof Element && e.target.closest('dialog[open]'))) restore = null;
+	held = false;
+};
 const onMove = () => { held = false; };
 const onKey = () => { pressed = null; };
 // the dialog gives focus back before it fires `close`, so by now the restore has happened (or never will); `close` does not bubble, hence the capture

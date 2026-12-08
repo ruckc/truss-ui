@@ -64,7 +64,9 @@ if (wanted('Scroller'))
 		});
 
 		test('previous and next buttons page the strip and disable at the ends', async ({ h }) => {
-			await h.mount('Scroller', { itemWidth: '160px', count: 5, controls: true, snap: 'none' }, { props: { prevLabel: 'Back', nextLabel: 'Forward' } });
+			// 12 items: one page (80% of the view) must stop short of the end, or the "fades at both ends" check below only
+			// holds while the smooth scroll is still on its way there (with 5 items the strip overflows by 164px, a page is ~550px)
+			await h.mount('Scroller', { itemWidth: '160px', count: 12, controls: true, snap: 'none' }, { props: { prevLabel: 'Back', nextLabel: 'Forward' } });
 			const region = h.stage.getByRole('region', { name: 'Screenshots' });
 			const prev = h.stage.getByRole('button', { name: 'Back' });
 			const next = h.stage.getByRole('button', { name: 'Forward' });

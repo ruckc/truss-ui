@@ -24,7 +24,9 @@ export default defineConfig({
 	testDir: 'tests',
 	// compile the harness once before the workers start, so no test pays Vite's cold-start cost
 	globalSetup: './tests/global-setup.ts',
-	timeout: 45_000,
+	// a hang detector, not a speed check (the 5 s expect timeout below is what assertions wait): on CI a test that opens its own
+	// page loads the whole harness and then writes its coverage, which on a busy shared runner can outgrow 45 s
+	timeout: process.env.CI ? 90_000 : 45_000,
 	// toHaveScreenshot baselines (theme-snapshots.spec.ts) carry no platform suffix: they are only ever generated on CI's Ubuntu
 	expect: { timeout: 5_000, toHaveScreenshot: { pathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}{ext}' } },
 	fullyParallel: true,

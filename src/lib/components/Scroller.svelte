@@ -57,7 +57,9 @@
 	let atEnd = $state(true);
 
 	function measure() {
-		const v = viewport!;
+		// a smooth scroll still running when the strip unmounts fires one more scroll event after the binding is cleared
+		const v = viewport;
+		if (!v) return;
 		overflows = v.scrollWidth > v.clientWidth + 1;
 		const x = Math.abs(v.scrollLeft);
 		atStart = x <= 1;

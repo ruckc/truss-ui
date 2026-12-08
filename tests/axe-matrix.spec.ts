@@ -44,11 +44,23 @@ for (const name of Object.keys(specs)) {
 					if (!allow.includes(v.id)) unexpected.push(`#${labelOf(combo)}\n${formatAxe([v])}`);
 				}
 			}
-			expect(unexpected, `axe-core violations not in the known list:\n${unexpected.join('\n')}\n`).toEqual([]);
 			// the list is about classic, light, default density: a theme, dark or compact may happen to avoid a known violation (bigger
 			// controls clear target-size, dimmed rows keep 4.5:1 on a dark surface), which is fine; and a subset samples too few
 			// combinations to promise that every listed rule still fires
-			if (!TRUSS_THEME && TRUSS_SCHEME !== 'dark' && !TRUSS_DENSITY && combos === all) expect(allow.filter((r) => !seen.has(r)), 'listed in axe-known.ts but no longer occurs: remove it').toEqual([]);
+			const checkGone = !TRUSS_THEME && TRUSS_SCHEME !== 'dark' && !TRUSS_DENSITY && combos === all;
+			// a listed rule can belong to content that arrives late (a rendered PDF page, streamed reasoning text): on a slow runner the
+			// first scan comes too early, so before calling a rule gone, look again with time to settle (only runs while one is missing)
+			for (const combo of checkGone ? combos : []) {
+				if (allow.every((r) => seen.has(r))) break;
+				await h.mount(name, combo);
+				await h.page.waitForTimeout(3000);
+				for (const v of await h.axe()) {
+					seen.add(v.id);
+					if (!allow.includes(v.id)) unexpected.push(`#${labelOf(combo)} (settled)\n${formatAxe([v])}`);
+				}
+			}
+			expect(unexpected, `axe-core violations not in the known list:\n${unexpected.join('\n')}\n`).toEqual([]);
+			if (checkGone) expect(allow.filter((r) => !seen.has(r)), 'listed in axe-known.ts but no longer occurs: remove it').toEqual([]);
 		});
 	}
 }

@@ -18,7 +18,7 @@ for (const scheme of ['light', 'dark'] as const) {
 			await h.mount('Checkbox', { checked: true, label: true });
 			const box = h.stage.locator('.box');
 			await h.stage.getByText('Label text').hover();
-			await h.settle(300); // past the background transition
+			await h.animations(); // past the background transition
 			// both colours resolved to sRGB through a canvas (tokens may be oklch / color-mix)
 			const [fill, tick] = await box.evaluate((el) => {
 				const cs = getComputedStyle(el);

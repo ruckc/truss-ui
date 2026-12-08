@@ -236,7 +236,7 @@ if (wanted('DataTableResize') || wanted('DataTable'))
 		for (const host of ['card', 'dialog', 'drawer', 'aside'] as const)
 			test(`resizing inside a ${host} stays inside it and aligned`, async ({ h }) => {
 				await mount(h, { host, count: 40, wide: true });
-				await h.settle(400); // the modal opens with a transition
+				await h.animations(); // the modal opens with a transition
 				const T = h.page.locator(host === 'dialog' || host === 'drawer' ? 'dialog[open]' : '#stage');
 				const wrap = wrapOf(T);
 				const hostBox = async () => (await wrap.boundingBox())!;

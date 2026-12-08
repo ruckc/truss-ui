@@ -11,9 +11,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # every job runs on enzarb's self-hosted runners: a fresh gVisor pod per job, at most 4 jobs of a repository at once.
   check:
     name: Type-check, build packages, build site
-    runs-on: ubuntu-latest
+    runs-on: enzarb
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -31,13 +32,15 @@ jobs:
       - run: npm run build
 
   test:
-    name: Browser tests (shard ${{ matrix.shard }}/10)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 4 shards, as many Playwright workers as the runner has CPUs (capped below): enzarb runs at most 4 jobs at once for this
+    # repository, so more shards only queue, and each one pays ~2 minutes of setup (npm ci, the browser, the dev server)
+    name: Browser tests (shard ${{ matrix.shard }}/4)
+    runs-on: enzarb
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -53,17 +56,29 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+          key: playwright-${{ runner.os }}-${{ runner.environment }}-${{ steps.pw.outputs.version }}
+      # --with-deps and install-deps use apt (root). A self-hosted enzarb pod has no root but its image already carries the
+      # libraries Chrome needs, so there only the browser is downloaded. The cache key carries runner.environment because
+      # actions/cache stores paths relative to the workspace: a GitHub-hosted entry (HOME /home/runner) restores to the wrong
+      # place on enzarb (HOME /ci/home). The self-hosted install always runs: a no-op when the browser is already in place.
       - name: Install Chromium and OS libraries
-        if: steps.pw-cache.outputs.cache-hit != 'true'
+        if: steps.pw-cache.outputs.cache-hit != 'true' && runner.environment == 'github-hosted'
         run: npx playwright install --with-deps chromium
       - name: Install OS libraries only (browser restored from cache)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
+        if: steps.pw-cache.outputs.cache-hit == 'true' && runner.environment == 'github-hosted'
         run: npx playwright install-deps chromium
-      - run: npx playwright test --shard=${{ matrix.shard }}/10
+      - name: Install Chromium (self-hosted, no OS packages)
+        if: runner.environment != 'github-hosted'
+        run: npx playwright install chromium
+      - name: Browser tests
+        run: |
+          # at most 2: four Chromium workers plus Vite use more than a medium (8 GiB) enzarb runner's memory and the
+          # job is OOM-killed; 4 workers need a large (16 GiB) runner
+          PW_WORKERS=$(nproc); [ "$PW_WORKERS" -gt 2 ] && PW_WORKERS=2
+          export PW_WORKERS; echo "Playwright workers: $PW_WORKERS ($(nproc) CPUs)"
+          npx playwright test --shard=${{ matrix.shard }}/4
         env:
           CI: 'true'
-          PW_WORKERS: '2'
           COVERAGE: '1'
           COVERAGE_SHARD: ${{ matrix.shard }}
       - uses: actions/upload-artifact@v7.0.2
@@ -92,7 +107,7 @@ jobs:
   # src/lib/themes/*.css (minus -fonts and classic, which the main shards test); with none, tests/fixtures/themes/test.css stands in.
   changes:
     name: Plan theme jobs
-    runs-on: ubuntu-latest
+    runs-on: enzarb
     timeout-minutes: 5
     outputs:
       themes: ${{ steps.plan.outputs.themes }}
@@ -133,8 +148,8 @@ jobs:
     name: Theme ${{ matrix.theme }} (contrast, axe subset light + dark, snapshots)
     needs: changes
     if: needs.changes.outputs.gate == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: enzarb
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -159,13 +174,20 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+          key: playwright-${{ runner.os }}-${{ runner.environment }}-${{ steps.pw.outputs.version }}
+      # --with-deps and install-deps use apt (root). A self-hosted enzarb pod has no root but its image already carries the
+      # libraries Chrome needs, so there only the browser is downloaded. The cache key carries runner.environment because
+      # actions/cache stores paths relative to the workspace: a GitHub-hosted entry (HOME /home/runner) restores to the wrong
+      # place on enzarb (HOME /ci/home). The self-hosted install always runs: a no-op when the browser is already in place.
       - name: Install Chromium and OS libraries
-        if: steps.pw-cache.outputs.cache-hit != 'true'
+        if: steps.pw-cache.outputs.cache-hit != 'true' && runner.environment == 'github-hosted'
         run: npx playwright install --with-deps chromium
       - name: Install OS libraries only (browser restored from cache)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
+        if: steps.pw-cache.outputs.cache-hit == 'true' && runner.environment == 'github-hosted'
         run: npx playwright install-deps chromium
+      - name: Install Chromium (self-hosted, no OS packages)
+        if: runner.environment != 'github-hosted'
+        run: npx playwright install chromium
       # one dev server for the three Playwright runs below (each would otherwise start and compile its own)
       - name: Start the dev server
         run: |
@@ -228,7 +250,7 @@ jobs:
     name: Merge test report and coverage
     needs: test
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: enzarb
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
@@ -289,7 +311,7 @@ jobs:
     # the theme gate may be skipped by its path filter (a docs-only push): skipped is fine, failed or cancelled is not
     if: ${{ !cancelled() && !failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     needs: [check, test, test-report, changes, themes]
-    runs-on: ubuntu-latest
+    runs-on: enzarb
     timeout-minutes: 20
     concurrency:
       group: release

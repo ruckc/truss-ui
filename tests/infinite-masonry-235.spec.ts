@@ -70,8 +70,11 @@ test.describe('InfiniteScroll', () => {
 	test('button="always" keeps the button next to automatic loading; "never" hides it', async ({ h }) => {
 		await h.mount('InfiniteScroll', { pageSize: 10, max: 30, button: 'always' });
 		await expect(more(h)).toBeVisible();
-		await more(h).click();
+		// click without scrolling: a real click scrolls the button, and the sentinel next to it, into view, and on a slow runner
+		// the observer then loads a page before the click loads another (30 rows, not 20)
+		await more(h).dispatchEvent('click');
 		await expect(items(h)).toHaveCount(20);
+		expect(await h.events('load')).toHaveLength(1);
 		await h.mount('InfiniteScroll', { pageSize: 10, max: 30, button: 'never' });
 		await expect(more(h)).toHaveCount(0);
 		await withoutObserver(h, async () => {

@@ -34,7 +34,8 @@ test.describe('CodeBlock highlighter (#196)', () => {
 	test('highlighter="monaco" loads Monaco for colouring', async ({ h }) => {
 		const urls = trackMonaco(h);
 		await h.mount('CodeBlock', SQL, { props: { highlighter: 'monaco' } });
-		await expect(h.stage.locator('.s-keyword').first()).toHaveText('SELECT');
+		// the first Monaco load of the worker's page: as slow as an editor mount on a busy runner
+		await expect(h.stage.locator('.s-keyword').first()).toHaveText('SELECT', { timeout: 15_000 });
 		await expect.poll(() => loaded(h)).toBe(true);
 		expect(urls.length).toBeGreaterThan(0);
 	});
