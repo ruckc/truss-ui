@@ -135,7 +135,9 @@ if (wanted('Dialog')) {
 		// the layout viewport minus a vertical scrollbar (CI browsers draw one): the dialog's cap is relative to this, not to the window size
 		const avail = async (h: any) => (await h.page.evaluate(() => document.documentElement.clientWidth)) - 32;
 		const dims = async (h: any) => {
-			await h.page.waitForTimeout(250);
+			// measure after the open animation (`pop`, which scales from 0.98) has ended, not after a fixed delay:
+			// on a slow or busy runner 250ms was not enough and boxes came out at 98% of their size
+			await h.page.locator('dialog[open]').evaluate((d: Element) => Promise.all(d.getAnimations({ subtree: true }).map((a) => a.finished)));
 			const b = await box(h, 'dialog');
 			return { w: Math.round(b.width), h: Math.round(b.height) };
 		};
