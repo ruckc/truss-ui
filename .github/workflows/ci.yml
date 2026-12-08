@@ -72,8 +72,8 @@ jobs:
         run: npx playwright install chromium
       - name: Browser tests
         run: |
-          # at most 2 for now: under gVisor a pod's /tmp, caches and /dev/shm live in memory, and with 4 workers a medium (8 GiB)
-          # runner can be OOM-killed; raise to 4 once enzarb keeps them on disk (enzarb #153)
+          # at most 2: four Chromium workers plus Vite use more than a medium (8 GiB) enzarb runner's memory and the
+          # job is OOM-killed; 4 workers need a large (16 GiB) runner
           PW_WORKERS=$(nproc); [ "$PW_WORKERS" -gt 2 ] && PW_WORKERS=2
           export PW_WORKERS; echo "Playwright workers: $PW_WORKERS ($(nproc) CPUs)"
           npx playwright test --shard=${{ matrix.shard }}/4

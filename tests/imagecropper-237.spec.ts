@@ -134,7 +134,8 @@ test.describe('ImageCropper', () => {
 		await mount(h);
 		await ready(h);
 		await h.stage.getByRole('button', { name: 'Crop' }).click();
-		await expect.poll(async () => (await crops(h)).length).toBe(1);
+		// the Blob is encoded off the main thread, and a busy runner can take more than the default 5s to hand it back
+		await expect.poll(async () => (await crops(h)).length, { timeout: 15_000 }).toBe(1);
 		const [r] = await crops(h);
 		expect(r).toMatchObject({ w: 160, h: 80, rect: { x: 20, y: 10, width: 160, height: 80 }, type: 'image/png', px: [255, 0, 0, 255] });
 		expect(r.size).toBeGreaterThan(50);

@@ -76,7 +76,10 @@ if (wanted('GridLayout'))
 			await h.animations();
 			const at = await sl(h);
 			expect((await bound(h, 'a'))[0]).toBeGreaterThan(Math.round((sb.x + sb.width - 30 - from.x) / STEP));
-			const b2 = await centre(tile(h, 'a'));
+			// press the visible part of the tile: it is four columns wide, and how far the auto-scroll got decides where it was dropped,
+			// so its centre can be past the scroll area's right edge, where the press would miss it
+			const tb = await box(tile(h, 'a'));
+			const b2 = { x: (Math.max(tb.x, sb.x) + Math.min(tb.x + tb.width, sb.x + sb.width)) / 2, y: tb.y + tb.height / 2 };
 			await h.page.mouse.move(b2.x, b2.y);
 			await h.page.mouse.down();
 			await h.page.mouse.move(sb.x + 30, b2.y, { steps: 5 });
