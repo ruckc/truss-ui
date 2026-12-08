@@ -130,6 +130,18 @@ export class Harness {
 	}
 	/** A short pause for debounced/async widgets. */
 	async settle(ms = 60) { await this.page.waitForTimeout(ms); }
+	/**
+	 * Waits until every finite animation and transition on the page has finished (at most 10 s): measure a box or a colour after this,
+	 * not after a guessed delay, which a slow or busy runner outlasts (a dialog still scaling in measured 98% of its width).
+	 * Two frames first, so that a transition a hover or a mount has just started is already listed.
+	 */
+	async animations() {
+		await this.page.evaluate(async () => {
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+			const finite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+			await Promise.race([Promise.all(finite.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 10_000))]);
+		});
+	}
 }
 
 /** Inject the test-only themes and select TRUSS_THEME (it becomes the theme `reset()` restores). */

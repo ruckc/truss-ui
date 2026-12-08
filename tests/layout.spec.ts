@@ -178,7 +178,7 @@ if (wanted('Dialog'))
 				await expect(dlg).toHaveJSProperty('open', true);
 				await expect(h.page.getByRole(c.alert ? 'alertdialog' : 'dialog', { name: 'Edit' })).toBeVisible();
 				await expect(h.stage.getByRole('button', { name: c.labels ? FR.Dialog.close : 'Close dialog' })).toBeVisible();
-				await h.page.waitForTimeout(250); // the dialog scales in on open
+				await h.animations(); // the dialog scales in on open
 				const w = (await dlg.boundingBox())!.width;
 				const vw = h.page.viewportSize()!.width;
 				expect(Math.round(w)).toBe(c.size === 'full' ? vw - 32 : Math.min(vw - 32, { sm: 360, md: 480, lg: 720, xl: 1100 }[c.size as 'sm']));
@@ -303,7 +303,7 @@ if (wanted('Drawer'))
 				await expect(dlg).toHaveAttribute('data-pos', c.position as string);
 				await expect(h.page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 				await expect(h.stage.getByText('Footer')).toHaveCount(c.footer ? 1 : 0);
-				await h.page.waitForTimeout(300); // let the slide-in finish
+				await h.animations(); // let the slide-in finish
 				const b = (await dlg.boundingBox())!;
 				const vp = h.page.viewportSize()!;
 				if (c.position === 'right') { expect(Math.round(b.x + b.width)).toBe(vp.width); expect(Math.round(b.width)).toBe({ sm: 320, md: 420, lg: 640 }[c.size as 'sm']); }
