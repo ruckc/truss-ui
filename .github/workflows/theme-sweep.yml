@@ -25,7 +25,7 @@ permissions:
 jobs:
   plan:
     name: Did main change since the last sweep?
-    runs-on: ubuntu-latest
+    runs-on: enzarb
     timeout-minutes: 5
     permissions:
       contents: read
@@ -59,7 +59,7 @@ jobs:
     name: Open or update the sweep issue
     needs: [plan, suite]
     if: ${{ always() && needs.suite.result == 'failure' }}
-    runs-on: ubuntu-latest
+    runs-on: enzarb
     timeout-minutes: 5
     permissions:
       issues: write

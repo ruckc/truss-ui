@@ -22,7 +22,7 @@ permissions:
 jobs:
   plan:
     name: List themes
-    runs-on: ubuntu-latest
+    runs-on: enzarb
     timeout-minutes: 5
     outputs:
       themes: ${{ steps.list.outputs.themes }}
@@ -48,7 +48,7 @@ jobs:
   snapshots:
     name: Snapshots ${{ matrix.theme }}
     needs: plan
-    runs-on: ubuntu-latest
+    runs-on: enzarb
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -74,12 +74,17 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      # --with-deps and install-deps use apt (root). A self-hosted enzarb pod has no root but its image already carries the
+      # libraries Chrome needs, so there only the browser is downloaded.
       - name: Install Chromium and OS libraries
-        if: steps.pw-cache.outputs.cache-hit != 'true'
+        if: steps.pw-cache.outputs.cache-hit != 'true' && runner.environment == 'github-hosted'
         run: npx playwright install --with-deps chromium
       - name: Install OS libraries only (browser restored from cache)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
+        if: steps.pw-cache.outputs.cache-hit == 'true' && runner.environment == 'github-hosted'
         run: npx playwright install-deps chromium
+      - name: Install Chromium (self-hosted, no OS packages)
+        if: steps.pw-cache.outputs.cache-hit != 'true' && runner.environment != 'github-hosted'
+        run: npx playwright install chromium
       - name: Write the baselines
         run: |
           rm -rf "tests/__screenshots__/theme-snapshots.spec.ts/$TRUSS_THEME"
