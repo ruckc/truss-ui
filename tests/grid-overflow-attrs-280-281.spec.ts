@@ -70,8 +70,9 @@ if (wanted('GridLayout'))
 			await h.page.mouse.move(sb.x + sb.width - 30, from.y, { steps: 5 });
 			await expect.poll(() => sl(h)).toBeGreaterThan(100);
 			expect(await host(h).evaluate((el: HTMLElement) => el.scrollLeft)).toBe(0);
-			const at = await sl(h);
 			await h.page.mouse.up();
+			// read the position once the drag has ended: sampled before the release, a slow runner's auto-scroll was still moving
+			const at = await sl(h);
 			expect((await bound(h, 'a'))[0]).toBeGreaterThan(Math.round((sb.x + sb.width - 30 - from.x) / STEP));
 			const b2 = await centre(tile(h, 'a'));
 			await h.page.mouse.move(b2.x, b2.y);

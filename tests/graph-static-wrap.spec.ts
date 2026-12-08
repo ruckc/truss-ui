@@ -142,6 +142,8 @@ test.describe('Graph interactive={false} (#164)', () => {
 	});
 
 	test('a real touch swipe over a static graph scrolls the page; over an interactive one it does not', async ({ browser }) => {
+		// two fresh touch pages, each loading the whole harness: more than the default budget on a slow runner
+		test.setTimeout(120_000);
 		const swipe = async (props: Record<string, unknown>) => {
 			const { page, close } = await touchPage(browser);
 			try {
@@ -169,6 +171,7 @@ test.describe('Graph interactive={false} (#164)', () => {
 	});
 
 	test('touch taps still reach onnodeclick', async ({ browser }) => {
+		test.setTimeout(90_000); // a fresh touch page loads the whole harness
 		const { page, close } = await touchPage(browser);
 		try {
 			await page.evaluate(([p]) => (window as any).__h.mount('Graph', {}, { width: 340, props: p, fns: { onnodeclick: "(ev) => (n) => ev('tap', n.id)" } }), [{ ...flow(3), direction: 'TB', fit: 'width', interactive: false }] as const);

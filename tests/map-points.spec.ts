@@ -352,6 +352,8 @@ test.describe('Map large data performance', () => {
 		test(`${n.toLocaleString()} points: mount, first render and re-aggregation stay inside the time budget, in cluster and heatmap modes`, async ({ h }) => {
 			// precise V8 coverage slows tight loops many times over, so the budgets are only enforced in uninstrumented runs
 			const timed = process.env.COVERAGE !== '1';
+			// the test's own time limit is not the budget: mounting a million points twice under coverage on a slow runner outgrew 45 s
+			test.setTimeout(n > 500_000 ? 150_000 : 90_000);
 			const mountMs = await mountBig(h, n, {});
 			await h.page.evaluate(() => new Promise<void>((res) => { const m = (window as any).__api.map; m.once('rendercomplete', () => res()); m.render(); }));
 			console.log(`${n} points, cluster: mount ${Math.round(mountMs)} ms`);

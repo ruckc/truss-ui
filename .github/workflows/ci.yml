@@ -32,13 +32,15 @@ jobs:
       - run: npm run build
 
   test:
-    name: Browser tests (shard ${{ matrix.shard }}/10)
+    # 4 shards, as many Playwright workers as the runner has CPUs (at most 4): enzarb runs at most 4 jobs at once for this
+    # repository, so more shards only queue, and each one pays ~2 minutes of setup (npm ci, the browser, the dev server)
+    name: Browser tests (shard ${{ matrix.shard }}/4)
     runs-on: enzarb
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -68,10 +70,13 @@ jobs:
       - name: Install Chromium (self-hosted, no OS packages)
         if: runner.environment != 'github-hosted'
         run: npx playwright install chromium
-      - run: npx playwright test --shard=${{ matrix.shard }}/10
+      - name: Browser tests
+        run: |
+          PW_WORKERS=$(nproc); [ "$PW_WORKERS" -gt 4 ] && PW_WORKERS=4
+          export PW_WORKERS; echo "Playwright workers: $PW_WORKERS ($(nproc) CPUs)"
+          npx playwright test --shard=${{ matrix.shard }}/4
         env:
           CI: 'true'
-          PW_WORKERS: '2'
           COVERAGE: '1'
           COVERAGE_SHARD: ${{ matrix.shard }}
       - uses: actions/upload-artifact@v7.0.2
@@ -142,7 +147,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.gate == 'true'
     runs-on: enzarb
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

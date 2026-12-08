@@ -250,7 +250,8 @@ for (const kind of KINDS) {
 			await mountPaged(h, kind, {}, { labels: true });
 			await openList(h);
 			await expect(count(h)).toHaveText('50 sur 1 240');
-			await tune(h, { delay: 300 });
+			// the loading row only lives while the page loads: long enough that a slow runner still sees it
+			await tune(h, { delay: 2000 });
 			await toEnd(h);
 			await expect(moreRow(h)).toHaveText('Chargement de la suite…');
 			await expect(count(h)).toHaveText('100 sur 1 240');

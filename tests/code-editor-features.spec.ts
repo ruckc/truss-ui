@@ -41,7 +41,8 @@ test.describe('SQL dialects', () => {
 
 	test('SQLite adds its keywords to the generic tokenizer; the other dialects do not', async ({ h }) => {
 		await mountEditor(h, 'CodeEditor', { language: 'sql' }, { props: { dialect: 'sqlite' } });
-		await expect.poll(() => ev(h, 'return model.getLanguageId()')).toBe('truss-sqlite');
+		// the model appears once the dialect's language is registered, which loads its tokenizer first
+		await expect.poll(() => ev(h, 'return model?.getLanguageId()'), { timeout: 15_000 }).toBe('truss-sqlite');
 		const types = (lang: string) => ev<string[]>(h, `return m.editor.tokenize('PRAGMA foreign_keys = ON; select 1', ${JSON.stringify(lang)})[0].map((t) => t.type)`);
 		expect(await types('truss-sqlite')).toContain('keyword.sqlite');
 		expect(await types('sql')).not.toContain('keyword.sql');
@@ -132,13 +133,14 @@ test.describe('TypeScript setup', () => {
 		});
 		const opts = await ev<any>(h, 'return m.typescript.typescriptDefaults.getCompilerOptions()');
 		expect(opts).toMatchObject({ target: 99, module: 99, strict: true, allowNonTsExtensions: true, noEmit: true, noImplicitAny: false });
-		await expect.poll(() => tsMarkers(h)).toEqual(expect.arrayContaining([expect.stringMatching(/'string' is not assignable to parameter of type 'number'|Argument of type '"x"'/)]));
+		// the TypeScript worker starts on first use: as slow as the JSON worker above on a busy runner
+		await expect.poll(() => tsMarkers(h), { timeout: 15_000 }).toEqual(expect.arrayContaining([expect.stringMatching(/'string' is not assignable to parameter of type 'number'|Argument of type '"x"'/)]));
 		await ev(h, 'ed.focus(); ed.setPosition({ lineNumber: 2, column: 9 }); ed.trigger("t", "editor.action.triggerSuggest", {})');
-		await expect(h.page.locator('.suggest-widget .monaco-list-row').filter({ hasText: 'trussHello' }).first()).toBeVisible();
+		await expect(h.page.locator('.suggest-widget .monaco-list-row').filter({ hasText: 'trussHello' }).first()).toBeVisible({ timeout: 15_000 });
 		await h.page.keyboard.press('Escape');
 		// fixing the call clears the error
 		await h.set('value', 'const s: string = trussHello(1);\n');
-		await expect.poll(() => tsMarkers(h)).toEqual([]);
+		await expect.poll(() => tsMarkers(h), { timeout: 15_000 }).toEqual([]);
 		// unmounting removes the lib and restores the options
 		await h.clear();
 		const after = await h.page.evaluate(async () => {

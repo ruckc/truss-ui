@@ -189,6 +189,20 @@ test.describe('a tooltip does not outlive the modal its trigger opens (#270)', (
 			await expect(trigger(h)).toBeFocused();
 			await expect(tips(h)).toHaveCount(1);
 		});
+
+		test(`${kind}: a press inside the dialog still keeps the tip closed when focus comes back`, async ({ h }) => {
+			await h.mount('TipDialog', { kind });
+			await trigger(h).click();
+			await expect(dlg(h)).toHaveCount(1);
+			// a click inside the open dialog (its own content) must not drop the "focus goes back to the trigger" note: the tip
+			// would open as the dialog closes and take the next Escape, which was meant for a layer underneath (a drawer)
+			await dlg(h).getByText('Body').click();
+			await h.page.keyboard.press('Escape');
+			await expect(dlg(h)).toHaveCount(0);
+			await expect(trigger(h)).toBeFocused();
+			await h.settle(500);
+			await expect(tips(h)).toHaveCount(0);
+		});
 	}
 
 	test('a hover that is still waiting out its delay when the dialog opens does not show afterwards', async ({ h }) => {
