@@ -1,7 +1,7 @@
 import { test, expect, formatAxe, type Harness } from './fixtures';
 import { sample, title, wanted } from './helpers';
 import { RRULE_SAMPLES } from '../src/harness/rrule-samples';
-import { OCCURRENCES, REJECTED, REJECTED_OBJECTS, ROUND_TRIPS, NORMALISED, DESCRIPTIONS } from '../src/harness/rrule-cases';
+import { OCCURRENCES, REJECTED, REJECTED_OBJECTS, ROUND_TRIPS, NORMALISED, DESCRIPTIONS, NEVER, OPTION_REJECTS, TIMED } from '../src/harness/rrule-cases';
 import { FR } from '../src/harness/french';
 
 // #357: RRuleInput, an RFC 5545 recurrence picker, and its Svelte-free helper (src/lib/rrule.ts).
@@ -9,7 +9,8 @@ import { FR } from '../src/harness/french';
 const NY = 'America/New_York';
 const loose = (s: string) => s.replace(/\s+/g, ' ').trim();
 /** Today's date in New York, as the component writes it into a new DTSTART. */
-const todayNY = () => new Intl.DateTimeFormat('en-CA', { timeZone: NY, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replaceAll('-', '');
+const todayIn = (zone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replaceAll('-', '');
+const todayNY = () => todayIn(NY);
 
 async function pick(h: Harness, select: string, option: string | RegExp) {
 	await h.stage.getByRole('combobox', { name: select, exact: true }).click();
@@ -231,8 +232,12 @@ if (wanted('RRuleInput'))
 			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Weekdays');
 			await setValue('DTSTART:20261215T080000Z\nRRULE:FREQ=MINUTELY;INTERVAL=20');
 			await expect(h.stage.getByRole('spinbutton', { name: 'Minutes between runs' })).toHaveValue('20');
+			// every minute is below minMinutes (5), and 200 hours above the hours field's 168: shown as custom rules, not edited
 			await setValue('DTSTART:20261215T080000Z\nRRULE:FREQ=MINUTELY');
-			await expect(h.stage.getByRole('spinbutton', { name: 'Minutes between runs' })).toHaveValue('1');
+			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Custom rule');
+			await expect(h.stage.getByRole('spinbutton', { name: 'Minutes between runs' })).toHaveCount(0);
+			await setValue('DTSTART:20261215T080000Z\nRRULE:FREQ=HOURLY;INTERVAL=200');
+			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Custom rule');
 			await setValue('DTSTART:20261215T080000Z\nRRULE:FREQ=HOURLY');
 			await expect(h.stage.getByRole('spinbutton', { name: 'Hours between runs' })).toHaveValue('1');
 
@@ -245,9 +250,21 @@ if (wanted('RRuleInput'))
 			await h.stage.getByRole('textbox', { name: 'Filter options' }).fill('UTC');
 			await h.stage.getByRole('option', { name: 'UTC', exact: true }).click();
 			expect(await value(h)).toBe('DTSTART:20261209T070000Z\nRRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=10;BYDAY=MO');
-			// COUNT is kept when a preset replaces the rule
+			// a preset replacing a custom rule starts afresh: today in the zone, and none of its COUNT, UNTIL or WKST
 			await pick(h, 'Repeat', 'Weekdays');
-			expect(await rrule(h)).toBe('RRULE:FREQ=WEEKLY;COUNT=10;BYDAY=MO,TU,WE,TH,FR');
+			expect(await value(h)).toBe(`DTSTART:${todayIn('UTC')}T070000Z\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`);
+			await setValue('DTSTART;TZID=America/New_York:20200106T070000\nRRULE:FREQ=WEEKLY;INTERVAL=3;UNTIL=20301231T000000Z;BYDAY=MO;WKST=SU');
+			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Custom rule');
+			await pick(h, 'Repeat', 'Weekly');
+			expect(await value(h)).toBe(`DTSTART;TZID=America/New_York:${todayNY()}T070000\nRRULE:FREQ=WEEKLY;BYDAY=SA,SU`); // the days chosen earlier
+			// a recognised preset keeps its COUNT while its fields are edited
+			await setValue('DTSTART;TZID=America/New_York:20261209T070000\nRRULE:FREQ=WEEKLY;COUNT=3;BYDAY=WE');
+			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Weekly');
+			await h.stage.getByRole('group', { name: 'Days' }).getByRole('button', { name: 'Fri' }).click();
+			expect(await value(h)).toBe('DTSTART;TZID=America/New_York:20261209T070000\nRRULE:FREQ=WEEKLY;COUNT=3;BYDAY=WE,FR');
+			// a rule that parses but never occurs (it finds no day in a 400-year cycle) has no upcoming runs
+			await setValue('DTSTART:20260101T000000Z\nRRULE:FREQ=DAILY;INTERVAL=146097;BYMONTHDAY=31');
+			await expect(h.stage.getByText('No upcoming runs')).toBeVisible();
 			// a rule that has run out says so
 			await setValue('DTSTART:20200101T000000Z\nRRULE:FREQ=DAILY;COUNT=1');
 			await expect(h.stage.getByText('No upcoming runs')).toBeVisible();
@@ -288,6 +305,17 @@ if (wanted('RRuleInput'))
 			await at.fill('');
 			await at.press('Enter');
 			expect(await value(h)).toBe(before);
+
+			// a value of a preset that `presets` leaves out, or below `minMinutes`, shows as a custom rule
+			await h.mount('RRuleInput', { label: true, value: 'daily' }, { props: { presets: ['weekdays', 'hours'] } });
+			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Custom rule');
+			await h.mount('RRuleInput', { label: true, value: 'hours' }, { props: { presets: ['weekdays', 'hours'] } });
+			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Every N hours');
+			await h.mount('RRuleInput', { label: true }, { props: { minMinutes: 15 } });
+			await h.page.evaluate(() => (window as any).__h.set('value', 'DTSTART:20261215T080000Z\nRRULE:FREQ=MINUTELY;INTERVAL=10'));
+			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Custom rule');
+			await h.page.evaluate(() => (window as any).__h.set('value', 'DTSTART:20261215T080000Z\nRRULE:FREQ=MINUTELY;INTERVAL=15'));
+			await expect(h.stage.getByRole('spinbutton', { name: 'Minutes between runs' })).toHaveValue('15');
 
 			await h.mount('RRuleInput', { label: true, value: 'weekdays' }, { props: { previewCount: 0 } });
 			await expect(h.stage.locator('ol.preview')).toHaveCount(0);
@@ -360,32 +388,63 @@ if (wanted('RRuleInput'))
 test.describe('RRuleInput helper (rrule.ts) in the browser', () => {
 	test('occurrences, rejections, round trips and descriptions', async ({ h }) => {
 		const out = await h.page.evaluate(
-			({ OCCURRENCES, REJECTED, REJECTED_OBJECTS, ROUND_TRIPS, NORMALISED, DESCRIPTIONS }) => {
+			({ OCCURRENCES, REJECTED, REJECTED_OBJECTS, ROUND_TRIPS, NORMALISED, DESCRIPTIONS, NEVER, OPTION_REJECTS }) => {
 				const R = (window as any).__h.lib.rrule;
 				const iso = (ds: Date[]) => ds.map((d) => d.toISOString().replace('.000Z', 'Z'));
 				const err = (f: () => unknown) => { try { f(); return 'no error'; } catch (e: any) { return `${e.name}: ${e.message}`; } };
+				const date = (s?: string) => (s === undefined ? undefined : s === 'invalid' ? new Date('x') : new Date(s));
+				const run = (rule: unknown, c: (typeof OCCURRENCES)[number]) => (c.count === undefined ? [...R.occurrences(rule, { after: date(c.after), until: date(c.until) })] : R.nextOccurrences(rule, { after: date(c.after), count: c.count, until: date(c.until) }));
+				const every = R.occurrences('DTSTART:20260101T000000Z\nRRULE:FREQ=MINUTELY');
 				return {
-					occurrences: OCCURRENCES.map((c) => ({ name: c.name, expect: c.expect, got: iso(R.nextOccurrences(c.rule, { after: c.after && new Date(c.after), count: c.count, until: c.until && new Date(c.until) })) })),
+					occurrences: OCCURRENCES.map((c) => ({ name: c.name, expect: c.expect, got: iso(run(c.rule, c)), object: iso(run(R.parseRRule(c.rule), c)) })),
 					rejected: REJECTED.map(([t, m]) => ({ m, got: err(() => R.parseRRule(t)) })),
-					rejectedObjects: REJECTED_OBJECTS.map(([o, m]) => ({ m, got: err(() => R.formatRRule({ ...o, until: o.until === 'invalid' ? new Date('x') : o.until })) })),
+					rejectedObjects: REJECTED_OBJECTS.map(([o, m]) => ({ m, got: err(() => R.formatRRule({ ...o, until: o.until === 'invalid' ? new Date('x') : o.until })), occurrences: err(() => R.occurrences(o)) })),
+					never: NEVER.map(([r, m]) => ({ m, got: err(() => R.nextOccurrences(r, { count: 1, after: new Date('2026-01-01T00:00:00Z') })), lazy: err(() => R.occurrences(r).next()) })),
+					options: OPTION_REJECTS.map(([o, m]) => ({ m, got: err(() => R.nextOccurrences(ROUND_TRIPS[1], o.none ? undefined : { count: o.count, after: date(o.after), until: o.untilText ?? date(o.until) })) })),
 					trips: ROUND_TRIPS.map((t) => ({ t, got: R.formatRRule(R.parseRRule(t)) })),
 					normalised: NORMALISED.map(([t, c]) => ({ c, got: R.formatRRule(R.parseRRule(t)) })),
-					descriptions: DESCRIPTIONS.map(([r, l, t]) => ({ t, got: R.describeRRule(r, l).replace(/\s+/g, ' ') })),
-					defaults: [R.nextOccurrences('DTSTART:20200101T000000Z\nRRULE:FREQ=HOURLY').length, R.describeRRule(ROUND_TRIPS[1]).length > 0, R.zoneName('Europe/London').length > 0, R.localDateTime('UTC').length],
+					descriptions: DESCRIPTIONS.map(([r, l, t]) => ({ t, got: R.describeRRule(r, { locale: l }).replace(/\s+/g, ' ') })),
+					defaults: [R.nextOccurrences('DTSTART:20200101T000000Z\nRRULE:FREQ=HOURLY', { count: 5 }).length, R.describeRRule(ROUND_TRIPS[1]).length > 0, R.zoneName('Europe/London').length > 0, R.localDateTime('UTC').length],
+					lazy: iso([every.next().value, every.next().value]),
 					local: R.localDateTime('America/New_York', new Date('2026-12-09T12:00:30Z')),
 					unknownZone: err(() => R.zoneName('Mars/Base'))
 				};
 			},
-			{ OCCURRENCES, REJECTED, REJECTED_OBJECTS, ROUND_TRIPS, NORMALISED, DESCRIPTIONS }
+			{ OCCURRENCES, REJECTED, REJECTED_OBJECTS, ROUND_TRIPS, NORMALISED, DESCRIPTIONS, NEVER, OPTION_REJECTS }
 		);
-		for (const c of out.occurrences) expect(c.got, c.name).toEqual(c.expect);
-		for (const r of [...out.rejected, ...out.rejectedObjects]) expect(r.got).toContain(r.m);
-		for (const r of out.rejected) expect(r.got).toMatch(/^RRuleError: /);
+		for (const c of out.occurrences) {
+			expect(c.got, c.name).toEqual(c.expect);
+			expect(c.object, `${c.name} (object)`).toEqual(c.expect);
+		}
+		for (const r of [...out.rejected, ...out.rejectedObjects, ...out.never, ...out.options]) expect(r.got).toContain(r.m);
+		for (const r of [...out.rejected, ...out.rejectedObjects, ...out.never, ...out.options]) expect(r.got).toMatch(/^RRuleError: /);
+		for (const r of out.rejectedObjects) expect(r.occurrences).toMatch(/^RRuleError: /);
+		for (const r of out.never) expect(r.lazy).toContain(r.m);
 		for (const r of out.trips) expect(r.got).toBe(r.t);
 		for (const r of out.normalised) expect(r.got).toBe(r.c);
 		for (const r of out.descriptions) expect(r.got).toBe(r.t);
 		expect(out.defaults).toEqual([5, true, true, 19]);
+		expect(out.lazy).toEqual(['2026-01-01T00:00:00Z', '2026-01-01T00:01:00Z']);
 		expect(out.local).toBe('2026-12-09T07:00:30');
 		expect(out.unknownZone).toBe('RRuleError: Unknown time zone "Mars/Base"');
+	});
+
+	test('worst cases answer in well under 100 ms in the browser too', async ({ h }) => {
+		const out = await h.page.evaluate((TIMED) => {
+			const R = (window as any).__h.lib.rrule;
+			R.nextOccurrences('DTSTART:20260101T000000Z\nRRULE:FREQ=DAILY', { count: 1 }); // warm up Intl
+			return TIMED.map((c) => {
+				const t = performance.now();
+				let got: string[] | string;
+				try { got = R.nextOccurrences(c.rule, { after: new Date(c.after), count: c.count }).map((d: Date) => d.toISOString().replace('.000Z', 'Z')); } catch (e: any) { got = `${e.name}: ${e.message}`; }
+				return { c, got, ms: performance.now() - t };
+			});
+		}, TIMED);
+		for (const { c, got, ms } of out) {
+			if (c.throws) expect(got, c.name).toContain(c.throws);
+			else if (c.expect) expect(got, c.name).toEqual(c.expect);
+			else expect(got.length, c.name).toBe(c.count);
+			expect(ms, `${c.name}: ${ms.toFixed(1)} ms`).toBeLessThan(100);
+		}
 	});
 });

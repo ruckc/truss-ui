@@ -7812,7 +7812,7 @@
 		"name": "RRuleInput",
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",
-		"summary": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron): every N minutes or hours, daily, weekdays, weekly or monthly (a day or the nth weekday), in a chosen time zone, with a readable summary and a preview of the next runs. The Svelte-free helpers (parseRRule, formatRRule, describeRRule, nextOccurrences) are in @ruckc/truss-ui/rrule for the server.",
+		"summary": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron): every N minutes or hours, daily, weekdays, weekly or monthly (a day or the nth weekday), in a chosen time zone, with a readable summary and a preview of the next runs. The Svelte-free helpers (parseRRule, formatRRule, describeRRule, occurrences, nextOccurrences, RRuleError) are exported from @ruckc/truss-ui/rrule only, for the server.",
 		"notes": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron). The value is the RFC 5545 text, a `DTSTART` line with the time zone and an `RRULE` line, e.g. `DTSTART;TZID=America/New_York:20261209T070000\\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`: the string a form posts and a database stores. A server expands it with `nextOccurrences` from `@ruckc/truss-ui/rrule` (no Svelte needed). Presets cover every N minutes or hours, daily at chosen hours, weekdays, weekly on chosen days and monthly on a day or the nth weekday, with a time zone select (the browser's zone by default), a readable summary and a preview of the next runs. A rule the presets cannot edit is kept as is, summarised and previewed.",
 		"extends": [],
 		"props": [
@@ -7924,7 +7924,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The presets offered, in order (default: all of them)."
+				"doc": "The presets offered, in order (default: all of them). A value of a preset left out here shows as a custom rule."
 			},
 			{
 				"name": "minMinutes",
@@ -7934,7 +7934,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Smallest interval of the minutes preset (default 5), so nothing polls every minute by accident."
+				"doc": "Smallest interval of the minutes preset (default 5), so nothing polls every minute by accident. A value below it shows as a custom rule."
 			},
 			{
 				"name": "previewCount",
@@ -7944,7 +7944,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "How many upcoming runs the preview lists (default 5; 0 hides it)."
+				"doc": "How many upcoming runs the preview lists (default 5, at most 10000; 0 hides it)."
 			},
 			{
 				"name": "previewFrom",

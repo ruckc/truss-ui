@@ -286,8 +286,6 @@ export { formatPhoneDigits, phoneText, phoneValue, formatCurrency, currencyInfo,
 export type { CardBrand, CurrencyInfo } from './formatted.js';
 export { parseDuration, formatDuration } from './duration.js';
 export type { DurationUnit } from './duration.js';
-export { parseRRule, formatRRule, describeRRule, nextOccurrences, localDateTime, zoneName, RRuleError, RRULE_TEXT } from './rrule.js';
-export type { RRule, RRuleFrequency, RRuleWeekday, RRuleByDay, RRuleText, NextOccurrencesOptions } from './rrule.js';
 export { prefixOffsets, indexAt, visibleRange, scrollTopFor, renderedIndices } from './virtual.js';
 export type { ScrollAlign } from './virtual.js';
 export { parseLog, stripAnsi, applySgr, lineLevel } from './log.js';

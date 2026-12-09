@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { RRuleInput, parseRRule } from '@ruckc/truss-ui';
+	import { RRuleInput } from '@ruckc/truss-ui';
+	import { parseRRule } from '@ruckc/truss-ui/rrule';
 
 	let weekdays = $state('DTSTART;TZID=America/New_York:20261209T070000\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
 	let sixHours = $state('DTSTART:20261209T000000Z\nRRULE:FREQ=HOURLY;INTERVAL=6');
@@ -16,15 +17,15 @@
 	const sixHoursCode = `<RRuleInput label="Fetch schedule" bind:value={schedule} presets={['hours', 'minutes']} minMinutes={15} timeZone="UTC" />
 <!-- DTSTART:20261209T000000Z
      RRULE:FREQ=HOURLY;INTERVAL=6
-     HOURLY and MINUTELY count elapsed time: always 6 hours apart, also across a daylight-saving change -->`;
+     HOURLY and MINUTELY step the wall clock: 00:00, 06:00, 12:00 and 18:00 in the zone, every day -->`;
 	const remoteCode = `<!-- SvelteKit remote form(): a hidden input posts the RFC 5545 text under the field name -->
 <RRuleInput label="Fetch schedule" {...f.schedule.as('text')} issues={f.schedule.issues()} />`;
 	const serverCode = `// a job scheduler (pg-boss, a cron-free worker loop, ...): plain Node, no Svelte, no time zone database
-import { nextOccurrences, parseRRule, RRuleError } from '@ruckc/truss-ui/rrule';
+import { nextOccurrences, occurrences, parseRRule, RRuleError } from '@ruckc/truss-ui/rrule';
 
 export function validateSchedule(text: string) {
   try {
-    parseRRule(text); // throws RRuleError naming any part outside the supported subset (YEARLY, BYSETPOS, EXDATE, ...)
+    parseRRule(text); // throws RRuleError naming any part outside the supported subset (YEARLY, BYSETPOS, EXDATE, ...) or a rule that never occurs
     return null;
   } catch (e) {
     if (e instanceof RRuleError) return e.message;
@@ -39,8 +40,10 @@ export async function scheduleNext(boss: PgBoss, source: { id: string; schedule:
   await boss.send('fetch-source', { id: source.id }, { startAfter: next, singletonKey: \`\${source.id}:\${next.toISOString()}\` });
 }
 
-// every run in a window, e.g. for a calendar of upcoming fetches
-const runs = nextOccurrences(source.schedule, { after: new Date('2026-12-01'), until: new Date('2026-12-31') });`;
+// every run in a window, e.g. for a calendar of upcoming fetches: occurrences() is lazy and ends at \`until\`
+const runs = [...occurrences(source.schedule, { after: new Date('2026-12-01'), until: new Date('2026-12-31') })];
+// nextOccurrences() needs a count (1 to 10000), so a list is always bounded
+const nextTen = nextOccurrences(source.schedule, { count: 10 });`;
 	const objectCode = `import { parseRRule, formatRRule, describeRRule } from '@ruckc/truss-ui/rrule';
 
 const rule = parseRRule(schedule);
@@ -48,7 +51,7 @@ const rule = parseRRule(schedule);
 rule.byDay = [{ day: 'TU', n: 2 }];
 rule.freq = 'MONTHLY';
 formatRRule(rule); // 'DTSTART;TZID=America/New_York:20261209T070000\\nRRULE:FREQ=MONTHLY;BYDAY=2TU'
-describeRRule(rule, 'en-US'); // 'Monthly on the second Tuesday at 7:00 AM ET'`;
+describeRRule(rule, { locale: 'en-US' }); // 'Monthly on the second Tuesday at 7:00 AM ET'`;
 </script>
 
 <h2>Recipe: weekdays at 07:00 in New York</h2>
@@ -65,8 +68,9 @@ describeRRule(rule, 'en-US'); // 'Monthly on the second Tuesday at 7:00 AM ET'`;
 
 <h2>Recipe: every 6 hours</h2>
 <p>
-	<code>presets</code> narrows the choice. "Every N hours" and "every N minutes" count elapsed time from <code>DTSTART</code>, so the runs are always exactly that
-	far apart; <code>minMinutes</code> (default 5) keeps anyone from polling every minute by accident.
+	<code>presets</code> narrows the choice. "Every N hours" and "every N minutes" step the wall clock of the zone from <code>DTSTART</code>, as other RFC 5545
+	tools do: every 6 hours from midnight is 00:00, 06:00, 12:00 and 18:00 local time, also on the day the clocks change (when two runs are 5 or 7 hours
+	apart). <code>minMinutes</code> (default 5) keeps anyone from polling every minute by accident.
 </p>
 <div class="demo">
 	<RRuleInput label="Fetch schedule" bind:value={sixHours} presets={['hours', 'minutes']} minMinutes={15} timeZone="UTC" />
@@ -77,9 +81,11 @@ describeRRule(rule, 'en-US'); // 'Monthly on the second Tuesday at 7:00 AM ET'`;
 
 <h2>Recipe: the next runs on the server, for a job scheduler</h2>
 <p>
-	<code>@ruckc/truss-ui/rrule</code> is plain TypeScript with no Svelte import and no dependency: time zones come from the runtime's <code>Intl</code>. Validate
-	the posted text with <code>parseRRule</code> and ask <code>nextOccurrences</code> when to run next. A local time that does not exist (02:30 on the day clocks
-	go forward) runs at 03:30, as RFC 5545 says; one that happens twice (01:30 when clocks go back) runs once, the first time.
+	The helpers are exported from <code>@ruckc/truss-ui/rrule</code> only (the main entry exports the component): plain TypeScript with no Svelte import and no
+	dependency, time zones from the runtime's <code>Intl</code>. Validate the posted text with <code>parseRRule</code>, ask <code>nextOccurrences</code> when to run
+	next, and walk a window with <code>occurrences</code>. A local time that does not exist (02:30 on the day clocks go forward) runs at 03:30, the way RFC 5545
+	reads a date-time in a gap (it deliberately does not skip the run, as RFC 5545 §3.3.10 would); one that happens twice (01:30 when clocks go back) runs once,
+	the first time.
 </p>
 <pre><code>{serverCode}</code></pre>
 

@@ -162,11 +162,11 @@
 		timeZone?: string;
 		/** The zones offered in the time zone select. Defaults to every zone the runtime knows (`Intl.supportedValuesOf('timeZone')`) plus UTC. */
 		timeZones?: string[];
-		/** The presets offered, in order (default: all of them). */
+		/** The presets offered, in order (default: all of them). A value of a preset left out here shows as a custom rule. */
 		presets?: Exclude<RRuleInputPreset, 'custom'>[];
-		/** Smallest interval of the minutes preset (default 5), so nothing polls every minute by accident. */
+		/** Smallest interval of the minutes preset (default 5), so nothing polls every minute by accident. A value below it shows as a custom rule. */
 		minMinutes?: number;
-		/** How many upcoming runs the preview lists (default 5; 0 hides it). */
+		/** How many upcoming runs the preview lists (default 5, at most 10000; 0 hides it). */
 		previewCount?: number;
 		/** Start of the preview (default: now). */
 		previewFrom?: Date;
@@ -189,6 +189,7 @@
 	const id = $props.id();
 
 	const WORKDAYS: RRuleWeekday[] = ['MO', 'TU', 'WE', 'TH', 'FR'];
+	const PRESETS = ['minutes', 'hours', 'daily', 'weekdays', 'weekly', 'monthly'] as const;
 	const p2 = (n: number) => String(n).padStart(2, '0');
 	const browserZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
 	const h12 = $derived(hour12 ?? /h1[12]/.test(String(new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle)));
@@ -240,6 +241,10 @@
 		else if (ones && single && r.freq === 'MONTHLY' && !r.byDay && one(r.byMonthDay)) { preset = 'monthly'; monthBy = 'day'; monthDay = String(r.byMonthDay?.[0] ?? +r.dtstart.slice(8, 10)); }
 		else if (ones && single && r.freq === 'MONTHLY' && !r.byMonthDay && ord && r.byDay!.length === 1) { preset = 'monthly'; monthBy = 'weekday'; nth = String(ord.n); nthDay = ord.day; }
 		else preset = 'custom';
+		// a shape the picker may not offer here (`presets`, `minMinutes` and the interval fields' ranges) is shown, not edited
+		const offered = preset === 'custom' || (allowed ?? PRESETS).includes(preset);
+		const inRange = preset === 'minutes' ? everyMinutes >= minMinutes && everyMinutes <= 1440 : preset !== 'hours' || everyHours <= 168;
+		if (!offered || !inRange) preset = 'custom';
 	}
 	load(untrack(() => value));
 	$effect(() => { const v = value; untrack(() => v !== written && load(v)); });
@@ -272,11 +277,18 @@
 		written = value = text;
 		onchange?.(text);
 	}
+	/** Picks a preset. Leaving a custom rule starts afresh: today in the zone, and none of its COUNT, UNTIL or WKST. */
+	function choose(p: RRuleInputPreset | undefined) {
+		if (preset === 'custom') {
+			date = '';
+			extras = {};
+		}
+		preset = p;
+	}
 	/** A setter for a function binding: stores the field, then commits. */
 	const set = <T,>(apply: (v: T) => void) => (v: T) => { apply(v); commit(); };
 
 	// ───── options
-	const PRESETS = ['minutes', 'hours', 'daily', 'weekdays', 'weekly', 'monthly'] as const;
 	const presetOptions = $derived([...(allowed ?? PRESETS), ...(preset === 'custom' ? (['custom'] as const) : [])].map((p) => ({ value: p, label: L[p] })));
 	const zoneOptions = $derived.by(() => {
 		const list = timeZones ?? [...Intl.supportedValuesOf('timeZone'), 'UTC'];
@@ -290,9 +302,13 @@
 	const ordinalOptions = $derived(['1', '2', '3', '4', '5', '-1'].map((v) => ({ value: v, label: L.ordinal(+v) })));
 
 	// ───── summary and preview
-	const summary = $derived(parsed ? describeRRule(parsed, locale, L.text) : '');
-	const showPreview = $derived(!!parsed && previewCount > 0);
-	const runs = $derived(showPreview ? nextOccurrences(parsed!, { after: previewFrom, count: previewCount }) : []);
+	const summary = $derived(parsed ? describeRRule(parsed, { locale, text: L.text }) : '');
+	const showPreview = $derived(!!parsed && previewCount >= 1);
+	const runs = $derived.by(() => {
+		if (!showPreview) return [];
+		// a rule that parses but turns out never to occur (`DAILY;INTERVAL=146097;BYMONTHDAY=31`) has no upcoming runs
+		try { return nextOccurrences(parsed!, { after: previewFrom ?? new Date(), count: Math.min(Math.floor(previewCount), 10_000) }); } catch { return []; }
+	});
 	const runFormat = $derived(new Intl.DateTimeFormat(locale, { timeZone: parsed?.tzid, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: h12 }));
 
 	const err = $derived(error?.trim() || issueText(issues) || (parsed === null ? L.invalid : undefined));
@@ -303,7 +319,7 @@
 <fieldset class="tr-field rrule" aria-label={groupName} aria-describedby={describe(summary && `${id}-sum`, (err || hint) && `${id}-msg`)} {disabled} data-invalid={invalid} data-preset={preset}>
 	{#if label}<legend class="tr-label">{label}{#if required}<span class="req" aria-hidden="true"> *</span>{/if}</legend>{/if}
 	<div class="row">
-		<Select label={L.repeat} options={presetOptions} bind:value={() => preset, set((p: RRuleInputPreset | undefined) => (preset = p))} placeholder={L.choose} searchable={false} {disabled} aria-required={required || undefined} aria-invalid={invalid || undefined} fieldClass="kind" />
+		<Select label={L.repeat} options={presetOptions} bind:value={() => preset, set(choose)} placeholder={L.choose} searchable={false} {disabled} aria-required={required || undefined} aria-invalid={invalid || undefined} fieldClass="kind" />
 		{#if preset}
 			<Select label={L.timeZone} options={zoneOptions} bind:value={() => tz, set((z: string | null | undefined) => (tz = z!))} {disabled} fieldClass="zone" />
 		{/if}
@@ -345,7 +361,7 @@
 		<p class="tr-hint">{L.customNote}</p>
 	{/if}
 
-	{#if summary}<p class="summary" id="{id}-sum" aria-live="polite">{summary}</p>{/if}
+	{#if summary}<p class="summary" id="{id}-sum">{summary}</p>{/if}
 	{#if showPreview}
 		<div class="tr-label sub" id="{id}-prev">{L.preview(previewCount)}</div>
 		{#if runs.length}
