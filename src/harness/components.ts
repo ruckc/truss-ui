@@ -109,6 +109,7 @@ import CommentThreadHarness from './CommentThreadHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { FR } from './french';
+import { RRULE_SAMPLES, RRULE_PREVIEW_FROM } from './rrule-samples';
 import { hs } from './state.svelte';
 
 /** An icon in one of the accepted forms: built-in name (default), `{ path }` definition or a snippet. Absent when `on` is falsy. */
@@ -393,6 +394,7 @@ export const builders: Record<string, Builder> = {
 	DateTimePicker: { component: K.DateTimePicker, props: (c) => bind(clean({ labels: c.labels ? FR.DateTimePicker : undefined, label: c.label ? 'Deploy at' : undefined, ariaLabelPrefix: c.label ? undefined : 'Deploy at', min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', opt(c.value)) },
 	DateTimeRangePicker: { component: K.DateTimeRangePicker, props: (c) => bind(clean({ labels: c.labels ? FR.DateTimeRangePicker : undefined, label: c.label ? 'Window' : undefined, min: c.min ? '2026-03-05' : undefined, max: c.max ? '2026-03-25' : undefined, presets: c.presets, hour12: c.hour12, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
 	TimeRangePicker: { component: K.TimeRangePicker, props: (c) => bind(clean({ labels: c.labels ? FR.TimeRangePicker : undefined, label: c.label ? 'Hours' : undefined, hour12: c.hour12, allowOvernight: c.allowOvernight, step: c.step, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
+	RRuleInput: { component: K.RRuleInput, props: (c) => bind(clean({ labels: c.labels ? FR.RRuleInput : undefined, label: c.label ? 'Schedule' : undefined, ariaLabel: c.label ? undefined : 'Fetch schedule', disabled: c.disabled, error: c.error ? 'Bad' : undefined, hint: c.hint ? 'When the source is fetched' : undefined, name: c.name ? 'schedule' : undefined, required: c.required, locale: 'en-US', timeZone: 'America/New_York', previewFrom: new Date(RRULE_PREVIEW_FROM), onchange: fn('change') }), 'value', RRULE_SAMPLES[c.value as string]) },
 	DurationInput: { component: K.DurationInput, props: (c) => bind(clean({ labels: c.labels ? FR.DurationInput : undefined, label: c.label ? 'Timeout' : undefined, ariaLabel: c.label ? undefined : 'Timeout', units: [...(c.units as string)], min: c.min, max: opt(c.max), presets: c.presets ? undefined : [], placeholder: c.placeholder ? 'e.g. 1h' : undefined, disabled: c.disabled, error: c.error ? 'Bad' : undefined }), 'value', c.value) },
 	FileUpload: { component: K.FileUpload, props: (c) => bind(clean({ labels: c.labels ? FR.FileUpload : undefined, accept: opt(c.accept), multiple: c.multiple, maxSize: opt(c.maxSize), maxFiles: opt(c.maxFiles), upload: c.upload ? uploaderFor(c.uploader) : undefined, hint: c.hint ? 'Drop CSVs' : undefined, list: c.list === false ? false : undefined, prompt: c.prompt ? 'Drop an image here' : undefined, disabled: c.disabled }), 'files', []) },
 

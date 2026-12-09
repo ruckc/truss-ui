@@ -42,6 +42,10 @@
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
     },
+    "./rrule": {
+      "types": "./dist/rrule.d.ts",
+      "default": "./dist/rrule.js"
+    },
     "./tokens.css": "./dist/styles/tokens.css"
   },
   "files": [

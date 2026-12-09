@@ -63,6 +63,7 @@ export const meta = {
 	DateTimePicker: ['Date & time', 'A date and a time bound to one YYYY-MM-DDTHH:MM value.'],
 	DateTimeRangePicker: ['Date & time', 'A date-time range chosen in a single popover: presets, range calendar, two time lists and Apply/Cancel.'],
 	TimeRangePicker: ['Date & time', 'Start and end times, with overnight-range handling.'],
+	RRuleInput: ['Date & time', 'A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron): every N minutes or hours, daily, weekdays, weekly or monthly (a day or the nth weekday), in a chosen time zone, with a readable summary and a preview of the next runs. The Svelte-free helpers (parseRRule, formatRRule, describeRRule, nextOccurrences) are in @ruckc/truss-ui/rrule for the server.'],
 	DurationInput: ['Date & time', 'Durations as text (1h 30m, 1:30, PT1H30M) or a stepper popover with presets.'],
 
 	// Files

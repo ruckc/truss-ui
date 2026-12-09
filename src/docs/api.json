@@ -7809,6 +7809,405 @@
 		"source": "src/lib/components/EventCalendar.svelte"
 	},
 	{
+		"name": "RRuleInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron): every N minutes or hours, daily, weekdays, weekly or monthly (a day or the nth weekday), in a chosen time zone, with a readable summary and a preview of the next runs. The Svelte-free helpers (parseRRule, formatRRule, describeRRule, nextOccurrences) are in @ruckc/truss-ui/rrule for the server.",
+		"notes": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron). The value is the RFC 5545 text, a `DTSTART` line with the time zone and an `RRULE` line, e.g. `DTSTART;TZID=America/New_York:20261209T070000\\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`: the string a form posts and a database stores. A server expands it with `nextOccurrences` from `@ruckc/truss-ui/rrule` (no Svelte needed). Presets cover every N minutes or hours, daily at chosen hours, weekdays, weekly on chosen days and monthly on a day or the nth weekday, with a time zone select (the browser's zone by default), a readable summary and a preview of the next runs. A rule the presets cannot edit is kept as is, summarised and previewed.",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The rule as RFC 5545 text: `DTSTART;TZID=Zone:YYYYMMDDTHHMMSS` and `RRULE:...` joined by `\\n` (`undefined` until a schedule is chosen). Read and write it as an object with `parseRRule` / `formatRRule`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible caption (the `<legend>` of the group)."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the group when there is no visible `label`."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Help text under the field."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.schedule.issues()}`). Shown as the error text; `error` wins when both are set."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "required",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Marks the field required: a `*` after the label, and `aria-required` on the schedule select."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carries the RFC 5545 text, so a native form post submits it."
+			},
+			{
+				"name": "timeZone",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "IANA zone of a new rule. Defaults to the browser's zone. A value's own `TZID` wins."
+			},
+			{
+				"name": "timeZones",
+				"type": "string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The zones offered in the time zone select. Defaults to every zone the runtime knows (`Intl.supportedValuesOf('timeZone')`) plus UTC."
+			},
+			{
+				"name": "presets",
+				"type": "Exclude<RRuleInputPreset, 'custom'>[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The presets offered, in order (default: all of them)."
+			},
+			{
+				"name": "minMinutes",
+				"type": "number",
+				"required": false,
+				"default": "5",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Smallest interval of the minutes preset (default 5), so nothing polls every minute by accident."
+			},
+			{
+				"name": "previewCount",
+				"type": "number",
+				"required": false,
+				"default": "5",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How many upcoming runs the preview lists (default 5; 0 hides it)."
+			},
+			{
+				"name": "previewFrom",
+				"type": "Date",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Start of the preview (default: now)."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Locale of the summary, the preview and the day names (default: the browser's)."
+			},
+			{
+				"name": "hour12",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "12-hour times in the time fields. Defaults to the locale's custom."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new text after each change the user makes."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<RRuleInputLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as('text')` spread may carry it)."
+			},
+			{
+				"name": "defaultValue",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as()` spread may carry it)."
+			},
+			{
+				"name": "aria-invalid",
+				"type": "boolean | 'true' | 'false'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Marks the field invalid (a `.as()` spread sets it when the server reports issues)."
+			}
+		],
+		"labels": {
+			"type": "RRuleInputLabels",
+			"component": "RRuleInput",
+			"keys": [
+				{
+					"key": "repeat",
+					"type": "string",
+					"default": "'Repeat'",
+					"doc": "Label of the schedule kind select."
+				},
+				{
+					"key": "choose",
+					"type": "string",
+					"default": "'Choose a schedule'",
+					"doc": "Placeholder of the schedule kind select while there is no value."
+				},
+				{
+					"key": "minutes",
+					"type": "string",
+					"default": "'Every N minutes'",
+					"doc": "Option: every N minutes."
+				},
+				{
+					"key": "hours",
+					"type": "string",
+					"default": "'Every N hours'",
+					"doc": "Option: every N hours."
+				},
+				{
+					"key": "daily",
+					"type": "string",
+					"default": "'Daily'",
+					"doc": "Option: daily at one or more hours."
+				},
+				{
+					"key": "weekdays",
+					"type": "string",
+					"default": "'Weekdays'",
+					"doc": "Option: Monday to Friday at a time."
+				},
+				{
+					"key": "weekly",
+					"type": "string",
+					"default": "'Weekly'",
+					"doc": "Option: weekly on chosen days."
+				},
+				{
+					"key": "monthly",
+					"type": "string",
+					"default": "'Monthly'",
+					"doc": "Option: monthly on a day or the nth weekday."
+				},
+				{
+					"key": "custom",
+					"type": "string",
+					"default": "'Custom rule'",
+					"doc": "Option shown for a rule the presets cannot edit."
+				},
+				{
+					"key": "everyMinutes",
+					"type": "string",
+					"default": "'Minutes between runs'",
+					"doc": "Label of the interval of the minutes preset."
+				},
+				{
+					"key": "everyHours",
+					"type": "string",
+					"default": "'Hours between runs'",
+					"doc": "Label of the interval of the hours preset."
+				},
+				{
+					"key": "from",
+					"type": "string",
+					"default": "'Starting at'",
+					"doc": "Label of the start time of the minutes and hours presets."
+				},
+				{
+					"key": "at",
+					"type": "string",
+					"default": "'At'",
+					"doc": "Label of the time of the day, week and month presets."
+				},
+				{
+					"key": "atHours",
+					"type": "string",
+					"default": "'Hours'",
+					"doc": "Name of the hour chips of the daily preset."
+				},
+				{
+					"key": "minute",
+					"type": "string",
+					"default": "'Minute'",
+					"doc": "Label of the minute of the daily preset."
+				},
+				{
+					"key": "days",
+					"type": "string",
+					"default": "'Days'",
+					"doc": "Name of the day chips of the weekly preset."
+				},
+				{
+					"key": "monthlyBy",
+					"type": "string",
+					"default": "'Repeat on'",
+					"doc": "Name of the day-of-month / weekday switch of the monthly preset."
+				},
+				{
+					"key": "byMonthDay",
+					"type": "string",
+					"default": "'Day of the month'",
+					"doc": "Monthly by day of the month."
+				},
+				{
+					"key": "byWeekday",
+					"type": "string",
+					"default": "'Weekday'",
+					"doc": "Monthly by the nth weekday."
+				},
+				{
+					"key": "day",
+					"type": "string",
+					"default": "'Day'",
+					"doc": "Label of the day-of-month select."
+				},
+				{
+					"key": "lastDay",
+					"type": "string",
+					"default": "'Last day'",
+					"doc": "The last day of the month in the day select."
+				},
+				{
+					"key": "which",
+					"type": "string",
+					"default": "'Which'",
+					"doc": "Label of the ordinal select (\"Second\" Tuesday)."
+				},
+				{
+					"key": "ordinal",
+					"type": "(n: number) => string",
+					"default": "(n) => ORDINALS[n - 1] ?? 'Last'",
+					"doc": "An ordinal in the select: 1 to 5, and -1 for the last."
+				},
+				{
+					"key": "weekday",
+					"type": "string",
+					"default": "'Weekday'",
+					"doc": "Label of the weekday select."
+				},
+				{
+					"key": "timeZone",
+					"type": "string",
+					"default": "'Time zone'",
+					"doc": "Label of the time zone select."
+				},
+				{
+					"key": "preview",
+					"type": "(n: number) => string",
+					"default": "(n) => (n === 1 ? 'Next run' : `Next ${n} runs`)",
+					"doc": "Name of the preview list."
+				},
+				{
+					"key": "noRuns",
+					"type": "string",
+					"default": "'No upcoming runs'",
+					"doc": "Shown when the rule has no further occurrence."
+				},
+				{
+					"key": "customNote",
+					"type": "string",
+					"default": "'This rule was written elsewhere. Pick a schedule above to replace it.'",
+					"doc": "Note under a rule that the presets cannot edit."
+				},
+				{
+					"key": "invalid",
+					"type": "string",
+					"default": "'This is not a supported recurrence rule.'",
+					"doc": "Error for a value that is not a supported RFC 5545 rule."
+				},
+				{
+					"key": "text",
+					"type": "Partial<RRuleText>",
+					"default": "{}",
+					"doc": "Wording of the summary (see `describeRRule`); missing keys keep the English."
+				}
+			]
+		},
+		"source": "src/lib/components/RRuleInput.svelte"
+	},
+	{
 		"name": "TimePicker",
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",

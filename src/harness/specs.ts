@@ -68,6 +68,7 @@ export const specs: Record<string, Spec> = {
 	DateTimePicker: { options: { label: B, min: B, max: B, hour12: B, step: [5, 15], disabled: B, error: B, value: [N, '2026-03-15T14:30'] }, mode: 'pairwise' },
 	DateTimeRangePicker: { options: { label: B, min: B, max: B, presets: B, hour12: B, step: [5, 15], disabled: B, error: B, value: [{}, { start: '2026-03-10T09:00', end: '2026-03-12T17:30' }] }, mode: 'pairwise' },
 	TimeRangePicker: { options: { label: B, hour12: B, allowOvernight: B, step: [5, 30], disabled: B, error: B, value: [{}, { start: '09:00', end: '17:00' }, { start: '22:00', end: '06:00' }] }, mode: 'pairwise' },
+	RRuleInput: { options: { label: B, labels: B, value: [N, 'weekdays', 'hours', 'daily', 'monthly', 'custom', 'invalid'], disabled: B, error: B, name: B, required: B, hint: B }, mode: 'pairwise' },
 	DurationInput: { options: { label: B, units: ['dhm', 'hm', 'ms', 'dhms'], min: [0, 60], max: [N, 86400], presets: B, disabled: B, error: B, placeholder: B, value: [null, 5400] }, mode: 'pairwise' },
 	FileUpload: { options: { accept: [N, '.csv'], list: B, prompt: B, multiple: B, maxSize: [N, 1000], maxFiles: [N, 2], upload: B, hint: B, disabled: B }, mode: 'pairwise' },
 

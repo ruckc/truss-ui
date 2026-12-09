@@ -3,7 +3,7 @@
 import type { BreadcrumbsLabels, DialogLabels, PaginationLabels } from '@ruckc/truss-ui';
 import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLabels, MediaPlayerLabels, ReorderListLabels, WidgetLabels, DashboardLabels, GridLayoutLabels, KanbanBoardLabels, EventCalendarLabels, GanttChartLabels, DataTableLabels } from '@ruckc/truss-ui';
 import type { AvatarGroupLabels, BottomSheetLabels, ResponsivePanelLabels, CalloutLabels, CarouselLabels, CommandPaletteLabels, ContextMenuLabels, MenuLabels, DesktopOnlyLabels, DrawerLabels, GalleryLabels, HoverCardLabels, InfiniteScrollLabels, KbdLabels, LightboxLabels, LinkLabels, ProgressBarLabels, ProviderButtonLabels, ShellLabels, AppShellLabels, ShortcutSheetLabels, ShowMoreLabels, LogViewLabels, SidebarLabels, SkipLinkLabels, SplitButtonLabels, SplitPaneLabels, StepperLabels, TableOfContentsLabels, TabsLabels, ToasterLabels, TourLabels, TreeLabels, ClipboardLabels } from '@ruckc/truss-ui';
-import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels, RatingLabels, WizardLabels, FloatingPanelLabels } from '@ruckc/truss-ui';
+import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, RRuleInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels, RatingLabels, WizardLabels, FloatingPanelLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
 import type { ToolCallLabels, ToolCallsLabels, ChatMessageLabels, ChatThreadLabels, ChatSessionsLabels, QuestionAnswersLabels, QuestionFormLabels } from '@ruckc/truss-chat';
 import type { BarChartLabels, ColorScaleLabels, DensityChartLabels, DonutChartLabels, HistogramLabels, LineChartLabels, ScatterChartLabels, StatTileLabels } from '@ruckc/truss-chart';
@@ -491,6 +491,57 @@ export const FR = {
 		endsNextDay: 'Se termine le lendemain',
 		time: { chooseTime: 'Choisir l’heure' }
 	} satisfies TimeRangePickerLabels,
+	RRuleInput: {
+		repeat: 'Répéter',
+		choose: 'Choisir une planification',
+		minutes: 'Toutes les N minutes',
+		hours: 'Toutes les N heures',
+		daily: 'Chaque jour',
+		weekdays: 'En semaine',
+		weekly: 'Chaque semaine',
+		monthly: 'Chaque mois',
+		custom: 'Règle personnalisée',
+		everyMinutes: 'Minutes entre deux exécutions',
+		everyHours: 'Heures entre deux exécutions',
+		from: 'À partir de',
+		at: 'À',
+		atHours: 'Heures',
+		minute: 'Minute',
+		days: 'Jours',
+		monthlyBy: 'Répéter le',
+		byMonthDay: 'Jour du mois',
+		byWeekday: 'Jour de la semaine',
+		day: 'Jour',
+		lastDay: 'Dernier jour',
+		which: 'Lequel',
+		ordinal: (n) => (n < 0 ? 'Dernier' : ['Premier', 'Deuxième', 'Troisième', 'Quatrième', 'Cinquième'][n - 1]),
+		weekday: 'Jour de la semaine',
+		timeZone: 'Fuseau horaire',
+		preview: (n) => (n === 1 ? 'Prochaine exécution' : `${n} prochaines exécutions`),
+		noRuns: 'Aucune exécution à venir',
+		customNote: 'Cette règle a été écrite ailleurs. Choisissez une planification pour la remplacer.',
+		invalid: 'Cette règle de récurrence n’est pas prise en charge.',
+		text: {
+			every: (n, unit) => {
+				const [one, many, all] = { minute: ['minute', 'minutes', 'Toutes'], hour: ['heure', 'heures', 'Toutes'], day: ['jour', 'jours', 'Tous'], week: ['semaine', 'semaines', 'Toutes'], month: ['mois', 'mois', 'Tous'] }[unit];
+				return n === 1 ? `Chaque ${one}` : `${all} les ${n} ${many}`;
+			},
+			daily: 'Chaque jour',
+			weekly: 'Chaque semaine',
+			monthly: 'Chaque mois',
+			weekdays: 'En semaine',
+			at: (t) => `à ${t}`,
+			from: (t) => `à partir de ${t}`,
+			on: (d) => `le ${d}`,
+			during: (h) => `pendant les heures de ${h}`,
+			minutes: (m) => `aux minutes ${m}`,
+			monthDay: (d) => (d > 0 ? `${d}` : d === -1 ? 'dernier jour' : `${-d}e jour avant la fin`),
+			nth: (n, wd) => `${n > 0 ? ['premier', 'deuxième', 'troisième', 'quatrième', 'cinquième'][n - 1] : 'dernier'} ${wd}`,
+			onThe: (w) => `le ${w}`,
+			count: (n) => (n === 1 ? 'une fois' : `${n} fois`),
+			until: (d) => `jusqu’au ${d}`
+		}
+	} satisfies RRuleInputLabels,
 	DurationInput: {
 		edit: 'Modifier la durée',
 		presets: 'Raccourcis',
