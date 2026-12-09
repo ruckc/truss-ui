@@ -1,3 +1,9 @@
+## [1.73.1](https://github.com/ruckc/truss-ui/compare/v1.73.0...v1.73.1) (2026-12-09)
+
+### Bug Fixes
+
+* **release:** publish to npm without provenance from self-hosted runners ([c9462ed](https://github.com/ruckc/truss-ui/commit/c9462ed7d33d6c45479737d78bb9445fcc735f12)), closes [#357](https://github.com/ruckc/truss-ui/issues/357)
+
 ## [1.73.0](https://github.com/ruckc/truss-ui/compare/v1.72.1...v1.73.0) (2026-12-09)
 
 ### Features
