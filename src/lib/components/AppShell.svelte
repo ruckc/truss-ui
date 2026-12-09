@@ -86,6 +86,7 @@
 		peekDelays,
 		sidebarOpen = $bindable(false),
 		asideOpen = $bindable(true),
+		scrollRestoration = true,
 		labels
 	}: {
 		/** The signed-in user, or `null` (signed out: the sign-in link, or `signedOut`, replaces the account menu). */
@@ -164,6 +165,8 @@
 		sidebarOpen?: boolean;
 		/** See Shell. */
 		asideOpen?: boolean;
+		/** See Shell: with `afterNavigate(shellNavigated)` in the root layout, `main` opens at the top on a new page and gets its position back on back, forward and reload. `false` leaves `#tr-main` to the app. */
+		scrollRestoration?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<AppShellLabels>;
 	} = $props();
@@ -213,7 +216,7 @@
 	});
 </script>
 
-<Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen {persistPrefs} {touchTargets} {breakpoint} {peekOnHover} {peekDelays} sidebarSide={navToggle ? 'start' : 'left'}>
+<Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen {persistPrefs} {touchTargets} {breakpoint} {peekOnHover} {peekDelays} {scrollRestoration} sidebarSide={navToggle ? 'start' : 'left'}>
 	{#snippet header(api: ShellApi)}
 		{#if showToggle && !always}<GeneratedStyle css={toggleRule} />{/if}
 		<Navbar {brandHref} brand={mark || name ? brand : undefined} elevated={false} class="tr-app-bar">

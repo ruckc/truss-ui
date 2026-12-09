@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { Shell, Navbar, Sidebar, Button, Tooltip, Icon, Select, setTrussTheme, readPrefs, writePrefs } from '@ruckc/truss-ui';
+	import { afterNavigate } from '$app/navigation';
+	import { Shell, Navbar, Sidebar, Button, Tooltip, Icon, Select, setTrussTheme, readPrefs, writePrefs, shellNavigated } from '@ruckc/truss-ui';
 	import { onMount, type ComponentProps } from 'svelte';
 	import { docThemes, themeLabel } from '../../docs/themes';
 
 	let { children } = $props();
+	// #358: the page scrolls in Shell's main, not the window; this hands SvelteKit's scroll reset/restore over to it
+	afterNavigate(shellNavigated);
 	let collapsed = $state(false);
 	let theme = $state<'system' | 'light' | 'dark'>('system');
 
