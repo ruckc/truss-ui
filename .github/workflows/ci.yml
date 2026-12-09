@@ -354,6 +354,9 @@ jobs:
           exit 1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # trusted publishing signs a provenance statement by default, and npm only accepts one from GitHub-hosted runners: on a
+          # self-hosted runner (enzarb) the publish was refused with 422 "Unsupported GitHub Actions runner environment"
+          NPM_CONFIG_PROVENANCE: ${{ runner.environment == 'github-hosted' }}
       # A release commit on main without its tag means a release stopped half way (the tag push failed): nothing reached npm, but every
       # later run would treat main as up to date. Fail loudly instead of passing green with nothing published.
       - name: Check that no release stopped half way
