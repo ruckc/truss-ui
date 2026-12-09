@@ -30,6 +30,7 @@
 		open?: boolean;
 		/** `refocus` is true when closed by Escape, so the owner can return focus to its trigger. */
 		onclose?: (refocus: boolean) => void;
+		/** The edge of the anchor the popover lines up with: `start` and `end` follow the text direction (`end` is the right edge in LTR, the left edge in RTL). */
 		align?: 'start' | 'end';
 		/** Top-layer, viewport-fixed positioning (the default); `false` keeps the legacy in-flow absolute mode. */
 		fixed?: boolean;
@@ -69,6 +70,8 @@
 		const fit = fitContent && !matchWidth;
 		const place = () => {
 			const r = host.getBoundingClientRect();
+			// align is logical: in RTL the start edge is the anchor's right edge
+			const right = (align === 'end') !== (getComputedStyle(host).direction === 'rtl');
 			const h = el!.offsetHeight, w = el!.offsetWidth;
 			const above = r.bottom + h + 8 > window.innerHeight && r.top > h + 8;
 			if (fixed && placement) {
@@ -78,14 +81,14 @@
 				else if (p === 'left' && r.left < w + 8 && r.right + w + 8 <= window.innerWidth) p = 'right';
 				else if (p === 'right' && r.right + w + 8 > window.innerWidth && r.left >= w + 8) p = 'left';
 				const horizontal = p === 'left' || p === 'right';
-				const left = horizontal ? (p === 'left' ? r.left - w - 4 : r.right + 4) : align === 'end' ? r.right - w : r.left;
+				const left = horizontal ? (p === 'left' ? r.left - w - 4 : r.right + 4) : right ? r.right - w : r.left;
 				const top = horizontal ? r.top : p === 'top' ? r.top - h - 4 : r.bottom + 4;
 				pos = { top: Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)), left: Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)), minWidth: horizontal ? 0 : Math.max(fit ? 0 : r.width, minWidth ?? 0) };
 				side = p;
 				return;
 			}
 			if (fixed) {
-				const left = align === 'end' ? r.right - w : r.left;
+				const left = right ? r.right - w : r.left;
 				pos = { top: clamp(above ? r.top - h - 4 : r.bottom + 4, h, window.innerHeight), left: clamp(left, w, window.innerWidth), minWidth: Math.max(fit ? 0 : r.width, minWidth ?? 0) };
 			}
 			flip = above;
@@ -130,6 +133,9 @@
 		animation: rise var(--tr-popup-enter-dur, var(--tr-dur)) var(--tr-popup-enter-ease, var(--tr-ease));
 	}
 	.tr-popover[data-align='end'] { left: auto; right: 0; }
+	/* the in-flow (fixed=false) mode follows the text direction too */
+	.tr-popover:dir(rtl) { left: auto; right: 0; }
+	.tr-popover[data-align='end']:dir(rtl) { left: 0; right: auto; }
 	.tr-popover[data-fit] { min-width: 0; }
 	.tr-popover[data-flip='true'] { top: auto; bottom: calc(100% + 4px); }
 	.tr-popover[data-fixed='true'] { position: fixed; z-index: 300; right: auto; bottom: auto; margin: 0; padding: 0; overflow: visible; max-width: calc(100vw - 8px); }

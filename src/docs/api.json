@@ -1509,7 +1509,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Alignment (`start` or `end`)."
+				"doc": "The edge of the anchor the popover lines up with: `start` and `end` follow the text direction (`end` is the right edge in LTR, the left edge in RTL)."
 			},
 			{
 				"name": "iconOnly",
@@ -15698,7 +15698,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Alignment (`start` or `end`)."
+				"doc": "The edge of the anchor the popover lines up with: `start` and `end` follow the text direction (`end` is the right edge in LTR, the left edge in RTL)."
 			},
 			{
 				"name": "fixed",
