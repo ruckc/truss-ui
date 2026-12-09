@@ -13,6 +13,12 @@ export type Spec = {
 	/** `full` = cartesian, `pairwise` = all-pairs, `auto` picks full when ≤ `limit` combinations. */
 	mode?: 'full' | 'pairwise' | 'auto';
 	limit?: number;
+	/**
+	 * Where the docs playground starts, for options whose generic pick does not suit this component. The playground otherwise opens
+	 * on the first populated value, with switches on except the states that read better off (errors, disabled, loading...) and
+	 * `labels`, which is the French test labels (#359). Here `labels: true` keeps a `labels` switch that shows visible text on.
+	 */
+	initial?: Combo;
 };
 
 export function size(options: Options) {

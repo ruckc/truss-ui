@@ -20,7 +20,7 @@ export const specs: Record<string, Spec> = {
 	Button: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: [...intents5, 'secondary', 'accent'], size: sizes3, icon: B, rightIcon: B, loading: B, disabled: B, href: B, label: B, pressed: B, count: [N, 3, 120], anchor: [N, 'blank'] }, where: (c) => !!c.href || c.anchor === N, mode: 'pairwise' },
 	ProviderButton: { options: { labels: B, provider: ['google', 'microsoft', 'apple', 'facebook', 'github', 'acme', 'okta', 'tweaked'], theme: ['light', 'dark', 'neutral', 'auto'], shape: ['rectangular', 'pill'], text: ['signin', 'signup', 'continue'], iconOnly: B, loading: B, disabled: B, href: B }, mode: 'pairwise' },
 	ButtonGroup: { options: { vertical: B, fill: B, count: [1, 2, 3], variant: ['filled', 'outlined'] }, mode: 'pairwise' },
-	SegmentedControl: { options: { size: sizes2, fill: B, icons: B, labels: B, value: [N, 'b'], disabledOption: B }, where: (c) => !!(c.icons || c.labels), mode: 'pairwise' },
+	SegmentedControl: { options: { size: sizes2, fill: B, icons: B, labels: B, value: [N, 'b'], disabledOption: B }, where: (c) => !!(c.icons || c.labels), mode: 'pairwise', initial: { labels: true } }, // labels: the options' text, not French
 	Toolbar: { options: { orientation: ['horizontal', 'vertical'], overflow: ['wrap', 'scroll', 'menu'], disabledItem: B, input: B, segmented: B }, mode: 'pairwise' },
 	SplitButton: { options: { labels: B, variant: ['filled', 'tonal', 'outlined'], intent: intents5, size: sizes3, icon: B, disabledItem: B, meta: B, descriptions: B }, mode: 'pairwise' },
 	MenuButton: { options: { variant: ['filled', 'tonal', 'outlined', 'minimal'], intent: ['neutral', 'primary', 'danger'], size: sizes3, iconOnly: B, align: ['start', 'end'], icon: B, meta: B, descriptions: B }, mode: 'pairwise' },
@@ -68,7 +68,7 @@ export const specs: Record<string, Spec> = {
 	DateTimePicker: { options: { label: B, min: B, max: B, hour12: B, step: [5, 15], disabled: B, error: B, value: [N, '2026-03-15T14:30'] }, mode: 'pairwise' },
 	DateTimeRangePicker: { options: { label: B, min: B, max: B, presets: B, hour12: B, step: [5, 15], disabled: B, error: B, value: [{}, { start: '2026-03-10T09:00', end: '2026-03-12T17:30' }] }, mode: 'pairwise' },
 	TimeRangePicker: { options: { label: B, hour12: B, allowOvernight: B, step: [5, 30], disabled: B, error: B, value: [{}, { start: '09:00', end: '17:00' }, { start: '22:00', end: '06:00' }] }, mode: 'pairwise' },
-	RRuleInput: { options: { label: B, labels: B, value: [N, 'weekdays', 'hours', 'daily', 'monthly', 'custom', 'invalid'], disabled: B, error: B, name: B, required: B, hint: B }, mode: 'pairwise' },
+	RRuleInput: { options: { label: B, labels: B, value: [N, 'weekdays', 'hours', 'daily', 'twiceDaily', 'monthly', 'custom', 'invalid'], disabled: B, error: B, name: B, required: B, hint: B }, mode: 'pairwise' },
 	DurationInput: { options: { label: B, units: ['dhm', 'hm', 'ms', 'dhms'], min: [0, 60], max: [N, 86400], presets: B, disabled: B, error: B, placeholder: B, value: [null, 5400] }, mode: 'pairwise' },
 	FileUpload: { options: { accept: [N, '.csv'], list: B, prompt: B, multiple: B, maxSize: [N, 1000], maxFiles: [N, 2], upload: B, hint: B, disabled: B }, mode: 'pairwise' },
 
@@ -189,7 +189,7 @@ export const specs: Record<string, Spec> = {
 	DonutChart: { options: { slices: [1, 3, 8, 12], centerLabel: B, format: B, title: B, size: [160, 220], labels: B }, mode: 'pairwise' },
 	Histogram: { options: { bins: ['auto', 5, 30], domain: B, data: ['few', 'many', 'empty'], title: B, range: B, labels: B }, mode: 'pairwise' },
 	Sparkline: { options: { values: ['flat', 'trend', 'nulls', 'single'], width: [60, 120], height: [20, 28] }, mode: 'pairwise' },
-	ScatterChart: { options: { points: [1, 12, 40], groups: [0, 3, 8], size: B, labels: B, axisLabels: B, title: B, translated: B }, mode: 'pairwise' },
+	ScatterChart: { options: { points: [1, 12, 40], groups: [0, 3, 8], size: B, labels: B, axisLabels: B, title: B, translated: B }, mode: 'pairwise', initial: { labels: true } }, // labels: the point labels, not French
 	DensityChart: { options: { points: [1, 500, 30000], typed: B, groups: [0, 3], axisLabels: B, title: B, highlight: B, tooltip: B, labels: B }, mode: 'pairwise' },
 	FloatingTip: { options: { open: B, content: ['text', 'none'], rich: B, at: ['top-left', 'bottom-right'] }, mode: 'pairwise' },
 	ColorScale: { options: { palette: ['sequential', 'diverging'], vertical: B, mid: B, caption: B, label: B, labels: B }, mode: 'pairwise' },

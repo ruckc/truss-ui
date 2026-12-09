@@ -11,11 +11,16 @@
 	const builder = $derived(builders[name]);
 	const entries = $derived(Object.entries(spec?.options ?? {}) as [string, readonly unknown[]][]);
 
-	/** Options that read better switched off at first (errors, disabled states, loading…). */
-	const OFF = new Set(['disabled', 'error', 'loading', 'href', 'async', 'remote', 'vertical', 'fill', 'iconOnly', 'narrow', 'alert', 'checked', 'indeterminate', 'nested', 'danger', 'negatives', 'nulls', 'range', 'animated', 'removable', 'clickable', 'onclose', 'virtual', 'infinite', 'tree', 'columnMenu', 'markers', 'geojson', 'upload', 'allowCustom', 'allowCreate', 'horizontal', 'showValues', 'area', 'zeroBaseline', 'optionDisabled', 'disabledOption', 'disabledItem', 'disabledTab', 'disabledNode', 'semicolon', 'validate', 'allowDuplicates', 'allowOvernight', 'minimap']);
+	/**
+	 * Options that read better switched off at first (errors, disabled states, loading…), and `labels`, the harness switch that
+	 * swaps in the French test labels (src/harness/french.ts): the playground opens in English and it stays a toggle (#359). A spec
+	 * whose option means something else says where it starts with `initial` (src/harness/combos.ts).
+	 */
+	const OFF = new Set(['labels', 'disabled', 'error', 'loading', 'href', 'async', 'remote', 'vertical', 'fill', 'iconOnly', 'narrow', 'alert', 'checked', 'indeterminate', 'nested', 'danger', 'negatives', 'nulls', 'range', 'animated', 'removable', 'clickable', 'onclose', 'virtual', 'infinite', 'tree', 'columnMenu', 'markers', 'geojson', 'upload', 'allowCustom', 'allowCreate', 'horizontal', 'showValues', 'area', 'zeroBaseline', 'optionDisabled', 'disabledOption', 'disabledItem', 'disabledTab', 'disabledNode', 'semicolon', 'validate', 'allowDuplicates', 'allowOvernight', 'minimap']);
 	const initial = () =>
 		Object.fromEntries(
 			entries.map(([k, vals]) => {
+				if (spec?.initial && k in spec.initial) return [k, spec.initial[k]];
 				const bool = vals.length === 2 && vals[0] === false && vals[1] === true;
 				// open on a populated example: skip an empty-ish first value (0 rows, none, [], {})
 				const empty = (v: unknown) => v === 0 || v === null || v === '' || v === 'none' || (Array.isArray(v) && !v.length) || (!!v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
@@ -78,7 +83,7 @@
 {:else}
 	<div class="pg">
 		<div class="stage" role="region" aria-label="Live preview of {name}">
-			<div class="canvas" bind:this={host}></div>
+			<div class="canvas doc-live" bind:this={host}></div>
 			{#if failed}<Callout intent="danger" title="Preview failed">{failed}</Callout>{/if}
 		</div>
 
