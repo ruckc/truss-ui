@@ -20,6 +20,7 @@
 		align = 'start',
 		fixed = true,
 		matchWidth = false,
+		fitContent = false,
 		minWidth,
 		anchor,
 		placement,
@@ -34,6 +35,8 @@
 		fixed?: boolean;
 		/** Make the popover exactly as wide as the anchor (at least `minWidth`) instead of at least as wide. */
 		matchWidth?: boolean;
+		/** Size to the content instead of growing to the anchor's width (`minWidth` still applies), e.g. a time list under a wide field. Pair it with `align="end"` to line it up with a trailing button. Ignored when `matchWidth` is set, which wins. */
+		fitContent?: boolean;
 		/** Minimum width in px, on top of the anchor's width. */
 		minWidth?: number;
 		anchor?: HTMLElement | null;
@@ -62,6 +65,8 @@
 		if (fixed) showTopLayer(el);
 		const host = fixed && anchor ? anchor : el.parentElement!;
 		ownerId = owner ?? ensureId(host, `${uid}-owner`);
+		// `matchWidth` wins over `fitContent`: the popover is the anchor's width
+		const fit = fitContent && !matchWidth;
 		const place = () => {
 			const r = host.getBoundingClientRect();
 			const h = el!.offsetHeight, w = el!.offsetWidth;
@@ -75,13 +80,13 @@
 				const horizontal = p === 'left' || p === 'right';
 				const left = horizontal ? (p === 'left' ? r.left - w - 4 : r.right + 4) : align === 'end' ? r.right - w : r.left;
 				const top = horizontal ? r.top : p === 'top' ? r.top - h - 4 : r.bottom + 4;
-				pos = { top: Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)), left: Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)), minWidth: horizontal ? 0 : Math.max(r.width, minWidth ?? 0) };
+				pos = { top: Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)), left: Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)), minWidth: horizontal ? 0 : Math.max(fit ? 0 : r.width, minWidth ?? 0) };
 				side = p;
 				return;
 			}
 			if (fixed) {
 				const left = align === 'end' ? r.right - w : r.left;
-				pos = { top: clamp(above ? r.top - h - 4 : r.bottom + 4, h, window.innerHeight), left: clamp(left, w, window.innerWidth), minWidth: Math.max(r.width, minWidth ?? 0) };
+				pos = { top: clamp(above ? r.top - h - 4 : r.bottom + 4, h, window.innerHeight), left: clamp(left, w, window.innerWidth), minWidth: Math.max(fit ? 0 : r.width, minWidth ?? 0) };
 			}
 			flip = above;
 		};
@@ -111,7 +116,7 @@
 
 {#if open}
 	<div
-		class="tr-popover" bind:this={el} data-tr-popover data-tr-owner={ownerId} data-flip={flip} data-align={align} data-fixed={fixed} data-placement={placement ? side : undefined}
+		class="tr-popover" bind:this={el} data-tr-popover data-tr-owner={ownerId} data-flip={flip} data-align={align} data-fit={(fitContent && !matchWidth) || undefined} data-fixed={fixed} data-placement={placement ? side : undefined}
 	 {@attach cssvars(() => ({ 'top': fixed ? `${pos.top}px` : undefined }))} {@attach cssvars(() => ({ 'left': fixed ? `${pos.left}px` : undefined }))} {@attach cssvars(() => ({ 'min-width': fixed ? `${pos.minWidth}px` : undefined }))} {@attach cssvars(() => ({ 'width': fixed && matchWidth ? `${pos.minWidth}px` : undefined }))}
 		popover={fixed ? 'manual' : undefined}
 	>{@render children()}</div>
@@ -125,6 +130,7 @@
 		animation: rise var(--tr-popup-enter-dur, var(--tr-dur)) var(--tr-popup-enter-ease, var(--tr-ease));
 	}
 	.tr-popover[data-align='end'] { left: auto; right: 0; }
+	.tr-popover[data-fit] { min-width: 0; }
 	.tr-popover[data-flip='true'] { top: auto; bottom: calc(100% + 4px); }
 	.tr-popover[data-fixed='true'] { position: fixed; z-index: 300; right: auto; bottom: auto; margin: 0; padding: 0; overflow: visible; max-width: calc(100vw - 8px); }
 	@keyframes rise { from { opacity: 0; transform: translateY(calc(var(--tr-popup-enter-y, -4px) * var(--tr-motion-distance))) scale(calc(1 - var(--tr-popup-enter-scale, 0) * var(--tr-motion-distance))); } }

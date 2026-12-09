@@ -15721,6 +15721,16 @@
 				"doc": "Make the popover exactly as wide as the anchor (at least `minWidth`) instead of at least as wide."
 			},
 			{
+				"name": "fitContent",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Size to the content instead of growing to the anchor's width (`minWidth` still applies), e.g. a time list under a wide field. Pair it with `align=\"end\"` to line it up with a trailing button. Ignored when `matchWidth` is set, which wins."
+			},
+			{
 				"name": "minWidth",
 				"type": "number",
 				"required": false,
