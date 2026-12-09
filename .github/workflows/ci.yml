@@ -2,13 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # feat/ and fix/ branches get the full suite before they are pushed to main; release and Pages stay main-only
+    branches: [main, 'feat/**', 'fix/**']
   pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
   # never cancel a push to main: it may be mid-release (publishing to npm)
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # every job runs on enzarb's self-hosted runners: a fresh gVisor pod per job, at most 4 jobs of a repository at once.
