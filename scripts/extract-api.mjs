@@ -206,7 +206,12 @@ function parseLabels(src, path) {
 	const component = /useLabels\(\s*'(\w+)'/.exec(src)?.[1] ?? basename(path).replace(/\.svelte$/, '');
 	const dm = find(new RegExp(`(?:export )?const \\w*DEFAULTS\\s*:\\s*${type}\\s*=\\s*\\{`));
 	const defaults = dm ? entriesOf(dm.text, dm.text.indexOf('{', dm.m.index + dm.m[0].length - 1)) : new Map();
-	const keys = keysOf(type).map((k) => ({ key: k.key, type: k.type, default: defaults.get(k.key), doc: k.doc }));
+	// a key marked `@deprecated` gets a flag (the docs show a badge) and keeps the rest of its comment, without the issue reference
+	const deprecation = (doc) => {
+		const m = /^@deprecated\b\s*(?:unused since #\d+:?\s*)?/i.exec(doc);
+		return m ? { deprecated: true, doc: doc.slice(m[0].length).replace(/^./, (c) => c.toUpperCase()) } : { doc };
+	};
+	const keys = keysOf(type).map((k) => ({ key: k.key, type: k.type, default: defaults.get(k.key), ...deprecation(k.doc) }));
 	return keys.length ? { type, component, keys } : undefined;
 }
 

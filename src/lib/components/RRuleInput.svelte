@@ -1,5 +1,6 @@
 <script module lang="ts">
 	import type { RRuleText } from '../rrule.js';
+	import type { TimePickerLabels } from './TimePicker.svelte';
 	/** The schedule shapes the picker offers. `custom` is a rule it can show but not edit (an interval of 2 weeks, a COUNT with BYSETPOS-like days...). */
 	export type RRuleInputPreset = 'minutes' | 'hours' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
 	export type RRuleInputLabels = {
@@ -11,7 +12,7 @@
 		minutes: string;
 		/** Option: every N hours. */
 		hours: string;
-		/** Option: daily at one or more hours. */
+		/** Option: daily at a time. */
 		daily: string;
 		/** Option: Monday to Friday at a time. */
 		weekdays: string;
@@ -29,10 +30,12 @@
 		from: string;
 		/** Label of the time of the day, week and month presets. */
 		at: string;
-		/** Name of the hour chips of the daily preset. */
-		atHours: string;
-		/** Label of the minute of the daily preset. */
-		minute: string;
+		/** @deprecated unused since #359: the daily preset has a TimePicker (`at`) instead of hour chips. Kept so older label objects still compile. */
+		atHours?: string;
+		/** @deprecated unused since #359: the daily preset has a TimePicker (`at`) instead of a minute field. Kept so older label objects still compile. */
+		minute?: string;
+		/** Texts of the time fields (the TimePickers of every preset): their button, popup and columns. */
+		time?: Partial<TimePickerLabels>;
 		/** Name of the day chips of the weekly preset. */
 		days: string;
 		/** Name of the day-of-month / weekday switch of the monthly preset. */
@@ -79,8 +82,7 @@
 		everyHours: 'Hours between runs',
 		from: 'Starting at',
 		at: 'At',
-		atHours: 'Hours',
-		minute: 'Minute',
+		time: {},
 		days: 'Days',
 		monthlyBy: 'Repeat on',
 		byMonthDay: 'Day of the month',
@@ -114,9 +116,10 @@
 	 * A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron). The value is the RFC 5545 text, a `DTSTART`
 	 * line with the time zone and an `RRULE` line, e.g. `DTSTART;TZID=America/New_York:20261209T070000\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`:
 	 * the string a form posts and a database stores. A server expands it with `nextOccurrences` from `@ruckc/truss-ui/rrule` (no Svelte needed).
-	 * Presets cover every N minutes or hours, daily at chosen hours, weekdays, weekly on chosen days and monthly on a day or the nth weekday,
-	 * with a time zone select (the browser's zone by default), a readable summary and a preview of the next runs. A rule the presets cannot
-	 * edit is kept as is, summarised and previewed.
+	 * Presets cover every N minutes or hours, daily, weekdays, weekly on chosen days and monthly on a day or the nth weekday, each of the last
+	 * four at one time of the day (a TimePicker), with a time zone select (the browser's zone by default), a readable summary and a preview of
+	 * the next runs. A rule the presets cannot edit (such as a daily rule at several times, `BYHOUR=6,18`) is kept as is, summarised and
+	 * previewed, and only its zone can be changed.
 	 */
 	let {
 		value = $bindable(),
@@ -202,8 +205,6 @@
 	let everyMinutes = $state(15);
 	let everyHours = $state(6);
 	let time = $state('09:00');
-	let hours = $state<string[]>(['9']);
-	let minute = $state(0);
 	let days = $state<string[]>(['MO']);
 	let monthBy = $state('day');
 	let monthDay = $state('1');
@@ -235,7 +236,8 @@
 		const ord = r.byDay?.find((b) => b.n);
 		if (plain && r.freq === 'MINUTELY') { preset = 'minutes'; everyMinutes = r.interval ?? 1; }
 		else if (plain && r.freq === 'HOURLY') { preset = 'hours'; everyHours = r.interval ?? 1; }
-		else if (ones && r.freq === 'DAILY' && !r.byDay && !r.byMonthDay && one(r.byMinute)) { preset = 'daily'; hours = (r.byHour ?? [h]).map(String); minute = m; }
+		// daily is one time a day: several hours or minutes (BYHOUR=6,18) are a custom rule, kept and editable by zone (#359)
+		else if (ones && single && r.freq === 'DAILY' && !r.byDay && !r.byMonthDay) preset = 'daily';
 		else if (ones && single && !r.byMonthDay && !ord && (r.freq === 'WEEKLY' || r.freq === 'DAILY') && dayList?.length === 5 && WORKDAYS.every((d) => dayList.includes(d))) preset = 'weekdays';
 		else if (ones && single && r.freq === 'WEEKLY' && dayList && !ord) { preset = 'weekly'; days = dayList; }
 		else if (ones && single && r.freq === 'MONTHLY' && !r.byDay && one(r.byMonthDay)) { preset = 'monthly'; monthBy = 'day'; monthDay = String(r.byMonthDay?.[0] ?? +r.dtstart.slice(8, 10)); }
@@ -257,10 +259,7 @@
 		const n = (x: number) => (x > 1 ? x : undefined);
 		if (preset === 'minutes') return { ...base, freq: 'MINUTELY', interval: n(everyMinutes) };
 		if (preset === 'hours') return { ...base, freq: 'HOURLY', interval: n(everyHours) };
-		if (preset === 'daily') {
-			const hs = hours.map(Number).sort((a, b) => a - b);
-			return { ...base, dtstart: at(hs[0], minute), freq: 'DAILY', byHour: hs, byMinute: [minute] };
-		}
+		if (preset === 'daily') return { ...base, freq: 'DAILY' };
 		if (preset === 'weekdays') return { ...base, freq: 'WEEKLY', byDay: WORKDAYS.map((day) => ({ day })) };
 		if (preset === 'weekly') return { ...base, freq: 'WEEKLY', byDay: WEEKDAYS.filter((d) => days.includes(d)).map((day) => ({ day })) };
 		if (preset === 'monthly') return monthBy === 'day' ? { ...base, freq: 'MONTHLY', byMonthDay: [+monthDay] } : { ...base, freq: 'MONTHLY', byDay: [{ day: nthDay as RRuleWeekday, n: +nth }] };
@@ -297,7 +296,6 @@
 	const dayName = (d: string, width: 'short' | 'long') => new Intl.DateTimeFormat(locale, { weekday: width, timeZone: 'UTC' }).format(Date.UTC(2024, 0, 1 + WEEKDAYS.indexOf(d as RRuleWeekday)));
 	const dayChips = $derived(WEEKDAYS.map((d) => ({ value: d, label: dayName(d, 'short') })));
 	const weekdayOptions = $derived(WEEKDAYS.map((d) => ({ value: d, label: dayName(d, 'long') })));
-	const hourChips = $derived(Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: h12, timeZone: 'UTC' }).format(Date.UTC(2000, 0, 1, h)) })));
 	const monthDayOptions = $derived([...Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })), { value: '-1', label: L.lastDay }]);
 	const ordinalOptions = $derived(['1', '2', '3', '4', '5', '-1'].map((v) => ({ value: v, label: L.ordinal(+v) })));
 
@@ -332,15 +330,9 @@
 			{:else}
 				<NumberInput label={L.everyHours} min={1} max={168} allowEmpty={false} {disabled} bind:value={() => everyHours, set((v: number | string | null) => (everyHours = +v!))} />
 			{/if}
-			<TimePicker label={L.from} hour12={h12} {disabled} bind:value={() => time, set((t: string | number | undefined) => (time = t ? String(t) : time))} />
+			<TimePicker label={L.from} labels={L.time} hour12={h12} {disabled} bind:value={() => time, set((t: string | number | undefined) => (time = t ? String(t) : time))} />
 		</div>
-	{:else if preset === 'daily'}
-		<div class="tr-label sub" aria-hidden="true">{L.atHours}</div>
-		<ChipGroup label={L.atHours} options={hourChips} multiple allowEmpty={false} size="sm" bind:value={() => hours, set((v: string | string[] | undefined) => (hours = v as string[]))} />
-		<div class="row">
-			<NumberInput label={L.minute} min={0} max={59} allowEmpty={false} {disabled} bind:value={() => minute, set((v: number | string | null) => (minute = +v!))} />
-		</div>
-	{:else if preset === 'weekdays' || preset === 'weekly' || preset === 'monthly'}
+	{:else if preset === 'daily' || preset === 'weekdays' || preset === 'weekly' || preset === 'monthly'}
 		{#if preset === 'weekly'}
 			<div class="tr-label sub" aria-hidden="true">{L.days}</div>
 			<ChipGroup label={L.days} options={dayChips} multiple allowEmpty={false} size="sm" bind:value={() => days, set((v: string | string[] | undefined) => (days = v as string[]))} />
@@ -355,7 +347,7 @@
 				<Select label={L.which} options={ordinalOptions} searchable={false} {disabled} bind:value={() => nth, set((v: string | null | undefined) => (nth = v!))} fieldClass="narrow" />
 				<Select label={L.weekday} options={weekdayOptions} searchable={false} {disabled} bind:value={() => nthDay, set((v: string | null | undefined) => (nthDay = v!))} fieldClass="narrow" />
 			{/if}
-			<TimePicker label={L.at} hour12={h12} {disabled} bind:value={() => time, set((t: string | number | undefined) => (time = t ? String(t) : time))} />
+			<TimePicker label={L.at} labels={L.time} hour12={h12} {disabled} bind:value={() => time, set((t: string | number | undefined) => (time = t ? String(t) : time))} />
 		</div>
 	{:else if preset === 'custom' && parsed}
 		<p class="tr-hint">{L.customNote}</p>

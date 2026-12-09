@@ -62,7 +62,7 @@
 		<thead><tr><th>Key</th><th>Type</th><th>English default</th><th>Used for</th></tr></thead>
 		<tbody>
 			{#each c.labels.keys as k (k.key)}
-				<tr><td><code>{k.key}</code></td><td><code>{k.type}</code></td><td>{#if k.default}<code>{k.default}</code>{/if}</td><td>{k.doc}</td></tr>
+				<tr><td><code>{k.key}</code></td><td><code>{k.type}</code></td><td>{#if k.default}<code>{k.default}</code>{/if}</td><td>{#if 'deprecated' in k && k.deprecated}<span class="dep"><Badge intent="warning" dot={false}>Deprecated</Badge></span>{/if}{k.doc}</td></tr>
 			{/each}
 		</tbody>
 	</table>
@@ -81,4 +81,6 @@
 	.pn { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--tr-outline-variant); }
 	.pn a { text-decoration: none; font-weight: 600; }
 	tbody td :global(.tr-badge) { margin-left: 4px; }
+	.dep { margin-inline-end: 6px; }
+	.dep :global(.tr-badge) { margin-left: 0; }
 </style>
