@@ -27,6 +27,7 @@
 		variant?: 'filled' | 'tonal' | 'outlined' | 'minimal';
 		intent?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger';
 		size?: 'sm' | 'md' | 'lg';
+		/** The edge of the anchor the popover lines up with: `start` and `end` follow the text direction (`end` is the right edge in LTR, the left edge in RTL). */
 		align?: 'start' | 'end';
 		/** Show only the icon (label becomes the accessible name). */
 		iconOnly?: boolean;
