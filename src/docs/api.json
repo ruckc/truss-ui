@@ -883,7 +883,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Shows a spinner and blocks interaction."
+				"doc": "Shows a spinner in place of the icon and blocks the button (and sets `aria-busy`). It is natively disabled, so it loses focus, unless `focusableWhenDisabled` is set: then it is soft disabled (`aria-disabled`) and keeps focus while it works; a link button then stays a link without `href`."
 			},
 			{
 				"name": "shortcut",
@@ -928,7 +928,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Why the button is disabled. With `disabled` it makes the button *soft disabled*: it gets `aria-disabled=\"true\"` instead of the `disabled` attribute, so it stays focusable and hoverable and the reason shows as a hover/focus tooltip and is its accessible description (`aria-describedby`). Click, Enter, Space and form submission are blocked, and a link button (`href`) does not navigate. It is styled like a disabled button. Without `disabled` it does nothing; a `loading` button is always natively disabled."
+				"doc": "Why the button is disabled. With `disabled` it makes the button *soft disabled*: it gets `aria-disabled=\"true\"` instead of the `disabled` attribute, so it stays focusable and hoverable and the reason shows as a hover/focus tooltip and is its accessible description (`aria-describedby`). Click, Enter, Space and form submission are blocked, and a link button (`href`) does not navigate. It is styled like a disabled button. Without `disabled` it does nothing; a `loading` button is natively disabled unless `focusableWhenDisabled` is set."
 			},
 			{
 				"name": "focusableWhenDisabled",
@@ -938,7 +938,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "With `disabled`, use the soft disabled mode (see `disabledReason`) without a reason: the button stays focusable and hoverable, for a `Tooltip` around it or your own description."
+				"doc": "With `disabled` or `loading`, use the soft disabled mode (see `disabledReason`) without a reason: the button stays focusable and hoverable, for a `Tooltip` around it or your own description, or to keep focus on a button that starts loading."
 			},
 			{
 				"name": "children",
@@ -22626,10 +22626,236 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "The entries, oldest first (newest at the bottom): `Comment` and `ThreadEvent`."
+				"doc": "The entries, oldest first (newest at the bottom): `Comment`, `ThreadEvent` and `ProposalCard` (which becomes a list item here)."
 			}
 		],
 		"source": "packages/chat/src/lib/CommentThread.svelte"
+	},
+	{
+		"name": "ProposalCard",
+		"package": "@ruckc/truss-chat",
+		"category": "Chat",
+		"summary": "An agent-proposed action the user posts, edits or discards: the proposal as Markdown with an optional title, Post (once; busy with a spinner while a returned promise settles, the buttons staying focusable, then a Posted status; a failure clears busy and is announced), Edit in place with Save and Cancel (Escape cancels, Ctrl/Cmd+Enter saves, focus moves to the editor and back), Discard, an error alert, bindable draft, editing and posted, and room for extra actions. A list item inside a CommentThread.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "text",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The proposed text, rendered as Markdown (nothing is injected as HTML). A new `text` replaces the draft (unless the editor is open: then Cancel shows the new text, Save keeps the edit) and leaves the posted state. Persist what `onsave` gives you into it."
+			},
+			{
+				"name": "title",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A short title or kind shown above the body (\"Proposed comment\"). It names the card; without it the card is named \"Proposed action\". An `aria-label` or `aria-labelledby` you pass wins over both."
+			},
+			{
+				"name": "busy",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables every action (they stay focusable), makes the editor read-only and shows a spinner on Post, for a wait the card does not know about. It does not hold back `posted`: a synchronous `onpost` is posted at once. To keep the card busy until the post is done, return the promise from `onpost`."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Why the last post failed, shown in the card as an alert. The card clears its busy state on failure; report the error here, and clear it yourself when the user retries."
+			},
+			{
+				"name": "editable",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Show the Edit button (default `true`)."
+			},
+			{
+				"name": "draft",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The edited text. Bindable. `undefined` (the default) while the card shows `text` unedited; while the editor is open it is the text being typed, so binding it with `editing` keeps an edit in progress across navigation. A restored `draft` wins over a `text` that changed while the card was away."
+			},
+			{
+				"name": "editing",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The editor is open. Bindable."
+			},
+			{
+				"name": "posted",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "`onpost` succeeded (it returned, or its promise resolved): Post is replaced by a \"Posted\" status and the built-in actions are hidden. Bindable: set it back to `false` to offer the actions again; a new `text` resets it too. Usually you remove the card once posted instead."
+			},
+			{
+				"name": "onpost",
+				"type": "(text: string) => unknown",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called by Post with the current text (the draft, else `text`). Named `onpost`, not `onsend` (ChatComposer's: send what the user typed) or `onsubmit` (a DOM form event): the user publishes what the agent proposed. A returned promise (any thenable) keeps the card busy until it settles: when it resolves the card is `posted`; when it rejects, busy ends, the failure is announced and nothing is thrown further. A synchronous throw is treated the same. So rethrow after handling an error (set `error`), or the card treats the post as done. A second Post while one is pending or after `posted` does nothing."
+			},
+			{
+				"name": "ondiscard",
+				"type": "() => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called by Discard. Without it there is no Discard button."
+			},
+			{
+				"name": "onsave",
+				"type": "(text: string) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called by Save with the edited text, only when it differs from the text the editor opened with. Save is disabled for a blank text. Persist it into `text`."
+			},
+			{
+				"name": "actions",
+				"type": "Snippet<[{ text: string; busy: boolean; editing: boolean; posted: boolean }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Extra buttons after the built-in ones, shown in every state (decide with the arguments): the current text, whether the card is busy, editing, or posted."
+			},
+			{
+				"name": "code",
+				"type": "Snippet<[{ lang: string; text: string }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders a fenced code block of the Markdown in place of the default `<pre><code>`, e.g. with `truss-code`. Defaults to the thread's `code` inside a `ChatThread`."
+			},
+			{
+				"name": "link",
+				"type": "Snippet<[{ href: string; children: Snippet }]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. Defaults to the thread's `link` inside a `ChatThread`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<ProposalCardLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, `aria-label`, ...) go to the root `<article>`. `class` is added to it."
+			}
+		],
+		"labels": {
+			"type": "ProposalCardLabels",
+			"component": "ProposalCard",
+			"keys": [
+				{
+					"key": "proposal",
+					"type": "string",
+					"default": "'Proposed action'",
+					"doc": "Accessible name of the card when it has no `title`."
+				},
+				{
+					"key": "post",
+					"type": "string",
+					"default": "'Post'",
+					"doc": "Button that sends the draft."
+				},
+				{
+					"key": "edit",
+					"type": "string",
+					"default": "'Edit'",
+					"doc": "Button that opens the draft in the editor."
+				},
+				{
+					"key": "discard",
+					"type": "string",
+					"default": "'Discard'",
+					"doc": "Button that throws the proposal away."
+				},
+				{
+					"key": "save",
+					"type": "string",
+					"default": "'Save'",
+					"doc": "Button that keeps the edited text."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "Button that leaves the editor without keeping the edit."
+				},
+				{
+					"key": "editor",
+					"type": "string",
+					"default": "'Edit the proposal'",
+					"doc": "Accessible name of the editor's text field."
+				},
+				{
+					"key": "posting",
+					"type": "string",
+					"default": "'Posting…'",
+					"doc": "Announced when a post starts waiting for the returned promise."
+				},
+				{
+					"key": "posted",
+					"type": "string",
+					"default": "'Posted'",
+					"doc": "The status that replaces the actions once posted, also announced."
+				},
+				{
+					"key": "postFailed",
+					"type": "string",
+					"default": "'Posting failed'",
+					"doc": "Announced when the returned promise rejects (show the reason with `error`)."
+				}
+			]
+		},
+		"source": "packages/chat/src/lib/ProposalCard.svelte"
 	},
 	{
 		"name": "QuestionAnswers",

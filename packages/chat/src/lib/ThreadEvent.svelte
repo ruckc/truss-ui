@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { setCommentList } from './internal/comment-context.js';
 	import { Icon, RelativeTime, type IconSource, type Intent, type TimeValue } from '@ruckc/truss-ui';
 
 	let {
@@ -28,6 +29,8 @@
 		/** The status content in place of `text`. */
 		children?: Snippet;
 	} = $props();
+
+	setCommentList(false); // what this entry renders is inside its <li>, not a direct entry of the list
 
 	const glyph = $derived(icon ?? (intent === 'success' ? 'success' : intent === 'warning' ? 'warning' : intent === 'danger' ? 'error' : 'info'));
 </script>

@@ -405,6 +405,21 @@ describe('server output shape', () => {
 		assert.match(bare, /class="plain/);
 		assert.doesNotMatch(bare, /<time|textarea/);
 	});
+	test('ProposalCard renders on the server: a named article with Markdown and its actions', () => {
+		const html = mk('ProposalCard', { title: true, busy: false, editable: true, discard: true, actions: true, host: 'none', labels: false });
+		assert.match(html, /<article[^>]*aria-labelledby="[^"]+-t"/);
+		assert.doesNotMatch(html, /<article[^>]*aria-busy/); // the Post button carries aria-busy, not the card
+		assert.match(html, /<strong[^>]*>[^]*?times out[^]*?<\/strong>/);
+		for (const name of ['Post', 'Edit', 'Discard', 'Copy']) assert.match(html, new RegExp(`>${name}<`));
+		const busy = mk('ProposalCard', { title: false, busy: true, editable: false, discard: false, actions: false, host: 'none', labels: true });
+		assert.match(busy, /<article[^>]*aria-label="Action proposée"[^>]*data-busy="true"/);
+		assert.match(busy, /<button[^>]*aria-busy="true"[^>]*data-proposal-post/);
+		assert.match(busy, /class="spinner/);
+		assert.doesNotMatch(busy, />Modifier</);
+		assert.doesNotMatch(busy, / disabled=""/); // busy buttons stay focusable
+		const listed = mk('ProposalCard', { title: true, busy: false, editable: true, discard: true, actions: false, host: 'comments', labels: false });
+		assert.match(listed, /<li class="pc-item[^"]*"><article[^>]*data-tr-proposal-card/);
+	});
 	test('chat components render on the server', () => {
 		const msg = mk('ChatMessage', { role: 'assistant', text: 'rich', streaming: true, typing: true, markdown: undefined, plain: false , labels: false});
 		assert.match(msg, /<strong>[^]*?bold[^]*?<\/strong>/);

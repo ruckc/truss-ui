@@ -106,6 +106,7 @@ import ChatQuestionHarness from './ChatQuestionHarness.svelte';
 import ChatComposerRefHarness from './ChatComposerRefHarness.svelte';
 import ChatSessionsHarness from './ChatSessionsHarness.svelte';
 import CommentThreadHarness from './CommentThreadHarness.svelte';
+import ProposalCardHarness from './ProposalCardHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { FR } from './french';
@@ -898,6 +899,7 @@ export const builders: Record<string, Builder> = {
 	CommentThread: { component: CommentThreadHarness, props: (c) => clean({ reply: c.reply, events: c.events, role: c.role, plain: c.plain, format: c.format, timed: c.timed, avatar: c.avatar, slot: c.slot }), settle: 30 },
 	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
 	QuestionForm: { component: C.QuestionForm, props: (c) => clean({ labels: c.labels ? FR.QuestionForm : undefined, questions: questionSets[c.set], allowOther: c.allowOther, mode: c.tabs ? 'tabs' : undefined, review: opt(c.review), header: c.header ? html('<span data-testid="attn-icon">Needs your answer</span>') : undefined, numberKeys: c.tabs ? true : undefined, submitOnModEnter: c.tabs ? true : undefined, onsubmit: fn('submit'), onskip: c.skip ? fn('skip') : undefined }) },
+	ProposalCard: { component: ProposalCardHarness, props: (c) => { const p = clean({ title: c.title, editable: c.editable, discard: c.discard, save: c.save, actions: c.actions, async: c.async, readme: c.readme, host: c.host, named: c.named, labels: c.labels }); for (const [k, v] of Object.entries({ text: undefined, busy: c.busy ?? false, error: undefined, draft: undefined, editing: false, posted: false })) bind(p, k, v); return p; }, settle: 30 },
 	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ labels: c.labels ? FR.QuestionAnswers : undefined, questions: questionSets[c.set], declined: c.declined }) },
 	/** The Map with its exported methods (fit, setView, getView, updateSize) reachable as window.__mapRef. */
 	MapRef: { component: MapRefHarness, props: () => ({ height: 320, basemap: 'none' }), settle: 500 },

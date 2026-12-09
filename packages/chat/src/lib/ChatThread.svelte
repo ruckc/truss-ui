@@ -71,6 +71,10 @@
 			clearTimeout(timer);
 			timer = setTimeout(() => (live = text), 50);
 		},
+		focus() {
+			if (!log.hasAttribute('tabindex')) log.setAttribute('tabindex', '-1');
+			log.focus({ preventScroll: true });
+		},
 		get code() {
 			return code;
 		},

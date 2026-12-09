@@ -59,6 +59,51 @@ test.describe('Button soft disabled (#248)', () => {
 		await h.mount('Button', base, { props: { disabled: true } });
 		await expect(h.stage.getByRole('button', { name: 'Label' })).toBeDisabled();
 	});
+	test('loading + focusableWhenDisabled keeps focus with a spinner and blocks the click (#361)', async ({ h }) => {
+		await h.mount('Button', base, { props: { loading: true, focusableWhenDisabled: true } });
+		const b = h.stage.getByRole('button', { name: 'Label' });
+		await expect(b).toHaveAttribute('aria-disabled', 'true');
+		await expect(b).toHaveAttribute('aria-busy', 'true');
+		await expect(b).not.toHaveAttribute('disabled');
+		await expect(b.locator('.spinner')).toHaveCount(1);
+		await b.focus();
+		await expect(b).toBeFocused();
+		await b.click({ force: true });
+		await h.page.keyboard.press('Enter');
+		expect(await h.events('click')).toHaveLength(0);
+		// a plain loading button is still natively disabled
+		await h.mount('Button', base, { props: { loading: true } });
+		await expect(h.stage.getByRole('button', { name: 'Label' })).toBeDisabled();
+	});
+	test('a soft loading link stays a focusable link without href (#361)', async ({ h }) => {
+		await h.mount('SoftButton', { mode: 'loading-link' });
+		const a = h.stage.getByRole('link', { name: 'Open' });
+		await expect(a).toHaveAttribute('aria-disabled', 'true');
+		await expect(a).not.toHaveAttribute('href');
+		await expect(a.locator('.spinner')).toHaveCount(1);
+		await expect(a).toHaveAttribute('aria-busy', 'true');
+		await a.focus();
+		await expect(a).toBeFocused();
+		const before = await h.page.evaluate(() => location.href);
+		await h.page.keyboard.press('Enter');
+		await a.click({ force: true });
+		expect(await h.page.evaluate(() => location.href)).toBe(before);
+		expect(await h.events('click')).toHaveLength(0);
+		expect(await h.axe()).toEqual([]);
+	});
+	test('a soft loading submit button does not submit its form, by Enter in a field either (#361)', async ({ h }) => {
+		await h.mount('SoftButton', { mode: 'loading-form' });
+		const b = h.stage.getByRole('button', { name: 'Save' });
+		await expect(b).toHaveAttribute('aria-disabled', 'true');
+		await expect(b).not.toHaveAttribute('disabled');
+		await h.stage.getByLabel('Name').press('Enter');
+		await b.focus();
+		await h.page.keyboard.press('Enter');
+		await h.page.keyboard.press('Space');
+		await b.click({ force: true });
+		expect(await h.events('submit')).toHaveLength(0);
+		expect(await h.events('click')).toHaveLength(0);
+	});
 	test('a soft disabled button does not submit its form', async ({ h }) => {
 		await h.mount('SoftButton', { mode: 'form' });
 		const b = h.stage.getByRole('button', { name: 'Save' });
