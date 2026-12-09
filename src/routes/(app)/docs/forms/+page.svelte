@@ -41,7 +41,7 @@ export const createTask = form(
 <svelte:head><title>Forms · Truss UI</title></svelte:head>
 
 <h1>Forms with SvelteKit remote functions</h1>
-<p class="lede">
+<p class="doc-lede">
 	Truss controls accept the object that a remote <code>form()</code> field's <code>.as()</code> returns, so a form posts and validates without <code>bind:</code>, and the
 	field's validation <code>issues()</code> render as the control's error text.
 </p>

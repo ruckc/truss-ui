@@ -12,13 +12,13 @@
 <svelte:head><title>Components · Truss UI</title></svelte:head>
 
 <h1>Components</h1>
-<p class="lede">{api.length} components across four packages. Every page has a live playground driven by the same option matrices the test suite sweeps, and an API reference generated from the source.</p>
+<p class="doc-lede">{api.length} components across four packages. Every page has a live playground driven by the same option matrices the test suite sweeps, and an API reference generated from the source.</p>
 
 <div class="search"><Input aria-label="Search components" placeholder="Search components…" icon="search" bind:value={q} /></div>
 
 {#each groups as g (g.cat)}
 	<h2>{g.cat} <small>{g.items.length}</small></h2>
-	<div class="cols">
+	<div class="doc-cols">
 		{#each g.items as c (c.name)}
 			<Card href="/docs/{slug(c.name)}/" padding="sm">
 				<div class="row"><strong>{c.name}</strong>{#if c.package !== '@ruckc/truss-ui'}<Tag size="sm" intent="primary">{c.package.replace('@ruckc/', '')}</Tag>{/if}</div>

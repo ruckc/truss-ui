@@ -1,7 +1,7 @@
 <svelte:head><title>Content Security Policy · Truss UI</title></svelte:head>
 
 <h1>Content Security Policy</h1>
-<p class="lede">Truss runs under <code>style-src 'self' 'nonce-…'</code> with no <code>'unsafe-inline'</code>. No component renders a <code>style="…"</code> attribute, and the few <code>&lt;style&gt;</code> elements it generates carry your nonce. A test route served with exactly that policy fails the build on any violation.</p>
+<p class="doc-lede">Truss runs under <code>style-src 'self' 'nonce-…'</code> with no <code>'unsafe-inline'</code>. No component renders a <code>style="…"</code> attribute, and the few <code>&lt;style&gt;</code> elements it generates carry your nonce. A test route served with exactly that policy fails the build on any violation.</p>
 
 <h2>Set it up</h2>
 <p>Three things make a page strict-CSP clean. The first is a per-request nonce, with a policy that allows it (SvelteKit's <code>kit.csp</code> with <code>mode: 'nonce'</code> does both and also nonces its own bootstrap script, or set the header in a <code>handle</code> hook):</p>
