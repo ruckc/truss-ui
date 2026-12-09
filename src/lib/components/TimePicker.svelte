@@ -114,7 +114,7 @@
 			/>
 			<Button variant="minimal" intent="neutral" size="sm" icon="clock" aria-label={L.chooseTime} {disabled} onclick={() => (open = !open)} />
 		</div>
-		<Popover bind:open onclose={(r) => r && input.focus()}>
+		<Popover bind:open fitContent align="end" onclose={(r) => r && input.focus()}>
 			<div class="panel" id="{id}-pop" role="dialog" aria-label={label ?? ariaLabel ?? L.chooseTime}>
 				<TimeList bind:value={() => value, setValue} {hour12} {step} label={ariaLabel ?? label ?? L.time} labels={L.list} />
 				<div class="foot">

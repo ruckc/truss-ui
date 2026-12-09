@@ -59,7 +59,7 @@
 		btns[Math.max(0, Math.min(btns.length - 1, to))].focus();
 	}
 	function reveal() {
-		root?.querySelectorAll<HTMLElement>('.col').forEach((col) => {
+		root?.querySelectorAll<HTMLElement>('.time-col').forEach((col) => {
 			const sel = col.querySelector<HTMLElement>('[aria-selected="true"]');
 			if (sel) col.scrollTop = sel.offsetTop - col.clientHeight / 2 + sel.offsetHeight / 2;
 		});
@@ -67,19 +67,19 @@
 	onMount(() => { tick().then(reveal); });
 </script>
 
-<div class="cols" bind:this={root} role="group" aria-label={label}>
-	<div class="col" role="listbox" aria-label={L.hours(label)} tabindex="-1" onkeydown={colKey}>
+<div class="time-cols" bind:this={root} role="group" aria-label={label}>
+	<div class="time-col" role="listbox" aria-label={L.hours(label)} tabindex="-1" onkeydown={colKey}>
 		{#each hours as h}
 			<button type="button" role="option" aria-selected={!!value && h === shownHour} onclick={() => pickHour(h)}>{pad(h)}</button>
 		{/each}
 	</div>
-	<div class="col" role="listbox" aria-label={L.minutes(label)} tabindex="-1" onkeydown={colKey}>
+	<div class="time-col" role="listbox" aria-label={L.minutes(label)} tabindex="-1" onkeydown={colKey}>
 		{#each minutes as m}
 			<button type="button" role="option" aria-selected={!!value && m === cur.m} onclick={() => pickMinute(m)}>{pad(m)}</button>
 		{/each}
 	</div>
 	{#if hour12}
-		<div class="col short" role="listbox" aria-label={L.period(label)} tabindex="-1" onkeydown={colKey}>
+		<div class="time-col short" role="listbox" aria-label={L.period(label)} tabindex="-1" onkeydown={colKey}>
 			<button type="button" role="option" aria-selected={!!value && !pm} onclick={() => pickPeriod(false)}>{L.am}</button>
 			<button type="button" role="option" aria-selected={!!value && pm} onclick={() => pickPeriod(true)}>{L.pm}</button>
 		</div>
@@ -87,11 +87,12 @@
 </div>
 
 <style>
-	.cols { display: flex; gap: 4px; }
-	.col { position: relative; display: flex; flex-direction: column; gap: 1px; width: 52px; height: 168px; overflow-y: auto; padding: 2px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); }
-	.col.short { height: auto; align-self: flex-start; }
-	.col button { flex: none; height: 26px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
-	.col button:hover { background: var(--tr-surface-container-highest); }
-	.col button[aria-selected='true'] { background: var(--tr-primary); color: var(--tr-on-primary); font-weight: 700; }
-	.col button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	.time-cols { display: flex; gap: 4px; }
+	.time-col { position: relative; display: flex; flex-direction: column; gap: 1px; flex: none; width: 56px; height: 168px; overflow-y: auto; padding: 2px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); }
+	/* AM/PM grows to fit a localized label (de 'nachm.', es 'p. m.'); the hour and minute columns stay fixed */
+	.time-col.short { width: auto; min-width: 48px; height: auto; align-self: flex-start; }
+	.time-col button { flex: none; height: 26px; padding-inline: 6px; white-space: nowrap; text-align: center; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+	.time-col button:hover { background: var(--tr-surface-container-highest); }
+	.time-col button[aria-selected='true'] { background: var(--tr-primary); color: var(--tr-on-primary); font-weight: 700; }
+	.time-col button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 </style>

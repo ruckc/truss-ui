@@ -205,7 +205,7 @@
 				onblur={commitText} onkeydown={(e) => e.key === 'Enter' && commitText()} />
 			<Button variant="minimal" intent="neutral" size="sm" icon="calendar" aria-label={L.chooseRange} aria-haspopup="dialog" aria-expanded={open} {disabled} onclick={toggle} />
 		</div>
-		<Popover bind:open onclose={(r) => r && startInput.focus()}>
+		<Popover bind:open fitContent onclose={(r) => r && startInput.focus()}>
 			<div class="panel" role="dialog" aria-label={L.chooseRange}>
 				<div class="main">
 					{#if presets}
@@ -236,12 +236,20 @@
 
 <style>
 	.panel { display: flex; flex-direction: column; }
-	.main { display: flex; }
+	/* wraps rather than clip when the row (about 740px with presets) is wider than the room the popup has */
+	.main { display: flex; flex-wrap: wrap; }
 	.presets { list-style: none; margin: 0; padding: 8px 4px 8px 8px; border-right: 1px solid var(--tr-outline-variant); }
 	.presets button { display: block; width: 100%; height: var(--tr-control-h); padding: 0 10px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
 	.presets button:hover { background: var(--tr-surface-container-highest); }
 	.presets button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.times { display: flex; gap: 10px; padding: 8px 10px 8px 4px; border-left: 1px solid var(--tr-outline-variant); }
+	/* Narrow screens (the full row needs about 740px): the presets become a wrapping row above the calendar and the time
+	   lists a row below it, in the same order as the tab order. */
+	@media (max-width: 768px) {
+		.presets { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 2px; padding: 6px 8px; border-right: 0; border-bottom: 1px solid var(--tr-outline-variant); }
+		.presets button { width: auto; height: 28px; }
+		.times { flex-basis: 100%; flex-wrap: wrap; padding: 8px 10px; border-left: 0; border-top: 1px solid var(--tr-outline-variant); }
+	}
 	.th { margin-bottom: 4px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
 	.foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--tr-outline-variant); }
 	.sum { flex: 1; font: var(--tr-text-sm) var(--tr-font-mono); color: var(--tr-on-surface-variant); }
