@@ -83,7 +83,7 @@ if (wanted('RRuleInput'))
 			await pick(h, 'Repeat', 'Every N hours');
 			expect(await rrule(h)).toBe('RRULE:FREQ=HOURLY;INTERVAL=6');
 			await pick(h, 'Repeat', 'Daily');
-			expect(await rrule(h)).toBe('RRULE:FREQ=DAILY;BYHOUR=9;BYMINUTE=0');
+			expect(await rrule(h)).toBe('RRULE:FREQ=DAILY');
 			await pick(h, 'Repeat', 'Weekdays');
 			expect(await rrule(h)).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
 			await pick(h, 'Repeat', 'Weekly');
@@ -124,19 +124,23 @@ if (wanted('RRuleInput'))
 			await hours.press('Enter');
 			expect(await rrule(h)).toBe('RRULE:FREQ=HOURLY;INTERVAL=12');
 
-			// daily: hour chips and a minute
+			// daily: one time a day, in a TimePicker like the other day presets (#359); no hour chips or minute spinner
 			await pick(h, 'Repeat', 'Daily');
-			const chips = h.stage.getByRole('group', { name: 'Hours' });
-			await chips.getByRole('button', { name: '6 PM' }).click();
-			await chips.getByRole('button', { name: '9 AM' }).click();
-			await chips.getByRole('button', { name: '6 AM' }).click();
-			expect(await rrule(h)).toBe('RRULE:FREQ=DAILY;BYHOUR=6,18;BYMINUTE=0');
-			// the last hour cannot be released
-			const minute = h.stage.getByRole('spinbutton', { name: 'Minute', exact: true });
-			await minute.fill('30');
-			await minute.press('Enter');
-			expect(await value(h)).toMatch(/T063000\nRRULE:FREQ=DAILY;BYHOUR=6,18;BYMINUTE=30$/);
-			await expect(h.stage.locator('.summary')).toHaveText(/^Daily at 6:30\sAM and 6:30\sPM ET$/);
+			await expect(h.stage.getByRole('group', { name: 'Hours' })).toHaveCount(0);
+			await expect(h.stage.getByRole('spinbutton', { name: 'Minute', exact: true })).toHaveCount(0);
+			const daily = h.stage.getByRole('combobox', { name: 'At', exact: true });
+			await expect(daily).toHaveValue('6:15 AM'); // the time the minutes preset set
+			expect(await value(h)).toMatch(/T061500\nRRULE:FREQ=DAILY$/);
+			await daily.fill('18:30');
+			await daily.press('Enter');
+			expect(await value(h)).toMatch(/T183000\nRRULE:FREQ=DAILY$/);
+			await expect(h.stage.locator('.summary')).toHaveText(/^Daily at 6:30\sPM ET$/);
+			// the popup's hour, minute and period columns pick a time too
+			await h.stage.getByRole('button', { name: 'Choose time' }).click();
+			await h.stage.getByRole('listbox', { name: 'At hours' }).getByRole('option', { name: '06', exact: true }).click();
+			await h.stage.getByRole('listbox', { name: 'At AM or PM' }).getByRole('option', { name: 'AM' }).click();
+			await h.stage.getByRole('button', { name: 'Done' }).click();
+			expect(await value(h)).toMatch(/T063000\nRRULE:FREQ=DAILY$/);
 
 			// weekly: day chips and a time
 			await pick(h, 'Repeat', 'Weekly');
@@ -214,8 +218,25 @@ if (wanted('RRuleInput'))
 			const setValue = async (text: string | undefined) => { await h.page.evaluate((t) => ((window as any).__h.set('value', t)), text); };
 			await setValue(RRULE_SAMPLES.daily);
 			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Daily');
-			await expect(h.stage.getByRole('group', { name: 'Hours' }).getByRole('button', { pressed: true })).toHaveCount(2);
+			await expect(h.stage.getByRole('combobox', { name: 'At', exact: true })).toHaveValue('6:30 AM');
 			await expect(h.stage.getByRole('combobox', { name: 'Time zone' })).toContainText('Asia/Tokyo');
+			// a single BYHOUR and BYMINUTE is still one time a day
+			await setValue('DTSTART;TZID=Asia/Tokyo:20261209T060000\nRRULE:FREQ=DAILY;BYHOUR=20;BYMINUTE=15');
+			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Daily');
+			await expect(h.stage.getByRole('combobox', { name: 'At', exact: true })).toHaveValue('8:15 PM');
+			// several times a day (BYHOUR=6,18, or several minutes) are a custom rule: kept, summarised, editable by zone (#359)
+			for (const text of [RRULE_SAMPLES.twiceDaily, 'DTSTART;TZID=Asia/Tokyo:20261209T060000\nRRULE:FREQ=DAILY;BYHOUR=6;BYMINUTE=0,30']) {
+				await setValue(text);
+				await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Custom rule');
+				await expect(h.stage.getByRole('combobox', { name: 'At', exact: true })).toHaveCount(0);
+				expect(await value(h)).toBe(text);
+			}
+			await setValue(RRULE_SAMPLES.twiceDaily);
+			await expect(h.stage.locator('.summary')).toHaveText(/^Daily at 6:00\sAM and 6:00\sPM /);
+			await h.stage.getByRole('combobox', { name: 'Time zone' }).click();
+			await h.stage.getByRole('textbox', { name: 'Filter options' }).fill('UTC');
+			await h.stage.getByRole('option', { name: 'UTC', exact: true }).click();
+			expect(await value(h)).toBe('DTSTART:20261209T060000Z\nRRULE:FREQ=DAILY;BYHOUR=6,18;BYMINUTE=0');
 
 			await setValue(RRULE_SAMPLES.monthly);
 			await expect(h.stage.getByRole('radio', { name: 'Weekday' })).toHaveAttribute('aria-checked', 'true');
@@ -337,6 +358,12 @@ if (wanted('RRuleInput'))
 			await expect(h.stage.getByRole('combobox', { name: L.timeZone })).toHaveCount(1);
 			await expect(h.stage.getByRole('list', { name: '5 prochaines exécutions' })).toHaveCount(1);
 			await expect(h.stage.locator('.summary')).toHaveText(/^En semaine à 7:00\sAM ET$/);
+			await pick(h, L.repeat, L.daily);
+			await expect(h.stage.getByRole('combobox', { name: L.at, exact: true })).toHaveValue('7:00 AM');
+			// the time field takes RRuleInput's `time` labels: its button, and the popup's Now and Done
+			await h.stage.getByRole('button', { name: L.time.chooseTime }).click();
+			await expect(h.stage.getByRole('button', { name: L.time.now })).toBeVisible();
+			await h.stage.getByRole('button', { name: L.time.done }).click();
 			await pick(h, L.repeat, L.monthly);
 			await expect(h.stage.getByRole('radiogroup', { name: L.monthlyBy })).toHaveCount(1);
 			await h.stage.getByRole('radio', { name: L.byWeekday }).click();
@@ -347,7 +374,7 @@ if (wanted('RRuleInput'))
 		for (const scheme of ['light', 'dark'] as const)
 			test(`axe is clean in ${scheme}, with every preset's fields showing`, async ({ h }) => {
 				await h.theme(scheme);
-				for (const v of ['weekdays', 'hours', 'daily', 'monthly', 'custom', 'invalid', 'none']) {
+				for (const v of ['weekdays', 'hours', 'daily', 'twiceDaily', 'monthly', 'custom', 'invalid', 'none']) {
 					await h.mount('RRuleInput', { label: true, value: v, name: true, required: true, hint: true });
 					const found = await h.axe();
 					expect(found, `${v}:\n${formatAxe(found)}`).toEqual([]);

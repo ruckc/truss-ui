@@ -18,7 +18,8 @@ test('every public component that takes labels lists all its keys with an Englis
 		if (!c || !/labels\?\s*:\s*Partial<\w+Labels>/.test(readFileSync(file, 'utf8'))) continue;
 		assert.ok(c.labels, `${name} has no label table in the docs`);
 		assert.ok(c.labels.keys.length > 0, `${name}'s label table is empty`);
-		const missing = c.labels.keys.filter((k) => k.default === undefined).map((k) => k.key);
+		// a deprecated key (kept so older label objects compile) has nothing left to default
+		const missing = c.labels.keys.filter((k) => k.default === undefined && !k.deprecated).map((k) => k.key);
 		assert.deepEqual(missing, [], `${name}: keys without a documented default`);
 		checked++;
 	}

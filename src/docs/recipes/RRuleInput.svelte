@@ -3,6 +3,8 @@
 	import { parseRRule } from '@ruckc/truss-ui/rrule';
 
 	let weekdays = $state('DTSTART;TZID=America/New_York:20261209T070000\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
+	let daily = $state('DTSTART;TZID=America/New_York:20261209T063000\nRRULE:FREQ=DAILY');
+	let twice = $state('DTSTART;TZID=America/New_York:20261209T060000\nRRULE:FREQ=DAILY;BYHOUR=6,18;BYMINUTE=0');
 	let sixHours = $state('DTSTART:20261209T000000Z\nRRULE:FREQ=HOURLY;INTERVAL=6');
 	const parsed = $derived.by(() => { try { return JSON.stringify(parseRRule(weekdays), null, 2); } catch (e) { return String(e); } });
 
@@ -14,6 +16,10 @@
 
 <RRuleInput label="Fetch schedule" name="schedule" bind:value={schedule} />
 <!-- summary: "Weekdays at 7:00 AM ET", and a preview of the next 5 runs in New York time -->`;
+	const dailyCode = `<RRuleInput label="Backup" bind:value={schedule} />
+<!-- DTSTART;TZID=America/New_York:20261209T063000
+     RRULE:FREQ=DAILY
+     summary: "Daily at 6:30 AM ET"; the time is the DTSTART time, picked in the "At" TimePicker -->`;
 	const sixHoursCode = `<RRuleInput label="Fetch schedule" bind:value={schedule} presets={['hours', 'minutes']} minMinutes={15} timeZone="UTC" />
 <!-- DTSTART:20261209T000000Z
      RRULE:FREQ=HOURLY;INTERVAL=6
@@ -65,6 +71,26 @@ describeRRule(rule, { locale: 'en-US' }); // 'Monthly on the second Tuesday at 7
 	<pre><code>{weekdays}</code></pre>
 </div>
 <pre><code>{weekdaysCode}</code></pre>
+
+<h2>Recipe: daily at one time</h2>
+<p>
+	"Daily" runs once a day at the time in its "At" field, the same TimePicker as "Weekdays", "Weekly" and "Monthly". The rule is a plain
+	<code>FREQ=DAILY</code>, and the time is the <code>DTSTART</code> time in the zone. For several runs a day, use "Every N hours" (every 12 hours from
+	06:00 is 06:00 and 18:00).
+</p>
+<div class="demo">
+	<RRuleInput label="Backup" bind:value={daily} />
+	<pre><code>{daily}</code></pre>
+</div>
+<pre><code>{dailyCode}</code></pre>
+<p>
+	One RRULE can only give every combination of its <code>BYHOUR</code> and <code>BYMINUTE</code> values, so a daily rule written elsewhere at
+	several times (<code>BYHOUR=6,18</code>) shows as "Custom rule": kept as it is, summarised and previewed, and only its zone can change. Picking a
+	preset replaces it.
+</p>
+<div class="demo">
+	<RRuleInput label="Written elsewhere" bind:value={twice} />
+</div>
 
 <h2>Recipe: every 6 hours</h2>
 <p>
