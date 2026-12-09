@@ -19,6 +19,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # upload-artifact sends 8 MiB blocks five at a time; from enzarb the parallel blocks stall after the first one ("Upload progress
+  # stalled" at ~9.2 MB, every Pages deploy), so send them one at a time
+  ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 1
+
 jobs:
   plan:
     name: List themes

@@ -11,6 +11,11 @@ concurrency:
   # never cancel a push to main: it may be mid-release (publishing to npm)
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+env:
+  # upload-artifact sends 8 MiB blocks five at a time; from enzarb the parallel blocks stall after the first one ("Upload progress
+  # stalled" at ~9.2 MB, every Pages deploy), so send them one at a time
+  ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 1
+
 jobs:
   # every job runs on enzarb's self-hosted runners: a fresh gVisor pod per job, at most 4 jobs of a repository at once.
   check:
