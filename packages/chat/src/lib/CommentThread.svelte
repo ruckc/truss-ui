@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { setCommentList } from './internal/comment-context.js';
+	import NotListed from './internal/NotListed.svelte';
 
 	let {
 		label = 'Conversation',
@@ -15,14 +17,16 @@
 		composer?: Snippet;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<section>`. `class` is added to it. */
 		class?: string;
-		/** The entries, oldest first (newest at the bottom): `Comment` and `ThreadEvent`. */
+		/** The entries, oldest first (newest at the bottom): `Comment`, `ThreadEvent` and `ProposalCard` (which becomes a list item here). */
 		children: Snippet;
 	} = $props();
+
+	setCommentList(true);
 </script>
 
 <section {...rest} class={['ct', klass]} aria-label={label}>
 	<ol class="list">{@render children()}</ol>
-	{#if composer}<div class="reply">{@render composer()}</div>{/if}
+	{#if composer}<div class="reply"><NotListed>{@render composer()}</NotListed></div>{/if}
 </section>
 
 <style>

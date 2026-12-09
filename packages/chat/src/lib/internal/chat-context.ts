@@ -4,6 +4,8 @@ import { getContext, setContext, type Snippet } from 'svelte';
 export type ChatThreadContext = {
 	/** Queue text for the thread's polite live region. */
 	announce: (text: string) => void;
+	/** Moves focus to the log, e.g. when a focused card inside it is removed (the log gets `tabindex="-1"` if it has no tab stop of its own). */
+	focus: () => void;
 	/** The thread-wide default for showing reasoning blocks. */
 	readonly showReasoning: boolean;
 	/** The user chose to show or hide reasoning: update the thread setting (and its storage). */

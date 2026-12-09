@@ -1,6 +1,6 @@
 # @ruckc/truss-chat
 
-Chat building blocks for [Truss UI](https://truss.ruck.io): thread, messages, an issue-style comment thread (`CommentThread`, `Comment`, `ThreadEvent`), reasoning, tool calls, composer, status line, a question form, a conversation list (`ChatSessions`) and a conversation title row (`ChatTitle`).
+Chat building blocks for [Truss UI](https://truss.ruck.io): thread, messages, an issue-style comment thread (`CommentThread`, `Comment`, `ThreadEvent`), a proposed-action card (`ProposalCard`), reasoning, tool calls, composer, status line, a question form, a conversation list (`ChatSessions`) and a conversation title row (`ChatTitle`).
 
 Docs: <https://truss.ruck.io/docs/packages>
 
@@ -61,6 +61,38 @@ An issue-tracker thread (comments between people and a bot, oldest first, with s
 ```
 
 Markdown is rendered from the parsed tree (no `{@html}`), times use `RelativeTime` (the server renders the absolute UTC time, the browser the relative text once mounted, the title is always the absolute time), and `tone="self"` tints the reader's own comments.
+
+A proposed action (a comment the agent drafted) that the user posts, edits or discards. The body is Markdown; Edit swaps it for a text field (focused, prefilled with the draft) with Save and Cancel, where Escape cancels and Ctrl/Cmd+Enter saves, and focus returns to Edit. Without a `title` the card is named "Proposed action" (an `aria-label` you pass wins).
+
+```svelte
+<script lang="ts">
+	import { ProposalCard } from '@ruckc/truss-chat';
+	let error = $state<string>();
+</script>
+
+<ProposalCard
+	title="Proposed comment"
+	text={proposal.text}
+	{error}
+	onpost={async (text) => {
+		error = undefined;
+		try {
+			await api.postComment(text);
+			remove(proposal);
+		} catch (e) {
+			error = e.message;
+			throw e; // rethrow, or the card treats the post as done and shows "Posted"
+		}
+	}}
+	ondiscard={() => remove(proposal)}
+	onsave={(text) => (proposal.text = text)}
+/>
+```
+
+- **Post** calls `onpost` once with the current text; another Post while it is pending, or after it succeeded, does nothing. Return the promise: the card is busy until it settles (every button is disabled but stays focusable, Post shows a spinner, the editor is read-only). The `busy` prop does the same for a wait the card does not know about, but it does not hold back the posted state. When the promise resolves (or `onpost` returns without one) the card is `posted`: a "Posted" status replaces the actions (bind `posted` and set it to `false` to offer them again; a new `text` resets it). When it rejects, the card clears busy and announces the failure; the rejection goes no further. So **rethrow** after handling an error, as above, or the card treats the post as done. Show the reason with `error` (an alert in the card) and clear it yourself when the user retries.
+- **Edit, Save, Cancel**: `onsave` is called with the edited text when it changed; persist it into `text`. Save is disabled for a blank text. If `text` changes while the editor is open, Cancel shows the new text and Save keeps the edit. Bind `draft` and `editing` to keep an edit in progress across navigation; a restored `draft` wins over a `text` that changed while the card was away.
+- **Announcements** ("Posting…", "Posted", "Posting failed") go through the `ChatThread` live region, or a status region in the card outside a thread. Inside a `CommentThread` the card is a list item (only as a direct entry: nested in a `Comment` it stays an article).
+- **Removing the card.** Usually you remove it once posted or discarded. If it had focus, move focus somewhere sensible: the next proposal card, the message it answers, or the composer. Inside a `ChatThread` a removed card that had focus hands it to the thread's log rather than letting it fall to the page.
 
 ## License
 

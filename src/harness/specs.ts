@@ -86,7 +86,7 @@ export const specs: Record<string, Spec> = {
 	Accordion: { options: { multiple: B, open: [[], ['a'], ['a', 'b']], disabledItem: B }, mode: 'pairwise' },
 	SplitPane: { options: { labels: B, orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'pairwise' },
 	Divider: { options: { vertical: B, label: B }, mode: 'pairwise' },
-	SoftButton: { options: { mode: ['form', 'tooltip', 'link'] }, mode: 'pairwise' },
+	SoftButton: { options: { mode: ['form', 'tooltip', 'link', 'loading-link', 'loading-form'] }, mode: 'pairwise' },
 	Heading: { options: { level: [1, 2, 3, 4, 5, 6], size: [N, 'sm', '2xl', '4xl'] }, mode: 'pairwise' },
 	Text: { options: { size: ['xs', 'md', 'xl'], tone: ['default', 'muted', 'primary', 'danger'], as: ['p', 'span'], mono: B, numeric: B, wrap: ['normal', 'anywhere'], token: B }, mode: 'pairwise' },
 	Eyebrow: { options: { tone: ['primary', 'muted', 'default'], as: ['p', 'span'] }, mode: 'pairwise' },
@@ -237,5 +237,6 @@ export const specs: Record<string, Spec> = {
 	CommentThread: { options: { reply: B, events: B, role: B, plain: B, format: ['long', 'narrow'], timed: B, avatar: B, slot: B }, mode: 'pairwise' },
 	ChatStatus: { options: { variant: ['progress', 'error'], label: B, children: B }, where: (c) => !!(c.label || c.children), mode: 'pairwise' },
 	QuestionAnswers: { options: { set: ['mixed', 'single'], declined: B, labels: B }, mode: 'pairwise' },
+	ProposalCard: { options: { title: B, busy: B, editable: B, discard: B, actions: B, host: ['none', 'thread', 'comments', 'composer'], labels: B }, mode: 'pairwise' },
 	QuestionForm: { options: { set: ['mixed', 'single', 'multi', 'optional', 'batch', 'batchMulti', 'batchOdd'], allowOther: B, skip: B, tabs: [false, true], labels: B }, mode: 'pairwise' },
 };

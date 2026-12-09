@@ -20,6 +20,7 @@
 		/** A built-in glyph name, a `{ path, viewBox? }` definition or a snippet. */
 		icon?: IconSource;
 		rightIcon?: IconSource;
+		/** Shows a spinner in place of the icon and blocks the button (and sets `aria-busy`). It is natively disabled, so it loses focus, unless `focusableWhenDisabled` is set: then it is soft disabled (`aria-disabled`) and keeps focus while it works; a link button then stays a link without `href`. */
 		loading?: boolean;
 		/** A key combination (`mod+s`) shown in a hover/focus tooltip beside the label, never inline, and exposed as `aria-keyshortcuts`. Display only: bind the key with `registerCommand` or `hotkeys`. */
 		shortcut?: string;
@@ -40,10 +41,10 @@
 		/**
 		 * Why the button is disabled. With `disabled` it makes the button *soft disabled*: it gets `aria-disabled="true"` instead of the `disabled` attribute, so it stays focusable and hoverable and the
 		 * reason shows as a hover/focus tooltip and is its accessible description (`aria-describedby`). Click, Enter, Space and form submission are blocked, and a link button (`href`) does not navigate.
-		 * It is styled like a disabled button. Without `disabled` it does nothing; a `loading` button is always natively disabled.
+		 * It is styled like a disabled button. Without `disabled` it does nothing; a `loading` button is natively disabled unless `focusableWhenDisabled` is set.
 		 */
 		disabledReason?: string;
-		/** With `disabled`, use the soft disabled mode (see `disabledReason`) without a reason: the button stays focusable and hoverable, for a `Tooltip` around it or your own description. */
+		/** With `disabled` or `loading`, use the soft disabled mode (see `disabledReason`) without a reason: the button stays focusable and hoverable, for a `Tooltip` around it or your own description, or to keep focus on a button that starts loading. */
 		focusableWhenDisabled?: boolean;
 		children?: Snippet;
 	};
@@ -91,7 +92,9 @@
 	const uid = $props.id();
 	let el = $state<HTMLElement>();
 	/** Soft disabled: looks and acts disabled but keeps focus and pointer events (own `disabled` + a reason or `focusableWhenDisabled`, or an `aria-disabled` you set yourself, e.g. inside a `Tooltip`). */
-	const soft = $derived((!!disabled && !loading && (!!disabledReason || focusableWhenDisabled)) || String((rest as { 'aria-disabled'?: unknown })['aria-disabled']) === 'true');
+	/** A loading button that keeps its focus (`focusableWhenDisabled`): soft disabled instead of natively disabled. */
+	const softLoading = $derived(loading && focusableWhenDisabled);
+	const soft = $derived((!!disabled && !loading && (!!disabledReason || focusableWhenDisabled)) || softLoading || String((rest as { 'aria-disabled'?: unknown })['aria-disabled']) === 'true');
 	const reason = $derived(soft && disabledReason ? disabledReason : undefined);
 	const reasonId = `${uid}-reason`;
 	/** The reason as hidden text elsewhere in the page (not inside the button, so it is not part of the name, and not beside it, so `.tr-btn` stays a direct child of ButtonGroup). */
@@ -156,7 +159,7 @@
 	const nameBase = $derived((rest as { 'aria-label'?: string })['aria-label'] ?? (collapse ? labelText : undefined));
 	const countAttrs = $derived(countText && nameBase ? { 'aria-label': `${nameBase}, ${countText}` } : {});
 	const iconPx = $derived(size === 'lg' ? 20 : 16) as 16 | 20;
-	const asLink = $derived(!!href && (!disabled || soft) && !loading);
+	const asLink = $derived(!!href && (!disabled || soft) && (!loading || softLoading));
 	/** Attributes that only make sense on an anchor are dropped when a disabled/loading link becomes a button. */
 	const anchorOnly = ['target', 'rel', 'download', 'hreflang', 'ping', 'referrerpolicy', 'media'];
 	const buttonRest = $derived(href ? Object.fromEntries(Object.entries(rest).filter(([k]) => !anchorOnly.includes(k))) : rest) as HTMLButtonAttributes;
@@ -194,7 +197,7 @@
 {/snippet}
 
 {#if asLink}
-	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children || fab} data-collapse={collapse ? uid : undefined} {...nameAttrs} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {...countAttrs} aria-disabled={soft ? 'true' : undefined} aria-describedby={describedBy} {...softLink} onclick={soft ? block : (onclick as HTMLAnchorAttributes["onclick"])} href={soft ? undefined : href} {rel}>
+	<a bind:this={el} class={btnClass} data-variant={variant} data-intent={intent} data-size={size} data-icon-only={!children || fab} data-collapse={collapse ? uid : undefined} {...nameAttrs} aria-busy={loading || undefined} aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined} {...anchorRest} {...countAttrs} aria-disabled={soft ? 'true' : undefined} aria-describedby={describedBy} {...softLink} onclick={soft ? block : (onclick as HTMLAnchorAttributes["onclick"])} href={soft ? undefined : href} {rel}>
 		{@render content()}
 	</a>
 {:else}
@@ -208,7 +211,7 @@
 		data-collapse={collapse ? uid : undefined}
 		{...nameAttrs}
 		{type}
-		disabled={(disabled && !soft) || loading}
+		disabled={(disabled && !soft) || (loading && !softLoading)}
 		aria-busy={loading || undefined}
 		aria-keyshortcuts={shortcut ? ariaKeyShortcuts(shortcut) : undefined}
 		aria-pressed={ariaPressed}

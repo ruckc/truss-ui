@@ -20,3 +20,5 @@ export { formatToolName, previewInput, formatValue } from './chat.js';
 export { default as CommentThread } from './CommentThread.svelte';
 export { default as Comment } from './Comment.svelte';
 export { default as ThreadEvent } from './ThreadEvent.svelte';
+export { default as ProposalCard } from './ProposalCard.svelte';
+export type { ProposalCardLabels } from './ProposalCard.svelte';

@@ -5,7 +5,7 @@ import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLa
 import type { AvatarGroupLabels, BottomSheetLabels, ResponsivePanelLabels, CalloutLabels, CarouselLabels, CommandPaletteLabels, ContextMenuLabels, MenuLabels, DesktopOnlyLabels, DrawerLabels, GalleryLabels, HoverCardLabels, InfiniteScrollLabels, KbdLabels, LightboxLabels, LinkLabels, ProgressBarLabels, ProviderButtonLabels, ShellLabels, AppShellLabels, ShortcutSheetLabels, ShowMoreLabels, LogViewLabels, SidebarLabels, SkipLinkLabels, SplitButtonLabels, SplitPaneLabels, StepperLabels, TableOfContentsLabels, TabsLabels, ToasterLabels, TourLabels, TreeLabels, ClipboardLabels } from '@ruckc/truss-ui';
 import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, RRuleInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels, RatingLabels, WizardLabels, FloatingPanelLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
-import type { ToolCallLabels, ToolCallsLabels, ChatMessageLabels, ChatThreadLabels, ChatSessionsLabels, QuestionAnswersLabels, QuestionFormLabels } from '@ruckc/truss-chat';
+import type { ToolCallLabels, ToolCallsLabels, ChatMessageLabels, ChatThreadLabels, ChatSessionsLabels, ProposalCardLabels, QuestionAnswersLabels, QuestionFormLabels } from '@ruckc/truss-chat';
 import type { BarChartLabels, ColorScaleLabels, DensityChartLabels, DonutChartLabels, HistogramLabels, LineChartLabels, ScatterChartLabels, StatTileLabels } from '@ruckc/truss-chart';
 import type { CodeBlockLabels, PatchTextLabels, CodeEditorLabels, DiffEditorLabels, DiffViewLabels, DiffFilesLabels } from '@ruckc/truss-code';
 import type { GraphLabels } from '@ruckc/truss-graph';
@@ -791,6 +791,18 @@ export const FR = {
 		actions: 'Actions',
 		empty: 'Aucune conversation'
 	} satisfies ChatSessionsLabels,
+	ProposalCard: {
+		proposal: 'Action proposée',
+		post: 'Publier',
+		edit: 'Modifier',
+		discard: 'Abandonner',
+		save: 'Enregistrer',
+		cancel: 'Annuler',
+		editor: 'Modifier la proposition',
+		posting: 'Publication…',
+		posted: 'Publié',
+		postFailed: 'Échec de la publication'
+	} satisfies ProposalCardLabels,
 	QuestionAnswers: {
 		answered: 'Vous avez répondu',
 		declined: 'Vous avez refusé de répondre',

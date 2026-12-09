@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { setCommentList } from './internal/comment-context.js';
 	import { Avatar, Badge, RelativeTime, type Intent, type TimeValue } from '@ruckc/truss-ui';
 	import { Markdown } from '@ruckc/truss-markdown';
 
@@ -47,6 +48,8 @@
 		/** The body in place of `text`. */
 		children?: Snippet;
 	} = $props();
+
+	setCommentList(false); // what this entry renders is inside its <li>, not a direct entry of the list
 
 	const id = $props.id();
 </script>

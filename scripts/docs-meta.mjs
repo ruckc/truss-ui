@@ -196,6 +196,7 @@ export const meta = {
 	ThreadEvent: ['Chat', 'A quiet status line inside a CommentThread ("Solution shared", "Merged") with an icon, an intent colour and an optional relative time.', CHAT],
 	ChatStatus: ['Chat', 'An inline status line such as "Thinking…" with a spinner, or an error (role=alert).', CHAT],
 	QuestionAnswers: ['Chat', 'A read-only record of an answered QuestionForm, tinted and aligned like the user\'s own message ("You answered"), with a declined state and unanswered questions; built from the same Question[] and QuestionAnswer[] types so stored answers can be shown again.', CHAT],
+	ProposalCard: ['Chat', 'An agent-proposed action the user posts, edits or discards: the proposal as Markdown with an optional title, Post (once; busy with a spinner while a returned promise settles, the buttons staying focusable, then a Posted status; a failure clears busy and is announced), Edit in place with Save and Cancel (Escape cancels, Ctrl/Cmd+Enter saves, focus moves to the editor and back), Discard, an error alert, bindable draft, editing and posted, and room for extra actions. A list item inside a CommentThread.', CHAT],
 	QuestionForm: ['Chat', 'A multi-question form shown one question per page: single or multiple choice with option descriptions, an Other free-text answer, optional questions, Back/Next, a review page with edit links, Submit and Skip. Fully keyboard operable and usable in a 320px sidebar.', CHAT],
 
 	// Foundations
@@ -275,6 +276,7 @@ export const files = {
 	Comment: 'packages/chat/src/lib/Comment.svelte',
 	ThreadEvent: 'packages/chat/src/lib/ThreadEvent.svelte',
 	ChatStatus: 'packages/chat/src/lib/ChatStatus.svelte',
+	ProposalCard: 'packages/chat/src/lib/ProposalCard.svelte',
 	QuestionForm: 'packages/chat/src/lib/QuestionForm.svelte',
 	QuestionAnswers: 'packages/chat/src/lib/QuestionAnswers.svelte',
 	PdfViewer: 'packages/pdf/src/lib/PdfViewer.svelte',
