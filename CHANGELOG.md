@@ -1,3 +1,13 @@
+## [1.73.0](https://github.com/ruckc/truss-ui/compare/v1.72.1...v1.73.0) (2026-12-09)
+
+### Features
+
+* RRuleInput, an RFC 5545 recurrence picker, and a Svelte-free rrule helper ([#357](https://github.com/ruckc/truss-ui/issues/357)) ([125d208](https://github.com/ruckc/truss-ui/commit/125d208bda77732be21a7eec88c3ba2cf149fd8c))
+
+### Bug Fixes
+
+* rrule review findings ([#357](https://github.com/ruckc/truss-ui/issues/357)) ([8265927](https://github.com/ruckc/truss-ui/commit/82659273fa6b47f952f06d0406014b333cd41ec9))
+
 ## [1.72.1](https://github.com/ruckc/truss-ui/compare/v1.72.0...v1.72.1) (2026-12-04)
 
 ### Bug Fixes
