@@ -9141,6 +9141,16 @@
 				"doc": "See Shell."
 			},
 			{
+				"name": "scrollRestoration",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell: with `afterNavigate(shellNavigated)` in the root layout, `main` opens at the top on a new page and gets its position back on back, forward and reload. `false` leaves `#tr-main` to the app."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<AppShellLabels>",
 				"required": false,
@@ -11680,6 +11690,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "localStorage key under which `asideWidth` is saved (clamped to 240-720 px when restored on mount). Unavailable storage is ignored."
+			},
+			{
+				"name": "scrollRestoration",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The page scrolls in `main`, not the window, so a router's own scroll handling (SvelteKit's, the browser's) cannot reach it. Call `shellNavigated` once per navigation after the page has rendered (SvelteKit: `afterNavigate(shellNavigated)` in any layout that stays mounted with the Shell, e.g. the root `+layout.svelte`) and the outermost mounted Shell (with sibling Shells, the first in the document) scrolls `main` as SvelteKit scrolls the window: a new page opens at the top (or its `#hash` target), back and forward restore the entry's position (0 if never scrolled), the first load and a reload restore it from sessionStorage, and same-page entries (shallow routing, `#hash` links) are followed as SvelteKit 3's `reset` counter says. Without any `shellNavigated` call nothing is recorded or scrolled. With this `false` on the outermost Shell, no Shell is scrolled. Focus is not touched. See the Shell and AppShell recipes for the details and limits."
 			},
 			{
 				"name": "labels",

@@ -98,3 +98,24 @@
 	The region carries the id in <code>api.sidebarId</code>, for a toggle's <code>aria-controls</code>.
 </p>
 <pre><code>{railCode}</code></pre>
+
+<h2>Recipe: main's scroll on navigation</h2>
+<p>
+	<code>main</code> is the page's scroller, so a router's window scrolling does not reach it. Tell the shell when a navigation has rendered and it does the same for <code>main</code>
+	(<code>scrollRestoration</code>, on by default): another page opens at the top (or its <code>#hash</code> target), back, forward and reload restore the entry's position, and same-page
+	entries (<code>#hash</code>, shallow state) are followed. In SvelteKit it is one line in any layout that stays mounted with the Shell, replacing any <code>afterNavigate</code> that scrolls
+	<code>#tr-main</code> by hand; for shallow routing prefer <code>goto(url, &#123; state, shallow: true &#125;)</code>, which <code>afterNavigate</code> reports, to the deprecated <code>pushState</code>,
+	which it does not. Another router calls <code>shellNavigated</code> after rendering, and also after a <code>history.pushState</code> that keeps the page (as does a SvelteKit app after the
+	deprecated <code>pushState</code>): in browsers without the Navigation API (Safari before 26.2, Firefox before 147) the new entry otherwise shares the old one's position.
+	A push to a <code>#hash</code> on the same page scrolls to the target, which <code>pushState</code> alone never does.
+</p>
+<pre><code>import &#123; afterNavigate &#125; from '$app/navigation';
+import &#123; shellNavigated &#125; from '@ruckc/truss-ui';
+afterNavigate(shellNavigated);
+
+// any other router, after it has rendered the new page:
+shellNavigated(&#123; type: 'push', to: &#123; url: location.href &#125; &#125;); // or 'replace' | 'traverse' | 'reload'</code></pre>
+<p>
+	Without any call nothing is recorded or scrolled. The outermost mounted Shell is the one driven (with sibling Shells, the first in the document); if its <code>scrollRestoration</code>
+	is <code>false</code>, none is. See the AppShell recipe for SvelteKit's <code>reset</code> and the limits.
+</p>

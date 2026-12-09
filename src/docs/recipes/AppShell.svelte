@@ -99,3 +99,42 @@
 	<code>peekOnHover</code> and <code>peekDelays</code> go to Shell too: with <code>sidebarCollapsed</code>, the collapsed sidebar shows its expanded content as an overlay above the page
 	on hover, keyboard focus or a tap on the rail's background, and <code>main</code> never reflows. See Shell's recipe for the details.
 </p>
+
+<h2>Recipe: main's scroll position across SvelteKit navigations</h2>
+<p>
+	The page scrolls in Shell's <code>main</code> (<code>#tr-main</code>), not the window, so SvelteKit's own scroll handling (which moves the window) cannot reach it. One line hands it over:
+	<code>afterNavigate(shellNavigated)</code>, in any layout that stays mounted with the Shell (the root <code>+layout.svelte</code> usually; the layout that renders the AppShell is fine).
+	SvelteKit calls it once each navigation has rendered, and the outermost Shell (AppShell's included) scrolls <code>main</code> much as SvelteKit scrolls the window:
+</p>
+<ul>
+	<li>a link, <code>goto()</code> or form to a new page opens at the top, or at the URL's <code>#hash</code> target (waiting up to 3 s for it to render);</li>
+	<li>back and forward bring back the position that history entry had (the top for one never scrolled), waiting for late content to make room for it;</li>
+	<li>the first load and a reload restore the entry's position from sessionStorage;</li>
+	<li>same-page navigations follow SvelteKit too: a link to the current page (an active nav item), <code>goto()</code> of the current URL, or
+		<code>goto(url, &#123; state, shallow: true, reset: true &#125;)</code> go to the top; <code>#hash</code> links scroll to their target; back and forward between same-page entries bring back each one's position;</li>
+	<li>for shallow routing use <code>goto(url, &#123; state, shallow: true &#125;)</code> (add <code>replace: true</code> to replace the entry), which SvelteKit reports through
+		<code>afterNavigate</code>. After the deprecated <code>pushState</code> / <code>replaceState</code> functions, which it does not report, call <code>shellNavigated(&#123; type: 'push' &#125;)</code> (or <code>'replace'</code>) yourself, or browsers without the
+		Navigation API (Safari before 26.2, Firefox before 147) give the new entry the old one's position;</li>
+	<li>SvelteKit 3 replaced <code>noScroll</code> and <code>data-sveltekit-noscroll</code> with <code>reset</code>: <code>goto(url, &#123; reset: false &#125;)</code> and <code>data-sveltekit-reset="false"</code>
+		keep the scroll, and back or forward between entries with the same reset counter leaves it alone, as for the window;</li>
+	<li>any wheel, touch, pointer or key input in <code>main</code>, or a scroll by the app, wins over a pending restore.</li>
+</ul>
+<p>
+	It replaces an <code>afterNavigate</code> that scrolls <code>#tr-main</code> to the top by hand: delete that workaround (keeping both fights over back and forward).
+</p>
+<pre><code>&lt;!-- src/routes/+layout.svelte --&gt;
+&lt;script lang="ts"&gt;
+	import &#123; afterNavigate &#125; from '$app/navigation';
+	import &#123; AppShell, shellNavigated &#125; from '@ruckc/truss-ui';
+	let &#123; data, children &#125; = $props();
+	afterNavigate(shellNavigated);
+&lt;/script&gt;
+
+&lt;AppShell user=&#123;data.user&#125; name="Ruck Tasks"&gt;&#123;@render children()&#125;&lt;/AppShell&gt;</code></pre>
+<p>
+	Limits. Without any <code>shellNavigated</code> call nothing is recorded or scrolled, so an app that scrolls <code>#tr-main</code> itself is unaffected; <code>scrollRestoration=&#123;false&#125;</code>
+	on the outermost Shell turns it off even with the call. SvelteKit's <code>disableScrollHandling()</code> is not seen by the shell. SvelteKit 2's <code>noScroll</code> is not seen either (a SvelteKit 2
+	push always resets). History entries are told apart by the Navigation API's entry key (Chromium, Firefox 147+, Safari 26.2+); without it, by SvelteKit's history index, else the URL.
+	That index and the reset counter are SvelteKit-private fields, tested only against the SvelteKit version this library is developed with; with another version that lacks them
+	the shell falls back to URL keys and to "a replace resets only when the path changes". Focus is not touched: SvelteKit still moves it to the page, and the skip link still focuses <code>main</code>.
+</p>

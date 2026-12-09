@@ -14,6 +14,7 @@
 	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
 	import { scrollFocus } from '../scrollfocus.js';
+	import { mainScroll } from '../mainscroll.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
@@ -63,6 +64,7 @@
 		asideLabel,
 		asideNarrow = 'drawer',
 		storageKey,
+		scrollRestoration = true,
 		labels
 	}: {
 		/** Top bar; usually a `<Navbar>`. */
@@ -145,6 +147,15 @@
 		asideNarrow?: 'drawer' | 'panel' | 'sheet';
 		/** localStorage key under which `asideWidth` is saved (clamped to 240-720 px when restored on mount). Unavailable storage is ignored. */
 		storageKey?: string;
+		/**
+		 * The page scrolls in `main`, not the window, so a router's own scroll handling (SvelteKit's, the browser's) cannot reach it. Call `shellNavigated` once per
+		 * navigation after the page has rendered (SvelteKit: `afterNavigate(shellNavigated)` in any layout that stays mounted with the Shell, e.g. the root `+layout.svelte`)
+		 * and the outermost mounted Shell (with sibling Shells, the first in the document) scrolls `main` as SvelteKit scrolls the window: a new page opens at the top (or its
+		 * `#hash` target), back and forward restore the entry's position (0 if never scrolled), the first load and a reload restore it from sessionStorage, and same-page
+		 * entries (shallow routing, `#hash` links) are followed as SvelteKit 3's `reset` counter says. Without any `shellNavigated` call nothing is recorded or scrolled.
+		 * With this `false` on the outermost Shell, no Shell is scrolled. Focus is not touched. See the Shell and AppShell recipes for the details and limits.
+		 */
+		scrollRestoration?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<ShellLabels>;
 	} = $props();
@@ -334,7 +345,7 @@
 		{/if}
 	{/if}
 
-	<main id="tr-main" tabindex="-1" hidden={panel} {@attach scrollFocus(() => ({ role: false }))}>{@render children()}</main>
+	<main id="tr-main" tabindex="-1" hidden={panel} {@attach scrollFocus(() => ({ role: false }))} {@attach mainScroll(() => scrollRestoration)}>{@render children()}</main>
 
 	{#if sheet}
 		<div class="as-sheet">
