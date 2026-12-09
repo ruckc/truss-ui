@@ -7,7 +7,7 @@
 <svelte:head><title>Theming · Truss UI</title></svelte:head>
 
 <h1>Theming</h1>
-<p class="lede">Everything visual is a CSS custom property prefixed <code>--tr-</code>. Override any of them on <code>:root</code> (or on any element, to theme just that subtree) and every component follows.</p>
+<p class="doc-lede">Everything visual is a CSS custom property prefixed <code>--tr-</code>. Override any of them on <code>:root</code> (or on any element, to theme just that subtree) and every component follows.</p>
 <p>To switch the whole look at once (shape, depth, type, states and motion as well as colour), use a ready-made theme with <code>data-truss-theme</code>: see <a href="/docs/themes/">Themes</a>.</p>
 
 <h2>Change the brand colour</h2>

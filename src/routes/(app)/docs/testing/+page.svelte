@@ -1,7 +1,7 @@
 <svelte:head><title>Testing · Truss UI</title></svelte:head>
 
 <h1>Testing</h1>
-<p class="lede">The suite exercises every component across the combinations of its optional features, in a real browser. It has already caught real bugs, from missing accessible names to a crash when identical tags were added, so it is part of how the library is built, not an afterthought.</p>
+<p class="doc-lede">The suite exercises every component across the combinations of its optional features, in a real browser. It has already caught real bugs, from missing accessible names to a crash when identical tags were added, so it is part of how the library is built, not an afterthought.</p>
 
 <h2>How it works</h2>
 <ol>

@@ -10,7 +10,7 @@
 <svelte:head><title>Themes · Truss UI</title></svelte:head>
 
 <h1>Themes</h1>
-<p class="lede">A theme restyles every component at once: shape, depth, type, states, motion and chart colours. It is a plain stylesheet selected with one attribute, <code>data-truss-theme</code>, on <code>&lt;html&gt;</code> or on any element. <strong>classic</strong>, the look on the rest of this site, is the default and needs nothing at all. Pick a theme in the top bar to preview it across the whole site.</p>
+<p class="doc-lede">A theme restyles every component at once: shape, depth, type, states, motion and chart colours. It is a plain stylesheet selected with one attribute, <code>data-truss-theme</code>, on <code>&lt;html&gt;</code> or on any element. <strong>classic</strong>, the look on the rest of this site, is the default and needs nothing at all. Pick a theme in the top bar to preview it across the whole site.</p>
 
 <h2>Preview</h2>
 <p>Each panel below is its own <code>data-truss-theme</code> subtree, so every theme is shown side by side on one page, in the current light or dark mode. A theme subtree is isolated from the theme around it: pick another theme in the top bar and the Classic panel still shows classic.</p>
@@ -133,7 +133,7 @@
 <style>
 	.previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 12px 0 24px; }
 	.preview { display: grid; gap: 12px; align-content: start; padding: 16px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-card, var(--tr-radius-md)); }
-	.preview h3 { margin: 0; }
+	.preview h3 { margin: 0; font-size: var(--tr-text-lg); }
 	.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 	.about { margin-top: 4px; color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); }
 </style>

@@ -48,7 +48,7 @@ const copied = labelFor('Clipboard', 'copied', 'Copied to the clipboard');`;
 <svelte:head><title>Localisation · Truss UI</title><meta name="description" content="Translate the built-in texts of Truss components: the labels prop, configureLabels and setLabels." /></svelte:head>
 
 <h1>Localisation</h1>
-<p class="lede">Every word a Truss component shows or announces by itself (accessible names, visible text, tooltips, placeholders, screen-reader messages) can be replaced, per component or for the whole app, without a translation library. Dates and numbers are not part of it: they keep using <code>Intl</code> with the component's <code>locale</code>.</p>
+<p class="doc-lede">Every word a Truss component shows or announces by itself (accessible names, visible text, tooltips, placeholders, screen-reader messages) can be replaced, per component or for the whole app, without a translation library. Dates and numbers are not part of it: they keep using <code>Intl</code> with the component's <code>locale</code>.</p>
 
 <h2>Order of precedence</h2>
 <p>Each label is looked up when it is used, per key, and the first of these that has it wins:</p>

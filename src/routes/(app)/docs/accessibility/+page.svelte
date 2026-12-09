@@ -1,7 +1,7 @@
 <svelte:head><title>Accessibility · Truss UI</title></svelte:head>
 
 <h1>Accessibility</h1>
-<p class="lede">Every component is keyboard-operable and exposes the right ARIA semantics. This is enforced by the test suite, which audits <em>every</em> enumerated combination of every component's options, not just the default.</p>
+<p class="doc-lede">Every component is keyboard-operable and exposes the right ARIA semantics. This is enforced by the test suite, which audits <em>every</em> enumerated combination of every component's options, not just the default.</p>
 
 <h2>What is guaranteed</h2>
 <ul>

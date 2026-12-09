@@ -50,7 +50,7 @@
 <svelte:head><title>Packages · Truss UI</title></svelte:head>
 
 <h1>Packages</h1>
-<p class="lede">Truss UI is a small family of npm packages. They share one set of design tokens, so charts, graphs and maps retheme with the rest of your app.</p>
+<p class="doc-lede">Truss UI is a small family of npm packages. They share one set of design tokens, so charts, graphs and maps retheme with the rest of your app.</p>
 
 <table class="api">
 	<thead><tr><th>Package</th><th>What it is</th><th>Dependencies</th></tr></thead>

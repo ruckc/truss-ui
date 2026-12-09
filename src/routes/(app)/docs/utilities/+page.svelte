@@ -17,7 +17,7 @@
 <svelte:head><title>Utilities · Truss UI</title></svelte:head>
 
 <h1>Utilities</h1>
-<p class="lede">Plain functions exported alongside the components. They have no side effects (except <code>toasts</code> and <code>dialogs</code>) and are covered by unit tests.</p>
+<p class="doc-lede">Plain functions exported alongside the components. They have no side effects (except <code>toasts</code> and <code>dialogs</code>) and are covered by unit tests.</p>
 
 <h2>Visual viewport</h2>
 <pre><code>import &#123; useVisualViewport &#125; from '@ruckc/truss-ui';

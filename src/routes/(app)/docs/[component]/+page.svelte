@@ -17,7 +17,7 @@
 
 <p class="crumbs"><a href="/docs/">Components</a> / {c.category}</p>
 <h1>{c.name}</h1>
-<p class="lede">{c.summary}</p>
+<p class="doc-lede">{c.summary}</p>
 <p class="chips"><Tag intent="primary" size="sm">{c.package}</Tag> <Tag size="sm">{c.category}</Tag></p>
 
 <h2>Import</h2>

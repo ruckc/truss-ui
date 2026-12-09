@@ -1,7 +1,7 @@
 <svelte:head><title>Getting started · Truss UI</title></svelte:head>
 
 <h1>Getting started</h1>
-<p class="lede">Truss UI is a Svelte 5 design system for SvelteKit apps. It borrows Material 3's tonal colour, surfaces and rounding and Blueprint's density, 32px controls and hairline structure, and implements them with its own tokens, components and icons. The core has no runtime dependencies besides Svelte.</p>
+<p class="doc-lede">Truss UI is a Svelte 5 design system for SvelteKit apps. It borrows Material 3's tonal colour, surfaces and rounding and Blueprint's density, 32px controls and hairline structure, and implements them with its own tokens, components and icons. The core has no runtime dependencies besides Svelte.</p>
 
 <h2>Install</h2>
 <pre><code>npm install @ruckc/truss-ui</code></pre>
