@@ -15,9 +15,12 @@ on:
         required: true
 
 env:
-  # upload-artifact sends 8 MiB blocks five at a time; from enzarb the parallel blocks stall after the first one ("Upload progress
-  # stalled" at ~9.2 MB, every Pages deploy), so send them one at a time
+  # From enzarb's gVisor runners a lost burst of TCP segments is recovered one segment per ~200 ms, so an artifact upload can
+  # stall ("Upload progress stalled"). Sending upload-artifact's 8 MiB blocks one at a time makes that rarer but does not stop it;
+  # .github/actions/upload retries a failed upload once, and a stall is given up on after 2 minutes (default 5) so a stall plus
+  # the retry still fits the jobs' timeouts.
   ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 1
+  ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: 120000
 
 jobs:
   matrix:
@@ -107,7 +110,7 @@ jobs:
           npx playwright test "${specs[@]}"
           # the same at compact density: tighter controls change what fits
           TRUSS_DENSITY=compact npx playwright test "${specs[@]}"
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: ./.github/actions/upload
         if: failure()
         with:
           name: theme-suite-${{ matrix.theme }}-${{ matrix.mode }}

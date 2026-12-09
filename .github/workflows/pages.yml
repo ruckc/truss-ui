@@ -15,13 +15,19 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # upload-artifact sends 8 MiB blocks five at a time; from enzarb the parallel blocks stall after the first one ("Upload progress
-  # stalled" at ~9.2 MB, every Pages deploy), so send them one at a time
+  # From enzarb's gVisor runners a lost burst of TCP segments is recovered one segment per ~200 ms, so an artifact upload can
+  # stall ("Upload progress stalled"). Sending upload-artifact's 8 MiB blocks one at a time makes that rarer but does not stop it;
+  # .github/actions/upload retries a failed upload once, and a stall is given up on after 2 minutes (default 5) so a stall plus
+  # the retry still fits the jobs' timeouts.
   ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 1
+  ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: 120000
 
 jobs:
   build:
     runs-on: enzarb
+    outputs:
+      # the artifact deploy-pages publishes: the retry's when the first upload failed
+      artifact: ${{ steps.pages-again.outcome == 'success' && 'github-pages-retry' || 'github-pages' }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -32,9 +38,22 @@ jobs:
       # regenerates the API reference from the source, then prerenders the whole site with adapter-static
       - run: npm run build
       - uses: actions/configure-pages@v6.0.0
-      - uses: actions/upload-pages-artifact@v5.0.0
+      # from enzarb's gVisor runners a lost burst of TCP segments is recovered one segment per ~200 ms, so an upload can stall long
+      # enough for upload-artifact to give up (with any ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY): try once more, under another name
+      # (upload-pages-artifact cannot overwrite), and deploy whichever went through
+      - id: pages
+        uses: actions/upload-pages-artifact@v5.0.0
+        continue-on-error: true
         with:
           path: build
+      - id: pages-again
+        if: steps.pages.outcome == 'failure'
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          name: github-pages-retry
+          path: build
+      - if: steps.pages-again.outcome == 'success'
+        run: echo "::warning::uploading the Pages artifact needed a retry"
 
   deploy:
     needs: build
@@ -45,3 +64,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}

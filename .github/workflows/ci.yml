@@ -12,9 +12,12 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
-  # upload-artifact sends 8 MiB blocks five at a time; from enzarb the parallel blocks stall after the first one ("Upload progress
-  # stalled" at ~9.2 MB, every Pages deploy), so send them one at a time
+  # From enzarb's gVisor runners a lost burst of TCP segments is recovered one segment per ~200 ms, so an artifact upload can
+  # stall ("Upload progress stalled"). Sending upload-artifact's 8 MiB blocks one at a time makes that rarer but does not stop it;
+  # .github/actions/upload retries a failed upload once, and a stall is given up on after 2 minutes (default 5) so a stall plus
+  # the retry still fits the jobs' timeouts.
   ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 1
+  ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: 120000
 
 jobs:
   # every job runs on enzarb's self-hosted runners: a fresh gVisor pod per job, at most 4 jobs of a repository at once.
@@ -87,14 +90,14 @@ jobs:
           CI: 'true'
           COVERAGE: '1'
           COVERAGE_SHARD: ${{ matrix.shard }}
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: ./.github/actions/upload
         if: always()
         with:
           name: blob-report-${{ matrix.shard }}
           path: blob-report/
           retention-days: 7
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: ./.github/actions/upload
         if: always()
         with:
           name: coverage-raw-${{ matrix.shard }}
@@ -235,7 +238,7 @@ jobs:
           # empty: no data-truss-theme, the default look
           TRUSS_THEME: ''
       # snapshot diffs (expected / actual / diff PNGs) to look at when a snapshot fails
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: ./.github/actions/upload
         if: failure()
         with:
           name: theme-gate-results-${{ matrix.theme }}
@@ -257,7 +260,8 @@ jobs:
     needs: test
     if: always()
     runs-on: enzarb
-    timeout-minutes: 15
+    # npm ci, merging the reports, the server-render tests and two uploads, each of which may stall and be retried
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -282,7 +286,7 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OPEN: never
           PLAYWRIGHT_JSON_OUTPUT_NAME: merged-report.json
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: ./.github/actions/upload
         if: always()
         with:
           name: playwright-report
@@ -303,7 +307,7 @@ jobs:
           COVERAGE: '1'
       - name: Merge coverage
         run: npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY" --min-file 95
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: ./.github/actions/upload
         with:
           name: coverage-report
           path: |
