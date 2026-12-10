@@ -134,11 +134,16 @@
 	// a long-press must not also follow the link (click) or raise the browser's context menu
 	function onclickcapture(e: MouseEvent) { if (swallowClick) { swallowClick = false; e.preventDefault(); e.stopPropagation(); } }
 	function oncontextmenu(e: MouseEvent) { if (press || swallowClick) e.preventDefault(); }
+	// The card is not always inside the wrapper: a host that renders its content in a transformed layer (Graph's custom nodes)
+	// lifts the `fixed` popover out to a layer of its own. The card therefore follows the pointer and focus itself, and
+	// "inside" means the wrapper or the card.
+	const inside = (n: EventTarget | null) => n instanceof Node && (!!wrap?.contains(n) || !!card?.contains(n));
+	function oncardleave(e: PointerEvent) { if (!inside(e.relatedTarget)) onpointerleave(e); }
 	function onfocusout(e: FocusEvent) {
 		const to = e.relatedTarget as Node | null;
 		const left = () => { open = false; clear(); };
-		if (to) { if (!wrap?.contains(to)) left(); }
-		else setTimeout(() => { if (!wrap?.contains(document.activeElement)) left(); }); // focus went to the page chrome or nowhere
+		if (to) { if (!inside(to)) left(); }
+		else setTimeout(() => { if (!inside(document.activeElement)) left(); }); // focus went to the page chrome or nowhere
 	}
 </script>
 
@@ -150,7 +155,8 @@
 >
 	<span class="host" bind:this={hostEl}>{@render trigger()}</span>
 	<Popover bind:open fixed anchor={hostEl} {placement} {onclose}>
-		<div class="card" role="dialog" aria-label={label} {id} tabindex="-1" bind:this={card}>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="card" role="dialog" aria-label={label} {id} tabindex="-1" bind:this={card} {onpointerenter} onpointerleave={oncardleave} {onfocusout}>
 			{#if load && !loaded}
 				{#if failure}
 					{#if error}{@render error(failure.reason)}{:else}<p class="msg" role="alert">{L.loadFailed}</p>{/if}
