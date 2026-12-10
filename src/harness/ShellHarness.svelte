@@ -29,8 +29,9 @@
 		sidebarSide = undefined,
 		hrefs = false,
 		custom = false,
+		rtl = false,
 		groups = false
-	}: {/** #350: custom sidebar content laid out with the .tr-sidebar-* utilities */ custom?: boolean; /** #350: a group (closed) and a second heading */ groups?: boolean; peekOnHover?: boolean; peekDelays?: { open?: number; close?: number }; sidebarSide?: 'left' | 'start'; hrefs?: boolean; labels?: ComponentProps<typeof Shell>['labels'];persistPrefs?: boolean | string; touchTargets?: boolean; bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
+	}: {/** #360: dir=rtl around the shell */ rtl?: boolean; /** #350: custom sidebar content laid out with the .tr-sidebar-* utilities */ custom?: boolean; /** #350: a group (closed) and a second heading */ groups?: boolean; peekOnHover?: boolean; peekDelays?: { open?: number; close?: number }; sidebarSide?: 'left' | 'start'; hrefs?: boolean; labels?: ComponentProps<typeof Shell>['labels'];persistPrefs?: boolean | string; touchTargets?: boolean; bare?: boolean; links?: number;asideFlush?: boolean; asideHeight?: number; tall?: boolean; asideNarrow?: 'drawer' | 'panel' | 'sheet'; storageKey?: string; breakpoint?: number; asideLabel?: string;  header?: boolean; sidebar?: boolean; aside?: boolean; footer?: boolean; sidebarCollapsed?: boolean; asideOpen?: boolean; theme?: 'system' | 'light' | 'dark'; narrow?: boolean; density?: 'compact' | 'default' | 'comfortable' } = $props();
 
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
@@ -47,7 +48,7 @@
 	const items = [{ heading: 'Main' }, { id: 'home', label: 'Home', icon: 'home' as const, href: hrefs ? '#home' : undefined }, { id: 'docs', label: 'Docs', icon: 'file' as const, href: hrefs ? '#docs' : undefined }, ...(groups ? [{ id: 'grp', label: 'Projects', icon: 'folder' as const, children: [{ id: 'p1', label: 'Alpha' }] }, { heading: 'More' }, { id: 'cog', label: 'Settings', icon: 'cog' as const }] : [])];
 </script>
 
-<div style="{bare ? "display: contents;" : tall ? "position: fixed; inset: 0; z-index: 10; background: var(--tr-surface);" : "height: 520px; position: relative;"} overflow: hidden; contain: layout paint;">
+<div dir={rtl ? 'rtl' : undefined} style="{bare ? "display: contents;" : tall ? "position: fixed; inset: 0; z-index: 10; background: var(--tr-surface);" : "height: 520px; position: relative;"} overflow: hidden; contain: layout paint;">
 	<Shell
 		bind:sidebarCollapsed={collapsed} bind:asideOpen={open} bind:theme={th} bind:density={dens} bind:asideHeight={ah} {persistPrefs} {touchTargets} {asideFlush} {asideNarrow} {storageKey} {labels} {peekOnHover} {peekDelays} {sidebarSide}
 		breakpoint={breakpoint ?? (narrow ? 99999 : 1)} {asideLabel}

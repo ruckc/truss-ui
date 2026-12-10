@@ -74,7 +74,7 @@
 		 * With `peekOnHover` it is rendered a second time, in the peek overlay, with `collapsed: false` and `peeking: true` (the rail keeps `peeking: false`).
 		 */
 		sidebar?: Snippet<[api: ShellApi & { collapsed: boolean; peeking: boolean }]>;
-		/** Right inspector panel. Resizable by its left edge. */
+		/** Inspector panel at the inline end. Resizable by its inline-start edge. */
 		aside?: Snippet<[api: ShellApi]>;
 		/** Status bar. */
 		footer?: Snippet<[api: ShellApi]>;
@@ -316,14 +316,19 @@
 	}
 
 	let resizing = $state(false);
+	const isRtl = (el: Element) => getComputedStyle(el).direction === 'rtl';
 	function startResize(e: PointerEvent) {
 		const w0 = asideWidth;
+		// the grip is on the aside's inline-start edge: dragging toward inline-start widens it
+		const dir = isRtl(e.currentTarget as Element) ? -1 : 1;
 		stop?.();
-		stop = startDrag(e, { move: (_, dx) => (asideWidth = Math.round(clampW(w0 - dx))), end: endResize, cursor: 'col-resize' });
+		stop = startDrag(e, { move: (_, dx) => (asideWidth = Math.round(clampW(w0 - dir * dx))), end: endResize, cursor: 'col-resize' });
 		resizing = !!stop;
 	}
 	function resizeKey(e: KeyboardEvent) {
-		const d = e.key === 'ArrowLeft' ? 16 : e.key === 'ArrowRight' ? -16 : 0;
+		const grow = isRtl(e.currentTarget as Element) ? 'ArrowRight' : 'ArrowLeft';
+		const shrink = grow === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+		const d = e.key === grow ? 16 : e.key === shrink ? -16 : 0;
 		if (!d) return;
 		e.preventDefault();
 		asideWidth = clampW(asideWidth + d);
@@ -405,13 +410,13 @@
 	@keyframes peek-in { from { opacity: 0; translate: calc(var(--peek-dir, 1) * -8px) 0; } }
 	main:focus-visible, .as-body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	main { grid-area: main; position: relative; min-width: 0; min-height: 0; overflow: auto; outline: none; }
-	.as { grid-area: as; position: relative; width: var(--aside-w); min-height: 0; background: var(--tr-surface-container-low); border-left: 1px solid var(--tr-outline-variant); }
+	.as { grid-area: as; position: relative; width: var(--aside-w); min-height: 0; background: var(--tr-surface-container-low); border-inline-start: 1px solid var(--tr-outline-variant); }
 	.as-panel { grid-area: main; position: relative; min-width: 0; min-height: 0; background: var(--tr-surface-container-low); }
 	.as-body { position: relative; height: 100%; overflow: auto; padding: 12px; }
 	.as-body[data-flush='true'] { padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 	.ft { grid-area: ft; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: var(--tr-control-h-sm); padding: 0 var(--tr-space-3); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
-	.grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
-	.grip::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background-color var(--tr-dur) var(--tr-ease); }
+	.grip { position: absolute; inset-inline-start: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
+	.grip::after { content: ''; position: absolute; inset-inline-start: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background-color var(--tr-dur) var(--tr-ease); }
 	.grip:hover::after, .grip:focus-visible::after, .shell[data-resizing='true'] .grip::after { background: var(--tr-primary); }
 	.grip:focus-visible { outline: none; }
 	.shell[data-resizing='true'] { user-select: none; }

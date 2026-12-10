@@ -11494,7 +11494,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Right inspector panel. Resizable by its left edge. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
+				"doc": "Inspector panel at the inline end. Resizable by its inline-start edge. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
 			},
 			{
 				"name": "footer",

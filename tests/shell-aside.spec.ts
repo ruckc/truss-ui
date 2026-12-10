@@ -147,4 +147,28 @@ test.describe('Shell asideNarrow, restore and storageKey (#98)', () => {
 			}
 		});
 	});
+
+	test('RTL: the grip sits on the inline-start edge; ArrowRight and a rightward drag widen the aside', async ({ h }) => {
+		await h.page.setViewportSize(W);
+		await h.mount('Shell', { ...base, rtl: true });
+		const grip = h.stage.getByRole('separator');
+		const [g, a] = await Promise.all([grip.boundingBox(), h.stage.locator('aside').boundingBox()]);
+		expect(Math.abs(g!.x + g!.width / 2 - (a!.x + a!.width))).toBeLessThanOrEqual(1);
+		// the border is on the same edge
+		expect(await h.stage.locator('aside').evaluate((e) => getComputedStyle(e).borderRightWidth)).toBe('1px');
+		await grip.focus();
+		await h.page.keyboard.press('ArrowRight');
+		await expect(grip).toHaveAttribute('aria-valuenow', '336');
+		await h.page.keyboard.press('ArrowLeft');
+		await expect(grip).toHaveAttribute('aria-valuenow', '320');
+		await h.page.keyboard.press('Home'); // not a resize key
+		await expect(grip).toHaveAttribute('aria-valuenow', '320');
+		// dragging toward the inline start (rightwards here) widens it
+		const c = (await grip.boundingBox())!;
+		await h.page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+		await h.page.mouse.down();
+		await h.page.mouse.move(c.x + c.width / 2 + 40, c.y + c.height / 2, { steps: 4 });
+		await h.page.mouse.up();
+		await expect(grip).toHaveAttribute('aria-valuenow', '360');
+	});
 });
