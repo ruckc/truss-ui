@@ -43,9 +43,12 @@ test.describe('SQL dialects', () => {
 		await mountEditor(h, 'CodeEditor', { language: 'sql' }, { props: { dialect: 'sqlite' } });
 		// the model appears once the dialect's language is registered, which loads its tokenizer first
 		await expect.poll(() => ev(h, 'return model?.getLanguageId()'), { timeout: 15_000 }).toBe('truss-sqlite');
-		const types = (lang: string) => ev<string[]>(h, `return m.editor.tokenize('PRAGMA foreign_keys = ON; select 1', ${JSON.stringify(lang)})[0].map((t) => t.type)`);
-		expect(await types('truss-sqlite')).toContain('keyword.sqlite');
-		expect(await types('sql')).not.toContain('keyword.sql');
+		// ROWID is one of the keywords SQLite adds (Monaco's generic list already has PRAGMA, VACUUM, GLOB…, so those cannot tell
+		// the two apart). Monaco loads the generic `sql` tokenizer on first use and tokenizes plain text until then, which is why
+		// this used to pass or fail on whether an earlier test on the worker's page had loaded it: the poll waits for the real one.
+		const types = (lang: string) => ev<string[]>(h, `return m.editor.tokenize('select rowid', ${JSON.stringify(lang)})[0].map((t) => t.type)`);
+		expect(await types('truss-sqlite')).toEqual(['keyword.sqlite', 'white.sqlite', 'keyword.sqlite']);
+		await expect.poll(() => types('sql'), { timeout: 15_000 }).toEqual(['keyword.sql', 'white.sql', 'identifier.sql']);
 		// registering twice reuses the first registration, and Monaco's own ids need nothing
 		expect(await ev(h, "await __h.lib.codeMonaco.ensureLanguage(m, 'truss-sqlite'); await __h.lib.codeMonaco.ensureLanguage(m, 'pgsql'); return m.languages.getLanguages().filter((l) => l.id === 'truss-sqlite').length")).toBe(1);
 	});
@@ -61,6 +64,14 @@ test.describe('SQL dialects', () => {
 	});
 });
 
+/**
+ * How long to wait for diagnostics that need a language worker to (re)start. Monaco stops a language's worker whenever its
+ * configuration changes (`setDiagnosticsOptions`, `setCompilerOptions`), so applying a schema or a TypeScript setup to an
+ * editor whose model has already started the worker means a second cold start, and every schema change or removal another.
+ * Each start loads the worker's whole module graph again (the TypeScript one carries the ~10 MB compiler); measured at 3–8 s
+ * on one free core, two workers sharing a contended CI runner with coverage on need several times that. Only these waits get it.
+ */
+const WORKER_START = 30_000;
 const personSchema = { type: 'object', properties: { name: { type: 'string', description: 'Full name' }, age: { type: 'number' } }, required: ['name'], additionalProperties: false };
 const jsonMarkers = (h: Harness, uri?: string) =>
 	ev<string[]>(h, `return m.editor.getModelMarkers({ owner: 'json'${uri ? `, resource: m.Uri.parse(${JSON.stringify(uri)})` : ''} }).map((k) => k.message)`);
@@ -68,7 +79,7 @@ const jsonMarkers = (h: Harness, uri?: string) =>
 test.describe('JSON schema', () => {
 	test('an object schema drives diagnostics and completion', async ({ h }) => {
 		await mountEditor(h, 'CodeEditor', { language: 'json' }, { props: { path: 'person.json', schema: personSchema, value: '{ "age": "old", "extra": 1 }' }, bind: ['value', 'schema'] });
-		await expect.poll(() => jsonMarkers(h)).toEqual(expect.arrayContaining([expect.stringMatching(/Incorrect type.*number/), expect.stringMatching(/extra is not allowed/), expect.stringMatching(/Missing property "name"/)]));
+		await expect.poll(() => jsonMarkers(h), { timeout: WORKER_START }).toEqual(expect.arrayContaining([expect.stringMatching(/Incorrect type.*number/), expect.stringMatching(/extra is not allowed/), expect.stringMatching(/Missing property "name"/)]));
 		// completion offers the schema's properties
 		await h.set('value', '{\n  \n}');
 		await ev(h, 'ed.focus(); ed.setPosition({ lineNumber: 2, column: 3 }); ed.trigger("t", "editor.action.triggerSuggest", {})');
@@ -81,15 +92,15 @@ test.describe('JSON schema', () => {
 		await expect.poll(() => jsonMarkers(h)).toEqual([]);
 		// another schema replaces the first, and removing it clears the diagnostics
 		await h.set('schema', { type: 'object', properties: { name: { type: 'number' } } });
-		await expect.poll(() => jsonMarkers(h)).toEqual([expect.stringMatching(/Incorrect type.*number/)]);
+		await expect.poll(() => jsonMarkers(h), { timeout: WORKER_START }).toEqual([expect.stringMatching(/Incorrect type.*number/)]);
 		await h.set('schema', undefined);
-		await expect.poll(() => jsonMarkers(h)).toEqual([]);
+		await expect.poll(() => jsonMarkers(h), { timeout: WORKER_START }).toEqual([]);
 		expect(await ev(h, 'return m.json.jsonDefaults.diagnosticsOptions.schemas.length')).toBe(0);
 	});
 
 	test('the schema is scoped to its editor and removed on unmount; two schemas never clash', async ({ h }) => {
 		await mountEditor(h, 'CodeEditor', { language: 'json' }, { props: { path: 'one.json', schema: personSchema, value: '{ "name": 1 }' } });
-		await expect.poll(() => jsonMarkers(h)).toEqual([expect.stringMatching(/Incorrect type.*string/)]);
+		await expect.poll(() => jsonMarkers(h), { timeout: WORKER_START }).toEqual([expect.stringMatching(/Incorrect type.*string/)]);
 		// a second model under another schema, in the same Monaco
 		const second = await ev<string[]>(h, `
 			const other = m.editor.createModel('{ "name": 1 }', 'json', m.Uri.parse('inmemory://other/two.json'));
@@ -100,7 +111,7 @@ test.describe('JSON schema', () => {
 			off(); off(); other.dispose();
 			return [String(n), ...marks]`);
 		expect(second).toEqual(['2']);
-		await expect.poll(() => jsonMarkers(h)).toEqual([expect.stringMatching(/Incorrect type.*string/)]);
+		await expect.poll(() => jsonMarkers(h), { timeout: WORKER_START }).toEqual([expect.stringMatching(/Incorrect type.*string/)]);
 		expect(await ev(h, 'return m.json.jsonDefaults.diagnosticsOptions.schemas.length')).toBe(1);
 		await h.clear();
 		expect(await h.page.evaluate(async () => (await (window as any).__h.lib.codeMonaco.loadMonaco()).json.jsonDefaults.diagnosticsOptions.schemas.length)).toBe(0);
@@ -118,7 +129,7 @@ test.describe('JSON schema', () => {
 			off(); other.dispose();
 			return r`);
 		expect(opts).toEqual({ schemas: [[url, 2, false]], request: true });
-		await expect.poll(() => jsonMarkers(h), { timeout: 15_000 }).toEqual([expect.stringMatching(/Incorrect type.*string/)]);
+		await expect.poll(() => jsonMarkers(h), { timeout: WORKER_START }).toEqual([expect.stringMatching(/Incorrect type.*string/)]);
 	});
 });
 
@@ -133,8 +144,8 @@ test.describe('TypeScript setup', () => {
 		});
 		const opts = await ev<any>(h, 'return m.typescript.typescriptDefaults.getCompilerOptions()');
 		expect(opts).toMatchObject({ target: 99, module: 99, strict: true, allowNonTsExtensions: true, noEmit: true, noImplicitAny: false });
-		// the TypeScript worker starts on first use: as slow as the JSON worker above on a busy runner
-		await expect.poll(() => tsMarkers(h), { timeout: 15_000 }).toEqual(expect.arrayContaining([expect.stringMatching(/'string' is not assignable to parameter of type 'number'|Argument of type '"x"'/)]));
+		// the TypeScript worker starts on first use and restarts on the compiler options (see WORKER_START)
+		await expect.poll(() => tsMarkers(h), { timeout: WORKER_START }).toEqual(expect.arrayContaining([expect.stringMatching(/'string' is not assignable to parameter of type 'number'|Argument of type '"x"'/)]));
 		await ev(h, 'ed.focus(); ed.setPosition({ lineNumber: 2, column: 9 }); ed.trigger("t", "editor.action.triggerSuggest", {})');
 		await expect(h.page.locator('.suggest-widget .monaco-list-row').filter({ hasText: 'trussHello' }).first()).toBeVisible({ timeout: 15_000 });
 		await h.page.keyboard.press('Escape');
