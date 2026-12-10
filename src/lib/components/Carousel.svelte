@@ -145,33 +145,41 @@
 	// the strip follows `index` (first paint instantly, later moves smoothly unless reduced motion says otherwise: the CSS decides)
 	let placed = false;
 	/**
-	 * Where the strip is scrolling because `index` changed. Until it gets there the strip's position is the carousel's own move
-	 * in flight, not a swipe, so it must not set `index`: a move overtaken by the next one (autoplay faster than a smooth scroll on
-	 * a busy page) ends with a `scrollend` part-way, and reading the strip then sent `index` back to the slide it was leaving, over
-	 * and over, so autoplay stalled. The visitor's own input on the strip hands it back to them.
+	 * The slide the strip is scrolling to because `index` changed. Until the strip gets there, its position is the carousel's own
+	 * move in flight, not a swipe, so it must not set `index`. A move overtaken by the next one (autoplay faster than a smooth scroll
+	 * on a busy page) ends with a `scrollend` part-way. Reading the strip at that point sent `index` back to the slide it was
+	 * leaving, over and over, so autoplay stalled. The visitor's own input on the strip hands control back to them.
+	 * This is a slide, not an offset. A slide's real width can be fractional while `clientWidth` is rounded, so slide i rests up to
+	 * i/2 px away from i × clientWidth. An offset compared within 1 px stopped matching after a few slides, and every later scroll
+	 * (find-in-page and scrollIntoView included) was then ignored.
 	 */
 	let own: number | undefined;
+	/** The slide nearest a scroll offset (NaN once the strip is gone, which fails every range check). */
+	const slideAt = (pos: number) => Math.round(pos / Math.max(1, Number(vp?.clientWidth)));
 	$effect(() => {
 		const v = vp!;
 		const target = at;
 		// a settle timer from an earlier scroll must not undo this move
 		clearTimeout(settle);
 		const left = target * v.clientWidth;
-		if (Math.abs(v.scrollLeft - left) < 1) { placed = true; own = undefined; return; }
-		own = Math.min(left, v.scrollWidth - v.clientWidth); // where the scroll can really end
+		// already there (within the rounding of clientWidth, see `own`)
+		if (Math.abs(v.scrollLeft - left) <= 1 + target / 2) { placed = true; own = undefined; return; }
+		own = target;
+		// the mandatory snap lands it exactly on the slide
 		v.scrollTo({ left, behavior: placed ? 'auto' : 'instant' });
 		placed = true;
 	});
+	// Input that scrolls the strip: a wheel or trackpad, a touch, or a middle-button autoscroll. A plain press does not count: the
+	// strip shows no scrollbar and a mouse cannot drag it, so a click on a slide's content during the carousel's own move is not a swipe.
 	const userScroll = () => (own = undefined);
+	const userPress = (e: PointerEvent) => { if (e.button === 1) userScroll(); };
 	// and `index` follows the strip once a swipe or a scroll has settled
 	function settled() {
-		const pos = Number(vp?.scrollLeft);
+		const i = slideAt(Number(vp?.scrollLeft));
 		if (own !== undefined) {
-			if (Math.abs(pos - own) < 1) own = undefined;
+			if (i === own) own = undefined;
 			return;
 		}
-		// the strip can be gone by now (NaN fails the range check)
-		const i = Math.round(pos / Math.max(1, Number(vp?.clientWidth)));
 		if (i !== at && i >= 0 && i < count) jump(i);
 	}
 	// `scrollend` fires once a scroll, smooth movement and snapping included, has come to rest. A pause between `scroll` events
@@ -226,7 +234,7 @@
 		<div
 			bind:this={vp} class="vp" data-sv={uid} tabindex="0" aria-live={rotating ? 'off' : 'polite'} aria-atomic="false"
 		 {@attach cssvars(() => ({ 'aspect-ratio': ratio }))} onscroll={scrolled} onscrollend={settled} onkeydown={key}
-		 onpointerdown={userScroll} ontouchstart={userScroll} onwheel={userScroll}
+		 onpointerdown={userPress} ontouchstart={userScroll} onwheel={userScroll}
 		>
 			{#each items as item, i (i)}
 				<div class="sl" role="group" aria-roledescription="slide" aria-label={(slideLabel ?? L.slide)(i, count)} inert={i !== at} data-current={i === at}>
