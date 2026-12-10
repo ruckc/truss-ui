@@ -144,26 +144,39 @@
 
 	// the strip follows `index` (first paint instantly, later moves smoothly unless reduced motion says otherwise: the CSS decides)
 	let placed = false;
+	/**
+	 * Where the strip is scrolling because `index` changed. Until it gets there the strip's position is the carousel's own move
+	 * in flight, not a swipe, so it must not set `index`: a move overtaken by the next one (autoplay faster than a smooth scroll on
+	 * a busy page) ends with a `scrollend` part-way, and reading the strip then sent `index` back to the slide it was leaving, over
+	 * and over, so autoplay stalled. The visitor's own input on the strip hands it back to them.
+	 */
+	let own: number | undefined;
 	$effect(() => {
 		const v = vp!;
 		const target = at;
 		// a settle timer from an earlier scroll must not undo this move
 		clearTimeout(settle);
 		const left = target * v.clientWidth;
-		if (Math.abs(v.scrollLeft - left) < 1) { placed = true; return; }
+		if (Math.abs(v.scrollLeft - left) < 1) { placed = true; own = undefined; return; }
+		own = Math.min(left, v.scrollWidth - v.clientWidth); // where the scroll can really end
 		v.scrollTo({ left, behavior: placed ? 'auto' : 'instant' });
 		placed = true;
 	});
+	const userScroll = () => (own = undefined);
 	// and `index` follows the strip once a swipe or a scroll has settled
 	function settled() {
+		const pos = Number(vp?.scrollLeft);
+		if (own !== undefined) {
+			if (Math.abs(pos - own) < 1) own = undefined;
+			return;
+		}
 		// the strip can be gone by now (NaN fails the range check)
-		const i = Math.round(Number(vp?.scrollLeft) / Math.max(1, Number(vp?.clientWidth)));
+		const i = Math.round(pos / Math.max(1, Number(vp?.clientWidth)));
 		if (i !== at && i >= 0 && i < count) jump(i);
 	}
 	// `scrollend` fires once a scroll, smooth movement and snapping included, has come to rest. A pause between `scroll` events
-	// is no such sign: on a busy main thread a smooth move to the next slide can go 90 ms without a frame, and reading the strip
-	// then (still nearer the old slide) jumped `index` back, so autoplay never got past the first slide. Browsers without
-	// `scrollend` fall back to that pause.
+	// is no such sign: on a busy main thread a smooth move can go 90 ms without a frame. Browsers without `scrollend` fall back
+	// to that pause.
 	const hasScrollEnd = typeof window !== 'undefined' && 'onscrollend' in window;
 	function scrolled() {
 		if (hasScrollEnd) return;
@@ -213,6 +226,7 @@
 		<div
 			bind:this={vp} class="vp" data-sv={uid} tabindex="0" aria-live={rotating ? 'off' : 'polite'} aria-atomic="false"
 		 {@attach cssvars(() => ({ 'aspect-ratio': ratio }))} onscroll={scrolled} onscrollend={settled} onkeydown={key}
+		 onpointerdown={userScroll} ontouchstart={userScroll} onwheel={userScroll}
 		>
 			{#each items as item, i (i)}
 				<div class="sl" role="group" aria-roledescription="slide" aria-label={(slideLabel ?? L.slide)(i, count)} inert={i !== at} data-current={i === at}>
