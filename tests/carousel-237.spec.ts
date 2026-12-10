@@ -86,9 +86,10 @@ test.describe('Carousel', () => {
 		await strip(h).evaluate((el) => el.scrollTo({ left: el.clientWidth * 2, behavior: 'instant' }));
 		await expect.poll(() => current(h)).toBe(2);
 		expect((await h.events('change')).map((e) => e.args[0])).toEqual([2]);
-		// a scroll that comes back to the same slide changes nothing
-		await strip(h).evaluate((el) => el.scrollBy({ left: 10, behavior: 'instant' }));
-		await strip(h).evaluate((el) => el.scrollTo({ left: el.clientWidth * 2, behavior: 'instant' }));
+		// a scroll that comes back to the same slide changes nothing. Both moves go in one task, so the scroll settles once, where it
+		// started: as two evaluate calls a busy page settled in between, and the nudge alone (a directional scroll on a mandatory
+		// snap strip) had legitimately snapped to the next slide.
+		await strip(h).evaluate((el) => { el.scrollBy({ left: 10, behavior: 'instant' }); el.scrollTo({ left: el.clientWidth * 2, behavior: 'instant' }); });
 		await h.settle(200);
 		expect((await h.events('change')).length).toBe(1);
 	});
