@@ -51,6 +51,10 @@ test.describe('SQL dialects', () => {
 		await expect.poll(() => types('sql'), { timeout: 15_000 }).toEqual(['keyword.sql', 'white.sql', 'identifier.sql']);
 		// registering twice reuses the first registration, and Monaco's own ids need nothing
 		expect(await ev(h, "await __h.lib.codeMonaco.ensureLanguage(m, 'truss-sqlite'); await __h.lib.codeMonaco.ensureLanguage(m, 'pgsql'); return m.languages.getLanguages().filter((l) => l.id === 'truss-sqlite').length")).toBe(1);
+		// and so does a second useMonaco() (the latest loader wins, and it forgets which setups ran; on the shared page another test may
+		// already have done this, which registered SQLite a second time)
+		expect(await ev(h, "__h.lib.codeMonacoDefault.useMonaco(); await __h.lib.codeMonaco.ensureLanguage(await __h.lib.codeMonaco.loadMonaco(), 'truss-sqlite'); return m.languages.getLanguages().filter((l) => l.id === 'truss-sqlite').length")).toBe(1);
+		expect((await ev<string[]>(h, "return m.editor.tokenize('select rowid', 'truss-sqlite')[0].map((t) => t.type)"))[2]).toBe('keyword.sqlite');
 	});
 
 	test('a code block tokenizes with the dialect', async ({ h }) => {

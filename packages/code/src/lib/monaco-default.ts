@@ -28,7 +28,9 @@ export const monacoLoader: MonacoLoader = async () => {
 
 /** `truss-sqlite`: Monaco's generic SQL tokenizer with the SQLite keywords added. */
 async function sqliteSetup(monaco: MonacoApi): Promise<void> {
-	monaco.languages.register({ id: SQLITE_ID, aliases: ['SQLite'] });
+	// once per Monaco: calling useMonaco() again (allowed: the latest loader wins) forgets which setups ran, and registering the id
+	// a second time listed SQLite twice among Monaco's languages
+	if (!monaco.languages.getLanguages().some((l) => l.id === SQLITE_ID)) monaco.languages.register({ id: SQLITE_ID, aliases: ['SQLite'] });
 	const { conf, language } = await import('monaco-editor/languages/definitions/sql/sql.js');
 	monaco.languages.setLanguageConfiguration(SQLITE_ID, conf);
 	monaco.languages.setMonarchTokensProvider(SQLITE_ID, { ...language, tokenPostfix: '.sqlite', keywords: [...language.keywords, ...SQLITE_KEYWORDS] });
