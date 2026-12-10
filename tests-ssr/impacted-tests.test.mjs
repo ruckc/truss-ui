@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analyse, builderDeps, changedEntries, classify, diskRepo, harnessKeys, memRepo, scan, select, shardsFor } from '../scripts/impacted-tests.mjs';
+import { analyse, blankComments, builderDeps, catFileBatch, changedEntries, classify, diskRepo, harnessKeys, matchRoute, memRepo, routeTable, scan, segment, select, shardsFor, specPattern, summary } from '../scripts/impacted-tests.mjs';
 
 // #365: the browser specs a change can affect (scripts/impacted-tests.mjs). Fixture diffs against the real tree, then a small
 // in-memory repository for the resolver, barrels and the per-entry harness diff.
@@ -256,7 +256,7 @@ test('the command line writes the job outputs and the summary', () => {
 	assert.equal(o.run, 'true');
 	assert.equal(o['shard-total'], '1');
 	assert.deepEqual(JSON.parse(o.shards), [1]);
-	assert.ok(o.specs.split(' ').includes('tests/card-media.spec.ts'));
+	assert.ok(o.specs.split(' ').includes('/tests/card-media\\.spec\\.ts$'), o.specs);
 	assert.ok(o.only.split(',').includes('Card'));
 	assert.match(readFileSync(summary, 'utf8'), /Browser test selection[\s\S]*card-media\.spec\.ts/);
 	writeFileSync(out, '');
@@ -266,4 +266,98 @@ test('the command line writes the job outputs and the summary', () => {
 	assert.match(f, /^specs=$/m);
 	assert.match(f, /^only=$/m);
 	assert.match(f, /^shards=\[1,2,3,4\]$/m);
+});
+
+// ───────────── review fixes (#365): every gap the selection cannot see fails safe to a full run
+
+test('a file in a graph directory the selection cannot parse (an icon, a font table) runs everything', () => {
+	for (const f of ['src/lib/icons/x.svg', 'packages/pdf/src/lib/cmap.bin']) {
+		assert.deepEqual(classify(f), ['unknown'], f);
+		const r = run(['src/lib/components/Card.svelte', f]);
+		assert.equal(r.full, true, f);
+		assert.match(r.reason, /does not classify/, f);
+	}
+});
+
+test('a comment opener inside a string, template or regex is not a comment', () => {
+	const src = "const a = '../lib/themes/*.css';\nimport X from './x';\nconst re = /\\/*/;\nimport Y from './y';\nconst t = `//`;\nimport Z from './z'; // a /* note\n";
+	assert.equal(blankComments(src).length, src.length);
+	assert.deepEqual(scan(src, 'src/lib/a.ts').imports.map((i) => i.spec), ['./x', './y', './z']);
+	assert.equal(blankComments('a /* b */ c // d\ne'), 'a         c     \ne');
+	// the real tree: the glob in src/docs/themes.ts once swallowed the rest of the file
+	const g = analyse(repo);
+	assert.ok(g.edges('src/docs/themes.ts').has('src/lib/themes/tactile.css'), [...g.edges('src/docs/themes.ts')].join());
+});
+
+test('an import.meta.glob that matches no file runs everything', () => {
+	const r = sel(['src/lib/components/A.svelte'], { 'src/lib/util.ts': "const m = import.meta.glob('./missing/*.ts');\nexport const fmt = (n: number) => String(n);\n" });
+	assert.equal(r.full, true);
+	assert.match(r.reason, /matches no file/);
+});
+
+test('a builders line that is not one `key:` entry (shorthand, spread, computed key) runs everything', () => {
+	for (const line of ['\tD,', '\t...shared,', "\t['E']: { component: K.A, props: () => ({}) },"]) {
+		const src = BUILDERS(ENTRIES + ',\n' + line);
+		assert.equal(segment(src, 'builders').entries, null, line);
+		assert.equal(changedEntries(BUILDERS(ENTRIES), src, 'builders'), null, line);
+		const r = sel(['src/harness/components.ts'], { 'src/harness/components.ts': src });
+		assert.equal(r.full, true, line);
+	}
+	// comments inside the object are fine
+	assert.notEqual(segment(BUILDERS(ENTRIES + ',\n\t// a note\n\t/* another */'), 'builders').entries, null);
+});
+
+test('a dynamic import() of a computed specifier runs everything; a spec that names the module URL depends on it', () => {
+	const r = sel(['src/lib/components/A.svelte'], { 'src/lib/util.ts': "export const load = (p: string) => import(p);\nexport const fmt = (n: number) => String(n);\n" });
+	assert.equal(r.full, true);
+	assert.match(r.reason, /dynamic import/);
+	// a plain string is an ordinary import
+	assert.equal(sel(['src/lib/components/A.svelte'], { 'src/lib/util.ts': "export const load = () => import('./components/A.svelte');\nexport const fmt = (n: number) => String(n);\n" }).full, false);
+	// in a spec: `import(/* @vite-ignore */ path)` in page.evaluate, the path a '/src/…' literal
+	const spec = "test('v', async ({ page }) => { const path = '/src/lib/util.ts'; await page.evaluate((p) => import(/* @vite-ignore */ p), path); });\n";
+	const v = sel(['src/lib/util.ts'], { 'tests/v.spec.ts': spec });
+	assert.match(v.specs.find((s) => s.file === 'tests/v.spec.ts').reasons.join(), /imports src\/lib\/util\.ts/);
+	assert.ok(!files(sel(['src/lib/components/B.svelte'], { 'tests/v.spec.ts': spec })).includes('tests/v.spec.ts'));
+	// with no URL named it always runs
+	const u = sel(['src/lib/components/B.svelte'], { 'tests/v.spec.ts': "test('v', async ({ page }) => { await page.evaluate((p) => import(p), x); });\n" });
+	assert.match(u.specs.find((s) => s.file === 'tests/v.spec.ts').reasons.join(), /always runs: a dynamic import/);
+});
+
+test('a visited path cut at ${…} matches every route under its prefix', () => {
+	const routes = routeTable(repo);
+	const dirs = (p) => matchRoute(routes, p).map((r) => r.dir);
+	assert.ok(dirs('/docs/*').includes('(app)/docs/[component]') && dirs('/docs/*').includes('(app)/docs/content-security-policy'));
+	assert.ok(!dirs('/docs/*').includes('(app)/charts'));
+	assert.deepEqual(dirs('/docs/con*').filter((d) => !d.includes('[')), ['(app)/docs/content-security-policy']);
+	const r = sel(['src/routes/__page/+page.svelte'], { 'tests/t.spec.ts': "test('t', async ({ page }) => { await page.goto(`/__pa${x}`); });\n" });
+	assert.ok(files(r).includes('tests/t.spec.ts'));
+});
+
+test('with no matrix component impacted, the matrix specs are dropped (MATRIX_ONLY would leave them no test)', () => {
+	const over = { 'src/lib/extra.ts': 'export const x = 1;\n', 'tests/matrix.spec.ts': "import { x } from '../src/lib/extra';\n" + base['tests/matrix.spec.ts'] };
+	const r = sel(['src/lib/extra.ts'], over);
+	assert.deepEqual(r.only, []);
+	assert.ok(!files(r).includes('tests/matrix.spec.ts'), files(r).join());
+	// changed, it runs over every component
+	const c = sel(['tests/matrix.spec.ts'], over);
+	assert.equal(c.only, null);
+	assert.ok(files(c).includes('tests/matrix.spec.ts'));
+});
+
+test('spec paths reach Playwright escaped and anchored', () => {
+	assert.equal(specPattern('tests/card.spec.ts'), '/tests/card\\.spec\\.ts$');
+	assert.ok(new RegExp(specPattern('tests/card.spec.ts'), 'gi').test('/w/repo/tests/card.spec.ts'));
+	for (const other of ['/w/repo/tests/x-card.spec.ts', '/w/repo/tests/card.spec.tsx', '/w/repo/tests/cardXspec.ts']) assert.ok(!new RegExp(specPattern('tests/card.spec.ts'), 'gi').test(other), other);
+	assert.equal(specPattern('tests/a(1)+[b].spec.ts'), '/tests/a\\(1\\)\\+\\[b\\]\\.spec\\.ts$');
+});
+
+test('git cat-file --batch: a missing blob throws instead of misreading every later file', () => {
+	const ok = Buffer.from('aaa blob 3\nabc\nbbb blob 0\n\n');
+	assert.deepEqual([...catFileBatch(ok, ['a', 'b'])], [['a', 'abc'], ['b', '']]);
+	assert.throws(() => catFileBatch(Buffer.from('aaa missing\nbbb blob 1\nx\n'), ['a', 'b']), /no blob for a .*fetch/);
+});
+
+test('the summary of a subset says the per-file coverage gate runs only on full runs', () => {
+	assert.match(summary(run(['src/lib/components/Card.svelte'])), /--min-file 95.*only on full runs/);
+	assert.doesNotMatch(summary(select({ changed: [], repo, fullReason: 'main' })), /min-file/);
 });

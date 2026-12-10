@@ -45,7 +45,7 @@ jobs:
   # runs only the specs its change can reach, from the diff against the merge-base with main (a pull request: its base). A global
   # change (styles, themes, the harness core, shared test code, config, the lockfile, CI) or a file the script does not know runs
   # everything. scripts/impacted-tests.mjs explains the rules; dry-run it locally with `node scripts/impacted-tests.mjs`. The job
-  # summary lists the selected specs and why each runs.
+  # summary lists the selected specs and why each runs. The per-file coverage gate (--min-file 95) runs only on full runs (main).
   select:
     name: Select browser tests
     runs-on: enzarb
@@ -361,13 +361,14 @@ jobs:
         run: npx svelte-kit sync && npm run test:ssr
         env:
           COVERAGE: '1'
-      # The per-file gate (95%) needs every spec: a branch that ran a subset (#365) merges and reports its coverage without it.
+      # The per-file coverage gate (--min-file 95) runs only on full runs (main, or a branch whose change is global): it needs every
+      # spec. A branch that ran a subset (#365) merges and reports its coverage without it; main still enforces it before a release.
       - name: Merge coverage
         run: |
           if [ "$FULL" = true ]; then
             npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY" --min-file 95
           else
-            echo "A subset of the browser specs ran: coverage is merged and reported without the per-file gate"
+            echo "A subset of the browser specs ran: coverage is merged and reported without the per-file gate (--min-file 95 runs only on full runs, as on main)"
             npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY"
           fi
         env:

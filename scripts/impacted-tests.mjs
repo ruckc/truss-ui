@@ -94,7 +94,8 @@ export function classify(f) {
 	const snap = SNAPSHOT.exec(f);
 	if (snap) return ['spec', `tests/${snap[1]}`];
 	if (IGNORE.some((re) => re.test(f))) return ['ignore'];
-	if (GRAPH.test(f)) return ['graph'];
+	// a graph directory's file the graph does not read (an svg, a binary asset): it may still be used, so it is not ignorable
+	if (GRAPH.test(f)) return SOURCE.test(f) ? ['graph'] : ['unknown'];
 	return ['unknown'];
 }
 
@@ -125,15 +126,27 @@ export function gitRepo(ref) {
 		shas.push(m[1]);
 	}
 	const out = execFileSync('git', ['cat-file', '--batch'], { input: shas.join('\n') + '\n', maxBuffer: 1 << 30 });
+	const content = catFileBatch(out, files);
+	return { files, read: (p) => content.get(p) };
+}
+
+/**
+ * Splits `git cat-file --batch` output into the files' contents. A `<sha> missing` header (a blob a partial clone has not
+ * fetched, a shallow history) throws: reading on past it would misalign every later file.
+ */
+export function catFileBatch(out, files) {
 	const content = new Map();
 	let at = 0;
 	for (const f of files) {
 		const nl = out.indexOf(10, at);
-		const size = Number(out.toString('latin1', at, nl).split(' ')[2]);
+		const header = out.toString('latin1', at, nl < 0 ? out.length : nl);
+		const m = /^[0-9a-f]+ blob (\d+)$/.exec(header);
+		if (!m) throw new Error(`git cat-file --batch: no blob for ${f} ("${header}"); fetch the history (a blob:none or shallow clone) and retry`);
+		const size = Number(m[1]);
 		content.set(f, out.toString('utf8', nl + 1, nl + 1 + size));
 		at = nl + 1 + size + 1;
 	}
-	return { files, read: (p) => content.get(p) };
+	return content;
 }
 
 /** An in-memory repository (unit tests): `{ 'src/lib/a.ts': 'source', … }`. */
@@ -141,10 +154,91 @@ export const memRepo = (map) => ({ files: Object.keys(map), read: (p) => map[p] 
 
 // ───────────── parsing
 
-const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+const blank = (t) => t.replace(/[^\n]/g, ' ');
+/** After one of these characters (or keywords) a `/` starts a regular expression, not a division. */
+const REGEX_AFTER = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|delete|void|throw|new|yield|await|else|do))\s*$/;
+
+/**
+ * Blanks out comments with spaces, keeping every offset and newline. Strings, template literals and regular expressions are
+ * skipped over, so a `/*` or `//` inside them (a glob such as '../lib/themes/*.css', a URL) is not taken for a comment. With
+ * `templates`, the contents of template literals are blanked too (code samples in docs pages are not imports). `css`: only block
+ * comments and strings.
+ */
+export function blankComments(s, { templates = false, css = false } = {}) {
+	const n = s.length;
+	let out = '';
+	let i = 0;
+	/** The end of the template literal whose opening backtick is at `at` (its `${…}` expressions may hold strings and templates). */
+	const templateEnd = (at) => {
+		let j = at + 1;
+		while (j < n && s[j] !== '`') {
+			if (s[j] === '\\') { j += 2; continue; }
+			if (s[j] === '$' && s[j + 1] === '{') {
+				j += 2;
+				for (let depth = 1; j < n && depth; ) {
+					const c = s[j];
+					if (c === '{') depth++;
+					else if (c === '}') depth--;
+					else if (c === '`') { j = templateEnd(j); continue; }
+					else if (c === "'" || c === '"') { j = stringEnd(j); continue; }
+					j++;
+				}
+				continue;
+			}
+			j++;
+		}
+		return Math.min(j + 1, n);
+	};
+	const stringEnd = (at) => {
+		let j = at + 1;
+		while (j < n && s[j] !== s[at] && s[j] !== '\n') j += s[j] === '\\' ? 2 : 1;
+		return Math.min(j + 1, n);
+	};
+	while (i < n) {
+		const c = s[i];
+		const d = s[i + 1];
+		if (c === '/' && d === '*') {
+			const e = s.indexOf('*/', i + 2);
+			const j = e < 0 ? n : e + 2;
+			out += blank(s.slice(i, j));
+			i = j;
+		} else if (!css && c === '/' && d === '/') {
+			const e = s.indexOf('\n', i);
+			const j = e < 0 ? n : e;
+			out += blank(s.slice(i, j));
+			i = j;
+		} else if (c === "'" || c === '"') {
+			const j = stringEnd(i);
+			out += s.slice(i, j);
+			i = j;
+		} else if (!css && c === '`') {
+			const j = templateEnd(i);
+			out += templates ? '`' + blank(s.slice(i + 1, j - 1)) + (j - i > 1 ? '`' : '') : s.slice(i, j);
+			i = j;
+		} else if (!css && c === '/' && REGEX_AFTER.test(out.slice(-12))) {
+			let j = i + 1;
+			let cls = false;
+			while (j < n && s[j] !== '\n' && (cls || s[j] !== '/')) {
+				if (s[j] === '\\') j++;
+				else if (s[j] === '[') cls = true;
+				else if (s[j] === ']') cls = false;
+				j++;
+			}
+			if (s[j] !== '/') { out += c; i++; continue; } // not a regex after all
+			j++;
+			while (j < n && /[a-z]/i.test(s[j])) j++;
+			out += s.slice(i, j);
+			i = j;
+		} else {
+			out += c;
+			i++;
+		}
+	}
+	return out;
+}
 
 function parseClause(c) {
-	c = stripComments(c).trim();
+	c = blankComments(c).trim();
 	const out = { def: null, ns: null, names: [] };
 	const brace = /\{([^}]*)\}/.exec(c);
 	if (brace)
@@ -163,14 +257,20 @@ function parseClause(c) {
 	return out;
 }
 
-/** Template literal contents (code samples such as a docs page's `import … from './data.remote'`) are not imports. */
-const stripTemplates = (s) => s.replace(/`(?:\\[\s\S]|[^`\\])*`/g, '``');
-/** A .svelte file's script and style blocks (markup holds no imports, and its text may hold stray backticks). */
-const svelteCode = (s) => [...s.matchAll(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => m[2]).join('\n');
+/**
+ * The code an import scan looks at: comments and template literal contents blanked (code samples such as a docs page's
+ * `import … from './data.remote'` are not imports); of a .svelte file only its script and style blocks (markup holds no imports, and
+ * its text may hold stray quotes and backticks).
+ */
+function codeOf(src, file) {
+	if (file.endsWith('.css')) return blankComments(src, { css: true });
+	if (!file.endsWith('.svelte')) return blankComments(src, { templates: true });
+	return [...src.matchAll(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => blankComments(m[2], { templates: m[1] === 'script', css: m[1] === 'style' })).join('\n');
+}
 
-/** The imports, re-exports and other module references of one source file (regex scan, no AST). */
+/** The imports, re-exports and other module references of one source file (regex scan over comment-free code, no AST). */
 export function scan(src, file = '') {
-	src = stripTemplates(stripComments(file.endsWith('.svelte') ? svelteCode(src) : src));
+	src = codeOf(src, file);
 	const imports = []; // { spec, clause }   (clause null: side effect / dynamic)
 	const reexports = []; // { spec, star: bool, names: [{ imported, exported }] }
 	const refs = []; // { spec } (new URL, css @import)
@@ -181,8 +281,13 @@ export function scan(src, file = '') {
 	while ((m = importRe.exec(src))) if (!/^type\s/.test(m[1])) imports.push({ spec: m[2], clause: parseClause(m[1]) });
 	const sideRe = /^[ \t]*import\s*['"]([^'"\n]+)['"]/gm;
 	while ((m = sideRe.exec(src))) imports.push({ spec: m[1], clause: null });
-	const dynRe = /\bimport\(\s*['"]([^'"\n]+)['"]\s*\)/g;
-	while ((m = dynRe.exec(src))) imports.push({ spec: m[1], clause: null });
+	// import('…'); an import() of anything but a plain string (a template, a variable) is one the selection cannot follow
+	const dynamic = [];
+	const dynRe = /(?<![\w$.])import\s*\(\s*(?:(['"])([^'"\n]+)\1\s*[,)])?/g;
+	while ((m = dynRe.exec(src))) {
+		if (m[2]) imports.push({ spec: m[2], clause: null });
+		else dynamic.push(src.slice(m.index, m.index + 40).replace(/\s+/g, ' '));
+	}
 	const reRe = /^[ \t]*export\s+(type\s+)?(\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*['"]([^'"\n]+)['"]/gm;
 	const typeNames = new Set(); // names a module re-exports as types only: no runtime dependency
 	while ((m = reRe.exec(src))) {
@@ -207,10 +312,10 @@ export function scan(src, file = '') {
 	const globRe = /import\.meta\.glob(?:<[^>]*>)?\(\s*(\[[^\]]*\]|['"][^'"]+['"])/g;
 	while ((m = globRe.exec(src))) for (const q of m[1].matchAll(/['"]([^'"]+)['"]/g)) globs.push(q[1]);
 	for (const t of src.matchAll(/^[ \t]*export\s+(?:declare\s+)?(?:type|interface)\s+([\w$]+)/gm)) typeNames.add(t[1]);
-	return { imports, reexports, refs, globs, typeNames };
+	return { imports, reexports, refs, globs, typeNames, dynamic };
 }
 
-const globToRe = (p) => new RegExp('^' + p.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '(?:.*/)?').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]') + '$');
+const globToRe = (p) => new RegExp('^' + p.replace(/[.+^$()|[\]\\{}]/g, '\\$&').replace(/\*\*\//g, '\0').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\0/g, '(?:.*/)?') + '$');
 
 // ───────────── resolution and the graph
 
@@ -283,10 +388,18 @@ export function analyse(repo) {
 		}
 		for (const r of s.refs) { const t = res(r.spec, r.optional); if (t) info.direct.add(t); }
 		for (const g of s.globs) {
+			// an exclusion only narrows the other patterns; a dependency's files are not this repository's
+			if (g.startsWith('!') || /(^|\/)node_modules\//.test(g)) continue;
 			const base = g.startsWith('/') ? g.slice(1) : posix.join(posix.dirname(file), g);
 			const re = globToRe(posix.normalize(base));
-			for (const f of repo.files) if (re.test(f)) info.direct.add(f);
+			const hits = repo.files.filter((f) => re.test(f));
+			// a glob that matches nothing is one the selection does not understand (or a typo): run everything
+			if (!hits.length) unresolved.push(`${file}: import.meta.glob('${g}') matches no file`);
+			for (const f of hits) info.direct.add(f);
 		}
+		// a spec's import() runs in the browser page (page.evaluate), by URL: the spec's own selection handles it
+		info.dynamic = s.dynamic;
+		if (!SPEC.test(file)) for (const d of s.dynamic) unresolved.push(`${file}: ${d}… (a dynamic import of a computed specifier)`);
 		return info;
 	};
 
@@ -388,12 +501,16 @@ export function segment(src, objName) {
 	let mode = null;
 	let cur = null;
 	let buf = '';
+	let bad = null;
 	const objStart = new RegExp(`^export const ${objName}\\b.*\\{\\s*$`);
 	for (const line of src.split('\n')) {
 		if (mode === 'object') {
 			if (/^\};?\s*$/.test(line)) { mode = null; rest.push(line); continue; }
 			const m = /^\t(?:'([^']+)'|"([^"]+)"|([\w$]+))\s*:/.exec(line);
 			if (m) { cur = m[1] ?? m[2] ?? m[3]; entries.set(cur, ''); }
+			// anything else at the entries' indentation (a shorthand `Baz,`, a spread `...shared,`, a computed `[k]:`) or less is a
+			// shape this split cannot attribute to one entry: the caller runs everything
+			else if (!(line.trim() === '' || /^\t(?:[\t ]|\/\/|\/\*|\*|[}\])])/.test(line))) bad ??= line.trim();
 			if (cur != null) entries.set(cur, entries.get(cur) + line + '\n');
 			else rest.push(line);
 			continue;
@@ -416,11 +533,11 @@ export function segment(src, objName) {
 		mode = null;
 		rest.push(line);
 	}
-	return { imports, decls, entries, rest: norm(rest.join('\n')) };
+	return { imports, decls, entries: bad == null ? entries : null, bad, rest: norm(rest.join('\n')) };
 }
 
 /** Text compared for a change: comments, whitespace and a trailing comma do not count. */
-const norm = (s) => (s == null ? s : stripComments(s).replace(/\s+/g, ' ').replace(/,\s*$/, '').trim());
+const norm = (s) => (s == null ? s : blankComments(s).replace(/\s+/g, ' ').replace(/,\s*$/, '').trim());
 const refers = (text, id) => new RegExp(`(?<![\\w$])${id.replace(/\$/g, '\\$')}(?![\\w$])`).test(text);
 
 /** local name → what it is bound to, for a module's runtime imports; side-effect imports as one string. */
@@ -557,7 +674,25 @@ export function routeTable(repo) {
 	return routes;
 }
 
-function matchRoute(routes, path) {
+export function matchRoute(routes, path) {
+	const param = (s) => /^\[.*\]$/.test(s);
+	const rest = (s) => /^\[\.\.\./.test(s);
+	if (path.endsWith('*')) {
+		// a path cut at `${` is a prefix: every route below it, the last piece possibly part of a segment
+		const parts = path.slice(1, -1).split('/');
+		const last = parts.pop();
+		return routes.filter((r) => {
+			for (let i = 0; i < parts.length; i++) {
+				const s = r.segs[i];
+				if (s === undefined) return false;
+				if (rest(s)) return true;
+				if (!param(s) && s !== parts[i]) return false;
+			}
+			const s = r.segs[parts.length];
+			if (!last) return true;
+			return s !== undefined && (param(s) || s.startsWith(last));
+		});
+	}
 	const segs = path.split('/').filter(Boolean);
 	return routes.filter((r) => {
 		if (r.segs.some((s) => /^\[\.\.\./.test(s))) return true; // a rest route takes anything below its prefix
@@ -572,8 +707,11 @@ function visitedPaths(src) {
 		let v = m[1] ?? m[2] ?? m[3];
 		v = v.replace(/^(\$\{[^}]*\})+/, '').replace(/^https?:\/\/localhost(:[^/]*)?/, '');
 		if (!v.startsWith('/') || v.startsWith('//')) continue;
+		const cut = /^[^?#]*\$\{/.test(v); // `/docs/${slug}`: every route under `/docs/`
 		v = v.split(/[?#]|\$\{/)[0];
-		if (v.length > 1 && /^\/[\w\-./[\]]+$/.test(v)) out.add(v);
+		if (!/^\/[\w\-./[\]]*$/.test(v)) continue;
+		if (cut) out.add(v + '*');
+		else if (v.length > 1) out.add(v);
 	}
 	return out;
 }
@@ -619,7 +757,10 @@ export function select({ changed, repo, readBase = () => undefined, fullReason }
 	const g = analysed.get(repo);
 	if (g.unresolved.length) return full(`imports the selection cannot resolve (fail safe): ${g.unresolved.slice(0, 5).join(', ')}`);
 	const builders = builderDeps(g);
-	if (!builders || !builders.size) return full(`no harness builders found in ${COMPONENTS}`);
+	if (!builders || !builders.size) {
+		const bad = segment(repo.read(COMPONENTS) ?? '', 'builders').bad;
+		return full(bad ? `${COMPONENTS}: a builders line the selection cannot attribute to one component (${bad.slice(0, 60)})` : `no harness builders found in ${COMPONENTS}`);
+	}
 	const keys = harnessKeys(g);
 	const routes = routeTable(repo);
 	const matrixNames = specKeys(repo);
@@ -670,8 +811,9 @@ export function select({ changed, repo, readBase = () => undefined, fullReason }
 	const frHit = (text) => (/\bFR\s*\[/.test(text) ? 'FR[…]' : [...frKeys].map((k) => `FR.${k}`).find((k) => new RegExp(`\\bFR\\s*\\.\\s*${k.slice(3)}(?![\\w$])`).test(text)));
 	if (frKeys.size) for (const [name, { text }] of builders) { const k = frHit(text); if (k && !impactedBuilders.has(name)) impactedBuilders.set(name, `its French labels ${k} changed`); }
 
-	const selected = [];
+	let selected = [];
 	let matrixChanged = false;
+	const matrixSpecs = new Set();
 	for (const file of allSpecs) {
 		const src = repo.read(file) ?? '';
 		const reasons = [];
@@ -694,6 +836,7 @@ export function select({ changed, repo, readBase = () => undefined, fullReason }
 		if (frKeys.size && /harness\/french['"]/.test(src)) { const k = frHit(src); if (k) reasons.push(`uses the French labels ${k}, which changed`); }
 		const matrix = isMatrixSpec(src);
 		if (matrix) {
+			matrixSpecs.add(file);
 			if (changedSpecs.has(file)) matrixChanged = true;
 			const hit = [...impactedBuilders.keys()].filter((n) => matrixNames.has(n));
 			if (hit.length) reasons.push(`matrix spec: runs for the ${hit.length} impacted component${hit.length > 1 ? 's' : ''} (MATRIX_ONLY)`);
@@ -715,13 +858,20 @@ export function select({ changed, repo, readBase = () => undefined, fullReason }
 		for (const f of routeFiles) if (via.has(f)) { reasons.push(`visits a route built from ${f} (impacted by ${via.get(f)})`); break; }
 		// what it imports or reads from the source tree
 		const own = [...g.edges(file)].filter((f) => classify(f)[0] === 'graph');
+		// modules the page imports by URL (`import(/* @vite-ignore */ '/src/lib/viewport.ts')` in page.evaluate)
+		const urls = [...src.matchAll(/['"`]\/((?:src|packages)\/[\w\-./]+)['"`]/g)].map((m) => g.resolve(`./${m[1]}`, 'x').file).filter(Boolean);
+		own.push(...urls);
 		for (const f of own) if (via.has(f)) { reasons.push(`imports ${f} (impacted by ${via.get(f)})`); break; }
+		if (g.modOf(file)?.dynamic?.length && !urls.length) reasons.push('always runs: a dynamic import() of a computed specifier with no source URL named');
 		if (!names.size && !matrix && !known.length && !routeFiles.size && !own.length && !dirFiles.length && !reasons.length) reasons.push('always runs: no component, route or library module found');
 		if (reasons.length) selected.push({ file, reasons });
 	}
 
 	let only = [...impactedBuilders.keys()].filter((n) => matrixNames.has(n)).sort();
 	if (matrixChanged) only = null;
+	// MATRIX_ONLY with no component filters out every test of a matrix spec, and Playwright fails on a file with none ("No tests
+	// found"): a matrix spec selected for another reason (a library module it imports) has nothing to run
+	if (only && !only.length) selected = selected.filter((s) => !matrixSpecs.has(s.file));
 	const nSrc = sourceChanged + harnessChanged.length;
 	const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 	return result({
@@ -731,6 +881,13 @@ export function select({ changed, repo, readBase = () => undefined, fullReason }
 		components: [...impactedBuilders].map(([name, why]) => ({ name, why })).sort((a, b) => a.name.localeCompare(b.name))
 	});
 }
+
+/**
+ * The command-line filter for one spec. Playwright takes each argument as a regular expression searched in the absolute path:
+ * `tests/card.spec.ts` would also run `tests/x-card.spec.ts` (and its `.` matches any character). Escaped and anchored, it names
+ * one file.
+ */
+export const specPattern = (file) => `/${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`;
 
 export function shardsFor(r) {
 	const n = r.specs?.length ?? 0;
@@ -747,6 +904,7 @@ export function summary(r) {
 	else if (!r.specs.length) lines.push(`**No browser spec can be affected**: the browser tests are skipped (${r.reason}).`);
 	else lines.push(`**${r.specs.length} of ${r.total} specs** on ${r.shards.length} shard${r.shards.length > 1 ? 's' : ''}: ${r.reason}.`);
 	if (!r.full) {
+		lines.push('', 'The per-file coverage gate (`--min-file 95`) runs only on full runs (main): coverage is reported without it here.');
 		lines.push('', `Matrix specs (matrix, axe-matrix) narrowed by MATRIX_ONLY to: ${r.only == null ? 'every component (a matrix spec changed)' : r.only.length ? r.only.join(', ') : 'none'}`);
 		if (r.components.length) lines.push('', `<details><summary>${r.components.length} impacted harness component${r.components.length === 1 ? '' : 's'}</summary>`, '', ...r.components.map((c) => `- ${c.name}: ${c.why}`), '', '</details>');
 		if (r.specs.length) lines.push('', `<details><summary>Selected specs and why</summary>`, '', ...r.specs.map((s) => `- \`${s.file}\`: ${s.reasons.join('; ')}`), '', '</details>');
@@ -791,7 +949,7 @@ function main(argv) {
 			`full=${r.full}`,
 			`run=${r.specs.length > 0}`,
 			// a full run passes no file list: Playwright runs everything exactly as before
-			`specs=${r.full ? '' : r.specs.map((s) => s.file).join(' ')}`,
+			`specs=${r.full ? '' : r.specs.map((s) => specPattern(s.file)).join(' ')}`,
 			`count=${r.specs.length}`,
 			// with no spec the test job is skipped (run=false); its matrix still gets a value, an empty one fails the workflow
 			`shards=${JSON.stringify(r.shards.length ? r.shards : [1])}`,
