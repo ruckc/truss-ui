@@ -143,7 +143,8 @@
 				clear();
 				// a test that made the stage a scroll area leaves its scroll offset behind, and the browser keeps it through the
 				// style reset: the next test that scrolls the stage would start scrolled (a tile it measures sat off to the side)
-				stage.scrollTo(0, 0);
+				// (instant: a `scroll-behavior: smooth` a test set would otherwise leave a smooth scroll running into the next test)
+				stage.scrollTo({ left: 0, top: 0, behavior: 'instant' });
 				stage.style.cssText = 'padding: 24px; min-height: 200px;';
 				document.documentElement.removeAttribute('data-theme');
 				themes.setTrussTheme(baseTheme);

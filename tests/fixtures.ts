@@ -194,8 +194,13 @@ async function v8Coverage(page: Page): Promise<() => Promise<CoverageEntry[]>> {
 	};
 }
 
-async function open(browser: Browser): Promise<Shared> {
-	const ctx = await browser.newContext({ baseURL: BASE, viewport: VIEWPORT, ...(TRUSS_SCHEME ? { colorScheme: TRUSS_SCHEME } : {}) });
+/**
+ * A new context and page on the harness. The worker's shared page and `withFreshPage` both use it, so both get the same viewport and
+ * TRUSS_SCHEME, the same collected console and page errors, the same coverage recording (Profiler only, see v8Coverage) and the
+ * test themes.
+ */
+async function open(browser: Browser, origin = BASE): Promise<Shared> {
+	const ctx = await browser.newContext({ baseURL: origin, viewport: VIEWPORT, ...(TRUSS_SCHEME ? { colorScheme: TRUSS_SCHEME } : {}) });
 	const page = await ctx.newPage();
 	const errors: string[] = [];
 	const warnings: string[] = [];
@@ -207,7 +212,7 @@ async function open(browser: Browser): Promise<Shared> {
 		else if (m.type() === 'warning') warnings.push(`console.warn: ${t}`);
 	});
 	const cover = COVERAGE ? await v8Coverage(page) : undefined;
-	await page.goto(`${BASE}/__harness`);
+	await page.goto(`${origin}/__harness`);
 	await page.locator('#stage[data-ready="true"]').waitFor();
 	await prepareThemes(page);
 	return { page, errors, warnings, cover, timeOrigin: await page.evaluate(() => performance.timeOrigin) };
@@ -282,25 +287,21 @@ export async function expectNoAxeViolations(h: Harness, opts: AxeOptions = {}) {
  * kept like every other page's.
  */
 export async function withFreshPage(browser: Browser, origin: string, run: (h: Harness) => Promise<void>) {
-	const ctx = await browser.newContext({ baseURL: origin, viewport: VIEWPORT });
-	const page = await ctx.newPage();
-	const errors: string[] = [], warnings: string[] = [];
-	page.on('pageerror', (e) => errors.push(e.message));
-	// the same Profiler-only recording as the shared page: page.coverage keeps the debugger on for the page's whole life, which
-	// made Monaco's first load on a fresh page several times slower (past the test timeout on a busy runner)
-	const cover = COVERAGE ? await v8Coverage(page) : undefined;
-	await page.goto(`${origin}/__harness`);
-	await page.locator('#stage[data-ready="true"]').waitFor();
+	// set up like the shared page, coverage included (Profiler only: page.coverage keeps the debugger on for the page's whole
+	// life, which made Monaco's first load on a fresh page several times slower, past the test timeout on a busy runner)
+	const fresh = await open(browser, origin);
 	try {
-		await run(new Harness({ page, errors, warnings }));
-		expect(errors).toEqual([]);
+		await run(new Harness(fresh));
+		// the clean console every harness test asserts
+		expect(fresh.errors).toEqual([]);
+		expect(fresh.warnings).toEqual([]);
 	} finally {
-		if (cover) {
+		if (fresh.cover) {
 			const mcr = coverageReport(`fresh-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-			await mcr.add(await cover());
+			await mcr.add(await fresh.cover());
 			await mcr.generate();
 		}
-		await ctx.close();
+		await fresh.page.context().close();
 	}
 }
 /** The origin the harness is served from, for `withFreshPage`. */
