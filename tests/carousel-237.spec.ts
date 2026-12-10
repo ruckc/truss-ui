@@ -153,7 +153,7 @@ test.describe('Carousel', () => {
 		await strip(h).evaluate((el) => el.querySelectorAll('.sl')[0].scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'start' }));
 		await expect.poll(() => current(h)).toBe(0);
 		await settledAt(h, 0);
-		expect(await strip(h).locator('.sl').first().evaluate((el) => el.inert)).toBe(false);
+		expect(await strip(h).locator('.sl').first().evaluate((el) => (el as HTMLElement).inert)).toBe(false);
 		expect(await changes(h)).toEqual([1, 2, 3, 4, 5, 0]);
 	});
 
