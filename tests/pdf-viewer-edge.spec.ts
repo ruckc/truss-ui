@@ -71,12 +71,13 @@ test('a slow render shows a spinner and blanks a different page; a failed render
 	await withSlowPdfJs(h, { render: 1500, failRender: true }, async () => {
 		await h.mount('PdfViewer', { doc: 'sample' });
 		await expect(h.page.locator(`${V} .page`)).toBeAttached({ timeout: 10_000 });
-		// a page turn while a render is failing: only the page on screen reports
+		// a page turn while a render is failing: only the page on screen reports (one alert in the viewer; the page-wide query also
+		// met the empty `.monaco-alert` live regions Monaco leaves in <body> once any editor test has run on the worker's page)
 		await h.page.locator(`${V} .stage`).focus();
 		await h.page.keyboard.press('PageDown');
-		await expect(h.page.getByRole('alert')).toHaveText('Could not render this page: render broke', { timeout: 10_000 });
+		await expect(h.page.locator(V).getByRole('alert')).toHaveText('Could not render this page: render broke', { timeout: 10_000 });
 		await h.page.keyboard.press('PageDown');
-		await expect(h.page.getByRole('alert')).toHaveText('Could not render this page: render broke', { timeout: 10_000 });
+		await expect(h.page.locator(V).getByRole('alert')).toHaveText('Could not render this page: render broke', { timeout: 10_000 });
 	});
 });
 
