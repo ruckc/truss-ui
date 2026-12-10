@@ -1,3 +1,25 @@
+## [1.74.0](https://github.com/ruckc/truss-ui/compare/v1.73.1...v1.74.0) (2026-12-10)
+
+### Features
+
+* **chat:** ProposalCard for agent-proposed actions ([#361](https://github.com/ruckc/truss-ui/issues/361)) ([90c70b3](https://github.com/ruckc/truss-ui/commit/90c70b3447378537d4b7ef73d6ec354bbec9133b))
+* **popover:** fitContent sizes the popup to its content ([#359](https://github.com/ruckc/truss-ui/issues/359)) ([534962f](https://github.com/ruckc/truss-ui/commit/534962f6deb24f37cdeb1b17ad8b0599183e3d28))
+
+### Bug Fixes
+
+* **carousel:** a slide move the carousel makes itself never sets `index` before it arrives ([7291c97](https://github.com/ruckc/truss-ui/commit/7291c976791bcecdd9452fbfbe720a3093fe74ba))
+* **carousel:** follow a settled scroll on scrollend, not after a 90 ms pause in scroll events ([1643b13](https://github.com/ruckc/truss-ui/commit/1643b1345598d3403c649a7c1dabc7fe3dfc022c))
+* **carousel:** track the carousel's own move as a slide, and don't treat a plain press as a swipe ([d7b2544](https://github.com/ruckc/truss-ui/commit/d7b25441439e1769d7390adaab4c165c96e7c5be))
+* **code:** a second useMonaco() no longer registers the SQLite language twice ([cf430fe](https://github.com/ruckc/truss-ui/commit/cf430fe5bb7205caaf7b818aaf64a44c1d48b4f0))
+* **docs:** docs prose styles no longer reach live examples ([#359](https://github.com/ruckc/truss-ui/issues/359)) ([5a7d619](https://github.com/ruckc/truss-ui/commit/5a7d61974072a4dec705b21e07c08cc4fdd0aa1e))
+* **docs:** playgrounds open in English ([#359](https://github.com/ruckc/truss-ui/issues/359)) ([9b6d4ad](https://github.com/ruckc/truss-ui/commit/9b6d4ad80325bdce53fb711a7610e35b92d46d7c))
+* **hovercard:** a touch leaving the lifted card does not close it; test the lifted card at the default closeDelay ([bdd8cfc](https://github.com/ruckc/truss-ui/commit/bdd8cfc143f8667e90f9c76ccb6fcc1d85f46536))
+* **hovercard:** keep the card open while the pointer or focus is on it when a host lifts it out of the wrapper ([d9aa4b2](https://github.com/ruckc/truss-ui/commit/d9aa4b298fa953ca70dd70cc3c8535764f45b677))
+* **popover:** align start/end follow the text direction in RTL ([#359](https://github.com/ruckc/truss-ui/issues/359)) ([98d0059](https://github.com/ruckc/truss-ui/commit/98d0059bad34668caa283d4d301aeb3ce824a5ff))
+* **rrule-input:** Daily uses a TimePicker; multi-hour Daily rules load as Custom rule; atHours/minute labels deprecated ([#359](https://github.com/ruckc/truss-ui/issues/359)) ([2034535](https://github.com/ruckc/truss-ui/commit/20345355b35744891b69e94700cb7005ef993774))
+* **shell:** restore main's scroll on navigation via shellNavigated ([#358](https://github.com/ruckc/truss-ui/issues/358)) ([1fcdd12](https://github.com/ruckc/truss-ui/commit/1fcdd122e4c024f2d52696a3eb80b4dfdbdac378)), closes [#hash](https://github.com/ruckc/truss-ui/issues/hash) [#hash](https://github.com/ruckc/truss-ui/issues/hash) [#hash](https://github.com/ruckc/truss-ui/issues/hash) [#hash](https://github.com/ruckc/truss-ui/issues/hash) [#hash](https://github.com/ruckc/truss-ui/issues/hash)
+* **time-picker:** the time popup sizes to its content ([#359](https://github.com/ruckc/truss-ui/issues/359)) ([09ed558](https://github.com/ruckc/truss-ui/commit/09ed558ae94d6d4c3fde96aa5dafd99bcf307fa4))
+
 ## [1.73.1](https://github.com/ruckc/truss-ui/compare/v1.73.0...v1.73.1) (2026-12-09)
 
 ### Bug Fixes
