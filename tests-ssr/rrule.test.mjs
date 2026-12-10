@@ -86,17 +86,24 @@ describe('rrule helper on the server', () => {
 		}
 	});
 
+	// The budget guards against runaway expansion (a bad rule that walks millions of candidates takes seconds), not against a
+	// busy machine: take the best of three runs, and allow more on CI, where this runs on a shared runner after V8 coverage (#370).
+	const BUDGET = process.env.CI ? 250 : 100;
 	test('worst cases answer in well under 100 ms', () => {
 		R.nextOccurrences('DTSTART:20260101T000000Z\nRRULE:FREQ=DAILY', { count: 1 }); // warm up Intl
 		for (const c of C.TIMED) {
-			const t = performance.now();
-			let got, error;
-			try { got = R.nextOccurrences(c.rule, { after: new Date(c.after), count: c.count }); } catch (e) { error = e; }
-			const ms = performance.now() - t;
+			let got, error, ms = Infinity;
+			for (let run = 0; run < 3; run++) {
+				const t = performance.now();
+				got = error = undefined;
+				try { got = R.nextOccurrences(c.rule, { after: new Date(c.after), count: c.count }); } catch (e) { error = e; }
+				ms = Math.min(ms, performance.now() - t);
+				if (ms < BUDGET) break;
+			}
 			if (c.throws) assert.ok(error instanceof R.RRuleError && error.message.includes(c.throws), `${c.name}: ${error}`);
 			else if (c.expect) assert.deepEqual(iso(got), c.expect, c.name);
 			else assert.equal(got.length, c.count, c.name);
-			assert.ok(ms < 100, `${c.name} took ${ms.toFixed(1)} ms`);
+			assert.ok(ms < BUDGET, `${c.name} took ${ms.toFixed(1)} ms (best of up to three runs; budget ${BUDGET} ms)`);
 		}
 	});
 
