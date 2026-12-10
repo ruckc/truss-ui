@@ -209,7 +209,10 @@ test('asideMaximized (#360): first paint without JavaScript, then hydrated, with
 	await page.goto(`${base}/__csp/?max`);
 	expect(await page.locator('main#tr-main').evaluate((m) => getComputedStyle(m).visibility)).toBe('visible');
 	await ctx.close();
-	// hydrated on a phone: narrow settles without the takeover ever having applied, so nothing grabs focus on load
+});
+
+// a test of its own, so its page load and hydration get their own time budget
+test('asideMaximized (#360) hydrated on a phone: narrow settles without the takeover ever having applied, so nothing grabs focus on load', async ({ browser }) => {
 	const ctx2 = await browser.newContext({ viewport: { width: 390, height: 900 } });
 	const page2 = await ctx2.newPage();
 	await page2.goto(`${base}/__csp/?max`);
