@@ -20,6 +20,29 @@ async function saveCoverage(p: Page) {
 	await mcr.add(await cover());
 	await mcr.generate();
 }
+/** The document each worker page is on: a reload or a full navigation throws out the coverage it recorded, so only reloadKeepingCoverage may replace it. */
+const docOf = new WeakMap<Page, number>();
+const timeOrigin = (p: Page) => p.evaluate(() => performance.timeOrigin);
+/** Reload, writing first what the outgoing document recorded. */
+async function reloadKeepingCoverage(p: Page) {
+	await saveCoverage(p);
+	await p.reload();
+	await hydrated(p);
+	docOf.set(p, await timeOrigin(p));
+}
+/** At worker teardown: write the page's coverage, and close it even if that fails. */
+async function closeApp(p: Page) {
+	try {
+		await saveCoverage(p);
+	} finally {
+		await p.context().close();
+	}
+}
+/** After each test: a clean page, still on the document it started on (else its coverage so far was lost). */
+async function checkApp(p: Page) {
+	expect(errorsOf.get(p)).toEqual([]);
+	expect(await timeOrigin(p), 'the test reloaded or fully navigated the page without reloadKeepingCoverage: the coverage it recorded is lost').toBe(docOf.get(p));
+}
 
 async function openApp(browser: Browser, noNav: boolean): Promise<Page> {
 	const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1100, height: 900 } });
@@ -32,6 +55,7 @@ async function openApp(browser: Browser, noNav: boolean): Promise<Page> {
 	p.on('pageerror', (e) => errors.push(e.message));
 	await p.goto(`${R}/a/`);
 	await hydrated(p);
+	docOf.set(p, await timeOrigin(p));
 	return p;
 }
 const hydrated = (p: Page) => p.waitForFunction(() => !!(window as any).__t358, undefined, { timeout: 60_000 });
@@ -46,10 +70,10 @@ async function fresh(p: Page) {
 }
 
 const test = base.extend<{ app: Page; noNav: Page }, { sharedApp: Page; sharedNoNav: Page }>({
-	sharedApp: [async ({ browser }, use) => { const p = await openApp(browser, false); await use(p); await saveCoverage(p); await p.context().close(); }, { scope: 'worker', timeout: 120_000 }],
-	sharedNoNav: [async ({ browser }, use) => { const p = await openApp(browser, true); await use(p); await saveCoverage(p); await p.context().close(); }, { scope: 'worker', timeout: 120_000 }],
-	app: async ({ sharedApp }, use) => { await fresh(sharedApp); await use(sharedApp); expect(errorsOf.get(sharedApp)).toEqual([]); },
-	noNav: async ({ sharedNoNav }, use) => { await fresh(sharedNoNav); await use(sharedNoNav); expect(errorsOf.get(sharedNoNav)).toEqual([]); }
+	sharedApp: [async ({ browser }, use) => { const p = await openApp(browser, false); await use(p); await closeApp(p); }, { scope: 'worker', timeout: 120_000 }],
+	sharedNoNav: [async ({ browser }, use) => { const p = await openApp(browser, true); await use(p); await closeApp(p); }, { scope: 'worker', timeout: 120_000 }],
+	app: async ({ sharedApp }, use) => { await fresh(sharedApp); await use(sharedApp); await checkApp(sharedApp); },
+	noNav: async ({ sharedNoNav }, use) => { await fresh(sharedNoNav); await use(sharedNoNav); await checkApp(sharedNoNav); }
 });
 
 const main = (p: Page, nth = 0) => p.locator('main#tr-main').nth(nth);
@@ -163,31 +187,63 @@ test.describe('links and history', () => {
 		await samePageResets(app);
 	});
 
-	test('another router\'s types for the entry already shown (replace, traverse, reload) leave main where it is; an unknown type is ignored with a warning', async ({ app }) => {
+	test('another router\'s types: reload restores the entry, traverse restores a saved entry, replace with another page goes to the top; an unknown type is ignored with a warning', async ({ app }) => {
 		await scrollMain(app, 700);
 		await expect.poll(() => saved(app)).toBe(700);
+		/**
+		 * Report `type` for the current URL and return main's position right after, before any scroll event. `entry`: first replace the entry the way
+		 * another router would (its own state: no SvelteKit history index or reset counter; the Navigation API key stays). `zero`: move main to the
+		 * top first, so only the shell's own restore can bring a position back.
+		 */
+		const report = (type: string, zero: boolean, entry?: string) => app.evaluate(([type, zero, entry]) => {
+			const m = document.getElementById('tr-main')!;
+			if (entry !== undefined) history.replaceState(null, '', entry);
+			if (zero) m.scrollTop = 0;
+			(window as any).__t358.shellNavigated({ type, to: { url: location.href } });
+			return Math.round(m.scrollTop);
+		}, [type, zero, entry] as const);
+		const [state, href] = await app.evaluate(() => [history.state, location.href] as const);
 		const warnings: string[] = [];
-		const onConsole = (m: ConsoleMessage) => { if (m.type() === 'warning') warnings.push(m.text()); };
+		const onConsole = (m: ConsoleMessage) => { if (m.type() === 'warning' && m.text().startsWith('shellNavigated')) warnings.push(m.text()); };
 		app.on('console', onConsole);
-		for (const type of ['replace', 'traverse', 'reload', 'bogus']) {
-			await t358(app, 'shellNavigated', { type, to: { url: await app.evaluate(() => location.href) } });
-			await frames(app);
-			expect(await top(app), type).toBe(700);
-			expect(await saved(app), type).toBe(700);
+		try {
+			expect(await report('reload', true), 'reload').toBe(700);
+			// the replaced entry keeps its key, and its position (captured as the entry changed); without reset counters, traverse restores it
+			expect(await report('traverse', true, href), 'traverse').toBe(700);
+			expect(await report('replace', false, `${new URL(href).origin}/__scroll-358/b/?r=1`), 'replace with another page').toBe(0);
+			await scrollMain(app, 300);
+			expect(await report('bogus', false), 'unknown type').toBe(300);
+			await expect.poll(() => warnings).toEqual(['shellNavigated: unknown navigation type "bogus", ignored']);
+		} finally {
+			app.off('console', onConsole);
+			await app.evaluate(([state, href]) => history.replaceState(state, '', href), [state, href] as const);
 		}
-		await expect.poll(() => warnings).toEqual(['shellNavigated: unknown navigation type "bogus", ignored']);
-		app.off('console', onConsole);
 	});
 
-	test('the page going hidden (a tab switch) writes the position to sessionStorage at once', async ({ app }) => {
-		await scrollMain(app, 400);
-		await app.evaluate(() => {
+	test('the page going hidden (a tab switch) or away (pagehide) writes the position to sessionStorage at once', async ({ app }) => {
+		const r = await app.evaluate(async () => {
+			const m = document.getElementById('tr-main')!;
+			const read = () => JSON.parse(sessionStorage.getItem('truss:main-scroll') ?? '{}')[(window as any).navigation.currentEntry.key] as number | undefined;
+			// resolves in a microtask right after the shell's scroll listener has recorded y: what follows runs before its 150 ms save timer can fire
+			const scrolled = (y: number) => new Promise<void>((r) => { m.addEventListener('scroll', () => r(), { once: true }); m.scrollTop = y; });
+			await scrolled(400);
+			const before = read();
 			document.dispatchEvent(new Event('visibilitychange')); // still visible: nothing to do
-			Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
-			document.dispatchEvent(new Event('visibilitychange'));
-			delete (document as { visibilityState?: unknown }).visibilityState;
+			const visible = read();
+			try {
+				Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+				document.dispatchEvent(new Event('visibilitychange'));
+			} finally {
+				delete (document as { visibilityState?: unknown }).visibilityState;
+			}
+			const hidden = read();
+			await scrolled(500);
+			const beforePagehide = read();
+			dispatchEvent(new Event('pagehide'));
+			return { before, visible, hidden, beforePagehide, pagehide: read() };
 		});
-		expect(await saved(app)).toBe(400);
+		expect(r.before).not.toBe(400);
+		expect(r).toEqual({ before: r.before, visible: r.before, hidden: 400, beforePagehide: 400, pagehide: 500 });
 	});
 
 	test('#hash links on the same page: the browser\'s anchor scroll, and back/forward restore each hash entry', async ({ app }) => {
@@ -417,9 +473,7 @@ test.describe('loading and layout', () => {
 		await scrollMain(app, 900);
 		// saved to sessionStorage shortly after the scroll (and on pagehide): wait for it rather than racing the reload
 		await expect.poll(() => saved(app)).toBe(900);
-		await saveCoverage(app); // the reload throws out the coverage the old document recorded
-		await app.reload();
-		await hydrated(app);
+		await reloadKeepingCoverage(app);
 		await expect.poll(() => top(app)).toBe(900);
 	});
 });
