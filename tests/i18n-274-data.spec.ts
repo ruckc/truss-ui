@@ -81,13 +81,18 @@ test.describe('ImageCropper with labels', () => {
 	test('a cross-origin picture that cannot be read is reported in French', async ({ h }) => {
 		await mount(h, {}, {});
 		await h.stage.getByRole('group', { name: FR.ImageCropper.cropArea }).waitFor();
+		// the stub goes on the page every test of this worker shares: put the real toBlob back however this ends, or every later crop
+		// on the worker failed as "blocked" (imagecropper-237's "Crop hands over the canvas and Blob…" then never saw its crop)
 		await h.page.evaluate(() => {
-			const c = document.querySelector('canvas');
-			void c;
+			(window as any).__toBlob = HTMLCanvasElement.prototype.toBlob;
 			HTMLCanvasElement.prototype.toBlob = () => { throw new DOMException('tainted', 'SecurityError'); };
 		});
-		await h.stage.getByRole('button', { name: 'Recadrer' }).click();
-		await expect(h.stage.getByRole('alert')).toHaveText(FR.ImageCropper.blocked);
+		try {
+			await h.stage.getByRole('button', { name: 'Recadrer' }).click();
+			await expect(h.stage.getByRole('alert')).toHaveText(FR.ImageCropper.blocked);
+		} finally {
+			await h.page.evaluate(() => { HTMLCanvasElement.prototype.toBlob = (window as any).__toBlob; delete (window as any).__toBlob; });
+		}
 	});
 });
 
