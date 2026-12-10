@@ -155,13 +155,20 @@
 		placed = true;
 	});
 	// and `index` follows the strip once a swipe or a scroll has settled
+	function settled() {
+		// the strip can be gone by now (NaN fails the range check)
+		const i = Math.round(Number(vp?.scrollLeft) / Math.max(1, Number(vp?.clientWidth)));
+		if (i !== at && i >= 0 && i < count) jump(i);
+	}
+	// `scrollend` fires once a scroll, smooth movement and snapping included, has come to rest. A pause between `scroll` events
+	// is no such sign: on a busy main thread a smooth move to the next slide can go 90 ms without a frame, and reading the strip
+	// then (still nearer the old slide) jumped `index` back, so autoplay never got past the first slide. Browsers without
+	// `scrollend` fall back to that pause.
+	const hasScrollEnd = typeof window !== 'undefined' && 'onscrollend' in window;
 	function scrolled() {
+		if (hasScrollEnd) return;
 		clearTimeout(settle);
-		settle = setTimeout(() => {
-			// the strip can be gone by now (NaN fails the range check)
-			const i = Math.round(Number(vp?.scrollLeft) / Math.max(1, Number(vp?.clientWidth)));
-			if (i !== at && i >= 0 && i < count) jump(i);
-		}, 90);
+		settle = setTimeout(settled, 90);
 	}
 
 	// autoplay: one timer per slide, restarted by every change of slide or pause state
@@ -205,7 +212,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
 		<div
 			bind:this={vp} class="vp" data-sv={uid} tabindex="0" aria-live={rotating ? 'off' : 'polite'} aria-atomic="false"
-		 {@attach cssvars(() => ({ 'aspect-ratio': ratio }))} onscroll={scrolled} onkeydown={key}
+		 {@attach cssvars(() => ({ 'aspect-ratio': ratio }))} onscroll={scrolled} onscrollend={settled} onkeydown={key}
 		>
 			{#each items as item, i (i)}
 				<div class="sl" role="group" aria-roledescription="slide" aria-label={(slideLabel ?? L.slide)(i, count)} inert={i !== at} data-current={i === at}>
