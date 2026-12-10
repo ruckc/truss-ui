@@ -1,3 +1,13 @@
+## [1.75.0](https://github.com/ruckc/truss-ui/compare/v1.74.0...v1.75.0) (2026-12-10)
+
+### Features
+
+* **shell:** asideMaximized; AppShell forwards aside props; panel mode drops .as-panel ([#360](https://github.com/ruckc/truss-ui/issues/360)) ([6fbe12e](https://github.com/ruckc/truss-ui/commit/6fbe12e49f35ad4f829b2fca9da40099ffccbd7f)), closes [#358](https://github.com/ruckc/truss-ui/issues/358)
+
+### Bug Fixes
+
+* **shell:** in RTL, ArrowRight widens the aside and its grip sits on the inline-start edge ([be8e93d](https://github.com/ruckc/truss-ui/commit/be8e93df82996a3a43e908cc42fbc6eb7f4224e6))
+
 ## [1.74.0](https://github.com/ruckc/truss-ui/compare/v1.73.1...v1.74.0) (2026-12-10)
 
 ### Features
