@@ -9157,6 +9157,71 @@
 				"doc": "See Shell: with `afterNavigate(shellNavigated)` in the root layout, `main` opens at the top on a new page and gets its position back on back, forward and reload. `false` leaves `#tr-main` to the app."
 			},
 			{
+				"name": "asideMaximized",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell: on wide screens an open aside fills the area under the app bar in place of `main`."
+			},
+			{
+				"name": "asideWidth",
+				"type": "number",
+				"required": false,
+				"default": "320",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "asideHeight",
+				"type": "number",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "asideFlush",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "asideNarrow",
+				"type": "'drawer' | 'panel' | 'sheet'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "asideLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell."
+			},
+			{
+				"name": "asideStorageKey",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shell's `storageKey`: the localStorage key under which `asideWidth` (and, as `<key>:height`, the sheet's `asideHeight`) is saved."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<AppShellLabels>",
 				"required": false,
@@ -11471,48 +11536,48 @@
 		"props": [
 			{
 				"name": "header",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; asideMaximized: boolean; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Top bar; usually a `<Navbar>`. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
+				"doc": "Top bar; usually a `<Navbar>`. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`. `asideMaximized` as it applies now: true only at or above `breakpoint` with an open aside. Show a maximize toggle only while `!narrow`."
 			},
 			{
 				"name": "sidebar",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; }) & { collapsed: boolean; peeking: boolean }]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; asideMaximized: boolean; }) & { collapsed: boolean; peeking: boolean }]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer. With `peekOnHover` it is rendered a second time, in the peek overlay, with `collapsed: false` and `peeking: true` (the rail keeps `peeking: false`). Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
+				"doc": "Left navigation; usually a `<Sidebar bind:collapsed>`. On narrow screens it renders in a drawer. With `peekOnHover` it is rendered a second time, in the peek overlay, with `collapsed: false` and `peeking: true` (the rail keeps `peeking: false`). Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`. `asideMaximized` as it applies now: true only at or above `breakpoint` with an open aside. Show a maximize toggle only while `!narrow`."
 			},
 			{
 				"name": "aside",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; asideMaximized: boolean; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Inspector panel at the inline end. Resizable by its inline-start edge. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
+				"doc": "Inspector panel at the inline end. Resizable by its inline-start edge. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`. `asideMaximized` as it applies now: true only at or above `breakpoint` with an open aside. Show a maximize toggle only while `!narrow`."
 			},
 			{
 				"name": "footer",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; asideMaximized: boolean; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Status bar. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
+				"doc": "Status bar. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`. `asideMaximized` as it applies now: true only at or above `breakpoint` with an open aside. Show a maximize toggle only while `!narrow`."
 			},
 			{
 				"name": "bottomNav",
-				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; })]>",
+				"type": "Snippet<[api: ({ narrow: boolean; toggleSidebar: () => void; sidebarId: string; theme: 'system' | 'light' | 'dark'; toggleTheme: () => void; density: 'compact' | 'default' | 'comfortable' | undefined; setDensity: (d: 'compact' | 'default' | 'comfortable') => void; asideMaximized: boolean; })]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "A `<BottomNav>` (fixed to the viewport bottom on narrow screens). Rendered outside the grid; the shell reserves its height through `--tr-bottomnav-h`, so `main` and the footer end above the bar. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`."
+				"doc": "A `<BottomNav>` (fixed to the viewport bottom on narrow screens). Rendered outside the grid; the shell reserves its height through `--tr-bottomnav-h`, so `main` and the footer end above the bar. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`. `asideMaximized` as it applies now: true only at or above `breakpoint` with an open aside. Show a maximize toggle only while `!narrow`."
 			},
 			{
 				"name": "children",
@@ -11581,6 +11646,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Remove the aside body's padding and outer scroll (column, sheet and panel), so a child such as a chat thread plus composer can fill it edge to edge and scroll its own log. The body becomes a `min-height: 0` flex column."
+			},
+			{
+				"name": "asideMaximized",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "At or above `breakpoint`, with an `aside` and `asideOpen`: the aside fills the area under the header in place of `main` (sidebar, header and footer stay), like `asideNarrow=\"panel\"` below it, and its resize handle is hidden. `main` keeps its exact box under the aside (the aside column's width is held), hidden with `visibility` (no clicks, no tab stops, out of the accessibility tree), so its state, layout and scroll position are untouched. A popover open in it is closed and a truss one (`[data-tr-popover]`) opened later stays hidden; a dialog opened from it still works. Any other descendant with its own `visibility: visible` shows through. Closing the aside leaves `asideMaximized` alone, so reopening it restores the maximized layout. Below `breakpoint` it has no effect (`asideNarrow` decides); `api.asideMaximized` says whether it applies. Shell renders no toggle: put your own in the aside or the header. Focus moves only if it would be lost: from `main` (or <body>) into the aside when it takes over, and back to `main` if the aside closes. The skip link targets the aside meanwhile. The shell root carries `data-aside-maximized=\"true\"` while it applies. The layout is set through the CSSOM (fine under a strict CSP); the server render adds a nonced rule gated on `breakpoint`, so the first paint is right at any width. Driven from the URL in SvelteKit: `goto(url, { replace: true, reset: false })`."
 			},
 			{
 				"name": "theme",

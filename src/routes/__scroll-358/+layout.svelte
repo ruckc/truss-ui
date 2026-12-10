@@ -10,6 +10,7 @@
 	afterNavigate(shellNavigated);
 
 	let panel = $state(false);
+	let max = $state(false); // #360: a real maximized aside (main visibility:hidden under it)
 	let spinner = $state(false);
 	let off = $state(false);
 	let app = $state(false);
@@ -18,7 +19,7 @@
 	onMount(() => {
 		(window as any).__t358 = {
 			goto, pushState, shellNavigated,
-			panel: (v: boolean) => (panel = v), spinner: (v: boolean) => (spinner = v), off: (v: boolean) => (off = v), app: (v: boolean) => (app = v),
+			panel: (v: boolean) => (panel = v), max: (v: boolean) => (max = v), spinner: (v: boolean) => (spinner = v), off: (v: boolean) => (off = v), app: (v: boolean) => (app = v),
 			cancelNext: (v = true) => (cancel = v)
 		};
 		return () => delete (window as any).__t358;
@@ -30,7 +31,7 @@
 	{#if app}
 		<AppShell name="Scroll 358" scrollRestoration={!off} hosts={false}>{@render body()}</AppShell>
 	{:else}
-		<Shell breakpoint={panel ? 99999 : 1} asideNarrow="panel" asideOpen={panel} aside={panel ? asd : undefined} header={hdr} scrollRestoration={!off}>{@render body()}</Shell>
+		<Shell breakpoint={panel ? 99999 : 1} asideNarrow="panel" asideOpen={panel || max} asideMaximized={max} aside={panel || max ? asd : undefined} header={hdr} scrollRestoration={!off}>{@render body()}</Shell>
 	{/if}
 </div>
 {#if app}{@render hdr()}{/if}

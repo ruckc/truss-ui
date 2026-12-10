@@ -62,7 +62,7 @@ const hydrated = (p: Page) => p.waitForFunction(() => !!(window as any).__t358, 
 let n = 0;
 /** A new /a/ entry, every test switch off, main at the top. */
 async function fresh(p: Page) {
-	await p.evaluate(() => { const t = (window as any).__t358; t.spinner(false); t.panel(false); t.off(false); t.app(false); t.cancelNext(false); });
+	await p.evaluate(() => { const t = (window as any).__t358; t.spinner(false); t.panel(false); t.max(false); t.off(false); t.app(false); t.cancelNext(false); });
 	await p.evaluate((i) => (window as any).__t358.goto(`/__scroll-358/a/?t=${i}`), ++n);
 	await expect(heading(p)).toHaveText('a');
 	await expect.poll(() => top(p)).toBe(0);
@@ -437,6 +437,32 @@ test.describe('loading and layout', () => {
 		await expect(heading(app)).toHaveText('b');
 		await expect.poll(() => top(app)).toBe(0);
 		await main(app).evaluate((e) => { e.style.visibility = ''; });
+	});
+
+	test('a real maximized aside (#360): main under it is reset and restored across navigations, and a replace + reset: false navigation while maximized keeps its position', async ({ app }) => {
+		await scrollMain(app, 300);
+		await expect.poll(() => saved(app)).toBe(300);
+		await t358(app, 'max', true);
+		await expect(app.locator('.shell')).toHaveAttribute('data-aside-maximized', 'true');
+		expect(await main(app).evaluate((e) => getComputedStyle(e).visibility)).toBe('hidden');
+		expect(await top(app)).toBe(300); // maximizing moves nothing
+		await click(app, 'to-b');
+		await expect(heading(app)).toHaveText('b');
+		await expect.poll(() => top(app)).toBe(0);
+		await app.goBack();
+		await expect(heading(app)).toHaveText('a');
+		await expect.poll(() => top(app)).toBe(300);
+		await t358(app, 'max', false);
+		await expect(app.locator('.shell')).toHaveAttribute('data-aside-maximized', 'false');
+		expect(await top(app)).toBe(300);
+		// a same-page replace with reset: false while maximized (here the flag is set directly; ?chat does not drive it)
+		await t358(app, 'max', true);
+		await app.evaluate(() => (window as any).__t358.goto(`${location.pathname}?chat`, { replace: true, reset: false }));
+		await expect.poll(() => app.evaluate(() => location.search)).toBe('?chat');
+		await frames(app);
+		expect(await top(app)).toBe(300);
+		await t358(app, 'max', false);
+		expect(await top(app)).toBe(300);
 	});
 
 	test('two Shells: only the outermost is driven; with it off, the inner one is not driven either', async ({ app }) => {

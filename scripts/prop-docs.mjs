@@ -111,6 +111,7 @@ export const propDocs = {
 	asideOpen: 'Whether the right-hand panel is shown. Bind it with `bind:asideOpen`.',
 	navLabel: 'Accessible name of the navigation drawer.',
 	asideLabel: 'Accessible name of the aside panel.',
+	asideMaximized: 'On wide screens, an open aside fills the area under the header in place of `main`. Bind it with `bind:asideMaximized`.',
 	minFirst: 'Minimum size of the first pane, in pixels.',
 	minSecond: 'Minimum size of the second pane, in pixels.',
 	defaultSize: 'Size restored by double-click or Enter on the divider (percent).',

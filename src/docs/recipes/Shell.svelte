@@ -12,6 +12,31 @@
   {#snippet aside()}<Chat />{/snippet}
   <Page />
 </Shell>`;
+	const maxCode = `<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  // the URL drives it, so a maximized chat survives a reload and can be linked to
+  const asideMaximized = $derived(page.url.searchParams.has('chat'));
+  function toggle() {
+    const u = new URL(page.url);
+    if (asideMaximized) u.searchParams.delete('chat'); else u.searchParams.set('chat', '');
+    // replace the entry (Back should not un-maximize) and keep scroll positions
+    goto(u, { replace: true, reset: false });
+  }
+<\/script>
+
+<Shell bind:asideOpen {asideMaximized} asideFlush asideLabel="Chat">
+  {#snippet aside(api)}
+    <Toolbar>
+      {#if !api.narrow}
+        <Button icon={asideMaximized ? 'minimize' : 'expand'} aria-label="Maximize chat"
+          aria-pressed={asideMaximized} onclick={toggle} />
+      {/if}
+    </Toolbar>
+    <Chat />
+  {/snippet}
+  <Page />
+</Shell>`;
 	const peekCode = `<Shell bind:sidebarCollapsed peekOnHover peekDelays={{ open: 150, close: 300 }}>
   {#snippet sidebar()}<Sidebar {items} bind:active bind:collapsed={sidebarCollapsed} />{/snippet}
   <Terminal />
@@ -58,6 +83,42 @@
 <p>
 	<code>asideFlush</code> removes the aside body's padding and outer scroll in the column, sheet and panel layouts. The body becomes a <code>min-height: 0</code> flex column, so a
 	child such as a chat thread plus composer fills it edge to edge and scrolls its own log.
+</p>
+
+<h2>Recipe: maximize the aside on wide screens</h2>
+<p>
+	The bindable <code>asideMaximized</code> (default <code>false</code>) lets an open aside take over on wide screens: at or above <code>breakpoint</code>, with an <code>aside</code> and
+	<code>asideOpen</code>, the aside fills the area under the header in place of <code>main</code>, as <code>asideNarrow="panel"</code> does on phones. The sidebar, header and footer stay,
+	and the resize handle is hidden. <code>main</code> keeps its exact box under the aside (the aside column's width is held, so nothing reflows), hidden with <code>visibility</code>: no clicks,
+	no tab stops, nothing in the accessibility tree. Its state, layout and scroll position are untouched when the aside is restored. A dialog the page opens meanwhile still works.
+</p>
+<ul>
+	<li>Closing the aside leaves <code>asideMaximized</code> alone: reopening it brings the maximized layout back.</li>
+	<li>Below <code>breakpoint</code> it does nothing; <code>asideNarrow</code> decides there. <code>api.asideMaximized</code> (in every snippet) is whether it applies now, and
+		<code>api.narrow</code> whether it can: show the toggle only while <code>!api.narrow</code>.</li>
+	<li>Focus moves only when it would otherwise be lost. Focus in <code>main</code> (or on the page body) moves into the aside when it takes over; focus anywhere else, such as your toggle
+		in the aside or the header, stays put, including when the flag changes through history or the URL. If the aside closes while maximized, focus goes to <code>main</code>.
+		Nothing moves on the first render.</li>
+	<li>"Skip to content" targets the aside while it stands in for <code>main</code> (maximized, or the narrow panel).</li>
+	<li>An open popover in <code>main</code> (a menu, a tooltip) is closed on maximizing, and one the page opens later stays hidden. A modal <code>Dialog</code> the page opens still works
+		over the aside (tested in Chromium). Only truss surfaces (<code>[data-tr-popover]</code>) are re-hidden under the aside. Any other descendant of <code>main</code> with
+		its own <code>visibility: visible</code> (a third-party popover, your own overlay) shows through: hide it yourself on <code>data-aside-maximized</code>.</li>
+	<li>The shell root carries <code>data-aside-maximized="true"</code> while it applies, for your own styles. (The aside's <code>data-panel</code> is internal.) In the browser the layout is
+		set through the CSSOM, so it works under a strict Content-Security-Policy with or without a nonce; the server render adds a nonced rule gated on <code>breakpoint</code>, so a page rendered
+		with the flag set paints right at any width before hydration.</li>
+	<li>Printing a maximized page prints the aside; <code>main</code> is still hidden. Restore it first, or add your own <code>@media print</code> rule on <code>data-aside-maximized</code>.</li>
+	<li>Shell renders no toggle. Use a button with a fixed <code>aria-label</code> and <code>aria-pressed</code> (only the icon changes), and pass <code>asideLabel</code> so the aside
+		landmark is named. Whether Escape restores the layout is your app's decision: Shell binds no key for it.</li>
+	<li>Driving it from the URL (SvelteKit 3): <code>goto(url, &#123; replace: true, reset: false &#125;)</code>. <code>replace</code> keeps Back from un-maximizing; with <code>afterNavigate(shellNavigated)</code>
+		(see "main's scroll on navigation" below) <code>reset: false</code> keeps <code>main</code>'s position, which a replace to another URL would otherwise reset to the top.
+		It is still a navigation: the route's <code>load</code> functions run again.</li>
+</ul>
+<pre><code>{maxCode}</code></pre>
+
+<p>
+	The narrow <code>asideNarrow="panel"</code> and the wide column are the same element, so crossing the breakpoint keeps what is in the aside (a draft, a log's scroll). When the panel takes
+	over, focus in <code>main</code> moves into it. The panel's former <code>.as-panel</code> element is gone: it is now <code>aside.as</code>, whatever the layout. In a right-to-left page
+	the column's resize handle sits on its inline-start edge, and ArrowRight widens it (it used to shrink it).
 </p>
 
 <h2>Recipe: peek at a collapsed sidebar without reflowing the page</h2>

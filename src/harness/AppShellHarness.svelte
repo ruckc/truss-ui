@@ -29,8 +29,21 @@
 		sidebarCollapsed = false,
 		peekOnHover = undefined,
 		peekDelays = undefined,
-		labels = undefined
+		labels = undefined,
+		asideFlush = undefined,
+		asideNarrow = undefined,
+		asideLabel = undefined,
+		asideMaximized = false,
+		breakpoint = undefined,
+		tall = false
 	}: {
+		/** #360: Shell's aside props, forwarded. `parts` supplies the aside; `asideFlush` makes it a chat (log + composer); `tall` makes main scroll. */
+		asideFlush?: boolean;
+		asideNarrow?: 'drawer' | 'panel' | 'sheet';
+		asideLabel?: string;
+		asideMaximized?: boolean;
+		breakpoint?: number;
+		tall?: boolean;
 		/** #349: the sidebar is a real item-based Sidebar (bound to `sidebarCollapsed`); `sidebarCollapsible` is its `collapsible`. */
 		sidebarItems?: boolean;
 		sidebarCollapsible?: boolean;
@@ -78,6 +91,10 @@
 	let collapsed = $state(sidebarCollapsed);
 	let sbOpen = $state(false);
 	let asOpen = $state(true);
+	// svelte-ignore state_referenced_locally
+	let asMax = $state(asideMaximized);
+	let asW = $state(320);
+	let asH = $state<number>();
 	const accountItems: MenuEntry[] | undefined = $derived(items ? [{ label: 'Settings', icon: 'cog', href: '#settings' }, { label: 'Connected apps', icon: 'key', onselect: () => hs.event('apps', []) }] : undefined);
 	const signout = $derived(
 		onsignout === 'async'
@@ -100,6 +117,13 @@
 		bind:sidebarCollapsed={collapsed}
 		bind:sidebarOpen={sbOpen}
 		bind:asideOpen={asOpen}
+		bind:asideMaximized={asMax}
+		bind:asideWidth={asW}
+		bind:asideHeight={asH}
+		{asideFlush}
+		{asideNarrow}
+		{asideLabel}
+		{breakpoint}
 		sidebar={sidebarItems ? itemsSnip : parts || sidebar ? sidebarSnip : undefined}
 		{navToggle}
 		{peekOnHover}
@@ -122,6 +146,8 @@
 		<p data-testid="content">Main content</p>
 		<p data-testid="bound">{theme}|{density}|{collapsed}|{sbOpen}|{asOpen}</p>
 		<button type="button" data-testid="toast" onclick={() => toasts.push('Saved')}>Toast</button>
+		{#if parts}<p data-testid="aside-bound">{asMax}|{asW}|{asH ?? ''}</p><button type="button" data-testid="main-toggle-aside" onclick={() => (asOpen = !asOpen)}>Toggle aside</button>{/if}
+		{#if tall}<div style="height:2000px"></div><button type="button" data-testid="main-last">Last</button>{/if}
 	</AppShell>
 </div>
 
@@ -135,5 +161,14 @@
 {#snippet footerSnip()}<span data-testid="footer">Status</span>{/snippet}
 {#snippet sidebarSnip(api: { toggleSidebar: () => void; collapsed: boolean; peeking: boolean })}<button type="button" data-testid="toggle-sidebar" data-peeking={api.peeking} onclick={api.toggleSidebar}>{api.collapsed ? 'T' : 'Toggle'}</button>{#if api.collapsed && peekOnHover}<button type="button" data-testid="rail-only">R</button>{/if}{/snippet}
 {#snippet itemsSnip()}<Sidebar items={[{ heading: 'Main' }, { id: 'home', label: 'Home', icon: 'home' }, { id: 'docs', label: 'Docs', icon: 'file' }]} bind:collapsed collapsible={sidebarCollapsible} />{/snippet}
-{#snippet asideSnip()}<p>Details</p>{/snippet}
+{#snippet asideSnip()}
+	<button type="button" data-testid="maximize" aria-pressed={asMax} onclick={() => (asMax = !asMax)}>Maximize</button>
+	<button type="button" data-testid="close-aside" onclick={() => (asOpen = false)}>Close</button>
+	{#if asideFlush}
+		<div data-testid="chat" style="display:flex;flex-direction:column;flex:1;min-height:0">
+			<div data-testid="log" style="flex:1;min-height:0;overflow:auto">{#each Array.from({ length: 80 }, (_, i) => i) as i (i)}<div style="height:24px">Line {i}</div>{/each}</div>
+			<input data-testid="composer" aria-label="Composer" />
+		</div>
+	{:else}<p>Details</p>{/if}
+{/snippet}
 {#snippet startSnip()}<span data-testid="start-slot">Crumb</span>{/snippet}

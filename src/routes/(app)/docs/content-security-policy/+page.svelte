@@ -46,7 +46,7 @@ export const handle = async (&#123; event, resolve &#125;) =&gt; &#123;
 	<tbody>
 		<tr><td>Button, Tabs, CommandPaletteTrigger, Navbar, BottomNav, SplitPane</td><td>Generated per-instance collapse / breakpoint <code>&lt;style&gt;</code></td><td>nonce (<code>GeneratedStyle</code>)</td></tr>
 		<tr><td>ProviderButton</td><td>Auto-theme <code>&lt;style&gt;</code>; <code>style</code> (palette, size variables)</td><td>nonce; c+</td></tr>
-		<tr><td>Shell</td><td><code>--aside-w</code></td><td>c+</td></tr>
+		<tr><td>Shell</td><td><code>--aside-w</code>; the <code>asideMaximized</code> layout (CSSOM in the browser, a nonced <code>breakpoint</code> media rule for the server render)</td><td>c+</td></tr>
 		<tr><td>Drawer</td><td><code>--w</code>, <code>--h</code></td><td>c+</td></tr>
 		<tr><td>Dialog, Popover, FloatingTip, FloatingPanel, ContextMenu, Tooltip tip, BottomSheet, Lightbox, Tour</td><td>Position, width, inset: measured at open time</td><td>c</td></tr>
 		<tr><td>SplitPane</td><td><code>--size</code></td><td>c+</td></tr>

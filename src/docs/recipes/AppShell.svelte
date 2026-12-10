@@ -67,7 +67,8 @@
 <h2>Recipe: growing into the rest of Shell</h2>
 <p>
 	<code>sidebar</code>, <code>aside</code>, <code>footer</code> and <code>bottomNav</code> go straight to Shell, as do <code>theme</code>, <code>density</code>, <code>sidebarCollapsed</code>,
-	<code>sidebarOpen</code> and <code>asideOpen</code> (all bindable), <code>persistPrefs</code>, <code>touchTargets</code> and <code>breakpoint</code>.
+	<code>sidebarOpen</code>, <code>asideOpen</code>, <code>asideMaximized</code>, <code>asideWidth</code> and <code>asideHeight</code> (all bindable), <code>asideFlush</code>, <code>asideNarrow</code>,
+	<code>asideLabel</code>, <code>asideStorageKey</code> (Shell's <code>storageKey</code>), <code>persistPrefs</code>, <code>touchTargets</code> and <code>breakpoint</code>, with Shell's defaults.
 	The <code>narrow</code> flag of <code>actions</code> follows the app-wide narrow breakpoint (640 px unless <code>configureBreakpoints</code> changed it), not Shell's <code>breakpoint</code>.
 </p>
 <p>
@@ -77,6 +78,25 @@
 	<code>labels.navigation</code>, and focus returns to it when the drawer closes. The <code>start</code> snippet renders after the toggle and before the brand. Shell's new <code>sidebarSide="start"</code>
 	(default <code>'left'</code>, unchanged) is what <code>navToggle</code> requests.
 </p>
+<h2>Recipe: a conversation sidebar that can take over the page</h2>
+<p>
+	Give AppShell an <code>aside</code> with <code>asideFlush</code> (the chat fills it edge to edge and scrolls its own log), <code>asideLabel</code> (the landmark's name instead of
+	"Details"), <code>asideNarrow="sheet"</code> (on phones the chat docks under the page) and <code>bind:asideWidth</code>. Bind <code>asideMaximized</code> to a button in the aside
+	to let the chat fill the area under the app bar on wide screens: <code>main</code> stays in place underneath, hidden, and is exactly as it was (scroll included) when the chat is restored.
+	It needs <code>asideOpen</code>, survives closing and reopening the aside, and does nothing below <code>breakpoint</code>, so show the toggle only while <code>!api.narrow</code>
+	(<code>api.asideMaximized</code> is whether it applies). Driven from the URL, navigate with <code>goto(url, &#123; replace: true, reset: false &#125;)</code>.
+	See Shell for the details (focus, the skip link, printing) and a URL-driven example.
+</p>
+<pre><code>&lt;AppShell user=&#123;data.user&#125; name="Ruck Tasks" bind:asideOpen bind:asideMaximized bind:asideWidth asideFlush asideNarrow="sheet" asideLabel="Conversation" asideStorageKey="app.chat"&gt;
+	&#123;#snippet aside(api)&#125;
+		&#123;#if !api.narrow&#125;
+			&lt;Button icon=&#123;asideMaximized ? 'minimize' : 'expand'&#125; aria-pressed=&#123;asideMaximized&#125; aria-label="Maximize conversation" onclick=&#123;() =&gt; (asideMaximized = !asideMaximized)&#125; /&gt;
+		&#123;/if&#125;
+		&lt;Chat /&gt;
+	&#123;/snippet&#125;
+	&#123;@render children()&#125;
+&lt;/AppShell&gt;</code></pre>
+
 <h2>Recipe: one navigation toggle at the start of the bar, at every width</h2>
 <p>
 	<code>navToggle="always"</code> shows the same hamburger above the breakpoint too, where it collapses and expands the docked sidebar (the bindable <code>sidebarCollapsed</code>)

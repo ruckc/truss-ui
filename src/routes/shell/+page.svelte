@@ -4,6 +4,7 @@
 	let collapsed = $state(false);
 	let asideOpen = $state(true);
 	let asideWidth = $state(320);
+	let asideMaximized = $state(false);
 	let theme = $state<'system' | 'light' | 'dark'>('system');
 	let active = $state('inbox');
 	const items = [
@@ -16,7 +17,7 @@
 	];
 </script>
 
-<Shell bind:sidebarCollapsed={collapsed} bind:asideOpen bind:asideWidth bind:theme>
+<Shell bind:sidebarCollapsed={collapsed} bind:asideOpen bind:asideWidth bind:asideMaximized bind:theme>
 	{#snippet header(api)}
 		<Navbar sticky={false}>
 			{#snippet start()}
@@ -31,8 +32,11 @@
 		</Navbar>
 	{/snippet}
 	{#snippet sidebar()}<Sidebar {items} bind:active bind:collapsed />{/snippet}
-	{#snippet aside()}
-		<h3 class="h">Details</h3>
+	{#snippet aside(api)}
+		<div class="ah">
+			<h3 class="h">Details</h3>
+			{#if !api.narrow}<Button variant="minimal" intent="neutral" size="sm" icon={asideMaximized ? 'minimize' : 'expand'} aria-label="Maximize details panel" aria-pressed={asideMaximized} onclick={() => (asideMaximized = !asideMaximized)} />{/if}
+		</div>
 		<Callout intent="primary" title="Selected: {active}">Drag this panel's left edge, or focus it and use ← →, to resize.</Callout>
 		<p class="m">Width: {asideWidth}px</p>
 	{/snippet}
@@ -50,7 +54,8 @@
 
 <style>
 	.body { padding: 20px; max-width: 900px; }
-	.h { margin: 0 0 8px; font-size: var(--tr-text-lg); }
+	.ah { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+	.h { margin: 0; font-size: var(--tr-text-lg); }
 	.m { color: var(--tr-on-surface-variant); }
 	.sp { flex: 1; }
 </style>

@@ -213,7 +213,7 @@ test.describe('Shell asideFlush (#119)', () => {
 	test('panel', async ({ h }) => {
 		await h.page.setViewportSize(PHONE);
 		await h.mount('Shell', { breakpoint: 840, asideFlush: true, asideNarrow: 'panel' }, { width: 327 });
-		await fillsAndLogScrolls(h, 'aside.as-panel .as-body');
+		await fillsAndLogScrolls(h, 'aside.as[data-panel="true"] .as-body');
 	});
 	test('sheet at phone width', async ({ h }) => {
 		await h.page.setViewportSize(PHONE);

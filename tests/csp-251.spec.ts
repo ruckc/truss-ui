@@ -177,3 +177,59 @@ test('without a nonce the generated rules are dropped by the policy but nothing 
 	expect(dirs.filter((d) => d === 'style-src-elem').length).toBeGreaterThan(0);
 	await ctx.close();
 });
+
+// #360: Shell's asideMaximized under the strict policy. The server render gets a nonced, breakpoint-gated rule (first paint);
+// in the browser the layout is set through the CSSOM, so it holds even when no nonce reaches the <style>.
+const maximized = async (page: Page) => {
+	await expect(page.locator('.shell').first()).toHaveAttribute('data-aside-maximized', 'true');
+	expect(await page.locator('main#tr-main').evaluate((m) => getComputedStyle(m).visibility)).toBe('hidden');
+	const [as, main] = await Promise.all([page.locator('aside').first().boundingBox(), page.locator('main#tr-main').boundingBox()]);
+	const sh = (await page.locator('.shell').first().boundingBox())!;
+	expect(Math.abs(as!.x - main!.x)).toBeLessThanOrEqual(1);
+	expect(Math.abs(as!.x + as!.width - (sh.x + sh.width))).toBeLessThanOrEqual(1);
+};
+
+test('asideMaximized (#360): first paint without JavaScript, then hydrated, with no violation', async ({ browser }) => {
+	for (const js of [false, true]) {
+		const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, javaScriptEnabled: js });
+		const page = await ctx.newPage();
+		await page.addInitScript(() => {
+			(window as unknown as { __v: Violation[] }).__v = [];
+			document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: Violation[] }).__v.push({ directive: e.effectiveDirective, file: e.sourceFile, line: e.lineNumber, sample: e.sample }));
+		});
+		await page.goto(`${base}/__csp/?max`);
+		if (js) await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+		await maximized(page);
+		if (js) expect((await violations(page)).filter((v) => !ownByKit(v))).toEqual([]);
+		await ctx.close();
+	}
+	// on a phone the same server markup paints the usual layout (the rule is gated on the breakpoint)
+	const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, javaScriptEnabled: false });
+	const page = await ctx.newPage();
+	await page.goto(`${base}/__csp/?max`);
+	expect(await page.locator('main#tr-main').evaluate((m) => getComputedStyle(m).visibility)).toBe('visible');
+	await ctx.close();
+	// hydrated on a phone: narrow settles without the takeover ever having applied, so nothing grabs focus on load
+	const ctx2 = await browser.newContext({ viewport: { width: 390, height: 900 } });
+	const page2 = await ctx2.newPage();
+	await page2.goto(`${base}/__csp/?max`);
+	await page2.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+	await expect(page2.locator('.shell').first()).toHaveAttribute('data-narrow', 'true');
+	await expect(page2.locator('.shell').first()).toHaveAttribute('data-aside-maximized', 'false');
+	expect(await page2.locator('main#tr-main').evaluate((m) => getComputedStyle(m).visibility)).toBe('visible');
+	expect(await page2.evaluate(() => document.activeElement === document.body)).toBe(true);
+	await ctx2.close();
+});
+
+test('asideMaximized (#360) without a nonce: the server rule is dropped, but once hydrated the CSSOM layout applies', async ({ browser }) => {
+	const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+	const page = await ctx.newPage();
+	await page.route((u) => u.pathname === '/__csp/', async (route) => {
+		const res = await route.fetch();
+		await route.fulfill({ response: res, body: (await res.text()).replace(/<style nonce="[0-9a-f]+"/g, '<style') });
+	});
+	await page.goto(`${base}/__csp/?max`);
+	await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+	await maximized(page);
+	await ctx.close();
+});

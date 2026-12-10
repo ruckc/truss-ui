@@ -46,11 +46,13 @@
 
 {#snippet statW()}<Stat value="1,200" label="users" />{/snippet}
 {#snippet noteW()}<p>Note</p>{/snippet}
+{#snippet side()}<p data-testid="side">Side panel</p>{/snippet}
 {#snippet a()}<div>First pane</div>{/snippet}
 {#snippet b()}<div>Second pane</div>{/snippet}
 {#snippet tile({ item }: { item: { id: string } })}<div>{item.id}</div>{/snippet}
 
-<Shell>
+<!-- `?max`: an aside, maximized (#360) -->
+<Shell aside={data.max ? side : undefined} asideMaximized={data.max}>
 	{#snippet header()}
 		<Navbar sticky={false}>
 			{#snippet start()}<CommandPaletteTrigger data-testid="cpt" />{/snippet}

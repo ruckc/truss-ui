@@ -16,6 +16,7 @@
 	import { scrollFocus } from '../scrollfocus.js';
 	import { mainScroll } from '../mainscroll.js';
 	import SsrStyle from './SsrStyle.svelte';
+	import GeneratedStyle from './GeneratedStyle.svelte';
 	import { setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
 	import Drawer from './Drawer.svelte';
@@ -35,6 +36,8 @@
 		toggleTheme: () => void;
 		density: 'compact' | 'default' | 'comfortable' | undefined;
 		setDensity: (d: 'compact' | 'default' | 'comfortable') => void;
+		/** `asideMaximized` as it applies now: true only at or above `breakpoint` with an open aside. Show a maximize toggle only while `!narrow`. */
+		asideMaximized: boolean;
 	};
 
 	const uid = $props.id();
@@ -52,6 +55,7 @@
 		asideWidth = $bindable(320),
 		asideHeight = $bindable(),
 		asideFlush = false,
+		asideMaximized = $bindable(false),
 		theme = $bindable('system'),
 		density = $bindable(),
 		touchTargets = false,
@@ -103,6 +107,19 @@
 		asideHeight?: number;
 		/** Remove the aside body's padding and outer scroll (column, sheet and panel), so a child such as a chat thread plus composer can fill it edge to edge and scroll its own log. The body becomes a `min-height: 0` flex column. */
 		asideFlush?: boolean;
+		/**
+		 * At or above `breakpoint`, with an `aside` and `asideOpen`: the aside fills the area under the header in place of `main` (sidebar, header and footer stay),
+		 * like `asideNarrow="panel"` below it, and its resize handle is hidden. `main` keeps its exact box under the aside (the aside column's width is held), hidden
+		 * with `visibility` (no clicks, no tab stops, out of the accessibility tree), so its state, layout and scroll position are untouched. A popover open in it is
+		 * closed and a truss one (`[data-tr-popover]`) opened later stays hidden; a dialog opened from it still works. Any other descendant with its own
+		 * `visibility: visible` shows through.
+		 * Closing the aside leaves `asideMaximized` alone, so reopening it restores the maximized layout. Below `breakpoint` it has no effect (`asideNarrow`
+		 * decides); `api.asideMaximized` says whether it applies. Shell renders no toggle: put your own in the aside or the header. Focus moves only if it would be lost:
+		 * from `main` (or <body>) into the aside when it takes over, and back to `main` if the aside closes. The skip link targets the aside meanwhile.
+		 * The shell root carries `data-aside-maximized="true"` while it applies. The layout is set through the CSSOM (fine under a strict CSP); the server render adds
+		 * a nonced rule gated on `breakpoint`, so the first paint is right at any width. Driven from the URL in SvelteKit: `goto(url, { replace: true, reset: false })`.
+		 */
+		asideMaximized?: boolean;
 		/** 'system' follows the OS; otherwise forces data-theme on <html>. */
 		theme?: 'system' | 'light' | 'dark';
 		/** Global density: sets `data-density` on <html>. Leave unset to keep the default (or your own attribute). */
@@ -267,9 +284,76 @@
 		wasCollapsed = c;
 	});
 	const sidebarId = `${uid}-sb`;
-	const api = $derived<ShellApi>({ narrow, toggleSidebar, sidebarId, theme, toggleTheme, density, setDensity: (d) => (density = d) });
 	const panel = $derived(narrow && asideNarrow === 'panel' && !!aside && asideOpen);
 	const sheet = $derived(narrow && asideNarrow === 'sheet' && !!aside);
+	/** `asideMaximized` in effect: wide, with an open aside. */
+	const maxed = $derived(asideMaximized && !narrow && !!aside && asideOpen);
+	/** The aside stands in for `main` (maximized, or the narrow panel). */
+	const takeover = $derived(maxed || panel);
+	const api = $derived<ShellApi>({ narrow, toggleSidebar, sidebarId, theme, toggleTheme, density, setDensity: (d) => (density = d), asideMaximized: maxed });
+	const asideId = `${uid}-as`;
+	let mainEl = $state<HTMLElement>();
+	let asideEl = $state<HTMLElement>();
+	// The maximized layout: the aside spans main's column and its own, whose width is held at --aside-w, so main keeps its exact box under it, hidden.
+	// In the browser it is applied through the CSSOM (not subject to style-src, so it works under a strict CSP without a nonce), following `maxed`.
+	let shellEl = $state<HTMLElement>();
+	const MAX_STYLE: [el: 'shell' | 'aside' | 'main', prop: string, value: string][] = [
+		['shell', 'grid-template-columns', 'auto minmax(0,1fr) var(--aside-w)'],
+		['aside', 'grid-column', '2 / -1'],
+		['aside', 'grid-row', '2'],
+		['aside', 'width', 'auto'],
+		['aside', 'border-inline-start', '0'],
+		['main', 'visibility', 'hidden']
+	];
+	$effect(() => {
+		const els = { shell: shellEl, aside: asideEl, main: mainEl };
+		if (!maxed || !els.shell || !els.aside || !els.main) return;
+		for (const [k, prop, v] of MAX_STYLE) els[k]!.style.setProperty(prop, v);
+		return () => { for (const [k, prop] of MAX_STYLE) els[k]!.style.removeProperty(prop); };
+	});
+	let wasTakeover: boolean | undefined;
+	// Focus follows the layout only when it would otherwise be lost: when the aside takes over, focus in `main` (now hidden) or on <body> moves to the aside;
+	// focus anywhere else (a header toggle, the aside itself) stays, so a toggle press, history traversal or a URL-driven flip never steals it. When main comes
+	// back, focus lost with the aside (it closed) moves to `main`. Never on mount.
+	$effect(() => {
+		const t = takeover;
+		const m = maxed;
+		untrack(() => {
+			const first = wasTakeover === undefined;
+			if (t === wasTakeover) return;
+			wasTakeover = t;
+			if (first) return;
+			const a = document.activeElement;
+			const lost = !a || a === document.body;
+			if (t) {
+				// a popover opened from the page (a menu, a tooltip) would float over the aside, cut off from its hidden anchor
+				// (main is bound by now: this never runs on mount). Engines without :popover-open (older Safari/Firefox, jsdom) throw a
+				// SyntaxError here, so the guard is kept narrow and focus still moves below.
+				if (m) {
+					try {
+						for (const el of mainEl!.querySelectorAll<HTMLElement>(':popover-open')) el.hidePopover();
+					} catch {
+						/* no :popover-open support: nothing to close */
+					}
+				}
+				if (asideEl && (lost || !!mainEl?.contains(a))) asideEl.focus({ preventScroll: true });
+			} else if (lost && mainEl) {
+				// the layout effect's cleanup may not have run yet in this flush, and a visibility-hidden element cannot take focus
+				mainEl.style.removeProperty('visibility');
+				mainEl.focus({ preventScroll: true });
+			}
+		});
+	});
+	/**
+	 * The same layout for the server render, which cannot know the viewport: a nonced rule gated as the exact complement of `narrow`'s query,
+	 * so a phone paints the usual markup and a wide screen the takeover before hydration. Server-only, like SsrStyle (hydration drops it).
+	 */
+	const server = typeof window === 'undefined';
+	const maxRule = $derived.by(() => {
+		const root = `[data-sv="${uid}"][data-aside-maximized="true"]`;
+		const decl = (k: string) => MAX_STYLE.filter(([e]) => e === k).map(([, p, v]) => `${p}:${v}`).join(';');
+		return `@media not all and (max-width:${Number(breakpoint) || 0}px){${root}{${decl('shell')}}${root}>.as{${decl('aside')}}${root}>main{${decl('main')}}}`;
+	});
 	const gripLabel = $derived(L.resize(asideText));
 
 	let vh = $state(0);
@@ -338,8 +422,9 @@
 <svelte:window bind:innerHeight={vh} />
 
 <SsrStyle {uid} rules={{ '': { '--aside-w': `${asideWidth}px` } }} />
-<div class="shell" data-narrow={narrow} data-sheet={sheet} data-peeking={peeking} data-resizing={resizing} data-sv={uid} {@attach cssvars(() => ({ '--aside-w': `${asideWidth}px` }))}>
-	<SkipLink href="#tr-main" />
+{#if server && maxed}<GeneratedStyle css={maxRule} />{/if}
+<div class="shell" bind:this={shellEl} data-narrow={narrow} data-sheet={sheet} data-aside-maximized={maxed} data-peeking={peeking} data-resizing={resizing} data-sv={uid} {@attach cssvars(() => ({ '--aside-w': `${asideWidth}px` }))}>
+	<SkipLink href={takeover ? `#${asideId}` : '#tr-main'} />
 
 	{#if header}<div class="hd" bind:clientHeight={hdH}>{@render header(api)}</div>{/if}
 
@@ -350,7 +435,7 @@
 		{/if}
 	{/if}
 
-	<main id="tr-main" tabindex="-1" hidden={panel} {@attach scrollFocus(() => ({ role: false }))} {@attach mainScroll(() => scrollRestoration)}>{@render children()}</main>
+	<main id="tr-main" tabindex="-1" hidden={panel} bind:this={mainEl} {@attach scrollFocus(() => ({ role: false }))} {@attach mainScroll(() => scrollRestoration)}>{@render children()}</main>
 
 	{#if sheet}
 		<div class="as-sheet">
@@ -361,16 +446,18 @@
 			<Drawer bind:open={asideOpen} modal={false} position="bottom" title={asideText} height="{sheetH}px" flush={asideFlush}>{@render aside!(api)}</Drawer>
 		</div>
 	{:else if aside && asideOpen}
-		{#if panel}
-			<aside class="as-panel" aria-label={asideText}><div class="as-body" data-flush={asideFlush} {@attach scrollFocus()}>{@render aside(api)}</div></aside>
-		{:else if narrow}
-			<Drawer open={true} title={asideText} position="bottom" onclose={() => (asideOpen = false)}>{@render aside(api)}</Drawer>
-		{:else}
-			<aside class="as" aria-label={asideText}>
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-				<div class="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label={gripLabel} aria-valuenow={asideWidth} aria-valuemin={240} aria-valuemax={720} onpointerdown={startResize} onkeydown={resizeKey}></div>
+		{#if !narrow || panel}
+			<!-- one element for the column, the maximized aside and the narrow panel, so switching between them keeps the aside's content (a draft, a log's scroll) -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<aside class="as" id={asideId} data-panel={panel} aria-label={asideText} tabindex="-1" bind:this={asideEl}>
+				{#if !takeover}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+					<div class="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label={gripLabel} aria-valuenow={asideWidth} aria-valuemin={240} aria-valuemax={720} onpointerdown={startResize} onkeydown={resizeKey}></div>
+				{/if}
 				<div class="as-body" data-flush={asideFlush} {@attach scrollFocus()}>{@render aside(api)}</div>
 			</aside>
+		{:else}
+			<Drawer open={true} title={asideText} position="bottom" onclose={() => (asideOpen = false)}>{@render aside(api)}</Drawer>
 		{/if}
 	{/if}
 
@@ -411,7 +498,12 @@
 	main:focus-visible, .as-body:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	main { grid-area: main; position: relative; min-width: 0; min-height: 0; overflow: auto; outline: none; }
 	.as { grid-area: as; position: relative; width: var(--aside-w); min-height: 0; background: var(--tr-surface-container-low); border-inline-start: 1px solid var(--tr-outline-variant); }
-	.as-panel { grid-area: main; position: relative; min-width: 0; min-height: 0; background: var(--tr-surface-container-low); }
+	/* maximized (MAX_STYLE / maxRule): main is hidden with visibility (no hit-testing, no tab stops, out of the accessibility tree), layout and scroll untouched;
+	   a truss popover opened in it (base.css makes [data-tr-popover] visible) stays hidden too, instead of floating over the aside (one inside a page dialog stays visible) */
+	.shell[data-aside-maximized='true'] > main :global([data-tr-popover]:not(dialog *)) { visibility: hidden; }
+	.as[data-panel='true'] { grid-area: main; width: auto; min-width: 0; border-inline-start: 0; }
+	.as:focus { outline: none; }
+	.as:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	.as-body { position: relative; height: 100%; overflow: auto; padding: 12px; }
 	.as-body[data-flush='true'] { padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 	.ft { grid-area: ft; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: var(--tr-control-h-sm); padding: 0 var(--tr-space-3); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); font-size: var(--tr-text-sm); color: var(--tr-on-surface-variant); }
