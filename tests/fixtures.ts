@@ -256,6 +256,17 @@ export const test = base.extend<{ h: Harness }, { shared: Shared }>({
 		// changed by failing part-way), so later tests don't inherit a resized viewport or a hovering pointer.
 		const vp = shared.page.viewportSize();
 		if (vp?.width !== VIEWPORT.width || vp?.height !== VIEWPORT.height) await shared.page.setViewportSize(VIEWPORT);
+		// ...nor a tab in front of it. A test that clicks a target="_blank" link (the Button matrix's anchor=blank) opens a new
+		// page in this context, and that page takes the front. The harness then runs as a background tab for the rest of the
+		// worker, with throttled timers and frames and stale hover. The sidebar peek's overlay, which opens under a still pointer,
+		// then never closed when the pointer moved away (peek-followups-352:28). The paged lists lost their next page or their
+		// scroll position after a programmatic scroll (paged-options-333:135 and :323). Both depended only on whether this worker
+		// had run such a Button earlier.
+		const extra = shared.page.context().pages().filter((p) => p !== shared.page);
+		if (extra.length) {
+			for (const p of extra) await p.close();
+			await shared.page.bringToFront();
+		}
 		await shared.page.mouse.move(0, 0);
 		// ...nor mouse "input modality": after a click, a programmatic focus() does not match :focus-visible, so a
 		// later test checking a focus ring would depend on what ran before it. A bare Shift press resets it.
