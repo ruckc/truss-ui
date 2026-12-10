@@ -137,8 +137,11 @@
 	// The card is not always inside the wrapper: a host that renders its content in a transformed layer (Graph's custom nodes)
 	// lifts the `fixed` popover out to a layer of its own. The card therefore follows the pointer and focus itself, and
 	// "inside" means the wrapper or the card.
+	// Not covered: a popover opened from content inside a lifted card (a Select's list, a menu) that the host lifts again, as a
+	// sibling layer outside the card. The pointer or focus moving into it counts as leaving the card. Cards hold previews, not forms.
 	const inside = (n: EventTarget | null) => n instanceof Node && (!!wrap?.contains(n) || !!card?.contains(n));
-	function oncardleave(e: PointerEvent) { if (!inside(e.relatedTarget)) onpointerleave(e); }
+	// a touch never hovers: the card it opened (long-press) closes on an outside press or Escape, not when the finger lifts
+	function oncardleave(e: PointerEvent) { if (e.pointerType !== 'touch' && !inside(e.relatedTarget)) onpointerleave(e); }
 	function onfocusout(e: FocusEvent) {
 		const to = e.relatedTarget as Node | null;
 		const left = () => { open = false; clear(); };

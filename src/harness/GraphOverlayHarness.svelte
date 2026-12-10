@@ -3,7 +3,8 @@
 	import { HoverCard } from '#lib';
 
 	/** A graph whose custom node hosts a HoverCard (a `fixed` Popover), to check overlays survive the transformed canvas. */
-	let { closeDelay = 150 }: { closeDelay?: number } = $props();
+	// closeDelay: unset keeps the HoverCard default
+	let { closeDelay }: { closeDelay?: number } = $props();
 	let g: { zoomTo: (id: string, o?: { scale?: number }) => boolean; fit: () => void };
 	let nodes = $state([
 		{ id: 'a', label: 'Alpha', x: 0, y: 0, type: 'card' },
