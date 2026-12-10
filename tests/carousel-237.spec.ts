@@ -94,6 +94,65 @@ test.describe('Carousel', () => {
 		expect((await h.events('change')).length).toBe(1);
 	});
 
+	test("a scroll that ends part-way through the carousel's own move does not send it back; the visitor's input takes over", async ({ h }) => {
+		await mount(h);
+		// Next starts a smooth move to slide 2; a scrollend while it is still on the way (what an overtaken move fires, when autoplay
+		// moves on faster than a busy page scrolls) must not read the strip there: that sent `index` back and stalled autoplay
+		const at = await strip(h).evaluate(async (el) => {
+			(el.closest('section')!.querySelector('[aria-label="Next slide"]') as HTMLElement).click();
+			await new Promise((r) => setTimeout(r, 0));
+			const pos = el.scrollLeft;
+			el.dispatchEvent(new Event('scrollend'));
+			return { pos, w: el.clientWidth };
+		});
+		expect(at.pos).toBeLessThan(at.w / 2); // still nearer slide 1, where reading the strip would have put it
+		expect(await current(h)).toBe(1);
+		await settledAt(h, 1);
+		expect((await h.events('change')).map((e) => e.args[0])).toEqual([1]);
+		// the visitor's own pointer on the strip hands it back to them, even in the middle of such a move
+		await next(h).click();
+		await strip(h).evaluate((el) => { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); el.scrollTo({ left: el.clientWidth * 3, behavior: 'instant' }); });
+		await expect.poll(() => current(h)).toBe(3);
+		await settledAt(h, 3);
+		expect((await h.events('change')).map((e) => e.args[0])).toEqual([1, 2, 3]);
+	});
+
+	test('without scrollend (older browsers) a swipe still settles, after a pause in the scrolling', async ({ h }) => {
+		// the carousel checks for scrollend when it mounts: hide it for this mount, and keep the event itself from reaching the strip
+		// for the whole test, so that only the fallback can settle it (both put back on the shared page whatever happens)
+		const restore = () => h.page.evaluate(() => {
+			const s = (window as any).__noScrollend;
+			if (!s) return;
+			if (s.d) Object.defineProperty(s.o, 'onscrollend', s.d);
+			window.removeEventListener('scrollend', s.stop, true);
+			delete (window as any).__noScrollend;
+		});
+		try {
+			const hidden = await h.page.evaluate(() => {
+				const stop = (e: Event) => e.stopImmediatePropagation();
+				window.addEventListener('scrollend', stop, true);
+				(window as any).__noScrollend = { stop };
+				for (let o: object | null = window; o; o = Object.getPrototypeOf(o)) {
+					const d = Object.getOwnPropertyDescriptor(o, 'onscrollend');
+					if (d) { Object.assign((window as any).__noScrollend, { o, d }); delete (o as any).onscrollend; break; }
+				}
+				return !('onscrollend' in window);
+			});
+			expect(hidden).toBe(true);
+			await mount(h);
+			await h.page.evaluate(() => { const s = (window as any).__noScrollend; if (s.d) Object.defineProperty(s.o, 'onscrollend', s.d); s.d = undefined; });
+			await strip(h).evaluate((el) => el.scrollTo({ left: el.clientWidth * 2, behavior: 'instant' }));
+			await expect.poll(() => current(h)).toBe(2);
+			// the carousel's own smooth move pauses along the way too: none of those pauses may set the slide
+			await next(h).click();
+			await settledAt(h, 3);
+			expect(await current(h)).toBe(3);
+			expect((await h.events('change')).map((e) => e.args[0])).toEqual([2, 3]);
+		} finally {
+			await restore();
+		}
+	});
+
 	test('starts on the given slide; jumping to the current slide does nothing', async ({ h }) => {
 		await mount(h, { index: 2 });
 		expect(await current(h)).toBe(2);
