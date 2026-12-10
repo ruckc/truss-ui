@@ -115,12 +115,46 @@ test.describe('Carousel', () => {
 		expect(await current(h)).toBe(1);
 		await settledAt(h, 1);
 		expect((await h.events('change')).map((e) => e.args[0])).toEqual([1]);
-		// the visitor's own pointer on the strip hands it back to them, even in the middle of such a move
+		// a plain press on a slide's content is not a swipe (a mouse cannot drag the strip): the move is still the carousel's
 		await next(h).click();
-		await strip(h).evaluate((el) => { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); el.scrollTo({ left: el.clientWidth * 3, behavior: 'instant' }); });
+		await strip(h).evaluate(async (el) => {
+			el.querySelector('[data-current="true"] img')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+			await new Promise((r) => setTimeout(r, 0));
+			el.dispatchEvent(new Event('scrollend'));
+		});
+		expect(await current(h)).toBe(2);
+		await settledAt(h, 2);
+		// the visitor's own scrolling input on the strip hands it back to them, even in the middle of such a move: a wheel...
+		await next(h).click();
+		await strip(h).evaluate((el) => { el.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaX: 100 })); el.scrollTo({ left: el.clientWidth * 1, behavior: 'instant' }); });
+		await expect.poll(() => current(h)).toBe(1);
+		await settledAt(h, 1);
+		// ...or a middle-button autoscroll
+		await next(h).click();
+		await strip(h).evaluate((el) => { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 1 })); el.scrollTo({ left: el.clientWidth * 3, behavior: 'instant' }); });
 		await expect.poll(() => current(h)).toBe(3);
 		await settledAt(h, 3);
-		expect((await h.events('change')).map((e) => e.args[0])).toEqual([1, 2, 3]);
+		expect((await h.events('change')).map((e) => e.args[0])).toEqual([1, 2, 3, 1, 2, 3]);
+	});
+
+	test('with a fractional slide width, a scroll after several moves (scrollIntoView, find-in-page) still sets the slide', async ({ h }) => {
+		// clientWidth rounds 480.6 to 481 (or 480): slide i rests i x 0.4-0.6 px off i x clientWidth, more than 1 px from slide 3 on
+		await mount(h, { width: 480.6 }, { count: 8, loop: false });
+		// each move has to finish, not just get past half-way (which is what settledAt sees): a scroll that cuts into the carousel's own
+		// move is that move ending part-way, and is rightly not read as the visitor's
+		const restingOn = (i: number) => expect.poll(() => strip(h).evaluate((el, i) => Math.abs(el.querySelectorAll('.sl')[i].getBoundingClientRect().left - el.getBoundingClientRect().left), i)).toBeLessThan(1);
+		for (let i = 1; i <= 5; i++) {
+			await next(h).click();
+			await restingOn(i);
+		}
+		expect(await strip(h).evaluate((el) => Math.abs(el.scrollLeft - 5 * el.clientWidth))).toBeGreaterThan(1);
+		expect(await current(h)).toBe(5);
+		// a scroll that is no input on the strip: the carousel's move is done, so it is the visitor's
+		await strip(h).evaluate((el) => el.querySelectorAll('.sl')[0].scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'start' }));
+		await expect.poll(() => current(h)).toBe(0);
+		await settledAt(h, 0);
+		expect(await strip(h).locator('.sl').first().evaluate((el) => el.inert)).toBe(false);
+		expect(await changes(h)).toEqual([1, 2, 3, 4, 5, 0]);
 	});
 
 	test('without scrollend (older browsers) a swipe still settles, after a pause in the scrolling', async ({ h }) => {
