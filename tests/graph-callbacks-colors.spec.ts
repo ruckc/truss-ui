@@ -365,6 +365,51 @@ test.describe('Overlays inside nodes', () => {
 		await expect(h.stage.locator('.node[data-id="a"]')).toHaveAttribute('data-selected', 'true');
 	});
 
+	// The card is lifted out of the HoverCard's wrapper (to .trg-overlay), so the wrapper's own pointer and focus events no longer
+	// cover it. These two run with HoverCard's default closeDelay, the case a page gets. A card that closed would be gone well
+	// within the 1 s each test waits before checking that it is still open.
+	const lifted = (h: Harness) => h.stage.locator('.trg-overlay .tr-popover');
+	const PAST_CLOSE_DELAY = 1000;
+
+	test('a keyboard open moves focus into the lifted card, and the card stays open', async ({ h }) => {
+		await h.mount('GraphOverlay');
+		await call(h, 'zoomTo', 'a', { scale: 1 });
+		await h.settle();
+		await h.stage.getByTestId('ov-trigger-a').focus();
+		await h.page.keyboard.press('Enter');
+		await expect(lifted(h)).toHaveCount(1);
+		await expect.poll(() => lifted(h).evaluate((el) => el.contains(document.activeElement))).toBe(true);
+		await h.settle(PAST_CLOSE_DELAY);
+		await expect(lifted(h)).toHaveCount(1);
+		expect(await lifted(h).evaluate((el) => el.contains(document.activeElement))).toBe(true);
+		// Escape still closes it and gives focus back to the trigger
+		await h.page.keyboard.press('Escape');
+		await expect(lifted(h)).toHaveCount(0);
+		await expect(h.stage.getByTestId('ov-trigger-a')).toBeFocused();
+	});
+
+	test('the pointer can go from the trigger into the lifted card and back, and the card stays open', async ({ h }) => {
+		await h.mount('GraphOverlay');
+		await call(h, 'zoomTo', 'a', { scale: 1 });
+		await h.settle();
+		const trig = h.stage.getByTestId('ov-trigger-a');
+		await trig.hover();
+		await expect(lifted(h)).toHaveCount(1);
+		const t = (await trig.boundingBox())!, p = (await lifted(h).boundingBox())!;
+		// into the card, through the gap between the two
+		await h.page.mouse.move(p.x + 30, p.y + 20, { steps: 8 });
+		await h.settle(PAST_CLOSE_DELAY);
+		await expect(lifted(h)).toHaveCount(1);
+		// and back onto the trigger
+		await h.page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 8 });
+		await h.settle(PAST_CLOSE_DELAY);
+		await expect(lifted(h)).toHaveCount(1);
+		// leaving both still closes it
+		const box = (await h.stage.locator('.trg').boundingBox())!;
+		await h.page.mouse.move(box.x + 4, box.y + box.height - 4);
+		await expect(lifted(h)).toHaveCount(0);
+	});
+
 	test('closing removes the lifted card cleanly and it can reopen, also on another node', async ({ h }) => {
 		await h.mount('GraphOverlay');
 		await call(h, 'fit');
