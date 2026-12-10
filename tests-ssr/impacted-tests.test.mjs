@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analyse, blankComments, builderDeps, catFileBatch, changedEntries, classify, diskRepo, harnessKeys, matchRoute, memRepo, routeTable, scan, segment, select, shardsFor, specPattern, summary } from '../scripts/impacted-tests.mjs';
+import { analyse, blankComments, builderDeps, catFileBatch, changedEntries, classify, diskRepo, globToRe, harnessKeys, matchRoute, memRepo, routeTable, scan, segment, select, shardsFor, specPattern, summary } from '../scripts/impacted-tests.mjs';
 
 // #365: the browser specs a change can affect (scripts/impacted-tests.mjs). Fixture diffs against the real tree, then a small
 // in-memory repository for the resolver, barrels and the per-entry harness diff.
@@ -360,4 +360,60 @@ test('git cat-file --batch: a missing blob throws instead of misreading every la
 test('the summary of a subset says the per-file coverage gate runs only on full runs', () => {
 	assert.match(summary(run(['src/lib/components/Card.svelte'])), /--min-file 95.*only on full runs/);
 	assert.doesNotMatch(summary(select({ changed: [], repo, fullReason: 'main' })), /min-file/);
+});
+
+// ───────────── second review round (#365)
+
+test('specs.ts with a line the selection cannot attribute runs everything, changed or not', () => {
+	const specs = base['src/harness/specs.ts'].replace('\tC: { options: {} }', '\tC: { options: {} },\n\t...more');
+	for (const changed of [['src/lib/components/A.svelte'], ['src/harness/specs.ts']]) {
+		const r = sel(changed, { 'src/harness/specs.ts': specs }, { 'src/harness/specs.ts': specs });
+		assert.equal(r.full, true, changed.join());
+		assert.match(r.reason, /specs line .*\.\.\.more/);
+	}
+});
+
+test('a regex after `)` is not taken for a division; a literal left open makes the file unresolved', () => {
+	const src = "if (s) /`/.test(s);\nimport X from './x';\nconst half = (a) / 2 / b.c;\nimport Y from './y';\n";
+	const s = scan(src, 'src/lib/a.ts');
+	assert.deepEqual(s.imports.map((i) => i.spec), ['./x', './y']);
+	assert.deepEqual(s.open, []);
+	// what the scanner still cannot read fails safe: a literal open at the end of the file
+	for (const bad of ["const t = `never closed;\nimport X from './x';\n", "const q = 'open"]) {
+		assert.equal(scan(bad, 'src/lib/a.ts').open.length, 1, bad);
+		const r = sel(['src/lib/components/A.svelte'], { 'src/lib/util.ts': bad + '\nexport const fmt = (n: number) => String(n);\n' });
+		assert.equal(r.full, true, bad);
+		assert.match(r.reason, /never closed/, bad);
+	}
+});
+
+test('a <script> attribute holding `>` (generics) does not leak into the code', () => {
+	const s = scan('<script lang="ts" generics="T extends Record<string, any>">\n\timport A from \'./A.svelte\';\n</script>\n<A />', 'src/lib/components/X.svelte');
+	assert.deepEqual(s.imports.map((i) => i.spec), ['./A.svelte']);
+	assert.deepEqual(s.open, []);
+});
+
+test('an `import(` inside a plain string is not a dynamic import', () => {
+	const s = scan("const msg = 'call import(x) to load';\nconst n = \"import(\";\nconst ok = import('./b');\n", 'src/lib/a.ts');
+	assert.deepEqual(s.dynamic, []);
+	assert.deepEqual(s.imports.map((i) => i.spec), ['./b']);
+	assert.equal(scan('const m = import(name);', 'src/lib/a.ts').dynamic.length, 1);
+});
+
+test('glob braces expand to alternatives', () => {
+	assert.ok(globToRe('src/lib/*.{ts,svelte}').test('src/lib/a.svelte'));
+	assert.ok(globToRe('src/lib/*.{ts,svelte}').test('src/lib/a.ts'));
+	assert.ok(!globToRe('src/lib/*.{ts,svelte}').test('src/lib/a.css'));
+	assert.ok(globToRe('src/**/x.{a,b{c,d}}').test('src/p/q/x.bd'));
+	assert.ok(globToRe('src/**/*.ts').test('src/a.ts'));
+	const r = sel(['src/lib/components/A.svelte'], { 'src/lib/util.ts': "const m = import.meta.glob('./components/*.{svelte,ts}');\nexport const fmt = (n: number) => String(n);\n" });
+	assert.equal(r.full, false, r.reason);
+});
+
+test('a spec that builds a /src module URL always runs, even when it also names a literal one', () => {
+	for (const build of ['`/src/lib/${name}.ts`', "'/src/lib/' + name"]) {
+		const spec = `test('v', async ({ page }) => { await page.evaluate((p) => import(p), '/src/lib/util.ts'); await page.evaluate((p) => import(p), ${build}); });\n`;
+		const r = sel(['src/lib/components/B.svelte'], { 'tests/v.spec.ts': spec });
+		assert.match(r.specs.find((s) => s.file === 'tests/v.spec.ts')?.reasons.join() ?? '', /always runs: builds a source module URL/, build);
+	}
 });
