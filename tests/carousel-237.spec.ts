@@ -12,6 +12,12 @@ const current = async (h: Harness) => (await dots(h).evaluateAll((els) => els.fi
 /** The strip has finished scrolling to slide `i`. */
 const settledAt = (h: Harness, i: number) =>
 	expect.poll(() => strip(h).evaluate((el) => Math.round(el.scrollLeft / el.clientWidth))).toBe(i);
+/**
+ * Every slide the carousel moved to, in order (`onchange`). Autoplay is checked on this history, not by polling the current slide:
+ * four slides at 250 ms come round every second, the same period as expect.poll's later retries, so a poll could see slide 0 on
+ * every try while the carousel rotated as it should.
+ */
+const changes = async (h: Harness) => (await h.events('change')).map((e) => e.args[0] as number);
 
 test.describe('Carousel', () => {
 	test('follows the WAI-ARIA carousel pattern', async ({ h }) => {
@@ -184,19 +190,21 @@ test.describe('Carousel', () => {
 			await mount(h, { autoplay: true, interval: 250 });
 			await expect(strip(h)).toHaveAttribute('aria-live', 'off');
 			await expect(region(h)).toHaveAttribute('data-rotating', 'true');
-			await expect.poll(() => current(h)).toBe(1);
-			await expect.poll(() => current(h)).toBe(2);
+			await expect.poll(async () => (await changes(h)).slice(0, 2)).toEqual([1, 2]);
 			const stop = region(h).getByRole('button', { name: 'Stop automatic slide show' });
 			await stop.click();
 			await expect(region(h)).toHaveAttribute('data-rotating', 'false');
 			await expect(strip(h)).toHaveAttribute('aria-live', 'polite');
 			const at = await current(h);
+			const made = (await changes(h)).length;
 			await h.settle(700);
 			expect(await current(h)).toBe(at);
+			expect(await changes(h)).toHaveLength(made);
 			// pressing Start runs it even though the pointer and focus are inside
 			await region(h).getByRole('button', { name: 'Start automatic slide show' }).click();
 			await expect(region(h)).toHaveAttribute('data-rotating', 'true');
-			await expect.poll(() => current(h)).not.toBe(at);
+			// it moves on from where it stopped
+			await expect.poll(async () => (await changes(h))[made]).toBe((at + 1) % 4);
 			// and Stop clears that again
 			await region(h).getByRole('button', { name: 'Stop automatic slide show' }).click();
 			await expect(region(h)).toHaveAttribute('data-rotating', 'false');
@@ -244,9 +252,10 @@ test.describe('Carousel', () => {
 				await expect(strip(h)).toHaveCSS('scroll-behavior', 'auto');
 				await h.settle(600);
 				expect(await current(h)).toBe(0);
+				expect(await changes(h)).toEqual([]);
 				await h.page.emulateMedia({ reducedMotion: 'no-preference' });
 				await expect(region(h).getByRole('button', { name: 'Stop automatic slide show' })).toBeVisible();
-				await expect.poll(() => current(h)).toBe(1);
+				await expect.poll(async () => (await changes(h))[0]).toBe(1);
 				await h.page.emulateMedia({ reducedMotion: 'reduce' });
 				await expect(region(h).getByRole('button', { name: /automatic slide show/ })).toHaveCount(0);
 			} finally {
