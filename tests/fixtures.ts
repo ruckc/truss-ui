@@ -286,8 +286,9 @@ export async function withFreshPage(browser: Browser, origin: string, run: (h: H
 	const page = await ctx.newPage();
 	const errors: string[] = [], warnings: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
-	const cover = COVERAGE;
-	if (cover) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+	// the same Profiler-only recording as the shared page: page.coverage keeps the debugger on for the page's whole life, which
+	// made Monaco's first load on a fresh page several times slower (past the test timeout on a busy runner)
+	const cover = COVERAGE ? await v8Coverage(page) : undefined;
 	await page.goto(`${origin}/__harness`);
 	await page.locator('#stage[data-ready="true"]').waitFor();
 	try {
@@ -296,7 +297,7 @@ export async function withFreshPage(browser: Browser, origin: string, run: (h: H
 	} finally {
 		if (cover) {
 			const mcr = coverageReport(`fresh-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-			await mcr.add(await page.coverage.stopJSCoverage());
+			await mcr.add(await cover());
 			await mcr.generate();
 		}
 		await ctx.close();
