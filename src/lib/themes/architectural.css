@@ -176,6 +176,7 @@
 	--tr-tab-indicator-color: var(--tr-arch-signal);
 	--tr-tab-indicator-height: 2px;
 	--tr-tab-selected-color: var(--tr-on-surface);
+	--tr-tab-document-selected-color: var(--tr-on-surface);
 	--tr-tabs-rule-color: var(--tr-arch-rule);
 	/* the checked segment is inverted ink, like the active nav item */
 	--tr-segment-selected-bg: var(--tr-on-surface);

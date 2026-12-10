@@ -507,8 +507,9 @@
 
 	/* document variant */
 	.strip { display: flex; align-items: stretch; gap: 2px; border-bottom: 1px solid var(--tr-outline-variant); }
-	[data-variant='document'] .list { flex: 1; min-width: 0; padding-bottom: 0; box-shadow: none; gap: 0; scrollbar-width: none; user-select: none; }
-	[data-variant='document'] .list::-webkit-scrollbar { display: none; }
+	/* scoped to this Tabs' own strip (child combinators): a line or pill Tabs in a document Tabs' panel shares the svelte hash and must keep its own list */
+	[data-variant='document'] > .strip > .list { flex: 1; width: auto; min-width: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; gap: 0; scrollbar-width: none; user-select: none; }
+	[data-variant='document'] > .strip > .list::-webkit-scrollbar { display: none; }
 	.tab { position: relative; display: inline-flex; flex: none; max-width: min(var(--tr-tab-max-width, 15rem), 100%); align-items: center; border: 1px solid transparent; border-bottom: 0; border-radius: var(--tr-radius-sm) var(--tr-radius-sm) 0 0; margin-bottom: -1px; }
 	.tab:hover { background: var(--tr-surface-container-high); }
 	.tab[data-active='true'] { background: var(--tr-surface); border-color: var(--tr-outline-variant); }
@@ -516,10 +517,13 @@
 	.tab[data-dragging='true'] { opacity: 0.55; }
 	.tab[data-drop='before'] { box-shadow: inset 2px 0 0 var(--tr-primary); }
 	.tab[data-drop='after'] { box-shadow: inset -2px 0 0 var(--tr-primary); }
-	[data-variant='document'] .main { height: calc(var(--tr-tab-h) - 2px); padding: 0 8px 0 12px; border-radius: 0; background: none; max-width: none; min-width: 0; }
-	[data-variant='document'] .tab:not(:has(.close)) .main { padding-right: 12px; }
-	[data-variant='document'] .main:hover:not(:disabled) { background: none; }
-	[data-variant='document'] .main[aria-selected='true']::after { display: none; }
+	[data-variant='document'] > .strip .main { height: calc(var(--tr-tab-h) - 2px); padding: 0 8px 0 12px; border-radius: 0; background: none; max-width: none; min-width: 0; }
+	[data-variant='document'] > .strip .tab:not(:has(.close)) .main { padding-right: 12px; }
+	[data-variant='document'] > .strip .main:hover:not(:disabled) { background: none; }
+	[data-variant='document'] > .strip .main[aria-selected='true']::after { display: none; }
+	/* #367 the selected document tab is the sheet (.tab's --tr-surface): a theme's line/pill selected label, fill and shadow (and its track) are not for it */
+	[data-variant='document'] > .strip .main[aria-selected='true'] { color: var(--tr-tab-document-selected-color, var(--tr-primary-text, var(--tr-primary))); background: none; }
+	[data-variant='document'] > .strip .main[aria-selected='true']:not(:focus-visible) { box-shadow: none; }
 	.extra { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 	.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tr-warning); flex: none; }
 	.close, .scroll {

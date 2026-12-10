@@ -1090,7 +1090,16 @@
 		"name": "--tr-tab-selected-color",
 		"group": "States",
 		"default": "var(--tr-primary-text, var(--tr-primary))",
-		"about": "Selected line-Tab label colour.",
+		"about": "Selected line-Tab label colour (not the document variant: see --tr-tab-document-selected-color).",
+		"readers": [
+			"Tabs"
+		]
+	},
+	{
+		"name": "--tr-tab-document-selected-color",
+		"group": "States",
+		"default": "var(--tr-primary-text, var(--tr-primary))",
+		"about": "Selected document-Tab label colour. The selected document tab sits on the sheet (--tr-surface), so keep it at 4.5:1 there; the line/pill --tr-tab-selected-color, -bg and -shadow do not reach it.",
 		"readers": [
 			"Tabs"
 		]
