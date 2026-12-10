@@ -1,7 +1,7 @@
 import { test, expect, formatAxe, TRUSS_THEME, TRUSS_SCHEME, TRUSS_DENSITY } from './fixtures';
 import { labelOf } from '../src/harness/combos';
 import { specs } from '../src/harness/specs';
-import { sample, wanted } from './helpers';
+import { sample, inMatrix } from './helpers';
 import { knownAxe } from './axe-known';
 import { axeSubset, spread } from './axe-subsets';
 
@@ -12,12 +12,13 @@ import { axeSubset, spread } from './axe-subsets';
  * violation has to leave the list (under a TRUSS_THEME, TRUSS_SCHEME=dark or a TRUSS_DENSITY only the first half applies: the list
  * describes classic in light at default density, and a theme, dark or compact may avoid a listed violation).
  * Narrow with ONLY=Button,Select (comma separated), or run a named subset with AXE_SUBSET=gate (tests/axe-subsets.ts: the per-theme
- * CI gate, a few spread combinations of ~36 components); ONLY narrows a subset further.
+ * CI gate, a few spread combinations of ~36 components); ONLY narrows a subset further. On a branch CI narrows it to the components
+ * the change can affect with MATRIX_ONLY (tests/helpers.ts, #365).
  */
 const subset = axeSubset();
 if (subset) for (const n of subset.components) if (!specs[n]) throw new Error(`axe-subsets.ts names ${n}, which is not a harness component`);
 for (const name of Object.keys(specs)) {
-	if (!wanted(name) || (subset && !subset.components.includes(name))) continue;
+	if (!inMatrix(name) || (subset && !subset.components.includes(name))) continue;
 	const all = sample(name);
 	const combos = subset?.maxCombos ? spread(all, subset.maxCombos) : all;
 	const known = knownAxe[name] ?? [];

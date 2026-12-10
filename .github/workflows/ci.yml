@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    # feat/ and fix/ branches get the full suite before they are pushed to main; release and Pages stay main-only
+    # feat/ and fix/ branches (and pull requests) run the browser specs their change can affect (#365, the select job), main runs
+    # every spec; release and Pages stay main-only
     branches: [main, 'feat/**', 'fix/**']
   pull_request:
 
@@ -40,16 +41,60 @@ jobs:
       - run: npm run package:all
       - run: npm run build
 
+  # Which browser specs this push can affect (#365): main runs every spec (it is the release gate); a branch push or a pull request
+  # runs only the specs its change can reach, from the diff against the merge-base with main (a pull request: its base). A global
+  # change (styles, themes, the harness core, shared test code, config, the lockfile, CI) or a file the script does not know runs
+  # everything. scripts/impacted-tests.mjs explains the rules; dry-run it locally with `node scripts/impacted-tests.mjs`. The job
+  # summary lists the selected specs and why each runs.
+  select:
+    name: Select browser tests
+    runs-on: enzarb
+    timeout-minutes: 10
+    outputs:
+      full: ${{ steps.select.outputs.full }}
+      run: ${{ steps.select.outputs.run }}
+      specs: ${{ steps.select.outputs.specs }}
+      shards: ${{ steps.select.outputs.shards }}
+      shard-total: ${{ steps.select.outputs.shard-total }}
+      only: ${{ steps.select.outputs.only }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # the merge-base with main can be any number of commits back: the whole history, but no file contents (git fetches the
+          # few the script reads at the base, a changed barrel or harness file, on demand)
+          fetch-depth: 0
+          filter: blob:none
+      - id: select
+        run: |
+          if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then
+            node scripts/impacted-tests.mjs --full 'main runs every spec (the release gate)' --github
+          elif [ "$EVENT" = pull_request ]; then
+            node scripts/impacted-tests.mjs --base "$PR_BASE" --github
+          else
+            node scripts/impacted-tests.mjs --base origin/main --github
+          fi || {
+            # fail safe: a selection that breaks runs everything
+            echo "::warning::The test selection failed; running every spec"
+            node scripts/impacted-tests.mjs --full 'the test selection failed' --github
+          }
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+
   test:
-    # 4 shards, as many Playwright workers as the runner has CPUs (capped below): enzarb runs at most 4 jobs at once for this
-    # repository, so more shards only queue, and each one pays ~2 minutes of setup (npm ci, the browser, the dev server)
-    name: Browser tests (shard ${{ matrix.shard }}/4)
+    # As many Playwright workers as the runner has CPUs (capped below). A full run (main, or a global change) takes 4 shards: enzarb
+    # runs at most 4 jobs at once for this repository, so more shards only queue, and each one pays ~2 minutes of setup (npm ci, the
+    # browser, the dev server). A branch's subset takes 1 shard below 30 specs, else 4; with no spec affected the job is skipped.
+    name: Browser tests (shard ${{ matrix.shard }}/${{ needs.select.outputs.shard-total }})
+    needs: select
+    if: needs.select.outputs.run == 'true'
     runs-on: enzarb
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.select.outputs.shards) }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -85,11 +130,18 @@ jobs:
           # job is OOM-killed; 4 workers need a large (16 GiB) runner
           PW_WORKERS=$(nproc); [ "$PW_WORKERS" -gt 2 ] && PW_WORKERS=2
           export PW_WORKERS; echo "Playwright workers: $PW_WORKERS ($(nproc) CPUs)"
-          npx playwright test --shard=${{ matrix.shard }}/4
+          # SPECS: the selected spec files on a branch, empty for a full run (every spec, as before). Unquoted on purpose: one argument
+          # per file (spec paths have no spaces).
+          if [ -n "$SPECS" ]; then echo "Running $(wc -w <<< "$SPECS") selected specs; matrix specs narrowed to: ${MATRIX_ONLY:-every component}"; fi
+          npx playwright test --shard=${{ matrix.shard }}/$SHARDS $SPECS
         env:
           CI: 'true'
           COVERAGE: '1'
           COVERAGE_SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ needs.select.outputs.shard-total }}
+          SPECS: ${{ needs.select.outputs.specs }}
+          # matrix.spec and axe-matrix.spec run over the affected components only (tests/helpers.ts inMatrix); empty: every component
+          MATRIX_ONLY: ${{ needs.select.outputs.only }}
       - uses: ./.github/actions/upload
         if: always()
         with:
@@ -255,9 +307,10 @@ jobs:
     with:
       themes: ${{ needs.changes.outputs.sweep }}
 
+  # Runs even when the browser tests were skipped (no spec affected): the server-render and script unit tests below run here.
   test-report:
     name: Merge test report and coverage
-    needs: test
+    needs: [select, test]
     if: always()
     runs-on: enzarb
     # npm ci, merging the reports, the server-render tests and two uploads, each of which may stall and be retried
@@ -270,11 +323,13 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: actions/download-artifact@v8.0.2
+        if: needs.test.result != 'skipped'
         with:
           pattern: blob-report-*
           path: all-blob-reports
           merge-multiple: true
       - name: Merge the Playwright reports
+        if: needs.test.result != 'skipped'
         run: |
           npx playwright merge-reports --reporter=html,json ./all-blob-reports
           node -e '
@@ -294,6 +349,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - uses: actions/download-artifact@v8.0.2
+        if: needs.test.result != 'skipped'
         with:
           pattern: coverage-raw-*
           path: coverage/raw
@@ -305,8 +361,17 @@ jobs:
         run: npx svelte-kit sync && npm run test:ssr
         env:
           COVERAGE: '1'
+      # The per-file gate (95%) needs every spec: a branch that ran a subset (#365) merges and reports its coverage without it.
       - name: Merge coverage
-        run: npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY" --min-file 95
+        run: |
+          if [ "$FULL" = true ]; then
+            npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY" --min-file 95
+          else
+            echo "A subset of the browser specs ran: coverage is merged and reported without the per-file gate"
+            npm run coverage:report -- --summary-file "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          FULL: ${{ needs.select.outputs.full }}
       - uses: ./.github/actions/upload
         with:
           name: coverage-report
@@ -319,8 +384,9 @@ jobs:
     name: Release to npm (semantic versioning from commits)
     # every push to main that passes the checks and tests is versioned from its commit messages and published
     # the theme gate may be skipped by its path filter (a docs-only push): skipped is fine, failed or cancelled is not
-    if: ${{ !cancelled() && !failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: [check, test, test-report, changes, themes]
+    # main always runs every browser spec (#365): a selection that is not full, or browser tests that did not pass, block the release
+    if: ${{ !cancelled() && !failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.select.outputs.full == 'true' && needs.test.result == 'success' }}
+    needs: [check, select, test, test-report, changes, themes]
     runs-on: enzarb
     timeout-minutes: 20
     concurrency:
