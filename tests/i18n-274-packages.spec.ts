@@ -1,5 +1,4 @@
-import type { Browser } from '@playwright/test';
-import { test, expect, Harness, coverageReport } from './fixtures';
+import { test, expect, Harness, withFreshPage, originOf } from './fixtures';
 import { FR } from '../src/harness/french';
 
 // #274: the components of the six side packages (charts, chat, code, graph, map, markdown) take French labels (`labels`), and the
@@ -14,29 +13,6 @@ const noEnglish = async (h: Harness, words: (string | RegExp)[]) => {
 	const text = await spoken(h);
 	for (const w of words) expect(text, String(w)).not.toMatch(typeof w === 'string' ? new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : w);
 };
-
-async function withFreshPage(browser: Browser, origin: string, run: (h: Harness) => Promise<void>) {
-	const ctx = await browser.newContext({ baseURL: origin, viewport: { width: 1100, height: 900 } });
-	const page = await ctx.newPage();
-	const errors: string[] = [], warnings: string[] = [];
-	page.on('pageerror', (e) => errors.push(e.message));
-	const cover = process.env.COVERAGE === '1';
-	if (cover) await page.coverage.startJSCoverage({ resetOnNavigation: false });
-	await page.goto(`${origin}/__harness`);
-	await page.locator('#stage[data-ready="true"]').waitFor();
-	try {
-		await run(new Harness({ page, errors, warnings }));
-		expect(errors).toEqual([]);
-	} finally {
-		if (cover) {
-			const mcr = coverageReport(`fresh-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-			await mcr.add(await page.coverage.stopJSCoverage());
-			await mcr.generate();
-		}
-		await ctx.close();
-	}
-}
-const originOf = (h: Harness) => new URL(h.page.url()).origin;
 
 // ───────────────────────── charts
 

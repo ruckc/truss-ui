@@ -276,4 +276,33 @@ export async function expectNoAxeViolations(h: Harness, opts: AxeOptions = {}) {
 	expect(found, `axe-core violations:\n${formatAxe(found)}\n`).toEqual([]);
 }
 
+/**
+ * A brand-new page (Monaco not loaded yet, no earlier state) for tests that must see a first load: the worker's shared page has run
+ * whatever tests the shard scheduled on it before, so "nothing loaded yet" holds there only by luck of the order. Its coverage is
+ * kept like every other page's.
+ */
+export async function withFreshPage(browser: Browser, origin: string, run: (h: Harness) => Promise<void>) {
+	const ctx = await browser.newContext({ baseURL: origin, viewport: VIEWPORT });
+	const page = await ctx.newPage();
+	const errors: string[] = [], warnings: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const cover = COVERAGE;
+	if (cover) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+	await page.goto(`${origin}/__harness`);
+	await page.locator('#stage[data-ready="true"]').waitFor();
+	try {
+		await run(new Harness({ page, errors, warnings }));
+		expect(errors).toEqual([]);
+	} finally {
+		if (cover) {
+			const mcr = coverageReport(`fresh-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+			await mcr.add(await page.coverage.stopJSCoverage());
+			await mcr.generate();
+		}
+		await ctx.close();
+	}
+}
+/** The origin the harness is served from, for `withFreshPage`. */
+export const originOf = (h: Harness) => new URL(h.page.url()).origin;
+
 export { expect };

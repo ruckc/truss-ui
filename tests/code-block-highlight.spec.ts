@@ -1,4 +1,4 @@
-import { test, expect, type Harness } from './fixtures';
+import { test, expect, withFreshPage, originOf, type Harness } from './fixtures';
 
 /** #196 (a read-only CodeBlock never pulls Monaco) and #197 (the Copy button, and Markdown fences through CodeBlock). */
 const SQL = { language: 'sql', lineNumbers: false, wrap: false, maxHeight: false } as const;
@@ -12,13 +12,17 @@ const configure = (h: Harness, defaults: object) => h.page.evaluate((d) => (wind
 const loaded = (h: Harness) => h.page.evaluate(() => (window as any).__h.lib.codeMonaco.isMonacoLoaded());
 
 test.describe('CodeBlock highlighter (#196)', () => {
-	test('a CodeBlock on a page that bundles the editors colours with the built-in tokenizer and requests no Monaco', async ({ h }) => {
-		const urls = trackMonaco(h);
-		await h.mount('CodeBlock', SQL);
-		await expect(h.stage.locator('.s-keyword').first()).toHaveText('SELECT');
-		await h.settle(500);
-		expect(urls).toEqual([]);
-		expect(await loaded(h)).toBe(false);
+	// "requests no Monaco" and "loads Monaco" are about the first load, so these two run on a page of their own: on the worker's
+	// shared page an editor test the shard ran earlier has already loaded it (no request left to see, and it counts as loaded)
+	test('a CodeBlock on a page that bundles the editors colours with the built-in tokenizer and requests no Monaco', async ({ h, browser }) => {
+		await withFreshPage(browser, originOf(h), async (f) => {
+			const urls = trackMonaco(f);
+			await f.mount('CodeBlock', SQL);
+			await expect(f.stage.locator('.s-keyword').first()).toHaveText('SELECT');
+			await f.settle(500);
+			expect(urls).toEqual([]);
+			expect(await loaded(f)).toBe(false);
+		});
 	});
 
 	test('highlighter="lite" never loads Monaco even when an app-wide "monaco" is configured', async ({ h }) => {
@@ -31,13 +35,15 @@ test.describe('CodeBlock highlighter (#196)', () => {
 		await configure(h, {});
 	});
 
-	test('highlighter="monaco" loads Monaco for colouring', async ({ h }) => {
-		const urls = trackMonaco(h);
-		await h.mount('CodeBlock', SQL, { props: { highlighter: 'monaco' } });
-		// the first Monaco load of the worker's page: as slow as an editor mount on a busy runner
-		await expect(h.stage.locator('.s-keyword').first()).toHaveText('SELECT', { timeout: 15_000 });
-		await expect.poll(() => loaded(h)).toBe(true);
-		expect(urls.length).toBeGreaterThan(0);
+	test('highlighter="monaco" loads Monaco for colouring', async ({ h, browser }) => {
+		await withFreshPage(browser, originOf(h), async (f) => {
+			const urls = trackMonaco(f);
+			await f.mount('CodeBlock', SQL, { props: { highlighter: 'monaco' } });
+			// the first Monaco load of a page: as slow as an editor mount on a busy runner
+			await expect(f.stage.locator('.s-keyword').first()).toHaveText('SELECT', { timeout: 15_000 });
+			await expect.poll(() => loaded(f)).toBe(true);
+			expect(urls.length).toBeGreaterThan(0);
+		});
 	});
 
 	test('an auto block is coloured again with Monaco once an editor loads it', async ({ h }) => {
