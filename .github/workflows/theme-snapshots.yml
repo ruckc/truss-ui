@@ -22,8 +22,8 @@ permissions:
 env:
   # From enzarb's gVisor runners a lost burst of TCP segments is recovered one segment per ~200 ms, so an artifact upload can
   # stall ("Upload progress stalled"). Sending upload-artifact's 8 MiB blocks one at a time makes that rarer but does not stop it;
-  # .github/actions/upload retries a failed upload once, and a stall is given up on after 2 minutes (default 5) so a stall plus
-  # the retry still fits the jobs' timeouts.
+  # .github/actions/upload retries a failed upload up to twice, 30 s apart, and a stall is given up on after 2 minutes (default 5) so stalls plus
+  # the retries still fit the jobs' timeouts.
   ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 1
   ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: 120000
 

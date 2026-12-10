@@ -17,8 +17,8 @@ concurrency:
 env:
   # From enzarb's gVisor runners a lost burst of TCP segments is recovered one segment per ~200 ms, so an artifact upload can
   # stall ("Upload progress stalled"). Sending upload-artifact's 8 MiB blocks one at a time makes that rarer but does not stop it;
-  # .github/actions/upload retries a failed upload once, and a stall is given up on after 2 minutes (default 5) so a stall plus
-  # the retry still fits the jobs' timeouts.
+  # .github/actions/upload retries a failed upload up to twice, 30 s apart, and a stall is given up on after 2 minutes (default 5) so stalls plus
+  # the retries still fit the jobs' timeouts.
   ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY: 1
   ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: 120000
 
@@ -26,8 +26,8 @@ jobs:
   build:
     runs-on: enzarb
     outputs:
-      # the artifact deploy-pages publishes: the retry's when the first upload failed
-      artifact: ${{ steps.pages-again.outcome == 'success' && 'github-pages-retry' || 'github-pages' }}
+      # the artifact deploy-pages publishes: whichever attempt went through
+      artifact: ${{ steps.pages-third.outcome == 'success' && 'github-pages-retry-2' || steps.pages-again.outcome == 'success' && 'github-pages-retry' || 'github-pages' }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -39,21 +39,32 @@ jobs:
       - run: npm run build
       - uses: actions/configure-pages@v6.0.0
       # from enzarb's gVisor runners a lost burst of TCP segments is recovered one segment per ~200 ms, so an upload can stall long
-      # enough for upload-artifact to give up (with any ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY): try once more, under another name
-      # (upload-pages-artifact cannot overwrite), and deploy whichever went through
+      # enough for upload-artifact to give up (with any ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY; google/gvisor#16393, enzarb #227): try up
+      # to twice more, 30 s apart and each under another name (upload-pages-artifact cannot overwrite), and deploy whichever went through
       - id: pages
         uses: actions/upload-pages-artifact@v5.0.0
         continue-on-error: true
         with:
           path: build
+      - if: steps.pages.outcome == 'failure'
+        run: sleep 30
       - id: pages-again
         if: steps.pages.outcome == 'failure'
         uses: actions/upload-pages-artifact@v5.0.0
+        continue-on-error: true
         with:
           name: github-pages-retry
           path: build
-      - if: steps.pages-again.outcome == 'success'
-        run: echo "::warning::uploading the Pages artifact needed a retry"
+      - if: steps.pages-again.outcome == 'failure'
+        run: sleep 30
+      - id: pages-third
+        if: steps.pages-again.outcome == 'failure'
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          name: github-pages-retry-2
+          path: build
+      - if: steps.pages.outcome == 'failure' && (steps.pages-again.outcome == 'success' || steps.pages-third.outcome == 'success')
+        run: echo "::warning::uploading the Pages artifact needed ${{ steps.pages-again.outcome == 'success' && 'a retry' || 'two retries' }}"
 
   deploy:
     needs: build

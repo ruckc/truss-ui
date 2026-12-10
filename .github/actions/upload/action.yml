@@ -1,8 +1,10 @@
-name: Upload an artifact, with one retry
+name: Upload an artifact, with retries
 description: >-
-  actions/upload-artifact, tried twice. From enzarb's gVisor runners a lost burst of TCP segments is recovered one segment per
-  ~200 ms, so an upload can sit long enough for upload-artifact's "Upload progress stalled" watchdog to fail it (with any
-  ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY). A second attempt on a fresh connection usually goes through; the step fails only if both do.
+  actions/upload-artifact, tried up to three times, 30 s apart. From enzarb's gVisor runners a lost burst of TCP segments is
+  recovered one segment per ~200 ms (google/gvisor#16393, enzarb #227; turning GSO off made it rarer, not gone), so an upload can
+  sit long enough for upload-artifact's "Upload progress stalled" watchdog to fail it (with any ACTIONS_ARTIFACT_UPLOAD_CONCURRENCY).
+  The stall is per connection and each attempt opens fresh ones, so a later attempt usually goes through; the step fails only if
+  all three do.
 inputs:
   name:
     description: Artifact name
@@ -29,7 +31,10 @@ runs:
         path: ${{ inputs.path }}
         retention-days: ${{ inputs.retention-days }}
         if-no-files-found: ${{ inputs.if-no-files-found }}
-    - id: again
+    - if: steps.first.outcome == 'failure'
+      shell: bash
+      run: sleep 30
+    - id: second
       if: steps.first.outcome == 'failure'
       uses: actions/upload-artifact@v7.0.2
       continue-on-error: true
@@ -39,12 +44,25 @@ runs:
         retention-days: ${{ inputs.retention-days }}
         if-no-files-found: ${{ inputs.if-no-files-found }}
         overwrite: true
-    # a rescued upload still shows on the run's summary, so how often uploads stall stays visible
-    - if: steps.first.outcome == 'failure' && steps.again.outcome == 'success'
+    - if: steps.second.outcome == 'failure'
       shell: bash
-      run: echo "::warning::uploading ${{ inputs.name }} needed a retry"
-    - if: steps.first.outcome == 'failure' && steps.again.outcome == 'failure'
+      run: sleep 30
+    - id: third
+      if: steps.second.outcome == 'failure'
+      uses: actions/upload-artifact@v7.0.2
+      continue-on-error: true
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: ${{ inputs.if-no-files-found }}
+        overwrite: true
+    # a rescued upload still shows on the run's summary, so how often uploads stall stays visible
+    - if: steps.first.outcome == 'failure' && (steps.second.outcome == 'success' || steps.third.outcome == 'success')
+      shell: bash
+      run: echo "::warning::uploading ${{ inputs.name }} needed ${{ steps.second.outcome == 'success' && 'a retry' || 'two retries' }}"
+    - if: steps.first.outcome == 'failure' && steps.second.outcome == 'failure' && steps.third.outcome == 'failure'
       shell: bash
       run: |
-        echo "::error::uploading ${{ inputs.name }} failed twice"
+        echo "::error::uploading ${{ inputs.name }} failed three times"
         exit 1
