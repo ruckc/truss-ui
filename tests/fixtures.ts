@@ -10,7 +10,7 @@ const VIEWPORT = { width: 1100, height: 900 };
 /** Console noise that is expected (intentionally broken image URLs, favicon, sandboxed network). */
 const IGNORE = [/willReadFrequently/, /Failed to load resource/, /favicon/, /ERR_CONNECTION/, /ERR_NAME_NOT_RESOLVED/, /ResizeObserver loop/, /net::ERR/, /GPU stall due to ReadPixels/];
 
-const COVERAGE = process.env.COVERAGE === '1';
+export const COVERAGE = process.env.COVERAGE === '1';
 
 /**
  * #288: `TRUSS_THEME=<name>` runs every harness test under that theme (`data-truss-theme` on <html>, restored after each test),
@@ -76,7 +76,7 @@ const AXE_PAGE_RULES = [
 
 /** `timeOrigin` identifies the harness document: it changes when the page reloads or navigates away. */
 type Shared = { page: Page; errors: string[]; warnings: string[]; timeOrigin?: number; cover?: () => Promise<CoverageEntry[]> };
-type CoverageEntry = { url: string; scriptId: string; source: string; functions: unknown[] };
+export type CoverageEntry = { url: string; scriptId: string; source: string; functions: unknown[] };
 
 export class Harness {
 	constructor(private shared: Shared) {}
@@ -162,9 +162,9 @@ async function prepareThemes(page: Page) {
  * counts. Playwright's page.coverage would keep the debugger on throughout,
  * and the debugger keeps every script the page ever ran (each page.evaluate, and axe-core per scan, included): one page held
  * for a whole shard grew by gigabytes and got CI runners OOM-killed. Here the debugger is on only while a snapshot reads the
- * sources.
+ * sources. Specs that drive their own pages (shell-scroll-358 on the SvelteKit routes) record theirs with it too.
  */
-async function v8Coverage(page: Page): Promise<() => Promise<CoverageEntry[]>> {
+export async function v8Coverage(page: Page): Promise<() => Promise<CoverageEntry[]>> {
 	const cdp = await page.context().newCDPSession(page);
 	await cdp.send('Profiler.enable');
 	await cdp.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });

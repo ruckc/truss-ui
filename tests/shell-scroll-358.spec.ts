@@ -1,4 +1,5 @@
-import { test as base, expect, type Browser, type Page } from '@playwright/test';
+import { test as base, expect, type Browser, type ConsoleMessage, type Page } from '@playwright/test';
+import { COVERAGE, coverageReport, v8Coverage, type CoverageEntry } from './fixtures';
 
 // #358: Shell's <main> scrolls, not the window. With afterNavigate(shellNavigated) in the root layout, the outermost Shell resets and restores
 // main's scroll on SvelteKit navigations. These run against a real SvelteKit app (src/routes/__scroll-358, test-only routes).
@@ -8,12 +9,24 @@ import { test as base, expect, type Browser, type Page } from '@playwright/test'
 const R = '/__scroll-358';
 const BASE = `http://localhost:${process.env.PW_PORT ?? 5199}`;
 const errorsOf = new WeakMap<Page, string[]>();
+// These pages are not the harness, so tests/fixtures.ts records nothing for them: with COVERAGE=1 each records its own library
+// coverage the same way (Profiler only) and writes it under coverage/raw/, where the merge picks it up with every other page's.
+const coverOf = new WeakMap<Page, () => Promise<CoverageEntry[]>>();
+/** Write the page's coverage since the last call as its own report (a snapshot resets the counts, so the reports add up). */
+async function saveCoverage(p: Page) {
+	const cover = coverOf.get(p);
+	if (!cover) return;
+	const mcr = coverageReport(`scroll358-${process.env.COVERAGE_SHARD ?? 'local'}-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+	await mcr.add(await cover());
+	await mcr.generate();
+}
 
 async function openApp(browser: Browser, noNav: boolean): Promise<Page> {
 	const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 1100, height: 900 } });
 	// a browser without the Navigation API: the fallback keys entries by SvelteKit's history index and follows popstate/hashchange
 	if (noNav) await ctx.addInitScript(() => Object.defineProperty(window, 'navigation', { value: undefined, configurable: true }));
 	const p = await ctx.newPage();
+	if (COVERAGE) coverOf.set(p, await v8Coverage(p));
 	const errors: string[] = [];
 	errorsOf.set(p, errors);
 	p.on('pageerror', (e) => errors.push(e.message));
@@ -33,8 +46,8 @@ async function fresh(p: Page) {
 }
 
 const test = base.extend<{ app: Page; noNav: Page }, { sharedApp: Page; sharedNoNav: Page }>({
-	sharedApp: [async ({ browser }, use) => { const p = await openApp(browser, false); await use(p); await p.context().close(); }, { scope: 'worker', timeout: 120_000 }],
-	sharedNoNav: [async ({ browser }, use) => { const p = await openApp(browser, true); await use(p); await p.context().close(); }, { scope: 'worker', timeout: 120_000 }],
+	sharedApp: [async ({ browser }, use) => { const p = await openApp(browser, false); await use(p); await saveCoverage(p); await p.context().close(); }, { scope: 'worker', timeout: 120_000 }],
+	sharedNoNav: [async ({ browser }, use) => { const p = await openApp(browser, true); await use(p); await saveCoverage(p); await p.context().close(); }, { scope: 'worker', timeout: 120_000 }],
 	app: async ({ sharedApp }, use) => { await fresh(sharedApp); await use(sharedApp); expect(errorsOf.get(sharedApp)).toEqual([]); },
 	noNav: async ({ sharedNoNav }, use) => { await fresh(sharedNoNav); await use(sharedNoNav); expect(errorsOf.get(sharedNoNav)).toEqual([]); }
 });
@@ -148,6 +161,33 @@ test.describe('links and history', () => {
 
 	test('a reset that stays on the page goes to the top: a link to the current page, goto(current URL), a shallow goto with reset', async ({ app }) => {
 		await samePageResets(app);
+	});
+
+	test('another router\'s types for the entry already shown (replace, traverse, reload) leave main where it is; an unknown type is ignored with a warning', async ({ app }) => {
+		await scrollMain(app, 700);
+		await expect.poll(() => saved(app)).toBe(700);
+		const warnings: string[] = [];
+		const onConsole = (m: ConsoleMessage) => { if (m.type() === 'warning') warnings.push(m.text()); };
+		app.on('console', onConsole);
+		for (const type of ['replace', 'traverse', 'reload', 'bogus']) {
+			await t358(app, 'shellNavigated', { type, to: { url: await app.evaluate(() => location.href) } });
+			await frames(app);
+			expect(await top(app), type).toBe(700);
+			expect(await saved(app), type).toBe(700);
+		}
+		await expect.poll(() => warnings).toEqual(['shellNavigated: unknown navigation type "bogus", ignored']);
+		app.off('console', onConsole);
+	});
+
+	test('the page going hidden (a tab switch) writes the position to sessionStorage at once', async ({ app }) => {
+		await scrollMain(app, 400);
+		await app.evaluate(() => {
+			document.dispatchEvent(new Event('visibilitychange')); // still visible: nothing to do
+			Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+			document.dispatchEvent(new Event('visibilitychange'));
+			delete (document as { visibilityState?: unknown }).visibilityState;
+		});
+		expect(await saved(app)).toBe(400);
 	});
 
 	test('#hash links on the same page: the browser\'s anchor scroll, and back/forward restore each hash entry', async ({ app }) => {
@@ -377,6 +417,7 @@ test.describe('loading and layout', () => {
 		await scrollMain(app, 900);
 		// saved to sessionStorage shortly after the scroll (and on pagehide): wait for it rather than racing the reload
 		await expect.poll(() => saved(app)).toBe(900);
+		await saveCoverage(app); // the reload throws out the coverage the old document recorded
 		await app.reload();
 		await hydrated(app);
 		await expect.poll(() => top(app)).toBe(900);
