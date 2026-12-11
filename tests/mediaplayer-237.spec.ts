@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type Harness } from './fixtures';
+import { decodePng } from './png';
 
 // MediaPlayer (#237). The media is a few seconds of silent WAV as a data: URL and the captions are data: VTT; nothing is fetched.
 
@@ -211,5 +212,22 @@ test.describe('MediaPlayer', () => {
 			await h.page.keyboard.press('Tab');
 		}
 		expect(order).toEqual(['Play', 'Seek', 'Mute', 'Volume', 'Captions', 'Fullscreen']);
+	});
+
+	test('the slider fill runs from the start side: right to left in an RTL layout (#375, shared with PlaybackControls)', async ({ h }) => {
+		/** The colour of the volume track 5px in from its left and its right end, at a quarter full. */
+		const ends = async () => {
+			await setRange(volume(h), 0.25);
+			const png = decodePng(await volume(h).screenshot());
+			const y = Math.floor(png.h / 2);
+			const at = (x: number) => [...png.px.subarray((y * png.w + x) * png.bpp, (y * png.w + x) * png.bpp + 3)].join(',');
+			return { left: at(5), right: at(png.w - 6) };
+		};
+		await mount(h, { kind: 'audio' });
+		const ltr = await ends();
+		expect(ltr.left).not.toBe(ltr.right);
+		await mount(h, { kind: 'audio' }, { dir: 'rtl' });
+		const rtl = await ends();
+		expect(rtl).toEqual({ left: ltr.right, right: ltr.left });
 	});
 });

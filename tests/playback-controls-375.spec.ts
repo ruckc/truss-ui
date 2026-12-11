@@ -14,11 +14,46 @@ const slider = (h: Harness) => root(h).getByRole('slider');
 const speedMenu = (h: Harness) => root(h).getByRole('combobox', { name: 'Speed' });
 const setRange = (l: Locator, v: number) => l.evaluate((el: HTMLInputElement, n) => { el.value = String(n); el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
 const args = async (h: Harness, name: string) => (await h.events(name)).map((e) => e.args);
+const live = (h: Harness) => root(h).locator('[aria-live="polite"]');
+
+/**
+ * Holds the page's animation frames, so a test runs the clock one frame at a time with timestamps it chooses. `flush(ms)` runs the queued frames
+ * `ms` after the previous flush; `flush('now')` runs them at the real current time (the first frame after Play, whose clock started then).
+ * Always `restore()` in a finally.
+ */
+async function holdFrames(h: Harness) {
+	await h.page.evaluate(() => {
+		const w = window as any;
+		const held = new Map<number, FrameRequestCallback>();
+		let id = 0;
+		w.__pc = { held, t: performance.now(), raf: window.requestAnimationFrame, caf: window.cancelAnimationFrame };
+		window.requestAnimationFrame = (cb) => (held.set(++id, cb), id);
+		window.cancelAnimationFrame = (n) => void (w.__pc.keepCancelled || held.delete(n));
+	});
+	return {
+		flush: (ms: number | 'now') =>
+			h.page.evaluate((ms) => {
+				const pc = (window as any).__pc;
+				pc.t = ms === 'now' ? performance.now() : pc.t + ms;
+				const due = [...pc.held.values()];
+				pc.held.clear();
+				for (const cb of due) cb(pc.t);
+			}, ms),
+		restore: () =>
+			h.page.evaluate(() => {
+				const w = window as any;
+				window.requestAnimationFrame = w.__pc.raf;
+				window.cancelAnimationFrame = w.__pc.caf;
+				delete w.__pc;
+			})
+	};
+}
 
 test.describe('PlaybackControls (#375)', () => {
-	test('a named toolbar with named controls, a slider that reads the step label, a tick per step, and no violations', async ({ h }) => {
+	test('a named group with named controls and declared shortcuts, a slider that reads the step label, a tick per step, and no violations', async ({ h }) => {
 		await mount(h);
-		await expect(root(h)).toHaveAttribute('role', 'toolbar');
+		await expect(root(h)).toHaveAttribute('role', 'group');
+		await expect(root(h)).toHaveAttribute('aria-keyshortcuts', 'Space K ArrowLeft ArrowRight ArrowUp ArrowDown Home End');
 		await expect(root(h)).toHaveAccessibleName('Assembly animation');
 		for (const name of ['Previous step', 'Play', 'Next step']) await expect(btn(h, name)).toBeVisible();
 		await expect(btn(h, 'Play')).toHaveAttribute('aria-keyshortcuts', /k/i);
@@ -36,7 +71,7 @@ test.describe('PlaybackControls (#375)', () => {
 		await expectNoAxeViolations(h);
 	});
 
-	test('the toolbar name defaults to the label; tick labels, numbered steps and no ticks', async ({ h }) => {
+	test('the group name defaults to the label; tick labels, numbered steps and no ticks', async ({ h }) => {
 		await mount(h, { named: false, mode: 'steps', ticks: 'labels' });
 		await expect(root(h)).toHaveAccessibleName('Playback controls');
 		await expect(slider(h)).toHaveAttribute('aria-valuetext', 'Step 1 of 12');
@@ -95,7 +130,7 @@ test.describe('PlaybackControls (#375)', () => {
 		await mount(h, { mode: 'time' });
 		await setRange(slider(h), 0.5);
 		expect(await h.val('value')).toBe(0.5);
-		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:02 of 0:04');
+		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:02.0 of 0:04.0');
 		expect(await h.events('step')).toEqual([]);
 		expect(await args(h, 'change')).toEqual([[0.5]]);
 		// the track fill follows, through the CSSOM
@@ -148,8 +183,8 @@ test.describe('PlaybackControls (#375)', () => {
 	test('continuous mode: skip back and forward by a tenth, or by jump seconds; the keys move the same way', async ({ h }) => {
 		await mount(h, { mode: 'time' });
 		for (const name of ['Skip back', 'Skip forward']) await expect(btn(h, name)).toBeVisible();
-		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:00 of 0:04');
-		await expect(root(h).locator('.readout')).toHaveText(['0:00', '0:04']);
+		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:00.0 of 0:04.0'); // tenths under 10 s
+		await expect(root(h).locator('.readout')).toHaveText(['0:00.0', '0:04.0']);
 		await btn(h, 'Skip forward').click();
 		expect(await h.val('value')).toBeCloseTo(0.1, 5);
 		await slider(h).focus();
@@ -164,7 +199,7 @@ test.describe('PlaybackControls (#375)', () => {
 		await mount(h, { mode: 'time' }, { jump: 0, duration: 0 }); // nonsense values fall back to a tenth of a 1 s span
 		await btn(h, 'Skip forward').click();
 		expect(await h.val('value')).toBeCloseTo(0.1, 5);
-		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:00 of 0:01');
+		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:00.1 of 0:01.0');
 	});
 
 	test('the owned clock steps through to the last step and stops; Play at the end starts over', async ({ h }) => {
@@ -189,13 +224,13 @@ test.describe('PlaybackControls (#375)', () => {
 		expect(await h.val('value')).toBe(0);
 	});
 
-	test('with loop the clock wraps and keeps playing; a nonsense interval and speed fall back to 1', async ({ h }) => {
+	test('with loop the clock wraps and keeps playing; a nonsense interval falls back to 1 s', async ({ h }) => {
 		await mount(h, { loop: true }, { interval: 0.03, speed: 2 });
 		await btn(h, 'Play').click();
 		await expect.poll(async () => (await args(h, 'step')).some((a) => a[0] === 0), { timeout: 5000 }).toBe(true);
 		expect(await h.val('playing')).toBe(true);
 		await btn(h, 'Pause').click();
-		await mount(h, {}, { interval: 0, speed: 0, value: 4 });
+		await mount(h, {}, { interval: 0, value: 4 });
 		await btn(h, 'Play').click();
 		await expect.poll(() => h.val('value'), { timeout: 5000 }).toBe(5);
 		expect(await h.val('playing')).toBe(false);
@@ -225,7 +260,7 @@ test.describe('PlaybackControls (#375)', () => {
 		await h.settle(200);
 		expect(await h.val('value')).toBe(0);
 		await h.set('value', 0.25);
-		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:01 of 0:04');
+		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:01.0 of 0:04.0');
 		expect(await h.events('change')).toEqual([]);
 	});
 
@@ -271,8 +306,15 @@ test.describe('PlaybackControls (#375)', () => {
 		}
 		await expect(root(h).locator('.readout')).toHaveText('1 / 1Only');
 		await mount(h, {}, { steps: 0 });
-		await expect(slider(h)).toHaveAttribute('aria-valuetext', 'Step 0 of 0');
-		await expect(root(h).locator('.readout')).toHaveText('0 / 0');
+		await expect(slider(h)).not.toHaveAttribute('aria-valuetext'); // nothing to read: no "Step 0 of 0"
+		await expect(root(h).locator('.readout')).toHaveText('');
+		await expect(root(h).locator('.readout .name')).toHaveCount(0);
+		// a key there has nothing to say: the live region stays empty
+		await btn(h, 'Play').focus();
+		await h.page.keyboard.press('ArrowRight');
+		await h.settle(400);
+		await expect(live(h)).toHaveText('');
+		expect(await h.val('value')).toBe(0);
 	});
 
 	test('right to left: the slider and the previous/next icons are mirrored, and Left steps forward', async ({ h }) => {
@@ -306,7 +348,7 @@ test.describe('PlaybackControls (#375)', () => {
 		await expect(root(h).locator('.readout')).toHaveText('1 sur 6Base');
 		await mount(h, { labels: true, mode: 'time' });
 		for (const name of [t.back, t.forward]) await expect(btn(h, name)).toBeVisible();
-		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:00 sur 0:04');
+		await expect(slider(h)).toHaveAttribute('aria-valuetext', '0:00.0 sur 0:04.0');
 		await btn(h, t.play).click();
 		await expect(btn(h, t.pause)).toBeVisible();
 		await btn(h, t.pause).click();
@@ -323,28 +365,184 @@ test.describe('PlaybackControls (#375)', () => {
 	});
 
 	test('a queued frame that fires after the clock stopped does nothing', async ({ h }) => {
-		// hold the component's frames, stop the clock, then let the held frame run
-		await h.page.evaluate(() => {
-			const held: FrameRequestCallback[] = [];
-			(window as any).__pcHeld = held;
-			(window as any).__pcRaf = window.requestAnimationFrame;
-			window.requestAnimationFrame = (cb) => { held.push(cb); return held.length; };
-			(window as any).__pcCaf = window.cancelAnimationFrame;
-			window.cancelAnimationFrame = () => {};
-		});
+		const f = await holdFrames(h);
 		try {
-			await mount(h, { mode: 'time' }, { clock: true });
+			await mount(h, { mode: 'time' });
+			// Pause cancels the queued frame; keep it anyway and run it after the pause
+			await h.page.evaluate(() => { (window as any).__pc.keepCancelled = true; });
 			await btn(h, 'Play').click();
 			await btn(h, 'Pause').click();
-			await h.page.evaluate(() => { for (const cb of (window as any).__pcHeld.splice(0)) cb(performance.now() + 100); });
+			await f.flush(100);
 			expect(await h.events('change')).toEqual([]);
 		} finally {
-			await h.page.evaluate(() => {
-				window.requestAnimationFrame = (window as any).__pcRaf;
-				window.cancelAnimationFrame = (window as any).__pcCaf;
-				for (const k of ['__pcHeld', '__pcRaf', '__pcCaf']) delete (window as any)[k];
-			});
+			await f.restore();
 		}
+	});
+
+	test('the clock frame by frame: a speed change mid-play changes the rate, 0 freezes it, and one frame advances at most 0.25 s', async ({ h }) => {
+		const f = await holdFrames(h);
+		try {
+			await mount(h, { mode: 'time' }, { duration: 10 });
+			await btn(h, 'Play').click();
+			await f.flush('now');
+			const v0 = await h.val('value');
+			await f.flush(100);
+			expect((await h.val('value')) - v0).toBeCloseTo(0.01, 6);
+			await speedMenu(h).selectOption('2×');
+			const v1 = await h.val('value');
+			await f.flush(100);
+			expect((await h.val('value')) - v1).toBeCloseTo(0.02, 6);
+			// a tab back from the background: 5 s between two frames count as 0.25 s
+			const v2 = await h.val('value');
+			await f.flush(5000);
+			expect((await h.val('value')) - v2).toBeCloseTo(0.05, 6);
+			// the app moves it while it plays: the clock goes on from there
+			await h.set('value', 0.5);
+			await f.flush(100);
+			expect(await h.val('value')).toBeCloseTo(0.52, 6);
+			await h.set('speed', 0);
+			await f.flush(100);
+			expect(await h.val('value')).toBeCloseTo(0.52, 6);
+			expect(await h.val('playing')).toBe(true);
+			await h.set('speed', -1);
+			await f.flush(100);
+			expect(await h.val('value')).toBeCloseTo(0.52, 6);
+		} finally {
+			await f.restore();
+		}
+	});
+
+	test('discrete clock frame by frame: one step per interval, and a step the app sets restarts the dwell', async ({ h }) => {
+		const f = await holdFrames(h);
+		try {
+			await mount(h, {}, { interval: 1 });
+			await btn(h, 'Play').click();
+			await f.flush('now');
+			await f.flush(200); await f.flush(200); await f.flush(200); await f.flush(200);
+			expect(await h.val('value')).toBe(0);
+			await f.flush(250);
+			expect(await h.val('value')).toBe(1);
+			await h.set('value', 3);
+			await f.flush(250); await f.flush(250); await f.flush(250);
+			expect(await h.val('value')).toBe(3); // 0.75 s on the new step, not 0.75 s on top of what was left
+			await f.flush(250);
+			expect(await h.val('value')).toBe(4);
+			expect(await args(h, 'step')).toEqual([[1, 'Axle'], [4, 'Motor']]);
+		} finally {
+			await f.restore();
+		}
+	});
+
+	test('scrubbing while playing: the clock holds while the slider has the pointer and goes on from where it was let go', async ({ h }) => {
+		const f = await holdFrames(h);
+		try {
+			await mount(h, { mode: 'time' }, { duration: 10 });
+			await btn(h, 'Play').click();
+			await f.flush('now');
+			await slider(h).dispatchEvent('pointerdown');
+			await setRange(slider(h), 0.7);
+			await f.flush(200);
+			await f.flush(200);
+			expect(await h.val('value')).toBe(0.7);
+			await h.page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup')));
+			await f.flush(100);
+			expect(await h.val('value')).toBeCloseTo(0.71, 6);
+			// a cancelled pointer lets go too
+			await slider(h).dispatchEvent('pointerdown');
+			await f.flush(100);
+			expect(await h.val('value')).toBeCloseTo(0.71, 6);
+			await h.page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel')));
+			await f.flush(100);
+			expect(await h.val('value')).toBeCloseTo(0.72, 6);
+			expect(await h.val('playing')).toBe(true);
+		} finally {
+			await f.restore();
+		}
+	});
+
+	test('playing at the end without loop: the app setting playing stops at once, the Play button starts over', async ({ h }) => {
+		await mount(h);
+		await h.set('value', 5);
+		await h.set('playing', true);
+		await expect.poll(() => h.val('playing')).toBe(false);
+		expect(await h.val('value')).toBe(5);
+		await mount(h, { mode: 'time' });
+		await h.set('value', 1);
+		await h.set('playing', true);
+		await expect.poll(() => h.val('playing')).toBe(false);
+		expect(await h.val('value')).toBe(1);
+		await btn(h, 'Play').click();
+		expect(await h.val('playing')).toBe(true);
+		expect(await h.val('value')).toBeLessThan(0.5);
+		await btn(h, 'Pause').click();
+	});
+
+	test('focus stays on Next when it soft-disables at the last step', async ({ h }) => {
+		await mount(h);
+		await btn(h, 'Next step').focus();
+		for (let i = 0; i < 6; i++) await h.page.keyboard.press('Enter');
+		expect(await h.val('value')).toBe(5);
+		await expect(btn(h, 'Next step')).toHaveAttribute('aria-disabled', 'true');
+		await expect(btn(h, 'Next step')).toBeFocused();
+	});
+
+	test("the app's own onkeydown runs first and can veto a shortcut", async ({ h }) => {
+		await h.mount('PlaybackControls', BASE, { fns: { onkeydown: "(ev) => (e) => { ev('key', e.key); if (e.key === 'End') e.preventDefault(); }" } });
+		await slider(h).focus();
+		await h.page.keyboard.press('End');
+		expect(await h.val('value')).toBe(0);
+		await h.page.keyboard.press('ArrowRight');
+		expect(await h.val('value')).toBe(1);
+		expect((await args(h, 'key')).map((a) => a[0])).toEqual(['End', 'ArrowRight']);
+	});
+
+	test('onstep and onchange report only a change of what is shown', async ({ h }) => {
+		await mount(h);
+		await h.set('value', 1.6); // shown as step 3
+		await btn(h, 'Next step').click();
+		expect(await h.val('value')).toBe(3);
+		expect(await args(h, 'step')).toEqual([[3, 'Chassis']]);
+		await h.set('value', -2); // shown as step 1: Home lands where it already is
+		await btn(h, 'Play').focus();
+		await h.page.keyboard.press('Home');
+		expect(await h.val('value')).toBe(-2);
+		expect(await args(h, 'step')).toEqual([[3, 'Chassis']]);
+		expect(await args(h, 'change')).toEqual([[3]]);
+	});
+
+	test('moves made with a button or a key are announced politely, once they settle; so is where playback stopped', async ({ h }) => {
+		await mount(h, {}, { interval: 0.04 });
+		await expect(live(h)).toHaveText('');
+		await btn(h, 'Next step').click();
+		await expect(live(h)).toHaveText('Step 2 of 6: Axle');
+		// a burst says only where it stopped
+		await btn(h, 'Next step').focus();
+		await h.page.keyboard.press('ArrowRight');
+		await h.page.keyboard.press('ArrowRight');
+		await expect(live(h)).toHaveText('Step 4 of 6: Chassis');
+		// the same text again is cleared and said again
+		await h.page.keyboard.press('End');
+		await expect(live(h)).toHaveText('Step 6 of 6: Roof');
+		await h.page.keyboard.press('End');
+		await expect(live(h)).toHaveText('Step 6 of 6: Roof');
+		// on the focused slider the screen reader reads the value text itself: no second announcement
+		await slider(h).focus();
+		await h.page.keyboard.press('Home');
+		await h.settle(400);
+		await expect(live(h)).toHaveText('Step 6 of 6: Roof');
+		// a run to the end is announced where it stopped
+		await btn(h, 'Play').click();
+		await expect.poll(() => h.val('playing'), { timeout: 5000 }).toBe(false);
+		await expect(live(h)).toHaveText('Step 6 of 6: Roof');
+		// an announcement still pending at unmount is dropped
+		await btn(h, 'Previous step').click();
+		await h.clear();
+		await h.settle(400);
+	});
+
+	test('the step name is truncated with its full text as a title', async ({ h }) => {
+		await mount(h, {}, { steps: ['Fit the long rear axle with both bearings and the spacer'] });
+		await expect(root(h).locator('.name')).toHaveAttribute('title', 'Fit the long rear axle with both bearings and the spacer');
 	});
 
 	test('touch screens get 44px controls', async ({ browser }) => {

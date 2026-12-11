@@ -1598,7 +1598,7 @@ describe('Lightbox, Gallery, Carousel, ImageCropper and MediaPlayer on the serve
 	test('PlaybackControls (#375) renders its toolbar, slider, ticks and first-paint fill on the server, without a style attribute, and never plays', () => {
 		const steps = ssr(K.PlaybackControls, { steps: ['Base', 'Axle', 'Wheels', 'Roof'], value: 2, ticks: 'labels', label: 'Assembly', autoplay: true }).body;
 		assertSane(steps, 'PlaybackControls');
-		assert.match(steps, /role="toolbar"[^>]*aria-label="Assembly"/);
+		assert.match(steps, /role="group"[^>]*aria-label="Assembly"[^>]*aria-keyshortcuts="Space K/);
 		assert.match(steps, /aria-label="Previous step"/);
 		assert.match(steps, /aria-label="Play"/);
 		assert.doesNotMatch(steps, /aria-label="Pause"/); // autoplay waits for the browser (and its reduced-motion setting)
@@ -1611,7 +1611,7 @@ describe('Lightbox, Gallery, Carousel, ImageCropper and MediaPlayer on the serve
 		assertSane(time, 'PlaybackControls continuous');
 		assert.match(time, /aria-label="Playback controls"/);
 		assert.match(time, /aria-label="Skip forward"/);
-		assert.match(time, /aria-valuetext="0:04 \/ 0:08"/);
+		assert.match(time, /aria-valuetext="0:04.0 \/ 0:08.0"/); // tenths under 10 s
 		assert.match(time, /--_p:50%/);
 		assert.doesNotMatch(time, /class="tick/);
 	});

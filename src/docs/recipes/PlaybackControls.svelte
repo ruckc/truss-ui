@@ -34,11 +34,12 @@
 	Give <code>steps</code> an array of labels and bind <code>value</code> (the step index): the slider reads "Step 3 of 6: Wheels" and, with <code>ticks="labels"</code>, the names sit
 	under it (use the default tick marks for many or long steps). While playing, the component's own clock moves on one step every <code>interval</code> seconds (times the speed) and stops on the
 	last step; <code>onstep</code> fires for every step the controls or the clock take, not for a <code>value</code> you set. Space or K plays and pauses, the arrows step, Home and End jump, from
-	anywhere in the toolbar.
+	anywhere in the controls, and a move made with a button or a key is announced politely. The controls are a named <code>group</code> rather than a toolbar: a toolbar's arrow keys move focus,
+	here they move the playback, so every control keeps its own tab stop.
 </p>
 <div class="demo">
 	<PlaybackControls label="Assembly" steps={stages} ticks="labels" bind:value={step} bind:playing={stepping} />
-	<p class="stage" aria-live="off">Showing: {stages[step]}</p>
+	<p class="stage">Showing: {stages[step]}</p>
 </div>
 
 <h2>Recipe: drive a mechanism and a chart cursor</h2>
@@ -47,6 +48,11 @@
 	<code>cursor</code>, which is cheap to move each frame. <code>loop</code> wraps at the end; the speed menu is bindable as <code>speed</code>. <code>autoplay</code> starts on mount, but never for a
 	visitor who prefers reduced motion. If your own render loop already ticks, set <code>clock={'{false}'}</code>: the controls then only set <code>playing</code> and the position, and you advance
 	<code>value</code>.
+</p>
+<p>
+	In continuous mode <code>onchange</code> fires every animation frame while playing, so keep it cheap (or bind <code>value</code> and derive from it). One frame moves the clock by at most
+	0.25 s, so a tab coming back from the background does not jump; the other side of that cap is that below 4 frames a second the clock runs slower than real time.
+	The clock also holds while the slider is pressed, so a drag is not overtaken.
 </p>
 <div class="demo">
 	<PlaybackControls label="Crank" duration={4} loop bind:value={turn} bind:playing={turning} bind:speed />

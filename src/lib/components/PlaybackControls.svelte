@@ -44,12 +44,16 @@
 	};
 	/** Longest stretch of time one animation frame may advance the clock (seconds): a tab coming back from the background does not jump. */
 	const MAX_FRAME = 0.25;
+	/** Every shortcut the group answers to, for `aria-keyshortcuts` (ARIA key names, not text to translate). */
+	const KEYS = ['Space', 'K', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].join(' ');
+	/** Quiet time after the last key before the position is announced: a held arrow key says only where it stopped. */
+	const SAY_DELAY = 250;
 	/** More steps than this get no tick marks: they would merge into a solid bar. */
 	const MAX_TICKS = 100;
 </script>
 
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import TransportRange from './internal/TransportRange.svelte';
@@ -60,16 +64,20 @@
 
 	/**
 	 * A transport for anything that plays over time that is not a media element: an assembly animation stepped part by part, a mechanism in motion,
-	 * a simulation or a timeline. Play and pause, previous and next, a scrub slider and a speed menu in a `toolbar`.
+	 * a simulation or a timeline. Play and pause, previous and next, a scrub slider and a speed menu in a named `group`.
 	 *
 	 * With `steps` (a count, or an array of step labels) `value` is the step index and the slider has a tick per step; without, `value` runs from 0 to 1
 	 * over `duration` seconds. `playing`, `value` and `speed` are bindable. While `playing`, the component's own `requestAnimationFrame` clock advances
 	 * `value` (one step every `interval` seconds, or continuously), times `speed`; it stops at the end, or wraps with `loop`. Set `clock={false}` to tick
 	 * `value` yourself (from your animation's own loop) and use the component as the controls only. `autoplay` starts playing on mount, never under
-	 * `prefers-reduced-motion`.
+	 * `prefers-reduced-motion`. The clock holds while the slider is pressed (a drag is not overtaken), and one frame advances it by at most 0.25 s,
+	 * so a tab returning from the background does not jump (below 4 frames a second the clock runs slow). In continuous mode `onchange` fires every frame.
 	 *
-	 * Keys, while focus is anywhere in the toolbar: Space (except on a button, which it presses) or K plays and pauses, the arrow keys step back and
-	 * forward (Left and Right swap in a right-to-left layout), Home and End go to the start and the end. The slider reads "Step 3 of 12: Fit the wheel".
+	 * Keys, while focus is anywhere in the controls (declared in `aria-keyshortcuts`): Space (except on a button, which it presses) or K plays and
+	 * pauses, the arrow keys step back and forward (Left and Right swap in a right-to-left layout), Home and End go to the start and the end. The
+	 * slider reads "Step 3 of 12: Fit the wheel", and a move made with a button or a key is announced politely, as is where playback stopped.
+	 * The controls are a `group`, not a `toolbar` (as the issue proposed): a toolbar promises one tab stop with arrow keys moving focus between its
+	 * controls, and here the arrows move the playback instead, so each control is its own tab stop, as in MediaPlayer.
 	 * The slider and the previous/next icons run right to left in an RTL layout. On a touch screen the controls are 44px tall.
 	 */
 	let {
@@ -116,13 +124,13 @@
 		speeds?: number[];
 		/** Discrete mode: a tick mark per step (`marks`, up to 100 steps), the step labels (or numbers) under the slider (`labels`, for a few short ones), or `none`. */
 		ticks?: 'marks' | 'labels' | 'none';
-		/** Accessible name of the toolbar, for example "Assembly animation". Defaults to the `controls` label. */
+		/** Accessible name of the group, for example "Assembly animation". Defaults to the `controls` label. */
 		label?: string;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<PlaybackControlsLabels>;
-		/** Called when the step changes through the controls or the clock (discrete mode), with the index and the step's label. Not called when you set `value`. */
+		/** Called when the shown step changes through the controls or the clock (discrete mode), with the index and the step's label. Not called when you set `value`. */
 		onstep?: (index: number, label: string | undefined) => void;
-		/** Called when `value` changes through the controls or the clock. Not called when you set `value`. */
+		/** Called when the shown position changes through the controls or the clock (every frame while playing in continuous mode). Not called when you set `value`. */
 		onchange?: (value: number) => void;
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onchange'> = $props();
@@ -131,6 +139,8 @@
 	const cls = $derived('pc ' + klass);
 	const L = useLabels('PlaybackControls', DEFAULTS, () => labels);
 	let root = $state<HTMLElement>();
+	/** Right to left, from the computed direction once mounted (Chrome's `:dir(rtl)` misses some inserted elements; it stays as the server render's rule). */
+	let rtl = $state(false);
 
 	const names = $derived(Array.isArray(steps) ? steps : undefined);
 	const discrete = $derived(steps != null);
@@ -146,15 +156,46 @@
 	const speedList = $derived(speeds.length && !speeds.includes(speed) ? [...speeds, speed].sort((a, b) => a - b) : speeds);
 	const tickList = $derived(discrete && ticks !== 'none' && count > 1 && (ticks === 'labels' || count <= MAX_TICKS) ? Array.from({ length: count }, (_, i) => names?.[i] ?? String(i + 1)) : []);
 	const shown = $derived(Math.min(pos + 1, count));
-	const valueText = $derived(discrete ? L.step(shown, count, names?.[pos]) : L.time(formatTime(pos * span), formatTime(span)));
+	/** Time text: whole seconds, or tenths for a timeline under 10 s (a 4 s crank turn read in whole seconds says little). */
+	const fmt = (sec: number) => (span < 10 ? `${formatTime(sec)}.${Math.floor(sec * 10 + 1e-6) % 10}` : formatTime(sec));
+	const valueText = $derived(discrete ? (count ? L.step(shown, count, names?.[pos]) : undefined) : L.time(fmt(pos * span), fmt(span)));
+	/** The polite announcement of a move made with a button or a key, and of where playback stopped. */
+	let announce = $state('');
+	let sayTimer: ReturnType<typeof setTimeout> | undefined;
+	let sayFrame = 0;
+	/** The slider has the pointer: the clock holds so it does not fight the drag. */
+	let holding = false;
 
-	/** Every change the component makes to `value` goes through here: it reports it, and the step when it changed. */
+	/**
+	 * Every change the component makes to `value` goes through here. Only a change of what is shown counts: a value the app wrote out of range
+	 * or between steps is left as it is (and nothing is reported) when the move lands where it is already shown.
+	 */
 	function commit(v: number) {
 		const next = discrete ? clamp(Math.round(v), 0, last) : clamp(v, 0, 1);
-		if (next === value) return;
+		if (next === pos) return;
 		value = next;
 		onchange?.(next);
 		if (discrete) onstep?.(next, names?.[next]);
+	}
+	/**
+	 * Announces the position `SAY_DELAY` ms after the last call (the text is taken now). The same text again is cleared first and set on the
+	 * next frame, so a screen reader reads it again.
+	 */
+	function say() {
+		const text = untrack(() => valueText) ?? '';
+		clearTimeout(sayTimer);
+		sayTimer = setTimeout(() => {
+			if (text !== announce) announce = text;
+			else {
+				announce = '';
+				sayFrame = requestAnimationFrame(() => (announce = text));
+			}
+		}, SAY_DELAY);
+	}
+	/** A button press: move, then announce. */
+	function press(dir: 1 | -1) {
+		move(dir);
+		say();
 	}
 	/** One step (discrete) or one `jump` (continuous) forwards (`dir` 1) or back (-1). */
 	function move(dir: 1 | -1) {
@@ -170,26 +211,30 @@
 
 	// The owned clock: one animation frame after another while playing. Reads `speed` and `value` each frame (untracked: only `playing` and
 	// `clock` restart it), and stops at the end unless `loop`. The cleanup cancels the frame, and `alive` drops one already queued.
+	// Playing at the end without `loop` (set by the app, or a run that ended) stops at once: the Play button starts over from 0 instead.
 	$effect(() => {
 		if (!playing || !clock) return;
+		if (untrack(() => !loop && atEnd)) {
+			playing = false;
+			return;
+		}
 		let alive = true;
 		let raf = 0;
 		let prev = performance.now();
 		let acc = 0;
-		const frame = (now: number) => {
-			if (!alive) return;
-			const dt = Math.min(MAX_FRAME, Math.max(0, (now - prev) / 1000)) * (speed > 0 ? speed : 1);
-			prev = now;
+		/** The step the clock last left; a different one means the app or the user moved it, and the dwell starts over. */
+		let mine = untrack(() => pos);
+		const advance = (dt: number) => {
 			if (discrete) {
-				let i = pos;
+				if (pos !== mine) acc = 0;
 				acc += dt;
 				const per = interval > 0 ? interval : 1;
-				while (playing && acc >= per) {
-					acc -= per;
-					i = stepIndex(i, 1, count, loop);
-					if (!loop && i >= last) playing = false;
-				}
+				const n = Math.floor(acc / per);
+				acc -= n * per;
+				const i = stepIndex(pos, n, count, loop);
+				if (!loop && i >= last) playing = false;
 				commit(i);
+				mine = i;
 			} else {
 				let v = pos + dt / span;
 				if (v >= 1) {
@@ -198,6 +243,13 @@
 				}
 				commit(v);
 			}
+		};
+		const frame = (now: number) => {
+			if (!alive) return;
+			// a speed of 0 (or less) freezes the clock
+			const dt = Math.min(MAX_FRAME, Math.max(0, (now - prev) / 1000)) * (speed > 0 ? speed : 0);
+			prev = now;
+			if (!holding) advance(dt);
 			if (playing) raf = requestAnimationFrame(frame);
 		};
 		raf = requestAnimationFrame(frame);
@@ -207,27 +259,47 @@
 		};
 	});
 
-	onMount(() => {
-		if (autoplay && usable && !prefersReducedMotion()) playing = true;
+	// where playback stopped is announced once (a pause, or the end of a run)
+	let was = false;
+	$effect(() => {
+		const now = playing;
+		if (was && !now) say();
+		was = now;
 	});
 
-	function keydown(e: KeyboardEvent) {
+	onMount(() => {
+		rtl = getComputedStyle(root!).direction === 'rtl';
+		if (autoplay && usable && !prefersReducedMotion()) playing = true;
+		return () => {
+			clearTimeout(sayTimer);
+			cancelAnimationFrame(sayFrame);
+		};
+	});
+
+	function keydown(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		// the app's own handler first: preventDefault() there vetoes the shortcut
+		rest.onkeydown?.(e);
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
 		const t = e.target as HTMLElement;
 		const tag = t.tagName;
 		// a select keeps every key (arrows pick an option); Space presses a focused button
 		if (tag === 'SELECT') return;
-		const rtl = getComputedStyle(root!).direction === 'rtl';
+		const flip = getComputedStyle(root!).direction === 'rtl';
+		const moved = (f: () => void) => () => {
+			f();
+			// a focused slider has its value text read by the screen reader already
+			if (tag !== 'INPUT') say();
+		};
 		const act: Record<string, (() => void) | undefined> = {
 			k: toggle,
 			K: toggle,
 			' ': tag === 'BUTTON' ? undefined : toggle,
-			ArrowLeft: () => move(rtl ? 1 : -1),
-			ArrowRight: () => move(rtl ? -1 : 1),
-			ArrowDown: () => move(-1),
-			ArrowUp: () => move(1),
-			Home: () => commit(0),
-			End: () => commit(discrete ? last : 1)
+			ArrowLeft: moved(() => move(flip ? 1 : -1)),
+			ArrowRight: moved(() => move(flip ? -1 : 1)),
+			ArrowDown: moved(() => move(-1)),
+			ArrowUp: moved(() => move(1)),
+			Home: moved(() => commit(0)),
+			End: moved(() => commit(discrete ? last : 1))
 		};
 		const run = act[e.key];
 		if (!run) return;
@@ -237,29 +309,31 @@
 	function scrub(e: Event) {
 		commit(+(e.currentTarget as HTMLInputElement).value);
 	}
+	const release = () => (holding = false);
 </script>
 
-<!-- the keys are shortcuts of the whole toolbar: every control in it is focusable on its own (Tab), the arrows step the playback -->
+<svelte:window onpointerup={release} onpointercancel={release} />
+<!-- a group, not a toolbar: every control is its own tab stop, and the arrows step the playback (see the component's notes) -->
 <div
-	bind:this={root} class={cls} role="toolbar" aria-label={label ?? L.controls} data-mode={discrete ? 'steps' : 'time'} data-playing={playing}
+	bind:this={root} class={cls} role="group" aria-label={label ?? L.controls} aria-keyshortcuts={KEYS} data-mode={discrete ? 'steps' : 'time'} data-playing={playing} data-rtl={rtl}
 	{...rest} onkeydown={keydown}
 >
 	<Button
 		class="step" variant="minimal" intent="neutral" icon="skip-back" aria-label={discrete ? L.previous : L.back}
-		disabled={!usable || (atStart && !(discrete && loop))} focusableWhenDisabled onclick={() => move(-1)}
+		disabled={!usable || (atStart && !(discrete && loop))} focusableWhenDisabled onclick={() => press(-1)}
 	/>
 	<Button variant="minimal" intent="neutral" icon={playing ? 'pause' : 'play'} aria-label={playing ? L.pause : L.play} shortcut="k" disabled={!usable} focusableWhenDisabled onclick={toggle} />
 	<Button
 		class="step" variant="minimal" intent="neutral" icon="skip-forward" aria-label={discrete ? L.next : L.forward}
-		disabled={!usable || (atEnd && !(discrete && loop))} focusableWhenDisabled onclick={() => move(1)}
+		disabled={!usable || (atEnd && !(discrete && loop))} focusableWhenDisabled onclick={() => press(1)}
 	/>
 	<span class="readout" aria-hidden="true">
-		{#if discrete}<span class="count">{L.counter(shown, count)}</span>{#if names?.[pos]}<span class="name">{names[pos]}</span>{/if}{:else}{formatTime(pos * span)}{/if}
+		{#if !discrete}{fmt(pos * span)}{:else if count}<span class="count">{L.counter(shown, count)}</span>{#if names?.[pos]}<span class="name" title={names[pos]}>{names[pos]}</span>{/if}{/if}
 	</span>
 	<div class="scrub" data-ticks={tickList.length ? ticks : undefined}>
 		<TransportRange
 			class="seek" aria-label={L.position} min="0" max={discrete ? last : 1} step={discrete ? 1 : 'any'} value={pos} disabled={!usable}
-			aria-valuetext={valueText} fill={discrete ? (last ? pos / last : 0) : pos} oninput={scrub}
+			aria-valuetext={valueText} fill={discrete ? (last ? pos / last : 0) : pos} oninput={scrub} onpointerdown={() => (holding = true)}
 		/>
 		{#if tickList.length}
 			<div class="ticks" aria-hidden="true">
@@ -267,28 +341,30 @@
 			</div>
 		{/if}
 	</div>
-	{#if !discrete}<span class="readout" aria-hidden="true">{formatTime(span)}</span>{/if}
+	{#if !discrete}<span class="readout" aria-hidden="true">{fmt(span)}</span>{/if}
 	{#if speedList.length}
 		<TransportSelect class="speed" label={L.speed} items={speedList.map((s) => L.speedValue(s))} selected={speedList.indexOf(speed)} onselect={(i) => (speed = speedList[i])} />
 	{/if}
+	<div class="sr" aria-live="polite" aria-atomic="true">{announce}</div>
 </div>
 
 <style>
-	.pc { display: flex; align-items: center; gap: var(--tr-space-1); min-width: 0; padding: var(--tr-space-1) var(--tr-space-2); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); color: var(--tr-on-surface); }
+	.pc { position: relative; display: flex; align-items: center; gap: var(--tr-space-1); min-width: 0; padding: var(--tr-space-1) var(--tr-space-2); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); color: var(--tr-on-surface); }
 	/* touch: 44px targets for the buttons, the slider and the speed menu, whatever the density */
 	@media (pointer: coarse) { .pc { --tr-control-h: 44px; } }
 	/* previous/next point the way the slider runs; play keeps its shape (it is a symbol, not a direction) */
-	.pc:dir(rtl) :global(.step svg) { transform: scaleX(-1); }
+	.pc[data-rtl='true'] :global(.step svg), .pc:dir(rtl) :global(.step svg) { transform: scaleX(-1); }
 	.readout { display: inline-flex; gap: var(--tr-space-1); align-items: baseline; min-width: 3.2ch; max-width: 18ch; font: 500 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-on-surface-variant); white-space: nowrap; }
 	/* "2 / 6" has no strong character: plaintext keeps it in reading order inside a right-to-left toolbar (a translated counter with letters follows its own script) */
 	.count { flex: none; unicode-bidi: plaintext; }
 	.name { overflow: hidden; text-overflow: ellipsis; color: var(--tr-on-surface); }
-	.scrub { flex: 1; min-width: 80px; display: flex; flex-direction: column; justify-content: center; }
+	/* --_thumb is the slider's thumb size (TransportRange reads it): the ticks are inset by half of it */
+	.scrub { --_thumb: 14px; flex: 1; min-width: 80px; display: flex; flex-direction: column; justify-content: center; }
 	.scrub :global(.seek) { width: 100%; height: var(--tr-control-h); }
 	.scrub[data-ticks] :global(.seek) { height: calc(var(--tr-control-h) - 8px); }
 	.pc :global(.speed) { height: var(--tr-control-h); flex: none; }
-	/* zero-width ticks spread from the first to the last thumb position: the thumb is 14px, so the row is inset by half of it */
-	.ticks { display: flex; justify-content: space-between; padding-inline: 7px; height: 8px; margin-top: -6px; }
+	/* zero-width ticks spread from the first to the last thumb position: the row is inset by half the thumb */
+	.ticks { display: flex; justify-content: space-between; padding-inline: calc(var(--_thumb) / 2); height: 8px; margin-top: -6px; }
 	.tick { position: relative; width: 0; }
 	.tick::before { content: ''; position: absolute; inset-inline-start: -1px; top: 0; width: 2px; height: 5px; border-radius: 1px; background: var(--tr-outline); }
 	.tick[data-done='true']::before { background: var(--tr-primary); }
@@ -296,6 +372,7 @@
 	.scrub[data-ticks='labels'] { margin-inline: 1.5em; }
 	.scrub[data-ticks='labels'] .ticks { height: calc(8px + 1.4em); font: 400 var(--tr-text-xs) var(--tr-font-sans); }
 	.tl { position: absolute; top: 7px; inset-inline-start: 0; translate: -50% 0; white-space: nowrap; color: var(--tr-on-surface-variant); }
-	.tl:dir(rtl) { translate: 50% 0; }
+	.pc[data-rtl='true'] .tl, .tl:dir(rtl) { translate: 50% 0; }
 	.tick[data-done='true'] .tl { color: var(--tr-on-surface); }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
