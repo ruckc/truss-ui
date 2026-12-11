@@ -1,3 +1,14 @@
+## [1.79.0](https://github.com/ruckc/truss-ui/compare/v1.78.0...v1.79.0) (2026-12-11)
+
+### Features
+
+* PlaybackControls, a transport for animations and timelines, sharing MediaPlayer's slider and menu ([#375](https://github.com/ruckc/truss-ui/issues/375)) ([f93f336](https://github.com/ruckc/truss-ui/commit/f93f336f790c75d8cf64fad1e371215024b960a2))
+
+### Bug Fixes
+
+* **playback-controls:** CSS-only RTL from the dir attribute, primary-button hold, announcements read when spoken ([#375](https://github.com/ruckc/truss-ui/issues/375)) ([e6a36c2](https://github.com/ruckc/truss-ui/commit/e6a36c2c7b1ed440466ca8baf49b0cd618a3d6ab))
+* **playback-controls:** review fixes: a group with declared shortcuts, announcements, a clock that holds for the slider; MediaPlayer slider fill now right to left in RTL ([#375](https://github.com/ruckc/truss-ui/issues/375)) ([1069c7e](https://github.com/ruckc/truss-ui/commit/1069c7e6ce8e1939c8c91ea300853853f2fb6235))
+
 ## [1.78.0](https://github.com/ruckc/truss-ui/compare/v1.77.0...v1.78.0) (2026-12-11)
 
 ### Features
