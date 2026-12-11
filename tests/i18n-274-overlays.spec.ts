@@ -129,16 +129,19 @@ test.describe('DesktopOnly, InfiniteScroll', () => {
 		await expect(h.stage.getByText('La console nécessite un écran plus grand', { exact: true })).toBeVisible();
 		await expect(h.stage).toContainText('Autre');
 	});
+	// the button is pressed with a dispatched click, not click(): click() scrolls it into view, which brings the sentinel just above it into
+	// view too, and the observer's own load then races the click (on a busy runner it won: the button went away at max and the click
+	// waited out the test, or the observer's failed load was followed by the click's successful one)
 	test('InfiniteScroll button, announcements and end text', async ({ h }) => {
 		await h.mount('InfiniteScroll', { button: 'always', pageSize: 10, max: 20, inScroller: true, labels: true });
 		const more = h.stage.getByRole('button', { name: FR.InfiniteScroll.load });
 		await expect(more).toBeVisible();
-		await more.click();
+		await more.dispatchEvent('click');
 		await expect(h.stage.locator('.status.end')).toHaveText(FR.InfiniteScroll.end);
 	});
 	test('InfiniteScroll retry after an error, and the single-string props win', async ({ h }) => {
 		await h.mount('InfiniteScroll', { button: 'always', pageSize: 10, max: 30, failTimes: 1, inScroller: true, labels: true });
-		await h.stage.getByRole('button', { name: FR.InfiniteScroll.load }).click();
+		await h.stage.getByRole('button', { name: FR.InfiniteScroll.load }).dispatchEvent('click');
 		await expect(h.stage.getByRole('status')).toHaveText(FR.InfiniteScroll.error);
 		await expect(h.stage.getByRole('button', { name: FR.InfiniteScroll.retry })).toBeVisible();
 		await h.mount('InfiniteScroll', { button: 'always', pageSize: 10, max: 20, inScroller: true, labels: true }, { props: { loadLabel: 'Encore' } });

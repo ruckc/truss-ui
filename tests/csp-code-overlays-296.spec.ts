@@ -18,8 +18,10 @@ async function open(browser: Browser, query = '') {
 		document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: Violation[] }).__v.push({ directive: e.effectiveDirective, sample: e.sample }));
 	});
 	await page.goto(`${base}/__csp-code/${query}`);
-	await page.locator('.ce[data-ready=true]').waitFor({ timeout: 30_000 });
-	await page.locator('.de[data-ready=true]').waitFor({ timeout: 30_000 });
+	// a fresh context loads the library and Monaco as unbundled dev modules (some 620 requests): 12-34 s on CI runners, so a fixed
+	// 30 s wait failed whenever a runner was busy. The test's own timeout (90 s on CI) bounds the wait instead.
+	await page.locator('.ce[data-ready=true]').waitFor({ timeout: 0 });
+	await page.locator('.de[data-ready=true]').waitFor({ timeout: 0 });
 	await page.locator('.ce .view-line').first().waitFor();
 	return { ctx, page };
 }
