@@ -19,6 +19,14 @@
 	const remote = `<TreeSelect label="Place" nodes={places} {...f.place.as('select')} issues={f.place.issues()} />
 <TreeSelect label="Places" nodes={places} {...f.places.as('select multiple')} issues={f.places.issues()} />
 <!-- hidden inputs post the ids (one per id with multiple) -->`;
+	const psc = [
+		{ id: 'r', label: 'R - Support services (professional, administrative and management)', children: [
+			{ id: 'r4', label: 'R4 - Professional services', children: [{ id: 'r408', label: 'R408 - Support: professional: program management/support' }, { id: 'r425', label: 'R425 - Support: professional: engineering/technical' }] },
+			{ id: 'r7', label: 'R7 - Management support services' }
+		] }
+	];
+	let pscCode = $state<string | string[] | null | undefined>(undefined);
+	const sizing = `<TreeSelect label="PSC" nodes={psc} bind:value={pscCode} popoverWidth="content" popoverMaxWidth="32rem" wrapLabels />`;
 	const lazy = `<TreeSelect label="Folder" nodes={roots} loadChildren={(n) => api.children(n.id)} bind:value={folder} />`;
 </script>
 
@@ -46,6 +54,16 @@
 	<p>Value: <code>{JSON.stringify(many)}</code></p>
 </div>
 <pre><code>{multi}</code></pre>
+
+<h2>Recipe: long node labels (popover width and wrapping)</h2>
+<p>
+	By default the dropdown is exactly as wide as the control, at least 240px, and a long label is cut off with an ellipsis. <code>popoverWidth="content"</code> sizes it to the
+	longest row shown (it widens as branches open), at least the control and <code>popoverMinWidth</code>, at most <code>popoverMaxWidth</code> and the viewport; a number is a fixed
+	width in px. <code>wrapLabels</code> wraps long labels onto more lines with the chevron, checkbox and icon level with the first line and the indent kept; the arrow keys,
+	Home and End work the same.
+</p>
+<div class="demo"><TreeSelect label="PSC" nodes={psc} bind:value={pscCode} popoverWidth="content" popoverMaxWidth="32rem" wrapLabels /></div>
+<pre><code>{sizing}</code></pre>
 
 <h2>Recipe: lazy children and a remote form()</h2>
 <p>

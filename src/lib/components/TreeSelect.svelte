@@ -45,6 +45,10 @@
 		issues,
 		name: formName,
 		size = 'md',
+		popoverWidth = 'trigger',
+		popoverMinWidth,
+		popoverMaxWidth,
+		wrapLabels,
 		defaultValue: _dv,
 		type: _t,
 		onchange,
@@ -89,6 +93,23 @@
 		/** Form field name. Hidden `<input>`s carry the chosen id (one per id with `multiple`), so a native form post submits the choice (the trigger itself never posts). Use with `{...f.place.as('select')}`. */
 		name?: string;
 		size?: 'sm' | 'md' | 'lg';
+		/**
+		 * How wide the dropdown is:
+		 * - `'trigger'` (the default): exactly the control's width, at least `popoverMinWidth`.
+		 * - `'min-trigger'`: at least the control's width and `popoverMinWidth`; a long row may widen it (the popover's own shrink-to-fit width).
+		 * - `'content'`: as wide as the longest row shown (it grows as branches open) (`max-content`), at least the control's width and `popoverMinWidth`, at most
+		 *   `popoverMaxWidth` (default: the viewport less 8px), where longer labels wrap (`wrapLabels`) or are cut off.
+		 * - a number: that many px (only `popoverMinWidth`, when set, is a floor).
+		 *
+		 * The viewport (less 8px) always caps it, and it flips and clamps like any `Popover`.
+		 */
+		popoverWidth?: 'trigger' | 'min-trigger' | 'content' | number;
+		/** The narrowest the dropdown gets, in px. Default 240 (no floor for a numeric `popoverWidth`). */
+		popoverMinWidth?: number;
+		/** The widest the dropdown gets: a number (px) or a CSS length or percentage (`'32rem'`, `'90vw'`; `'none'` adds no cap of its own). Never wider than the viewport less 8px. The control's width and `popoverMinWidth` win over it. */
+		popoverMaxWidth?: number | string;
+		/** `true`: long node labels wrap onto more lines (breaking long words if they must) instead of being cut off with an ellipsis; the chevron, checkbox and icon stay level with the first line, and the indent is kept. `false`: one line each, cut off with an ellipsis. Unset: the same as `false` (TreeSelect's look before `wrapLabels`). */
+		wrapLabels?: boolean;
 		/** Ignored (a `.as()` spread may carry it). */
 		defaultValue?: unknown;
 		/** Ignored (a `.as()` spread may carry it). */
@@ -195,9 +216,10 @@
 	{#if formName}{#if multiple}{#each ids as id (id)}<input type="hidden" name={formName} value={id} {disabled} />{/each}{:else}<input type="hidden" name={formName} value={single ?? ''} {disabled} />{/if}{/if}
 	{#if err}<div class="tr-hint" id="{uid}-err" data-error="true">{err}</div>{/if}
 
-	<Popover bind:open fixed anchor={control} owner={fieldId} matchWidth minWidth={240} onclose={(r) => r && trigger?.focus()}>
+	<Popover bind:open fixed anchor={control} owner={fieldId} matchWidth={popoverWidth === 'trigger'} width={popoverWidth === 'content' || typeof popoverWidth === 'number' ? popoverWidth : undefined}
+		minWidth={typeof popoverWidth === 'number' ? popoverMinWidth : (popoverMinWidth ?? 240)} maxWidth={popoverMaxWidth} onclose={(r) => r && trigger?.focus()}>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="pop" onkeydown={(e) => { if (e.key === 'Tab') close(false); }}>
+		<div class="pop" data-wrap={wrapLabels} onkeydown={(e) => { if (e.key === 'Tab') close(false); }}>
 			{#if nodes.length}
 				<Tree
 					id={treeId} {nodes} label={treeLabel ?? name ?? label ?? L.options} bind:expanded {loadChildren} height="min(18rem, 60vh)"
@@ -221,5 +243,12 @@
 	.value[data-placeholder='true'] { color: var(--tr-placeholder); }
 	.trigger :global(svg) { flex: none; color: var(--tr-on-surface-variant); }
 	.pop { overflow: hidden; border-radius: var(--tr-radius-md); }
+	/* wrapLabels: a row grows with its label; the first line stays where a one-line row has it, and the chevron, checkbox, icon, badge and actions stay level with it */
+	.pop[data-wrap='true'] :global([role='treeitem']) { height: auto; min-height: var(--tr-tree-row-h); align-items: flex-start; }
+	.pop[data-wrap='true'] :global([role='treeitem'] > .lbl) { white-space: normal; overflow-wrap: anywhere; padding-block: calc((var(--tr-tree-row-h) - 1lh) / 2); }
+	.pop[data-wrap='true'] :global([role='treeitem'] > .tw) { margin-block: calc((var(--tr-tree-row-h) - 20px) / 2); }
+	.pop[data-wrap='true'] :global([role='treeitem'] > .tr-icon) { flex: none; margin-block: calc((var(--tr-tree-row-h) - 16px) / 2); }
+	.pop[data-wrap='true'] :global([role='treeitem'] > .tr-badge) { margin-block: calc((var(--tr-tree-row-h) - var(--tr-badge-h)) / 2); }
+	.pop[data-wrap='true'] :global([role='treeitem'] > :is(.ck, .acts)) { height: var(--tr-tree-row-h); align-items: center; }
 	.empty { padding: 12px; color: var(--tr-on-surface-variant); }
 </style>

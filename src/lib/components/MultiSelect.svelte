@@ -20,12 +20,14 @@
 <script lang="ts">
 	import { useLabels } from '../labels.js';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { untrack } from 'svelte';
+	import { cssvars } from '../cssvars.js';
 	import Icon from '../icons/Icon.svelte';
 	import Popover from './Popover.svelte';
 	import OptionList from './OptionList.svelte';
 	import type { Option, OptionGroup } from '../types.js';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { filterEntries, flatten, type LoadPage, type LoadResult } from '../option-groups.js';
+	import { filterEntries, flatten, widest, type LoadPage, type LoadResult } from '../option-groups.js';
 	import { PagedOptions, resolveMissing } from '../paged-options.svelte.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
@@ -49,6 +51,10 @@
 		listMaxHeight,
 		showCount = true,
 		keepQuery = false,
+		popoverWidth = 'min-trigger',
+		popoverMinWidth,
+		popoverMaxWidth,
+		wrapLabels,
 		class: klass,
 		labels,
 		...rest
@@ -90,6 +96,23 @@
 		showCount?: boolean;
 		/** Keep the typed filter text, the filtered results (with every page a paged `loadOptions` loaded) and the open list (with the active option where it was) after picking or removing an option, so several matches can be picked in a row. Escape and blur still clear the text. Default `false`: a pick clears the text. */
 		keepQuery?: boolean;
+		/**
+		 * How wide the dropdown is:
+		 * - `'trigger'`: exactly the field's width, at least `popoverMinWidth`.
+		 * - `'min-trigger'` (the default, as before): at least the field's width and `popoverMinWidth`; a long option may widen it (the popover's own shrink-to-fit width).
+		 * - `'content'`: as wide as the longest option (all of them, or every one loaded while the list is open with `loadOptions`; the width only grows while it is open) (`max-content`), at least the field's width and `popoverMinWidth`, at most
+		 *   `popoverMaxWidth` (default: the viewport less 8px), where longer labels wrap (`wrapLabels`) or are cut off. A virtualized list is sized from its 40 options with the most characters (not measured glyph widths), so in rare cases a pixel-wider option with fewer characters can still wrap.
+		 * - a number: that many px (only `popoverMinWidth`, when set, is a floor).
+		 *
+		 * The viewport (less 8px) always caps it, and it flips and clamps like any `Popover`.
+		 */
+		popoverWidth?: 'trigger' | 'min-trigger' | 'content' | number;
+		/** The narrowest the list gets, in px. No floor by default beyond the field's width. */
+		popoverMinWidth?: number;
+		/** The widest the list gets: a number (px) or a CSS length or percentage (`'32rem'`, `'90vw'`; `'none'` adds no cap of its own). Never wider than the viewport less 8px. The field's width and `popoverMinWidth` win over it. */
+		popoverMaxWidth?: number | string;
+		/** `true`: long option labels and descriptions wrap onto more lines (breaking long words if they must), with the icon and tick kept level with the first line. `false`: one line each, cut off with an ellipsis. Unset: labels wrap between words, with the icon and tick centred (as before). */
+		wrapLabels?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MultiSelectLabels>;
 	} = $props();
@@ -136,6 +159,21 @@
 		active = (active + d + rows) % Math.max(rows, 1);
 		if (active === last) pl.next();
 	}
+
+	/** `popoverWidth="content"`: every option (static), or every one loaded since the list opened (`loadOptions`), so the width only grows while it is open. */
+	const allFlat = $derived(flatten<Option, OptionGroup>(options));
+	let seenLoaded = $state<Option[]>([]);
+	$effect(() => {
+		if (!open || !loadOptions || popoverWidth !== 'content') { seenLoaded = []; return; }
+		// the options only: the synthetic "Create …" row is left out, as it is with static options
+		const add = baseFlat.filter((o) => !untrack(() => seenLoaded).some((s) => s.value === o.value));
+		if (add.length) seenLoaded = widest([...untrack(() => seenLoaded), ...add]);
+	});
+	const sizerOptions = $derived(loadOptions ? seenLoaded : widest(allFlat));
+	let sizerW = $state(0);
+	/** The widest the sizer has been since the list opened: its floor, so the list never narrows while open (a running maximum). */
+	let grown = $state(0);
+	$effect(() => { if (!open) { grown = 0; sizerW = 0; } else if (sizerW > untrack(() => grown)) grown = sizerW; });
 
 	const toggle = (v: string) => (value = value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
 	function choose(o: Option) {
@@ -195,13 +233,25 @@
 				onfocus={openList} onclick={openList} oninput={onInput} onkeydown={onKey} onblur={dropQuery}
 			/>
 		</div>
-		<Popover bind:open onclose={dropQuery}>
+		<Popover bind:open onclose={dropQuery} matchWidth={popoverWidth === 'trigger'} width={popoverWidth === 'content' || typeof popoverWidth === 'number' ? popoverWidth : undefined} minWidth={popoverMinWidth} maxWidth={popoverMaxWidth}>
+			{#if wrapLabels != null || popoverWidth === 'content'}
+				<div class="pop" data-wrap={wrapLabels}>{@render list()}</div>
+			{:else}{@render list()}{/if}
+		</Popover>
+	</div>
+	{#snippet list()}
 			<OptionList id="{id}-list" options={shown} {active} selected={value} query={q} loading={pl.loading} {listMaxHeight} {showCount} extraRows={canCreate ? 1 : 0}
 				virtualizeAbove={pl.paged ? 0 : virtualizeAbove} total={pl.total}
 				hasMore={pl.hasMore && !pending} loadingMore={pl.more} failed={pl.failed} onmore={() => pl.next()} onretry={() => pl.retry()}
 				emptyText={allowCreate ? L.typeToCreate : L.noMatches} labels={L.list} onchoose={choose} onhover={(i) => (active = i)} />
-		</Popover>
-	</div>
+			{#if popoverWidth === 'content'}
+				<!-- the widest options, on one line: the list's content width with a virtualized list (absolute rows), and kept while typing:
+				     static options are all measured; loaded ones accumulate, and the width never shrinks while the list is open -->
+				<div class="sizer" aria-hidden="true" bind:offsetWidth={sizerW} {@attach cssvars(() => ({ 'min-width': grown ? `min(${grown}px, 100vw - 8px)` : undefined }))}>
+					{#each sizerOptions as o, k (k)}<div class="sizer-row">{#if o.icon}<Icon name={o.icon} />{/if}<span class="text"><span>{o.label}</span>{#if o.description}<small>{o.description}</small>{/if}</span><Icon name="tick" /></div>{/each}
+				</div>
+			{/if}
+	{/snippet}
 	{#if name}{#each value as v (v)}<input type="hidden" {name} value={v} {disabled} />{/each}{/if}
 	{#if err}<div class="tr-hint" id="{id}-err" data-error="true">{err}</div>{/if}
 </div>
@@ -216,4 +266,15 @@
 	.chip button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 	.chip button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
 	.chip button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	/* mirrors an OptionList row (list padding 4px, row padding 0 8px, gap 8px), bold as a chosen option is */
+	/* a scroller with a gutter, like the list: classic scrollbars take the same width from both, so the longest option still fits on one line */
+	.sizer { box-sizing: border-box; height: 0; padding-inline: 4px; overflow-x: hidden; overflow-y: scroll; scrollbar-gutter: stable; visibility: hidden; }
+	.sizer-row { display: flex; align-items: center; gap: 8px; padding: 0 8px; font-weight: 600; white-space: nowrap; }
+	.sizer-row .text { display: flex; flex-direction: column; }
+	.sizer small { font-size: var(--tr-text-xs); }
+	/* wrapLabels: the first line of the label stays where a one-line row has it, and the icon and tick stay level with it */
+	.pop[data-wrap='true'] :global(.opt) { align-items: flex-start; overflow-wrap: anywhere; }
+	.pop[data-wrap='true'] :global(.opt > .text) { padding-block: calc((var(--tr-control-h) - 1lh) / 2); }
+	.pop[data-wrap='true'] :global(.opt > .tr-icon) { flex: none; margin-block: calc((var(--tr-control-h) - 16px) / 2); }
+	.pop[data-wrap='false'] :global(.opt > .text > *) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

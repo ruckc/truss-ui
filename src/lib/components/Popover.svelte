@@ -21,7 +21,9 @@
 		fixed = true,
 		matchWidth = false,
 		fitContent = false,
+		width,
 		minWidth,
+		maxWidth,
 		anchor,
 		placement,
 		owner,
@@ -38,8 +40,17 @@
 		matchWidth?: boolean;
 		/** Size to the content instead of growing to the anchor's width (`minWidth` still applies), e.g. a time list under a wide field. Pair it with `align="end"` to line it up with a trailing button. Ignored when `matchWidth` is set, which wins. */
 		fitContent?: boolean;
+		/**
+		 * A width of its own instead of the anchor's: a number is a fixed width in px (the anchor's width is then no floor; `minWidth` still
+		 * applies), `'content'` is the content's natural width (`max-content`) and still at least the anchor's width and `minWidth` (unless
+		 * `fitContent`). Either way `maxWidth` and the viewport (less 8px, in both the `fixed` and the in-flow mode) cap it, and long content wraps
+		 * there. Ignored when `matchWidth` is set.
+		 */
+		width?: number | 'content';
 		/** Minimum width in px, on top of the anchor's width. */
 		minWidth?: number;
+		/** The widest the popover grows: a number (px) or a CSS length or percentage (`'none'` adds no cap of its own). It is also never wider than the viewport less 8px. A minimum width (the anchor's, `minWidth`) wins over it, as in CSS. */
+		maxWidth?: number | string;
 		anchor?: HTMLElement | null;
 		/** Side of the anchor to open on (flips to the opposite side when there is no room). Applies to `fixed` popovers only; unset keeps the default below-the-anchor placement with `align`. */
 		placement?: 'top' | 'bottom' | 'left' | 'right';
@@ -55,6 +66,12 @@
 	let side = $state<string>();
 	let pos = $state({ top: 0, left: 0, minWidth: 0 });
 	const clamp = (v: number, size: number, view: number) => Math.min(Math.max(4, v), Math.max(4, view - size - 4));
+	/** The anchor's width is no floor: `fitContent`, or a fixed `width` in px. */
+	const fitted = $derived(!matchWidth && (fitContent || typeof width === 'number'));
+	/** The CSS `width` of the own-width modes (`matchWidth` is set from the anchor while placing). */
+	const ownWidth = $derived(matchWidth || width == null ? undefined : width === 'content' ? 'max-content' : `${width}px`);
+	// `none` / `auto` are not lengths (they would break `min()`): no cap of its own, the viewport's still applies
+	const maxCss = $derived(maxWidth == null || maxWidth === 'none' || maxWidth === 'auto' ? undefined : typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth);
 
 	function close(refocus: boolean) {
 		open = false;
@@ -66,8 +83,10 @@
 		if (fixed) showTopLayer(el);
 		const host = fixed && anchor ? anchor : el.parentElement!;
 		ownerId = owner ?? ensureId(host, `${uid}-owner`);
-		// `matchWidth` wins over `fitContent`: the popover is the anchor's width
-		const fit = fitContent && !matchWidth;
+		// `matchWidth` wins over `fitContent` and `width`: the popover is the anchor's width
+		const fit = fitted;
+		// never wider than the viewport, whatever the anchor's width or `minWidth` ask for
+		const floor = (anchorW: number) => Math.min(Math.max(fit ? 0 : anchorW, minWidth ?? 0), Math.max(0, window.innerWidth - 8));
 		const place = () => {
 			const r = host.getBoundingClientRect();
 			// align is logical: in RTL the start edge is the anchor's right edge
@@ -83,13 +102,13 @@
 				const horizontal = p === 'left' || p === 'right';
 				const left = horizontal ? (p === 'left' ? r.left - w - 4 : r.right + 4) : right ? r.right - w : r.left;
 				const top = horizontal ? r.top : p === 'top' ? r.top - h - 4 : r.bottom + 4;
-				pos = { top: Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)), left: Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)), minWidth: horizontal ? 0 : Math.max(fit ? 0 : r.width, minWidth ?? 0) };
+				pos = { top: Math.min(Math.max(4, top), Math.max(4, window.innerHeight - h - 4)), left: Math.min(Math.max(4, left), Math.max(4, window.innerWidth - w - 4)), minWidth: horizontal ? 0 : floor(r.width) };
 				side = p;
 				return;
 			}
 			if (fixed) {
 				const left = right ? r.right - w : r.left;
-				pos = { top: clamp(above ? r.top - h - 4 : r.bottom + 4, h, window.innerHeight), left: clamp(left, w, window.innerWidth), minWidth: Math.max(fit ? 0 : r.width, minWidth ?? 0) };
+				pos = { top: clamp(above ? r.top - h - 4 : r.bottom + 4, h, window.innerHeight), left: clamp(left, w, window.innerWidth), minWidth: floor(r.width) };
 			}
 			flip = above;
 		};
@@ -119,8 +138,8 @@
 
 {#if open}
 	<div
-		class="tr-popover" bind:this={el} data-tr-popover data-tr-owner={ownerId} data-flip={flip} data-align={align} data-fit={(fitContent && !matchWidth) || undefined} data-fixed={fixed} data-placement={placement ? side : undefined}
-	 {@attach cssvars(() => ({ 'top': fixed ? `${pos.top}px` : undefined }))} {@attach cssvars(() => ({ 'left': fixed ? `${pos.left}px` : undefined }))} {@attach cssvars(() => ({ 'min-width': fixed ? `${pos.minWidth}px` : undefined }))} {@attach cssvars(() => ({ 'width': fixed && matchWidth ? `${pos.minWidth}px` : undefined }))}
+		class="tr-popover" bind:this={el} data-tr-popover data-tr-owner={ownerId} data-flip={flip} data-align={align} data-fit={fitted || undefined} data-fixed={fixed} data-placement={placement ? side : undefined}
+	 {@attach cssvars(() => ({ 'top': fixed ? `${pos.top}px` : undefined }))} {@attach cssvars(() => ({ 'left': fixed ? `${pos.left}px` : undefined }))} {@attach cssvars(() => ({ 'min-width': fixed ? `${pos.minWidth}px` : undefined }))} {@attach cssvars(() => ({ 'width': fixed && matchWidth ? `${pos.minWidth}px` : ownWidth }))} {@attach cssvars(() => ({ 'max-width': maxCss ? `min(${maxCss}, 100vw - 8px)` : !fixed && ownWidth ? 'calc(100vw - 8px)' : undefined }))}
 		popover={fixed ? 'manual' : undefined}
 	>{@render children()}</div>
 {/if}

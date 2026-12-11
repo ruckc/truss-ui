@@ -4495,6 +4495,43 @@
 				"doc": "Keep the typed filter text, the filtered results (with every page a paged `loadOptions` loaded) and the open list (with the active option where it was) after picking or removing an option, so several matches can be picked in a row. Escape and blur still clear the text. Default `false`: a pick clears the text."
 			},
 			{
+				"name": "popoverWidth",
+				"type": "'trigger' | 'min-trigger' | 'content' | number",
+				"required": false,
+				"default": "'min-trigger'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How wide the dropdown is: - `'trigger'`: exactly the field's width, at least `popoverMinWidth`. - `'min-trigger'` (the default, as before): at least the field's width and `popoverMinWidth`; a long option may widen it (the popover's own shrink-to-fit width). - `'content'`: as wide as the longest option (all of them, or every one loaded while the list is open with `loadOptions`; the width only grows while it is open) (`max-content`), at least the field's width and `popoverMinWidth`, at most `popoverMaxWidth` (default: the viewport less 8px), where longer labels wrap (`wrapLabels`) or are cut off. A virtualized list is sized from its 40 options with the most characters (not measured glyph widths), so in rare cases a pixel-wider option with fewer characters can still wrap. - a number: that many px (only `popoverMinWidth`, when set, is a floor). The viewport (less 8px) always caps it, and it flips and clamps like any `Popover`."
+			},
+			{
+				"name": "popoverMinWidth",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The narrowest the list gets, in px. No floor by default beyond the field's width."
+			},
+			{
+				"name": "popoverMaxWidth",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The widest the list gets: a number (px) or a CSS length or percentage (`'32rem'`, `'90vw'`; `'none'` adds no cap of its own). Never wider than the viewport less 8px. The field's width and `popoverMinWidth` win over it."
+			},
+			{
+				"name": "wrapLabels",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`true`: long option labels and descriptions wrap onto more lines (breaking long words if they must), with the icon and tick kept level with the first line. `false`: one line each, cut off with an ellipsis. Unset: labels wrap between words, with the icon and tick centred (as before)."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<MultiSelectLabels>",
 				"required": false,
@@ -5174,6 +5211,43 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Render only the visible options once more than this many match (a virtualized listbox whose options carry `aria-setsize` / `aria-posinset`, the active one always mounted). Applies to lists without groups; a grouped list renders every option. `Infinity` turns it off."
+			},
+			{
+				"name": "popoverWidth",
+				"type": "'trigger' | 'min-trigger' | 'content' | number",
+				"required": false,
+				"default": "'trigger'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How wide the dropdown is: - `'trigger'` (the default): exactly the trigger's width, at least `popoverMinWidth`. - `'min-trigger'`: at least the trigger's width and `popoverMinWidth`; a long option may widen it (the popover's own shrink-to-fit width). - `'content'`: as wide as the longest option, whatever the filter (`max-content`), at least the trigger's width and `popoverMinWidth`, at most `popoverMaxWidth` (default: the viewport less 8px), where longer labels wrap (`wrapLabels`) or are cut off. A virtualized list is sized from its 40 options with the most characters (not measured glyph widths), so in rare cases a pixel-wider option with fewer characters can still wrap. - a number: that many px (only `popoverMinWidth`, when set, is a floor). The viewport (less 8px) always caps it, and it flips and clamps like any `Popover`."
+			},
+			{
+				"name": "popoverMinWidth",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The narrowest the dropdown gets, in px. Default 180 (no floor for a numeric `popoverWidth`)."
+			},
+			{
+				"name": "popoverMaxWidth",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The widest the dropdown gets: a number (px) or a CSS length or percentage (`'32rem'`, `'90vw'`; `'none'` adds no cap of its own). Never wider than the viewport less 8px. The trigger's width and `popoverMinWidth` win over it."
+			},
+			{
+				"name": "wrapLabels",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`true`: long option labels and descriptions wrap onto more lines (breaking long words if they must), with the icon and tick kept level with the first line. `false`: one line each, cut off with an ellipsis. Unset: labels wrap between words, with the icon and tick centred (as before)."
 			},
 			{
 				"name": "onchange",
@@ -6226,6 +6300,43 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "popoverWidth",
+				"type": "'trigger' | 'min-trigger' | 'content' | number",
+				"required": false,
+				"default": "'trigger'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How wide the dropdown is: - `'trigger'` (the default): exactly the control's width, at least `popoverMinWidth`. - `'min-trigger'`: at least the control's width and `popoverMinWidth`; a long row may widen it (the popover's own shrink-to-fit width). - `'content'`: as wide as the longest row shown (it grows as branches open) (`max-content`), at least the control's width and `popoverMinWidth`, at most `popoverMaxWidth` (default: the viewport less 8px), where longer labels wrap (`wrapLabels`) or are cut off. - a number: that many px (only `popoverMinWidth`, when set, is a floor). The viewport (less 8px) always caps it, and it flips and clamps like any `Popover`."
+			},
+			{
+				"name": "popoverMinWidth",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The narrowest the dropdown gets, in px. Default 240 (no floor for a numeric `popoverWidth`)."
+			},
+			{
+				"name": "popoverMaxWidth",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The widest the dropdown gets: a number (px) or a CSS length or percentage (`'32rem'`, `'90vw'`; `'none'` adds no cap of its own). Never wider than the viewport less 8px. The control's width and `popoverMinWidth` win over it."
+			},
+			{
+				"name": "wrapLabels",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`true`: long node labels wrap onto more lines (breaking long words if they must) instead of being cut off with an ellipsis; the chevron, checkbox and icon stay level with the first line, and the indent is kept. `false`: one line each, cut off with an ellipsis. Unset: the same as `false` (TreeSelect's look before `wrapLabels`)."
 			},
 			{
 				"name": "defaultValue",
@@ -15826,6 +15937,15 @@
 				"doc": "Size to the content instead of growing to the anchor's width (`minWidth` still applies), e.g. a time list under a wide field. Pair it with `align=\"end\"` to line it up with a trailing button. Ignored when `matchWidth` is set, which wins."
 			},
 			{
+				"name": "width",
+				"type": "number | 'content'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A width of its own instead of the anchor's: a number is a fixed width in px (the anchor's width is then no floor; `minWidth` still applies), `'content'` is the content's natural width (`max-content`) and still at least the anchor's width and `minWidth` (unless `fitContent`). Either way `maxWidth` and the viewport (less 8px, in both the `fixed` and the in-flow mode) cap it, and long content wraps there. Ignored when `matchWidth` is set."
+			},
+			{
 				"name": "minWidth",
 				"type": "number",
 				"required": false,
@@ -15833,6 +15953,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Minimum width in px, on top of the anchor's width."
+			},
+			{
+				"name": "maxWidth",
+				"type": "number | string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The widest the popover grows: a number (px) or a CSS length or percentage (`'none'` adds no cap of its own). It is also never wider than the viewport less 8px. A minimum width (the anchor's, `minWidth`) wins over it, as in CSS."
 			},
 			{
 				"name": "anchor",

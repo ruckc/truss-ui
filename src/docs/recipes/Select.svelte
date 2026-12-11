@@ -37,6 +37,16 @@
 		{ label: 'ruckc', options: [{ value: 'ruckc/truss', label: 'truss' }, { value: 'ruckc/site', label: 'site' }] }
 	];
 	let repo = $state<string | null | undefined>('enzarb/api');
+	const naics = [
+		{ value: '541511', label: '541511 Custom Computer Programming Services' },
+		{ value: '541512', label: '541512 Computer Systems Design Services' },
+		{ value: '541519', label: '541519 Other Computer Related Services, including computer disaster recovery services' },
+		{ value: '611420', label: '611420 Computer Training' }
+	];
+	let code = $state<string | undefined>();
+	let code2 = $state<string | undefined>();
+	const sizing = `<Select label="NAICS" options={naics} bind:value={code} popoverWidth="content" popoverMaxWidth="36rem" />
+<Select label="NAICS" options={naics} bind:value={code} popoverWidth={320} wrapLabels />`;
 </script>
 
 <h2>Recipe: reacting to a user choice</h2>
@@ -84,6 +94,21 @@
 </p>
 <div class="demo"><Select label="Repository" options={repos} bind:value={repo} /><p>Value: <code>{repo}</code></p></div>
 <pre><code>{grouped}</code></pre>
+
+<h2>Recipe: long option labels (popover width and wrapping)</h2>
+<p>
+	By default the list is exactly as wide as the trigger (<code>popoverWidth="trigger"</code>), at least 180px, and long labels wrap. <code>"min-trigger"</code> keeps the trigger as a floor and lets a long option widen it. <code>popoverWidth="content"</code> sizes it to the
+	longest option instead: at least the trigger's width and <code>popoverMinWidth</code>, at most <code>popoverMaxWidth</code> (a px number or a CSS length; default the viewport
+	less 8px), and it keeps that width while the filter narrows the list, virtualized or not. A number is a fixed width in px. The list always stays inside the viewport, flips above
+	the trigger when there is no room below, and lines up with the start edge (the right edge in RTL). <code>wrapLabels</code> wraps long labels (breaking a long word only when it must) with the icon and
+	tick level with the first line; <code>wrapLabels={'{false}'}</code> keeps every option on one line with an ellipsis. Keyboard, typeahead and <code>aria-*</code> work the same
+	with rows of any height. TreeSelect and MultiSelect take the same props.
+</p>
+<div class="demo">
+	<Select label="NAICS (content, max 36rem)" options={naics} bind:value={code} popoverWidth="content" popoverMaxWidth="36rem" />
+	<Select label="NAICS (320px, wrapped)" options={naics} bind:value={code2} popoverWidth={320} wrapLabels />
+</div>
+<pre><code>{sizing}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }

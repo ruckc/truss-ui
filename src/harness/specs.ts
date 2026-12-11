@@ -45,9 +45,9 @@ export const specs: Record<string, Spec> = {
 	FormGroup: { options: { labelFor: B, helper: B, error: B, required: B, inline: B }, mode: 'pairwise' },
 
 	// ───────────── choice
-	Select: { options: { label: B, searchable: B, disabled: B, error: B, size: sizes3, value: [N, 'a'], placeholder: B, many: B }, mode: 'pairwise' },
+	Select: { options: { label: B, searchable: B, disabled: B, error: B, size: sizes3, value: [N, 'a'], placeholder: B, many: B, popoverWidth: [N, 'min-trigger', 'content', 320], wrapLabels: [N, true, false] }, mode: 'pairwise' },
 	Combobox: { options: { label: B, allowCustom: B, showDetail: B, disabled: B, error: B, async: B, value: [N, 'a'], placeholder: B }, mode: 'pairwise' },
-	MultiSelect: { options: { label: B, allowCreate: B, keepQuery: B, disabled: B, error: B, async: B, value: [[], ['a', 'b']], placeholder: B, labels: B }, mode: 'pairwise' },
+	MultiSelect: { options: { label: B, allowCreate: B, keepQuery: B, disabled: B, error: B, async: B, value: [[], ['a', 'b']], placeholder: B, labels: B, popoverWidth: [N, 'trigger', 'content', 320], wrapLabels: [N, true, false] }, mode: 'pairwise' },
 	TagInput: { options: { label: B, semicolon: B, allowDuplicates: B, validate: B, disabled: B, error: B, suggestions: B, notes: B, warns: B, value: [[], ['x']], labels: B }, mode: 'pairwise' },
 	CheckboxGroup: { options: { label: B, description: B, error: B, orientation: ['vertical', 'horizontal'], disabled: B, optionDisabled: B, optionDescriptions: B, value: [[], ['b']] }, mode: 'pairwise' },
 	Checkbox: { options: { checked: B, indeterminate: B, disabled: B, hint: B, children: B, label: B, description: B }, mode: 'pairwise' },
@@ -131,7 +131,7 @@ export const specs: Record<string, Spec> = {
 	Wizard: { options: { orientation: ['horizontal', 'vertical'], cancel: B, initial: B, labels: B }, mode: 'pairwise' },
 	Stepper: { options: { labels: B, orientation: ['horizontal', 'vertical'], clickable: B, current: [0, 1, 3], descriptions: B, optional: B, error: B, panel: B }, mode: 'pairwise' },
 	Tree: { options: { labels: B, checkable: B, lazy: B, expanded: [[], ['a']], selected: [N, 'a1'], icons: B, disabledNode: B }, mode: 'pairwise' },
-	TreeSelect: { options: { label: B, multiple: B, leafOnly: B, clearable: B, disabled: B, error: B, placeholder: B, fullPath: B, value: [N, 'paris'], labels: B }, mode: 'pairwise' },
+	TreeSelect: { options: { label: B, multiple: B, leafOnly: B, clearable: B, disabled: B, error: B, placeholder: B, fullPath: B, value: [N, 'paris'], labels: B, popoverWidth: [N, 'min-trigger', 'content', 320], wrapLabels: [N, true, false] }, mode: 'pairwise' },
 	TransferList: { options: { label: B, hint: B, error: B, disabled: B, searchable: B, optionDisabled: B, descriptions: B, value: [[], ['b']], labels: B }, mode: 'pairwise' },
 	TreeAdvanced: { options: { virtual: B, multiple: B, draggable: B, menu: B, actions: B, activate: B }, mode: 'pairwise' },
 	LabelsLab: { options: { config: B, outer: B, inner: B, reactive: B }, mode: 'pairwise' },

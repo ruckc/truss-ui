@@ -21,7 +21,7 @@
 	import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { IconSource } from '../types.js';
 	import { scrollIntoViewIfPossible } from '../env.js';
-	import { filterEntries, flatten, isGroup, sectionsOf } from '../option-groups.js';
+	import { filterEntries, flatten, isGroup, sectionsOf, widest } from '../option-groups.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	type Option = { value: V; label: string; icon?: IconSource; description?: string; disabled?: boolean };
@@ -44,6 +44,10 @@
 		defaultValue: _dv,
 		size = 'md',
 		virtualizeAbove = 100,
+		popoverWidth = 'trigger',
+		popoverMinWidth,
+		popoverMaxWidth,
+		wrapLabels,
 		onchange,
 		fieldClass,
 		fieldAttrs,
@@ -82,6 +86,23 @@
 		size?: 'sm' | 'md' | 'lg';
 		/** Render only the visible options once more than this many match (a virtualized listbox whose options carry `aria-setsize` / `aria-posinset`, the active one always mounted). Applies to lists without groups; a grouped list renders every option. `Infinity` turns it off. */
 		virtualizeAbove?: number;
+		/**
+		 * How wide the dropdown is:
+		 * - `'trigger'` (the default): exactly the trigger's width, at least `popoverMinWidth`.
+		 * - `'min-trigger'`: at least the trigger's width and `popoverMinWidth`; a long option may widen it (the popover's own shrink-to-fit width).
+		 * - `'content'`: as wide as the longest option, whatever the filter (`max-content`), at least the trigger's width and `popoverMinWidth`, at most
+		 *   `popoverMaxWidth` (default: the viewport less 8px), where longer labels wrap (`wrapLabels`) or are cut off. A virtualized list is sized from its 40 options with the most characters (not measured glyph widths), so in rare cases a pixel-wider option with fewer characters can still wrap.
+		 * - a number: that many px (only `popoverMinWidth`, when set, is a floor).
+		 *
+		 * The viewport (less 8px) always caps it, and it flips and clamps like any `Popover`.
+		 */
+		popoverWidth?: 'trigger' | 'min-trigger' | 'content' | number;
+		/** The narrowest the dropdown gets, in px. Default 180 (no floor for a numeric `popoverWidth`). */
+		popoverMinWidth?: number;
+		/** The widest the dropdown gets: a number (px) or a CSS length or percentage (`'32rem'`, `'90vw'`; `'none'` adds no cap of its own). Never wider than the viewport less 8px. The trigger's width and `popoverMinWidth` win over it. */
+		popoverMaxWidth?: number | string;
+		/** `true`: long option labels and descriptions wrap onto more lines (breaking long words if they must), with the icon and tick kept level with the first line. `false`: one line each, cut off with an ellipsis. Unset: labels wrap between words, with the icon and tick centred (as before). */
+		wrapLabels?: boolean;
 		/** Called with the newly chosen value after a user selection that changes it. Not called for programmatic changes to `value` or when the chosen option is already selected. The parameter is `V`, which includes `null` only when an option's `value` is `null`. */
 		onchange?: (value: V) => void;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
@@ -114,6 +135,8 @@
 	const selected = $derived(all.find((o) => o.value === value));
 	const virtual = $derived(filtered.length > virtualizeAbove && !options.some((e) => isGroup(e)));
 	let vlist = $state<{ scrollToIndex: (i: number) => void }>();
+	/** `popoverWidth="content"`: the options a hidden sizer lays out on one line, for the popover's width (lazy: read only while open). */
+	const sizerOptions = $derived(widest(all));
 
 	async function show() {
 		if (disabled) return;
@@ -198,9 +221,10 @@
 	{#if formName}<input type="hidden" name={formName} value={value == null ? '' : String(value)} {disabled} />{/if}
 	{#if err}<div class="tr-hint" id="{uid}-err" data-error="true">{err}</div>{/if}
 
-	<Popover bind:open fixed anchor={trigger} owner={fieldId} matchWidth minWidth={180} onclose={(r) => r && trigger?.focus()}>
+	<Popover bind:open fixed anchor={trigger} owner={fieldId} matchWidth={popoverWidth === 'trigger'} width={popoverWidth === 'content' || typeof popoverWidth === 'number' ? popoverWidth : undefined}
+		minWidth={typeof popoverWidth === 'number' ? popoverMinWidth : (popoverMinWidth ?? 180)} maxWidth={popoverMaxWidth} onclose={(r) => r && trigger?.focus()}>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="popover" onkeydown={onKey}>
+		<div class="popover" data-wrap={wrapLabels} onkeydown={onKey}>
 			{#if searchable}
 				<div class="filter">
 					<Icon name="search" />
@@ -258,6 +282,12 @@
 					{/each}
 				</ul>
 			{/if}
+			{#if popoverWidth === 'content'}
+				<!-- the widest options, on one line: the popover's content width whatever the filter, and with a virtualized list (absolute rows) -->
+				<div class="sizer" aria-hidden="true">
+					{#each sizerOptions as o, k (k)}<div class="sizer-row">{#if o.icon}<Icon name={o.icon} />{/if}<span class="text"><span>{o.label}</span>{#if o.description}<small>{o.description}</small>{/if}</span><Icon name="tick" /></div>{/each}
+				</div>
+			{/if}
 		</div>
 	</Popover>
 </div>
@@ -313,7 +343,8 @@
 
 	.popover { overflow: hidden; border-radius: var(--tr-radius-menu, var(--tr-radius-md)); }
 	.filter { display: flex; align-items: center; gap: 6px; height: var(--tr-control-h); padding: 0 10px; border-bottom: 1px solid var(--tr-outline-variant); color: var(--tr-on-surface-variant); }
-	.filter input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); }
+	/* width 0: the input adds nothing to a content-sized popover's width (#371); flex still fills the row */
+	.filter input { flex: 1; width: 0; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--tr-on-surface); font: inherit; font-size: max(1em, var(--tr-text-input-min)); }
 	.filter input::placeholder { color: var(--tr-placeholder); }
 	ul, :global(.opts) { margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; outline: none; }
 	li, .opt { display: flex; align-items: center; gap: 8px; min-height: var(--tr-control-h); padding: 0 8px; border-radius: var(--tr-radius-item, var(--tr-radius-sm)); cursor: pointer; }
@@ -326,4 +357,14 @@
 	li.grp { display: block; min-height: 0; padding: 0; cursor: default; }
 	ul[role='group'] { max-height: none; overflow: visible; padding: 0; }
 	li.empty { color: var(--tr-on-surface-variant); cursor: default; }
+	/* a scroller with a gutter, like the list: classic scrollbars take the same width from both, so the longest option still fits on one line */
+	.sizer { height: 0; padding-inline: 4px; overflow-x: hidden; overflow-y: scroll; scrollbar-gutter: stable; visibility: hidden; }
+	/* mirrors an option row (padding 0 8px, gap 8px), bold as the chosen option is */
+	.sizer-row { display: flex; align-items: center; gap: 8px; padding: 0 8px; font-weight: 600; white-space: nowrap; }
+	.sizer-row .text { display: flex; flex-direction: column; line-height: 1.2; }
+	/* wrapLabels: the first line of the label stays where a one-line row has it, and the icon and tick stay level with it */
+	.popover[data-wrap='true'] .opt { align-items: flex-start; overflow-wrap: anywhere; }
+	.popover[data-wrap='true'] .opt .text { padding-block: calc((var(--tr-control-h) - 1lh) / 2); }
+	.popover[data-wrap='true'] .opt > :global(.tr-icon) { flex: none; margin-block: calc((var(--tr-control-h) - 16px) / 2); }
+	.popover[data-wrap='false'] .opt .text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

@@ -9,6 +9,14 @@
 <MultiSelect loadOptions={async (q) => ({ options: await search(q, 50), total: await count(q) })} />   // "Showing 50 of 1,240"
 <MultiSelect options={many} showCount={false} />`;
 	const code = `<MultiSelect label="Neighborhoods" keepQuery bind:value {options} />`;
+	const naics = [
+		{ value: '541511', label: '541511 Custom Computer Programming Services' },
+		{ value: '541512', label: '541512 Computer Systems Design Services' },
+		{ value: '541519', label: '541519 Other Computer Related Services, including computer disaster recovery services' },
+		{ value: '611420', label: '611420 Computer Training' }
+	];
+	let codes = $state<string[]>([]);
+	const sizing = `<MultiSelect label="NAICS" options={naics} bind:value={codes} popoverWidth="content" popoverMaxWidth={480} wrapLabels />`;
 	// a paged source: 1,240 cities, 50 per page, with a cursor (a real one would call the server)
 	const cities = Array.from({ length: 1240 }, (_, i) => ({ value: `c${i + 1}`, label: `City ${String(i + 1).padStart(4, '0')}` }));
 	const wait = (ms: number, signal?: AbortSignal) => new Promise((r) => { const t = setTimeout(r, ms); signal?.addEventListener('abort', () => clearTimeout(t)); });
@@ -66,6 +74,15 @@
 </p>
 <div class="demo"><MultiSelect label="City" bind:value={pagedValues} loadOptions={loadCities} resolveLabels={resolveCities} /></div>
 <pre><code>{pagedCode}</code></pre>
+
+<h2>Recipe: long option labels (popover width and wrapping)</h2>
+<p>
+	By default (<code>popoverWidth="min-trigger"</code>) the list is at least as wide as the field and a long option may widen it. <code>popoverWidth="trigger"</code> makes it exactly the field's width,
+	<code>"content"</code> as wide as the longest option (at least the field and <code>popoverMinWidth</code>, at most <code>popoverMaxWidth</code> and the viewport), and a number a
+	fixed width in px. With <code>loadOptions</code>, "content" counts every option loaded since the list opened, so the width only grows while you type. <code>wrapLabels</code> wraps long labels with the icon and tick level with the first line; <code>false</code> cuts them off with an ellipsis.
+</p>
+<div class="demo"><MultiSelect label="NAICS" options={naics} bind:value={codes} popoverWidth="content" popoverMaxWidth={480} wrapLabels /></div>
+<pre><code>{sizing}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }

@@ -42,3 +42,23 @@ export type LoadPage = { cursor?: unknown; offset: number };
 /** The entries, the optional server total and the cursor of the next page of a loader result. */
 export const unwrapLoad = <E>(r: LoadResult<E>): { options: E[]; total?: number; nextCursor?: unknown } =>
 	(Array.isArray(r) ? { options: r } : { options: r.options, total: r.total, nextCursor: r.nextCursor });
+
+/**
+ * The `n` options with the longest text (label or description), for a hidden sizer that gives a virtualized list (whose rows are
+ * absolutely positioned and add nothing to its width) the width of its widest options in a content-sized popover (#371). "Longest"
+ * counts characters, not rendered glyph widths: a list of many near-equal labels in a proportional font may, rarely, leave its
+ * pixel-widest option out. One linear pass with a bounded insertion into `n` slots, longest first; ties keep list order.
+ */
+export function widest<O extends { label: string; description?: string }>(list: O[], n = 40): O[] {
+	if (list.length <= n) return list;
+	const top: O[] = [], lens: number[] = [];
+	for (const o of list) {
+		const len = Math.max(o.label.length, o.description?.length ?? 0);
+		if (top.length === n && len <= lens[n - 1]) continue;
+		let j = Math.min(top.length, n - 1);
+		while (j > 0 && lens[j - 1] < len) j--;
+		top.splice(j, 0, o); lens.splice(j, 0, len);
+		if (top.length > n) { top.pop(); lens.pop(); }
+	}
+	return top;
+}
