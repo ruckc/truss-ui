@@ -62,6 +62,18 @@ export default async function globalSetup(config: FullConfig) {
 				console.warn(`global-setup: warming the docs pages failed, the docs specs will compile them themselves: ${e}`);
 			}
 		}
+		// #370: the Monaco CSP specs open /__csp-code in a fresh context each. Every such load fetches ~630 dev modules (about 10 s
+		// locally), but the first one after the server starts also compiles Monaco and the route: 27 s locally, past 30 s on a busy CI
+		// runner, all inside whichever CSP test ran first. Compile it here, outside every test's budget; the tests keep waiting on
+		// their own timeout for the per-context load. Same fallback as the docs pages if it fails.
+		if (runsAny('tests/csp-code-257.spec.ts', 'tests/csp-code-overlays-296.spec.ts', 'tests/csp-code-scope-279.spec.ts')) {
+			try {
+				await load(page, `${base}/__csp-code/`, '.ce[data-ready=true]');
+				await page.locator('.de[data-ready=true]').waitFor({ timeout: 180_000 });
+			} catch (e) {
+				console.warn(`global-setup: warming /__csp-code failed, the Monaco CSP specs will compile it themselves: ${e}`);
+			}
+		}
 	} finally {
 		await browser.close();
 	}
