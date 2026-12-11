@@ -144,6 +144,8 @@ test.describe('DesktopOnly, InfiniteScroll', () => {
 		await h.stage.getByRole('button', { name: FR.InfiniteScroll.load }).dispatchEvent('click');
 		await expect(h.stage.getByRole('status')).toHaveText(FR.InfiniteScroll.error);
 		await expect(h.stage.getByRole('button', { name: FR.InfiniteScroll.retry })).toBeVisible();
+		// one load: the click's (#369: a second one, the observer's, made the click land on "Réessayer" and announce a successful retry)
+		expect(await h.events('load')).toHaveLength(1);
 		await h.mount('InfiniteScroll', { button: 'always', pageSize: 10, max: 20, inScroller: true, labels: true }, { props: { loadLabel: 'Encore' } });
 		await expect(h.stage.getByRole('button', { name: 'Encore' })).toBeVisible();
 	});

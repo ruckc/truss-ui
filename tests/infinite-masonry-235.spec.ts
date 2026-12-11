@@ -108,6 +108,23 @@ test.describe('InfiniteScroll', () => {
 		await expect(items(h)).toHaveCount(20);
 		await expect(h.stage.locator('.infinite')).not.toHaveAttribute('data-loading', /.*/);
 	});
+	test('an onload that returns nothing: "loaded" is announced when the page clears loading, not before (#369)', async ({ h }) => {
+		await h.mount('InfiniteScroll', { pageSize: 10, max: 30, sync: true, delay: 200 });
+		// every text the live region takes, with whether the page was still loading at that moment
+		await h.page.evaluate(() => {
+			const st = document.querySelector('#stage [role=status]')!;
+			const inf = document.querySelector('#stage .infinite')!;
+			const log: [string, boolean][] = ((window as any).__said = []);
+			new MutationObserver(() => log.push([st.textContent ?? '', inf.hasAttribute('data-loading')])).observe(st, { childList: true, characterData: true, subtree: true });
+		});
+		await toEnd(h);
+		await expect(items(h)).toHaveCount(20);
+		await expect(status(h)).toHaveText('More items loaded');
+		await expect(h.stage.locator('.infinite')).not.toHaveAttribute('data-loading', /.*/);
+		// it said "Loading…" while the page loaded and "More items loaded" only once it had (it used to say "loaded" at once)
+		expect(await h.page.evaluate(() => (window as any).__said)).toEqual([['Loading…', true], ['More items loaded', false]]);
+		expect(await h.events('load')).toHaveLength(1);
+	});
 	test('an href makes the button a link that loads in place', async ({ h }) => {
 		await h.mount('InfiniteScroll', { pageSize: 10, max: 30, button: 'always', href: '?page=2' });
 		const link = h.stage.getByRole('link', { name: 'Load more' });
