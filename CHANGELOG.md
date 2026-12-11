@@ -1,3 +1,18 @@
+## [1.78.0](https://github.com/ruckc/truss-ui/compare/v1.77.0...v1.78.0) (2026-12-11)
+
+### Features
+
+* **charts:** LineChart x reference lines, a bindable cursor, and axis titles ([#374](https://github.com/ruckc/truss-ui/issues/374)) ([d345c4a](https://github.com/ruckc/truss-ui/commit/d345c4afaa21abd69ee67a334383429b26991677))
+
+### Bug Fixes
+
+* **charts:** fill re-measures through the figure, deferred a frame; readout slots sized from the data ([#374](https://github.com/ruckc/truss-ui/issues/374)) ([6318ff3](https://github.com/ruckc/truss-ui/commit/6318ff31623bd4ecbdcc4b5e5fceab80561d1b42))
+* **charts:** LineChart cursor re-review fixes ([#374](https://github.com/ruckc/truss-ui/issues/374)) ([076ebab](https://github.com/ruckc/truss-ui/commit/076ebabbc33712d1141356e6b33b9183bc152cdd))
+* **charts:** LineChart cursor review fixes ([#374](https://github.com/ruckc/truss-ui/issues/374)) ([53331cb](https://github.com/ruckc/truss-ui/commit/53331cbd2b3acb85887dd9731640bb6de8f57345))
+* **charts:** LineChart readout measuring and test isolation, review round 5 ([#374](https://github.com/ruckc/truss-ui/issues/374)) ([3e8158a](https://github.com/ruckc/truss-ui/commit/3e8158a3f5165106a9e4167222d27da7d29bf375))
+* **charts:** LineChart review round 4 ([#374](https://github.com/ruckc/truss-ui/issues/374)) ([d8200b9](https://github.com/ruckc/truss-ui/commit/d8200b97b59cbc8172ed765bc32835c570752246))
+* **charts:** tabular advance from layout width, not cached at 0; keyword font-stretch passed through ([#374](https://github.com/ruckc/truss-ui/issues/374)) ([bfc7a61](https://github.com/ruckc/truss-ui/commit/bfc7a619c2c773f9c033c9bf6731aeb4345e88f6))
+
 ## [1.77.0](https://github.com/ruckc/truss-ui/compare/v1.76.0...v1.77.0) (2026-12-11)
 
 ### Features
