@@ -1,3 +1,9 @@
+## [1.75.1](https://github.com/ruckc/truss-ui/compare/v1.75.0...v1.75.1) (2026-12-11)
+
+### Bug Fixes
+
+* **tabs:** the document variant's selected tab no longer takes the theme's pill colours ([#367](https://github.com/ruckc/truss-ui/issues/367)) ([97cdeaa](https://github.com/ruckc/truss-ui/commit/97cdeaa285c5838a3ddc95c4417fc36228ae979f))
+
 ## [1.75.0](https://github.com/ruckc/truss-ui/compare/v1.74.0...v1.75.0) (2026-12-10)
 
 ### Features
