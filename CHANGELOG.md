@@ -1,3 +1,9 @@
+## [1.76.0](https://github.com/ruckc/truss-ui/compare/v1.75.1...v1.76.0) (2026-12-11)
+
+### Features
+
+* **select:** popoverWidth, popoverMinWidth, popoverMaxWidth and wrapLabels for Select, TreeSelect and MultiSelect ([#371](https://github.com/ruckc/truss-ui/issues/371)) ([20c243f](https://github.com/ruckc/truss-ui/commit/20c243f2dad5143dd4469f2dac91802220245d1b))
+
 ## [1.75.1](https://github.com/ruckc/truss-ui/compare/v1.75.0...v1.75.1) (2026-12-11)
 
 ### Bug Fixes
