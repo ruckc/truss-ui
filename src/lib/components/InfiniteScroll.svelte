@@ -104,6 +104,8 @@
 	let native = $state(false);
 	let failed = $state(false);
 	let message = $state('');
+	/** `onload` returned no promise: "loaded" is announced once the page clears `loading`. */
+	let awaitingPage = $state(false);
 
 	onMount(() => { native = typeof IntersectionObserver !== 'undefined'; });
 
@@ -119,8 +121,11 @@
 			if (r && typeof (r as Promise<unknown>).then === 'function') {
 				await r;
 				loading = false;
+				message = hasMore ? loadedText() : endText();
+			} else {
+				// the page clears `loading` when its data has arrived: announce "loaded" then, not while it is still loading (#369)
+				awaitingPage = true;
 			}
-			message = hasMore ? loadedText() : endText();
 		} catch {
 			failed = true;
 			loading = false;
@@ -136,6 +141,11 @@
 		return () => io.disconnect();
 	});
 	$effect(() => { if (!hasMore && endText()) message = endText(); });
+	$effect(() => {
+		if (loading || !awaitingPage) return;
+		awaitingPage = false;
+		message = hasMore ? loadedText() : endText();
+	});
 </script>
 
 <div class={['infinite', klass]} data-loading={loading || undefined} data-end={!hasMore || undefined}>
