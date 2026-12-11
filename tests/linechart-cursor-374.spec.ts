@@ -383,6 +383,7 @@ if (wanted('LineChart'))
 			await svg(h).focus();
 			const prevented = (key: string) => svg(h).evaluate((el: Element, k: string) => !el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), key);
 			expect(await prevented('Enter')).toBe(false); // nothing selected: the key keeps its default
+			expect(await prevented(' ')).toBe(true); // but Space never scrolls the page while the cursor takes keys
 			expect(await h.events('select')).toEqual([]);
 			// the nearest point is in a gap, the other neighbour has a value: that one
 			await h.set('cursor', 2.2);
@@ -576,6 +577,71 @@ if (wanted('LineChart'))
 			expect(await h.val('cursor')).toBeUndefined();
 			await svg(h).press('Enter');
 			expect((await h.events('select')).map((e: any) => e.args[0])).toEqual([{ index: 2, x: 3, series: 'Load', value: 15 }]);
+		});
+
+		test('200k points (2 series × 100k) with the readout on: renders without errors, slots measured from a sample', async ({ h }) => {
+			test.setTimeout(120_000);
+			await h.page.evaluate(() => {
+				const n = 100_000, xs = Array.from({ length: n }, (_, i) => i);
+				(window as any).__big = { x: xs, series: [{ name: 'A', values: xs.map((i) => Math.sin(i / 500) * 1000) }, { name: 'B', values: xs.map((i) => (i % 997 ? i * 0.37 : null)) }] };
+			});
+			await h.mount('LineChart', base, { props: { cursor: 50_000.5, cursorReadout: true }, fns: { x: '() => window.__big.x', series: '() => window.__big.series' } });
+			await expect(svg(h)).toBeVisible();
+			await expect(h.stage.locator('g.cursor')).toHaveCount(1);
+			const slots = await h.stage.locator('.readout').evaluate((r: HTMLElement) => [r.style.getPropertyValue('--trc-rx-w'), r.style.getPropertyValue('--trc-rv-w')]);
+			expect(slots.map((v) => parseFloat(v))).toEqual([expect.any(Number), expect.any(Number)]);
+			expect(parseFloat(slots[1])).toBeGreaterThan(0);
+			expect(h.errors).toEqual([]);
+		});
+
+		test('readout slots are measured again when web fonts finish loading; the listener goes with the chart', async ({ h }) => {
+			await h.page.evaluate(() => {
+				const f = document.fonts as any, add = f.addEventListener.bind(f), rm = f.removeEventListener.bind(f);
+				(window as any).__fontL = { added: 0, removed: 0 };
+				f.addEventListener = (type: string, fn: any, o?: any) => { if (type === 'loadingdone') (window as any).__fontL.added++; return add(type, fn, o); };
+				f.removeEventListener = (type: string, fn: any, o?: any) => { if (type === 'loadingdone') (window as any).__fontL.removed++; return rm(type, fn, o); };
+			});
+			await mount(h, { series: [{ name: 'Swing', values: x.map((v) => -1234.5 * v) }], cursor: 2, cursorReadout: true });
+			const rv = () => h.stage.locator('.readout').evaluate((r: HTMLElement) => parseFloat(r.style.getPropertyValue('--trc-rv-w')));
+			const before = await rv();
+			expect(before).toBeGreaterThan(0);
+			// a bigger font stands in for a web font that has just loaded: nothing changes until the font set says so
+			await h.stage.locator('.readout').evaluate((r: HTMLElement) => r.style.setProperty('font-size', '30px'));
+			expect(await rv()).toBe(before);
+			await h.page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')));
+			await expect.poll(rv).toBeGreaterThan(before * 1.5);
+			await mount(h, {}); // the readout goes: its listener is removed
+			expect(await h.page.evaluate(() => (window as any).__fontL)).toEqual({ added: 1, removed: 1 });
+		});
+
+		test('fill height: a wrapper resize is measured in the same frame, without a ResizeObserver loop', async ({ h }) => {
+			await h.page.evaluate(() => { (window as any).__roErrors = []; window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) (window as any).__roErrors.push(e.message); }); });
+			await h.stage.evaluate((el: HTMLElement) => { el.style.height = '360px'; el.style.padding = '0'; });
+			await h.mount('LineChart', base, { props: { x, height: 'fill', series: two, cursor: 3, cursorReadout: true, directLabels: false } });
+			await h.animations();
+			const r = await h.page.evaluate(async () => {
+				const stage = document.querySelector('#stage') as HTMLElement, plot = document.querySelector('#stage svg[role=group]')!;
+				const before = Number(plot.getAttribute('height'));
+				// a frame counter, and the frame each element is seen to resize in
+				let n = 0, live = true;
+				const tick = () => { n++; if (live) requestAnimationFrame(tick); };
+				requestAnimationFrame(tick);
+				const seen: Record<string, number> = {};
+				const ro = new ResizeObserver((es) => { for (const e of es) seen[e.target === stage ? 'stage' : 'plot'] ??= n; });
+				await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+				ro.observe(stage);
+				ro.observe(plot);
+				await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+				delete seen.stage; delete seen.plot; // the first delivery on observe
+				stage.style.height = '460px';
+				await new Promise((r) => setTimeout(r, 300));
+				live = false;
+				ro.disconnect();
+				return { seen, before, after: Number(plot.getAttribute('height')) };
+			});
+			expect(r.after - r.before).toBeCloseTo(100, -1);
+			expect(r.seen.plot).toBe(r.seen.stage); // the plot took its new height in the frame the wrapper resized in
+			expect(await h.page.evaluate(() => (window as any).__roErrors)).toEqual([]);
 		});
 
 		test('cursorInteractive with touch: the cursor waits for a move (or the lift of a tap), so a scroll that cancels leaves it alone', async ({ h }) => {

@@ -216,7 +216,7 @@
 	const H = $derived(height === 'fill' ? fillH : height);
 	$effect(() => {
 		if (!fill || !wrap) return;
-		return watchFill(wrap, 'svg[role=img]', (h) => (fillH = h));
+		return watchFill(wrap, (h) => (fillH = h));
 	});
 </script>
 
@@ -237,7 +237,7 @@
 		{@const cluster = isStack ? thick : thick * nb + 2 * (nb - 1)}
 		{@const catPos = (c: number) => (horizontal ? m.top : m.left) + band * c + band / 2}
 
-		<svg width={w} height={plotH} role="img" aria-label={L.tableHint(title ?? L.name)} onpointerleave={() => (tip = null)} {@attach themeNumber('--tr-chart-bar-radius', (v) => (barRadius = v ?? 4))}>
+		<svg data-plot width={w} height={plotH} role="img" aria-label={L.tableHint(title ?? L.name)} onpointerleave={() => (tip = null)} {@attach themeNumber('--tr-chart-bar-radius', (v) => (barRadius = v ?? 4))}>
 			{#each scale.ticks as t}
 				{#if horizontal}
 					<line class="grid" x1={V(t)} x2={V(t)} y1={m.top} y2={plotH - m.bottom} data-zero={t === 0} />

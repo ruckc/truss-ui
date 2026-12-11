@@ -47,7 +47,7 @@
 	import { watchFill } from './fill.js';
 	import type { Series, Band, ReferenceLine, ChartSelection, CursorValue } from './types.js';
 	import { axisProbe, ESTIMATE, everyAxis, numberAxis, timeAxis, type AxisLayout, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
-	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES, bracket, lerp } from './util.js';
+	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES, bracket, lerp, extent, widestText } from './util.js';
 
 	let {
 		x,
@@ -217,8 +217,9 @@
 	const bandLabel = $derived(band?.label ?? L.band);
 	/** Horizontal reference lines (`axis: 'y'`, the default). */
 	const refs = $derived(referenceLines.flatMap((r) => (r.axis !== 'x' && (!yLog || isPos(r.value)) ? [r] : [])));
-	const xMin = $derived(Math.min(...xs));
-	const xMax = $derived(Math.max(...xs));
+	const xExt = $derived(extent(xs));
+	const xMin = $derived(xExt[0]);
+	const xMax = $derived(xExt[1]);
 	/** Vertical reference lines (`axis: 'x'`) inside the x domain, as numbers. */
 	const xRefs = $derived(referenceLines.flatMap((r) => (r.axis === 'x' && +r.value >= xMin && +r.value <= xMax ? [{ value: +r.value, label: r.label }] : [])));
 	const xSpan = $derived(xMax - xMin);
@@ -231,7 +232,7 @@
 	/** The x ticks and their labels for plot width `w` and x scale `X`: thinned until the measured labels fit (#351). */
 	const xAxis = (X: (v: number) => number, w: number): AxisLayout<number> => {
 		if (!xs.length) return { interval: null, ticks: [], rotated: false, extent: 0 };
-		const lo = Math.min(...xs), hi = Math.max(...xs);
+		const lo = xMin, hi = xMax;
 		const format = tickFormat ? (v: number, c: TickContext) => str(tickFormat(asX(v), c)) : xFormat ? (v: number) => str(xFormat(asX(v))) : undefined;
 		const o = { pos: X, measure, lo: 0, hi: w, gap: minLabelGap, maxTicks, rotate: rotateLabels, ticks: xTickValues?.map((t) => +t) };
 		if (isDate) return timeAxis(lo, hi, { ...o, format, locale, minStep: xStep });
@@ -245,26 +246,40 @@
 	const axesText = $derived(xLabel || yLabel ? L.axes(xLabel || '', yLabel || '') : undefined);
 
 	let readoutEl = $state<HTMLElement>();
+	/** Bumped when web fonts finish loading, so the readout's slots are measured again in the real fonts. */
+	let fontsLoaded = $state(0);
+	$effect(() => {
+		if (!readoutEl) return;
+		let live = true;
+		const bump = () => void (live && fontsLoaded++);
+		document.fonts.ready.then(bump);
+		document.fonts.addEventListener('loadingdone', bump);
+		return () => { live = false; document.fonts.removeEventListener('loadingdone', bump); };
+	});
 	/**
-	 * The readout's slot widths, set once per data (never per cursor move): the widest formatted x and value the cursor can show. The
-	 * candidates are every data point's text plus the ends of each range nudged off round numbers (an interpolated value has more digits
-	 * than the data), measured in the slots' own fonts by the hidden probes. Slots keep an 8ch floor (CSS).
+	 * The readout's slot widths, set once per data and formats (never per cursor move), and again when fonts load: the widest formatted
+	 * x and value the cursor can show. The candidates are the data's texts (every point, or about 2,000 evenly spaced ones per axis
+	 * when there are more) plus the ends of each range, also nudged off round numbers (an interpolated value has more digits than the
+	 * data). Each distinct text is measured on a canvas in its slot's font, read off the hidden probes. Slots keep an 8ch floor (CSS).
 	 */
 	$effect(() => {
 		const el = readoutEl;
 		if (!el) return;
-		const ys = vis.flatMap((s) => s.values.filter((v) => v != null));
-		const lo = Math.min(...ys), hi = Math.max(...ys);
+		void fontsLoaded;
+		const ys: number[] = [];
+		for (const s of vis) for (const v of s.values) if (v != null) ys.push(v);
+		const [lo, hi] = extent(ys);
 		const nudge = (a: number, b: number) => [a, b, a + (b - a) * 0.123457, b - (b - a) * 0.123457];
-		// only the longest texts (by characters) are measured: one layout each, not one per point
-		const widest = (probe: Element, all: string[]) => {
-			const n = Math.max(0, ...all.map((t) => t.length));
-			return Math.max(0, ...[...new Set(all.filter((t) => t.length >= n - 1))].map((t) => { probe.textContent = t; return probe.getBoundingClientRect().width; }));
+		const texts = (vals: number[], ends: number[], f: (v: number) => string) => {
+			const out = new Set<string>();
+			const step = Math.max(1, Math.floor(vals.length / SAMPLE));
+			for (let i = 0; i < vals.length; i += step) out.add(f(vals[i]));
+			for (const v of ends) out.add(f(v));
+			return out;
 		};
 		const [xp, yp] = el.querySelectorAll('.rprobe');
-		const rx = widest(xp, [...xs, ...nudge(xMin, xMax)].map((v) => str(fx(v))));
-		const rv = widest(yp, [...ys, ...(ys.length ? nudge(lo, hi) : [])].map((v) => str(yFormat(v))));
-		xp.textContent = yp.textContent = '';
+		const rx = widestText(xp, texts(xs, xs.length ? nudge(xMin, xMax) : [], (v) => str(fx(v))));
+		const rv = widestText(yp, texts(ys, ys.length ? nudge(lo, hi) : [], (v) => str(yFormat(v))));
 		el.style.setProperty('--trc-rx-w', `${Math.ceil(rx)}px`);
 		el.style.setProperty('--trc-rv-w', `${Math.ceil(rv)}px`);
 	});
@@ -329,6 +344,8 @@
 	 * than it measures (bold glyphs run about that much wider), enough to keep it inside the svg at the plot edges.
 	 */
 	const REF_LABEL_WIDTH = 1.1;
+	/** Above this many values on an axis, the readout's slot widths are measured from an even sample of them (plus the range ends). */
+	const SAMPLE = 2000;
 	const rangeText = (b: { lo: number; hi: number }) => `${yFormat(b.lo)} – ${yFormat(b.hi)}`;
 
 	let wrap = $state<HTMLElement>();
@@ -337,7 +354,7 @@
 	const H = $derived(height === 'fill' ? fillH : height);
 	$effect(() => {
 		if (!fill || !wrap) return;
-		return watchFill(wrap, 'svg[role=group]', (h) => (fillH = h));
+		return watchFill(wrap, (h) => (fillH = h));
 	});
 	/** Per visible series: [lo, hi] band at each x (stacked), else lo = 0, hi = value. */
 	const bands = $derived.by(() => {
@@ -461,7 +478,7 @@
 
 		{#if cursorReadout}
 			<div class="readout" bind:this={readoutEl}>
-				<!-- hidden probes in the slots' own fonts: the slots are sized once from the widest texts the data can give (#374) -->
+				<!-- empty hidden probes that carry the slots' own fonts, read when measuring the slots on a canvas (#374) -->
 				<span class="rprobe rprobe-x" aria-hidden="true"></span><b class="rprobe" aria-hidden="true"></b>
 				{#if cur}
 					<span class="rx">{fx(cur.c)}</span>
@@ -472,7 +489,7 @@
 				{/if}
 			</div>
 		{/if}<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions --><svg
-			bind:this={svgEl} width={w} {height} role="group" tabindex="0" class:act={!!onselect} class:drag={cursorInteractive}
+			data-plot bind:this={svgEl} width={w} {height} role="group" tabindex="0" class:act={!!onselect} class:drag={cursorInteractive}
 			aria-label={cursorInteractive ? L.keysCursor(title ?? L.name, refsText, !!onselect) : L.keys(title ?? L.name, refsText)}
 			aria-describedby={axesText && `${uid}-axes`}
 			onpointerdown={cursorInteractive && xs.length ? (e) => {
@@ -526,7 +543,8 @@
 				else if (e.key === 'ArrowRight') hover = Math.min(xs.length - 1, (hover ?? -1) + 1);
 				else if (e.key === 'ArrowLeft') hover = Math.max(0, (hover ?? xs.length) - 1);
 				else if (e.key === 'Escape') hover = null;
-				else if ((e.key === 'Enter' || e.key === ' ') && onselect && hover != null) { const s = vis.find((q) => q.values[hover!] != null); if (s) choose(hover, s.name); }
+				// with the cursor interactive, Space never scrolls the page, even with nothing to select
+				else if ((e.key === 'Enter' || e.key === ' ') && onselect && (hover != null || (cursorInteractive && e.key === ' '))) { const h = hover, s = h == null ? undefined : vis.find((q) => q.values[h] != null); if (s) choose(h!, s.name); }
 				else return;
 				e.preventDefault();
 			}}
@@ -673,9 +691,8 @@
 	.cursor { pointer-events: none; }
 	.cursor line { stroke: var(--tr-primary); stroke-width: 1.5; }
 	.cdot { stroke: var(--tr-surface-container-low); stroke-width: 2; }
-	.readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 1.5em; margin-block-end: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
 	/* the value slots have a fixed least width, so the row wraps by its width alone, not by the values a moving cursor shows (#374) */
-	.readout { position: relative; }
+	.readout { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 1.5em; margin-block-end: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
 	/* the slots: at least 8ch, and as wide as the widest x / value the data can show (measured, --trc-rx-w / --trc-rv-w) */
 	.rx { min-width: max(8ch, var(--trc-rx-w, 0px)); color: var(--tr-on-surface-variant); font-weight: 600; white-space: nowrap; }
 	.rprobe { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; }

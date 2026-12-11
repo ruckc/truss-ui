@@ -220,7 +220,7 @@
 	$effect(() => {
 		void [mode, colorKey, items.length];
 		if (!fill || !wrap) return;
-		return watchFill(wrap, 'canvas', (h) => (fillH = h));
+		return watchFill(wrap, (h) => (fillH = h));
 	});
 
 	const m = $derived({ top: 32, right: 16, bottom: xLabel ? 44 : 28, left: yLabel ? 62 : 48 });
@@ -529,7 +529,7 @@
 			onpointerleave={() => (hover = null)} onblur={() => (hover = null)} onkeydown={key}
 			ondblclick={(e) => { const r = box!.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, 2); }}
 		>
-			<canvas bind:this={canvas} {@attach cssvars(() => ({ height: `${H}px` }))} aria-hidden="true" data-mode={mode || undefined}></canvas>
+			<canvas data-plot bind:this={canvas} {@attach cssvars(() => ({ height: `${H}px` }))} aria-hidden="true" data-mode={mode || undefined}></canvas>
 			{#if hover}<div class="ring" {@attach csstext(() => `left: ${hover!.rx}px; top: ${hover!.ry}px; width: ${hover!.rw}px; height: ${hover!.rh}px`)}></div>{/if}
 		</div>
 		<button type="button" class="reset" disabled={zoom === null} onclick={reset}>{L.resetView}</button>

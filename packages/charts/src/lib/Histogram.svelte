@@ -138,7 +138,7 @@
 	const H = $derived(height === 'fill' ? fillH : height);
 	$effect(() => {
 		if (!fill || !wrap) return;
-		return watchFill(wrap, 'svg', (h) => (fillH = h));
+		return watchFill(wrap, (h) => (fillH = h));
 	});
 </script>
 
@@ -155,7 +155,7 @@
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
-			width={w} {height} role="group" tabindex="0"
+			data-plot width={w} {height} role="group" tabindex="0"
 			{@attach themeNumber('--tr-chart-bar-radius', (v) => (barRadius = v ?? 4))}
 			aria-label={L.keys(title ?? L.name)}
 			onpointerleave={() => (hover = null)}

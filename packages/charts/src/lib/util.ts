@@ -131,3 +131,36 @@ export function lerp(a: number | null | undefined, b: number | null | undefined,
 	if (t <= 0) return a;
 	return log ? a * (b! / a) ** t : a + (b! - a) * t;
 }
+
+/** The least and greatest of `vs` (`[Infinity, -Infinity]` when empty), in a loop: spreading a large array into `Math.min` overflows the stack. */
+export function extent(vs: ArrayLike<number>): [number, number] {
+	let lo = Infinity, hi = -Infinity;
+	for (let i = 0; i < vs.length; i++) {
+		const v = vs[i];
+		if (v < lo) lo = v;
+		if (v > hi) hi = v;
+	}
+	return [lo, hi];
+}
+
+let ctx2d: CanvasRenderingContext2D | undefined;
+/**
+ * The width in px of the widest of `texts` set in `el`'s font, measured on a shared offscreen canvas (no layout). Digits are measured
+ * as the font's widest digit, so the result also holds for `font-variant-numeric: tabular-nums`, which a canvas cannot set.
+ */
+export function widestText(el: Element, texts: Iterable<string>): number {
+	ctx2d ??= document.createElement('canvas').getContext('2d')!;
+	const cs = getComputedStyle(el);
+	ctx2d.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+	let digit = '0', dw = 0;
+	for (const d of '0123456789') { const w = ctx2d.measureText(d).width; if (w > dw) { dw = w; digit = d; } }
+	const seen = new Set<string>();
+	let max = 0;
+	for (const t of texts) {
+		const s = t.replace(/\d/g, digit);
+		if (seen.has(s)) continue;
+		seen.add(s);
+		max = Math.max(max, ctx2d.measureText(s).width);
+	}
+	return max;
+}

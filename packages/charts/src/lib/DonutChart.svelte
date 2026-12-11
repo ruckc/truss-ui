@@ -92,7 +92,7 @@
 	const fill = $derived(height === 'fill');
 	$effect(() => {
 		if (!fill || !wrap) return;
-		return watchFill(wrap, 'svg', (h) => (fillH = h));
+		return watchFill(wrap, (h) => (fillH = h));
 	});
 	const diameter = (w: number) => (height === 'fill' ? Math.max(120, Math.min(fillH, w)) : (height ?? size));
 
@@ -128,7 +128,7 @@
 		{@const size = diameter(w)}
 		{@const arcs = arcsFor(size)}
 		<div class="wrap">
-			<svg width={size} height={size} role="img" aria-label={L.tableHint(title ?? L.name)}>
+			<svg data-plot width={size} height={size} role="img" aria-label={L.tableHint(title ?? L.name)}>
 				{#each arcs as a (a.name)}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
