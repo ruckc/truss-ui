@@ -187,6 +187,17 @@ if (wanted('DensityChart')) {
 			await expect(canvas(h)).toBeVisible();
 			expect(h.errors).toEqual([]);
 		});
+		test('the colour key under a heatmap is part of the chrome: the figure stays inside the box', async ({ h }) => {
+			await h.stage.evaluate((el: HTMLElement) => { el.style.height = '420px'; el.style.padding = '0'; });
+			await h.mount('DensityChart', { ...D, title: true }, { props: { height: 'fill' } });
+			await mode(h, 'heatmap');
+			await expect(h.stage.locator('.key')).toBeVisible();
+			const stage = (await h.stage.boundingBox())!;
+			await expect.poll(async () => { const b = (await h.stage.locator('figure').first().boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(stage.y + stage.height + 1);
+			// and it uses the room: the figure ends within a few px of the box
+			const b = (await h.stage.locator('figure').first().boundingBox())!;
+			expect(stage.y + stage.height - (b.y + b.height)).toBeLessThan(20);
+		});
 		test('a numeric height is unchanged', async ({ h }) => {
 			await h.mount('DensityChart', D, { props: { height: 260 } });
 			expect(await canvas(h).evaluate((c: HTMLCanvasElement) => c.getBoundingClientRect().height)).toBe(260);

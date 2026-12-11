@@ -244,6 +244,30 @@
 	const refsText = $derived([...refs.map((r) => L.referenceLine(r.label ?? L.reference, yFormat(r.value))), ...xRefs.map((r) => L.referenceLine(r.label ?? L.reference, fx(r.value)))].join(', '));
 	const axesText = $derived(xLabel || yLabel ? L.axes(xLabel || '', yLabel || '') : undefined);
 
+	let readoutEl = $state<HTMLElement>();
+	/**
+	 * The readout's slot widths, set once per data (never per cursor move): the widest formatted x and value the cursor can show. The
+	 * candidates are every data point's text plus the ends of each range nudged off round numbers (an interpolated value has more digits
+	 * than the data), measured in the slots' own fonts by the hidden probes. Slots keep an 8ch floor (CSS).
+	 */
+	$effect(() => {
+		const el = readoutEl;
+		if (!el) return;
+		const ys = vis.flatMap((s) => s.values.filter((v) => v != null));
+		const lo = Math.min(...ys), hi = Math.max(...ys);
+		const nudge = (a: number, b: number) => [a, b, a + (b - a) * 0.123457, b - (b - a) * 0.123457];
+		// only the longest texts (by characters) are measured: one layout each, not one per point
+		const widest = (probe: Element, all: string[]) => {
+			const n = Math.max(0, ...all.map((t) => t.length));
+			return Math.max(0, ...[...new Set(all.filter((t) => t.length >= n - 1))].map((t) => { probe.textContent = t; return probe.getBoundingClientRect().width; }));
+		};
+		const [xp, yp] = el.querySelectorAll('.rprobe');
+		const rx = widest(xp, [...xs, ...nudge(xMin, xMax)].map((v) => str(fx(v))));
+		const rv = widest(yp, [...ys, ...(ys.length ? nudge(lo, hi) : [])].map((v) => str(yFormat(v))));
+		xp.textContent = yp.textContent = '';
+		el.style.setProperty('--trc-rx-w', `${Math.ceil(rx)}px`);
+		el.style.setProperty('--trc-rv-w', `${Math.ceil(rv)}px`);
+	});
 	const valueText = (v: number | null) => (v == null ? '—' : yFormat(v));
 	const curText = (c: NonNullable<typeof cur>) => L.cursor(fx(c.c), c.pts.map((p) => `${p.s.name} ${valueText(p.value)}`).join(', '));
 	/** The live region's text: written only by the user's own cursor moves, never by `cursor` changing from code. */
@@ -436,7 +460,9 @@
 		{@const labelY = spreadLabels(ends.map((e) => e.y), gap, labelLo, labelHi)}
 
 		{#if cursorReadout}
-			<div class="readout">
+			<div class="readout" bind:this={readoutEl}>
+				<!-- hidden probes in the slots' own fonts: the slots are sized once from the widest texts the data can give (#374) -->
+				<span class="rprobe rprobe-x" aria-hidden="true"></span><b class="rprobe" aria-hidden="true"></b>
 				{#if cur}
 					<span class="rx">{fx(cur.c)}</span>
 					<!-- over the stable series, not the per-frame points: the swatches are styled once, only the value text changes -->
@@ -495,7 +521,8 @@
 			onblur={() => (hover = null)}
 			onkeydown={(e) => {
 				if (cursorInteractive && xs.length && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { stepCursor(e.key); said(); }
-				else if (cursorInteractive && onselect && (e.key === 'Enter' || e.key === ' ')) { if (!selectAtCursor()) return; }
+				// nothing at the cursor (none set, outside the domain, a gap): Enter / Space fall through to the hover position below
+				else if (cursorInteractive && onselect && (e.key === 'Enter' || e.key === ' ') && selectAtCursor()) { /* selected */ }
 				else if (e.key === 'ArrowRight') hover = Math.min(xs.length - 1, (hover ?? -1) + 1);
 				else if (e.key === 'ArrowLeft') hover = Math.max(0, (hover ?? xs.length) - 1);
 				else if (e.key === 'Escape') hover = null;
@@ -648,9 +675,13 @@
 	.cdot { stroke: var(--tr-surface-container-low); stroke-width: 2; }
 	.readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 1.5em; margin-block-end: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
 	/* the value slots have a fixed least width, so the row wraps by its width alone, not by the values a moving cursor shows (#374) */
-	.rx { min-width: 8ch; color: var(--tr-on-surface-variant); font-weight: 600; white-space: nowrap; }
+	.readout { position: relative; }
+	/* the slots: at least 8ch, and as wide as the widest x / value the data can show (measured, --trc-rx-w / --trc-rv-w) */
+	.rx { min-width: max(8ch, var(--trc-rx-w, 0px)); color: var(--tr-on-surface-variant); font-weight: 600; white-space: nowrap; }
+	.rprobe { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; }
+	.rprobe-x { font-weight: 600; }
 	.rv { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-	.rv b { display: inline-block; min-width: 8ch; color: var(--tr-on-surface); text-align: end; }
+	.rv b { display: inline-block; min-width: max(8ch, var(--trc-rv-w, 0px)); color: var(--tr-on-surface); text-align: end; }
 	/* visually hidden, the same rule as the other charts' live regions (the package has no shared utility) */
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.cross { stroke: var(--tr-outline); stroke-width: 1; stroke-dasharray: 3 3; }

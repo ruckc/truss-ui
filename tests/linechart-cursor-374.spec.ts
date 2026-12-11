@@ -374,6 +374,7 @@ if (wanted('LineChart'))
 			await svg(h).press(' ');
 			expect((await h.events('select')).slice(1).map((e: any) => e.args[0])).toEqual([{ index: 4, x: 5, series: 'Load', value: 25 }, { index: 3, x: 4, series: 'Load', value: 30 }]);
 			// a cursor outside the domain: nothing to select
+			await h.page.mouse.move(2, 2); // no hover either (with one, Enter falls through to it: see below)
 			await h.set('cursor', 99);
 			await svg(h).press('Enter');
 			expect(await h.events('select')).toHaveLength(3);
@@ -511,6 +512,70 @@ if (wanted('LineChart'))
 				expect(seen.outside, "re-layout at " + width + "px").toEqual([]);
 			}
 			expect(await h.page.evaluate(() => (window as any).__roErrors)).toEqual([]);
+		});
+
+		test('fill height: chrome that appears after mount is measured (a legend at 1 → 2 series, a readout switched on)', async ({ h }) => {
+			await h.page.evaluate(() => { (window as any).__roErrors = []; window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) (window as any).__roErrors.push(e.message); }); });
+			await h.stage.evaluate((el: HTMLElement) => { el.style.height = '360px'; el.style.padding = '0'; });
+			const stage = (await h.stage.boundingBox())!;
+			const fits = async () => { const b = (await h.stage.locator('figure').boundingBox())!; return b.y + b.height <= stage.y + stage.height + 1; };
+			const svgH = async () => Number(await svg(h).getAttribute('height'));
+			await h.mount('LineChart', base, { props: { x, height: 'fill', series: [{ name: 'Load', values: load }], cursor: 4.5, cursorReadout: false, directLabels: false }, bind: ['series', 'cursorReadout'] });
+			await expect.poll(fits).toBe(true);
+			const one = await svgH();
+			await h.set('series', two); // the legend appears
+			await expect(h.stage.locator('ul.legend')).toBeVisible();
+			await expect.poll(svgH).toBeLessThan(one);
+			await expect.poll(fits).toBe(true);
+			const legend = await svgH();
+			await h.set('cursorReadout', true);
+			await expect(h.stage.locator('.readout')).toBeVisible();
+			await expect.poll(svgH).toBeLessThan(legend);
+			await expect.poll(fits).toBe(true);
+			await h.set('cursorReadout', false);
+			await expect.poll(svgH).toBe(legend);
+			expect(await h.page.evaluate(() => (window as any).__roErrors)).toEqual([]);
+		});
+
+		test('fill height: after the table view and back, a readout that wraps is still measured', async ({ h }) => {
+			await h.stage.evaluate((el: HTMLElement) => { el.style.height = '360px'; el.style.padding = '0'; });
+			const stage = (await h.stage.boundingBox())!;
+			const names = ['Position of the piston', 'Velocity of the piston', 'Acceleration of the piston'];
+			await h.mount('LineChart', base, { width: 260, props: { x, height: 'fill', series: names.map((name, k) => ({ name, values: load.map((v) => v + k) })), cursor: 4.5, cursorReadout: false, directLabels: false }, bind: ['cursorReadout'] });
+			await h.stage.getByRole('button', { name: 'Table' }).click();
+			await h.stage.getByRole('button', { name: 'Chart' }).click();
+			await expect(svg(h)).toBeVisible();
+			const before = Number(await svg(h).getAttribute('height'));
+			await h.set('cursorReadout', true);
+			expect((await h.stage.locator('.readout').boundingBox())!.height).toBeGreaterThan(40); // it wraps
+			await expect.poll(async () => Number(await svg(h).getAttribute('height'))).toBeLessThan(before - 30);
+			await expect.poll(async () => { const b = (await h.stage.locator('figure').boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(stage.y + stage.height + 1);
+		});
+
+		test('readout slots are sized from the widest texts the data can give, so they keep their width as the cursor moves', async ({ h }) => {
+			await mount(h, { series: [{ name: 'Swing', values: x.map((v) => (v % 2 ? -1234.5 * v : v)) }], cursor: 2, cursorReadout: true }, { bind: ['cursor'], fns: { xFormat: '() => (v) => "angle " + v.toFixed(2) + "°"' } });
+			const widths = async () => h.stage.locator('.readout').evaluate((r) => [r.querySelector('.rx')!.getBoundingClientRect().width, r.querySelector('.rv b')!.getBoundingClientRect().width]);
+			const first = await widths();
+			for (const c of [1, 1.37, 3.5, 7.91, 8]) {
+				await h.set('cursor', c);
+				expect(await widths()).toEqual(first);
+			}
+			// wider than the 8ch floor, from the data: "angle 1.00°" and "-8,641.5"
+			const floor = await h.stage.locator('.readout').evaluate((r) => { const s = document.createElement('span'); s.style.cssText = 'position:absolute;width:8ch'; r.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; });
+			expect(first[0]).toBeGreaterThan(floor);
+			expect(first[1]).toBeGreaterThan(floor);
+		});
+
+		test('Enter with onselect and no cursor falls through to the hover position', async ({ h }) => {
+			await mount(h, { cursorInteractive: true }, { bind: ['cursor'], fns: { onselect: '(ev) => (d) => ev("select", d)' } });
+			const p = await plot(h);
+			const box = (await svg(h).boundingBox())!;
+			await svg(h).focus();
+			await h.page.mouse.move(box.x + p.X(3), box.y + p.top + 10); // hover only, no press: the cursor stays unset
+			await expect(h.stage.locator('line.cross')).toHaveCount(1);
+			expect(await h.val('cursor')).toBeUndefined();
+			await svg(h).press('Enter');
+			expect((await h.events('select')).map((e: any) => e.args[0])).toEqual([{ index: 2, x: 3, series: 'Load', value: 15 }]);
 		});
 
 		test('cursorInteractive with touch: the cursor waits for a move (or the lift of a tap), so a scroll that cancels leaves it alone', async ({ h }) => {
