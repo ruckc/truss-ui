@@ -82,6 +82,7 @@ export const FR = {
 		done: 'Terminé',
 		loadFailed: 'L’image n’a pas pu être chargée.',
 		blocked: 'Cette image ne peut pas être recadrée ici : le navigateur bloque la lecture de ses pixels.',
+		invalid: 'Un masque n’est pas un rectangle valide : rien n’a été exporté.',
 		size: (w, h, x, y) => `${w} sur ${h} pixels, à partir de ${x}, ${y}`,
 		tool: 'Outil',
 		cropTool: 'Recadrer',
@@ -92,7 +93,8 @@ export const FR = {
 		addRedaction: 'Ajouter un masque',
 		removeRedaction: 'Retirer le masque',
 		added: (w, h, x, y) => `Masque ajouté, ${w} sur ${h} pixels, à partir de ${x}, ${y}`,
-		removed: (left) => `Masque retiré, ${left} ${left > 1 ? 'restants' : 'restant'}`
+		removed: (left) => `Masque retiré, ${left} ${left > 1 ? 'restants' : 'restant'}`,
+		redactCount: (n) => `${n} ${n > 1 ? 'masques seront appliqués' : 'masque sera appliqué'} à l’export`
 	} satisfies ImageCropperLabels,
 	MediaPlayer: {
 		controls: 'Commandes du média',

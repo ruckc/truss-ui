@@ -124,16 +124,27 @@ export function cropPixels(r: CropRect, imgW: number, imgH: number): CropRect {
 	return { x, y, width: clamp(Math.round(r.width), 1, imgW - x), height: clamp(Math.round(r.height), 1, imgH - y) };
 }
 
+/** A redaction that is not a rectangle of finite numbers (`x`, `y`, `width`, `height`). Nothing is exported: dropping it would ship what it was meant to hide. */
+export class RedactionError extends Error {
+	override name = 'RedactionError';
+}
+
 /**
  * The redactions to burn into a crop of `area` (whole source pixels), in the crop's own pixels. Each rectangle grows outward to whole pixels,
  * so a pixel it touches at all is covered; one wholly outside `area` is dropped and one partly inside is clipped to it.
+ * Throws a `RedactionError` when any of them is not a rectangle of finite numbers (a misnamed field, a string from JSON, `NaN`): it fails closed.
  */
 export function redactPixels(rects: readonly CropRect[], area: CropRect): CropRect[] {
-	const out: CropRect[] = [];
-	for (const r of rects) {
-		const x0 = Math.max(Math.floor(Math.min(r.x, r.x + r.width)), area.x), y0 = Math.max(Math.floor(Math.min(r.y, r.y + r.height)), area.y);
-		const x1 = Math.min(Math.ceil(Math.max(r.x, r.x + r.width)), area.x + area.width), y1 = Math.min(Math.ceil(Math.max(r.y, r.y + r.height)), area.y + area.height);
-		if (x1 > x0 && y1 > y0) out.push({ x: x0 - area.x, y: y0 - area.y, width: x1 - x0, height: y1 - y0 });
-	}
-	return out;
+	rects.forEach((r, i) => {
+		const bad = (['x', 'y', 'width', 'height'] as const).filter((k) => typeof r?.[k] !== 'number' || !Number.isFinite(r[k]));
+		if (bad.length) throw new RedactionError(`Redaction ${i + 1} is not a rectangle of finite numbers (${bad.join(', ')}): nothing was exported.`);
+	});
+	return rects.map((r) => growPixels(r, area)).filter((r) => !!r);
+}
+
+/** One rectangle grown outward to whole pixels and clipped to `area`, in `area`'s own pixels; `undefined` when nothing of it is left (no validation: see `redactPixels`). */
+export function growPixels(r: CropRect, area: CropRect): CropRect | undefined {
+	const x0 = Math.max(Math.floor(Math.min(r.x, r.x + r.width)), area.x), y0 = Math.max(Math.floor(Math.min(r.y, r.y + r.height)), area.y);
+	const x1 = Math.min(Math.ceil(Math.max(r.x, r.x + r.width)), area.x + area.width), y1 = Math.min(Math.ceil(Math.max(r.y, r.y + r.height)), area.y + area.height);
+	return x1 > x0 && y1 > y0 ? { x: x0 - area.x, y: y0 - area.y, width: x1 - x0, height: y1 - y0 } : undefined;
 }

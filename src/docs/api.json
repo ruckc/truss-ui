@@ -19080,7 +19080,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The tools offered, in the order of the switcher shown when there are several. Without `crop` there is no crop box and the whole picture is exported."
+				"doc": "The tools offered, in the order of the switcher shown when there are several. Without `crop` there is no crop box and the whole picture is exported. An empty list is `['crop']`."
 			},
 			{
 				"name": "mode",
@@ -19090,7 +19090,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The tool in use (one of `tools`; the first when it is not). Bindable."
+				"doc": "The tool in use. Bindable: when it is not one of `tools` the first of them is used and written back."
 			},
 			{
 				"name": "redactions",
@@ -19100,7 +19100,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The redaction rectangles in source-image pixels. Bindable. Burned into the export whatever the tool; a new `src` clears them."
+				"doc": "The redaction rectangles in source-image pixels. Bindable. Burned into the export whatever the tool. A new `src` on its own clears them (they belonged to the old picture); a new `src` and new `redactions` set together (in the same update, as when restoring a saved draft) keep the new ones. `crop()` rejects with a `RedactionError`, and exports nothing, when one is not a rectangle of finite numbers."
 			},
 			{
 				"name": "fill",
@@ -19110,7 +19110,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The colour that redactions are filled with, on screen and in the export (any CSS colour the canvas accepts). Burning first clears the pixels, so a see-through colour still hides what was there."
+				"doc": "The colour redactions are filled with: a CSS colour string, painted once on a canvas and read back as an opaque sRGB colour that is used, the same, on screen and in the export. Its alpha is dropped (a redaction is always opaque, so nothing shows through); a value the canvas cannot parse, or a non-string, falls back to black."
 			},
 			{
 				"name": "oncrop",
@@ -19206,6 +19206,12 @@
 					"doc": "Shown when the browser blocks reading the pixels (a cross-origin image without CORS)."
 				},
 				{
+					"key": "invalid",
+					"type": "string",
+					"default": "'A redaction is not a valid rectangle, so nothing was exported.'",
+					"doc": "Shown when a redaction is not a rectangle of finite numbers, so nothing was exported."
+				},
+				{
 					"key": "size",
 					"type": "(width: number, height: number, x: number, y: number) => string",
 					"default": "(w, h, x, y) => `${w} by ${h} pixels, from ${x}, ${y}`",
@@ -19270,6 +19276,12 @@
 					"type": "(left: number) => string",
 					"default": "(left) => `Redaction removed, ${left} left`",
 					"doc": "Screen-reader text after a redaction rectangle is removed, with how many are left."
+				},
+				{
+					"key": "redactCount",
+					"type": "(n: number) => string",
+					"default": "(n) => `${n} ${n === 1 ? 'redaction' : 'redactions'} will be burned into the export`",
+					"doc": "Read with the crop box when there are redactions: how many will be burned into the export."
 				}
 			]
 		},

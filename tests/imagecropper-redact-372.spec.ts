@@ -60,6 +60,21 @@ const exported = (h: Harness, areas: Rect[]) =>
 		return { w: c.width, h: c.height, rect: r.rect, redactions: r.redactions, type: (r.blob as Blob).type, inside, all: Array.from(d) };
 	}, areas);
 const pixel = (all: number[], w: number, i: number, j: number) => all.slice((j * w + i) * 4, (j * w + i) * 4 + 4);
+/** Per-pixel noise, no channel below 40 (so never black): the colour of source pixel (i, j). */
+const noiseAt = (i: number, j: number) => [40 + ((i * 37 + j * 91) % 200), 40 + (((i * 53) ^ (j * 17)) % 200), 40 + (((i + j) * 29) % 200), 255];
+/** A 200x100 PNG of that noise, as a data: URL made in the page. */
+const noise = (h: Harness) =>
+	h.page.evaluate((src) => {
+		const at = new Function(`return ${src}`)() as (i: number, j: number) => number[];
+		const c = document.createElement('canvas');
+		c.width = 200;
+		c.height = 100;
+		const x = c.getContext('2d')!;
+		const d = x.createImageData(200, 100);
+		for (let j = 0; j < 100; j++) for (let i = 0; i < 200; i++) d.data.set(at(i, j), (j * 200 + i) * 4);
+		x.putImageData(d, 0, 0);
+		return c.toDataURL('image/png');
+	}, noiseAt.toString());
 
 test.describe('ImageCropper redaction (#372)', () => {
 	test('without redaction tools nothing changes: no tool switcher, no redaction buttons, the export is the plain crop', async ({ h }) => {
@@ -154,13 +169,14 @@ test.describe('ImageCropper redaction (#372)', () => {
 		await h.page.keyboard.press('Enter');
 		await expect(rd(h, 1, 1)).toBeFocused();
 		expect(await reds(h)).toEqual([{ x: 75, y: 37.5, width: 50, height: 25 }]);
-		await expect(status(h)).toHaveText('Redaction added, 50 by 25 pixels, from 75, 38');
+		// the burned pixels: 37.5..62.5 grows to 37..63
+		await expect(status(h)).toHaveText('Redaction added, 50 by 26 pixels, from 75, 37');
 		await expect(rd(h, 1, 1)).toHaveAccessibleDescription(/Arrow keys move the redaction/);
 		const one = rd(h, 1, 1);
 		await one.press('ArrowRight');
 		await one.press('ArrowDown');
 		expect(await reds(h)).toEqual([{ x: 77, y: 39.5, width: 50, height: 25 }]);
-		await expect(status(h)).toHaveText('50 by 25 pixels, from 77, 40');
+		await expect(status(h)).toHaveText('50 by 26 pixels, from 77, 39');
 		await one.press('ArrowLeft');
 		await one.press('ArrowUp');
 		await one.press('Shift+ArrowRight');
@@ -196,9 +212,9 @@ test.describe('ImageCropper redaction (#372)', () => {
 
 	test('the export burns every redaction in: each pixel under one is the fill colour, one partly outside the crop is clipped and one wholly outside is dropped', async ({ h }) => {
 		// default crop: x 20..180, y 10..90. The first is inside with fractional edges, the second straddles the crop's top-left corner,
-		// the third is wholly in the cropped-out band on the right
+		// the third is wholly in the cropped-out band on the right. The picture is per-pixel noise, so a single leaked pixel would show
 		const redactions = [{ x: 40.4, y: 20.6, width: 30.2, height: 15.1 }, { x: 5, y: 2, width: 30, height: 20 }, { x: 185, y: 30, width: 10, height: 10 }];
-		await mount(h, { mode: 'redact', redactions });
+		await mount(h, { mode: 'redact', redactions }, { src: await noise(h) });
 		await ready(h);
 		// expected, worked out here: grown outward to whole pixels, then clipped to the crop and moved into its pixels
 		const a = { x: 40 - 20, y: 20 - 10, width: 71 - 40, height: 36 - 20 };
@@ -206,37 +222,65 @@ test.describe('ImageCropper redaction (#372)', () => {
 		const r = await exported(h, [a, b]);
 		expect(r.redactions).toEqual([a, b]);
 		expect(r.inside).toEqual([{ '0,0,0,255': a.width * a.height }, { '0,0,0,255': b.width * b.height }]);
-		// the pixels around them keep the picture
-		expect(pixel(r.all, r.w, a.x - 1, a.y + 1)).toEqual([255, 0, 0, 255]);
-		expect(pixel(r.all, r.w, a.x + a.width, a.y + 1)).toEqual([255, 0, 0, 255]);
-		expect(pixel(r.all, r.w, a.x + 1, a.y + a.height)).toEqual([255, 0, 0, 255]);
-		expect(pixel(r.all, r.w, b.x + b.width, 0)).toEqual([255, 0, 0, 255]);
-		// nothing black anywhere else: the dropped one left no trace in the export
-		let black = 0;
-		for (let i = 0; i < r.all.length; i += 4) if (r.all[i] === 0 && r.all[i + 1] === 0 && r.all[i + 2] === 0) black++;
-		expect(black).toBe(a.width * a.height + b.width * b.height);
+		// every pixel outside them is exactly the picture's (export pixel i, j is source pixel i + 20, j + 10)
+		const inA = (i: number, j: number, q: { x: number; y: number; width: number; height: number }) => i >= q.x && i < q.x + q.width && j >= q.y && j < q.y + q.height;
+		let wrong = 0;
+		for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
+			if (inA(i, j, a) || inA(i, j, b)) continue;
+			if (pixel(r.all, r.w, i, j).join() !== noiseAt(i + 20, j + 10).join()) wrong++;
+		}
+		expect(wrong).toBe(0);
 		// the canvas handed to oncrop is burned too
 		const [ev] = (await h.events('crop')).map((e) => e.args[0] as any);
 		expect(ev.px).toEqual([0, 0, 0, 255]);
 		expect(ev.redactions).toEqual([a, b]);
 	});
 
-	test('the fill is configurable, on screen and in the export; a see-through fill still leaves nothing of the picture', async ({ h }) => {
-		await mount(h, { mode: 'redact', redactions: [{ x: 30, y: 20, width: 20, height: 10 }], fill: '#ff00ff' });
+	test('a JPEG export burns the redactions in too: nothing of the noise under one survives the encoding', async ({ h }) => {
+		// aligned to the 16-pixel JPEG blocks of the export (crop at 20, 10), so the inside is whole black blocks
+		await mount(h, { mode: 'redact', redactions: [{ x: 36, y: 26, width: 64, height: 48 }] }, { src: await noise(h), type: 'image/jpeg', quality: 0.9 });
 		await ready(h);
-		expect(await rd(h, 1, 1).evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 0, 255)');
-		const area = { x: 10, y: 10, width: 20, height: 10 };
-		expect((await exported(h, [area])).inside).toEqual([{ '255,0,255,255': 200 }]);
-		await mount(h, { mode: 'redact', redactions: [{ x: 30, y: 20, width: 20, height: 10 }], fill: 'rgb(0 0 255 / 0.5)' });
+		// the decoder's chroma upsampling blends across block edges, so the check keeps 4 pixels in from them
+		const r = await exported(h, [{ x: 20, y: 20, width: 56, height: 40 }]);
+		expect(r.type).toBe('image/jpeg');
+		const brightest = Math.max(...Object.keys(r.inside[0]).flatMap((k) => k.split(',').slice(0, 3).map(Number)));
+		// the noise never goes below 40 on any channel
+		expect(brightest).toBeLessThan(12);
+	});
+
+	for (const [fill, css, px] of [
+		['#ff00ff', 'rgb(255, 0, 255)', [255, 0, 255, 255]],
+		['oklch(62.8% 0.2577 29.23)', 'rgb(255, 0, 0)', [255, 0, 0, 255]],
+		// a see-through or transparent colour is made opaque: the preview and the export never show what is under a redaction
+		['rgb(0 0 255 / 0.5)', 'rgb(0, 0, 255)', [0, 0, 255, 255]],
+		['transparent', 'rgb(0, 0, 0)', [0, 0, 0, 255]],
+		['not a colour', 'rgb(0, 0, 0)', [0, 0, 0, 255]],
+		// a non-string (a CanvasPattern could paint the picture back) is black
+		[42, 'rgb(0, 0, 0)', [0, 0, 0, 255]]
+	] as const) {
+		test(`fill ${JSON.stringify(fill)} is the same opaque colour on screen and in the export`, async ({ h }) => {
+			await mount(h, { mode: 'redact', redactions: [{ x: 30, y: 20, width: 20, height: 10 }], fill }, { src: await noise(h) });
+			await ready(h);
+			expect(await rd(h, 1, 1).evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(css);
+			expect((await exported(h, [{ x: 10, y: 10, width: 20, height: 10 }])).inside).toEqual([{ [px.join(',')]: 200 }]);
+		});
+	}
+
+	test('a malformed redaction fails closed: crop() rejects with a RedactionError, nothing is exported, and the Crop button says so', async ({ h }) => {
+		await mount(h, { mode: 'redact', redactions: [{ x: 10, y: 10, width: 20, height: 20 }, { x: 1, y: 1, w: 5, h: 5 }] });
 		await ready(h);
-		const see = (await exported(h, [area])).inside[0];
-		expect(Object.keys(see)).toHaveLength(1);
-		const [rgba] = Object.keys(see).map((k) => k.split(',').map(Number));
-		// blue at half opacity over nothing: no red from the quadrant underneath
-		expect(rgba[0]).toBe(0);
-		expect(rgba[1]).toBe(0);
-		expect(rgba[3]).toBeGreaterThan(120);
-		expect(rgba[3]).toBeLessThan(135);
+		const attempt = () => h.page.evaluate(() => (window as any).__h.call('crop').then(() => 'exported', (e: Error) => `${e.name}: ${e.message}`));
+		expect(await attempt()).toBe('RedactionError: Redaction 2 is not a rectangle of finite numbers (width, height): nothing was exported.');
+		await h.set('redactions', [{ x: '10', y: 10, width: 20, height: 20 }]);
+		expect(await attempt()).toMatch(/Redaction 1 .*\(x\)/);
+		await h.page.evaluate(() => (window as any).__h.set('redactions', [{ x: 1, y: NaN, width: Infinity, height: 2 }]));
+		expect(await attempt()).toMatch(/Redaction 1 .*\(y, width\)/);
+		await h.page.evaluate(() => (window as any).__h.set('redactions', [null]));
+		expect(await attempt()).toMatch(/Redaction 1 .*\(x, y, width, height\)/);
+		await h.set('redactions', [{ x: 1, y: 2, width: 3 }]);
+		await h.stage.getByRole('button', { name: 'Crop' }).click();
+		await expect(h.stage.getByRole('alert')).toHaveText('A redaction is not a valid rectangle, so nothing was exported.');
+		expect(await h.events('crop')).toEqual([]);
 	});
 
 	test('crop and redaction together: the crop box moves the window the redactions are cut to', async ({ h }) => {
@@ -351,7 +395,7 @@ test.describe('ImageCropper redaction (#372)', () => {
 		await expect(one).toBeFocused();
 		await expect(one).toHaveAttribute('aria-roledescription', FR.ImageCropper.redaction);
 		await expect(one).toHaveAccessibleDescription(FR.ImageCropper.redactHint);
-		await expect(status(h)).toHaveText(FR.ImageCropper.added(50, 25, 75, 38));
+		await expect(status(h)).toHaveText(FR.ImageCropper.added(50, 26, 75, 37));
 		await h.stage.getByRole('button', { name: FR.ImageCropper.removeRedaction }).click();
 		await expect(status(h)).toHaveText(FR.ImageCropper.removed(0));
 	});
@@ -365,5 +409,80 @@ test.describe('ImageCropper redaction (#372)', () => {
 		await expect.poll(async () => (await h.val('value'))?.width).toBe(80);
 		expect(await reds(h)).toEqual([]);
 		await expect(h.stage.locator('.rd')).toHaveCount(0);
+	});
+
+	test('a new src set together with new redactions keeps them (restoring a draft); a new src alone still clears them', async ({ h }) => {
+		await h.mount('ImageCropper', { source: 'ok', aspects: 'default', actions: true, tools: 'both', mode: 'redact', redactions: [{ x: 10, y: 10, width: 20, height: 20 }] }, { bind: ['src'] });
+		await ready(h);
+		const svg = (fill: string) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="${fill}"/></svg>`)}`;
+		await h.page.evaluate(([s]) => {
+			(window as any).__h.set('src', s);
+			(window as any).__h.set('redactions', [{ x: 5, y: 5, width: 10, height: 10 }]);
+		}, [svg('#369')]);
+		await expect.poll(async () => (await h.val('value'))?.width).toBe(80);
+		expect(await reds(h)).toEqual([{ x: 5, y: 5, width: 10, height: 10 }]);
+		await expect(rd(h, 1, 1)).toBeVisible();
+		// edits after the restore belong to this picture, and go with it
+		await rd(h, 1, 1).press('ArrowRight');
+		await h.set('src', svg('#963'));
+		await expect.poll(async () => (await reds(h)).length).toBe(0);
+		await expect(h.stage.locator('.rd')).toHaveCount(0);
+	});
+
+	test('the selection follows its rectangle when the owner reorders the list', async ({ h }) => {
+		const A = { x: 10, y: 10, width: 40, height: 20 }, B = { x: 120, y: 60, width: 30, height: 20 };
+		await mount(h, { mode: 'redact', redactions: [A, B] });
+		await ready(h);
+		await rd(h, 2, 2).click();
+		await expect(rd(h, 2, 2)).toHaveAttribute('data-sel', 'true');
+		await h.set('redactions', [B, A]);
+		await expect(rd(h, 1, 2)).toHaveAttribute('data-sel', 'true');
+		await expect(rd(h, 2, 2)).toHaveAttribute('data-sel', 'false');
+		await del(h).click();
+		expect(await reds(h)).toEqual([A]);
+		// a list without the selected rectangle selects nothing
+		await rd(h, 1, 1).click();
+		await h.set('redactions', [B]);
+		await expect(rd(h, 1, 1)).toHaveAttribute('data-sel', 'false');
+		await expect(del(h)).toBeDisabled();
+	});
+
+	test('bind:mode reports the tool in use, and an empty tools list is the crop tool', async ({ h }) => {
+		await mount(h, { tools: 'redact' });
+		await ready(h);
+		await expect.poll(() => h.val('mode')).toBe('redact');
+		await mount(h, {}, { tools: [] });
+		await ready(h);
+		await expect(h.stage.getByRole('group', { name: 'Crop area' })).toBeVisible();
+		await expect(h.stage.getByRole('radiogroup', { name: 'Tool' })).toHaveCount(0);
+		expect(await h.val('mode')).toBe('crop');
+	});
+
+	test('in the crop tool the crop box tells a screen reader how many redactions will be burned in', async ({ h }) => {
+		await mount(h, { tools: 'none', redactions: [{ x: 10, y: 10, width: 20, height: 20 }, { x: 50, y: 50, width: 20, height: 20 }] });
+		await ready(h);
+		const box = h.stage.getByRole('group', { name: 'Crop area' });
+		await expect(box).toHaveAccessibleDescription(/Arrow keys move the crop box.*2 redactions will be burned into the export/);
+		// the rectangles' own description is there too, even without the redact tool
+		await expect(h.stage.locator('.rd').first()).toHaveAttribute('aria-describedby', /-rhint$/);
+		expect(await h.stage.locator('.rd').first().evaluate((e) => !!document.getElementById(e.getAttribute('aria-describedby')!))).toBe(true);
+		await h.set('redactions', [{ x: 10, y: 10, width: 20, height: 20 }]);
+		await expect(box).toHaveAccessibleDescription(/1 redaction will be burned into the export/);
+		await h.set('redactions', []);
+		await expect(box).toHaveAccessibleDescription('Arrow keys move the crop box. Shift and an arrow key resize it. Plus and minus grow and shrink it.');
+	});
+
+	test('handles keep a hit area of at least 24px, and on a thin rectangle its middle still drags it', async ({ h }) => {
+		await mount(h, { mode: 'redact', redactions: [{ x: 40, y: 20, width: 100, height: 60 }, { x: 20, y: 85, width: 100, height: 10 }] });
+		await ready(h);
+		await rd(h, 1, 2).click();
+		const b = (await rd(h, 1, 2).boundingBox())!;
+		// 12px outside the corner (so a 24px square around it) still hits the corner handle
+		for (const [dx, dy] of [[-11.5, -11.5], [11.5, 11.5]]) {
+			expect(await h.page.evaluate(([x, y]) => (document.elementFromPoint(x, y) as HTMLElement | null)?.dataset.h, [b.x + dx, b.y + dy])).toBe('nw');
+		}
+		await rd(h, 2, 2).click();
+		await drag(h, await center(rd(h, 2, 2)), 10, -20);
+		expect((await reds(h))[1]).toEqual({ x: 30, y: 65, width: 100, height: 10 });
 	});
 });
