@@ -1,3 +1,16 @@
+## [1.77.0](https://github.com/ruckc/truss-ui/compare/v1.76.0...v1.77.0) (2026-12-11)
+
+### Features
+
+* **image-cropper:** redact regions with filled rectangles burned into the export ([#372](https://github.com/ruckc/truss-ui/issues/372)) ([57b64c1](https://github.com/ruckc/truss-ui/commit/57b64c15d54bd1d2d3405ca83ceebad3444f5a56))
+
+### Bug Fixes
+
+* **image-cropper:** redaction follow-ups ([#372](https://github.com/ruckc/truss-ui/issues/372)) ([a25dbf4](https://github.com/ruckc/truss-ui/commit/a25dbf42a8d1db7e2688f4a75f6e993e7214a476))
+* **image-cropper:** redaction review fixes ([#372](https://github.com/ruckc/truss-ui/issues/372)) ([be8b40c](https://github.com/ruckc/truss-ui/commit/be8b40c027382e0713402cb4e0f47cbe870a4869))
+* **pdf:** ReviewPanel no longer calls onnavigate after it is destroyed ([59a1970](https://github.com/ruckc/truss-ui/commit/59a1970fa0f0e0f4b53467c01a9819ebcfb920a0)), closes [#372](https://github.com/ruckc/truss-ui/issues/372)
+* **pdf:** ReviewPanel reports only the latest navigation, and outlives nothing after destroy ([ee030d6](https://github.com/ruckc/truss-ui/commit/ee030d6548ecab3d2371df4547a8c9072a3fb0dc))
+
 ## [1.76.0](https://github.com/ruckc/truss-ui/compare/v1.75.1...v1.76.0) (2026-12-11)
 
 ### Features
