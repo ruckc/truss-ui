@@ -100,6 +100,13 @@
 	let ready = $state(false);
 	/** The theme a run was started with (TRUSS_THEME, set by the fixture): `reset()` puts it back after every test. */
 	let baseTheme: string | null = null;
+	/**
+	 * #377: what `#stage` and <html> carry before any test runs. A test that sets `dir="rtl"` (or `lang`, a class, a data-*
+	 * attribute) on either and does not clean up would otherwise hand it to whichever test the worker runs next.
+	 */
+	let stageAttrs = new Set<string>();
+	let stageClass = '';
+	let htmlBase: Record<'dir' | 'lang', string | null> = { dir: null, lang: null };
 
 	function clear() {
 		if (inst) { try { unmount(inst); } catch { /* already gone */ } inst = null; }
@@ -110,6 +117,9 @@
 	}
 
 	onMount(() => {
+		stageAttrs = new Set(stage.getAttributeNames());
+		stageClass = stage.className;
+		htmlBase = { dir: document.documentElement.getAttribute('dir'), lang: document.documentElement.getAttribute('lang') };
 		(window as any).__h = {
 			names: () => Object.keys(builders),
 			async mount(
@@ -148,6 +158,11 @@
 				// (instant: a `scroll-behavior: smooth` a test set would otherwise leave a smooth scroll running into the next test)
 				stage.scrollTo({ left: 0, top: 0, behavior: 'instant' });
 				stage.style.cssText = 'padding: 24px; min-height: 200px;';
+				// #377: back to the stage's own attributes (no dir, lang, data-* or class a test added), and the page's own dir and lang
+				for (const a of stage.getAttributeNames()) if (!stageAttrs.has(a)) stage.removeAttribute(a);
+				if (stageClass) stage.className = stageClass;
+				const html = document.documentElement;
+				for (const [a, v] of Object.entries(htmlBase)) { if (v == null) html.removeAttribute(a); else if (html.getAttribute(a) !== v) html.setAttribute(a, v); }
 				document.documentElement.removeAttribute('data-theme');
 				themes.setTrussTheme(baseTheme);
 				// tests stub navigator.clipboard / share as own properties, which shadow the real ones until the page reloads

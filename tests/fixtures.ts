@@ -94,7 +94,7 @@ export class Harness {
 	/** Write a prop that was bound with the `bind` mount option, so the component re-renders with the new value. */
 	async set(key: string, value: unknown) { await this.page.evaluate(([k, v]) => (window as any).__h.set(k, v), [key, value] as const); }
 	async clear() { await this.page.evaluate(() => (window as any).__h.clear()); }
-	/** Unmount and restore the stage's default styling and the theme (called after every test). */
+	/** Unmount and restore the stage (its styling, and no dir, lang, class or attribute a test added), <html> dir and lang, and the theme (called after every test, #377). */
 	async reset() { await this.page.evaluate(() => (window as any).__h.reset()); }
 	/** Values bound by the component and callbacks it fired since mounting. */
 	async state(): Promise<{ vals: Record<string, any>; events: { name: string; args: unknown[] }[]; writes: Record<string, number> }> {
