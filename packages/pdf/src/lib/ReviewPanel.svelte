@@ -89,7 +89,7 @@
 </script>
 
 <script lang="ts" generics="T extends ReviewItem">
-	import { tick, untrack, type Snippet } from 'svelte';
+	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, Checkbox, Dialog, EmptyState, Kbd, SegmentedControl, Tag, Textarea, toasts, matches, ariaKeyShortcuts } from '@ruckc/truss-ui';
 	import { useLabels } from './labels.js';
@@ -209,10 +209,19 @@
 	let shown: string | null = null;
 	let shownOn: ReviewViewer | undefined;
 	let fromViewer = false;
-	// a goTo still in flight when the panel is destroyed reports to no one: the host is gone with it, and reading the
-	// onnavigate prop then (a derived of that host, possibly) is a stale read that svelte warns about (derived_inert)
+	// Only the latest goTo reports through onnavigate: the viewer resolves a superseded goTo too, so each move, a selection that
+	// came from the viewer and the panel's destruction bump navSeq, and a goTo that settles after that reports to no one. After
+	// destruction the host is gone too, and reading its props then is a stale read that svelte warns about (derived_inert).
+	let navSeq = 0;
 	let destroyed = false;
-	$effect(() => () => void (destroyed = true));
+	onDestroy(() => {
+		destroyed = true;
+		navSeq++;
+		// a confirmation left open answers as a cancel, so its run() ends instead of waiting forever
+		const r = settle;
+		settle = null;
+		r?.(null);
+	});
 	$effect(() => {
 		const id = current;
 		const v = viewer;
@@ -225,10 +234,17 @@
 			const n = order.indexOf(it) + 1;
 			live = L.announce(n, order.length, isolate(it.title));
 			void tick().then(() => listEl?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }));
-			if (fromViewer) return void (fromViewer = false);
+			if (fromViewer) {
+				fromViewer = false;
+				navSeq++;
+				return;
+			}
 			selected = it.annotation ?? null;
 			const t: PdfTarget | null = it.annotation ? { annotation: it.annotation } : (it.target ?? (pageOf(it) ? { page: pageOf(it) } : null));
-			if (t && v) void v.goTo(t).then((r) => destroyed || onnavigate?.(it, r));
+			if (t && v) {
+				const n = ++navSeq;
+				void v.goTo(t).then((r) => n === navSeq && onnavigate?.(it, r));
+			}
 		});
 	});
 
@@ -276,27 +292,32 @@
 		let note: string | undefined;
 		if (spec) {
 			const answered = await ask(spec, action);
-			if (answered === null) return;
+			if (answered === null || destroyed) return;
 			note = spec.note ? answered : undefined;
 		}
 		busy = action.id;
 		const was = current;
 		try {
 			await (many ? onbulkaction?.(action.id, targets, { note }) : onaction?.(action.id, targets[0], { note }));
+			// a panel destroyed while the action ran has no one to tell (and its props are stale)
+			if (destroyed) return;
 			await tick();
+			if (destroyed) return;
 			// the outcome, then the item that took the place of this one (when the host's update moved the selection)
 			const done = L.done(action.label, many ? L.checked(targets.length) : isolate(targets[0].title));
 			live = current === was ? done : `${done} ${live}`;
 			if (many) checked = [];
 		} catch (e) {
+			if (destroyed) return;
 			live = L.failed(action.label, message(e));
 			toasts.danger(live);
 		} finally {
-			busy = null;
+			if (!destroyed) busy = null;
 		}
 		// the button pressed may be gone with its item: keep the keys working inside the panel
 		await tick();
-		if (!root!.contains(document.activeElement)) (listEl?.querySelector<HTMLElement>('[aria-current="true"]') ?? root)?.focus();
+		if (destroyed) return;
+		if (!root?.contains(document.activeElement)) (listEl?.querySelector<HTMLElement>('[aria-current="true"]') ?? root)?.focus();
 	}
 
 	// ───── bulk selection
