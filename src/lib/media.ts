@@ -123,3 +123,17 @@ export function cropPixels(r: CropRect, imgW: number, imgH: number): CropRect {
 	const x = clamp(Math.round(r.x), 0, imgW - 1), y = clamp(Math.round(r.y), 0, imgH - 1);
 	return { x, y, width: clamp(Math.round(r.width), 1, imgW - x), height: clamp(Math.round(r.height), 1, imgH - y) };
 }
+
+/**
+ * The redactions to burn into a crop of `area` (whole source pixels), in the crop's own pixels. Each rectangle grows outward to whole pixels,
+ * so a pixel it touches at all is covered; one wholly outside `area` is dropped and one partly inside is clipped to it.
+ */
+export function redactPixels(rects: readonly CropRect[], area: CropRect): CropRect[] {
+	const out: CropRect[] = [];
+	for (const r of rects) {
+		const x0 = Math.max(Math.floor(Math.min(r.x, r.x + r.width)), area.x), y0 = Math.max(Math.floor(Math.min(r.y, r.y + r.height)), area.y);
+		const x1 = Math.min(Math.ceil(Math.max(r.x, r.x + r.width)), area.x + area.width), y1 = Math.min(Math.ceil(Math.max(r.y, r.y + r.height)), area.y + area.height);
+		if (x1 > x0 && y1 > y0) out.push({ x: x0 - area.x, y: y0 - area.y, width: x1 - x0, height: y1 - y0 });
+	}
+	return out;
+}

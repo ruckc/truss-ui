@@ -18963,8 +18963,8 @@
 		"name": "ImageCropper",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",
-		"summary": "A client-side image cropper: drag the box or its handles, pick an aspect ratio, nudge and resize from the keyboard, and receive the cropped canvas and Blob through a callback. Nothing leaves the page.",
-		"notes": "Crops an image in the browser: drag the box to move it, drag a handle to resize it, pick an aspect ratio, or use the keyboard (the box is a focus stop: arrow keys move it, Shift with an arrow resizes it, `+` and `-` grow and shrink it). The result comes out as a canvas and a Blob through `oncrop`; nothing leaves the page. Cropping reads the image's pixels, so a picture from another origin needs CORS (`crossorigin=\"anonymous\"` here and the right headers there), otherwise `crop()` fails and the cropper says so. Same-origin, `data:` and `blob:` URLs always work.",
+		"summary": "A client-side image cropper: drag the box or its handles, pick an aspect ratio, nudge and resize from the keyboard, black out regions with redaction rectangles burned into the pixels, and receive the cropped canvas and Blob through a callback. Nothing leaves the page.",
+		"notes": "Crops an image in the browser: drag the box to move it, drag a handle to resize it, pick an aspect ratio, or use the keyboard (the box is a focus stop: arrow keys move it, Shift with an arrow resizes it, `+` and `-` grow and shrink it). The result comes out as a canvas and a Blob through `oncrop`; nothing leaves the page. With `tools={['crop', 'redact']}` it also redacts: in the redact tool, drag on the picture to draw a filled rectangle (`fill`, black by default), drag one to move it or its handles to resize it, and remove the selected one with Delete or the Remove button. Each rectangle is a focus stop with the crop box's keys, and Add redaction creates one from the keyboard. The rectangles (`redactions`, in source pixels) are burned into the exported pixels: what lies under them is gone from the canvas and the Blob. `tools={['redact']}` redacts the whole picture without a crop box. Cropping reads the image's pixels, so a picture from another origin needs CORS (`crossorigin=\"anonymous\"` here and the right headers there), otherwise `crop()` fails and the cropper says so. Same-origin, `data:` and `blob:` URLs always work.",
 		"extends": [],
 		"props": [
 			{
@@ -19070,7 +19070,47 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Show the Crop and Reset buttons. Off for a design that calls `crop()` itself."
+				"doc": "Show the Crop and Reset buttons (Done without the crop tool). Off for a design that calls `crop()` itself."
+			},
+			{
+				"name": "tools",
+				"type": "ImageCropperTool[]",
+				"required": false,
+				"default": "['crop']",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The tools offered, in the order of the switcher shown when there are several. Without `crop` there is no crop box and the whole picture is exported."
+			},
+			{
+				"name": "mode",
+				"type": "ImageCropperTool",
+				"required": false,
+				"default": "'crop'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The tool in use (one of `tools`; the first when it is not). Bindable."
+			},
+			{
+				"name": "redactions",
+				"type": "CropRect[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The redaction rectangles in source-image pixels. Bindable. Burned into the export whatever the tool; a new `src` clears them."
+			},
+			{
+				"name": "fill",
+				"type": "string",
+				"required": false,
+				"default": "'#000000'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The colour that redactions are filled with, on screen and in the export (any CSS colour the canvas accepts). Burning first clears the pixels, so a see-through colour still hides what was there."
 			},
 			{
 				"name": "oncrop",
@@ -19148,6 +19188,12 @@
 					"doc": "Button that crops."
 				},
 				{
+					"key": "done",
+					"type": "string",
+					"default": "'Done'",
+					"doc": "Button that exports the redacted picture, in place of Crop when there is no crop tool."
+				},
+				{
 					"key": "loadFailed",
 					"type": "string",
 					"default": "'The image could not be loaded.'",
@@ -19164,6 +19210,66 @@
 					"type": "(width: number, height: number, x: number, y: number) => string",
 					"default": "(w, h, x, y) => `${w} by ${h} pixels, from ${x}, ${y}`",
 					"doc": "Screen-reader text after a keyboard move or resize: the size and the position of the crop box in pixels."
+				},
+				{
+					"key": "tool",
+					"type": "string",
+					"default": "'Tool'",
+					"doc": "Accessible name of the tool switcher (only with more than one `tools`)."
+				},
+				{
+					"key": "cropTool",
+					"type": "string",
+					"default": "'Crop'",
+					"doc": "The crop option of the tool switcher."
+				},
+				{
+					"key": "redactTool",
+					"type": "string",
+					"default": "'Redact'",
+					"doc": "The redact option of the tool switcher."
+				},
+				{
+					"key": "redactArea",
+					"type": "(n: number, total: number) => string",
+					"default": "(n, total) => `Redaction ${n} of ${total}`",
+					"doc": "Accessible name of a redaction rectangle: its place and the count."
+				},
+				{
+					"key": "redaction",
+					"type": "string",
+					"default": "'redaction'",
+					"doc": "Role description of a redaction rectangle."
+				},
+				{
+					"key": "redactHint",
+					"type": "string",
+					"default": "'Drag on the picture to cover a region. Arrow keys move the redaction, Shift and an arrow key resize it, plus and minus grow and shrink it, Delete removes it.'",
+					"doc": "Keyboard and pointer help, read with each redaction rectangle."
+				},
+				{
+					"key": "addRedaction",
+					"type": "string",
+					"default": "'Add redaction'",
+					"doc": "Button that adds a redaction rectangle in the middle of the picture."
+				},
+				{
+					"key": "removeRedaction",
+					"type": "string",
+					"default": "'Remove redaction'",
+					"doc": "Button that removes the selected redaction rectangle."
+				},
+				{
+					"key": "added",
+					"type": "(width: number, height: number, x: number, y: number) => string",
+					"default": "(w, h, x, y) => `Redaction added, ${w} by ${h} pixels, from ${x}, ${y}`",
+					"doc": "Screen-reader text after a redaction rectangle is drawn or added: its size and position in pixels."
+				},
+				{
+					"key": "removed",
+					"type": "(left: number) => string",
+					"default": "(left) => `Redaction removed, ${left} left`",
+					"doc": "Screen-reader text after a redaction rectangle is removed, with how many are left."
 				}
 			]
 		},

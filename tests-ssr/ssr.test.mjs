@@ -1546,13 +1546,22 @@ describe('Lightbox, Gallery, Carousel, ImageCropper and MediaPlayer on the serve
 		assert.doesNotMatch(html, /Next slide/);
 	});
 	test('ImageCropper renders the picture and the presets but no crop box (its size is only known once loaded)', () => {
-		const html = mk('ImageCropper', { source: 'ok', aspects: 'default', aspect: 'none', actions: true });
+		const html = mk('ImageCropper', { source: 'ok', aspects: 'default', aspect: 'none', actions: true, tools: 'none' });
 		assert.match(html, /<img/);
 		assert.match(html, /role="radiogroup"/);
 		assert.doesNotMatch(html, /aria-roledescription/);
 		assert.match(html, /Crop/);
 		assert.match(html, /disabled/);
-		assert.doesNotMatch(mk('ImageCropper', { source: 'ok', aspects: 'none', aspect: 1, actions: false }), /radiogroup|Reset/);
+		assert.doesNotMatch(html, /redact/i);
+		assert.doesNotMatch(mk('ImageCropper', { source: 'ok', aspects: 'none', aspect: 1, actions: false, tools: 'none' }), /radiogroup|Reset/);
+	});
+	test('ImageCropper with the redact tool alone renders its buttons, disabled until the picture loads, and no rectangles (#372)', () => {
+		const html = mk('ImageCropper', { source: 'ok', aspects: 'default', aspect: 'none', actions: true, tools: 'redact' });
+		assert.match(html, /Add redaction/);
+		assert.match(html, /Remove redaction/);
+		assert.match(html, /Done/);
+		assert.doesNotMatch(html, /role="radiogroup"|Reset|aria-roledescription/);
+		assert.match(mk('ImageCropper', { source: 'ok', aspects: 'default', aspect: 'none', actions: true, tools: 'both' }), /aria-label="Tool"/);
 	});
 	test('MediaPlayer renders the media element with its native controls, sources and tracks, and none of its own', () => {
 		const html = mk('MediaPlayer', { kind: 'video', tracks: 2, sources: 'multiple', poster: true, loop: true, muted: false, native: false });

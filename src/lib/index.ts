@@ -63,7 +63,7 @@ export type { GalleryItem } from './components/Gallery.svelte';
 export { default as Carousel } from './components/Carousel.svelte';
 export { default as ImageCropper, DEFAULT_ASPECTS } from './components/ImageCropper.svelte';
 export type { ImageCropperLabels } from './components/ImageCropper.svelte';
-export type { CropResult, AspectPreset } from './components/ImageCropper.svelte';
+export type { CropResult, AspectPreset, ImageCropperTool } from './components/ImageCropper.svelte';
 export type { CropRect } from './media.js';
 export { default as MediaPlayer } from './components/MediaPlayer.svelte';
 export type { MediaPlayerLabels } from './components/MediaPlayer.svelte';

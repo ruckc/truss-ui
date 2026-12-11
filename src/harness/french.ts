@@ -79,9 +79,20 @@ export const FR = {
 		free: 'Libre',
 		reset: 'Réinitialiser',
 		crop: 'Recadrer',
+		done: 'Terminé',
 		loadFailed: 'L’image n’a pas pu être chargée.',
 		blocked: 'Cette image ne peut pas être recadrée ici : le navigateur bloque la lecture de ses pixels.',
-		size: (w, h, x, y) => `${w} sur ${h} pixels, à partir de ${x}, ${y}`
+		size: (w, h, x, y) => `${w} sur ${h} pixels, à partir de ${x}, ${y}`,
+		tool: 'Outil',
+		cropTool: 'Recadrer',
+		redactTool: 'Masquer',
+		redactArea: (n, total) => `Masque ${n} sur ${total}`,
+		redaction: 'masque',
+		redactHint: 'Faites glisser sur l’image pour couvrir une zone. Les flèches déplacent le masque, Maj et une flèche le redimensionnent, plus et moins l’agrandissent et le réduisent, Suppr le retire.',
+		addRedaction: 'Ajouter un masque',
+		removeRedaction: 'Retirer le masque',
+		added: (w, h, x, y) => `Masque ajouté, ${w} sur ${h} pixels, à partir de ${x}, ${y}`,
+		removed: (left) => `Masque retiré, ${left} ${left > 1 ? 'restants' : 'restant'}`
 	} satisfies ImageCropperLabels,
 	MediaPlayer: {
 		controls: 'Commandes du média',

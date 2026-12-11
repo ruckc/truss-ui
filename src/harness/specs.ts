@@ -98,7 +98,7 @@ export const specs: Record<string, Spec> = {
 	Lightbox: { options: { labels: B, count: [1, 3], captions: B, open: B, start: [0, 2], loop: B, zoomable: B }, where: (c) => (c.start as number) < (c.count as number), mode: 'pairwise' },
 	Gallery: { options: { labels: B, count: [1, 4], captions: B, ratio: [1, 1.5], loop: B, zoomable: B, columns: [N, '6rem'] }, mode: 'pairwise' },
 	Carousel: { options: { labels: B, count: [1, 3], dots: B, arrows: B, loop: B, autoplay: B, ratio: [N, 2], linked: B }, mode: 'pairwise' },
-	ImageCropper: { options: { source: ['ok', 'broken'], aspects: ['default', 'none'], aspect: [N, 1], actions: B, labels: B }, mode: 'pairwise' },
+	ImageCropper: { options: { source: ['ok', 'broken'], aspects: ['default', 'none'], aspect: [N, 1], actions: B, tools: [N, 'both', 'redact'], labels: B }, mode: 'pairwise' },
 	MediaPlayer: { options: { kind: ['video', 'audio'], tracks: [0, 1, 2], sources: ['single', 'multiple'], poster: B, loop: B, muted: B, native: B, labels: B }, mode: 'pairwise' },
 	DescriptionList: { options: { layout: ['stacked', 'inline', 'grid'], dividers: B, source: ['items', 'children'] }, mode: 'pairwise' },
 	List: { options: { ordered: B, marker: ['disc', 'check', 'dash', 'none'], gap: [1, 2, 3, 4, 5, 6], size: sizes2, plain: B, lead: B, leadWeight: ['medium', 'semibold', 'bold'] }, mode: 'pairwise' },

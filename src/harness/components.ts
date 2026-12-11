@@ -490,10 +490,11 @@ export const builders: Record<string, Builder> = {
 	Carousel: { component: CarouselHarness, props: (c) => clean({ labels: c.labels ? FR.Carousel : undefined, count: c.count, dots: c.dots, arrows: c.arrows, loop: c.loop, autoplay: c.autoplay, linked: c.linked, ratio: opt(c.ratio), interval: c.interval, ...c.rest }), settle: 40 },
 	ImageCropper: {
 		component: K.ImageCropper,
-		props: (c) => bind(bind(clean({
+		props: (c) => bind(bind(bind(bind(clean({
 			labels: c.labels ? FR.ImageCropper : undefined, src: c.source === 'broken' ? '/__missing__.png' : quadrants(), alt: 'Sample', aspects: c.aspects === 'none' ? [] : undefined, actions: c.actions,
-			minSize: c.minSize, type: c.type, oncrop: (r: K.CropResult) => hs.event('crop', [{ w: r.canvas.width, h: r.canvas.height, rect: r.rect, type: r.blob?.type, size: r.blob?.size, px: Array.from(r.canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data) }]), ...c.rest
-		}), 'value', undefined), 'aspect', opt(c.aspect)),
+			minSize: c.minSize, type: c.type, tools: c.tools === 'both' ? ['crop', 'redact'] : c.tools === 'redact' ? ['redact'] : undefined, fill: c.fill,
+			oncrop: (r: K.CropResult) => hs.event('crop', [{ w: r.canvas.width, h: r.canvas.height, rect: r.rect, type: r.blob?.type, size: r.blob?.size, redactions: r.redactions, px: Array.from(r.canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data) }]), ...c.rest
+		}), 'value', undefined), 'aspect', opt(c.aspect)), 'redactions', c.redactions ?? []), 'mode', c.mode ?? 'crop'),
 		settle: 60
 	},
 	MediaPlayer: { component: MediaPlayerHarness, props: (c) => clean({ labels: c.labels ? FR.MediaPlayer : undefined, kind: c.kind, tracks: c.tracks, sources: c.sources, poster: c.poster, loop: c.loop, muted: c.muted, native: c.native, ...c.rest }), settle: 60 },

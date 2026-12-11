@@ -61,7 +61,7 @@ export const handle = async (&#123; event, resolve &#125;) =&gt; &#123;
 		<tr><td>Tag, ToggleChip, ChipGroup</td><td>Colour variables from a user colour</td><td>c+</td></tr>
 		<tr><td>ProgressBar, Rating, ColorPicker (trigger), MediaPlayer, Carousel, BottomSheet</td><td>Fill widths, swatch colour, aspect ratio, sheet height</td><td>c+</td></tr>
 		<tr><td>Slider, ImageCompare</td><td>Fill, thumb and handle positions</td><td>c+</td></tr>
-		<tr><td>ImageCropper</td><td>Crop box (exists only after the image has loaded)</td><td>c</td></tr>
+		<tr><td>ImageCropper</td><td>Crop box and redaction rectangles, redaction fill colour (exist only after the image has loaded)</td><td>c</td></tr>
 		<tr><td>Masonry, VirtualList, Gallery, Image, AspectRatio, Card, ShowMore, PageHeader</td><td>Widths, heights, offsets, aspect ratios, column counts</td><td>c+</td></tr>
 		<tr><td>TableOfContents</td><td>Indent level</td><td>b (<code>data-lv</code>)</td></tr>
 		<tr><td>Skeleton</td><td>Bar widths and heights</td><td>c+</td></tr>
