@@ -5,6 +5,13 @@ import { sample, title, wanted } from './helpers';
 /** Explorer mode for the graph add-on: force/radial layouts, viewer API, shapes, legend, traversal, large graphs. */
 type N = { id: string; x: number; y: number; label: string; width?: number; height?: number };
 
+/**
+ * Wall-clock budgets are measured on whatever runner the shard got. CI's shared runners (with V8 coverage on) run this spec 1.5-2.5x
+ * slower than an idle one: the 1000-node mount took 5.6-7.1 s on main's runs and 8.8-11.5 s on a busy runner, against 8 s. The
+ * budget catches a runaway layout or render (tens of seconds), not a slow machine, so it doubles under CI or coverage (as in #370).
+ */
+const SLOW = process.env.CI || process.env.COVERAGE === '1' ? 2 : 1;
+
 const tree = (n: number) => ({
 	nodes: Array.from({ length: n }, (_, i) => ({ id: `n${i}`, label: `Node ${i}`, x: 0, y: 0 })),
 	edges: Array.from({ length: n - 1 }, (_, i) => ({ id: `e${i + 1}`, from: `n${Math.floor(i / 2)}`, to: `n${i + 1}` }))
@@ -228,7 +235,7 @@ test.describe('Graph large', () => {
 			const t0 = Date.now();
 			await h.mount('GraphExplorer', { n, layout: 'force', editable: false, edgeType: 'avoid' });
 			const mountMs = Date.now() - t0;
-			expect(mountMs, `mount took ${mountMs}ms`).toBeLessThan(8000);
+			expect(mountMs, `mount took ${mountMs}ms`).toBeLessThan(8000 * SLOW);
 			await expect(h.stage.locator('.node').first()).toBeVisible();
 
 			// zoomed in on one node: only the neighbourhood is in the DOM, edges are culled with it

@@ -18,6 +18,27 @@ test.describe('ChatThread · scrolling', () => {
 		expect(m.ox).toBe('auto');
 	});
 
+	// a scroll event is dispatched at the next frame, so one queued just before the thread goes away (content removed, `pin`) reaches the
+	// log's listener after unmount, when `log` is already unbound: measure() must return quietly. CI used to reach this only by timing luck
+	test('a scroll event that reaches the log after unmount does nothing', async ({ h }) => {
+		await h.mount('ChatThread', { count: 30, streaming: false });
+		await h.stage.locator('[role="log"]').evaluate((el) => ((window as unknown as { __log367: Element }).__log367 = el));
+		await h.clear();
+		const fired = await h.page.evaluate(async () => {
+			const w = window as unknown as { __log367: Element };
+			const el = w.__log367;
+			delete (w as Partial<typeof w>).__log367;
+			// wait for the unbinding (a microtask after teardown) and a frame
+			await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+			let seen = false;
+			el.addEventListener('scroll', () => (seen = true), { once: true });
+			el.dispatchEvent(new Event('scroll'));
+			return { seen, connected: el.isConnected };
+		});
+		expect(fired).toEqual({ seen: true, connected: false });
+		// no page error: the fixture fails the test on any
+	});
+
 	test('starts at the newest message, with no jump button', async ({ h }) => {
 		await h.mount('ChatThread', { count: 30, streaming: false });
 		expect(await atBottom(h)).toBe(true);
