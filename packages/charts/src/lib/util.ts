@@ -150,7 +150,7 @@ const STRETCH: Record<string, string> = { '50%': 'ultra-condensed', '62.5%': 'ex
 /**
  * The width in px of the widest of `texts` set in `el`'s font (style, weight, size, family, stretch, letter spacing), measured on a
  * shared offscreen canvas. A canvas cannot set `font-variant-numeric`, so each digit counts as the font's widest digit or, when `el`
- * has tabular numbers, as the tabular advance if that is wider: read once per font from `el` itself (ten zeros, then emptied again),
+ * has tabular numbers, as the tabular advance if that is wider: read once per font from `el` itself (a hundred zeros, then emptied),
  * so `el` should be an empty, hidden probe. 0 when there is no 2D canvas (callers keep a CSS floor).
  */
 export function widestText(el: HTMLElement, texts: Iterable<string>): number {
@@ -162,7 +162,7 @@ export function widestText(el: HTMLElement, texts: Iterable<string>): number {
 	ctx.font = '10px sans-serif';
 	ctx.font = font;
 	// where the canvas has them (Chrome, Safari); elsewhere these are inert properties
-	Object.assign(ctx, { letterSpacing: cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing, fontStretch: STRETCH[cs.fontStretch] ?? 'normal' });
+	Object.assign(ctx, { letterSpacing: cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing, fontStretch: STRETCH[cs.fontStretch] ?? (Object.values(STRETCH).includes(cs.fontStretch) ? cs.fontStretch : 'normal') });
 	let digit = '0', dw = 0;
 	for (const d of '0123456789') { const w = ctx.measureText(d).width; if (w > dw) { dw = w; digit = d; } }
 	const raw = dw;
@@ -172,10 +172,12 @@ export function widestText(el: HTMLElement, texts: Iterable<string>): number {
 		const key = `${font}|${cs.letterSpacing}|${cs.fontStretch}|${loaded}`;
 		let adv = tabular.get(key);
 		if (adv == null) {
-			el.textContent = '0000000000';
-			adv = el.getBoundingClientRect().width / 10;
+			// layout width (offsetWidth), not the box on screen: an ancestor's transform must not scale it
+			el.textContent = '0'.repeat(100);
+			adv = el.offsetWidth / 100;
 			el.textContent = '';
-			tabular.set(key, adv);
+			// not laid out (a display: none mount) measures 0: not cached, so the next measure tries again
+			if (adv > 0) tabular.set(key, adv);
 		}
 		dw = Math.max(dw, adv);
 	}
