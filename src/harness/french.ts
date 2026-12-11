@@ -727,7 +727,7 @@ export const FR = {
 		...FRAME,
 		name: 'Graphique en courbes',
 		keys: (name, lines) => `${name}. Utilisez les flèches gauche et droite pour lire les valeurs.${lines && ` Lignes de référence : ${lines}.`}`,
-		keysCursor: (name, lines) => `${name}. Utilisez les flèches gauche et droite pour déplacer le curseur, Début et Fin pour le premier et le dernier point, Entrée pour sélectionner le point le plus proche.${lines && ` Lignes de référence : ${lines}.`}`,
+		keysCursor: (name, lines, select) => `${name}. Utilisez les flèches gauche et droite pour déplacer le curseur, Début et Fin pour le premier et le dernier point${select ? ', Entrée pour sélectionner le point le plus proche' : ''}.${lines && ` Lignes de référence : ${lines}.`}`,
 		referenceLine: (label, value) => `${label} à ${value}`,
 		reference: 'Référence',
 		band: 'Bande',

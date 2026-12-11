@@ -380,18 +380,28 @@ if (wanted('LineChart'))
 			// the nearest point is in a gap of every series
 			await mount(h, { series: [{ name: 'G', values: [null, null, 1, 1, 1, 1, 1, 1] }], cursorInteractive: true, cursor: 1.2 }, { bind: ['cursor'], fns });
 			await svg(h).focus();
-			await svg(h).press('Enter');
+			const prevented = (key: string) => svg(h).evaluate((el: Element, k: string) => !el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), key);
+			expect(await prevented('Enter')).toBe(false); // nothing selected: the key keeps its default
 			expect(await h.events('select')).toEqual([]);
-			// without onselect, Enter is harmless
+			// the nearest point is in a gap, the other neighbour has a value: that one
+			await h.set('cursor', 2.2);
+			expect(await prevented(' ')).toBe(true);
+			expect((await h.events('select')).map((e: any) => e.args[0])).toEqual([{ index: 2, x: 3, series: 'G', value: 1 }]);
+			// without onselect, Enter and Space are not taken (Space scrolls the page)
 			await mount(h, { cursorInteractive: true, cursor: 3 }, { bind: ['cursor'] });
-			await svg(h).focus();
-			await svg(h).press('Enter');
+			expect(await prevented(' ')).toBe(false);
+			expect(await prevented('Enter')).toBe(false);
 			expect(h.errors).toEqual([]);
 		});
 
 		test('cursorInteractive: the accessible name lists the cursor keys', async ({ h }) => {
-			await mount(h, { cursorInteractive: true, referenceLines: [{ value: 30, label: 'Target' }] });
+			await mount(h, { cursorInteractive: true, referenceLines: [{ value: 30, label: 'Target' }] }, { fns: { onselect: '() => () => {}' } });
 			await expect(svg(h)).toHaveAttribute('aria-label', 'Line chart. Use left and right arrow keys to move the cursor, Home and End for the first and last point, Enter to select the nearest point. Reference lines: Target at 30.');
+			// Enter is mentioned only when it does something
+			await mount(h, { cursorInteractive: true });
+			await expect(svg(h)).toHaveAttribute('aria-label', 'Line chart. Use left and right arrow keys to move the cursor, Home and End for the first and last point.');
+			await h.mount('LineChart', { ...base, labels: true, cursor: 'interactive' }, { fns: { onselect: '() => () => {}' } });
+			await expect(svg(h)).toHaveAttribute('aria-label', 'Graphique en courbes. Utilisez les flèches gauche et droite pour déplacer le curseur, Début et Fin pour le premier et le dernier point, Entrée pour sélectionner le point le plus proche.');
 		});
 
 		test('announcements: debounced to the last of quick moves; the same text again is cleared and re-set', async ({ h }) => {
@@ -432,18 +442,18 @@ if (wanted('LineChart'))
 
 		test('cursorValues is written only when a value changes', async ({ h }) => {
 			await mount(h, { x: [1, 2, 3], series: [{ name: 'Flat', values: [5, 5, 9] }], cursor: 1, cursorValues: [] }, { bind: ['cursor', 'cursorValues'] });
-			// count the writes through the bound setter
-			const writes = await h.page.evaluate(async () => {
-				const h = (window as any).__h;
-				const vals = h.state().vals;
-				let n = 0;
-				const before = JSON.stringify(vals.cursorValues);
-				for (const c of [1.25, 1.5, 1.75, 2]) { h.set('cursor', c); await new Promise((r) => requestAnimationFrame(r)); if (JSON.stringify(h.state().vals.cursorValues) !== before) n++; }
-				return n;
-			});
-			expect(writes).toBe(0);
+			// the harness counts the component's calls of the bound setter
+			const writes = async () => (await h.state()).writes.cursorValues ?? 0;
+			const first = await writes();
+			for (const c of [1.25, 1.5, 1.75, 2]) { await h.set('cursor', c); await h.settle(20); }
+			expect(await writes()).toBe(first); // 5 all the way: nothing changed, nothing written
 			await h.set('cursor', 2.5);
+			await expect.poll(writes).toBe(first + 1);
 			expect((await h.val('cursorValues'))[0].value).toBe(7);
+			await h.set('cursor', 99); // out of the domain: [] once
+			await h.set('cursor', -5);
+			await expect.poll(writes).toBe(first + 2);
+			expect(await h.val('cursorValues')).toEqual([]);
 		});
 
 		test('fill height: a readout that wraps shrinks the plot, the figure stays inside its box', async ({ h }) => {
@@ -470,6 +480,68 @@ if (wanted('LineChart'))
 			expect((await plot(h)).left).toBe(64);
 		});
 
+		test('fill height with a readout at a near-wrap width: moving the cursor never re-lays out the plot, no ResizeObserver loop', async ({ h }) => {
+			// values whose text changes length as the cursor moves ("—", "-12.3", "5")
+			const swing = x.map((v) => (v % 2 ? -12.3 * v : v));
+			const gappy = x.map((v) => (v === 4 ? null : v * 1.5));
+			await h.page.evaluate(() => { (window as any).__roErrors = []; window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) (window as any).__roErrors.push(e.message); }); });
+			await h.stage.evaluate((el: HTMLElement) => { el.style.height = '360px'; el.style.padding = '0'; });
+			for (const width of [230, 250, 270, 290]) {
+				await h.mount('LineChart', base, { width, props: { x, height: 'fill', series: [{ name: 'Velocity', values: swing }, { name: 'Gap', values: gappy }], cursor: 1, cursorReadout: true, directLabels: false }, bind: ['cursor'] });
+				await h.animations();
+				const seen = await h.page.evaluate(async () => {
+					const svg = document.querySelector('#stage svg[role=group]')!;
+					const readout = document.querySelector('#stage .readout') as HTMLElement;
+					const heights = new Set<string>(), readoutH = new Set<number>();
+					const outside: string[] = [];
+					const mo = new MutationObserver((ms) => { for (const m of ms) { const el = (m.target.nodeType === 1 ? m.target : m.target.parentElement) as Element; if (!el.closest('g.cursor, .xprobe')) outside.push(el.tagName + "." + (m.attributeName ?? m.type)); } });
+					mo.observe(svg, { subtree: true, attributes: true, childList: true, characterData: true });
+					for (let i = 0; i <= 60; i++) {
+						(window as any).__h.set('cursor', 1 + (i * 7) / 60);
+						await new Promise((r) => requestAnimationFrame(r));
+						heights.add(svg.getAttribute('height')!);
+						readoutH.add(readout.getBoundingClientRect().height);
+					}
+					await new Promise((r) => setTimeout(r, 100));
+					mo.disconnect();
+					return { heights: [...heights], readoutH: [...readoutH], outside };
+				});
+				expect(seen.readoutH, "readout height at " + width + "px").toHaveLength(1);
+				expect(seen.heights, "svg height at " + width + "px").toHaveLength(1);
+				expect(seen.outside, "re-layout at " + width + "px").toEqual([]);
+			}
+			expect(await h.page.evaluate(() => (window as any).__roErrors)).toEqual([]);
+		});
+
+		test('cursorInteractive with touch: the cursor waits for a move (or the lift of a tap), so a scroll that cancels leaves it alone', async ({ h }) => {
+			await mount(h, { cursorInteractive: true, cursor: 2 }, { bind: ['cursor'] });
+			const p = await plot(h);
+			const box = (await svg(h).boundingBox())!;
+			const cdp = await h.page.context().newCDPSession(h.page);
+			await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+			const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', px?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: px == null ? [] : [{ x: box.x + px, y: box.y + (p.top + p.bottom) / 2 }] });
+			try {
+				// press, then the browser takes the gesture for a scroll: pointercancel
+				await touch('touchStart', p.X(6));
+				expect(await h.val('cursor')).toBe(2);
+				await touch('touchCancel');
+				expect(await h.val('cursor')).toBe(2);
+				// press and move: set on the move
+				await touch('touchStart', p.X(6));
+				await touch('touchMove', p.X(7));
+				await expect.poll(() => h.val('cursor')).toBeCloseTo(7, 1);
+				await touch('touchEnd');
+				// a tap: set on the lift
+				await touch('touchStart', p.X(3));
+				expect(await h.val('cursor')).toBeCloseTo(7, 1);
+				await touch('touchEnd');
+				await expect.poll(() => h.val('cursor')).toBeCloseTo(3, 1);
+			} finally {
+				await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+				await cdp.detach();
+			}
+		});
+
 		test('x reference labels at the plot edges stay inside the svg', async ({ h }) => {
 			await mount(h, { referenceLines: [{ axis: 'x', value: 1, label: 'Top dead centre' }, { axis: 'x', value: 8, label: 'Bottom dead centre' }, { axis: 'x', value: 4.5, label: 'Mid' }] });
 			const sb = (await svg(h).boundingBox())!;
@@ -481,6 +553,12 @@ if (wanted('LineChart'))
 				expect(b.x + b.width).toBeLessThanOrEqual(sb.x + sb.width + 0.5);
 			}
 			expect(Number(await labels.nth(2).getAttribute('x'))).toBeCloseTo(p.X(4.5), 3); // room enough: centred on its line
+			// a label wider than the svg is centred in it, never pushed off the left edge
+			await mount(h, { referenceLines: [{ axis: 'x', value: 8, label: 'A very long reference label that is wider than the whole chart is' }] });
+			await h.page.evaluate(() => ((document.querySelector('#stage') as HTMLElement).style.width = '240px'));
+			await expect.poll(async () => Number(await svg(h).getAttribute('width'))).toBeLessThan(300);
+			const wNow = Number(await svg(h).getAttribute('width'));
+			expect(Number(await h.stage.locator('text.xreflabel').getAttribute('x'))).toBeCloseTo(wNow / 2, 0);
 		});
 
 		test('RTL: the plot keeps its axis, labels stay centred, the readout follows the inline direction', async ({ h }) => {

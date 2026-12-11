@@ -25439,9 +25439,9 @@
 				},
 				{
 					"key": "keysCursor",
-					"type": "(name: string, lines: string) => string",
-					"default": "(name, lines) => `${name}. Use left and right arrow keys to move the cursor, Home and End for the first and last point, Enter to select the nearest point.${lines && ` Reference lines: ${lines}.`}`",
-					"doc": "Accessible name of the chart with `cursorInteractive`: like `keys`, with the hint for the cursor keys (arrows, Home, End, Enter)."
+					"type": "(name: string, lines: string, select: boolean) => string",
+					"default": "(name, lines, select) => `${name}. Use left and right arrow keys to move the cursor, Home and End for the first and last point${select ? ', Enter to select the nearest point' : ''}.${lines && ` Reference lines: ${lines}.`}`",
+					"doc": "Accessible name of the chart with `cursorInteractive`: like `keys`, with the hint for the cursor keys (arrows, Home, End; Enter when `select`, i.e. `onselect` is set)."
 				},
 				{
 					"key": "keys",

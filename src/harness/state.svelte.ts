@@ -10,18 +10,21 @@ function safe(v: unknown): unknown {
 class HarnessState {
 	vals = $state<Record<string, any>>({});
 	events: { name: string; args: unknown[] }[] = [];
+	/** How many times the component wrote each bound prop (its setter calls), e.g. to check a prop is not rewritten when nothing changed. */
+	writes: Record<string, number> = {};
 	/** Bumped on every reset so writes from a previous mount can be ignored. */
 	gen = 0;
 	reset() {
 		this.gen++;
 		this.vals = {};
 		this.events = [];
+		this.writes = {};
 	}
 	event(name: string, args: unknown[]) {
 		this.events.push({ name, args: args.map(safe) });
 	}
 	snapshot() {
-		return { vals: $state.snapshot(this.vals), events: this.events };
+		return { vals: $state.snapshot(this.vals), events: this.events, writes: { ...this.writes } };
 	}
 }
 

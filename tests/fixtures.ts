@@ -97,7 +97,7 @@ export class Harness {
 	/** Unmount and restore the stage's default styling and the theme (called after every test). */
 	async reset() { await this.page.evaluate(() => (window as any).__h.reset()); }
 	/** Values bound by the component and callbacks it fired since mounting. */
-	async state(): Promise<{ vals: Record<string, any>; events: { name: string; args: unknown[] }[] }> {
+	async state(): Promise<{ vals: Record<string, any>; events: { name: string; args: unknown[] }[]; writes: Record<string, number> }> {
 		return this.page.evaluate(() => (window as any).__h.state());
 	}
 	async val(key: string) { return (await this.state()).vals[key]; }

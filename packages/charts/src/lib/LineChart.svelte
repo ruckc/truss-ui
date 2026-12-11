@@ -4,8 +4,8 @@
 	export type LineChartLabels = ChartFrameLabels & {
 		/** Name of the chart in its accessible name when there is no `title`. */
 		name: string;
-		/** Accessible name of the chart with `cursorInteractive`: like `keys`, with the hint for the cursor keys (arrows, Home, End, Enter). */
-		keysCursor: (name: string, lines: string) => string;
+		/** Accessible name of the chart with `cursorInteractive`: like `keys`, with the hint for the cursor keys (arrows, Home, End; Enter when `select`, i.e. `onselect` is set). */
+		keysCursor: (name: string, lines: string, select: boolean) => string;
 		/** Accessible name of the chart: its title (or `name`), the keyboard hint, and `lines` (the reference lines, horizontal then vertical, from `referenceLine`, joined by commas; empty when there are none). */
 		keys: (name: string, lines: string) => string;
 		/** One reference line in that accessible name: its label and the value it marks (formatted with `yFormat`, or `xFormat` for a vertical line). */
@@ -27,7 +27,7 @@
 		...FRAME_DEFAULTS,
 		name: 'Line chart',
 		keys: (name, lines) => `${name}. Use left and right arrow keys to read values.${lines && ` Reference lines: ${lines}.`}`,
-		keysCursor: (name, lines) => `${name}. Use left and right arrow keys to move the cursor, Home and End for the first and last point, Enter to select the nearest point.${lines && ` Reference lines: ${lines}.`}`,
+		keysCursor: (name, lines, select) => `${name}. Use left and right arrow keys to move the cursor, Home and End for the first and last point${select ? ', Enter to select the nearest point' : ''}.${lines && ` Reference lines: ${lines}.`}`,
 		referenceLine: (label, value) => `${label} at ${value}`,
 		reference: 'Reference',
 		band: 'Band',
@@ -253,8 +253,11 @@
 	let scrubbed = false;
 	/** Where the press began: a drag is a move of more than 3px (Chrome sends a still pointer a move when the content under it changes). */
 	let downX = 0;
+	/** A touch press whose cursor is not set yet (see onpointerdown). */
+	let touchWait = false;
+	let sayFrame = 0;
 	let sayTimer: ReturnType<typeof setTimeout> | undefined;
-	$effect(() => () => clearTimeout(sayTimer));
+	$effect(() => () => { clearTimeout(sayTimer); cancelAnimationFrame(sayFrame); });
 	const setCursor = (v: number) => (cursor = isDate ? new Date(v) : v);
 	/** The x under pixel `px` of a plot running from `x0` to `x1`, kept inside the domain. */
 	const xAt = (px: number, x0: number, x1: number) => {
@@ -274,16 +277,21 @@
 		clearTimeout(sayTimer);
 		sayTimer = setTimeout(() => {
 			if (text !== announce) announce = text;
-			else { announce = ''; requestAnimationFrame(() => (announce = text)); }
+			else { announce = ''; sayFrame = requestAnimationFrame(() => (announce = text)); }
 		}, 250);
 	};
-	/** Enter / Space on an interactive cursor: the x point nearest the cursor, for the first visible series with a value there. */
+	/**
+	 * Enter / Space on an interactive cursor: the x point nearest the cursor, for the first visible series with a value there; when no
+	 * series has one (a gap), the other neighbouring point. Whether something was selected (else the key keeps its default, Space scrolls).
+	 */
 	function selectAtCursor() {
 		const b = cursor == null ? null : bracket(xs, +cursor, xLog);
-		if (!b) return;
-		const i = b.t < 0.5 ? b.i : b.i + 1;
-		const s = vis.find((q) => q.values[i] != null);
-		if (s) choose(i, s.name);
+		if (!b) return false;
+		for (const i of b.t < 0.5 ? [b.i, b.i + 1] : [b.i + 1, b.i]) {
+			const s = vis.find((q) => q.values[i] != null);
+			if (s) { choose(i, s.name); return true; }
+		}
+		return false;
 	}
 	/** Left / Right / Home / End on an interactive cursor: to the previous / next x point (or the first / last). */
 	function stepCursor(key: string) {
@@ -292,6 +300,11 @@
 		const i = key === 'Home' ? 0 : key === 'End' ? last : !b ? (key === 'ArrowRight' ? 0 : last) : key === 'ArrowRight' ? Math.min(last, b.i + 1) : b.t > 0 ? b.i : Math.max(0, b.i - 1);
 		setCursor(xs[i]);
 	}
+	/**
+	 * The x reference labels are the tick size at weight 600; the measure is the regular-weight tick font, so a label is taken as 10% wider
+	 * than it measures (bold glyphs run about that much wider), enough to keep it inside the svg at the plot edges.
+	 */
+	const REF_LABEL_WIDTH = 1.1;
 	const rangeText = (b: { lo: number; hi: number }) => `${yFormat(b.lo)} – ${yFormat(b.hi)}`;
 
 	let wrap = $state<HTMLElement>();
@@ -434,25 +447,33 @@
 			</div>
 		{/if}<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions --><svg
 			bind:this={svgEl} width={w} {height} role="group" tabindex="0" class:act={!!onselect} class:drag={cursorInteractive}
-			aria-label={(cursorInteractive ? L.keysCursor : L.keys)(title ?? L.name, refsText)}
+			aria-label={cursorInteractive ? L.keysCursor(title ?? L.name, refsText, !!onselect) : L.keys(title ?? L.name, refsText)}
 			aria-describedby={axesText && `${uid}-axes`}
 			onpointerdown={cursorInteractive && xs.length ? (e) => {
 				scrubbed = false;
 				if (e.button !== 0 || !e.isPrimary) return;
 				e.preventDefault(); // no text selection while scrubbing; focus is set here instead
-				e.currentTarget.focus();
+				e.currentTarget.focus({ preventScroll: true });
 				e.currentTarget.setPointerCapture(e.pointerId);
 				dragging = true;
 				downX = e.clientX;
-				setCursor(xAt(e.clientX - e.currentTarget.getBoundingClientRect().left, m.left, w - m.right));
+				// a touch may turn into a page scroll (pointercancel): its cursor waits for the first move, or the lift of a tap
+				touchWait = e.pointerType === 'touch';
+				if (!touchWait) setCursor(xAt(e.clientX - e.currentTarget.getBoundingClientRect().left, m.left, w - m.right));
 			} : undefined}
-			onpointerup={() => { if (dragging) { dragging = false; said(); } }}
-			onpointercancel={() => (dragging = false)}
+			onpointerup={(e) => {
+				if (!dragging) return;
+				if (touchWait) setCursor(xAt(e.clientX - e.currentTarget.getBoundingClientRect().left, m.left, w - m.right));
+				dragging = touchWait = false;
+				said();
+			}}
+			onpointercancel={() => (dragging = touchWait = false)}
 			onpointermove={(e) => {
 				const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
 				if (dragging) {
 					// the hover dot stays until the press becomes a drag: removing the element under the press would cancel its click
 					if (Math.abs(e.clientX - downX) > 3) { scrubbed = true; hover = null; }
+					touchWait = false;
 					setCursor(xAt(px, m.left, w - m.right));
 					return;
 				}
@@ -474,7 +495,7 @@
 			onblur={() => (hover = null)}
 			onkeydown={(e) => {
 				if (cursorInteractive && xs.length && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { stepCursor(e.key); said(); }
-				else if (cursorInteractive && (e.key === 'Enter' || e.key === ' ')) selectAtCursor();
+				else if (cursorInteractive && onselect && (e.key === 'Enter' || e.key === ' ')) { if (!selectAtCursor()) return; }
 				else if (e.key === 'ArrowRight') hover = Math.min(xs.length - 1, (hover ?? -1) + 1);
 				else if (e.key === 'ArrowLeft') hover = Math.max(0, (hover ?? xs.length) - 1);
 				else if (e.key === 'Escape') hover = null;
@@ -524,7 +545,7 @@
 			{#each xRefs as r}
 				<line class="ref xref" x1={X(r.value)} x2={X(r.value)} y1={m.top} y2={height - m.bottom} />
 				<!-- centred on the line, but kept inside the svg at the edges (centred, so the same in RTL) -->
-				{#if r.label}{@const half = measure.width(r.label) * 0.55}<text class="reflabel xreflabel" x={Math.min(Math.max(X(r.value), half), w - half)} y={m.top - 6} text-anchor="middle">{r.label}</text>{/if}
+				{#if r.label}{@const half = Math.min(w / 2, (measure.width(r.label) * REF_LABEL_WIDTH) / 2)}<text class="reflabel xreflabel" x={Math.min(Math.max(X(r.value), half), w - half)} y={m.top - 6} text-anchor="middle">{r.label}</text>{/if}
 			{/each}
 
 			{#if cand}
@@ -626,9 +647,10 @@
 	.cursor line { stroke: var(--tr-primary); stroke-width: 1.5; }
 	.cdot { stroke: var(--tr-surface-container-low); stroke-width: 2; }
 	.readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 1.5em; margin-block-end: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
-	.rx { color: var(--tr-on-surface-variant); font-weight: 600; }
-	.rv { display: inline-flex; align-items: center; gap: 6px; }
-	.rv b { color: var(--tr-on-surface); }
+	/* the value slots have a fixed least width, so the row wraps by its width alone, not by the values a moving cursor shows (#374) */
+	.rx { min-width: 8ch; color: var(--tr-on-surface-variant); font-weight: 600; white-space: nowrap; }
+	.rv { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+	.rv b { display: inline-block; min-width: 8ch; color: var(--tr-on-surface); text-align: end; }
 	/* visually hidden, the same rule as the other charts' live regions (the package has no shared utility) */
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.cross { stroke: var(--tr-outline); stroke-width: 1; stroke-dasharray: 3 3; }

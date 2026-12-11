@@ -23,7 +23,7 @@ export function bind<T extends Record<string, any>>(props: T, key: string, init:
 		configurable: true,
 		get: () => hs.vals[key],
 		// a component that was unmounted can still emit late events (e.g. <dialog> `close`): ignore them
-		set: (v) => { if (hs.gen === gen) hs.vals[key] = v; }
+		set: (v) => { if (hs.gen === gen) { hs.vals[key] = v; hs.writes[key] = (hs.writes[key] ?? 0) + 1; } }
 	});
 	return props;
 }
