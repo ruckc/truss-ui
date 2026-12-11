@@ -42,14 +42,20 @@ if (wanted('LineChart')) {
 			h.mount('LineChart', { ...base, directLabels: true }, { width, props: { x, series, ...props } });
 		const pair = [{ name: 'Consumption', values: rise(28) }, { name: 'Solar generation', values: rise(25) }];
 		const labels = (h: any) => h.stage.locator('svg text.direct');
-		const box = (h: any, sel: string) =>
-			h.stage.locator(sel).evaluateAll((els: Element[]) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+		/** One consistent layout: after the web fonts have loaded and the labels re-measured in them, every box read in one go. */
 		const geometry = async (h: any) => {
-			const boxes = await box(h, 'svg text.direct');
-			const svg = (await box(h, 'svg[role=group]'))[0];
-			const fig = (await box(h, 'figure'))[0];
-			const m = await h.stage.locator('line.grid').first().evaluate((l: SVGLineElement) => ({ x2: +l.getAttribute('x2')! }));
-			return { boxes, svg, fig, plotRight: svg.l + m.x2 };
+			const g = await h.stage.evaluate(async (stage: HTMLElement) => {
+				await document.fonts.ready;
+				await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+				const rect = (e: Element) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+				return {
+					boxes: [...stage.querySelectorAll('svg text.direct')].map(rect),
+					svg: rect(stage.querySelector('svg[role=group]')!),
+					fig: rect(stage.querySelector('figure')!),
+					x2: +stage.querySelector('line.grid')!.getAttribute('x2')!
+				};
+			});
+			return { boxes: g.boxes, svg: g.svg, fig: g.fig, plotRight: g.svg.l + g.x2 };
 		};
 
 		test('two series ending at 28 and 25: no overlap, inside the plot and the panel', async ({ h }) => {

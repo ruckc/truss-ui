@@ -565,6 +565,22 @@ if (wanted('LineChart'))
 			const floor = await h.stage.locator('.readout').evaluate((r) => { const s = document.createElement('span'); s.style.cssText = 'position:absolute;width:8ch'; r.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; });
 			expect(first[0]).toBeGreaterThan(floor);
 			expect(first[1]).toBeGreaterThan(floor);
+			// the widest value, laid out in the slot's own font (tabular numbers), fits the measured slot
+			const real = await h.stage.locator('.readout').evaluate((r) => { const b = document.createElement('b'); b.style.cssText = 'position:absolute;white-space:nowrap'; b.textContent = '-8,641.5'; r.querySelector('.rv')!.append(b); const w = b.getBoundingClientRect().width; b.remove(); return w; });
+			expect(first[1]).toBeGreaterThanOrEqual(real - 0.5);
+		});
+
+		test('readout slots without a 2D canvas: no width measured, the 8ch floor stands', async ({ h }) => {
+			await h.page.evaluate(() => { const p = HTMLCanvasElement.prototype as any; p.__getContext = p.getContext; p.getContext = () => null; });
+			try {
+				await mount(h, { cursor: 2, cursorReadout: true });
+				expect(await h.stage.locator('.readout').evaluate((r: HTMLElement) => [r.style.getPropertyValue('--trc-rx-w'), r.style.getPropertyValue('--trc-rv-w')])).toEqual(['0px', '0px']);
+				const [slot, floor] = await h.stage.locator('.readout').evaluate((r) => { const s = document.createElement('span'); s.style.cssText = 'position:absolute;width:8ch'; r.append(s); const w = s.getBoundingClientRect().width; s.remove(); return [r.querySelector('.rx')!.getBoundingClientRect().width, w]; });
+				expect(slot).toBeGreaterThanOrEqual(floor - 0.5);
+				expect(h.errors).toEqual([]);
+			} finally {
+				await h.page.evaluate(() => { const p = HTMLCanvasElement.prototype as any; p.getContext = p.__getContext; delete p.__getContext; });
+			}
 		});
 
 		test('Enter with onselect and no cursor falls through to the hover position', async ({ h }) => {
@@ -606,7 +622,8 @@ if (wanted('LineChart'))
 			const before = await rv();
 			expect(before).toBeGreaterThan(0);
 			// a bigger font stands in for a web font that has just loaded: nothing changes until the font set says so
-			await h.stage.locator('.readout').evaluate((r: HTMLElement) => r.style.setProperty('font-size', '30px'));
+			// (with letter spacing and a narrower stretch, which the canvas takes from the probe too)
+			await h.stage.locator('.readout').evaluate((r: HTMLElement) => { r.style.setProperty('font-size', '30px'); r.style.setProperty('letter-spacing', '1px'); r.style.setProperty('font-stretch', '75%'); });
 			expect(await rv()).toBe(before);
 			await h.page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')));
 			await expect.poll(rv).toBeGreaterThan(before * 1.5);
@@ -694,19 +711,22 @@ if (wanted('LineChart'))
 
 		test('RTL: the plot keeps its axis, labels stay centred, the readout follows the inline direction', async ({ h }) => {
 			await h.stage.evaluate((el: HTMLElement) => (el.dir = 'rtl'));
-			await mount(h, { series: two, xLabel: 'Angle', yLabel: 'Value', referenceLines: [{ axis: 'x', value: 4, label: 'Mid' }], cursor: 4.5, cursorReadout: true, cursorInteractive: true });
-			const p = await plot(h);
-			expect(await translateX(h)).toBeCloseTo(p.X(4.5), 3);
-			const sb = (await svg(h).boundingBox())!;
-			const lb = (await h.stage.locator('text.xreflabel').boundingBox())!;
-			expect(lb.x + lb.width / 2).toBeCloseTo(sb.x + p.X(4), 0);
-			const xb = (await h.stage.locator('text.xtitle').boundingBox())!;
-			expect(xb.x + xb.width / 2).toBeCloseTo(sb.x + (p.left + p.right) / 2, 0);
-			// the readout starts at the inline start (the right edge in RTL)
-			const rb = (await h.stage.locator('.readout .rx').boundingBox())!;
-			const ro = (await h.stage.locator('.readout').boundingBox())!;
-			expect(ro.x + ro.width - (rb.x + rb.width)).toBeLessThan(2);
-			expect(await h.axe()).toEqual([]);
+			// the harness reset leaves the stage's dir alone: put it back, or the next test in this worker lays out right to left
+			try {
+				await mount(h, { series: two, xLabel: 'Angle', yLabel: 'Value', referenceLines: [{ axis: 'x', value: 4, label: 'Mid' }], cursor: 4.5, cursorReadout: true, cursorInteractive: true });
+				const p = await plot(h);
+				expect(await translateX(h)).toBeCloseTo(p.X(4.5), 3);
+				const sb = (await svg(h).boundingBox())!;
+				const lb = (await h.stage.locator('text.xreflabel').boundingBox())!;
+				expect(lb.x + lb.width / 2).toBeCloseTo(sb.x + p.X(4), 0);
+				const xb = (await h.stage.locator('text.xtitle').boundingBox())!;
+				expect(xb.x + xb.width / 2).toBeCloseTo(sb.x + (p.left + p.right) / 2, 0);
+				// the readout starts at the inline start (the right edge in RTL)
+				const rb = (await h.stage.locator('.readout .rx').boundingBox())!;
+				const ro = (await h.stage.locator('.readout').boundingBox())!;
+				expect(ro.x + ro.width - (rb.x + rb.width)).toBeLessThan(2);
+				expect(await h.axe()).toEqual([]);
+			} finally { await h.stage.evaluate((el: HTMLElement) => el.removeAttribute('dir')); }
 		});
 
 		test('axe: everything on, light and dark', async ({ h }) => {

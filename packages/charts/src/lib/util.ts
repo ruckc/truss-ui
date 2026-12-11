@@ -143,24 +143,66 @@ export function extent(vs: ArrayLike<number>): [number, number] {
 	return [lo, hi];
 }
 
-let ctx2d: CanvasRenderingContext2D | undefined;
+let canvas: HTMLCanvasElement | undefined;
+/** Tabular digit advances measured in the DOM, by font and by the number of loaded font faces (a web font arriving changes them). */
+const tabular = new Map<string, number>();
+const STRETCH: Record<string, string> = { '50%': 'ultra-condensed', '62.5%': 'extra-condensed', '75%': 'condensed', '87.5%': 'semi-condensed', '112.5%': 'semi-expanded', '125%': 'expanded', '150%': 'extra-expanded', '200%': 'ultra-expanded' };
 /**
- * The width in px of the widest of `texts` set in `el`'s font, measured on a shared offscreen canvas (no layout). Digits are measured
- * as the font's widest digit, so the result also holds for `font-variant-numeric: tabular-nums`, which a canvas cannot set.
+ * The width in px of the widest of `texts` set in `el`'s font (style, weight, size, family, stretch, letter spacing), measured on a
+ * shared offscreen canvas. A canvas cannot set `font-variant-numeric`, so each digit counts as the font's widest digit or, when `el`
+ * has tabular numbers, as the tabular advance if that is wider: read once per font from `el` itself (ten zeros, then emptied again),
+ * so `el` should be an empty, hidden probe. 0 when there is no 2D canvas (callers keep a CSS floor).
  */
-export function widestText(el: Element, texts: Iterable<string>): number {
-	ctx2d ??= document.createElement('canvas').getContext('2d')!;
+export function widestText(el: HTMLElement, texts: Iterable<string>): number {
+	const ctx = (canvas ??= document.createElement('canvas')).getContext('2d');
+	if (!ctx) return 0;
 	const cs = getComputedStyle(el);
-	ctx2d.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+	const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+	// a font string the canvas rejects leaves the old one in place: start from a known font, not the previous probe's
+	ctx.font = '10px sans-serif';
+	ctx.font = font;
+	// where the canvas has them (Chrome, Safari); elsewhere these are inert properties
+	Object.assign(ctx, { letterSpacing: cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing, fontStretch: STRETCH[cs.fontStretch] ?? 'normal' });
 	let digit = '0', dw = 0;
-	for (const d of '0123456789') { const w = ctx2d.measureText(d).width; if (w > dw) { dw = w; digit = d; } }
+	for (const d of '0123456789') { const w = ctx.measureText(d).width; if (w > dw) { dw = w; digit = d; } }
+	const raw = dw;
+	if (cs.fontVariantNumeric.includes('tabular-nums')) {
+		let loaded = 0;
+		for (const f of document.fonts) if (f.status === 'loaded') loaded++;
+		const key = `${font}|${cs.letterSpacing}|${cs.fontStretch}|${loaded}`;
+		let adv = tabular.get(key);
+		if (adv == null) {
+			el.textContent = '0000000000';
+			adv = el.getBoundingClientRect().width / 10;
+			el.textContent = '';
+			tabular.set(key, adv);
+		}
+		dw = Math.max(dw, adv);
+	}
 	const seen = new Set<string>();
 	let max = 0;
 	for (const t of texts) {
 		const s = t.replace(/\d/g, digit);
 		if (seen.has(s)) continue;
 		seen.add(s);
-		max = Math.max(max, ctx2d.measureText(s).width);
+		const n = s.length - s.replaceAll(digit, '').length;
+		max = Math.max(max, ctx.measureText(s).width + n * (dw - raw));
 	}
 	return max;
+}
+
+/**
+ * Runs `fn` once on the next animation frame after the document's fonts are ready and after each later `loadingdone` (coalesced:
+ * several in a frame run it once), so measurements taken in a fallback font are taken again in the web font. Returns a disposer.
+ */
+export function onFontsLoaded(fn: () => void): () => void {
+	let live = true, frame = 0;
+	const run = () => {
+		if (!live) return;
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(fn);
+	};
+	document.fonts.ready.then(run);
+	document.fonts.addEventListener('loadingdone', run);
+	return () => { live = false; cancelAnimationFrame(frame); document.fonts.removeEventListener('loadingdone', run); };
 }

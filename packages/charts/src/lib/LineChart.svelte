@@ -47,7 +47,7 @@
 	import { watchFill } from './fill.js';
 	import type { Series, Band, ReferenceLine, ChartSelection, CursorValue } from './types.js';
 	import { axisProbe, ESTIMATE, everyAxis, numberAxis, timeAxis, type AxisLayout, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
-	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES, bracket, lerp, extent, widestText } from './util.js';
+	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES, bracket, lerp, extent, widestText, onFontsLoaded } from './util.js';
 
 	let {
 		x,
@@ -249,18 +249,13 @@
 	/** Bumped when web fonts finish loading, so the readout's slots are measured again in the real fonts. */
 	let fontsLoaded = $state(0);
 	$effect(() => {
-		if (!readoutEl) return;
-		let live = true;
-		const bump = () => void (live && fontsLoaded++);
-		document.fonts.ready.then(bump);
-		document.fonts.addEventListener('loadingdone', bump);
-		return () => { live = false; document.fonts.removeEventListener('loadingdone', bump); };
+		if (readoutEl) return onFontsLoaded(() => fontsLoaded++);
 	});
 	/**
 	 * The readout's slot widths, set once per data and formats (never per cursor move), and again when fonts load: the widest formatted
-	 * x and value the cursor can show. The candidates are the data's texts (every point, or about 2,000 evenly spaced ones per axis
-	 * when there are more) plus the ends of each range, also nudged off round numbers (an interpolated value has more digits than the
-	 * data). Each distinct text is measured on a canvas in its slot's font, read off the hidden probes. Slots keep an 8ch floor (CSS).
+	 * x and value the cursor can show. The candidates are the data's texts (every point, or, above 2,000 per axis, about 2,000 evenly
+	 * spaced ones plus up to 32 with the longest plain `String(v)`: formatting 100k values takes most of a second, that pass a tenth)
+	 * and the ends of each range, also nudged off round numbers (an interpolated value has more digits than the data). Each distinct text is measured on a canvas in its slot's font, read off the hidden probes. Slots keep an 8ch floor (CSS).
 	 */
 	$effect(() => {
 		const el = readoutEl;
@@ -274,10 +269,20 @@
 			const out = new Set<string>();
 			const step = Math.max(1, Math.floor(vals.length / SAMPLE));
 			for (let i = 0; i < vals.length; i += step) out.add(f(vals[i]));
+			if (step > 1) {
+				// a cheap pass for the values whose plain text is longest: the likeliest to format long too
+				let n = 0, long: number[] = [];
+				for (const v of vals) {
+					const k = String(v).length;
+					if (k > n) { n = k; long = [v]; }
+					else if (k === n && long.length < 32) long.push(v);
+				}
+				for (const v of long) out.add(f(v));
+			}
 			for (const v of ends) out.add(f(v));
 			return out;
 		};
-		const [xp, yp] = el.querySelectorAll('.rprobe');
+		const [xp, yp] = el.querySelectorAll<HTMLElement>('.rprobe');
 		const rx = widestText(xp, texts(xs, xs.length ? nudge(xMin, xMax) : [], (v) => str(fx(v))));
 		const rv = widestText(yp, texts(ys, ys.length ? nudge(lo, hi) : [], (v) => str(yFormat(v))));
 		el.style.setProperty('--trc-rx-w', `${Math.ceil(rx)}px`);
@@ -411,17 +416,16 @@
 	$effect(() => {
 		if (!cand || !svgEl) return;
 		const el = svgEl, names = all.map((s) => s.name);
-		let live = true;
 		const measure = () => {
-			// fonts.ready can settle after the probes have left (the labels re-laid out): nothing to measure then
-			const probes = live ? [...el.querySelectorAll<SVGTextElement>('text.dprobe')] : [];
+			// the fonts can settle after the probes have left (the labels re-laid out): nothing to measure then
+			const probes = [...el.querySelectorAll<SVGTextElement>('text.dprobe')];
 			if (probes.length < names.length) return;
 			const cs = getComputedStyle(probes[0]);
 			meas = { lh: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4, w: Object.fromEntries(names.map((n, i) => [n, probes[i].getComputedTextLength()])) };
 		};
 		measure();
-		document.fonts.ready.then(measure);
-		return () => (live = false);
+		// web fonts that arrive later (ready, or any later loadingdone) change the label widths: measured again, once per frame
+		return onFontsLoaded(measure);
 	});
 	/** Reports position `i` (into the kept x) for the series called `name`. */
 	const choose = (i: number, name: string) => {
