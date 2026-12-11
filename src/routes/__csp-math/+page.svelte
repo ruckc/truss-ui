@@ -13,6 +13,8 @@
 	const styled = '\\color{red}{v} = \\colorbox{yellow}{a} t \\quad \\rule{1em}{0.5em} \\raisebox{0.5em}{h} \\cancel{c} \\tag{1}';
 	const numbered = '\\begin{align} x &= x_0 + v_0 t \\\\ v &= v_0 + a t \\end{align}';
 	const md = 'Speed $v = v_0 + at$, so\n\n$$\nx = x_0 + v_0 t + \\tfrac{1}{2} a t^2\n$$\n\n```math\nF = m a\n```';
+	// automatic numbers: each Markdown message and each formula outside Markdown starts from (1)
+	const numberedMd = '```math\n\\begin{align} a &= b \\\\ c &= d \\end{align}\n```';
 	let live = $state('\\boxed{a \\kern-0.5em b}');
 </script>
 
@@ -25,6 +27,9 @@
 	<TeX tex={aligned} display data-testid="aligned" />
 	<TeX tex={styled} display data-testid="styled" />
 	<TeX tex={numbered} display data-testid="numbered" />
+	<TeX tex={'\\begin{align} E &= mc^2 \\\\ p &= mv \\end{align}'} display data-testid="numbered-2" />
 	<p><TeX tex={live} data-testid="live" /> <button type="button" onclick={() => (live = 'x')}>Plain x</button></p>
 	<Markdown text={md} math={TeX} />
+	<div data-testid="md-a"><Markdown text={numberedMd} math={TeX} /></div>
+	<div data-testid="md-b"><Markdown text={numberedMd} math={TeX} /></div>
 </div>

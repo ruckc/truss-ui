@@ -53,10 +53,14 @@ export const INLINE: [string, unknown[], string][] = [
 	['[$a$](https://x.io)', [link('https://x.io', m('a'))], 'math in link text'],
 	['[pay](https://x.io/$a$b)', [link('https://x.io/$a$b', t('pay'))], 'math-looking text in a link target stays the target'],
 	['![$a$](https://x.io/i.png)', [link('https://x.io/i.png', t('$a$'))], 'image alt text keeps its source'],
-	['see https://x.io/$a$ now', [t('see '), link('https://x.io/$a$', t('https://x.io/$a$')), t(' now')], 'a bare URL keeps its dollars'],
-	['<https://x.io/$a$b>', [link('https://x.io/$a$b', t('https://x.io/$a$b'))], 'an angle autolink keeps its dollars'],
+	['see https://x.io/$a$ now', [t('see '), link('https://x.io/', t('https://x.io/')), m('a'), t(' now')], 'a bare URL ends at math'],
+	['<https://x.io/$a$b>', [t('<https://x.io/'), m('a'), t('b>')], 'an angle autolink cannot hold math: text'],
 	['`\uE0000\uE001` \uE000 $x$', [code('\uE0000\uE001'), t(' \uE000 '), m('x')], 'private-use markers in the input stay text'],
-	['\\\uE0000\uE001 $x$', [t('\\\uE0000\uE001 '), m('x')], 'an escaped marker stays text']
+	['\\\uE0000\uE001 $x$', [t('\\\uE0000\uE001 '), m('x')], 'an escaped marker stays text'],
+	['<https://a.b/$a>b$>', [t('<https://a.b/'), m('a>b'), t('>')], 'an angle autolink ends at math: not a link (#376 review)'],
+	['https://a.b/$x y$ tail', [link('https://a.b/', t('https://a.b/')), m('x y'), t(' tail')], 'a bare URL ends at math (#376 review)'],
+	['<https://a.b/\u0001>', [t('<https://a.b/\u0001>')], 'with math on, an autolink address is checked again'],
+	['see https://a.b/\u0001x', [t('see https://a.b/\u0001x')], 'with math on, a bare URL is checked again']
 ];
 
 /** `parseMarkdown(src, { math: true })`: [source, blocks, what it shows]. */
@@ -89,7 +93,11 @@ export const BLOCKS: [string, unknown[], string][] = [
 	['| p | q |\n|--|--|\n| $5 | $10 |', [{ type: 'table', align: [null, null], head: [[t('p')], [t('q')]], rows: [[[t('$5')], [t('$10')]]] }], 'prices in cells still split'],
 	['- $a$\n  $$\n  b\n  $$', [{ type: 'list', ordered: false, start: 1, items: [{ type: 'listItem', children: [m('a')], blocks: [{ type: 'math', tex: 'b' }] }] }], 'math in a list'],
 	['> $$x$$\n> $y$', [{ type: 'blockquote', children: [{ type: 'math', tex: 'x' }, { type: 'paragraph', children: [m('y')] }] }], 'math in a quote'],
-	['# $E = mc^2$', [{ type: 'heading', level: 1, children: [m('E = mc^2')] }], 'math in a heading']
+	['# $E = mc^2$', [{ type: 'heading', level: 1, children: [m('E = mc^2')] }], 'math in a heading'],
+	['`a $x\nb` c$', para(t('`a '), m('x\nb` c')), 'a code span does not run over a line break, as inline reads it (#376 review)'],
+	['`a $x\nb$ c`', para(code('a $x\nb$ c')), 'math over a line break, inside a code span on one line'],
+	['$$\n$$\n$$', para(t('$$'), br, t('$$'), br, t('$$')), 'openers without TeX'],
+	['\\[\n\\[\nx\n\\]', [{ type: 'math', tex: '\\[\nx' }], 'the first opener takes the lines up to the closer'],
 ];
 
 /** `parseMarkdown(src)` with math off: exactly what it was before #376. */
@@ -142,6 +150,11 @@ export const MATHML: [string, unknown, string][] = [
 		'<math><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x <b>y</b></annotation><annotation-xml encoding="text/html"><div><img src="x"></img></div></annotation-xml></semantics><maction actiontype="toggle"><mi>a</mi></maction></math>',
 		node('math', {}, [node('mrow', {}, [node('mi', {}, ['x'])]), node('mi', {}, ['a'])]),
 		'semantics and maction are unwrapped; annotations are dropped with their content'
+	],
+	[
+		'<math><mpadded width="1e9em" height="2EM" depth="+9in" voffset="-1E3pt" lspace="-0.5width" style="padding-top:1e9em;margin-left:-1e9EM;width:calc(1em * 1e9);height:url(x);padding-left:5foo;padding-bottom:2EM;margin-right:-50%;border:0.0667em solid #00ff00"></mpadded></math>',
+		node('math', {}, [node('mpadded', { width: '30em', height: '2EM', depth: '5in', voffset: '-360pt', lspace: '-0.5width' }, [], 'padding-top: 30em; padding-bottom: 2EM; border: 0.0667em solid #00ff00')]),
+		'exponents, upper-case units and + are bounded; functions, unknown units and far negative margins are dropped (#376 review)'
 	],
 	[
 		'<math><menclose notation="updiagonalstrike" class="x"><mi>a</mi><mrow class="tml-cancel upstrike"></mrow></menclose><mtd><mtext><span class="tml-eqn"></span></mtext></mtd><a href="https://x.io"><mi>b</mi></a></math>',

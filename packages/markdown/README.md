@@ -60,7 +60,7 @@ Import `TeX` (the same component is also exported as `Math`, which would hide th
 
 - **Output:** MathML Core, drawn with Svelte elements (no `{@html}`), which every current browser renders without a web font. A screen reader reads the formula; `label` overrides its accessible name.
 - **CSP:** no `style` attribute is ever rendered (#251). Temml's colours become `mathcolor` / `mathbackground` and its fixed layout styles (aligned columns, rules, `\boxed`) become classes of the component's scoped stylesheet, so the server's first paint is right; only lengths the author chose (`\raisebox`, `\kern`) are set through the CSSOM after hydration.
-- **Safe:** only MathML Core elements and presentation attributes get through (no `id`, no links), lengths stop at about 30em and the formula is clipped to its box, so `\rule` or `\raisebox` cannot paint over the page. Automatic equation numbers (`equation`, `align`) count over the page; `\tag{…}` sets one by hand.
+- **Safe:** only MathML Core elements and presentation attributes get through (no `id`, no links), lengths stop at about 30em and the formula is clipped to its box, so `\rule` or `\raisebox` cannot paint over the page. Automatic equation numbers (`equation`, `align`) start from (1) in each Markdown message, or in each formula outside Markdown; `\tag{…}` sets one by hand. A wide inline formula keeps its full width and runs past the line rather than being cut.
 - **Bad TeX** shows its source in an error state (danger colour, the reason as a tooltip, "Invalid TeX" for screen readers) and never throws.
 - **Display math** that is wider than its column scrolls sideways, as a named, keyboard-focusable region while it does.
 - **RTL:** a formula stays left to right on a right-to-left page.

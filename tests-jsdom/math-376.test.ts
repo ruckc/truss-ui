@@ -4,6 +4,7 @@ import { parseInline, parseMarkdown } from '../packages/markdown/src/lib/parse';
 import { ATTRS, FIXED, clamp, fixedClass, parseMathML, type MathTree } from '../packages/markdown/src/lib/mathml';
 import { texToMathML } from '../packages/markdown/src/lib/tex';
 import { BLOCKS, INLINE, MATHML, OFF } from '../tests/math-376-cases';
+import * as before from './parse-before-376';
 
 // #376: the pure parts of math: the Markdown parser's math rules, the MathML sanitizer and texToMathML. The browser rendering, CSP and
 // accessibility are in tests/math-376.spec.ts, which also replays the case tables of tests/math-376-cases.ts for the merged coverage report.
@@ -26,6 +27,41 @@ describe('markdown parser · math', () => {
 	});
 });
 
+describe('markdown parser · math: cost and the default', () => {
+	// each of these used to scan to the end of the text for every line or opener; 20k lines must stay linear (#376 review)
+	const runs: [string, string][] = [
+		['\\[ lines', '\\[\n'.repeat(20000)],
+		['$$ lines', '$$\n'.repeat(20000)],
+		['$$x lines', '$$x\n'.repeat(20000)],
+		['\\( lines', '\\(\n'.repeat(20000)],
+		['\\( in a line', '\\(a '.repeat(20000)],
+		['$ in a line', '$a '.repeat(20000)],
+		['$$ in a line', '$$a '.repeat(20000)],
+		['table of $', `| a |\n|--|\n${'| $a \\| $$b |\n'.repeat(20000)}`]
+	];
+	it.each(runs)('%s: linear', (_, text) => {
+		// the faster of two runs, so a busy runner or the first compilation does not count
+		const time = () => {
+			const t = performance.now();
+			parseMarkdown(text, { math: true });
+			return performance.now() - t;
+		};
+		expect(Math.min(time(), time())).toBeLessThan(1000);
+	});
+
+	it('math off: the output is what the parser before #376 gives, over fuzzed text', () => {
+		const alpha = ['$', '$$', '\\', '\\$', '|', '`', '*', '_', '~', '[', ']', '(', ')', '<', '>', 'http://a.b/', '\n', '\n\n', ' ', 'a', '1', '\\(', '\\)', '\\[', '\\]', '\uE000', '\uE001', '- ', '# ', '> ', '|---|', '```\n', '!', 'www.x.y'];
+		let seed = 376;
+		const rnd = (n: number) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
+		for (let k = 0; k < 3000; k++) {
+			let text = '';
+			for (let j = 1 + rnd(30); j > 0; j--) text += alpha[rnd(alpha.length)];
+			expect(parseMarkdown(text), text).toEqual(before.parseMarkdown(text));
+			expect(parseInline(text), text).toEqual(before.parseInline(text));
+		}
+	});
+});
+
 describe('parseMathML', () => {
 	it.each(MATHML)('%j', (markup, expected) => {
 		if (expected === 'throws') expect(() => parseMathML(markup)).toThrow();
@@ -38,6 +74,11 @@ describe('parseMathML', () => {
 		expect(clamp('0 0 1000ex 2em')).toBe('0 0 60ex 2em');
 		expect(clamp('900px 2cm 30mm 1in 200bp 40pc')).toBe('480px 2cm 30mm 1in 200bp 30pc');
 		expect(clamp('-0.5em')).toBe('-0.5em');
+		// exponents, upper case and + (#376 review)
+		expect(clamp('1e9em -1E9EM +2e3pt')).toBe('30em -30em 360pt');
+		expect(clamp('+0.5em 2EM')).toBe('+0.5em 2EM');
+		// other units and colours are not lengths it knows
+		expect(clamp('-1width 1e9foo #00ff00 50%')).toBe('-1width 1e9foo #00ff00 50%');
 	});
 
 	it('every fixed declaration has its own class, drawn by the Math stylesheet', () => {
@@ -116,6 +157,20 @@ describe('texToMathML', () => {
 		// lengths the author chose: \fcolorbox's border colour, \arraystretch
 		expect(all(tree('\\fcolorbox{red}{blue}{x}')).map((e) => e.css).filter(Boolean)).toEqual(['border: 0.0667em solid #ff0000']);
 		expect(all(tree('\\def\\arraystretch{1.5}\\begin{array}{c} a \\end{array}')).some((e) => /padding-top: 1\.29/.test(e.css))).toBe(true);
+	});
+
+	it('constant-only declarations never reach the CSSOM: only lengths the author chose do', () => {
+		const commands = [
+			'\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}', '\\begin{align} a &= b \\\\ c &= d \\end{align}', '\\begin{equation} x \\end{equation}', '\\begin{gather} x \\\\ y \\end{gather}',
+			'\\begin{multline} a \\\\ b \\\\ c \\end{multline}', '\\begin{cases} a & b \\\\ c & d \\end{cases}', '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}',
+			'\\begin{array}{|c|c|} \\hline a & b \\\\ \\hdashline c & d \\\\ \\hline\\hline \\end{array}', '\\begin{array}{c:c} a & b \\end{array}', '\\begin{array}{c||c} a & b \\end{array}',
+			'\\begin{smallmatrix} a & b \\end{smallmatrix}', '\\boxed{x}', '\\fbox{x}', '\\colorbox{red}{x}', '\\cancel{x}\\bcancel{y}\\xcancel{z}\\sout{w}', '\\cancelto{0}{x}',
+			'\\overline{x}\\underline{y}', '\\vec{F}\\hat{x}\\widehat{xyz}', '\\frac{a}{b}\\dfrac{a}{b}\\tfrac{a}{b}', '\\mathbf{x}\\boldsymbol{\\alpha}', '\\llap{x}\\rlap{y}\\clap{z}',
+			'\\begin{CD} A @>a>> B \\\\ @VbVV @AAcA \\\\ C @= D \\end{CD}', '\\xrightarrow[a]{b}', '\\sideset{_a^b}{_c^d}\\sum', '\\begin{subarray}{l} a \\\\ b \\end{subarray}',
+			'x \\tag{1}', '\\begin{alignat}{2} a &= b & c &= d \\end{alignat}', '\\begin{split} a &= b \\\\ &= c \\end{split}', '\\reflectbox{x}', '\\phase{x}\\longdiv{x}\\textcircled{a}\\angl{n}',
+			'\\bordermatrix{ & a \\cr b & c}', '\\begin{rcases} a \\\\ b \\end{rcases}', '\\begin{dcases} a & b \\end{dcases}', '\\begin{matrix*}[r] a \\end{matrix*}', '\\ce{H2O}', '\\mathrlap{x}'
+		];
+		for (const tex of commands) expect(all(tree(tex, true)).map((e) => e.css).filter(Boolean), tex).toEqual([]);
 	});
 
 	it('automatic equation numbers become mtext.tml-eqn; \\tag keeps its own text', () => {

@@ -2,7 +2,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { texToMathML } from './tex.js';
 	import MathNode from './MathNode.svelte';
-	import { MATH_DEFAULTS, type MathLabels } from './context.js';
+	import { MATH_DEFAULTS, use, type MathLabels } from './context.js';
 	import { useLabels } from './labels.js';
 	import { scrollFocus } from './scrollfocus.js';
 
@@ -28,11 +28,13 @@
 
 	const L = useLabels('Math', MATH_DEFAULTS, () => labels);
 	const out = $derived(texToMathML(tex, display));
+	// automatic equation numbers count within a Markdown message (its root resets them) or, outside Markdown, within this formula
+	const counts = !use();
 </script>
 
 <!-- dir="ltr": a formula reads left to right on a right-to-left page too (the span isolates it from the surrounding text) -->
 {#if out.tree}
-	<span {...rest} class={['math', display && 'block', klass]} dir="ltr" {@attach display && scrollFocus(() => ({ label: L.equation }))}><MathNode node={label ? { ...out.tree, attrs: { ...out.tree.attrs, 'aria-label': label } } : out.tree} /></span>
+	<span {...rest} class={['math', display && 'block', counts && 'eqn-root', klass]} dir="ltr" {@attach display && scrollFocus(() => ({ label: L.equation }))}><MathNode node={label ? { ...out.tree, attrs: { ...out.tree.attrs, 'aria-label': label } } : out.tree} /></span>
 {:else}
 	<span {...rest} class={['math', 'error', display && 'block', klass]} dir="ltr" title={out.error}><span class="tr-visually-hidden">{L.invalid + ' '}</span><code>{tex}</code></span>
 {/if}
@@ -48,8 +50,8 @@
 	.math :global(.tml-sml-pad) { padding-left: 0.05em; }
 	.math :global(.tml-med-pad) { padding-left: 0.1em; }
 	.math :global(.tml-lrg-pad) { padding-left: 0.15em; }
-	/* automatic numbers of equation, align and gather: counted over the page, as in a LaTeX document */
-	:global(body) { counter-reset: tr-math-eqn; }
+	/* automatic numbers of equation, align and gather: from (1) in each Markdown message (Markdown resets the counter) or each standalone formula */
+	.eqn-root { counter-reset: tr-math-eqn; }
 	.math :global(mtext.tml-eqn)::before { counter-increment: tr-math-eqn; content: '(' counter(tr-math-eqn) ')'; }
 	/* \cancel, \sout, \fbox (menclose, drawn as an mrow: MathML Core has no notations), \overline and \underline: CSS in every engine */
 	.math :global(.menclose) { position: relative; padding: 0.5ex 0; }
@@ -82,6 +84,7 @@
 	.math :global(.tml-s-border-bottom-0-06em-dashed) { border-bottom: 0.06em dashed; }
 	.math :global(.tml-s-border-bottom-0-15em-double) { border-bottom: 0.15em double; }
 	.math :global(.tml-s-padding-left-0em) { padding-left: 0em; }
+	.math :global(.tml-s-padding-left-0-0400em) { padding-left: 0.0400em; }
 	.math :global(.tml-s-padding-left-0-1389em) { padding-left: 0.1389em; }
 	.math :global(.tml-s-padding-left-0-25em) { padding-left: 0.25em; }
 	.math :global(.tml-s-padding-left-0-4em) { padding-left: 0.4em; }
@@ -89,12 +92,14 @@
 	.math :global(.tml-s-padding-left-0pt) { padding-left: 0pt; }
 	.math :global(.tml-s-padding-left-5-9776pt) { padding-left: 5.9776pt; }
 	.math :global(.tml-s-padding-right-0em) { padding-right: 0em; }
+	.math :global(.tml-s-padding-right-0-0400em) { padding-right: 0.0400em; }
 	.math :global(.tml-s-padding-right-0-1389em) { padding-right: 0.1389em; }
 	.math :global(.tml-s-padding-right-0-25em) { padding-right: 0.25em; }
 	.math :global(.tml-s-padding-right-0-4em) { padding-right: 0.4em; }
 	.math :global(.tml-s-padding-right-1em) { padding-right: 1em; }
 	.math :global(.tml-s-padding-right-0pt) { padding-right: 0pt; }
 	.math :global(.tml-s-padding-right-5-9776pt) { padding-right: 5.9776pt; }
+	.math :global(.tml-s-padding-right-0-2em) { padding-right: 0.2em; }
 	.math :global(.tml-s-padding-top-0) { padding-top: 0; }
 	.math :global(.tml-s-padding-bottom-0) { padding-bottom: 0; }
 	.math :global(.tml-s-width-100) { width: 100%; }
@@ -115,11 +120,15 @@
 	.math :global(.tml-s-display-flex) { display: flex; }
 	.math :global(.tml-s-justify-content-center) { justify-content: center; }
 	.math :global(.tml-s-transform-scaleX-1) { transform: scaleX(-1); }
+	.math :global(.tml-s-white-space-pre-line) { white-space: pre-line; }
 	/* cell alignment (aligned, cases, array): a MathML cell in Chromium follows only the -webkit- keywords, which Firefox and WebKit read too */
 	.math :global(.tml-right) { text-align: right; text-align: -webkit-right; }
 	.math :global(:is(.tml-left, .tml-s-text-align-left)) { text-align: left; text-align: -webkit-left; }
 	/* clipped to its box (plus a little room for ink), so a formula cannot paint over the page */
-	.math:not(.error) { display: inline-block; max-width: 100%; overflow: clip; overflow-clip-margin: 0.25em; }
+	/* inline: as wide as the formula (a wide one runs past the line rather than being cut); the padding, taken back by the margin, is
+	   room for ink (an integral, a hat) where overflow-clip-margin is not supported */
+	.math:not(.error) { display: inline-block; overflow: clip; overflow-clip-margin: 0.25em; }
+	.math:not(.error, .block) { padding: 0.2em 0.1em; margin: -0.2em -0.1em; }
 	.math.block { display: block; overflow-x: auto; overflow-y: hidden; padding: 0.25em 0; }
 	.block:focus-visible { outline: none; box-shadow: var(--tr-focus-ring-inset); }
 	.error code { padding: 0.1em 0.35em; border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-high); color: var(--tr-danger); font-family: var(--tr-font-mono); font-size: 0.9em; text-decoration: wavy underline var(--tr-danger); text-decoration-skip-ink: none; text-underline-offset: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }

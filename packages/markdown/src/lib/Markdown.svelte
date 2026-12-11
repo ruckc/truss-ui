@@ -47,7 +47,8 @@
 <div {...rest} class={['md', klass]}><MarkdownBlocks {nodes} /></div>
 
 <style>
-	.md { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+	/* tr-math-eqn: automatic equation numbers of TeX (#376) start from (1) in each message */
+	.md { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; counter-reset: tr-math-eqn; }
 	.md > :global(:first-child) { margin-top: 0; }
 	.md > :global(:last-child) { margin-bottom: 0; }
 	.md :global(p), .md :global(ul), .md :global(ol), .md :global(blockquote) { margin: 0 0 0.6em; }

@@ -78,6 +78,9 @@ const STRONG_U = /__(?=\S)([\s\S]*?\S)__(?!\w)/y;
 const EM_U = /_(?=[^\s_])([^_]*?[^\s_])_(?!\w)/y;
 const ANGLE = /<((?:https?:\/\/|mailto:)[^\s<>]+)>/iy;
 const BARE = /(?:https?:\/\/|www\.)[^\s<]+/iy;
+/** The same with math on: an address ends at a held math span (`https://a.b/$x y$` links `https://a.b/`). */
+const ANGLE_M = /<((?:https?:\/\/|mailto:)[^\s<>\uE000]+)>/iy;
+const BARE_M = /(?:https?:\/\/|www\.)[^\s<\uE000]+/iy;
 const BARE_HOST = /^(?:https?:\/\/|www\.)[\p{L}\p{N}]/iu;
 const OPENER: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 
@@ -165,8 +168,9 @@ function protect(src: string): { src: string; spans: Held[] } {
 		const c = src[i];
 		const span = mathSpan(src, i);
 		CODE.lastIndex = i;
+		// a code span within one line, as `inline` reads them line by line
 		const code = c === '`' && CODE.exec(src);
-		const step = code ? code[0].length : c === '\\' ? 2 : 1;
+		const step = code && !code[0].includes('\n') ? code[0].length : c === '\\' ? 2 : 1;
 		if (span) hold(src.slice(i, span.end), { type: 'math', tex: span.tex, display: span.display });
 		// a marker already in the input is held too, so every placeholder in the result is one of ours
 		else for (const part of src.slice(i, i + step).split(/(\uE000)/)) part === '\uE000' ? hold(part, null) : (out += part);
@@ -236,17 +240,19 @@ function inline(src: string, inLink: boolean, spans: Held[] | null): InlineNode[
 		} else if (c === '~' && (m = at(DEL))) {
 			flush();
 			out.push({ type: 'del', children: inline(m[1], inLink, spans) });
-		} else if (c === '<' && !inLink && (m = at(ANGLE))) {
-			flush();
-			const href = restore(m[1], spans);
-			out.push({ type: 'link', href, children: [{ type: 'text', value: href }] });
-		} else if (/[hHwW]/.test(c) && !inLink && (i === 0 || /[\s*_~(]/.test(src[i - 1])) && (m = at(BARE))) {
-			const held = trimUrl(m[0]);
-			const url = restore(held, spans);
-			if (BARE_HOST.test(url)) {
+		} else if (c === '<' && !inLink && (m = at(spans ? ANGLE_M : ANGLE))) {
+			// with math on, the address is checked again (it cannot hold a math span); a bad one stays text
+			if (!spans || isSafeUrl(m[1])) {
 				flush();
-				out.push({ type: 'link', href: /^www\./i.test(url) ? `https://${url}` : url, children: [{ type: 'text', value: url }] });
-				i += held.length;
+				out.push({ type: 'link', href: m[1], children: [{ type: 'text', value: m[1] }] });
+			} else m = null;
+		} else if (/[hHwW]/.test(c) && !inLink && (i === 0 || /[\s*_~(]/.test(src[i - 1])) && (m = at(spans ? BARE_M : BARE))) {
+			const url = trimUrl(m[0]);
+			const href = /^www\./i.test(url) ? `https://${url}` : url;
+			if (BARE_HOST.test(url) && (!spans || isSafeUrl(href))) {
+				flush();
+				out.push({ type: 'link', href, children: [{ type: 'text', value: url }] });
+				i += url.length;
 				continue;
 			}
 			m = null;
@@ -288,25 +294,33 @@ const indentOf = (l: string) => l.length - l.trimStart().length;
 const MATH_OPEN = /^ {0,3}(\$\$|\\\[)(.*)$/;
 const startsBlock = (l: string) => FENCE.test(l) || HEADING.test(l) || QUOTE.test(l) || HR.test(l) || ITEM.test(l);
 
+/** Lines that end a search for `close`: for each line, the first line at or after it that is blank or holds `close` (`lines.length` when none). */
+function stops(lines: string[], close: string): Int32Array {
+	const at = new Int32Array(lines.length + 1).fill(lines.length);
+	for (let k = lines.length - 1; k >= 0; k--) at[k] = !lines[k].trim() || findClose(lines[k], 0, close) >= 0 ? k : at[k + 1];
+	return at;
+}
+
 /**
  * A display math block starting at `lines[i]` (which starts with `$$` or `\[`): `$$ x $$` on one line, or `$$` up to a line that ends
  * with `$$`, with no blank line between, and the same with `\[ … \]`. The closer is the first one a backslash does not escape. Null when
- * there is no closer, it is empty, or text follows the closer (`$$a$$ and $$b$$` is a paragraph).
+ * there is no closer, it is empty, or text follows the closer (`$$a$$ and $$b$$` is a paragraph). `stop` gives the {@link stops} of a
+ * closer, computed once per list of lines, so a run of openers without closers stays linear.
  */
-function mathBlock(lines: string[], i: number): { tex: string; end: number } | null {
+function mathBlock(lines: string[], i: number, stop: (close: string) => Int32Array): { tex: string; end: number } | null {
 	const [, open, first] = MATH_OPEN.exec(lines[i])!;
 	const close = open === '$$' ? '$$' : '\\]';
-	const body: string[] = [];
-	for (let k = i, line = first; k < lines.length && (k === i || lines[k].trim()); line = lines[++k] ?? '') {
-		const j = findClose(line, 0, close);
-		if (j < 0) {
-			body.push(line);
-			continue;
-		}
-		const tex = [...body, line.slice(0, j)].join('\n').trim();
-		return tex && !line.slice(j + close.length).trim() ? { tex, end: k + 1 } : null;
+	let k = i;
+	let line = first;
+	let j = findClose(first, 0, close);
+	if (j < 0) {
+		k = stop(close)[i + 1];
+		if (k >= lines.length || !lines[k].trim()) return null;
+		line = lines[k];
+		j = findClose(line, 0, close);
 	}
-	return null;
+	const tex = [...(k > i ? [first, ...lines.slice(i + 1, k)] : []), line.slice(0, j)].join('\n').trim();
+	return tex && !line.slice(j + close.length).trim() ? { tex, end: k + 1 } : null;
 }
 
 /** Splits a table row into trimmed cells. The outer pipes are optional and `\|` is a literal pipe; with `math`, a math span is one piece (`$|x|$`). */
@@ -356,7 +370,10 @@ function blocks(lines: string[], math: boolean): BlockNode[] {
 	const out: BlockNode[] = [];
 	const il = (s: string) => parseInline(s, { math });
 	/** Whether another block starts at `lines[k]`, which ends a paragraph or a table: a display math block too, with `math`. */
-	const interrupts = (k: number) => startsBlock(lines[k]) || (math && MATH_OPEN.test(lines[k]) && !!mathBlock(lines, k));
+	const cache = new Map<string, Int32Array>();
+	const stop = (close: string) => cache.get(close) ?? cache.set(close, stops(lines, close)).get(close)!;
+	const block = (k: number) => (math && MATH_OPEN.test(lines[k]) ? mathBlock(lines, k, stop) : null);
+	const interrupts = (k: number) => startsBlock(lines[k]) || !!block(k);
 	let i = 0;
 	while (i < lines.length) {
 		const line = lines[i];
@@ -377,7 +394,7 @@ function blocks(lines: string[], math: boolean): BlockNode[] {
 			continue;
 		}
 
-		const display = math && MATH_OPEN.test(line) && mathBlock(lines, i);
+		const display = block(i);
 		if (display) {
 			out.push({ type: 'math', tex: display.tex });
 			i = display.end;

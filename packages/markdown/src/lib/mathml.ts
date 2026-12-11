@@ -7,7 +7,8 @@
  *   `menclose`, which MathML Core lacks, becomes an `mrow` with the `menclose` class: the stylesheet draws `\cancel` and `\fbox` the
  *   same way in every engine.
  * - Only the presentation attributes Temml writes are kept ({@link ATTRS}): no `id` (`\label` would set one), no event handler, no link.
- * - Lengths are bounded ({@link clamp}) and far negative margins dropped, so `\rule`, `\raisebox` or `\kern` cannot paint over the page.
+ * - Lengths are bounded ({@link clamp}), far negative margins and declarations with functions or unknown units dropped. Several small
+ *   negative kerns can still add up: the component clips the formula to its box, which is what keeps it off the rest of the page.
  * - `style` attributes never reach the markup, which a Content-Security-Policy without `style-src 'unsafe-inline'` would block (#251):
  *   `color` and `background-color` become MathML's own `mathcolor` and `mathbackground` attributes, `display` on the root is implied
  *   by `display="block"`, Temml's fixed declarations ({@link FIXED}: column padding, rules, the frame of `\boxed`) become classes of the
@@ -30,11 +31,18 @@ export const ATTRS = new Set(
 const LIMIT: Record<string, number> = { em: 30, ex: 60, pt: 360, bp: 360, px: 480, pc: 30, mm: 127, cm: 12.7, in: 5 };
 /** A margin may pull back by at most this share of {@link LIMIT}: 1em, so `\!`, `\kern-1em` and `\hspace{-1em}` keep working. */
 const MARGIN = 1 / 30;
-const LENGTH = /(-?)(\d*\.?\d+)(em|ex|pt|bp|px|pc|mm|cm|in)\b/g;
-/** Bounds every length in `value` to {@link LIMIT}, keeping its sign. */
-export const clamp = (value: string) => value.replace(LENGTH, (s, sign: string, n: string, unit: string) => (+n > LIMIT[unit] ? `${sign}${LIMIT[unit]}${unit}` : s));
-/** Whether a margin pulls back by more than {@link MARGIN} of the limit. */
-const farBack = (value: string) => [...value.matchAll(LENGTH)].some(([, sign, n, unit]) => sign && +n > LIMIT[unit] * MARGIN);
+/** A number with its unit (`-1e3EM`, `+2pt`, `50%`, `-1width`); not the digits of a colour (`#00ff00`). */
+const LENGTH = /(?<![\w#.])([+-]?)(\d*\.?\d+(?:e[+-]?\d+)?)([a-z%]+)/gi;
+/** Bounds every length in `value` to {@link LIMIT}, keeping its sign; other units (MathML's `width` of `lspace="-1width"`) are kept. */
+export const clamp = (value: string) =>
+	value.replace(LENGTH, (s, sign: string, n: string, unit: string) => {
+		const max = LIMIT[unit.toLowerCase()];
+		return max !== undefined && +n > max ? `${sign === '-' ? '-' : ''}${max}${unit.toLowerCase()}` : s;
+	});
+/** Whether a CSS value is plain: no function (`calc()`, `url()`) and only lengths in known units or percentages. */
+const plain = (value: string) => !value.includes('(') && [...value.matchAll(LENGTH)].every(([, , , unit]) => unit === '%' || unit.toLowerCase() in LIMIT);
+/** Whether a margin pulls back by more than {@link MARGIN} of the limit (any negative percentage does). */
+const farBack = (value: string) => [...value.matchAll(LENGTH)].some(([, sign, n, unit]) => sign === '-' && (unit === '%' || +n > LIMIT[unit.toLowerCase()] * MARGIN));
 
 /**
  * The declarations Temml writes with fixed values (`prop: value`), each drawn by a class of the component's stylesheet ({@link fixedClass})
@@ -47,7 +55,8 @@ export const FIXED: readonly string[] = [
 	'padding: 0.5ex 0.1em 0 0',
 	'border: 1px solid',
 	...['left', 'right', 'top', 'bottom'].flatMap((side) => [['0.06em', 'solid'], ['0.06em', 'dashed'], ['0.15em', 'double']].map(([width, line]) => `border-${side}: ${width} ${line}`)),
-	...['left', 'right'].flatMap((side) => ['0em', '0.1389em', '0.25em', '0.4em', '1em', '0pt', '5.9776pt'].map((v) => `padding-${side}: ${v}`)),
+	...['left', 'right'].flatMap((side) => ['0em', '0.0400em', '0.1389em', '0.25em', '0.4em', '1em', '0pt', '5.9776pt'].map((v) => `padding-${side}: ${v}`)),
+	'padding-right: 0.2em',
 	'padding-top: 0',
 	'padding-bottom: 0',
 	'width: 100%',
@@ -67,7 +76,8 @@ export const FIXED: readonly string[] = [
 	'bottom: 0',
 	'display: flex',
 	'justify-content: center',
-	'transform: scaleX(-1)'
+	'transform: scaleX(-1)',
+	'white-space: pre-line'
 ];
 /** The class that draws a {@link FIXED} declaration: `padding-left: 0.4em` is `tml-s-padding-left-0-4em`. */
 export const fixedClass = (decl: string) => `tml-s-${decl.replace(/[^a-z0-9]+/gi, '-').replace(/-$/, '')}`;
@@ -96,8 +106,9 @@ function styles(node: MathTree, style: string): void {
 		const fixed = FIXED_CLASS.get(`${prop}: ${value}`);
 		if (attr) node.attrs[attr] ??= value;
 		else if (fixed) addClass(node, fixed);
-		// the root's `display: block math` is what `display="block"` already gives; a far negative margin would pull the formula out of its box
-		else if (!(node.tag === 'math' && prop === 'display') && !(prop.startsWith('margin') && farBack(value))) rest.push(`${prop}: ${clamp(value)}`);
+		// the root's `display: block math` is what `display="block"` already gives; a far negative margin would pull the formula out of its
+		// box; a function or an unknown unit is not something Temml writes for a length the author chose
+		else if (!(node.tag === 'math' && prop === 'display') && !(prop.startsWith('margin') && farBack(value)) && plain(value)) rest.push(`${prop}: ${clamp(value)}`);
 	}
 	node.css = rest.join('; ');
 }

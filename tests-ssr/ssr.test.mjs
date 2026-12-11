@@ -415,12 +415,13 @@ describe('server output shape', () => {
 	test('Math (#376) renders native MathML on the server: no style attribute, an error state, a label, LTR', () => {
 		const inline = mk('Math', { sample: 'kinematics', display: false, label: false, labels: false });
 		assertSane(inline, 'Math');
-		assert.match(inline, /<span class="math svelte-[^"]*" dir="ltr">/);
+		// outside Markdown, the formula resets the equation counter itself (eqn-root)
+		assert.match(inline, /<span class="math eqn-root svelte-[^"]*" dir="ltr">/);
 		assert.match(inline, /<math><!--\[--><!--\[-1--><!----><mrow>/);
 		assert.match(inline, /<mn class="tml-med-pad">/);
 		assert.doesNotMatch(inline, /\sstyle=|\{@html|<span class="tml/);
 		const block = mk('Math', { sample: 'aligned', display: true, label: true, labels: false });
-		assert.match(block, /class="math block svelte-[^"]*"/);
+		assert.match(block, /class="math block eqn-root svelte-[^"]*"/);
 		assert.match(block, /<math display="block" class="tml-display" aria-label="Position after t seconds">/);
 		// Temml's fixed styles are scoped classes, so the server's first paint already has them
 		assert.match(block, /<mtd class="tml-right tml-s-padding-left-0em tml-s-padding-right-0em">/);
@@ -448,7 +449,7 @@ describe('server output shape', () => {
 		assertSane(on, 'MarkdownMath');
 		assert.equal((on.match(/<math[ >]/g) ?? []).length, 8);
 		assert.equal((on.match(/class="math block md-math/g) ?? []).length, 2);
-		assert.doesNotMatch(on, /\sstyle=|<figure class="code/);
+		assert.doesNotMatch(on, /\sstyle=|<figure class="code|eqn-root/); // in Markdown, the message root counts the equations
 		const off = mk('MarkdownMath', { sample: 'kinematics', math: false });
 		assert.doesNotMatch(off, /<math/);
 		assert.match(off, /A cart starts at \$x_0\$ with speed/);

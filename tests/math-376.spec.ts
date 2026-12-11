@@ -178,6 +178,23 @@ test.describe('Math · rendering', () => {
 		expect(m).toMatchObject({ fbox: 'solid', over: 'solid', rule: 'rgba(0, 0, 0, 0)' });
 	});
 
+	test('nothing of an ordinary inline formula is clipped, however tall or wide', async ({ h }) => {
+		for (const tex of ['\\frac{a+b}{c^2}', '\\int_0^\\infty e^{-x^2}\\,dx', '\\widehat{xyz} + \\hat{A}', '\\sum_{i=0}^{n} i^2', `x = ${Array.from({ length: 40 }, (_, k) => `a_{${k}}`).join(' + ')}`]) {
+			await mount(h, {}, { tex }, 240);
+			const m = await h.stage.evaluate((el) => {
+				const box = el.querySelector('.math')!.getBoundingClientRect();
+				const out = [...el.querySelectorAll('math, math *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width && (r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5));
+				const math = el.querySelector('math')!.getBoundingClientRect();
+				return { out: out.length, box: box.width, math: math.width, stage: el.getBoundingClientRect().width };
+			});
+			expect(m.out, tex).toBe(0);
+			// the box is as wide as the formula: a long one runs past its column instead of being cut
+			expect(m.box, tex).toBeGreaterThanOrEqual(m.math);
+		}
+		// the long one is wider than its 240px column, and all of it is there
+		expect(await h.stage.evaluate((el) => el.querySelector('.math')!.getBoundingClientRect().width)).toBeGreaterThan(240);
+	});
+
 	test('an oversized or far-shifted formula stays inside its box', async ({ h }) => {
 		for (const tex of ['\\rule{100000em}{100000em}', 'a \\raisebox{-1000em}{\\colorbox{red}{x}} b', 'a \\kern-500em \\colorbox{red}{b}', '\\colorbox{red}{\\rule{1000em}{1em}}']) {
 			await mount(h, {}, { tex }, 400);
@@ -194,7 +211,8 @@ test.describe('Math · rendering', () => {
 				return { width: box.width, height: box.height, stage: stage.width, fs, hits };
 			});
 			expect(m.hits, tex).toEqual([]);
-			expect(m.width, tex).toBeLessThanOrEqual(m.stage);
+			// bounded: lengths stop at about 30em (the box is as wide as the formula, so it may be wider than its column)
+			expect(m.width, tex).toBeLessThan(32 * m.fs);
 			expect(m.height, tex).toBeLessThan(32 * m.fs);
 		}
 	});
@@ -365,8 +383,40 @@ test.describe('Math · strict CSP (#251)', () => {
 		expect((await res!.allHeaders())['content-security-policy']).toMatch(/style-src 'self' 'nonce-/);
 		return res!;
 	};
-	/** The <math> elements of the page: two inline (one more is bad TeX), aligned, styled, numbered, live and three in the Markdown. */
-	const COUNT = 8;
+	/** The <math> elements of the page: one inline (the other is bad TeX), aligned, styled, two numbered, live, three in the Markdown and one in each numbered Markdown. */
+	const COUNT = 11;
+
+	test('equation numbers start from (1) in each Markdown message and in each formula outside Markdown', async ({ browser }) => {
+		const ctx = await browser.newContext();
+		const page = await ctx.newPage();
+		try {
+			await open(page);
+			// the counter is generated content, which no API reads: a probe style (with the page nonce) draws value n as n bars, and the
+			// width of the number then gives its value
+			await page.evaluate(() => {
+				const style = document.createElement('style');
+				style.nonce = document.querySelector<HTMLMetaElement>('meta[property=csp-nonce]')!.nonce ?? ''; // the attribute reads empty: browsers hide it
+				style.textContent = '@counter-style tr-probe { system: additive; additive-symbols: 1 "|"; } .math mtext.tml-eqn::before { content: counter(tr-math-eqn, tr-probe) !important; }';
+				document.head.append(style);
+			});
+			const widths = (testid: string) => page.locator(`[data-testid=${testid}] mtext.tml-eqn`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+			const [w1, w2] = await widths('numbered');
+			const bar = w2 - w1;
+			expect(bar).toBeGreaterThan(1);
+			const values = async (testid: string) => (await widths(testid)).map((w) => Math.round(1 + (w - w1) / bar));
+			expect(await values('numbered')).toEqual([1, 2]);
+			expect(await values('numbered-2')).toEqual([1, 2]);
+			expect(await values('md-a')).toEqual([1, 2]);
+			expect(await values('md-b')).toEqual([1, 2]);
+			// nothing on the page body: the counter lives on the Markdown root and on a formula outside Markdown
+			expect(await page.evaluate(() => getComputedStyle(document.body).counterReset)).toBe('none');
+			expect(await page.locator('[data-testid=md-a] .md').evaluate((e) => getComputedStyle(e).counterReset)).toBe('tr-math-eqn 0');
+			expect(await page.locator('[data-testid=numbered]').evaluate((e) => getComputedStyle(e).counterReset)).toBe('tr-math-eqn 0');
+			expect(await page.locator('[data-testid=md-a] .math').evaluate((e) => getComputedStyle(e).counterReset)).toBe('none');
+		} finally {
+			await ctx.close();
+		}
+	});
 
 	test('server markup has no style attribute and renders MathML, with Temml layout and numbers, before any script runs', async ({ browser }) => {
 		const ctx = await browser.newContext({ javaScriptEnabled: false });
