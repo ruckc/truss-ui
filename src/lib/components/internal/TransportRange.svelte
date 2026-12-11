@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
-	import type { Attachment } from 'svelte/attachments';
 	import { cssvars } from '../../cssvars.js';
 	import SsrStyle from '../SsrStyle.svelte';
 
@@ -17,26 +16,25 @@
 	const uid = $props.id();
 	/** Built here, not in the template: `tr-trange {klass}` would add an unreachable `?? ''` branch. */
 	const cls = $derived('tr-trange ' + klass);
-	/**
-	 * The side the fill starts from, from the input's computed direction. Chrome does not always match `:dir(rtl)` on an input inserted under an
-	 * element that already had `dir` (MediaPlayer's bar, added after mount), though `direction` itself is right; the `:dir(rtl)` rule below is the
-	 * server render's first paint. Read again whenever the fill changes.
-	 */
-	const side: Attachment<HTMLInputElement> = (el) => {
-		void pct;
-		el.style.setProperty('--_to', getComputedStyle(el).direction === 'rtl' ? 'left' : 'right');
-	};
 	const pct = $derived(`${Math.min(100, Math.max(0, fill * 100))}%`);
 </script>
 
 <SsrStyle {uid} rules={{ '': { '--_p': pct } }} />
-<input type="range" class={cls} data-sv={uid} {...rest} {@attach cssvars(() => ({ '--_p': pct }))} {@attach side} />
+<input type="range" class={cls} data-sv={uid} {...rest} {@attach cssvars(() => ({ '--_p': pct }))} />
 
 <style>
 	.tr-trange { appearance: none; background: none; height: 24px; margin: 0; cursor: pointer; min-width: 0; --_fill: var(--tr-primary); --_track: var(--tr-outline-variant); }
 	.tr-trange:disabled { cursor: default; opacity: 0.5; }
 	.tr-trange::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to var(--_to, right), var(--_fill) var(--_p, 0%), var(--_track) var(--_p, 0%)); }
+	/*
+	 * Right to left, from the `dir` attribute (as elsewhere in the library): the fill starts from the right. Set on the input itself; its track
+	 * pseudo-element inherits it. :dir(rtl) alone is not enough in Chrome: Svelte clones templates from a <template>'s inert document there,
+	 * and when `dir` is set on an element while it is still in that cloned fragment (a component root with a `dir` prop), elements added
+	 * under it later never match :dir(rtl) (MediaPlayer's bar, rendered after mount), though their `direction` is right. The @scope rule on
+	 * the attribute covers that case and follows a `dir` change; a nested dir="ltr" or dir="auto" ends it (:dir() handles auto).
+	 */
 	.tr-trange:dir(rtl) { --_to: left; }
+	@scope ([dir='rtl']) to ([dir='ltr'], [dir='auto']) { .tr-trange { --_to: left; } }
 	.tr-trange::-moz-range-track { height: 4px; border-radius: 2px; background: var(--_track); }
 	.tr-trange::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--_fill); }
 	/* the thumb is --_thumb across (14px unless the parent sets it: PlaybackControls insets its ticks by half of it), centred on the 4px track */

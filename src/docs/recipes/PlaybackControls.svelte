@@ -54,6 +54,10 @@
 	0.25 s, so a tab coming back from the background does not jump; the other side of that cap is that below 4 frames a second the clock runs slower than real time.
 	The clock also holds while the slider is pressed, so a drag is not overtaken.
 </p>
+<p>
+	Playing at the end without <code>loop</code> stops at once (the Play button starts over from 0). To start a run from your own code, set <code>value</code> before
+	<code>playing</code>, or in the same tick: <code>value = 0; playing = true;</code>.
+</p>
 <div class="demo">
 	<PlaybackControls label="Crank" duration={4} loop bind:value={turn} bind:playing={turning} bind:speed />
 	<LineChart title="Piston position" height={160} x={angle} series={[{ name: 'Position', values: position }]} xLabel="Crank angle (°)" yLabel="Position (mm)" xFormat={(v) => `${Math.round(+v)}°`} cursor={crank} cursorReadout />

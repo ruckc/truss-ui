@@ -78,7 +78,8 @@
 	 * slider reads "Step 3 of 12: Fit the wheel", and a move made with a button or a key is announced politely, as is where playback stopped.
 	 * The controls are a `group`, not a `toolbar` (as the issue proposed): a toolbar promises one tab stop with arrow keys moving focus between its
 	 * controls, and here the arrows move the playback instead, so each control is its own tab stop, as in MediaPlayer.
-	 * The slider and the previous/next icons run right to left in an RTL layout. On a touch screen the controls are 44px tall.
+	 * The slider and the previous/next icons run right to left in an RTL layout, detected from the `dir` attribute (on the component or an ancestor), as
+	 * elsewhere in the library. On a touch screen the controls are 44px tall.
 	 */
 	let {
 		playing = $bindable(false),
@@ -100,7 +101,10 @@
 		class: klass = '',
 		...rest
 	}: {
-		/** Whether it is playing. Bindable. */
+		/**
+		 * Whether it is playing. Bindable. Playing at the end without `loop` stops at once: to start a run from elsewhere, set `value` before (or in the
+		 * same tick as) `playing`.
+		 */
 		playing?: boolean;
 		/** With `steps`, the step index (0-based); without, the position from 0 to 1. Bindable. */
 		value?: number;
@@ -139,8 +143,6 @@
 	const cls = $derived('pc ' + klass);
 	const L = useLabels('PlaybackControls', DEFAULTS, () => labels);
 	let root = $state<HTMLElement>();
-	/** Right to left, from the computed direction once mounted (Chrome's `:dir(rtl)` misses some inserted elements; it stays as the server render's rule). */
-	let rtl = $state(false);
 
 	const names = $derived(Array.isArray(steps) ? steps : undefined);
 	const discrete = $derived(steps != null);
@@ -178,13 +180,14 @@
 		if (discrete) onstep?.(next, names?.[next]);
 	}
 	/**
-	 * Announces the position `SAY_DELAY` ms after the last call (the text is taken now). The same text again is cleared first and set on the
+	 * Announces the position `SAY_DELAY` ms after the last call. The same text again is cleared first and set on the
 	 * next frame, so a screen reader reads it again.
 	 */
 	function say() {
-		const text = untrack(() => valueText) ?? '';
 		clearTimeout(sayTimer);
 		sayTimer = setTimeout(() => {
+			// the position when it is said: a burst of keys, or a stop followed by a move, says where things are now
+			const text = valueText ?? '';
 			if (text !== announce) announce = text;
 			else {
 				announce = '';
@@ -268,7 +271,6 @@
 	});
 
 	onMount(() => {
-		rtl = getComputedStyle(root!).direction === 'rtl';
 		if (autoplay && usable && !prefersReducedMotion()) playing = true;
 		return () => {
 			clearTimeout(sayTimer);
@@ -310,12 +312,16 @@
 		commit(+(e.currentTarget as HTMLInputElement).value);
 	}
 	const release = () => (holding = false);
+	/** Only the primary button holds the clock: a right click (context menu) does not. */
+	const grab = (e: PointerEvent) => {
+		if (e.button === 0) holding = true;
+	};
 </script>
 
-<svelte:window onpointerup={release} onpointercancel={release} />
+<svelte:window onpointerup={release} onpointercancel={release} onblur={release} />
 <!-- a group, not a toolbar: every control is its own tab stop, and the arrows step the playback (see the component's notes) -->
 <div
-	bind:this={root} class={cls} role="group" aria-label={label ?? L.controls} aria-keyshortcuts={KEYS} data-mode={discrete ? 'steps' : 'time'} data-playing={playing} data-rtl={rtl}
+	bind:this={root} class={cls} role="group" aria-label={label ?? L.controls} aria-keyshortcuts={KEYS} data-mode={discrete ? 'steps' : 'time'} data-playing={playing}
 	{...rest} onkeydown={keydown}
 >
 	<Button
@@ -333,7 +339,7 @@
 	<div class="scrub" data-ticks={tickList.length ? ticks : undefined}>
 		<TransportRange
 			class="seek" aria-label={L.position} min="0" max={discrete ? last : 1} step={discrete ? 1 : 'any'} value={pos} disabled={!usable}
-			aria-valuetext={valueText} fill={discrete ? (last ? pos / last : 0) : pos} oninput={scrub} onpointerdown={() => (holding = true)}
+			aria-valuetext={valueText} fill={discrete ? (last ? pos / last : 0) : pos} oninput={scrub} onpointerdown={grab} onlostpointercapture={release}
 		/>
 		{#if tickList.length}
 			<div class="ticks" aria-hidden="true">
@@ -353,7 +359,12 @@
 	/* touch: 44px targets for the buttons, the slider and the speed menu, whatever the density */
 	@media (pointer: coarse) { .pc { --tr-control-h: 44px; } }
 	/* previous/next point the way the slider runs; play keeps its shape (it is a symbol, not a direction) */
-	.pc[data-rtl='true'] :global(.step svg), .pc:dir(rtl) :global(.step svg) { transform: scaleX(-1); }
+	.pc:dir(rtl) :global(.step svg) { transform: scaleX(-1); }
+	/* the same from the `dir` attribute: Chrome's :dir(rtl) misses elements added later under a root whose `dir` came from a prop (see TransportRange) */
+	@scope ([dir='rtl']) to ([dir='ltr'], [dir='auto']) {
+		.pc :global(.step svg) { transform: scaleX(-1); }
+		.tl { translate: 50% 0; }
+	}
 	.readout { display: inline-flex; gap: var(--tr-space-1); align-items: baseline; min-width: 3.2ch; max-width: 18ch; font: 500 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-on-surface-variant); white-space: nowrap; }
 	/* "2 / 6" has no strong character: plaintext keeps it in reading order inside a right-to-left toolbar (a translated counter with letters follows its own script) */
 	.count { flex: none; unicode-bidi: plaintext; }
@@ -372,7 +383,7 @@
 	.scrub[data-ticks='labels'] { margin-inline: 1.5em; }
 	.scrub[data-ticks='labels'] .ticks { height: calc(8px + 1.4em); font: 400 var(--tr-text-xs) var(--tr-font-sans); }
 	.tl { position: absolute; top: 7px; inset-inline-start: 0; translate: -50% 0; white-space: nowrap; color: var(--tr-on-surface-variant); }
-	.pc[data-rtl='true'] .tl, .tl:dir(rtl) { translate: 50% 0; }
+	.tl:dir(rtl) { translate: 50% 0; }
 	.tick[data-done='true'] .tl { color: var(--tr-on-surface); }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

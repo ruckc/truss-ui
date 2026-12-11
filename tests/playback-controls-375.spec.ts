@@ -17,24 +17,25 @@ const args = async (h: Harness, name: string) => (await h.events(name)).map((e) 
 const live = (h: Harness) => root(h).locator('[aria-live="polite"]');
 
 /**
- * Holds the page's animation frames, so a test runs the clock one frame at a time with timestamps it chooses. `flush(ms)` runs the queued frames
- * `ms` after the previous flush; `flush('now')` runs them at the real current time (the first frame after Play, whose clock started then).
- * Always `restore()` in a finally.
+ * Holds the page's animation frames, so a test runs the clock one frame at a time with timestamps it chooses: `flush(ms)` moves the clock
+ * `ms` on and runs the queued frames at that time. `performance.now()` is held at the same time, so the clock's first frame after Play is
+ * exactly `ms` after it started. Always `restore()` in a finally.
  */
 async function holdFrames(h: Harness) {
 	await h.page.evaluate(() => {
 		const w = window as any;
 		const held = new Map<number, FrameRequestCallback>();
 		let id = 0;
-		w.__pc = { held, t: performance.now(), raf: window.requestAnimationFrame, caf: window.cancelAnimationFrame };
+		w.__pc = { held, t: performance.now(), raf: window.requestAnimationFrame, caf: window.cancelAnimationFrame, now: performance.now };
+		performance.now = () => w.__pc.t;
 		window.requestAnimationFrame = (cb) => (held.set(++id, cb), id);
 		window.cancelAnimationFrame = (n) => void (w.__pc.keepCancelled || held.delete(n));
 	});
 	return {
-		flush: (ms: number | 'now') =>
+		flush: (ms: number) =>
 			h.page.evaluate((ms) => {
 				const pc = (window as any).__pc;
-				pc.t = ms === 'now' ? performance.now() : pc.t + ms;
+				pc.t += ms;
 				const due = [...pc.held.values()];
 				pc.held.clear();
 				for (const cb of due) cb(pc.t);
@@ -44,6 +45,7 @@ async function holdFrames(h: Harness) {
 				const w = window as any;
 				window.requestAnimationFrame = w.__pc.raf;
 				window.cancelAnimationFrame = w.__pc.caf;
+				performance.now = w.__pc.now;
 				delete w.__pc;
 			})
 	};
@@ -384,7 +386,6 @@ test.describe('PlaybackControls (#375)', () => {
 		try {
 			await mount(h, { mode: 'time' }, { duration: 10 });
 			await btn(h, 'Play').click();
-			await f.flush('now');
 			const v0 = await h.val('value');
 			await f.flush(100);
 			expect((await h.val('value')) - v0).toBeCloseTo(0.01, 6);
@@ -417,7 +418,6 @@ test.describe('PlaybackControls (#375)', () => {
 		try {
 			await mount(h, {}, { interval: 1 });
 			await btn(h, 'Play').click();
-			await f.flush('now');
 			await f.flush(200); await f.flush(200); await f.flush(200); await f.flush(200);
 			expect(await h.val('value')).toBe(0);
 			await f.flush(250);
@@ -438,7 +438,6 @@ test.describe('PlaybackControls (#375)', () => {
 		try {
 			await mount(h, { mode: 'time' }, { duration: 10 });
 			await btn(h, 'Play').click();
-			await f.flush('now');
 			await slider(h).dispatchEvent('pointerdown');
 			await setRange(slider(h), 0.7);
 			await f.flush(200);
@@ -454,6 +453,19 @@ test.describe('PlaybackControls (#375)', () => {
 			await h.page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel')));
 			await f.flush(100);
 			expect(await h.val('value')).toBeCloseTo(0.72, 6);
+			// so do a lost pointer capture and the window losing focus
+			await slider(h).dispatchEvent('pointerdown');
+			await slider(h).dispatchEvent('lostpointercapture');
+			await f.flush(100);
+			expect(await h.val('value')).toBeCloseTo(0.73, 6);
+			await slider(h).dispatchEvent('pointerdown');
+			await h.page.evaluate(() => window.dispatchEvent(new Event('blur')));
+			await f.flush(100);
+			expect(await h.val('value')).toBeCloseTo(0.74, 6);
+			// a right click (the context menu) does not hold the clock
+			await slider(h).dispatchEvent('pointerdown', { button: 2 });
+			await f.flush(100);
+			expect(await h.val('value')).toBeCloseTo(0.75, 6);
 			expect(await h.val('playing')).toBe(true);
 		} finally {
 			await f.restore();
@@ -512,32 +524,71 @@ test.describe('PlaybackControls (#375)', () => {
 
 	test('moves made with a button or a key are announced politely, once they settle; so is where playback stopped', async ({ h }) => {
 		await mount(h, {}, { interval: 0.04 });
-		await expect(live(h)).toHaveText('');
+		// every text the live region takes, in order
+		await live(h).evaluate((el) => {
+			const said: string[] = ((window as any).__said = []);
+			new MutationObserver(() => said.push(el.textContent ?? '')).observe(el, { childList: true, characterData: true, subtree: true });
+		});
+		const said = () => h.page.evaluate(() => (window as any).__said as string[]);
 		await btn(h, 'Next step').click();
-		await expect(live(h)).toHaveText('Step 2 of 6: Axle');
+		await expect.poll(said).toEqual(['Step 2 of 6: Axle']);
 		// a burst says only where it stopped
 		await btn(h, 'Next step').focus();
 		await h.page.keyboard.press('ArrowRight');
 		await h.page.keyboard.press('ArrowRight');
-		await expect(live(h)).toHaveText('Step 4 of 6: Chassis');
-		// the same text again is cleared and said again
+		await expect.poll(said).toEqual(['Step 2 of 6: Axle', 'Step 4 of 6: Chassis']);
+		// the same text again is cleared, then said again
 		await h.page.keyboard.press('End');
-		await expect(live(h)).toHaveText('Step 6 of 6: Roof');
+		await expect.poll(said).toHaveLength(3);
 		await h.page.keyboard.press('End');
-		await expect(live(h)).toHaveText('Step 6 of 6: Roof');
+		await expect.poll(said).toEqual(['Step 2 of 6: Axle', 'Step 4 of 6: Chassis', 'Step 6 of 6: Roof', '', 'Step 6 of 6: Roof']);
 		// on the focused slider the screen reader reads the value text itself: no second announcement
 		await slider(h).focus();
-		await h.page.keyboard.press('Home');
+		await h.page.keyboard.press('ArrowLeft');
 		await h.settle(400);
-		await expect(live(h)).toHaveText('Step 6 of 6: Roof');
-		// a run to the end is announced where it stopped
+		expect(await said()).toHaveLength(5);
+		// back to the start with a key on a button, then a run to the end: said where it stopped
+		await btn(h, 'Play').focus();
+		await h.page.keyboard.press('Home');
+		await expect.poll(said).toHaveLength(6);
 		await btn(h, 'Play').click();
 		await expect.poll(() => h.val('playing'), { timeout: 5000 }).toBe(false);
-		await expect(live(h)).toHaveText('Step 6 of 6: Roof');
-		// an announcement still pending at unmount is dropped
-		await btn(h, 'Previous step').click();
+		await expect.poll(said).toEqual(['Step 2 of 6: Axle', 'Step 4 of 6: Chassis', 'Step 6 of 6: Roof', '', 'Step 6 of 6: Roof', 'Step 1 of 6: Base', 'Step 6 of 6: Roof']);
+	});
+
+	test('an announcement still pending at unmount is never spoken', async ({ h }) => {
+		await mount(h);
+		await h.page.evaluate(() => {
+			const said: string[] = ((window as any).__said = []);
+			// watch the whole stage: a late announcement would have to land in a live region somewhere under it
+			new MutationObserver((records) => { for (const r of records) if ((r.target as Element).closest?.('[aria-live]') ?? r.target.parentElement?.closest('[aria-live]')) said.push(r.target.textContent ?? ''); }).observe(document.getElementById('stage')!, { childList: true, characterData: true, subtree: true });
+		});
+		const live0 = await live(h).elementHandle();
+		await btn(h, 'Next step').click();
 		await h.clear();
-		await h.settle(400);
+		await h.settle(500);
+		expect(await h.page.evaluate(() => (window as any).__said)).toEqual([]);
+		expect(await live0!.evaluate((el) => el.textContent)).toBe('');
+	});
+
+	test('right to left follows a dir change after mount: the fill and the previous/next icons', async ({ h }) => {
+		await mount(h, { rtl: true });
+		await h.set('value', 1);
+		const state = () => root(h).evaluate((el) => ({ to: getComputedStyle(el.querySelector('input')!).getPropertyValue('--_to').trim() || 'right', icon: getComputedStyle(el.querySelector('.step svg')!).transform }));
+		expect(await state()).toEqual({ to: 'left', icon: 'matrix(-1, 0, 0, 1, 0, 0)' });
+		await root(h).evaluate((el) => el.setAttribute('dir', 'ltr'));
+		expect(await state()).toEqual({ to: 'right', icon: 'none' });
+		await root(h).evaluate((el) => el.setAttribute('dir', 'rtl'));
+		expect(await state()).toEqual({ to: 'left', icon: 'matrix(-1, 0, 0, 1, 0, 0)' });
+		// an ancestor's dir counts too, and a dir="ltr" between it and the component ends it
+		await root(h).evaluate((el) => { el.removeAttribute('dir'); el.parentElement!.setAttribute('dir', 'rtl'); });
+		try {
+			expect(await state()).toEqual({ to: 'left', icon: 'matrix(-1, 0, 0, 1, 0, 0)' });
+			await root(h).evaluate((el) => el.setAttribute('dir', 'ltr'));
+			expect(await state()).toEqual({ to: 'right', icon: 'none' });
+		} finally {
+			await root(h).evaluate((el) => el.parentElement!.removeAttribute('dir'));
+		}
 	});
 
 	test('the step name is truncated with its full text as a title', async ({ h }) => {
