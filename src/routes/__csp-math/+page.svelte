@@ -1,16 +1,19 @@
 <script lang="ts">
-	// Test-only page (see tests/math-376.spec.ts): served with `style-src 'self' 'nonce-…'` (no 'unsafe-inline'). Renders Math and Markdown with math,
-	// including TeX whose Temml output carries `style` attributes (\boxed, aligned columns, \color, \tag), so the test fails on any violation.
+	// Test-only page (see tests/math-376.spec.ts): served with `style-src 'self' 'nonce-…'` (no 'unsafe-inline'). Renders TeX and Markdown with math,
+	// including TeX whose Temml output carries `style` attributes (\boxed, aligned columns, \color, \tag, \raisebox), so the test fails on any
+	// violation, and a formula that changes after hydration (`\boxed{x}` to `x`), so the test sees the old declarations go.
 	import { setCspNonce } from '#lib';
 	import { Markdown } from '@ruckc/truss-markdown';
-	import { Math as TeX } from '@ruckc/truss-markdown/math';
+	import { TeX } from '@ruckc/truss-markdown/math';
 
 	let { data } = $props();
 	// svelte-ignore state_referenced_locally
 	setCspNonce(data.nonce);
 	const aligned = '\\begin{aligned} v &= v_0 + a t \\\\ \\boxed{\\vec{F}} &= m \\vec{a} \\end{aligned}';
-	const styled = '\\color{red}{v} = \\colorbox{yellow}{a} t \\quad \\rule{1em}{0.5em} \\tag{1}';
+	const styled = '\\color{red}{v} = \\colorbox{yellow}{a} t \\quad \\rule{1em}{0.5em} \\raisebox{0.5em}{h} \\cancel{c} \\tag{1}';
+	const numbered = '\\begin{align} x &= x_0 + v_0 t \\\\ v &= v_0 + a t \\end{align}';
 	const md = 'Speed $v = v_0 + at$, so\n\n$$\nx = x_0 + v_0 t + \\tfrac{1}{2} a t^2\n$$\n\n```math\nF = m a\n```';
+	let live = $state('\\boxed{a \\kern-0.5em b}');
 </script>
 
 <svelte:head>
@@ -21,5 +24,7 @@
 	<p>Inline: <TeX tex={'x = x_0 + v_0 t'} /> and <TeX tex={'\\frac{1}{'} /></p>
 	<TeX tex={aligned} display data-testid="aligned" />
 	<TeX tex={styled} display data-testid="styled" />
+	<TeX tex={numbered} display data-testid="numbered" />
+	<p><TeX tex={live} data-testid="live" /> <button type="button" onclick={() => (live = 'x')}>Plain x</button></p>
 	<Markdown text={md} math={TeX} />
 </div>

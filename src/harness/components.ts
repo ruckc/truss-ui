@@ -3,7 +3,7 @@ import * as K from '#lib';
 import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, DensityChart, StatTile, ColorScale } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
 import { Markdown } from '@ruckc/truss-markdown';
-import { Math as TeX } from '@ruckc/truss-markdown/math';
+import { TeX } from '@ruckc/truss-markdown/math';
 import * as C from '@ruckc/truss-chat';
 import { Map as OLMap, esriBasemaps } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';

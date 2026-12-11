@@ -32,7 +32,7 @@
 		plainFences?: 'code' | 'log';
 		/** Props for the `LogView` of a log fence: `lineNumbers`, `tail`, `wrap`, `maxHeight`, the error and warning patterns, ... */
 		logOptions?: MarkdownLogOptions;
-		/** Turns on TeX math (#376): pass `Math` from `@ruckc/truss-markdown/math` (`import { Math as TeX }`, then `math={TeX}`). `$…$` is inline math, `$$…$$` display math (a block of its own, over several lines if needed, or within a line), ````math` fences are display math, and `\$` is a literal dollar. A price such as "$5 and $10" stays text (an opening `$` is followed by a non-space; a closing one follows a non-space and no digit follows it). Without it, dollars are plain text, as before, and Temml is never loaded. */
+		/** Turns on TeX math (#376): pass `TeX` from `@ruckc/truss-markdown/math` (`import { TeX }`, then `math={TeX}`). `$…$` and `\(…\)` are inline math, `$$…$$` and `\[…\]` display math (a block of its own, over several lines if needed, or within a line), ````math` fences are display math, and `\$` is a literal dollar. A price such as "$5 and $10" stays text (an opening `$` is followed by a non-space; a closing one follows a non-space and no digit follows it). Math is read before emphasis and code (`*the product $a*b$ is*`), may run over a line break, and keeps its pipes in a table cell (`$|x|$`). As in Pandoc, the first closing `$` ends the formula, even inside `\text{…}`: escape it (`\$`) or use `\(…\)`. Without it, dollars are plain text, as before, and Temml is never loaded. */
 		math?: MarkdownMath;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MarkdownLabels>;

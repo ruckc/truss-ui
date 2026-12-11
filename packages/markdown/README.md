@@ -42,12 +42,12 @@ A `code` snippet, when given, still renders every fence.
 npm install temml
 ```
 
-Import it under another name, so it does not hide the global `Math` in your script (`Math.round` and friends):
+Import `TeX` (the same component is also exported as `Math`, which would hide the global `Math` in your script):
 
 ```svelte
 <script lang="ts">
 	import { Markdown } from '@ruckc/truss-markdown';
-	import { Math as TeX } from '@ruckc/truss-markdown/math';
+	import { TeX } from '@ruckc/truss-markdown/math';
 </script>
 
 <p>Position: <TeX tex={'x = x_0 + v_0 t + \\tfrac{1}{2} a t^2'} /></p>
@@ -59,12 +59,13 @@ Import it under another name, so it does not hide the global `Math` in your scri
 ```
 
 - **Output:** MathML Core, drawn with Svelte elements (no `{@html}`), which every current browser renders without a web font. A screen reader reads the formula; `label` overrides its accessible name.
-- **CSP:** no `style` attribute is ever rendered (#251). Temml's colours become `mathcolor` / `mathbackground`, and its few layout styles (aligned columns, `\boxed`) are set through the CSSOM after hydration. The small stylesheet MathML needs is scoped inside the component.
+- **CSP:** no `style` attribute is ever rendered (#251). Temml's colours become `mathcolor` / `mathbackground` and its fixed layout styles (aligned columns, rules, `\boxed`) become classes of the component's scoped stylesheet, so the server's first paint is right; only lengths the author chose (`\raisebox`, `\kern`) are set through the CSSOM after hydration.
+- **Safe:** only MathML Core elements and presentation attributes get through (no `id`, no links), lengths stop at about 30em and the formula is clipped to its box, so `\rule` or `\raisebox` cannot paint over the page. Automatic equation numbers (`equation`, `align`) count over the page; `\tag{…}` sets one by hand.
 - **Bad TeX** shows its source in an error state (danger colour, the reason as a tooltip, "Invalid TeX" for screen readers) and never throws.
 - **Display math** that is wider than its column scrolls sideways, as a named, keyboard-focusable region while it does.
 - **RTL:** a formula stays left to right on a right-to-left page.
-- **Markdown:** `$…$` is inline math and `$$…$$` display math (a block of its own, over several lines if needed, or within a line), ` ```math ` fences are display math and `\$` is a literal dollar. Pandoc's rules keep prices as text: an opening `$` is followed by a non-space and a closing `$` follows a non-space and is not followed by a digit, so "$5 and $10" is not math. `parseMarkdown(text, { math: true })` gives the same `math` nodes.
-- **Labels** (`invalid`, `equation`) translate like every other component, under the name `Math`.
+- **Markdown:** `$…$` and `\(…\)` are inline math and `$$…$$` and `\[…\]` display math (a block of its own, over several lines if needed, or within a line), ` ```math ` fences are display math and `\$` is a literal dollar. Math is read before emphasis and code spans (`*the product $a*b$ is*`), may run over a line break and keeps its pipes in a table cell (`$|x|$`). As in Pandoc, the first closing `$` ends the formula even inside `\text{…}`: write `\$` or use `\(…\)`. Pandoc's rules keep prices as text: an opening `$` is followed by a non-space and a closing `$` follows a non-space and is not followed by a digit, so "$5 and $10" is not math. `parseMarkdown(text, { math: true })` gives the same `math` nodes.
+- **Labels** (`invalid`, `equation`) translate like every other component, under the name `Math`. With `label` set, the name goes on the `<math>` element and a scrolling display region is named by `equation`.
 
 ## License
 

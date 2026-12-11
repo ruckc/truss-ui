@@ -2,32 +2,89 @@
  * Turns the MathML markup Temml writes into a plain tree that `MathNode.svelte` draws with Svelte elements, so no HTML string reaches
  * the page (no raw HTML insertion) and nothing outside MathML gets through. Dependency-free: `tex.ts` is the only module that names Temml.
  *
- * - Only MathML elements are kept. Any other element (Temml's `<span class="tml-eqn">` for `\begin{equation}` numbering) is replaced by
- *   its children.
- * - Event handler attributes, `href`, `src` and other link attributes are dropped.
+ * - Only MathML Core elements are kept. `annotation` and `annotation-xml` are dropped with their content (an annotation could carry HTML),
+ *   and any other element (`semantics`, `maction`) is replaced by its children, except that Temml's `<span class="tml-eqn">` (an automatic equation number) becomes the `tml-eqn` class of its `<mtext>`.
+ *   `menclose`, which MathML Core lacks, becomes an `mrow` with the `menclose` class: the stylesheet draws `\cancel` and `\fbox` the
+ *   same way in every engine.
+ * - Only the presentation attributes Temml writes are kept ({@link ATTRS}): no `id` (`\label` would set one), no event handler, no link.
+ * - Lengths are bounded ({@link clamp}) and far negative margins dropped, so `\rule`, `\raisebox` or `\kern` cannot paint over the page.
  * - `style` attributes never reach the markup, which a Content-Security-Policy without `style-src 'unsafe-inline'` would block (#251):
  *   `color` and `background-color` become MathML's own `mathcolor` and `mathbackground` attributes, `display` on the root is implied
- *   by `display="block"`, and the rest (padding of aligned columns, the frame of `\boxed`) is kept in `css`, which the component applies
- *   through the CSSOM in the browser.
+ *   by `display="block"`, Temml's fixed declarations ({@link FIXED}: column padding, rules, the frame of `\boxed`) become classes of the
+ *   component's stylesheet, so the server's first paint is right, and only lengths the author chose (`\raisebox`, `\kern`, `\fcolorbox`,
+ *   `\arraystretch`) are kept in `css`, which the component applies through the CSSOM in the browser.
  */
 
 /** One MathML element: its tag, its attributes, the declarations left from its `style` (applied through the CSSOM) and its children. */
 export type MathTree = { tag: string; attrs: Record<string, string>; css: string; children: (MathTree | string)[] };
 
-/** The MathML Core elements, plus `menclose` and `mlabeledtr`, which Temml writes. */
+/** The MathML Core elements Temml writes, plus `menclose` (drawn as an `mrow`) and `mlabeledtr`. */
 const TAGS = new Set(
-	'math annotation annotation-xml maction menclose merror mfrac mi mlabeledtr mmultiscripts mn mo mover mpadded mphantom mprescripts mroot mrow ms mspace msqrt mstyle msub msubsup msup mtable mtd mtext mtr munder munderover none semantics'.split(' ')
+	'math menclose merror mfrac mi mlabeledtr mmultiscripts mn mo mover mpadded mphantom mprescripts mroot mrow ms mspace msqrt mstyle msub msubsup msup mtable mtd mtext mtr munder munderover none'.split(' ')
 );
-/** Attributes that are never copied: event handlers, links and anything that loads a resource. */
-const UNSAFE = /^(on|xlink:|xmlns)|^(href|src|style)$/i;
-const TOKEN = /<\/([\w-]+)>|<([\w-]+)((?:\s+[\w:-]+="[^"]*")*)\s*>|([^<]+)/y;
-const ATTR = /([\w:-]+)="([^"]*)"/g;
+/** The attributes that are copied: MathML presentation attributes, `class` and `aria-label`. Anything else (`id`, `href`, `on*`) is dropped. */
+export const ATTRS = new Set(
+	'display class mathvariant mathcolor mathbackground mathsize width height depth voffset lspace rspace stretchy fence separator form largeop movablelimits symmetric minsize maxsize accent accentunder notation scriptlevel displaystyle columnalign rowalign columnspan rowspan rowspacing columnspacing linethickness linebreak aria-label'.split(' ')
+);
+/** The largest length in each unit, about 30em: what `\rule`, `\kern`, `\raisebox` and the like may reach. */
+const LIMIT: Record<string, number> = { em: 30, ex: 60, pt: 360, bp: 360, px: 480, pc: 30, mm: 127, cm: 12.7, in: 5 };
+/** A margin may pull back by at most this share of {@link LIMIT}: 1em, so `\!`, `\kern-1em` and `\hspace{-1em}` keep working. */
+const MARGIN = 1 / 30;
+const LENGTH = /(-?)(\d*\.?\d+)(em|ex|pt|bp|px|pc|mm|cm|in)\b/g;
+/** Bounds every length in `value` to {@link LIMIT}, keeping its sign. */
+export const clamp = (value: string) => value.replace(LENGTH, (s, sign: string, n: string, unit: string) => (+n > LIMIT[unit] ? `${sign}${LIMIT[unit]}${unit}` : s));
+/** Whether a margin pulls back by more than {@link MARGIN} of the limit. */
+const farBack = (value: string) => [...value.matchAll(LENGTH)].some(([, sign, n, unit]) => sign && +n > LIMIT[unit] * MARGIN);
+
+/**
+ * The declarations Temml writes with fixed values (`prop: value`), each drawn by a class of the component's stylesheet ({@link fixedClass})
+ * instead of the CSSOM. Collected from Temml's environments, boxes, rules, laps and arrows.
+ */
+export const FIXED: readonly string[] = [
+	'padding: 0',
+	'padding: 3pt',
+	'padding: 0.3em',
+	'padding: 0.5ex 0.1em 0 0',
+	'border: 1px solid',
+	...['left', 'right', 'top', 'bottom'].flatMap((side) => [['0.06em', 'solid'], ['0.06em', 'dashed'], ['0.15em', 'double']].map(([width, line]) => `border-${side}: ${width} ${line}`)),
+	...['left', 'right'].flatMap((side) => ['0em', '0.1389em', '0.25em', '0.4em', '1em', '0pt', '5.9776pt'].map((v) => `padding-${side}: ${v}`)),
+	'padding-top: 0',
+	'padding-bottom: 0',
+	'width: 100%',
+	'width: 90%',
+	'width: 50%',
+	'width: 7.5%',
+	'height: 1em',
+	'text-align: left',
+	'math-depth: 0',
+	'math-depth: 2',
+	'font-weight: bold',
+	'font-weight: normal',
+	'position: absolute',
+	'position: relative',
+	'left: 0.1em',
+	'right: 0',
+	'bottom: 0',
+	'display: flex',
+	'justify-content: center',
+	'transform: scaleX(-1)'
+];
+/** The class that draws a {@link FIXED} declaration: `padding-left: 0.4em` is `tml-s-padding-left-0-4em`. */
+export const fixedClass = (decl: string) => `tml-s-${decl.replace(/[^a-z0-9]+/gi, '-').replace(/-$/, '')}`;
+const FIXED_CLASS = new Map(FIXED.map((d) => [d, fixedClass(d)]));
+
+const TOKEN = /<\/([\w-]+)>|<([\w-]+)((?:\s+[\w:-]+=(?:"[^"]*"|'[^']*'))*)\s*>|([^<]+)/y;
+/** Elements dropped with everything in them. */
+const DROP = new Set(['annotation', 'annotation-xml']);
+const ATTR = /([\w:-]+)=(?:"([^"]*)"|'([^']*)')/g;
 const ENTITY: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'", '#39': "'" };
 const unescape = (s: string) => s.replace(/&(amp|lt|gt|quot|#x27|#39);/g, (_, e: string) => ENTITY[e]);
 /** `style` declarations that MathML has an attribute for. */
 const AS_ATTR: Record<string, string> = { color: 'mathcolor', 'background-color': 'mathbackground' };
 
-/** Splits a `style` value into the MathML attributes it maps to (set on `node.attrs` unless already there) and the rest, as CSS text. */
+const addClass = (node: MathTree, name: string) => (node.attrs.class = node.attrs.class ? `${node.attrs.class} ${name}` : name);
+
+/** Splits a `style` value into the MathML attributes it maps to (set on `node.attrs` unless already there), classes, and the rest, as CSS text. */
 function styles(node: MathTree, style: string): void {
 	const rest: string[] = [];
 	for (const decl of style.split(';')) {
@@ -36,15 +93,17 @@ function styles(node: MathTree, style: string): void {
 		const prop = decl.slice(0, i).trim().toLowerCase();
 		const value = decl.slice(i + 1).trim();
 		const attr = AS_ATTR[prop];
+		const fixed = FIXED_CLASS.get(`${prop}: ${value}`);
 		if (attr) node.attrs[attr] ??= value;
-		// the root's `display: block math` is what `display="block"` already gives
-		else if (!(node.tag === 'math' && prop === 'display')) rest.push(`${prop}: ${value}`);
+		else if (fixed) addClass(node, fixed);
+		// the root's `display: block math` is what `display="block"` already gives; a far negative margin would pull the formula out of its box
+		else if (!(node.tag === 'math' && prop === 'display') && !(prop.startsWith('margin') && farBack(value))) rest.push(`${prop}: ${clamp(value)}`);
 	}
 	node.css = rest.join('; ');
 }
 
 /**
- * Parses MathML markup (as `temml.renderToString` writes it: no comments, no self-closing tags, attribute values in double quotes) into a
+ * Parses MathML markup (as `temml.renderToString` writes it: no comments, no self-closing tags, quoted attribute values) into a
  * {@link MathTree} rooted at `<math>`. Throws when the markup is not one well-formed `<math>` element.
  */
 export function parseMathML(markup: string): MathTree {
@@ -61,16 +120,25 @@ export function parseMathML(markup: string): MathTree {
 			if (stack.length === 1 || top.tag !== close) throw new Error(`unexpected </${close}>`);
 			stack.pop();
 		} else if (TAGS.has(open)) {
-			const node: MathTree = { tag: open, attrs: {}, css: '', children: [] };
+			const node: MathTree = { tag: open === 'menclose' ? 'mrow' : open, attrs: {}, css: '', children: [] };
 			let style = '';
-			for (const [, name, value] of attrs.matchAll(ATTR)) {
+			for (const [, name, dq, sq] of attrs.matchAll(ATTR)) {
+				const value = dq ?? sq;
 				if (name === 'style') style = unescape(value);
-				else if (!UNSAFE.test(name)) node.attrs[name] = unescape(value);
+				else if (ATTRS.has(name)) node.attrs[name] = name === 'class' || name === 'aria-label' ? unescape(value) : clamp(unescape(value));
 			}
+			if (open === 'menclose') addClass(node, 'menclose');
 			styles(node, style);
 			top.node.children.push(node);
 			stack.push({ node, tag: open });
-		} else stack.push({ node: top.node, tag: open });
+		} else if (DROP.has(open)) {
+			// its content goes to a node that is not in the tree
+			stack.push({ node: { tag: open, attrs: {}, css: '', children: [] }, tag: open });
+		} else {
+			// Temml's automatic equation number: the stylesheet counts `mtext.tml-eqn`
+			if (/\bclass="tml-eqn"/.test(attrs) && top.node.tag === 'mtext') addClass(top.node, 'tml-eqn');
+			stack.push({ node: top.node, tag: open });
+		}
 	}
 	const [math] = root.children;
 	if (TOKEN.lastIndex !== markup.length || stack.length !== 1 || root.children.length !== 1 || typeof math === 'string' || math.tag !== 'math') throw new Error('not one <math> element');

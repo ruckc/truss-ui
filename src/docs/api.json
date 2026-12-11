@@ -435,7 +435,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Turns on TeX math (#376): pass `Math` from `@ruckc/truss-markdown/math` (`import { Math as TeX }`, then `math={TeX}`). `$…$` is inline math, `$$…$$` display math (a block of its own, over several lines if needed, or within a line), ````math` fences are display math, and `\\$` is a literal dollar. A price such as \"$5 and $10\" stays text (an opening `$` is followed by a non-space; a closing one follows a non-space and no digit follows it). Without it, dollars are plain text, as before, and Temml is never loaded."
+				"doc": "Turns on TeX math (#376): pass `TeX` from `@ruckc/truss-markdown/math` (`import { TeX }`, then `math={TeX}`). `$…$` and `\\(…\\)` are inline math, `$$…$$` and `\\[…\\]` display math (a block of its own, over several lines if needed, or within a line), ````math` fences are display math, and `\\$` is a literal dollar. A price such as \"$5 and $10\" stays text (an opening `$` is followed by a non-space; a closing one follows a non-space and no digit follows it). Math is read before emphasis and code (`*the product $a*b$ is*`), may run over a line break, and keeps its pipes in a table cell (`$|x|$`). As in Pandoc, the first closing `$` ends the formula, even inside `\\text{…}`: escape it (`\\$`) or use `\\(…\\)`. Without it, dollars are plain text, as before, and Temml is never loaded."
 			},
 			{
 				"name": "labels",
@@ -505,7 +505,7 @@
 		"name": "Math",
 		"package": "@ruckc/truss-markdown/math",
 		"category": "Typography",
-		"summary": "Renders a TeX formula as native MathML, inline or as display math: converted by Temml (an optional peer dependency, only in the @ruckc/truss-markdown/math entry) on the server and in the browser, drawn with Svelte elements and no style attributes (CSP-safe), read by screen readers with an optional label, kept left-to-right on RTL pages, and shown as its source in an error state when it does not parse. Import it as TeX so it does not hide the global Math.",
+		"summary": "Renders a TeX formula as native MathML, inline or as display math: converted by Temml (an optional peer dependency, only in the @ruckc/truss-markdown/math entry) on the server and in the browser, drawn with Svelte elements and no style attributes (CSP-safe), read by screen readers with an optional label, kept left-to-right on RTL pages, and shown as its source in an error state when it does not parse. Import it as TeX (also exported as Math, which would hide the global Math).",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -516,7 +516,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The TeX source, without delimiters: `v = v_0 + at`. Converted with Temml to native MathML on the server and in the browser; nothing is injected as HTML and no `style` attribute is written. TeX that does not parse shows its source in an error state instead of throwing."
+				"doc": "The TeX source, without delimiters: `v = v_0 + at`. Converted with Temml to native MathML on the server and in the browser; nothing is injected as HTML and no `style` attribute is written. TeX that does not parse shows its source in an error state instead of throwing. Lengths stop at about 30em and the formula is clipped to its box, so it cannot paint over the page."
 			},
 			{
 				"name": "display",
@@ -526,7 +526,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Display (block) math: its own line in display style, scrolling sideways when wider than its column (a keyboard-focusable region while it does). Inline by default."
+				"doc": "Display (block) math: its own line in display style, scrolling sideways when wider than its column (a keyboard-focusable region named by `labels.equation` while it does). Inline by default."
 			},
 			{
 				"name": "label",
@@ -535,7 +535,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Overrides the accessible name of the formula. By default a screen reader reads the MathML itself."
+				"doc": "Overrides the accessible name of the formula (set on its `<math>`). By default a screen reader reads the MathML itself."
 			},
 			{
 				"name": "labels",

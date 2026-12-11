@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Slider, Switch } from '@ruckc/truss-ui';
 	import { Markdown } from '@ruckc/truss-markdown';
-	import { Math as TeX } from '@ruckc/truss-markdown/math';
+	import { TeX } from '@ruckc/truss-markdown/math';
 
 	// kinematics with constant acceleration: the global Math is still Math, because the component is imported as TeX
 	let v0 = $state(4);
@@ -33,7 +33,7 @@ y_{\\max} &= \\frac{v_0^2}{2g} \\\\
 A launcher costs $5 and a ball $10: prices stay text. Write \\$ for a literal dollar.`;
 
 	const code = `<script lang="ts">
-  import { Math as TeX } from '@ruckc/truss-markdown/math'; // not "Math": it would hide the global Math
+  import { TeX } from '@ruckc/truss-markdown/math'; // also exported as Math, which would hide the global Math
 <\/script>
 
 <TeX tex={'x = x_0 + v_0 t + \\\\tfrac{1}{2} a t^2'} />                 <!-- inline -->
@@ -69,9 +69,11 @@ A launcher costs $5 and a ball $10: prices stay text. Write \\$ for a literal do
 
 <h2>Recipe: math in Markdown</h2>
 <p>
-	Pass the component as <code>math</code> and <code>Markdown</code> renders <code>$…$</code> as inline math, <code>$$…$$</code> as display math (a block of its own, over several
-	lines if needed) and <code>```math</code> fences as display math. A price such as “$5 and $10” stays text: an opening <code>$</code> is followed by a non-space and a closing one
-	follows a non-space and is not followed by a digit. <code>\$</code> is a literal dollar. Without <code>math</code>, nothing changes and Temml is never loaded.
+	Pass <code>TeX</code> as <code>math</code> and <code>Markdown</code> renders <code>$…$</code> and <code>\(…\)</code> as inline math, <code>$$…$$</code> and <code>\[…\]</code> as display
+	math (a block of its own, over several lines if needed) and <code>```math</code> fences as display math. A price such as “$5 and $10” stays text: an opening <code>$</code> is followed
+	by a non-space and a closing one follows a non-space and is not followed by a digit. <code>\$</code> is a literal dollar. Math is read before emphasis and code spans, may run over a
+	line break and keeps its pipes in a table cell (<code>$|v|$</code>). As in Pandoc, the first closing <code>$</code> ends a formula, even inside <code>\text&#123;…&#125;</code>: write
+	<code>\$</code> there or use <code>\(…\)</code>. Without <code>math</code>, nothing changes and Temml is never loaded.
 </p>
 <div class="demo"><Markdown text={reply} math={TeX} /></div>
 <pre><code>{md}</code></pre>

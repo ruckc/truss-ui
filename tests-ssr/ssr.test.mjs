@@ -422,7 +422,9 @@ describe('server output shape', () => {
 		const block = mk('Math', { sample: 'aligned', display: true, label: true, labels: false });
 		assert.match(block, /class="math block svelte-[^"]*"/);
 		assert.match(block, /<math display="block" class="tml-display" aria-label="Position after t seconds">/);
-		assert.match(block, /<mtd class="tml-right">/); // Temml's padding styles are left for the CSSOM
+		// Temml's fixed styles are scoped classes, so the server's first paint already has them
+		assert.match(block, /<mtd class="tml-right tml-s-padding-left-0em tml-s-padding-right-0em">/);
+		assert.match(block, /class="tml-s-padding-3pt tml-s-border-1px-solid"/);
 		assert.doesNotMatch(block, /\sstyle=|tabindex|role=/); // the scroll region is decided in the browser
 		const colored = ssr(builders.Math.component, { tex: '\\color{red}{v} \\colorbox{yellow}{a}' }).body;
 		assert.match(colored, /mathcolor="#ff0000"/);
@@ -436,6 +438,10 @@ describe('server output shape', () => {
 		const xss = ssr(builders.Math.component, { tex: '\\text{<img src=x onerror=alert(1)>} </mi><script>x</script>' }).body;
 		assert.doesNotMatch(xss, /<img|<script|<[^>]*onerror/);
 		assert.match(xss, /&lt;img.src=x.onerror=alert\(1\)>/); // shown as text (Temml turns the spaces of \\text into no-break spaces)
+		// \label sets no id; automatic numbers are a class the stylesheet counts; \raisebox's length waits for the CSSOM
+		const numbered = ssr(builders.Math.component, { tex: '\\begin{equation}x\\label{body}\\end{equation} \\raisebox{0.5em}{y}', display: true }).body;
+		assert.doesNotMatch(numbered, /\sid=|\sstyle=|href/);
+		assert.match(numbered, /<mtext class="tml-eqn">/);
 	});
 	test('Markdown math (#376): opt-in $…$ and $$…$$ on the server; the default output is unchanged', () => {
 		const on = mk('MarkdownMath', { sample: 'kinematics', math: true });

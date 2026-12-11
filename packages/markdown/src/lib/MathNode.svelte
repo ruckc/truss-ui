@@ -11,8 +11,16 @@
 	/** One MathML element and its subtree, drawn as MathML-namespaced Svelte elements (no HTML string). Recursion is through the component, not a snippet. */
 	let { node }: { node: MathTree } = $props();
 
-	/** The declarations Temml put in a `style` attribute, set through the CSSOM (allowed by a CSP without 'unsafe-inline', #251). */
-	const cssText = (text: string): Attachment<Element> => (el) => void ((el as MathMLElement).style.cssText = text);
+	/**
+	 * The declarations Temml put in a `style` attribute that no class draws, set through the CSSOM (allowed by a CSP without 'unsafe-inline',
+	 * #251). Always attached, so when the formula changes (`\boxed{x}` to `x`) the cleanup takes the old declarations away.
+	 */
+	const cssText =
+		(text: string): Attachment<Element> =>
+		(el) => {
+			if (text) (el as MathMLElement).style.cssText = text;
+			return () => el.removeAttribute('style');
+		};
 </script>
 
-<svelte:element this={node.tag} xmlns={MATHML} {...node.attrs} {@attach node.css && cssText(node.css)}>{#each node.children as c}{#if typeof c === 'string'}{c}{:else}<MathNode node={c} />{/if}{/each}</svelte:element>
+<svelte:element this={node.tag} xmlns={MATHML} {...node.attrs} {@attach cssText(node.css)}>{#each node.children as c}{#if typeof c === 'string'}{c}{:else}<MathNode node={c} />{/if}{/each}</svelte:element>

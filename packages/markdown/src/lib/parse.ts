@@ -11,14 +11,17 @@
  * autolinks, `![alt](url)` images (shown as the alt text and a link, never loaded) and backslash escapes.
  * Anything else is plain text.
  *
- * With `{ math: true }` (#376) also TeX math: `$…$` inline, `$$…$$` display (inline, or as a block of its own that may span lines),
- * ````math` fences, and `\$` for a literal dollar. Pandoc's rules keep prices plain text: an opening `$` is followed by a non-space,
- * a closing `$` follows a non-space and is not followed by a digit, so "$5 and $10" is not math. Off by default: without it nothing changes.
+ * With `{ math: true }` (#376) also TeX math: `$…$` and `\(…\)` inline, `$$…$$` and `\[…\]` display (inline, or as a block of its own
+ * that may span lines), ````math` fences, and `\$` for a literal dollar. Pandoc's rules keep prices plain text: an opening `$` is followed
+ * by a non-space, a closing `$` follows a non-space and is not followed by a digit, so "$5 and $10" is not math. Math is read before any
+ * other inline syntax (`*the product $a*b$ is*` keeps its product), may run over a line break within a paragraph, and keeps its pipes in
+ * a table cell (`$|x|$`). As in Pandoc, the first closing `$` ends a formula, even inside `\text{…}`: write `\text{costs \$5}` or use
+ * `\(…\)`. Off by default: without it nothing changes.
  */
 
 /** Options of `parseMarkdown` and `parseInline`. */
 export type ParseOptions = {
-	/** Parse TeX math into `math` nodes: `$…$`, `$$…$$`, ````math` fences and the `\$` escape. Off by default. */
+	/** Parse TeX math into `math` nodes: `$…$`, `\(…\)`, `$$…$$`, `\[…\]`, ````math` fences and the `\$` escape. Off by default. */
 	math?: boolean;
 };
 
@@ -29,7 +32,7 @@ export type InlineNode =
 	| { type: 'del'; children: InlineNode[] }
 	| { type: 'code'; value: string }
 	| { type: 'link'; href: string; children: InlineNode[] }
-	/** TeX math (only with `{ math: true }`): `$…$` (`display` false) or `$$…$$` (`display` true) within a line. */
+	/** TeX math (only with `{ math: true }`): `$…$` or `\(…\)` (`display` false), `$$…$$` or `\[…\]` (`display` true) within a line. */
 	| { type: 'math'; tex: string; display: boolean }
 	| { type: 'br' };
 
@@ -55,7 +58,7 @@ export type BlockNode =
 	/** A GFM table. `align`, `head` and every row have one entry per column. */
 	| { type: 'table'; align: TableAlign[]; head: InlineNode[][]; rows: InlineNode[][][] }
 	| { type: 'hr' }
-	/** Display math (only with `{ math: true }`): a `$$…$$` block or a ````math` fence. */
+	/** Display math (only with `{ math: true }`): a `$$…$$` or `\[…\]` block, or a ````math` fence. */
 	| { type: 'math'; tex: string };
 
 /** An allowed link target: http, https or mailto, with no whitespace or control characters. */
@@ -95,36 +98,111 @@ function trimUrl(url: string): string {
 
 /** Parses inline markdown. */
 export function parseInline(src: string, options: ParseOptions = {}): InlineNode[] {
-	return inline(src, false, !!options.math);
+	if (!options.math) return inline(src, false, null);
+	const p = protect(src);
+	return inline(p.src, false, p.spans);
 }
+
+/** Per closer, the last text scanned and the earliest position from which it has no such closer, so many openers without one stay linear. */
+const MISS = new Map<string, { src: string; from: number }>();
+
+/** The index of the first `close` in `src` at or after `from` that a backslash does not escape, or -1. */
+function findClose(src: string, from: number, close: string): number {
+	const miss = MISS.get(close);
+	if (miss && miss.src === src && from >= miss.from) return -1;
+	for (let j = from; j < src.length; j++) {
+		if (src.startsWith(close, j)) return j;
+		if (src[j] === '\\') j++;
+	}
+	MISS.set(close, { src, from });
+	return -1;
+}
+
+type MathSpan = { tex: string; display: boolean; end: number };
 
 /** `$…$` or `$$…$$` starting at `src[i]` (a `$`): its TeX and where it ends, or null when it is not math. A backslash escapes the next character. */
-function dollars(src: string, i: number): { tex: string; display: boolean; end: number } | null {
+function dollars(src: string, i: number): MathSpan | null {
 	const display = src[i + 1] === '$';
 	const from = i + (display ? 2 : 1);
-	// an opening `$` is followed by a non-space ("$ 5" is not math)
-	if (!display && !/\S/.test(src[from] ?? ' ')) return null;
-	for (let j = from; j < src.length; j++) {
-		if (src[j] === '\\') j++;
-		else if (src[j] === '$' && display) {
-			if (src[j + 1] !== '$') continue;
-			const tex = src.slice(from, j).trim();
-			return tex ? { tex, display, end: j + 2 } : null;
-		} else if (src[j] === '$') {
-			// the first closing `$` decides: it follows a non-space and is not followed by a digit ("$5 and $10" is not math)
-			return /\s/.test(src[j - 1]) || /\d/.test(src[j + 1] ?? '') ? null : { tex: src.slice(from, j), display, end: j + 1 };
-		}
+	if (display) {
+		const j = findClose(src, from, '$$');
+		const tex = j < 0 ? '' : src.slice(from, j).trim();
+		return tex ? { tex, display, end: j + 2 } : null;
 	}
-	return null;
+	// an opening `$` is followed by a non-space ("$ 5" is not math); the first closing `$` decides: it follows a non-space and is not
+	// followed by a digit ("$5 and $10" is not math)
+	const j = /\S/.test(src[from] ?? ' ') ? findClose(src, from, '$') : -1;
+	return j < 0 || /\s/.test(src[j - 1]) || /\d/.test(src[j + 1] ?? '') ? null : { tex: src.slice(from, j), display, end: j + 1 };
 }
 
-/** `inLink` is set inside link text, where a nested link would be invalid; `math` turns on `$…$` and the `\$` escape. */
-function inline(src: string, inLink: boolean, math: boolean): InlineNode[] {
+/** The math span starting at `src[i]`: `$…$`, `$$…$$`, `\(…\)` or `\[…\]`, or null. */
+function mathSpan(src: string, i: number): MathSpan | null {
+	if (src[i] === '$') return dollars(src, i);
+	const close = src[i] === '\\' && (src[i + 1] === '(' ? '\\)' : src[i + 1] === '[' ? '\\]' : null);
+	if (!close) return null;
+	const j = findClose(src, i + 2, close);
+	const tex = j < 0 ? '' : src.slice(i + 2, j).trim();
+	return tex ? { tex, display: close === '\\]', end: j + 2 } : null;
+}
+
+/** What `protect` took out of the text: a math node with its source, or (`node` null) a private-use marker that was in the input. */
+type Held = { raw: string; node: InlineNode | null };
+const HELD = /\uE000(\d+)\uE001/;
+
+/**
+ * Replaces every math span in `src` with a placeholder (`\uE000n\uE001`) before any other inline syntax is read, so math takes
+ * precedence over emphasis (`*the product $a*b$ is*`) and over a code span that starts inside it (`` $a `b$ c` ``), while a code span
+ * that starts first keeps its dollars. Spans are found left to right, skipping escapes and code spans, as `inline` reads them.
+ */
+function protect(src: string): { src: string; spans: Held[] } {
+	const spans: Held[] = [];
+	let out = '';
+	const hold = (raw: string, node: InlineNode | null) => {
+		out += `\uE000${spans.length}\uE001`;
+		spans.push({ raw, node });
+	};
+	for (let i = 0; i < src.length; ) {
+		const c = src[i];
+		const span = mathSpan(src, i);
+		CODE.lastIndex = i;
+		const code = c === '`' && CODE.exec(src);
+		const step = code ? code[0].length : c === '\\' ? 2 : 1;
+		if (span) hold(src.slice(i, span.end), { type: 'math', tex: span.tex, display: span.display });
+		// a marker already in the input is held too, so every placeholder in the result is one of ours
+		else for (const part of src.slice(i, i + step).split(/(\uE000)/)) part === '\uE000' ? hold(part, null) : (out += part);
+		i = span ? span.end : i + step;
+	}
+	return { src: out, spans };
+}
+
+/** Puts the source of held spans back: in link targets, image alt text and code. */
+const restore = (s: string, spans: Held[] | null) => (spans ? s.replace(new RegExp(HELD, 'g'), (_, k: string) => spans[+k].raw) : s);
+
+/** A text run, with its placeholders turned back into math nodes (and literal markers). */
+function expand(value: string, spans: Held[] | null): InlineNode[] {
+	if (!spans) return [{ type: 'text', value }];
+	const out: InlineNode[] = [];
+	let buf = '';
+	value.split(new RegExp(HELD.source)).forEach((part, k) => {
+		const held = k % 2 ? spans[+part] : null;
+		if (!held?.node) buf += held ? held.raw : part;
+		else {
+			if (buf) out.push({ type: 'text', value: buf });
+			buf = '';
+			out.push(held.node);
+		}
+	});
+	if (buf) out.push({ type: 'text', value: buf });
+	return out;
+}
+
+/** `inLink` is set inside link text, where a nested link would be invalid; `spans` (math on) holds what `protect` took out of `src`. */
+function inline(src: string, inLink: boolean, spans: Held[] | null): InlineNode[] {
 	const out: InlineNode[] = [];
 	let text = '';
 	let i = 0;
 	const flush = () => {
-		if (text) out.push({ type: 'text', value: text });
+		if (text) out.push(...expand(text, spans));
 		text = '';
 	};
 	const at = (re: RegExp) => {
@@ -134,62 +212,59 @@ function inline(src: string, inLink: boolean, math: boolean): InlineNode[] {
 	while (i < src.length) {
 		const c = src[i];
 		let m: RegExpExecArray | null = null;
-		if (c === '\\' && ((m = at(ESCAPE)) || (math && src[i + 1] === '$'))) {
+		if (c === '\\' && ((m = at(ESCAPE)) || (spans && src[i + 1] === '$'))) {
 			text += src[i + 1];
 			i += 2;
 			continue;
 		}
-		const tex = c === '$' && math ? dollars(src, i) : null;
-		if (tex) {
-			flush();
-			out.push({ type: 'math', tex: tex.tex, display: tex.display });
-			i = tex.end;
-			continue;
-		}
 		if (c === '`' && (m = at(CODE))) {
 			flush();
-			out.push({ type: 'code', value: m[2].trim() });
+			out.push({ type: 'code', value: restore(m[2], spans).trim() });
 		} else if (c === '[' && (m = at(LINK))) {
 			flush();
-			const children = inline(m[1], true, math);
-			if (isSafeUrl(m[2])) out.push({ type: 'link', href: m[2], children });
+			const children = inline(m[1], true, spans);
+			const href = restore(m[2], spans);
+			if (isSafeUrl(href)) out.push({ type: 'link', href, children });
 			else out.push(...children);
 		} else if (c === '!' && src[i + 1] === '[' && (m = at(IMAGE))) {
 			// an image is never loaded: it becomes its alt text, linked when the address is safe
 			flush();
-			const label: InlineNode[] = [{ type: 'text', value: m[1] || 'image' }];
-			if (isSafeUrl(m[2])) out.push({ type: 'link', href: m[2], children: label });
+			const label: InlineNode[] = [{ type: 'text', value: restore(m[1], spans) || 'image' }];
+			const href = restore(m[2], spans);
+			if (isSafeUrl(href)) out.push({ type: 'link', href, children: label });
 			else out.push(...label);
 		} else if (c === '~' && (m = at(DEL))) {
 			flush();
-			out.push({ type: 'del', children: inline(m[1], inLink, math) });
+			out.push({ type: 'del', children: inline(m[1], inLink, spans) });
 		} else if (c === '<' && !inLink && (m = at(ANGLE))) {
 			flush();
-			out.push({ type: 'link', href: m[1], children: [{ type: 'text', value: m[1] }] });
+			const href = restore(m[1], spans);
+			out.push({ type: 'link', href, children: [{ type: 'text', value: href }] });
 		} else if (/[hHwW]/.test(c) && !inLink && (i === 0 || /[\s*_~(]/.test(src[i - 1])) && (m = at(BARE))) {
-			const url = trimUrl(m[0]);
+			const held = trimUrl(m[0]);
+			const url = restore(held, spans);
 			if (BARE_HOST.test(url)) {
 				flush();
 				out.push({ type: 'link', href: /^www\./i.test(url) ? `https://${url}` : url, children: [{ type: 'text', value: url }] });
-				i += url.length;
+				i += held.length;
 				continue;
 			}
 			m = null;
 		} else if (c === '*' && (m = at(STRONG_EM))) {
 			flush();
-			out.push({ type: 'strong', children: [{ type: 'em', children: inline(m[1], inLink, math) }] });
+			out.push({ type: 'strong', children: [{ type: 'em', children: inline(m[1], inLink, spans) }] });
 		} else if (c === '*' && (m = at(STRONG))) {
 			flush();
-			out.push({ type: 'strong', children: inline(m[1], inLink, math) });
+			out.push({ type: 'strong', children: inline(m[1], inLink, spans) });
 		} else if (c === '*' && (m = at(EM))) {
 			flush();
-			out.push({ type: 'em', children: inline(m[1], inLink, math) });
+			out.push({ type: 'em', children: inline(m[1], inLink, spans) });
 		} else if (c === '_' && (i === 0 || !/\w/.test(src[i - 1])) && (m = at(STRONG_U))) {
 			flush();
-			out.push({ type: 'strong', children: inline(m[1], inLink, math) });
+			out.push({ type: 'strong', children: inline(m[1], inLink, spans) });
 		} else if (c === '_' && (i === 0 || !/\w/.test(src[i - 1])) && (m = at(EM_U))) {
 			flush();
-			out.push({ type: 'em', children: inline(m[1], inLink, math) });
+			out.push({ type: 'em', children: inline(m[1], inLink, spans) });
 		} else {
 			m = null;
 		}
@@ -209,39 +284,43 @@ const TASK = /^\[([ xX])\](?:\s+(.*))?$/;
 const DELIM_CELL = /^(:?)-+(:?)$/;
 
 const indentOf = (l: string) => l.length - l.trimStart().length;
-const MATH_OPEN = /^ {0,3}\$\$(.*)$/;
-const MATH_CLOSE = /^(.*?)\$\$\s*$/;
+/** The start of a display math block: `$$` or `\[` (with `math`), and what closes it. */
+const MATH_OPEN = /^ {0,3}(\$\$|\\\[)(.*)$/;
 const startsBlock = (l: string) => FENCE.test(l) || HEADING.test(l) || QUOTE.test(l) || HR.test(l) || ITEM.test(l);
 
 /**
- * A display math block starting at `lines[i]` (which starts with `$$`): `$$ x $$` on one line, or `$$` up to a line that ends with `$$`,
- * with no blank line between. Null when there is no closing `$$`, it is empty, or the line holds more than one formula (`$$a$$ and $$b$$`
- * is a paragraph).
+ * A display math block starting at `lines[i]` (which starts with `$$` or `\[`): `$$ x $$` on one line, or `$$` up to a line that ends
+ * with `$$`, with no blank line between, and the same with `\[ … \]`. The closer is the first one a backslash does not escape. Null when
+ * there is no closer, it is empty, or text follows the closer (`$$a$$ and $$b$$` is a paragraph).
  */
 function mathBlock(lines: string[], i: number): { tex: string; end: number } | null {
-	const first = MATH_OPEN.exec(lines[i])![1];
+	const [, open, first] = MATH_OPEN.exec(lines[i])!;
+	const close = open === '$$' ? '$$' : '\\]';
 	const body: string[] = [];
 	for (let k = i, line = first; k < lines.length && (k === i || lines[k].trim()); line = lines[++k] ?? '') {
-		const close = MATH_CLOSE.exec(line);
-		if (!close) {
-			if (line.includes('$$')) return null; // `$$a$$ text`: inline math in a paragraph
+		const j = findClose(line, 0, close);
+		if (j < 0) {
 			body.push(line);
 			continue;
 		}
-		const tex = [...body, close[1]].join('\n').trim();
-		return tex && !close[1].includes('$$') ? { tex, end: k + 1 } : null;
+		const tex = [...body, line.slice(0, j)].join('\n').trim();
+		return tex && !line.slice(j + close.length).trim() ? { tex, end: k + 1 } : null;
 	}
 	return null;
 }
 
-/** Splits a table row into trimmed cells. The outer pipes are optional and `\|` is a literal pipe. */
-function splitRow(line: string): string[] {
+/** Splits a table row into trimmed cells. The outer pipes are optional and `\|` is a literal pipe; with `math`, a math span is one piece (`$|x|$`). */
+function splitRow(line: string, math = false): string[] {
 	const row = line.trim();
 	const cells: string[] = [];
 	let cur = '';
 	for (let k = 0; k < row.length; k++) {
 		const c = row[k];
-		if (c === '\\' && k + 1 < row.length) {
+		const span = math ? mathSpan(row, k) : null;
+		if (span) {
+			cur += row.slice(k, span.end);
+			k = span.end - 1;
+		} else if (c === '\\' && k + 1 < row.length) {
 			cur += row[k + 1] === '|' ? '|' : c + row[k + 1];
 			k++;
 		} else if (c === '|') {
@@ -275,7 +354,7 @@ export function parseMarkdown(text: string, options: ParseOptions = {}): BlockNo
 
 function blocks(lines: string[], math: boolean): BlockNode[] {
 	const out: BlockNode[] = [];
-	const il = (s: string) => inline(s, false, math);
+	const il = (s: string) => parseInline(s, { math });
 	/** Whether another block starts at `lines[k]`, which ends a paragraph or a table: a display math block too, with `math`. */
 	const interrupts = (k: number) => startsBlock(lines[k]) || (math && MATH_OPEN.test(lines[k]) && !!mathBlock(lines, k));
 	let i = 0;
@@ -355,12 +434,12 @@ function blocks(lines: string[], math: boolean): BlockNode[] {
 
 		// a table is a header row and a delimiter row with as many cells, then rows until a blank line or another block
 		const align = line.includes('|') && i + 1 < lines.length ? delimiter(lines[i + 1]) : null;
-		const head = align ? splitRow(line) : [];
+		const head = align ? splitRow(line, math) : [];
 		if (align && head.length === align.length) {
 			const rows: InlineNode[][][] = [];
 			i += 2;
 			while (i < lines.length && lines[i].trim() && !interrupts(i)) {
-				const cells = splitRow(lines[i++]);
+				const cells = splitRow(lines[i++], math);
 				rows.push(align.map((_, k) => il(cells[k] ?? ''))); // pad short rows, drop extra cells
 			}
 			out.push({ type: 'table', align, head: head.map((c) => il(c)), rows });
@@ -371,10 +450,12 @@ function blocks(lines: string[], math: boolean): BlockNode[] {
 		const para: string[] = [line];
 		i++;
 		while (i < lines.length && lines[i].trim() && !interrupts(i)) para.push(lines[i++]);
+		// with `math`, a formula may run over a line break (`$a +` / `b$`): the paragraph is protected as a whole, then read line by line
+		const held = math ? protect(para.map((l) => l.trim()).join('\n')) : null;
 		const children: InlineNode[] = [];
-		para.forEach((l, k) => {
+		(held ? held.src.split('\n') : para).forEach((l, k) => {
 			if (k) children.push({ type: 'br' });
-			children.push(...il(l.trim()));
+			children.push(...inline(l.trim(), false, held && held.spans));
 		});
 		out.push({ type: 'paragraph', children });
 	}
