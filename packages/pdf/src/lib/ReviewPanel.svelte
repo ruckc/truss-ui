@@ -209,6 +209,10 @@
 	let shown: string | null = null;
 	let shownOn: ReviewViewer | undefined;
 	let fromViewer = false;
+	// a goTo still in flight when the panel is destroyed reports to no one: the host is gone with it, and reading the
+	// onnavigate prop then (a derived of that host, possibly) is a stale read that svelte warns about (derived_inert)
+	let destroyed = false;
+	$effect(() => () => void (destroyed = true));
 	$effect(() => {
 		const id = current;
 		const v = viewer;
@@ -224,7 +228,7 @@
 			if (fromViewer) return void (fromViewer = false);
 			selected = it.annotation ?? null;
 			const t: PdfTarget | null = it.annotation ? { annotation: it.annotation } : (it.target ?? (pageOf(it) ? { page: pageOf(it) } : null));
-			if (t && v) void v.goTo(t).then((r) => onnavigate?.(it, r));
+			if (t && v) void v.goTo(t).then((r) => destroyed || onnavigate?.(it, r));
 		});
 	});
 
