@@ -20,11 +20,22 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"svelte": "./dist/index.js"
+		},
+		"./math": {
+			"types": "./dist/math.d.ts",
+			"svelte": "./dist/math.js",
+			"default": "./dist/math.js"
 		}
 	},
 	"peerDependencies": {
 		"svelte": "^5.20.0",
-		"@ruckc/truss-ui": "^1.79.0"
+		"@ruckc/truss-ui": "^1.79.0",
+		"temml": "^0.14.1"
+	},
+	"peerDependenciesMeta": {
+		"temml": {
+			"optional": true
+		}
 	},
 	"author": "Curtis Ruck",
 	"homepage": "https://truss.ruck.io",
@@ -44,6 +55,9 @@
 		"sveltekit",
 		"truss",
 		"markdown",
-		"chat"
+		"chat",
+		"math",
+		"mathml",
+		"latex"
 	]
 }

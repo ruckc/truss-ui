@@ -12,6 +12,7 @@
 			"@ruckc/truss-ol/ol-style": ["./packages/map/src/lib/ol-style.ts"],
 			"@ruckc/truss-code": ["./packages/code/src/lib/index.ts"],
 			"@ruckc/truss-markdown": ["./packages/markdown/src/lib/index.ts"],
+			"@ruckc/truss-markdown/math": ["./packages/markdown/src/lib/math.ts"],
 			"@ruckc/truss-chat": ["./packages/chat/src/lib/index.ts"],
 			"@ruckc/truss-pdf": ["./packages/pdf/src/lib/index.ts"]
 		}

@@ -8,6 +8,7 @@ export const GRAPH = '@ruckc/truss-graph';
 export const OL = '@ruckc/truss-ol';
 export const CODE = '@ruckc/truss-code';
 export const MARKDOWN = '@ruckc/truss-markdown';
+export const MATH = '@ruckc/truss-markdown/math';
 export const CHAT = '@ruckc/truss-chat';
 export const PDF = '@ruckc/truss-pdf';
 
@@ -168,7 +169,8 @@ export const meta = {
 	PlaybackControls: ['Data display', 'A transport for an animation or timeline that is not a media element: play and pause, previous and next, a scrub slider and a speed menu in a named group (each control its own tab stop, since the arrows move the playback). Discrete steps (a count or labelled steps, with ticks or labels on the slider) or a continuous 0..1 value over a duration; bindable playing, value and speed; its own animation-frame clock (autoplay never under reduced motion, loop) or your own ticking; Space/K, arrows and Home/End anywhere in the controls (aria-keyshortcuts), with polite announcements; mirrored for RTL.'],
 	Heading: ['Typography', 'A semantic h1-h6 whose visual size from the type scale is independent of its level.'],
 	Text: ['Typography', 'Body text with a size, tone and element of your choice; mono for ids and hashes, numeric for tabular figures.'],
-	Markdown: ['Typography', 'Renders Markdown safely without {@html} or a sanitiser: the text is parsed to a typed AST and drawn with Svelte elements, so HTML in it shows as text. GitHub-flavoured tables, task lists, strikethrough and autolinks, highlighted code blocks, http/https/mailto links only, and snippet overrides for code blocks and links.', MARKDOWN],
+	Markdown: ['Typography', 'Renders Markdown safely without {@html} or a sanitiser: the text is parsed to a typed AST and drawn with Svelte elements, so HTML in it shows as text. GitHub-flavoured tables, task lists, strikethrough and autolinks, highlighted code blocks, http/https/mailto links only, snippet overrides for code blocks and links, and opt-in TeX math ($…$, $$…$$) with the math prop.', MARKDOWN],
+	Math: ['Typography', 'Renders a TeX formula as native MathML, inline or as display math: converted by Temml (an optional peer dependency, only in the @ruckc/truss-markdown/math entry) on the server and in the browser, drawn with Svelte elements and no style attributes (CSP-safe), read by screen readers with an optional label, kept left-to-right on RTL pages, and shown as its source in an error state when it does not parse. Import it as TeX so it does not hide the global Math.', MATH],
 	List: ['Typography', 'A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.'],
 	ListItem: ['Typography', 'An item (li) inside a List; plain li elements work too.'],
 	Eyebrow: ['Typography', 'A small uppercase label above a heading, in the display font.'],
@@ -266,6 +268,7 @@ export const files = {
 	DiffEditor: 'packages/code/src/lib/DiffEditor.svelte',
 	MergeView: 'packages/code/src/lib/MergeView.svelte',
 	Markdown: 'packages/markdown/src/lib/Markdown.svelte',
+	Math: 'packages/markdown/src/lib/Math.svelte',
 	ChatThread: 'packages/chat/src/lib/ChatThread.svelte',
 	ChatMessage: 'packages/chat/src/lib/ChatMessage.svelte',
 	ToolCall: 'packages/chat/src/lib/ToolCall.svelte',

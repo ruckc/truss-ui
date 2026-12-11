@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { parseMarkdown } from './parse.js';
 	import MarkdownBlocks from './MarkdownBlocks.svelte';
-	import { provide, LOG_LANGUAGES, type MarkdownLabels, type MarkdownLogOptions } from './context.js';
+	import { provide, LOG_LANGUAGES, type MarkdownLabels, type MarkdownLogOptions, type MarkdownMath } from './context.js';
 
 	let {
 		text,
@@ -13,6 +13,7 @@
 		logLanguages = LOG_LANGUAGES,
 		plainFences = 'code',
 		logOptions,
+		math,
 		labels,
 		class: klass = '',
 		...rest
@@ -31,14 +32,16 @@
 		plainFences?: 'code' | 'log';
 		/** Props for the `LogView` of a log fence: `lineNumbers`, `tail`, `wrap`, `maxHeight`, the error and warning patterns, ... */
 		logOptions?: MarkdownLogOptions;
+		/** Turns on TeX math (#376): pass `Math` from `@ruckc/truss-markdown/math` (`import { Math as TeX }`, then `math={TeX}`). `$…$` is inline math, `$$…$$` display math (a block of its own, over several lines if needed, or within a line), ````math` fences are display math, and `\$` is a literal dollar. A price such as "$5 and $10" stays text (an opening `$` is followed by a non-space; a closing one follows a non-space and no digit follows it). Without it, dollars are plain text, as before, and Temml is never loaded. */
+		math?: MarkdownMath;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MarkdownLabels>;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
 	} = $props();
 
-	provide({ get labels() { return labels; }, get headingOffset() { return headingOffset; }, get code() { return code; }, get link() { return link; }, get logLanguages() { return logLanguages; }, get plainFences() { return plainFences; }, get logOptions() { return logOptions; } });
-	const nodes = $derived(parseMarkdown(text));
+	provide({ get labels() { return labels; }, get headingOffset() { return headingOffset; }, get code() { return code; }, get link() { return link; }, get logLanguages() { return logLanguages; }, get plainFences() { return plainFences; }, get logOptions() { return logOptions; }, get math() { return math; } });
+	const nodes = $derived(parseMarkdown(text, { math: !!math }));
 </script>
 
 <div {...rest} class={['md', klass]}><MarkdownBlocks {nodes} /></div>
@@ -69,5 +72,6 @@
 	.md :global(li.task) { list-style: none; margin-inline-start: -1.25em; }
 	.md :global(li.task input) { margin: 0 0.3em 0 0; vertical-align: middle; }
 	.md :global(.md-log) { margin: 0 0 0.6em; }
+	.md :global(.md-math) { margin: 0 0 0.6em; }
 	.md :global(hr) { margin: 0.8em 0; border: 0; border-top: 1px solid var(--tr-outline-variant); }
 </style>

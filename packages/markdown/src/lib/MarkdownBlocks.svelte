@@ -48,6 +48,8 @@
 				{/if}
 			</table>
 		</div>
+	{:else if n.type === 'math'}
+		<ctx.math tex={n.tex} display class="md-math" />
 	{:else if n.type === 'blockquote'}
 		<blockquote><MarkdownBlocks nodes={n.children} /></blockquote>
 	{:else}

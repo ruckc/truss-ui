@@ -412,6 +412,46 @@ describe('server output shape', () => {
 		assert.equal((fence.match(/class="tr-log/g) ?? []).length, 2);
 		assert.doesNotMatch(fence, /<figure class="code/);
 	});
+	test('Math (#376) renders native MathML on the server: no style attribute, an error state, a label, LTR', () => {
+		const inline = mk('Math', { sample: 'kinematics', display: false, label: false, labels: false });
+		assertSane(inline, 'Math');
+		assert.match(inline, /<span class="math svelte-[^"]*" dir="ltr">/);
+		assert.match(inline, /<math><!--\[--><!--\[-1--><!----><mrow>/);
+		assert.match(inline, /<mn class="tml-med-pad">/);
+		assert.doesNotMatch(inline, /\sstyle=|\{@html|<span class="tml/);
+		const block = mk('Math', { sample: 'aligned', display: true, label: true, labels: false });
+		assert.match(block, /class="math block svelte-[^"]*"/);
+		assert.match(block, /<math display="block" class="tml-display" aria-label="Position after t seconds">/);
+		assert.match(block, /<mtd class="tml-right">/); // Temml's padding styles are left for the CSSOM
+		assert.doesNotMatch(block, /\sstyle=|tabindex|role=/); // the scroll region is decided in the browser
+		const colored = ssr(builders.Math.component, { tex: '\\color{red}{v} \\colorbox{yellow}{a}' }).body;
+		assert.match(colored, /mathcolor="#ff0000"/);
+		assert.match(colored, /mathbackground="#ffff00"/i);
+		assert.doesNotMatch(colored, /\sstyle=/);
+		const bad = mk('Math', { sample: 'invalid', display: false, label: false, labels: true });
+		assert.match(bad, /<span class="math error svelte-[^"]*" dir="ltr" title="Unexpected end of input[^"]*">/);
+		assert.match(bad, /<span class="tr-visually-hidden">TeX invalide <\/span><code class="svelte-[^"]*">\\frac\{1\}\{<\/code>/);
+		assert.doesNotMatch(bad, /<math/);
+		// script in the TeX is text, never markup
+		const xss = ssr(builders.Math.component, { tex: '\\text{<img src=x onerror=alert(1)>} </mi><script>x</script>' }).body;
+		assert.doesNotMatch(xss, /<img|<script|<[^>]*onerror/);
+		assert.match(xss, /&lt;img.src=x.onerror=alert\(1\)>/); // shown as text (Temml turns the spaces of \\text into no-break spaces)
+	});
+	test('Markdown math (#376): opt-in $…$ and $$…$$ on the server; the default output is unchanged', () => {
+		const on = mk('MarkdownMath', { sample: 'kinematics', math: true });
+		assertSane(on, 'MarkdownMath');
+		assert.equal((on.match(/<math[ >]/g) ?? []).length, 8);
+		assert.equal((on.match(/class="math block md-math/g) ?? []).length, 2);
+		assert.doesNotMatch(on, /\sstyle=|<figure class="code/);
+		const off = mk('MarkdownMath', { sample: 'kinematics', math: false });
+		assert.doesNotMatch(off, /<math/);
+		assert.match(off, /A cart starts at \$x_0\$ with speed/);
+		const plain = ssr(builders.Markdown.component, { text: 'Price $5 and $10, $x$ \\$' }).body;
+		assert.match(plain, /Price \$5 and \$10, \$x\$ \\\$/); // without `math`, dollars and `\$` are text, as before
+		const currency = mk('MarkdownMath', { sample: 'currency', math: true });
+		assert.equal((currency.match(/<math[ >]/g) ?? []).length, 1);
+		assert.match(currency, /Parts cost \$5 and \$10, or \$15 together; /);
+	});
 	test('CommentThread renders on the server with absolute times, Markdown and no raw HTML', () => {
 		const html = mk('CommentThread', { reply: true, events: true, role: true, plain: false, format: 'long', timed: true, avatar: false, slot: false });
 		assert.match(html, /<section[^>]*aria-label="Issue 42"/);

@@ -10,7 +10,7 @@ import type { BarChartLabels, ColorScaleLabels, DensityChartLabels, DonutChartLa
 import type { CodeBlockLabels, PatchTextLabels, CodeEditorLabels, DiffEditorLabels, DiffViewLabels, DiffFilesLabels } from '@ruckc/truss-code';
 import type { GraphLabels } from '@ruckc/truss-graph';
 import type { MapLabels, ZoomControlLabels, CompassLabels, ScaleBarLabels, AttributionLabels } from '@ruckc/truss-ol';
-import type { MarkdownLabels } from '@ruckc/truss-markdown';
+import type { MarkdownLabels, MathLabels } from '@ruckc/truss-markdown';
 import type { PdfViewerLabels, ReviewPanelLabels, PdfReviewLabels } from '@ruckc/truss-pdf';
 
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
@@ -1033,6 +1033,7 @@ export const FR = {
 		codeRegion: (language) => `Code ${language}`,
 		table: (columns, rows) => `Tableau, ${columns} ${plural(columns, 'colonne', 'colonnes')}, ${rows} ${plural(rows, 'ligne', 'lignes')}`
 	} satisfies MarkdownLabels,
+	Math: { invalid: 'TeX invalide', equation: 'Équation' } satisfies MathLabels,
 	PdfViewer: {
 		document: 'Document',
 		toolbar: 'Commandes du document',

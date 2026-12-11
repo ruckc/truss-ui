@@ -60,7 +60,7 @@
 		<tr><td><code>@ruckc/truss-graph</code></td><td>A node/edge editor and read-only explorer: custom node components, five edge routers, layered, force and radial layouts.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
 		<tr><td><code>@ruckc/truss-ol</code></td><td>An OpenLayers map styled by the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>ol</code></td></tr>
 		<tr><td><code>@ruckc/truss-code</code></td><td>A Monaco code editor, read-only code blocks and diff views (static, multi-file and editable), themed from the tokens.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>, <code>monaco-editor</code></td></tr>
-		<tr><td><code>@ruckc/truss-markdown</code></td><td>A safe Markdown renderer: a typed AST drawn with Svelte elements, with syntax-highlighted code blocks.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code></td></tr>
+		<tr><td><code>@ruckc/truss-markdown</code></td><td>A safe Markdown renderer: a typed AST drawn with Svelte elements, with syntax-highlighted code blocks; TeX math as native MathML from <code>@ruckc/truss-markdown/math</code>.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; optional: <code>temml</code> (for math)</td></tr>
 		<tr><td><code>@ruckc/truss-pdf</code></td><td>A hardened pdf.js viewer: whole-page paging, a selectable text layer, jumps to a page, region, quote or destination, annotation overlays, and a review panel with next / previous and host actions.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>pdfjs-dist</code></td></tr>
 		<tr><td><code>@ruckc/truss-chat</code></td><td>Chat building blocks: thread, messages, tool calls, composer, status line and a question form.</td><td>peers: <code>svelte</code>, <code>@ruckc/truss-ui</code>; depends on <code>@ruckc/truss-markdown</code></td></tr>
 	</tbody>
@@ -440,6 +440,20 @@ useMonaco();
 &#123;#snippet code(&#123; lang, text &#125;)&#125;&lt;MyCodeBlock &#123;lang&#125; &#123;text&#125; /&gt;&#123;/snippet&#125;
 &#123;#snippet link(&#123; href, children &#125;)&#125;&lt;a &#123;href&#125; onclick=&#123;route&#125;&gt;&#123;@render children()&#125;&lt;/a&gt;&#123;/snippet&#125;</code></pre>
 <p>The parser and the tokenizer are exported too: <code>parseMarkdown(text)</code>, <code>parseInline(text)</code> and <code>isSafeUrl(url)</code>, plus the <code>BlockNode</code>, <code>InlineNode</code>, <code>ListItemNode</code> and <code>TableAlign</code> types. A table is <code>&#123; type: 'table', align, head, rows &#125;</code> where <code>head</code> is one list of inline nodes per column and each row is the same.</p>
+
+<h3 id="math">Math · <code>@ruckc/truss-markdown/math</code></h3>
+<p><a href="/docs/math/"><code>Math</code></a> renders a TeX formula as native MathML, converted by <a href="https://temml.org">Temml</a> (MIT) on the server and in the browser, inline or as display math (<code>display</code>). It lives in its own entry point and Temml is an optional peer dependency, so an app without math neither installs nor bundles it. Import it as <code>TeX</code>, so it does not hide the global <code>Math</code> in your script:</p>
+<pre><code>npm install temml</code></pre>
+<pre><code>import &#123; Math as TeX &#125; from '@ruckc/truss-markdown/math';
+&lt;TeX tex=&#123;'x = x_0 + v_0 t + \\tfrac&#123;1&#125;&#123;2&#125; a t^2'&#125; /&gt;
+&lt;TeX tex=&#123;'v^2 = v_0^2 + 2a\\Delta x'&#125; display /&gt;
+&lt;Markdown text=&#123;reply&#125; math=&#123;TeX&#125; /&gt;   &lt;!-- $…$, $$…$$ and ```math fences --&gt;</code></pre>
+<ul>
+	<li><strong>No HTML strings, no inline styles.</strong> Temml's MathML is parsed into a tree of MathML elements only (anything else is dropped, and TeX's <code>\href</code>, <code>\class</code> and <code>\style</code> are refused) and drawn with Svelte elements. Colours become <code>mathcolor</code> and <code>mathbackground</code>; the few layout styles (aligned columns, <code>\boxed</code>) are set through the CSSOM, so a strict <code>style-src</code> raises nothing. No web font is shipped: the system math font draws it, through a small stylesheet scoped to the component.</li>
+	<li><strong>Accessible.</strong> A screen reader reads the MathML; <code>label</code> overrides the name. Display math wider than its column scrolls sideways as a named, keyboard-focusable region. Formulas stay left to right on right-to-left pages.</li>
+	<li><strong>Bad TeX never throws:</strong> it shows its source in the danger colour, with Temml's reason as a tooltip.</li>
+	<li><strong>Markdown:</strong> with <code>math</code> set, <code>$…$</code> is inline math, <code>$$…$$</code> display math and <code>\$</code> a literal dollar. Pandoc's rules keep prices as text ("$5 and $10" is not math). Without it, the output is exactly as before. <code>parseMarkdown(text, &#123; math: true &#125;)</code> returns the same <code>math</code> nodes.</li>
+</ul>
 
 <h2>Chat · <code>@ruckc/truss-chat</code></h2>
 <p>The pieces of an agent or assistant conversation. It depends on <code>@ruckc/truss-markdown</code>, so assistant replies render as Markdown by default.</p>

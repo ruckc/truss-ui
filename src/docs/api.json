@@ -358,7 +358,7 @@
 		"name": "Markdown",
 		"package": "@ruckc/truss-markdown",
 		"category": "Typography",
-		"summary": "Renders Markdown safely without {@html} or a sanitiser: the text is parsed to a typed AST and drawn with Svelte elements, so HTML in it shows as text. GitHub-flavoured tables, task lists, strikethrough and autolinks, highlighted code blocks, http/https/mailto links only, and snippet overrides for code blocks and links.",
+		"summary": "Renders Markdown safely without {@html} or a sanitiser: the text is parsed to a typed AST and drawn with Svelte elements, so HTML in it shows as text. GitHub-flavoured tables, task lists, strikethrough and autolinks, highlighted code blocks, http/https/mailto links only, snippet overrides for code blocks and links, and opt-in TeX math ($…$, $$…$$) with the math prop.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -429,6 +429,15 @@
 				"doc": "Props for the `LogView` of a log fence: `lineNumbers`, `tail`, `wrap`, `maxHeight`, the error and warning patterns, ..."
 			},
 			{
+				"name": "math",
+				"type": "MarkdownMath",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Turns on TeX math (#376): pass `Math` from `@ruckc/truss-markdown/math` (`import { Math as TeX }`, then `math={TeX}`). `$…$` is inline math, `$$…$$` display math (a block of its own, over several lines if needed, or within a line), ````math` fences are display math, and `\\$` is a literal dollar. A price such as \"$5 and $10\" stays text (an opening `$` is followed by a non-space; a closing one follows a non-space and no digit follows it). Without it, dollars are plain text, as before, and Temml is never loaded."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<MarkdownLabels>",
 				"required": false,
@@ -491,6 +500,82 @@
 			]
 		},
 		"source": "packages/markdown/src/lib/Markdown.svelte"
+	},
+	{
+		"name": "Math",
+		"package": "@ruckc/truss-markdown/math",
+		"category": "Typography",
+		"summary": "Renders a TeX formula as native MathML, inline or as display math: converted by Temml (an optional peer dependency, only in the @ruckc/truss-markdown/math entry) on the server and in the browser, drawn with Svelte elements and no style attributes (CSP-safe), read by screen readers with an optional label, kept left-to-right on RTL pages, and shown as its source in an error state when it does not parse. Import it as TeX so it does not hide the global Math.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "tex",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The TeX source, without delimiters: `v = v_0 + at`. Converted with Temml to native MathML on the server and in the browser; nothing is injected as HTML and no `style` attribute is written. TeX that does not parse shows its source in an error state instead of throwing."
+			},
+			{
+				"name": "display",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Display (block) math: its own line in display style, scrolling sideways when wider than its column (a keyboard-focusable region while it does). Inline by default."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Overrides the accessible name of the formula. By default a screen reader reads the MathML itself."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<MathLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Other attributes (`data-testid`, `id`, ...) go to the root `<span>`. `class` is added to it."
+			}
+		],
+		"labels": {
+			"type": "MathLabels",
+			"component": "Math",
+			"keys": [
+				{
+					"key": "invalid",
+					"type": "string",
+					"default": "'Invalid TeX'",
+					"doc": "Read before the TeX source when it could not be converted (the error state)."
+				},
+				{
+					"key": "equation",
+					"type": "string",
+					"default": "'Equation'",
+					"doc": "Accessible name of a display equation's scrollable region, while it is too wide for its column (the `label` prop wins)."
+				}
+			]
+		},
+		"source": "packages/markdown/src/lib/Math.svelte"
 	},
 	{
 		"name": "Overline",

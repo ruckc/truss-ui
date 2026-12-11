@@ -8,7 +8,7 @@
 
 	let { data } = $props();
 	const c = $derived(data.c);
-	const importLine = $derived(`import { ${c.name === 'Map' ? 'Map as OLMap' : c.name} } from '${c.package}';`);
+	const importLine = $derived(`import { ${c.name === 'Map' ? 'Map as OLMap' : c.name === 'Math' ? 'Math as TeX' : c.name} } from '${c.package}';`);
 	const Recipe = $derived(recipes[`../../../../docs/recipes/${c.name}.svelte`]?.default);
 	const needsCss = $derived(c.package === '@ruckc/truss-chart');
 </script>

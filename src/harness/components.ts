@@ -3,6 +3,7 @@ import * as K from '#lib';
 import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, DensityChart, StatTile, ColorScale } from '@ruckc/truss-chart';
 import { Graph } from '@ruckc/truss-graph';
 import { Markdown } from '@ruckc/truss-markdown';
+import { Math as TeX } from '@ruckc/truss-markdown/math';
 import * as C from '@ruckc/truss-chat';
 import { Map as OLMap, esriBasemaps } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
@@ -164,6 +165,17 @@ export const MD: Record<string, string> = {
 	table: 'Results:\n\n| Package | Size | Status |\n|:--|--:|:-:|\n| core | 120 kB | **ok** |\n| a very long package name that forces the table to scroll sideways in a narrow column | 3 kB | `warn` |\n| escaped \\| pipe | 1 kB |\n\nDone.',
 	gfm: '~~old~~ text, see https://example.com/docs. Also www.example.org, or <https://example.net/a>.\n\n- [x] shipped\n- [ ] pending\n\n![diagram](https://example.com/d.png)',
 	empty: ''
+};
+/** #376: TeX for Math (kinematics, as the lego app writes it) and Markdown with math. */
+export const TEX: Record<string, string> = {
+	kinematics: 'x = x_0 + v_0 t + \\tfrac{1}{2} a t^2',
+	aligned: '\\begin{aligned} v &= v_0 + a t \\\\ v^2 &= v_0^2 + 2 a \\Delta x \\\\ \\boxed{\\vec{F}} &= m \\vec{a} \\end{aligned}',
+	wide: 'x(t) = x_0 + v_0 t + \\frac{1}{2} a t^2 + \\frac{1}{6} j t^3 + \\frac{1}{24} s t^4 + \\frac{1}{120} c t^5 + \\frac{1}{720} p t^6 + \\cdots',
+	invalid: '\\frac{1}{'
+};
+export const MD_MATH: Record<string, string> = {
+	kinematics: 'A cart starts at $x_0$ with speed $v_0$ and constant acceleration $a$. After $t$ seconds:\n\n$$\nx = x_0 + v_0 t + \\tfrac{1}{2} a t^2\n$$\n\nand its speed is $$v = v_0 + a t$$ so $v^2 = v_0^2 + 2a\\Delta x$.\n\n```math\nF = m a\n```',
+	currency: 'Parts cost $5 and $10, or \\$15 together; $x$ is fine, $ 5 is not math, and neither is 5$.'
 };
 const questionSets: Record<string, any[]> = {
 	single: [{ header: 'Auth', question: 'Which method?', options: [{ label: 'OAuth', description: 'Sign in with a provider' }, { label: 'Password' }, { label: 'Passkey', description: 'No password to remember', recommended: true }] }],
@@ -863,6 +875,8 @@ export const builders: Record<string, Builder> = {
 		settle: 700
 	},
 	Markdown: { component: Markdown, props: (c) => clean({ text: MD[c.sample], headingOffset: c.offset, labels: c.labels ? FR.Markdown : undefined }) },
+	Math: { component: TeX, props: (c) => clean({ tex: TEX[c.sample], display: c.display, label: c.label ? 'Position after t seconds' : undefined, labels: c.labels ? FR.Math : undefined }) },
+	MarkdownMath: { component: Markdown, props: (c) => clean({ text: MD_MATH[c.sample], math: c.math ? TeX : undefined }) },
 	MarkdownOverrides: { component: MarkdownOverridesHarness, props: (c) => ({ text: MD.rich, via: c.via }) },
 	ChatThread: { component: ChatThreadHarness, props: (c) => bind(bind(bind({ count: c.count, onfinish: fn('finish'), labels: c.labels ? FR.ChatThread : undefined, messageLabels: c.labels ? FR.ChatMessage : undefined } as Record<string, any>, 'tail', c.streaming ? 'Streaming…' : 'Done.'), 'streaming', c.streaming), 'follow', true), settle: 30 },
 	ChatQuestion: { component: ChatQuestionHarness, props: (c) => bind(clean({ height: c.height, options: c.options, before: c.before, after: c.after }), 'follow', c.follow ?? true), settle: 50 },

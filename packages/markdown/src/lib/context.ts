@@ -1,4 +1,4 @@
-import { getContext, setContext, type ComponentProps, type Snippet } from 'svelte';
+import { getContext, setContext, type Component, type ComponentProps, type Snippet } from 'svelte';
 import type { LogView } from '@ruckc/truss-ui';
 
 /** The options a log fence hands to `LogView` (everything but its text). */
@@ -31,6 +31,24 @@ export const MARKDOWN_DEFAULTS: MarkdownLabels = {
 	table: (columns, rows) => `Table, ${columns} ${columns === 1 ? 'column' : 'columns'}, ${rows} ${rows === 1 ? 'row' : 'rows'}`
 };
 
+/** The built-in texts of `Math` (the component name for `configureLabels` and `setLabels` is `Math`). */
+export type MathLabels = {
+	/** Read before the TeX source when it could not be converted (the error state). */
+	invalid: string;
+	/** Accessible name of a display equation's scrollable region, while it is too wide for its column (the `label` prop wins). */
+	equation: string;
+};
+export const MATH_DEFAULTS: MathLabels = {
+	invalid: 'Invalid TeX',
+	equation: 'Equation'
+};
+
+/**
+ * What `Markdown` needs from a math component: `Math` from `@ruckc/truss-markdown/math` (or your own). Declared here so that `Markdown`
+ * takes the component as a prop and never imports Temml itself.
+ */
+export type MarkdownMath = Component<{ tex: string; display?: boolean; class?: string }>;
+
 /** What a `Markdown` root hands to the nodes below it, read lazily so the overrides stay reactive. */
 export type MarkdownContext = {
 	readonly labels: Partial<MarkdownLabels> | undefined;
@@ -40,6 +58,7 @@ export type MarkdownContext = {
 	readonly logLanguages: readonly string[];
 	readonly plainFences: 'code' | 'log';
 	readonly logOptions: MarkdownLogOptions | undefined;
+	readonly math: MarkdownMath | undefined;
 };
 
 const KEY = Symbol('truss-markdown');
