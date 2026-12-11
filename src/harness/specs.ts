@@ -184,7 +184,7 @@ export const specs: Record<string, Spec> = {
 	Toaster: { options: { labels: B, intent: ['primary', ...intents4.slice(1)], timeout: [0, 5000], count: [1, 3] }, mode: 'pairwise' },
 
 	// ───────────── visualisation
-	LineChart: { options: { area: B, stacked: [false, true, 'percent'], zeroBaseline: B, directLabels: B, series: [1, 3, 8], nulls: B, dates: B, title: B, subtitle: B, labels: B }, mode: 'pairwise' },
+	LineChart: { options: { area: B, stacked: [false, true, 'percent'], zeroBaseline: B, directLabels: B, series: [1, 3, 8], nulls: B, dates: B, title: B, subtitle: B, labels: B, xRefs: B, axisTitles: B, cursor: [N, 'static', 'interactive'] }, mode: 'pairwise', initial: { xRefs: false, axisTitles: false, cursor: N } },
 	BarChart: { options: { stacked: [false, true, 'percent'], horizontal: B, showValues: B, series: [1, 3, 8], negatives: B, cats: [1, 5, 12], title: B, labels: B }, mode: 'pairwise' },
 	DonutChart: { options: { slices: [1, 3, 8, 12], centerLabel: B, format: B, title: B, size: [160, 220], labels: B }, mode: 'pairwise' },
 	Histogram: { options: { bins: ['auto', 5, 30], domain: B, data: ['few', 'many', 'empty'], title: B, range: B, labels: B }, mode: 'pairwise' },

@@ -110,3 +110,24 @@ export const activate = (fn: () => void) => (e: KeyboardEvent) => {
 	e.preventDefault();
 	fn();
 };
+
+/**
+ * Where `c` falls among ascending `xs`: the index `i` with `xs[i] <= c < xs[i + 1]` (the last index when `c` is the last x) and the
+ * fraction `t` of the way to the next x, measured on a log scale when `log`. `null` outside `[xs[0], xs.at(-1)]`.
+ */
+export function bracket(xs: number[], c: number, log = false): { i: number; t: number } | null {
+	const n = xs.length;
+	if (!n || !(c >= xs[0] && c <= xs[n - 1])) return null;
+	let lo = 0, hi = n - 1;
+	while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (xs[mid] <= c) lo = mid; else hi = mid; }
+	if (c >= xs[hi]) return { i: hi, t: 0 };
+	const f = log ? Math.log10 : (v: number) => v;
+	return { i: lo, t: (f(c) - f(xs[lo])) / (f(xs[hi]) - f(xs[lo])) };
+}
+
+/** The value `t` of the way from `a` to `b` (geometric when `log`, so it lands on the straight line a log axis draws); `null` if either end is. */
+export function lerp(a: number | null | undefined, b: number | null | undefined, t: number, log = false): number | null {
+	if (a == null || (t > 0 && b == null)) return null;
+	if (t <= 0) return a;
+	return log ? a * (b! / a) ** t : a + (b! - a) * t;
+}

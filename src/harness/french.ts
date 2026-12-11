@@ -731,7 +731,9 @@ export const FR = {
 		reference: 'Référence',
 		band: 'Bande',
 		date: 'Date',
-		x: 'X'
+		x: 'X',
+		axes: (x, y) => [x && `Axe X : ${x}.`, y && `Axe Y : ${y}.`].filter(Boolean).join(' '),
+		cursor: (x, values) => `${x} : ${values}`
 	} satisfies LineChartLabels,
 	ScatterChart: {
 		...FRAME,

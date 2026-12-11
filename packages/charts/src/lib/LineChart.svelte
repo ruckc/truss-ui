@@ -4,9 +4,9 @@
 	export type LineChartLabels = ChartFrameLabels & {
 		/** Name of the chart in its accessible name when there is no `title`. */
 		name: string;
-		/** Accessible name of the chart: its title (or `name`), the keyboard hint, and `lines` (the reference lines, from `referenceLine`, joined by commas; empty when there are none). */
+		/** Accessible name of the chart: its title (or `name`), the keyboard hint, and `lines` (the reference lines, horizontal then vertical, from `referenceLine`, joined by commas; empty when there are none). */
 		keys: (name: string, lines: string) => string;
-		/** One reference line in that accessible name: its label and the value it marks. */
+		/** One reference line in that accessible name: its label and the value it marks (formatted with `yFormat`, or `xFormat` for a vertical line). */
 		referenceLine: (label: string, value: string) => string;
 		/** Name of a reference line that has no label (accessible name and table row header). */
 		reference: string;
@@ -16,6 +16,10 @@
 		date: string;
 		/** Header of the x column in the table view when x is a number. */
 		x: string;
+		/** Accessible description of the axis titles (`xLabel`, `yLabel`); each is an empty string when not set. Only used when one is set. */
+		axes: (x: string, y: string) => string;
+		/** What the live region says after the user moves the cursor (`cursorInteractive`): the x and `values` (each series' name and value, joined by commas). */
+		cursor: (x: string, values: string) => string;
 	};
 	const DEFAULTS: LineChartLabels = {
 		...FRAME_DEFAULTS,
@@ -25,7 +29,9 @@
 		reference: 'Reference',
 		band: 'Band',
 		date: 'Date',
-		x: 'X'
+		x: 'X',
+		axes: (x, y) => [x && `X axis: ${x}.`, y && `Y axis: ${y}.`].filter(Boolean).join(' '),
+		cursor: (x, values) => `${x}: ${values}`
 	};
 </script>
 
@@ -35,9 +41,9 @@
 	import { cssvars } from './cssvars.js';
 	import Tooltip from './Tooltip.svelte';
 	import { watchFill } from './fill.js';
-	import type { Series, Band, ReferenceLine, ChartSelection } from './types.js';
+	import type { Series, Band, ReferenceLine, ChartSelection, CursorValue } from './types.js';
 	import { axisProbe, ESTIMATE, everyAxis, numberAxis, timeAxis, type AxisLayout, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
-	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES } from './util.js';
+	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES, bracket, lerp } from './util.js';
 
 	let {
 		x,
@@ -62,7 +68,13 @@
 		ticks: xTickValues,
 		rotateLabels = false,
 		locale = 'en-US',
-		labels
+		labels,
+		xLabel,
+		yLabel,
+		cursor = $bindable(),
+		cursorValues = $bindable([]),
+		cursorReadout = false,
+		cursorInteractive = false
 	}: {
 		/** Shared x positions: numbers or Dates. */
 		x: (number | Date)[];
@@ -100,7 +112,11 @@
 		 * Ignored when `stacked` is on.
 		 */
 		band?: Band;
-		/** Emphasised, labelled horizontal lines. Their values widen the y-domain; they are also announced in the chart's accessible name and listed under the table view. */
+		/**
+		 * Emphasised, labelled lines, announced in the chart's accessible name and listed under the table view. Horizontal lines
+		 * (`axis: 'y'`, the default) mark a y value and widen the y-domain. Vertical lines (`axis: 'x'`) mark an x value (a number,
+		 * or a Date when `x` holds Dates) and are drawn only inside the x domain, which they do not widen; their label sits above the plot.
+		 */
 		referenceLines?: ReferenceLine[];
 		/**
 		 * `'log'` plots x on a base-10 log axis with ticks at powers of 10. Points with x <= 0 are dropped (not drawn,
@@ -134,9 +150,35 @@
 		locale?: string;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<LineChartLabels>;
+		/**
+		 * Title of the x axis, drawn under the tick labels, part of the chart's accessible description (`labels.axes`) and the header of
+		 * the table's x column. Put the unit in it ("Crank angle (°)"); `xFormat` adds units to the tick, tooltip and table values.
+		 */
+		xLabel?: string;
+		/** Title of the y axis, drawn rotated along it and part of the accessible description. Put the unit in it ("Velocity (mm/s)"); `yFormat` adds units to the ticks, tooltip, readout and table values. */
+		yLabel?: string;
+		/**
+		 * A vertical marker at this x (a number, or a Date when `x` holds Dates), with a dot where it meets each visible series. Bindable.
+		 * Cheap to update every animation frame: only the marker's transform and its dots move, the axes and lines are not redrawn.
+		 * Between two points the values are interpolated along the drawn line; next to a missing value (a gap) a series has no dot and a
+		 * `null` value. Outside the x domain (or not a number) the cursor is ignored: nothing is drawn and `cursorValues` is empty. Setting
+		 * it from code is never announced.
+		 */
+		cursor?: number | Date;
+		/** Read-only output, bind it to read the values at `cursor`: one entry per visible series, in order (`[]` when the cursor is unset or ignored). */
+		cursorValues?: CursorValue[];
+		/** Shows the x and the values at `cursor` in a row above the plot (formatted with `xFormat` / `yFormat`; a missing value is an em dash). It is not a live region. */
+		cursorReadout?: boolean;
+		/**
+		 * Lets the user set `cursor`: drag on the plot (any x, kept inside the domain), or Left / Right arrow keys (the previous / next
+		 * x point) and Home / End. Those moves are announced politely (`labels.cursor`), a drag once when it ends. The arrow keys then
+		 * move the cursor instead of the tooltip.
+		 */
+		cursorInteractive?: boolean;
 	} = $props();
 
 	const L = useLabels('LineChart', DEFAULTS, () => labels);
+	const uid = $props.id();
 
 	const yFormat = $derived(yFormatProp ?? fmtValue);
 	const yTick = $derived(yFormatProp ?? fmtAxis);
@@ -160,8 +202,13 @@
 	const bandAt = (i: number) => { const lo = bandData?.lo[i], hi = bandData?.hi[i]; return lo != null && hi != null ? { lo, hi } : null; };
 	const bandColor = $derived(band?.color ?? all[0]?.color ?? 'var(--tr-outline)');
 	const bandLabel = $derived(band?.label ?? L.band);
-	const refs = $derived(referenceLines.filter((r) => !yLog || isPos(r.value)));
-	const xSpan = $derived(Math.max(...xs) - Math.min(...xs));
+	/** Horizontal reference lines (`axis: 'y'`, the default). */
+	const refs = $derived(referenceLines.flatMap((r) => (r.axis !== 'x' && (!yLog || isPos(r.value)) ? [r] : [])));
+	const xMin = $derived(Math.min(...xs));
+	const xMax = $derived(Math.max(...xs));
+	/** Vertical reference lines (`axis: 'x'`) inside the x domain, as numbers. */
+	const xRefs = $derived(referenceLines.flatMap((r) => (r.axis === 'x' && +r.value >= xMin && +r.value <= xMax ? [{ value: +r.value, label: r.label }] : [])));
+	const xSpan = $derived(xMax - xMin);
 	/** Smallest gap between neighbouring x values: below a day, dates show their time of day in the tooltip and table. */
 	const xStep = $derived(xs.reduce((a, v, i) => (i ? Math.min(a, Math.abs(v - xs[i - 1])) : a), Infinity));
 	const fx = (v: number) => (xFormat ? xFormat(isDate ? new Date(v) : v) : fmtX(v, xSpan, isDate, xSpan <= 1728e5 || xStep < 864e5, locale));
@@ -181,7 +228,46 @@
 		const start = niceTicks(lo, hi, Math.max(2, Math.floor(w / 100))).ticks;
 		return numberAxis(lo, hi, { ...o, format: fmt, startStep: start[1] - start[0] });
 	};
-	const refsText = $derived(refs.map((r) => L.referenceLine(r.label ?? L.reference, yFormat(r.value))).join(', '));
+	const refsText = $derived([...refs.map((r) => L.referenceLine(r.label ?? L.reference, yFormat(r.value))), ...xRefs.map((r) => L.referenceLine(r.label ?? L.reference, fx(r.value)))].join(', '));
+	const axesText = $derived(xLabel || yLabel ? L.axes(xLabel ?? '', yLabel ?? '') : undefined);
+
+	/**
+	 * The cursor: its x and, per visible series, the interpolated raw value and the (stacked) height its dot sits at. Only the cursor
+	 * block of the markup reads this, so an update moves the marker without touching the axes or the lines.
+	 */
+	const cur = $derived.by(() => {
+		const c = cursor == null ? NaN : +cursor;
+		const b = bracket(xs, c, xLog);
+		if (!b) return null;
+		return {
+			c,
+			pts: vis.map((s, si) => {
+				const v = lerp(s.values[b.i], s.values[b.i + 1], b.t, yLog);
+				return { s, value: v, y: v == null ? null : lerp(bands[si][b.i]!.hi, bands[si][b.i + 1]?.hi, b.t, yLog) };
+			})
+		};
+	});
+	$effect(() => {
+		cursorValues = cur ? cur.pts.map((p) => ({ series: p.s.name, value: p.value, color: p.s.color })) : [];
+	});
+	const curText = (c: NonNullable<typeof cur>) => L.cursor(fx(c.c), c.pts.map((p) => `${p.s.name} ${p.value == null ? '—' : yFormat(p.value)}`).join(', '));
+	/** The live region's text: written only by the user's own cursor moves, never by `cursor` changing from code. */
+	let announce = $state('');
+	let dragging = false;
+	const setCursor = (v: number) => (cursor = isDate ? new Date(v) : v);
+	/** The x under pixel `px` of a plot running from `x0` to `x1`, kept inside the domain. */
+	const xAt = (px: number, x0: number, x1: number) => {
+		const f = Math.min(1, Math.max(0, (px - x0) / (x1 - x0)));
+		return xLog ? 10 ** (Math.log10(xMin) + f * (Math.log10(xMax) - Math.log10(xMin))) : xMin + f * xSpan;
+	};
+	const said = () => { if (cur) announce = curText(cur); };
+	/** Left / Right / Home / End on an interactive cursor: to the previous / next x point (or the first / last). */
+	function stepCursor(key: string) {
+		const b = cursor == null ? null : bracket(xs, +cursor, xLog);
+		const last = xs.length - 1;
+		const i = key === 'Home' ? 0 : key === 'End' ? last : !b ? (key === 'ArrowRight' ? 0 : last) : key === 'ArrowRight' ? Math.min(last, b.i + 1) : b.t > 0 ? b.i : Math.max(0, b.i - 1);
+		setCursor(xs[i]);
+	}
 	const rangeText = (b: { lo: number; hi: number }) => `${yFormat(b.lo)} – ${yFormat(b.hi)}`;
 
 	let wrap = $state<HTMLElement>();
@@ -274,23 +360,46 @@
 		{@const gap = labelGap(lh)}
 		{@const widest = Math.max(0, ...endAt.map((e) => meas?.w[e.s.name] ?? estimateLabelWidth(e.s.name)))}
 		{@const gutter = 24 + Math.ceil(widest) + 6}
-		{@const show = cand && (directLabels === true || (labelsFit(endAt.length, gap, 12 + lh / 2, height - 26 - lh / 2) && gutter <= w * 0.4))}
+		{@const top = xRefs.some((r) => r.label) ? 28 : 12}
+		{@const left = yLabel ? 64 : 46}
+		{@const tb = xLabel ? 18 : 0}
+		{@const show = cand && (directLabels === true || (labelsFit(endAt.length, gap, top + lh / 2, height - 26 - tb - lh / 2) && gutter <= w * 0.4))}
 		{@const right = show ? gutter : 14}
-		{@const X = (xLog ? logLinear : linear)(Math.min(...xs), Math.max(...xs), 46, w - right)}
+		{@const X = (xLog ? logLinear : linear)(xMin, xMax, left, w - right)}
 		{@const ax = xAxis(X, w)}
-		{@const m = { top: 12, right, bottom: Math.max(26, ax.extent), left: 46 }}
-		{@const Y = (yLog ? logLinear : linear)(yDom.min, yDom.max, height - m.bottom, 12)}
+		{@const m = { top, right, bottom: Math.max(26, ax.extent) + tb, left }}
+		{@const Y = (yLog ? logLinear : linear)(yDom.min, yDom.max, height - m.bottom, top)}
 		{@const ends = endAt.map((e) => ({ s: e.s, xi: e.xi, y: Y(bands[e.si][e.xi]!.hi) }))}
-		{@const labelLo = 12 + lh / 2}
+		{@const labelLo = top + lh / 2}
 		{@const labelHi = height - m.bottom - lh / 2}
 		{@const labelY = spreadLabels(ends.map((e) => e.y), gap, labelLo, labelHi)}
 
+		{#if cursorReadout}
+			<div class="readout">
+				{#if cur}
+					<span class="rx">{fx(cur.c)}</span>
+					{#each cur.pts as p (p.s.name)}
+						<span class="rv"><span class="line-key" {@attach cssvars(() => ({ background: p.s.color }))}></span><b>{p.value == null ? '—' : yFormat(p.value)}</b> <span class="name">{p.s.name}</span></span>
+					{/each}
+				{/if}
+			</div>
+		{/if}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
-			bind:this={svgEl} width={w} {height} role="group" tabindex="0" class:act={!!onselect}
+			bind:this={svgEl} width={w} {height} role="group" tabindex="0" class:act={!!onselect} class:drag={cursorInteractive}
 			aria-label={L.keys(title ?? L.name, refsText)}
+			aria-describedby={axesText && `${uid}-axes`}
+			onpointerdown={cursorInteractive && xs.length ? (e) => {
+				e.currentTarget.setPointerCapture(e.pointerId);
+				dragging = true;
+				hover = null;
+				setCursor(xAt(e.clientX - e.currentTarget.getBoundingClientRect().left, m.left, w - m.right));
+			} : undefined}
+			onpointerup={() => { if (dragging) { dragging = false; said(); } }}
+			onpointercancel={() => (dragging = false)}
 			onpointermove={(e) => {
 				const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
+				if (dragging) { setCursor(xAt(px, m.left, w - m.right)); return; }
 				let best = 0;
 				for (let i = 1; i < xs.length; i++) if (Math.abs(X(xs[i]) - px) < Math.abs(X(xs[best]) - px)) best = i;
 				hover = best;
@@ -307,7 +416,8 @@
 			onpointerleave={() => (hover = null)}
 			onblur={() => (hover = null)}
 			onkeydown={(e) => {
-				if (e.key === 'ArrowRight') hover = Math.min(xs.length - 1, (hover ?? -1) + 1);
+				if (cursorInteractive && xs.length && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { stepCursor(e.key); said(); }
+				else if (e.key === 'ArrowRight') hover = Math.min(xs.length - 1, (hover ?? -1) + 1);
 				else if (e.key === 'ArrowLeft') hover = Math.max(0, (hover ?? xs.length) - 1);
 				else if (e.key === 'Escape') hover = null;
 				else if ((e.key === 'Enter' || e.key === ' ') && onselect && hover != null) { const s = vis.find((q) => q.values[hover!] != null); if (s) choose(hover, s.name); }
@@ -315,6 +425,7 @@
 				e.preventDefault();
 			}}
 		>
+			{#if axesText}<desc id="{uid}-axes">{axesText}</desc>{/if}
 			{#each yDom.ticks as t}
 				<line class="grid" x1={m.left} x2={w - m.right} y1={Y(t)} y2={Y(t)} />
 				<text class="tick" x={m.left - 8} y={Y(t)} text-anchor="end" dominant-baseline="middle">{yTick(t)}</text>
@@ -323,9 +434,11 @@
 				{#if ax.rotated}
 					<text class="tick xt" data-v={t.value} x={t.x} y={height - m.bottom + 12} text-anchor="end" transform="rotate(-45 {t.x} {height - m.bottom + 12})">{t.text}</text>
 				{:else}
-					<text class="tick xt" data-v={t.value} x={t.x} y={height - 8} text-anchor="middle">{t.text}</text>
+					<text class="tick xt" data-v={t.value} x={t.x} y={height - 8 - tb} text-anchor="middle">{t.text}</text>
 				{/if}
 			{/each}
+			{#if xLabel}<text class="axtitle xtitle" aria-hidden="true" x={(m.left + w - m.right) / 2} y={height - 4} text-anchor="middle">{xLabel}</text>{/if}
+			{#if yLabel}<text class="axtitle ytitle" aria-hidden="true" transform="rotate(-90)" x={-(m.top + height - m.bottom) / 2} y="12" text-anchor="middle">{yLabel}</text>{/if}
 			<text class="xprobe" visibility="hidden" aria-hidden="true" {@attach axisProbe((v) => (measure = v))}></text>
 
 			{#if bandData}
@@ -349,6 +462,10 @@
 				<line class="ref" x1={m.left} x2={w - m.right} y1={Y(r.value)} y2={Y(r.value)} />
 				{#if r.label}<text class="reflabel" x={m.left + 4} y={Y(r.value) - 4}>{r.label}</text>{/if}
 			{/each}
+			{#each xRefs as r}
+				<line class="ref xref" x1={X(r.value)} x2={X(r.value)} y1={m.top} y2={height - m.bottom} />
+				{#if r.label}<text class="reflabel xreflabel" x={X(r.value)} y={m.top - 6} text-anchor="middle">{r.label}</text>{/if}
+			{/each}
 
 			{#if cand}
 				<g class="probes" visibility="hidden" aria-hidden="true">{#each all as s}<text class="dprobe" x="0" y="0">{s.name}</text>{/each}</g>
@@ -363,6 +480,15 @@
 				{/each}
 			{/if}
 
+			{#if cur}
+				<!-- only a transform and the dots' cy change as the cursor moves (#374) -->
+				<g class="cursor" transform="translate({X(cur.c)} 0)">
+					<line x1="0" x2="0" y1={m.top} y2={height - m.bottom} />
+					{#each cur.pts as p (p.s.name)}
+						{#if p.y != null}<circle class="cdot" cx="0" cy={Y(p.y)} r="4" fill={p.s.color} />{/if}
+					{/each}
+				</g>
+			{/if}
 			{#if hover != null}
 				<line class="cross" x1={X(xs[hover])} x2={X(xs[hover])} y1={m.top} y2={height - m.bottom} />
 				{#each vis as s, si}
@@ -370,6 +496,7 @@
 				{/each}
 			{/if}
 		</svg>
+		{#if cursorInteractive}<div class="sr" aria-live="polite" aria-atomic="true">{announce}</div>{/if}
 
 		{#if hover != null}
 			<Tooltip x={X(xs[hover])} y={height / 2} width={w}>
@@ -386,15 +513,16 @@
 
 	{#snippet table()}
 		<table>
-			<thead><tr><th>{isDate ? L.date : L.x}</th>{#each all as s}<th>{s.name}</th>{/each}{#if bandData}<th>{bandLabel}</th>{/if}</tr></thead>
+			<thead><tr><th>{xLabel ?? (isDate ? L.date : L.x)}</th>{#each all as s}<th>{s.name}</th>{/each}{#if bandData}<th>{bandLabel}</th>{/if}</tr></thead>
 			<tbody>
 				{#each xs as v, i}
 					<tr><td>{fx(v)}</td>{#each all as s}<td>{#if onselect && s.values[i] != null}<button type="button" class="act" onclick={() => choose(i, s.name)}>{cellText(s, i)}</button>{:else}{cellText(s, i)}{/if}</td>{/each}{#if bandData}<td>{bandAt(i) ? rangeText(bandAt(i)!) : '—'}</td>{/if}</tr>
 				{/each}
 			</tbody>
-			{#if refs.length}
+			{#if refs.length || xRefs.length}
 				<tfoot>
 					{#each refs as r}<tr><th scope="row">{r.label ?? L.reference}</th><td colspan={all.length + (bandData ? 1 : 0)}>{yFormat(r.value)}</td></tr>{/each}
+					{#each xRefs as r}<tr><th scope="row">{r.label ?? L.reference}</th><td colspan={all.length + (bandData ? 1 : 0)}>{fx(r.value)}</td></tr>{/each}
 				</tfoot>
 			{/if}
 		</table>
@@ -434,6 +562,16 @@
 	.fillwrap { height: 100%; min-height: 0; overflow: hidden; }
 	.leader { stroke-width: 1; stroke-opacity: 0.7; }
 	.direct, .dprobe { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); font-weight: 600; }
+	svg.drag { touch-action: pan-y; }
+	.axtitle { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-weight: 600; }
+	/* the cursor (#374): a primary-coloured marker, distinct from the dashed hover crosshair */
+	.cursor line { stroke: var(--tr-primary); stroke-width: 1.5; }
+	.cdot { stroke: var(--tr-surface-container-low); stroke-width: 2; }
+	.readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 1.5em; margin-block-end: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
+	.rx { color: var(--tr-on-surface-variant); font-weight: 600; }
+	.rv { display: inline-flex; align-items: center; gap: 6px; }
+	.rv b { color: var(--tr-on-surface); }
+	.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 	.cross { stroke: var(--tr-outline); stroke-width: 1; stroke-dasharray: 3 3; }
 	.dot { stroke: var(--tr-surface-container-low); stroke-width: 2; }
 	.head { color: var(--tr-on-surface-variant); margin-bottom: 4px; }

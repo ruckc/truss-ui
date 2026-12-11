@@ -203,7 +203,7 @@ export const meta = {
 	Icon: ['Foundations', 'The built-in geometric 16/20px line icon set, plus custom { path, viewBox } definitions and snippets. Custom path strings are injected with {@html}: sanitising anything untrusted is the consumer\'s responsibility.'],
 
 	// Charts
-	LineChart: ['Charts', 'Line, area, stacked and 100% stacked area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.', CHART],
+	LineChart: ['Charts', 'Line, area, stacked and 100% stacked area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, horizontal and vertical reference lines, axis titles, a bindable cursor that can follow an animation, table view.', CHART],
 	BarChart: ['Charts', 'Grouped, stacked and 100% stacked bars, horizontal or vertical, with negatives and value labels.', CHART],
 	DonutChart: ['Charts', 'A donut with legend toggles and an “Other” fold-in past 8 slices.', CHART],
 	Histogram: ['Charts', 'Binned distributions with drag-to-brush range selection.', CHART],

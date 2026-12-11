@@ -12,7 +12,13 @@ export type LegendItem = { name: string; color: string; hidden?: boolean };
 export type ScatterPoint = { x: number; y: number; size?: number; group?: string; label?: string };
 /** Shaded envelope for `LineChart`: `lo`/`hi` align with `x` by index, `null` leaves a gap. */
 export type Band = { lo: (number | null)[]; hi: (number | null)[]; color?: string; label?: string };
-export type ReferenceLine = { value: number; label?: string; axis?: 'y' };
+/**
+ * An emphasised, labelled line across a chart. `axis: 'y'` (default) is horizontal, at a y value. `axis: 'x'` is vertical, at an x
+ * value (a number, or a Date when `x` holds Dates); it is drawn only inside the x domain (it does not widen it).
+ */
+export type ReferenceLine = { value: number; label?: string; axis?: 'y' } | { value: number | Date; label?: string; axis: 'x' };
+/** One visible series at `LineChart`'s `cursor`: its interpolated raw `value` (`null` inside a gap) and its colour. */
+export type CursorValue = { series: string; value: number | null; color: string };
 /**
  * What `onselect` reports when a bar, point, slice, histogram bin or line position is clicked, or activated with
  * Enter / Space from the keyboard focus. `index` and `value` are always set; the rest depends on the chart:

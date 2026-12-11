@@ -44,6 +44,38 @@ npm install @ruckc/truss-chart
 - `minLabelGap` (px, default 10), `maxTicks`, `ticks` (exact ticks) and `rotateLabels` (`true` or `'auto'`, default `false`: -45° labels as an opt-in fallback).
 - `tickFormat(value, { interval, index, first, boundary })` gets the chosen density, e.g. `interval.name === '3h'` or `interval.unit === 'day'`, so the text can read "14:00" when dense and "Dec 4" at day steps. Tooltips and the table keep the full value of every point.
 
+### LineChart: a live cursor, vertical reference lines and axis titles
+
+Plot a value against an angle (or time) and move a marker with an animation:
+
+```svelte
+<script lang="ts">
+	import { LineChart, type CursorValue } from '@ruckc/truss-chart';
+	let crank = $state(0); // set by the animation every frame
+	let values = $state<CursorValue[]>([]);
+</script>
+
+<LineChart
+	x={angle}
+	series={[{ name: 'Velocity', values: velocity }]}
+	xLabel="Crank angle (°)"
+	yLabel="Velocity (m/s)"
+	xFormat={(v) => `${v}°`}
+	yFormat={(n) => `${n} m/s`}
+	referenceLines={[{ axis: 'x', value: 180, label: 'BDC' }]}
+	bind:cursor={crank}
+	bind:cursorValues={values}
+	cursorReadout
+	cursorInteractive
+/>
+```
+
+- `cursor` (bindable, a number or a Date): a vertical marker with a dot on each visible series. Updating it moves only the marker's transform and its dots' `cy`; the axes, ticks and line paths are not recomputed, so it can follow `requestAnimationFrame`. Values between two points are interpolated along the drawn line (geometrically on a log y axis); next to a missing value (a gap) a series has no dot and a `null` value. A cursor outside the x domain is ignored (nothing drawn, `cursorValues` empty).
+- `cursorValues` (bindable, read-only): `{ series, value, color }` for each visible series. `cursorReadout` shows the x and the values above the plot (not a live region).
+- `cursorInteractive`: drag on the plot or press Left / Right / Home / End to set the cursor. Only those user moves are announced (politely, a drag once when it ends, text from `labels.cursor`); a change from code never is.
+- `referenceLines` entries with `axis: 'x'` are vertical lines at an x value, labelled above the plot, drawn only inside the x domain, and announced with the horizontal ones.
+- `xLabel` / `yLabel` are axis titles, read as the chart's accessible description (`labels.axes`); `xLabel` also heads the table's x column. Put units in them, and in `xFormat` / `yFormat` for the ticks, tooltip, readout and table values.
+
 ## License
 
 MIT

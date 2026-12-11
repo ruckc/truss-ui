@@ -53,12 +53,21 @@ if (wanted('LineChart'))
 				await expect(h.stage.locator('.tip .row')).toHaveCount(S);
 				await h.page.mouse.move(2, 2);
 				await expect(h.stage.locator('line.cross')).toHaveCount(0);
-				// keyboard readout
+				// keyboard readout (#374: with an interactive cursor the arrow keys move the cursor and announce it instead)
 				await svg.focus();
 				await svg.press('ArrowRight');
-				await expect(h.stage.locator('line.cross')).toHaveCount(1);
-				await svg.press('Escape');
-				await expect(h.stage.locator('line.cross')).toHaveCount(0);
+				if (c.cursor === 'interactive') {
+					await expect(h.stage.locator('g.cursor')).toHaveCount(1);
+					await expect(h.stage.locator('.sr[aria-live=polite]')).not.toBeEmpty();
+				} else {
+					await expect(h.stage.locator('line.cross')).toHaveCount(1);
+					await svg.press('Escape');
+					await expect(h.stage.locator('line.cross')).toHaveCount(0);
+				}
+				// a static cursor is drawn with its readout
+				if (c.cursor === 'static') await expect(h.stage.locator('.readout .rx')).not.toBeEmpty();
+				if (c.xRefs) await expect(h.stage.locator('line.xref')).toHaveCount(1);
+				if (c.axisTitles) await expect(h.stage.locator('text.axtitle')).toHaveCount(2);
 
 				// legend toggles series without repainting the survivors
 				if (S > 1) {

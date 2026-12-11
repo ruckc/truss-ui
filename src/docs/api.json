@@ -25129,7 +25129,7 @@
 		"name": "LineChart",
 		"package": "@ruckc/truss-chart",
 		"category": "Charts",
-		"summary": "Line, area, stacked and 100% stacked area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, table view.",
+		"summary": "Line, area, stacked and 100% stacked area charts: dates or numbers on x, gaps for missing values, direct labels, crosshair tooltip, horizontal and vertical reference lines, axis titles, a bindable cursor that can follow an animation, table view.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -25254,7 +25254,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Emphasised, labelled horizontal lines. Their values widen the y-domain; they are also announced in the chart's accessible name and listed under the table view."
+				"doc": "Emphasised, labelled lines, announced in the chart's accessible name and listed under the table view. Horizontal lines (`axis: 'y'`, the default) mark a y value and widen the y-domain. Vertical lines (`axis: 'x'`) mark an x value (a number, or a Date when `x` holds Dates) and are drawn only inside the x domain, which they do not widen; their label sits above the plot."
 			},
 			{
 				"name": "xScale",
@@ -25350,6 +25350,63 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "xLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Title of the x axis, drawn under the tick labels, part of the chart's accessible description (`labels.axes`) and the header of the table's x column. Put the unit in it (\"Crank angle (°)\"); `xFormat` adds units to the tick, tooltip and table values."
+			},
+			{
+				"name": "yLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Title of the y axis, drawn rotated along it and part of the accessible description. Put the unit in it (\"Velocity (mm/s)\"); `yFormat` adds units to the ticks, tooltip, readout and table values."
+			},
+			{
+				"name": "cursor",
+				"type": "number | Date",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "A vertical marker at this x (a number, or a Date when `x` holds Dates), with a dot where it meets each visible series. Bindable. Cheap to update every animation frame: only the marker's transform and its dots move, the axes and lines are not redrawn. Between two points the values are interpolated along the drawn line; next to a missing value (a gap) a series has no dot and a `null` value. Outside the x domain (or not a number) the cursor is ignored: nothing is drawn and `cursorValues` is empty. Setting it from code is never announced."
+			},
+			{
+				"name": "cursorValues",
+				"type": "CursorValue[]",
+				"required": false,
+				"default": "[]",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Read-only output, bind it to read the values at `cursor`: one entry per visible series, in order (`[]` when the cursor is unset or ignored)."
+			},
+			{
+				"name": "cursorReadout",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Shows the x and the values at `cursor` in a row above the plot (formatted with `xFormat` / `yFormat`; a missing value is an em dash). It is not a live region."
+			},
+			{
+				"name": "cursorInteractive",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Lets the user set `cursor`: drag on the plot (any x, kept inside the domain), or Left / Right arrow keys (the previous / next x point) and Home / End. Those moves are announced politely (`labels.cursor`), a drag once when it ends. The arrow keys then move the cursor instead of the tooltip."
 			}
 		],
 		"labels": {
@@ -25384,13 +25441,13 @@
 					"key": "keys",
 					"type": "(name: string, lines: string) => string",
 					"default": "(name, lines) => `${name}. Use left and right arrow keys to read values.${lines && ` Reference lines: ${lines}.`}`",
-					"doc": "Accessible name of the chart: its title (or `name`), the keyboard hint, and `lines` (the reference lines, from `referenceLine`, joined by commas; empty when there are none)."
+					"doc": "Accessible name of the chart: its title (or `name`), the keyboard hint, and `lines` (the reference lines, horizontal then vertical, from `referenceLine`, joined by commas; empty when there are none)."
 				},
 				{
 					"key": "referenceLine",
 					"type": "(label: string, value: string) => string",
 					"default": "(label, value) => `${label} at ${value}`",
-					"doc": "One reference line in that accessible name: its label and the value it marks."
+					"doc": "One reference line in that accessible name: its label and the value it marks (formatted with `yFormat`, or `xFormat` for a vertical line)."
 				},
 				{
 					"key": "reference",
@@ -25415,6 +25472,18 @@
 					"type": "string",
 					"default": "'X'",
 					"doc": "Header of the x column in the table view when x is a number."
+				},
+				{
+					"key": "axes",
+					"type": "(x: string, y: string) => string",
+					"default": "(x, y) => [x && `X axis: ${x}.`, y && `Y axis: ${y}.`].filter(Boolean).join(' ')",
+					"doc": "Accessible description of the axis titles (`xLabel`, `yLabel`); each is an empty string when not set. Only used when one is set."
+				},
+				{
+					"key": "cursor",
+					"type": "(x: string, values: string) => string",
+					"default": "(x, values) => `${x}: ${values}`",
+					"doc": "What the live region says after the user moves the cursor (`cursorInteractive`): the x and `values` (each series' name and value, joined by commas)."
 				}
 			]
 		},

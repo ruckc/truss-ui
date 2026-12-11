@@ -290,6 +290,23 @@ describe('server output shape', () => {
 		assert.match(ssr(builders.ScatterChart.component, { points: [{ x: 1, y: 1 }], onselect }).body, /<svg[^>]*class="[^"]*act/);
 		assert.match(ssr(builders.Histogram.component, { values: [1, 2, 3], onselect }).body, /<rect[^>]*class="hit[^"]*act/);
 	});
+	test('LineChart cursor, x reference lines and axis titles render on the server (#374)', () => {
+		const html = ssr(builders.LineChart.component, {
+			x: [0, 90, 180, 270, 360], series: [{ name: 'v', values: [0, 1, 0, -1, 0] }], xLabel: 'Angle (°)', yLabel: 'Velocity (m/s)',
+			referenceLines: [{ axis: 'x', value: 180, label: 'BDC' }], cursor: 45, cursorReadout: true, cursorInteractive: true
+		}).body;
+		assertSane(html, 'LineChart #374');
+		assert.match(html, /<g class="cursor[^"]*" transform="translate\([\d.]+ 0\)">/);
+		assert.match(html, /<circle class="cdot /);
+		assert.match(html, /<desc id="[^"]+-axes">X axis: Angle \(°\)\. Y axis: Velocity \(m\/s\)\.<\/desc>/);
+		assert.match(html, /aria-describedby="[^"]+-axes"/);
+		assert.match(html, /class="reflabel xreflabel[^"]*"[^>]*>BDC</);
+		assert.match(html, /class="readout[\s\S]*>0\.5</);
+		assert.match(html, /aria-live="polite"/);
+		// unset: none of it
+		const plain = ssr(builders.LineChart.component, { x: [1, 2], series: [{ name: 'a', values: [1, 2] }] }).body;
+		assert.doesNotMatch(plain, /class="cursor"|<desc|readout|aria-live|aria-describedby|xref/);
+	});
 	test('log scales and axis formatters render on the server', () => {
 		const pts = [{ x: 0.1, y: 0.5 }, { x: 10, y: 400 }, { x: 1000, y: 90000 }, { x: -1, y: 5 }, { x: 5, y: 0 }];
 		const scatter = ssr(builders.ScatterChart.component, { points: pts, xScale: 'log', yScale: 'log', yFormat: (n) => `${n}u`, xFormat: (n) => `${n}x` }).body;
