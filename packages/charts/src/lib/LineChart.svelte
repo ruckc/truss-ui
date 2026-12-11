@@ -4,6 +4,8 @@
 	export type LineChartLabels = ChartFrameLabels & {
 		/** Name of the chart in its accessible name when there is no `title`. */
 		name: string;
+		/** Accessible name of the chart with `cursorInteractive`: like `keys`, with the hint for the cursor keys (arrows, Home, End, Enter). */
+		keysCursor: (name: string, lines: string) => string;
 		/** Accessible name of the chart: its title (or `name`), the keyboard hint, and `lines` (the reference lines, horizontal then vertical, from `referenceLine`, joined by commas; empty when there are none). */
 		keys: (name: string, lines: string) => string;
 		/** One reference line in that accessible name: its label and the value it marks (formatted with `yFormat`, or `xFormat` for a vertical line). */
@@ -25,6 +27,7 @@
 		...FRAME_DEFAULTS,
 		name: 'Line chart',
 		keys: (name, lines) => `${name}. Use left and right arrow keys to read values.${lines && ` Reference lines: ${lines}.`}`,
+		keysCursor: (name, lines) => `${name}. Use left and right arrow keys to move the cursor, Home and End for the first and last point, Enter to select the nearest point.${lines && ` Reference lines: ${lines}.`}`,
 		referenceLine: (label, value) => `${label} at ${value}`,
 		reference: 'Reference',
 		band: 'Band',
@@ -36,6 +39,7 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import ChartFrame from './ChartFrame.svelte';
 	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
@@ -151,34 +155,43 @@
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<LineChartLabels>;
 		/**
-		 * Title of the x axis, drawn under the tick labels, part of the chart's accessible description (`labels.axes`) and the header of
-		 * the table's x column. Put the unit in it ("Crank angle (°)"); `xFormat` adds units to the tick, tooltip and table values.
+		 * Title of the x axis, drawn under the tick labels, part of the chart's accessible description (`labels.axes`)
+		 * and the header of the table's x column. Put the unit in it ("Crank angle (°)"). It is not repeated in the tooltip or the
+		 * readout: for units there, format the values with `xFormat`.
 		 */
 		xLabel?: string;
-		/** Title of the y axis, drawn rotated along it and part of the accessible description. Put the unit in it ("Velocity (mm/s)"); `yFormat` adds units to the ticks, tooltip, readout and table values. */
+		/**
+		 * Title of the y axis, drawn rotated along it (the left margin grows to fit the widest tick beside it) and part of the accessible
+		 * description. Put the unit in it ("Velocity (mm/s)"). It is not used in the tooltip, readout or table: for units there, format the
+		 * values with `yFormat`.
+		 */
 		yLabel?: string;
 		/**
 		 * A vertical marker at this x (a number, or a Date when `x` holds Dates), with a dot where it meets each visible series. Bindable.
 		 * Cheap to update every animation frame: only the marker's transform and its dots move, the axes and lines are not redrawn.
 		 * Between two points the values are interpolated along the drawn line; next to a missing value (a gap) a series has no dot and a
-		 * `null` value. Outside the x domain (or not a number) the cursor is ignored: nothing is drawn and `cursorValues` is empty. Setting
-		 * it from code is never announced.
+		 * `null` value; on a stacked area, where the stack runs through a gap as 0, the dot stays on the stack and the value is still `null`.
+		 * Outside the x domain (or not a number) the cursor is ignored: nothing is drawn and `cursorValues` is empty. Needs `x` in
+		 * ascending order. Setting it from code is never announced.
 		 */
 		cursor?: number | Date;
-		/** Read-only output, bind it to read the values at `cursor`: one entry per visible series, in order (`[]` when the cursor is unset or ignored). */
+		/**
+		 * Read-only output, bind it to read the values at `cursor`: one entry per visible series, in order (`[]` when the cursor is unset or
+		 * ignored). Written on the client only (not during server rendering), and only when a series or a value changed.
+		 */
 		cursorValues?: CursorValue[];
 		/** Shows the x and the values at `cursor` in a row above the plot (formatted with `xFormat` / `yFormat`; a missing value is an em dash). It is not a live region. */
 		cursorReadout?: boolean;
 		/**
-		 * Lets the user set `cursor`: drag on the plot (any x, kept inside the domain), or Left / Right arrow keys (the previous / next
-		 * x point) and Home / End. Those moves are announced politely (`labels.cursor`), a drag once when it ends. The arrow keys then
-		 * move the cursor instead of the tooltip.
+		 * Lets the user set `cursor`: drag on the plot with the primary button (any x, kept inside the domain), or Left / Right arrow keys
+		 * (the previous / next x point) and Home / End. Those moves are announced politely (`labels.cursor`, 250 ms after the last key, a
+		 * drag once when it ends). The arrow keys then move the cursor instead of the tooltip, Enter / Space select the point nearest the
+		 * cursor (`onselect`), and the click that ends a drag does not select.
 		 */
 		cursorInteractive?: boolean;
 	} = $props();
 
 	const L = useLabels('LineChart', DEFAULTS, () => labels);
-	const uid = $props.id();
 
 	const yFormat = $derived(yFormatProp ?? fmtValue);
 	const yTick = $derived(yFormatProp ?? fmtAxis);
@@ -229,38 +242,49 @@
 		return numberAxis(lo, hi, { ...o, format: fmt, startStep: start[1] - start[0] });
 	};
 	const refsText = $derived([...refs.map((r) => L.referenceLine(r.label ?? L.reference, yFormat(r.value))), ...xRefs.map((r) => L.referenceLine(r.label ?? L.reference, fx(r.value)))].join(', '));
-	const axesText = $derived(xLabel || yLabel ? L.axes(xLabel ?? '', yLabel ?? '') : undefined);
+	const axesText = $derived(xLabel || yLabel ? L.axes(xLabel || '', yLabel || '') : undefined);
 
-	/**
-	 * The cursor: its x and, per visible series, the interpolated raw value and the (stacked) height its dot sits at. Only the cursor
-	 * block of the markup reads this, so an update moves the marker without touching the axes or the lines.
-	 */
-	const cur = $derived.by(() => {
-		const c = cursor == null ? NaN : +cursor;
-		const b = bracket(xs, c, xLog);
-		if (!b) return null;
-		return {
-			c,
-			pts: vis.map((s, si) => {
-				const v = lerp(s.values[b.i], s.values[b.i + 1], b.t, yLog);
-				return { s, value: v, y: v == null ? null : lerp(bands[si][b.i]!.hi, bands[si][b.i + 1]?.hi, b.t, yLog) };
-			})
-		};
-	});
-	$effect(() => {
-		cursorValues = cur ? cur.pts.map((p) => ({ series: p.s.name, value: p.value, color: p.s.color })) : [];
-	});
-	const curText = (c: NonNullable<typeof cur>) => L.cursor(fx(c.c), c.pts.map((p) => `${p.s.name} ${p.value == null ? '—' : yFormat(p.value)}`).join(', '));
+	const valueText = (v: number | null) => (v == null ? '—' : yFormat(v));
+	const curText = (c: NonNullable<typeof cur>) => L.cursor(fx(c.c), c.pts.map((p) => `${p.s.name} ${valueText(p.value)}`).join(', '));
 	/** The live region's text: written only by the user's own cursor moves, never by `cursor` changing from code. */
 	let announce = $state('');
 	let dragging = false;
+	/** The pointer moved while the button was down: the click that ends that drag is not a selection. */
+	let scrubbed = false;
+	/** Where the press began: a drag is a move of more than 3px (Chrome sends a still pointer a move when the content under it changes). */
+	let downX = 0;
+	let sayTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => () => clearTimeout(sayTimer));
 	const setCursor = (v: number) => (cursor = isDate ? new Date(v) : v);
 	/** The x under pixel `px` of a plot running from `x0` to `x1`, kept inside the domain. */
 	const xAt = (px: number, x0: number, x1: number) => {
-		const f = Math.min(1, Math.max(0, (px - x0) / (x1 - x0)));
+		const f = (px - x0) / (x1 - x0);
+		// the ends exactly: 10 ** log10(7000) is 7000.000000000002, just outside the domain
+		if (!(f > 0)) return xMin;
+		if (f >= 1) return xMax;
 		return xLog ? 10 ** (Math.log10(xMin) + f * (Math.log10(xMax) - Math.log10(xMin))) : xMin + f * xSpan;
 	};
-	const said = () => { if (cur) announce = curText(cur); };
+	/**
+	 * Announces the cursor 250 ms after the last move (a held arrow key says only where it stopped). The same text again (a key held at an
+	 * edge) is cleared first and set on the next frame, so a screen reader reads it again.
+	 */
+	const said = () => {
+		// the text of this move, taken now: a change from code in the next 250 ms must not be what gets announced
+		const text = cur ? curText(cur) : '';
+		clearTimeout(sayTimer);
+		sayTimer = setTimeout(() => {
+			if (text !== announce) announce = text;
+			else { announce = ''; requestAnimationFrame(() => (announce = text)); }
+		}, 250);
+	};
+	/** Enter / Space on an interactive cursor: the x point nearest the cursor, for the first visible series with a value there. */
+	function selectAtCursor() {
+		const b = cursor == null ? null : bracket(xs, +cursor, xLog);
+		if (!b) return;
+		const i = b.t < 0.5 ? b.i : b.i + 1;
+		const s = vis.find((q) => q.values[i] != null);
+		if (s) choose(i, s.name);
+	}
 	/** Left / Right / Home / End on an interactive cursor: to the previous / next x point (or the first / last). */
 	function stepCursor(key: string) {
 		const b = cursor == null ? null : bracket(xs, +cursor, xLog);
@@ -292,6 +316,30 @@
 			});
 		});
 		return out;
+	});
+	/**
+	 * The cursor: its x and, per visible series, the interpolated raw value and the (stacked) height its dot sits at. Only the cursor
+	 * block of the markup reads this, so an update moves the marker without touching the axes or the lines.
+	 */
+	const cur = $derived.by(() => {
+		const c = cursor == null ? NaN : +cursor;
+		const b = bracket(xs, c, xLog);
+		if (!b) return null;
+		return {
+			c,
+			pts: vis.map((s, si) => {
+				const v = lerp(s.values[b.i], s.values[b.i + 1], b.t, yLog);
+				// a stack runs through a gap (as 0): its dot stays on the stack; a plain line has none there
+				return { s, value: v, y: v == null && !isStack ? null : lerp(bands[si][b.i]!.hi, bands[si][b.i + 1]?.hi, b.t, yLog) };
+			})
+		};
+	});
+	$effect.pre(() => {
+		const next = cur ? cur.pts.map((p) => ({ series: p.s.name, value: p.value, color: p.s.color })) : [];
+		const prev = untrack(() => cursorValues);
+		// a cursor that moved inside a flat stretch (or stayed out of the domain) changes nothing: no write, no update upstream
+		if (prev.length === next.length && next.every((n, k) => n.series === prev[k].series && n.value === prev[k].value && n.color === prev[k].color)) return;
+		cursorValues = next;
 	});
 	// only read in percent mode, which is always stacked: every band is then filled in
 	const share = (i: number, k: number) => { const b = bands[k][i]!; return b.hi - b.lo; };
@@ -353,7 +401,7 @@
 
 {#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
-	{#snippet plot(w)}
+	{#snippet plot(w, uid)}
 		{@const height = H}
 		{@const endAt = vis.map((s, si) => ({ s, si, xi: s.values.findLastIndex((v) => v != null) })).filter((e) => e.xi >= 0)}
 		{@const lh = meas?.lh ?? 20}
@@ -361,7 +409,7 @@
 		{@const widest = Math.max(0, ...endAt.map((e) => meas?.w[e.s.name] ?? estimateLabelWidth(e.s.name)))}
 		{@const gutter = 24 + Math.ceil(widest) + 6}
 		{@const top = xRefs.some((r) => r.label) ? 28 : 12}
-		{@const left = yLabel ? 64 : 46}
+		{@const left = yLabel ? Math.max(64, Math.ceil(Math.max(...yDom.ticks.map((t) => measure.width(str(yTick(t)))))) + 30) : 46}
 		{@const tb = xLabel ? 18 : 0}
 		{@const show = cand && (directLabels === true || (labelsFit(endAt.length, gap, top + lh / 2, height - 26 - tb - lh / 2) && gutter <= w * 0.4))}
 		{@const right = show ? gutter : 14}
@@ -378,33 +426,42 @@
 			<div class="readout">
 				{#if cur}
 					<span class="rx">{fx(cur.c)}</span>
-					{#each cur.pts as p (p.s.name)}
-						<span class="rv"><span class="line-key" {@attach cssvars(() => ({ background: p.s.color }))}></span><b>{p.value == null ? '—' : yFormat(p.value)}</b> <span class="name">{p.s.name}</span></span>
+					<!-- over the stable series, not the per-frame points: the swatches are styled once, only the value text changes -->
+					{#each vis as s, si (s.name)}
+						<span class="rv"><span class="line-key" {@attach cssvars(() => ({ background: s.color }))}></span><b>{valueText(cur.pts[si].value)}</b> <span class="name">{s.name}</span></span>
 					{/each}
 				{/if}
 			</div>
-		{/if}
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-		<svg
+		{/if}<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions --><svg
 			bind:this={svgEl} width={w} {height} role="group" tabindex="0" class:act={!!onselect} class:drag={cursorInteractive}
-			aria-label={L.keys(title ?? L.name, refsText)}
+			aria-label={(cursorInteractive ? L.keysCursor : L.keys)(title ?? L.name, refsText)}
 			aria-describedby={axesText && `${uid}-axes`}
 			onpointerdown={cursorInteractive && xs.length ? (e) => {
+				scrubbed = false;
+				if (e.button !== 0 || !e.isPrimary) return;
+				e.preventDefault(); // no text selection while scrubbing; focus is set here instead
+				e.currentTarget.focus();
 				e.currentTarget.setPointerCapture(e.pointerId);
 				dragging = true;
-				hover = null;
+				downX = e.clientX;
 				setCursor(xAt(e.clientX - e.currentTarget.getBoundingClientRect().left, m.left, w - m.right));
 			} : undefined}
 			onpointerup={() => { if (dragging) { dragging = false; said(); } }}
 			onpointercancel={() => (dragging = false)}
 			onpointermove={(e) => {
 				const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
-				if (dragging) { setCursor(xAt(px, m.left, w - m.right)); return; }
+				if (dragging) {
+					// the hover dot stays until the press becomes a drag: removing the element under the press would cancel its click
+					if (Math.abs(e.clientX - downX) > 3) { scrubbed = true; hover = null; }
+					setCursor(xAt(px, m.left, w - m.right));
+					return;
+				}
 				let best = 0;
 				for (let i = 1; i < xs.length; i++) if (Math.abs(X(xs[i]) - px) < Math.abs(X(xs[best]) - px)) best = i;
 				hover = best;
 			}}
 			onclick={onselect && ((e) => {
+				if (scrubbed) { scrubbed = false; return; }
 				const r = e.currentTarget.getBoundingClientRect();
 				const px = e.clientX - r.left, py = e.clientY - r.top;
 				let best = 0;
@@ -417,6 +474,7 @@
 			onblur={() => (hover = null)}
 			onkeydown={(e) => {
 				if (cursorInteractive && xs.length && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { stepCursor(e.key); said(); }
+				else if (cursorInteractive && (e.key === 'Enter' || e.key === ' ')) selectAtCursor();
 				else if (e.key === 'ArrowRight') hover = Math.min(xs.length - 1, (hover ?? -1) + 1);
 				else if (e.key === 'ArrowLeft') hover = Math.max(0, (hover ?? xs.length) - 1);
 				else if (e.key === 'Escape') hover = null;
@@ -425,6 +483,7 @@
 				e.preventDefault();
 			}}
 		>
+			<!-- the accessible description; the id comes from the frame, so LineChart takes no id of its own (#374) -->
 			{#if axesText}<desc id="{uid}-axes">{axesText}</desc>{/if}
 			{#each yDom.ticks as t}
 				<line class="grid" x1={m.left} x2={w - m.right} y1={Y(t)} y2={Y(t)} />
@@ -464,7 +523,8 @@
 			{/each}
 			{#each xRefs as r}
 				<line class="ref xref" x1={X(r.value)} x2={X(r.value)} y1={m.top} y2={height - m.bottom} />
-				{#if r.label}<text class="reflabel xreflabel" x={X(r.value)} y={m.top - 6} text-anchor="middle">{r.label}</text>{/if}
+				<!-- centred on the line, but kept inside the svg at the edges (centred, so the same in RTL) -->
+				{#if r.label}{@const half = measure.width(r.label) * 0.55}<text class="reflabel xreflabel" x={Math.min(Math.max(X(r.value), half), w - half)} y={m.top - 6} text-anchor="middle">{r.label}</text>{/if}
 			{/each}
 
 			{#if cand}
@@ -495,10 +555,7 @@
 					{#if bands[si][hover] != null}<circle class="dot" cx={X(xs[hover])} cy={Y(bands[si][hover]!.hi)} r="4" fill={s.color} />{/if}
 				{/each}
 			{/if}
-		</svg>
-		{#if cursorInteractive}<div class="sr" aria-live="polite" aria-atomic="true">{announce}</div>{/if}
-
-		{#if hover != null}
+		</svg>{#if cursorInteractive}<div class="sr" aria-live="polite" aria-atomic="true">{announce}</div>{/if}{#if hover != null}
 			<Tooltip x={X(xs[hover])} y={height / 2} width={w}>
 				<div class="head">{fx(xs[hover])}</div>
 				{#each vis as s, si}
@@ -513,7 +570,7 @@
 
 	{#snippet table()}
 		<table>
-			<thead><tr><th>{xLabel ?? (isDate ? L.date : L.x)}</th>{#each all as s}<th>{s.name}</th>{/each}{#if bandData}<th>{bandLabel}</th>{/if}</tr></thead>
+			<thead><tr><th>{xLabel || (isDate ? L.date : L.x)}</th>{#each all as s}<th>{s.name}</th>{/each}{#if bandData}<th>{bandLabel}</th>{/if}</tr></thead>
 			<tbody>
 				{#each xs as v, i}
 					<tr><td>{fx(v)}</td>{#each all as s}<td>{#if onselect && s.values[i] != null}<button type="button" class="act" onclick={() => choose(i, s.name)}>{cellText(s, i)}</button>{:else}{cellText(s, i)}{/if}</td>{/each}{#if bandData}<td>{bandAt(i) ? rangeText(bandAt(i)!) : '—'}</td>{/if}</tr>
@@ -565,13 +622,15 @@
 	svg.drag { touch-action: pan-y; }
 	.axtitle { fill: var(--tr-on-surface-variant); font-size: var(--tr-text-xs); font-weight: 600; }
 	/* the cursor (#374): a primary-coloured marker, distinct from the dashed hover crosshair */
+	.cursor { pointer-events: none; }
 	.cursor line { stroke: var(--tr-primary); stroke-width: 1.5; }
 	.cdot { stroke: var(--tr-surface-container-low); stroke-width: 2; }
 	.readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 1.5em; margin-block-end: 4px; font-size: var(--tr-text-sm); font-variant-numeric: tabular-nums; }
 	.rx { color: var(--tr-on-surface-variant); font-weight: 600; }
 	.rv { display: inline-flex; align-items: center; gap: 6px; }
 	.rv b { color: var(--tr-on-surface); }
-	.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+	/* visually hidden, the same rule as the other charts' live regions (the package has no shared utility) */
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.cross { stroke: var(--tr-outline); stroke-width: 1; stroke-dasharray: 3 3; }
 	.dot { stroke: var(--tr-surface-container-low); stroke-width: 2; }
 	.head { color: var(--tr-on-surface-variant); margin-bottom: 4px; }

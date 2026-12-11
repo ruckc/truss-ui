@@ -45,7 +45,7 @@
   bind:cursor={crank}                        // cheap to move every frame: transform only
   bind:cursorValues={values}
   cursorReadout                              // the values above the plot
-  cursorInteractive                          // drag, or ← → Home End, to scrub (announced politely)
+  cursorInteractive                          // drag, or ← → Home End, to scrub (announced politely); Enter selects
 />`;
 </script>
 
@@ -53,8 +53,8 @@
 <p>
 	Plot the quantities against the crank angle and give every chart the same <code>cursor</code>. Updating it every animation frame is cheap: only the marker's transform and
 	its dots move, the axes and lines are not redrawn. Between two samples the values are interpolated along the drawn line; next to a missing value (a gap) a series has no
-	dot and a <code>null</code> value. A cursor outside the x domain is ignored. Bind <code>cursorValues</code> to read the values, or set <code>cursorReadout</code> to show
-	them above the plot. With <code>cursorInteractive</code> the user can drag on the plot, or use the arrow keys, Home and End, to set the cursor; only those moves are
+	dot and a <code>null</code> value. A cursor outside the x domain is ignored, and <code>x</code> must be ascending. Bind <code>cursorValues</code> to read the values, or set <code>cursorReadout</code> to show
+	them above the plot. With <code>cursorInteractive</code> the user can drag on the plot, or use the arrow keys, Home and End, to set the cursor, and Enter to select the nearest point; only those moves are
 	announced, a change from code never is.
 </p>
 <p>

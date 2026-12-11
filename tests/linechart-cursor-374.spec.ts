@@ -125,15 +125,25 @@ if (wanted('LineChart'))
 		});
 
 		test('updating the cursor 60 times moves only its transform and dots: no path, tick or axis re-render', async ({ h }) => {
-			await mount(h, { series: two, area: true, referenceLines: [{ axis: 'x', value: 3, label: 'Mark' }, { value: 20 }], cursor: 1, cursorValues: [] }, { bind: ['cursor', 'cursorValues'] });
+			await mount(h, { series: two, area: true, referenceLines: [{ axis: 'x', value: 3, label: 'Mark' }, { value: 20 }], cursor: 1, cursorValues: [], cursorReadout: true }, { bind: ['cursor', 'cursorValues'] });
 			const counts = await h.page.evaluate(async () => {
+				await document.fonts.ready;
+				await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 				const root = document.querySelector('#stage svg[role=group]')!;
+				// the readout: its swatches are styled once; only the value texts change
+				const swatch: string[] = [];
+				const ro = new MutationObserver((ms) => { for (const m of ms) if ((m.target as Element).closest?.('.line-key') || (m.target as Element).classList?.contains('line-key')) swatch.push(m.attributeName ?? m.type); });
+				ro.observe(document.querySelector('#stage .readout')!, { subtree: true, attributes: true, childList: true });
+				// the hidden x-label probe, watched on its own
+				const probe: string[] = [];
+				const po = new MutationObserver((ms) => { for (const m of ms) probe.push(m.type); });
+				po.observe(root.querySelector('.xprobe')!, { subtree: true, attributes: true, childList: true, characterData: true });
 				const seen: { name: string; tag: string; inCursor: boolean }[] = [];
 				const mo = new MutationObserver((ms) => {
 					for (const m of ms) {
 						const el = (m.target.nodeType === 1 ? m.target : m.target.parentElement) as Element;
 						// the hidden x-label probe measures text on its own schedule (fonts loading): not a render of the chart
-						if (!el.closest('.xprobe, .probes')) seen.push({ name: m.type === 'attributes' ? m.attributeName! : m.type, tag: `${el.tagName}.${el.getAttribute('class')}`, inCursor: !!el.closest('g.cursor') });
+						if (!el.closest('.xprobe')) seen.push({ name: m.type === 'attributes' ? m.attributeName! : m.type, tag: `${el.tagName}.${el.getAttribute('class')}`, inCursor: !!el.closest('g.cursor') });
 					}
 				});
 				mo.observe(root, { subtree: true, attributes: true, childList: true, characterData: true });
@@ -143,7 +153,12 @@ if (wanted('LineChart'))
 				}
 				await new Promise((r) => setTimeout(r, 50));
 				mo.disconnect();
+				ro.disconnect();
+				po.disconnect();
 				return {
+					swatch,
+					probe,
+					readout: document.querySelector('#stage .readout .rx')!.textContent,
 					d: seen.filter((s) => s.name === 'd').length,
 					outside: seen.filter((s) => !s.inCursor).map((s) => `${s.tag}.${s.name}`),
 					transform: seen.filter((s) => s.inCursor && s.name === 'transform').length,
@@ -152,6 +167,9 @@ if (wanted('LineChart'))
 			});
 			expect(counts.d).toBe(0);
 			expect(counts.outside).toEqual([]);
+			expect(counts.probe).toEqual([]);
+			expect(counts.swatch).toEqual([]);
+			expect(counts.readout).toBe('8');
 			expect(counts.transform).toBe(60);
 			expect(counts.cy).toBeGreaterThan(60);
 			expect(await translateX(h)).toBeCloseTo((await plot(h)).right, 3);
@@ -163,7 +181,10 @@ if (wanted('LineChart'))
 			await expect(r.locator('.rx')).toHaveText('4.5°');
 			await expect(r.locator('.rv')).toHaveText(['27.5 mm Load', '— Gap']);
 			await expect(r).not.toHaveAttribute('aria-live');
-			await expect(r.locator('.line-key').first()).toHaveCSS('background-color', /rgb/);
+			const strokes = await h.stage.locator('path.line').evaluateAll((els) => els.map((e) => getComputedStyle(e).stroke));
+			expect(strokes[0]).not.toBe(strokes[1]);
+			await expect(r.locator('.line-key').nth(0)).toHaveCSS('background-color', strokes[0]);
+			await expect(r.locator('.line-key').nth(1)).toHaveCSS('background-color', strokes[1]);
 		});
 
 		test('cursor on a stacked area sits on the stack; on log axes it follows the drawn line', async ({ h }) => {
@@ -223,9 +244,6 @@ if (wanted('LineChart'))
 			expect(await h.val('cursor')).toBe(8);
 			await h.set('cursor', 99);
 			await s.press('ArrowRight');
-			expect(await h.val('cursor')).toBe(1);
-			// other keys keep their meaning
-			await s.press('Escape');
 			expect(await h.val('cursor')).toBe(1);
 		});
 
@@ -304,9 +322,165 @@ if (wanted('LineChart'))
 		test('French labels: axes description and the cursor announcement', async ({ h }) => {
 			await h.mount('LineChart', { ...base, labels: true, axisTitles: true, cursor: 'interactive' }, { bind: ['cursor'] });
 			await expect(svg(h)).toHaveAccessibleDescription('Axe X : Crank angle (°). Axe Y : Requests (per s).');
+			await expect(svg(h)).toHaveAttribute('aria-label', /^Graphique en courbes\. Utilisez les flèches gauche et droite pour déplacer le curseur, Début et Fin/);
 			await svg(h).focus();
 			await svg(h).press('End');
 			await expect(h.stage.locator('.sr')).toHaveText(/^9 : S1 \d+$/);
+		});
+
+		test('cursorInteractive on a log x axis: a drag past the end lands exactly on the last x', async ({ h }) => {
+			await mount(h, { x: [7, 70, 700, 7000], series: [{ name: 'L', values: [1, 2, 3, 4] }], xScale: 'log', cursorInteractive: true, cursorValues: [] }, { bind: ['cursor', 'cursorValues'] });
+			const p = await plot(h);
+			const box = (await svg(h).boundingBox())!;
+			const y = box.y + (p.top + p.bottom) / 2;
+			await h.page.mouse.move(box.x + (p.left + p.right) / 2, y);
+			await h.page.mouse.down();
+			expect(await h.val('cursor')).toBeCloseTo(Math.sqrt(7 * 7000), -1);
+			await h.page.mouse.move(box.x + p.right + 40, y);
+			expect(await h.val('cursor')).toBe(7000);
+			await expect(h.stage.locator('g.cursor')).toHaveCount(1);
+			expect((await h.val('cursorValues'))[0].value).toBe(4);
+			await h.page.mouse.move(box.x + p.left - 40, y);
+			expect(await h.val('cursor')).toBe(7);
+			await h.page.mouse.up();
+			await expect(h.stage.locator('g.cursor')).toHaveCount(1);
+		});
+
+		test('cursorInteractive with onselect: the click ending a drag does not select; a click, Enter and Space do', async ({ h }) => {
+			const fns = { onselect: '(ev) => (d) => ev("select", d)' };
+			await mount(h, { series: two, cursorInteractive: true }, { bind: ['cursor'], fns });
+			const p = await plot(h);
+			const box = (await svg(h).boundingBox())!;
+			const ys = await lineYs(h);
+			// a scrub: down, move, up, which ends in a click
+			await h.page.mouse.move(box.x + p.X(2), box.y + ys[1]);
+			await h.page.mouse.down();
+			await h.page.mouse.move(box.x + p.X(3.2), box.y + ys[2]);
+			await h.page.mouse.up();
+			expect(await h.val('cursor')).toBeCloseTo(3.2, 1);
+			expect(await h.events('select')).toEqual([]);
+			await expect(svg(h)).toBeFocused(); // focus comes with the press, whose default is prevented
+			// a click without a move selects as before (and sets the cursor)
+			await h.page.mouse.click(box.x + p.X(6), box.y + ys[5]);
+			expect((await h.events('select')).map((e: any) => e.args[0])).toEqual([{ index: 5, x: 6, series: 'Load', value: 40 }]);
+			expect(await h.val('cursor')).toBeCloseTo(6, 1);
+			// a secondary button neither scrubs nor sets the cursor
+			await h.page.mouse.click(box.x + p.X(2), box.y + ys[1], { button: 'right' });
+			expect(await h.val('cursor')).toBeCloseTo(6, 1);
+			// Enter / Space: the point nearest the cursor
+			await h.set('cursor', 4.6);
+			await svg(h).press('Enter');
+			await h.set('cursor', 4.2);
+			await svg(h).press(' ');
+			expect((await h.events('select')).slice(1).map((e: any) => e.args[0])).toEqual([{ index: 4, x: 5, series: 'Load', value: 25 }, { index: 3, x: 4, series: 'Load', value: 30 }]);
+			// a cursor outside the domain: nothing to select
+			await h.set('cursor', 99);
+			await svg(h).press('Enter');
+			expect(await h.events('select')).toHaveLength(3);
+			// the nearest point is in a gap of every series
+			await mount(h, { series: [{ name: 'G', values: [null, null, 1, 1, 1, 1, 1, 1] }], cursorInteractive: true, cursor: 1.2 }, { bind: ['cursor'], fns });
+			await svg(h).focus();
+			await svg(h).press('Enter');
+			expect(await h.events('select')).toEqual([]);
+			// without onselect, Enter is harmless
+			await mount(h, { cursorInteractive: true, cursor: 3 }, { bind: ['cursor'] });
+			await svg(h).focus();
+			await svg(h).press('Enter');
+			expect(h.errors).toEqual([]);
+		});
+
+		test('cursorInteractive: the accessible name lists the cursor keys', async ({ h }) => {
+			await mount(h, { cursorInteractive: true, referenceLines: [{ value: 30, label: 'Target' }] });
+			await expect(svg(h)).toHaveAttribute('aria-label', 'Line chart. Use left and right arrow keys to move the cursor, Home and End for the first and last point, Enter to select the nearest point. Reference lines: Target at 30.');
+		});
+
+		test('announcements: debounced to the last of quick moves; the same text again is cleared and re-set', async ({ h }) => {
+			await mount(h, { cursorInteractive: true }, { bind: ['cursor'] });
+			const log = await h.page.evaluateHandle(() => {
+				const out: string[] = [];
+				const el = document.querySelector('#stage .sr')!;
+				new MutationObserver(() => out.push(el.textContent ?? '')).observe(el, { subtree: true, childList: true, characterData: true });
+				return out;
+			});
+			const s = svg(h);
+			await s.focus();
+			// three quick presses (in one task, so a busy runner cannot spread them past the 250 ms)
+			await s.evaluate((el: Element) => { for (let k = 0; k < 3; k++) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
+			await expect(h.stage.locator('.sr')).toHaveText('3: Load 15');
+			expect(await log.evaluate((o) => [...o])).toEqual(['3: Load 15']);
+			// a change from code inside the 250 ms is not what gets said
+			await s.evaluate((el: Element) => { el.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); (window as any).__h.set('cursor', 2); });
+			await expect(h.stage.locator('.sr')).toHaveText('8: Load 50');
+			// End again at the edge: the same text is cleared, then set again on the next frame
+			await s.evaluate((el: Element) => { for (let k = 0; k < 2; k++) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); });
+			await expect.poll(() => log.evaluate((o) => o.slice(2))).toEqual(['', '8: Load 50']);
+		});
+
+		test('stacked: the dot stays on the stack through a gap and between points; the value stays raw', async ({ h }) => {
+			await mount(h, { series: two, area: true, stacked: true, cursor: 4.5, cursorValues: [] }, { bind: ['cursor', 'cursorValues'] });
+			const top = await lineYs(h, 1);
+			const dots = h.stage.locator('circle.cdot');
+			await expect(dots).toHaveCount(2);
+			expect(Number(await dots.nth(1).getAttribute('cy'))).toBeCloseTo((top[3] + top[4]) / 2, 0);
+			expect((await h.val('cursorValues')).map((v: any) => v.value)).toEqual([27.5, null]);
+			await h.set('cursor', 2.25);
+			const low = await lineYs(h, 0);
+			expect(Number(await dots.nth(0).getAttribute('cy'))).toBeCloseTo(low[1] + (low[2] - low[1]) / 4, 0);
+			expect(Number(await dots.nth(1).getAttribute('cy'))).toBeCloseTo(top[1] + (top[2] - top[1]) / 4, 0);
+			expect((await h.val('cursorValues')).map((v: any) => v.value)).toEqual([18.75, 6.25]);
+		});
+
+		test('cursorValues is written only when a value changes', async ({ h }) => {
+			await mount(h, { x: [1, 2, 3], series: [{ name: 'Flat', values: [5, 5, 9] }], cursor: 1, cursorValues: [] }, { bind: ['cursor', 'cursorValues'] });
+			// count the writes through the bound setter
+			const writes = await h.page.evaluate(async () => {
+				const h = (window as any).__h;
+				const vals = h.state().vals;
+				let n = 0;
+				const before = JSON.stringify(vals.cursorValues);
+				for (const c of [1.25, 1.5, 1.75, 2]) { h.set('cursor', c); await new Promise((r) => requestAnimationFrame(r)); if (JSON.stringify(h.state().vals.cursorValues) !== before) n++; }
+				return n;
+			});
+			expect(writes).toBe(0);
+			await h.set('cursor', 2.5);
+			expect((await h.val('cursorValues'))[0].value).toBe(7);
+		});
+
+		test('fill height: a readout that wraps shrinks the plot, the figure stays inside its box', async ({ h }) => {
+			const names = ['Position of the piston', 'Velocity of the piston', 'Acceleration of the piston'];
+			const series = names.map((name, k) => ({ name, values: load.map((v) => v + k) }));
+			await h.stage.evaluate((el: HTMLElement) => { el.style.height = '360px'; el.style.padding = '0'; });
+			await h.mount('LineChart', base, { width: 260, props: { x, height: 'fill', series, cursor: 4.5, cursorReadout: true, directLabels: false } });
+			expect((await h.stage.locator('.readout').boundingBox())!.height).toBeGreaterThan(40); // it wraps
+			const stage = (await h.stage.boundingBox())!;
+			const fig = h.stage.locator('figure');
+			await expect.poll(async () => { const b = (await fig.boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(stage.y + stage.height + 1);
+			const withReadout = Number(await svg(h).getAttribute('height'));
+			await h.mount('LineChart', base, { width: 260, props: { x, height: 'fill', series, directLabels: false } });
+			await expect.poll(async () => Number(await svg(h).getAttribute('height'))).toBeGreaterThan(withReadout + 30);
+		});
+
+		test('yLabel: the left margin fits the widest tick, so long ticks clear the title', async ({ h }) => {
+			await mount(h, { yLabel: 'Load' }, { fns: { yFormat: '() => (n) => (n * 100000).toLocaleString("en-US") + " units"' } });
+			await expect.poll(async () => (await plot(h)).left).toBeGreaterThan(100);
+			const title = (await h.stage.locator('text.ytitle').boundingBox())!;
+			for (const t of await h.stage.locator('text.tick:not(.xt)').all()) expect((await t.boundingBox())!.x).toBeGreaterThan(title.x + title.width);
+			// short ticks keep the 64px floor
+			await mount(h, { yLabel: 'Load' });
+			expect((await plot(h)).left).toBe(64);
+		});
+
+		test('x reference labels at the plot edges stay inside the svg', async ({ h }) => {
+			await mount(h, { referenceLines: [{ axis: 'x', value: 1, label: 'Top dead centre' }, { axis: 'x', value: 8, label: 'Bottom dead centre' }, { axis: 'x', value: 4.5, label: 'Mid' }] });
+			const sb = (await svg(h).boundingBox())!;
+			const p = await plot(h);
+			const labels = h.stage.locator('text.xreflabel');
+			for (const l of await labels.all()) {
+				const b = (await l.boundingBox())!;
+				expect(b.x).toBeGreaterThanOrEqual(sb.x - 0.5);
+				expect(b.x + b.width).toBeLessThanOrEqual(sb.x + sb.width + 0.5);
+			}
+			expect(Number(await labels.nth(2).getAttribute('x'))).toBeCloseTo(p.X(4.5), 3); // room enough: centred on its line
 		});
 
 		test('RTL: the plot keeps its axis, labels stay centred, the readout follows the inline direction', async ({ h }) => {

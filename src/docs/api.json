@@ -25358,7 +25358,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Title of the x axis, drawn under the tick labels, part of the chart's accessible description (`labels.axes`) and the header of the table's x column. Put the unit in it (\"Crank angle (°)\"); `xFormat` adds units to the tick, tooltip and table values."
+				"doc": "Title of the x axis, drawn under the tick labels, part of the chart's accessible description (`labels.axes`) and the header of the table's x column. Put the unit in it (\"Crank angle (°)\"). It is not repeated in the tooltip or the readout: for units there, format the values with `xFormat`."
 			},
 			{
 				"name": "yLabel",
@@ -25367,7 +25367,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Title of the y axis, drawn rotated along it and part of the accessible description. Put the unit in it (\"Velocity (mm/s)\"); `yFormat` adds units to the ticks, tooltip, readout and table values."
+				"doc": "Title of the y axis, drawn rotated along it (the left margin grows to fit the widest tick beside it) and part of the accessible description. Put the unit in it (\"Velocity (mm/s)\"). It is not used in the tooltip, readout or table: for units there, format the values with `yFormat`."
 			},
 			{
 				"name": "cursor",
@@ -25376,7 +25376,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "A vertical marker at this x (a number, or a Date when `x` holds Dates), with a dot where it meets each visible series. Bindable. Cheap to update every animation frame: only the marker's transform and its dots move, the axes and lines are not redrawn. Between two points the values are interpolated along the drawn line; next to a missing value (a gap) a series has no dot and a `null` value. Outside the x domain (or not a number) the cursor is ignored: nothing is drawn and `cursorValues` is empty. Setting it from code is never announced."
+				"doc": "A vertical marker at this x (a number, or a Date when `x` holds Dates), with a dot where it meets each visible series. Bindable. Cheap to update every animation frame: only the marker's transform and its dots move, the axes and lines are not redrawn. Between two points the values are interpolated along the drawn line; next to a missing value (a gap) a series has no dot and a `null` value; on a stacked area, where the stack runs through a gap as 0, the dot stays on the stack and the value is still `null`. Outside the x domain (or not a number) the cursor is ignored: nothing is drawn and `cursorValues` is empty. Needs `x` in ascending order. Setting it from code is never announced."
 			},
 			{
 				"name": "cursorValues",
@@ -25386,7 +25386,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Read-only output, bind it to read the values at `cursor`: one entry per visible series, in order (`[]` when the cursor is unset or ignored)."
+				"doc": "Read-only output, bind it to read the values at `cursor`: one entry per visible series, in order (`[]` when the cursor is unset or ignored). Written on the client only (not during server rendering), and only when a series or a value changed."
 			},
 			{
 				"name": "cursorReadout",
@@ -25406,7 +25406,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Lets the user set `cursor`: drag on the plot (any x, kept inside the domain), or Left / Right arrow keys (the previous / next x point) and Home / End. Those moves are announced politely (`labels.cursor`), a drag once when it ends. The arrow keys then move the cursor instead of the tooltip."
+				"doc": "Lets the user set `cursor`: drag on the plot with the primary button (any x, kept inside the domain), or Left / Right arrow keys (the previous / next x point) and Home / End. Those moves are announced politely (`labels.cursor`, 250 ms after the last key, a drag once when it ends). The arrow keys then move the cursor instead of the tooltip, Enter / Space select the point nearest the cursor (`onselect`), and the click that ends a drag does not select."
 			}
 		],
 		"labels": {
@@ -25436,6 +25436,12 @@
 					"type": "string",
 					"default": "'Line chart'",
 					"doc": "Name of the chart in its accessible name when there is no `title`."
+				},
+				{
+					"key": "keysCursor",
+					"type": "(name: string, lines: string) => string",
+					"default": "(name, lines) => `${name}. Use left and right arrow keys to move the cursor, Home and End for the first and last point, Enter to select the nearest point.${lines && ` Reference lines: ${lines}.`}`",
+					"doc": "Accessible name of the chart with `cursorInteractive`: like `keys`, with the hint for the cursor keys (arrows, Home, End, Enter)."
 				},
 				{
 					"key": "keys",

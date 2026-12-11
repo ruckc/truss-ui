@@ -298,14 +298,18 @@ describe('server output shape', () => {
 		assertSane(html, 'LineChart #374');
 		assert.match(html, /<g class="cursor[^"]*" transform="translate\([\d.]+ 0\)">/);
 		assert.match(html, /<circle class="cdot /);
-		assert.match(html, /<desc id="[^"]+-axes">X axis: Angle \(°\)\. Y axis: Velocity \(m\/s\)\.<\/desc>/);
-		assert.match(html, /aria-describedby="[^"]+-axes"/);
+		assert.match(html, /<desc id="(s\d+)-axes">X axis: Angle \(°\)\. Y axis: Velocity \(m\/s\)\.<\/desc>/);
+		assert.match(html, /aria-describedby="s\d+-axes"/);
+		assert.equal(html.match(/<!--\$s\d+-->/g)?.length, 1, 'the id is the frame\'s: LineChart takes none');
 		assert.match(html, /class="reflabel xreflabel[^"]*"[^>]*>BDC</);
 		assert.match(html, /class="readout[\s\S]*>0\.5</);
 		assert.match(html, /aria-live="polite"/);
-		// unset: none of it
+		// unset: none of it, and no extra hydration id (a `$props.id()` in LineChart would add a second <!--$sN--> marker and shift the frame's)
 		const plain = ssr(builders.LineChart.component, { x: [1, 2], series: [{ name: 'a', values: [1, 2] }] }).body;
-		assert.doesNotMatch(plain, /class="cursor"|<desc|readout|aria-live|aria-describedby|xref/);
+		assert.doesNotMatch(plain, /class="cursor|<desc|readout|aria-live|aria-describ|xref|axtitle|\bid=/);
+		assert.equal(plain.match(/<!--\$s\d+-->/g)?.length, 1, 'only ChartFrame takes an id');
+		assert.doesNotMatch(plain, /<\/svg>(<!--[^>]*-->)*\s/, 'no new text node after the svg');
+		assert.doesNotMatch(plain, /\s(<!--[^>]*-->)*<svg/, 'no new text node before the svg');
 	});
 	test('log scales and axis formatters render on the server', () => {
 		const pts = [{ x: 0.1, y: 0.5 }, { x: 10, y: 400 }, { x: 1000, y: 90000 }, { x: -1, y: 5 }, { x: 5, y: 0 }];

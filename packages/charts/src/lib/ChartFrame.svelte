@@ -34,7 +34,8 @@
 		/** Legend is shown for 2+ items; clicking toggles visibility. */
 		items?: LegendItem[];
 		ontoggle?: (name: string) => void;
-		plot: Snippet<[width: number]>;
+		/** The plot, given its width and the frame's id (a chart can build element ids from it without taking an id of its own, which would change its server markup). */
+		plot: Snippet<[width: number, uid: string]>;
 		/** Table alternative — every value reachable without hover. */
 		table: Snippet;
 		/** The frame's own texts, resolved by the chart that renders it. */
@@ -70,7 +71,7 @@
 	{/if}
 
 	<div class="body" bind:clientWidth={width}>
-		{#if showTable}<div class="tbl" {@attach scrollFocus(() => ({ label: labels.table }))}>{@render table()}</div>{:else}{@render plot(width)}{/if}
+		{#if showTable}<div class="tbl" {@attach scrollFocus(() => ({ label: labels.table }))}>{@render table()}</div>{:else}{@render plot(width, uid)}{/if}
 	</div>
 </figure>
 

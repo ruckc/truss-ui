@@ -70,11 +70,11 @@ Plot a value against an angle (or time) and move a marker with an animation:
 />
 ```
 
-- `cursor` (bindable, a number or a Date): a vertical marker with a dot on each visible series. Updating it moves only the marker's transform and its dots' `cy`; the axes, ticks and line paths are not recomputed, so it can follow `requestAnimationFrame`. Values between two points are interpolated along the drawn line (geometrically on a log y axis); next to a missing value (a gap) a series has no dot and a `null` value. A cursor outside the x domain is ignored (nothing drawn, `cursorValues` empty).
-- `cursorValues` (bindable, read-only): `{ series, value, color }` for each visible series. `cursorReadout` shows the x and the values above the plot (not a live region).
-- `cursorInteractive`: drag on the plot or press Left / Right / Home / End to set the cursor. Only those user moves are announced (politely, a drag once when it ends, text from `labels.cursor`); a change from code never is.
+- `cursor` (bindable, a number or a Date): a vertical marker with a dot on each visible series. Updating it moves only the marker's transform and its dots' `cy`; the axes, ticks and line paths are not recomputed, so it can follow `requestAnimationFrame`. Values between two points are interpolated along the drawn line (geometrically on a log y axis); next to a missing value (a gap) a series has no dot and a `null` value (on a stacked area the dot stays on the stack, which runs through the gap as 0). A cursor outside the x domain is ignored (nothing drawn, `cursorValues` empty). `x` must be in ascending order.
+- `cursorValues` (bindable, read-only, client-only): `{ series, value, color }` for each visible series, written only when a value changes. `cursorReadout` shows the x and the values above the plot (not a live region).
+- `cursorInteractive`: drag on the plot (primary button) or press Left / Right / Home / End to set the cursor; Enter / Space select the point nearest the cursor with `onselect`, and the click that ends a drag does not select. Only those user moves are announced (politely, 250 ms after the last key, a drag once when it ends, text from `labels.cursor`); a change from code never is. The keyboard hint in the accessible name comes from `labels.keysCursor`.
 - `referenceLines` entries with `axis: 'x'` are vertical lines at an x value, labelled above the plot, drawn only inside the x domain, and announced with the horizontal ones.
-- `xLabel` / `yLabel` are axis titles, read as the chart's accessible description (`labels.axes`); `xLabel` also heads the table's x column. Put units in them, and in `xFormat` / `yFormat` for the ticks, tooltip, readout and table values.
+- `xLabel` / `yLabel` are axis titles, read as the chart's accessible description (`labels.axes`); `xLabel` also heads the table's x column. Put units in them. The titles are not repeated in the tooltip or readout: units there come from `xFormat` / `yFormat`, which also format the ticks and the table.
 
 ## License
 
