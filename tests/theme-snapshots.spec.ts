@@ -104,7 +104,8 @@ export const SNAPSHOTS: Record<string, Shot> = {
 	ProgressBar: {},
 	StatTile: {},
 	BarChart: {},
-	LineChart: {},
+	// pinned to the combination the baselines were taken from: #374's options (x reference lines, axis titles, a cursor) moved the first all-pairs one
+	LineChart: { combo: { area: false, stacked: true, zeroBaseline: false, directLabels: false, series: 3, nulls: false, dates: false, title: false, subtitle: false, labels: true, xRefs: false, axisTitles: false, cursor: 'none' } },
 	Tree: {}
 };
 export const SNAPSHOT_COMPONENTS = Object.keys(SNAPSHOTS);
