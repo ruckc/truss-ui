@@ -33,9 +33,11 @@
 <!-- crop and redact in one editor; a redaction outside the crop is dropped, one across its edge is clipped -->
 <ImageCropper src={url} tools={['crop', 'redact']} bind:mode bind:redactions fill="#000" />
 
-<!-- restore a saved draft: set the picture and its rectangles together; a src set on its own clears them -->
-function restore(saved) {
-	src = saved.src;
+<!-- restore a saved draft: the picture first, then its rectangles (or both in the same update).
+     Rectangles set before an await and the src after it are cleared by the new src. -->
+async function restore(saved) {
+	const url = URL.createObjectURL(await saved.blob); // wait for everything first
+	src = url;
 	redactions = saved.redactions;
 }`;
 
@@ -66,7 +68,8 @@ const { canvas, blob } = await cropper.crop();`;
 	to move it and its handles to resize it; <em>Remove redaction</em> or <kbd>Delete</kbd> deletes the selected one. From the keyboard, <em>Add redaction</em> places one
 	in the middle, and each rectangle is a focus stop with the crop box's keys (arrows move, <kbd>Shift</kbd> with an arrow resizes, <kbd>+</kbd> and <kbd>-</kbd> scale).
 	The rectangles are kept in <code>redactions</code> (bindable, in source pixels, so they stay put when the picture is zoomed or resized). A new <code>src</code> on its own
-	clears them; to restore a saved draft, set <code>src</code> and <code>redactions</code> together, as <em>Restore draft</em> does.
+	clears them (and drops a draw or drag still in progress). To restore a saved draft, set <code>src</code> first and <code>redactions</code> after it, or both in the
+	same update, as <em>Restore draft</em> does: rectangles set in one tick and the <code>src</code> in a later one (after an <code>await</code>, say) are cleared by the new picture.
 </p>
 <p>
 	The export burns them into the pixels: the area is cleared and filled, so neither the canvas nor the Blob holds anything of what was under a redaction (and a freshly

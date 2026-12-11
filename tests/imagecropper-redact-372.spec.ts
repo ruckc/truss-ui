@@ -485,4 +485,66 @@ test.describe('ImageCropper redaction (#372)', () => {
 		await drag(h, await center(rd(h, 2, 2)), 10, -20);
 		expect((await reds(h))[1]).toEqual({ x: 30, y: 65, width: 100, height: 10 });
 	});
+
+	test('of two identical rectangles the one pressed stays selected, and dragging it moves that one', async ({ h }) => {
+		const A = { x: 60, y: 30, width: 40, height: 30 };
+		await mount(h, { mode: 'redact', redactions: [{ ...A }, { ...A }] });
+		await ready(h);
+		await rd(h, 2, 2).click();
+		await expect(rd(h, 2, 2)).toHaveAttribute('data-sel', 'true');
+		await expect(rd(h, 1, 2)).toHaveAttribute('data-sel', 'false');
+		await expect(rd(h, 2, 2).locator('[data-h]')).toHaveCount(8);
+		await drag(h, await center(rd(h, 2, 2)), 20, 10);
+		expect(await reds(h)).toEqual([A, { x: 80, y: 40, width: 40, height: 30 }]);
+		await expect(rd(h, 2, 2)).toHaveAttribute('data-sel', 'true');
+		await rd(h, 2, 2).press('ArrowLeft');
+		expect((await reds(h))[1].x).toBe(78);
+		await expect(rd(h, 2, 2)).toHaveAttribute('data-sel', 'true');
+	});
+
+	test('redactions that are not an array show nothing and make crop() reject with a RedactionError', async ({ h }) => {
+		await mount(h, { mode: 'redact' });
+		await ready(h);
+		await h.set('redactions', null);
+		await expect(h.stage.locator('.rd')).toHaveCount(0);
+		const attempt = () => h.page.evaluate(() => (window as any).__h.call('crop').then(() => 'exported', (e: Error) => `${e.name}: ${e.message}`));
+		expect(await attempt()).toBe('RedactionError: The redactions must be an array: nothing was exported.');
+		await h.stage.getByRole('button', { name: 'Crop' }).click();
+		await expect(h.stage.getByRole('alert')).toHaveText('A redaction is not a valid rectangle, so nothing was exported.');
+		expect(await h.events('crop')).toEqual([]);
+		// Add still works from there
+		await add(h).click();
+		expect(await reds(h)).toHaveLength(1);
+	});
+
+	test('a draw or a drag still in progress when the picture changes is dropped, not added to the new picture', async ({ h }) => {
+		await h.mount('ImageCropper', { source: 'ok', aspects: 'default', actions: true, tools: 'both', mode: 'redact', redactions: [{ x: 10, y: 10, width: 20, height: 20 }] }, { bind: ['src'] });
+		await ready(h);
+		const square = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#369"/></svg>')}`;
+		const from = await at(h, 100, 40);
+		await h.page.mouse.move(from.x, from.y);
+		await h.page.mouse.down();
+		await h.page.mouse.move(from.x + 20, from.y + 20, { steps: 2 });
+		await h.set('src', square);
+		await expect.poll(async () => (await h.val('value'))?.width).toBe(80);
+		await h.page.mouse.move(from.x + 30, from.y + 30, { steps: 2 });
+		await h.page.mouse.up();
+		expect(await reds(h)).toEqual([]);
+		await expect(h.stage.locator('.rd')).toHaveCount(0);
+		// a drag of an existing rectangle too: restore one, start dragging it, change the picture again
+		await h.page.evaluate(([s]) => {
+			(window as any).__h.set('src', s);
+			(window as any).__h.set('redactions', [{ x: 10, y: 10, width: 40, height: 40 }]);
+		}, [square.replace('369', '693')]);
+		await expect(rd(h, 1, 1)).toBeVisible();
+		const c = await center(rd(h, 1, 1));
+		await h.page.mouse.move(c.x, c.y);
+		await h.page.mouse.down();
+		await h.page.mouse.move(c.x + 5, c.y + 5, { steps: 2 });
+		await h.set('src', square);
+		await expect.poll(async () => (await reds(h)).length).toBe(0);
+		await h.page.mouse.move(c.x + 15, c.y + 15, { steps: 2 });
+		await h.page.mouse.up();
+		expect(await reds(h)).toEqual([]);
+	});
 });

@@ -138,7 +138,7 @@
 		class: klass = '',
 		...rest
 	}: {
-		/** The image to crop: a URL, a `data:` URL or a `blob:` URL. */
+		/** The image to crop: a URL, a `data:` URL or a `blob:` URL. A new one starts over and clears `redactions` unless they are set after it or in the same update (see `redactions`). */
 		src: string;
 		/** Text alternative of the picture. The crop box has its own name (`label`). */
 		alt?: string;
@@ -166,8 +166,9 @@
 		mode?: ImageCropperTool;
 		/**
 		 * The redaction rectangles in source-image pixels. Bindable. Burned into the export whatever the tool. A new `src` on its own clears them (they belonged
-		 * to the old picture); a new `src` and new `redactions` set together (in the same update, as when restoring a saved draft) keep the new ones.
-		 * `crop()` rejects with a `RedactionError`, and exports nothing, when one is not a rectangle of finite numbers.
+		 * to the old picture), and drops a draw or drag still in progress. To restore a saved draft, set `src` first and `redactions` after it, or both in the
+		 * same update: `redactions` set in one tick and `src` in a later one (say after an `await`) are cleared by the new `src`.
+		 * `crop()` rejects with a `RedactionError`, and exports nothing, when this is not an array or one of them is not a rectangle of finite numbers.
 		 */
 		redactions?: CropRect[];
 		/**
@@ -206,10 +207,19 @@
 	$effect(() => {
 		if (mode !== tool) mode = tool;
 	});
-	// the selected redaction, by value (its handles show, Remove acts on it): it follows the rectangle when the owner reorders or rebuilds the list
-	let picked = $state<CropRect>();
+	// what is rendered and edited: a non-array `redactions` shows nothing (and `crop()` rejects it)
+	const list = $derived<CropRect[]>(Array.isArray(redactions) ? redactions : []);
+	// the selected redaction (its handles show, Remove acts on it), by the object itself, so of two identical rectangles the right one stays selected;
+	// when the owner rebuilds the objects (reordered, or parsed again from JSON) it is found by value
+	let picked = $state.raw<CropRect>();
 	const same = (a: CropRect | null, b: CropRect) => a?.x === b.x && a?.y === b.y && a?.width === b.width && a?.height === b.height;
-	const sel = $derived(picked ? redactions.findIndex((r) => same(r, picked!)) : -1);
+	const sel = $derived.by(() => {
+		if (!picked) return -1;
+		const i = list.indexOf(picked);
+		return i >= 0 ? i : list.findIndex((r) => same(r, picked!));
+	});
+	// the draw or drag in progress, dropped when the picture changes
+	let stop: (() => void) | undefined;
 	// the rectangle being drawn
 	let draft = $state<CropRect>();
 	let root = $state<HTMLElement>();
@@ -218,9 +228,11 @@
 	// it came in (a name, hex, oklch, display-p3...), with its alpha dropped. A non-string (a CanvasPattern, say) or an unparsable string is black.
 	let scratch: CanvasRenderingContext2D | undefined;
 	function opaque(f: unknown): string {
-		const c = document.createElement('canvas');
-		c.width = c.height = 1;
-		scratch ??= c.getContext('2d', { willReadFrequently: true })!;
+		if (!scratch) {
+			const c = document.createElement('canvas');
+			c.width = c.height = 1;
+			scratch = c.getContext('2d', { willReadFrequently: true })!;
+		}
 		scratch.clearRect(0, 0, 1, 1);
 		scratch.fillStyle = '#000000';
 		if (typeof f === 'string') scratch.fillStyle = f;
@@ -249,16 +261,18 @@
 	// svelte-ignore state_referenced_locally
 	let own = redactions;
 	$effect(() => {
-		const s = src, list = redactions;
+		const s = src, given = redactions;
 		untrack(() => {
 			if (s === shown) {
-				own = list;
+				own = given;
 				return;
 			}
 			shown = s;
+			stop?.();
+			draft = undefined;
 			natural = undefined;
 			value = undefined;
-			if (list === own) redactions = [];
+			if (given === own) redactions = [];
 			own = redactions;
 			picked = undefined;
 			failed = false;
@@ -324,25 +338,26 @@
 	// ───── redaction
 	const item = (i: number) => root?.querySelector<HTMLElement>(`.rd[data-i="${i}"]`);
 	const replace = (i: number, r: CropRect) => {
-		if (i === sel) picked = r;
-		redactions = redactions.map((x, j) => (j === i ? r : x));
+		const was = i === sel;
+		redactions = list.map((x, j) => (j === i ? r : x));
+		if (was) picked = list[i];
 	};
 	async function add(r: CropRect) {
-		redactions = [...redactions, r];
-		picked = r;
+		redactions = [...list, r];
+		picked = list[list.length - 1];
 		note = burns(r, L.added);
 		await tick();
-		item(redactions.length - 1)?.focus();
+		item(list.length - 1)?.focus();
 	}
 	/** Add a redaction rectangle in the middle of the picture (each next one a step further down and along, so they do not stack exactly) and focus it. */
 	function addOne() {
-		const { w, h } = natural!, n = (redactions.length % 5) * step() * 4;
+		const { w, h } = natural!, n = (list.length % 5) * step() * 4;
 		add(moveCrop(initialCrop(w, h, undefined, 0.25), n, n, w, h));
 	}
 	async function remove(i: number) {
-		redactions = redactions.filter((_, j) => j !== i);
-		const left = redactions.length;
-		picked = left ? redactions[Math.min(i, left - 1)] : undefined;
+		redactions = list.filter((_, j) => j !== i);
+		const left = list.length;
+		picked = left ? list[Math.min(i, left - 1)] : undefined;
 		note = L.removed(left);
 		await tick();
 		(left ? item(sel) : root?.querySelector<HTMLElement>('[data-act="add"]'))?.focus();
@@ -354,7 +369,7 @@
 		const x0 = clamp((e.clientX - b.left) * k, 0, w), y0 = clamp((e.clientY - b.top) * k, 0, h);
 		picked = undefined;
 		note = '';
-		startDrag(e, {
+		stop = startDrag(e, {
 			target: stage!,
 			cursor: 'crosshair',
 			move: (_ev, dx, dy) => {
@@ -376,11 +391,11 @@
 		let handle = (e.target as Element).closest<HTMLElement>('[data-h]')?.dataset.h as CropHandle | undefined;
 		const b = el.getBoundingClientRect(), fx = (e.clientX - b.left) / b.width, fy = (e.clientY - b.top) / b.height;
 		if (fx > 1 / 3 && fx < 2 / 3 && fy > 1 / 3 && fy < 2 / 3) handle = undefined;
-		const r = redactions[i], k = scale(), { w, h } = natural!;
+		const r = list[i], k = scale(), { w, h } = natural!;
 		picked = r;
 		el.focus({ preventScroll: true });
 		note = '';
-		startDrag(e, {
+		stop = startDrag(e, {
 			target: el,
 			cursor: handle ? `${handle}-resize` : 'move',
 			move: (_ev, dx, dy) => replace(i, handle ? resizeCrop(r, handle, dx * k, dy * k, w, h, undefined, MIN) : moveCrop(r, dx * k, dy * k, w, h))
@@ -393,7 +408,7 @@
 			remove(i);
 			return;
 		}
-		const next = keyed(e, redactions[i], undefined, MIN);
+		const next = keyed(e, list[i], undefined, MIN);
 		if (!next) return;
 		e.preventDefault();
 		replace(i, next);
@@ -451,10 +466,10 @@
 		{#if natural}
 			<!-- image pixels, not text: left and top stay physical in a right-to-left page, like the picture itself -->
 			<div class="layer" data-on={redacting} inert={!redacting} {@attach cssvars(() => ({ '--fill': paint }))}>
-				{#each redactions as r, i (i)}
+				{#each list as r, i (i)}
 					<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
 					<div
-						class="rd" data-i={i} data-sel={i === sel} role="group" tabindex="0" aria-label={L.redactArea(i + 1, redactions.length)} aria-roledescription={L.redaction} aria-describedby="{uid}-rhint"
+						class="rd" data-i={i} data-sel={i === sel} role="group" tabindex="0" aria-label={L.redactArea(i + 1, list.length)} aria-roledescription={L.redaction} aria-describedby="{uid}-rhint"
 						{@attach cssvars(() => geo(r))} onpointerdown={(e) => grab(e, i)} onkeydown={(e) => nudge(e, i)} onfocus={() => (picked = r)}
 					>
 						{#if i === sel && redacting}{#each handles as h (h)}<span class="h" data-h={h} aria-hidden="true"></span>{/each}{/if}
@@ -466,7 +481,7 @@
 		{#if natural && value && cropping}
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
 			<div
-				class="box" role="group" tabindex="0" inert={redacting} aria-label={label ?? L.cropArea} aria-roledescription={L.cropBox} aria-describedby={redactions.length ? `${uid}-hint ${uid}-count` : `${uid}-hint`}
+				class="box" role="group" tabindex="0" inert={redacting} aria-label={label ?? L.cropArea} aria-roledescription={L.cropBox} aria-describedby={list.length ? `${uid}-hint ${uid}-count` : `${uid}-hint`}
 			 {@attach cssvars(() => ({ 'left': pct(value!.x, natural!.w) }))} {@attach cssvars(() => ({ 'top': pct(value!.y, natural!.h) }))} {@attach cssvars(() => ({ 'width': pct(value!.width, natural!.w) }))} {@attach cssvars(() => ({ 'height': pct(value!.height, natural!.h) }))}
 				onpointerdown={down} onkeydown={key}
 			>
@@ -475,8 +490,8 @@
 		{/if}
 	</div>
 	<p id="{uid}-hint" class="tr-visually-hidden">{L.hint}</p>
-	{#if kit.includes('redact') || redactions.length}<p id="{uid}-rhint" class="tr-visually-hidden">{L.redactHint}</p>{/if}
-	{#if redactions.length}<p id="{uid}-count" class="tr-visually-hidden">{L.redactCount(redactions.length)}</p>{/if}
+	{#if kit.includes('redact') || list.length}<p id="{uid}-rhint" class="tr-visually-hidden">{L.redactHint}</p>{/if}
+	{#if list.length}<p id="{uid}-count" class="tr-visually-hidden">{L.redactCount(list.length)}</p>{/if}
 	<span class="tr-visually-hidden" role="status">{note}</span>
 	{#if failed}<p class="err" role="alert">{L.loadFailed}</p>{/if}
 	{#if problem}<p class="err" role="alert">{problem}</p>{/if}

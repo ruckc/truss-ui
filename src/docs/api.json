@@ -18974,7 +18974,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The image to crop: a URL, a `data:` URL or a `blob:` URL."
+				"doc": "The image to crop: a URL, a `data:` URL or a `blob:` URL. A new one starts over and clears `redactions` unless they are set after it or in the same update (see `redactions`)."
 			},
 			{
 				"name": "alt",
@@ -19100,7 +19100,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The redaction rectangles in source-image pixels. Bindable. Burned into the export whatever the tool. A new `src` on its own clears them (they belonged to the old picture); a new `src` and new `redactions` set together (in the same update, as when restoring a saved draft) keep the new ones. `crop()` rejects with a `RedactionError`, and exports nothing, when one is not a rectangle of finite numbers."
+				"doc": "The redaction rectangles in source-image pixels. Bindable. Burned into the export whatever the tool. A new `src` on its own clears them (they belonged to the old picture), and drops a draw or drag still in progress. To restore a saved draft, set `src` first and `redactions` after it, or both in the same update: `redactions` set in one tick and `src` in a later one (say after an `await`) are cleared by the new `src`. `crop()` rejects with a `RedactionError`, and exports nothing, when this is not an array or one of them is not a rectangle of finite numbers."
 			},
 			{
 				"name": "fill",

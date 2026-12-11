@@ -132,9 +132,10 @@ export class RedactionError extends Error {
 /**
  * The redactions to burn into a crop of `area` (whole source pixels), in the crop's own pixels. Each rectangle grows outward to whole pixels,
  * so a pixel it touches at all is covered; one wholly outside `area` is dropped and one partly inside is clipped to it.
- * Throws a `RedactionError` when any of them is not a rectangle of finite numbers (a misnamed field, a string from JSON, `NaN`): it fails closed.
+ * Throws a `RedactionError` when `rects` is not an array or any of them is not a rectangle of finite numbers (a misnamed field, a string from JSON, `NaN`): it fails closed.
  */
 export function redactPixels(rects: readonly CropRect[], area: CropRect): CropRect[] {
+	if (!Array.isArray(rects)) throw new RedactionError('The redactions must be an array: nothing was exported.');
 	rects.forEach((r, i) => {
 		const bad = (['x', 'y', 'width', 'height'] as const).filter((k) => typeof r?.[k] !== 'number' || !Number.isFinite(r[k]));
 		if (bad.length) throw new RedactionError(`Redaction ${i + 1} is not a rectangle of finite numbers (${bad.join(', ')}): nothing was exported.`);
