@@ -316,6 +316,9 @@ const ganttSample = () => [
 	{ id: 'launch', name: 'Launch', start: '2026-12-03', end: '2026-12-03', milestone: true, dependencies: [{ id: 'qa', type: 'FS' }] }
 ];
 
+/** PlaybackControls (#375): the steps of a small assembly, short enough to show as tick labels. */
+export const ASSEMBLY = ['Base', 'Axle', 'Wheels', 'Chassis', 'Motor', 'Roof'];
+
 /** LogView samples (#298): a CI job with a warning and a failure, ANSI colours, and a long log with an error every 50 lines. */
 export const logLines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}: ${(i + 1) % 50 ? 'ok, step done' : 'error: step failed'}`).join('\n');
 const LOG: Record<string, string> = {
@@ -498,6 +501,7 @@ export const builders: Record<string, Builder> = {
 		settle: 60
 	},
 	MediaPlayer: { component: MediaPlayerHarness, props: (c) => clean({ labels: c.labels ? FR.MediaPlayer : undefined, kind: c.kind, tracks: c.tracks, sources: c.sources, poster: c.poster, loop: c.loop, muted: c.muted, native: c.native, ...c.rest }), settle: 60 },
+	PlaybackControls: { component: K.PlaybackControls, props: (c) => bind(bind(bind(clean({ steps: c.mode === 'labelled' ? ASSEMBLY : c.mode === 'steps' ? 12 : undefined, duration: c.mode === 'time' ? 4 : undefined, ticks: c.ticks, loop: c.loop, clock: c.clock, speeds: c.speeds === 'none' ? [] : undefined, label: c.named ? 'Assembly animation' : undefined, labels: c.labels ? FR.PlaybackControls : undefined, dir: c.rtl ? 'rtl' : undefined, onstep: fn('step'), onchange: fn('change'), 'data-testid': 'pc' }), 'playing', false), 'value', 0), 'speed', 1) },
 	FloatingPanel: { component: FloatingPanelHarness, props: (c) => clean({ labels: c.labels ? FR.FloatingPanel : undefined, anchor: c.anchor, stack: c.stack, autohide: c.autohide, title: c.title, withActions: c.withActions, toggle: c.toggle, open: c.open, padding: c.padding, count: c.count, edge: c.edge, position: c.position, ...c.rest }) },
 	DescriptionList: { component: DescriptionListHarness, props: (c) => ({ layout: c.layout, dividers: c.dividers, source: c.source }) },
 	// standalone item: `lead` is a string, a snippet, an empty string or absent (combo keys are not in specs.ts on purpose)

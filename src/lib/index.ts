@@ -69,6 +69,8 @@ export { RedactionError } from './media.js';
 export { default as MediaPlayer } from './components/MediaPlayer.svelte';
 export type { MediaPlayerLabels } from './components/MediaPlayer.svelte';
 export type { MediaSource, MediaTrack } from './components/MediaPlayer.svelte';
+export { default as PlaybackControls } from './components/PlaybackControls.svelte';
+export type { PlaybackControlsLabels } from './components/PlaybackControls.svelte';
 export { default as DescriptionList } from './components/DescriptionList.svelte';
 export { default as DescriptionTerm } from './components/DescriptionTerm.svelte';
 export { default as DescriptionDetail } from './components/DescriptionDetail.svelte';

@@ -1,7 +1,7 @@
 // A French set of labels for the components converted so far (#274): the harness mounts them with it (`labels: true`), the tests find the
 // controls by these names, and the SSR test renders a page with it. The Localisation docs page shows the same shape.
 import type { BreadcrumbsLabels, DialogLabels, PaginationLabels } from '@ruckc/truss-ui';
-import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLabels, MediaPlayerLabels, ReorderListLabels, WidgetLabels, DashboardLabels, GridLayoutLabels, KanbanBoardLabels, EventCalendarLabels, GanttChartLabels, DataTableLabels } from '@ruckc/truss-ui';
+import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLabels, MediaPlayerLabels, PlaybackControlsLabels, ReorderListLabels, WidgetLabels, DashboardLabels, GridLayoutLabels, KanbanBoardLabels, EventCalendarLabels, GanttChartLabels, DataTableLabels } from '@ruckc/truss-ui';
 import type { AvatarGroupLabels, BottomSheetLabels, ResponsivePanelLabels, CalloutLabels, CarouselLabels, CommandPaletteLabels, ContextMenuLabels, MenuLabels, DesktopOnlyLabels, DrawerLabels, GalleryLabels, HoverCardLabels, InfiniteScrollLabels, KbdLabels, LightboxLabels, LinkLabels, ProgressBarLabels, ProviderButtonLabels, ShellLabels, AppShellLabels, ShortcutSheetLabels, ShowMoreLabels, LogViewLabels, SidebarLabels, SkipLinkLabels, SplitButtonLabels, SplitPaneLabels, StepperLabels, TableOfContentsLabels, TabsLabels, ToasterLabels, TourLabels, TreeLabels, ClipboardLabels } from '@ruckc/truss-ui';
 import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, RRuleInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels, RatingLabels, WizardLabels, FloatingPanelLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
@@ -111,6 +111,21 @@ export const FR = {
 		exitFullscreen: 'Quitter le plein écran',
 		failed: 'Ce média n’a pas pu être lu.'
 	} satisfies MediaPlayerLabels,
+	PlaybackControls: {
+		controls: 'Commandes de lecture',
+		play: 'Lire',
+		pause: 'Pause',
+		previous: 'Étape précédente',
+		next: 'Étape suivante',
+		back: 'Reculer',
+		forward: 'Avancer',
+		position: 'Position',
+		step: (n, total, label) => `Étape ${n} sur ${total}${label ? ` : ${label}` : ''}`,
+		time: (current, total) => `${current} sur ${total}`,
+		counter: (n, total) => `${n} sur ${total}`,
+		speed: 'Vitesse',
+		speedValue: (s) => `${String(s).replace('.', ',')} ×`
+	} satisfies PlaybackControlsLabels,
 	ReorderList: {
 		items: 'Éléments',
 		moveUp: (name) => `Monter ${name}`,

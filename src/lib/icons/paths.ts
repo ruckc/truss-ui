@@ -82,6 +82,8 @@ export const icons = {
 	print: '<path d="M4.5 5.5v-3h7v3M4.5 11.5h-2v-6h11v6h-2"/><path d="M4.5 9.5h7v4h-7z"/>',
 	play: '<path d="M4.5 2.5l8 5.5-8 5.5z"/>',
 	pause: '<rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/>',
+	'skip-back': '<path d="M12.5 3l-7 5 7 5z"/><path d="M3.5 3v10"/>',
+	'skip-forward': '<path d="M3.5 3l7 5-7 5z"/><path d="M12.5 3v10"/>',
 	'volume': '<path d="M2.5 6v4h2.5L8.5 13V3L5 6z"/><path d="M11 5.5a3.5 3.5 0 010 5M12.5 3.5a6 6 0 010 9"/>',
 	'volume-off': '<path d="M2.5 6v4h2.5L8.5 13V3L5 6z"/><path d="M11 6l3.5 4M14.5 6L11 10"/>',
 	captions: '<rect x="1.5" y="3.5" width="13" height="9"/><path d="M7 7.25a1.5 1.5 0 100 1.5M12 7.25a1.5 1.5 0 100 1.5"/>',

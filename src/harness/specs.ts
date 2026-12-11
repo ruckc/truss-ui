@@ -100,6 +100,7 @@ export const specs: Record<string, Spec> = {
 	Carousel: { options: { labels: B, count: [1, 3], dots: B, arrows: B, loop: B, autoplay: B, ratio: [N, 2], linked: B }, mode: 'pairwise' },
 	ImageCropper: { options: { source: ['ok', 'broken'], aspects: ['default', 'none'], aspect: [N, 1], actions: B, tools: [N, 'both', 'redact'], labels: B }, mode: 'pairwise' },
 	MediaPlayer: { options: { kind: ['video', 'audio'], tracks: [0, 1, 2], sources: ['single', 'multiple'], poster: B, loop: B, muted: B, native: B, labels: B }, mode: 'pairwise' },
+	PlaybackControls: { options: { mode: ['steps', 'labelled', 'time'], ticks: ['marks', 'labels', 'none'], loop: B, clock: B, speeds: ['default', 'none'], named: B, rtl: B, labels: B }, mode: 'pairwise' },
 	DescriptionList: { options: { layout: ['stacked', 'inline', 'grid'], dividers: B, source: ['items', 'children'] }, mode: 'pairwise' },
 	List: { options: { ordered: B, marker: ['disc', 'check', 'dash', 'none'], gap: [1, 2, 3, 4, 5, 6], size: sizes2, plain: B, lead: B, leadWeight: ['medium', 'semibold', 'bold'] }, mode: 'pairwise' },
 	LogView: { options: { sample: ['ci', 'ansi', 'long'], title: B, lineNumbers: B, wrap: B, ansi: ['render', 'strip'], tail: [N, 5], copy: B, labels: B }, mode: 'pairwise' },

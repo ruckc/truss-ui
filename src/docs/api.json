@@ -20477,6 +20477,265 @@
 		"source": "src/lib/components/MediaPlayer.svelte"
 	},
 	{
+		"name": "PlaybackControls",
+		"package": "@ruckc/truss-ui",
+		"category": "Data display",
+		"summary": "A transport for an animation or timeline that is not a media element: play and pause, previous and next, a scrub slider and a speed menu in a toolbar. Discrete steps (a count or labelled steps, with ticks or labels on the slider) or a continuous 0..1 value over a duration; bindable playing, value and speed; its own animation-frame clock (autoplay never under reduced motion, loop) or your own ticking; Space/K, arrows and Home/End anywhere in the toolbar; mirrored for RTL.",
+		"notes": "A transport for anything that plays over time that is not a media element: an assembly animation stepped part by part, a mechanism in motion, a simulation or a timeline. Play and pause, previous and next, a scrub slider and a speed menu in a `toolbar`. With `steps` (a count, or an array of step labels) `value` is the step index and the slider has a tick per step; without, `value` runs from 0 to 1 over `duration` seconds. `playing`, `value` and `speed` are bindable. While `playing`, the component's own `requestAnimationFrame` clock advances `value` (one step every `interval` seconds, or continuously), times `speed`; it stops at the end, or wraps with `loop`. Set `clock={false}` to tick `value` yourself (from your animation's own loop) and use the component as the controls only. `autoplay` starts playing on mount, never under `prefers-reduced-motion`. Keys, while focus is anywhere in the toolbar: Space (except on a button, which it presses) or K plays and pauses, the arrow keys step back and forward (Left and Right swap in a right-to-left layout), Home and End go to the start and the end. The slider reads \"Step 3 of 12: Fit the wheel\". The slider and the previous/next icons run right to left in an RTL layout. On a touch screen the controls are 44px tall.",
+		"extends": [],
+		"props": [
+			{
+				"name": "playing",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether it is playing. Bindable."
+			},
+			{
+				"name": "value",
+				"type": "number",
+				"required": false,
+				"default": "0",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `steps`, the step index (0-based); without, the position from 0 to 1. Bindable."
+			},
+			{
+				"name": "speed",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The playback rate: 1 is normal speed. Bindable; the speed menu sets it."
+			},
+			{
+				"name": "steps",
+				"type": "number | string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Discrete mode: the number of steps, or one label per step (read by the slider, shown as tick labels with `ticks=\"labels\"`)."
+			},
+			{
+				"name": "duration",
+				"type": "number",
+				"required": false,
+				"default": "10",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Continuous mode: seconds from 0 to 1 at speed 1."
+			},
+			{
+				"name": "interval",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Discrete mode: seconds each step stays at speed 1."
+			},
+			{
+				"name": "jump",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Continuous mode: seconds the skip back / forward buttons (and the arrow keys) move. Defaults to a tenth of `duration`."
+			},
+			{
+				"name": "clock",
+				"type": "boolean",
+				"required": false,
+				"default": "true",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Advance `value` with the component's own animation-frame clock while playing. `false`: you advance it, the controls only set `playing`."
+			},
+			{
+				"name": "autoplay",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Start playing when mounted, except under `prefers-reduced-motion: reduce`."
+			},
+			{
+				"name": "loop",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Wrap to the start at the end instead of stopping; previous/next steps wrap too."
+			},
+			{
+				"name": "speeds",
+				"type": "number[]",
+				"required": false,
+				"default": "[0.25, 0.5, 1, 1.5, 2]",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The choices of the speed menu. An empty list hides it."
+			},
+			{
+				"name": "ticks",
+				"type": "'marks' | 'labels' | 'none'",
+				"required": false,
+				"default": "'marks'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Discrete mode: a tick mark per step (`marks`, up to 100 steps), the step labels (or numbers) under the slider (`labels`, for a few short ones), or `none`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name of the toolbar, for example \"Assembly animation\". Defaults to the `controls` label."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<PlaybackControlsLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "onstep",
+				"type": "(index: number, label: string | undefined) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when the step changes through the controls or the clock (discrete mode), with the index and the step's label. Not called when you set `value`."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: number) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called when `value` changes through the controls or the clock. Not called when you set `value`."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": ""
+			}
+		],
+		"labels": {
+			"type": "PlaybackControlsLabels",
+			"component": "PlaybackControls",
+			"keys": [
+				{
+					"key": "controls",
+					"type": "string",
+					"default": "'Playback controls'",
+					"doc": "Accessible name of the toolbar (when no `label` is given)."
+				},
+				{
+					"key": "play",
+					"type": "string",
+					"default": "'Play'",
+					"doc": "Play button."
+				},
+				{
+					"key": "pause",
+					"type": "string",
+					"default": "'Pause'",
+					"doc": "Pause button."
+				},
+				{
+					"key": "previous",
+					"type": "string",
+					"default": "'Previous step'",
+					"doc": "The previous-step button (discrete `steps`)."
+				},
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next step'",
+					"doc": "The next-step button (discrete `steps`)."
+				},
+				{
+					"key": "back",
+					"type": "string",
+					"default": "'Skip back'",
+					"doc": "The skip-back button (continuous mode)."
+				},
+				{
+					"key": "forward",
+					"type": "string",
+					"default": "'Skip forward'",
+					"doc": "The skip-forward button (continuous mode)."
+				},
+				{
+					"key": "position",
+					"type": "string",
+					"default": "'Position'",
+					"doc": "Accessible name of the scrub slider."
+				},
+				{
+					"key": "step",
+					"type": "(n: number, total: number, label?: string) => string",
+					"default": "(n, total, label) => `Step ${n} of ${total}${label ? `: ${label}` : ''}`",
+					"doc": "Value text of the slider with `steps`: the 1-based step, the number of steps and the step's label (absent for numbered steps)."
+				},
+				{
+					"key": "time",
+					"type": "(current: string, total: string) => string",
+					"default": "(current, total) => `${current} of ${total}`",
+					"doc": "Value text of the slider in continuous mode: the elapsed and the total time, already formatted."
+				},
+				{
+					"key": "counter",
+					"type": "(n: number, total: number) => string",
+					"default": "(n, total) => `${n} / ${total}`",
+					"doc": "The visible step counter beside the slider."
+				},
+				{
+					"key": "speed",
+					"type": "string",
+					"default": "'Speed'",
+					"doc": "Accessible name of the speed menu."
+				},
+				{
+					"key": "speedValue",
+					"type": "(speed: number) => string",
+					"default": "(s) => `${s}×`",
+					"doc": "A speed in the speed menu, e.g. `1.5` → \"1.5×\"."
+				}
+			]
+		},
+		"source": "src/lib/components/PlaybackControls.svelte"
+	},
+	{
 		"name": "RelativeTime",
 		"package": "@ruckc/truss-ui",
 		"category": "Data display",

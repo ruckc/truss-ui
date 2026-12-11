@@ -66,6 +66,8 @@
 	const uid = $props.id();
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
+	import TransportRange from './internal/TransportRange.svelte';
+	import TransportSelect from './internal/TransportSelect.svelte';
 	import { useLabels } from '../labels.js';
 	import { formatTime } from '../media.js';
 
@@ -136,7 +138,6 @@
 	const video = $derived(kind === 'video');
 	const level = $derived(silent ? 0 : volume);
 	const sources = $derived(typeof src === 'string' ? [] : src);
-	const pct = (n: number, of: number) => (of > 0 ? `${Math.min(100, (n / of) * 100)}%` : '0%');
 
 	function sync() {
 		const m = media!;
@@ -210,23 +211,20 @@
 		<div class="bar" role="group" aria-label={L.controls}>
 			<Button variant="minimal" intent="neutral" size="sm" icon={paused ? 'play' : 'pause'} aria-label={paused ? L.play : L.pause} onclick={toggle} />
 			<span class="time" aria-hidden="true">{formatTime(current)}</span>
-			<input
-				class="range seek" type="range" aria-label={L.seek} min="0" max={duration} step="1" value={current} disabled={!duration}
-				aria-valuetext={L.position(formatTime(current), formatTime(duration))} {@attach cssvars(() => ({ '--_p': pct(current, duration) }))} oninput={seek}
+			<TransportRange
+				class="seek" aria-label={L.seek} min="0" max={duration} step="1" value={current} disabled={!duration}
+				aria-valuetext={L.position(formatTime(current), formatTime(duration))} fill={duration > 0 ? current / duration : 0} oninput={seek}
 			/>
 			<span class="time" aria-hidden="true">{formatTime(duration)}</span>
 			<Button variant="minimal" intent="neutral" size="sm" icon={level === 0 ? 'volume-off' : 'volume'} aria-label={silent ? L.unmute : L.mute} onclick={mute} />
-			<input
-				class="range vol" type="range" aria-label={L.volume} min="0" max="1" step="0.05" value={level}
-				aria-valuetext="{Math.round(level * 100)}%" {@attach cssvars(() => ({ '--_p': pct(level, 1) }))} oninput={setVolume}
+			<TransportRange
+				class="vol" aria-label={L.volume} min="0" max="1" step="0.05" value={level}
+				aria-valuetext="{Math.round(level * 100)}%" fill={level} oninput={setVolume}
 			/>
 			{#if tracks.length === 1}
 				<Button variant="minimal" intent="neutral" size="sm" icon="captions" aria-label={L.captions} pressed={showing === 0} onclick={() => showTrack(showing === 0 ? -1 : 0)} />
 			{:else if tracks.length > 1}
-				<select class="cc" aria-label={L.captions} onchange={(e) => showTrack(e.currentTarget.selectedIndex - 1)}>
-					<option selected={showing === -1}>{L.captionsOff}</option>
-					{#each tracks as t, i (t.src)}<option selected={showing === i}>{t.label}</option>{/each}
-				</select>
+				<TransportSelect label={L.captions} items={[L.captionsOff, ...tracks.map((t) => t.label)]} selected={showing + 1} onselect={(i) => showTrack(i - 1)} />
 			{/if}
 			{#if canFullscreen}
 				<Button variant="minimal" intent="neutral" size="sm" icon={fs ? 'minimize' : 'expand'} aria-label={fs ? L.exitFullscreen : L.fullscreen} onclick={fullscreen} />
@@ -249,19 +247,7 @@
 	.bar { display: flex; align-items: center; gap: var(--tr-space-1); padding: var(--tr-space-1) var(--tr-space-2); background: var(--tr-surface-container); border-top: 1px solid var(--tr-outline-variant); }
 	.mp[data-kind='audio'] .bar { border-top: 0; }
 	.time { font: 500 var(--tr-text-sm) var(--tr-font-sans); font-variant-numeric: tabular-nums; color: var(--tr-on-surface-variant); min-width: 3.2ch; text-align: center; }
-	.range { appearance: none; background: none; height: 24px; margin: 0; cursor: pointer; min-width: 0; --_fill: var(--tr-primary); --_track: var(--tr-outline-variant); }
-	.seek { flex: 1; }
-	.vol { width: 72px; flex: none; }
-	.range:disabled { cursor: default; opacity: 0.5; }
-	.range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--_fill) var(--_p), var(--_track) var(--_p)); }
-	.range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--_track); }
-	.range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--_fill); }
-	.range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; border: 2px solid var(--tr-surface); background: var(--tr-primary); box-shadow: var(--tr-elevation-1); }
-	.range::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--tr-surface); background: var(--tr-primary); }
-	.range:focus-visible { outline: none; }
-	.range:focus-visible::-webkit-slider-thumb { box-shadow: var(--tr-focus-ring); }
-	.range:focus-visible::-moz-range-thumb { box-shadow: var(--tr-focus-ring); }
-	.cc { font: 500 var(--tr-text-sm) var(--tr-font-sans); color: var(--tr-on-surface); background: var(--tr-surface); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); height: 28px; padding: 0 var(--tr-space-1); }
-	.cc:focus-visible { outline: 2px solid var(--tr-primary); }
+	.bar :global(.seek) { flex: 1; }
+	.bar :global(.vol) { width: 72px; flex: none; }
 	.err { margin: 0; padding: var(--tr-space-2) var(--tr-space-3); color: var(--tr-danger); font: 400 var(--tr-text-sm) var(--tr-font-sans); }
 </style>

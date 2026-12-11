@@ -1595,6 +1595,26 @@ describe('Lightbox, Gallery, Carousel, ImageCropper and MediaPlayer on the serve
 		assert.match(audio, /<audio/);
 		assert.match(audio, / controls/);
 	});
+	test('PlaybackControls (#375) renders its toolbar, slider, ticks and first-paint fill on the server, without a style attribute, and never plays', () => {
+		const steps = ssr(K.PlaybackControls, { steps: ['Base', 'Axle', 'Wheels', 'Roof'], value: 2, ticks: 'labels', label: 'Assembly', autoplay: true }).body;
+		assertSane(steps, 'PlaybackControls');
+		assert.match(steps, /role="toolbar"[^>]*aria-label="Assembly"/);
+		assert.match(steps, /aria-label="Previous step"/);
+		assert.match(steps, /aria-label="Play"/);
+		assert.doesNotMatch(steps, /aria-label="Pause"/); // autoplay waits for the browser (and its reduced-motion setting)
+		assert.match(steps, /aria-valuetext="Step 3 of 4: Wheels"/);
+		assert.equal((steps.match(/class="tick svelte/g) ?? []).length, 4);
+		assert.match(steps, />Roof</);
+		assert.match(steps, /--_p:66\.\d+%/); // the fill up to the thumb, as a nonced first-paint rule
+		assert.doesNotMatch(steps, /\sstyle="/);
+		const time = ssr(K.PlaybackControls, { value: 0.5, duration: 8, labels: { time: (c, t) => `${c} / ${t}` } }).body;
+		assertSane(time, 'PlaybackControls continuous');
+		assert.match(time, /aria-label="Playback controls"/);
+		assert.match(time, /aria-label="Skip forward"/);
+		assert.match(time, /aria-valuetext="0:04 \/ 0:08"/);
+		assert.match(time, /--_p:50%/);
+		assert.doesNotMatch(time, /class="tick/);
+	});
 	test('the media helpers run without a DOM', async () => {
 		const M = await vite.ssrLoadModule('/src/lib/media.ts');
 		assert.equal(M.formatTime(65), '1:05');
