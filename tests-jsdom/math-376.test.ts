@@ -39,14 +39,16 @@ describe('markdown parser · math: cost and the default', () => {
 		['$$ in a line', '$$a '.repeat(20000)],
 		['table of $', `| a |\n|--|\n${'| $a \\| $$b |\n'.repeat(20000)}`]
 	];
+	// a quadratic parser takes minutes at 20k lines, so the CI budget (slower, loaded runners) still catches it; cf. #370
+	const BUDGET = process.env.CI ? 4000 : 1000;
 	it.each(runs)('%s: linear', (_, text) => {
-		// the faster of two runs, so a busy runner or the first compilation does not count
+		// the best of three runs, so a busy runner or the first compilation does not count
 		const time = () => {
 			const t = performance.now();
 			parseMarkdown(text, { math: true });
 			return performance.now() - t;
 		};
-		expect(Math.min(time(), time())).toBeLessThan(1000);
+		expect(Math.min(time(), time(), time())).toBeLessThan(BUDGET);
 	});
 
 	it('math off: the output is what the parser before #376 gives, over fuzzed text', () => {
