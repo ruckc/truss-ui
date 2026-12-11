@@ -1,3 +1,14 @@
+## [1.80.0](https://github.com/ruckc/truss-ui/compare/v1.79.0...v1.80.0) (2026-12-11)
+
+### Features
+
+* **markdown:** Math, TeX as native MathML with Temml; opt-in $…$ and $$…$$ in Markdown ([#376](https://github.com/ruckc/truss-ui/issues/376)) ([f3d1d76](https://github.com/ruckc/truss-ui/commit/f3d1d76d2185d226a89b487c50fefc0e2eab3426)), closes [#251](https://github.com/ruckc/truss-ui/issues/251)
+
+### Bug Fixes
+
+* **markdown:** harden Math/TeX and Markdown math after review ([#376](https://github.com/ruckc/truss-ui/issues/376)) ([7556d53](https://github.com/ruckc/truss-ui/commit/7556d530806c05f6e659ee27a6cd39fae069e9ab))
+* **markdown:** linear math blocks, scoped equation numbers, safer math autolinks ([#376](https://github.com/ruckc/truss-ui/issues/376)) ([c7e8c76](https://github.com/ruckc/truss-ui/commit/c7e8c76bc4894f3c3e1386eab46a158035088f8d))
+
 ## [1.79.0](https://github.com/ruckc/truss-ui/compare/v1.78.0...v1.79.0) (2026-12-11)
 
 ### Features
