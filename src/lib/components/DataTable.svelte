@@ -290,7 +290,7 @@
 		columns: Column<T>[];
 		rows: T[];
 		rowKey: (row: T) => string;
-		/** Provide to render a tree-grid; first column gets indentation + expander. */
+		/** Provide to render a tree-grid; first column gets indentation + expander. The table is `role="treegrid"` whenever rows open and close (here, with `groupBy` headers and with `detailMode="expand"`), else `role="grid"`. */
 		getChildren?: (row: T) => T[] | undefined;
 		/**
 		 * Group the rows by a column key or a function returning the group label. Applied after sorting and filtering: groups appear in the order
@@ -729,6 +729,8 @@
 	type Flat = { key: string; kind: 'row' | 'group' | 'detail'; row: T; depth: number; expandable: boolean; detailable?: boolean; gk?: string; groupRows?: T[] };
 	const groupKeyOf = (row: T) => (typeof groupBy === 'function' ? groupBy(row) : String(row[groupBy as keyof T] ?? ''));
 	const grouped = $derived(!!groupBy && groupMode === 'header');
+	/** Rows that open and close (tree rows, group headers, toggled detail rows) make the table a treegrid: ARIA allows `aria-expanded` and `aria-level` on a row only there (#397). */
+	const treegrid = $derived(!!getChildren || grouped || (!!detail && detailMode === 'expand'));
 	const spanKey = $derived(!groupBy || groupMode !== 'span' ? undefined : typeof groupBy === 'function' ? cols[0]?.key : String(groupBy));
 	const collapsedGroups = new SvelteSet<string>();
 	const openDetail = new SvelteSet<string>();
@@ -1326,7 +1328,7 @@
 {/if}
 
 <div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
-	<table {@attach cssvars(() => ({ width: `${total}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={getChildren ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
+	<table {@attach cssvars(() => ({ width: `${total}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={treegrid ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
 			{#if selectable}<col {@attach cssvars(() => ({ width: '40px' }))} />{/if}
@@ -1418,7 +1420,7 @@
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events -->
 					<tr
 						class="group" tabindex="0" data-index={index} data-collapsed={collapsedGroups.has(f.gk!) || undefined}
-						aria-expanded={!collapsedGroups.has(f.gk!)} aria-rowindex={virtual ? index + 2 : undefined} aria-level={getChildren ? 1 : undefined}
+						aria-expanded={!collapsedGroups.has(f.gk!)} aria-rowindex={virtual ? index + 2 : undefined} aria-level={1}
 						onclick={() => toggleGroup(f.gk!)} onkeydown={(e) => groupKeydown(e, f, index)}
 					>
 						<td colspan={ncols}>
@@ -1430,7 +1432,7 @@
 					</tr>
 				{:else if f.kind === 'detail'}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<tr class="detail" tabindex="0" data-index={index} aria-rowindex={virtual ? index + 2 : undefined} aria-level={getChildren ? lvl + 1 : undefined} onkeydown={(e) => groupKeydown(e, f, index)}>
+					<tr class="detail" tabindex="0" data-index={index} aria-rowindex={virtual ? index + 2 : undefined} aria-level={treegrid ? lvl + 1 : undefined} onkeydown={(e) => groupKeydown(e, f, index)}>
 						<td colspan={ncols}><div class="cell">{@render detail!(f.row)}</div></td>
 					</tr>
 				{:else}
@@ -1443,7 +1445,7 @@
 					data-checked={selectable && checked.includes(id) || undefined}
 					aria-selected={selected === id || (selectable && checked.includes(id))}
 					aria-rowindex={virtual ? index + 2 : undefined}
-					aria-level={getChildren ? lvl : undefined}
+					aria-level={treegrid ? lvl : undefined}
 					aria-expanded={f.expandable ? expanded.has(id) || !!kept : f.detailable ? openDetail.has(id) : undefined}
 					onclick={() => select(id)}
 					ondblclick={(e) => rowDblclick(e, f, index)}
