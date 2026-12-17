@@ -126,7 +126,7 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-radius-item` | `var(--tr-radius-sm)` | CommandPalette, Menu, OptionList, Select, Tree | Rows inside a list surface: Menu items, Select / OptionList options, CommandPalette results, Tree rows. |
 | `--tr-radius-nav` | `var(--tr-radius-pill)` | Sidebar | Sidebar items. (NavLink uses --tr-radius-nav-link.) |
 | `--tr-radius-nav-link` | `var(--tr-radius-md)` | NavLink | NavLink (the navbar link style). |
-| `--tr-radius-tab` | `var(--tr-radius-sm) var(--tr-radius-sm) 0 0` | Tabs | A line-variant Tab (the top corners). A segmented-pill theme sets var(--tr-radius-pill). |
+| `--tr-radius-tab` | `var(--tr-radius-sm) var(--tr-radius-sm) 0 0` | NavLink, Tabs | A line-variant Tab (the top corners). A segmented-pill theme sets var(--tr-radius-pill). |
 | `--tr-radius-kbd` | `var(--tr-radius-sm)` | Kbd | Kbd keys. |
 | `--tr-radius-progress` | `3px` | ProgressBar | ProgressBar track and fill. |
 | `--tr-slider-rail-radius` | `2px` | Slider | Corners of the Slider rail and its fill. |
@@ -157,12 +157,12 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-field-border-color-focus` | `var(--tr-primary)` | Input, PinInput, Select, base.css | Border colour of a focused field (Input, Select, PinInput, every `.tr-control` field: Textarea, NumberInput, the pickers…), e.g. the focus signal. An invalid field keeps its danger border. |
 | `--tr-field-shadow-invalid` | `var(--tr-field-shadow, none)` | Input, PinInput, Select, base.css | Shadow of an invalid field at rest (before focus), e.g. a 3px danger edge `inset 3px 0 0 var(--tr-danger)`. Focused, it uses --tr-field-shadow-focus-invalid (--tr-input-shadow-focus-invalid for Input). |
 | `--tr-track-shadow` | `none` | ProgressBar, SegmentedControl, Switch | Sunken tracks and wells: the SegmentedControl track, the Switch track and the ProgressBar track. |
-| `--tr-chrome-bg` | `var(--tr-surface-container-low)` | Navbar, Sidebar | App chrome fill: Navbar and Sidebar. For glass, set a translucent colour and --tr-chrome-backdrop; under prefers-reduced-transparency the components switch to --tr-chrome-bg-opaque. |
-| `--tr-chrome-bg-opaque` | `var(--tr-surface-container-low)` | Navbar, Sidebar | The opaque fill Navbar and Sidebar use under prefers-reduced-transparency: reduce (and where backdrop-filter is unsupported). |
-| `--tr-chrome-backdrop` | `none` | Navbar, Sidebar | backdrop-filter of Navbar and Sidebar, e.g. `blur(18px) saturate(1.4)`. Dropped under reduced transparency. |
-| `--tr-chrome-border-color` | `var(--tr-outline-variant)` | Navbar, Sidebar | The rule under the Navbar and beside the Sidebar. |
-| `--tr-chrome-inset` | `0px` | Navbar, Sidebar | Floating chrome: the margin around the Navbar (top and sides) and the Sidebar (every side), so they float as panels over --tr-canvas. A sticky Navbar sticks this far from the top. |
-| `--tr-chrome-radius` | `0` | Navbar, Sidebar | Corners of the Navbar and the Sidebar (pair it with --tr-chrome-inset for floating panels). |
+| `--tr-chrome-bg` | `var(--tr-surface-container-low)` | AppShell, Navbar, Sidebar | App chrome fill: Navbar and Sidebar. For glass, set a translucent colour and --tr-chrome-backdrop; under prefers-reduced-transparency the components switch to --tr-chrome-bg-opaque. |
+| `--tr-chrome-bg-opaque` | `var(--tr-surface-container-low)` | AppShell, Navbar, Sidebar | The opaque fill Navbar and Sidebar use under prefers-reduced-transparency: reduce (and where backdrop-filter is unsupported). |
+| `--tr-chrome-backdrop` | `none` | AppShell, Navbar, Sidebar | backdrop-filter of Navbar and Sidebar, e.g. `blur(18px) saturate(1.4)`. Dropped under reduced transparency. |
+| `--tr-chrome-border-color` | `var(--tr-outline-variant)` | AppShell, Navbar, Sidebar | The rule under the Navbar and beside the Sidebar. |
+| `--tr-chrome-inset` | `0px` | AppShell, Navbar, Sidebar | Floating chrome: the margin around the Navbar (top and sides) and the Sidebar (every side), so they float as panels over --tr-canvas. A sticky Navbar sticks this far from the top. |
+| `--tr-chrome-radius` | `0` | AppShell, Navbar, Sidebar | Corners of the Navbar and the Sidebar (pair it with --tr-chrome-inset for floating panels). |
 | `--tr-chrome-shadow` | `var(--tr-elevation-1) (Navbar), none (Sidebar)` | Navbar, Sidebar | Shadow of the Navbar (an elevated one; `elevated={false}` still removes it) and of the Sidebar, e.g. var(--tr-elevation-2) for a floating panel. |
 
 #### Type
@@ -228,19 +228,19 @@ Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-displ
 | `--tr-nav-current-weight` | `700` | NavLink, Sidebar | Weight of the current Sidebar item and the current-page NavLink. |
 | `--tr-nav-link-current-bg` | `color-mix(in srgb, var(--tr-primary) 12%, transparent)` | NavLink | The current-page NavLink tint. |
 | `--tr-nav-link-current-shadow` | `none` | NavLink | The current-page NavLink shadow, e.g. an underline `inset 0 -2px 0 <signal>`; keyboard focus still shows the focus ring. |
-| `--tr-tab-indicator-color` | `var(--tr-primary)` | Tabs | The selected line-Tab underline (and the document tab top bar). transparent hides it. |
-| `--tr-tab-indicator-height` | `3px` | Tabs | The selected line-Tab underline thickness. |
-| `--tr-tab-selected-color` | `var(--tr-primary-text, var(--tr-primary))` | Tabs | Selected line-Tab label colour (not the document variant: see --tr-tab-document-selected-color). |
+| `--tr-tab-indicator-color` | `var(--tr-primary)` | NavLink, Tabs | The selected line-Tab underline (and the document tab top bar). transparent hides it. |
+| `--tr-tab-indicator-height` | `3px` | NavLink, Tabs | The selected line-Tab underline thickness. |
+| `--tr-tab-selected-color` | `var(--tr-primary-text, var(--tr-primary))` | NavLink, Tabs | Selected line-Tab label colour (not the document variant: see --tr-tab-document-selected-color). |
 | `--tr-tab-document-selected-color` | `var(--tr-primary-text, var(--tr-primary))` | Tabs | Selected document-Tab label colour. The selected document tab sits on the sheet (--tr-surface), so keep it at 4.5:1 there; the line/pill --tr-tab-selected-color, -bg and -shadow do not reach it. |
-| `--tr-tab-selected-bg` | `none` | Tabs | Selected line-Tab fill (a segmented-pill theme sets a raised surface). |
-| `--tr-tab-selected-shadow` | `none` | Tabs | Selected line-Tab shadow (e.g. var(--tr-elevation-1)); keyboard focus still shows the focus ring. |
+| `--tr-tab-selected-bg` | `none` | NavLink, Tabs | Selected line-Tab fill (a segmented-pill theme sets a raised surface). |
+| `--tr-tab-selected-shadow` | `none` | NavLink, Tabs | Selected line-Tab shadow (e.g. var(--tr-elevation-1)); keyboard focus still shows the focus ring. |
 | `--tr-tabs-rule-color` | `var(--tr-outline-variant)` | Tabs | The rule under a line tab list. transparent removes it. |
-| `--tr-tabs-track-bg` | `none` | Tabs | Fill behind a line tab list (a segmented track). |
-| `--tr-tabs-track-shadow` | `inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))` | Tabs | The whole box-shadow of a line tab list. The default draws the rule; a segmented-pill theme sets a sunken well (and usually --tr-tabs-track-bg, -radius and -padding). |
-| `--tr-tabs-track-radius` | `0` | Tabs | Corners of the tab list track. |
-| `--tr-tabs-track-padding` | `0 0 1px` | Tabs | Padding of the tab list track (the 1px keeps the underline on the rule). |
-| `--tr-tabs-track-width` | `auto` | Tabs | Width of the tab list track (never wider than its container; it scrolls when the tabs do not fit). A segmented-pill theme sets max-content so the track hugs its tabs instead of spanning the row. |
-| `--tr-tab-hover-bg` | `var(--tr-surface-container-high)` | Tabs | Hovered line or pill Tab fill (also over the selected tab). |
+| `--tr-tabs-track-bg` | `none` | NavList, Tabs | Fill behind a line tab list (a segmented track). |
+| `--tr-tabs-track-shadow` | `inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))` | NavList, Tabs | The whole box-shadow of a line tab list. The default draws the rule; a segmented-pill theme sets a sunken well (and usually --tr-tabs-track-bg, -radius and -padding). |
+| `--tr-tabs-track-radius` | `0` | NavList, Tabs | Corners of the tab list track. |
+| `--tr-tabs-track-padding` | `0 0 1px` | AppShell, NavList, Tabs | Padding of the tab list track (the 1px keeps the underline on the rule). |
+| `--tr-tabs-track-width` | `auto` | NavList, Tabs | Width of the tab list track (never wider than its container; it scrolls when the tabs do not fit). A segmented-pill theme sets max-content so the track hugs its tabs instead of spanning the row. |
+| `--tr-tab-hover-bg` | `var(--tr-surface-container-high)` | NavLink, Tabs | Hovered line or pill Tab fill (also over the selected tab). |
 | `--tr-segment-selected-bg` | `var(--tr-surface)` | SegmentedControl | The raised pill behind the checked SegmentedControl option. |
 | `--tr-segment-selected-shadow` | `var(--tr-elevation-1)` | SegmentedControl | Shadow of the checked SegmentedControl pill; keyboard focus shows the focus ring instead. |
 | `--tr-segment-selected-color` | `var(--tr-primary-text, var(--tr-primary))` | SegmentedControl | Label colour of the checked SegmentedControl option. An inverted pill (--tr-segment-selected-bg: var(--tr-on-surface)) sets var(--tr-surface). |

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { AppShell, Button, CommandPalette, Dialog, MenuButton, Sidebar, registerCommand, toasts } from '#lib';
+	import { AppShell, Button, CommandPalette, Dialog, MenuButton, NavList, Sidebar, registerCommand, toasts } from '#lib';
 	import type { AppShellLabels, MenuEntry } from '#lib';
 	import { hs } from './state.svelte';
 
@@ -24,6 +24,12 @@
 		persistPrefs = undefined,
 		navToggle = false,
 		startSlot = false,
+		navRow = false,
+		menu = false,
+		menuCollapseBelow = undefined,
+		menuHiddenBelow = undefined,
+		center = false,
+		section = 'home',
 		sidebar = false,
 		sidebarItems = false,
 		sidebarCollapsible = true,
@@ -65,14 +71,22 @@
 		peekDelays?: { open?: number; close?: number };
 		/** #395: a `labels.account` that uses the initials itself, or ignores them. */
 		accountText?: 'initials-first' | 'name-only';
+		/** #380: a NavList `variant="tab"` under the bar (`section` is the current one), and Navbar's menu and center. */
+		navRow?: boolean;
+		menu?: boolean;
+		menuCollapseBelow?: number;
+		menuHiddenBelow?: number;
+		/** `dropdown`: with a list of the app's own hanging from the bar. */
+		center?: boolean | 'dropdown';
+		section?: string;
 		signedIn?: boolean;
 		avatar?: boolean;
+		/** #395: a picture of your choice (one that does not load, say). */
+		avatarUrl?: string;
 		items?: boolean;
 		install?: boolean;
 		actions?: boolean;
 		mark?: boolean;
-		/** #395: a picture of your choice (one that does not load, say). */
-		avatarUrl?: string;
 		name?: 'string' | 'snippet' | 'none';
 		signedOut?: boolean;
 		/** `null` leaves it unset. */
@@ -115,6 +129,7 @@
 	let dlg = $state(false);
 	let palette = $state(false);
 	$effect(() => (openers ? registerCommand({ id: 'show-chat', label: 'Show chat', run: () => { asOpen = true; } }) : undefined));
+	const SECTIONS = [['home', 'home'], ['projects', 'folder'], ['calendar', 'calendar'], ['documents', 'file'], ['people', 'user'], ['reports', 'chart'], ['settings', 'cog']] as const;
 	const accountItems: MenuEntry[] | undefined = $derived(items ? [{ label: 'Settings', icon: 'cog', href: '#settings' }, { label: 'Connected apps', icon: 'key', onselect: () => hs.event('apps', []) }] : undefined);
 	const signout = $derived(
 		onsignout === 'async'
@@ -151,6 +166,11 @@
 		{peekOnHover}
 		{peekDelays}
 		start={startSlot ? startSnip : undefined}
+		navRow={navRow ? navRowSnip : undefined}
+		menu={menu ? menuSnip : undefined}
+		{menuCollapseBelow}
+		{menuHiddenBelow}
+		center={center ? centerSnip : undefined}
 		aside={parts ? asideSnip : undefined}
 		installPrompt={prompt}
 		signInHref={signInHref ?? undefined}
@@ -169,7 +189,6 @@
 		<p data-testid="bound">{theme}|{density}|{collapsed}|{sbOpen}|{asOpen}</p>
 		<button type="button" data-testid="toast" onclick={() => toasts.push('Saved')}>Toast</button>
 		{#if parts}<p data-testid="aside-bound">{asMax}|{asW}|{asH ?? ''}</p><button type="button" data-testid="main-toggle-aside" onclick={() => (asOpen = !asOpen)}>Toggle aside</button>{/if}
-		{#if tall}<div style="height:2000px"></div><button type="button" data-testid="main-last">Last</button>{/if}
 		{#if openers}
 			<Button data-testid="open-dialog" onclick={() => (dlg = true)}>Open dialog</Button>
 			<MenuButton label="More" data-testid="open-menu" items={[{ label: 'Show chat', onselect: () => { asOpen = true; } }]} />
@@ -177,6 +196,7 @@
 			<Dialog bind:open={dlg} title="Pick"><Button data-testid="dialog-show" onclick={() => { dlg = false; asOpen = true; }}>Show chat</Button></Dialog>
 			<CommandPalette bind:open={palette} />
 		{/if}
+		{#if tall}<div style="height:2000px"></div><button type="button" data-testid="main-last">Last</button>{/if}
 	</AppShell>
 </div>
 
@@ -200,4 +220,7 @@
 		</div>
 	{:else}<p>Details</p>{/if}
 {/snippet}
+{#snippet navRowSnip()}<NavList label="Sections" variant="tab" collapseLabelBelow={420} items={SECTIONS.map(([id, icon]) => ({ label: id[0].toUpperCase() + id.slice(1), href: `#${id}`, icon, current: id === section }))} />{/snippet}
+{#snippet menuSnip()}<NavList label="Main" items={[{ label: 'Work', href: '#work', current: true }, { label: 'Team', href: '#team' }]} />{/snippet}
+{#snippet centerSnip()}<span data-testid="center-slot" style="position:relative">Search{#if center === 'dropdown'}<span data-testid="app-dropdown" style="position:absolute;inset-block-start:100%;inset-inline-start:0;width:120px;height:120px;background:var(--tr-surface)">Results</span>{/if}</span>{/snippet}
 {#snippet startSnip()}<span data-testid="start-slot">Crumb</span>{/snippet}

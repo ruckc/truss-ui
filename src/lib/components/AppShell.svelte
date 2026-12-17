@@ -14,6 +14,8 @@
 		 * ("JD, Account: Jane Doe"). Put them in yourself to choose the wording.
 		 */
 		account: (name: string, initials: string) => string;
+		/** Accessible name of the button that opens the collapsed `menu`, and the title of its drawer. */
+		mainMenu: string;
 		/** Accessible name of the navigation toggle (`navToggle`), the hamburger that opens the sidebar drawer. */
 		navigation: string;
 		/** Accessible name of the navigation toggle with `navToggle="always"` above the breakpoint, while the docked sidebar is expanded. */
@@ -27,6 +29,7 @@
 		install: 'Install app',
 		menu: 'Account menu',
 		account: (name) => `Account: ${name}`,
+		mainMenu: 'Menu',
 		navigation: 'Navigation menu',
 		collapseNavigation: 'Collapse navigation',
 		expandNavigation: 'Expand navigation'
@@ -87,6 +90,11 @@
 		breakpoint = 840,
 		navToggle = false,
 		start,
+		menu,
+		menuCollapseBelow,
+		menuHiddenBelow,
+		center,
+		navRow,
 		sidebarCollapsed = $bindable(false),
 		peekOnHover = false,
 		peekDelays,
@@ -170,6 +178,19 @@
 		navToggle?: boolean | 'always';
 		/** Content at the start of the app bar after the navigation toggle and before the brand. */
 		start?: Snippet;
+		/** Primary navigation in the centre of the app bar (a `<NavList>`), see Navbar's `menu`. Together with `navToggle` a narrow screen shows two menu buttons, one for each; give it `menuHiddenBelow` if the sidebar has the same links. At or below `menuCollapseBelow`, or when the bar is too crowded, it moves into a drawer behind a button (`labels.mainMenu`). */
+		menu?: Snippet;
+		/** Viewport width (px, or any CSS length) at or below which `menu` moves into its drawer. Default: `breakpoint`. */
+		menuCollapseBelow?: string | number;
+		/** See Navbar: at or below this width `menu` and its button are hidden, for apps whose phones navigate with `bottomNav`. */
+		menuHiddenBelow?: boolean | string | number;
+		/** Content in the centre of the app bar, after `menu` (a search field). */
+		center?: Snippet;
+		/**
+		 * A second row under the app bar, for the app's main sections: `<NavList variant="tab" label="Sections" items={…} collapseLabelBelow={420} />`. Like the bar it stays in place while `main`
+		 * scrolls. The links are a `nav` with `aria-current="page"` (not a tab list), and the row scrolls sideways when they do not fit.
+		 */
+		navRow?: Snippet;
 		/** See Shell. */
 		sidebarCollapsed?: boolean;
 		/** See Shell: a collapsed sidebar shows its expanded content as an overlay above `main` on hover, focus or a tap on the rail. */
@@ -267,7 +288,7 @@
 <Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen bind:asideMaximized bind:asideWidth bind:asideHeight {asideFlush} {asideNarrow} {asideCloseOnEscape} {asideReturnFocus} {asideLabel} storageKey={asideStorageKey} {persistPrefs} {touchTargets} {breakpoint} {peekOnHover} {peekDelays} {scrollRestoration} sidebarSide={navToggle ? 'start' : 'left'}>
 	{#snippet header(api: ShellApi)}
 		{#if showToggle && !always}<GeneratedStyle css={toggleRule} />{/if}
-		<Navbar {brandHref} brand={mark || name ? brand : undefined} elevated={false} class="tr-app-bar">
+		<Navbar {brandHref} brand={mark || name ? brand : undefined} elevated={false} class={navRow ? 'tr-app-bar tr-app-bar-joined' : 'tr-app-bar'} {menu} {center} collapseBelow={menu ? (menuCollapseBelow ?? breakpoint) : undefined} {menuHiddenBelow} menuLabel={L.mainMenu}>
 			{#snippet lead()}
 				{#if showToggle}
 					<!-- `'always'`: the same button in both layouts; Shell's toggleSidebar reads the layout when it is pressed (the drawer below the breakpoint, sidebarCollapsed above) -->
@@ -303,6 +324,7 @@
 				{/if}
 			{/snippet}
 		</Navbar>
+		{#if navRow}<div class="nav-row">{@render navRow()}</div>{/if}
 	{/snippet}
 	{@render children()}
 </Shell>
@@ -322,4 +344,10 @@
 	.nav-toggle { align-items: center; }
 	.nav-toggle.always { display: inline-flex; }
 	.av { display: inline-flex; }
+	/* part of the bar, whose own rule is cleared so that the two read as one (a theme with a floating bar, --tr-chrome-inset, floats the row under it instead). It is below the bar, so a
+	   dropdown of the app's that hangs from the bar covers it. No shadow, like the bar. */
+	:global(.tr-app-bar-joined.tr-app-bar-joined.tr-app-bar-joined) { border-bottom-color: transparent; }
+	.nav-row { position: relative; z-index: 19; display: flex; align-items: center; gap: 8px; min-width: 0; margin: var(--tr-chrome-inset, 0px) var(--tr-chrome-inset, 0px) 0; padding: var(--tr-tabs-track-padding, 0) 12px; background: var(--tr-chrome-bg, var(--tr-surface-container-low)); -webkit-backdrop-filter: var(--tr-chrome-backdrop, none); backdrop-filter: var(--tr-chrome-backdrop, none); border-bottom: 1px solid var(--tr-chrome-border-color, var(--tr-outline-variant)); border-radius: var(--tr-chrome-radius, 0); }
+	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .nav-row { background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); } }
+	@media (prefers-reduced-transparency: reduce) { .nav-row { background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 </style>
