@@ -79,7 +79,11 @@ const issues = validateSchema(proposal, edited); // [{ path: 'config.url', messa
 <pre><code>{usage}</code></pre>
 <p>
 	Required properties are required fields, <code>title</code> is the label (the key when there is none), <code>description</code> is the hint, and <code>readOnly</code> disables the field.
-	An optional field left empty is left out of the result, not sent as <code>""</code>; if the original value had <code>null</code> there, it stays <code>null</code>.
+	A value nobody touched comes back exactly as it was, also where its control shows less of it (the seconds of a date-time), and rows keep the keys the schema does not describe.
+	One the schema does not allow is an error on its field; if its control cannot hold it at all (<code>"7"</code> for a number), the field is JSON text, so it can be seen and corrected.
+	A value in a disabled field (<code>readOnly</code>) that the user did not change is not checked, since they could not correct it: it never blocks a submit.
+	An optional field left empty is left out of the result, not sent as <code>""</code>; if the original value had <code>null</code> there, it stays <code>null</code> when the schema allows it.
+	Where it does not, <code>null</code> means "not set": the form shows and submits the field's <code>default</code>, or <code>false</code> for a switch, and else leaves the property out.
 	Keys the schema does not describe are kept from <code>value</code>. On submit the result is checked against the schema as a whole, and each problem shows on its field
 	(<code>config.url</code>, <code>steps.0.op</code>); a problem that no field shows becomes the form error.
 </p>
@@ -95,7 +99,7 @@ const issues = validateSchema(proposal, edited); // [{ path: 'config.url', messa
 	<tbody>
 		<tr><td><code>string</code></td><td>text; <code>minLength</code>, <code>maxLength</code> and <code>pattern</code> are checked. <code>format: email</code> or <code>uri</code> set the input type; <code>maxLength</code> over 200, <code>format: textarea</code> or <code>x-truss-control: "textarea"</code> give a textarea; <code>x-truss-control: "password"</code> hides the text</td></tr>
 		<tr><td><code>string</code> with <code>format: date</code> / <code>date-time</code></td><td>date picker / date and time picker (the value is the picker's local <code>YYYY-MM-DDTHH:MM</code>)</td></tr>
-		<tr><td><code>number</code>, <code>integer</code></td><td>number input with <code>minimum</code>, <code>maximum</code>; step is <code>multipleOf</code>, or 1 for an integer</td></tr>
+		<tr><td><code>number</code>, <code>integer</code></td><td>number input with <code>minimum</code>, <code>maximum</code>; step is <code>multipleOf</code>, or 1 for an integer; a <code>number</code> without <code>multipleOf</code> keeps its decimals</td></tr>
 		<tr><td><code>boolean</code></td><td>switch (<code>x-truss-control: "checkbox"</code> for a checkbox); left out while off unless it is required, has a default, or the original had it</td></tr>
 		<tr><td><code>enum</code>, <code>const</code>, <code>oneOf</code> of <code>const</code>s</td><td>select (the <code>title</code> of a <code>oneOf</code> branch is the option label)</td></tr>
 		<tr><td><code>array</code> of <code>enum</code></td><td>multiselect</td></tr>
@@ -120,6 +124,8 @@ const issues = validateSchema(proposal, edited); // [{ path: 'config.url', messa
 <p>
 	<code>schemaToFields</code> and <code>validateSchema</code> are pure and exported, so you can feed the fields to your own <code>FormDialog</code> or <code>dialogs.form()</code>.
 	<code>toValue(flat, original)</code> turns the flat values back into the nested object, and <code>toFlat(value)</code> does the reverse.
+	Every row of a rows field remembers the row it was made from, which is how it keeps keys that have no field, such as an <code>id</code>. A copy of a row (<code>{"{ ...row }"}</code>, or rows you wrote yourself)
+	is matched with <code>original</code> by its content, then by its place; a row that cannot be told apart, because others were removed, is written without those keys.
 </p>
 <pre><code>{fieldsApi}</code></pre>
 

@@ -68,6 +68,7 @@
 <p>
 	Save through <code>validate()</code>, not with a button that is disabled while <code>valid</code> is false. <code>valid</code> is about the value you have bound, and the fields can show more than that:
 	a switch that is off, or a field's <code>default</code>, is not in your value before the first edit. <code>validate()</code> writes it there, and tells the user what is missing.
+	A field that is disabled (<code>readOnly</code>, or all of them with <code>disabled</code>) does not count while its value is what you gave it: the user could not correct it. Check such values on the server.
 </p>
 <pre><code>{live}</code></pre>
 
@@ -75,7 +76,7 @@
 <p>
 	The mapping from schema to field is the one of <a href="/docs/schema-form/">SchemaForm</a>, with one difference. A property with several possible shapes (<code>anyOf</code> or <code>oneOf</code>) is a JSON field
 	there; here it gets the controls of the alternative its current value belongs to, or of the first one while it is empty. A value that is not complete yet belongs to the alternative whose
-	<code>const</code> or <code>enum</code> properties it has (<code>{"{ kind: 's3' }"}</code>), and the user stays on that one while editing. A value that contradicts all of them is a JSON field, so nothing is lost. The value is still checked against all of them.
+	<code>const</code> or <code>enum</code> properties it has (<code>{"{ kind: 's3' }"}</code>), and the user stays on that one while editing. A value that contradicts all of them is a JSON field, so nothing is lost, and stays one while it is corrected. The value is still checked against all of them.
 	To let the user change the alternative, offer the choice yourself and set <code>value</code>, for example to <code>{"{ kind: 'pg' }"}</code>.
 	<code>{"options={{ alternatives: 'json' }}"}</code> turns that off, and <code>{"options={{ alternatives: 'first' }}"}</code> turns it on for <code>SchemaForm</code> and <code>schemaToFields</code>.
 </p>

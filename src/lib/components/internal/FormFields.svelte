@@ -46,6 +46,9 @@
 	const off = (f: FormField) => disabled || form.disabled(f);
 	const label = (f: FormField | RowField) => (f.required ? `${f.label} *` : f.label);
 	const options = (f: { options: readonly (FormOption | OptionGroup)[] }, patch?: FormFieldPatch) => [...(patch?.options ?? f.options)];
+	/** The text of a select with nothing selected: a value that is not one of the options is shown as it is. */
+	const unlisted = (v: unknown, f: { options: readonly (FormOption | OptionGroup)[] }, patch?: FormFieldPatch) =>
+		v === undefined || v === null || v === '' || options(f, patch).some((o) => ('options' in o ? o.options.some((x) => x.value === v) : o.value === v)) ? undefined : String(v);
 	const hintOf = (f: FormField | RowField, patch?: FormFieldPatch) => patch?.description ?? f.hint;
 	/** A field's element id: a key can hold spaces (a JSON Schema property), an id in an `aria-*` id list cannot. */
 	const idOf = (key: string) => `${uid}-${key.replace(/\s+/g, '_')}`;
@@ -108,15 +111,15 @@
 		{:else if f.type === 'number'}
 			<NumberInput label={label(f)} {hint} error={err} placeholder={f.placeholder} min={f.min} max={f.max} step={f.step} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'select'}
-			<Select label={label(f)} error={err} placeholder={f.placeholder} options={options(f, c.patch)} disabled={dis} bind:value={() => value, c.put} />
+			<Select label={label(f)} error={err} placeholder={unlisted(value, f, c.patch) ?? f.placeholder} options={options(f, c.patch)} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'combobox'}
 			<Combobox label={label(f)} error={err} placeholder={f.placeholder} options={options(f, c.patch)} loadOptions={f.loadOptions} allowCustom={f.allowCustom} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'multiselect'}
 			<MultiSelect label={label(f)} error={err} placeholder={f.placeholder} options={options(f, c.patch)} allowCreate={f.allowCreate} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'checkbox'}
-			<Checkbox label={label(f)} description={hint} disabled={dis} bind:checked={() => value, c.put} />
+			<Checkbox label={label(f)} description={hint} disabled={dis} bind:checked={() => value ?? false, c.put} />
 		{:else if f.type === 'switch'}
-			<Switch label={label(f)} description={hint} disabled={dis} bind:checked={() => value, c.put} />
+			<Switch label={label(f)} description={hint} disabled={dis} bind:checked={() => value ?? false, c.put} />
 		{:else if f.type === 'date'}
 			<DatePicker label={label(f)} error={err} placeholder={f.placeholder} min={f.min} max={f.max} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'datetime'}

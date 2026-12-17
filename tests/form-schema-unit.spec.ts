@@ -188,7 +188,7 @@ test.describe('schemaToFields', () => {
 			type: 'object',
 			properties: { a: { type: 'string', default: 'dflt' }, b: { type: 'string', default: 'dflt' }, at: { type: 'string', format: 'date-time' }, rows: { type: 'array', items: { type: 'object', properties: { k: { type: 'string' }, n: { type: 'integer' } } } }, j: { type: 'object', additionalProperties: true }, skip: { type: 'string' }, s: { enum: ['x', 'y'], default: 'y' } }
 		};
-		const f = await fieldsOf(h, schema, { value: { b: 'given', at: '2026-05-01T10:30:00Z', rows: [{ k: 'one', n: 2 }, 'junk'], j: { q: 1 } }, omit: ['skip'] });
+		const f = await fieldsOf(h, schema, { value: { b: 'given', at: '2026-05-01T10:30:00Z', rows: [{ k: 'one', n: 2 }], j: { q: 1 } }, omit: ['skip'] });
 		expect(by(f, 'a').default).toBe('dflt');
 		expect(by(f, 'b').default).toBe('given');
 		expect(by(f, 'at').default).toBe('2026-05-01T10:30');
