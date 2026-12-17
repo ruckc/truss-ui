@@ -6,8 +6,9 @@
 	import Icon from '../icons/Icon.svelte';
 	import type { IconSource } from '../types.js';
 	import type { HTMLAnchorAttributes, HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
+	import type { SharedHandlers, WithoutHandlers } from '../element-events.js';
 
-	type Base = {
+	type Base = Omit<SharedHandlers<HTMLDivElement & HTMLButtonElement & HTMLAnchorElement>, 'onclick'> & {
 		/** Padding of the body only (the `children` between header and footer): `md` (default) is 16px, `sm` is 8px 12px, `none` removes it so the content can supply its own spacing or a media-only card has none. The header, footer and actions keep their own padding. */
 		padding?: 'none' | 'sm' | 'md';
 		elevation?: 0 | 1 | 2 | 3;
@@ -25,17 +26,17 @@
 		actions?: Snippet;
 		children?: Snippet;
 	};
-	type AsLink = Base & Omit<HTMLAnchorAttributes, 'children' | 'onclick'> & {
+	type AsLink = Base & WithoutHandlers<HTMLAnchorAttributes> & {
 		/** Makes the whole card a link (stretched-link pattern: the card is a `div`, the link covers it, and inner actions stay valid). Link attributes (`target`, `rel`, `aria-label`...) go to the link, everything else to the card. */
 		href: string | undefined;
 		onclick?: undefined;
 	};
-	type AsButton = Base & Omit<HTMLButtonAttributes, 'children' | 'onclick'> & {
+	type AsButton = Base & WithoutHandlers<HTMLButtonAttributes> & {
 		href?: undefined;
 		/** Makes the card a button. Do not put controls in `footer` or `actions` of a button card. */
 		onclick: (e: MouseEvent) => void;
 	};
-	type AsStatic = Base & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'onclick'> & {
+	type AsStatic = Base & WithoutHandlers<HTMLAttributes<HTMLDivElement>> & {
 		/** Accepts an optional `href` so a link can be switched on conditionally. */
 		href?: string;
 		onclick?: undefined;

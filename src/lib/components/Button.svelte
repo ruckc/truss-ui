@@ -2,13 +2,14 @@
 	import GeneratedStyle from './GeneratedStyle.svelte';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
+	import type { SharedHandlers, WithoutHandlers } from '../element-events.js';
 	import Icon from '../icons/Icon.svelte';
 	import { attachTip } from '../tip.js';
 	import { ariaKeyShortcuts } from '../keys.js';
 	import { narrowBreakpoint } from '../breakpoints.js';
 	import type { Intent, IconSource } from '../types.js';
 
-	type Common = {
+	type Common = SharedHandlers<HTMLButtonElement & HTMLAnchorElement> & {
 		/**
 		 * `fab` is a floating action button: round, lifted with the elevation tokens, icon-only (it needs an `icon` and an `aria-label`; children are not rendered)
 		 * and sized by `size` like any button. It does not position itself: place it with your own CSS (`position: absolute; right: 16px; bottom: 16px` inside a
@@ -53,8 +54,8 @@
 	 * A `disabled` or `loading` link falls back to a real `<button>` (no navigation is possible, and the
 	 * disabled state is exposed natively); anchor-only attributes are not forwarded in that case.
 	 */
-	type AsAnchor = Common & Omit<HTMLAnchorAttributes, 'children'> & { href: string; disabled?: boolean; type?: undefined; pressed?: undefined; toggle?: undefined; onpressedchange?: undefined };
-	type AsButton = Common & Omit<HTMLButtonAttributes, 'children'> & {
+	type AsAnchor = Common & WithoutHandlers<HTMLAnchorAttributes> & { href: string; disabled?: boolean; type?: undefined; pressed?: undefined; toggle?: undefined; onpressedchange?: undefined };
+	type AsButton = Common & WithoutHandlers<HTMLButtonAttributes> & {
 		/** Sets `aria-pressed` and a selected style on every variant and intent (a toolbar tool, a view toggle). Bindable. Buttons only: a link button (`href`) has no pressed state. */
 		pressed?: boolean;
 		/** Clicking flips `pressed` (and exposes `aria-pressed` even while it is unset). Without `toggle`, `pressed` is controlled by you. */
