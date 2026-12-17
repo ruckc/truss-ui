@@ -79,6 +79,15 @@
 	<code>labels.navigation</code>, and focus returns to it when the drawer closes. The <code>start</code> snippet renders after the toggle and before the brand. Shell's new <code>sidebarSide="start"</code>
 	(default <code>'left'</code>, unchanged) is what <code>navToggle</code> requests.
 </p>
+
+<h2>Recipe: an aside that closes on Escape</h2>
+<p>
+	In the narrow drawer Escape closes the aside and focus returns to the button that opened it. <code>asideCloseOnEscape</code> and <code>asideReturnFocus</code> do the same for the docked
+	aside (a chat or details panel). Only an Escape pressed inside the aside counts, and a dialog, menu or tooltip opened from it closes first. <code>asideReturnFocus=&#123;() =&gt; chatButton&#125;</code>
+	names the target yourself, for an aside that is open when the page loads.
+</p>
+<pre><code>&lt;AppShell bind:asideOpen asideCloseOnEscape asideReturnFocus asideLabel="Chat"&gt; … &lt;/AppShell&gt;</code></pre>
+
 <h2>Recipe: a conversation sidebar that can take over the page</h2>
 <p>
 	Give AppShell an <code>aside</code> with <code>asideFlush</code> (the chat fills it edge to edge and scrolls its own log), <code>asideLabel</code> (the landmark's name instead of

@@ -98,6 +98,8 @@
 		asideHeight = $bindable(),
 		asideFlush,
 		asideNarrow,
+		asideCloseOnEscape,
+		asideReturnFocus,
 		asideLabel,
 		asideStorageKey,
 		labels
@@ -190,6 +192,10 @@
 		asideFlush?: boolean;
 		/** See Shell. */
 		asideNarrow?: 'drawer' | 'panel' | 'sheet';
+		/** See Shell: Escape closes the docked aside while focus is inside it. */
+		asideCloseOnEscape?: boolean;
+		/** See Shell: focus goes back to what opened the aside (`true`), or to the element a function returns, when it closes. */
+		asideReturnFocus?: boolean | (() => HTMLElement | null | undefined);
 		/** See Shell. */
 		asideLabel?: string;
 		/** Shell's `storageKey`: the localStorage key under which `asideWidth` (and, as `<key>:height`, the sheet's `asideHeight`) is saved. */
@@ -258,7 +264,7 @@
 	});
 </script>
 
-<Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen bind:asideMaximized bind:asideWidth bind:asideHeight {asideFlush} {asideNarrow} {asideLabel} storageKey={asideStorageKey} {persistPrefs} {touchTargets} {breakpoint} {peekOnHover} {peekDelays} {scrollRestoration} sidebarSide={navToggle ? 'start' : 'left'}>
+<Shell {sidebar} {aside} {footer} {bottomNav} bind:theme bind:density bind:sidebarCollapsed bind:sidebarOpen bind:asideOpen bind:asideMaximized bind:asideWidth bind:asideHeight {asideFlush} {asideNarrow} {asideCloseOnEscape} {asideReturnFocus} {asideLabel} storageKey={asideStorageKey} {persistPrefs} {touchTargets} {breakpoint} {peekOnHover} {peekDelays} {scrollRestoration} sidebarSide={navToggle ? 'start' : 'left'}>
 	{#snippet header(api: ShellApi)}
 		{#if showToggle && !always}<GeneratedStyle css={toggleRule} />{/if}
 		<Navbar {brandHref} brand={mark || name ? brand : undefined} elevated={false} class="tr-app-bar">

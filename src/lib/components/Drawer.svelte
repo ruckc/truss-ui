@@ -4,8 +4,6 @@
 		close: string;
 	};
 	const DEFAULTS: DrawerLabels = { close: 'Close drawer' };
-	// Escape keydowns a docked drawer has already claimed, so a docked drawer around it leaves them alone
-	const claimed = new WeakSet<Event>();
 </script>
 
 <script lang="ts">
@@ -16,7 +14,7 @@
 	import SsrStyle from './SsrStyle.svelte';
 	import type { Snippet } from 'svelte';
 	import Button from './Button.svelte';
-	import { escapeConsumed, afterEscape } from '../popover.js';
+	import { closeOnEscape as closeLayer } from '../popover.js';
 	import { trackOverlay } from '../viewport.js';
 	import { openModal, closeModal } from '../env.js';
 	setPageNav(null); // a Page inside does not inherit the layout's nav line
@@ -110,18 +108,7 @@
 		return () => ro.disconnect();
 	});
 
-	/**
-	 * Escape closes only the topmost layer. A layer above the drawer (a Dialog, Popover, Select, Menu, Tooltip, ...) marks
-	 * the Escape it uses, but the ones on `window` run after this element's handler, so the decision is made once the event
-	 * has bubbled all the way up. A modal dialog the key came from closes itself, which also happens after the dispatch.
-	 */
-	function onEscape(e: KeyboardEvent) {
-		if (!closeOnEscape || e.key !== 'Escape' || escapeConsumed(e) || claimed.has(e)) return;
-		const t = e.target as Element; // a keydown's target is always an element
-		if (t.closest('dialog[open], [data-tr-popover]')) return;
-		claimed.add(e);
-		afterEscape(e, dismiss);
-	}
+	const onEscape = (e: KeyboardEvent) => { if (closeOnEscape) closeLayer(e, dismiss); };
 
 	const dismiss = () => { open = false; if (!modal) onclose?.(); };
 </script>
