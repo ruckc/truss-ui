@@ -124,6 +124,7 @@
 			text = value == null ? '' : String(value);
 			return;
 		}
+		if (text === shown()) return; // nothing was typed: a value outside min / max or between steps is not rewritten by passing through
 		const n = Number(t);
 		if (Number.isNaN(n)) { text = value == null ? '' : String(value); return; }
 		set(norm(n));
