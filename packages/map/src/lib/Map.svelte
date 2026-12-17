@@ -321,7 +321,7 @@
 		 * For an editable selection it waits for the pointer's release (never between a press and a drag); a drag skips it (#331).
 		 */
 		popupAutoPan?: boolean;
-		/** Extra controls appended to the toolbar. */
+		/** Extra controls appended to the toolbar. The built-in buttons keep their size next to a wider one (#378). */
 		toolbar?: Snippet;
 		/**
 		 * A click or the keyboard selected a marker, GeoJSON feature or point (or cleared the selection: `null`). Layers your app adds to `api.map`
@@ -1541,7 +1541,8 @@
 			{#if locOpts}<Button variant="minimal" intent="neutral" size="sm" icon="locate" aria-label={L.locate} pressed={tracking} onclick={() => x303?.pressLocate()} data-testid="trm-locate" />{/if}
 			<!-- #302: the basemap switcher (a menu of checkable entries: Menu's keyboard, focus return and Escape) -->
 			{#if showBasemap}<MenuButton label={L.basemap} icon="layers" iconOnly variant="minimal" intent="neutral" size="sm" items={basemapItems} />{/if}
-			{#if toolbar}{@render toolbar()}{/if}
+			<!-- #378: the app's controls have a column of their own, so a wide one does not stretch the built-in buttons -->
+			{#if toolbar}<div class="own">{@render toolbar()}</div>{/if}
 		</div>
 	{/if}
 	{#if legend && (legendInfo.size || legendInfo.color || legendInfo.clusterSize || legendInfo.clusterColor || legendInfo.heatmap)}
@@ -1586,6 +1587,10 @@
 	.map:focus-visible { box-shadow: inset 0 0 0 2px var(--tr-primary); }
 	/* the buttons sit at least 24px apart centre to centre (WCAG 2.5.8 spacing): 2px apart, 4px once compact makes them 20px (#292) */
 	.controls { position: absolute; z-index: 3; left: 8px; top: 8px; display: flex; flex-direction: column; gap: max(2px, calc(24px - var(--tr-control-h-sm))); padding: 2px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); }
+	/* #378: the built-in buttons keep their size at the start edge; the app's own controls line up among themselves */
+	.controls { align-items: flex-start; }
+	.own { align-self: stretch; display: flex; flex-direction: column; gap: inherit; }
+	.own:empty { display: none; } /* a snippet that renders nothing right now leaves no gap */
 	.popup[hidden] { display: none; }
 	.card { position: relative; min-width: 160px; max-width: var(--trm-popup-max-width, 260px); padding: 10px 28px 10px 12px; background: var(--tr-surface-container-low); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-3); color: var(--tr-on-surface); font: var(--tr-text-md) var(--tr-font-sans); cursor: default; }
 	.card::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); background: var(--tr-surface-container-low); border-right: 1px solid var(--tr-outline-variant); border-bottom: 1px solid var(--tr-outline-variant); }
