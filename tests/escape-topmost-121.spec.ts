@@ -105,6 +105,47 @@ for (const host of ['shell', 'drawer', 'aside']) {
 			await thenSheet(h);
 		});
 
+		test('a table cell: Escape goes to its row first', async ({ h }) => {
+			await mountIt(h, host, 'table');
+			const cell = h.stage.locator('td[data-ci="0"]').first();
+			await cell.focus();
+			await esc(h);
+			await expect(h.stage.locator('tbody tr').first()).toBeFocused();
+			await h.settle(100);
+			await expect(state(h)).toHaveText('true');
+			await esc(h); // the row has nothing to cancel
+			await expect(state(h)).toHaveText('false');
+		});
+
+		test('a cut card or tree node: Escape forgets the cut first', async ({ h }) => {
+			for (const [kind, target] of [['kanban', 'li[data-key="x"]'], ['tree', '[role="treeitem"]']]) {
+				await mountIt(h, host, kind);
+				await h.stage.locator(target).first().focus();
+				await h.page.keyboard.press('Control+x');
+				await esc(h);
+				await h.settle(100);
+				await expect(state(h), kind).toHaveText('true');
+				await esc(h);
+				await expect(state(h), kind).toHaveText('false');
+			}
+		});
+
+		test('a pointer drag (a card, a grid tile): Escape cancels the drag first', async ({ h }) => {
+			for (const [kind, target] of [['kanban', 'li[data-key="x"]'], ['grid', '[data-testid="tile"]']]) {
+				await mountIt(h, host, kind);
+				const el = h.stage.locator(target).first();
+				await el.hover();
+				const b = (await el.boundingBox())!;
+				await h.page.mouse.down();
+				await h.page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2 + 30, { steps: 5 });
+				await esc(h);
+				await h.settle(100);
+				await expect(state(h), kind).toHaveText('true');
+				await h.page.mouse.up();
+				await thenSheet(h);
+			}
+		});
+
 		test('Dialog, then a Popover inside it, then the sheet', async ({ h }) => {
 			await mountIt(h, host, 'nested');
 			await h.stage.getByRole('button', { name: 'Open dialog' }).click();

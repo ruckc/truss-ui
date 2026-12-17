@@ -46,6 +46,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Icon from '../icons/Icon.svelte';
 	import { useLabels } from '../labels.js';
+	import { consumeEscape } from '../popover.js';
 	import { announce, cutPayload, clearCut, peekCut, registerDropZone, startPayloadDrag, type DragPayload, type DropHit } from '../dnd.js';
 	import { blockedByLimit, findCard, moveCard, slotAt, wipState, type KanbanColumn, type KanbanMove } from '../kanban.js';
 
@@ -230,7 +231,7 @@
 		if (!sec) return;
 		const mod = e.ctrlKey || e.metaKey;
 		const k = e.key.toLowerCase();
-		if (e.key === 'Escape' && cutKey) { clearCut(); announce(L.cutCancelled); return; }
+		if (e.key === 'Escape' && cutKey) { consumeEscape(e); clearCut(); announce(L.cutCancelled); return; }
 		if (!t.matches('li[data-key]')) {
 			// a column's own button: paste at the end of the column
 			if (draggable && mod && k === 'v' && t.closest('header')) { e.preventDefault(); paste(sec.dataset.col!, colOf(sec.dataset.col!).items.length); }
