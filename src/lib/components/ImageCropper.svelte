@@ -97,6 +97,7 @@
 <script lang="ts">
 	import { useLabels } from '../labels.js';
 	import { cssvars } from '../cssvars.js';
+	import { settle } from '../settle.js';
 	import { tick, untrack } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
@@ -244,16 +245,11 @@
 	// a malformed rectangle from the owner (see `redactPixels`) renders as nothing rather than throwing
 	const geo = (r: CropRect | null) => ({ left: pct(r?.x as number, natural!.w), top: pct(r?.y as number, natural!.h), width: pct(r?.width as number, natural!.w), height: pct(r?.height as number, natural!.h) });
 
-	function loaded() {
-		const i = img!;
+	function loaded(i: HTMLImageElement) {
 		failed = false;
 		natural = { w: i.naturalWidth, h: i.naturalHeight };
 		if (!value) value = initialCrop(natural.w, natural.h, aspect);
 	}
-	// an image that finished loading before hydration never fires `load`
-	$effect(() => {
-		if (img?.naturalWidth) untrack(loaded);
-	});
 	// A different picture starts over. Its redactions go too, unless the owner set new ones in the same update (restoring a saved draft): `own` is
 	// the list as it stood after the last change that came without a new src, so a src change with the same list clears it and one with a new list keeps that.
 	// svelte-ignore state_referenced_locally
@@ -462,7 +458,7 @@
 	{/if}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="stage" bind:this={stage} data-ready={ready} data-tool={tool} onpointerdown={draw}>
-		<img bind:this={img} {src} {alt} {crossorigin} draggable="false" onload={loaded} onerror={() => (failed = true)} />
+		<img bind:this={img} {src} {alt} {crossorigin} draggable="false" {@attach settle(loaded, () => (failed = true))} />
 		{#if natural}
 			<!-- image pixels, not text: left and top stay physical in a right-to-left page, like the picture itself -->
 			<div class="layer" data-on={redacting} inert={!redacting} {@attach cssvars(() => ({ '--fill': paint }))}>

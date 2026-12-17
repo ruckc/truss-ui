@@ -51,3 +51,16 @@ test('no component writes the style attribute from script', () => {
 	const bad = files.filter((f) => /setAttribute\(\s*['"]style['"]/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(root.length + 1));
 	assert.deepEqual(bad, []);
 });
+
+// #373: an `onload` / `onerror` on a server-rendered element that fires them (img, iframe, link, script...), or a spread or a `use:` action on one,
+// makes Svelte's server render write inline `onload="this.__e=event"` handlers (to replay the event after hydration), which a strict `script-src-attr`
+// blocks. Listen on the client instead (the `settle` attachment, src/lib/settle.ts) or, for a spread, use `<svelte:element this="img">`.
+test('no component server-renders an inline onload / onerror handler', async () => {
+	const { compile } = await import('svelte/compiler');
+	const bad = files
+		// only a file with such an element in its markup can (compiling every component takes a while)
+		.filter((f) => /<(body|embed|iframe|img|link|object|script|style|track)[\s/>]/.test(markup(readFileSync(f, 'utf8'))))
+		.filter((f) => /\son(load|error)="this\.__e=event"/.test(compile(readFileSync(f, 'utf8'), { generate: 'server', filename: f }).js.code))
+		.map((f) => f.slice(root.length + 1));
+	assert.deepEqual(bad, []);
+});

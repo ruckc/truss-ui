@@ -5,7 +5,7 @@
 	import type { Column } from '#lib';
 	import {
 		Shell, Navbar, Sidebar, Button, Tabs, SplitPane, CommandPaletteTrigger, Textarea, Tooltip, DataTable, Grid, Stack, Cluster, Tag, Timeline, GridLayout,
-		Dashboard, Stat, Tree, Skeleton as Skel, GanttChart, EventCalendar, ImageCompare, Table, Slider, ProgressBar, Rating, Skeleton, TypeGlyph, Drawer, Dialog, Scroller, Prose, Band, Card, ColorPicker, setCspNonce
+		Dashboard, Stat, Tree, Skeleton as Skel, GanttChart, EventCalendar, ImageCompare, Table, Slider, ProgressBar, Rating, Skeleton, TypeGlyph, Drawer, Dialog, Scroller, Prose, Band, Card, ColorPicker, ImageCropper, Image, Avatar, setCspNonce
 	} from '#lib';
 	import { LineChart, BarChart, Sparkline } from '@ruckc/truss-chart';
 	import { Graph } from '@ruckc/truss-graph';
@@ -35,6 +35,11 @@
 		{ type: 'note', title: 'Note', render: noteW, defaultSize: { w: 20, h: 8 } }
 	];
 	const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
+	// #373: ImageCropper, Image and Avatar watch their <img> on the client (no inline onload / onerror in the server markup); a picture and a missing one
+	const pic = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect width="80" height="60" fill="teal"/></svg>');
+	// a picture that cannot be decoded: it fails without a request (a 404 from the dev server can take seconds on a busy machine)
+	const missing = 'data:image/png;base64,AAAA';
+	let imgLoads = $state(0);
 	const tasks = [{ id: 't1', name: 'Plan', start: '2026-03-02', end: '2026-03-06', progress: 50 }, { id: 't2', name: 'Build', start: '2026-03-09', end: '2026-03-20' }];
 	const series = [{ name: 'A', values: [1, 3, 2, 5] }, { name: 'B', values: [2, 1, 4, 3] }];
 </script>
@@ -83,6 +88,10 @@
 	<div class="gt"><GanttChart {tasks} height={200} /></div>
 	<div class="ec"><EventCalendar events={[{ id: 'e1', title: 'Standup', start: '2026-03-04T09:00', end: '2026-03-04T10:00' }]} view="week" date="2026-03-04" /></div>
 	<ImageCompare before={gif} after={gif} position={30} />
+	<div class="crop"><ImageCropper src={pic} alt="Teal" data-testid="crop" /><ImageCropper src={missing} alt="Gone" data-testid="crop-missing" actions={false} /></div>
+	<div class="pics"><Image src={pic} alt="Teal" loading="eager" data-testid="pic" onload={() => imgLoads++} /><Image src={missing} alt="Gone" loading="eager" data-testid="pic-missing" /></div>
+	<p data-testid="pic-loads">{imgLoads}</p>
+	<Cluster gap={2}><Avatar name="Ada Lovelace" src={pic} /><Avatar name="Grace Hopper" src={missing} /></Cluster>
 	<div class="mp"><TrussMap height={200} /></div>
 	<CodeBlock code={'const a = 1;'} lang="ts" maxLines={2} />
 	<PatchText text={'@@ -1 +1 @@\n-a\n+b'} maxHeight={80} />
@@ -108,6 +117,8 @@
 	.db { min-height: 160px; }
 	.gt, .ec { height: 260px; }
 	.mp { height: 200px; }
+	.crop { max-width: 320px; }
+	.pics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 320px; }
 	.cht { height: 240px; }
 	:global(.tr-csp-root) { display: contents; }
 </style>

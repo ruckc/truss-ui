@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { settle } from '../settle.js';
+
 	let {
 		name,
 		src,
@@ -12,7 +14,7 @@
 </script>
 
 <span class="av tr-avatar" data-size={size} data-hue={hue} role="img" aria-label={name} title={name}>
-	{#if src && !broken}<img {src} alt="" onerror={() => (broken = true)} />{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
+	{#if src && !broken}<img {src} alt="" {@attach settle(() => {}, () => (broken = true))} />{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
 	{#if status}<span class="st" data-status={status}></span>{/if}
 </span>
 
