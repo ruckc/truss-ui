@@ -8,8 +8,12 @@
 		install: string;
 		/** Accessible name of the account menu itself (the list of entries). */
 		menu: string;
-		/** Accessible name of the account menu's trigger (the avatar button), given the user's name. */
-		account: (name: string) => string;
+		/**
+		 * Accessible name of the account menu's trigger (the avatar button), given the user's name and the initials the avatar shows ("JD"; empty while it shows a picture).
+		 * A name must contain the text visible on the button, so that speech input can activate it (WCAG 2.5.3): a result without the initials gets them in front
+		 * ("JD, Account: Jane Doe"). Put them in yourself to choose the wording.
+		 */
+		account: (name: string, initials: string) => string;
 		/** Accessible name of the navigation toggle (`navToggle`), the hamburger that opens the sidebar drawer. */
 		navigation: string;
 		/** Accessible name of the navigation toggle with `navToggle="always"` above the breakpoint, while the docked sidebar is expanded. */
@@ -43,6 +47,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { useLabels } from '../labels.js';
+	import { initialsOf } from '../initials.js';
+	import { settle } from '../settle.js';
 	import { device } from '../device.svelte.js';
 	import type { MenuEntry } from '../types.js';
 	import Shell, { type ShellApi } from './Shell.svelte';
@@ -225,6 +231,21 @@
 		signOutForm?.requestSubmit();
 	}
 
+	/** The picture that did not load (Avatar shows the initials instead). */
+	let failedAvatar = $state<string | null>();
+	/** Notices that too, also when it failed before hydration. Reading the URL here runs this again for the new <img> of another picture. */
+	function watchAvatar(node: HTMLElement) {
+		const url = user?.avatarUrl;
+		const img = url ? node.querySelector('img') : null;
+		return img ? settle(() => {}, () => (failedAvatar = url))(img) : undefined;
+	}
+	const accountName = $derived.by(() => {
+		if (!user) return '';
+		const initials = user.avatarUrl && user.avatarUrl !== failedAvatar ? '' : initialsOf(user.name);
+		const text = L.account(user.name, initials);
+		return !initials || text.includes(initials) ? text : `${initials}, ${text}`;
+	});
+
 	const canInstall = $derived(!!installPrompt?.canInstall);
 	const install = () => void installPrompt?.install();
 
@@ -260,8 +281,8 @@
 				{#if actions}{@render actions({ narrow: device.narrow })}{/if}
 				{#if user}
 					<!-- the button is named by its aria-label; the avatar is hidden so it does not repeat the name as an image inside it -->
-					<MenuButton label={L.menu} aria-label={L.account(user.name)} align="end" items={entries} data-testid="account-menu">
-						{#snippet trigger()}<span class="av" aria-hidden="true"><Avatar src={user.avatarUrl ?? undefined} name={user.name} size="sm" /></span>{/snippet}
+					<MenuButton label={L.menu} aria-label={accountName} align="end" items={entries} data-testid="account-menu">
+						{#snippet trigger()}<span class="av" aria-hidden="true" {@attach watchAvatar}><Avatar src={user.avatarUrl ?? undefined} name={user.name} size="sm" /></span>{/snippet}
 					</MenuButton>
 					{#if signOutAction !== undefined}<form method="POST" action={signOutAction} bind:this={signOutForm} hidden></form>{/if}
 				{:else}

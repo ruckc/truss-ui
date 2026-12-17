@@ -37,7 +37,7 @@
 		tooltip?: string | false;
 		/**
 		 * Custom trigger content (an Avatar for an account menu, say), rendered inside the real button so `aria-haspopup`, `aria-expanded`, keyboard and focus stay as for any trigger.
-		 * It replaces the button's label, icon and chevron (`variant`, `intent`, `size`, `icon`, `iconOnly` and `collapseLabelBelow` do not apply). The button needs an accessible name: `label` is used unless you pass `aria-label`.
+		 * It replaces the button's label, icon and chevron (`variant`, `intent`, `size`, `icon`, `iconOnly` and `collapseLabelBelow` do not apply). The button needs an accessible name: `label` is used unless you pass `aria-label`, and it should contain any text the trigger shows (initials, say), so that speech input can activate it.
 		 */
 		trigger?: Snippet<[{ open: boolean }]>;
 	} & Omit<HTMLButtonAttributes, 'children' | 'onclick'> = $props(); // any other attribute (`data-testid`, `id`, `title`, ...) is forwarded to the trigger button, not the wrapper

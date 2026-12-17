@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { initialsOf } from '../initials.js';
 	import { settle } from '../settle.js';
 
 	let {
@@ -6,15 +7,21 @@
 		src,
 		size = 'md',
 		status
-	}: { name: string; src?: string; size?: 'sm' | 'md' | 'lg'; status?: 'success' | 'warning' | 'danger' | 'neutral' } = $props();
+	}: {
+		name: string;
+		src?: string;
+		size?: 'sm' | 'md' | 'lg';
+		status?: 'success' | 'warning' | 'danger' | 'neutral';
+	} = $props();
 
-	const initials = $derived(name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join(''));
+	const initials = $derived(initialsOf(name));
+	/** The `src` that did not load, so that another one gets its chance. */
+	let failed = $state<string>();
 	const hue = $derived([...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 5);
-	let broken = $state(false);
 </script>
 
 <span class="av tr-avatar" data-size={size} data-hue={hue} role="img" aria-label={name} title={name}>
-	{#if src && !broken}<img {src} alt="" {@attach settle(() => {}, () => (broken = true))} />{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
+	{#if src && src !== failed}<img {src} alt="" {@attach settle(() => {}, (img) => (failed = img.getAttribute('src') ?? undefined))} />{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
 	{#if status}<span class="st" data-status={status}></span>{/if}
 </span>
 
