@@ -358,7 +358,7 @@
 		"name": "Markdown",
 		"package": "@ruckc/truss-markdown",
 		"category": "Typography",
-		"summary": "Renders Markdown safely without {@html} or a sanitiser: the text is parsed to a typed AST and drawn with Svelte elements, so HTML in it shows as text. GitHub-flavoured tables, task lists, strikethrough and autolinks, highlighted code blocks, http/https/mailto links only, snippet overrides for code blocks and links, and opt-in TeX math ($…$, $$…$$) with the math prop.",
+		"summary": "Renders Markdown safely without {@html} or a sanitiser: the text is parsed to a typed AST and drawn with Svelte elements, so HTML in it shows as text. GitHub-flavoured tables, task lists, strikethrough and autolinks, highlighted code blocks, http/https/mailto links only (links within the site with allowRelative), snippet overrides for code blocks and links, and opt-in TeX math ($…$, $$…$$) with the math prop.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -397,7 +397,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Renders a link in place of the default `<a target=\"_blank\" rel=\"noopener noreferrer\">`, for client-side routing or a link preview. Only http, https and mailto links reach it; `children` is the link text."
+				"doc": "Renders a link in place of the default `<a target=\"_blank\" rel=\"noopener noreferrer\">`, for client-side routing or a link preview. Only http, https and mailto links reach it (and links within the site, with `allowRelative`); `children` is the link text."
 			},
 			{
 				"name": "logLanguages",
@@ -436,6 +436,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Turns on TeX math (#376): pass `TeX` from `@ruckc/truss-markdown/math` (`import { TeX }`, then `math={TeX}`). `$…$` and `\\(…\\)` are inline math, `$$…$$` and `\\[…\\]` display math (a block of its own, over several lines if needed, or within a line), ````math` fences are display math, and `\\$` is a literal dollar. A price such as \"$5 and $10\" stays text (an opening `$` is followed by a non-space; a closing one follows a non-space and no digit follows it). Math is read before emphasis and code (`*the product $a*b$ is*`), may run over a line break, and keeps its pipes in a table cell (`$|x|$`). As in Pandoc, the first closing `$` ends the formula, even inside `\\text{…}`: escape it (`\\$`) or use `\\(…\\)`. Without it, dollars are plain text, as before, and Temml is never loaded."
+			},
+			{
+				"name": "allowRelative",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Also render links within your site (#381): paths from its root (`/records/1`) and fragments (`#notes`), which otherwise become plain text. They open in the same tab, without `target` and `rel`, so a client-side router handles them; a `link` snippet gets them too. A target that could leave the origin (`//host`, a backslash, control characters) or run a script stays text. Turn it on only where a link to any page of your app is fine: the author of the text picks the path."
 			},
 			{
 				"name": "labels",
@@ -833,6 +843,26 @@
 			}
 		],
 		"source": "src/lib/components/Text.svelte"
+	},
+	{
+		"name": "GeneratedStyle",
+		"package": "@ruckc/truss-ui",
+		"category": "Foundations",
+		"summary": "A stylesheet from runtime data (admin-set colours, a tenant theme): a <style> element that carries the CSP nonce of configureCsp / setCspNonce, on the server and in the browser. Renders nothing while css is empty.",
+		"notes": "",
+		"extends": [],
+		"props": [
+			{
+				"name": "css",
+				"type": "string",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The stylesheet text, selectors and all (it is not scoped). Nothing renders while it is empty, and it may change. It is inserted as written: check any value that comes from a user or a server before you put it in (a colour against a pattern, for example), or it can restyle the whole page. It cannot end the `<style>` element."
+			}
+		],
+		"source": "src/lib/components/GeneratedStyle.svelte"
 	},
 	{
 		"name": "Icon",
@@ -1631,7 +1661,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Custom trigger content (an Avatar for an account menu, say), rendered inside the real button so `aria-haspopup`, `aria-expanded`, keyboard and focus stay as for any trigger. It replaces the button's label, icon and chevron (`variant`, `intent`, `size`, `icon`, `iconOnly` and `collapseLabelBelow` do not apply). The button needs an accessible name: `label` is used unless you pass `aria-label`."
+				"doc": "Custom trigger content (an Avatar for an account menu, say), rendered inside the real button so `aria-haspopup`, `aria-expanded`, keyboard and focus stay as for any trigger. It replaces the button's label, icon and chevron (`variant`, `intent`, `size`, `icon`, `iconOnly` and `collapseLabelBelow` do not apply). The button needs an accessible name: `label` is used unless you pass `aria-label`, and it should contain any text the trigger shows (initials, say), so that speech input can activate it."
 			}
 		],
 		"source": "src/lib/components/MenuButton.svelte"
@@ -2841,6 +2871,462 @@
 		"source": "src/lib/components/InputGroup.svelte"
 	},
 	{
+		"name": "JsonControl",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "Edits a JSON value as text: a monospace textarea, or a code editor you inject, that parses as you type. The bound value is the parsed JSON and is never invalid.",
+		"notes": "Edits a JSON value as text: a monospace textarea, or on a desktop the code editor you inject with `editor`. The text is parsed on every change and `value` is the parsed value, so it is never invalid: while the text does not parse, an error shows, `onparseerror` reports it and `value` keeps its last valid state. Empty text is `undefined`. It is the control of the `json` fields of `FormDialog`, `SchemaForm` and `SchemaFieldset`.",
+		"extends": [],
+		"props": [
+			{
+				"name": "value",
+				"type": "unknown",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The parsed JSON; `undefined` while the text is empty. Bindable. A change from outside rewrites the text (indented by 2); the same content again does not, so text that does not parse yet survives a re-render. To discard such text while the value stays the same, start over with `{#key}`."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Helper text shown below the control."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "An error to show. Text that does not parse shows its own error instead."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "required",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Sets `aria-required`."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "minRows",
+				"type": "number",
+				"required": false,
+				"default": "4",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The smallest height of the textarea, in text rows."
+			},
+			{
+				"name": "maxRows",
+				"type": "number",
+				"required": false,
+				"default": "16",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The textarea grows with its text up to this many rows, then scrolls."
+			},
+			{
+				"name": "schema",
+				"type": "object",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "A JSON Schema handed to `editor` (as `field.schema`) for diagnostics and completion. `JsonControl` does not validate against it: see `validateSchema`."
+			},
+			{
+				"name": "id",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`id` of the textarea, or of the editor's element. Generated by default."
+			},
+			{
+				"name": "testid",
+				"type": "string",
+				"required": false,
+				"default": "'json'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`data-testid` of the textarea, and in the `attrs` of `editor`."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: unknown) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the parsed value after an edit that parses, once `value` is updated. Not called for changes to `value` from outside."
+			},
+			{
+				"name": "onparseerror",
+				"type": "(message: string | undefined) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the error when the text stops being valid JSON, again when an edit changes that error, and with `undefined` when it is valid again."
+			},
+			{
+				"name": "editor",
+				"type": "Snippet<[JsonEditorContext]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "A code editor to use instead of the textarea, except on a phone (`device.compactEditing`): wire `text` / `onchange`, put `id` on the editor, use `label` as its accessible name and spread `attrs`."
+			},
+			{
+				"name": "field",
+				"type": "JsonField",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What `editor` gets as `field`. Built from the other props by default."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<JsonControlLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			}
+		],
+		"labels": {
+			"type": "JsonControlLabels",
+			"component": "JsonControl",
+			"keys": [
+				{
+					"key": "invalid",
+					"type": "(message: string) => string",
+					"default": "(m) => `Invalid JSON: ${m}`",
+					"doc": "The error for text that is not valid JSON, from the parser's message."
+				}
+			]
+		},
+		"source": "src/lib/components/JsonControl.svelte"
+	},
+	{
+		"name": "MarkdownEditor",
+		"package": "@ruckc/truss-markdown/editor",
+		"category": "Text & numbers",
+		"summary": "A lightweight Markdown editor for content authoring: a Textarea with a toolbar (bold, italic, heading, link, code, list, quote; every button toggles, works on several lines and has a shortcut) and a live preview in tabs or side by side, rendered with the same options as your page. Native undo, forms (name, required, disabled, readonly, error) and input methods work as in a plain text field. In its own entry, @ruckc/truss-markdown/editor. For code, use CodeEditor from @ruckc/truss-code.",
+		"notes": "",
+		"extends": [
+			"HTMLTextareaAttributes"
+		],
+		"props": [
+			{
+				"name": "value",
+				"type": "string | number | null",
+				"required": false,
+				"default": "''",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The Markdown source. Bindable."
+			},
+			{
+				"name": "defaultValue",
+				"type": "string | number | null",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored: a SvelteKit `.as()` spread carries it, but `value` is the source of truth."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label of the field. Without it pass an `aria-label`."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Help text under the field."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error text under the field; marks it invalid."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`), shown as the error text like `Textarea`'s. `error` wins when both are set."
+			},
+			{
+				"name": "preview",
+				"type": "'tabs' | 'split' | false",
+				"required": false,
+				"default": "'tabs'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How the preview shows: behind a Write / Preview pair of tabs (`'tabs'`, the default), next to the field and updated as you type (`'split'`; under it where there is no room), or not at all (`false`)."
+			},
+			{
+				"name": "view",
+				"type": "'write' | 'preview'",
+				"required": false,
+				"default": "'write'",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `preview=\"tabs\"`: the open tab. Bindable."
+			},
+			{
+				"name": "markdown",
+				"type": "MarkdownPreviewOptions",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The preview's `Markdown` options, so it shows what your page will: `markdown={{ headingOffset: 1, allowRelative: true, math: TeX, link }}`."
+			},
+			{
+				"name": "rows",
+				"type": "number",
+				"required": false,
+				"default": "8",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible text rows (see `Textarea`)."
+			},
+			{
+				"name": "autosize",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Grow the field with its text, between `minRows` and `maxRows`."
+			},
+			{
+				"name": "minRows",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Minimum height in text rows."
+			},
+			{
+				"name": "maxRows",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `autosize`: the height stops growing at this many rows."
+			},
+			{
+				"name": "mono",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Monospace text, without spellcheck (see `Textarea`)."
+			},
+			{
+				"name": "shortcuts",
+				"type": "false | MarkdownEditorShortcuts",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The keyboard shortcuts, also shown on the toolbar: `false` turns them all off, an object changes some (`{ link: 'mod+shift+k', code: false }`). Unset: mod+B, I, K, E, mod+Shift+H, 8 and `.`. A key the editor uses does not reach listeners on the document or the window, so an app-wide shortcut on the same key (a `CommandPalette` on mod+K) does not run while the field has focus; a native listener inside the app's root element still sees it."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `<div>` (`data-testid`, `id`, ...). `class` goes there too; all other attributes (`name`, `required`, `placeholder`, `maxlength`, `dir`, ...) go to the `<textarea>`."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<MarkdownEditorLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "class",
+				"type": "HTMLAttributes<HTMLDivElement>['class']",
+				"required": false,
+				"default": "''",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Added to the outer `<div>`."
+			}
+		],
+		"labels": {
+			"type": "MarkdownEditorLabels",
+			"component": "MarkdownEditor",
+			"keys": [
+				{
+					"key": "toolbar",
+					"type": "string",
+					"default": "'Formatting'",
+					"doc": "Accessible name of the toolbar, followed by the field's label."
+				},
+				{
+					"key": "view",
+					"type": "string",
+					"default": "'View'",
+					"doc": "Accessible name of the Write / Preview tabs, followed by the field's label."
+				},
+				{
+					"key": "write",
+					"type": "string",
+					"default": "'Write'",
+					"doc": "Text of the tab with the text field."
+				},
+				{
+					"key": "preview",
+					"type": "string",
+					"default": "'Preview'",
+					"doc": "Text of the preview tab, and the preview's accessible name side by side."
+				},
+				{
+					"key": "empty",
+					"type": "string",
+					"default": "'Nothing to preview'",
+					"doc": "Shown in the preview while there is no text."
+				},
+				{
+					"key": "bold",
+					"type": "string",
+					"default": "'Bold'",
+					"doc": ""
+				},
+				{
+					"key": "italic",
+					"type": "string",
+					"default": "'Italic'",
+					"doc": ""
+				},
+				{
+					"key": "heading",
+					"type": "string",
+					"default": "'Heading'",
+					"doc": ""
+				},
+				{
+					"key": "link",
+					"type": "string",
+					"default": "'Link'",
+					"doc": ""
+				},
+				{
+					"key": "list",
+					"type": "string",
+					"default": "'List'",
+					"doc": ""
+				},
+				{
+					"key": "code",
+					"type": "string",
+					"default": "'Code'",
+					"doc": ""
+				},
+				{
+					"key": "quote",
+					"type": "string",
+					"default": "'Quote'",
+					"doc": ""
+				},
+				{
+					"key": "linkAddress",
+					"type": "string",
+					"default": "'url'",
+					"doc": "The address a new link starts with, selected so typing replaces it."
+				}
+			]
+		},
+		"source": "packages/markdown/src/lib/MarkdownEditor.svelte"
+	},
+	{
 		"name": "NumberInput",
 		"package": "@ruckc/truss-ui",
 		"category": "Text & numbers",
@@ -2880,13 +3366,13 @@
 			},
 			{
 				"name": "step",
-				"type": "number",
+				"type": "number | 'any'",
 				"required": false,
 				"default": "1",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Increment between values."
+				"doc": "What the arrow keys and the buttons add or take away; a committed number is rounded to as many decimals as the step has, so the default, 1, gives whole numbers. `'any'` (as in HTML) never rounds, and steps by 1."
 			},
 			{
 				"name": "label",
@@ -3342,6 +3828,194 @@
 			}
 		],
 		"source": "src/lib/components/PhoneInput.svelte"
+	},
+	{
+		"name": "SchemaFieldset",
+		"package": "@ruckc/truss-ui",
+		"category": "Text & numbers",
+		"summary": "The fields of a JSON Schema inline in your own form or page, without a dialog: bind the nested value, show server errors by path, and validate before you save. The same controls as SchemaForm, with nested objects as sections.",
+		"notes": "The fields of a JSON Schema (draft 2020-12 / draft-07 subset) inline, next to the other fields of your own form or page: no dialog, no `<form>` and no buttons. `value` is the nested object, updated on every edit. The controls are those of `SchemaForm` (see `schemaToFields` for the mapping): text, numbers, switches, selects for `enum` and `oneOf` of `const`s (with their `title`), multiselects, tags, rows, and nested objects as sections. An `anyOf` / `oneOf` gets the controls of the alternative the value belongs to (see `SchemaFieldsOptions`), and what no control can show is JSON text (`JsonControl`). An edit changes what was edited: every other value stays exactly as it was, also one the schema does not allow (it shows an error). Only `null` where the schema does not allow it means \"not set\": the first edit writes the field's default, `false` for a switch, or leaves the property out. An optional field left empty is left out of `value`, and keys the schema does not describe are kept. A field shows what is wrong with it once the focus has left it, or after `validate()`; `errors` (by path, from a server) show at once, until the field is edited. Before you save, call `validate()` (through `bind:this`): it returns whether everything is valid, else shows every error and focuses the first.",
+		"extends": [],
+		"props": [
+			{
+				"name": "schema",
+				"type": "JsonSchema",
+				"required": true,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The JSON Schema describing `value`. `title` and `description` per property become labels and hints. A schema with other content starts the fields over."
+			},
+			{
+				"name": "value",
+				"type": "any",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The nested value. Bindable. Every edit writes a new object. The schema's `default`s are shown, but written only with the first edit or by `validate()`, so mounting never changes your data. Set it from outside at any time: the fields that differ are updated. A field that became JSON text, for a value its control could not hold, stays that. To edit another record, wrap the component in `{#key id}`."
+			},
+			{
+				"name": "errors",
+				"type": "Record<string, string | undefined>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Messages by dotted path (`config.url`, `steps.0.op`), e.g. from the server after a save. They show at once, each until its field is edited or `validate()` runs; pass a new object to show them again. One that belongs to no field shows below the fields."
+			},
+			{
+				"name": "valid",
+				"type": "boolean",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether `value` as it is bound is valid now, shown errors or not (`errors` does not count). Written by the component: use it with `bind:valid`. A value that lacks something the fields already show (a required switch that is off, a required field with a `default`) is not valid until that is written to it, by the first edit or by `validate()`. What is wrong in a disabled field (`readOnly`, or `disabled` for all) whose value the user did not change does not count, as the user could not correct it. So to save, call `validate()` rather than disable the button while this is false."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: any) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new value after every edit by the user, once `value` is updated. Not called while a JSON field does not parse, nor for changes to `value` from outside."
+			},
+			{
+				"name": "options",
+				"type": "Omit<SchemaFieldsOptions, 'value'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Options of `schemaToFields`: `omit` leaves fields out, `alternatives: 'json'` edits every `anyOf` / `oneOf` as JSON."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables every field."
+			},
+			{
+				"name": "headingLevel",
+				"type": "2 | 3 | 4 | 5 | 6",
+				"required": false,
+				"default": "3",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Level of the section headings of nested objects."
+			},
+			{
+				"name": "testid",
+				"type": "string",
+				"required": false,
+				"default": "'schema'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Prefix of the test ids: `<testid>-field-<dotted.path>`."
+			},
+			{
+				"name": "jsonEditor",
+				"type": "Snippet<[JsonEditorContext]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "The code editor for JSON fields on desktop (see `FormDialog`'s `jsonEditor`)."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<FormFieldsLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults. They are read under the name `FormDialog`, so what `configureLabels` sets for it applies here too."
+			},
+			{
+				"name": "class",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the root `<div>`, which also takes the other attributes."
+			}
+		],
+		"labels": {
+			"type": "FormFieldsLabels",
+			"component": "FormDialog",
+			"keys": [
+				{
+					"key": "required",
+					"type": "(label: string) => string",
+					"default": "(l) => `${l} is required`",
+					"doc": "The error of a required field left empty, from the field's label."
+				},
+				{
+					"key": "errors",
+					"type": "(count: number, messages: string[]) => string",
+					"default": "(n, m) => `${n === 1 ? '1 error' : `${n} errors`}: ${m.join('. ')}`",
+					"doc": "The live-region summary of the validation errors: the count, then the messages."
+				},
+				{
+					"key": "resetToDerived",
+					"type": "string",
+					"default": "'Reset to derived'",
+					"doc": "Text of the button that re-derives a field."
+				},
+				{
+					"key": "resetField",
+					"type": "(label: string) => string",
+					"default": "(l) => `Reset ${l} to derived`",
+					"doc": "Accessible name of the button that re-derives a field, from the field's label."
+				},
+				{
+					"key": "row",
+					"type": "(label: string, n: number) => string",
+					"default": "(l, n) => `${l} ${n}`",
+					"doc": "Accessible name of a row of a rows field, from the field's label and the row number (1-based)."
+				},
+				{
+					"key": "rowName",
+					"type": "string",
+					"default": "'row'",
+					"doc": "What one row is called in button names (when the field has no `rowLabel`)."
+				},
+				{
+					"key": "remove",
+					"type": "string",
+					"default": "'Remove'",
+					"doc": "Text of the button that removes a row."
+				},
+				{
+					"key": "removeRow",
+					"type": "(label: string, n: number) => string",
+					"default": "(l, n) => `Remove ${l} ${n}`",
+					"doc": "Accessible name of the button that removes a row, from the field's label and the row number (1-based)."
+				},
+				{
+					"key": "add",
+					"type": "(label: string) => string",
+					"default": "(l) => `Add ${l}`",
+					"doc": "Text and accessible name of the button that adds a row (when the field has no `addLabel`), from the field's label."
+				},
+				{
+					"key": "json",
+					"type": "Partial<JsonControlLabels>",
+					"default": "{}",
+					"doc": "Texts of JSON fields."
+				}
+			]
+		},
+		"source": "src/lib/components/SchemaFieldset.svelte"
 	},
 	{
 		"name": "SearchField",
@@ -4617,6 +5291,15 @@
 				"doc": "`true`: long option labels and descriptions wrap onto more lines (breaking long words if they must), with the icon and tick kept level with the first line. `false`: one line each, cut off with an ellipsis. Unset: labels wrap between words, with the icon and tick centred (as before)."
 			},
 			{
+				"name": "onchange",
+				"type": "(value: string[]) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new list of values after the user adds, removes or creates one (a pick, a chip's remove button, Backspace, a comma), once `value` is updated. Not called for programmatic changes to `value`."
+			},
+			{
 				"name": "labels",
 				"type": "Partial<MultiSelectLabels>",
 				"required": false,
@@ -5822,6 +6505,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string[]) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new list of tags after the user adds or removes one (typed, pasted, a suggestion, a tag's remove button, Backspace), once `value` is updated: once per paste, and not when every tag was rejected. Not called for programmatic changes to `value`."
 			}
 		],
 		"labels": {
@@ -9055,7 +9747,7 @@
 		"name": "AppShell",
 		"package": "@ruckc/truss-ui",
 		"category": "Layout",
-		"summary": "The signed-in app frame on Shell and Navbar: a brand (mark and name) home link, an account menu (avatar trigger, name and email header, your entries, Install app, Sign out as a real POST), a sign-in link that returns to the current page, an actions slot before the avatar, and Toaster plus DialogHost rendered once. Passes Shell's sidebar, aside, footer, bottomNav, theme, density and persistPrefs through.",
+		"summary": "The signed-in app frame on Shell and Navbar: a brand (mark and name) home link, an account menu (avatar trigger, name and email header, your entries, Install app, Sign out as a real POST), a sign-in link that returns to the current page, an actions slot before the avatar, a navigation menu in the bar or a tab-style row under it, and Toaster plus DialogHost rendered once. Passes Shell's sidebar, aside, footer, bottomNav, theme, density and persistPrefs through.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -9294,6 +9986,51 @@
 				"doc": "Content at the start of the app bar after the navigation toggle and before the brand."
 			},
 			{
+				"name": "menu",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Primary navigation in the centre of the app bar (a `<NavList>`), see Navbar's `menu`. Together with `navToggle` a narrow screen shows two menu buttons, one for each; give it `menuHiddenBelow` if the sidebar has the same links. At or below `menuCollapseBelow`, or when the bar is too crowded, it moves into a drawer behind a button (`labels.mainMenu`)."
+			},
+			{
+				"name": "menuCollapseBelow",
+				"type": "string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Viewport width (px, or any CSS length) at or below which `menu` moves into its drawer. Default: `breakpoint`."
+			},
+			{
+				"name": "menuHiddenBelow",
+				"type": "boolean | string | number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Navbar: at or below this width `menu` and its button are hidden, for apps whose phones navigate with `bottomNav`."
+			},
+			{
+				"name": "center",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Content in the centre of the app bar, after `menu` (a search field)."
+			},
+			{
+				"name": "navRow",
+				"type": "Snippet",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "A second row under the app bar, for the app's main sections: `<NavList variant=\"tab\" label=\"Sections\" items={…} collapseLabelBelow={420} />`. Like the bar it stays in place while `main` scrolls. The links are a `nav` with `aria-current=\"page\"` (not a tab list), and the row scrolls sideways when they do not fit."
+			},
+			{
 				"name": "sidebarCollapsed",
 				"type": "boolean",
 				"required": false,
@@ -9400,6 +10137,24 @@
 				"doc": "See Shell."
 			},
 			{
+				"name": "asideCloseOnEscape",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell: Escape closes the docked aside while focus is inside it."
+			},
+			{
+				"name": "asideReturnFocus",
+				"type": "boolean | (() => HTMLElement | null | undefined)",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "See Shell: focus goes back to what opened the aside (`true`), or to the element a function returns, when it closes."
+			},
+			{
 				"name": "asideLabel",
 				"type": "string",
 				"required": false,
@@ -9457,9 +10212,15 @@
 				},
 				{
 					"key": "account",
-					"type": "(name: string) => string",
+					"type": "(name: string, initials: string) => string",
 					"default": "(name) => `Account: ${name}`",
-					"doc": "Accessible name of the account menu's trigger (the avatar button), given the user's name."
+					"doc": "Accessible name of the account menu's trigger (the avatar button), given the user's name and the initials the avatar shows (\"JD\"; empty while it shows a picture). A name must contain the text visible on the button, so that speech input can activate it (WCAG 2.5.3): a result without the initials gets them in front (\"JD, Account: Jane Doe\"). Put them in yourself to choose the wording."
+				},
+				{
+					"key": "mainMenu",
+					"type": "string",
+					"default": "'Menu'",
+					"doc": "Accessible name of the button that opens the collapsed `menu`, and the title of its drawer."
 				},
 				{
 					"key": "navigation",
@@ -11960,6 +12721,26 @@
 				"doc": "How the aside appears below `breakpoint`. `'drawer'` (default): a modal bottom-sheet drawer. `'panel'`: when `asideOpen`, the aside replaces `main` under the header at full height, non-modal and without a backdrop or resize grip, so the header stays usable. `main` stays mounted (hidden), so its state is kept. `'sheet'`: a docked, non-modal bottom Drawer in a row under `main` (no scrim, no focus trap): the page keeps scrolling and stays interactive above it, and a top grip (`role=\"separator\"`, Up/Down keys) resizes it (`asideHeight`). See `asideOpen` for how narrowing and widening are handled in each mode."
 			},
 			{
+				"name": "asideCloseOnEscape",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Escape closes the aside (`asideOpen` becomes false) while focus is inside it, also where it is a column, maximized or a narrow `panel`; the narrow `drawer` and `sheet` close on Escape either way. Only the topmost layer closes: an Escape used by a dialog, menu, popover or tooltip opened from the aside, one whose `keydown` was `preventDefault()`ed, and one that cancels an IME composition leave the aside open. Default false."
+			},
+			{
+				"name": "asideReturnFocus",
+				"type": "boolean | (() => HTMLElement | null | undefined)",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "When the aside closes while it holds focus (by Escape, a button in it, or the app), give focus back: `true` to the element that had it when the aside opened (opened from a dialog, menu or command palette: to where focus went as that closed), a function to the element it returns (for an aside that is open from the start, one opened as a narrow modal `drawer` while a dialog closes, or in Safari, where clicking a button does not focus it). Without a usable target focus goes to `main`. Focus elsewhere on the page is never moved. Default false. The narrow modal `drawer` already returns focus to the opener."
+			},
+			{
 				"name": "storageKey",
 				"type": "string",
 				"required": false,
@@ -13152,7 +13933,7 @@
 		"name": "NavLink",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
-		"summary": "A link for navigation bars: aria-current=\"page\" and an active style when current; a plain anchor, so client routers handle it. The inline variant drops the padding for compact link groups such as a footer.",
+		"summary": "A link for navigation bars: aria-current=\"page\" and an active style when current; a plain anchor, so client routers handle it. The inline variant drops the padding for compact link groups such as a footer; the tab variant looks like a tab, for an app's main sections.",
 		"notes": "",
 		"extends": [
 			"HTMLAnchorAttributes"
@@ -13179,13 +13960,22 @@
 			},
 			{
 				"name": "variant",
-				"type": "'default' | 'inline'",
+				"type": "'default' | 'inline' | 'tab'",
 				"required": false,
 				"default": "'default'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`inline` drops the padding and minimum height (hover shows an underline), for compact link groups such as a footer's `links`."
+				"doc": "`inline` drops the padding and minimum height (hover shows an underline), for compact link groups such as a footer's `links`. `tab` looks like a tab of `Tabs` (an underline under the current page, in every theme), for an app's main sections in a `NavList variant=\"tab\"`. It is still a link with `aria-current=\"page\"`: `Tabs` is for panels of one page, not for pages."
+			},
+			{
+				"name": "icon",
+				"type": "IconSource",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "An icon before the label. `NavList`'s `collapseLabelBelow` can leave only the icon on narrow screens."
 			},
 			{
 				"name": "children",
@@ -13212,7 +14002,7 @@
 		"name": "NavList",
 		"package": "@ruckc/truss-ui",
 		"category": "Navigation",
-		"summary": "A labelled nav landmark wrapping a list of links, horizontal or vertical; the inline variant is for footers.",
+		"summary": "A labelled nav landmark wrapping a list of links, horizontal or vertical; the inline variant is for footers, the tab variant for a row of main sections that scrolls sideways and can collapse to icons.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -13237,17 +14027,26 @@
 			},
 			{
 				"name": "variant",
-				"type": "'default' | 'inline'",
+				"type": "'default' | 'inline' | 'tab'",
 				"required": false,
 				"default": "'default'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "`inline` renders compact links (no padding or minimum height) with the list gap removed; for footers. Pass `variant=\"inline\"` to custom `<NavLink>` children too."
+				"doc": "`inline` renders compact links (no padding or minimum height) with the list gap removed; for footers. `tab` renders a row of tab-style links for an app's main sections (`AppShell`'s `navRow`). When they do not fit, the row scrolls sideways, and it keeps the current page's link in view. Pass the same `variant` to custom `<NavLink>` children too."
+			},
+			{
+				"name": "collapseLabelBelow",
+				"type": "number | true",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Below this viewport width in px (`true` is the app-wide narrow breakpoint, 640 unless `configureBreakpoints` changed it) links with an `icon` show only the icon. The label stays their accessible name and becomes a tooltip. Plain CSS, so the server render does not shift. Links without an icon keep their label."
 			},
 			{
 				"name": "items",
-				"type": "{ label: string; href: string; current?: boolean }[]",
+				"type": "{ label: string; href: string; current?: boolean; icon?: IconSource }[]",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -15668,30 +16467,6 @@
 			"component": "FormDialog",
 			"keys": [
 				{
-					"key": "next",
-					"type": "string",
-					"default": "'Next'",
-					"doc": "Text of the Next button (when no `nextLabel` is given)."
-				},
-				{
-					"key": "back",
-					"type": "string",
-					"default": "'Back'",
-					"doc": "Text of the Back button (when no `backLabel` is given)."
-				},
-				{
-					"key": "submit",
-					"type": "string",
-					"default": "'Save'",
-					"doc": "Text of the submit button (when no `submitLabel` is given)."
-				},
-				{
-					"key": "cancel",
-					"type": "string",
-					"default": "'Cancel'",
-					"doc": "Text of the cancel button (when no `cancelLabel` is given)."
-				},
-				{
 					"key": "required",
 					"type": "(label: string) => string",
 					"default": "(l) => `${l} is required`",
@@ -15750,6 +16525,30 @@
 					"type": "Partial<JsonControlLabels>",
 					"default": "{}",
 					"doc": "Texts of JSON fields."
+				},
+				{
+					"key": "next",
+					"type": "string",
+					"default": "'Next'",
+					"doc": "Text of the Next button (when no `nextLabel` is given)."
+				},
+				{
+					"key": "back",
+					"type": "string",
+					"default": "'Back'",
+					"doc": "Text of the Back button (when no `backLabel` is given)."
+				},
+				{
+					"key": "submit",
+					"type": "string",
+					"default": "'Save'",
+					"doc": "Text of the submit button (when no `submitLabel` is given)."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "Text of the cancel button (when no `cancelLabel` is given)."
 				}
 			]
 		},
@@ -16246,7 +17045,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Overlays",
 		"summary": "A modal form generated from a JSON Schema: strings, numbers, booleans, enums, arrays and nested objects become fields (sections, tags, rows, selects), anything else a JSON editor you can plug a code editor into. Edits a plain nested object and validates it against the schema on submit.",
-		"notes": "A modal form generated from a JSON Schema (draft 2020-12 / draft-07 subset), editing a plain nested object: `value` goes in, the edited object comes out of `onsubmit` / `onclose`. The fields come from `schemaToFields` (see it for the mapping: strings, numbers, booleans, enums, arrays, nested objects as sections, arrays of objects as rows, and a JSON editor for whatever cannot be a field). On submit the object is rebuilt (an optional field left empty is left out, `null` stays `null` where the value had it) and checked with `validateSchema`; problems show on their fields (`config.url`, `steps.0.name`), or as the form error when no field shows them. Then `onsubmit(value)` runs; like `FormDialog` it may return `{ fieldErrors, error }` (keyed by the same dotted paths) to keep the dialog open. Plug a code editor into the JSON fields with the `jsonEditor` snippet; on a phone (`device.compactEditing`) they are monospace textareas.",
+		"notes": "A modal form generated from a JSON Schema (draft 2020-12 / draft-07 subset), editing a plain nested object: `value` goes in, the edited object comes out of `onsubmit` / `onclose`. The fields come from `schemaToFields` (see it for the mapping: strings, numbers, booleans, enums, arrays, nested objects as sections, arrays of objects as rows, and a JSON editor for whatever cannot be a field). On submit the object is rebuilt (what was not touched stays exactly as it was, an optional field left empty is left out; `null` where the schema does not allow it means \"not set\") and checked with `validateSchema`; problems show on their fields (`config.url`, `steps.0.name`), or as the form error when no field shows them. What the user could not correct, a value in a `readOnly` (disabled) field that is as it was, does not count. Then `onsubmit(value)` runs; like `FormDialog` it may return `{ fieldErrors, error }` (keyed by the same dotted paths) to keep the dialog open. Plug a code editor into the JSON fields with the `jsonEditor` snippet; on a phone (`device.compactEditing`) they are monospace textareas.",
 		"extends": [],
 		"props": [
 			{
@@ -17298,7 +18097,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Provide to render a tree-grid; first column gets indentation + expander."
+				"doc": "Provide to render a tree-grid; first column gets indentation + expander. The table is `role=\"treegrid\"` whenever rows open and close (here, with `groupBy` headers and with `detailMode=\"expand\"`), else `role=\"grid\"`."
 			},
 			{
 				"name": "groupBy",
@@ -17613,6 +18412,24 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "The focused row changed: the row or one of its cells took focus, by a click, a cell click, the arrow keys (also between cells in cell-navigation mode) or a programmatic focus. Called once per change: not again until another row takes focus (moving between one row's cells does not call it); not called for focus on a row's inner controls (checkbox, expander, editor)."
+			},
+			{
+				"name": "onrowhover",
+				"type": "(row: T | null) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "The pointer moved onto another row, or off the rows (`null`), e.g. to light up the record on a map beside the table. Called once per change, not for every pointer move; a detail row counts as its record, and a group header, the heading and the pager as no row. Not called for touch, which has no hover. For keyboard users, do the same from `onfocusrow`. To light up a row from outside, use `highlighted`."
+			},
+			{
+				"name": "highlighted",
+				"type": "string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Keys of rows to show as hovered, set by the app: the record under the pointer on a map or chart beside the table. Visual only (it does not select, scroll or announce; `scrollToRow` scrolls). A change updates only the rows whose state changed, but every rendered row checks it: make a table of thousands of rows `virtual` if this follows the pointer. Keys without a visible row are ignored."
 			},
 			{
 				"name": "rowMenu",
@@ -22597,7 +23414,16 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. Only http, https and mailto links reach it; `children` is the link text. Defaults to the thread's `link`."
+				"doc": "Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. Only http, https and mailto links reach it (and links within the site, with `allowRelative`); `children` is the link text. Defaults to the thread's `link`."
+			},
+			{
+				"name": "allowRelative",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Also render the Markdown's links within your site, `/` paths and `#` fragments (`allowRelative` of `Markdown`). Defaults to the thread's `allowRelative`. They open in the same tab, and reach `link` like the others."
 			},
 			{
 				"name": "class",
@@ -22695,7 +23521,7 @@
 		"name": "ChatSessions",
 		"package": "@ruckc/truss-chat",
 		"category": "Chat",
-		"summary": "A conversation list: select, rename in place (double-click, F2 or the row menu), archive and unarchive, with a \"Show archived\" switch and an empty state.",
+		"summary": "A conversation list: select, rename in place (double-click, F2 or the row menu), archive and unarchive, delete after a confirmation (with ondelete), with a \"Show archived\" switch and an empty state.",
 		"notes": "",
 		"extends": [],
 		"props": [
@@ -22753,6 +23579,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "The reader archived (`true`) or unarchived (`false`) a conversation from its menu. You update `sessions`; an archived one disappears unless `showArchived`."
+			},
+			{
+				"name": "ondelete",
+				"type": "(id: string) => unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Adds Delete to each row's menu. Called with the conversation's id once the reader confirmed it in a dialog. You remove it from `sessions` (at once, or when your server has done it; the row stays until then) and, if it is the open one, change `selected`. Focus moves to the next row, else the previous one, else the heading. A returned promise (any thenable) marks the row busy and disables its Delete until it settles. When it rejects (or the callback throws) the failure is announced, Delete works again and nothing is thrown further: show the reason yourself. A promise that never settles keeps the row busy. When you return nothing the list knows of no wait: guard against a second delete of the same conversation yourself."
 			},
 			{
 				"name": "label",
@@ -22897,6 +23732,42 @@
 					"type": "string",
 					"default": "'No conversations'",
 					"doc": "Shown when nothing is listed."
+				},
+				{
+					"key": "delete",
+					"type": "string",
+					"default": "'Delete'",
+					"doc": "Text of the Delete menu entry (with `ondelete`) and of the button that confirms it."
+				},
+				{
+					"key": "deleteTitle",
+					"type": "string",
+					"default": "'Delete conversation?'",
+					"doc": "Title of the question asked before a conversation is deleted."
+				},
+				{
+					"key": "deleteMessage",
+					"type": "(title: string) => string",
+					"default": "(title) => `“${title}” will be deleted.`",
+					"doc": "The question itself; receives the conversation's title."
+				},
+				{
+					"key": "cancel",
+					"type": "string",
+					"default": "'Cancel'",
+					"doc": "Text of the button that keeps the conversation."
+				},
+				{
+					"key": "deleting",
+					"type": "(title: string) => string",
+					"default": "(title) => `Deleting “${title}”…`",
+					"doc": "Announced while the promise of `ondelete` is pending; receives the conversation's title."
+				},
+				{
+					"key": "deleteFailed",
+					"type": "(title: string) => string",
+					"default": "(title) => `“${title}” was not deleted`",
+					"doc": "Announced when it rejects (show the reason yourself); receives the conversation's title."
 				}
 			]
 		},
@@ -23023,6 +23894,16 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "The default for every `ChatMessage`'s `link` snippet: renders a Markdown link, e.g. for client-side routing. A message's own `link` wins."
+			},
+			{
+				"name": "allowRelative",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The default for every `ChatMessage` and `ProposalCard` in the thread: also render Markdown links within your site, `/` paths and `#` fragments (`allowRelative` of `Markdown`), e.g. for citations of your own pages. They open in the same tab, and reach `link` like the others."
 			},
 			{
 				"name": "class",
@@ -23243,6 +24124,16 @@
 				"doc": "Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing."
 			},
 			{
+				"name": "allowRelative",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Also render the Markdown's links within your site, `/` paths and `#` fragments (`allowRelative` of `Markdown`). They open in the same tab, and reach `link` like the others."
+			},
+			{
 				"name": "class",
 				"type": "string",
 				"required": false,
@@ -23450,6 +24341,15 @@
 				"snippet": true,
 				"callback": false,
 				"doc": "Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. Defaults to the thread's `link` inside a `ChatThread`."
+			},
+			{
+				"name": "allowRelative",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Also render the Markdown's links within your site, `/` paths and `#` fragments (`allowRelative` of `Markdown`). Defaults to the thread's `allowRelative` inside a `ChatThread`. They open in the same tab, and reach `link` like the others."
 			},
 			{
 				"name": "labels",
@@ -25242,37 +26142,47 @@
 		"name": "Histogram",
 		"package": "@ruckc/truss-chart",
 		"category": "Charts",
-		"summary": "Binned distributions with drag-to-brush range selection.",
-		"notes": "",
+		"summary": "Binned distributions with drag-to-brush range selection: raw values or bins counted elsewhere, on a number or a time axis.",
+		"notes": "What the formatters get: the number, or a Date on a time axis (also when the data holds ISO strings).",
 		"extends": [],
 		"props": [
 			{
 				"name": "values",
-				"type": "number[]",
-				"required": true,
+				"type": "readonly X[]",
+				"required": false,
+				"default": "[]",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The numbers to plot."
+				"doc": "The values to count into bins: numbers, or Dates or ISO 8601 strings for a time axis. Not used when `bins` is a list."
 			},
 			{
 				"name": "bins",
-				"type": "number | 'auto'",
+				"type": "number | 'auto' | readonly HistogramBin<X>[] | null",
 				"required": false,
 				"default": "'auto'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Approximate bin count, or 'auto' (Sturges). Edges snap to nice numbers."
+				"doc": "Approximate bin count, or 'auto' (Sturges): edges snap to nice numbers, or to hours, days, weeks, months or years on a time axis. Or the bins themselves, counted elsewhere (a database, say): `{ x0, x1?, count }`, with `x0` a number, a Date or an ISO 8601 string. They may differ in width and leave gaps. A bar's height is always its count, not a density. Without `x1` a bin is one `binWidth` wide, or runs to the next `x0`, so set `binWidth` when empty bins are left out of the list. Bins with the same `x0` are added up. `null` (not loaded yet) is an empty list."
 			},
 			{
-				"name": "domain",
-				"type": "[number, number]",
+				"name": "binWidth",
+				"type": "HistogramBinWidth",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Fixed `[min, max]` for the value axis (defaults to the data extent)."
+				"doc": "Width of a bin: a number in axis units (ms on a time axis) or, on a time axis, `'hour'`, `'day'`, `'week'`, `'month'`, `'year'` (also `'minute'`, `'second'`), which follow the calendar. For raw `values` it replaces the count in `bins`; a width that would make more than 2,000 bins is not used, and the chart picks the bins as if it were not set (so they get much wider at once when the data grows past that). For a list of bins it is the width of those without an `x1`."
+			},
+			{
+				"name": "domain",
+				"type": "[X, X]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "`[min, max]` of the value axis (defaults to the data extent). Values and bins outside it are left out, also of the total; the axis is widened to whole bins, so one that lies across an end is drawn in full."
 			},
 			{
 				"name": "title",
@@ -25314,32 +26224,51 @@
 			},
 			{
 				"name": "xFormat",
-				"type": "(n: number) => string",
+				"type": "(n: (X extends number ? number : Date)) => string",
 				"required": false,
-				"default": "fmtValue",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Formats x-axis numbers."
+				"doc": "Text of a bin edge in the axis labels, the tooltip and the table; a time axis passes a Date. Default: the plain number, or the date and time the bin covers."
+			},
+			{
+				"name": "timeZone",
+				"type": "'local' | 'UTC'",
+				"required": false,
+				"default": "'local'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The calendar of a time axis: `'local'` (default) or `'UTC'`, for buckets that a server cut at UTC midnights. ISO strings without an offset are read in it."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"default": "'en-US'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Language of the built-in dates on a time axis (a BCP 47 tag). Default `'en-US'`."
 			},
 			{
 				"name": "range",
-				"type": "[number, number] | null",
+				"type": "[X, X] | null",
 				"required": false,
 				"default": "null",
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Brushed selection [from, to] on the value axis (snaps to bin edges). Drag to select, click to clear."
+				"doc": "Brushed selection [from, to] on the value axis (snaps to bin edges; `to` is where the last bin ends). Drag to select, click to clear. In the units of the data: numbers, Dates, or ISO strings (bare dates when the data has those, else with the time in UTC)."
 			},
 			{
 				"name": "onbrush",
-				"type": "(range: [number, number] | null) => void",
+				"type": "(range: [X, X] | null) => void",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called when the brushed range changes."
+				"doc": "Called with the new `range` after a drag, Enter, Escape or a clearing click."
 			},
 			{
 				"name": "onselect",
@@ -25348,7 +26277,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called with the bin (`index`, `x0` / `x1` = its range, `x` = `x0`, `value` = its count) when a bin is clicked (a click without drag, which still clears the brush) or Enter / Space is pressed on the bin reached with the arrow keys (Enter still brushes it too). Also makes the table view's ranges buttons. Sets a pointer cursor on the plot."
+				"doc": "Called with the bin (`index`, `x0` / `x1` = its range, `x` = `x0`, `value` = its count; on a time axis `x` is a Date and `x0` / `x1` are epoch ms) when a bin is clicked (a click without drag, which still clears the brush) or Enter / Space is pressed on the bin reached with the arrow keys (Enter still brushes it too). Also makes the table view's ranges buttons. Sets a pointer cursor on the plot."
 			},
 			{
 				"name": "minLabelGap",
@@ -25371,16 +26300,16 @@
 			},
 			{
 				"name": "tickFormat",
-				"type": "(x: number, ctx: TickContext) => string",
+				"type": "(x: (X extends number ? number : Date), ctx: TickContext) => string",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Text of an x-axis label (a bin edge); `ctx.interval` is `{ kind: 'category', every }`, every Nth edge labelled. Default: `xFormat`."
+				"doc": "Text of an x-axis label. On a number axis those are bin edges and `ctx.interval` is `{ kind: 'category', every }`, every Nth edge labelled; on a time axis they are the calendar ticks of `LineChart` (a Date and, say, `{ kind: 'time', unit: 'month', … }`). Default: `xFormat`, else the number or a date that fits the interval."
 			},
 			{
 				"name": "ticks",
-				"type": "number[]",
+				"type": "readonly X[]",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
@@ -26517,7 +27446,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Lines the default card's label and subtitle wrap onto before an ellipsis (default 2; 1 truncates on one line). The card grows to fit, and the layout and edges follow, unless the node sets its own `height`."
+				"doc": "Lines the default card's label and subtitle wrap onto before an ellipsis (default 2; 1 truncates on one line). The card grows to fit (also for `body`), and the layout and edges follow, unless the node sets its own `height`. A card that would cover the one below it moves it down, and the new position is written to `nodes`; positions without an overlap are never touched."
 			},
 			{
 				"name": "minimap",
@@ -27011,7 +27940,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Data-driven styling for `points` and `geojson` features. `size` maps a numeric property to a radius (`{ by, range, domain, scale }`) and `color` maps a property to the chart palette (`{ by, scale: 'sequential' | 'diverging' | 'categorical', domain, midpoint, categories, stops }`); either may be a constant or a function of the feature's properties. Ramps come from `--trc-seq-*`, `--trc-div-*` and `--trc-s*` (import the charts stylesheet for the exact palettes)."
+				"doc": "Data-driven styling for `points` and `geojson` features. `size` maps a numeric property to a radius (`{ by, range, domain, scale }`) and `color` maps a property to the chart palette (`{ by, scale: 'sequential' | 'diverging' | 'categorical', domain, midpoint, categories, labels, stops }`); either may be a constant or a function of the feature's properties. Ramps come from `--trc-seq-*`, `--trc-div-*` and `--trc-s*` (import the charts stylesheet for the exact palettes)."
 			},
 			{
 				"name": "clusterStyle",
@@ -27077,7 +28006,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Show a legend for the `size` and `color` scales of `style` and `clusterStyle`, and for a heatmap. Titles and value formats come from each spec's `title` and `format`."
+				"doc": "Show a legend for the `size` and `color` scales of `style`, of the visible `layers` (each can opt in or out with its own `legend`) and of `clusterStyle`, and for a heatmap. Titles and value formats come from each spec's `title` and `format`."
 			},
 			{
 				"name": "featureStyle",
@@ -27086,7 +28015,16 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Per-feature GeoJSON styling by function: receives the feature's properties and returns any of `fill`, `opacity`, `stroke`, `strokeWidth`, `radius`, `label` (all optional). It wins over what the feature carries itself (a `style` property object or the simplestyle keys `fill`, `fill-opacity`, `stroke`, `stroke-width`, `marker-size`, `title`), which wins over `style` and `kind`."
+				"doc": "Per-feature GeoJSON styling by function: receives the feature's properties and returns any of `fill`, `opacity`, `stroke`, `strokeWidth`, `radius`, `label`, `zIndex` (all optional). It wins over what the feature carries itself (a `style` property object or the simplestyle keys `fill`, `fill-opacity`, `stroke`, `stroke-width`, `marker-size`, `title`), which wins over `style` and `kind`."
+			},
+			{
+				"name": "renderOrder",
+				"type": "MapRenderOrder",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The order the `geojson` features are drawn in, and hit in by clicks and hover (#379): `'area'` puts large polygons below small ones, a function compares two features' properties. Default: data order. `FeatureStyle.zIndex` wins over it; a `layers` entry has its own."
 			},
 			{
 				"name": "selected",
@@ -27255,7 +28193,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Extra controls appended to the toolbar."
+				"doc": "Extra controls appended to the toolbar. The built-in buttons keep their size next to a wider one (#378)."
 			},
 			{
 				"name": "onselect",

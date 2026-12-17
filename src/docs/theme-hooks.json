@@ -194,6 +194,7 @@
 		"default": "var(--tr-radius-sm) var(--tr-radius-sm) 0 0",
 		"about": "A line-variant Tab (the top corners). A segmented-pill theme sets var(--tr-radius-pill).",
 		"readers": [
+			"NavLink",
 			"Tabs"
 		]
 	},
@@ -468,6 +469,7 @@
 		"default": "var(--tr-surface-container-low)",
 		"about": "App chrome fill: Navbar and Sidebar. For glass, set a translucent colour and --tr-chrome-backdrop; under prefers-reduced-transparency the components switch to --tr-chrome-bg-opaque.",
 		"readers": [
+			"AppShell",
 			"Navbar",
 			"Sidebar"
 		]
@@ -478,6 +480,7 @@
 		"default": "var(--tr-surface-container-low)",
 		"about": "The opaque fill Navbar and Sidebar use under prefers-reduced-transparency: reduce (and where backdrop-filter is unsupported).",
 		"readers": [
+			"AppShell",
 			"Navbar",
 			"Sidebar"
 		]
@@ -488,6 +491,7 @@
 		"default": "none",
 		"about": "backdrop-filter of Navbar and Sidebar, e.g. `blur(18px) saturate(1.4)`. Dropped under reduced transparency.",
 		"readers": [
+			"AppShell",
 			"Navbar",
 			"Sidebar"
 		]
@@ -498,6 +502,7 @@
 		"default": "var(--tr-outline-variant)",
 		"about": "The rule under the Navbar and beside the Sidebar.",
 		"readers": [
+			"AppShell",
 			"Navbar",
 			"Sidebar"
 		]
@@ -508,6 +513,7 @@
 		"default": "0px",
 		"about": "Floating chrome: the margin around the Navbar (top and sides) and the Sidebar (every side), so they float as panels over --tr-canvas. A sticky Navbar sticks this far from the top.",
 		"readers": [
+			"AppShell",
 			"Navbar",
 			"Sidebar"
 		]
@@ -518,6 +524,7 @@
 		"default": "0",
 		"about": "Corners of the Navbar and the Sidebar (pair it with --tr-chrome-inset for floating panels).",
 		"readers": [
+			"AppShell",
 			"Navbar",
 			"Sidebar"
 		]
@@ -1074,6 +1081,7 @@
 		"default": "var(--tr-primary)",
 		"about": "The selected line-Tab underline (and the document tab top bar). transparent hides it.",
 		"readers": [
+			"NavLink",
 			"Tabs"
 		]
 	},
@@ -1083,6 +1091,7 @@
 		"default": "3px",
 		"about": "The selected line-Tab underline thickness.",
 		"readers": [
+			"NavLink",
 			"Tabs"
 		]
 	},
@@ -1092,6 +1101,7 @@
 		"default": "var(--tr-primary-text, var(--tr-primary))",
 		"about": "Selected line-Tab label colour (not the document variant: see --tr-tab-document-selected-color).",
 		"readers": [
+			"NavLink",
 			"Tabs"
 		]
 	},
@@ -1110,6 +1120,7 @@
 		"default": "none",
 		"about": "Selected line-Tab fill (a segmented-pill theme sets a raised surface).",
 		"readers": [
+			"NavLink",
 			"Tabs"
 		]
 	},
@@ -1119,6 +1130,7 @@
 		"default": "none",
 		"about": "Selected line-Tab shadow (e.g. var(--tr-elevation-1)); keyboard focus still shows the focus ring.",
 		"readers": [
+			"NavLink",
 			"Tabs"
 		]
 	},
@@ -1137,6 +1149,7 @@
 		"default": "none",
 		"about": "Fill behind a line tab list (a segmented track).",
 		"readers": [
+			"NavList",
 			"Tabs"
 		]
 	},
@@ -1146,6 +1159,7 @@
 		"default": "inset 0 -1px 0 var(--tr-tabs-rule-color, var(--tr-outline-variant))",
 		"about": "The whole box-shadow of a line tab list. The default draws the rule; a segmented-pill theme sets a sunken well (and usually --tr-tabs-track-bg, -radius and -padding).",
 		"readers": [
+			"NavList",
 			"Tabs"
 		]
 	},
@@ -1155,6 +1169,7 @@
 		"default": "0",
 		"about": "Corners of the tab list track.",
 		"readers": [
+			"NavList",
 			"Tabs"
 		]
 	},
@@ -1164,6 +1179,8 @@
 		"default": "0 0 1px",
 		"about": "Padding of the tab list track (the 1px keeps the underline on the rule).",
 		"readers": [
+			"AppShell",
+			"NavList",
 			"Tabs"
 		]
 	},
@@ -1173,6 +1190,7 @@
 		"default": "auto",
 		"about": "Width of the tab list track (never wider than its container; it scrolls when the tabs do not fit). A segmented-pill theme sets max-content so the track hugs its tabs instead of spanning the row.",
 		"readers": [
+			"NavList",
 			"Tabs"
 		]
 	},
@@ -1182,6 +1200,7 @@
 		"default": "var(--tr-surface-container-high)",
 		"about": "Hovered line or pill Tab fill (also over the selected tab).",
 		"readers": [
+			"NavLink",
 			"Tabs"
 		]
 	},
