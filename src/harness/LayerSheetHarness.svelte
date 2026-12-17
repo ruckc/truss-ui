@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Shell, Drawer, ChipGroup, Select, Popover, Menu, ContextMenu, Tooltip, Dialog, Button } from '#lib';
+	import { Shell, Drawer, DataTable, GridLayout, KanbanBoard, Tree, ChipGroup, Select, Popover, Menu, ContextMenu, Tooltip, Dialog, Button } from '#lib';
 	import { ToolCall } from '@ruckc/truss-chat';
 
 	/** A layered surface (`kind`) opened inside a docked Drawer on its own, or inside the Shell's bottom sheet or (`aside`, #386) its docked aside with `asideCloseOnEscape`. */
-	let { host = 'shell', kind = 'tool' }: { host?: 'shell' | 'aside' | 'drawer' | 'nested' | 'indialog'; kind?: 'tool' | 'select' | 'menu' | 'context' | 'tooltip' | 'nested' | 'button-tip' | 'chips' | 'surface' } = $props();
+	let { host = 'shell', kind = 'tool' }: { host?: 'shell' | 'aside' | 'drawer' | 'nested' | 'indialog'; kind?: 'tool' | 'select' | 'menu' | 'context' | 'tooltip' | 'nested' | 'button-tip' | 'chips' | 'surface' | 'table' | 'kanban' | 'tree' | 'grid' } = $props();
 
 	let open = $state(true);
 	let outer = $state(true);
@@ -13,6 +13,8 @@
 	let nestedAnchor = $state<HTMLElement>();
 	let wrap = $state(true);
 	let sel = $state('b');
+	let columns = $state([{ id: 'todo', title: 'To do', items: [{ id: 'x', title: 'Write spec' }] }, { id: 'done', title: 'Done', items: [] }]);
+	let tiles = $state([{ id: 'a', x: 0, y: 0, w: 2, h: 1 }]);
 	const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Bravo' }];
 	const items = [{ label: 'Copy', onselect: () => {} }, { label: 'Paste', onselect: () => {} }];
 </script>
@@ -34,6 +36,14 @@
 			<ChipGroup label="Filters" options={[{ value: 'a', label: 'Alpha', description: 'First chip' }, { value: 'b', label: 'Bravo', description: 'Second chip' }]} />
 		{:else if kind === 'surface'}
 			<div data-tr-popover data-testid="surface" tabindex="-1">A surface that handles nothing</div>
+		{:else if kind === 'table'}
+			<DataTable caption="Parts" columns={[{ key: 'name', header: 'Name', editable: true }]} rows={[{ name: 'Bolt' }, { name: 'Nut' }]} rowKey={(r) => r.name} pagination={false} />
+		{:else if kind === 'kanban'}
+			<KanbanBoard bind:columns label="Work" draggable />
+		{:else if kind === 'tree'}
+			<Tree nodes={[{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }]} label="Files" draggable ondrop={() => {}} />
+		{:else if kind === 'grid'}
+			<GridLayout bind:items={tiles} cols={4} rowHeight={60} editable>{#snippet tile()}<span data-testid="tile">Tile</span>{/snippet}</GridLayout>
 		{:else if kind === 'button-tip'}
 			<Button shortcut="mod+k" aria-label="Info">Info</Button>
 		{:else}

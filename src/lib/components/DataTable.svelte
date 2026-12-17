@@ -212,6 +212,7 @@
 
 	import { toasts } from '../toast.svelte.js';
 	import { useLabels } from '../labels.js';
+	import { consumeEscape } from '../popover.js';
 	import { displayValue, titleValue, serializeRows, type ExportFormat, type ExportSerializer } from '../table-export.js';
 	import type { Column, ColumnFilters, MenuEntry, SortState } from '../types.js';
 	import { startDrag } from '../drag.js';
@@ -1068,7 +1069,7 @@
 			if (isEditable(f.row, cols[ci])) startEdit(index, ci);
 			else if (e.key === 'Enter') { select(rowKey(f.row)); onactivate?.(f.row); }
 		}
-		else if (e.key === 'Escape') focusIndex(index);
+		else if (e.key === 'Escape') { consumeEscape(e); focusIndex(index); }
 		else if (e.key === 'ArrowLeft') { e.preventDefault(); focusIndex(index, ci - 1); if (ci === 0) focusIndex(index); }
 		else if (e.key === 'ArrowRight') { e.preventDefault(); focusIndex(index, ci + 1); }
 		else if (e.key === 'ArrowDown') { e.preventDefault(); focusIndex(index + 1, ci); }

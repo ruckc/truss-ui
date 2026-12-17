@@ -66,6 +66,7 @@
 	import { cssvars, csstext } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { useLabels } from '../labels.js';
+	import { consumeEscape } from '../popover.js';
 	import { compact as settleLayout, moveItem, resizeItem, colsFor, sameLayout, bottom, nearestSize, cycleSize, type GridItem, type GridCompact, type Size } from '../grid-layout';
 
 	let {
@@ -406,7 +407,7 @@
 	const status = (it: GridItem) => (pitched ? L.pitchStatus : L.status)(it.x + 1, it.y + 1, it.w, it.h);
 
 	function key(e: KeyboardEvent, item: GridItem) {
-		if (drag && e.key === 'Escape') { stopDrag?.(); stopDrag = undefined; stopAutoScroll(); drag = null; live = null; announcement = L.cancelled; return; }
+		if (drag && e.key === 'Escape') { consumeEscape(e); stopDrag?.(); stopDrag = undefined; stopAutoScroll(); drag = null; live = null; announcement = L.cancelled; return; }
 		if (!canEdit || item.static || e.target !== e.currentTarget || drag) return;
 		if (!kb) {
 			if (e.key !== 'Enter' && e.key !== ' ') return;
