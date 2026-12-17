@@ -14,6 +14,8 @@ export type ChatThreadContext = {
 	readonly code?: Snippet<[{ lang: string; text: string }]>;
 	/** The thread-wide default for rendering Markdown links. */
 	readonly link?: Snippet<[{ href: string; children: Snippet }]>;
+	/** The thread-wide default for links within the site in Markdown. */
+	readonly allowRelative?: boolean;
 };
 
 const KEY = Symbol('truss-chat-thread');

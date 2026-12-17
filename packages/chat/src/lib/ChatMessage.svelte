@@ -47,6 +47,7 @@
 		showReasoning = $bindable(),
 		code,
 		link,
+		allowRelative,
 		class: klass = '',
 		children,
 		labels,
@@ -82,8 +83,10 @@
 		showReasoning?: boolean;
 		/** Renders a fenced code block of the Markdown (`text`, `reasoning`) in place of the default `<pre><code>`, e.g. with `truss-code`. Receives the language (empty when none) and the code. Defaults to the thread's `code`. */
 		code?: Snippet<[{ lang: string; text: string }]>;
-		/** Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. Only http, https and mailto links reach it; `children` is the link text. Defaults to the thread's `link`. */
+		/** Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. Only http, https and mailto links reach it (and links within the site, with `allowRelative`); `children` is the link text. Defaults to the thread's `link`. */
 		link?: Snippet<[{ href: string; children: Snippet }]>;
+		/** Also render the Markdown's links within your site, `/` paths and `#` fragments (`allowRelative` of `Markdown`). Defaults to the thread's `allowRelative`. They open in the same tab, and reach `link` like the others. */
+		allowRelative?: boolean;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<article>`. `class` is added to it. */
 		class?: string;
 		/** Show `text` as plain text even for an assistant message. */
@@ -102,6 +105,7 @@
 	let body: HTMLDivElement;
 	const codeSnippet = $derived(code ?? thread?.code);
 	const linkSnippet = $derived(link ?? thread?.link);
+	const relative = $derived(allowRelative ?? thread?.allowRelative);
 	const rich = $derived(!plain && (markdown ?? role === 'assistant'));
 	let localShow = $state(false);
 	const shown = $derived(showReasoning ?? (thread ? thread.showReasoning : localShow));
@@ -144,11 +148,11 @@
 				{shown ? L.hideReasoning : L.showReasoning}
 				{#if streaming && !shown}<span class="thinking">{L.thinking}</span>{/if}
 			</button>
-			<div class="rbody" id="{rid}-reasoning" hidden={!shown}>{#if shown}<Markdown text={reasoning} code={codeSnippet} link={linkSnippet} />{/if}</div>
+			<div class="rbody" id="{rid}-reasoning" hidden={!shown}>{#if shown}<Markdown text={reasoning} code={codeSnippet} link={linkSnippet} allowRelative={relative} />{/if}</div>
 		</div>
 	{/if}
 	<div class="body" bind:this={body}>
-		{#if content}{@render content()}{:else if children}{@render children()}{:else if text}{#if rich}<Markdown {text} code={codeSnippet} link={linkSnippet} />{:else}<div class="plain">{text}</div>{/if}{/if}
+		{#if content}{@render content()}{:else if children}{@render children()}{:else if text}{#if rich}<Markdown {text} code={codeSnippet} link={linkSnippet} allowRelative={relative} />{:else}<div class="plain">{text}</div>{/if}{/if}
 		{#if streaming && typing}<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
 	</div>
 	{#if tools}<div class="tools">{@render tools()}</div>{/if}

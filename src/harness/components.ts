@@ -110,6 +110,7 @@ import ChatSessionsHarness from './ChatSessionsHarness.svelte';
 import CommentThreadHarness from './CommentThreadHarness.svelte';
 import ProposalCardHarness from './ProposalCardHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
+import MarkdownRelativeHarness from './MarkdownRelativeHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { FR } from './french';
 import { RRULE_SAMPLES, RRULE_PREVIEW_FROM } from './rrule-samples';
@@ -902,6 +903,7 @@ export const builders: Record<string, Builder> = {
 	Math: { component: TeX, props: (c) => clean({ tex: TEX[c.sample], display: c.display, label: c.label ? 'Position after t seconds' : undefined, labels: c.labels ? FR.Math : undefined }) },
 	MarkdownMath: { component: Markdown, props: (c) => clean({ text: MD_MATH[c.sample], math: c.math ? TeX : undefined }) },
 	MarkdownOverrides: { component: MarkdownOverridesHarness, props: (c) => ({ text: MD.rich, via: c.via }) },
+	MarkdownRelative: { component: MarkdownRelativeHarness, props: (c) => clean({ text: 'See [Station 123](/records/abc), [notes](#notes), [out](https://example.com) and [evil](//evil.example).', via: c.via, allowRelative: c.allowRelative, own: c.own, snippet: c.link }) },
 	ChatThread: { component: ChatThreadHarness, props: (c) => bind(bind(bind({ count: c.count, onfinish: fn('finish'), labels: c.labels ? FR.ChatThread : undefined, messageLabels: c.labels ? FR.ChatMessage : undefined } as Record<string, any>, 'tail', c.streaming ? 'Streaming…' : 'Done.'), 'streaming', c.streaming), 'follow', true), settle: 30 },
 	ChatQuestion: { component: ChatQuestionHarness, props: (c) => bind(clean({ height: c.height, options: c.options, before: c.before, after: c.after }), 'follow', c.follow ?? true), settle: 50 },
 	ChatKit: { component: ChatKitHarness, props: (c) => ({ theme: c.theme, density: c.density, narrow: c.narrow }) },

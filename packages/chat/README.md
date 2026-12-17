@@ -44,6 +44,8 @@ A conversation list with select, rename and archive (the component never edits `
 />
 ```
 
+Links in Markdown text open only `http`, `https` and `mailto` addresses. Set `allowRelative` on `ChatThread` (or on one `ChatMessage`, `Comment` or `ProposalCard`) to also link to pages of your own app, e.g. citations like `[Station 123](/records/abc)`: `/` paths and `#` fragments, opened in the same tab. Anything that could leave your origin stays text.
+
 An issue-tracker thread (comments between people and a bot, oldest first, with status lines and a reply box). It is a separate set from `ChatMessage` on purpose: a comment has an author with avatar, a role badge and a time, and the thread is a list of articles, not a live log of user/assistant turns.
 
 ```svelte

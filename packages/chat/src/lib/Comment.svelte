@@ -17,6 +17,7 @@
 		plain = false,
 		code,
 		link,
+		allowRelative = false,
 		class: klass = '',
 		children,
 		...rest
@@ -43,6 +44,8 @@
 		code?: Snippet<[{ lang: string; text: string }]>;
 		/** Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. */
 		link?: Snippet<[{ href: string; children: Snippet }]>;
+		/** Also render the Markdown's links within your site, `/` paths and `#` fragments (`allowRelative` of `Markdown`). They open in the same tab, and reach `link` like the others. */
+		allowRelative?: boolean;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<li>`. `class` is added to it. */
 		class?: string;
 		/** The body in place of `text`. */
@@ -64,7 +67,7 @@
 				{#if time !== undefined}<RelativeTime value={time} format={timeFormat} live id="{id}-t" class="time" />{/if}
 			</header>
 			<div class="body">
-				{#if children}{@render children()}{:else if text}{#if plain}<div class="plain">{text}</div>{:else}<Markdown {text} {code} {link} />{/if}{/if}
+				{#if children}{@render children()}{:else if text}{#if plain}<div class="plain">{text}</div>{:else}<Markdown {text} {code} {link} {allowRelative} />{/if}{/if}
 			</div>
 		</div>
 	</article>
