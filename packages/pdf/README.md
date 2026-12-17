@@ -100,7 +100,7 @@ npm install @ruckc/truss-pdf @ruckc/truss-ui
 
 ## Assets and configuration
 
-Under Vite nothing needs configuring: the worker comes from `pdfjs-dist/build/pdf.worker.min.mjs?url`, and the CMaps, standard fonts and wasm decoders are hashed assets served on demand. Elsewhere, or to serve them from your own path or CDN:
+Under Vite nothing needs configuring, in `vite dev` or `vite build`: the worker is `pdfjs-dist/build/pdf.worker.min.mjs`, and the CMaps, standard fonts and wasm decoders are hashed assets served on demand. (Up to 1.80.0 `vite dev` stopped with an `UNLOADABLE_DEPENDENCY` error on the worker unless `optimizeDeps.exclude` listed `@ruckc/truss-pdf`; remove that workaround after upgrading.) Elsewhere, or to serve them from your own path or CDN:
 
 ```ts
 import { configurePdf } from '@ruckc/truss-pdf';

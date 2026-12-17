@@ -4,12 +4,18 @@ import type * as Monaco from 'monaco-editor';
 import { setMonacoLoader, setLanguageSetup, hasMonacoLoader, workerKind, type MonacoApi, type MonacoLoader, type WorkerFactory } from './monaco.js';
 import { SQLITE_ID, SQLITE_KEYWORDS } from './lang.js';
 
+// `external=.marko`: a consuming app's `vite dev` pre-bundles this package with an optimizer that knows no `?worker`. It leaves an import alone
+// when its specifier ends like a file that needs a plugin, and the dev server then builds the worker. Nothing else reads the parameter;
+// `.marko` is on the optimizer's list but, unlike `.txt`, `.wasm` or `.vue`, means nothing to a build or to the scanner (#391).
+//
+// Relies on `externalTypes` in Vite's optimizer plugin (`vite:dep-pre-bundle`), which matches `.marko` at the end of the id, query included.
+// Tested with Vite 8.4.0 (dev and build). If a Vite upgrade drops it, `tests-ssr/optimize-deps-391.test.mjs` fails.
 const workers: Record<string, () => Promise<WorkerFactory>> = {
-	json: () => import('monaco-editor/language/json/json.worker.js?worker').then((m) => () => new m.default()),
-	css: () => import('monaco-editor/language/css/css.worker.js?worker').then((m) => () => new m.default()),
-	html: () => import('monaco-editor/language/html/html.worker.js?worker').then((m) => () => new m.default()),
-	typescript: () => import('monaco-editor/language/typescript/ts.worker.js?worker').then((m) => () => new m.default()),
-	editor: () => import('monaco-editor/editor/editor.worker.js?worker').then((m) => () => new m.default())
+	json: () => import('monaco-editor/language/json/json.worker.js?worker&external=.marko').then((m) => () => new m.default()),
+	css: () => import('monaco-editor/language/css/css.worker.js?worker&external=.marko').then((m) => () => new m.default()),
+	html: () => import('monaco-editor/language/html/html.worker.js?worker&external=.marko').then((m) => () => new m.default()),
+	typescript: () => import('monaco-editor/language/typescript/ts.worker.js?worker&external=.marko').then((m) => () => new m.default()),
+	editor: () => import('monaco-editor/editor/editor.worker.js?worker&external=.marko').then((m) => () => new m.default())
 };
 
 /**
