@@ -238,7 +238,7 @@ export const specs: Record<string, Spec> = {
 	ToolCall: { options: { status: ['pending', 'awaiting', 'in_progress', 'completed', 'failed', 'skipped'], summary: B, name: ['plain', 'mcp'], format: B, details: B, open: B, variant: ['row', 'chip'], mode: [N, 'dialog', 'inline'], data: [N, 'input', 'full', 'error'], leading: B, labels: B }, where: (c) => !c.open || !!c.details || c.data !== N, mode: 'pairwise' },
 	ChatComposerRef: { options: { trim: [true, false] }, mode: 'pairwise' },
 	ChatComposer: { options: { sendOn: ['enter', 'mod-enter'], busy: B, minRows: [1, 3], value: ['', 'hi'], actions: B, maxRows: [3, 8], disabled: B }, mode: 'pairwise' },
-	ChatSessions: { options: { archived: B, empty: B, titleRow: B, labels: B }, mode: 'pairwise' },
+	ChatSessions: { options: { archived: B, empty: B, titleRow: B, deletable: B, labels: B }, mode: 'pairwise' },
 	ChatTitle: { options: { actions: B, rename: B }, mode: 'pairwise' },
 	CommentThread: { options: { reply: B, events: B, role: B, plain: B, format: ['long', 'narrow'], timed: B, avatar: B, slot: B }, mode: 'pairwise' },
 	ChatStatus: { options: { variant: ['progress', 'error'], label: B, children: B }, where: (c) => !!(c.label || c.children), mode: 'pairwise' },

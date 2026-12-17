@@ -819,7 +819,13 @@ export const FR = {
 		archive: 'Archiver',
 		unarchive: 'Désarchiver',
 		actions: 'Actions',
-		empty: 'Aucune conversation'
+		empty: 'Aucune conversation',
+		delete: 'Supprimer',
+		deleteTitle: 'Supprimer la conversation ?',
+		deleteMessage: (title) => `« ${title} » sera supprimée.`,
+		cancel: 'Annuler',
+		deleting: (title) => `Suppression de « ${title} »…`,
+		deleteFailed: (title) => `Échec de la suppression de « ${title} »`
 	} satisfies ChatSessionsLabels,
 	ProposalCard: {
 		proposal: 'Action proposée',

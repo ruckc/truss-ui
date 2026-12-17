@@ -27,7 +27,7 @@ npm install @ruckc/truss-chat @ruckc/truss-ui @ruckc/truss-markdown
 <ChatComposer bind:value onsend={(text) => console.log(text)} />
 ```
 
-A conversation list with select, rename and archive (the component never edits `sessions`; apply the change in the callbacks):
+A conversation list with select, rename, archive and, with `ondelete`, delete after a confirmation (the component never edits `sessions`; apply the change in the callbacks):
 
 ```svelte
 <script lang="ts">
@@ -41,8 +41,11 @@ A conversation list with select, rename and archive (the component never edits `
 	bind:selected
 	onrename={(id, title) => (sessions = sessions.map((s) => (s.id === id ? { ...s, title } : s)))}
 	onarchive={(id, archived) => (sessions = sessions.map((s) => (s.id === id ? { ...s, archived } : s)))}
+	ondelete={(id) => (sessions = sessions.filter((s) => s.id !== id))}
 />
 ```
+
+Return the promise of your request from `ondelete` and the row is busy, with Delete disabled, until it settles. When it rejects the failure is announced and the reader can try again; show the reason yourself. A promise that never settles keeps the row busy, so give your request a timeout. If you return nothing, guard against a second delete of the same conversation yourself.
 
 Links in Markdown text open only `http`, `https` and `mailto` addresses. Set `allowRelative` on `ChatThread` (or on one `ChatMessage`, `Comment` or `ProposalCard`) to also link to pages of your own app, e.g. citations like `[Station 123](/records/abc)`: `/` paths and `#` fragments, opened in the same tab. Anything that could leave your origin stays text.
 
