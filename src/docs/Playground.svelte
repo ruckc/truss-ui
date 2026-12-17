@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { mount, unmount, flushSync, untrack } from 'svelte';
 	import { Switch, SegmentedControl, Select, Callout } from '@ruckc/truss-ui';
-	import { builders } from '../harness/components';
+	import type { Builder } from '../harness/components';
 	import { specs } from '../harness/specs';
 	import { hs } from '../harness/state.svelte';
 
 	let { name }: { name: string } = $props();
 
 	const spec = $derived(specs[name]);
-	const builder = $derived(builders[name]);
+	/** The component's own builder, loaded in the browser (#362): the module with all of them pulls in every component and package. */
+	let builder = $state.raw<Builder>();
 	const entries = $derived(Object.entries(spec?.options ?? {}) as [string, readonly unknown[]][]);
 
 	/**
@@ -35,6 +36,17 @@
 	let failed = $state<string>();
 	let code = $state('');
 
+	$effect(() => {
+		const n = name;
+		if (!specs[n]) return;
+		let current = true;
+		import('../harness/components?lazy')
+			.then((m) => m.builders[n]())
+			.then((b) => { if (current) builder = b; })
+			.catch((e) => { if (current) failed = e instanceof Error ? e.message : String(e); });
+		return () => { current = false; builder = undefined; };
+	});
+
 	/** The real props the builder produced, as Svelte markup. */
 	function usage(props: Record<string, unknown>): string {
 		const attrs: string[] = [];
@@ -56,17 +68,17 @@
 	}
 
 	$effect(() => {
-		const c = $state.snapshot(combo);
-		if (!host || !builder || !Object.keys(c).length) return;
+		const c = $state.snapshot(combo), b = builder;
+		if (!host || !b || !Object.keys(c).length) return;
 		untrack(() => {
 			if (inst) { try { unmount(inst); } catch { /* gone */ } inst = null; }
 			host!.replaceChildren();
 			hs.reset();
 			failed = undefined;
 			try {
-				const props = builder.props(c);
+				const props = b.props(c);
 				code = usage(props);
-				inst = mount(builder.component, { target: host!, props });
+				inst = mount(b.component, { target: host!, props });
 				flushSync();
 			} catch (e) {
 				failed = e instanceof Error ? e.message : String(e);
@@ -78,7 +90,7 @@
 	const label = (v: unknown) => (typeof v === 'object' && v !== null ? JSON.stringify(v).slice(0, 28) : String(v));
 </script>
 
-{#if !builder || !spec}
+{#if !spec}
 	<Callout intent="neutral" title="No interactive demo">This component is documented through its API reference below.</Callout>
 {:else}
 	<div class="pg">

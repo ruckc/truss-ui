@@ -54,7 +54,7 @@ export const FULL = [
 	[/^src\/routes\/\+layout/, 'the root layout'],
 	[/^src\/(app\.html|app\.d\.ts|hooks[^/]*)$/, 'the app shell or server hooks'],
 	[/^tests\/(?!types\/)(?!__screenshots__\/)(?![^/]+\.spec\.ts$)/, 'shared test code or fixtures (fixtures.ts, global-setup.ts, helpers, data)'],
-	[/^scripts\/(impacted-tests|coverage-report)\.mjs$/, 'the test selection or coverage script'],
+	[/^scripts\/(impacted-tests|coverage-report|lazy-builders)\.mjs$/, 'the test selection, the coverage script or the Vite plugin for the docs playgrounds'],
 	[/^static\//, 'a static asset']
 ];
 

@@ -3,6 +3,7 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { lazyBuilders } from './scripts/lazy-builders.mjs';
 
 const abs = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -29,6 +30,7 @@ export default defineConfig({
 		]
 	},
 	plugins: [
+		lazyBuilders(),
 		sveltekit({
 			preprocess: vitePreprocess(),
 			// The docs/demo site is fully prerendered for GitHub Pages (served from the truss.ruck.io custom domain, so no `paths.base`).

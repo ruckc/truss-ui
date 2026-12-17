@@ -52,8 +52,8 @@ export default async function globalSetup(config: FullConfig) {
 			}
 			await page.waitForFunction(() => !!(window as { __t358?: unknown }).__t358, undefined, { timeout: 180_000 });
 		}
-		// The docs specs (docs-359, icons-97) load docs pages: one component page compiles the Playground's graph, which every
-		// component page shares (#362), and the index and /docs/packages/ are cheap routes of their own. Only when those specs run,
+		// The docs specs (docs-359, icons-97) load docs pages: one component page compiles what every component page
+		// shares (each loads its own builder and recipe, #362), and the index and /docs/packages/ are routes of their own. Only when those specs run,
 		// and a docs page that fails to render here is left to the docs specs to report instead of stopping the whole run.
 		if (runsAny('tests/docs-359.spec.ts', 'tests/icons-97.spec.ts')) {
 			try {
