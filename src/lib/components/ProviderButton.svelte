@@ -160,9 +160,10 @@
 	import SsrStyle from './SsrStyle.svelte';
 	import { csstext } from '../cssvars.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
+	import type { SharedHandlers, WithoutHandlers } from '../element-events.js';
 	import Icon from '../icons/Icon.svelte';
 
-	type Common = {
+	type Common = SharedHandlers<HTMLButtonElement & HTMLAnchorElement> & {
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<ProviderButtonLabels>;
 		/** A built-in (`google`, `microsoft`, `apple`, `facebook`, `github`), an id given to `registerProvider`, or a {@link ProviderSpec} object. */
@@ -179,8 +180,8 @@
 		loading?: boolean;
 	};
 	/** With `href` the button renders an `<a>`. A `disabled` or `loading` link falls back to a real `<button>`, as `Button` does. */
-	type AsAnchor = Common & Omit<HTMLAnchorAttributes, 'children'> & { href: string; disabled?: boolean; type?: undefined };
-	type AsButton = Common & Omit<HTMLButtonAttributes, 'children'> & { href?: undefined; target?: never; rel?: never; download?: never; hreflang?: never };
+	type AsAnchor = Common & WithoutHandlers<HTMLAnchorAttributes> & { href: string; disabled?: boolean; type?: undefined };
+	type AsButton = Common & WithoutHandlers<HTMLButtonAttributes> & { href?: undefined; target?: never; rel?: never; download?: never; hreflang?: never };
 	type Props = AsAnchor | AsButton;
 
 	let {
