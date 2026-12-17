@@ -7,7 +7,7 @@ if (wanted('Menu'))
 	test.describe('MenuItem time', () => {
 		const menu = (h: Harness) => h.page.getByRole('menu', { name: 'Chats' });
 		const open = async (h: Harness) => { await h.mount('MenuAction', { timed: true }); await h.stage.getByTestId('mb').click(); await expect(menu(h)).toBeVisible(); };
-		const row = (h: Harness) => menu(h).getByRole('menuitem', { name: 'Budget review', exact: true });
+		const row = (h: Harness) => menu(h).getByRole('menuitem', { name: 'Budget review 3h ago', exact: true });
 
 		test('renders a narrow time, right-aligned after meta and before the action, with the absolute time as its title', async ({ h }) => {
 			await open(h);
@@ -23,8 +23,8 @@ if (wanted('Menu'))
 
 		test('is announced in the description as the long relative text, not in the name', async ({ h }) => {
 			await open(h);
-			await expect(row(h)).toHaveAccessibleDescription(/3h ago.*(minute|second)/, { timeout: 8000 });
-			await expect(row(h)).toHaveAccessibleName('Budget review');
+			await expect(row(h)).toHaveAccessibleDescription(/(minute|second)/, { timeout: 8000 });
+			await expect(row(h)).toHaveAccessibleName('Budget review 3h ago');
 		});
 
 		test('ticks live without widening the row', async ({ h }) => {

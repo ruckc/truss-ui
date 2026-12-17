@@ -10,7 +10,7 @@
 	import { tick } from 'svelte';
 	import { useLabels } from '../labels.js';
 	import Icon from '../icons/Icon.svelte';
-	import MenuItemBody from './MenuItemBody.svelte';
+	import MenuItemBody, { itemAria } from './MenuItemBody.svelte';
 	import Menu from './Menu.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import Avatar from './Avatar.svelte';
@@ -47,10 +47,6 @@
 	// a tooltip wraps its item in a host <span>
 	const buttons = () => (root ? [...root.querySelectorAll<HTMLElement>(':scope > li > :is(button:not(:disabled):not(.act), a[href]), :scope > li > span > :is(button:not(:disabled):not(.act), a[href])')] : []);
 	$effect(() => { if (autofocus) tick().then(() => buttons()[0]?.focus()); });
-
-	/** The name stays the label; description and meta describe it. */
-	const labelled = (it: MenuItem, i: number) => (it.description || it.meta || it.time !== undefined || it.tooltip ? `${uid}-${i}-l` : undefined);
-	const described = (it: MenuItem, i: number) => (it.description || it.meta || it.time !== undefined || it.tooltip ? [it.description && `${uid}-${i}-d`, it.meta && `${uid}-${i}-m`, it.time !== undefined && `${uid}-${i}-r`, it.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined);
 
 	/** The row's secondary action (see `MenuItemAction`): not on a disabled item or a submenu. */
 	const actionOf = (it: MenuItem) => (it.disabled || it.items ? undefined : it.action);
@@ -147,7 +143,7 @@
 			<li role="none" data-has-act={actionOf(it) ? '' : undefined} onpointerenter={() => (openSub = it.items && !it.disabled ? i : null)}>
 				{#snippet entry()}
 				{#if it.href && !it.items && !it.disabled}
-					<a href={it.href} target={it.target} rel={relOf(it)} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={(e) => follow(e, it)}>
+					<a href={it.href} target={it.target} rel={relOf(it)} data-i={i} role="menuitem" data-danger={it.danger} data-rich={it.description ? '' : undefined} {...itemAria(it, `${uid}-${i}`)} onclick={(e) => follow(e, it)}>
 						<span class="lead">{#if it.icon}<Icon name={it.icon} />{/if}</span>
 						<MenuItemBody item={it} id="{uid}-{i}" newTab={opensTab(it.target) ? L.newTab : undefined} />
 					</a>
@@ -155,7 +151,7 @@
 				<button
 					type="button" data-i={i} role={it.checked != null ? 'menuitemcheckbox' : 'menuitem'} aria-checked={it.checked}
 					aria-haspopup={it.items ? 'menu' : undefined} aria-expanded={it.items ? openSub === i : undefined}
-					disabled={it.disabled && !it.tooltip} aria-disabled={it.disabled && it.tooltip ? true : undefined} data-danger={it.danger} data-rich={it.description ? '' : undefined} aria-labelledby={labelled(it, i)} aria-describedby={described(it, i)} onclick={() => choose(it, i)}
+					disabled={it.disabled && !it.tooltip} aria-disabled={it.disabled && it.tooltip ? true : undefined} data-danger={it.danger} data-rich={it.description ? '' : undefined} {...itemAria(it, `${uid}-${i}`)} onclick={() => choose(it, i)}
 				>
 					<span class="lead">{#if it.checked}<Icon name="tick" />{:else if it.icon}<Icon name={it.icon} />{/if}</span>
 						<MenuItemBody item={it} id="{uid}-{i}" />

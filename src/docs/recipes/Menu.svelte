@@ -70,8 +70,8 @@ const items = $derived(
 <p>
 	<code>shortcut</code> renders keys (a space becomes "then"), so use <code>meta</code> for any other trailing text such as a time, a count or a status:
 	it is right-aligned, muted plain text, shown before the shortcut when both are set. <code>description</code> adds a muted second line under the label.
-	Long labels and descriptions truncate with an ellipsis, so the meta stays visible in a narrow (for example 320px) menu. The item's accessible name stays
-	the label; the description and meta are announced as its accessible description.
+	Long labels and descriptions truncate with an ellipsis, so the meta stays visible in a narrow (for example 320px) menu. The item's accessible name is
+	what the row shows, in order: the label, the description, the meta and the keys.
 </p>
 <div class="demo"><MenuButton label="Recent chats" items={chats} /></div>
 <pre><code>{code}</code></pre>

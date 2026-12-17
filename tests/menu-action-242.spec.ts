@@ -10,7 +10,7 @@ const names = async (h: Harness, ev: string) => (await h.events(ev)).map((e: any
 if (wanted('Menu'))
 	test.describe('MenuItem action', () => {
 		const menu = (h: Harness) => h.page.getByRole('menu', { name: 'Chats' });
-		const item = (h: Harness, n: string) => menu(h).getByRole('menuitem', { name: n, exact: true });
+		const item = (h: Harness, n: string) => menu(h).getByRole('menuitem', { name: `${n} 3h ago`, exact: true });
 		const act = (h: Harness, n: string) => menu(h).getByRole('menuitem', { name: `Archive, ${n}`, exact: true });
 		const open = async (h: Harness, props = {}) => { await h.mount('MenuAction', props); await h.stage.getByTestId('mb').click(); await expect(menu(h)).toBeVisible(); };
 
@@ -69,7 +69,7 @@ if (wanted('Menu'))
 			expect(await names(h, 'archive')).toEqual(['Weekly headcount']);
 			expect(await names(h, 'select')).toEqual([]);
 			await expect(menu(h)).toBeVisible();
-			await expect(menu(h).getByRole('menuitem', { name: 'Weekly headcount', exact: true })).toHaveCount(0);
+			await expect(item(h, 'Weekly headcount')).toHaveCount(0);
 			await expect(item(h, 'Budget review')).toBeFocused();
 			await act(h, 'Roadmap').click(); // several rows in one visit
 			await act(h, 'Budget review').click();
