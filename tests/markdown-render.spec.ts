@@ -27,6 +27,29 @@ test.describe('Markdown component · structure', () => {
 		await expect(root.locator('figure.code')).toHaveCount(1);
 	});
 
+	test('only inline code has the chip: a fenced block, and a code snippet with its own <pre>, do not (#363)', async ({ h }) => {
+		const look = (sel: string) => h.stage.locator(sel).evaluate((el: Element) => { const c = getComputedStyle(el); return [c.backgroundColor, c.paddingLeft, c.borderTopLeftRadius, c.fontSize]; });
+		await md(h, 'a `b`\n\n```ts\nconst a = 1;\n```\n\n- `c`');
+		for (const sel of ['p code', 'li code']) {
+			const [bg, pad, radius] = await look(sel);
+			expect(bg).not.toBe('rgba(0, 0, 0, 0)');
+			expect(parseFloat(pad)).toBeGreaterThan(0);
+			expect(parseFloat(radius)).toBeGreaterThan(0);
+		}
+		const size = await h.stage.locator('pre').evaluate((el: Element) => getComputedStyle(el).fontSize);
+		expect(await look('pre code')).toEqual(['rgba(0, 0, 0, 0)', '0px', '0px', size]);
+		await h.mount('MarkdownOverrides', { via: 'codeblock' });
+		expect((await look('pre.cb code')).slice(0, 2)).toEqual(['rgba(0, 0, 0, 0)', '0px']);
+		// a snippet's plain <pre><code> keeps the code font of the theme
+		await md(h, 'a `b`');
+		const [chip, own] = await h.stage.locator('.md').evaluate((root: Element) => {
+			const pre = root.appendChild(document.createElement('pre'));
+			pre.append(document.createElement('code'));
+			return [root.querySelector('p code')!, pre.firstElementChild!].map((el) => getComputedStyle(el).fontFamily);
+		});
+		expect(own).toBe(chip);
+	});
+
 	test('inline pieces sit next to each other without stray spaces', async ({ h }) => {
 		await md(h, 'a**b**c *d*e `f`g [h](https://x.io)i');
 		expect(await h.stage.locator('p').textContent()).toBe('abc de fg hi');
