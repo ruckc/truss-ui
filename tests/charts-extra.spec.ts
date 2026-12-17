@@ -69,7 +69,7 @@ if (wanted('ScatterChart'))
 				// group colour follows the fixed palette
 				if (G) {
 					const fills = new Set(await pts.evaluateAll((els) => els.map((e) => e.getAttribute('fill'))));
-					for (const f of fills) expect(f).toMatch(/^var\(--trc-s[1-8]\)$/);
+					for (const f of fills) expect(f).toMatch(/^var\(--trc-s[1-8], light-dark\(#\w{6}, #\w{6}\)\)$/);
 				}
 				// keyboard readout
 				const svg = h.stage.locator('svg[role=group]');

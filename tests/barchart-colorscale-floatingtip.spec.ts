@@ -1,4 +1,5 @@
 import { test, expect, type Harness } from './fixtures';
+import { PALETTE } from '../packages/charts/src/lib/palette';
 import { wanted } from './helpers';
 
 const barCombo = { stacked: false, horizontal: false, showValues: false, series: 1, negatives: false, cats: 3, title: false };
@@ -128,8 +129,12 @@ if (wanted('ColorScale'))
 test.describe('chart palettes · gradientFrom and token validation', () => {
 	test('gradientFrom builds the CSS gradient from the tokens', async ({ h }) => {
 		const g = (...a: unknown[]) => h.lib<string>('chartUtil.gradientFrom', ...a);
-		expect(await g('sequential')).toBe('linear-gradient(to right, var(--trc-seq-1), var(--trc-seq-2), var(--trc-seq-3), var(--trc-seq-4), var(--trc-seq-5), var(--trc-seq-6), var(--trc-seq-7))');
-		expect(await g('diverging', 'to top')).toBe('linear-gradient(to top, var(--trc-div-1), var(--trc-div-2), var(--trc-div-3), var(--trc-div-4), var(--trc-div-5), var(--trc-div-6), var(--trc-div-7))');
+		// each token with its built-in value, light and dark, where it is not set (#388)
+		const at = (p: string, k: number) => ({ seq: [`--trc-seq-${k}`, PALETTE.seq], div: [`--trc-div-${k}`, PALETTE.div] } as const)[p as 'seq' | 'div'];
+		const stops = (p: string) => [1, 2, 3, 4, 5, 6, 7].map((k) => `var(${at(p, k)[0]}, light-dark(${at(p, k)[1][k - 1].join(', ')}))`).join(', ');
+		expect(await g('sequential')).toBe(`linear-gradient(to right, ${stops('seq')})`);
+		expect(await g('diverging', 'to top')).toBe(`linear-gradient(to top, ${stops('div')})`);
+		expect(stops('seq')).toMatch(/^var\(--trc-seq-1, light-dark\(#eaf3fe, #0e294a\)\), /);
 	});
 
 	// Lightness (OKLab L) of each token, resolved by the browser in the current theme.

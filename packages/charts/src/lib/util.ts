@@ -1,14 +1,19 @@
 import { formatDateFull } from './axis-ticks.js';
+import { PALETTE } from './palette.js';
 
 export const MAX_SERIES = 8;
-/** Color follows the entity (its index in the full series list), never its rank among visible ones. */
-export const seriesColor = (i: number) => `var(--trc-s${(i % MAX_SERIES) + 1})`;
+
+/** A palette token as a colour, with its built-in value where nothing sets it. */
+const slot = (p: 's' | 'seq' | 'div', i: number) => `var(--trc-${p === 's' ? 's' : `${p}-`}${i + 1}, light-dark(${PALETTE[p][i].join(', ')}))`;
+
+/** A series' colour: the token `--trc-s1..8`, or its built-in value (light and dark) where that is not set. Color follows the entity (its index in the full series list), never its rank among visible ones. */
+export const seriesColor = (i: number) => slot('s', ((Math.trunc(i) % MAX_SERIES) + MAX_SERIES) % MAX_SERIES || 0);
 
 export type ScaleKind = 'sequential' | 'diverging';
-/** A CSS `linear-gradient` over the seven palette tokens (`--trc-seq-1..7` or `--trc-div-1..7`), low to high. `direction` is any gradient direction, default `to right`. Retheme-aware: it uses the tokens, not colours. */
+/** A CSS `linear-gradient` over the seven palette tokens (`--trc-seq-1..7` or `--trc-div-1..7`), low to high. `direction` is any gradient direction, default `to right`. Retheme-aware: it uses the tokens, with their built-in values (light and dark) where they are not set. */
 export const gradientFrom = (kind: ScaleKind, direction = 'to right') => {
 	const p = kind === 'diverging' ? 'div' : 'seq';
-	return `linear-gradient(${direction}, ${[1, 2, 3, 4, 5, 6, 7].map((i) => `var(--trc-${p}-${i})`).join(', ')})`;
+	return `linear-gradient(${direction}, ${PALETTE[p].map((_, i) => slot(p, i)).join(', ')})`;
 };
 
 export const linear =(d0: number, d1: number, r0: number, r1: number) => (v: number) =>

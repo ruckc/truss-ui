@@ -92,13 +92,13 @@ if (wanted('LineChart'))
 			await expect(dots).toHaveCount(1); // the Gap series is missing at x = 5
 			const ys = await lineYs(h);
 			expect(Number(await dots.getAttribute('cy'))).toBeCloseTo((ys[3] + ys[4]) / 2, 0);
-			expect(await dots.getAttribute('fill')).toBe('var(--trc-s1)');
-			expect(await h.val('cursorValues')).toEqual([{ series: 'Load', value: 27.5, color: 'var(--trc-s1)' }, { series: 'Gap', value: null, color: 'var(--trc-s2)' }]);
+			expect(await dots.getAttribute('fill')).toBe('var(--trc-s1, light-dark(#2a78d6, #3987e5))');
+			expect(await h.val('cursorValues')).toEqual([{ series: 'Load', value: 27.5, color: 'var(--trc-s1, light-dark(#2a78d6, #3987e5))' }, { series: 'Gap', value: null, color: 'var(--trc-s2, light-dark(#eb6834, #d95926))' }]);
 
 			// exactly on a point: that point's value, even next to a gap; and on the last x
 			await h.set('cursor', 4);
 			await expect(dots).toHaveCount(2);
-			expect(await h.val('cursorValues')).toEqual([{ series: 'Load', value: 30, color: 'var(--trc-s1)' }, { series: 'Gap', value: 8, color: 'var(--trc-s2)' }]);
+			expect(await h.val('cursorValues')).toEqual([{ series: 'Load', value: 30, color: 'var(--trc-s1, light-dark(#2a78d6, #3987e5))' }, { series: 'Gap', value: 8, color: 'var(--trc-s2, light-dark(#eb6834, #d95926))' }]);
 			await h.set('cursor', 8);
 			expect(await translateX(h)).toBeCloseTo(p.right, 3);
 			expect((await h.val('cursorValues')).map((v: any) => v.value)).toEqual([50, 12]);

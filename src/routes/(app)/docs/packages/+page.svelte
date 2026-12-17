@@ -67,9 +67,8 @@
 </table>
 
 <h2>Charts · <code>@ruckc/truss-chart</code></h2>
-<p>Import the palette once, then use the components. Charts are responsive (they fill their container's width), keyboard-readable, and every one has a <strong>Table</strong> toggle showing the underlying values.</p>
-<pre><code>import '@ruckc/truss-chart/charts.css';
-import &#123; LineChart, BarChart, DonutChart, Histogram, ScatterChart, Sparkline, StatTile, ColorScale, gradientFrom &#125; from '@ruckc/truss-chart';</code></pre>
+<p>Use the components: they have built-in palettes, light and dark, and any <code>--trc-*</code> token you set overrides them. <code>import '@ruckc/truss-chart/charts.css'</code> is only needed to read those tokens yourself or to give a map the same colours. Charts are responsive (they fill their container's width), keyboard-readable, and every one has a <strong>Table</strong> toggle showing the underlying values.</p>
+<pre><code>import &#123; LineChart, BarChart, DonutChart, Histogram, ScatterChart, Sparkline, StatTile, ColorScale, gradientFrom &#125; from '@ruckc/truss-chart';</code></pre>
 <pre><code>&lt;LineChart title="Traffic" &#123;x&#125; series=&#123;[&#123; name: 'Requests', values &#125;]&#125; /&gt;
 &lt;BarChart categories=&#123;['Q1','Q2']&#125; &#123;series&#125; stacked="percent" horizontal showValues /&gt;
 &lt;Histogram values=&#123;latencies&#125; bins=&#123;30&#125; bind:range /&gt;
