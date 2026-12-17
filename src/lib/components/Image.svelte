@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
+	import { settled } from '../settle.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
 	import type { Snippet } from 'svelte';
@@ -44,14 +45,16 @@
 		children;
 		const img = slot!.querySelector('img');
 		if (!img) return;
-		// an image that finished before hydration never fires `load`
-		if (img.complete) status = img.naturalWidth > 0 ? 'loaded' : 'error';
-		else status = 'loading';
 		const done = () => (status = 'loaded');
 		const fail = () => (status = 'error');
 		img.addEventListener('load', done);
 		img.addEventListener('error', fail);
-		return () => { img.removeEventListener('load', done); img.removeEventListener('error', fail); };
+		// an image that finished before hydration never fires `load`; one without a size may still be a picture
+		let stop: (() => void) | undefined;
+		if (!img.complete) status = 'loading';
+		else if (img.naturalWidth > 0) status = 'loaded';
+		else stop = settled(img, done, fail);
+		return () => { stop?.(); img.removeEventListener('load', done); img.removeEventListener('error', fail); };
 	});
 </script>
 
@@ -60,8 +63,12 @@
 	{#if status === 'loading' || status === 'error'}
 		<div class="ph">{#if placeholder}{@render placeholder()}{:else}<Skeleton variant="rect" height="100%" />{/if}</div>
 	{/if}
+	<!-- The built-in image is a `svelte:element`: on a plain `<img>` the rest spread makes Svelte's server render write inline `onload` / `onerror`
+		handlers (to replay those events after hydration), which a strict `script-src-attr` blocks (#373). Svelte sets a void `svelte:element`'s attributes
+		again when it hydrates it, `src` included, so an image that settled before hydration loads (or fails) once more, and the consumer's own
+		`onload` / `onerror` in the rest props still hear of it, once (tests/csp-251.spec.ts). -->
 	<div class="sl" bind:this={slot} data-fit={fit} data-sv={uid} {@attach cssvars(() => ({ '--im-pos': position }))}>
-		{#if children}{@render children()}{:else}<img {src} {alt} {loading} data-fit={fit} {...rest} />{/if}
+		{#if children}{@render children()}{:else}<svelte:element this={"img"} {src} {alt} {loading} data-fit={fit} {...rest} />{/if}
 	</div>
 </AspectRatio>
 

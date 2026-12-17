@@ -1,5 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
-import { test, expect } from './fixtures';
+import { test, expect, COVERAGE, coverageReport, v8Coverage } from './fixtures';
 
 // #251: with `style-src 'self' 'nonce-…'` (no 'unsafe-inline') truss must raise no security-policy violation and still lay out correctly.
 // /__csp is served by src/hooks.server.ts with that policy; it uses its own contexts, never the shared harness page.
@@ -236,3 +236,52 @@ test('asideMaximized (#360) without a nonce: the server rule is dropped, but onc
 	await maximized(page);
 	await ctx.close();
 });
+
+// #373: ImageCropper, Image and Avatar watch their <img> from the client. The server markup has no inline event handler (a strict `script-src-attr`
+// blocks one), and a picture that loaded or failed before hydration is still noticed: once with the client code held back until the images settled.
+test('images: no inline onload / onerror in the server markup (#373)', async ({ browser }) => {
+	const plain = await open(browser, 1100, false);
+	const html = await plain.page.content();
+	expect(html.match(/<img\b[^>]*>/g)!.length).toBeGreaterThanOrEqual(8);
+	expect(html.match(/<[a-z][^>]*\son[a-z]+=/g) ?? []).toEqual([]);
+	await plain.ctx.close();
+});
+
+// one test per case, so each page load and hydration gets its own time budget
+for (const late of [false, true]) {
+	test(`images: loaded and failed pictures are noticed ${late ? 'when they settled before hydration' : 'as they settle'} (#373)`, async ({ browser }) => {
+		const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+		const page = await ctx.newPage();
+		await page.addInitScript(() => {
+			(window as unknown as { __v: Violation[] }).__v = [];
+			document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __v: Violation[] }).__v.push({ directive: e.effectiveDirective, file: e.sourceFile, line: e.lineNumber, sample: e.sample }));
+		});
+		// not the harness, so it records its own coverage (the hydration paths are only taken here)
+		const cover = COVERAGE ? await v8Coverage(page) : undefined;
+		if (late) await page.route('**/kit/src/runtime/client/entry.js', async (r) => { await new Promise((ok) => setTimeout(ok, 1000)); await r.continue(); });
+		await page.goto(`${base}/__csp/`);
+		if (late) expect(await page.evaluate(() => [...document.images].every((i) => i.complete) && !document.documentElement.dataset.hydrated)).toBe(true);
+		await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+		// the cropper sized its box from the loaded picture; the missing one says so
+		await expect(page.getByTestId('crop').locator('.stage')).toHaveAttribute('data-ready', 'true');
+		await expect(page.getByTestId('crop').getByRole('alert')).toHaveCount(0);
+		await expect(page.getByTestId('crop-missing').getByRole('alert')).toBeVisible();
+		// Image: the states, and the consumer's onload exactly once (heard again after hydration when it came before, see Image.svelte)
+		await expect(page.locator('.im', { has: page.getByTestId('pic') })).toHaveAttribute('data-state', 'loaded');
+		await expect(page.locator('.im', { has: page.getByTestId('pic-missing') })).toHaveAttribute('data-state', 'error');
+		await expect(page.getByTestId('pic-loads')).toHaveText('1');
+		// Avatar: the picture, and initials for the missing one
+		await expect(page.getByRole('img', { name: 'Ada Lovelace' }).locator('img')).toHaveCount(1);
+		await expect(page.getByRole('img', { name: 'Grace Hopper' }).locator('img')).toHaveCount(0);
+		await expect(page.getByRole('img', { name: 'Grace Hopper' })).toHaveText('GH');
+		await page.waitForTimeout(200);
+		await expect(page.getByTestId('pic-loads')).toHaveText('1');
+		expect((await violations(page)).filter((v) => !ownByKit(v))).toEqual([]);
+		if (cover) {
+			const mcr = coverageReport(`csp373-${process.env.COVERAGE_SHARD ?? 'local'}-${process.pid}-${late}-${Date.now()}`);
+			await mcr.add(await cover());
+			await mcr.generate();
+		}
+		await ctx.close();
+	});
+}
