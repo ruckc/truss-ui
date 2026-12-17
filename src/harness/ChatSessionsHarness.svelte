@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { fn } from './kit';
 
-	let { archived = true, empty = false, titleRow = true, timed = false, labels, extra = {} }: { extra?: Record<string, unknown>; labels?: Partial<ChatSessionsLabels>; archived?: boolean; empty?: boolean; titleRow?: boolean; timed?: boolean } = $props();
+	let { archived = true, empty = false, titleRow = true, timed = false, deletable = false, deleteDelay = 0, deleteAs, labels, extra = {} }: { deletable?: boolean; deleteDelay?: number; /** What `ondelete` returns or does: nothing, a promise that resolves once the row is gone, one that rejects (`mixed`: only for `b`, and sooner), or a throw. */ deleteAs?: 'resolve' | 'reject' | 'mixed' | 'throw'; extra?: Record<string, unknown>; labels?: Partial<ChatSessionsLabels>; archived?: boolean; empty?: boolean; titleRow?: boolean; timed?: boolean } = $props();
 
 	let sessions = $state<ChatSession[]>(untrack(() =>
 		empty
@@ -17,7 +17,20 @@
 	let selected = $state<string | undefined>('a');
 	let showArchived = $state(false);
 	const current = $derived(sessions.find((s) => s.id === selected));
-	const events = { select: fn('select'), rename: fn('rename'), archive: fn('archive') };
+	const events = { select: fn('select'), rename: fn('rename'), archive: fn('archive'), delete: fn('delete') };
+	function remove(id: string): void | Promise<unknown> {
+		events.delete(id);
+		if (deleteAs === 'throw') throw new Error('no');
+		if (deleteAs === 'mixed' && id === 'b') return new Promise((_, no) => setTimeout(() => no(new Error('no')), deleteDelay / 4));
+		if (deleteAs === 'reject') return new Promise((_, no) => setTimeout(() => no(new Error('no')), deleteDelay));
+		const gone = () => {
+			sessions = sessions.filter((s) => s.id !== id);
+			if (selected === id) selected = undefined;
+		};
+		if (deleteAs) return new Promise<void>((ok) => setTimeout(() => (gone(), ok()), deleteDelay));
+		if (deleteDelay) setTimeout(gone, deleteDelay);
+		else gone();
+	}
 	let list: ChatSessions;
 </script>
 
@@ -50,7 +63,9 @@
 			events.archive(id, a);
 			sessions.find((s) => s.id === id)!.archived = a;
 		}}
+		ondelete={deletable ? remove : undefined}
 		data-testid="sessions"
 	/>
+	<button type="button" data-testid="gone" onclick={() => (sessions = sessions.filter((s) => s.id !== 'b'))}>removed elsewhere</button>
 	<button type="button" data-testid="start" onclick={() => list.rename('b')}>start rename</button>
 </div>

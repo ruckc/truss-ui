@@ -944,7 +944,7 @@ export const builders: Record<string, Builder> = {
 		component: C.ChatComposer,
 		props: (c) => bind(clean({ sendOn: c.sendOn, busy: c.busy, minRows: c.minRows, maxRows: c.maxRows, disabled: c.disabled, onsend: fn('send'), actions: c.actions ? html('<button type="button" aria-label="Attach">+</button>') : undefined }), 'value', c.value)
 	},
-	ChatSessions: { component: ChatSessionsHarness, props: (c) => clean({ labels: c.labels ? FR.ChatSessions : undefined, archived: c.archived, empty: c.empty, titleRow: c.titleRow, timed: c.timed }) },
+	ChatSessions: { component: ChatSessionsHarness, props: (c) => clean({ labels: c.labels ? FR.ChatSessions : undefined, archived: c.archived, empty: c.empty, titleRow: c.titleRow, timed: c.timed, deletable: c.deletable, deleteDelay: c.deleteDelay, deleteAs: c.deleteAs }) },
 	ChatTitle: { component: C.ChatTitle, props: (c) => clean({ title: 'Untitled', actions: c.actions ? html('<button type="button">Share</button>') : undefined, onrename: c.rename ? fn('rename') : undefined }) },
 	CommentThread: { component: CommentThreadHarness, props: (c) => clean({ reply: c.reply, events: c.events, role: c.role, plain: c.plain, format: c.format, timed: c.timed, avatar: c.avatar, slot: c.slot }), settle: 30 },
 	ChatStatus: { component: C.ChatStatus, props: (c) => clean({ variant: c.variant, label: c.label ? 'Thinking…' : undefined, children: c.children ? text(' (step 2)') : undefined }) },
