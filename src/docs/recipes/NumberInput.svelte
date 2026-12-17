@@ -26,6 +26,8 @@
 <p>
 	<code>onchange</code> receives the new value (<code>number | null</code>) each time a change is committed: on blur, on Enter, with the arrow keys and
 	with the step buttons. It does not fire on every keystroke, and not when the committed value equals the current one.
+	A value that is outside <code>min</code> / <code>max</code>, or between steps, stays as it is until the user changes it: moving through the field does not
+	rewrite it, so show an <code>error</code> if it has to be corrected.
 </p>
 <div class="demo">
 	<NumberInput label="Quantity" bind:value={qty} onchange={(v) => (log = String(v))} />
