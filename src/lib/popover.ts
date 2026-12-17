@@ -62,3 +62,20 @@ export function afterEscape(e: KeyboardEvent, fn: () => void): void {
 	};
 	addEventListener('keydown', settle);
 }
+
+/** Escape keydowns an in-flow layer has already claimed, so one around it (a docked Drawer inside the Shell's aside) leaves them alone. */
+const claimed = new WeakSet<Event>();
+
+/**
+ * @internal The keydown handler of an in-flow layer (a docked Drawer, the Shell's aside) that Escape closes while focus is inside it. Escape closes only the
+ * topmost layer: a Dialog, Popover, Select, Menu or Tooltip above marks the Escape it uses, but the ones on `window` run after this element's handler, so
+ * the decision is made once the event has bubbled all the way up. A modal dialog the key came from closes itself, which also happens after the dispatch.
+ * An Escape that only cancels an IME composition is not a request to close (Safari reports it as keyCode 229, after the composition ended).
+ */
+export function closeOnEscape(e: KeyboardEvent, close: () => void): void {
+	if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || escapeConsumed(e) || claimed.has(e)) return;
+	const t = e.target as Element; // a keydown's target is always an element
+	if (t.closest('dialog[open], [data-tr-popover]')) return;
+	claimed.add(e);
+	afterEscape(e, close);
+}

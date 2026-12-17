@@ -1,13 +1,13 @@
 import { test, expect } from './fixtures';
 
-// #121: Escape closes only the topmost layer, also inside a docked Drawer and the Shell's bottom sheet.
+// #121: Escape closes only the topmost layer, also inside a docked Drawer, the Shell's bottom sheet and (#386) its docked aside with asideCloseOnEscape.
 const PHONE = { width: 375, height: 700 };
 const state = (h: any) => h.stage.getByTestId('open-state');
-const sheetOf = (h: any) => h.stage.locator('aside.tr-drawer');
+const sheetOf = (h: any) => h.stage.locator('aside.tr-drawer, aside.as');
 const esc = (h: any) => h.page.keyboard.press('Escape');
 
 async function mountIt(h: any, host: string, kind: string) {
-	await h.page.setViewportSize(PHONE);
+	await h.page.setViewportSize(host === 'aside' ? { width: 1200, height: 700 } : PHONE);
 	await h.mount('LayerSheet', { host, kind });
 	await expect(sheetOf(h)).toBeVisible();
 	await expect(state(h)).toHaveText('true');
@@ -30,8 +30,8 @@ async function thenSheet(h: any) {
 	await expect(state(h)).toHaveText('false');
 }
 
-for (const host of ['shell', 'drawer']) {
-	test.describe(`Escape closes one layer at a time in a ${host === 'shell' ? 'Shell sheet' : 'docked Drawer'}`, () => {
+for (const host of ['shell', 'drawer', 'aside']) {
+	test.describe(`Escape closes one layer at a time in a ${{ shell: 'Shell sheet', drawer: 'docked Drawer', aside: 'docked Shell aside' }[host]}`, () => {
 		test('ToolCall details dialog', async ({ h }) => {
 			await mountIt(h, host, 'tool');
 			const chip = h.stage.locator('button.chip').first();

@@ -108,7 +108,8 @@
 		with the flag set paints right at any width before hydration.</li>
 	<li>Printing a maximized page prints the aside; <code>main</code> is still hidden. Restore it first, or add your own <code>@media print</code> rule on <code>data-aside-maximized</code>.</li>
 	<li>Shell renders no toggle. Use a button with a fixed <code>aria-label</code> and <code>aria-pressed</code> (only the icon changes), and pass <code>asideLabel</code> so the aside
-		landmark is named. Whether Escape restores the layout is your app's decision: Shell binds no key for it.</li>
+		landmark is named. Shell binds no key that restores the layout; with <code>asideCloseOnEscape</code>, Escape inside the aside
+		closes it, and <code>asideReturnFocus</code> gives focus back to what opened it (see AppShell).</li>
 	<li>Driving it from the URL (SvelteKit 3): <code>goto(url, &#123; replace: true, reset: false &#125;)</code>. <code>replace</code> keeps Back from un-maximizing; with <code>afterNavigate(shellNavigated)</code>
 		(see "main's scroll on navigation" below) <code>reset: false</code> keeps <code>main</code>'s position, which a replace to another URL would otherwise reset to the top.
 		It is still a navigation: the route's <code>load</code> functions run again.</li>

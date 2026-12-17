@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { AppShell, Button, Sidebar, toasts } from '#lib';
+	import { AppShell, Button, CommandPalette, Dialog, MenuButton, Sidebar, registerCommand, toasts } from '#lib';
 	import type { AppShellLabels, MenuEntry } from '#lib';
 	import { hs } from './state.svelte';
 
@@ -34,6 +34,10 @@
 		accountText = undefined,
 		asideFlush = undefined,
 		asideNarrow = undefined,
+		asideCloseOnEscape = undefined,
+		asideReturnFocus = undefined,
+		asideStart = true,
+		openers = false,
 		asideLabel = undefined,
 		asideMaximized = false,
 		breakpoint = undefined,
@@ -43,6 +47,12 @@
 		asideFlush?: boolean;
 		asideNarrow?: 'drawer' | 'panel' | 'sheet';
 		asideLabel?: string;
+		/** #386. `'function'` returns the link in `actions`; `asideStart` is the initial asideOpen. */
+		asideCloseOnEscape?: boolean;
+		asideReturnFocus?: boolean | 'function' | 'nothing';
+		asideStart?: boolean;
+		/** A dialog, a menu and a command palette in main that each open the aside and close. */
+		openers?: boolean;
 		asideMaximized?: boolean;
 		breakpoint?: number;
 		tall?: boolean;
@@ -96,11 +106,15 @@
 	// svelte-ignore state_referenced_locally
 	let collapsed = $state(sidebarCollapsed);
 	let sbOpen = $state(false);
-	let asOpen = $state(true);
+	// svelte-ignore state_referenced_locally
+	let asOpen = $state(asideStart);
 	// svelte-ignore state_referenced_locally
 	let asMax = $state(asideMaximized);
 	let asW = $state(320);
 	let asH = $state<number>();
+	let dlg = $state(false);
+	let palette = $state(false);
+	$effect(() => (openers ? registerCommand({ id: 'show-chat', label: 'Show chat', run: () => { asOpen = true; } }) : undefined));
 	const accountItems: MenuEntry[] | undefined = $derived(items ? [{ label: 'Settings', icon: 'cog', href: '#settings' }, { label: 'Connected apps', icon: 'key', onselect: () => hs.event('apps', []) }] : undefined);
 	const signout = $derived(
 		onsignout === 'async'
@@ -128,6 +142,8 @@
 		bind:asideHeight={asH}
 		{asideFlush}
 		{asideNarrow}
+		{asideCloseOnEscape}
+		asideReturnFocus={asideReturnFocus === 'function' ? () => document.querySelector<HTMLElement>('[data-testid="connect-link"]') : asideReturnFocus === 'nothing' ? () => null : asideReturnFocus}
 		{asideLabel}
 		{breakpoint}
 		sidebar={sidebarItems ? itemsSnip : parts || sidebar ? sidebarSnip : undefined}
@@ -154,6 +170,13 @@
 		<button type="button" data-testid="toast" onclick={() => toasts.push('Saved')}>Toast</button>
 		{#if parts}<p data-testid="aside-bound">{asMax}|{asW}|{asH ?? ''}</p><button type="button" data-testid="main-toggle-aside" onclick={() => (asOpen = !asOpen)}>Toggle aside</button>{/if}
 		{#if tall}<div style="height:2000px"></div><button type="button" data-testid="main-last">Last</button>{/if}
+		{#if openers}
+			<Button data-testid="open-dialog" onclick={() => (dlg = true)}>Open dialog</Button>
+			<MenuButton label="More" data-testid="open-menu" items={[{ label: 'Show chat', onselect: () => { asOpen = true; } }]} />
+			<Button data-testid="open-palette" onclick={() => (palette = true)}>Commands</Button>
+			<Dialog bind:open={dlg} title="Pick"><Button data-testid="dialog-show" onclick={() => { dlg = false; asOpen = true; }}>Show chat</Button></Dialog>
+			<CommandPalette bind:open={palette} />
+		{/if}
 	</AppShell>
 </div>
 

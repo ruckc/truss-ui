@@ -19,6 +19,7 @@
 	import GeneratedStyle from './GeneratedStyle.svelte';
 	import { setContext, untrack, type Snippet } from 'svelte';
 	import { startDrag } from '../drag.js';
+	import { closeOnEscape } from '../popover.js';
 	import Drawer from './Drawer.svelte';
 	import SkipLink from './SkipLink.svelte';
 	import { readPrefs, writePrefs, PREFS_KEY } from '../prefs.js';
@@ -67,6 +68,8 @@
 		navLabel,
 		asideLabel,
 		asideNarrow = 'drawer',
+		asideCloseOnEscape = false,
+		asideReturnFocus = false,
 		storageKey,
 		scrollRestoration = true,
 		labels
@@ -162,6 +165,19 @@
 		 * narrowing and widening are handled in each mode.
 		 */
 		asideNarrow?: 'drawer' | 'panel' | 'sheet';
+		/**
+		 * Escape closes the aside (`asideOpen` becomes false) while focus is inside it, also where it is a column, maximized or a narrow `panel`; the narrow `drawer` and `sheet`
+		 * close on Escape either way. Only the topmost layer closes: an Escape used by a dialog, menu, popover or tooltip opened from the aside, one whose `keydown` was
+		 * `preventDefault()`ed, and one that cancels an IME composition leave the aside open. Default false.
+		 */
+		asideCloseOnEscape?: boolean;
+		/**
+		 * When the aside closes while it holds focus (by Escape, a button in it, or the app), give focus back: `true` to the element that had it when the aside opened (opened from a dialog, menu or command palette:
+		 * to where focus went as that closed), a function to the
+		 * element it returns (for an aside that is open from the start, one opened as a narrow modal `drawer` while a dialog closes, or in Safari, where clicking a button does not focus it). Without a usable target focus goes to `main`.
+		 * Focus elsewhere on the page is never moved. Default false. The narrow modal `drawer` already returns focus to the opener.
+		 */
+		asideReturnFocus?: boolean | (() => HTMLElement | null | undefined);
 		/** localStorage key under which `asideWidth` is saved (clamped to 240-720 px when restored on mount). Unavailable storage is ignored. */
 		storageKey?: string;
 		/**
@@ -294,6 +310,7 @@
 	const asideId = `${uid}-as`;
 	let mainEl = $state<HTMLElement>();
 	let asideEl = $state<HTMLElement>();
+	let sheetEl = $state<HTMLElement>();
 	// The maximized layout: the aside spans main's column and its own, whose width is held at --aside-w, so main keeps its exact box under it, hidden.
 	// In the browser it is applied through the CSSOM (not subject to style-src, so it works under a strict CSP without a nonce), following `maxed`.
 	let shellEl = $state<HTMLElement>();
@@ -310,6 +327,41 @@
 		if (!maxed || !els.shell || !els.aside || !els.main) return;
 		for (const [k, prop, v] of MAX_STYLE) els[k]!.style.setProperty(prop, v);
 		return () => { for (const [k, prop] of MAX_STYLE) els[k]!.style.removeProperty(prop); };
+	});
+	// `asideReturnFocus`: what had focus as the aside opened, and whether the aside had it as it closed. Both are read before the DOM changes (an app may focus a
+	// field of the aside as it mounts, and closing removes the focused element). Nothing is recorded for an aside that is open from the start.
+	let opener: Element | null = null;
+	let stopLanding: (() => void) | undefined;
+	/** A dialog, menu or popover that `el` is in, which closes before the aside does (not one around the whole shell). */
+	const layerOf = (el: Element) => { const l = el.closest('dialog, [data-tr-popover]'); return l && !l.contains(shellEl!) ? l : null; };
+	/** Opened from a button in such a layer: what to return to is where focus lands as the layer closes (usually the button that opened it). */
+	function followLayer() {
+		stopLanding?.();
+		if (!opener || !layerOf(opener)) return;
+		const land = (e: FocusEvent) => {
+			const t = e.target as Element, layer = layerOf(t);
+			if (layer?.parentElement === shellEl) return; // the aside's own modal drawer
+			if (!(asideEl ?? sheetEl)?.contains(t)) opener = t;
+			if (!layer) stopLanding!();
+		};
+		stopLanding = () => { document.removeEventListener('focusin', land); stopLanding = undefined; };
+		document.addEventListener('focusin', land);
+	}
+	$effect(() => () => stopLanding?.());
+	let heldFocus = false;
+	let asideWas = untrack(() => asideOpen && !!aside);
+	$effect.pre(() => {
+		const open = asideOpen && !!aside;
+		untrack(() => {
+			if (open === asideWas) return;
+			const a = document.activeElement;
+			if (open) { opener = a === document.body ? null : a; followLayer(); }
+			else {
+				stopLanding?.();
+				const box = asideEl ?? sheetEl;
+				heldFocus = box ? box.contains(a) : true; // neither: the modal drawer, which holds focus while it is open
+			}
+		});
 	});
 	let wasTakeover: boolean | undefined;
 	// Focus follows the layout only when it would otherwise be lost: when the aside takes over, focus in `main` (now hidden) or on <body> moves to the aside;
@@ -342,6 +394,19 @@
 				mainEl.style.removeProperty('visibility');
 				mainEl.focus({ preventScroll: true });
 			}
+		});
+	});
+	// after the takeover effect above, whose fallback (main) is only for focus that would otherwise be lost
+	$effect(() => {
+		const open = asideOpen && !!aside;
+		untrack(() => {
+			if (open === asideWas) return;
+			asideWas = open;
+			if (open || !asideReturnFocus || !heldFocus) return;
+			const to = typeof asideReturnFocus === 'function' ? asideReturnFocus() : (opener as HTMLElement | null);
+			to?.focus();
+			// no target, or one that is gone or hidden: main, rather than <body>
+			if (!to || document.activeElement !== to) mainEl?.focus({ preventScroll: true });
 		});
 	});
 	/**
@@ -438,7 +503,7 @@
 	<main id="tr-main" tabindex="-1" hidden={panel} bind:this={mainEl} {@attach scrollFocus(() => ({ role: false }))} {@attach mainScroll(() => scrollRestoration)}>{@render children()}</main>
 
 	{#if sheet}
-		<div class="as-sheet">
+		<div class="as-sheet" bind:this={sheetEl}>
 			{#if asideOpen}
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 				<div class="vgrip" role="separator" tabindex="0" aria-orientation="horizontal" aria-label={gripLabel} aria-valuenow={sheetH} aria-valuemin={120} aria-valuemax={maxH} onpointerdown={startSheetResize} onkeydown={sheetKey}></div>
@@ -448,8 +513,8 @@
 	{:else if aside && asideOpen}
 		{#if !narrow || panel}
 			<!-- one element for the column, the maximized aside and the narrow panel, so switching between them keeps the aside's content (a draft, a log's scroll) -->
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<aside class="as" id={asideId} data-panel={panel} aria-label={asideText} tabindex="-1" bind:this={asideEl}>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions: Escape is a shortcut on top of the app's own close control -->
+			<aside class="as" id={asideId} data-panel={panel} aria-label={asideText} tabindex="-1" bind:this={asideEl} onkeydown={asideCloseOnEscape ? (e) => closeOnEscape(e, () => (asideOpen = false)) : undefined}>
 				{#if !takeover}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 					<div class="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label={gripLabel} aria-valuenow={asideWidth} aria-valuemin={240} aria-valuemax={720} onpointerdown={startResize} onkeydown={resizeKey}></div>

@@ -2,8 +2,8 @@
 	import { Shell, Drawer, ChipGroup, Select, Popover, Menu, ContextMenu, Tooltip, Dialog, Button } from '#lib';
 	import { ToolCall } from '@ruckc/truss-chat';
 
-	/** A layered surface (`kind`) opened inside a docked Drawer on its own, or inside the Shell's bottom sheet. */
-	let { host = 'shell', kind = 'tool' }: { host?: 'shell' | 'drawer' | 'nested' | 'indialog'; kind?: 'tool' | 'select' | 'menu' | 'context' | 'tooltip' | 'nested' | 'button-tip' | 'chips' | 'surface' } = $props();
+	/** A layered surface (`kind`) opened inside a docked Drawer on its own, or inside the Shell's bottom sheet or (`aside`, #386) its docked aside with `asideCloseOnEscape`. */
+	let { host = 'shell', kind = 'tool' }: { host?: 'shell' | 'aside' | 'drawer' | 'nested' | 'indialog'; kind?: 'tool' | 'select' | 'menu' | 'context' | 'tooltip' | 'nested' | 'button-tip' | 'chips' | 'surface' } = $props();
 
 	let open = $state(true);
 	let outer = $state(true);
@@ -65,6 +65,10 @@
 		<div style="flex:1">Main</div>
 		<Drawer bind:open modal={false} position="right" title="Details" size="md">{@render content()}</Drawer>
 	</div>
+{:else if host === 'aside'}
+	<div style="position: fixed; inset: 0; z-index: 10; background: var(--tr-surface); overflow: hidden;">
+		<Shell bind:asideOpen={open} asideCloseOnEscape aside={dockedAside}><p>Main content</p></Shell>
+	</div>
 {:else}
 	<div style="position: fixed; inset: 0; z-index: 10; background: var(--tr-surface); overflow: hidden;">
 		<Shell bind:asideOpen={open} breakpoint={840} asideNarrow="sheet" header={undefined} sidebar={undefined} footer={undefined} {aside}>
@@ -74,3 +78,4 @@
 {/if}
 
 {#snippet aside()}{@render content()}{/snippet}
+{#snippet dockedAside()}<button type="button" onclick={() => (open = false)}>Close drawer</button>{@render content()}{/snippet}
