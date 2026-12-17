@@ -1391,6 +1391,16 @@ describe('SchemaForm on the server (#229)', () => {
 	test('renders closed', () => {
 		assert.equal(typeof ssr(K.SchemaForm, { open: false, title: 'Review', schema }).body, 'string');
 	});
+	test('SchemaFieldset renders its values, errors and rows; JsonControl its text (#382)', () => {
+		const html = ssr(K.SchemaFieldset, { schema, value: { name: 'Orders', steps: [{ op: 'copy' }], payload: { a: 1 } }, errors: { 'config.url': 'Unreachable' } }).body;
+		assert.match(html, /value="Orders"/);
+		assert.match(html, /value="copy"/);
+		assert.match(html, /data-section="Connection"/);
+		assert.match(html, /Unreachable/);
+		assert.match(html, /&quot;a&quot;: 1|"a": 1/);
+		assert.doesNotMatch(html, /<form|<dialog/);
+		assert.match(ssr(K.JsonControl, { label: 'Doc', value: { b: 2 } }).body, /"b": 2/);
+	});
 	test('schemaToFields runs without a DOM', () => {
 		const { fields, toValue } = K.schemaToFields(schema);
 		assert.deepEqual(fields.map((f) => f.name), ['name', 'kind', 'steps', 'payload', 'config.url']);

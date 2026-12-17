@@ -53,6 +53,7 @@ import DesktopOnlyHarness from './DesktopOnlyHarness.svelte';
 import DialogHostHarness from './DialogHostHarness.svelte';
 import FormDialogHarness from './FormDialogHarness.svelte';
 import SchemaFormHarness from './SchemaFormHarness.svelte';
+import SchemaFieldsetHarness from './SchemaFieldsetHarness.svelte';
 import ConfirmPopoverHarness from './ConfirmPopoverHarness.svelte';
 import ShowMoreHarness from './ShowMoreHarness.svelte';
 import KanbanHarness from './KanbanHarness.svelte';
@@ -130,6 +131,18 @@ type Combo = Record<string, any>;
 export type Builder = { component: Component<any>; props: (c: Combo) => Record<string, any>; /** ms to wait after mounting (async widgets). */ settle?: number };
 
 // ───────────── code sample data
+const connectorSchema = {
+	type: 'object', required: ['name'],
+	properties: {
+		name: { type: 'string', title: 'Name', description: 'Shown in lists', minLength: 3 },
+		mode: { oneOf: [{ const: 'pull', title: 'Pull from the source' }, { const: 'push', title: 'Push to the target' }], title: 'Mode', default: 'pull' },
+		enabled: { type: 'boolean', title: 'Enabled' },
+		tags: { type: 'array', title: 'Tags', items: { type: 'string' } },
+		headers: { type: 'object', title: 'Headers', additionalProperties: true },
+		steps: { type: 'array', title: 'Steps', items: { type: 'object', title: 'Step', required: ['op'], properties: { op: { type: 'string', title: 'Operation' } } } },
+		auth: { type: 'object', title: 'Sign-in', properties: { user: { type: 'string', title: 'User' } } }
+	}
+};
 const jsonSchema = { type: 'object', properties: { name: { type: 'string' }, age: { type: 'number' } }, required: ['name'], additionalProperties: false };
 const tsSetup = { compilerOptions: { noImplicitAny: false }, extraLibs: [{ content: 'declare const trussEnv: string;', filePath: 'file:///truss-env.d.ts' }] };
 const codeOld = Array.from({ length: 40 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n';
@@ -771,6 +784,17 @@ export const builders: Record<string, Builder> = {
 		settle: 60
 	},
 	SchemaForm: { component: SchemaFormHarness, props: () => ({ schema: { type: 'object', properties: {} } }), settle: 80 },
+	SchemaFieldset: {
+		component: SchemaFieldsetHarness,
+		props: (c) => bind(bind(clean({
+			schema: connectorSchema, labels: c.labels ? FR.FormDialog : undefined, disabled: c.disabled, editor: c.editor, errors: c.errors ? { 'auth.user': 'Unknown user', '': 'Could not save' } : undefined, onchange: fn('change')
+		}), 'value', c.value === 'filled' ? { name: 'Orders', mode: 'push', tags: ['prod'], auth: { user: 'sync' }, steps: [{ op: 'copy' }], headers: { a: 1 } } : opt(c.value)), 'valid', undefined),
+		settle: 80
+	},
+	JsonControl: {
+		component: SchemaFieldsetHarness,
+		props: (c) => bind(clean({ json: true, label: c.label === false ? undefined : 'Payload', ariaLabel: c.label === false ? 'Payload' : undefined, hint: c.hint ? 'Raw JSON' : undefined, error: c.error ? 'Rejected' : undefined, required: c.required, disabled: c.disabled, editor: c.editor, labels: c.labels ? FR.JsonControl : undefined, onchange: fn('change'), onparseerror: fn('parseerror') }), 'value', c.value === 'object' ? { a: 1 } : opt(c.value))
+	},
 	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, size: c.size, labels: c.labels ? FR.FormDialog : undefined }), settle: 80 },
 	DesktopOnly: { component: DesktopOnlyHarness, props: (c) => clean({ labels: c.labels ? FR.DesktopOnly : undefined, gate: c.gate, what: opt(c.what), title: c.title, description: c.description, summary: c.summary, flags: c.flags, attrs: c.attrs }) },
 	Toaster: { component: ToasterHarness, props: (c) => ({ labels: c.labels ? FR.Toaster : undefined, intent: c.intent, timeout: c.timeout, count: c.count, nav: c.nav, dialog: c.dialog }), settle: 30 },

@@ -104,7 +104,7 @@ const issues = validateSchema(proposal, edited); // [{ path: 'config.url', messa
 		<tr><td><code>object</code> with <code>properties</code></td><td>its fields under a section heading, named by dotted path (<code>config.url</code>); simple fields come before nested objects at each level</td></tr>
 		<tr><td><code>anyOf</code> / <code>oneOf</code> of <code>[X, null]</code>, <code>type: [X, "null"]</code></td><td>an optional X</td></tr>
 		<tr><td>local <code>$ref</code> (<code>#/$defs/x</code>, <code>#/definitions/x</code>)</td><td>followed</td></tr>
-		<tr><td>other <code>anyOf</code> / <code>oneOf</code> / <code>allOf</code>, an unresolved <code>$ref</code>, objects without <code>properties</code> (maps), arrays of anything else, a missing or unknown <code>type</code></td><td>JSON field (raw JSON text)</td></tr>
+		<tr><td>other <code>anyOf</code> / <code>oneOf</code> / <code>allOf</code>, an unresolved <code>$ref</code>, objects without <code>properties</code> (maps), arrays of anything else, a missing or unknown <code>type</code></td><td>JSON field (raw JSON text). With <code>{"options={{ alternatives: 'first' }}"}</code> an <code>anyOf</code> / <code>oneOf</code> gets the controls of the alternative that fits the value, else of the first</td></tr>
 	</tbody>
 </table>
 <p>
@@ -112,6 +112,9 @@ const issues = validateSchema(proposal, edited); // [{ path: 'config.url', messa
 	<code>maxItems</code>, <code>uniqueItems</code>, the string and number constraints above, <code>format</code> (date, date-time, email, uri), <code>anyOf</code>, <code>oneOf</code>, <code>allOf</code> and local <code>$ref</code>;
 	other keywords are ignored. It is small on purpose: for the full specification validate again on the server and return <code>fieldErrors</code> by path.
 </p>
+
+<h2>Without a dialog</h2>
+<p><a href="/docs/schema-fieldset/">SchemaFieldset</a> renders the same fields inline, for settings inside a page or next to other fields of your own form.</p>
 
 <h2>Build the fields yourself</h2>
 <p>
