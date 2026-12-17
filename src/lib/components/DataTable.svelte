@@ -1486,7 +1486,7 @@
 										{:else if asSelect(c)}
 											<Select size="sm" ariaLabel={c.header} options={choices(c)} bind:value={() => edit?.draft as string | number, (v) => { setDraft(v); leaveEdit(true, v); }} />
 										{:else if c.type === 'number'}
-											<NumberInput ariaLabel={c.header} bind:value={() => edit?.draft as number | null, setDraft} />
+											<NumberInput ariaLabel={c.header} step="any" bind:value={() => edit?.draft as number | null, setDraft} />
 										{:else}
 											<Input size="sm" aria-label={c.header} bind:value={() => edit?.draft as string, setDraft} />
 										{/if}

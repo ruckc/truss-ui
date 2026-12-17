@@ -222,6 +222,25 @@ if (wanted('DataTableEdit') || wanted('DataTable'))
 			await expect(cellAt(T, 1, STATUS)).toBeFocused();
 		});
 
+		test('number editor: a decimal is saved as typed, and opening a decimal cell does not round it', async ({ h }) => {
+			await mount(h);
+			const T = h.stage, k = h.page.keyboard;
+			const n = T.getByRole('spinbutton', { name: 'Qty' });
+			await cellAt(T, 0, QTY).focus();
+			await k.press('Enter');
+			await expect(n).toHaveValue('1');
+			await k.type('2.5');
+			await k.press('Enter');
+			expect(await commits(h)).toEqual([[1, 'qty', 2.5]]);
+			await expect(cellAt(T, 0, QTY)).toHaveText('2.5');
+			await cellAt(T, 0, QTY).focus();
+			await k.press('Enter');
+			await expect(n).toHaveValue('2.5');
+			await k.press('Enter');
+			await expect(n).toHaveCount(0);
+			for (const c of await commits(h)) expect(c).toEqual([1, 'qty', 2.5]);
+		});
+
 		test('number editor: typed text is saved as a number, clearing saves null', async ({ h }) => {
 			await mount(h);
 			const T = h.stage, k = h.page.keyboard;
