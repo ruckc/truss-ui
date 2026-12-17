@@ -174,8 +174,9 @@ configureBreakpoints(&#123; narrow: 768 &#125;);   // before the first render, o
 <h2>Graph</h2>
 <pre><code>import &#123; autoLayout, routeEdge, portAnchor, defaultPorts &#125; from '@ruckc/truss-graph';
 
-// Layered layout (cycle-safe); returns new nodes
-nodes = autoLayout(nodes, edges, &#123; direction: 'LR', gapX: 90, gapY: 28 &#125;);
+// Layered layout (cycle-safe); returns new nodes. labelLines: space default cards by the height
+// their wrapped labels need (without it a node without a height counts as 56px)
+nodes = autoLayout(nodes, edges, &#123; direction: 'LR', gapX: 90, gapY: 28, labelLines: 2 &#125;);
 
 // The router behind &lt;Graph&gt;, usable on its own
 const &#123; d, mid &#125; = routeEdge('avoid', a, b, obstacles);   // an SVG path and its midpoint</code></pre>
