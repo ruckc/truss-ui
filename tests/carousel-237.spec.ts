@@ -11,7 +11,12 @@ const prev = (h: Harness) => region(h).getByRole('button', { name: 'Previous sli
 const current = async (h: Harness) => (await dots(h).evaluateAll((els) => els.findIndex((e) => e.getAttribute('aria-current') === 'true')));
 /** The strip has finished scrolling to slide `i`. */
 const settledAt = (h: Harness, i: number) =>
-	expect.poll(() => strip(h).evaluate((el) => Math.round(el.scrollLeft / el.clientWidth))).toBe(i);
+	expect.poll(() => strip(h).evaluate((el) => Math.round(Math.abs(el.scrollLeft) / el.clientWidth))).toBe(i);
+/** Which slide is in view, by where it is on screen (whatever the direction). */
+const shown = (h: Harness) => strip(h).evaluate((el) => {
+	const box = el.getBoundingClientRect();
+	return [...el.querySelectorAll('.sl')].findIndex((s) => Math.abs(s.getBoundingClientRect().left - box.left) < 1);
+});
 /**
  * Every slide the carousel moved to, in order (`onchange`). Autoplay is checked on this history, not by polling the current slide:
  * four slides at 250 ms come round every second, the same period as expect.poll's later retries, so a poll could see slide 0 on
@@ -302,6 +307,72 @@ test.describe('Carousel', () => {
 			await expect.poll(() => current(h)).toBe(1);
 			await h.settle(600);
 			expect(await current(h)).toBe(1);
+		});
+	});
+
+	test.describe('right to left (#366)', () => {
+		test('next, previous, the dots and the keys scroll to the slide (scrollLeft runs negative); the first slide is on the right', async ({ h }) => {
+			await mount(h, { dir: 'rtl' });
+			await expect(region(h)).toHaveAttribute('dir', 'rtl');
+			// the previous button sits on the right, its chevron turned to point there
+			const [p, n] = [(await prev(h).boundingBox())!, (await next(h).boundingBox())!];
+			expect(p.x).toBeGreaterThan(n.x);
+			expect(await prev(h).locator('svg').evaluate((e) => getComputedStyle(e).transform)).toBe('matrix(-1, 0, 0, 1, 0, 0)');
+			await next(h).click();
+			await settledAt(h, 1);
+			expect(await strip(h).evaluate((el) => el.scrollLeft)).toBeLessThan(0);
+			await expect.poll(() => shown(h)).toBe(1);
+			await dots(h).nth(3).click();
+			await settledAt(h, 3);
+			await expect.poll(() => shown(h)).toBe(3);
+			await prev(h).click();
+			await settledAt(h, 2);
+			await expect.poll(() => shown(h)).toBe(2);
+			// the arrow keys go the way the slides lie: ArrowLeft is the next one
+			await strip(h).focus();
+			await strip(h).press('ArrowLeft');
+			await settledAt(h, 3);
+			await strip(h).press('ArrowRight');
+			await settledAt(h, 2);
+			await strip(h).press('Home');
+			await settledAt(h, 0);
+			await expect.poll(() => shown(h)).toBe(0);
+			// all of them settled where they were sent: none of the moves was read back as a swipe somewhere else
+			expect(await changes(h)).toEqual([1, 3, 2, 3, 2, 0]);
+			expect(await current(h)).toBe(0);
+		});
+
+		test("a swipe sets the slide, and the carousel's own move is recognised (not read back part-way)", async ({ h }) => {
+			await mount(h, { dir: 'rtl' });
+			await strip(h).evaluate((el) => el.scrollTo({ left: -el.clientWidth * 2, behavior: 'instant' }));
+			await expect.poll(() => current(h)).toBe(2);
+			// an overtaken move's scrollend part-way does not send it back
+			const pos = await strip(h).evaluate(async (el) => {
+				(el.closest('section')!.querySelector('[aria-label="Next slide"]') as HTMLElement).click();
+				await new Promise((r) => setTimeout(r, 0));
+				const at = el.scrollLeft;
+				el.dispatchEvent(new Event('scrollend'));
+				return at / el.clientWidth;
+			});
+			expect(pos).toBeGreaterThan(-2.5);
+			expect(await current(h)).toBe(3);
+			// and once its move is done (resting on the slide, not just past half-way), a later scroll that is no input on the strip
+			// (scrollIntoView) is the visitor's again
+			await expect.poll(() => shown(h)).toBe(3);
+			await h.settle(100);
+			await strip(h).evaluate((el) => el.querySelectorAll('.sl')[1].scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'start' }));
+			await expect.poll(() => current(h)).toBe(1);
+			expect(await changes(h)).toEqual([2, 3, 1]);
+		});
+
+		test('autoplay scrolls through the slides', async ({ h }) => {
+			await mount(h, { autoplay: true, interval: 250, dir: 'rtl' }, { loop: false });
+			await expect.poll(() => changes(h), { timeout: 8000 }).toEqual([1, 2, 3]);
+			// it holds at the last slide, and the strip shows it
+			await settledAt(h, 3);
+			await expect.poll(() => shown(h)).toBe(3);
+			await h.settle(400);
+			expect(await changes(h)).toEqual([1, 2, 3]);
 		});
 	});
 

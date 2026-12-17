@@ -156,6 +156,9 @@
 	let own: number | undefined;
 	/** The slide nearest a scroll offset (NaN once the strip is gone, which fails every range check). */
 	const slideAt = (pos: number) => Math.round(pos / Math.max(1, Number(vp?.clientWidth)));
+	const rtl = () => getComputedStyle(vp!).direction === 'rtl';
+	/** How far the strip is scrolled from its first slide. Right to left, `scrollLeft` runs from 0 down to negative values (#366). */
+	const offset = () => Math.abs(Number(vp?.scrollLeft));
 	$effect(() => {
 		const v = vp!;
 		const target = at;
@@ -163,10 +166,10 @@
 		clearTimeout(settle);
 		const left = target * v.clientWidth;
 		// already there (within the rounding of clientWidth, see `own`)
-		if (Math.abs(v.scrollLeft - left) <= 1 + target / 2) { placed = true; own = undefined; return; }
+		if (Math.abs(offset() - left) <= 1 + target / 2) { placed = true; own = undefined; return; }
 		own = target;
 		// the mandatory snap lands it exactly on the slide
-		v.scrollTo({ left, behavior: placed ? 'auto' : 'instant' });
+		v.scrollTo({ left: rtl() ? -left : left, behavior: placed ? 'auto' : 'instant' });
 		placed = true;
 	});
 	// Input that scrolls the strip: a wheel or trackpad, a touch, or a middle-button autoscroll. A plain press does not count: the
@@ -175,7 +178,7 @@
 	const userPress = (e: PointerEvent) => { if (e.button === 1) userScroll(); };
 	// and `index` follows the strip once a swipe or a scroll has settled
 	function settled() {
-		const i = slideAt(Number(vp?.scrollLeft));
+		const i = slideAt(offset());
 		if (own !== undefined) {
 			if (i === own) own = undefined;
 			return;
@@ -202,8 +205,10 @@
 
 	function key(e: KeyboardEvent) {
 		if (e.altKey || e.ctrlKey || e.metaKey) return;
-		if (e.key === 'ArrowLeft') go(-1);
-		else if (e.key === 'ArrowRight') go(1);
+		// the arrows go the way the slides lie: right to left, ArrowLeft is the next slide
+		const back = rtl() ? 'ArrowRight' : 'ArrowLeft';
+		if (e.key === back) go(-1);
+		else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') go(1);
 		else if (e.key === 'Home') jump(0);
 		else if (e.key === 'End') jump(count - 1);
 		else return;
@@ -271,6 +276,12 @@
 	.btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; }
 	.prev { inset-inline-start: var(--tr-space-2); }
 	.next { inset-inline-end: var(--tr-space-2); }
+	/* right to left the previous button is on the right: its chevron points that way */
+	.car:dir(rtl) .btn :global(svg) { transform: scaleX(-1); }
+	/* the same from the `dir` attribute: Chrome's :dir(rtl) misses elements added later under a root whose `dir` came from a prop (see TransportRange) */
+	@scope ([dir='rtl']) to ([dir='ltr'], [dir='auto']) {
+		.btn :global(svg) { transform: scaleX(-1); }
+	}
 	.dots { display: flex; justify-content: center; gap: var(--tr-space-1); }
 	/* the dot is a small circle inside a 24px square hit area */
 	.dot { position: relative; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
