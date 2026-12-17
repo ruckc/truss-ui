@@ -23,6 +23,7 @@
 	import { cssvars } from '../cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import NumberInput from './NumberInput.svelte';
+	import { decimalsOf } from '../decimals.js';
 	import { startDrag } from '../drag.js';
 	import Switch from './Switch.svelte';
 
@@ -100,7 +101,7 @@
 	const pct = (v: number) => ((v - min) / (max - min || 1)) * 100;
 	// a CSS length built in script so the template binds a plain string (an interpolated attribute adds hidden `?? ''` branches)
 	const percent = (n: number) => `${n}%`;
-	const decimals = $derived(String(step).split('.')[1]?.length ?? 0);
+	const decimals = $derived(decimalsOf(step));
 	const snap = (v: number) => Number(Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min)).toFixed(decimals));
 	const ticks = $derived(marks && (max - min) / step <= 50 ? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step) : []);
 

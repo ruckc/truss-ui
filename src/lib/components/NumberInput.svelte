@@ -19,6 +19,7 @@
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import Switch from './Switch.svelte';
+	import { decimalsOf } from '../decimals.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	/**
@@ -56,7 +57,8 @@
 		value?: number | string | null;
 		min?: number;
 		max?: number;
-		step?: number;
+		/** What the arrow keys and the buttons add or take away; a committed number is rounded to as many decimals as the step has, so the default, 1, gives whole numbers. `'any'` (as in HTML) never rounds, and steps by 1. */
+		step?: number | 'any';
 		label?: string;
 		/** Accessible name when no visible `label` is shown. */
 		ariaLabel?: string;
@@ -98,10 +100,9 @@
 	const err = $derived(error ?? issueText(issues));
 	const invalid = $derived(!!err || ariaInvalid(rest['aria-invalid']));
 	const id = $derived(idProp ?? uid);
-	const decimals = $derived(String(step).split('.')[1]?.length ?? 0);
 	const norm = (n: number) => {
 		const c = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
-		return Number(c.toFixed(decimals));
+		return step === 'any' ? c : Number(c.toFixed(decimalsOf(step)));
 	};
 	const off = $derived(nullable && value == null);
 	const shown = () => (value == null ? (nullable ? (offLabel ?? L.off) : '') : String(value));
@@ -130,7 +131,11 @@
 		set(norm(n));
 		text = String(value);
 	}
-	const bump = (dir: 1 | -1) => set(norm((value ?? 0) + dir * step));
+	function bump(dir: 1 | -1) {
+		const from = value ?? 0;
+		// 2.3 - 1 is 1.2999999999999998: the value keeps its decimals
+		set(norm(step === 'any' ? Number((from + dir).toFixed(decimalsOf(from))) : from + dir * step));
+	}
 </script>
 
 <div {...fieldAttrs} class={['tr-field', fieldClass, fieldAttrs?.class]} role={nullable ? 'group' : undefined} aria-label={nullable ? (label ?? ariaLabel) : undefined}>

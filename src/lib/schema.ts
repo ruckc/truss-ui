@@ -154,7 +154,7 @@ export function validateSchema(schema: JsonSchema, value: unknown): Required<Sch
 			if (typeof s.exclusiveMaximum === 'number' && v >= s.exclusiveMaximum) sink(path, L('exclusiveMaximum')(s.exclusiveMaximum));
 			if (typeof s.multipleOf === 'number' && s.multipleOf > 0) {
 				const q = v / s.multipleOf;
-				if (Math.abs(q - Math.round(q)) > 1e-9) sink(path, L('multipleOf')(s.multipleOf));
+				if (Math.abs(q - Math.round(q)) > Math.max(1e-9, Math.abs(q) * 2 ** -50)) sink(path, L('multipleOf')(s.multipleOf));
 			}
 		}
 		if (Array.isArray(v)) {
@@ -393,7 +393,7 @@ function leafOf(raw: JsonSchema, name: string, key: string, required: boolean, c
 		out = { field, conv: { from: dt ? (v) => text(v)?.slice(0, 16) : text, to: emptyToUnset } };
 	} else if (t === 'number' || t === 'integer') {
 		out = {
-			field: { ...base, type: 'number', required, min: min(s.minimum), max: min(s.maximum), step: t === 'integer' ? Math.max(1, Math.round(min(s.multipleOf) ?? 1)) : min(s.multipleOf) },
+			field: { ...base, type: 'number', required, min: min(s.minimum), max: min(s.maximum), step: t === 'integer' ? Math.max(1, Math.round(min(s.multipleOf) ?? 1)) : (min(s.multipleOf) ?? 'any') },
 			conv: { from: (v) => (typeof v === 'number' ? v : undefined), to: emptyToUnset }
 		};
 	} else if (t === 'boolean') {
@@ -472,7 +472,7 @@ function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean
  * value and the form's flat values. Pure: nothing is rendered.
  *
  * - `string` -> text (`format: email` / `uri` set the input type, `password`; `date` -> date, `date-time` -> datetime; `format: textarea`, `x-truss-control: "textarea"` or `maxLength > 200` -> textarea)
- * - `number` / `integer` -> number (`minimum`, `maximum`, `multipleOf` as the step; integers step by 1); `boolean` -> switch (`x-truss-control: "checkbox"` -> checkbox)
+ * - `number` / `integer` -> number (`minimum`, `maximum`, `multipleOf` as the step; integers step by 1, other numbers are not rounded); `boolean` -> switch (`x-truss-control: "checkbox"` -> checkbox)
  * - `enum`, `const`, `oneOf` of `const`s (with `title`) -> select; `array` of those -> multiselect; `array` of strings -> tags
  * - `array` of objects with `properties` -> rows (`minItems`, `maxItems`); sub-properties that are not simple values become JSON sub-fields
  * - `object` with `properties` -> its fields with dotted names (`config.url`) under a `section` heading; scalars come before nested objects at each level
