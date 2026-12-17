@@ -71,7 +71,7 @@
 		const fieldErrors: Record<string, string> = {};
 		const loose: string[] = [];
 		for (const issue of validateSchema(schema, next)) {
-			const key = fieldKeyFor(built.fields, issue.path);
+			const key = fieldKeyFor(built.fields, issue);
 			if (key) fieldErrors[key] ??= issue.message;
 			else loose.push(issue.path ? `${issue.path}: ${issue.message}` : issue.message);
 		}

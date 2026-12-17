@@ -180,6 +180,80 @@ test.describe('schemaToFields', () => {
 	});
 });
 
+test.describe('keys that contain a dot (#392)', () => {
+	const clash = {
+		type: 'object',
+		properties: {
+			'host.max_pages': { type: 'integer', title: 'Dotted', minimum: 1 },
+			'host.only': { type: 'string' },
+			host: { type: 'object', properties: { max_pages: { type: 'integer', title: 'Nested', minimum: 1 }, 'a\\.b': { type: 'string' } } },
+			steps: { type: 'array', items: { type: 'object', properties: { op: { type: 'string', minLength: 2 }, 'x.y': { type: 'string', minLength: 2 } } } },
+			'steps.0.op': { type: 'string' }
+		}
+	};
+
+	test('a dotted key is named as it is while that is unambiguous, and escaped when it would read like another field', async ({ h }) => {
+		expect((await fieldsOf(h, clash)).map((f) => f.name)).toEqual(['host\\.max_pages', 'host.only', 'steps', 'steps\\.0\\.op', 'host.max_pages', 'host.a\\.b']);
+		// without the nested object nothing is ambiguous: the name is the key, as before
+		const f = await fieldsOf(h, { type: 'object', properties: { 'host.max_pages': { type: 'integer' }, 'back\\slash': { type: 'string' } } });
+		expect(f.map((x) => [x.name, x.path])).toEqual([['host.max_pages', ['host.max_pages']], ['back\\slash', ['back\\slash']]]);
+		// two dotted keys that join to the same name are told apart too
+		expect((await fieldsOf(h, { type: 'object', properties: { 'a.b': { type: 'object', properties: { c: { type: 'string' } } }, a: { type: 'object', properties: { 'b.c': { type: 'string' } } } } })).map((x) => x.name)).toEqual(['a\\.b.c', 'a.b\\.c']);
+	});
+
+	test('names stay unique when a key also holds a backslash', async ({ h }) => {
+		const str = { type: 'string' };
+		const nested = { type: 'object', properties: { b: str } };
+		const names = async (properties: object) => (await fieldsOf(h, { type: 'object', properties })).map((x) => [x.path, x.name]);
+		for (const properties of [{ 'a\\.b': str, 'a.b': str, a: nested }, { 'a.b': str, 'a\\.b': str, a: nested, 'a\\': nested }]) {
+			const list = await names(properties);
+			expect(new Set(list.map((x) => x[1])).size, JSON.stringify(list)).toBe(list.length);
+			// a path without a dotted key is never renamed
+			for (const [path, name] of list) if (!path.some((k: string) => k.includes('.'))) expect(name).toBe(path.join('.'));
+		}
+		expect(await names({ 'a\\.b': str })).toEqual([[['a\\.b'], 'a\\.b']]);
+	});
+
+	test('each field reads and writes its own value, and omit takes the escaped name', async ({ h }) => {
+		const out = await run<any>(h, `
+			const sf = s.schemaToFields(arg, { value: { 'host.max_pages': 1, host: { max_pages: 2 } } });
+			const omitted = (o) => s.schemaToFields(arg, { omit: [o] }).fields.map((f) => f.name);
+			return {
+				defaults: sf.fields.filter((f) => f.default !== undefined).map((f) => [f.name, f.default]),
+				value: sf.toValue({ ...sf.toFlat({ 'host.max_pages': 1, host: { max_pages: 2 } }), 'host.max_pages': 20 }),
+				nested: omitted('host.max_pages'), dotted: omitted('host\\\\.max_pages'), plain: omitted('host\\\\.only')
+			};`, clash);
+		expect(out.defaults).toEqual([['host\\.max_pages', 1], ['host.max_pages', 2]]);
+		expect(out.value).toEqual({ 'host.max_pages': 1, host: { max_pages: 20 } });
+		expect(out.nested).not.toContain('host.max_pages');
+		expect(out.nested).toContain('host\\.max_pages');
+		expect(out.dotted).not.toContain('host\\.max_pages');
+		expect(out.dotted).toContain('host.max_pages');
+		expect(out.plain).not.toContain('host.only');
+	});
+
+	test('an issue finds its own field, key by key', async ({ h }) => {
+		const out = await run<any>(h, `
+			const { fields } = s.schemaToFields(arg);
+			const value = { 'host.max_pages': 0, host: { max_pages: 0 }, steps: [{ op: 'x', 'x.y': 'x' }] };
+			const issues = s.validateSchema(arg, value);
+			return {
+				issues: issues.map((i) => [i.path, i.keys]),
+				keys: issues.map((i) => s.fieldKeyFor(fields, i)), list: issues.map((i) => s.fieldKeyFor(fields, i.keys)),
+				text: s.fieldKeyFor(fields, { path: 'host.only', message: '' }) ?? null,
+				// fields that were written by hand have no path: their names are compared
+				byName: [['config', 'url'], ['a.b'], ['rows', '1', 'k'], ['rows', 'x', 'k'], ['rows', '1', 'z'], ['no'], []].map((k) => s.fieldKeyFor([{ name: 'config.url', type: 'text' }, { name: 'a.b', type: 'text' }, { name: 'rows', type: 'rows', fields: [{ name: 'k', type: 'text' }] }], k) ?? null),
+				root: s.fieldKeyFor(s.schemaToFields({ type: 'array', items: { type: 'object', properties: { k: { type: 'string' } } } }).fields, ['2', 'k'])
+			};`, clash);
+		expect(out.issues).toEqual([['host.max_pages', ['host.max_pages']], ['host.max_pages', ['host', 'max_pages']], ['steps.0.op', ['steps', '0', 'op']], ['steps.0.x.y', ['steps', '0', 'x.y']]]);
+		expect(out.keys).toEqual(['host\\.max_pages', 'host.max_pages', 'steps.0.op', 'steps.0.x.y']);
+		expect(out.list).toEqual(out.keys);
+		expect(out.text).toBe('host.only');
+		expect(out.byName).toEqual(['config.url', 'a.b', 'rows.1.k', 'rows', 'rows', null, null]);
+		expect(out.root).toBe('value.2.k');
+	});
+});
+
 test.describe('validateSchema', () => {
 	const issues = (h: Harness, schema: unknown, value: unknown) => run<any[]>(h, 'return s.validateSchema(arg.schema, arg.value);', { schema, value });
 	const msgs = async (h: Harness, schema: unknown, value: unknown) => (await issues(h, schema, value)).map((i) => `${i.path}|${i.message}`);

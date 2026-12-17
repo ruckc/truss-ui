@@ -33,6 +33,8 @@ type Common<V> = {
 	hint?: string;
 	/** Group heading: a heading with this text is shown above the first of a run of top-level fields that share it (nested objects of a JSON Schema). Ignored in a `rows` sub-field. */
 	section?: string;
+	/** The keys that lead to this field's value in a nested object (set by `schemaToFields`). The form does not use it: `fieldKeyFor` does, to find the field an issue belongs to. Ignored in a `rows` sub-field. */
+	path?: readonly string[];
 	/**
 	 * Value of `data-testid` on the field's control (the input, textarea, or the select / date / duration trigger button),
 	 * so `getByTestId` lands where you type. Defaults to `<testid>-field-<name>` (the dialog's `testid`, else `form`). A `custom` field gets it in `attrs`
