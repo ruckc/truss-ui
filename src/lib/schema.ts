@@ -190,6 +190,14 @@ export type SchemaFieldsOptions = {
 	value?: unknown;
 	/** Fields to leave out, by name (the dotted path, see `schemaToFields`). */
 	omit?: readonly string[];
+	/**
+	 * What to do with an `anyOf` / `oneOf` that is not a list of `const`s or `[X, null]`. `'json'` (the default): a JSON field. `'first'`: the controls of one of
+	 * the alternatives, the one that fits the current value. While the value is incomplete or invalid, that is the one whose `const` / `enum` properties (`kind`)
+	 * it has, else the one that describes most of its keys, else the first. One that the value contradicts (its type, or another `kind`) is never taken: a JSON
+	 * field when none is left. Alternatives beside `properties` (`anyOf: [{ required: [...] }, ...]`) only constrain it and do not choose a control. The value is
+	 * still validated against all of them.
+	 */
+	alternatives?: 'json' | 'first';
 };
 
 /** The result of `schemaToFields`. */
@@ -290,11 +298,74 @@ const emptyToUnset = (v: unknown) => (v === '' || v === null || v === undefined 
 /** Whether a missing optional array should become `[]` rather than be left out: the schema requires items, or the original had one. */
 const listOut = (list: unknown[], orig: unknown, min: number) => (list.length || min > 0 || Array.isArray(orig) ? list : undefined);
 
-type Ctx = { root: JsonSchema; value: unknown };
+/** `was` / `now`: the alternative taken at each place (by index), in the fields that these replace and in these. */
+type Ctx = { root: JsonSchema; first: boolean; was?: ReadonlyMap<string, number>; now: Map<string, number> };
 
-/** The field for one non-object schema (`rows` sub-fields use it too, passing `inRow`). */
-function leafOf(raw: JsonSchema, name: string, key: string, required: boolean, ctx: Ctx, inRow: boolean): { field: FormField; conv: Conv } {
+/** A schema taken out of `root`, with the definitions its local `$ref`s point to. */
+const alone = (s: JsonSchema, root: JsonSchema): JsonSchema => ({ ...s, $defs: root.$defs, definitions: root.definitions });
+
+/** What each property of an object schema (nested ones too) may hold when that is a list of choices, by path. */
+function choicesIn(s: JsonSchema, root: JsonSchema, out = new Map<string, { path: string[]; values: unknown[] }>(), path: string[] = []) {
+	for (const [k, p] of Object.entries(isObj(s.properties) ? s.properties : {})) {
+		const sub = deref(p, root);
+		const t = sub && unwrap(sub, root).s;
+		const pick = t && choices(t);
+		if (pick) out.set(JSON.stringify([...path, k]), { path: [...path, k], values: [...pick.values.values()] });
+		else if (t && path.length < 4) choicesIn(t, root, out, [...path, k]);
+	}
+	return out;
+}
+
+/**
+ * Which of the alternatives `forms` the values belong to, or -1. One that a value contradicts is out: another type, another `const`, or a value outside an
+ * `enum` that tells the alternatives apart. `was` is the one taken before: it stays while its discriminator matches, and wins a tie, so an edit that makes the
+ * value incomplete does not switch the controls.
+ */
+function alternativeFor(forms: JsonSchema[], given: unknown[], root: JsonSchema, was: number | undefined): number {
+	const known = forms.map((f) => choicesIn(f, root));
+	const list = forms.flatMap((f, i) => {
+		const types = Array.isArray(f.type) ? f.type : [humanType(f)];
+		const own = choices(f);
+		if (!given.every((v) => types.some((t) => t === undefined || isType(v, t)) && (!own || [...own.values.values()].some((x) => equal(x, v))))) return [];
+		let matched = 0;
+		for (const [key, { path, values }] of known[i]) {
+			if (values.length > 1 && known.filter((k) => k.has(key)).length < 2) continue;
+			const there = given.map((v) => dig(v, path)).filter((v) => v !== undefined && v !== null);
+			if (there.some((v) => !values.some((x) => equal(x, v)))) return [];
+			if (there.length) matched++;
+		}
+		const keys = given.reduce<number>((n, v) => n + (isObj(v) && isObj(f.properties) ? Object.keys(v).filter((k) => k in f.properties).length : 0), 0);
+		return [{ i, matched, keys, fits: given.every((v) => !validateSchema(alone(f, root), v).length) }];
+	});
+	const before = list.find((x) => x.i === was);
+	if (before && (before.matched || before.fits)) return before.i;
+	const better = (a: (typeof list)[number], b: (typeof list)[number]) => Number(b.fits) - Number(a.fits) || b.matched - a.matched || b.keys - a.keys || Number(b.i === was) - Number(a.i === was) || a.i - b.i;
+	return list.sort(better)[0]?.i ?? -1;
+}
+
+/**
+ * The schema a control is chosen from: `[X, null]` unwrapped and, with `alternatives: 'first'`, an `anyOf` / `oneOf` replaced by the alternative that fits
+ * `values` (what is there now, in every row for a cell). Left as it is, so that it becomes a JSON field, when they contradict every alternative. `at` names
+ * the place, for `ctx.was` / `ctx.now`.
+ */
+function shapeOf(raw: JsonSchema, ctx: Ctx, values: unknown[], at: string, depth = 0): JsonSchema {
 	const { s } = unwrap(raw, ctx.root);
+	const key = (['anyOf', 'oneOf'] as const).find((k) => Array.isArray(s[k]));
+	if (!ctx.first || !key || depth > 20 || choices(s)) return s;
+	const { [key]: alts, ...outer } = s;
+	const forms = (alts as unknown[]).map((a) => deref(a, ctx.root)).filter((a): a is JsonSchema => !!a && a.type !== 'null');
+	// alternatives beside a shape of its own (`properties`, or a `type` they do not repeat) only constrain it
+	if (outer.properties || outer.items || (humanType(outer) && !forms.some(humanType))) return shapeOf(outer, ctx, values, at, depth + 1);
+	const place = `${at}#${depth}`;
+	const i = alternativeFor(forms, values.filter((v) => v !== undefined && v !== null), ctx.root, ctx.was?.get(place));
+	if (i < 0) return s;
+	ctx.now.set(place, i);
+	return shapeOf({ ...forms[i], ...outer }, ctx, values, at, depth + 1);
+}
+
+/** The field for one non-object schema (`rows` sub-fields use it too, passing `inRow`). `at` names its place, as in `shapeOf`. */
+function leafOf(raw: JsonSchema, name: string, key: string, required: boolean, ctx: Ctx, values: unknown[], at: string, inRow: boolean): { field: FormField; conv: Conv } {
+	const s = shapeOf(raw, ctx, values, at);
 	const label: string = typeof s.title === 'string' ? s.title : key;
 	const base = { name, label, ...(typeof s.description === 'string' ? { hint: s.description } : {}), ...(s.readOnly === true ? { disabled: () => true } : {}) };
 	const json = (): { field: FormField; conv: Conv } => ({
@@ -332,7 +403,7 @@ function leafOf(raw: JsonSchema, name: string, key: string, required: boolean, c
 			conv: { from: (v) => (typeof v === 'boolean' ? v : undefined), to: (v, orig) => (v === true || required || orig !== undefined || s.default !== undefined ? v : undefined) }
 		};
 	} else if (t === 'array' && !inRow) {
-		out = arrayOf(s, base, required, ctx) ?? json();
+		out = arrayOf(s, base, required, ctx, values.flatMap((v) => (Array.isArray(v) ? v : [])), at) ?? json();
 	} else {
 		out = json();
 	}
@@ -344,12 +415,12 @@ function leafOf(raw: JsonSchema, name: string, key: string, required: boolean, c
 	return out;
 }
 
-function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean, ctx: Ctx): { field: FormField; conv: Conv } | undefined {
+function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean, ctx: Ctx, values: unknown[], at: string): { field: FormField; conv: Conv } | undefined {
 	const items = deref(s.items, ctx.root);
 	if (!items) return undefined;
 	const minItems = typeof s.minItems === 'number' ? s.minItems : 0;
 	const need = required && minItems > 0;
-	const unwrapped = unwrap(items, ctx.root).s;
+	const unwrapped = shapeOf(items, ctx, values, `${at}[]`);
 	const pick = choices(unwrapped);
 	if (pick) {
 		return {
@@ -370,7 +441,7 @@ function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean
 		const req: string[] = Array.isArray(unwrapped.required) ? unwrapped.required : [];
 		const subs = Object.entries(unwrapped.properties).map(([k, p]) => {
 			const sub = deref(p, ctx.root) ?? (isObj(p) ? p : {});
-			const { field, conv } = leafOf(sub, k, k, req.includes(k), ctx, true);
+			const { field, conv } = leafOf(sub, k, k, req.includes(k), ctx, values.map((v) => dig(v, [k])), `${at}[]${JSON.stringify(k)}`, true);
 			return { k, field: field as RowField, conv };
 		});
 		const toRow = (row: Record<string, unknown>, orig: unknown) => {
@@ -406,7 +477,8 @@ function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean
  * - `array` of objects with `properties` -> rows (`minItems`, `maxItems`); sub-properties that are not simple values become JSON sub-fields
  * - `object` with `properties` -> its fields with dotted names (`config.url`) under a `section` heading; scalars come before nested objects at each level
  * - `anyOf` / `oneOf` of `[X, null]` and `type: [X, "null"]` -> X, optional; `required`, `title`, `description`, `default` and `readOnly` (disabled) are carried over
- * - anything else (other `anyOf` / `oneOf` / `allOf`, an unresolved `$ref`, a free-form map, an unknown or missing `type`, arrays of anything else) -> a `json` field
+ * - anything else (other `anyOf` / `oneOf` / `allOf`, an unresolved `$ref`, a free-form map, an unknown or missing `type`, arrays of anything else) -> a `json` field;
+ *   with `alternatives: 'first'` an `anyOf` / `oneOf` gets the controls of one of its alternatives (see `SchemaFieldsOptions`)
  *
  * A field is named by its path, the keys joined with dots (`config.url`), and carries the keys in `path`. A key that contains a dot itself (`"host.max_pages"`)
  * is named as it is, unless that is also the name of another field (a nested `host: { max_pages }`): then its dots are escaped, `host\.max_pages`.
@@ -414,8 +486,17 @@ function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean
  * Local `$ref`s (`#/$defs/x`, `#/definitions/x`) are followed. Every field also gets a `validate` for its own constraints; `validateSchema` checks the whole value.
  */
 export function schemaToFields(schema: JsonSchema, options: SchemaFieldsOptions = {}): SchemaFields {
+	const { fields, toValue, toFlat } = buildFields(schema, options);
+	return { fields, toValue, toFlat };
+}
+
+/**
+ * @internal `schemaToFields`, plus which alternatives it took (`taken`). Pass that as `was` when the fields are built again for another value of the same schema:
+ * the alternative being edited then stays as long as the value does not say otherwise.
+ */
+export function buildFields(schema: JsonSchema, options: SchemaFieldsOptions, was?: ReadonlyMap<string, number>): SchemaFields & { taken: ReadonlyMap<string, number> } {
 	const root = schema;
-	const ctx: Ctx = { root, value: options.value };
+	const ctx: Ctx = { root, first: options.alternatives === 'first', was, now: new Map() };
 	const omit = new Set(options.omit);
 	const leaves: Leaf[] = [];
 	const spots: Spot[] = [];
@@ -423,17 +504,20 @@ export function schemaToFields(schema: JsonSchema, options: SchemaFieldsOptions 
 
 	const addLeaf = ({ raw, path, key, required, section }: Spot, name: string) => {
 		if (omit.has(name) || (path.length && omit.has(path.map(escapeKey).join('.')))) return;
-		const { field, conv } = leafOf(raw, name, key, required, ctx, false);
-		const given = conv.from(dig(options.value, path));
+		const now = dig(options.value, path);
+		const { field, conv } = leafOf(raw, name, key, required, ctx, [now], JSON.stringify(path), false);
+		const given = conv.from(now);
 		const f = field as FormField & { default?: unknown; section?: string; validate?: unknown };
 		if (given !== undefined) f.default = given;
 		if (section) f.section = section;
 		f.path = path;
-		const { s } = unwrap(raw, root);
+		const s = shapeOf(raw, ctx, [now], JSON.stringify(path));
 		if (f.type !== 'json' && f.type !== 'rows') {
 			f.validate = (v: unknown) => {
 				const j = conv.to(v, undefined);
-				return j === undefined ? undefined : validateSchema(s, j)[0]?.message;
+				const message = j === undefined ? undefined : validateSchema(s, j)[0]?.message;
+				// what the chosen alternative refuses, another one may accept
+				return message && ctx.first && !validateSchema(alone(raw, root), j).length ? undefined : message;
 			};
 		}
 		leaves.push({ name, path, field: f, conv });
@@ -441,18 +525,21 @@ export function schemaToFields(schema: JsonSchema, options: SchemaFieldsOptions 
 
 	const walk = (raw: JsonSchema, path: string[], required: boolean, sections: string[]) => {
 		const resolved = deref(raw, root);
-		const { s } = resolved ? unwrap(resolved, root) : { s: undefined };
+		const s = resolved && shapeOf(resolved, ctx, [dig(options.value, path)], JSON.stringify(path));
 		if (s && humanType(s) === 'object' && isObj(s.properties) && Object.keys(s.properties).length && !Array.isArray(s.anyOf) && !Array.isArray(s.oneOf)) {
 			objects.push({ path, required });
 			const req: string[] = Array.isArray(s.required) ? s.required : [];
 			const entries = Object.entries(s.properties).map(([k, p]) => ({ k, p: deref(p, root) ?? (isObj(p) ? p : undefined) }));
-			const isObject = (p: JsonSchema | undefined) => !!p && humanType(unwrap(p, root).s) === 'object' && isObj(unwrap(p, root).s.properties) && Object.keys(unwrap(p, root).s.properties).length > 0;
-			const scalars = entries.filter((e) => !isObject(e.p));
-			const nested = entries.filter((e) => isObject(e.p));
+			const isObject = ({ k, p }: { k: string; p: JsonSchema | undefined }) => {
+				const c = p && shapeOf(p, ctx, [dig(options.value, [...path, k])], JSON.stringify([...path, k]));
+				return !!c && humanType(c) === 'object' && isObj(c.properties) && Object.keys(c.properties).length > 0;
+			};
+			const scalars = entries.filter((e) => !isObject(e));
+			const nested = entries.filter(isObject);
 			for (const { k, p } of [...scalars, ...nested]) {
 				const child = [...path, k];
 				const isReq = required && req.includes(k);
-				if (isObject(p)) {
+				if (nested.some((e) => e.k === k)) {
 					const t = typeof p!.title === 'string' ? p!.title : k;
 					walk(p!, child, isReq, [...sections, t]);
 				} else spots.push({ raw: p ?? {}, path: child, key: k, required: isReq, section: sections.join(' / ') || undefined });
@@ -497,7 +584,7 @@ export function schemaToFields(schema: JsonSchema, options: SchemaFieldsOptions 
 		return out;
 	};
 
-	return { fields: leaves.map((l) => l.field), toValue, toFlat };
+	return { fields: leaves.map((l) => l.field), toValue, toFlat, taken: ctx.now };
 }
 
 /**

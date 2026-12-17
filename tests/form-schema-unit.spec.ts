@@ -124,6 +124,65 @@ test.describe('schemaToFields', () => {
 		expect((await fieldsOf(h, { type: 'object' }))[0]).toMatchObject({ name: 'value', type: 'json' });
 	});
 
+	test("alternatives: 'first' takes the controls of the alternative that fits the value, else of the first (#382)", async ({ h }) => {
+		const schema = {
+			type: 'object', $defs: { port: { type: 'integer', minimum: 1 } },
+			properties: {
+				t: { title: 'T', anyOf: [{ type: 'string', format: 'email' }, { $ref: '#/$defs/port' }, { type: 'null' }, { type: 'string', pattern: '^@' }] },
+				o: { oneOf: [{ type: 'object', title: 'A', properties: { kind: { const: 'a' }, x: { type: 'string' } } }, { type: 'object', properties: { kind: { const: 'b' }, y: { type: 'number' } } }] },
+				own: { type: 'object', properties: { p: { type: 'string' }, q: { type: 'string' } }, anyOf: [{ required: ['p'] }, { required: ['q'] }] },
+				narrowed: { type: 'string', anyOf: [{ minLength: 3 }, { pattern: '^x' }] },
+				rows: { type: 'array', items: { type: 'object', properties: { v: { anyOf: [{ type: 'string' }, { type: 'number' }] } } } },
+				list: { type: 'array', items: { anyOf: [{ type: 'string' }, { type: 'object' }] } }, all: { allOf: [{ type: 'string' }] }, none: { anyOf: [{ type: 'null' }] }
+			}
+		};
+		const types = async (value?: unknown) => Object.fromEntries((await fieldsOf(h, schema, { alternatives: 'first', value })).map((f) => [f.name, f.type]));
+		expect(await types()).toEqual({ t: 'text', narrowed: 'text', rows: 'rows', list: 'tags', all: 'json', none: 'json', 'o.kind': 'select', 'o.x': 'text', 'own.p': 'text', 'own.q': 'text' });
+		const given = await types({ t: 5, o: { kind: 'b' }, list: [{ a: 1 }] });
+		expect(given).toMatchObject({ t: 'number', list: 'json', 'o.kind': 'select', 'o.y': 'number' });
+		// a value that fits no alternative is not lost: it stays JSON
+		expect(await types({ t: [1], o: 'x' })).toMatchObject({ t: 'json', o: 'json' });
+		const cell = async (rows: unknown) => (await fieldsOf(h, schema, { alternatives: 'first', value: { rows } })).find((f) => f.name === 'rows').fields[0].type;
+		expect(await cell([{ v: 1 }, { v: 2 }, {}])).toBe('number');
+		expect(await cell([{ v: 1 }, { v: 'a' }])).toBe('json');
+		// every one of them is a JSON field without the option
+		expect(by(await fieldsOf(h, schema), 't').type).toBe('json');
+		// a value another alternative accepts passes the field's own check
+		const out = await run<any>(h, `const v = (x) => s.schemaToFields(arg, { alternatives: 'first' }).fields.find((f) => f.name === 't').validate(x) ?? null; return [v('a@b.co'), v('@me'), v('nope')];`, schema);
+		expect(out).toEqual([null, null, 'Must be an email address']);
+	});
+
+	test("alternatives: 'first' never takes an alternative that the value contradicts (#382)", async ({ h }) => {
+		const alt = (kind: unknown, props: object, required: string[] = []) => ({ type: 'object', required: ['kind', ...required], properties: { kind, ...props } });
+		const schema = {
+			type: 'object', $defs: { s3: { const: 's3' } },
+			properties: {
+				u: { oneOf: [alt({ const: 'pg' }, { url: { type: 'string' } }, ['url']), alt({ $ref: '#/$defs/s3' }, { bucket: { type: 'string' }, tier: { enum: ['hot', 'cold'] } }, ['bucket'])] },
+				e: { anyOf: [alt({ enum: ['a', 'b'] }, { x: { type: 'string' } }, ['x']), alt({ enum: ['c'] }, { y: { type: 'string' } }, ['y'])] },
+				deep: { anyOf: [{ type: 'object', required: ['z'], properties: { meta: { type: 'object', properties: { v: { const: 1 } } }, z: { type: 'string' } } }, { type: 'object', required: ['w'], properties: { meta: { type: 'object', properties: { v: { const: 2 } } }, w: { type: 'string' } } }] },
+				keys: { anyOf: [{ type: 'object', required: ['url'], properties: { url: { type: 'string' } } }, { type: 'object', required: ['path'], properties: { path: { type: 'string' }, mode: { type: 'string' } } }] },
+				mode: { anyOf: [{ enum: ['auto', 'off'] }, { type: 'integer' }] },
+				rows: { type: 'array', items: { oneOf: [alt({ const: 'p' }, { q: { type: 'string' } }, ['q']), alt({ const: 'r' }, { s: { type: 'string' } }, ['s'])] } }
+			}
+		};
+		const names = async (value: unknown) => (await fieldsOf(h, schema, { alternatives: 'first', value })).map((f) => `${f.name}:${f.type}`);
+		const of = async (key: string, v: unknown) => (await names({ [key]: v })).filter((n) => n.startsWith(key)).map((n) => n.slice(key.length));
+		expect(await of('u', { kind: 's3' })).toEqual(['.kind:select', '.bucket:text', '.tier:select']);
+		expect(await of('u', { kind: 'gcs' })).toEqual([':json']);
+		// a value outside an enum that tells nothing apart is that field's problem
+		expect(await of('u', { kind: 's3', tier: 'warm' })).toEqual(['.kind:select', '.bucket:text', '.tier:select']);
+		expect(await of('e', { kind: 'c' })).toEqual(['.kind:select', '.y:text']);
+		expect(await of('e', { kind: 'd' })).toEqual([':json']);
+		expect(await of('deep', { meta: { v: 2 } })).toEqual(['.w:text', '.meta.v:select']);
+		// no discriminator: the alternative that knows most of the keys
+		expect(await of('keys', { mode: 'fast' })).toEqual(['.path:text', '.mode:text']);
+		expect(await of('mode', 'nope')).toEqual([':json']);
+		expect(await of('mode', 5)).toEqual([':number']);
+		const cells = async (rows: unknown) => { const f = by(await fieldsOf(h, schema, { alternatives: 'first', value: { rows } }), 'rows'); return f.fields?.map((x: any) => x.name) ?? f.type; };
+		expect(await cells([{ kind: 'r' }])).toEqual(['kind', 's']);
+		expect(await cells([{ kind: 'r' }, { kind: 'p' }])).toBe('json');
+	});
+
 	test('options: value fills defaults, schema default is the fallback, omit drops fields', async ({ h }) => {
 		const schema = {
 			type: 'object',
