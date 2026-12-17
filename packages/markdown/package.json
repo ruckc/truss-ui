@@ -1,7 +1,7 @@
 {
 	"name": "@ruckc/truss-markdown",
 	"version": "1.80.0",
-	"description": "A safe Markdown renderer for Truss UI: a typed AST rendered with Svelte components, never HTML strings",
+	"description": "A safe Markdown renderer for Truss UI: a typed AST rendered with Svelte components, never HTML strings, and a lightweight Markdown editor",
 	"type": "module",
 	"license": "MIT",
 	"scripts": {
@@ -26,6 +26,11 @@
 			"types": "./dist/math.d.ts",
 			"svelte": "./dist/math.js",
 			"default": "./dist/math.js"
+		},
+		"./editor": {
+			"types": "./dist/editor.d.ts",
+			"svelte": "./dist/editor.js",
+			"default": "./dist/editor.js"
 		}
 	},
 	"peerDependencies": {
@@ -56,6 +61,7 @@
 		"sveltekit",
 		"truss",
 		"markdown",
+		"editor",
 		"chat",
 		"math",
 		"mathml",

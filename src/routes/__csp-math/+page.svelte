@@ -5,6 +5,7 @@
 	import { setCspNonce } from '#lib';
 	import { Markdown } from '@ruckc/truss-markdown';
 	import { TeX } from '@ruckc/truss-markdown/math';
+	import { MarkdownEditor } from '@ruckc/truss-markdown/editor';
 
 	let { data } = $props();
 	// svelte-ignore state_referenced_locally
@@ -30,6 +31,7 @@
 	<TeX tex={'\\begin{align} E &= mc^2 \\\\ p &= mv \\end{align}'} display data-testid="numbered-2" />
 	<p><TeX tex={live} data-testid="live" /> <button type="button" onclick={() => (live = 'x')}>Plain x</button></p>
 	<Markdown text={md} math={TeX} />
+	<MarkdownEditor label="Body" value="**bold** text" preview="split" autosize maxRows={10} />
 	<div data-testid="md-a"><Markdown text={numberedMd} math={TeX} /></div>
 	<div data-testid="md-b"><Markdown text={numberedMd} math={TeX} /></div>
 </div>

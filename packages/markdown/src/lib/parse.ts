@@ -92,8 +92,8 @@ export const isSafeUrl = (url: string, options?: Pick<ParseOptions, 'allowRelati
 
 const ESCAPE = /\\([\\`*_[\]()#>+.!~|<-])/y;
 const CODE = /(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/y;
-const LINK = /\[([^\]\n]*)\]\(\s*([^()\s]*)\s*\)/y;
-const IMAGE = /!\[([^\]\n]*)\]\(\s*([^()\s]*)\s*\)/y;
+/** The rest of a link or an image, from the `]` that ends its label. */
+const TARGET = /\]\(\s*([^()\s]*)\s*\)/y;
 const STRONG_EM = /\*\*\*(?=[^\s*])([^*]*?[^\s*])\*\*\*/y;
 const STRONG = /\*\*(?=\S)([\s\S]*?\S)\*\*/y;
 const EM = /\*(?=[^\s*])([^*]*?[^\s*])\*(?!\*)/y;
@@ -121,6 +121,32 @@ function trimUrl(url: string): string {
 		} else url = url.replace(/&[a-z0-9]+;$/i, '');
 	} while (url !== prev);
 	return url;
+}
+
+/** Where a piece of inline syntax is in the source: all of it (`open` to `close`) and what is inside its markers (`from` to `to`). `auto` is a bare or `<…>` address. */
+export type InlineSpan = { type: 'strong' | 'em' | 'del' | 'code' | 'link' | 'image' | 'auto' | 'escape' | 'math'; open: number; from: number; to: number; close: number };
+/** The spans of one line as `parseInline` reads them, outer ones first (for the editor, so it can never disagree with the preview). */
+export function inlineSpans(src: string, { math }: ParseOptions = {}): InlineSpan[] {
+	const spans: InlineSpan[] = [];
+	const p = math ? protect(src) : null;
+	inline(p ? p.src : src, false, p && p.spans, { math }, { spans, at: 0 });
+	if (!p) return spans;
+	// back from the text with placeholders to the source, and the math itself
+	const held: { at: number; raw: string; was: number }[] = [];
+	for (const m of p.src.matchAll(new RegExp(HELD, 'g'))) held.push({ at: m.index, raw: p.spans[+m[1]].raw, was: m[0].length });
+	const shifts = [0];
+	for (const h of held) shifts.push(shifts[shifts.length - 1] + h.raw.length - h.was);
+	const map = (pos: number) => {
+		let [lo, hi] = [0, held.length];
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1;
+			if (held[mid].at < pos) lo = mid + 1;
+			else hi = mid;
+		}
+		return pos + shifts[lo];
+	};
+	const formulas = held.filter((_, k) => p.spans[k].node).map((h): InlineSpan => ({ type: 'math', open: map(h.at), from: map(h.at), to: map(h.at) + h.raw.length, close: map(h.at) + h.raw.length }));
+	return [...spans.map((s) => ({ type: s.type, open: map(s.open), from: map(s.from), to: map(s.to), close: map(s.close) })), ...formulas];
 }
 
 /** Parses inline markdown. */
@@ -224,8 +250,47 @@ function expand(value: string, spans: Held[] | null): InlineNode[] {
 	return out;
 }
 
-/** `inLink` is set inside link text, where a nested link would be invalid; `spans` (math on) holds what `protect` took out of `src`. */
-function inline(src: string, inLink: boolean, spans: Held[] | null, options: ParseOptions): InlineNode[] {
+/**
+ * Reads the link (or image) whose `[` is at a position: the whole, its label and its address, or null. A label ends at its first `]`
+ * (`[C:\dir\](url)`); where that makes no link, it may hold escaped brackets (`[a \[b\]](url)`), but no other `[` and no address, which can be
+ * links themselves. Where labels and addresses end is looked up once, so many `[` without a link stay linear.
+ */
+function linkReader(src: string) {
+	const found: Record<string, number> = {};
+	/** The first bracket or line break at or after `i`; with `free`, the first that is not behind a backslash. */
+	const next = (what: '[' | ']' | '\n', i: number, free = false): number => {
+		const key = free ? `\\${what}` : what;
+		if (found[key] >= i) return found[key];
+		let j = free ? i : src.indexOf(what, i);
+		if (free) while (j < src.length && src[j] !== what) j += src[j] === '\\' ? 2 : 1;
+		return (found[key] = j < 0 ? src.length : j);
+	};
+	const targets = new Map<number, RegExpExecArray | null>();
+	const target = (j: number) => {
+		if (!targets.has(j)) {
+			TARGET.lastIndex = j;
+			targets.set(j, TARGET.exec(src));
+		}
+		return targets.get(j)!;
+	};
+	return (i: number): string[] | null => {
+		const read = (j: number) => {
+			const m = j < next('\n', i) && target(j);
+			return m ? [src.slice(i, j + m[0].length), src.slice(i + 1, j), m[1]] : null;
+		};
+		const plain = read(next(']', i + 1));
+		if (plain) return plain;
+		const j = next(']', i + 1, true);
+		const m = j < next('[', i + 1, true) ? read(j) : null;
+		return m && !/:\/\/|www\.|<mailto:/i.test(m[1]) && !/^www\.|[[<]/i.test(m[2]) ? m : null;
+	};
+}
+
+/**
+ * `inLink` is set inside link text, where a nested link would be invalid; `spans` (math on) holds what `protect` took out of `src`; `trace`
+ * collects the spans for `inlineSpans` (`at` is where `src` starts in the traced text).
+ */
+function inline(src: string, inLink: boolean, spans: Held[] | null, options: ParseOptions, trace?: { spans: InlineSpan[]; at: number }): InlineNode[] {
 	const out: InlineNode[] = [];
 	let text = '';
 	let i = 0;
@@ -237,37 +302,52 @@ function inline(src: string, inLink: boolean, spans: Held[] | null, options: Par
 		re.lastIndex = i;
 		return re.exec(src);
 	};
+	/** Notes a span that starts at `i` (its markers `lead` long), and returns the trace for its content. */
+	const mark = (type: InlineSpan['type'], all: string, lead: number, body: string) => {
+		if (!trace) return undefined;
+		const open = trace.at + i;
+		trace.spans.push({ type, open, from: open + lead, to: open + lead + body.length, close: open + all.length });
+		return { spans: trace.spans, at: open + lead };
+	};
+	const link = linkReader(src);
 	while (i < src.length) {
 		const c = src[i];
-		let m: RegExpExecArray | null = null;
+		let m: string[] | null = null;
 		if (c === '\\' && ((m = at(ESCAPE)) || (spans && src[i + 1] === '$'))) {
+			mark('escape', src.slice(i, i + 2), 1, src[i + 1]);
 			text += src[i + 1];
 			i += 2;
 			continue;
 		}
 		if (c === '`' && (m = at(CODE))) {
 			flush();
+			mark('code', m[0], m[1].length, m[2]);
 			out.push({ type: 'code', value: restore(m[2], spans).trim() });
-		} else if (c === '[' && (m = at(LINK))) {
+		} else if (c === '[' && (m = link(i))) {
 			flush();
-			const children = inline(m[1], true, spans, options);
+			const children = inline(m[1], true, spans, options, mark('link', m[0], 1, m[1]));
 			const href = restore(m[2], spans);
 			if (isSafeUrl(href, options)) out.push({ type: 'link', href, children });
 			else out.push(...children);
-		} else if (c === '!' && src[i + 1] === '[' && (m = at(IMAGE))) {
+		} else if (c === '!' && src[i + 1] === '[' && (m = link(i + 1))) {
 			// an image is never loaded: it becomes its alt text, linked when the address is safe
 			flush();
-			const label: InlineNode[] = [{ type: 'text', value: restore(m[1], spans) || 'image' }];
+			mark('image', `!${m[0]}`, 2, m[1]);
+			i++; // the `!`
+			// a `]` in it was escaped: so were its other brackets
+			const alt = m[1].includes(']') ? m[1].replace(/\\([[\]])/g, '$1') : m[1];
+			const label: InlineNode[] = [{ type: 'text', value: restore(alt, spans) || 'image' }];
 			const href = restore(m[2], spans);
 			if (isSafeUrl(href, options)) out.push({ type: 'link', href, children: label });
 			else out.push(...label);
 		} else if (c === '~' && (m = at(DEL))) {
 			flush();
-			out.push({ type: 'del', children: inline(m[1], inLink, spans, options) });
+			out.push({ type: 'del', children: inline(m[1], inLink, spans, options, mark('del', m[0], 2, m[1])) });
 		} else if (c === '<' && !inLink && (m = at(spans ? ANGLE_M : ANGLE))) {
 			// with math on, the address is checked again (it cannot hold a math span); a bad one stays text
 			if (!spans || isSafeUrl(m[1])) {
 				flush();
+				mark('auto', m[0], 1, m[1]);
 				out.push({ type: 'link', href: m[1], children: [{ type: 'text', value: m[1] }] });
 			} else m = null;
 		} else if (/[hHwW]/.test(c) && !inLink && (i === 0 || /[\s*_~(]/.test(src[i - 1])) && (m = at(spans ? BARE_M : BARE))) {
@@ -275,6 +355,7 @@ function inline(src: string, inLink: boolean, spans: Held[] | null, options: Par
 			const href = /^www\./i.test(url) ? `https://${url}` : url;
 			if (BARE_HOST.test(url) && (!spans || isSafeUrl(href))) {
 				flush();
+				mark('auto', url, 0, url);
 				out.push({ type: 'link', href, children: [{ type: 'text', value: url }] });
 				i += url.length;
 				continue;
@@ -282,19 +363,22 @@ function inline(src: string, inLink: boolean, spans: Held[] | null, options: Par
 			m = null;
 		} else if (c === '*' && (m = at(STRONG_EM))) {
 			flush();
-			out.push({ type: 'strong', children: [{ type: 'em', children: inline(m[1], inLink, spans, options) }] });
+			mark('strong', m[0], 2, m[0].slice(2, -2));
+			const inner = trace && { spans: trace.spans, at: trace.at + i + 3 };
+			trace?.spans.push({ type: 'em', open: inner!.at - 1, from: inner!.at, to: inner!.at + m[1].length, close: inner!.at + m[1].length + 1 });
+			out.push({ type: 'strong', children: [{ type: 'em', children: inline(m[1], inLink, spans, options, inner) }] });
 		} else if (c === '*' && (m = at(STRONG))) {
 			flush();
-			out.push({ type: 'strong', children: inline(m[1], inLink, spans, options) });
+			out.push({ type: 'strong', children: inline(m[1], inLink, spans, options, mark('strong', m[0], 2, m[1])) });
 		} else if (c === '*' && (m = at(EM))) {
 			flush();
-			out.push({ type: 'em', children: inline(m[1], inLink, spans, options) });
+			out.push({ type: 'em', children: inline(m[1], inLink, spans, options, mark('em', m[0], 1, m[1])) });
 		} else if (c === '_' && (i === 0 || !/\w/.test(src[i - 1])) && (m = at(STRONG_U))) {
 			flush();
-			out.push({ type: 'strong', children: inline(m[1], inLink, spans, options) });
+			out.push({ type: 'strong', children: inline(m[1], inLink, spans, options, mark('strong', m[0], 2, m[1])) });
 		} else if (c === '_' && (i === 0 || !/\w/.test(src[i - 1])) && (m = at(EM_U))) {
 			flush();
-			out.push({ type: 'em', children: inline(m[1], inLink, spans, options) });
+			out.push({ type: 'em', children: inline(m[1], inLink, spans, options, mark('em', m[0], 1, m[1])) });
 		} else {
 			m = null;
 		}
@@ -390,7 +474,10 @@ export function parseMarkdown(text: string, options: ParseOptions = {}): BlockNo
 	return blocks(text.replace(/\r\n?/g, '\n').split('\n'), options);
 }
 
-function blocks(lines: string[], options: ParseOptions): BlockNode[] {
+/** Quotes nest this deep; further `>`s are text, so a line of thousands cannot overflow the stack. */
+const MAX_DEPTH = 100;
+
+function blocks(lines: string[], options: ParseOptions, depth = 0): BlockNode[] {
 	const math = !!options.math;
 	const out: BlockNode[] = [];
 	const il = (s: string) => parseInline(s, options);
@@ -439,10 +526,10 @@ function blocks(lines: string[], options: ParseOptions): BlockNode[] {
 			continue;
 		}
 
-		if (QUOTE.test(line)) {
+		if (depth < MAX_DEPTH && QUOTE.test(line)) {
 			const inner: string[] = [];
 			while (i < lines.length && QUOTE.test(lines[i])) inner.push(QUOTE.exec(lines[i++])![1]);
-			out.push({ type: 'blockquote', children: blocks(inner, options) });
+			out.push({ type: 'blockquote', children: blocks(inner, options, depth + 1) });
 			continue;
 		}
 
@@ -466,7 +553,7 @@ function blocks(lines: string[], options: ParseOptions): BlockNode[] {
 				start: ordered ? parseInt(item[2], 10) : 1,
 				items: raw.map((r) => {
 					const task = TASK.exec(r.first);
-					const node: ListItemNode = { type: 'listItem', children: il(task ? (task[2] ?? '') : r.first), blocks: r.rest.length ? blocks(dedent(r.rest), options) : [] };
+					const node: ListItemNode = { type: 'listItem', children: il(task ? (task[2] ?? '') : r.first), blocks: r.rest.length ? blocks(dedent(r.rest), options, depth + 1) : [] };
 					if (task) node.checked = task[1] !== ' ';
 					return node;
 				})

@@ -46,6 +46,28 @@ They open in the same tab (no `target`, no `rel`), so a client-side router handl
 
 Leave it off for text from people who should not be able to point readers at an arbitrary page of your app.
 
+### Editor
+
+`MarkdownEditor` is a text field with a formatting toolbar and a preview, for content such as pages and descriptions. It lives in its own entry, `@ruckc/truss-markdown/editor`, so apps that only render Markdown never load it, and needs nothing beyond `@ruckc/truss-ui`.
+
+```svelte
+<script lang="ts">
+	import { MarkdownEditor } from '@ruckc/truss-markdown/editor';
+	let body = $state('');
+</script>
+
+<MarkdownEditor bind:value={body} label="Body" name="body" required />
+<MarkdownEditor bind:value={body} label="Body" preview="split" autosize maxRows={24} markdown={{ headingOffset: 1, allowRelative: true }} />
+```
+
+- **Toolbar and keys:** bold (Ctrl/Cmd+B), italic (+I), heading (+Shift+H), link (+K), code (+E, a fenced block for several lines), list (+Shift+8), quote (+Shift+.). Each one toggles: run it again and the formatting goes. Without a selection it formats the word at the caret. A command never changes the words themselves: where formatting cannot be written (bold in a code block, a link over two lines) it does what it can or nothing. Your own toolbar can call the exported `format(command)`; `focus()` focuses the field.
+- **Other keys:** `shortcuts={{ link: 'mod+shift+k', code: false }}` changes or drops some, `shortcuts={false}` turns all off; the toolbar's hints follow. A key the editor uses does not reach app-wide shortcuts: with a `CommandPalette` on Ctrl/Cmd+K, the key makes a link in the field and opens the palette elsewhere.
+- **Undo** is the browser's own: a formatting command is one step in it.
+- **Preview:** `preview="tabs"` (default, bindable `view`), `"split"` (side by side, stacked where there is no room) or `{false}`. `markdown` takes every option of `Markdown` (`math`, `link`, `code`, `allowRelative`, `headingOffset`, ...).
+- **Forms:** a real `<textarea>`: `name`, `required`, `disabled`, `readonly`, `maxlength`, `placeholder` and other attributes go to it, with `label`, `hint`, `error` and `issues` as on `Textarea`. It is submitted while the preview shows, and a failed validation opens the Write tab.
+- **Labels** translate under the name `MarkdownEditor`.
+- `editMarkdown(command, text, start, end)` is the pure function behind the toolbar, for another text field. Pass `{ math: true }` as its last argument when the text is rendered with math: a formula is then formatted whole or not at all, as in the editor with `markdown={{ math: TeX }}`.
+
 ### Math
 
 `Math` renders a TeX formula as native MathML, converted by [Temml](https://temml.org) (MIT) on the server and in the browser. It lives in its own entry point, `@ruckc/truss-markdown/math`, and Temml is an optional peer dependency: install it only if you use math, and the main entry never loads it.

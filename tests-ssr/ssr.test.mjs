@@ -510,6 +510,14 @@ describe('server output shape', () => {
 		assert.match(skipped, /Not run/);
 		assert.match(skipped, /title="depends on a denied change"/);
 		assert.match(mk('MarkdownOverrides', { via: 'thread' }), /data-testid="custom-link"/);
+		const split = mk('MarkdownEditor', { preview: 'split', hint: true });
+		assert.match(split, /<textarea[^>]*name="body"[^>]*>## Opening hours/);
+		assert.match(split, /role="toolbar" aria-label="Formatting, Body"/);
+		assert.match(split, /<a href="\/map">/);
+		assert.doesNotMatch(split, / style="/);
+		const tabbed = mk('MarkdownEditor', { preview: 'tabs', view: 'preview' });
+		assert.match(tabbed, /<textarea[^>]*name="body"/);
+		assert.match(tabbed, /<h4[^>]*>.*Opening hours/);
 		const list = mk('ChatSessions', { archived: true, empty: false, titleRow: true , labels: false});
 		assert.match(list, /aria-current="true"/);
 		assert.match(list, /Show archived/);

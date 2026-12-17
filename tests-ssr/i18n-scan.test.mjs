@@ -44,6 +44,11 @@ describe('i18n scanner', () => {
 		assert.deepEqual(got, []);
 	});
 
+	test('ignores key combinations, also under a label-like key', () => {
+		assert.deepEqual(scanSource('x.ts', `export const K = { heading: 'mod+shift+h', title: 'Ctrl+K opens it', label: 'alt+Enter' };`), ['Ctrl+K opens it']);
+		assert.deepEqual(find(`<Button label="mod+k" shortcut="mod+shift+h" /><Button title="Press shift+k" />`), ['Press shift+k']);
+	});
+
 	test('a .ts helper: finds prose messages, ignores code-like strings and comparisons', () => {
 		const got = scanSource('x.ts', `import a from 'some package';\nexport const msg = (n: number) => \`\${n} of \${n} selected\`;\nexport const css = (w: number) => \`width:\${w}px\`;\nexport function f(e: KeyboardEvent) { if (e.key === 'Escape') return 'chevron-left'; return 'Copied to the clipboard'; }\nexport const T = labelFor('X', 'k', 'Not scanned here yet');`);
 		assert.deepEqual(got, ['Copied to the clipboard', '{} of {} selected']);

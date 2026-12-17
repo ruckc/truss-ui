@@ -226,6 +226,7 @@ export const specs: Record<string, Spec> = {
 	ReviewPanel: { options: { empty: B, filters: B, statuses: B, bulk: B, viewer: B, current: [N, 'f-half'], labels: B }, mode: 'pairwise' },
 	Math: { options: { sample: ['kinematics', 'aligned', 'wide', 'invalid'], display: B, label: B, labels: B }, mode: 'pairwise' },
 	MarkdownMath: { options: { sample: ['kinematics', 'currency'], math: [true, false] }, mode: 'pairwise' },
+	MarkdownEditor: { options: { preview: ['tabs', 'split', 'none'], view: ['write', 'preview'], hint: B, error: B, autosize: B, disabled: B, readonly: B, labels: B }, where: (c) => c.preview === 'tabs' || c.view === 'write', mode: 'pairwise' },
 	MarkdownRelative: { options: { via: ['message', 'reasoning', 'thread', 'comment', 'proposal', 'thread-proposal'], allowRelative: B, link: B }, mode: 'pairwise' },
 	MarkdownOverrides: { options: { via: ['markdown', 'message', 'codeblock', 'prop', 'thread', 'both'] }, mode: 'pairwise' },
 	ChatThread: { options: { count: [0, 3, 30], streaming: B, labels: B }, mode: 'pairwise' },
