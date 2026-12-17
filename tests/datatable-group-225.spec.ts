@@ -81,6 +81,28 @@ if (wanted('DataTableGroup'))
 			}
 		});
 
+		test('rows that open and close make it a treegrid with levels; a table without them stays a grid (#397)', async ({ h }) => {
+			const T = h.stage;
+			/** role of the table, and kind:level:expanded of the rows up to `n` */
+			const read = (n: number) => T.locator('table').evaluate((t, n) => ({
+				role: t.getAttribute('role'),
+				rows: [...t.querySelectorAll('tbody tr[data-index]')].slice(0, n).map((r) => `${r.classList.contains('group') ? 'group' : r.classList.contains('detail') ? 'detail' : 'row'}:${r.getAttribute('aria-level')}:${r.getAttribute('aria-expanded')}`)
+			}), n);
+			await h.mount('DataTableGroup', { mode: 'header', detail: 'expand' });
+			await T.getByRole('button', { name: 'Show details' }).first().click();
+			expect(await read(4)).toEqual({ role: 'treegrid', rows: ['group:1:true', 'row:2:true', 'detail:3:null', 'row:2:false'] });
+			await h.mount('DataTableGroup', { mode: 'header', detail: 'always' });
+			expect(await read(3)).toEqual({ role: 'treegrid', rows: ['group:1:true', 'row:2:null', 'detail:3:null'] });
+			await h.mount('DataTableGroup', { mode: 'span', detail: 'expand' });
+			await T.getByRole('button', { name: 'Show details' }).first().click();
+			expect(await read(3)).toEqual({ role: 'treegrid', rows: ['row:1:true', 'detail:2:null', 'row:1:false'] });
+			// nothing opens or closes: a plain grid, without levels
+			for (const detail of ['none', 'always'] as const) {
+				await h.mount('DataTableGroup', { mode: 'span', detail });
+				expect(await read(2)).toEqual({ role: 'grid', rows: detail === 'none' ? ['row:null:null', 'row:null:null'] : ['row:null:null', 'detail:null:null'] });
+			}
+		});
+
 		test('span mode shows the group value on the first row only, with hidden text for the rest', async ({ h }) => {
 			await h.mount('DataTableGroup', { mode: 'span' });
 			const T = h.stage;

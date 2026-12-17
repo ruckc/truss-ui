@@ -21,10 +21,7 @@ export const knownAxe: Record<string, KnownAxe[]> = {
 	ChatSessions: [{ rule: 'target-size', reason: TARGET, todo: 'Enlarge the per-session action buttons' }],
 	ColorScale: [{ rule: 'aria-allowed-role', reason: '<figure role="img"> is not an allowed role for figure; tests rely on the figure/figcaption markup', todo: 'Render a div role="img" with a plain caption element (and update the figcaption specs)' }],
 	DataTable: [{ rule: 'empty-table-header', reason: 'The filter row has an empty <th> for columns that cannot be filtered and for the selection column', todo: 'Give those cells a visually hidden label, or use <td>' }],
-	DataTableGroup: [
-		{ rule: 'aria-conditional-attr', reason: 'Expandable rows carry aria-expanded inside a role=grid, which only treegrid rows support', todo: 'Use role=treegrid when rows expand (getChildren, groups, detail)' },
-		{ rule: 'empty-table-header', reason: 'The filter row has an empty <th> for columns without a filter', todo: 'Give those cells a visually hidden label, or use <td>' }
-	],
+	DataTableGroup: [{ rule: 'empty-table-header', reason: 'The filter row has an empty <th> for columns without a filter', todo: 'Give those cells a visually hidden label, or use <td>' }],
 	DataTableOps: [{ rule: 'color-contrast', reason: 'Rows of a stale (re-loading) table are dimmed on purpose while the new data loads (3.8:1)', todo: 'Dim with a method that keeps 4.5:1 for the text, e.g. a loading overlay' }],
 	DataTableResize: [{ rule: 'empty-table-header', reason: 'The filter row has an empty <th> for columns without a filter', todo: 'Give those cells a visually hidden label, or use <td>' }],
 	DensityChart: [{ rule: 'aria-allowed-role', reason: 'It embeds ColorScale, which is a <figure role="img">', todo: 'Fixed together with ColorScale' }],
