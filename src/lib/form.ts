@@ -59,8 +59,8 @@ type Common<V> = {
 export type TextField = Common<string> & { type: 'text'; default?: FormDefault<string>; placeholder?: string; /** Native input type, e.g. `email` or `password`. */ inputType?: 'text' | 'email' | 'password' | 'url' | 'tel' };
 /** A multi-line text field (Enter adds a line; Ctrl/Cmd+Enter submits). Value: `string`. */
 export type TextareaField = Common<string> & { type: 'textarea'; default?: FormDefault<string>; placeholder?: string };
-/** A number field. Value: `number | null` (`null` when empty), or `number` when `required: true`. */
-export type NumberField = Common<number | null> & { type: 'number'; default?: FormDefault<number | null>; placeholder?: string; min?: number; max?: number; step?: number };
+/** A number field. Value: `number | null` (`null` when empty), or `number` when `required: true`. The value is rounded to the decimals of `step`, so to whole numbers by default; `step: 'any'` keeps what was typed. */
+export type NumberField = Common<number | null> & { type: 'number'; default?: FormDefault<number | null>; placeholder?: string; min?: number; max?: number; step?: number | 'any' };
 /** A single choice from `options`. Value: the chosen option's `value`, or `undefined` while nothing is chosen (the placeholder shows; with `required` it must be chosen before submit). So `default` may be `undefined` (or omitted) even on a `required` select; the submitted value is then always an option's `value`. `''` is an ordinary option value. */
 export type SelectField = Common<string> & { type: 'select'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<string>; placeholder?: string };
 /** A searchable text field with suggestions from `options`. Value: `string`. */

@@ -42,7 +42,7 @@ test.describe('schemaToFields', () => {
 		expect(by(f, 'n')).toMatchObject({ type: 'number', min: 1, max: 9, step: 0.5 });
 		expect(by(f, 'i')).toMatchObject({ type: 'number', step: 1, default: 3 });
 		expect(by(f, 'i2').step).toBe(5);
-		expect(by(f, 'n2').step).toBeUndefined();
+		expect(by(f, 'n2').step).toBe('any');
 		expect(by(f, 'b').type).toBe('switch');
 		expect(by(f, 'c')).toMatchObject({ type: 'checkbox', default: true });
 	});
