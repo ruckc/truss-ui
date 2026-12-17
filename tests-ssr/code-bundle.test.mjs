@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'vite';
 import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -68,4 +69,22 @@ test('importing CodeEditor next to CodeBlock registers Monaco only as a lazy chu
 	const entry = files.find((f) => f.type === 'chunk' && f.isEntry);
 	assert.ok(entry.dynamicImports.length > 0, 'Monaco is behind a dynamic import, not in the entry chunk');
 	assert.ok(!Object.keys(entry.modules).some((m) => m.includes('/node_modules/monaco-editor/')), 'the entry chunk holds no Monaco module');
+});
+
+test('a chart declares no palette token of its own, so nothing an app or a theme sets has to beat it (#388)', async () => {
+	const { files } = await bundle(`import { Sparkline } from '/packages/charts/src/lib/index.ts'; globalThis.x = Sparkline;`);
+	const css = files.filter((f) => f.fileName.endsWith('.css')).map((f) => String(f.source)).join('\n');
+	assert.ok(!/--trc-(s|seq-|div-)\d:/.test(css));
+});
+
+test('the built-in values a chart falls back to are the ones charts.css declares, light and dark (#388)', async () => {
+	const css = await readFile(root + 'packages/charts/src/lib/charts.css', 'utf8');
+	const { PALETTE } = await import('../packages/charts/src/lib/palette.ts');
+	for (const [p, name] of [['s', 's'], ['seq', 'seq-'], ['div', 'div-']]) {
+		PALETTE[p].forEach(([light, dark], i) => {
+			const declared = [...css.matchAll(new RegExp(`--trc-${name}${i + 1}:\\s*(#[0-9a-f]{6})`, 'g'))].map((m) => m[1]);
+			assert.deepEqual(declared, [light, dark, dark], `--trc-${name}${i + 1}`); // light, the OS's dark, the forced dark
+		});
+		assert.ok(!css.includes(`--trc-${name}${PALETTE[p].length + 1}:`), 'no slot is missing');
+	}
 });

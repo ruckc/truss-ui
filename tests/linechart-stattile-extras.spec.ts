@@ -48,7 +48,7 @@ if (wanted('LineChart'))
 			hi[3] = null as any;
 			await mount(h, { band: { lo, hi, label: 'Forecast' } });
 			await expect(h.stage.locator('path.band')).toHaveCount(2); // gap at index 3 splits it
-			expect(await h.stage.locator('path.band').first().getAttribute('fill')).toBe('var(--trc-s1)');
+			expect(await h.stage.locator('path.band').first().getAttribute('fill')).toBe('var(--trc-s1, light-dark(#2a78d6, #3987e5))');
 			expect(Math.max(...(await ticks(h)).map((t: string) => Number(t.replace(/\D/g, ''))))).toBeGreaterThanOrEqual(90);
 			await noBad(h);
 			await readout(h);

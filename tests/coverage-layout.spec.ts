@@ -597,7 +597,7 @@ test.describe('Sparkline options', () => {
 	test('defaults: the first series colour and the Trend label', async ({ h }) => {
 		await h.mount('Sparkline', { values: 'single' });
 		const svg = h.stage.locator('svg[role="img"]');
-		await expect(svg.locator('path')).toHaveAttribute('stroke', 'var(--trc-s1)');
+		await expect(svg.locator('path')).toHaveAttribute('stroke', 'var(--trc-s1, light-dark(#2a78d6, #3987e5))');
 		await expect(svg).toHaveAttribute('aria-label', 'Trend: 4');
 		await expect(svg.locator('circle')).toHaveCount(1);
 	});

@@ -16,7 +16,6 @@ npm install @ruckc/truss-chart
 
 ```svelte
 <script lang="ts">
-	import '@ruckc/truss-chart/charts.css'; // the series, sequential and diverging palettes
 	import { LineChart, BarChart, StatTile } from '@ruckc/truss-chart';
 </script>
 
@@ -24,6 +23,8 @@ npm install @ruckc/truss-chart
 <BarChart categories={['Q1', 'Q2']} {series} stacked="percent" />
 <StatTile label="Requests" value={12840} delta={0.12} />
 ```
+
+The charts bring their palettes with them: the series colours (`--trc-s1` … `--trc-s8`) and the sequential and diverging ramps (`--trc-seq-1..7`, `--trc-div-1..7`), light and dark. The built-in colours are only what a chart uses when a token is not set, so setting a token anywhere, with any selector, on a wrapper or in a cascade layer of your own, overrides it. The light or dark one follows the page's `color-scheme`, which `@ruckc/truss-ui` sets with its theme. `import '@ruckc/truss-chart/charts.css'` declares the same palettes as `--trc-*` tokens. The charts no longer need it; import it to read the tokens yourself (`var(--trc-s1)` in your own CSS) or to give a `@ruckc/truss-ol` map the same colours.
 
 ### X-axis labels
 

@@ -89,7 +89,7 @@
 <script lang="ts">
 	import { useLabels } from './labels.js';
 	import type { Snippet } from 'svelte';
-	import { startDrag, readColorTokens, onThemeChange } from '@ruckc/truss-ui';
+	import { startDrag, readColorTokens, resolveColors, onThemeChange } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
 	import { cssvars, csstext } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
@@ -98,7 +98,8 @@
 	import ColorScale from './ColorScale.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import { bin, DEFAULT_RAMP, extentOf, isHome, mergeExtent, nearest, panView, parseColor, prepare, rampColor, zoomView, type DensityHighlight, type DensityHover, type DensityPoint, type Prepared, type View } from './density.js';
-	import { fmtAxis, fmtValue, linear, niceTicks, seriesColor } from './util.js';
+	import { fmtAxis, fmtValue, linear, niceTicks, seriesColor, MAX_SERIES } from './util.js';
+	import { PALETTE } from './palette.js';
 
 	let {
 		points,
@@ -257,7 +258,7 @@
 	const cssVar = (st: CSSStyleDeclaration, name: string, fallback: string) => st.getPropertyValue(name).trim() || fallback;
 	const COLOR_TOKENS = [
 		'--tr-on-surface', '--tr-on-surface-variant', '--tr-outline-variant', '--tr-surface', '--tr-chart-tick-color', '--tr-chart-grid-color', '--tr-chart-axis-color',
-		...Array.from({ length: 8 }, (_, i) => `--trc-s${i + 1}`), ...Array.from({ length: 9 }, (_, i) => `--trc-seq-${i + 1}`)
+		...Array.from({ length: 9 }, (_, i) => `--trc-seq-${i + 1}`)
 	];
 
 	function draw() {
@@ -317,7 +318,7 @@
 		ctx.rect(m.left, m.top, pw, ph);
 		ctx.clip();
 		if (markers) {
-			const slots = Array.from({ length: 8 }, (_, i) => col[`--trc-s${i + 1}`] ?? '#2a78d6');
+			const slots = resolveColors(Array.from({ length: MAX_SERIES }, (_, i) => seriesColor(i)), c).map((s, i) => s ?? PALETTE.s[i][0]);
 			const { xs: dx, ys: dy, g, n: dn } = data;
 			const half = markerSize / 2;
 			const x0 = v.x0, x1 = v.x1, y0 = v.y0, y1 = v.y1;

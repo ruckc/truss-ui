@@ -3,6 +3,7 @@ import { FR } from '../src/harness/french';
 import { sample, title, wanted } from './helpers';
 import { combosOf } from '../src/harness/combos';
 import { specs } from '../src/harness/specs';
+import { seriesColor } from '../packages/charts/src/lib/util';
 
 /** No chart, in any configuration, may emit NaN/Infinity/undefined into the SVG. */
 async function noBadNumbers(h: Harness) {
@@ -43,7 +44,7 @@ if (wanted('LineChart'))
 				if (c.nulls && !(c.area && c.stacked)) expect(((await h.stage.locator('path.line').first().getAttribute('d')) ?? '').match(/M/g)!.length).toBe(2); // a null breaks the line
 				if (c.dates) await expect(h.stage.locator('text.tick').filter({ hasText: /Jan/ }).first()).toBeVisible();
 				// colour follows the series index, in fixed order
-				for (let k = 0; k < Math.min(S, 8); k++) expect(await h.stage.locator('path.line').nth(k).getAttribute('stroke')).toBe(`var(--trc-s${k + 1})`);
+				for (let k = 0; k < Math.min(S, 8); k++) expect(await h.stage.locator('path.line').nth(k).getAttribute('stroke')).toBe(seriesColor(k)); // `var(--trc-s1, <built-in>)`
 
 				// hover → crosshair + tooltip listing every series
 				const bb = (await svg.boundingBox())!;
@@ -75,7 +76,7 @@ if (wanted('LineChart'))
 					await second.click();
 					await expect(second).toHaveAttribute('aria-pressed', 'false');
 					await expect(h.stage.locator('path.line')).toHaveCount(S - 1);
-					expect(await h.stage.locator('path.line').nth(1).getAttribute('stroke')).toBe('var(--trc-s3)'); // series 3 keeps its own colour
+					expect(await h.stage.locator('path.line').nth(1).getAttribute('stroke')).toBe(seriesColor(2)); // series 3 keeps its own colour
 					await second.click();
 					await expect(h.stage.locator('path.line')).toHaveCount(S);
 				}
