@@ -49,7 +49,8 @@
 
 <h2>Recipe: the account menu and Sign out</h2>
 <p>
-	The trigger is the user's Avatar inside the real menu button (<code>data-testid="account-menu"</code>), named "Account: Jane Doe" (<code>labels.account</code>); the avatar itself is hidden from
+	The trigger is the user's Avatar inside the real menu button (<code>data-testid="account-menu"</code>), named "JD, Account: Jane Doe" (<code>labels.account</code>, which gets the name and
+	the initials the avatar shows; with a picture there are none): the name contains what is visible on the button, so speech input can activate it. The avatar itself is hidden from
 	assistive technology so the name is not read twice. The menu starts with a header row (avatar, name and email) that is not an item and not focusable, then your <code>accountItems</code>,
 	"Install app" while <code>installPrompt.canInstall</code>, and Sign out, each group after a divider. Focus moves into the menu on open and back to the trigger on Escape or after a choice, as in MenuButton.
 </p>

@@ -40,7 +40,7 @@ describe('AppShell on the server', () => {
 
 	test('signed in: the named avatar trigger, the hidden sign-out form, the brand, Toaster and the page in main', () => {
 		const html = body({ user: { name: 'Jane Doe', email: 'jane@example.com' }, signOutAction: '/auth/logout', name: 'Ruck Tasks', brandHref: '/home', labels: { account: (n) => `Compte : ${n}` } });
-		assert.match(html, /<button[^>]*aria-label="Compte : Jane Doe"[^>]*data-testid="account-menu"|<button[^>]*data-testid="account-menu"[^>]*aria-label="Compte : Jane Doe"/);
+		assert.match(html, /<button[^>]*aria-label="JD, Compte : Jane Doe"[^>]*data-testid="account-menu"|<button[^>]*data-testid="account-menu"[^>]*aria-label="JD, Compte : Jane Doe"/);
 		assert.match(html, /<form method="POST" action="\/auth\/logout" hidden/);
 		assert.match(html, /<a class="brand[^"]*" href="\/home">[\s\S]*Ruck Tasks/);
 		assert.match(html, /<main id="tr-main"[^>]*>[\s\S]*<p>Page<\/p>/);

@@ -19,7 +19,7 @@ test.describe('AppShell signed in', () => {
 		await expect(brand.getByTestId('mark')).toBeVisible();
 		await expect(brand).toContainText('Ruck Tasks');
 		const trigger = h.stage.getByTestId('account-menu');
-		await expect(trigger).toHaveAccessibleName('Account: Jane Doe');
+		await expect(trigger).toHaveAccessibleName('JD, Account: Jane Doe'); // the visible initials are part of the name (#395)
 		await expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
 		await expect(trigger.locator('.tr-avatar')).toBeVisible();
 		await expect(h.stage.getByTestId('sign-in')).toHaveCount(0);
@@ -117,6 +117,48 @@ test.describe('AppShell signed in', () => {
 		expect(h.errors.join('\n')).toContain('onsignout failed');
 		h.errors.length = 0;
 		await h.page.unroute('**/auth/logout');
+	});
+
+	test('the account button is named with the initials only while it shows them, and labels.account controls the wording (#395)', async ({ h }) => {
+		const trigger = h.stage.getByTestId('account-menu');
+		await h.mount('AppShell', {}, { props: { avatar: true } }); // a picture: nothing visible to repeat
+		await expect(trigger.locator('img')).toHaveCount(1);
+		await expect(trigger).toHaveAccessibleName('Account: Jane Doe');
+		await trigger.locator('img').dispatchEvent('error'); // it fails to load: the initials show
+		await expect(trigger).toHaveText('JD');
+		await expect(trigger).toHaveAccessibleName('JD, Account: Jane Doe');
+		await h.mount('AppShell', {}, { props: { accountText: 'initials-first' } });
+		await expect(trigger).toHaveAccessibleName('JD, account menu for Jane Doe');
+		await h.mount('AppShell', {}, { props: { accountText: 'name-only' } }); // a translation that ignores them is completed
+		await expect(trigger).toHaveAccessibleName('JD, Compte : Jane Doe');
+	});
+
+	test('a picture that failed for one user does not hide the next user\'s picture (#395)', async ({ h }) => {
+		const ok = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+		const trigger = h.stage.getByTestId('account-menu');
+		await h.mount('AppShell', {}, { props: { avatarUrl: 'data:image/png;base64,AAAA' }, bind: ['avatarUrl'] });
+		await expect(trigger).toHaveText('JD');
+		await expect(trigger).toHaveAccessibleName('JD, Account: Jane Doe');
+		await h.set('avatarUrl', ok);
+		await expect(trigger.locator('img')).toHaveAttribute('src', ok);
+		await expect(trigger).toHaveAccessibleName('Account: Jane Doe');
+		await h.mount('Avatar', { name: 'Jane Doe' }, { props: { src: 'data:image/png;base64,AAAA' }, bind: ['src'] });
+		await expect(h.stage.locator('.ini')).toHaveCount(1);
+		await h.set('src', ok);
+		await expect(h.stage.locator('img')).toHaveCount(1);
+	});
+
+	test('a server-rendered picture that failed before hydration: the name contains the initials shown (#395, #373)', async ({ browser }) => {
+		const page = await browser.newPage();
+		// the client code is held back until the picture has failed, so no error event reaches the hydrated page
+		await page.route('**/kit/src/runtime/client/entry.js', async (r) => { await new Promise((ok) => setTimeout(ok, 1000)); await r.continue(); });
+		await page.goto(`http://localhost:${process.env.PW_PORT ?? 5199}/__ssr-account/`);
+		expect(await page.evaluate(() => [...document.images].every((i) => i.complete) && !document.documentElement.dataset.hydrated)).toBe(true);
+		await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+		const trigger = page.getByTestId('account-menu');
+		await expect(trigger).toHaveText('JD');
+		await expect(trigger).toHaveAccessibleName('JD, Account: Jane Doe');
+		await page.close();
 	});
 
 	test('an avatar image, a name snippet, no mark', async ({ h }) => {

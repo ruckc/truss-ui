@@ -7,6 +7,7 @@
 	let {
 		signedIn = true,
 		avatar = false,
+		avatarUrl = undefined,
 		items = true,
 		install = false,
 		actions = true,
@@ -30,6 +31,7 @@
 		peekOnHover = undefined,
 		peekDelays = undefined,
 		labels = undefined,
+		accountText = undefined,
 		asideFlush = undefined,
 		asideNarrow = undefined,
 		asideLabel = undefined,
@@ -51,12 +53,16 @@
 		sidebarCollapsed?: boolean;
 		peekOnHover?: boolean;
 		peekDelays?: { open?: number; close?: number };
+		/** #395: a `labels.account` that uses the initials itself, or ignores them. */
+		accountText?: 'initials-first' | 'name-only';
 		signedIn?: boolean;
 		avatar?: boolean;
 		items?: boolean;
 		install?: boolean;
 		actions?: boolean;
 		mark?: boolean;
+		/** #395: a picture of your choice (one that does not load, say). */
+		avatarUrl?: string;
 		name?: 'string' | 'snippet' | 'none';
 		signedOut?: boolean;
 		/** `null` leaves it unset. */
@@ -84,7 +90,7 @@
 	let can = $state(install);
 	const prompt = { get canInstall() { return can; }, install: () => { hs.event('install', []); can = false; } };
 
-	const user = $derived(signedIn ? { name: 'Jane Doe', email: 'jane@example.com', avatarUrl: avatar ? 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' : null } : null);
+	const user = $derived(signedIn ? { name: 'Jane Doe', email: 'jane@example.com', avatarUrl: avatarUrl ?? (avatar ? 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' : null) } : null);
 	let theme = $state<'system' | 'light' | 'dark'>('system');
 	let density = $state<'compact' | 'default' | 'comfortable'>();
 	// svelte-ignore state_referenced_locally
@@ -136,7 +142,7 @@
 		signOutAction={signOutAction ?? undefined}
 		onsignout={signout}
 		{hosts}
-		{labels}
+		labels={accountText ? { ...labels, account: (n, i) => (accountText === 'name-only' ? `Compte : ${n}` : `${i}, account menu for ${n}`) } : labels}
 		mark={mark ? markSnip : undefined}
 		name={name === 'string' ? 'Ruck Tasks' : name === 'snippet' ? nameSnip : undefined}
 		actions={actions ? actionsSnip : undefined}
