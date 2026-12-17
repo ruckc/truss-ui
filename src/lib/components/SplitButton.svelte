@@ -12,7 +12,7 @@
 	import { useLabels } from '../labels.js';
 	import { tick } from 'svelte';
 	import Button from './Button.svelte';
-	import MenuItemBody from './MenuItemBody.svelte';
+	import MenuItemBody, { itemAria } from './MenuItemBody.svelte';
 	import Icon from '../icons/Icon.svelte';
 	import Popover from './Popover.svelte';
 	import Tooltip from './Tooltip.svelte';
@@ -106,12 +106,10 @@
 			{#each items as item, i}
 				<li role="none">
 					{#snippet entry()}
-					{@const labelledby = item.description || item.meta || item.tooltip ? `${uid}-${i}-l` : undefined}
-					{@const describedby = item.description || item.meta || item.tooltip ? [item.description && `${uid}-${i}-d`, item.meta && `${uid}-${i}-m`, item.tooltip && `${uid}-${i}-t`].filter(Boolean).join(' ') : undefined}
 					{#if item.href && !item.disabled}
 					<a
 						href={item.href} target={item.target} rel={item.rel ?? (item.target === '_blank' ? 'noopener noreferrer' : undefined)} role="menuitem"
-						data-rich={item.description ? '' : undefined} aria-labelledby={labelledby} aria-describedby={describedby} onclick={(e) => follow(e, item)}
+						data-rich={item.description ? '' : undefined} {...itemAria(item, `${uid}-${i}`)} onclick={(e) => follow(e, item)}
 					>
 						{#if item.icon}<Icon name={item.icon} />{/if}<MenuItemBody {item} id="{uid}-{i}" newTab={opensTab(item.target) ? L.newTab : undefined} />
 					</a>
@@ -122,8 +120,7 @@
 						disabled={item.disabled && !item.tooltip}
 						aria-disabled={item.disabled && item.tooltip ? true : undefined}
 						data-rich={item.description ? '' : undefined}
-						aria-labelledby={labelledby}
-						aria-describedby={describedby}
+						{...itemAria(item, `${uid}-${i}`)}
 						onclick={() => { if (item.disabled) return; open = false; item.onselect?.(); }}
 					>
 						{#if item.icon}<Icon name={item.icon} />{/if}<MenuItemBody {item} id="{uid}-{i}" />

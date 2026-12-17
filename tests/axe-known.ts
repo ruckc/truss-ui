@@ -39,7 +39,6 @@ export const knownAxe: Record<string, KnownAxe[]> = {
 	PdfViewer: [{ rule: 'target-size', reason: PDF_TARGET, todo: PDF_TODO }],
 	PdfReview: [{ rule: 'target-size', reason: `It embeds a PdfViewer with annotations. ${PDF_TARGET}`, todo: 'Fixed together with PdfViewer' }],
 	InputGroup: [{ rule: 'target-size', reason: TARGET, todo: 'Enlarge the add-on buttons' }],
-	Menu: [{ rule: 'label-content-name-mismatch', reason: NAME, todo: 'Include the visible label in the aria-label of items that also show a description or shortcut' }],
 	ProviderButton: [{ rule: 'color-contrast', reason: 'White on the Facebook brand blue is 4.23:1; brand guidelines fix the colour', todo: 'Darken the brand fill slightly or use a dark label' }],
 	SkipLink: [{ rule: 'skip-link', reason: 'The harness page has no #main for the link to jump to; real pages do', todo: 'Mount SkipLink in the harness with a focusable target' }],
 	Slider: [{ rule: 'color-contrast', reason: CONTRAST_DISABLED, todo: 'Keep the label and value at 4.5:1 when disabled' }],

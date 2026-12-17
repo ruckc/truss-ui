@@ -12,7 +12,7 @@ const items = [
 test.describe('MenuItem meta and description (#131)', () => {
 	test('at 320px a long label truncates and the meta and shortcut stay fully visible', async ({ h }) => {
 		await h.mount('Menu', {}, { width: 320, props: { items } });
-		const row = h.stage.getByRole('menuitem', { name: LONG, exact: true });
+		const row = h.stage.getByRole('menuitem', { name: LONG });
 		const box = (await row.boundingBox())!;
 		expect(box.width).toBeLessThanOrEqual(320);
 		const lbl = row.locator('.lbl');
@@ -47,12 +47,14 @@ test.describe('MenuItem meta and description (#131)', () => {
 		expect((await row.boundingBox())!.height).toBeGreaterThan(plain.height);
 	});
 
-	test('the accessible name stays the label; meta and description are the description', async ({ h }) => {
+	test('the accessible name holds everything the row shows, in order (#396)', async ({ h }) => {
 		await h.mount('Menu', {}, { props: { items } });
-		const both = h.stage.getByRole('menuitem', { name: LONG, exact: true });
-		await expect(both).toHaveAccessibleDescription(`${LONG} (description) just now`);
-		await expect(h.stage.getByRole('menuitem', { name: 'Only meta', exact: true })).toHaveAccessibleDescription('3h ago');
-		await expect(h.stage.getByRole('menuitem', { name: 'Only description', exact: true })).toHaveAccessibleDescription('A second line');
+		const rows = h.stage.getByRole('menuitem');
+		await expect(rows.nth(0)).toHaveAccessibleName(new RegExp(`^${LONG} ${LONG} \\(description\\) just now (Ctrl |⌘)K$`));
+		await expect(rows.nth(1)).toHaveAccessibleName('Only meta 3h ago');
+		await expect(rows.nth(2)).toHaveAccessibleName('Only description A second line');
+		for (const i of [0, 1, 2]) await expect(rows.nth(i)).toHaveAccessibleDescription(''); // not read twice
+		await h.axe().then((v) => expect(v.filter((x) => x.id === 'label-content-name-mismatch')).toEqual([]));
 		const plain = h.stage.getByRole('menuitem', { name: 'Plain', exact: true });
 		await expect(plain).toHaveAccessibleDescription('');
 		await expect(plain).not.toHaveAttribute('aria-labelledby');
@@ -60,8 +62,7 @@ test.describe('MenuItem meta and description (#131)', () => {
 
 	test('links carry meta and description too', async ({ h }) => {
 		await h.mount('Menu', {}, { props: { items: [{ label: 'Docs', href: '#docs', meta: 'new', description: 'Read more' }] } });
-		const a = h.stage.getByRole('menuitem', { name: 'Docs', exact: true });
-		await expect(a).toHaveAccessibleDescription('Read more new');
+		await expect(h.stage.getByRole('menuitem')).toHaveAccessibleName('Docs Read more new');
 	});
 
 	for (const theme of ['light', 'dark'] as const) {
@@ -90,15 +91,15 @@ test.describe('MenuItem meta and description (#131)', () => {
 
 		await h.mount('SplitButton', { meta: true, descriptions: true });
 		await h.stage.getByRole('button', { name: /More Run options/ }).click();
-		const item = h.page.getByRole('menuitem', { name: 'With debug', exact: true });
-		await expect(item).toHaveAccessibleDescription('Run with the debugger just now');
+		const item = h.page.getByRole('menuitem', { name: 'With debug Run with the debugger just now', exact: true });
+		await expect(item).toHaveAccessibleDescription('');
 		await expect(item.locator('.meta')).toHaveText('just now');
 	});
 
 	test('SplitButton truncates a long label and keeps meta visible', async ({ h }) => {
 		await h.mount('SplitButton', {}, { props: { items: [{ label: LONG, meta: 'now' }] } });
 		await h.stage.getByRole('button', { name: /More Run options/ }).click();
-		const item = h.page.getByRole('menuitem', { name: LONG, exact: true });
+		const item = h.page.getByRole('menuitem', { name: `${LONG} now`, exact: true });
 		const box = (await item.boundingBox())!;
 		const m = (await item.locator('.meta').boundingBox())!;
 		expect(box.width).toBeLessThanOrEqual(321);
@@ -108,9 +109,9 @@ test.describe('MenuItem meta and description (#131)', () => {
 
 	test('changing an item re-renders its label, description, meta and shortcut', async ({ h }) => {
 		await h.mount('Menu', {}, { bind: ['items'], props: { items: [{ label: 'One', description: 'd1', meta: 'm1', shortcut: 'mod+a' }] } });
-		await expect(h.stage.getByRole('menuitem', { name: 'One', exact: true })).toHaveAccessibleDescription('d1 m1');
+		await expect(h.stage.getByRole('menuitem')).toHaveAccessibleName(/^One d1 m1 (Ctrl |⌘)A$/);
 		await h.set('items', [{ label: 'Two', description: 'd2', meta: 'm2', shortcut: 'mod+b' }]);
-		await expect(h.stage.getByRole('menuitem', { name: 'Two', exact: true })).toHaveAccessibleDescription('d2 m2');
+		await expect(h.stage.getByRole('menuitem')).toHaveAccessibleName(/^Two d2 m2 (Ctrl |⌘)B$/);
 		await expect(h.stage.locator('.tr-kbd')).toContainText('B');
 		await h.set('items', [{ label: 'Two', description: 'd2', meta: 'm2', shortcut: 'mod+b' }]); // new object, same values
 		await h.set('items', [{ label: 'Two', description: 'd3' }]);

@@ -42,10 +42,11 @@ test.describe('MenuItem tooltip (#171)', () => {
 		await expect(h.page.getByRole('tooltip')).toHaveCount(0);
 	});
 
-	test('Menu: the description joins description and meta, and an enabled item still selects', async ({ h }) => {
+	test('Menu: the name holds description and meta, the tooltip describes (#396), and an enabled item still selects', async ({ h }) => {
 		await h.mount('Menu', {}, { fns: { items: ITEMS } });
 		const share = h.stage.getByRole('menuitem', { name: 'Share' });
-		await expect(share).toHaveAccessibleDescription('With the team new Opens the dialog');
+		await expect(share).toHaveAccessibleName('Share With the team new');
+		await expect(share).toHaveAccessibleDescription('Opens the dialog');
 		await share.click();
 		expect(await h.events('share')).toHaveLength(1);
 		await h.stage.getByRole('menuitem', { name: 'Delete' }).click({ force: true });
