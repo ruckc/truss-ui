@@ -46,25 +46,45 @@ export const TIME_LADDER: TimeInterval[] = [
 	...[1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].map((n) => iv('year', n, n * 365 * DAY, `${n}y`))
 ];
 
-/** The start of the interval that contains `t`, in local time (hours on multiples of the step from midnight, weeks from Monday, …). */
-export function floorTime(t: number, i: TimeInterval): number {
-	const d = new Date(t);
+/** The calendar a time axis works in: local time, or UTC; weeks start on `weekStart` (0 = Sunday, default 1 = Monday). */
+export type Calendar = { utc?: boolean; weekStart?: number };
+/** A Date whose local getters and setters work in UTC, so the code below serves both calendars. */
+class UtcDate extends Date {
+	override getFullYear() { return this.getUTCFullYear(); }
+	override getMonth() { return this.getUTCMonth(); }
+	override getDate() { return this.getUTCDate(); }
+	override getDay() { return this.getUTCDay(); }
+	override getHours() { return this.getUTCHours(); }
+	override getMinutes() { return this.getUTCMinutes(); }
+	override getSeconds() { return this.getUTCSeconds(); }
+	override setFullYear(y: number) { return this.setUTCFullYear(y); }
+	override setMonth(m: number, d = this.getUTCDate()) { return this.setUTCMonth(m, d); }
+	override setDate(d: number) { return this.setUTCDate(d); }
+	override setHours(h: number, m = this.getUTCMinutes(), s = this.getUTCSeconds(), ms = this.getUTCMilliseconds()) { return this.setUTCHours(h, m, s, ms); }
+	override setMinutes(m: number, s = this.getUTCSeconds(), ms = this.getUTCMilliseconds()) { return this.setUTCMinutes(m, s, ms); }
+	override setSeconds(s: number, ms = this.getUTCMilliseconds()) { return this.setUTCSeconds(s, ms); }
+}
+const dateIn = (t: number, cal?: Calendar) => (cal?.utc ? new UtcDate(t) : new Date(t));
+
+/** The start of the interval that contains `t`, in the calendar's time (hours on multiples of the step from midnight, weeks from Monday, …). */
+export function floorTime(t: number, i: TimeInterval, cal?: Calendar): number {
+	const d = dateIn(t, cal);
 	const f = (v: number) => Math.floor(v / i.step) * i.step;
 	switch (i.unit) {
 		case 'second': d.setSeconds(f(d.getSeconds()), 0); break;
 		case 'minute': d.setMinutes(f(d.getMinutes()), 0, 0); break;
 		case 'hour': d.setHours(f(d.getHours()), 0, 0, 0); break;
 		case 'day': d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDate() - 1) % i.step)); break;
-		case 'week': d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); break;
+		case 'week': d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() - (cal?.weekStart ?? 1) + 7) % 7)); break;
 		case 'month': d.setHours(0, 0, 0, 0); d.setMonth(f(d.getMonth()), 1); break;
 		default: d.setHours(0, 0, 0, 0); d.setMonth(0, 1); d.setFullYear(f(d.getFullYear()));
 	}
 	return +d;
 }
 
-/** The boundary after `t` (itself a boundary). Steps that do not divide their parent (2 days in a 31-day month) restart at the parent. */
-export function nextTime(t: number, i: TimeInterval): number {
-	const d = new Date(t);
+/** `t` plus one interval on the calendar: a month is as long as the month is, a day 23 or 25 hours when the clocks change. */
+export function addTime(t: number, i: TimeInterval, cal?: Calendar): number {
+	const d = dateIn(t, cal);
 	switch (i.unit) {
 		case 'second': d.setSeconds(d.getSeconds() + i.step); break;
 		case 'minute': d.setMinutes(d.getMinutes() + i.step); break;
@@ -74,17 +94,22 @@ export function nextTime(t: number, i: TimeInterval): number {
 		case 'month': d.setMonth(d.getMonth() + i.step); break;
 		default: d.setFullYear(d.getFullYear() + i.step);
 	}
-	const n = floorTime(+d, i);
+	return +d;
+}
+
+/** The boundary after `t` (itself a boundary). Steps that do not divide their parent (2 days in a 31-day month) restart at the parent. */
+export function nextTime(t: number, i: TimeInterval, cal?: Calendar): number {
+	const d = addTime(t, i, cal);
 	// a daylight-saving shift can floor back onto `t`: step on unaligned then
-	return [n, +d].find((v) => v > t)!;
+	return [floorTime(d, i, cal), d].find((v) => v > t)!;
 }
 
 /** Boundaries of `i` inside [min, max]; null when there would be more than `limit` (the caller can rule the interval out unseen). */
-export function timeTicks(min: number, max: number, i: TimeInterval, limit = 2000): number[] | null {
+export function timeTicks(min: number, max: number, i: TimeInterval, limit = 2000, cal?: Calendar): number[] | null {
 	const out: number[] = [];
-	let t = floorTime(min, i);
-	if (t < min) t = nextTime(t, i);
-	for (; t <= max; t = nextTime(t, i)) {
+	let t = floorTime(min, i, cal);
+	if (t < min) t = nextTime(t, i, cal);
+	for (; t <= max; t = nextTime(t, i, cal)) {
 		if (out.length >= limit) return null;
 		out.push(t);
 	}
@@ -121,11 +146,11 @@ export function piecewise(values: number[], positions: number[]) {
 
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const SUBDAY = ['second', 'minute', 'hour'];
-const wholeHour = (t: number) => { const d = new Date(t); return d.getMinutes() === 0 && d.getSeconds() === 0; };
+const wholeHour = (cal?: Calendar) => (t: number) => { const d = dateIn(t, cal); return d.getMinutes() === 0 && d.getSeconds() === 0; };
 /** A time tick starts a new period: a new day below 1-day steps, a new year at day steps and longer. */
-export function timeBoundary(t: number, prev: number | undefined, i: TimeInterval) {
+export function timeBoundary(t: number, prev: number | undefined, i: TimeInterval, cal?: Calendar) {
 	if (prev == null) return false;
-	const a = new Date(t), b = new Date(prev);
+	const a = dateIn(t, cal), b = dateIn(prev, cal);
 	return SUBDAY.includes(i.unit) ? !sameDay(a, b) : a.getFullYear() !== b.getFullYear();
 }
 
@@ -143,9 +168,10 @@ const dtf = (locale: string, o: Intl.DateTimeFormatOptions) => {
  * at local midnight ("Dec 4") and the date with the time on the first tick when it is not midnight; "Dec 4" at day and week steps; the
  * month ("Feb", with the year on the first tick and in January) at month steps; the year beyond.
  */
-export function formatTimeTick(t: number, ctx: TickContext, locale = 'en-US', hourOnly = false) {
+export function formatTimeTick(t: number, ctx: TickContext, locale = 'en-US', hourOnly = false, cal?: Calendar) {
 	const i = ctx.interval as TimeInterval;
-	const d = new Date(t);
+	const d = dateIn(t, cal);
+	const tz = cal?.utc ? { timeZone: 'UTC' } : {};
 	if (SUBDAY.includes(i.unit)) {
 		// 24-hour locales write two digits ("06:00") and keep the ":00"; 12-hour ones drop it ("6 PM") when no tick has minutes
 		const h24 = /^h2[34]$/.test(dtf(locale, { hour: 'numeric' }).resolvedOptions().hourCycle ?? '');
@@ -153,13 +179,28 @@ export function formatTimeTick(t: number, ctx: TickContext, locale = 'en-US', ho
 			? { hour: h24 ? '2-digit' : 'numeric', minute: '2-digit', ...(i.unit === 'second' ? { second: '2-digit' } : {}) }
 			: { hour: 'numeric' };
 		const midnight = d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0;
-		if (midnight && (ctx.boundary || ctx.first)) return dtf(locale, { month: 'short', day: 'numeric' }).format(d);
-		if (ctx.first || ctx.boundary) return dtf(locale, { month: 'short', day: 'numeric', ...time }).format(d);
-		return dtf(locale, time).format(d);
+		if (midnight && (ctx.boundary || ctx.first)) return dtf(locale, { month: 'short', day: 'numeric', ...tz }).format(d);
+		if (ctx.first || ctx.boundary) return dtf(locale, { month: 'short', day: 'numeric', ...time, ...tz }).format(d);
+		return dtf(locale, { ...time, ...tz }).format(d);
 	}
-	if (i.unit === 'day' || i.unit === 'week') return dtf(locale, { month: 'short', day: 'numeric' }).format(d);
-	if (i.unit === 'month') return dtf(locale, ctx.first || ctx.boundary ? { month: 'short', year: 'numeric' } : { month: 'short' }).format(d);
-	return dtf(locale, { year: 'numeric' }).format(d);
+	if (i.unit === 'day' || i.unit === 'week') return dtf(locale, { month: 'short', day: 'numeric', ...tz }).format(d);
+	if (i.unit === 'month') return dtf(locale, ctx.first || ctx.boundary ? { month: 'short', year: 'numeric', ...tz } : { month: 'short', ...tz }).format(d);
+	return dtf(locale, { year: 'numeric', ...tz }).format(d);
+}
+
+/**
+ * The text of a time range `[from, to)` for a tooltip or table cell. Whole days read as the days they cover ("Dec 4, 2026", "Dec 1 – 7, 2026"),
+ * whole months and years as their names ("Dec 2026", "2026"), and anything shorter with its times ("Dec 4, 2026, 2:00 – 3:00 PM").
+ */
+export function formatTimeRange(from: number, to: number, locale = 'en-US', cal?: Calendar) {
+	const tz = cal?.utc ? { timeZone: 'UTC' } : {};
+	const whole = (unit: TimeUnit) => [from, to].every((t) => floorTime(t, { kind: 'time', unit, step: 1, ms: 0, name: '' }, cal) === t);
+	const o: Intl.DateTimeFormatOptions = whole('year') ? { year: 'numeric' }
+		: whole('month') ? { month: 'short', year: 'numeric' }
+		: whole('day') ? { month: 'short', day: 'numeric', year: 'numeric' }
+		: { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(from % MIN || to % MIN ? { second: '2-digit' } : {}) };
+	// the end is exclusive: a range of whole days ends on the last of them, a range of times names its end
+	return dtf(locale, { ...o, ...tz }).formatRange(from, o.hour ? to : to - 1);
 }
 
 /** The full text of a date for a tooltip or table cell: the date with the time when `withTime`, else the date (with the year past a year's span). */
@@ -312,9 +353,9 @@ export type AxisOptions<V> = Omit<LayoutOptions<V>, 'format' | 'boundary'> & {
 export const nearestInterval = (ms: number) => TIME_LADDER.reduce((a, b) => (Math.abs(Math.log(b.ms / ms)) < Math.abs(Math.log(a.ms / ms)) ? b : a));
 
 /** A time axis over [min, max] (epoch ms). `format` gets the chosen interval; the default is `formatTimeTick` in `locale`. */
-export function timeAxis(min: number, max: number, o: AxisOptions<number> & { format?: (t: number, ctx: TickContext) => string; locale?: string; minStep?: number }): AxisLayout<number> {
+export function timeAxis(min: number, max: number, o: AxisOptions<number> & { format?: (t: number, ctx: TickContext) => string; locale?: string; minStep?: number; calendar?: Calendar }): AxisLayout<number> {
 	const lo = Math.min(min, max), hi = Math.max(min, max);
-	const opts: LayoutOptions<number> = { ...o, format: o.format ?? ((t, ctx, all) => formatTimeTick(t, ctx, o.locale, all.every(wholeHour))), boundary: (t, p, i) => timeBoundary(t, p, i as TimeInterval) };
+	const opts: LayoutOptions<number> = { ...o, format: o.format ?? ((t, ctx, all) => formatTimeTick(t, ctx, o.locale, all.every(wholeHour(o.calendar)), o.calendar)), boundary: (t, p, i) => timeBoundary(t, p, i as TimeInterval, o.calendar) };
 	if (o.ticks) {
 		const ts = [...o.ticks].sort((a, b) => a - b);
 		return fixed(ts, nearestInterval(ts.length > 1 ? Math.max(1, ts[1] - ts[0]) : hi - lo || DAY), opts);
@@ -322,7 +363,7 @@ export function timeAxis(min: number, max: number, o: AxisOptions<number> & { fo
 	const room = o.hi - o.lo;
 	// more boundaries than pixels can never fit: they are not enumerated
 	const cands = function* () {
-		for (const i of TIME_LADDER.filter((x) => x.ms >= (o.minStep ?? 0) * 0.999)) yield { interval: i, values: (hi - lo) / i.ms > room ? null : timeTicks(lo, hi, i) };
+		for (const i of TIME_LADDER.filter((x) => x.ms >= (o.minStep ?? 0) * 0.999)) yield { interval: i, values: (hi - lo) / i.ms > room ? null : timeTicks(lo, hi, i, undefined, o.calendar) };
 	};
 	const out = layout(cands, opts);
 	if (out.ticks.length || !Number.isFinite(lo)) return out;

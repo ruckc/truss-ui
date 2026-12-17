@@ -82,7 +82,7 @@
     "url": "git+https://github.com/ruckc/truss-ui.git"
   },
   "scripts": {
-    "check:consumer": "npm run package && node scripts/check-consumer-types.mjs",
+    "check:consumer": "npm run package && npm run package -w @ruckc/truss-chart && node scripts/check-consumer-types.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:i18n": "node scripts/sync-labels.mjs --check && node scripts/i18n-scan.mjs",
     "build": "npm run docs && vite build",
