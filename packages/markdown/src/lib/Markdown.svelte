@@ -59,8 +59,10 @@
 	.md :global(ul), .md :global(ol) { padding-inline-start: 1.5em; }
 	.md :global(li > ul), .md :global(li > ol) { margin: 0.2em 0 0; }
 	.md :global(a) { color: var(--tr-primary-text, var(--tr-primary)); text-decoration: underline; text-underline-offset: 2px; }
-	.md :global(code) { padding: 0.1em 0.35em; border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-high); color: var(--tr-on-surface); font-family: var(--tr-font-mono); font-size: 0.9em; }
-		.md :global(blockquote) { padding-inline-start: var(--tr-space-3); border-inline-start: 3px solid var(--tr-outline); color: var(--tr-on-surface-variant); }
+	.md :global(code) { font-family: var(--tr-font-mono); }
+	/* inline code only: a fenced block (MarkdownCode, or the `code` snippet's own `<pre>`) has no chip (#363); :where() keeps the specificity */
+	.md :global(code:not(:where(pre *))) { padding: 0.1em 0.35em; border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-high); color: var(--tr-on-surface); font-size: 0.9em; }
+	.md :global(blockquote) { padding-inline-start: var(--tr-space-3); border-inline-start: 3px solid var(--tr-outline); color: var(--tr-on-surface-variant); }
 	.md :global(.table) { max-width: 100%; margin: 0 0 0.6em; overflow-x: auto; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface); }
 	.md :global(.table:focus-visible) { outline: none; box-shadow: var(--tr-focus-ring); }
 	.md :global(table) { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--tr-text-md); }
