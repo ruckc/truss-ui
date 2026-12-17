@@ -11,6 +11,7 @@ import type { CodeBlockLabels, PatchTextLabels, CodeEditorLabels, DiffEditorLabe
 import type { GraphLabels } from '@ruckc/truss-graph';
 import type { MapLabels, ZoomControlLabels, CompassLabels, ScaleBarLabels, AttributionLabels } from '@ruckc/truss-ol';
 import type { MarkdownLabels, MathLabels } from '@ruckc/truss-markdown';
+import type { MarkdownEditorLabels } from '@ruckc/truss-markdown/editor';
 import type { PdfViewerLabels, ReviewPanelLabels, PdfReviewLabels } from '@ruckc/truss-pdf';
 
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
@@ -1039,6 +1040,21 @@ export const FR = {
 		codeRegion: (language) => `Code ${language}`,
 		table: (columns, rows) => `Tableau, ${columns} ${plural(columns, 'colonne', 'colonnes')}, ${rows} ${plural(rows, 'ligne', 'lignes')}`
 	} satisfies MarkdownLabels,
+	MarkdownEditor: {
+		toolbar: 'Mise en forme',
+		view: 'Affichage',
+		write: 'Écrire',
+		preview: 'Aperçu',
+		empty: 'Rien à afficher',
+		bold: 'Gras',
+		italic: 'Italique',
+		heading: 'Titre',
+		link: 'Lien',
+		list: 'Liste',
+		code: 'Code',
+		quote: 'Citation',
+		linkAddress: 'adresse'
+	} satisfies MarkdownEditorLabels,
 	Math: { invalid: 'TeX invalide', equation: 'Équation' } satisfies MathLabels,
 	PdfViewer: {
 		document: 'Document',

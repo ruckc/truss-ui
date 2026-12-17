@@ -9,6 +9,7 @@ export const OL = '@ruckc/truss-ol';
 export const CODE = '@ruckc/truss-code';
 export const MARKDOWN = '@ruckc/truss-markdown';
 export const MATH = '@ruckc/truss-markdown/math';
+export const MARKDOWN_EDITOR = '@ruckc/truss-markdown/editor';
 export const CHAT = '@ruckc/truss-chat';
 export const PDF = '@ruckc/truss-pdf';
 
@@ -172,6 +173,7 @@ export const meta = {
 	Heading: ['Typography', 'A semantic h1-h6 whose visual size from the type scale is independent of its level.'],
 	Text: ['Typography', 'Body text with a size, tone and element of your choice; mono for ids and hashes, numeric for tabular figures.'],
 	Markdown: ['Typography', 'Renders Markdown safely without {@html} or a sanitiser: the text is parsed to a typed AST and drawn with Svelte elements, so HTML in it shows as text. GitHub-flavoured tables, task lists, strikethrough and autolinks, highlighted code blocks, http/https/mailto links only (links within the site with allowRelative), snippet overrides for code blocks and links, and opt-in TeX math ($…$, $$…$$) with the math prop.', MARKDOWN],
+	MarkdownEditor: ['Text & numbers', 'A lightweight Markdown editor for content authoring: a Textarea with a toolbar (bold, italic, heading, link, code, list, quote; every button toggles, works on several lines and has a shortcut) and a live preview in tabs or side by side, rendered with the same options as your page. Native undo, forms (name, required, disabled, readonly, error) and input methods work as in a plain text field. In its own entry, @ruckc/truss-markdown/editor. For code, use CodeEditor from @ruckc/truss-code.', MARKDOWN_EDITOR],
 	Math: ['Typography', 'Renders a TeX formula as native MathML, inline or as display math: converted by Temml (an optional peer dependency, only in the @ruckc/truss-markdown/math entry) on the server and in the browser, drawn with Svelte elements and no style attributes (CSP-safe), read by screen readers with an optional label, kept left-to-right on RTL pages, and shown as its source in an error state when it does not parse. Import it as TeX (also exported as Math, which would hide the global Math).', MATH],
 	List: ['Typography', 'A bulleted, numbered or marker-styled prose list (ul/ol) with token-based spacing and marker colour; check, dash or none markers keep list semantics.'],
 	ListItem: ['Typography', 'An item (li) inside a List; plain li elements work too.'],
@@ -271,6 +273,7 @@ export const files = {
 	DiffEditor: 'packages/code/src/lib/DiffEditor.svelte',
 	MergeView: 'packages/code/src/lib/MergeView.svelte',
 	Markdown: 'packages/markdown/src/lib/Markdown.svelte',
+	MarkdownEditor: 'packages/markdown/src/lib/MarkdownEditor.svelte',
 	Math: 'packages/markdown/src/lib/Math.svelte',
 	ChatThread: 'packages/chat/src/lib/ChatThread.svelte',
 	ChatMessage: 'packages/chat/src/lib/ChatMessage.svelte',

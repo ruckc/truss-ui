@@ -4,6 +4,7 @@ import { LineChart, BarChart, DonutChart, Histogram, Sparkline, ScatterChart, De
 import { Graph } from '@ruckc/truss-graph';
 import { Markdown } from '@ruckc/truss-markdown';
 import { TeX } from '@ruckc/truss-markdown/math';
+import { MarkdownEditor } from '@ruckc/truss-markdown/editor';
 import * as C from '@ruckc/truss-chat';
 import { Map as OLMap, esriBasemaps } from '@ruckc/truss-ol';
 import { CodeEditor, CodeBlock, PatchText, DiffView, DiffFiles, DiffEditor } from '@ruckc/truss-code';
@@ -111,6 +112,7 @@ import CommentThreadHarness from './CommentThreadHarness.svelte';
 import ProposalCardHarness from './ProposalCardHarness.svelte';
 import MarkdownOverridesHarness from './MarkdownOverridesHarness.svelte';
 import MarkdownRelativeHarness from './MarkdownRelativeHarness.svelte';
+import MarkdownEditorPaletteHarness from './MarkdownEditorPaletteHarness.svelte';
 import { bind, clean, fn, html, opt, rich, sleep, text } from './kit';
 import { FR } from './french';
 import { RRULE_SAMPLES, RRULE_PREVIEW_FROM } from './rrule-samples';
@@ -900,9 +902,11 @@ export const builders: Record<string, Builder> = {
 		settle: 700
 	},
 	Markdown: { component: Markdown, props: (c) => clean({ text: MD[c.sample], headingOffset: c.offset, labels: c.labels ? FR.Markdown : undefined }) },
+	MarkdownEditor: { component: MarkdownEditor, props: (c) => bind(bind(clean({ label: 'Body', hint: c.hint ? 'Markdown is supported.' : undefined, error: c.error ? 'Write a few words' : undefined, preview: c.preview === 'none' ? false : c.preview, autosize: c.autosize, disabled: c.disabled, readonly: c.readonly, rows: 6, name: 'body', labels: c.labels ? FR.MarkdownEditor : undefined, markdown: { allowRelative: true, math: c.math ? TeX : undefined, labels: c.labels ? FR.Markdown : undefined } }), 'value', c.value ?? '## Opening hours\n\nOpen **every day** from 9 to 17, see [the map](/map).\n\n- Ring the bell\n- Bring a `ticket`'), 'view', c.view ?? 'write') },
 	Math: { component: TeX, props: (c) => clean({ tex: TEX[c.sample], display: c.display, label: c.label ? 'Position after t seconds' : undefined, labels: c.labels ? FR.Math : undefined }) },
 	MarkdownMath: { component: Markdown, props: (c) => clean({ text: MD_MATH[c.sample], math: c.math ? TeX : undefined }) },
 	MarkdownOverrides: { component: MarkdownOverridesHarness, props: (c) => ({ text: MD.rich, via: c.via }) },
+	MarkdownEditorPalette: { component: MarkdownEditorPaletteHarness, props: () => ({}) },
 	MarkdownRelative: { component: MarkdownRelativeHarness, props: (c) => clean({ text: 'See [Station 123](/records/abc), [notes](#notes), [out](https://example.com) and [evil](//evil.example).', via: c.via, allowRelative: c.allowRelative, own: c.own, snippet: c.link }) },
 	ChatThread: { component: ChatThreadHarness, props: (c) => bind(bind(bind({ count: c.count, onfinish: fn('finish'), labels: c.labels ? FR.ChatThread : undefined, messageLabels: c.labels ? FR.ChatMessage : undefined } as Record<string, any>, 'tail', c.streaming ? 'Streaming…' : 'Done.'), 'streaming', c.streaming), 'follow', true), settle: 30 },
 	ChatQuestion: { component: ChatQuestionHarness, props: (c) => bind(clean({ height: c.height, options: c.options, before: c.before, after: c.after }), 'follow', c.follow ?? true), settle: 50 },

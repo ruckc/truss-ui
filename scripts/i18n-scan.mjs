@@ -41,6 +41,8 @@ const hasWord = (s) => /(^|[\s(–—])[A-Za-z]{2,}(?=[\s.,:;!?)…]|$)/.test(s.
 const letters = (s) => /[A-Za-z]{2,}/.test(s.replace(/\{\}/g, ' '));
 /** A lowercase token with no space: an id, a CSS value, an event or an icon name, not prose. */
 const technical = (s) => /^[a-z0-9_.:/#{}@-]+$/.test(s);
+/** A key combination as the `shortcut` props take it (`mod+shift+h`): the hint shown for it is made of translated key names. */
+const KEYS = /^(?:mod|ctrl|alt|shift|meta)\+\S+$/;
 
 /** The literal strings an expression can evaluate to (`a ? 'x' : 'y'`, `` `n {} items` ``, `v ?? 'x'`). */
 function exprStrings(node) {
@@ -96,7 +98,7 @@ function tsStrings(n) {
 /** @param {boolean} prose also flag multi-word prose strings outside the label contexts (for `.ts` helpers) */
 function scanTs(code, out, prose) {
 	const sf = ts.createSourceFile('x.ts', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-	const add = (s) => { const c = clean(s); if (c && letters(c)) out.add(c); };
+	const add = (s) => { const c = clean(s); if (c && letters(c) && !KEYS.test(c)) out.add(c); };
 	const claimed = new Set();
 	const claim = (n) => tsStrings(n).forEach(add);
 	const mark = (n) => { // string nodes reached through a label context are done: the prose pass skips them
@@ -145,7 +147,7 @@ function scanTs(code, out, prose) {
 // ───────────────────────── Svelte markup
 function scanSvelte(source, out) {
 	const ast = parse(source, { modern: true });
-	const add = (s) => { const c = clean(s); if (c && letters(c)) out.add(c); };
+	const add = (s) => { const c = clean(s); if (c && letters(c) && !KEYS.test(c)) out.add(c); };
 	for (const script of [ast.instance, ast.module]) if (script) scanTs(source.slice(script.content.start, script.content.end), out, true);
 
 	/** The text of an attribute value: literal text plus `{}` for each interpolation, or the literal strings of one expression. */
