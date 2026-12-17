@@ -64,26 +64,28 @@ export function createOlStyle(s: FeatureStyle, o: OlStyleOptions = {}): Style[] 
 	const label = o.labels === false || s.label === undefined || s.label === null ? undefined : String(s.label);
 	const text = (offsetY: number) => label === undefined ? undefined
 		: new Text({ text: label, offsetY, font: FONT, fill: new Fill({ color: T['on-surface'] }), stroke: new Stroke({ color: T.surface, width: 3 }) });
-	const t = o.geometryType;
+	const t = o.geometryType, zIndex = s.zIndex;
 	if (t === 'Point' || t === 'MultiPoint') {
 		const fillC = s.markerColor ?? s.fill ?? base;
 		const r = s.radius ?? 5;
 		if (s.colors?.length) {
-			const pie = new Style({ image: pieIcon(s.colors, r, pieStroke(s.stroke, s.strokeWidth)), text: text(r + 12) });
-			return on ? [new Style({ image: new CircleStyle({ radius: r + 6, fill: new Fill({ color: withAlpha(T.primary, 0.25) }), stroke: new Stroke({ color: T.primary, width: 2.5 }) }) }), pie] : [pie];
+			const pie = new Style({ zIndex, image: pieIcon(s.colors, r, pieStroke(s.stroke, s.strokeWidth)), text: text(r + 12) });
+			return on ? [new Style({ zIndex, image: new CircleStyle({ radius: r + 6, fill: new Fill({ color: withAlpha(T.primary, 0.25) }), stroke: new Stroke({ color: T.primary, width: 2.5 }) }) }), pie] : [pie];
 		}
 		const sym = drawableSymbol(s.symbol);
 		const rr = sym ? Math.max(r, 9) : r;
 		const dot = new Style({
+			zIndex,
 			image: new CircleStyle({ radius: on ? rr + 2 : rr, fill: new Fill({ color: s.opacity === undefined ? fillC : withAlpha(fillC, s.opacity) }), stroke: new Stroke({ color: strokeC ? sc(strokeC) : T.surface, width: s.strokeWidth ?? strokeW ?? 1.5 }) }),
 			text: sym
 				? new Text({ text: sym, font: `700 ${Math.round(rr * 1.1)}px Inter Variable, system-ui, sans-serif`, fill: new Fill({ color: s.markerColor === undefined && s.fill === undefined && o.color === undefined ? T['on-primary'] : isLight(fillC) ? '#111111' : '#ffffff' }) })
 				: text(rr + 12)
 		});
-		const out = on ? [new Style({ image: new CircleStyle({ radius: rr + 8, fill: new Fill({ color: withAlpha(fillC, 0.25) }) }) }), dot] : [dot];
-		return sym && label !== undefined ? [...out, new Style({ text: text(rr + 12 + (on ? 2 : 0)) })] : out;
+		const out = on ? [new Style({ zIndex, image: new CircleStyle({ radius: rr + 8, fill: new Fill({ color: withAlpha(fillC, 0.25) }) }) }), dot] : [dot];
+		return sym && label !== undefined ? [...out, new Style({ zIndex, text: text(rr + 12 + (on ? 2 : 0)) })] : out;
 	}
 	return [new Style({
+		zIndex,
 		stroke: new Stroke({ color: sc(strokeC ?? base), width: (s.strokeWidth ?? strokeW ?? 2.5) + (on ? 1.5 : 0), lineCap: 'round', lineJoin: 'round' }),
 		fill: new Fill({ color: withAlpha(s.fill ?? base, Math.min(1, (s.opacity ?? 0.14) + (on ? 0.14 : 0))) }),
 		text: text(0)
