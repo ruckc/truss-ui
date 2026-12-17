@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Type-level check only (never mounted): `npm run check` fails here when a component stops accepting data-*, aria-*, id or class.
-	import { Checkbox, Switch, NumberInput, FormGroup, DataTable, FileUpload, Dialog, Tree, Tabs, DataTable as DT2, Select, Combobox, ChipGroup, SegmentedControl, ToggleChip, Tag, ProgressBar, EmptyState, MultiSelect } from '#lib';
+	import { Checkbox, Switch, NumberInput, FormGroup, DataTable, FileUpload, Dialog, Tree, Tabs, DataTable as DT2, Select, Combobox, ChipGroup, SegmentedControl, ToggleChip, Tag, ProgressBar, EmptyState, MultiSelect, TagInput } from '#lib';
 	import { Graph } from '@ruckc/truss-graph';
 	import { CodeEditor } from '@ruckc/truss-code';
 
@@ -28,6 +28,8 @@
 <Tree nodes={[]} onselect={(n) => void n} ondrop={(s, t, p) => void [s, t, p]} />
 <Dialog bind:open title="T" onclose={() => {}}>x</Dialog>
 <Select options={[]} onchange={(v: string) => void v} />
+<MultiSelect options={[]} onchange={(v: string[]) => void v} />
+<TagInput onchange={(v: string[]) => void v} />
 <NumberInput onchange={(v: number | null) => void v} />
 <Checkbox bind:checked={on} onchange={(e: Event) => void e} />
 <Switch bind:checked={on} onchange={(c: boolean) => void c} />
