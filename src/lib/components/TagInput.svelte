@@ -25,7 +25,8 @@
 		note,
 		warn,
 		disabled = false,
-		error
+		error,
+		onchange
 	}: {
 		value?: string[];
 		label?: string;
@@ -47,6 +48,8 @@
 		warn?: (tag: string) => string | undefined;
 		disabled?: boolean;
 		error?: string;
+		/** Called with the new list of tags after the user adds or removes one (typed, pasted, a suggestion, a tag's remove button, Backspace), once `value` is updated: once per paste, and not when every tag was rejected. Not called for programmatic changes to `value`. */
+		onchange?: (value: string[]) => void;
 	} = $props();
 	const L = useLabels('TagInput', DEFAULTS, () => labels);
 
@@ -57,6 +60,11 @@
 	const open = $derived(suggestions.filter((s) => (allowDuplicates || !value.includes(s)) && s.toLowerCase().includes(text.trim().toLowerCase())));
 	const msg = $derived(error ?? local);
 
+	/** Every change the user makes goes through here. */
+	function change(next: string[]) {
+		value = next;
+		onchange?.(next);
+	}
 	function add(raw: string) {
 		const parts = raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
 		let next = [...value];
@@ -67,12 +75,12 @@
 			local = undefined;
 			next = [...next, t];
 		}
-		value = next;
 		text = '';
+		if (next.length !== value.length) change(next);
 	}
 	function onKey(e: KeyboardEvent) {
 		if (separators.includes(e.key) && text.trim()) { e.preventDefault(); add(text); }
-		else if (e.key === 'Backspace' && !text && value.length) value = value.slice(0, -1);
+		else if (e.key === 'Backspace' && !text && value.length) change(value.slice(0, -1));
 	}
 </script>
 
@@ -84,7 +92,7 @@
 		{#each value as t, i (`${i}:${t}`)}
 			{@const w = warn?.(t)}
 			{@const tip = [w, note?.(t)].filter(Boolean).join(' · ') || undefined}
-			<Tag intent={disabled ? 'neutral' : w ? 'warning' : 'primary'} icon={w ? 'warning' : undefined} title={tip} aria-describedby={tip ? `${id}-tip-${i}` : undefined} onremove={disabled ? undefined : () => (value = value.filter((_, k) => k !== i))}>{t}</Tag>
+			<Tag intent={disabled ? 'neutral' : w ? 'warning' : 'primary'} icon={w ? 'warning' : undefined} title={tip} aria-describedby={tip ? `${id}-tip-${i}` : undefined} onremove={disabled ? undefined : () => change(value.filter((_, k) => k !== i))}>{t}</Tag>
 			{#if tip}<span hidden id="{id}-tip-{i}">{tip}</span>{/if}
 		{/each}
 		</span>

@@ -55,10 +55,11 @@
 		popoverMinWidth,
 		popoverMaxWidth,
 		wrapLabels,
+		onchange,
 		class: klass,
 		labels,
 		...rest
-	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'onchange'> & {
 		/** Extra class for the root `.tr-field` element. Other attributes (`data-*`, `id`, `style`, `aria-*`, ...) go to that root `<div>`, not the input. */
 		class?: string;
 		/** An entry can also be a group, `{ group: 'Acme', options: [...] }` (or `{ label: 'Acme', options: [...] }`): it renders as `role="group"` labelled by its heading, typing hides a group with no match, and arrow keys skip the heading. A grouped list is not virtualized. */
@@ -113,6 +114,8 @@
 		popoverMaxWidth?: number | string;
 		/** `true`: long option labels and descriptions wrap onto more lines (breaking long words if they must), with the icon and tick kept level with the first line. `false`: one line each, cut off with an ellipsis. Unset: labels wrap between words, with the icon and tick centred (as before). */
 		wrapLabels?: boolean;
+		/** Called with the new list of values after the user adds, removes or creates one (a pick, a chip's remove button, Backspace, a comma), once `value` is updated. Not called for programmatic changes to `value`. */
+		onchange?: (value: string[]) => void;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MultiSelectLabels>;
 	} = $props();
@@ -175,7 +178,12 @@
 	let grown = $state(0);
 	$effect(() => { if (!open) { grown = 0; sizerW = 0; } else if (sizerW > untrack(() => grown)) grown = sizerW; });
 
-	const toggle = (v: string) => (value = value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+	/** Every change the user makes goes through here. */
+	function change(next: string[]) {
+		value = next;
+		onchange?.(next);
+	}
+	const toggle = (v: string) => change(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
 	function choose(o: Option) {
 		if (canCreate && String(o.value) === q && o.label === L.create(q)) known.set(String(o.value), String(o.value));
 		const created = canCreate && String(o.value) === q;
@@ -191,7 +199,7 @@
 	}
 	function onInput() {
 		open = true; active = 0;
-		if (text.endsWith(',') && allowCreate) { text = text.slice(0, -1); if (q && !value.includes(q)) { value = [...value, q]; text = ''; } return; }
+		if (text.endsWith(',') && allowCreate) { text = text.slice(0, -1); if (q && !value.includes(q)) { const tag = q; text = ''; change([...value, tag]); } return; }
 		if (loadOptions) { pending = true; pl.abort(); clearTimeout(timer); timer = setTimeout(() => run(q), debounce); }
 	}
 	const nameOf = (v: string) => known.get(v) ?? v;
@@ -204,11 +212,11 @@
 		else if (e.key === 'End' && open && loadOptions && baseFlat.length) { active = baseFlat.length - 1; pl.next(); } // the caret moves to the end too
 		else if (e.key === 'Enter' && pending) {
 			e.preventDefault(); // results for what was typed haven't arrived — don't pick from the old list
-			if (allowCreate && q && !value.includes(q)) { known.set(q, q); value = [...value, q]; text = ''; }
+			if (allowCreate && q && !value.includes(q)) { const tag = q; known.set(tag, tag); text = ''; change([...value, tag]); }
 		}
 		else if (e.key === 'Enter' && open && pl.failed && active === shownFlat.length) { e.preventDefault(); pl.retry(); }
 		else if (e.key === 'Enter' && open && shownFlat[active]) { e.preventDefault(); choose(shownFlat[active]); }
-		else if (e.key === 'Backspace' && !text && value.length) value = value.slice(0, -1);
+		else if (e.key === 'Backspace' && !text && value.length) change(value.slice(0, -1));
 	}
 </script>
 
