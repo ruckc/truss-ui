@@ -24,6 +24,7 @@
 		reasoningStorageKey,
 		code,
 		link,
+		allowRelative = false,
 		class: klass = '',
 		children,
 		labels,
@@ -49,6 +50,8 @@
 		code?: Snippet<[{ lang: string; text: string }]>;
 		/** The default for every `ChatMessage`'s `link` snippet: renders a Markdown link, e.g. for client-side routing. A message's own `link` wins. */
 		link?: Snippet<[{ href: string; children: Snippet }]>;
+		/** The default for every `ChatMessage` and `ProposalCard` in the thread: also render Markdown links within your site, `/` paths and `#` fragments (`allowRelative` of `Markdown`), e.g. for citations of your own pages. They open in the same tab, and reach `link` like the others. */
+		allowRelative?: boolean;
 		/** Other attributes (`data-testid`, `id`, `style`, ...) go to the root `<div>`. `class` is added to it. */
 		class?: string;
 		/** The messages: `ChatMessage`, `ChatStatus` and anything else. A `ChatMessage` inside reports its finished reply to the thread's live region. */
@@ -80,6 +83,9 @@
 		},
 		get link() {
 			return link;
+		},
+		get allowRelative() {
+			return allowRelative;
 		},
 		get showReasoning() {
 			return showReasoning;

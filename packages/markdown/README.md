@@ -34,6 +34,18 @@ Fences tagged `log` or `output` render with Truss UI's compact `LogView` (error 
 
 A `code` snippet, when given, still renders every fence.
 
+### Links within your site
+
+Only `http`, `https` and `mailto` links are links; any other address becomes plain text. `allowRelative` also accepts a path from the root of your site (`[Station 123](/records/abc)`) and a fragment (`[notes](#notes)`):
+
+```svelte
+<Markdown text={page.body} allowRelative />
+```
+
+They open in the same tab (no `target`, no `rel`), so a client-side router handles them, and they reach the `link` snippet like the others. What could lead to another origin stays text: `//host`, any backslash, control characters and their encoded forms (`/%2Fhost`, `/%09/host`), dot segments that resolve to `//host`, and every other scheme. `parseMarkdown(text, { allowRelative: true })` and `isSafeUrl(url, { allowRelative: true })` apply the same rule. Paths relative to the current page (`records/1`, `../x`) are not accepted.
+
+Leave it off for text from people who should not be able to point readers at an arbitrary page of your app.
+
 ### Math
 
 `Math` renders a TeX formula as native MathML, converted by [Temml](https://temml.org) (MIT) on the server and in the browser. It lives in its own entry point, `@ruckc/truss-markdown/math`, and Temml is an optional peer dependency: install it only if you use math, and the main entry never loads it.

@@ -3,7 +3,8 @@
  * `Markdown` component renders with plain Svelte elements. No HTML string is ever produced, so every piece of text
  * reaches the DOM as a text node and raw HTML in the input is simply shown as text.
  *
- * Link targets must start with `http://`, `https://` or `mailto:`; any other link is kept as its plain label text.
+ * Link targets must start with `http://`, `https://` or `mailto:`; any other link is kept as its plain label text. With
+ * `{ allowRelative: true }` (#381) a path from the root of the site (`/records/1`) and a fragment (`#notes`) are links too.
  *
  * Supported: paragraphs, line breaks, headings, thematic breaks, `**bold**`, `*italic*`, `_italic_`, `~~strike~~`,
  * `` `code` ``, fenced code blocks, ordered and unordered lists (nested by indentation, with `[ ]`/`[x]` task items),
@@ -23,6 +24,8 @@
 export type ParseOptions = {
 	/** Parse TeX math into `math` nodes: `$…$`, `\(…\)`, `$$…$$`, `\[…\]`, ````math` fences and the `\$` escape. Off by default. */
 	math?: boolean;
+	/** Also accept links within the site: a path from its root (`/records/1`) or a fragment (`#notes`). Anything that could leave the origin (`//host`, `/\\host`) stays text. Off by default. */
+	allowRelative?: boolean;
 };
 
 export type InlineNode =
@@ -63,8 +66,29 @@ export type BlockNode =
 
 /** An allowed link target: http, https or mailto, with no whitespace or control characters. */
 const SAFE_URL = /^(?:https?:\/\/|mailto:)[^\s\u0000-\u001f\u007f]+$/i;
-/** True when `url` may be used as a link `href`. */
-export const isSafeUrl = (url: string): boolean => SAFE_URL.test(url);
+/**
+ * A link within the site: a fragment, or a path that starts with one `/`. Browsers read `\` as `/` and drop tabs and line breaks, so
+ * neither may occur (`/\host`, `/<tab>/host`), nor may an encoded one that a router could decode into it (`/%2Fhost`, `/%09/host`).
+ */
+const RELATIVE_URL = /^(?:#|\/(?![/\\]|%2f|%5c))(?!.*%(?:[01][\da-f]|7f))[^\s\\\u0000-\u001f\u007f-\u009f]*$/i;
+const SELF = 'http://relative.invalid';
+function isRelativeUrl(url: string): boolean {
+	if (!RELATIVE_URL.test(url)) return false;
+	// the same parser the browser uses has the last word: same origin, and no path that reads as `//host`, or decodes to it,
+	// once dot segments are resolved (`/./%2Fhost`)
+	try {
+		const u = new URL(url, SELF);
+		return u.origin === SELF && !/^\/(?:[/\\]|%2f|%5c)/i.test(u.pathname);
+	} catch {
+		return false;
+	}
+}
+/**
+ * True when `url` may be used as a link `href`: http, https or mailto, and with `allowRelative` also a `/` path or a `#` fragment of this site.
+ * A number as the second argument means nothing: it is the index in `urls.filter(isSafeUrl)`.
+ */
+export const isSafeUrl = (url: string, options?: Pick<ParseOptions, 'allowRelative'> | number): boolean =>
+	SAFE_URL.test(url) || (typeof options !== 'number' && !!options?.allowRelative && isRelativeUrl(url));
 
 const ESCAPE = /\\([\\`*_[\]()#>+.!~|<-])/y;
 const CODE = /(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/y;
@@ -101,9 +125,9 @@ function trimUrl(url: string): string {
 
 /** Parses inline markdown. */
 export function parseInline(src: string, options: ParseOptions = {}): InlineNode[] {
-	if (!options.math) return inline(src, false, null);
+	if (!options.math) return inline(src, false, null, options);
 	const p = protect(src);
-	return inline(p.src, false, p.spans);
+	return inline(p.src, false, p.spans, options);
 }
 
 /** Per closer, the last text scanned and the earliest position from which it has no such closer, so many openers without one stay linear. */
@@ -201,7 +225,7 @@ function expand(value: string, spans: Held[] | null): InlineNode[] {
 }
 
 /** `inLink` is set inside link text, where a nested link would be invalid; `spans` (math on) holds what `protect` took out of `src`. */
-function inline(src: string, inLink: boolean, spans: Held[] | null): InlineNode[] {
+function inline(src: string, inLink: boolean, spans: Held[] | null, options: ParseOptions): InlineNode[] {
 	const out: InlineNode[] = [];
 	let text = '';
 	let i = 0;
@@ -226,20 +250,20 @@ function inline(src: string, inLink: boolean, spans: Held[] | null): InlineNode[
 			out.push({ type: 'code', value: restore(m[2], spans).trim() });
 		} else if (c === '[' && (m = at(LINK))) {
 			flush();
-			const children = inline(m[1], true, spans);
+			const children = inline(m[1], true, spans, options);
 			const href = restore(m[2], spans);
-			if (isSafeUrl(href)) out.push({ type: 'link', href, children });
+			if (isSafeUrl(href, options)) out.push({ type: 'link', href, children });
 			else out.push(...children);
 		} else if (c === '!' && src[i + 1] === '[' && (m = at(IMAGE))) {
 			// an image is never loaded: it becomes its alt text, linked when the address is safe
 			flush();
 			const label: InlineNode[] = [{ type: 'text', value: restore(m[1], spans) || 'image' }];
 			const href = restore(m[2], spans);
-			if (isSafeUrl(href)) out.push({ type: 'link', href, children: label });
+			if (isSafeUrl(href, options)) out.push({ type: 'link', href, children: label });
 			else out.push(...label);
 		} else if (c === '~' && (m = at(DEL))) {
 			flush();
-			out.push({ type: 'del', children: inline(m[1], inLink, spans) });
+			out.push({ type: 'del', children: inline(m[1], inLink, spans, options) });
 		} else if (c === '<' && !inLink && (m = at(spans ? ANGLE_M : ANGLE))) {
 			// with math on, the address is checked again (it cannot hold a math span); a bad one stays text
 			if (!spans || isSafeUrl(m[1])) {
@@ -258,19 +282,19 @@ function inline(src: string, inLink: boolean, spans: Held[] | null): InlineNode[
 			m = null;
 		} else if (c === '*' && (m = at(STRONG_EM))) {
 			flush();
-			out.push({ type: 'strong', children: [{ type: 'em', children: inline(m[1], inLink, spans) }] });
+			out.push({ type: 'strong', children: [{ type: 'em', children: inline(m[1], inLink, spans, options) }] });
 		} else if (c === '*' && (m = at(STRONG))) {
 			flush();
-			out.push({ type: 'strong', children: inline(m[1], inLink, spans) });
+			out.push({ type: 'strong', children: inline(m[1], inLink, spans, options) });
 		} else if (c === '*' && (m = at(EM))) {
 			flush();
-			out.push({ type: 'em', children: inline(m[1], inLink, spans) });
+			out.push({ type: 'em', children: inline(m[1], inLink, spans, options) });
 		} else if (c === '_' && (i === 0 || !/\w/.test(src[i - 1])) && (m = at(STRONG_U))) {
 			flush();
-			out.push({ type: 'strong', children: inline(m[1], inLink, spans) });
+			out.push({ type: 'strong', children: inline(m[1], inLink, spans, options) });
 		} else if (c === '_' && (i === 0 || !/\w/.test(src[i - 1])) && (m = at(EM_U))) {
 			flush();
-			out.push({ type: 'em', children: inline(m[1], inLink, spans) });
+			out.push({ type: 'em', children: inline(m[1], inLink, spans, options) });
 		} else {
 			m = null;
 		}
@@ -363,12 +387,13 @@ function delimiter(line: string): TableAlign[] | null {
 
 /** Parses markdown text into block nodes. */
 export function parseMarkdown(text: string, options: ParseOptions = {}): BlockNode[] {
-	return blocks(text.replace(/\r\n?/g, '\n').split('\n'), !!options.math);
+	return blocks(text.replace(/\r\n?/g, '\n').split('\n'), options);
 }
 
-function blocks(lines: string[], math: boolean): BlockNode[] {
+function blocks(lines: string[], options: ParseOptions): BlockNode[] {
+	const math = !!options.math;
 	const out: BlockNode[] = [];
-	const il = (s: string) => parseInline(s, { math });
+	const il = (s: string) => parseInline(s, options);
 	/** Whether another block starts at `lines[k]`, which ends a paragraph or a table: a display math block too, with `math`. */
 	const cache = new Map<string, Int32Array>();
 	const stop = (close: string) => cache.get(close) ?? cache.set(close, stops(lines, close)).get(close)!;
@@ -417,7 +442,7 @@ function blocks(lines: string[], math: boolean): BlockNode[] {
 		if (QUOTE.test(line)) {
 			const inner: string[] = [];
 			while (i < lines.length && QUOTE.test(lines[i])) inner.push(QUOTE.exec(lines[i++])![1]);
-			out.push({ type: 'blockquote', children: blocks(inner, math) });
+			out.push({ type: 'blockquote', children: blocks(inner, options) });
 			continue;
 		}
 
@@ -441,7 +466,7 @@ function blocks(lines: string[], math: boolean): BlockNode[] {
 				start: ordered ? parseInt(item[2], 10) : 1,
 				items: raw.map((r) => {
 					const task = TASK.exec(r.first);
-					const node: ListItemNode = { type: 'listItem', children: il(task ? (task[2] ?? '') : r.first), blocks: r.rest.length ? blocks(dedent(r.rest), math) : [] };
+					const node: ListItemNode = { type: 'listItem', children: il(task ? (task[2] ?? '') : r.first), blocks: r.rest.length ? blocks(dedent(r.rest), options) : [] };
 					if (task) node.checked = task[1] !== ' ';
 					return node;
 				})
@@ -472,7 +497,7 @@ function blocks(lines: string[], math: boolean): BlockNode[] {
 		const children: InlineNode[] = [];
 		(held ? held.src.split('\n') : para).forEach((l, k) => {
 			if (k) children.push({ type: 'br' });
-			children.push(...inline(l.trim(), false, held && held.spans));
+			children.push(...inline(l.trim(), false, held && held.spans, options));
 		});
 		out.push({ type: 'paragraph', children });
 	}

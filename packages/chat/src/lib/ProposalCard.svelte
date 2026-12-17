@@ -59,6 +59,7 @@
 		actions,
 		code,
 		link,
+		allowRelative,
 		labels,
 		class: klass = '',
 		...rest
@@ -101,6 +102,8 @@
 		code?: Snippet<[{ lang: string; text: string }]>;
 		/** Renders a Markdown link in place of the default `<a>`, e.g. for client-side routing. Defaults to the thread's `link` inside a `ChatThread`. */
 		link?: Snippet<[{ href: string; children: Snippet }]>;
+		/** Also render the Markdown's links within your site, `/` paths and `#` fragments (`allowRelative` of `Markdown`). Defaults to the thread's `allowRelative` inside a `ChatThread`. They open in the same tab, and reach `link` like the others. */
+		allowRelative?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<ProposalCardLabels>;
 		/** Other attributes (`data-testid`, `id`, `aria-label`, ...) go to the root `<article>`. `class` is added to it. */
@@ -113,6 +116,7 @@
 	setCommentList(false); // a card in `actions` (or a dialog opened from there) is not an entry of the list
 	const codeSnippet = $derived(code ?? thread?.code);
 	const linkSnippet = $derived(link ?? thread?.link);
+	const relative = $derived(allowRelative ?? thread?.allowRelative);
 	const id = $props.id();
 	/** A name the consumer gave wins over the title and the default. */
 	const named = $derived(rest['aria-label'] !== undefined || rest['aria-labelledby'] !== undefined);
@@ -256,7 +260,7 @@
 		{#if editing}
 			<Textarea bind:value={() => current, (v) => (draft = v)} aria-label={L.editor} autosize rows={3} maxRows={16} readonly={working} {onkeydown} />
 		{:else}
-			<div class="body"><Markdown text={current} code={codeSnippet} link={linkSnippet} /></div>
+			<div class="body"><Markdown text={current} code={codeSnippet} link={linkSnippet} allowRelative={relative} /></div>
 		{/if}
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
 		<div class="actions">

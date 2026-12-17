@@ -14,6 +14,7 @@
 		plainFences = 'code',
 		logOptions,
 		math,
+		allowRelative = false,
 		labels,
 		class: klass = '',
 		...rest
@@ -24,7 +25,7 @@
 		headingOffset?: number;
 		/** Renders a fenced code block in place of the default `<pre><code>`, for syntax highlighting or a copy button. Receives the language (empty when none) and the code. It renders every fence, log fences too. */
 		code?: Snippet<[{ lang: string; text: string }]>;
-		/** Renders a link in place of the default `<a target="_blank" rel="noopener noreferrer">`, for client-side routing or a link preview. Only http, https and mailto links reach it; `children` is the link text. */
+		/** Renders a link in place of the default `<a target="_blank" rel="noopener noreferrer">`, for client-side routing or a link preview. Only http, https and mailto links reach it (and links within the site, with `allowRelative`); `children` is the link text. */
 		link?: Snippet<[{ href: string; children: Snippet }]>;
 		/** Fence languages rendered by a compact `LogView` (monospace lines, error highlighting, ANSI colours, copy) instead of a code block. Matched without case. `[]` renders every fence as a code block, as before 1.66. */
 		logLanguages?: readonly string[];
@@ -34,6 +35,8 @@
 		logOptions?: MarkdownLogOptions;
 		/** Turns on TeX math (#376): pass `TeX` from `@ruckc/truss-markdown/math` (`import { TeX }`, then `math={TeX}`). `$…$` and `\(…\)` are inline math, `$$…$$` and `\[…\]` display math (a block of its own, over several lines if needed, or within a line), ````math` fences are display math, and `\$` is a literal dollar. A price such as "$5 and $10" stays text (an opening `$` is followed by a non-space; a closing one follows a non-space and no digit follows it). Math is read before emphasis and code (`*the product $a*b$ is*`), may run over a line break, and keeps its pipes in a table cell (`$|x|$`). As in Pandoc, the first closing `$` ends the formula, even inside `\text{…}`: escape it (`\$`) or use `\(…\)`. Without it, dollars are plain text, as before, and Temml is never loaded. */
 		math?: MarkdownMath;
+		/** Also render links within your site (#381): paths from its root (`/records/1`) and fragments (`#notes`), which otherwise become plain text. They open in the same tab, without `target` and `rel`, so a client-side router handles them; a `link` snippet gets them too. A target that could leave the origin (`//host`, a backslash, control characters) or run a script stays text. Turn it on only where a link to any page of your app is fine: the author of the text picks the path. */
+		allowRelative?: boolean;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<MarkdownLabels>;
 		/** Other attributes (`data-testid`, `id`, ...) go to the root `<div>`. `class` is added to it. */
@@ -41,7 +44,7 @@
 	} = $props();
 
 	provide({ get labels() { return labels; }, get headingOffset() { return headingOffset; }, get code() { return code; }, get link() { return link; }, get logLanguages() { return logLanguages; }, get plainFences() { return plainFences; }, get logOptions() { return logOptions; }, get math() { return math; } });
-	const nodes = $derived(parseMarkdown(text, { math: !!math }));
+	const nodes = $derived(parseMarkdown(text, { math: !!math, allowRelative }));
 </script>
 
 <div {...rest} class={['md', klass]}><MarkdownBlocks {nodes} /></div>
