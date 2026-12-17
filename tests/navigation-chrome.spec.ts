@@ -154,7 +154,8 @@ if (wanted('NavLink'))
 				await expect(a).toHaveAttribute('data-x', 'y'); // rest forwarded
 				if (c.current) await expect(a).toHaveAttribute('aria-current', 'page');
 				else await expect(a).not.toHaveAttribute('aria-current');
-				expect(await a.evaluate((e) => getComputedStyle(e).fontWeight)).toBe(c.current ? '700' : '500');
+				// a tab keeps one weight, like the tabs of Tabs: its underline marks the current page, and the row does not shift
+				expect(await a.evaluate((e) => getComputedStyle(e).fontWeight)).toBe(c.variant === 'tab' ? '600' : c.current ? '700' : '500');
 				expect(await h.audit()).toEqual([]);
 			});
 		}

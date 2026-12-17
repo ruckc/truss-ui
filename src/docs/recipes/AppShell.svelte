@@ -80,6 +80,28 @@
 	(default <code>'left'</code>, unchanged) is what <code>navToggle</code> requests.
 </p>
 
+<h2>Recipe: the main sections as tabs under a slim bar</h2>
+<p>
+	<code>navRow</code> is a second row under the app bar that stays in place while the page scrolls. Put a <code>NavList variant="tab"</code> in it: links that look like the theme's tabs,
+	in a <code>nav</code> with <code>aria-current="page"</code>. That is the right semantics for pages; <code>Tabs</code> is a tab list for panels within one page. When the links do not fit, the
+	row scrolls sideways, fades out on the side that has more, and keeps the current section in view, and with <code>collapseLabelBelow</code> links with an <code>icon</code> show only the icon on narrow screens
+	(the label stays the accessible name and the tooltip).
+</p>
+<pre><code>&lt;AppShell user=&#123;data.user&#125; name="Ruck Tasks"&gt;
+	&#123;#snippet navRow()&#125;
+		&lt;NavList label="Sections" variant="tab" collapseLabelBelow=&#123;420&#125; items=&#123;[
+			&#123; label: 'Board', href: '/board', icon: 'grid', current: page.url.pathname.startsWith('/board') &#125;,
+			&#123; label: 'Calendar', href: '/calendar', icon: 'calendar', current: page.url.pathname.startsWith('/calendar') &#125;
+		]&#125; /&gt;
+	&#123;/snippet&#125;
+	&#123;@render children()&#125;
+&lt;/AppShell&gt;</code></pre>
+<p>
+	To keep the links in the bar itself, use <code>menu</code> (Navbar's centred navigation, which moves into a drawer at or below <code>menuCollapseBelow</code>, by default
+	<code>breakpoint</code>) and <code>center</code>. With <code>navToggle</code> as well, a narrow screen has two menu buttons, one for the sidebar and one for <code>menu</code>. If the
+	sidebar or a <code>bottomNav</code> has the same links, hide the second with <code>menuHiddenBelow</code>.
+</p>
+
 <h2>Recipe: an aside that closes on Escape</h2>
 <p>
 	In the narrow drawer Escape closes the aside and focus returns to the button that opened it. <code>asideCloseOnEscape</code> and <code>asideReturnFocus</code> do the same for the docked
