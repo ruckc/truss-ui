@@ -87,11 +87,13 @@
 </div>
 
 <style>
-	.time-cols { display: flex; gap: 4px; }
-	.time-col { position: relative; display: flex; flex-direction: column; gap: 1px; flex: none; width: 56px; height: 168px; overflow-y: auto; padding: 2px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); }
+	/* An option follows the density and, on a touch screen, the 44px targets (--tr-control-h-sm); 26px at the default density and never under 24px.
+	   A column shows six options, or fewer on a low screen; reveal() centres on the measured sizes. */
+	.time-cols { --_opt: max(24px, calc(var(--tr-control-h-sm) + 2px)); display: flex; gap: 4px; }
+	.time-col { position: relative; display: flex; flex-direction: column; gap: 1px; flex: none; width: max(56px, calc(var(--_opt) + 12px)); height: max(168px, min(calc(6 * var(--_opt) + 12px), 50dvh)); overflow-y: auto; padding: 2px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); }
 	/* AM/PM grows to fit a localized label (de 'nachm.', es 'p. m.'); the hour and minute columns stay fixed */
-	.time-col.short { width: auto; min-width: 48px; height: auto; align-self: flex-start; }
-	.time-col button { flex: none; height: 26px; padding-inline: 6px; white-space: nowrap; text-align: center; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+	.time-col.short { width: auto; min-width: max(48px, calc(var(--_opt) + 6px)); height: auto; align-self: flex-start; }
+	.time-col button { flex: none; height: var(--_opt); padding-inline: 6px; white-space: nowrap; text-align: center; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
 	.time-col button:hover { background: var(--tr-surface-container-highest); }
 	.time-col button[aria-selected='true'] { background: var(--tr-primary); color: var(--tr-on-primary); font-weight: 700; }
 	.time-col button:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }

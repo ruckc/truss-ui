@@ -235,9 +235,10 @@
 </div>
 
 <style>
-	.panel { display: flex; flex-direction: column; }
+	/* never taller than the screen (stacked on a phone, with touch targets): the pickers scroll, Cancel and Apply stay in view */
+	.panel { display: flex; flex-direction: column; max-height: calc(100dvh - 10px); }
 	/* wraps rather than clip when the row (about 740px with presets) is wider than the room the popup has */
-	.main { display: flex; flex-wrap: wrap; }
+	.main { display: flex; flex-wrap: wrap; min-height: 0; overflow-y: auto; }
 	.presets { list-style: none; margin: 0; padding: 8px 4px 8px 8px; border-right: 1px solid var(--tr-outline-variant); }
 	.presets button { display: block; width: 100%; height: var(--tr-control-h); padding: 0 10px; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface); font: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
 	.presets button:hover { background: var(--tr-surface-container-highest); }
@@ -247,11 +248,11 @@
 	   lists a row below it, in the same order as the tab order. */
 	@media (max-width: 768px) {
 		.presets { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 2px; padding: 6px 8px; border-right: 0; border-bottom: 1px solid var(--tr-outline-variant); }
-		.presets button { width: auto; height: 28px; }
+		.presets button { width: auto; height: max(28px, var(--tr-control-h-sm)); }
 		.times { flex-basis: 100%; flex-wrap: wrap; padding: 8px 10px; border-left: 0; border-top: 1px solid var(--tr-outline-variant); }
 	}
 	.th { margin-bottom: 4px; font-size: var(--tr-text-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--tr-on-surface-variant); }
-	.foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--tr-outline-variant); }
+	.foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--tr-outline-variant); }
 	.sum { flex: 1; font: var(--tr-text-sm) var(--tr-font-mono); color: var(--tr-on-surface-variant); }
 	.sum[data-bad='true'] { color: var(--tr-danger); font-family: var(--tr-font-sans); font-weight: 600; }
 </style>
