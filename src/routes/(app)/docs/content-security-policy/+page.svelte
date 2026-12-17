@@ -30,6 +30,25 @@ export const handle = async (&#123; event, resolve &#125;) =&gt; &#123;
 <p>For a nonce that is the same for the whole app (a static host that injects one), call <code>configureCsp(&#123; nonce &#125;)</code> once at startup instead; do not use it for a per-request server nonce, because module state is shared between requests. When neither is set Truss reads <code>&lt;meta property="csp-nonce"&gt;</code> (or <code>&lt;meta name="csp-nonce" content="…"&gt;</code>) in the browser.</p>
 <p>The third is to avoid <code>style="…"</code> in your own markup: use classes, or set values from script (<code>el.style.setProperty(…)</code> and <code>el.style.cssText = …</code> are not blocked). A <code>style</code> prop you pass to a Truss component is forwarded as written, so on the layout primitives (<code>Stack</code>, <code>Cluster</code>, <code>Grid</code>, <code>Band</code>, <code>Prose</code>) it is your markup and your policy decision.</p>
 
+<h2>Your own generated styles</h2>
+<p>Styles that depend on runtime data (a banner colour an admin picked, a tenant's theme) cannot be a <code>style</code> attribute under this policy. <a href="/docs/generated-style/"><code>GeneratedStyle</code></a> renders them as a <code>&lt;style&gt;</code> element with the same nonce, in the server's HTML as well, so the first paint is right:</p>
+<pre><code>&lt;script lang="ts"&gt;
+  import &#123; GeneratedStyle &#125; from '@ruckc/truss-ui';
+  let &#123; banner &#125; = $props();
+  // the text goes into the page as CSS: only let through what you expect
+  const color = $derived(/^#[0-9a-f]&#123;6&#125;$/i.test(banner.color) ? banner.color : '#336699');
+&lt;/script&gt;
+
+&lt;GeneratedStyle css=&#123;`.site-banner &#123; background: $&#123;color&#125; &#125;`&#125; /&gt;
+&lt;div class="site-banner"&gt;&#123;banner.text&#125;&lt;/div&gt;</code></pre>
+<p>The rules are not scoped, so use a class name of your own. Values that are only needed in the browser do not need it: set them through the CSSOM (<code>el.style.setProperty(…)</code>).</p>
+<p>To hand the nonce to something else (a <code>&lt;script&gt;</code>, an editor or a chart library with a nonce option) call <code>cspNonce()</code>. It returns the nonce in effect, or <code>undefined</code>, and reads component context, so call it while a component initialises and keep the value:</p>
+<pre><code>&lt;script lang="ts"&gt;
+  import &#123; cspNonce &#125; from '@ruckc/truss-ui';
+  const nonce = cspNonce();
+  onMount(() =&gt; mountWidget(el, &#123; nonce &#125;));
+&lt;/script&gt;</code></pre>
+
 <h2>How Truss works under the policy</h2>
 <ul>
 	<li><strong>Static values</strong> live in the component's scoped CSS (an element-level <code>resize: vertical</code> is just CSS).</li>

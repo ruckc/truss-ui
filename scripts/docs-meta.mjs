@@ -205,6 +205,7 @@ export const meta = {
 	QuestionForm: ['Chat', 'A multi-question form shown one question per page: single or multiple choice with option descriptions, an Other free-text answer, optional questions, Back/Next, a review page with edit links, Submit and Skip. Fully keyboard operable and usable in a 320px sidebar.', CHAT],
 
 	// Foundations
+	GeneratedStyle: ['Foundations', 'A stylesheet from runtime data (admin-set colours, a tenant theme): a <style> element that carries the CSP nonce of configureCsp / setCspNonce, on the server and in the browser. Renders nothing while css is empty.'],
 	Icon: ['Foundations', 'The built-in geometric 16/20px line icon set, plus custom { path, viewBox } definitions and snippets. Custom path strings are injected with {@html}: sanitising anything untrusted is the consumer\'s responsibility.'],
 
 	// Charts

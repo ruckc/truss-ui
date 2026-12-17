@@ -5,7 +5,7 @@
 	import type { Column } from '#lib';
 	import {
 		Shell, Navbar, Sidebar, Button, Tabs, SplitPane, CommandPaletteTrigger, Textarea, Tooltip, DataTable, Grid, Stack, Cluster, Tag, Timeline, GridLayout,
-		Dashboard, Stat, Tree, Skeleton as Skel, GanttChart, EventCalendar, ImageCompare, Table, Slider, ProgressBar, Rating, Skeleton, TypeGlyph, Drawer, Dialog, Scroller, Prose, Band, Card, ColorPicker, ImageCropper, Image, Avatar, setCspNonce
+		Dashboard, Stat, Tree, Skeleton as Skel, GanttChart, EventCalendar, ImageCompare, Table, Slider, ProgressBar, Rating, Skeleton, TypeGlyph, Drawer, Dialog, Scroller, Prose, Band, Card, ColorPicker, ImageCropper, Image, Avatar, GeneratedStyle, setCspNonce
 	} from '#lib';
 	import { LineChart, BarChart, Sparkline } from '@ruckc/truss-chart';
 	import { Graph } from '@ruckc/truss-graph';
@@ -92,6 +92,9 @@
 	<div class="pics"><Image src={pic} alt="Teal" loading="eager" data-testid="pic" onload={() => imgLoads++} /><Image src={missing} alt="Gone" loading="eager" data-testid="pic-missing" /></div>
 	<p data-testid="pic-loads">{imgLoads}</p>
 	<Cluster gap={2}><Avatar name="Ada Lovelace" src={pic} /><Avatar name="Grace Hopper" src={missing} /></Cluster>
+	<!-- #394: an app's own generated rule, with nesting and a range query (both hold characters a server render escapes) -->
+	<GeneratedStyle css={`.app-banner{color:${late ? 'rgb(9, 8, 7)' : 'rgb(1, 2, 3)'};& b{color:rgb(4, 5, 6)}}@media (1px < width){.app-banner{width:123px}}`} />
+	<div class="app-banner" data-testid="app-banner">Planned work <b>tonight</b></div>
 	<div class="mp"><TrussMap height={200} /></div>
 	<CodeBlock code={'const a = 1;'} lang="ts" maxLines={2} />
 	<PatchText text={'@@ -1 +1 @@\n-a\n+b'} maxHeight={80} />

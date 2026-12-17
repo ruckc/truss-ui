@@ -22,7 +22,11 @@ export function setCspNonce(nonce: string | undefined): void {
 	setContext(KEY, nonce);
 }
 
-/** @internal The nonce for a generated `<style>` element, or undefined. Call during component initialisation. */
+/**
+ * The nonce truss puts on its own `<style>` elements (see above for where it comes from), or undefined when none is set. For a `<style>` or
+ * `<script>` of your own, or a library that takes a nonce; to render a stylesheet, `GeneratedStyle` does this for you.
+ * Call it while a component initialises (like `getContext`) and keep the value: it reads the component context, so it is per request on the server.
+ */
 export function cspNonce(): string | undefined {
 	const ctx = getContext<string | undefined>(KEY);
 	if (ctx) return ctx;

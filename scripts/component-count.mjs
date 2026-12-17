@@ -23,7 +23,8 @@ const EXCLUDED = new Set([
 	'DescriptionTerm',
 	'DescriptionDetail',
 	'ListItem',
-	'Icon'
+	'Icon',
+	'GeneratedStyle'
 ]);
 
 const index = readFileSync(join(root, 'src/lib/index.ts'), 'utf8');
