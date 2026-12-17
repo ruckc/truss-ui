@@ -135,6 +135,19 @@ test.describe('SchemaForm', () => {
 		await expect(msg(dlg(h), 'Host is unreachable')).toBeVisible();
 	});
 
+	test('a key with a dot and a nested path that reads the same are two fields, each with its own error (#392)', async ({ h }) => {
+		const schema = { type: 'object', properties: { 'host.max': { type: 'integer', title: 'Dotted' }, host: { type: 'object', title: 'Host', properties: { max: { type: 'integer', title: 'Nested' } } } }, additionalProperties: false };
+		await h.mount('SchemaForm', {}, { props: { schema, value: { 'host.max': 1, host: { max: 2 } } }, fns: { onsubmit: `(ev) => (v) => { ev('submit', v); return { fieldErrors: { 'host\\\\.max': 'Too many pages' } }; }` } });
+		const d = dlg(h);
+		await expect(d.getByLabel('Dotted')).toHaveValue('1');
+		await expect(d.getByLabel('Nested')).toHaveValue('2');
+		await d.getByLabel('Nested').fill('3');
+		await d.getByTestId('sf-submit').click();
+		await expect.poll(() => submitted(h)).toEqual([{ 'host.max': 1, host: { max: 3 } }]);
+		await expect(d.getByLabel('Dotted')).toHaveAttribute('aria-invalid', 'true');
+		await expect(d.getByLabel('Nested')).not.toHaveAttribute('aria-invalid', 'true');
+	});
+
 	test.describe('JSON fallback', () => {
 		const schema = { type: 'object', required: ['payload'], properties: { payload: { anyOf: [{ type: 'string' }, { type: 'object' }], title: 'Payload', description: 'Raw tool payload' }, note: { type: 'string' } } };
 

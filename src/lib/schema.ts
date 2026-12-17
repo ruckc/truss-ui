@@ -77,8 +77,11 @@ const L = <K extends keyof SchemaLabels>(key: K): SchemaLabels[K] => labelFor('S
 /** A JSON Schema (draft 2020-12 / draft-07 subset) as a plain object. */
 export type JsonSchema = { [key: string]: any };
 
-/** One validation problem: `path` is the dotted path of the value (`config.url`, `items.0.name`; `''` for the root). */
-export type SchemaIssue = { path: string; message: string };
+/**
+ * One validation problem. `path` is the dotted path of the value (`config.url`, `items.0.name`; `''` for the root), for display. `keys` is the same
+ * path as a list of keys (`['config', 'url']`), which stays exact when a key itself contains a dot; `validateSchema` always sets it.
+ */
+export type SchemaIssue = { path: string; message: string; keys?: string[] };
 
 const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const dig = (o: unknown, path: readonly string[]): unknown => path.reduce<any>((a, k) => (a == null ? undefined : a[k]), o);
@@ -121,9 +124,9 @@ const equal = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.st
  * (date, date-time, email, uri), `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `anyOf`, `oneOf`, `allOf`
  * and local `$ref`. Other keywords are ignored. A `$ref` that does not resolve accepts anything.
  */
-export function validateSchema(schema: JsonSchema, value: unknown): SchemaIssue[] {
-	const out: SchemaIssue[] = [];
-	const add = (path: string[], message: string): void => { out.push({ path: path.join('.'), message }); };
+export function validateSchema(schema: JsonSchema, value: unknown): Required<SchemaIssue>[] {
+	const out: Required<SchemaIssue>[] = [];
+	const add = (path: string[], message: string): void => { out.push({ path: path.join('.'), message, keys: path }); };
 	const check = (raw: unknown, v: unknown, path: string[], sink: typeof add): void => {
 		const s = deref(raw, schema);
 		if (!s) return;
@@ -185,7 +188,7 @@ export function validateSchema(schema: JsonSchema, value: unknown): SchemaIssue[
 export type SchemaFieldsOptions = {
 	/** The current value: it becomes the fields' defaults (over the schema's own `default`s), and `toValue` keeps the keys of it that the schema does not describe. */
 	value?: unknown;
-	/** Fields to leave out, by dotted name. */
+	/** Fields to leave out, by name (the dotted path, see `schemaToFields`). */
 	omit?: readonly string[];
 };
 
@@ -206,6 +209,37 @@ type Conv = {
 	to: (flat: unknown, orig: unknown) => unknown;
 };
 type Leaf = { name: string; path: string[]; field: FormField; conv: Conv };
+type Spot = { raw: JsonSchema; path: string[]; key: string; required: boolean; section: string | undefined };
+
+/**
+ * A key with its dots escaped (`host.max_pages` -> `host\.max_pages`). Backslashes are doubled only where one would otherwise read as part of an escape
+ * (before a dot, or at the end of the key), so the keys of a joined name can be told apart again.
+ */
+const escapeKey = (k: string) => k.replace(/(\\*)(\.|$)/g, (_, slashes: string, dot: string) => slashes + slashes + (dot && '\\.'));
+
+/**
+ * The form names of the leaves: their keys joined with dots. A key that contains a dot is written as it is too, unless that would read like another
+ * field's name (or like a cell of a rows field, `steps.0.op`): then its dots are escaped (#392). A key that itself holds `\.` can read like an escaped one:
+ * it gives way, so every name is unique, and a path without a dotted key always keeps its name.
+ */
+function namesOf(spots: readonly Spot[]): string[] {
+	const plain = spots.map((s) => s.path.join('.') || 'value');
+	const count = new Map<string, number>();
+	for (const n of plain) count.set(n, (count.get(n) ?? 0) + 1);
+	const dotted = spots.map((s) => s.path.some((k) => k.includes('.')));
+	const clashes = spots.map((_, i) => dotted[i] && (count.get(plain[i])! > 1 || plain.some((p) => plain[i].startsWith(`${p}.`) && /^\d+\./.test(plain[i].slice(p.length + 1)))));
+	const out = [...plain];
+	const taken = new Set(plain.filter((_, i) => !dotted[i]));
+	const name = (i: number, ...tries: string[]) => {
+		let n = tries.find((t) => !taken.has(t)) ?? tries[tries.length - 1];
+		while (taken.has(n)) n += '\\';
+		taken.add((out[i] = n));
+	};
+	const escaped = (i: number) => spots[i].path.map(escapeKey).join('.');
+	spots.forEach((_, i) => { if (clashes[i]) name(i, escaped(i)); });
+	spots.forEach((_, i) => { if (dotted[i] && !clashes[i]) name(i, plain[i], escaped(i)); });
+	return out;
+}
 
 const humanType = (s: JsonSchema): string | undefined => (Array.isArray(s.type) ? s.type.find((t: string) => t !== 'null') : (s.type ?? (s.properties ? 'object' : s.items ? 'array' : undefined)));
 
@@ -374,6 +408,9 @@ function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean
  * - `anyOf` / `oneOf` of `[X, null]` and `type: [X, "null"]` -> X, optional; `required`, `title`, `description`, `default` and `readOnly` (disabled) are carried over
  * - anything else (other `anyOf` / `oneOf` / `allOf`, an unresolved `$ref`, a free-form map, an unknown or missing `type`, arrays of anything else) -> a `json` field
  *
+ * A field is named by its path, the keys joined with dots (`config.url`), and carries the keys in `path`. A key that contains a dot itself (`"host.max_pages"`)
+ * is named as it is, unless that is also the name of another field (a nested `host: { max_pages }`): then its dots are escaped, `host\.max_pages`.
+ *
  * Local `$ref`s (`#/$defs/x`, `#/definitions/x`) are followed. Every field also gets a `validate` for its own constraints; `validateSchema` checks the whole value.
  */
 export function schemaToFields(schema: JsonSchema, options: SchemaFieldsOptions = {}): SchemaFields {
@@ -381,16 +418,17 @@ export function schemaToFields(schema: JsonSchema, options: SchemaFieldsOptions 
 	const ctx: Ctx = { root, value: options.value };
 	const omit = new Set(options.omit);
 	const leaves: Leaf[] = [];
+	const spots: Spot[] = [];
 	const objects: { path: string[]; required: boolean }[] = [];
 
-	const addLeaf = (raw: JsonSchema, path: string[], key: string, required: boolean, section: string | undefined) => {
-		const name = path.join('.') || 'value';
-		if (omit.has(name)) return;
+	const addLeaf = ({ raw, path, key, required, section }: Spot, name: string) => {
+		if (omit.has(name) || (path.length && omit.has(path.map(escapeKey).join('.')))) return;
 		const { field, conv } = leafOf(raw, name, key, required, ctx, false);
 		const given = conv.from(dig(options.value, path));
 		const f = field as FormField & { default?: unknown; section?: string; validate?: unknown };
 		if (given !== undefined) f.default = given;
 		if (section) f.section = section;
+		f.path = path;
 		const { s } = unwrap(raw, root);
 		if (f.type !== 'json' && f.type !== 'rows') {
 			f.validate = (v: unknown) => {
@@ -417,13 +455,15 @@ export function schemaToFields(schema: JsonSchema, options: SchemaFieldsOptions 
 				if (isObject(p)) {
 					const t = typeof p!.title === 'string' ? p!.title : k;
 					walk(p!, child, isReq, [...sections, t]);
-				} else addLeaf(p ?? {}, child, k, isReq, sections.join(' / ') || undefined);
+				} else spots.push({ raw: p ?? {}, path: child, key: k, required: isReq, section: sections.join(' / ') || undefined });
 			}
 			return;
 		}
-		addLeaf(resolved ?? raw, path, path[path.length - 1] ?? 'value', required, sections.join(' / ') || undefined);
+		spots.push({ raw: resolved ?? raw, path, key: path[path.length - 1] ?? 'value', required, section: sections.join(' / ') || undefined });
 	};
 	walk(schema, [], true, []);
+	const names = namesOf(spots);
+	spots.forEach((s, i) => addLeaf(s, names[i]));
 
 	const toFlat = (value: unknown) => {
 		const flat: Record<string, any> = {};
@@ -462,9 +502,15 @@ export function schemaToFields(schema: JsonSchema, options: SchemaFieldsOptions 
 
 /**
  * The form field name an issue belongs to: the longest prefix of `path` that is a field (`config.url`), or a sub-field of a row (`steps.0.name`).
- * `undefined` when no field shows it.
+ * `undefined` when no field shows it. Pass the issue itself, or its `keys`, to match key by key, which stays exact when a key contains a dot; a string is
+ * compared with the field names.
  */
-export function fieldKeyFor(fields: readonly FormField[], path: string): string | undefined {
+export function fieldKeyFor(fields: readonly FormField[], path: string | readonly string[] | SchemaIssue): string | undefined {
+	if (typeof path !== 'string') {
+		const issue = 'path' in path ? path : undefined;
+		const keys = issue ? issue.keys : (path as readonly string[]);
+		return keys ? fieldByKeys(fields, keys) : fieldKeyFor(fields, issue!.path);
+	}
 	const parts = path.split('.');
 	for (let n = parts.length; n > 0; n--) {
 		const k = parts.slice(0, n).join('.');
@@ -474,6 +520,18 @@ export function fieldKeyFor(fields: readonly FormField[], path: string): string 
 			const rest = k.slice(row.name.length + 1).split('.');
 			if (rest.length === 2 && /^\d+$/.test(rest[0]) && row.fields.some((s) => s.name === rest[1])) return k;
 		}
+	}
+	return undefined;
+}
+
+/** `fieldKeyFor` for a path given as keys. A field that does not come from `schemaToFields` has no `path`: its name is compared with the joined keys. */
+function fieldByKeys(fields: readonly FormField[], keys: readonly string[]): string | undefined {
+	const at = (f: FormField, n: number) => (f.path ? f.path.length === n && f.path.every((k, i) => k === keys[i]) : f.name === keys.slice(0, n).join('.'));
+	for (let n = keys.length; n > 0; n--) {
+		const f = fields.find((x) => at(x, n));
+		if (f) return f.name;
+		const row = fields.find((x) => x.type === 'rows' && n > 1 && at(x, n - 2));
+		if (row?.type === 'rows' && /^\d+$/.test(keys[n - 2]) && row.fields.some((s) => s.name === keys[n - 1])) return `${row.name}.${keys[n - 2]}.${keys[n - 1]}`;
 	}
 	return undefined;
 }

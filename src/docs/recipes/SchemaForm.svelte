@@ -83,6 +83,11 @@ const issues = validateSchema(proposal, edited); // [{ path: 'config.url', messa
 	Keys the schema does not describe are kept from <code>value</code>. On submit the result is checked against the schema as a whole, and each problem shows on its field
 	(<code>config.url</code>, <code>steps.0.op</code>); a problem that no field shows becomes the form error.
 </p>
+<p>
+	A property key may contain a dot itself (<code>"host.max_pages"</code>, common for namespaced settings). Its field is named <code>host.max_pages</code>, unless the schema also has a nested
+	<code>host: &#123; max_pages &#125;</code>: then the dot in the key is escaped, <code>host\.max_pages</code>, and the plain name stays with the nested one. Use those names in <code>fieldErrors</code> and <code>omit</code>;
+	<code>fieldKeyFor(fields, issue)</code> finds the name for an issue of <code>validateSchema</code>.
+</p>
 
 <h2>Schema to field mapping</h2>
 <table class="map">
