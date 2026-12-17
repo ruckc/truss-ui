@@ -260,6 +260,8 @@
 		// rows: activation, focus, context menu
 		onactivate,
 		onfocusrow,
+		onrowhover,
+		highlighted,
 		rowMenu,
 		dragRows,
 		canDropOnRow,
@@ -407,6 +409,18 @@
 		 * on a row's inner controls (checkbox, expander, editor).
 		 */
 		onfocusrow?: (row: T) => void;
+		/**
+		 * The pointer moved onto another row, or off the rows (`null`), e.g. to light up the record on a map beside the table. Called once per change,
+		 * not for every pointer move; a detail row counts as its record, and a group header, the heading and the pager as no row. Not called for touch,
+		 * which has no hover. For keyboard users, do the same from `onfocusrow`. To light up a row from outside, use `highlighted`.
+		 */
+		onrowhover?: (row: T | null) => void;
+		/**
+		 * Keys of rows to show as hovered, set by the app: the record under the pointer on a map or chart beside the table. Visual only (it does not select,
+		 * scroll or announce; `scrollToRow` scrolls). A change updates only the rows whose state changed, but every rendered row checks it: make a table of thousands of rows
+		 * `virtual` if this follows the pointer. Keys without a visible row are ignored.
+		 */
+		highlighted?: string[];
 		/** Context menu for a row: right-click, the Menu key or Shift+F10. Return an empty list to keep the browser's menu. */
 		rowMenu?: (row: T) => MenuEntry[];
 		/**
@@ -1116,6 +1130,25 @@
 		focusedRow = id;
 		onfocusrow?.(f.row);
 	}
+	/** Key of the row `onrowhover` last reported. */
+	let overRow: string | undefined;
+	function reportOver(f: Flat | undefined) {
+		const row = f && f.kind !== 'group' ? f.row : undefined;
+		const id = row && rowKey(row);
+		if (id === overRow) return;
+		overRow = id;
+		onrowhover?.(row ?? null);
+	}
+	/** Bubbles from every cell the pointer enters (one listener for the whole body), so it runs on element changes, not on every move. */
+	function bodyOver(e: PointerEvent) {
+		if (e.pointerType === 'touch') return;
+		let tr = (e.target as Element).closest<HTMLElement>('tr');
+		while (tr && tr.parentNode !== e.currentTarget) tr = tr.parentElement!.closest('tr'); // a table in a detail row or a cell has rows of its own
+		reportOver(tr?.dataset.index ? list[Number(tr.dataset.index)] : undefined);
+	}
+	// the table goes away under the pointer: no leave event follows, and the app would keep its record lit
+	$effect(() => () => reportOver(undefined));
+	const lit = $derived(new Set(highlighted));
 	const inControl = (e: Event) => !!(e.target as HTMLElement).closest('button, a, input, select, textarea, label');
 	function rowDblclick(e: MouseEvent, f: Flat, index: number) {
 		if (inControl(e)) return;
@@ -1408,7 +1441,7 @@
 				</tr>
 			{/if}
 		</thead>
-		<tbody>
+		<tbody onpointerover={onrowhover && bodyOver} onpointerleave={onrowhover && (() => reportOver(undefined))}>
 			{#if virtual && start > 0}
 				<tr class="spacer" aria-hidden="true" {@attach cssvars(() => ({ height: `${start * rowH}px` }))}><td colspan={ncols} {@attach cssvars(() => ({ height: `${start * rowH}px` }))}></td></tr>
 			{/if}
@@ -1436,10 +1469,12 @@
 						<td colspan={ncols}><div class="cell">{@render detail!(f.row)}</div></td>
 					</tr>
 				{:else}
+				{@const highlight = lit.has(id)}
 				<tr
 					tabindex="0"
 					data-index={index}
 					data-active={selected === id}
+					data-highlighted={highlight || undefined}
 					data-drop={dropId === id ? 'inside' : undefined}
 					data-dragging={dragging.includes(id) || cutIds.includes(id) || undefined}
 					data-checked={selectable && checked.includes(id) || undefined}
@@ -1697,17 +1732,17 @@
 	   The row's keyboard ring is an outline: it draws above the painted cells. */
 	tbody tr { --rbg: transparent; cursor: default; }
 	tbody td { background: var(--rbg); transition: background-color var(--tr-dur-fast) var(--tr-ease); }
-	tbody tr:hover { --rbg: var(--tr-row-hover-bg, var(--tr-surface-container-low)); }
+	tbody tr:is(:hover, [data-highlighted]) { --rbg: var(--tr-row-hover-bg, var(--tr-surface-container-low)); }
 	tbody tr:focus-visible { outline: 2px solid var(--tr-primary); outline-offset: -2px; }
 	tbody tr[data-dragging] { opacity: 0.5; }
 	tbody tr[data-drop='inside'] { outline: 2px solid var(--tr-primary); outline-offset: -2px; --rbg: color-mix(in srgb, var(--tr-primary-container) 40%, transparent); }
 	/* checked rows (selectable): a stronger tint than hover, no accent bar (that marks the single selected row); combines with hover, focus and the selected row */
 	tbody tr[data-checked] { --rbg: var(--tr-row-checked-bg, color-mix(in srgb, var(--tr-primary-container) 70%, transparent)); }
-	tbody tr[data-checked]:hover { --rbg: color-mix(in srgb, var(--tr-primary-container) 85%, transparent); }
+	tbody tr[data-checked]:is(:hover, [data-highlighted]) { --rbg: color-mix(in srgb, var(--tr-primary-container) 85%, transparent); }
 	tbody tr[data-checked][data-active='true'] { --rbg: color-mix(in srgb, var(--tr-primary-container) 80%, transparent); }
 	tbody tr[data-active='true'] { --rbg: var(--tr-row-selected-bg, color-mix(in srgb, var(--tr-primary-container) 55%, transparent)); }
-	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-active='true'], [data-checked], [data-drop='inside']) > td:first-child { border-start-start-radius: var(--tr-row-radius, 0); border-end-start-radius: var(--tr-row-radius, 0); }
-	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-active='true'], [data-checked], [data-drop='inside']) > td:last-child { border-start-end-radius: var(--tr-row-radius, 0); border-end-end-radius: var(--tr-row-radius, 0); }
+	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-highlighted], [data-active='true'], [data-checked], [data-drop='inside']) > td:first-child { border-start-start-radius: var(--tr-row-radius, 0); border-end-start-radius: var(--tr-row-radius, 0); }
+	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-highlighted], [data-active='true'], [data-checked], [data-drop='inside']) > td:last-child { border-start-end-radius: var(--tr-row-radius, 0); border-end-end-radius: var(--tr-row-radius, 0); }
 	tbody tr[data-active='true'] td:first-child { box-shadow: var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary)); }
 
 	.tr-table-wrap > :global(.pager) {

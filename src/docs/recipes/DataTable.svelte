@@ -100,6 +100,14 @@ map.on('click', (e) => (selected = e.features[0]?.id));
 
 // or scroll without selecting; resolves to false when no visible row has the key
 await table.scrollToRow('parcel-42');`;
+	const hoverCode = `let hovered = $state<string>();
+
+<DataTable {columns} {rows} {rowKey}
+  onrowhover={(row) => (hovered = row?.id)}
+  onfocusrow={(row) => (hovered = row.id)}
+  highlighted={hovered ? [hovered] : []} />
+
+<ParcelMap {features} highlight={hovered} onhover={(id) => (hovered = id)} />`;
 	const searchCode = `let q = $state('');
 
 <!-- the built-in field in the bar -->
@@ -227,6 +235,15 @@ await table.scrollToRow('parcel-42');`;
 	does the same without selecting and resolves to whether the row was found (a row the filters hide is not).
 </p>
 <pre><code>{syncCode}</code></pre>
+
+<h2>Recipe: highlight the same record in a table and a map</h2>
+<p>
+	<code>onrowhover(row)</code> reports the row under the pointer, once per change, and <code>null</code> when the pointer leaves the rows.
+	<code>highlighted</code> is the other direction: the keys of the rows to show as hovered. Keep one shared id and both views light up together. Touch
+	has no hover and the keyboard has focus instead, so set the same id from <code>onfocusrow</code> (a tap focuses the row too).
+	<code>highlighted</code> is visual only: it does not scroll; call <code>scrollToRow(key)</code> if the row may be out of view.
+</p>
+<pre><code>{hoverCode}</code></pre>
 
 <h2>Recipe: quick search</h2>
 <p>
