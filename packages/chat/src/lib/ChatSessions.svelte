@@ -68,7 +68,7 @@
 		labels,
 		class: klass = '',
 		...rest
-	}: Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> & {
+	}: Omit<HTMLAttributes<HTMLElement>, 'children' | 'class' | 'onselect'> & {
 		/** The conversations, in the order to show them. */
 		sessions: ChatSession[];
 		/** The `id` of the open conversation (`aria-current`). Bindable; set when the reader picks one. */

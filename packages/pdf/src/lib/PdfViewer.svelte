@@ -111,7 +111,7 @@
 		labels,
 		class: klass,
 		...rest
-	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'title'> & {
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'title' | 'onselect'> & {
 		/** The document: a URL, or its bytes (`ArrayBuffer` or `Uint8Array`, copied before pdf.js takes them). Nothing loads until this is set. */
 		src?: PdfSource | null;
 		/** The 1-based page on screen. Bindable. */

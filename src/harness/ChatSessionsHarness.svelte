@@ -41,7 +41,7 @@
 		{sessions}
 		bind:selected
 		bind:showArchived
-		onselect={(id) => events.select(id)}
+		onselect={(id: string) => events.select(id) /* typed on purpose: fails `npm run check` if the DOM `onselect` is merged into the prop again (#385) */}
 		onrename={(id, t) => {
 			events.rename(id, t);
 			sessions.find((s) => s.id === id)!.title = t;
