@@ -54,12 +54,13 @@ npm install @ruckc/truss-ol @ruckc/truss-ui ol
 | `points` | A large point set: `{ lon, lat, ...properties }[]` or a GeoJSON FeatureCollection of points. |
 | `pointsMode` | `'auto'` (points up to 2,000, clusters beyond), `'points'`, `'cluster'`, `'heatmap'`. |
 | `clusterDistance`, `heatmap` | Cluster cell size in px; heatmap `radius`, `blur`, `weightBy`, `gradient`, `title`. |
-| `style`, `clusterStyle`, `legend` | Data-driven size and colour from feature properties (spec or function); clusters size and colour from aggregates (`by: 'count'` or `{ agg: 'sum' \| 'mean' \| 'min' \| 'max', prop }`). Every spec takes `title` and `format` for the legend; `legend` draws the key, including a heatmap ramp. |
+| `style`, `clusterStyle`, `legend` | Data-driven size and colour from feature properties (spec or function); clusters size and colour from aggregates (`by: 'count'` or `{ agg: 'sum' \| 'mean' \| 'min' \| 'max', prop }`). Every spec takes `title` and `format` for the legend, a categorical `color` also `labels` (a map or function from value to name); `legend` draws the key, including a heatmap ramp and the data-driven [layers](#layers). |
 | `declutter`, `labelMinZoom` | Labels on their own decluttered layer (the points always show); labels only from a zoom level. |
 | `tooltip`, `featureTooltip` | Hover tooltip for points and features: `true` (the name), a `(feature) => string` formatter, or a snippet. A `role="tooltip"` the map points `aria-describedby` at; `Escape` hides it. |
 | `idBy` | Stable ids for points and GeoJSON features: a property name or `(properties, index) => id`, instead of `pt:n` / `geo:n`. |
-| `featureStyle` | Per-feature styling by function (`fill`, `opacity`, `stroke`, `strokeWidth`, `radius`, `label`, `colors`). Features may also carry `style` / simplestyle properties. `colors: string[]` draws a pie marker, see below. |
+| `featureStyle` | Per-feature styling by function (`fill`, `opacity`, `stroke`, `strokeWidth`, `radius`, `label`, `colors`, `zIndex`). Features may also carry `style` / simplestyle properties. `colors: string[]` draws a pie marker, see below. |
 | `onviewchange`, `extent` (bindable) | `onviewchange({ center, zoom, extent })` fires on `moveend`, including a load-time fit that moved the view, but never for the starting view (`center`/`zoom`, `initialView`); `extent` is `[west, south, east, north]`. `bind:extent` is a read-only output that holds the starting view too. Neither fires when the view did not change, so applying `center`/`zoom` does not loop. |
+| `renderOrder` | The order the `geojson` features are drawn and clicked in: `'area'` (large polygons below small ones) or `(a, b) => number` over two features' properties. `FeatureStyle.zIndex` wins over it; `layers` entries have their own. See [Stacking](#stacking). |
 | `initialView` | Where the map starts, applied before anything is reported: `{ center: [lon, lat], zoom }` or `{ extent: [west, south, east, north], padding?, maxZoom? }` (fitted once the container has a size). Wins over `center`/`zoom`; `fitOnLoad` wins over it when there is data. Read once, on mount. |
 | `controls`, `fitTarget`, `onfit` | `controls={{ zoom: false }}` / `{{ fit: false }}` hide built-in buttons (both show by default; the `toolbar` snippet always shows); `{{ locate: true }}` adds "Show my location". `fitTarget` (anything `fit()` takes, or a function returning it) is "the data" for the fit button, `fitOnLoad`, `fitOnDataChange`, `refitOnResize` and `fit()`; by default the markers, GeoJSON, points and `trussInteractive` layers. `onfit` replaces what the fit button does. |
 | `controls`, `fitTarget`, `onfit` | `controls={{ zoom: false }}` / `{{ fit: false }}` / `{{ basemap: false }}` hide built-in buttons (all show by default, the basemap switcher once `basemaps` lists two or more; the `toolbar` snippet always shows). `fitTarget` (anything `fit()` takes, or a function returning it) is "the data" for the fit button, `fitOnLoad`, `fitOnDataChange`, `refitOnResize` and `fit()`; by default the markers, GeoJSON, points and `trussInteractive` layers. `onfit` replaces what the fit button does. |
@@ -86,6 +87,7 @@ Methods (via `bind:this`): `fit(target?, { padding, duration, maxZoom })`, `setV
 Each `layers` entry is an OpenLayers vector layer the Map creates and keeps in step with the list, matched by `id`: only what changed is applied, so an unchanged layer (and its features) is never rebuilt. Features come from `geojson` (lon/lat, replaced when you pass a new object), your own `source` (EPSG:3857; never cleared), or a bbox `loader`. Feature ids are the GeoJSON `id`, else `properties.id`, else the index.
 
 - **Style:** `style` is a `FeatureStyle` for every feature or `(properties, { id, type }) => FeatureStyle`. A feature's own `style` object and simplestyle properties win over it (`simplestyle: false` turns that off); whatever neither sets takes the theme tokens.
+- **Size and colour from data:** the `style` object also takes the Map `style` prop's `size` and `color`, next to the `FeatureStyle` fields: `{ color: { by: 'kind' }, strokeWidth: 1 }`. The Map's `legend` lists every visible layer's keys; `legend: true` or `false` on an entry opts it in or out. Layers with the same spec (and the Map's own `style`) share one scale and one legend entry, so data split over several layers keeps one colour per value. A `loader` layer needs a `domain` or `categories`, or its scale follows what is loaded.
 - **Order and visibility:** `zIndex` defaults to `30 + index` (above the built-in GeoJSON, points and markers; later entries on top); `visible`, `opacity`, `declutter` (read when the layer is created) and `label` (kept as the OpenLayers layer's `label` property, for your layer list).
 - **Selection:** layers are `interactive` by default: click, hover, Enter/Shift+Enter, `onselect` (`layer: id`), `select(id, featureId)`, the popup and the default fit all include them. `interactive: false` leaves a layer out of hit testing (the fit still covers it while visible). `popup: false` keeps the layer selectable but shows no built-in popup for its features.
 - **Loader:** `loader({ bbox, zoom, signal })` is called after the map moves (debounced 250ms) with the view padded by a quarter, unless the last answer covered the view. Resolve to GeoJSON, or `{ geojson, truncated: true }` when the box held more than you sent (the next move loads again). A request the view outran is aborted (`signal`) and its answer ignored. `onload({ loading, count, truncated, error? })` reports progress; `reloadLayer(id)` loads again now.
@@ -101,6 +103,25 @@ Each `layers` entry is an OpenLayers vector layer the Map creates and keeps in s
 			? { loader: ({ bbox, signal }) => fetchFeatures(l.id, { bbox, signal }).then((r) => ({ geojson: r.collection, truncated: r.hasMore })), onload: (s) => (loadState[l.id] = s) }
 			: { geojson: l.features })
 	})));
+</script>
+```
+
+### Stacking
+
+Layers stack by their `zIndex`. Inside one layer (and in `geojson`), features are drawn in data order unless you say otherwise, and what is drawn on top is also what a click, the pointer and the tooltip find first:
+
+- `renderOrder: 'area'` draws large polygons first, so a small extent stays visible and clickable above a national one. A function `(a, b) => number` sorts by two features' properties.
+- `zIndex` in a feature's style (`featureStyle`, a layer's `style` function, or the feature's own `style` object) lifts single features; a higher one is on top whatever the `renderOrder`.
+- At the same `zIndex`, polygons are below lines and lines below points.
+
+```svelte
+<Map legend layers={[
+	{ id: 'datasets', geojson: extents, renderOrder: 'area', style: { color: kind, opacity: 0.08 } },
+	{ id: 'samples', geojson: samples, style: { color: kind } }
+]} />
+<script>
+	// one spec, one scale, one legend entry
+	const kind = { by: 'type', title: 'Type', labels: { lc: 'Land cover', dem: 'Elevation' } };
 </script>
 ```
 

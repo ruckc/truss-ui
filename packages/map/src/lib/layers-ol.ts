@@ -10,6 +10,7 @@ import type { FeatureLike } from 'ol/Feature.js';
 import { transformExtent } from 'ol/proj.js';
 import { containsExtent } from 'ol/extent.js';
 import { createFeatureStyle, type FeatureStyleFunction, type MapTokens } from './ol-style.js';
+import type { Compiled, MapRenderOrder, MapStyle, Props } from './style.js';
 import type { MapLayer, MapLayerData } from './types.js';
 
 type Entry = {
@@ -21,6 +22,12 @@ type Entry = {
 	loaded?: number[];
 	truncated: boolean;
 	abort?: AbortController;
+	/** #379: the compiled `size` and `color` of a data-driven `style` */
+	look?: Compiled;
+	/** the `renderOrder` applied */
+	order?: MapRenderOrder;
+	/** stops listening to the source */
+	unlisten: () => void;
 };
 
 export type LayerHost = {
@@ -32,6 +39,8 @@ export type LayerHost = {
 	labels: (resolution: number) => boolean;
 	/** A layer (or the selected feature in it) went away: the Map rechecks its selection. */
 	changed: () => void;
+	/** #379: the data or the spec of a layer with a data-driven `style` changed: the Map compiles `styles()` again and hands each to `look()`. */
+	compile: () => void;
 };
 
 const fmt = new GeoJSON();
@@ -50,10 +59,43 @@ export function padBox(ext: number[], pad: number): [number, number, number, num
 	return [Math.max(-180, ext[0] - w), Math.max(-90, ext[1] - h), Math.min(180, ext[2] + w), Math.min(90, ext[3] + h)];
 }
 
+/** The data-driven part of a layer's style, if it has one. */
+const dataStyle = (l: MapLayer): MapStyle | undefined => {
+	const s = l.style;
+	return s && typeof s === 'object' && (s.size !== undefined || s.color !== undefined) ? s : undefined;
+};
+
+const uid = (f: FeatureLike) => Number((f as unknown as { ol_uid?: string }).ol_uid);
+/** A geometry's area in the map's projection: 0 for points and lines. */
+function areaOf(g: any): number {
+	if (!g) return 0;
+	if (typeof g.getArea === 'function') return g.getArea();
+	if (typeof g.getGeometriesArray === 'function') return g.getGeometriesArray().reduce((t: number, x: any) => t + areaOf(x), 0);
+	return 0;
+}
+/** #379: a `renderOrder` as OpenLayers' feature comparator (which also orders its hit detection); ties keep the order the features were added in. */
+export function orderFn(r: MapRenderOrder | undefined): ((a: FeatureLike, b: FeatureLike) => number) | undefined {
+	if (!r) return undefined;
+	if (typeof r === 'function') return (a, b) => r(a.getProperties(), b.getProperties()) || uid(a) - uid(b);
+	// the area is computed once per geometry state (an edit bumps the revision)
+	const areas = new WeakMap<object, { rev: number; area: number }>();
+	const area = (f: FeatureLike) => {
+		const g: any = f.getGeometry();
+		if (!g) return 0;
+		const rev = g.getRevision?.() ?? 0;
+		let c = areas.get(g);
+		if (!c || c.rev !== rev) areas.set(g, (c = { rev, area: areaOf(g) }));
+		return c.area;
+	};
+	return (a, b) => area(b) - area(a) || uid(a) - uid(b);
+}
+
 export class LayerManager {
 	#host: LayerHost;
 	#entries = new Map<string, Entry>();
 	#timer: ReturnType<typeof setTimeout> | undefined;
+	#stale = false;
+	#dead = false;
 	#onMove = () => { clearTimeout(this.#timer); this.#timer = setTimeout(() => this.#loadAll(), DEBOUNCE); };
 
 	constructor(host: LayerHost) {
@@ -76,7 +118,32 @@ export class LayerManager {
 			if (e) this.#update(e, spec, i);
 			else this.#entries.set(spec.id, this.#create(spec, i));
 		});
+		this.#flush();
 		if (gone) this.#host.changed();
+	}
+
+	/** #379: the layers with a data-driven style, with their features' properties. */
+	styles(): { id: string; style: MapStyle; rows: Props[] }[] {
+		return [...this.#entries.values()].flatMap((e) => {
+			const style = dataStyle(e.spec);
+			return style ? [{ id: e.spec.id, style, rows: this.#source(e).getFeatures().map((f) => f.getProperties()) }] : [];
+		});
+	}
+	/** The compiled style of a layer `styles()` listed. */
+	look(id: string, c: Compiled) { const e = this.#entries.get(id); if (e) { e.look = c; e.layer.changed(); } }
+
+	#flush() { if (this.#stale && !this.#dead) { this.#stale = false; this.#host.compile(); } }
+	/** Features came or went: their scales are found again before the next frame, once however many they are. */
+	#data(e: Entry) {
+		if (!dataStyle(e.spec) || this.#stale) return;
+		this.#stale = true;
+		queueMicrotask(() => this.#flush());
+	}
+	#listen(e: Entry) {
+		e.unlisten?.();
+		const src: any = this.#source(e), on = () => this.#data(e), types = ['addfeature', 'removefeature', 'clear'] as const;
+		for (const t of types) src.on(t, on);
+		e.unlisten = () => { for (const t of types) src.un(t, on); };
 	}
 
 	/** New theme tokens or label zoom: drop the cached styles and redraw. */
@@ -88,6 +155,7 @@ export class LayerManager {
 	reload(id: string) { const e = this.#entries.get(id); if (e) { e.loaded = undefined; void this.#load(e); } }
 
 	destroy() {
+		this.#dead = true;
 		clearTimeout(this.#timer);
 		this.#host.map.un('moveend', this.#onMove);
 		for (const e of this.#entries.values()) this.#drop(e);
@@ -101,6 +169,8 @@ export class LayerManager {
 		entry.layer = new VectorLayer({ source: spec.source ?? own, style: entry.style, declutter: spec.declutter ?? false, properties: { id: spec.id, trussLayer: true } });
 		this.#apply(entry, spec, i);
 		if (spec.geojson) own.addFeatures(readGeo(spec.geojson));
+		this.#listen(entry);
+		if (dataStyle(spec)) this.#stale = true;
 		this.#host.map.addLayer(entry.layer);
 		if (spec.loader) void this.#load(entry);
 		return entry;
@@ -109,7 +179,9 @@ export class LayerManager {
 	#update(e: Entry, spec: MapLayer, i: number) {
 		const was = e.spec;
 		e.spec = { ...spec }; // a copy: a `$state` entry changed in place still differs from what was applied
-		if (spec.source !== was.source) e.layer.setSource(spec.source ?? e.own);
+		if (dataStyle(spec) ? spec.style !== was.style || spec.source !== was.source || spec.geojson !== was.geojson : dataStyle(was)) this.#stale = true;
+		if (!dataStyle(spec)) e.look = undefined;
+		if (spec.source !== was.source) { e.layer.setSource(spec.source ?? e.own); this.#listen(e); }
 		if (spec.geojson !== was.geojson) { e.own.clear(true); if (spec.geojson) e.own.addFeatures(readGeo(spec.geojson)); e.own.changed(); this.#host.changed(); }
 		// simplestyle is read when the style function is built, so a change rebuilds it; a new `style` only drops the cached looks
 		if (spec.simplestyle !== was.simplestyle) { e.style = this.#styleOf(e); e.layer.setStyle(e.style); }
@@ -121,7 +193,15 @@ export class LayerManager {
 
 	#styleOf(e: Entry) {
 		return createFeatureStyle({
-			style: (p, f) => { const s = e.spec.style; return typeof s === 'function' ? s(p, f) : s; },
+			style: (p, f) => {
+				const s = e.spec.style;
+				if (typeof s === 'function' || !s || !e.look) return typeof s === 'function' ? s(p, f) : s;
+				// #379: the scales give the base colour and radius; the layer's own fields, then the feature's, win over them
+				const { size, color, ...rest } = s;
+				const c = e.look.color?.(p);
+				if (f.type !== 'Point' && f.type !== 'MultiPoint') return { ...rest, fill: rest.fill ?? c, stroke: rest.stroke ?? c };
+				return { ...rest, fill: rest.fill ?? c, radius: rest.radius ?? e.look.size?.(p) };
+			},
 			simplestyle: e.spec.simplestyle,
 			selected: (f) => this.#host.selected(e.layer, f),
 			tokens: this.#host.tokens,
@@ -135,6 +215,7 @@ export class LayerManager {
 		l.setVisible(spec.visible !== false);
 		l.setZIndex(spec.zIndex ?? 30 + i);
 		l.setOpacity(spec.opacity ?? 1);
+		if (e.order !== spec.renderOrder) { e.order = spec.renderOrder; l.setRenderOrder(orderFn(spec.renderOrder) as any); l.changed(); }
 		l.set('trussInteractive', spec.interactive !== false);
 		l.set('trussPopup', spec.popup !== false);
 		l.set('label', spec.label);
@@ -143,6 +224,8 @@ export class LayerManager {
 
 	#drop(e: Entry) {
 		e.abort?.abort();
+		e.unlisten();
+		if (dataStyle(e.spec)) this.#stale = true;
 		this.#host.map.removeLayer(e.layer);
 		e.style.reset();
 	}

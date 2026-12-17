@@ -141,9 +141,9 @@
 	import { locateOptions, watchLocation } from './locate.js';
 	import { wireContextMenu } from './contextmenu.js';
 	import {
-		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, drawPie, pieKey, pieStroke, addStat, autoMode, clusterProps, clusterRadius, compactCount, compileCluster, compileStyle, cssGradient, featureTitle,
+		DEFAULT_PALETTES, EMPTY_STORE, NATIVE_CLUSTER_MAX, aggregate, drawPie, pieKey, pieStroke, addStat, autoMode, clusterProps, clusterRadius, compactCount, compileCluster, compileStyle, compileStyles, cssGradient, featureTitle,
 		isLight, lonLatExtent, markerReach, moveMs, newStat, numbersOf, popupEntries, propertyStyle, drawableSymbol, storeExtent, toStore, validLonLat, weightsOf, withAlpha,
-		type ClusterInfo, type ClusterStyle, type Compiled, type CompiledCluster, type FeatureStyle, type HeatmapOptions, type LegendInfo, type MapStyle, type Palettes, type PointStore, type PointsInput, type PointsMode, type Props
+		type ClusterInfo, type ClusterStyle, type Compiled, type CompiledCluster, type FeatureStyle, type HeatmapOptions, type LegendColor, type LegendInfo, type LegendSize, type MapRenderOrder, type MapStyle, type Palettes, type PointStore, type PointsInput, type PointsMode, type Props
 	} from './util.js';
 
 	let {
@@ -153,6 +153,7 @@
 		markers = [],
 		geojson,
 		featureStyle,
+		renderOrder,
 		featurePopup,
 		popupAutoPan = true,
 		fitOnDataChange = false,
@@ -236,7 +237,7 @@
 		heatmap?: HeatmapOptions;
 		/**
 		 * Data-driven styling for `points` and `geojson` features. `size` maps a numeric property to a radius
-		 * (`{ by, range, domain, scale }`) and `color` maps a property to the chart palette (`{ by, scale: 'sequential' | 'diverging' | 'categorical', domain, midpoint, categories, stops }`);
+		 * (`{ by, range, domain, scale }`) and `color` maps a property to the chart palette (`{ by, scale: 'sequential' | 'diverging' | 'categorical', domain, midpoint, categories, labels, stops }`);
 		 * either may be a constant or a function of the feature's properties. Ramps come from `--trc-seq-*`, `--trc-div-*` and `--trc-s*` (import the charts stylesheet for the exact palettes).
 		 */
 		style?: MapStyle;
@@ -265,14 +266,19 @@
 		tooltip?: boolean | ((feature: MapFeatureInfo) => string | undefined);
 		/** Custom tooltip content (implies `tooltip`). */
 		featureTooltip?: Snippet<[feature: MapFeatureInfo]>;
-		/** Show a legend for the `size` and `color` scales of `style` and `clusterStyle`, and for a heatmap. Titles and value formats come from each spec's `title` and `format`. */
+		/** Show a legend for the `size` and `color` scales of `style`, of the visible `layers` (each can opt in or out with its own `legend`) and of `clusterStyle`, and for a heatmap. Titles and value formats come from each spec's `title` and `format`. */
 		legend?: boolean;
 		/**
 		 * Per-feature GeoJSON styling by function: receives the feature's properties and returns any of `fill`, `opacity`, `stroke`,
-		 * `strokeWidth`, `radius`, `label` (all optional). It wins over what the feature carries itself (a `style` property object or the
+		 * `strokeWidth`, `radius`, `label`, `zIndex` (all optional). It wins over what the feature carries itself (a `style` property object or the
 		 * simplestyle keys `fill`, `fill-opacity`, `stroke`, `stroke-width`, `marker-size`, `title`), which wins over `style` and `kind`.
 		 */
 		featureStyle?: (properties: Props, feature: { id: string | number | undefined; type: string }) => FeatureStyle | undefined;
+		/**
+		 * The order the `geojson` features are drawn in, and hit in by clicks and hover (#379): `'area'` puts large polygons below small ones, a
+		 * function compares two features' properties. Default: data order. `FeatureStyle.zIndex` wins over it; a `layers` entry has its own.
+		 */
+		renderOrder?: MapRenderOrder;
 		/** Id of the selected marker, GeoJSON feature (its `id`, `properties.id`, or `geo:<n>`) or point. Bindable; set it to select, `undefined` to clear. */
 		selected?: string;
 		/** The visible lon/lat extent `[west, south, east, north]`, updated whenever the map moves. Bindable, read-only output: setting it does nothing. */
@@ -471,13 +477,21 @@
 	/** #306: `openPopup`'s `maxWidth` (a number is px) as the card's custom property; nothing when unset, so the inherited value applies. */
 	const popupWidth = (w: number | string | undefined): Record<string, string> => w === undefined ? {} : { '--trm-popup-max-width': typeof w === 'number' ? `${w}px` : w };
 	const adopt = (content: HTMLElement) => (node: HTMLElement) => { node.append(content); return () => content.remove(); };
-	let sync: { limits(): void; markers(): void; geo(): boolean; points(): void; base(): void; layers(): void; style(): void; select(): void; view(): void; attribution(): void } | undefined;
+	let sync: { limits(): void; markers(): void; geo(): boolean; points(): void; base(): void; layers(): void; style(): void; order(): void; select(): void; view(): void; attribution(): void } | undefined;
 	/** The OpenLayers vector layer of the `layers` entry `id`. */
 	export function layer(id: string) { return layerMgr?.layer(id); }
 	/** Load a `loader` layer again now. */
 	export function reloadLayer(id: string) { layerMgr?.reload(id); }
 	let failed = $state<string>();
 	let legendInfo = $state.raw<LegendInfo>({});
+	/** #379: the legends of the layers with a data-driven style, by layer id */
+	let layerLegends = $state.raw<Record<string, LegendInfo>>({});
+	/** What the legend lists: the map's own keys, then each visible layer's. A spec several of them share is one object, listed once. */
+	const keys = $derived.by(() => {
+		const of = [...(legend ? [legendInfo] : []), ...(layers ?? []).flatMap((l) => (l.visible !== false && (l.legend ?? legend) && layerLegends[l.id]) || [])];
+		const once = <T,>(xs: (T | undefined)[]) => [...new Set(xs.filter((x): x is T => !!x))];
+		return { sizes: once<LegendSize>(of.flatMap((i) => [i.size, i.clusterSize])), colors: once<LegendColor>(of.flatMap((i) => [i.color, i.clusterColor, i.heatmap])) };
+	});
 
 	const sel = $derived(selLayer ? undefined : markers.find((m) => m.id === selected));
 	const cssHeight = $derived.by(() => { const v = height ?? (variant === 'bare' ? '100%' : 420); return typeof v === 'number' ? `${v}px` : v; });
@@ -502,7 +516,7 @@
 				{ default: OSM }, { default: XYZ }, { default: Overlay }, { default: Feature }, { default: Point }, { default: GeoJSON },
 				{ Style, Circle: CircleStyle, Fill, Stroke, Text, Icon, RegularShape }, { fromLonLat, toLonLat, transformExtent }, { default: Attribution }, { default: ScaleLine },
 				{ default: Graticule }, { createEmpty, extend, isEmpty, boundingExtent, getCenter, intersects }, { default: Cluster }, { default: Heatmap },
-				{ createOlStyle }, { LayerManager }, { default: Collection }, { default: MultiPoint }
+				{ createOlStyle }, { LayerManager, orderFn }, { default: Collection }, { default: MultiPoint }
 			] = await Promise.all([
 				import('ol/Map.js'), import('ol/View.js'), import('ol/layer/Tile.js'), import('ol/layer/Vector.js'), import('ol/source/Vector.js'),
 				import('ol/source/OSM.js'), import('ol/source/XYZ.js'), import('ol/Overlay.js'), import('ol/Feature.js'), import('ol/geom/Point.js'), import('ol/format/GeoJSON.js'),
@@ -553,7 +567,12 @@
 				return { by: heatmap?.weightBy ?? L.density, title: heatmap?.title ?? heatmap?.weightBy ?? L.density, scale: 'sequential' as const, labels: [L.low, L.high] as [string, string], gradient: cssGradient(g) };
 			};
 			const recompile = () => {
-				compiled = compileStyle(style, [...geoSrc.getFeatures().map((f: any) => f.getProperties()), ...store.props], P);
+				// #379: the layers' data-driven styles compile with the map's own, so equal specs share a scale
+				const sets = layerMgr?.styles() ?? [];
+				const [main, ...looks] = compileStyles([{ style, rows: style ? [...geoSrc.getFeatures().map((f: any) => f.getProperties()), ...store.props] : [] }, ...sets], P);
+				compiled = main;
+				sets.forEach((s, i) => layerMgr!.look(s.id, looks[i]));
+				layerLegends = Object.fromEntries(sets.map((s, i) => [s.id, looks[i].legend]));
 				ccompiled = mode === 'cluster' ? compileCluster(clusterStyle, store.props, P) : compileCluster(undefined, []);
 				legendInfo = { ...compiled.legend, ...ccompiled.legend, ...(mode === 'heatmap' && store.n ? { heatmap: heatLegend() } : {}) };
 			};
@@ -650,7 +669,7 @@
 				if (o.label === undefined) return undefined;
 				const pt = t === 'Point' || t === 'MultiPoint';
 				const r0 = o.radius ?? compiled.size?.(p) ?? 5, r = drawableSymbol(o.symbol) ? Math.max(r0, 9) : r0;
-				return new Style({ text: new Text({ text: String(o.label), offsetY: pt ? r + 12 : 0, font: '600 12px Inter Variable, system-ui, sans-serif', fill: new Fill({ color: T['on-surface'] }), stroke: new Stroke({ color: T.surface, width: 3 }) }) });
+				return new Style({ zIndex: o.zIndex, text: new Text({ text: String(o.label), offsetY: pt ? r + 12 : 0, font: '600 12px Inter Variable, system-ui, sans-serif', fill: new Fill({ color: T['on-surface'] }), stroke: new Stroke({ color: T.surface, width: 3 }) }) });
 			};
 
 			const markerLayer = new VectorLayer({ source: markerSrc, style: markerStyle, zIndex: 20 });
@@ -757,7 +776,8 @@
 				map, tokens: () => T as any, labels: () => zoomOk(),
 				selected: (l, f) => selLayer === l && selected !== undefined && String(f.getId()) === selected,
 				// a layer went (or its features were replaced): a selection in a layer that left is cleared, anything else rechecked
-				changed: () => { if (selLayer && !map.getAllLayers().includes(selLayer)) clear(); else sync!.select(); }
+				changed: () => { if (selLayer && !map.getAllLayers().includes(selLayer)) clear(); else sync!.select(); },
+				compile: () => { recompile(); for (const l of [geoLayer, ptLayer, labelGeoLayer, labelPtLayer]) l.changed(); }
 			});
 
 			const overlay = new Overlay({ element: popupEl, positioning: 'bottom-center', offset: [0, -16], stopEvent: true });
@@ -945,6 +965,7 @@
 						labelGeoLayer.setVisible(declutter); labelPtLayer.setVisible(declutter);
 						markerLayer.changed(); geoLayer.changed(); ptLayer.changed(); labelGeoLayer.changed(); labelPtLayer.changed(); this.base(); layerMgr?.restyle();
 					},
+				order() { geoLayer.setRenderOrder(orderFn(renderOrder) as any); geoLayer.changed(); },
 				limits() { view.setMinZoom(minZoom); view.setMaxZoom(maxZoom); },
 				attribution() {
 					attrCtl.setCollapsed(wantCollapsed());
@@ -1436,7 +1457,7 @@
 				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); for (const t of ['pointerdown', 'pointermove', 'pointerup'] as const) window.removeEventListener(t, track, true); window.removeEventListener('pointerup', refitAfter); attrRo.disconnect(); attrMo.disconnect(); clearTimeout(attrTimer); dispose303();
 				map.setTarget(undefined);
 			};
-			sync.base(); sync.markers(); sync.geo(); sync.points(); sync.layers();
+			sync.base(); sync.markers(); sync.order(); sync.geo(); sync.points(); sync.layers();
 			applyStart();
 			emitView(true); // the starting view: `bind:extent` gets it, `onviewchange` only hears of a move
 			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; ctl.fit(undefined, { duration: 0 }); }
@@ -1467,10 +1488,11 @@
 	$effect(() => { featureStyle; declutter; labelMinZoom; if (ready) sync?.style(); });
 	$effect(() => { minZoom; maxZoom; if (ready) sync?.limits(); });
 	$effect(() => { style; if (ready) sync?.style(); });
+	$effect(() => { renderOrder; if (ready) sync?.order(); });
 	$effect(() => { basemap; activeBasemap; if (ready) sync?.base(); });
 	// #302: each layer's own fields are read here, so a change to one (even inside a `$state` list) resyncs; the sync itself is untracked
 	$effect(() => {
-		for (const l of layers ?? []) { l.id; l.geojson; l.source; l.loader; l.onload; l.style; l.simplestyle; l.visible; l.zIndex; l.interactive; l.popup; l.label; l.opacity; l.declutter; l.editable; }
+		for (const l of layers ?? []) { l.id; l.geojson; l.source; l.loader; l.onload; l.style; l.simplestyle; l.visible; l.zIndex; l.renderOrder; l.interactive; l.popup; l.label; l.opacity; l.declutter; l.editable; }
 		if (ready) untrack(() => { sync?.layers(); refit(); });
 	});
 	// a `selected` the consumer set (not one a click, the keyboard or `select()` set) names one of the map's own features
@@ -1545,27 +1567,23 @@
 			{#if toolbar}<div class="own">{@render toolbar()}</div>{/if}
 		</div>
 	{/if}
-	{#if legend && (legendInfo.size || legendInfo.color || legendInfo.clusterSize || legendInfo.clusterColor || legendInfo.heatmap)}
+	{#if keys.sizes.length || keys.colors.length}
 		<div class="legend" role="group" aria-label={L.legend}>
-			{#each [legendInfo.size, legendInfo.clusterSize] as lg, i (i)}
-				{#if lg}
-					<div class="lt">{lg.title}</div>
-					<div class="lsz">
-						{#each lg.steps as st (st.value)}
-							<span class="ls"><i {@attach cssvars(() => ({ 'width': `${st.radius * 2}px` }))} {@attach cssvars(() => ({ 'height': `${st.radius * 2}px` }))}></i>{st.label}</span>
-						{/each}
-					</div>
-				{/if}
+			{#each keys.sizes as lg, i (i)}
+				<div class="lt">{lg.title}</div>
+				<div class="lsz">
+					{#each lg.steps as st (st.value)}
+						<span class="ls"><i {@attach cssvars(() => ({ 'width': `${st.radius * 2}px` }))} {@attach cssvars(() => ({ 'height': `${st.radius * 2}px` }))}></i>{st.label}</span>
+					{/each}
+				</div>
 			{/each}
-			{#each [legendInfo.color, legendInfo.clusterColor, legendInfo.heatmap] as lg, i (i)}
-				{#if lg}
-					<div class="lt">{lg.title}</div>
-					{#if lg.gradient}
-						<div class="lbar" {@attach cssvars(() => ({ 'background': lg.gradient! }))} role="img" aria-label={L.legendRange(lg.title, lg.labels![0], lg.labels![1])}></div>
-						<div class="lends"><span>{lg.labels![0]}</span><span>{lg.labels![1]}</span></div>
-					{:else}
-						<ul class="lcat">{#each lg.categories! as c (c.label)}<li><i {@attach cssvars(() => ({ 'background': c.color }))}></i>{c.label}</li>{/each}</ul>
-					{/if}
+			{#each keys.colors as lg, i (i)}
+				<div class="lt">{lg.title}</div>
+				{#if lg.gradient}
+					<div class="lbar" {@attach cssvars(() => ({ 'background': lg.gradient! }))} role="img" aria-label={L.legendRange(lg.title, lg.labels![0], lg.labels![1])}></div>
+					<div class="lends"><span>{lg.labels![0]}</span><span>{lg.labels![1]}</span></div>
+				{:else}
+					<ul class="lcat">{#each lg.categories! as c, n (n)}<li><i {@attach cssvars(() => ({ 'background': c.color }))}></i><span>{c.label}</span></li>{/each}</ul>
 				{/if}
 			{/each}
 		</div>
@@ -1615,7 +1633,8 @@
 	.lends { display: flex; justify-content: space-between; width: 160px; margin-top: 2px; }
 	.lcat { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 	.lcat li { display: flex; align-items: center; gap: 6px; }
-	.lcat i { display: block; width: 10px; height: 10px; border-radius: 50%; }
+	.lcat span { min-width: 0; overflow-wrap: anywhere; }
+	.lcat i { flex: none; display: block; width: 10px; height: 10px; border-radius: 50%; }
 	/* #303: the app popup (a dialog that takes focus itself when its content has nothing focusable), the keyboard crosshair while drawing, the locate notice */
 	.card.app { outline: none; }
 	.card.app.nox { padding-right: 12px; }

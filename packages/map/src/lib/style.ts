@@ -39,6 +39,11 @@ export type ColorSpec = {
 	midpoint?: number;
 	/** Categorical only: the categories in palette order. Default: the distinct values in order of appearance. The ninth and later categories are neutral grey. */
 	categories?: string[];
+	/**
+	 * Categorical only: the categories' names in the legend, when the property holds ids or codes (#379): a map from value to name
+	 * (`{ lc: 'Land cover' }`; a value it leaves out shows as is) or a function of the value.
+	 */
+	labels?: Record<string, string> | ((value: string) => string);
 	/** Your own colours, low to high (numeric scales) or one per category, replacing the chart palette. Any CSS hex colour. */
 	stops?: string[];
 	/** Legend heading. Default: the property name. */
@@ -192,56 +197,85 @@ export type Compiled = {
 	legend: LegendInfo;
 };
 
+/** Whether two specs say the same thing: equal values, lists and label maps, the same functions. */
+export function sameSpec(a: unknown, b: unknown): boolean {
+	if (Object.is(a, b)) return true;
+	if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+	const ka = Object.keys(a).filter((k) => (a as Props)[k] !== undefined), kb = Object.keys(b).filter((k) => (b as Props)[k] !== undefined);
+	return ka.length === kb.length && ka.every((k) => sameSpec((a as Props)[k], (b as Props)[k]));
+}
+
 /**
  * Turns a style into per-feature functions. `rows` are the features' property objects, read once to find each
  * spec's domain or categories (not when given, nor for function and constant forms).
  */
 export function compileStyle(style: MapStyle | undefined, rows: Iterable<Props>, palettes: Palettes = DEFAULT_PALETTES): Compiled {
-	const out: Compiled = { opacity: style?.opacity, legend: {} };
-	if (!style) return out;
-	const list = [...rows];
+	return compileStyles([{ style, rows }], palettes)[0];
+}
 
-	const sz = style.size;
-	if (typeof sz === 'function') out.size = sz;
-	else if (typeof sz === 'number') out.size = () => sz;
-	else if (sz) {
-		const range = sz.range ?? [3, 14];
-		const domain = sz.domain ?? extentOf(list.map((r) => r[sz.by])) ?? [0, 1];
-		const f = scaleOf(domain, range, sz.scale);
-		out.size = (p) => f(Number(p[sz.by]));
-		const mid = (domain[0] + domain[1]) / 2;
-		const values = domain[0] === domain[1] ? [domain[0]] : [domain[0], mid, domain[1]];
-		const fmt = sz.format ?? formatNumber;
-		out.legend.size = { by: sz.by, title: sz.title ?? sz.by, domain, range, steps: values.map((value) => ({ value, radius: f(value), label: fmt(value) })) };
-	}
+/**
+ * #379: {@link compileStyle} for several sets of features at once (the map's own data and its layers). Sets with the same `size` or
+ * `color` spec share one scale, found over all their rows, and one legend object, so a value looks the same in each of them.
+ */
+export function compileStyles(sets: { style: MapStyle | undefined; rows: Iterable<Props> }[], palettes: Palettes = DEFAULT_PALETTES): Compiled[] {
+	const all = sets.map((s) => ({ style: s.style, rows: s.style ? [...s.rows] : [] }));
+	const shared = <S extends object, R>(specOf: (s: MapStyle) => unknown, build: (spec: S, rows: Props[]) => R) => {
+		const groups: { spec: S; rows: Props[][]; built?: R }[] = [];
+		const of = all.map(({ style, rows }) => {
+			const spec = style && specOf(style);
+			if (!spec || typeof spec !== 'object') return undefined;
+			let g = groups.find((x) => sameSpec(x.spec, spec));
+			if (!g) groups.push(g = { spec: spec as S, rows: [] });
+			g.rows.push(rows);
+			return g;
+		});
+		return of.map((g) => g && (g.built ??= build(g.spec, g.rows.length === 1 ? g.rows[0] : g.rows.flat())));
+	};
+	const sizes = shared((s) => s.size, (spec: SizeSpec, rows) => compileSize(spec, rows));
+	const colors = shared((s) => s.color, (spec: ColorSpec, rows) => compileColor(spec, rows, palettes));
+	return all.map(({ style }, i) => {
+		const sz = style?.size, co = style?.color, legend: LegendInfo = {};
+		if (sizes[i]) legend.size = sizes[i].legend;
+		if (colors[i]) legend.color = colors[i].legend;
+		return {
+			size: typeof sz === 'function' ? sz : typeof sz === 'number' ? () => sz : sizes[i]?.of,
+			color: typeof co === 'function' ? co : typeof co === 'string' ? () => co : colors[i]?.of,
+			opacity: style?.opacity, legend
+		};
+	});
+}
 
-	const co = style.color;
-	if (typeof co === 'function') out.color = co;
-	else if (typeof co === 'string') out.color = () => co;
-	else if (co) {
-		const scale = co.scale ?? (extentOf(list.map((r) => r[co.by])) ? 'sequential' : 'categorical');
-		if (scale === 'categorical') {
-			const cats = co.categories ?? categoriesOf(list, co.by);
-			const pal = co.stops ?? palettes.categorical;
-			const colorOf = (c: string) => { const i = cats.indexOf(c); return i < 0 || i >= pal.length ? palettes.other : pal[i]; };
-			out.color = (p) => colorOf(String(p[co.by]));
-			out.legend.color = { by: co.by, title: co.title ?? co.by, scale, categories: cats.map((label) => ({ label, color: colorOf(label) })) };
-		} else {
-			const stops = co.stops && co.stops.length > 1 ? co.stops : scale === 'diverging' ? palettes.diverging : palettes.sequential;
-			const domain = co.domain ?? extentOf(list.map((r) => r[co.by])) ?? [0, 1];
-			const mid = co.midpoint ?? (domain[0] + domain[1]) / 2;
-			// a diverging scale spends half the ramp on each side of the midpoint; a flat side collapses onto the centre
-			const t = (v: number) => {
-				if (isNaN(v)) return 0;
-				if (scale === 'sequential') return domain[1] === domain[0] ? 0.5 : (v - domain[0]) / (domain[1] - domain[0]);
-				return v < mid ? (0.5 * (v - domain[0])) / (mid - domain[0]) : domain[1] === mid ? 0.5 : 0.5 + (0.5 * (v - mid)) / (domain[1] - mid);
-			};
-			out.color = (p) => rampColor(stops, t(Number(p[co.by])));
-			const fmt = co.format ?? formatNumber;
-			out.legend.color = { by: co.by, title: co.title ?? co.by, scale, domain, labels: [fmt(domain[0]), fmt(domain[1])], gradient: cssGradient(stops) };
-		}
+function compileSize(sz: SizeSpec, list: Props[]): { of: (p: Props) => number; legend: LegendSize } {
+	const range = sz.range ?? [3, 14];
+	const domain = sz.domain ?? extentOf(list.map((r) => r[sz.by])) ?? [0, 1];
+	const f = scaleOf(domain, range, sz.scale);
+	const mid = (domain[0] + domain[1]) / 2;
+	const values = domain[0] === domain[1] ? [domain[0]] : [domain[0], mid, domain[1]];
+	const fmt = sz.format ?? formatNumber;
+	return { of: (p) => f(Number(p[sz.by])), legend: { by: sz.by, title: sz.title ?? sz.by, domain, range, steps: values.map((value) => ({ value, radius: f(value), label: fmt(value) })) } };
+}
+
+function compileColor(co: ColorSpec, list: Props[], palettes: Palettes): { of: (p: Props) => string; legend: LegendColor } {
+	const scale = co.scale ?? (extentOf(list.map((r) => r[co.by])) ? 'sequential' : 'categorical');
+	if (scale === 'categorical') {
+		const cats = co.categories ?? categoriesOf(list, co.by);
+		const pal = co.stops ?? palettes.categorical;
+		const colorOf = (c: string) => { const i = cats.indexOf(c); return i < 0 || i >= pal.length ? palettes.other : pal[i]; };
+		const names = co.labels;
+		const nameOf = (c: string) => (typeof names === 'function' ? names(c) : names && Object.hasOwn(names, c) ? names[c] : undefined) ?? c;
+		return { of: (p) => colorOf(String(p[co.by])), legend: { by: co.by, title: co.title ?? co.by, scale, categories: cats.map((value) => ({ label: nameOf(value), color: colorOf(value) })) } };
 	}
-	return out;
+	const stops = co.stops && co.stops.length > 1 ? co.stops : scale === 'diverging' ? palettes.diverging : palettes.sequential;
+	const domain = co.domain ?? extentOf(list.map((r) => r[co.by])) ?? [0, 1];
+	const mid = co.midpoint ?? (domain[0] + domain[1]) / 2;
+	// a diverging scale spends half the ramp on each side of the midpoint; a flat side collapses onto the centre
+	const t = (v: number) => {
+		if (isNaN(v)) return 0;
+		if (scale === 'sequential') return domain[1] === domain[0] ? 0.5 : (v - domain[0]) / (domain[1] - domain[0]);
+		return v < mid ? (0.5 * (v - domain[0])) / (mid - domain[0]) : domain[1] === mid ? 0.5 : 0.5 + (0.5 * (v - mid)) / (domain[1] - mid);
+	};
+	const fmt = co.format ?? formatNumber;
+	return { of: (p) => rampColor(stops, t(Number(p[co.by]))), legend: { by: co.by, title: co.title ?? co.by, scale, domain, labels: [fmt(domain[0]), fmt(domain[1])], gradient: cssGradient(stops) } };
 }
 
 /** The outline of a pie marker. Default: black, 1px. */
@@ -320,7 +354,19 @@ export type FeatureStyle = {
 	colors?: string[];
 	/** Text drawn next to the feature. */
 	label?: string;
+	/**
+	 * Stacking order among the features of the same layer (#379): higher is drawn above and is hit first by clicks, hover and the tooltip.
+	 * Default 0. Features with the same value keep the layer's `renderOrder`; layers stack by their own `zIndex`.
+	 */
+	zIndex?: number;
 };
+
+/**
+ * In which order a layer draws its features, first to last, so the last is on top (#379): `'area'` puts the largest polygons at the bottom
+ * (equal areas, lines and points keep their data order), a function compares two features' properties as `Array.prototype.sort` does.
+ * Clicks and hover follow it. Within one `FeatureStyle.zIndex`, polygons are always below lines, and lines below points.
+ */
+export type MapRenderOrder = 'area' | ((a: Props, b: Props) => number);
 
 /** simplestyle-spec `marker-size` names as marker radii in px (`marker-size` may also be a radius in px). */
 export const MARKER_SIZES = { small: 5, medium: 7, large: 10 } as const;

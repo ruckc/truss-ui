@@ -35,6 +35,9 @@ export type MapLayerData = object | { geojson: object; truncated?: boolean };
 /** A layer's loading state, reported to its `onload`. */
 export type MapLayerLoadState = { loading: boolean; count: number; truncated: boolean; error?: string };
 
+/** #379: the look of a `layers` entry as an object: a {@link import('./style.js').FeatureStyle} for every feature, plus data-driven `size` and `color` as in the Map's `style` prop. */
+export type MapLayerStyle = import('./style.js').FeatureStyle & Pick<import('./style.js').MapStyle, 'size' | 'color'>;
+
 /**
  * One data layer of the `layers` prop: an OpenLayers vector layer the Map creates, styles and keeps in step with this object (matched by `id`;
  * only what changed is applied, so an unchanged layer is never rebuilt). Features come from `geojson`, your own `source`, or a bbox `loader`.
@@ -56,14 +59,22 @@ export type MapLayer = {
 	/**
 	 * The layer's look: a {@link import('./style.js').FeatureStyle} for every feature, or a function of a feature's properties returning one.
 	 * A feature's own `style` object and simplestyle properties win over it (unless `simplestyle: false`); what neither sets takes the theme.
+	 *
+	 * The object also takes the Map `style` prop's data-driven `size` and `color` (#379): `{ color: { by: 'kind' }, strokeWidth: 1 }`. Layers
+	 * with the same spec share one scale and one legend entry (as does the Map's own `style`), so data split over several layers stays
+	 * comparable. Give a `loader` layer a `domain` or `categories`, or its scale follows what is loaded.
 	 */
-	style?: import('./style.js').FeatureStyle | ((properties: Record<string, unknown>, feature: { id: string | number | undefined; type: string }) => import('./style.js').FeatureStyle | undefined);
+	style?: MapLayerStyle | ((properties: Record<string, unknown>, feature: { id: string | number | undefined; type: string }) => import('./style.js').FeatureStyle | undefined);
+	/** Show the keys of this layer's data-driven `size` and `color` in the Map's legend while it is visible (#379). Default: the Map's `legend`. */
+	legend?: boolean;
 	/** Read each feature's own `style` and simplestyle properties. Default true. */
 	simplestyle?: boolean;
 	/** Default true. */
 	visible?: boolean;
 	/** Stacking order among all layers. Default `30 + index` (above the built-in GeoJSON, points and markers, later entries on top). */
 	zIndex?: number;
+	/** The order this layer's features are drawn (and hit) in: `'area'` puts large polygons below small ones, or compare two features' properties (#379). Default: data order. */
+	renderOrder?: import('./style.js').MapRenderOrder;
 	/** Take part in click, hover, keyboard selection and the default fit. Default true. */
 	interactive?: boolean;
 	/** Show the Map's selection popup for this layer's features. `false` keeps the selection, its halo and `onselect`: open your own popup there (#305). Default true. */
