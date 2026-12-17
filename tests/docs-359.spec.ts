@@ -8,10 +8,8 @@ import type { Locator, Page } from '@playwright/test';
 const VIEWPORT = { width: 1100, height: 900 };
 
 /**
- * One docs page per worker, like the harness's shared page: in dev a docs page imports every component (the Playground's
- * registry, #362), close to a thousand modules that a fresh browser context fetches one import level at a time, so a first
- * load takes tens of seconds even with the server warm. Loading it once per worker and then moving between docs pages with
- * SvelteKit's client router (well under a second) keeps every test inside the default timeouts.
+ * One docs page per worker, like the harness's shared page: in dev a fresh browser context fetches the library's modules one
+ * by one, so the page is loaded once and the tests move between docs pages with SvelteKit's client router.
  */
 const test = base.extend<{ docPage: Page }, { docShared: Page }>({
 	docShared: [async ({ browser }, use, info) => {
@@ -21,7 +19,7 @@ const test = base.extend<{ docPage: Page }, { docShared: Page }>({
 		await page.locator('.doc-live > *').first().waitFor({ state: 'attached' }); // hydrated: the client router is live
 		await use(page);
 		await ctx.close();
-	}, { scope: 'worker', timeout: 180_000 }], // a fresh context loads the docs page's whole module graph (#362)
+	}, { scope: 'worker' }],
 	docPage: async ({ docShared }, use) => {
 		await use(docShared);
 		// put back what a test changed on the shared page
