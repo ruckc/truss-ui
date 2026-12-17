@@ -52,9 +52,10 @@ export const LONG_PRESS_LINGER = 1500;
  * is swallowed so the control does not activate, and the native context menu / callout is suppressed while the press is pending or shown. Taps are untouched (#193).
  * `show` gets the `pointerdown` that started the press: its `x`/`y` are where the finger went down, which owners that open something there use
  * (the Map's context menu, #303; ContextMenu `longPress`, #304). `ms` overrides how long the touch must be held.
+ * `may` is asked at each press: return false to leave this one, with its click and context menu, to the browser.
  * Returns `reset` (cancel the linger timer; call it from the owner's `hide`) and `dispose`.
  */
-export function longPress(node: HTMLElement, show: (start: PointerEvent) => void, hide: () => void, ms = LONG_PRESS_MS) {
+export function longPress(node: HTMLElement, show: (start: PointerEvent) => void, hide: () => void, ms = LONG_PRESS_MS, may?: () => boolean) {
 	let pending: ReturnType<typeof setTimeout> | undefined;
 	let linger: ReturnType<typeof setTimeout> | undefined;
 	let id = -1, x = 0, y = 0;
@@ -76,6 +77,7 @@ export function longPress(node: HTMLElement, show: (start: PointerEvent) => void
 		end();
 		reset();
 		swallow = false;
+		if (may && !may()) return;
 		id = e.pointerId; x = e.clientX; y = e.clientY;
 		node.setAttribute('data-tr-pressing', '');
 		pending = setTimeout(() => { pending = undefined; shown = true; swallow = true; show(e); }, ms);
@@ -106,7 +108,8 @@ export function longPress(node: HTMLElement, show: (start: PointerEvent) => void
 }
 
 /**
- * Shows a TooltipTip beside `node` on hover (after a delay) and focus (at once), hides it on leave, blur, press and Escape. Touch taps never open it (see `touchGuard`); a touch long-press does (see `longPress`).
+ * Shows a TooltipTip beside `node` on hover (after a delay) and focus (at once), hides it on leave, blur, press and Escape. Touch taps never open it (see `touchGuard`); a touch long-press does (see `longPress`), except on a link,
+ * where holding opens the browser's own link menu, and while `when` says there is nothing to show.
  * The tip is mounted into <body> (or the enclosing <dialog>, which sits in the top layer) instead of wrapping the node, so the
  * node keeps its place in the DOM (a direct child of ButtonGroup, say). Returns the cleanup.
  *
@@ -124,7 +127,7 @@ export function attachTip(node: HTMLElement, o: { id: string; text?: () => strin
 	let describing = false;
 	let watch: MutationObserver | undefined;
 	const touch = touchGuard(() => hide());
-	const press = longPress(node, () => show(true), () => hide());
+	const press = longPress(node, () => show(true), () => hide(), LONG_PRESS_MS, () => !node.matches('a[href]') && (!o.when || o.when()));
 	const show = (now: boolean) => {
 		clearTimeout(timer);
 		timer = setTimeout(() => {
