@@ -1,3 +1,4 @@
+import { cardHeight } from './card.js';
 import { labelSize } from './routing.js';
 import { NODE_H, NODE_W, type GraphEdge, type GraphNode } from './types.js';
 
@@ -7,6 +8,17 @@ function pinnedIn(nodes: GraphNode[], pin?: Iterable<string>): Set<string> | nul
 	const ids = new Set(nodes.map((n) => n.id)), out = new Set<string>();
 	for (const id of pin) if (ids.has(id)) out.add(id);
 	return out.size ? out : null;
+}
+
+/**
+ * With `labelLines`, runs a layout with the height each default card will be drawn at: one whose label wraps is taller than `NODE_H`. The
+ * estimate stays out of the result, so the card can still grow. Nodes with a `height`, a `type` (a renderer of the app) or another shape are
+ * taken as they are. Without `labelLines` nothing changes: a layout cannot know whether the app draws its nodes itself.
+ */
+function withCardHeights(nodes: GraphNode[], labelLines: number | undefined, run: (nodes: GraphNode[]) => GraphNode[]): GraphNode[] {
+	if (labelLines == null) return run(nodes);
+	const cards = nodes.map((n) => (n.height != null || n.type || (n.shape && n.shape !== 'rect') ? n : { ...n, height: cardHeight(n, labelLines) }));
+	return run(cards).map((o, i) => ({ ...nodes[i], x: o.x, y: o.y }));
 }
 
 const PAD = 16;
@@ -80,12 +92,19 @@ function placeAround(
  *
  * `pin` (node ids) makes it incremental: pinned nodes keep their exact position and every other node is placed
  * in the column after (or before) its placed neighbours, nudged along the column until it overlaps nothing.
+ *
+ * A node without a `height` counts as 56px. Pass `labelLines` (the graph's, 2 by default there) to space default cards by
+ * the height they grow to when the label wraps; `Graph` makes room for them anyway, where they would overlap.
  */
 export function autoLayout(
 	nodes: GraphNode[],
 	edges: GraphEdge[],
-	opts: { gapX?: number; gapY?: number; direction?: 'LR' | 'TB'; pin?: Iterable<string>; edgeLabel?: boolean } = {}
+	opts: { gapX?: number; gapY?: number; direction?: 'LR' | 'TB'; pin?: Iterable<string>; edgeLabel?: boolean; labelLines?: number } = {}
 ): GraphNode[] {
+	return withCardHeights(nodes, opts.labelLines, (sized) => layered(sized, edges, opts));
+}
+
+function layered(nodes: GraphNode[], edges: GraphEdge[], opts: { gapX?: number; gapY?: number; direction?: 'LR' | 'TB'; pin?: Iterable<string>; edgeLabel?: boolean }): GraphNode[] {
 	const { gapX = 90, gapY = 28, direction = 'LR' } = opts;
 	const pinned = pinnedIn(nodes, opts.pin);
 	if (pinned) {
@@ -232,8 +251,12 @@ function normalise(nodes: GraphNode[], cx: Float64Array, cy: Float64Array): Grap
 export function forceLayout(
 	nodes: GraphNode[],
 	edges: GraphEdge[],
-	opts: { iterations?: number; seed?: number; spacing?: number; gravity?: number; pin?: Iterable<string> } = {}
+	opts: { iterations?: number; seed?: number; spacing?: number; gravity?: number; pin?: Iterable<string>; labelLines?: number } = {}
 ): GraphNode[] {
+	return withCardHeights(nodes, opts.labelLines, (sized) => force(sized, edges, opts));
+}
+
+function force(nodes: GraphNode[], edges: GraphEdge[], opts: { iterations?: number; seed?: number; spacing?: number; gravity?: number; pin?: Iterable<string> }): GraphNode[] {
 	const n = nodes.length;
 	if (!n) return [];
 	const { seed = 1, spacing = 260, gravity = 0.02 } = opts;
@@ -370,8 +393,12 @@ function removeOverlaps(nodes: GraphNode[], px: Float64Array, py: Float64Array, 
 export function radialLayout(
 	nodes: GraphNode[],
 	edges: GraphEdge[],
-	opts: { root?: string; ringGap?: number; spacing?: number; pin?: Iterable<string> } = {}
+	opts: { root?: string; ringGap?: number; spacing?: number; pin?: Iterable<string>; labelLines?: number } = {}
 ): GraphNode[] {
+	return withCardHeights(nodes, opts.labelLines, (sized) => radial(sized, edges, opts));
+}
+
+function radial(nodes: GraphNode[], edges: GraphEdge[], opts: { root?: string; ringGap?: number; spacing?: number; pin?: Iterable<string> }): GraphNode[] {
 	const n = nodes.length;
 	if (!n) return [];
 	const { ringGap = 240, spacing = 200 } = opts;

@@ -662,6 +662,14 @@ describe('Graph static mode on the server', () => {
 		assert.match(html, /data-static="false"/);
 		assert.match(html, /\.node:nth-child\(2\)\{[^}]*height:(?!56px)\d+px/);
 	});
+	test('a card that the wrapped one above it would cover is already moved, and nothing else is (#387)', () => {
+		const top = (html, i) => Number(new RegExp(`\\.node:nth-child\\(${i + 2}\\)\\{[^}]*top:([\\d.]+)px`).exec(html)[1]);
+		const tall = Number(/\.node:nth-child\(2\)\{[^}]*height:(\d+)px/.exec(render1({}))[1]);
+		const html = render1({ nodes: [nodes[0], { ...nodes[1], y: tall - 4 }] });
+		assert.equal(top(html, 1), tall + (tall - 4 - 56)); // the gap that was left below a 56px card
+		assert.equal(html, render1({ nodes: [nodes[0], { ...nodes[1], y: tall - 4 }] }), 'the same every time');
+		assert.equal(top(render1({ nodes: [nodes[0], { ...nodes[1], y: tall }] }), 1), tall); // touching, not covered
+	});
 });
 
 describe('FormDialog with derive and rows on the server (#176)', () => {

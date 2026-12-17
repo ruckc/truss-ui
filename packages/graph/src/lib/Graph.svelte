@@ -55,10 +55,12 @@
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
-	import { onMount, tick, type Snippet } from 'svelte';
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, startDrag, type DragOptions } from '@ruckc/truss-ui';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { autoLayout, forceLayout, radialLayout } from './layout.js';
+	import { cardHeight, grownHeight, pushApart } from './card.js';
 	import { defaultPorts, opposite, portAnchor, routeEdge, spreadLabels, labelSize, type Anchor, type Rect } from './routing.js';
 	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphLayout, type GraphLayoutOptions, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeKind, type NodeRenderer } from './types.js';
 
@@ -133,7 +135,7 @@
 		fit?: 'both' | 'width';
 		/** Set false for a static, scroll-through graph: no pan, zoom, drag or connect, no controls or minimap, and `touch-action` is left to the browser, so touches and wheels scroll the page. Node clicks (`onnodeclick`), keyboard focus and Enter still work. Pair with `fit="width"` on touch screens. */
 		interactive?: boolean;
-		/** Lines the default card's label and subtitle wrap onto before an ellipsis (default 2; 1 truncates on one line). The card grows to fit, and the layout and edges follow, unless the node sets its own `height`. */
+		/** Lines the default card's label and subtitle wrap onto before an ellipsis (default 2; 1 truncates on one line). The card grows to fit (also for `body`), and the layout and edges follow, unless the node sets its own `height`. A card that would cover the one below it moves it down, and the new position is written to `nodes`; positions without an overlap are never touched. */
 		labelLines?: number;
 		/** Overview panel showing every node and the current viewport; click or drag it to pan. */
 		minimap?: boolean;
@@ -215,33 +217,15 @@
 
 	const W = (n: GraphNode) => n.width ?? NODE_W;
 	const H = (n: GraphNode) => n.height ?? autoH(n) ?? NODE_H;
-	// ---- default-card height: label and subtitle wrap to `labelLines` lines, so a long title needs a taller card. Estimated
-	// from character widths (no DOM measuring: SSR-safe, and the layout can use it before anything is rendered).
-	const LABEL_CH = 7.6, LABEL_LH = 18, SUB_CH = 6.4, SUB_LH = 16, CARD_PAD = 20, CARD_INSET = 28;
-	function wrapped(text: string, avail: number, ch: number): number {
-		const per = Math.max(1, Math.floor(avail / ch));
-		let lines = 1, used = 0;
-		for (const word of text.split(/\s+/).filter(Boolean)) {
-			const len = word.length;
-			if (len > per) { lines += used ? 1 : 0; lines += Math.ceil(len / per) - 1; used = len % per || per; }
-			else if (!used) used = len;
-			else if (used + 1 + len <= per) used += 1 + len;
-			else { lines++; used = len; }
-		}
-		return lines;
-	}
-	const heights = new Map<string, number>();
+	// ---- default-card height: label and subtitle wrap to `labelLines` lines, so a long title needs a taller card. Estimated from
+	// character widths first (SSR-safe, and the layout can use it before anything is rendered), then measured: a wider font, or a
+	// `body`, can need more than the estimate. Height the content needs, by node id; only cards that need more than the estimate are in it.
+	const grown = new SvelteMap<string, number>();
+	/** Draws the default rectangular card: the one shape whose height follows its text. */
+	const isCard = (n: GraphNode) => !rendererOf(n) && (!n.shape || n.shape === 'rect');
 	function autoH(n: GraphNode): number | undefined {
-		if (rendererOf(n) || (n.shape && n.shape !== 'rect')) return undefined;
-		const w = W(n), key = `${w}|${labelLines}|${n.label}|${n.subtitle ?? ''}`;
-		let h = heights.get(key);
-		if (h === undefined) {
-			const avail = w - CARD_INSET, max = Math.max(1, labelLines);
-			const text = Math.min(max, wrapped(n.label, avail, LABEL_CH)) * LABEL_LH + (n.subtitle ? Math.min(max, wrapped(n.subtitle, avail, SUB_CH)) * SUB_LH : 0);
-			h = Math.max(NODE_H, Math.ceil(text + CARD_PAD));
-			if (heights.size > 2000) heights.clear();
-			heights.set(key, h);
-		}
+		if (!isCard(n)) return undefined;
+		const h = Math.max(cardHeight(n, labelLines), grown.get(n.id) ?? 0);
 		return h === NODE_H ? undefined : h;
 	}
 	const portsOf = (n: GraphNode): GraphPort[] => n.ports ?? defaultPorts(n, direction);
@@ -395,13 +379,14 @@
 	 */
 	export function layout(opts: GraphLayoutOptions = {}) {
 		nodes = computeLayout(opts);
+		settled();
 		onchange?.();
 		// the graph may be gone by the next frame (navigating away right after pressing the button)
 		if (!opts.pin?.length) requestAnimationFrame(() => { if (root?.isConnected) fit(); });
 	}
 	function computeLayout({ pin, gapX, gapY }: GraphLayoutOptions = {}): GraphNode[] {
-		// the layout spaces nodes by their size: hand it the card heights (wrapped labels), then keep only the positions
-		const sizedIn = nodes.map(sized);
+		// the layout spaces nodes by their size: hand it the heights drawn (wrapped labels, measured cards), then keep only the positions
+		const sizedIn = nodes.map((n) => ({ ...n, height: H(n) }));
 		const out = layoutMode === 'force' ? forceLayout(sizedIn, edges, { pin })
 			: layoutMode === 'radial' ? radialLayout(sizedIn, edges, { root: selected[0], pin })
 			: autoLayout(sizedIn, edges, { direction, pin, gapX, gapY, edgeLabel: !!edgeLabel });
@@ -426,8 +411,13 @@
 			zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
 		};
 		measured = true;
+		// before the first paint: cards that need more room than estimated get it, and the layout knows
+		const sizes = new ResizeObserver(() => measure());
+		contentSizes = sizes;
+		for (const el of contents) sizes.observe(el);
+		measure(layoutMode === 'layered');
 		if (interactive) root.addEventListener('wheel', wheel, { passive: false });
-		if (layoutMode !== 'layered' && nodes.length) nodes = computeLayout();
+		if (layoutMode !== 'layered' && nodes.length) { nodes = computeLayout(); settled(); }
 		if (fitOnMount) fit();
 		// Popovers a node opens in `fixed` mode would sit inside the transformed canvas, which makes the canvas (not
 		// the page) their containing block and scales them. Move them to a layer outside it, then re-place them.
@@ -442,7 +432,68 @@
 		const mo = new MutationObserver(lift);
 		mo.observe(viewport, { childList: true, subtree: true });
 		lift();
-		return () => { root.removeEventListener('wheel', wheel); mo.disconnect(); };
+		return () => { root.removeEventListener('wheel', wheel); mo.disconnect(); sizes.disconnect(); };
+	});
+
+	// ---- measured cards. A card's content is as tall as its text at the card's width, whatever the card's height, so measuring settles
+	// at once; a later pass only finds something when a web font arrives or the text, theme or density changes.
+	const contents = new Set<HTMLElement>();
+	let contentSizes: ResizeObserver | undefined;
+	function content(el: HTMLElement) {
+		contents.add(el);
+		contentSizes?.observe(el);
+		return () => { contents.delete(el); contentSizes?.unobserve(el); };
+	}
+	// Positions are made for some heights: 56px a card when they come from the app (the layouts do not know how a node is drawn), the heights
+	// drawn once the graph has laid out or made room. `made` holds the latter with the position they go with; `placed` is where the user
+	// dropped a node, which nothing pushes.
+	type Spot = { x: number; y: number };
+	const made = new Map<string, Spot & { h: number }>(), placed = new Map<string, Spot>();
+	const at = (p: Spot | undefined, n: GraphNode) => p?.x === n.x && p.y === n.y;
+	/** After the graph itself wrote positions, or found nothing to move. */
+	function settled() { for (const n of nodes) made.set(n.id, { x: n.x, y: n.y, h: H(n) }); }
+	/** After the user moved nodes. They stay put; a card that grew during the move makes room for itself around them. */
+	function dropped(ids: string[]) {
+		for (const n of nodes) if (ids.includes(n.id)) {
+			placed.set(n.id, { x: n.x, y: n.y });
+			made.set(n.id, { x: n.x, y: n.y, h: made.get(n.id)?.h ?? H(n) });
+		}
+		if (late) makeRoom(); else settled();
+	}
+	function measure(settle = true) {
+		const byNode = new Map(nodes.map((n) => [n.id, n]));
+		let more = false;
+		for (const el of contents) {
+			const n = byNode.get((el.parentElement as HTMLElement).dataset.id!);
+			// not laid out (a hidden tab): nothing to learn. A node with its own height keeps it.
+			if (!n || !el.offsetHeight) continue;
+			const h = n.height == null ? grownHeight(el.offsetHeight, cardHeight(n, labelLines)) : undefined, was = grown.get(n.id);
+			if (h === was) continue;
+			if (h === undefined) grown.delete(n.id);
+			else { grown.set(n.id, h); more ||= h > (was ?? 0); }
+		}
+		for (const id of grown.keys()) if (!byNode.has(id)) grown.delete(id);
+		if (more && settle) makeRoom();
+	}
+	/** Moves cards that a card above them covers. Not on a big graph, where cards are only measured as they scroll into view. */
+	function makeRoom() {
+		// not `big`: it reads the nodes, and on the server a derived is computed once, so the markup would keep the old positions
+		if (nodes.length - hiding.hidden.size > BIG) return;
+		if (drag) { late = true; return; }
+		late = false;
+		const moved = pushApart(nodes, {
+			was: (a, n) => { const m = made.get(a.id); return m && at(m, a) && at(made.get(n.id), n) ? m.h : (a.height ?? NODE_H); },
+			now: H,
+			keep: (n) => at(placed.get(n.id), n),
+			ranks: layoutMode === 'layered' && direction === 'TB'
+		});
+		if (moved.size) nodes = nodes.map((n) => (moved.has(n.id) ? { ...n, y: moved.get(n.id)! } : n));
+		settled();
+	}
+	let late = false;
+	// new nodes, and positions the app set again (its own layout)
+	$effect(() => {
+		if (nodes.some((n) => !at(made.get(n.id), n))) untrack(makeRoom);
 	});
 	// lifted overlays follow their anchor while the canvas pans and zooms
 	$effect(() => {
@@ -479,10 +530,11 @@
 			end: (_, cancelled) => {
 				const d = drag;
 				drag = null;
-				if (!d || cancelled) return;
+				if (!d || cancelled) { if (late) makeRoom(); return; }
 				suppressClick = true; // the click that ends a drag is not a node click
 				setTimeout(() => (suppressClick = false));
 				nodes = nodes.map((m) => (d.ids.includes(m.id) ? { ...m, x: Math.round(m.x + d.dx), y: Math.round(m.y + d.dy) } : m));
+				dropped(d.ids);
 				onchange?.();
 			}
 		});
@@ -513,6 +565,8 @@
 		update: (patch) => updateNode(n.id, patch)
 	});
 	const rendererOf = (n: GraphNode) => (n.type ? nodeTypes?.[n.type] : undefined) ?? node;
+	// before the first render, on the server too: the heights estimated from the text are known here, so the markup does not change on hydration
+	untrack(() => { if (layoutMode === 'layered') makeRoom(); });
 
 	// ---- connecting
 	const valid = (from: { node: string; port: string }, to: { node: string; port: string }) =>
@@ -636,6 +690,7 @@
 			else return;
 		} else if (mv && selected.length && edit) {
 			nodes = nodes.map((n) => (selected.includes(n.id) ? { ...n, x: n.x + mv[0], y: n.y + mv[1] } : n));
+			dropped(selected);
 		} else if (e.key === 'Delete' || e.key === 'Backspace') remove();
 		else if (interactive && (e.key === '+' || e.key === '=')) zoomCenter(1.2);
 		else if (interactive && e.key === '-') zoomCenter(1 / 1.2);
@@ -712,7 +767,7 @@
 				{:else if render}
 					<div class="custom" class:fill={bare}>{@render render(ctxOf(n))}</div>
 				{:else}
-					<div class="content">
+					<div class="content" {@attach content}>
 						<div class="label">{n.label}</div>
 						{#if n.subtitle}<div class="subtitle">{n.subtitle}</div>{/if}
 						{#if body}{@render body(n)}{/if}
