@@ -167,7 +167,7 @@
 	const rootVars = () => ({ '--tr-tab-max-width': maxTabWidth === undefined ? undefined : typeof maxTabWidth === 'number' ? maxTabWidth + 'px' : maxTabWidth });
 	const collapse = $derived(collapseLabelBelow ? Math.floor(collapseLabelBelow === true ? NARROW_BREAKPOINT : collapseLabelBelow) : 0);
 	const collapseCss = $derived(
-		`@media (max-width: ${collapse - 1}px) { .tabs[data-collapse=${uid}][data-collapse=${uid}] [role=tab][data-icon] .lbl { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tabs[data-collapse=${uid}][data-collapse=${uid}] [role=tab][data-icon] { gap: 0; padding-inline: 10px; } }`
+		`@media (max-width: ${collapse - 1}px) { .tabs[data-collapse=${uid}][data-collapse=${uid}] > :not(.panel) [role=tab][data-icon] .lbl { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .tabs[data-collapse=${uid}][data-collapse=${uid}] > :not(.panel) [role=tab][data-icon] { gap: 0; padding-inline: 10px; } }`
 	);
 	// whether the labels are hidden right now (the tooltip stands in for them): always, or below the viewport width
 	let narrow = $state(false);
@@ -492,22 +492,22 @@
 	.bar .list { flex: 1; min-width: 0; box-shadow: none; overflow: hidden; }
 	.bar > .more { flex: none; align-self: center; margin-bottom: 1px; }
 	.bar > .more[hidden], [role='tab'][hidden] { display: none; }
-	[data-variant='pill'] .bar { box-shadow: none; }
-	[data-variant='pill'] .bar > .more { margin-bottom: 0; }
-	.tabs[data-icon-only='true'] [role='tab'][data-icon] { padding-inline: 10px; gap: 0; }
+	/* the rules of a variant or an option stop at this Tabs' own tabs (child combinators, `> :not(.panel)`): a Tabs in the panel shares the svelte hash and must keep its own look */
+	[data-variant='pill'] > .bar { box-shadow: none; }
+	[data-variant='pill'] > .bar > .more { margin-bottom: 0; }
+	.tabs[data-icon-only='true'] > :not(.panel) [role='tab'][data-icon] { padding-inline: 10px; gap: 0; }
 	.panel { padding: 16px 4px; outline: none; }
 	.tabs[data-fill='true'] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 	.tabs[data-fill='true'] > :not(.panel) { flex: none; }
 	.tabs[data-fill='true'] > .panel { flex: 1; min-height: 0; padding: 0; overflow: auto; }
 	.panel:focus-visible { box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
-	[data-variant='pill'] .list { padding-bottom: 0; box-shadow: none; gap: 4px; }
-	[data-variant='pill'] [role='tab'] { height: var(--tr-control-h); border-radius: var(--tr-radius-pill); }
-	[data-variant='pill'] [role='tab'][aria-selected='true'] { background: var(--tr-primary-container); color: var(--tr-on-primary-container); }
-	[data-variant='pill'] [role='tab'][aria-selected='true']::after { display: none; }
+	[data-variant='pill'] > .list, [data-variant='pill'] > .bar > .list { padding-bottom: 0; box-shadow: none; gap: 4px; }
+	[data-variant='pill'] > :not(.panel) [role='tab'] { height: var(--tr-control-h); border-radius: var(--tr-radius-pill); }
+	[data-variant='pill'] > :not(.panel) [role='tab'][aria-selected='true'] { background: var(--tr-primary-container); color: var(--tr-on-primary-container); }
+	[data-variant='pill'] > :not(.panel) [role='tab'][aria-selected='true']::after { display: none; }
 
 	/* document variant */
 	.strip { display: flex; align-items: stretch; gap: 2px; border-bottom: 1px solid var(--tr-outline-variant); }
-	/* scoped to this Tabs' own strip (child combinators): a line or pill Tabs in a document Tabs' panel shares the svelte hash and must keep its own list */
 	[data-variant='document'] > .strip > .list { flex: 1; width: auto; min-width: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; gap: 0; scrollbar-width: none; user-select: none; }
 	[data-variant='document'] > .strip > .list::-webkit-scrollbar { display: none; }
 	.tab { position: relative; display: inline-flex; flex: none; max-width: min(var(--tr-tab-max-width, 15rem), 100%); align-items: center; border: 1px solid transparent; border-bottom: 0; border-radius: var(--tr-radius-sm) var(--tr-radius-sm) 0 0; margin-bottom: -1px; }
