@@ -1,5 +1,5 @@
 // Vite's `?worker` imports (the consuming app's bundler resolves them).
-declare module '*?worker' {
+declare module '*?worker&external=.marko' {
 	const WorkerCtor: new () => Worker;
 	export default WorkerCtor;
 }
