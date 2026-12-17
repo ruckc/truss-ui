@@ -42,6 +42,32 @@ describe('CSP nonce on the server', () => {
 		csp.resetCsp();
 	});
 
+	test('GeneratedStyle writes css with & and < unescaped, and nothing in it can end the element (#394)', () => {
+		csp.configureCsp({ nonce: 'a"b&c' });
+		const css = '.x{&:hover{color:red}}@media (width < 600px){.x{color:blue}}';
+		assert.ok(render(Gen, { props: { css } }).body.includes(`<style nonce="a&quot;b&amp;c">${css}</style>`));
+		csp.resetCsp();
+		assert.ok(render(Gen, { props: { css } }).body.includes(`<style>${css}</style>`));
+		const evil = render(Gen, { props: { css: 'a{b:"</style><script>x()</script></STYLE >"}' } }).body;
+		assert.equal(evil.match(/<\/style/gi).length, 1);
+		assert.ok(evil.includes('a{b:"<\\/style><script>x()</script><\\/STYLE >"}</style>'));
+	});
+
+	test('the package index exports GeneratedStyle and cspNonce, which reads the per-request nonce (#394)', async () => {
+		const index = await vite.ssrLoadModule('/src/lib/index.ts');
+		assert.equal(index.GeneratedStyle, Gen);
+		assert.equal(index.cspNonce, csp.cspNonce);
+		const read = (nonce) => {
+			let seen;
+			const Child = (renderer) => renderer.component(() => { seen = index.cspNonce(); });
+			// reading `body` is what runs the render
+			void render((renderer) => renderer.component((r) => { if (nonce) index.setCspNonce(nonce); Child(r); })).body;
+			return seen;
+		};
+		assert.equal(read('req-1'), 'req-1');
+		assert.equal(read(), undefined);
+	});
+
 	test('SsrStyle emits one nonced rule per key and nothing when every value is empty', () => {
 		csp.configureCsp({ nonce: 'n1' });
 		const html = render(Ssr, { props: { uid: 'u1', rules: { '': { '--a': 1, '--b': null }, ' .x': 'width:2px', ' .y': { c: undefined } } } }).body;

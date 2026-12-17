@@ -141,6 +141,24 @@ test('server-rendered markup carries no style attribute (the first paint works b
 	await ctx.close();
 });
 
+test("GeneratedStyle (#394): an app's own nested rule and range query apply before JavaScript, after hydration and when they change", async ({ browser }) => {
+	const look = (page: Page) => page.getByTestId('app-banner').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e.querySelector('b')!).color, getComputedStyle(e).width]);
+	const js = await open(browser, 1100, false);
+	expect(await look(js.page)).toEqual(['rgb(1, 2, 3)', 'rgb(4, 5, 6)', '123px']);
+	await js.ctx.close();
+	const { ctx, page } = await open(browser, 1100);
+	const warnings: string[] = [];
+	page.on('console', (m) => { if (/hydration/i.test(m.text())) warnings.push(m.text()); });
+	await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+	expect(await look(page)).toEqual(['rgb(1, 2, 3)', 'rgb(4, 5, 6)', '123px']);
+	await page.getByRole('button', { name: 'Late', exact: true }).click();
+	await expect.poll(() => look(page)).toEqual(['rgb(9, 8, 7)', 'rgb(4, 5, 6)', '123px']);
+	expect(await page.evaluate(() => [...document.querySelectorAll('style')].filter((s) => s.textContent!.includes('.app-banner')).length)).toBe(1);
+	expect((await violations(page)).filter((v) => !ownByKit(v))).toEqual([]);
+	expect(warnings).toEqual([]);
+	await ctx.close();
+});
+
 test('with no context nonce the client reads <meta property="csp-nonce"> for <style> elements it creates later', async ({ browser }) => {
 	const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
 	const page = await ctx.newPage();
