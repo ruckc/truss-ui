@@ -1,6 +1,7 @@
 import { tick } from 'svelte';
 import type { FormField, FormFieldPatch, RowField, RowsField } from './form.js';
 import type { UploadItem } from './types.js';
+import { markRow, rowOrigin, type RowOrigin } from './row-origin.js';
 
 type Scope = Record<string, any>;
 
@@ -46,6 +47,8 @@ export class FormState {
 	left = $state<Record<string, true>>({});
 	/** Stable ids of each `rows` field's rows. */
 	rids = $state<Record<string, number[]>>({});
+	/** Where each of those rows came from (see `row-origin.ts`). Not reactive: it changes only together with the rows or the fields. */
+	origins: Record<string, (RowOrigin | undefined)[]> = {};
 	/** What each `file` field's FileUpload lists (including rejected files); the value holds only the valid ones. */
 	uploads = $state<Record<string, UploadItem[]>>({});
 	/** What `load` changed about the fields. */
@@ -76,6 +79,7 @@ export class FormState {
 		const rows = partial.map((p) => this.#blankRow(f, p));
 		while (rows.length < (f.min ?? 0)) rows.push(this.#blankRow(f));
 		this.rids[f.name] = rows.map(() => this.#rid++);
+		this.origins[f.name] = rows.map((_, i) => (partial[i] ? rowOrigin(partial[i]) : null));
 		if (given) partial.forEach((p, i) => f.fields.forEach((sub) => { if (sub.derive && p[sub.name] !== undefined) this.touched[`${f.name}.${i}.${sub.name}`] = true; }));
 		return rows;
 	}
@@ -103,6 +107,7 @@ export class FormState {
 		this.touched = {};
 		this.left = {};
 		this.rids = {};
+		this.origins = {};
 		this.uploads = {};
 		for (const f of this.fields) v[f.name] = this.#initial(f, v);
 		this.values = v;
@@ -122,6 +127,15 @@ export class FormState {
 		}
 		this.sync();
 	}
+	/** The values as plain data, the rows marked with where they came from. */
+	flat(): Scope {
+		const v = $state.snapshot(this.values) as Scope;
+		for (const f of this.fields) if (f.type === 'rows') (v[f.name] as Scope[] | undefined)?.forEach((row, i) => {
+			const from = this.origins[f.name]?.[i];
+			if (from !== undefined) markRow(row, from);
+		});
+		return v;
+	}
 	/** Takes the fields' defaults (JSON values) where they differ from what is shown, and leaves everything else alone, errors and text being typed included. */
 	refill() {
 		const json = (v: unknown) => JSON.stringify(v);
@@ -133,6 +147,9 @@ export class FormState {
 				this.#forget((k) => k === f.name || k.startsWith(`${f.name}.`));
 			} else if (rids) this.rids[f.name] = rids;
 		}
+		// text that does not parse, in a field that is not JSON any more
+		const editors = new Set(this.entries(() => true).filter((e) => e.f.type === 'json').map((e) => e.key));
+		this.#forget((k) => k in this.jsonBad && !editors.has(k));
 	}
 	#forget(drop: (key: string) => boolean) {
 		for (const rec of [this.errors, this.jsonBad] as Record<string, unknown>[]) for (const k of Object.keys(rec)) if (drop(k)) delete rec[k];
@@ -178,6 +195,7 @@ export class FormState {
 		const rows = this.rows(f);
 		rows.push(this.#blankRow(f));
 		this.rids[f.name].push(this.#rid++);
+		this.origins[f.name].push(null);
 		delete this.errors[f.name];
 		this.sync();
 		this.#o.edited?.();
@@ -188,6 +206,7 @@ export class FormState {
 		if (!this.canRemove(f)) return;
 		this.rows(f).splice(i, 1);
 		this.rids[f.name].splice(i, 1);
+		this.origins[f.name].splice(i, 1);
 		delete this.errors[f.name];
 		for (const rec of [this.errors, this.touched, this.left, this.uploads, this.jsonBad] as Record<string, unknown>[]) {
 			const moved = Object.entries(rec).filter(([k]) => k.startsWith(`${f.name}.`));

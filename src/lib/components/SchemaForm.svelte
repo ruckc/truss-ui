@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import FormDialog from './FormDialog.svelte';
-	import { fieldKeyFor, schemaToFields, validateSchema, type JsonSchema, type SchemaFieldsOptions } from '../schema.js';
+	import { beyondReach, buildFields, fieldKeyFor, validateSchema, type JsonSchema, type SchemaFieldsOptions } from '../schema.js';
 	import type { DialogIntent } from '../dialogs.svelte.js';
 	import type { FormButtonAttrs, FormSubmitResult, JsonEditorContext } from '../form.js';
 
@@ -10,9 +10,9 @@
 	 * object comes out of `onsubmit` / `onclose`. The fields come from `schemaToFields` (see it for the mapping: strings, numbers, booleans, enums,
 	 * arrays, nested objects as sections, arrays of objects as rows, and a JSON editor for whatever cannot be a field).
 	 *
-	 * On submit the object is rebuilt (an optional field left empty is left out, `null` stays `null` where the value had it) and checked with
-	 * `validateSchema`; problems show on their fields (`config.url`, `steps.0.name`), or as the form error when no field shows them. Then
-	 * `onsubmit(value)` runs; like `FormDialog` it may return `{ fieldErrors, error }` (keyed by the same dotted paths) to keep the dialog open.
+	 * On submit the object is rebuilt (what was not touched stays exactly as it was, an optional field left empty is left out; `null` where the schema does not allow it means "not set") and checked with
+	 * `validateSchema`; problems show on their fields (`config.url`, `steps.0.name`), or as the form error when no field shows them. What the user could
+	 * not correct, a value in a `readOnly` (disabled) field that is as it was, does not count. Then `onsubmit(value)` runs; like `FormDialog` it may return `{ fieldErrors, error }` (keyed by the same dotted paths) to keep the dialog open.
 	 * Plug a code editor into the JSON fields with the `jsonEditor` snippet; on a phone (`device.compactEditing`) they are monospace textareas.
 	 */
 	let {
@@ -64,13 +64,17 @@
 		jsonEditor?: Snippet<[JsonEditorContext]>;
 	} = $props();
 
-	const built = $derived(schemaToFields(schema, { ...options, value }));
+	const built = $derived(buildFields(schema, { ...options, value }));
+
+	/** What was submitted: `onsubmit` may already have made it the new `value` when the dialog closes. */
+	let sent: unknown = null;
 
 	async function submit(flat: Record<string, any>): Promise<FormSubmitResult | unknown> {
-		const next = built.toValue(flat, value);
+		const next = (sent = built.toValue(flat, value));
 		const fieldErrors: Record<string, string> = {};
 		const loose: string[] = [];
 		for (const issue of validateSchema(schema, next)) {
+			if (beyondReach(built.fields, issue, flat, next, value)) continue;
 			const key = fieldKeyFor(built.fields, issue);
 			if (key) fieldErrors[key] ??= issue.message;
 			else loose.push(issue.path ? `${issue.path}: ${issue.message}` : issue.message);
@@ -94,5 +98,5 @@
 	{jsonEditor}
 	fields={built.fields}
 	onsubmit={submit}
-	onclose={(flat) => onclose?.(flat ? built.toValue(flat, value) : null)}
+	onclose={(flat) => onclose?.(flat ? sent : null)}
 />

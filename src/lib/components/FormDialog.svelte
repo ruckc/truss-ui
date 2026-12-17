@@ -237,7 +237,7 @@
 			// Next checks this step only; the submit checks every step
 			found = await validate(paging ? onStep : () => true);
 			if (!paging && !Object.keys(found).length) {
-				next = $state.snapshot(form.values) as FormValues<F>;
+				next = form.flat() as FormValues<F>;
 				const r = (await onsubmit?.(next)) as FormSubmitResult;
 				Object.assign(found, r?.fieldErrors);
 				formError = r?.error;
