@@ -45,6 +45,27 @@ The charts bring their palettes with them: the series colours (`--trc-s1` … `-
 - `minLabelGap` (px, default 10), `maxTicks`, `ticks` (exact ticks) and `rotateLabels` (`true` or `'auto'`, default `false`: -45° labels as an opt-in fallback).
 - `tickFormat(value, { interval, index, first, boundary })` gets the chosen density, e.g. `interval.name === '3h'` or `interval.unit === 'day'`, so the text can read "14:00" when dense and "Dec 4" at day steps. Tooltips and the table keep the full value of every point.
 
+### Histogram: bins from a server, and a time axis
+
+`values` takes raw numbers, Dates or ISO 8601 strings and counts them in the browser. For large data, count in the database and pass the bins:
+
+```svelte
+<script lang="ts">
+	// select date_trunc('day', at, 'UTC') as bucket_start, count(*) …
+	const bins = rows.map((r) => ({ x0: r.bucket_start, count: r.count })); // '2026-01-05T00:00:00Z'
+	let range = $state<[string, string] | null>(null);
+</script>
+
+<Histogram {bins} binWidth="day" timeZone="UTC" bind:range onbrush={(r) => reload(r)} />
+```
+
+- A bin is `{ x0, x1?, count }` and covers `[x0, x1)`. Without `x1` it is one `binWidth` wide, or runs to the next bin when `binWidth` is not set, so set `binWidth` when the query leaves out empty buckets (the gap is then drawn as one). Bins may differ in width; a bar's height is always its count, not a density. Bins with the same `x0` are added up, `null` is an empty chart, and a bin that cannot be read is left out (with a warning in the console during development).
+- `binWidth` is a number (ms on a time axis) or `'hour'`, `'day'`, `'week'`, `'month'`, `'year'` (`'minute'`, `'second'`), which follow the calendar: months have their own lengths and a day can have 23 or 25 hours. It also sets the bins of raw `values`, in place of the count in `bins`. A width that would make more than 2,000 bins is not used: the chart then picks its usual handful of bins, so choose a coarser width for long spans.
+- `domain` limits the axis: values and bins outside it are left out, also of the total. The axis is widened to whole bins, so a bin across an end is drawn in full.
+- Dates or ISO strings (also as Postgres prints them, `2026-01-05 00:00:00+00`) make a time axis, with the calendar ticks of `LineChart`. Tooltips and the table name what a bin covers: "Dec 4, 2026", "Dec 1 – 7, 2026", "Dec 2026". `timeZone="UTC"` uses the UTC calendar instead of the reader's (for buckets cut at UTC midnights) and `locale` sets the language. `xFormat` and `tickFormat` get a Date.
+- `range` and `onbrush` speak the units of the data: numbers, Dates, or ISO strings. The end of a range is where its last bin ends (exclusive).
+- `HistogramProps<X>` is the type of the props, for a wrapper: `HistogramProps` for numbers (the same as `ComponentProps<typeof Histogram>`), `HistogramProps<Date>` or `HistogramProps<string>` for times.
+
 ### LineChart: a live cursor, vertical reference lines and axis titles
 
 Plot a value against an angle (or time) and move a marker with an animation:

@@ -28,7 +28,8 @@ export type CursorValue = { series: string; value: number | null; color: string 
  * - `ScatterChart`: `index` into `points`, `x`, `y` (also `value`), `group` and `label` of the point.
  * - `DonutChart`: `category` = the slice name, `index` into `slices` (the folded "Other" slice reports the index
  *   it takes in the chart, 7), `value` = the slice value.
- * - `Histogram`: `index` of the bin, `x0` / `x1` = its range, `x` = `x0`, `value` = its count.
+ * - `Histogram`: `index` of the bin, `x0` / `x1` = its range, `x` = `x0`, `value` = its count. On a time axis `x` is a Date and `x0` / `x1`
+ *   are epoch ms.
  */
 export type ChartSelection = {
 	index: number;

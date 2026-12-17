@@ -1,7 +1,8 @@
 export { default as LineChart } from './LineChart.svelte';
 export { default as BarChart } from './BarChart.svelte';
 export { default as DonutChart } from './DonutChart.svelte';
-export { default as Histogram } from './Histogram.svelte';
+export { Histogram } from './histogram-component.js';
+export type { HistogramProps } from './histogram-component.js';
 export { default as Sparkline } from './Sparkline.svelte';
 export { default as ScatterChart } from './ScatterChart.svelte';
 export { default as DensityChart } from './DensityChart.svelte';
@@ -12,6 +13,7 @@ export type { ScaleKind } from './util.js';
 export { TIME_LADDER } from './axis-ticks.js';
 export type { AxisInterval, TimeInterval, CategoryInterval, NumberInterval, TickContext, RotateOption } from './axis-ticks.js';
 export type { Series, ScatterPoint, Band, ReferenceLine, CursorValue, ChartSelection } from './types.js';
+export type { HistogramBin, HistogramBinWidth, HistogramX } from './histogram.js';
 export type { DensityPoint, DensityHighlight, DensityHover } from './density.js';
 export type { BarChartLabels } from './BarChart.svelte';
 export type { ColorScaleLabels } from './ColorScale.svelte';

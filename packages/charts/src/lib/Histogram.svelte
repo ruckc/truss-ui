@@ -26,7 +26,7 @@
 	};
 </script>
 
-<script lang="ts">
+<script lang="ts" generics="X extends HistogramX = number">
 	import { startDrag } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
 	import { useLabels } from './labels.js';
@@ -34,18 +34,25 @@
 	import Tooltip from './Tooltip.svelte';
 	import type { ChartSelection } from './types.js';
 	import { themeNumber } from './themevar.js';
-	import { axisProbe, ESTIMATE, everyAxis, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
-	import { activate, barPath, fmtAxis, fmtValue, linear, niceTicks, seriesColor, str } from './util.js';
+	import { axisProbe, ESTIMATE, everyAxis, formatTimeRange, timeAxis, type Calendar, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
+	import { barPath, extent, fmtAxis, fmtValue, linear, niceTicks, seriesColor, str } from './util.js';
+	import { binAt, countBins, readBins, readX, snapRange, writer, type Bin, type HistogramBin, type HistogramBinWidth, type HistogramX } from './histogram.js';
+
+	/** What the formatters get: the number, or a Date on a time axis (also when the data holds ISO strings). */
+	type Shown = X extends number ? number : Date;
 
 	let {
-		values,
+		values = [],
 		bins = 'auto',
+		binWidth,
 		domain,
 		title,
 		subtitle,
 		height = 240,
 		color = seriesColor(0),
-		xFormat = fmtValue,
+		xFormat,
+		timeZone = 'local',
+		locale = 'en-US',
 		range = $bindable(null),
 		onbrush,
 		onselect,
@@ -56,10 +63,28 @@
 		rotateLabels = false,
 		labels
 	}: {
-		values: number[];
-		/** Approximate bin count, or 'auto' (Sturges). Edges snap to nice numbers. */
-		bins?: number | 'auto';
-		domain?: [number, number];
+		/** The values to count into bins: numbers, or Dates or ISO 8601 strings for a time axis. Not used when `bins` is a list. */
+		values?: readonly X[];
+		/**
+		 * Approximate bin count, or 'auto' (Sturges): edges snap to nice numbers, or to hours, days, weeks, months or years on a time axis.
+		 * Or the bins themselves, counted elsewhere (a database, say): `{ x0, x1?, count }`, with `x0` a number, a Date or an ISO 8601 string.
+		 * They may differ in width and leave gaps. A bar's height is always its count, not a density. Without `x1` a bin is one `binWidth`
+		 * wide, or runs to the next `x0`, so set `binWidth` when empty bins are left out of the list. Bins with the same `x0` are added up.
+		 * `null` (not loaded yet) is an empty list.
+		 */
+		bins?: number | 'auto' | readonly HistogramBin<X>[] | null;
+		/**
+		 * Width of a bin: a number in axis units (ms on a time axis) or, on a time axis, `'hour'`, `'day'`, `'week'`, `'month'`, `'year'`
+		 * (also `'minute'`, `'second'`), which follow the calendar. For raw `values` it replaces the count in `bins`; a width
+		 * that would make more than 2,000 bins is not used, and the chart picks the bins as if it were not set (so they get much wider at once
+		 * when the data grows past that). For a list of bins it is the width of those without an `x1`.
+		 */
+		binWidth?: HistogramBinWidth;
+		/**
+		 * `[min, max]` of the value axis (defaults to the data extent). Values and bins outside it are left out, also of the total; the axis is
+		 * widened to whole bins, so one that lies across an end is drawn in full.
+		 */
+		domain?: [X, X];
 		title?: string;
 		subtitle?: string;
 		/**
@@ -69,20 +94,33 @@
 		 */
 		height?: number | 'fill';
 		color?: string;
-		xFormat?: (n: number) => string;
-		/** Brushed selection [from, to] on the value axis (snaps to bin edges). Drag to select, click to clear. */
-		range?: [number, number] | null;
-		onbrush?: (range: [number, number] | null) => void;
-		/** Called with the bin (`index`, `x0` / `x1` = its range, `x` = `x0`, `value` = its count) when a bin is clicked (a click without drag, which still clears the brush) or Enter / Space is pressed on the bin reached with the arrow keys (Enter still brushes it too). Also makes the table view's ranges buttons. Sets a pointer cursor on the plot. */
+		/** Text of a bin edge in the axis labels, the tooltip and the table; a time axis passes a Date. Default: the plain number, or the date and time the bin covers. */
+		xFormat?: (n: Shown) => string;
+		/** The calendar of a time axis: `'local'` (default) or `'UTC'`, for buckets that a server cut at UTC midnights. ISO strings without an offset are read in it. */
+		timeZone?: 'local' | 'UTC';
+		/** Language of the built-in dates on a time axis (a BCP 47 tag). Default `'en-US'`. */
+		locale?: string;
+		/**
+		 * Brushed selection [from, to] on the value axis (snaps to bin edges; `to` is where the last bin ends). Drag to select, click to clear.
+		 * In the units of the data: numbers, Dates, or ISO strings (bare dates when the data has those, else with the time in UTC).
+		 */
+		range?: [X, X] | null;
+		/** Called with the new `range` after a drag, Enter, Escape or a clearing click. */
+		onbrush?: (range: [X, X] | null) => void;
+		/** Called with the bin (`index`, `x0` / `x1` = its range, `x` = `x0`, `value` = its count; on a time axis `x` is a Date and `x0` / `x1` are epoch ms) when a bin is clicked (a click without drag, which still clears the brush) or Enter / Space is pressed on the bin reached with the arrow keys (Enter still brushes it too). Also makes the table view's ranges buttons. Sets a pointer cursor on the plot. */
 		onselect?: (d: ChartSelection) => void;
 		/** Least space (px) between two x-axis labels; the bin edges labelled thin out (every Nth) until they keep it. Default 10. */
 		minLabelGap?: number;
 		/** Most x-axis labels to show (after the fit by width). */
 		maxTicks?: number;
-		/** Text of an x-axis label (a bin edge); `ctx.interval` is `{ kind: 'category', every }`, every Nth edge labelled. Default: `xFormat`. */
-		tickFormat?: (x: number, ctx: TickContext) => string;
+		/**
+		 * Text of an x-axis label. On a number axis those are bin edges and `ctx.interval` is `{ kind: 'category', every }`, every Nth edge
+		 * labelled; on a time axis they are the calendar ticks of `LineChart` (a Date and, say, `{ kind: 'time', unit: 'month', … }`).
+		 * Default: `xFormat`, else the number or a date that fits the interval.
+		 */
+		tickFormat?: (x: Shown, ctx: TickContext) => string;
 		/** Exact x-axis ticks (values on the axis), drawn as given instead of the automatic choice. */
-		ticks?: number[];
+		ticks?: readonly X[];
 		/** Opt-in fallback: `true` draws the x labels at -45°; `'auto'` only when level labels would have to thin out. Default `false`. */
 		rotateLabels?: RotateOption;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
@@ -100,36 +138,73 @@
 	let stop: (() => void) | undefined; // the running brush, abandoned if the chart unmounts mid-drag
 	$effect(() => () => stop?.());
 
-	const clean = $derived(values.filter((v) => Number.isFinite(v)));
-	const want = $derived(bins === 'auto' ? Math.min(60, Math.max(5, Math.ceil(Math.log2(Math.max(clean.length, 1)) + 1))) : bins);
-	const ext = $derived<[number, number]>(domain ?? [Math.min(...clean, 0), Math.max(...clean, 1)]);
-	const grid = $derived(niceTicks(ext[0], ext[1], want));
-	const edges = $derived(grid.ticks);
-	const nb = $derived(Math.max(1, edges.length - 1));
-	const step = $derived((grid.max - grid.min) / nb);
-	const counts = $derived.by(() => {
-		const c = new Array(nb).fill(0);
-		for (const v of clean) {
-			if (v < grid.min || v > grid.max) continue;
-			c[Math.min(nb - 1, Math.floor((v - grid.min) / step))]++;
-		}
-		return c as number[];
+	/** Bins that were counted elsewhere. */
+	const given = $derived(typeof bins === 'object' ? (bins ?? []) : null);
+	/** What tells the kind of axis: the first position the caller passed. */
+	const sample = $derived<HistogramX | undefined>(given ? (given[0]?.x0 ?? domain?.[0]) : (values.find((v) => v != null) ?? domain?.[0]));
+	const time = $derived(sample instanceof Date || typeof sample === 'string');
+	const utc = $derived(timeZone === 'UTC');
+	const dom = $derived<[number, number] | undefined>(domain && [readX(domain[0], utc), readX(domain[1], utc)]);
+	// week bins keep the weekday they start on, so the week ticks fall on their edges
+	const cal = $derived.by<Calendar>(() => {
+		if (!given || !time || !given.length) return { utc };
+		const [a, b] = readBins(given.slice(0, 2), { time, width: binWidth, cal: { utc } }).bins;
+		if (!a || Math.round(((b?.x0 ?? a.x1) - a.x0) / 864e5) !== 7) return { utc };
+		const d = new Date(a.x0);
+		return { utc, weekStart: utc ? d.getUTCDay() : d.getDay() };
 	});
-	const yScale = $derived(niceTicks(0, Math.max(...counts, 1), 5));
-	const total = $derived(counts.reduce((a, b) => a + b, 0));
+	const grid = $derived(
+		given
+			? readBins(given, { time, width: binWidth, domain: dom, cal })
+			: countBins(values.map((v) => readX(v, utc)).filter((v) => Number.isFinite(v)), { time, bins: bins as number | 'auto', width: binWidth, domain: dom, cal })
+	);
+	$effect(() => {
+		const n = grid.unread;
+		if (n && (import.meta as { env?: { DEV?: boolean } }).env?.DEV)
+			console.warn(`[truss] Histogram: ${n} of ${given!.length} bins left out. \`x0\` and \`x1\` must be numbers, Dates or ISO 8601 strings with x1 after x0, and \`count\` a number from 0.`);
+	});
+	const list = $derived(grid.bins);
+	const nb = $derived(list.length);
+	const eps = $derived((grid.max - grid.min) * 1e-9);
+	/** The bin edges in order, each once. */
+	const edges = $derived([...new Set(list.flatMap((b) => [b.x0, b.x1]))].sort((a, b) => a - b));
+	const narrowest = $derived(extent(list.map((b) => b.x1 - b.x0))[0]);
+	const yScale = $derived(niceTicks(0, Math.max(extent(list.map((b) => b.count))[1], 1), 5));
+	const total = $derived(list.reduce((a, b) => a + b.count, 0));
+	/** The hovered (or reached) bin; the data may have shrunk under it. */
+	const at = $derived(hover == null ? undefined : list[hover]);
 
-	const sel = $derived(drag ? ([Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)] as [number, number]) : range);
+	const write = $derived(writer(sample, function* () {
+		if (given) for (const b of given) { yield b.x0; if (b.x1 != null) yield b.x1; }
+		else yield* values;
+	}, cal) as (n: number) => X);
+	const show = (n: number) => (time ? new Date(n) : n) as Shown;
+
+	const held = $derived(range && ([readX(range[0], utc), readX(range[1], utc)] as [number, number]));
+	const sel = $derived(drag ? ([Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)] as [number, number]) : held);
 
 	function set(r: [number, number] | null) {
-		range = r;
-		onbrush?.(r);
+		const out: [X, X] | null = r && [write(r[0]), write(r[1])];
+		range = out;
+		onbrush?.(out);
 	}
-	const pick = (i: number) => onselect?.({ index: i, x: edges[i], x0: edges[i], x1: edges[i + 1], value: counts[i] });
+	function pick(i: number) {
+		const b = list[i];
+		if (b) onselect?.({ index: i, x: time ? new Date(b.x0) : b.x0, x0: b.x0, x1: b.x1, value: b.count });
+	}
 	// built in script: interpolating in markup would add unreachable `?? ''` branches
 	const share = (c: number) => (total ? Math.round((c / total) * 100) : 0);
-	const span = (i: number) => `${str(xFormat(edges[i]))} – ${str(xFormat(edges[i + 1]))}`;
-	const snapLo = (v: number) => grid.min + Math.floor((v - grid.min) / step + 1e-9) * step;
-	const snapHi = (v: number) => grid.min + Math.ceil((v - grid.min) / step - 1e-9) * step;
+	const span = (b: Bin) => (time && !xFormat ? formatTimeRange(b.x0, b.x1, locale, cal) : `${edge(b.x0)} – ${edge(b.x1)}`);
+	const edge = (n: number) => str(xFormat ? xFormat(show(n)) : fmtValue(n));
+
+	/** The x labels: calendar ticks on a time axis, else bin edges. None without a bin or a `domain` to place them. */
+	function xAxis(X: (v: number) => number, w: number) {
+		const o = { pos: X, measure, lo: 0, hi: w, gap: minLabelGap, maxTicks, rotate: rotateLabels, ticks: tickValues?.map((t) => readX(t, utc)) };
+		const own = tickFormat ?? xFormat;
+		const format = own && ((v: number, c: TickContext) => str(own(show(v), c)));
+		if (time && (nb || dom)) return timeAxis(grid.min, grid.max, { ...o, format, locale, calendar: cal, minStep: nb ? narrowest : 0 });
+		return everyAxis(edges, { ...o, startEvery: edges.length > 12 ? Math.ceil(edges.length / 8) : 1, format: format ?? edge });
+	}
 
 	// height='fill': plot = container height minus the frame's own chrome (title, legend, key, padding)
 	let wrap = $state<HTMLElement>();
@@ -147,10 +222,9 @@
 	{#snippet plot(w)}
 		{@const height = H}
 		{@const X = linear(grid.min, grid.max, 46, w - 12)}
-		{@const ax = everyAxis(edges, { pos: X, measure, lo: 0, hi: w, gap: minLabelGap, maxTicks, rotate: rotateLabels, ticks: tickValues, startEvery: edges.length > 12 ? Math.ceil(edges.length / 8) : 1, format: (v, c) => str(tickFormat ? tickFormat(v, c) : xFormat(v)) })}
+		{@const ax = xAxis(X, w)}
 		{@const m = { top: 12, right: 12, bottom: Math.max(28, ax.extent), left: 46 }}
 		{@const Y = linear(yScale.min, yScale.max, height - m.bottom, m.top)}
-		{@const bw = Math.max(2, (X(grid.min + step) - X(grid.min)) - 2)}
 		{@const toVal = (px: number) => grid.min + ((px - m.left) / (w - m.left - m.right)) * (grid.max - grid.min)}
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -161,10 +235,10 @@
 			onpointerleave={() => (hover = null)}
 			onblur={() => (hover = null)}
 			onkeydown={(e) => {
-				if (e.key === 'ArrowRight') hover = Math.min(nb - 1, (hover ?? -1) + 1);
-				else if (e.key === 'ArrowLeft') hover = Math.max(0, (hover ?? nb) - 1);
+				if (e.key === 'ArrowRight' && nb) hover = Math.min(nb - 1, (hover ?? -1) + 1);
+				else if (e.key === 'ArrowLeft' && nb) hover = Math.max(0, Math.min(hover ?? nb, nb) - 1);
 				else if (e.key === ' ' && onselect && hover != null) pick(hover);
-				else if (e.key === 'Enter' && hover != null) { if (onselect) pick(hover); set(e.shiftKey && range ? [Math.min(range[0], edges[hover]), Math.max(range[1], edges[hover + 1])] : [edges[hover], edges[hover + 1]]); }
+				else if (e.key === 'Enter' && at) { pick(hover!); set(e.shiftKey && held ? [Math.min(held[0], at.x0), Math.max(held[1], at.x1)] : [at.x0, at.x1]); }
 				else if (e.key === 'Escape') set(null);
 				else return;
 				e.preventDefault();
@@ -183,8 +257,10 @@
 			{/each}
 			<text class="xprobe" visibility="hidden" aria-hidden="true" {@attach axisProbe((v) => (measure = v))}></text>
 
-			{#each counts as c, i}
-				<path class="bar" d={barPath(X(edges[i]) + 1, Y(0), Y(c), bw, barRadius)} fill={color} data-dim={!!sel && !(edges[i + 1] > sel[0] && edges[i] < sel[1])} data-hover={hover === i} />
+			{#each list as b, i}
+				{@const bw = X(b.x1) - X(b.x0)}
+				{@const inset = bw > 4 ? 1 : 0}
+				<path class="bar" d={barPath(X(b.x0) + inset, Y(0), Y(b.count), Math.max(1, bw - 2 * inset), barRadius)} fill={color} data-dim={!!sel && !(b.x1 > sel[0] && b.x0 < sel[1])} data-hover={hover === i} />
 			{/each}
 			<path class="axisline" d="M{m.left},{m.top}V{height - m.bottom}H{w - m.right}" />
 
@@ -200,7 +276,8 @@
 				class="hit" class:act={!!onselect} x={m.left} y={m.top} width={w - m.left - m.right} height={height - m.top - m.bottom}
 				onpointermove={(e) => {
 					const px = e.clientX - e.currentTarget.getBoundingClientRect().left + m.left;
-					hover = Math.min(nb - 1, Math.max(0, Math.floor((toVal(px) - grid.min) / step)));
+					const i = binAt(list, Math.min(grid.max - eps, Math.max(grid.min, toVal(px))));
+					hover = i < 0 ? null : i;
 				}}
 				onpointerdown={(e) => {
 					if (stop) return; // a second finger does not start a second brush
@@ -217,8 +294,8 @@
 							if (!d || cancelled) return;
 							const lo = Math.min(d.a, d.b), hi = Math.max(d.a, d.b);
 							const click = Math.abs(X(hi) - X(lo)) < 4;
-							if (click) pick(Math.min(nb - 1, Math.max(0, Math.floor((d.a - grid.min) / step))));
-							set(click ? null : [snapLo(lo), snapHi(hi)]);
+							if (click) pick(binAt(list, Math.min(grid.max - eps, Math.max(grid.min, d.a))));
+							set(click ? null : snapRange(list, lo, hi, eps));
 						}
 					});
 					if (stop) drag = { a: v, b: v };
@@ -226,10 +303,10 @@
 			/>
 		</svg>
 
-		{#if hover != null && !drag}
-			<Tooltip x={X(edges[hover] + step / 2)} y={Y(counts[hover]) - 4} width={w}>
-				<div class="head">{span(hover)}</div>
-				<div class="row"><b>{counts[hover]}</b><span class="name">{L.shareOf(share(counts[hover]), total)}</span></div>
+		{#if at && !drag}
+			<Tooltip x={X((at.x0 + at.x1) / 2)} y={Y(at.count) - 4} width={w}>
+				<div class="head">{span(at)}</div>
+				<div class="row"><b>{at.count}</b><span class="name">{L.shareOf(share(at.count), total)}</span></div>
 			</Tooltip>
 		{/if}
 	{/snippet}
@@ -238,8 +315,8 @@
 		<table>
 			<thead><tr><th>{L.range}</th><th>{L.count}</th><th>{L.share}</th></tr></thead>
 			<tbody>
-				{#each counts as c, i}
-					<tr><td>{#if onselect}<button type="button" class="act" onclick={() => pick(i)}>{span(i)}</button>{:else}{span(i)}{/if}</td><td>{c}</td><td>{`${share(c)}%`}</td></tr>
+				{#each list as b, i}
+					<tr><td>{#if onselect}<button type="button" class="act" onclick={() => pick(i)}>{span(b)}</button>{:else}{span(b)}{/if}</td><td>{b.count}</td><td>{`${share(b.count)}%`}</td></tr>
 				{/each}
 			</tbody>
 		</table>
