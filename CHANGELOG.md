@@ -1,3 +1,18 @@
+## [1.82.0](https://github.com/ruckc/truss-ui/compare/v1.81.0...v1.82.0) (2026-12-18)
+
+### Features
+
+* **number-input:** 2,5 is read as two and a half, not 25; a locale prop shows its decimal separator ([985313c](https://github.com/ruckc/truss-ui/commit/985313c32c7f5c2a3a1591ae9343f512b39d53ca))
+
+### Bug Fixes
+
+* **forms:** an optional select that holds a value can be emptied again ([9c6cb1a](https://github.com/ruckc/truss-ui/commit/9c6cb1acce8975f02c4bdb74094fcb13c355c75d))
+* **number-input:** reject mixed separators that do not group in threes; read a locale's own separators and digits ([17d7ba8](https://github.com/ruckc/truss-ui/commit/17d7ba8354cb640ab05d921c8a75ee30e700a8b5))
+
+### Performance Improvements
+
+* **charts:** ScatterChart points carry a short class, not the whole colour ([951b554](https://github.com/ruckc/truss-ui/commit/951b5541c7ca68674ec48d0c524038d4fa73b75f))
+
 ## [1.81.0](https://github.com/ruckc/truss-ui/compare/v1.80.0...v1.81.0) (2026-12-18)
 
 ### Features
