@@ -695,7 +695,7 @@ export const builders: Record<string, Builder> = {
 	},
 	DataTableHeader: { component: DataTableHeaderHarness, props: (c) => ({ mode: c.mode }), settle: 30 },
 	DataTableCells: { component: DataTableCellHarness, props: (c) => ({ mode: c.mode }), settle: 30 },
-	DataTableEdit: { component: DataTableEditHarness, props: (c) => clean({ labels: c.labels ? FR.DataTable : undefined, count: c.count, host: c.host, fill: c.fill, virtual: c.virtual, pagination: c.pagination, tree: c.tree, selectable: c.selectable, custom: c.custom, apply: c.apply, hostH: c.hostH }), settle: 30 },
+	DataTableEdit: { component: DataTableEditHarness, props: (c) => clean({ labels: c.labels ? FR.DataTable : undefined, count: c.count, host: c.host, fill: c.fill, virtual: c.virtual, pagination: c.pagination, tree: c.tree, selectable: c.selectable, custom: c.custom, apply: c.apply, hostH: c.hostH, locale: c.locale }), settle: 30 },
 	DataTableResize: { component: DataTableResizeHarness, props: (c) => clean({ host: c.host, virtual: c.virtual, count: c.count, wide: c.wide, pagination: c.pagination, persist: c.persist, seed: c.seed, fill: c.fill, hostW: c.hostW, flex: c.flex, selectable: c.selectable }), settle: 30 },
 	PanelFlex: { component: PanelFlexHarness, props: () => ({}), settle: 30 },
 	ScreenFlex: { component: ScreenFlexHarness, props: (c) => clean({ collapsible: c.collapsible, minHeight0: c.minHeight0 }), settle: 400 },
