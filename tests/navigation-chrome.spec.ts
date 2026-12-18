@@ -129,7 +129,9 @@ if (wanted('Navbar'))
 				expect(alpha(await h.stage.locator('header.nb').evaluate((e) => getComputedStyle(e).backgroundColor))).toBe(1);
 			});
 
-		test('prefers-reduced-transparency makes the translucent variant opaque', async ({ h }) => {
+		test('prefers-reduced-transparency makes the translucent variant opaque', async ({ h, browserName }) => {
+			// the media feature is emulated over CDP, which only Chromium speaks (the cross-browser smoke jobs run this file in Firefox and WebKit)
+			test.skip(browserName !== 'chromium', 'emulating prefers-reduced-transparency needs CDP');
 			const cdp = await h.page.context().newCDPSession(h.page);
 			await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
 			try {
