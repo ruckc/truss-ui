@@ -62,3 +62,25 @@ if (wanted('BarChart'))
 			await expect(h.stage.locator('.tip .line-key')).toHaveAttribute('style', /background: rgb\(1, 2, 3\)/);
 		});
 	});
+
+if (wanted('ScatterChart'))
+	test.describe('ScatterChart · group colours', () => {
+		test('each group is painted in its palette slot, from one rule per group rather than a colour on every point', async ({ h }) => {
+			const points = [{ x: 1, y: 1, group: 'A' }, { x: 2, y: 2, group: 'B' }, { x: 3, y: 1, group: 'A' }, { x: 4, y: 3 }];
+			await h.mount('ScatterChart', { points: 4, groups: 0 }, { props: { points } });
+			const pts = h.stage.locator('circle.pt');
+			await expect(pts).toHaveCount(4);
+			expect(await pts.evaluateAll((els) => els.filter((e) => e.hasAttribute('fill')).length)).toBe(0);
+			const fill = (i: number) => pts.nth(i).evaluate((e) => getComputedStyle(e).fill);
+			const key = (i: number) => h.stage.locator('ul.legend .key').nth(i).evaluate((e) => getComputedStyle(e).backgroundColor);
+			expect(await fill(0)).toBe(await key(0));
+			expect(await fill(1)).toBe(await key(1));
+			expect(await fill(2)).toBe(await key(0));
+			expect(await fill(0)).not.toBe(await fill(1));
+			// a point without a group takes the first slot
+			expect(await fill(3)).toBe(await key(0));
+			// a theme token still wins over the built-in value
+			await h.stage.locator('svg[data-plot]').evaluate((e) => (e as SVGElement).style.setProperty('--trc-s2', 'rgb(1, 2, 3)'));
+			expect(await fill(1)).toBe('rgb(1, 2, 3)');
+		});
+	});

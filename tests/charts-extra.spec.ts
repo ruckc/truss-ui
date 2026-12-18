@@ -68,8 +68,15 @@ if (wanted('ScatterChart'))
 				if (c.axisLabels) await expect(h.stage.locator('text.axis')).toHaveCount(2);
 				// group colour follows the fixed palette
 				if (G) {
-					const fills = new Set(await pts.evaluateAll((els) => els.map((e) => e.getAttribute('fill'))));
-					for (const f of fills) expect(f).toMatch(/^var\(--trc-s[1-8], light-dark\(#\w{6}, #\w{6}\)\)$/);
+					// each point is painted in its group's palette slot: the colour of that group's legend key
+					const keys = await h.stage.locator('ul.legend .key').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+					const painted = await pts.evaluateAll((els) => els.map((e) => [Number(/\bc(\d)\b/.exec(e.getAttribute('class')!)![1]), getComputedStyle(e).fill] as const));
+					// (one group has no legend: its points take the first slot)
+					for (const [slot, fill] of painted) {
+						if (keys.length) expect(fill).toBe(keys[slot]);
+						else expect([slot, fill]).toEqual([0, painted[0][1]]);
+						expect(fill).toMatch(/^rgb\(/);
+					}
 				}
 				// keyboard readout
 				const svg = h.stage.locator('svg[role=group]');

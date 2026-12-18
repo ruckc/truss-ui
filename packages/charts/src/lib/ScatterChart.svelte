@@ -37,6 +37,7 @@
 
 <script lang="ts">
 	import ChartFrame from './ChartFrame.svelte';
+	import GeneratedStyle from './GeneratedStyle.svelte';
 	import { useLabels } from './labels.js';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
@@ -123,7 +124,11 @@
 	let active = $state<number | null>(null);
 
 	const groups = $derived([...new Set(points.map((p) => p.group).filter((g): g is string => g != null))].slice(0, MAX_SERIES));
-	const colorOf = (g?: string) => seriesColor(Math.max(0, g == null ? 0 : groups.indexOf(g)));
+	const slotOf = (g?: string) => Math.max(0, g == null ? 0 : groups.indexOf(g));
+	const colorOf = (g?: string) => seriesColor(slotOf(g));
+	// one rule per group colour, so a point carries a short class instead of the whole colour (a token with its light and dark values)
+	const uid = $props.id();
+	const fills = $derived(Array.from({ length: Math.max(1, groups.length) }, (_, k) => `[data-sv="${uid}"] .c${k}{fill:${seriesColor(k)}}`).join(''));
 	const items = $derived(groups.map((g) => ({ name: g, color: colorOf(g), hidden: hidden.includes(g) })));
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);
 	const hasSize = $derived(points.some((p) => p.size != null));
@@ -182,9 +187,10 @@
 		{@const m = { top: 14, right: 16, bottom: Math.max(28, ax.extent) + (xLabel ? 16 : 0), left }}
 		{@const Y = (yLog ? logLinear : linear)(yAx.min, yAx.max, height - m.bottom, m.top)}
 
+		<GeneratedStyle css={fills} />
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
-			data-plot width={w} {height} role="group" tabindex="0" class:act={!!onselect}
+			data-plot data-sv={uid} width={w} {height} role="group" tabindex="0" class:act={!!onselect}
 			aria-label={L.keys(title ?? L.name, vis.length)}
 			onpointermove={(e) => {
 				const r = e.currentTarget.getBoundingClientRect();
@@ -227,7 +233,7 @@
 			<path class="axisline" d="M{m.left},{m.top}V{height - m.bottom}H{w - m.right}" />
 
 			{#each vis as p, i (p.idx)}
-				<circle class="pt" class:on={i === active} cx={X(p.x)} cy={Y(p.y)} r={diameter(p.size) / 2} fill={colorOf(p.group)} />
+				<circle class="pt c{slotOf(p.group)}" class:on={i === active} cx={X(p.x)} cy={Y(p.y)} r={diameter(p.size) / 2} />
 			{/each}
 			{#if cur}
 				<circle class="focus" cx={X(cur.x)} cy={Y(cur.y)} r={diameter(cur.size) / 2 + 4} />

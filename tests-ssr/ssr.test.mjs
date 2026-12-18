@@ -280,6 +280,16 @@ describe('server output shape', () => {
 			assert.match(mk(n), /<svg/, n);
 		}
 	});
+	test('ScatterChart: a server-rendered point carries a class, its colour is one rule per group', () => {
+		const points = Array.from({ length: 50 }, (_, i) => ({ x: i, y: i % 7, group: i % 2 ? 'a' : 'b' }));
+		const body = ssr(builders.ScatterChart.component, { points }).body;
+		const circles = body.match(/<circle class="pt[^>]*>/g) ?? [];
+		assert.equal(circles.length, 50);
+		for (const c of circles) { assert.doesNotMatch(c, /fill=|light-dark/); assert.match(c, /class="pt c[01][ "]/); }
+		const sv = body.match(/<svg[^>]*data-sv="([^"]+)"/)?.[1];
+		assert.ok(sv);
+		assert.match(body, new RegExp(`<style>\\[data-sv="${sv}"\\] \\.c0\\{fill:var\\(--trc-s1, light-dark\\([^)]*\\)\\)\\}\\[data-sv="${sv}"\\] \\.c1\\{fill:var\\(--trc-s2`));
+	});
 	test('charts with onselect render their interactive marks on the server (#241)', () => {
 		const onselect = () => {};
 		const bar = ssr(builders.BarChart.component, { categories: ['a', 'b'], series: [{ name: 's', values: [1, 2] }], onselect }).body;
