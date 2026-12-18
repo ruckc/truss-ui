@@ -32,7 +32,7 @@ test.describe('NumberInput: step and decimals', () => {
 
 	test('step="any" keeps what was typed within min / max, and the arrows step by 1', async ({ h }) => {
 		await mount(h, 0, { step: 'any', min: -5, max: 100 });
-		for (const [text, value] of [['2.5', 2.5], ['0.0000001', 1e-7], ['3.14159265358979', 3.14159265358979], ['1,0.25', 10.25], ['250', 100], ['-9.5', -5]] as const) expect(await type(h, text), text).toBe(value);
+		for (const [text, value] of [['2.5', 2.5], ['0.0000001', 1e-7], ['3.14159265358979', 3.14159265358979], ['1,000.25', 100], ['250', 100], ['-9.5', -5]] as const) expect(await type(h, text), text).toBe(value);
 		await type(h, '2.3');
 		await input(h).press('ArrowDown');
 		expect(await h.val('value')).toBe(1.3);
@@ -96,7 +96,7 @@ test.describe('NumberInput: decimal comma', () => {
 			['-1,234,567.25', -1234567.25], ['1 000', 1000], ["1'000", 1000], ['1_000', 1000], ['−2,5', -2.5], ['1,5e2', 150], ['1.000', 1]] as const;
 		for (const [text, value] of cases) expect(await type(h, text), text).toBe(value);
 		// not a number: the value stays
-		for (const text of ['abc', '1,2,3', '1.2.3', '1,00,0', "'", '_']) expect(await type(h, text), text).toBe(1);
+		for (const text of ['abc', '1,2,3', '1.2.3', '1,00,0', "'", '_', '1,2.3', '1.2,3', '1,234.5.6']) expect(await type(h, text), text).toBe(1);
 	});
 
 	test('the default step rounds 2,5 as it rounds 2.5', async ({ h }) => {
@@ -119,6 +119,19 @@ test.describe('NumberInput: decimal comma', () => {
 		// text that is no number puts the value back, with the locale's separator
 		expect(await type(h, '1,2,3')).toBe(0.75);
 		await expect(input(h)).toHaveValue('0,75');
+	});
+
+	test('a locale with its own separators (ar-EG): its decimal separator and digits are read, and shown back', async ({ h }) => {
+		await mount(h, 2.5, { step: 'any', locale: 'ar-EG' });
+		await expect(input(h)).toHaveValue('2٫5');
+		expect(await type(h, '3٫75')).toBe(3.75);
+		await expect(input(h)).toHaveValue('3٫75');
+		expect(await type(h, '١٬٢٣٤٫٥')).toBe(1234.5);
+		expect(await type(h, '0.5')).toBe(0.5);
+		// passing through keeps the value
+		await input(h).focus();
+		await input(h).blur();
+		expect(await h.val('value')).toBe(0.5);
 	});
 
 	test('DataTable: an editable number cell takes the table locale', async ({ h }) => {
