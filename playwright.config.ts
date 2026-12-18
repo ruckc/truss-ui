@@ -19,6 +19,8 @@ function chromium(): string | undefined {
 }
 
 const PORT = Number(process.env.PW_PORT ?? 5199);
+/** The browser engine: Chromium by default; CI runs a smoke subset (tests/cross-browser.txt) in `firefox` and `webkit` on main. */
+const BROWSER = (process.env.PW_BROWSER ?? 'chromium') as 'chromium' | 'firefox' | 'webkit';
 
 export default defineConfig({
 	testDir: 'tests',
@@ -37,7 +39,8 @@ export default defineConfig({
 	use: {
 		baseURL: `http://localhost:${PORT}`,
 		viewport: { width: 1100, height: 900 },
-		launchOptions: { executablePath: chromium(), args: ['--no-sandbox'] },
+		browserName: BROWSER,
+		launchOptions: BROWSER === 'chromium' ? { executablePath: chromium(), args: ['--no-sandbox'] } : {},
 		trace: 'off',
 		screenshot: 'off'
 	},
