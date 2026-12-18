@@ -223,3 +223,26 @@ test.describe('#387 measured cards', () => {
 		expect((await cards(h)).filter((c) => c.id !== 'root').map((c) => c.y)).toEqual([0, 20, 40]);
 	});
 });
+
+test.describe('#387 the height estimate', () => {
+	const est = (h: Harness, n: object, lines?: number) => h.lib<number>('graphCard.cardHeight', n, lines);
+	test('a word longer than the line breaks over as many lines as it needs, after the words before it', async ({ h }) => {
+		// a 180px card fits 20 label characters a line: 18px a line, 20px of padding
+		expect(await est(h, { id: 'a', label: 'a'.repeat(70) }, 5)).toBe(4 * 18 + 20); // 20 + 20 + 20 + 10
+		expect(await est(h, { id: 'a', label: 'a'.repeat(40) }, 5)).toBe(56); // exactly two lines: at least NODE_H
+		expect(await est(h, { id: 'a', label: `hi ${'a'.repeat(45)} ok` }, 5)).toBe(4 * 18 + 20); // "hi", then 20 + 20 + 5 and " ok" on the last line
+		expect(await est(h, { id: 'a', label: `${'a'.repeat(20)} b` }, 5)).toBe(56);
+	});
+	test('a narrow card and its subtitle; no label; the estimates stay right past the cache size', async ({ h }) => {
+		// 104px: 10 label characters a line, 11 subtitle ones
+		expect(await est(h, { id: 'a', label: 'abcdefghij klm', subtitle: 'x', width: 104 })).toBe(2 * 18 + 16 + 20);
+		expect(await est(h, { id: 'a' })).toBe(56);
+		const many = await h.page.evaluate(() => {
+			const f = (window as any).__h.lib.graphCard.cardHeight;
+			const before = f({ id: 'a', label: 'a'.repeat(70) }, 5);
+			for (let i = 0; i < 2100; i++) f({ id: 'n', label: `node ${i}` });
+			return [before, f({ id: 'a', label: 'a'.repeat(70) }, 5), f({ id: 'n', label: 'node 7' })];
+		});
+		expect(many).toEqual([92, 92, 56]);
+	});
+});
