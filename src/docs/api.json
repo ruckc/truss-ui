@@ -3375,6 +3375,15 @@
 				"doc": "What the arrow keys and the buttons add or take away; a committed number is rounded to as many decimals as the step has, so the default, 1, gives whole numbers. `'any'` (as in HTML) never rounds, and steps by 1."
 			},
 			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The locale whose decimal separator the value is shown with (`2,5` in `de-DE`), and which decides the one ambiguous entry, a lone separator before three digits: `1,000` is 1000 in en-US and 1 in de-DE. Either separator is read as a decimal point otherwise, so `2,5` and `2.5` are 2.5 anywhere. Default en-US."
+			},
+			{
 				"name": "label",
 				"type": "string",
 				"required": false,
@@ -4006,6 +4015,12 @@
 					"type": "(label: string) => string",
 					"default": "(l) => `Add ${l}`",
 					"doc": "Text and accessible name of the button that adds a row (when the field has no `addLabel`), from the field's label."
+				},
+				{
+					"key": "none",
+					"type": "string",
+					"default": "'None'",
+					"doc": "The choice of an optional select that empties it, offered while it holds a value."
 				},
 				{
 					"key": "json",
@@ -15275,6 +15290,12 @@
 					"type": "(count: number, messages: string[]) => string",
 					"default": "(n, list) => `${n === 1 ? '1 error' : `${n} errors`}: ${list.join('. ')}`",
 					"doc": "The polite summary of the errors, from their number and messages."
+				},
+				{
+					"key": "none",
+					"type": "string",
+					"default": "'None'",
+					"doc": "The choice of an optional select that empties it, offered while it holds a value."
 				}
 			]
 		},
@@ -16519,6 +16540,12 @@
 					"type": "(label: string) => string",
 					"default": "(l) => `Add ${l}`",
 					"doc": "Text and accessible name of the button that adds a row (when the field has no `addLabel`), from the field's label."
+				},
+				{
+					"key": "none",
+					"type": "string",
+					"default": "'None'",
+					"doc": "The choice of an optional select that empties it, offered while it holds a value."
 				},
 				{
 					"key": "json",
