@@ -68,7 +68,6 @@ const dataStyle = (l: MapLayer): MapStyle | undefined => {
 const uid = (f: FeatureLike) => Number((f as unknown as { ol_uid?: string }).ol_uid);
 /** A geometry's area in the map's projection: 0 for points and lines. */
 function areaOf(g: any): number {
-	if (!g) return 0;
 	if (typeof g.getArea === 'function') return g.getArea();
 	if (typeof g.getGeometriesArray === 'function') return g.getGeometriesArray().reduce((t: number, x: any) => t + areaOf(x), 0);
 	return 0;
@@ -82,7 +81,7 @@ export function orderFn(r: MapRenderOrder | undefined): ((a: FeatureLike, b: Fea
 	const area = (f: FeatureLike) => {
 		const g: any = f.getGeometry();
 		if (!g) return 0;
-		const rev = g.getRevision?.() ?? 0;
+		const rev = g.getRevision();
 		let c = areas.get(g);
 		if (!c || c.rev !== rev) areas.set(g, (c = { rev, area: areaOf(g) }));
 		return c.area;
@@ -130,7 +129,7 @@ export class LayerManager {
 		});
 	}
 	/** The compiled style of a layer `styles()` listed. */
-	look(id: string, c: Compiled) { const e = this.#entries.get(id); if (e) { e.look = c; e.layer.changed(); } }
+	look(id: string, c: Compiled) { const e = this.#entries.get(id)!; e.look = c; e.layer.changed(); }
 
 	#flush() { if (this.#stale && !this.#dead) { this.#stale = false; this.#host.compile(); } }
 	/** Features came or went: their scales are found again before the next frame, once however many they are. */
@@ -245,7 +244,7 @@ export class LayerManager {
 		const report = e.spec.onload;
 		report?.({ loading: true, count: this.#source(e).getFeatures().length, truncated: e.truncated });
 		try {
-			const r = await loader({ bbox, zoom: map.getView().getZoom() ?? 0, signal: ac.signal });
+			const r = await loader({ bbox, zoom: map.getView().getZoom()!, signal: ac.signal });
 			if (ac.signal.aborted || e.abort !== ac) return;
 			const data: MapLayerData | null | undefined = r;
 			const wrapped = !!data && 'geojson' in data;
@@ -265,5 +264,5 @@ export class LayerManager {
 		}
 	}
 
-	#source(e: Entry) { return (e.layer.getSource() ?? e.own) as VectorSource; }
+	#source(e: Entry) { return e.layer.getSource()!; }
 }
