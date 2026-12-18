@@ -1,3 +1,46 @@
+## [1.81.0](https://github.com/ruckc/truss-ui/compare/v1.80.0...v1.81.0) (2026-12-18)
+
+### Features
+
+* **app-shell:** asideCloseOnEscape and asideReturnFocus, for a docked aside that behaves like the drawer ([#386](https://github.com/ruckc/truss-ui/issues/386)) ([c258da3](https://github.com/ruckc/truss-ui/commit/c258da329641b4f22739e0ee3c2e864b2fd1a4a4))
+* **app-shell:** tab-style navigation row, and a menu and center in the bar ([#380](https://github.com/ruckc/truss-ui/issues/380)) ([30dc943](https://github.com/ruckc/truss-ui/commit/30dc943ec40e7075cb7082f7f90b3089d5a90c37))
+* **charts:** Histogram takes bins counted elsewhere and draws a time axis ([#390](https://github.com/ruckc/truss-ui/issues/390)) ([8c95562](https://github.com/ruckc/truss-ui/commit/8c955624e1249a8619bb0714818f1e459f901550))
+* **chat:** ChatSessions ondelete, delete from the row menu after a confirmation ([#389](https://github.com/ruckc/truss-ui/issues/389)) ([0f5f9d6](https://github.com/ruckc/truss-ui/commit/0f5f9d617b895a567a658269d80362d49367e38c))
+* **csp:** GeneratedStyle and cspNonce() are public: a nonced <style> from runtime data ([#394](https://github.com/ruckc/truss-ui/issues/394)) ([3685d88](https://github.com/ruckc/truss-ui/commit/3685d886ef8ec7b105f655db71f6af87a8067ba3))
+* **data-table:** onrowhover and highlighted rows, to sync hover with a map or chart ([#383](https://github.com/ruckc/truss-ui/issues/383)) ([184e507](https://github.com/ruckc/truss-ui/commit/184e507f88104d15359b9b0314b15df9163c13ea))
+* **map:** choose which features are on top, name categories in the legend, and style layers from data ([#379](https://github.com/ruckc/truss-ui/issues/379)) ([d179515](https://github.com/ruckc/truss-ui/commit/d17951552f0444d16673ea42e7121023e50bd4a2))
+* **markdown:** allowRelative, links within your site in Markdown and the chat components ([#381](https://github.com/ruckc/truss-ui/issues/381)) ([b5383e6](https://github.com/ruckc/truss-ui/commit/b5383e61cc480a3714ab83d5430bd4eb680a9d65))
+* **markdown:** MarkdownEditor, a lightweight Markdown field with a toolbar and a preview ([#393](https://github.com/ruckc/truss-ui/issues/393)) ([985c39e](https://github.com/ruckc/truss-ui/commit/985c39eb0c94b191ba820a0e3fac0ff367178779))
+* **multi-select:** onchange(value) on MultiSelect and TagInput ([#384](https://github.com/ruckc/truss-ui/issues/384)) ([7872cb9](https://github.com/ruckc/truss-ui/commit/7872cb92d4a016fd6fd3e7cb3f5e1965c10b0246))
+* **schema-form:** SchemaFieldset renders a schema's fields inline, JsonControl is public ([#382](https://github.com/ruckc/truss-ui/issues/382)) ([8347179](https://github.com/ruckc/truss-ui/commit/8347179d16f42784c655d330fab2165f57e1a779))
+
+### Bug Fixes
+
+* an Escape that cancels a drag or a cut, or leaves a table cell, no longer closes the drawer around it ([a1a5729](https://github.com/ruckc/truss-ui/commit/a1a572932a079526fdc3c0104483d790aff3fc13))
+* **app-shell:** the account button's name contains the initials it shows ([#395](https://github.com/ruckc/truss-ui/issues/395)) ([7c54392](https://github.com/ruckc/truss-ui/commit/7c54392f9f70da993847a601fc2076b151c5d294))
+* **button:** a long touch press on a link opens the browser's link menu, and a slow tap still clicks ([1d5c7dd](https://github.com/ruckc/truss-ui/commit/1d5c7dd96c37ed32ffbd647383faf6ee3a12cef8))
+* **button:** infer the event of an inline handler when there is no href ([#398](https://github.com/ruckc/truss-ui/issues/398)) ([cae88a1](https://github.com/ruckc/truss-ui/commit/cae88a10880118f7dc4af497a043d38ed78723a4))
+* **carousel:** next, previous, dots, arrow keys, swipes and autoplay work right to left ([#366](https://github.com/ruckc/truss-ui/issues/366)) ([6572c78](https://github.com/ruckc/truss-ui/commit/6572c780756212afc54e19c2801386e0abc265b0))
+* **charts:** charts bring their palette, so a missing charts.css no longer draws them in black ([#388](https://github.com/ruckc/truss-ui/issues/388)) ([28f5640](https://github.com/ruckc/truss-ui/commit/28f5640f99a29386f4df9a7d9d76d89e1146e355))
+* **chat:** ChatSessions' onselect is typed as its own callback, not merged with the DOM event ([#385](https://github.com/ruckc/truss-ui/issues/385)) ([a162997](https://github.com/ruckc/truss-ui/commit/a162997176fc50a83ba7b6c96567c1a51bf35e9f))
+* **data-table:** a decimal typed into an editable number cell is saved as typed, not rounded ([e343127](https://github.com/ruckc/truss-ui/commit/e3431272a05e9f03aa5791d21307f8ec8a89e96c))
+* **data-table:** a table whose rows expand is a treegrid ([#397](https://github.com/ruckc/truss-ui/issues/397)) ([484a9ca](https://github.com/ruckc/truss-ui/commit/484a9ca52c75fa158426c527f51306101797b819))
+* **form-dialog:** Add works on a rows field that appears while the dialog is open ([b235c67](https://github.com/ruckc/truss-ui/commit/b235c678192ecf5a920e15645c2d6944ffef84cf))
+* **graph:** cards that grow to fit their text no longer cover the card below ([#387](https://github.com/ruckc/truss-ui/issues/387)) ([28512f8](https://github.com/ruckc/truss-ui/commit/28512f8a59016f0cde96a326da6492f145d85594))
+* **harness:** reset() restores [#stage](https://github.com/ruckc/truss-ui/issues/stage) and <html> dir, lang and attributes ([#377](https://github.com/ruckc/truss-ui/issues/377)) ([8b86613](https://github.com/ruckc/truss-ui/commit/8b8661395ddaa3b7b179214cc071ff94bb80c760))
+* **image-cropper:** ImageCropper, Image and Avatar render no inline onload / onerror on the server ([#373](https://github.com/ruckc/truss-ui/issues/373)) ([03e8672](https://github.com/ruckc/truss-ui/commit/03e8672ed31d4c81cfec0dcdcdb31099f00a7bfc))
+* **infinite-scroll:** announce "loaded" only once a page returned without a promise has arrived ([#369](https://github.com/ruckc/truss-ui/issues/369)) ([d801fbf](https://github.com/ruckc/truss-ui/commit/d801fbfaa61c34786b1a5b32a54807b998b8a4a0))
+* **map:** a wide control in the `toolbar` snippet no longer stretches the built-in buttons ([#378](https://github.com/ruckc/truss-ui/issues/378)) ([50eaed3](https://github.com/ruckc/truss-ui/commit/50eaed3b5342c7027d22c08ab49e0a3192edd74c))
+* **markdown:** no inline-code chip inside fenced code blocks ([#363](https://github.com/ruckc/truss-ui/issues/363)) ([2700e96](https://github.com/ruckc/truss-ui/commit/2700e965902e766e670c5277da5dbebc6edb6e28))
+* **menu:** name an item after everything it shows, so speech input can activate it ([#396](https://github.com/ruckc/truss-ui/issues/396)) ([1b02598](https://github.com/ruckc/truss-ui/commit/1b02598905f18ffe66f6ddf7644fe0b3057e4d2b))
+* **number-input:** moving through a NumberInput no longer changes a value outside min / max or between steps ([b5169d8](https://github.com/ruckc/truss-ui/commit/b5169d8db0d5a02782e4e8a2fd0ec9bda119d89c))
+* **number-input:** step="any" keeps decimals, and schema numbers are no longer rounded to whole numbers ([abee923](https://github.com/ruckc/truss-ui/commit/abee923bb7e90cf19c2184e2c5350587d136b6f6))
+* **pdf,code:** `vite dev` starts with truss-pdf or truss-code installed ([#391](https://github.com/ruckc/truss-ui/issues/391)) ([8e87840](https://github.com/ruckc/truss-ui/commit/8e878409c4c631d06d076b820b095b518c9ac8f0))
+* **schema-form:** values the user did not touch are submitted exactly as they were ([6a2e48c](https://github.com/ruckc/truss-ui/commit/6a2e48ca4973868750bf7cde08ae451a1a58547f))
+* **schema:** a property key with a dot no longer collides with a nested path in schemaToFields ([#392](https://github.com/ruckc/truss-ui/issues/392)) ([04815be](https://github.com/ruckc/truss-ui/commit/04815be94767b386c7c70b54384a662fc84f60fe))
+* **tabs:** a Tabs nested in the panel of a pill, iconOnly or collapseLabelBelow Tabs keeps its own look ([#368](https://github.com/ruckc/truss-ui/issues/368)) ([ea02e51](https://github.com/ruckc/truss-ui/commit/ea02e51f759f976c39eaf4f8be43ad22bceead9a)), closes [#367](https://github.com/ruckc/truss-ui/issues/367)
+* **time-picker:** time options follow touch targets and density ([#364](https://github.com/ruckc/truss-ui/issues/364)) ([5125825](https://github.com/ruckc/truss-ui/commit/512582528a1cf229aa57a20c946ae9390527e3b3))
+
 ## [1.80.0](https://github.com/ruckc/truss-ui/compare/v1.79.0...v1.80.0) (2026-12-11)
 
 ### Features
