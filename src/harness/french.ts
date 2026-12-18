@@ -628,7 +628,8 @@ export const FR = {
 	Wizard: {
 		next: 'Suivant', back: 'Retour', submit: 'Envoyer', cancel: 'Annuler',
 		required: (l) => `${l} est obligatoire`,
-		errors: (n, list) => `${n === 1 ? '1 erreur' : `${n} erreurs`} : ${list.join('. ')}`
+		errors: (n, list) => `${n === 1 ? '1 erreur' : `${n} erreurs`} : ${list.join('. ')}`,
+		none: 'Aucun'
 	} satisfies WizardLabels,
 	FloatingPanel: { panel: 'Panneau', hide: (n) => `Masquer ${n}`, show: (n) => `Afficher ${n}` } satisfies FloatingPanelLabels,
 	PinInput: { code: 'Code secret', character: (name, n, total) => `${name}, caractère ${n} sur ${total}` } satisfies PinInputLabels,
@@ -675,6 +676,7 @@ export const FR = {
 		remove: 'Retirer',
 		removeRow: (l, n) => `Retirer ${l} ${n}`,
 		add: (l) => `Ajouter ${l}`,
+		none: 'Aucun',
 		json: { invalid: (m) => `JSON invalide : ${m}` }
 	} satisfies FormDialogLabels,
 	TransferList: {

@@ -49,6 +49,9 @@
 	/** The text of a select with nothing selected: a value that is not one of the options is shown as it is. */
 	const unlisted = (v: unknown, f: { options: readonly (FormOption | OptionGroup)[] }, patch?: FormFieldPatch) =>
 		v === undefined || v === null || v === '' || options(f, patch).some((o) => ('options' in o ? o.options.some((x) => x.value === v) : o.value === v)) ? undefined : String(v);
+	/** An optional select that holds a value gets a first choice that empties it (`null` here, `undefined` in the form): without it, one could only be replaced. */
+	const clearable = (f: { required?: boolean; options: readonly (FormOption | OptionGroup)[] }, v: unknown, patch?: FormFieldPatch) =>
+		!f.required && v !== undefined && v !== null ? [{ value: null, label: L.none }, ...options(f, patch)] : options(f, patch);
 	const hintOf = (f: FormField | RowField, patch?: FormFieldPatch) => patch?.description ?? f.hint;
 	/** A field's element id: a key can hold spaces (a JSON Schema property), an id in an `aria-*` id list cannot. */
 	const idOf = (key: string) => `${uid}-${key.replace(/\s+/g, '_')}`;
@@ -111,7 +114,7 @@
 		{:else if f.type === 'number'}
 			<NumberInput label={label(f)} {hint} error={err} placeholder={f.placeholder} min={f.min} max={f.max} step={f.step} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'select'}
-			<Select label={label(f)} error={err} placeholder={unlisted(value, f, c.patch) ?? f.placeholder} options={options(f, c.patch)} disabled={dis} bind:value={() => value, c.put} />
+			<Select label={label(f)} error={err} placeholder={unlisted(value, f, c.patch) ?? f.placeholder} options={clearable(f, value, c.patch)} disabled={dis} bind:value={() => value, (v) => c.put(v ?? undefined)} />
 		{:else if f.type === 'combobox'}
 			<Combobox label={label(f)} error={err} placeholder={f.placeholder} options={options(f, c.patch)} loadOptions={f.loadOptions} allowCustom={f.allowCustom} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'multiselect'}
