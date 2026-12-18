@@ -13,14 +13,10 @@
 	} = $props();
 	const nonce = cspNonce();
 	// Svelte's server render escapes the text (`&` becomes `&amp;`), which a browser does not undo inside <style>: nesting (`&:hover`) and range
-	// queries (`width < 600px`) would break until hydration. Such css is written raw on the server, except for `</style`. Hydration then replaces
-	// the element (an {#if} that differs from the server render is replaced quietly), in the same pass, with the same rules.
-	const server = typeof window === 'undefined';
-	const html = () => {
-		const attr = nonce ? ' nonce="' + nonce.replaceAll('&', '&amp;').replaceAll('"', '&quot;') + '"' : '';
-		const text = css.replace(/<\/(?=style)/gi, '<\\/');
-		return '<style' + attr + '>' + text + '</' + 'style>';
-	};
+	// queries (`width < 600px`) would break until hydration. Such css is written as markup instead, except for `</style`: on the server and in the
+	// browser alike, so hydration finds what the server wrote.
+	const attr = nonce ? ' nonce="' + nonce.replaceAll('&', '&amp;').replaceAll('"', '&quot;') + '"' : '';
+	const raw = $derived(/[&<]/.test(css) ? '<style' + attr + '>' + css.replace(/<\/(?=style)/gi, '<\\/') + '</' + 'style>' : undefined);
 </script>
 
-{#if server && /[&<]/.test(css)}{@html html()}{:else if css}<svelte:element this={'style'} {nonce}>{css}</svelte:element>{/if}
+{#if raw}{@html raw}{:else if css}<svelte:element this={'style'} {nonce}>{css}</svelte:element>{/if}

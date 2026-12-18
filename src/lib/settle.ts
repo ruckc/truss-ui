@@ -10,7 +10,8 @@ export function settled(img: HTMLImageElement, load: () => void, error: () => vo
 	const source = () => `${img.getAttribute('src')} ${img.getAttribute('srcset')} ${img.currentSrc}`;
 	const was = source();
 	const tell = (report: () => void) => () => { if (live && source() === was) report(); };
-	const decoded = img.naturalWidth > 0 ? Promise.resolve() : img.decode ? img.decode() : Promise.reject(new Error('cannot tell'));
+	// no decode() (jsdom, which apps' own unit tests often run components in): an image without a size counts as failed, as an `error` event would say
+	const decoded = img.naturalWidth > 0 ? Promise.resolve() : typeof img.decode === 'function' ? img.decode() : Promise.reject(new Error('cannot tell'));
 	decoded.then(tell(load), tell(error));
 	return () => { live = false; };
 }
@@ -25,16 +26,14 @@ export function settled(img: HTMLImageElement, load: () => void, error: () => vo
  */
 export function settle(load: (img: HTMLImageElement) => void, error: (img: HTMLImageElement) => void): Attachment<HTMLImageElement> {
 	return (img) => {
-		let live = true;
 		let stop: (() => void) | undefined;
-		const ok = () => live && load(img);
-		const fail = () => live && error(img);
+		const ok = () => load(img);
+		const fail = () => error(img);
 		img.addEventListener('load', ok);
 		img.addEventListener('error', fail);
 		// an empty `src` is `complete` too, with nothing to load: leave it to the events
 		if (img.complete && img.getAttribute('src')) stop = settled(img, ok, fail);
 		return () => {
-			live = false;
 			stop?.();
 			img.removeEventListener('load', ok);
 			img.removeEventListener('error', fail);

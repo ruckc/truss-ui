@@ -21,7 +21,7 @@
 </script>
 
 <span class="av tr-avatar" data-size={size} data-hue={hue} role="img" aria-label={name} title={name}>
-	{#if src && src !== failed}<img {src} alt="" {@attach settle(() => {}, (img) => (failed = img.getAttribute('src') ?? undefined))} />{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
+	{#if src && src !== failed}<img {src} alt="" {@attach settle(() => {}, () => (failed = src))} />{:else}<span class="ini" aria-hidden="true">{initials}</span>{/if}
 	{#if status}<span class="st" data-status={status}></span>{/if}
 </span>
 

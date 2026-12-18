@@ -8,13 +8,13 @@ type Scope = Record<string, any>;
 /** One control (or `rows` group) on screen: its key (`name`, or `name.<row>.<sub>`), the values it belongs to, its test id and whether it is disabled. */
 export type FormEntry = { key: string; f: FormField | RowField; scope: Scope; tid: string; off: boolean; rows?: boolean };
 
-const blank: Record<FormField['type'], () => unknown> = {
+const blank: Record<Exclude<FormField['type'], 'rows'>, () => unknown> = {
 	text: () => '', textarea: () => '', number: () => null, select: () => undefined, combobox: () => '', multiselect: () => [],
-	checkbox: () => false, switch: () => false, date: () => '', datetime: () => '', duration: () => null, tags: () => [], file: () => null, json: () => undefined, custom: () => undefined, rows: () => []
+	checkbox: () => false, switch: () => false, date: () => '', datetime: () => '', duration: () => null, tags: () => [], file: () => null, json: () => undefined, custom: () => undefined
 };
 const copy = (d: unknown) => (Array.isArray(d) ? [...d] : d);
 const same = (a: unknown, b: unknown): boolean =>
-	Object.is(a, b) || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => (Array.isArray(x) ? same(x, b[i]) : Object.is(x, b[i]))));
+	Object.is(a, b) || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i])));
 const empty = (v: unknown) => v == null || v === false || (typeof v === 'string' ? !v.trim() : Array.isArray(v) && !v.length);
 /** Whether a field has no value. A select is empty until an option is chosen, and `''` can be an option. */
 const unset = (f: FormField | RowField, v: unknown) => (f.type === 'select' || f.type === 'json' ? v === undefined : empty(v));
@@ -191,7 +191,6 @@ export class FormState {
 		else { delete this.jsonBad[key]; delete this.errors[key]; }
 	}
 	addRow(f: RowsField) {
-		if (!this.canAdd(f)) return;
 		// (a rows field that came after the values were filled has none yet)
 		this.values[f.name] ??= [];
 		this.rids[f.name] ??= [];
@@ -207,7 +206,6 @@ export class FormState {
 		void tick().then(() => this.#rowFocus(f, i));
 	}
 	removeRow(f: RowsField, i: number) {
-		if (!this.canRemove(f)) return;
 		this.rows(f).splice(i, 1);
 		this.rids[f.name].splice(i, 1);
 		this.origins[f.name].splice(i, 1);
@@ -261,8 +259,8 @@ export class FormState {
 	/** The element that takes focus and the ARIA attributes of a field: its first input, else its first button. */
 	controlOf(key: string): HTMLElement | undefined {
 		const w = this.#wrapper(key);
-		if (w?.dataset.type === 'rows') return w.querySelector<HTMLElement>('[data-rows-add]') ?? undefined;
-		if (w?.dataset.type === 'file') return w.querySelector<HTMLElement>('[role=button]') ?? undefined;
+		if (w?.dataset.type === 'rows') return w.querySelector<HTMLElement>('[data-rows-add]')!;
+		if (w?.dataset.type === 'file') return w.querySelector<HTMLElement>('[role=button]')!;
 		return (w?.querySelector<HTMLElement>('input:not([type=hidden]), textarea') ?? w?.querySelector<HTMLElement>('button')) ?? undefined;
 	}
 }
