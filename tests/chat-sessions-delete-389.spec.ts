@@ -83,7 +83,8 @@ test.describe('ChatSessions · delete (#389)', () => {
 	});
 
 	test('a promise keeps the row busy and its Delete disabled; a second press cannot delete twice', async ({ h }) => {
-		await mount(h, { deleteAs: 'resolve', deleteDelay: 600 });
+		// the delete stays in flight until the test finishes it: with a fixed delay a slow runner reached the menu after the row was gone
+		await mount(h, { deleteAs: 'held' });
 		await ask(h, 'Plan the release');
 		await dialog(h).getByRole('button', { name: 'Delete' }).evaluate((b: HTMLElement) => { b.click(); b.click(); });
 		await expect(dialog(h)).toHaveCount(0);
@@ -93,6 +94,8 @@ test.describe('ChatSessions · delete (#389)', () => {
 		await row(h, 'Plan the release').getByRole('button', { name: 'Actions, Plan the release' }).click();
 		await expect(h.page.getByRole('menuitem', { name: 'Delete' })).toBeDisabled();
 		await h.page.keyboard.press('Escape');
+		await expect(row(h, 'Plan the release')).toHaveAttribute('aria-busy', 'true');
+		await h.page.evaluate(() => { const w = window as unknown as { __finishDelete?: () => void }; w.__finishDelete!(); delete w.__finishDelete; });
 		await expect(row(h, 'Plan the release')).toHaveCount(0);
 		await expect(list(h).getByRole('status')).toHaveText('');
 		await expect(row(h, 'Fix the login bug').locator('.pick')).toBeFocused();

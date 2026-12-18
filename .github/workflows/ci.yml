@@ -388,7 +388,10 @@ jobs:
   # not need it); a failure still marks the run red, to be fixed like any other. No coverage: the recorder speaks Chromium's CDP.
   cross-browser:
     name: Smoke tests (${{ matrix.browser }} ${{ matrix.shard }}/2)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # after the Chromium shards, not beside them: on the shared enzarb cores, four more browser jobs at once slowed the shards enough to
+    # time out tests that pass alone. They still run when a shard failed (a red Chromium run says nothing about Firefox).
+    needs: test
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: enzarb
     # Firefox runs about 10 tests a minute here: each shard of ~330 tests needs about half an hour
     timeout-minutes: 60

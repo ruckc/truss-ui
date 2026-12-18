@@ -132,12 +132,30 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 		});
 
 		// ── #28 copy + export
-		test('Ctrl+C copies the focused row (or the checked rows) as TSV and confirms with a toast', async ({ h }) => {
-			await h.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+		/**
+		 * What the page last put on the clipboard. Chromium can grant clipboard-read and read it back; Firefox and WebKit have no such permission,
+		 * so there the page's own writes are recorded (and still go through), and put back after the test.
+		 */
+		const clipboard = async (h: any, browserName: string) => {
+			if (browserName === 'chromium') {
+				await h.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+				return () => h.page.evaluate(() => navigator.clipboard.readText());
+			}
+			await h.page.evaluate(() => {
+				const c = navigator.clipboard, w = window as any, write = c.writeText;
+				w.__clipText = '';
+				w.__clipRestore = () => { c.writeText = write; delete w.__clipText; delete w.__clipRestore; };
+				c.writeText = (t: string) => { w.__clipText = t; return write.call(c, t); };
+			});
+			return () => h.page.evaluate(() => (window as any).__clipText as string);
+		};
+		test.afterEach(async ({ h }) => { await h.page.evaluate(() => (window as any).__clipRestore?.()); });
+
+		test('Ctrl+C copies the focused row (or the checked rows) as TSV and confirms with a toast', async ({ h, browserName }) => {
+			const clip = await clipboard(h, browserName);
 			await h.mount('DataTableOps', { count: 12, pagination: false, selectable: true });
 			const T = h.stage;
 			const rows = T.locator('tbody tr[data-index]');
-			const clip = () => h.page.evaluate(() => navigator.clipboard.readText());
 			await rows.nth(0).focus();
 			await h.page.keyboard.press('Control+c');
 			await expect(h.page.locator('.toast').getByText('Copied 1 row as TSV')).toBeVisible();
@@ -155,14 +173,14 @@ if (wanted('DataTable') || wanted('DataTableOps'))
 			expect((await clip()).split('\n')).toHaveLength(3); // 2 rows; the second name holds a quoted newline
 		});
 
-		test('toolbar Copy / Export menu and exportRows()', async ({ h }) => {
-			await h.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+		test('toolbar Copy / Export menu and exportRows()', async ({ h, browserName }) => {
+			const clip = await clipboard(h, browserName);
 			await h.mount('DataTableOps', { count: 6, pagination: false, selectable: true });
 			const T = h.stage;
 			await T.getByRole('button', { name: 'Copy / Export' }).click();
 			await h.page.getByRole('menuitem', { name: 'Copy as CSV' }).click();
 			await expect(h.page.locator('.toast').getByText('Copied 6 rows as CSV')).toBeVisible();
-			const csv = await h.page.evaluate(() => navigator.clipboard.readText());
+			const csv = await clip();
 			expect(csv.startsWith('#,Name,Due,Seen,Score,OK,Meta,Hex\r\n1,row-1,2024-03-01,')).toBe(true);
 			expect(csv).toContain('"say ""hi"", ok"');
 			expect(csv).toContain('"two\nlines"');

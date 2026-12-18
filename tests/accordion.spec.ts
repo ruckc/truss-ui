@@ -63,7 +63,8 @@ if (wanted('Accordion')) {
 			await h.mount('Accordion', { native: true, multiple: true, open: ['a'] });
 			const det = h.stage.locator('details.item');
 			await expect(det).toHaveCount(3);
-			await expect(det.nth(0)).toHaveJSProperty('open', true);
+			// the attribute, not the `open` property: with scripting off Firefox evaluates nothing in the page, Playwright's reads included
+			await expect(det.nth(0)).toHaveAttribute('open', '');
 			await expect(det.nth(1)).toHaveJSProperty('open', false);
 			await h.stage.locator('summary').nth(1).click();
 			await expect(det.nth(1)).toHaveJSProperty('open', true);

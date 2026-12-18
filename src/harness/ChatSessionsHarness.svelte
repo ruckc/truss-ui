@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { fn } from './kit';
 
-	let { archived = true, empty = false, titleRow = true, timed = false, deletable = false, deleteDelay = 0, deleteAs, labels, extra = {} }: { deletable?: boolean; deleteDelay?: number; /** What `ondelete` returns or does: nothing, a promise that resolves once the row is gone, one that rejects (`mixed`: only for `b`, and sooner), or a throw. */ deleteAs?: 'resolve' | 'reject' | 'mixed' | 'throw'; extra?: Record<string, unknown>; labels?: Partial<ChatSessionsLabels>; archived?: boolean; empty?: boolean; titleRow?: boolean; timed?: boolean } = $props();
+	let { archived = true, empty = false, titleRow = true, timed = false, deletable = false, deleteDelay = 0, deleteAs, labels, extra = {} }: { deletable?: boolean; deleteDelay?: number; /** What `ondelete` returns or does: nothing, a promise that resolves once the row is gone, one that rejects (`mixed`: only for `b`, and sooner), or a throw; `held`: a promise that resolves (and removes the row) when the test calls `window.__finishDelete()`. */ deleteAs?: 'resolve' | 'reject' | 'mixed' | 'throw' | 'held'; extra?: Record<string, unknown>; labels?: Partial<ChatSessionsLabels>; archived?: boolean; empty?: boolean; titleRow?: boolean; timed?: boolean } = $props();
 
 	let sessions = $state<ChatSession[]>(untrack(() =>
 		empty
@@ -27,6 +27,7 @@
 			sessions = sessions.filter((s) => s.id !== id);
 			if (selected === id) selected = undefined;
 		};
+		if (deleteAs === 'held') return new Promise<void>((ok) => ((window as unknown as { __finishDelete?: () => void }).__finishDelete = () => (gone(), ok())));
 		if (deleteAs) return new Promise<void>((ok) => setTimeout(() => (gone(), ok()), deleteDelay));
 		if (deleteDelay) setTimeout(gone, deleteDelay);
 		else gone();
