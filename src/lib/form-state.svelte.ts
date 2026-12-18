@@ -192,6 +192,10 @@ export class FormState {
 	}
 	addRow(f: RowsField) {
 		if (!this.canAdd(f)) return;
+		// (a rows field that came after the values were filled has none yet)
+		this.values[f.name] ??= [];
+		this.rids[f.name] ??= [];
+		this.origins[f.name] ??= [];
 		const rows = this.rows(f);
 		rows.push(this.#blankRow(f));
 		this.rids[f.name].push(this.#rid++);
