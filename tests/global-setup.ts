@@ -1,4 +1,4 @@
-import { chromium, type FullConfig, type Page } from '@playwright/test';
+import { chromium, firefox, webkit, type FullConfig, type Page } from '@playwright/test';
 
 /** Options of `playwright test` that take a separate value (`--workers 3`), so that the value is not mistaken for a file filter. */
 const VALUED = new Set(['-c', '--config', '-g', '--grep', '--grep-invert', '-j', '--workers', '--repeat-each', '--project', '--reporter', '--retries',
@@ -34,7 +34,7 @@ async function load(page: Page, url: string, ready: string) {
 export default async function globalSetup(config: FullConfig) {
 	const use = config.projects[0]?.use ?? {};
 	const base = use.baseURL as string;
-	const browser = await chromium.launch(use.launchOptions);
+	const browser = await { chromium, firefox, webkit }[use.browserName ?? 'chromium'].launch(use.launchOptions);
 	try {
 		const page = await browser.newPage();
 		await page.goto(`${base}/__harness`, { timeout: 180_000 });
