@@ -98,9 +98,12 @@ if (wanted('GridLayout'))
 				expect([y, w]).toEqual([2, 10]);
 				expect(Math.abs(x - (40 + Math.round((x1 - from.x + s) / PITCH)))).toBeLessThanOrEqual(1);
 				expect(x + w).toBeGreaterThan(80); // well past the 60 visible columns
-				// and back: holding it near the left edge scrolls the other way, and the tile follows
+				// and back: holding it near the left edge scrolls the other way, and the tile follows. Let the dropped tile finish animating
+				// into its cell first, and press the middle of its visible part: 20px in can be the scroll area's very edge (or past it),
+				// where a press while the tile was still sliding in hit the empty canvas and started no drag
+				await h.animations();
 				const b2 = await box(tile(h, 'r'));
-				const from2 = { x: b2.x + 20, y: b2.y + 20 };
+				const from2 = { x: (Math.max(b2.x, e.left) + Math.min(b2.x + b2.width, e.right)) / 2, y: b2.y + 20 };
 				const x2 = e.left + 8;
 				await h.page.mouse.move(from2.x, from2.y);
 				await h.page.mouse.down();
