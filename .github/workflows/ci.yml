@@ -387,14 +387,16 @@ jobs:
   # so an engine-specific break shows up without running the whole suite three times. It does not gate the release (`release` does
   # not need it); a failure still marks the run red, to be fixed like any other. No coverage: the recorder speaks Chromium's CDP.
   cross-browser:
-    name: Smoke tests (${{ matrix.browser }})
+    name: Smoke tests (${{ matrix.browser }} ${{ matrix.shard }}/2)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: enzarb
-    timeout-minutes: 45
+    # Firefox runs about 10 tests a minute here: each shard of ~330 tests needs about half an hour
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         browser: [firefox, webkit]
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -421,14 +423,15 @@ jobs:
         run: |
           PW_WORKERS=$(nproc); [ "$PW_WORKERS" -gt 2 ] && PW_WORKERS=2
           export PW_WORKERS
-          npx playwright test $(grep -v '^#' tests/cross-browser.txt)
+          # the line reporter names each failure as it happens, so a job that runs out of time still says what failed
+          npx playwright test --shard=${{ matrix.shard }}/2 --reporter=line $(grep -v '^#' tests/cross-browser.txt)
         env:
           CI: 'true'
           PW_BROWSER: ${{ matrix.browser }}
       - uses: ./.github/actions/upload
         if: failure()
         with:
-          name: cross-browser-report-${{ matrix.browser }}
+          name: cross-browser-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: blob-report/
           retention-days: 7
           if-no-files-found: ignore

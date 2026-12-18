@@ -1,9 +1,9 @@
 # The smoke subset CI runs in Firefox and WebKit (the engine Safari uses) on main: the cross-browser job in .github/workflows/ci.yml.
-# One spec file per line; keep it to the core interactions (inputs, forms, overlays, menus, tables, navigation) so the job stays short.
+# One spec file per line; keep it to the core interactions (inputs, forms, overlays, menus, tables, navigation) so the job stays short:
+# Firefox runs these about 10 tests a minute on an enzarb runner, so ~650 tests split over 2 shards fit the job's hour. Pixel-layout and
+# pure-function specs (layout, misc, popover-clipping, lib, charts) say little about an engine and stay Chromium-only.
 # Locally: PW_BROWSER=firefox npx playwright test $(grep -v '^#' tests/cross-browser.txt)  (after: npx playwright install firefox)
 tests/inputs.spec.ts
-tests/misc.spec.ts
-tests/lib.spec.ts
 tests/data.spec.ts
 tests/numberinput-values.spec.ts
 tests/datetime.spec.ts
@@ -14,7 +14,6 @@ tests/datatable-fill-edit.spec.ts
 tests/datatable-ops.spec.ts
 tests/datatable-header.spec.ts
 tests/overlays-146-135-140-139-148.spec.ts
-tests/popover-clipping-132.spec.ts
 tests/menu-action-242.spec.ts
 tests/menu-links-304.spec.ts
 tests/keyboard-188.spec.ts
@@ -23,8 +22,5 @@ tests/tabs-toolbar.spec.ts
 tests/tabs-line-163.spec.ts
 tests/toasts.spec.ts
 tests/tree-advanced.spec.ts
-tests/layout.spec.ts
 tests/navigation-chrome.spec.ts
 tests/app-shell-342.spec.ts
-tests/markdown-render.spec.ts
-tests/charts-extra.spec.ts
