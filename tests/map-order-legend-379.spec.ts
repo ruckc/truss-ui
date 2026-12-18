@@ -62,6 +62,27 @@ test.describe('#379 render order', () => {
 		expect(await hit(h)).toBe('large');
 	});
 
+	test("renderOrder 'area' measures a collection by its parts; points, lines and features without a geometry have none; comparator ties keep the data order", async ({ h }) => {
+		const mixed = fc([
+			pt('p', {}, 1, 1),
+			{ type: 'Feature', id: 'none', properties: {}, geometry: null },
+			{ type: 'Feature', id: 'gc', properties: {}, geometry: { type: 'GeometryCollection', geometries: [square('x', 3).geometry, { type: 'Point', coordinates: [0, 0] }] } },
+			square('s', 5),
+			{ type: 'Feature', id: 'line', properties: {}, geometry: { type: 'LineString', coordinates: [[-20, 0], [20, 0]] } }
+		]);
+		const ties = fc([pt('b', { k: 1 }, 0, 0), pt('a', { k: 0 }, 0, 0), pt('c', { k: 1 }, 0, 0)]);
+		await mount(h, { layers: [] }, {}, ['layers']);
+		await h.page.evaluate(([mixed, ties]) => (window as any).__h.set('layers', [{ id: 'm', renderOrder: 'area', geojson: mixed }, { id: 't', renderOrder: (a: any, b: any) => a.k - b.k, geojson: ties }]), [mixed, ties]);
+		await h.settle(300);
+		const order = (id: string) => h.page.evaluate((id) => {
+			const l = (window as any).__api.layer(id);
+			return [...l.getSource().getFeatures()].sort(l.getRenderOrder()).map((f: any) => f.getId());
+		}, id);
+		// drawn first to last: the largest area first, then the collection (a 6° square), then what has no area, in data order
+		expect(await order('m')).toEqual(['s', 'gc', 'p', 'none', 'line']);
+		expect(await order('t')).toEqual(['a', 'b', 'c']);
+	});
+
 	test("a layers entry: renderOrder 'area' in that layer, equal areas keep the data order", async ({ h }) => {
 		await mount(h, { layers: [{ id: 'ds', renderOrder: 'area', geojson: data }] }, {}, ['layers']);
 		expect(await hit(h)).toBe('small');

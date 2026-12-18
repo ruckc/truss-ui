@@ -324,6 +324,7 @@ test.describe('#302 bbox loader', () => {
 		const mode = window.__mode;
 		if (mode === 'fail') throw new Error('boom');
 		if (mode === 'failstr') throw 'bad';
+		if (mode === 'slowfail') { await new Promise((res) => setTimeout(res, 800)); throw new Error('late'); }
 		if (mode === 'slow') { await new Promise((res) => setTimeout(res, 400)); log.push(['aborted', r.signal.aborted]); }
 		if (mode === 'null') return null;
 		const features = [{ type: 'Feature', id: 'f' + log.length, properties: {}, geometry: { type: 'Point', coordinates: [(r.bbox[0] + r.bbox[2]) / 2, (r.bbox[1] + r.bbox[3]) / 2] } }];
@@ -379,6 +380,14 @@ test.describe('#302 bbox loader', () => {
 		expect(await h.page.evaluate(() => (window as any).__log.filter((x: any) => x[0] === 'aborted').map((x: any) => x[1]))).toEqual([true, false]);
 		const id = await run(h, `api.layer('big').getSource().getFeatures().map((f) => f.getId())`);
 		expect(id).toHaveLength(1);
+		// a request the view outran fails afterwards (as an aborted fetch does): that error is not reported either
+		await h.page.evaluate(() => { (window as any).__mode = 'slowfail'; });
+		await run(h, `api.reloadLayer('big')`);
+		await h.settle(50);
+		await h.page.evaluate(() => { (window as any).__mode = undefined; (window as any).__api.setView({ center: [-60, 20] }); });
+		await h.settle(1200);
+		expect((await states(h)).filter((s: any) => s.error === 'late')).toEqual([]);
+		expect((await states(h)).at(-1)).toEqual({ loading: false, count: 1, truncated: false });
 		// an array of features, then null (no features)
 		await h.page.evaluate(() => { (window as any).__mode = 'array'; });
 		await run(h, `api.reloadLayer('big')`);

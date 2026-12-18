@@ -213,3 +213,61 @@ if (wanted('Histogram'))
 			expect((await table(h)).map((r) => r[1])).toEqual(Array(10).fill('20000'));
 		});
 	});
+
+if (wanted('Histogram'))
+	test.describe('Histogram · the binning (histogram.ts)', () => {
+		const U = (...a: number[]) => Date.UTC(a[0], a[1], a[2] ?? 1, a[3] ?? 0, a[4] ?? 0);
+		const cal = { utc: true };
+		type G = { bins: { x0: number; x1: number; count: number }[]; min: number; max: number; unread?: number };
+		const count = (h: Harness, xs: number[], o: object) => h.lib<G>('chartHistogram.countBins', xs, { cal, bins: 'auto', ...o });
+		const read = (h: Harness, bins: object[], o: object) => h.lib<G>('chartHistogram.readBins', bins, { cal, ...o });
+		const sum = (g: G) => g.bins.reduce((a, b) => a + b.count, 0);
+
+		test('positions that are not a number, a Date or a string are not read; bare dates come back bare in UTC', async ({ h }) => {
+			expect(await h.lib('chartHistogram.readX', null)).toBeNaN();
+			expect(await h.lib('chartHistogram.readX', { x: 1 })).toBeNaN();
+			const back = await h.page.evaluate(([a, b]) => {
+				const w = (window as any).__h.lib.chartHistogram.writer('2026-03-01', () => ['2026-03-01', '2026-03-02'], { utc: true });
+				return [w(a), w(b)];
+			}, [U(2026, 2, 2), U(2026, 2, 2, 6)]);
+			expect(back).toEqual(['2026-03-02', '2026-03-02T06:00:00.000Z']);
+		});
+
+		test('bins without an end: an hour of elapsed time, or one unit when the list holds a single bin', async ({ h }) => {
+			const g = await read(h, [{ x0: '2026-01-05T10:00Z', count: 1 }, { x0: '2026-01-05T13:00Z', count: 2 }], { time: true, width: 'hour' });
+			expect(g.bins.map((b) => [b.x0, b.x1])).toEqual([[U(2026, 0, 5, 10), U(2026, 0, 5, 11)], [U(2026, 0, 5, 13), U(2026, 0, 5, 14)]]);
+			expect((await read(h, [{ x0: 5, count: 1 }], { time: false })).bins).toEqual([{ x0: 5, x1: 6, count: 1 }]);
+			expect((await read(h, [{ x0: '2026-01-05', count: 2 }], { time: true })).bins).toEqual([{ x0: U(2026, 0, 5), x1: U(2026, 0, 6), count: 2 }]);
+		});
+
+		test('raw times: a width in ms, on the ladder or not; too many bins; a domain of one instant; no values; one value', async ({ h }) => {
+			const g = await count(h, [U(2026, 0, 5, 0, 10), U(2026, 0, 5, 2)], { time: true, width: 90 * 60e3 });
+			expect(g.bins.map((b) => [b.x0, b.x1 - b.x0, b.count])).toEqual([[U(2026, 0, 5), 54e5, 1], [U(2026, 0, 5, 1, 30), 54e5, 1]]);
+			const day = await count(h, [U(2026, 0, 5, 12), U(2026, 0, 7, 1)], { time: true, width: 864e5 });
+			expect(day.bins.map((b) => [b.x0, b.count])).toEqual([[U(2026, 0, 5), 1], [U(2026, 0, 6), 0], [U(2026, 0, 7), 1]]);
+			// 1,001 ms over a year: far more than 2,000 bins, so the width is not used
+			const year = await count(h, [U(2026, 0, 1), U(2026, 11, 31)], { time: true, width: 1001 });
+			expect(year.bins.length).toBeGreaterThan(1);
+			expect(year.bins.length).toBeLessThan(2000);
+			expect(year.bins[0].x1 - year.bins[0].x0).toBeGreaterThan(864e5);
+			expect(sum(year)).toBe(2);
+			const two = [U(2026, 0, 1), U(2026, 0, 3)];
+			expect(await count(h, two, { time: true, width: -5 })).toEqual(await count(h, two, { time: true })); // not a width: the chart's own choice
+			expect((await count(h, [], { time: true, domain: [U(2026, 0, 5), U(2026, 0, 5)] })).bins).toEqual([{ x0: U(2026, 0, 5), x1: U(2026, 0, 6), count: 0 }]);
+			expect(await count(h, [], { time: true })).toEqual({ bins: [], min: 0, max: 1 });
+			expect((await count(h, [U(2026, 0, 5, 12)], { time: true })).bins).toEqual([{ x0: U(2026, 0, 5), x1: U(2026, 0, 6), count: 1 }]);
+		});
+
+		test('raw numbers: a value on the last edge is counted; widths that cannot be used fall back to round bins; values outside the domain', async ({ h }) => {
+			expect((await count(h, [0, 10], { time: false, width: 5 })).bins).toEqual([{ x0: 0, x1: 5, count: 1 }, { x0: 5, x1: 10, count: 1 }]);
+			for (const width of [-2, 0.001]) {
+				const g = await count(h, [0, 3, 10], { time: false, width });
+				expect(g.bins.length, String(width)).toBeLessThan(20);
+				expect(sum(g), String(width)).toBe(3);
+			}
+			const flat = await count(h, [5], { time: false, width: 1, domain: [5, 5] });
+			expect(sum(flat)).toBe(1);
+			const g = await count(h, [-5, 3, 50], { time: false, domain: [0, 10] });
+			expect([g.min, g.max, sum(g)]).toEqual([0, 10, 1]);
+		});
+	});
