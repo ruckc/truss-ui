@@ -289,6 +289,86 @@ test.describe('MarkdownEditor (#393)', () => {
 		expect(await height()).toBeGreaterThan(start);
 	});
 
+	test('the app calls format() and focus(): from the preview they open the Write tab', async ({ h }) => {
+		await h.mount('MarkdownEditorPalette', {}, { props: { preview: 'tabs' } });
+		const write = h.stage.getByRole('tab', { name: 'Write' });
+		await h.stage.getByRole('button', { name: 'Focus from the app' }).click();
+		await expect(field(h)).toBeFocused();
+		await h.stage.getByRole('tab', { name: 'Preview' }).click();
+		await h.stage.getByRole('button', { name: 'Focus from the app' }).click();
+		await expect(write).toHaveAttribute('aria-selected', 'true');
+		await expect(field(h)).toBeFocused();
+		await select(h, 0, 4);
+		await h.stage.getByRole('tab', { name: 'Preview' }).click();
+		await h.stage.getByRole('button', { name: 'Bold from the app' }).click();
+		await expect(write).toHaveAttribute('aria-selected', 'true');
+		await expect(field(h)).toBeFocused();
+		expect(await state(h)).toEqual(['**word**', 2, 6]);
+		// a command with nothing to do (bold in a fenced block) leaves the text and the selection alone
+		await field(h).fill('```\nab\n```');
+		await select(h, 4, 6);
+		await h.stage.getByRole('button', { name: 'Bold from the app' }).click();
+		expect(await state(h)).toEqual(['```\nab\n```', 4, 6]);
+	});
+
+	test('with no label the toolbar takes the aria-label, and a null value is an empty field', async ({ h }) => {
+		await h.mount('MarkdownEditorPalette', {}, { props: { unnamed: true, empty: true, preview: 'tabs' } });
+		await expect(field(h)).toHaveValue('');
+		await expect(h.stage.getByRole('toolbar', { name: 'Formatting, Body' })).toBeVisible();
+		await h.stage.getByRole('tab', { name: 'Preview' }).click();
+		await expect(h.stage.getByText('Nothing to preview')).toBeVisible();
+		await h.stage.getByRole('tab', { name: 'Write' }).click();
+		await field(h).focus();
+		await h.page.keyboard.press('ControlOrMeta+b');
+		await expect(field(h)).toHaveValue('****');
+	});
+
+	test('where the editing command is missing or fails, the edit is made directly and announced as input', async ({ h }) => {
+		for (const stub of ['() => false', '() => { throw new Error("not here"); }']) {
+			await mount(h, 'a word b');
+			await h.page.evaluate((f) => { (window as any).__exec = document.execCommand; document.execCommand = new Function(`return ${f}`)(); }, stub);
+			try {
+				await select(h, 2, 6);
+				await h.page.keyboard.press('ControlOrMeta+b');
+				expect(await state(h), stub).toEqual(['a **word** b', 4, 8]);
+				expect(await h.val('value')).toBe('a **word** b');
+				// taking a heading off deletes its marker
+				await field(h).fill('## x');
+				await select(h, 4);
+				await h.page.keyboard.press('ControlOrMeta+Shift+h');
+				expect(await state(h), stub).toEqual(['x', 1, 1]);
+				expect(await h.val('value')).toBe('x');
+			} finally {
+				await h.page.evaluate(() => { document.execCommand = (window as any).__exec; });
+			}
+		}
+	});
+
+	test('when the app rewrites the text on input, the selection is not forced onto it', async ({ h }) => {
+		await mount(h, 'a word b');
+		await field(h).evaluate((el: HTMLTextAreaElement) => el.addEventListener('input', () => { el.value = el.value.toUpperCase(); }));
+		await select(h, 2, 6);
+		await h.page.keyboard.press('ControlOrMeta+b');
+		const [value, start, end] = await state(h);
+		expect(value).toBe('A **WORD** B');
+		expect([start, end]).not.toEqual([4, 8]);
+	});
+
+	test('a key of another script where no letter, digit or full stop is does nothing', async ({ h }) => {
+		await mount(h, 'x');
+		await select(h, 0, 1);
+		const untouched = await field(h).evaluate((el: HTMLElement) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ö', code: 'Semicolon', ctrlKey: true, bubbles: true, cancelable: true })));
+		expect(untouched).toBe(true);
+		expect((await state(h))[0]).toBe('x');
+	});
+
+	test('a missing required text in the Write tab stays there', async ({ h }) => {
+		await mount(h, '', {}, { required: true });
+		const valid = await field(h).evaluate((el: HTMLTextAreaElement) => el.checkValidity());
+		expect(valid).toBe(false);
+		await expect(h.stage.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true');
+	});
+
 	test('French, right to left, and touch targets', async ({ h }) => {
 		await mount(h, 'x', { preview: 'tabs', labels: true });
 		await expect(h.stage.getByRole('toolbar', { name: 'Mise en forme, Body' }).getByRole('button', { name: 'Gras' })).toBeVisible();
