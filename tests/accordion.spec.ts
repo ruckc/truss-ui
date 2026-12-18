@@ -63,8 +63,7 @@ if (wanted('Accordion')) {
 			await h.mount('Accordion', { native: true, multiple: true, open: ['a'] });
 			const det = h.stage.locator('details.item');
 			await expect(det).toHaveCount(3);
-			// the attribute, not the `open` property: with scripting off Firefox evaluates nothing in the page, Playwright's reads included
-			await expect(det.nth(0)).toHaveAttribute('open', '');
+			await expect(det.nth(0)).toHaveJSProperty('open', true);
 			await expect(det.nth(1)).toHaveJSProperty('open', false);
 			await h.stage.locator('summary').nth(1).click();
 			await expect(det.nth(1)).toHaveJSProperty('open', true);
@@ -205,7 +204,8 @@ if (wanted('Accordion')) {
 			const acc = page.getByTestId('native-acc');
 			const det = acc.locator('details');
 			await expect(det).toHaveCount(2);
-			await expect(det.nth(0)).toHaveJSProperty('open', true);
+			// the attribute, not the `open` property: with scripting off Firefox evaluates nothing in the page, Playwright's reads included
+			await expect(det.nth(0)).toHaveAttribute('open', '');
 			await expect(acc.getByText('Answer for q1')).toBeVisible();
 			await expect(acc.getByText('Answer for q2')).toBeHidden();
 			await acc.locator('summary').nth(1).click(); // native toggle, no script involved
