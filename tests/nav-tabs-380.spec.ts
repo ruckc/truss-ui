@@ -85,6 +85,28 @@ test.describe('tab-style navigation (#380)', () => {
 			expect(await h.stage.evaluate((s) => s.scrollWidth <= s.clientWidth)).toBe(true);
 		});
 
+	test('collapseLabelBelow={true} follows the app-wide narrow breakpoint (640 px)', async ({ h }) => {
+		const items = [{ label: 'Home', href: '#home', icon: 'home', current: true }, { label: 'Docs', href: '#docs', icon: 'file' }];
+		const width = async (w: number) => {
+			await h.page.setViewportSize({ width: w, height: 600 });
+			await h.mount('NavList', {}, { props: { label: 'Sections', variant: 'tab', collapseLabelBelow: true, items } });
+			return (await row(h).locator('.lbl').first().boundingBox())!.width;
+		};
+		expect(await width(700)).toBeGreaterThan(20);
+		expect(await width(600)).toBeLessThanOrEqual(1);
+	});
+
+	test('a current link that is already in view does not scroll the row', async ({ h }) => {
+		await h.page.setViewportSize({ width: 430, height: 800 });
+		await h.mount('AppShell', {}, { width: 380, props: { navRow: true, section: 'home' }, bind: ['section'] });
+		const ul = row(h).locator('ul');
+		expect(await ul.evaluate((u) => u.scrollWidth > u.clientWidth)).toBe(true);
+		await h.set('section', 'projects'); // the second link, fully visible
+		await expect(link(h, 'Projects')).toHaveAttribute('aria-current', 'page');
+		await h.settle(100);
+		expect(await ul.evaluate((u) => u.scrollLeft)).toBe(0);
+	});
+
 	test('menu goes in the bar and collapses into a drawer at the shell breakpoint; center shows beside it', async ({ h }) => {
 		await mount(h, { navRow: false, menu: true, center: true, actions: false });
 		const header = h.stage.locator('header');
