@@ -19,7 +19,7 @@
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
 	import Switch from './Switch.svelte';
-	import { decimalsOf } from '../decimals.js';
+	import { decimalSeparator, decimalsOf, parseDecimal } from '../decimals.js';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 
 	/**
@@ -31,6 +31,7 @@
 		value: valueProp = $bindable(null),
 		min,
 		max,
+		locale,
 		step = 1,
 		label,
 		ariaLabel,
@@ -59,6 +60,11 @@
 		max?: number;
 		/** What the arrow keys and the buttons add or take away; a committed number is rounded to as many decimals as the step has, so the default, 1, gives whole numbers. `'any'` (as in HTML) never rounds, and steps by 1. */
 		step?: number | 'any';
+		/**
+		 * The locale whose decimal separator the value is shown with (`2,5` in `de-DE`), and which decides the one ambiguous entry, a lone separator before
+		 * three digits: `1,000` is 1000 in en-US and 1 in de-DE. Either separator is read as a decimal point otherwise, so `2,5` and `2.5` are 2.5 anywhere. Default en-US.
+		 */
+		locale?: string;
 		label?: string;
 		/** Accessible name when no visible `label` is shown. */
 		ariaLabel?: string;
@@ -105,7 +111,8 @@
 		return step === 'any' ? c : Number(c.toFixed(decimalsOf(step)));
 	};
 	const off = $derived(nullable && value == null);
-	const shown = () => (value == null ? (nullable ? (offLabel ?? L.off) : '') : String(value));
+	const write = (n: number) => String(n).replace('.', decimalSeparator(locale));
+	const shown = () => (value == null ? (nullable ? (offLabel ?? L.off) : '') : write(value));
 	let text = $state('');
 	let last: number | null = null;
 	$effect(() => { text = shown(); });
@@ -118,18 +125,18 @@
 		if (changed) onchange?.(next);
 	}
 	function commit() {
-		const t = text.trim().replace(/,/g, '');
+		const t = text.trim();
 		if (!t) {
 			if (nullable) { text = shown(); return; }
 			set(allowEmpty ? null : norm(min ?? 0));
-			text = value == null ? '' : String(value);
+			text = value == null ? '' : write(value);
 			return;
 		}
 		if (text === shown()) return; // nothing was typed: a value outside min / max or between steps is not rewritten by passing through
-		const n = Number(t);
-		if (Number.isNaN(n)) { text = value == null ? '' : String(value); return; }
+		const n = parseDecimal(t, locale);
+		if (Number.isNaN(n)) { text = value == null ? '' : write(value); return; }
 		set(norm(n));
-		text = String(value);
+		text = value == null ? '' : write(value);
 	}
 	function bump(dir: 1 | -1) {
 		const from = value ?? 0;
