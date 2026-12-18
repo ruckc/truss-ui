@@ -13,10 +13,13 @@
 		required: (label: string) => string;
 		/** The polite summary of the errors, from their number and messages. */
 		errors: (count: number, messages: string[]) => string;
+		/** The choice of an optional select that empties it, offered while it holds a value. */
+		none: string;
 	};
 	const DEFAULTS: WizardLabels = {
 		next: 'Next', back: 'Back', submit: 'Submit', cancel: 'Cancel', required: defaultRequiredText,
-		errors: (n, list) => `${n === 1 ? '1 error' : `${n} errors`}: ${list.join('. ')}`
+		errors: (n, list) => `${n === 1 ? '1 error' : `${n} errors`}: ${list.join('. ')}`,
+		none: 'None'
 	};
 </script>
 
@@ -212,7 +215,7 @@
 		{:else if f.type === 'number'}
 			<NumberInput label={label(f)} hint={f.hint} error={err} placeholder={f.placeholder} min={f.min} max={f.max} step={f.step} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'select'}
-			<Select label={label(f)} error={err} placeholder={f.placeholder} options={[...f.options]} disabled={dis} bind:value={() => value, put} />
+			<Select label={label(f)} error={err} placeholder={f.placeholder} options={!f.required && value !== undefined && value !== null ? [{ value: null, label: L.none }, ...f.options] : [...f.options]} disabled={dis} bind:value={() => value, (v) => put(v ?? undefined)} />
 		{:else if f.type === 'combobox'}
 			<Combobox label={label(f)} error={err} placeholder={f.placeholder} options={[...f.options]} loadOptions={f.loadOptions} allowCustom={f.allowCustom} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'multiselect'}

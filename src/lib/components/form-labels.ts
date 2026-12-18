@@ -20,6 +20,8 @@ export type FormFieldsLabels = {
 	removeRow: (label: string, n: number) => string;
 	/** Text and accessible name of the button that adds a row (when the field has no `addLabel`), from the field's label. */
 	add: (label: string) => string;
+	/** The choice of an optional select that empties it, offered while it holds a value. */
+	none: string;
 	/** Texts of JSON fields. */
 	json: Partial<JsonControlLabels>;
 };
@@ -33,5 +35,6 @@ export const FIELDS_DEFAULTS: FormFieldsLabels = {
 	remove: 'Remove',
 	removeRow: (l, n) => `Remove ${l} ${n}`,
 	add: (l) => `Add ${l}`,
+	none: 'None',
 	json: {}
 };
