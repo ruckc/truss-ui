@@ -181,9 +181,11 @@ function flat(nodes: InlineNode[], but: Mark): string {
 		for (const n of list) {
 			if (n.type === 'strong' || n.type === 'em' || n.type === 'del') walk(n.children, n.type === but || marks.includes(n.type) ? marks : [...marks, n.type].sort());
 			else if (n.type === 'link') walk(n.children, but === 'link' ? marks : [...marks, `href=${n.href}`].sort());
-			else if (n.type !== 'br') {
-				const key = [...marks, ...(n.type === 'code' ? ['code'] : [])].join(' ');
-				const value = n.type === 'math' ? n.tex : n.type === 'code' && but === 'code' ? '\0' : n.value;
+			else {
+				// a line break is a paragraph's, between its lines: `parseInline` reads one line and has none
+				const leaf = n as Extract<InlineNode, { type: 'text' | 'code' | 'math' }>;
+				const key = [...marks, ...(leaf.type === 'code' ? ['code'] : [])].join(' ');
+				const value = leaf.type === 'math' ? leaf.tex : leaf.type === 'code' && but === 'code' ? '\0' : leaf.value;
 				if (runs.length && runs[runs.length - 1][0] === key) runs[runs.length - 1][1] += value;
 				else if (value) runs.push([key, value]);
 			}
