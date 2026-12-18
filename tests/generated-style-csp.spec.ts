@@ -96,3 +96,20 @@ test('a meta tag outside <head> is not looked up (#341: no document-wide scan)',
 		await h.page.evaluate(() => document.getElementById('gen-style-body-meta')?.remove());
 	}
 });
+
+test('css with & or < is written as it is in the browser too, with the nonce, and nothing in it ends the element (#394)', async ({ h }) => {
+	const nested = '.gen-style-probe{color:rgb(1, 2, 3);& b{color:rgb(4, 5, 6)}}';
+	const styles = () => h.page.locator('#stage .gen-style style').evaluateAll((all: HTMLStyleElement[]) => all.map((s) => ({ text: s.textContent, nonce: s.nonce, rules: s.sheet?.cssRules.length ?? 0 })));
+	await h.mount('GeneratedStyle', { pkg: 'core', css: nested, ambient: 'n&"1' }, { bind: ['css'] });
+	expect(await styles()).toEqual([{ text: nested, nonce: 'n&"1', rules: 1 }]);
+	await h.set('css', '@media (1px < width){.gen-style-probe{color:red}}.x{content:"</style><b>"}');
+	await expect.poll(styles).toEqual([{ text: '@media (1px < width){.gen-style-probe{color:red}}.x{content:"<\\/style><b>"}', nonce: 'n&"1', rules: 2 }]);
+	await expect(h.page.locator('#stage .gen-style b')).toHaveCount(0);
+	// plain css again, then none
+	await h.set('css', CSS);
+	await expect.poll(styles).toEqual([{ text: CSS, nonce: 'n&"1', rules: 1 }]);
+	await h.set('css', '');
+	await expect.poll(styles).toEqual([]);
+	await h.mount('GeneratedStyle', { pkg: 'core', css: nested });
+	expect((await styles())[0].nonce).toBe('');
+});

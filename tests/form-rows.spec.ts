@@ -291,3 +291,28 @@ test.describe('FormDialog rows: a field added while open', () => {
 		await expect.poll(() => closed(h)).toEqual([{ team: '', r: [{ n: 'x' }] }]);
 	});
 });
+
+test.describe('FormDialog rows: loaded rows, and a row with nothing to type in', () => {
+	test('a derived sub-field that load provides counts as edited, row by row', async ({ h }) => {
+		await mount(
+			h,
+			`() => [{ name: 'r', type: 'rows', label: 'Rows', fields: [{ name: 'title', type: 'text', label: 'Title' }, { name: 'slug', type: 'text', label: 'Slug', derive: (row) => row.title.toLowerCase() }] }]`,
+			{ load: `() => async () => ({ r: [{ title: 'A', slug: 'kept' }, { title: 'B' }] })` }
+		);
+		const d = dlg(h);
+		await expect(d.getByTestId('form-field-r-0-slug')).toHaveValue('kept');
+		await expect(d.getByTestId('form-field-r-1-slug')).toHaveValue('b');
+		await expect(d.getByTestId('form-field-r-0-slug-reset')).toBeVisible();
+		await expect(d.getByTestId('form-field-r-1-slug-reset')).toHaveCount(0);
+		await d.getByTestId('form-field-r-0-title').fill('Zed');
+		await expect(d.getByTestId('form-field-r-0-slug')).toHaveValue('kept');
+	});
+
+	test('a new row without a sub-field to type in puts the focus on Add', async ({ h }) => {
+		await mount(h, `() => [{ name: 'r', type: 'rows', label: 'Rows', fields: [{ name: 'n', type: 'text', label: 'N', disabled: () => true }, { name: 'h', type: 'text', label: 'H', visible: () => false }] }]`);
+		const d = dlg(h);
+		await d.getByRole('button', { name: 'Add row' }).click();
+		await expect(d.getByRole('group', { name: 'row 1' })).toBeVisible();
+		await expect(d.getByRole('button', { name: 'Add row' })).toBeFocused();
+	});
+});

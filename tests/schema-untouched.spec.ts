@@ -407,3 +407,16 @@ test('toValue: a newer original is matched row by row only where it is certain',
 		other: [{ op: 'b', id: 2 }, { op: 'c', id: 3, rev: 2 }], twins: [{ op: 'x', id: 2, rev: 2 }], first: [{ op: 'a', id: 1 }, { op: 'b', id: 2 }]
 	});
 });
+
+test('a JSON cell that does not parse loses its error when the owner takes its row away', async ({ h }) => {
+	const schema = { type: 'object', properties: { steps: { type: 'array', items: { type: 'object', properties: { cfg: { type: 'object', title: 'Cfg' } } } } } };
+	await h.mount('SchemaFieldset', {}, { props: { schema, value: { steps: [{ cfg: {} }, { cfg: {} }] } } });
+	const box = h.stage.locator('[data-field="steps.1.cfg"] textarea');
+	await box.fill('{');
+	await box.blur();
+	await expect(h.stage.locator('[data-field="steps.1.cfg"] [data-error="true"]')).not.toHaveCount(0);
+	await h.set('value', { steps: [{ cfg: {} }] });
+	await h.settle();
+	await expect(h.stage.locator('[data-field^="steps.1"]')).toHaveCount(0);
+	expect(await validate(h)).toBe(true);
+});
