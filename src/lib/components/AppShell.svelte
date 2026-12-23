@@ -189,7 +189,7 @@
 		/**
 		 * A second row under the app bar, for the app's main sections: `<NavList variant="tab" label="Sections" items={…} collapseLabelBelow={420} />`. Like the bar it stays in place while `main`
 		 * scrolls. The links are a `nav` with `aria-current="page"` (not a tab list), and the row scrolls sideways when they do not fit.
-		 * `--tr-chrome-clearance` includes the row (and its inset) inside the AppShell while it is shown.
+		 * Like the bar, it counts in `--tr-chrome-clearance` (Shell measures its whole header).
 		 */
 		navRow?: Snippet;
 		/** See Shell. */
@@ -274,20 +274,6 @@
 		return !initials || text.includes(initials) ? text : `${initials}, ${text}`;
 	});
 
-	/**
-	 * #404: the nav row's height, measured (its content is the app's), on Shell's root, where AppShell's rule adds it and the row's inset
-	 * to `--tr-chrome-clearance` for everything inside the shell.
-	 */
-	function navRowHeight(node: HTMLElement) {
-		const shell = node.closest<HTMLElement>('.shell')!;
-		const ro = new ResizeObserver(() => shell.style.setProperty('--tr-nav-row-h', `${node.getBoundingClientRect().height}px`));
-		ro.observe(node);
-		return () => {
-			ro.disconnect();
-			shell.style.removeProperty('--tr-nav-row-h');
-		};
-	}
-
 	const canInstall = $derived(!!installPrompt?.canInstall);
 	const install = () => void installPrompt?.install();
 
@@ -339,7 +325,7 @@
 				{/if}
 			{/snippet}
 		</Navbar>
-		{#if navRow}<div class="nav-row tr-app-nav-row" {@attach navRowHeight}>{@render navRow()}</div>{/if}
+		{#if navRow}<div class="nav-row">{@render navRow()}</div>{/if}
 	{/snippet}
 	{@render children()}
 </Shell>
@@ -362,8 +348,6 @@
 	/* part of the bar, whose own rule is cleared so that the two read as one (a theme with a floating bar, --tr-chrome-inset, floats the row under it instead). It is below the bar, so a
 	   dropdown of the app's that hangs from the bar covers it. No shadow, like the bar. */
 	:global(.tr-app-bar-joined.tr-app-bar-joined.tr-app-bar-joined) { border-bottom-color: transparent; }
-	/* #404: with the row shown, the chrome reaches down to the row's bottom edge (its height measured into --tr-nav-row-h by navRowHeight) */
-	:global(.shell:has(> .hd > .tr-app-nav-row)) { --tr-chrome-clearance: calc(2 * var(--tr-chrome-inset, 0px) + var(--tr-navbar-h) + var(--tr-nav-row-h, 0px)); }
 	.nav-row { position: relative; z-index: 19; display: flex; align-items: center; gap: 8px; min-width: 0; margin: var(--tr-chrome-inset, 0px) var(--tr-chrome-inset, 0px) 0; padding: var(--tr-tabs-track-padding, 0) 12px; background: var(--tr-chrome-bg, var(--tr-surface-container-low)); -webkit-backdrop-filter: var(--tr-chrome-backdrop, none); backdrop-filter: var(--tr-chrome-backdrop, none); border-bottom: 1px solid var(--tr-chrome-border-color, var(--tr-outline-variant)); border-radius: var(--tr-chrome-radius, 0); }
 	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .nav-row { background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); } }
 	@media (prefers-reduced-transparency: reduce) { .nav-row { background: var(--tr-chrome-bg-opaque, var(--tr-surface-container-low)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
