@@ -109,5 +109,10 @@
   "version": "1.82.1",
   "workspaces": [
     "packages/*"
-  ]
+  ],
+  "overrides": {
+    "monaco-editor": {
+      "dompurify": "^3.5.2"
+    }
+  }
 }
