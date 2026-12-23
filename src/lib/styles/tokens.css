@@ -46,6 +46,9 @@
 	--tr-container-max: 72rem;
 	--tr-gutter: clamp(16px, 4vw, 32px);
 	--tr-navbar-h: 48px;
+	/* #404: how far the top chrome reaches down from the top of the app: a floating bar's inset (--tr-chrome-inset) plus its height, and
+	   AppShell adds its nav row when it shows one. Read it, do not set it: e.g. a full-bleed map under the bar, `--trm-inset-top: var(--tr-chrome-clearance)`. */
+	--tr-chrome-clearance: calc(var(--tr-chrome-inset, 0px) + var(--tr-navbar-h));
 
 	/* Control sizing (Blueprint rigidity) */
 	--tr-control-h-sm: 24px;
@@ -183,6 +186,7 @@
 	--tr-elevation-4: 0 12px 32px 8px rgb(var(--tr-shadow-color) / 0.18), 0 4px 8px rgb(var(--tr-shadow-color) / 0.24);
 	--tr-focus-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-focus-color, var(--tr-primary));
 	--tr-focus-ring-inset: inset 0 0 0 2px var(--tr-focus-color, var(--tr-primary)), inset 0 0 0 4px var(--tr-surface);
+	--tr-chrome-clearance: calc(var(--tr-chrome-inset, 0px) + var(--tr-navbar-h));
 }
 
 /* Reduced motion: travel collapses to nothing, opacity fades and progress cues keep their durations, spinners slow down.
