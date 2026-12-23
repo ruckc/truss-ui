@@ -85,6 +85,15 @@ test.describe('#404 --tr-chrome-clearance, AppShell', () => {
 		expect(await clearance(h, MAIN, 'classic')).toBeCloseTo(row, 1);
 		expect(await clearance(h, MAIN, 'tactile')).toBeCloseTo(row, 1);
 	});
+
+	test('on an unthemed page, a theme subtree inside an AppShell with a nav row still inherits the shell value (it is not the outermost chrome)', async ({ h }) => {
+		await h.trussTheme(null);
+		await h.mount('AppShell', {}, { props: { navRow: true } });
+		const row = await bottomOf(h, '.nav-row');
+		await expect.poll(() => clearance(h, MAIN)).toBeCloseTo(row, 1);
+		expect(await clearance(h, MAIN, 'tactile')).toBeCloseTo(row, 1);
+		expect(await clearance(h, MAIN, 'classic')).toBeCloseTo(row, 1);
+	});
 });
 
 test.describe('#404 --tr-chrome-clearance, no Shell', () => {

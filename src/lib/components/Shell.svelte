@@ -425,10 +425,12 @@
 	const gripLabel = $derived(L.resize(asideText));
 
 	let vh = $state(0);
-	let hdH = $state(0);
-	/** #404: the header's border box, sub-pixel (clientHeight rounds): `--tr-chrome-clearance` inside the shell, the whole top chrome */
+	/** The header's border box (one ResizeObserver binding), sub-pixel: #404 `--tr-chrome-clearance` inside the shell, the whole top chrome */
 	let hdBox = $state<ResizeObserverSize[]>();
-	const clearance = $derived(header && hdBox?.[0]?.blockSize ? `${hdBox[0].blockSize}px` : null);
+	const hdBlock = $derived(header ? (hdBox?.[0]?.blockSize ?? 0) : 0);
+	/** whole px, as clientHeight measured it, for the sheet's height limits */
+	const hdH = $derived(Math.round(hdBlock));
+	const clearance = $derived(hdBlock ? `${hdBlock}px` : null);
 	let ftH = $state(0);
 	const maxH = $derived(Math.max(120, vh - hdH - ftH - 120));
 	const clampH = (n: number) => Math.min(maxH, Math.max(120, n));
@@ -494,10 +496,10 @@
 
 <SsrStyle {uid} rules={{ '': { '--aside-w': `${asideWidth}px` } }} />
 {#if server && maxed}<GeneratedStyle css={maxRule} />{/if}
-<div class="shell" bind:this={shellEl} data-narrow={narrow} data-sheet={sheet} data-aside-maximized={maxed} data-peeking={peeking} data-resizing={resizing} data-sv={uid} data-chrome-clearance={header ? '' : undefined} {@attach cssvars(() => ({ '--aside-w': `${asideWidth}px`, '--tr-chrome-clearance': clearance }))}>
+<div class="shell" bind:this={shellEl} data-narrow={narrow} data-sheet={sheet} data-aside-maximized={maxed} data-peeking={peeking} data-resizing={resizing} data-sv={uid} data-chrome-clearance={header ? '' : undefined} {@attach cssvars(() => ({ '--aside-w': `${asideWidth}px` }))} {@attach cssvars(() => ({ '--tr-chrome-clearance': clearance }))}>
 	<SkipLink href={takeover ? `#${asideId}` : '#tr-main'} />
 
-	{#if header}<div class="hd" bind:clientHeight={hdH} bind:borderBoxSize={hdBox}>{@render header(api)}</div>{/if}
+	{#if header}<div class="hd" bind:borderBoxSize={hdBox}>{@render header(api)}</div>{/if}
 
 	{#if sidebar && !narrow}
 		<div class="sb" id={sidebarId} role="presentation" inert={peeking} {@attach peek.rail}>{@render sidebar({ ...api, collapsed: sidebarCollapsed, peeking: false })}</div>
