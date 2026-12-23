@@ -515,7 +515,8 @@
 		"readers": [
 			"AppShell",
 			"Navbar",
-			"Sidebar"
+			"Sidebar",
+			"tokens.css"
 		]
 	},
 	{

@@ -103,6 +103,8 @@ Hooks are undefined by the library; each reader uses the default below as its fa
 
 Base tokens a theme sets directly (no hook needed): `--tr-font-sans/-mono/-display`, `--tr-display-tracking/-transform`, `--tr-text-*`, `--tr-leading-*`, `--tr-radius-sm/-md/-lg/-pill`, every colour role, `--tr-scrim`, `--tr-syntax-*`, `--tr-type-*`, `--tr-elevation-1..4`, `--tr-shadow-color`, `--tr-ease`, `--tr-dur`, `--tr-dur-fast`, the density-scaled sizes, `--tr-gutter`, `--tr-navbar-h`, and the chart palettes `--trc-s1..8`, `--trc-seq-1..7`, `--trc-div-1..7`.
 
+Derived, never set by a theme: `--tr-chrome-clearance`, how far the top chrome reaches down from the top of the app, `calc(var(--tr-chrome-inset, 0px) + var(--tr-navbar-h))` (58px in tactile, 48px without a floating bar). `tokens.css` re-derives it on every theme element; AppShell adds its nav row (and the row's inset) inside the shell while it shows one. Apps read it for content under the bar, e.g. a full-bleed map's `--trm-inset-top`.
+
 #### Shape
 
 | Hook | Default (classic) | Read by | What it does |
