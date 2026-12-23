@@ -108,19 +108,36 @@ const BARE_M = /(?:https?:\/\/|www\.)[^\s<\uE000]+/iy;
 const BARE_HOST = /^(?:https?:\/\/|www\.)[\p{L}\p{N}]/iu;
 const OPENER: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 
-/** Applies the GFM rules for where a bare URL ends: trailing punctuation, unbalanced closers and `&entity;` are not part of it. */
+const TRAIL = new Set('?!.,:*_~\'"');
+const ALNUM = /[a-z0-9]/i;
+
+/**
+ * Applies the GFM rules for where a bare URL ends: trailing punctuation, unbalanced closers and `&entity;` are not part of it.
+ * One pass from the end, with the brackets counted once: dropping a closer at a time and counting again was quadratic in the URL's
+ * length (a line of 24,000 closing brackets after `www.` took 16 s).
+ */
 function trimUrl(url: string): string {
-	let prev: string;
-	do {
-		prev = url;
-		url = url.replace(/[?!.,:*_~'"]+$/, '');
-		const last = url[url.length - 1];
+	const n: Record<string, number> = { '(': 0, ')': 0, '[': 0, ']': 0, '{': 0, '}': 0 };
+	for (const ch of url) if (ch in n) n[ch]++;
+	let end = url.length;
+	for (;;) {
+		const start = end;
+		while (end > 0 && TRAIL.has(url[end - 1])) end--;
+		const last = url[end - 1];
 		const open = OPENER[last];
 		if (open) {
-			if (url.split(last).length > url.split(open).length) url = url.slice(0, -1);
-		} else url = url.replace(/&[a-z0-9]+;$/i, '');
-	} while (url !== prev);
-	return url;
+			// a closer the URL has more of than its opener is the sentence's, not the URL's
+			if (n[last] > n[open]) {
+				n[last]--;
+				end--;
+			}
+		} else if (last === ';') {
+			let i = end - 1;
+			while (i > 0 && ALNUM.test(url[i - 1])) i--;
+			if (i < end - 1 && i > 0 && url[i - 1] === '&') end = i - 1;
+		}
+		if (end === start) return url.slice(0, end);
+	}
 }
 
 /** Where a piece of inline syntax is in the source: all of it (`open` to `close`) and what is inside its markers (`from` to `to`). `auto` is a bare or `<…>` address. */
@@ -389,8 +406,11 @@ function inline(src: string, inLink: boolean, spans: Held[] | null, options: Par
 	return out;
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/;
-const HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+// Each run of characters can be divided only one way among the parts (a lookahead keeps a quantifier from giving characters back to its
+// neighbour), so a failing match is linear: the old forms let `\s*`, `#*` and the lazy text, or the fence and its info string, share a
+// run, and a 3,000-character line took seconds (CWE-1333). They accept the same lines and capture the same groups.
+const FENCE = /^ {0,3}(`{3,}(?!`)|~{3,}(?!~))\s*(?!\s)([^\s`]*)(?![^\s`])[^`]*$/;
+const HEADING = /^ {0,3}(#{1,6})\s+(?!\s)((?:.*?(?:[^\s#]|#(?!#)))??)(?:\s*#+)?\s*$/;
 const QUOTE = /^ {0,3}>\s?(.*)$/;
 const HR = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const ITEM = /^( *)([-*+]|\d{1,9}[.)])\s+(.*)$/;

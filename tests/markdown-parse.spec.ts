@@ -310,3 +310,36 @@ test.describe('markdown parser · task lists and images', () => {
 		expect(await inline(h, 'wow! done')).toEqual([t('wow! done')]);
 	});
 });
+
+test.describe('markdown parser · long lines stay fast (CWE-1333)', () => {
+	// Each of these took seconds before (the heading and fence patterns backtracked cubically, bare-URL trimming was quadratic); now each
+	// parses in milliseconds, so a 2 s bound only fails on a real regression.
+	const N = 20000;
+	const cases: [string, string][] = [
+		['heading of spaces and a trailing #', `#${' '.repeat(N)}x#`],
+		['heading of tabs', `# a${'\t'.repeat(N)}\u0000`],
+		['heading of #s', `# ${'#'.repeat(N)}x`],
+		['fence of spaces', '```' + ' '.repeat(N) + '`'],
+		['fence info of letters', '```' + 'a'.repeat(N) + ' `'],
+		['bare URL of closing brackets', 'www.' + ')'.repeat(N)],
+		['bare URL of closers and punctuation', 'http://a' + '].'.repeat(N)]
+	];
+	for (const [name, src] of cases)
+		test(name, async ({ h }) => {
+			const ms = await h.page.evaluate((s) => {
+				const t = performance.now();
+				(window as any).__h.lib.markdown.parseMarkdown(s);
+				return performance.now() - t;
+			}, src);
+			expect(ms).toBeLessThan(2000);
+		});
+
+	test('the linear patterns give the same headings, fences and URLs', async ({ h }) => {
+		expect(await parse(h, '##   Title  ###  ')).toEqual([{ type: 'heading', level: 2, children: [t('Title')] }]);
+		expect(await parse(h, '# a #b ##')).toEqual([{ type: 'heading', level: 1, children: [t('a #b')] }]);
+		expect(await parse(h, '# ##')).toEqual([{ type: 'heading', level: 1, children: [] }]);
+		expect(await parse(h, '```ts  extra\nx\n```')).toEqual([{ type: 'code', lang: 'ts', text: 'x' }]);
+		expect(await parse(h, '~~~~\ny\n~~~~')).toEqual([{ type: 'code', lang: '', text: 'y' }]);
+		expect(await inline(h, 'see www.a.com/b_(c)).')).toEqual([t('see '), lnk('https://www.a.com/b_(c)', 'www.a.com/b_(c)'), t(').')]);
+	});
+});
