@@ -46,8 +46,10 @@
 	--tr-container-max: 72rem;
 	--tr-gutter: clamp(16px, 4vw, 32px);
 	--tr-navbar-h: 48px;
-	/* #404: how far the top chrome reaches down from the top of the app: a floating bar's inset (--tr-chrome-inset) plus its height, and
-	   AppShell adds its nav row when it shows one. Read it, do not set it: e.g. a full-bleed map under the bar, `--trm-inset-top: var(--tr-chrome-clearance)`. */
+	/* #404: the distance from the top of the viewport (or of a Shell) to the bottom of the top chrome: a floating bar's inset plus its height;
+	   inside a Shell with a header, the header's measured height (AppShell's nav row included). Resolved here and on the outermost theme
+	   element, so override --tr-navbar-h / --tr-chrome-inset there. Read it, do not set it: for content placed against the top edge, e.g. a
+	   fixed full-bleed map, `--trm-inset-top: var(--tr-chrome-clearance)`. */
 	--tr-chrome-clearance: calc(var(--tr-chrome-inset, 0px) + var(--tr-navbar-h));
 
 	/* Control sizing (Blueprint rigidity) */
@@ -186,6 +188,14 @@
 	--tr-elevation-4: 0 12px 32px 8px rgb(var(--tr-shadow-color) / 0.18), 0 4px 8px rgb(var(--tr-shadow-color) / 0.24);
 	--tr-focus-ring: 0 0 0 2px var(--tr-surface), 0 0 0 4px var(--tr-focus-color, var(--tr-primary));
 	--tr-focus-ring-inset: inset 0 0 0 2px var(--tr-focus-color, var(--tr-primary)), inset 0 0 0 4px var(--tr-surface);
+}
+
+/*
+ * #404: --tr-chrome-clearance describes the page's top chrome, not a subtree's theme, so only the outermost theme element re-derives it
+ * (from its own --tr-chrome-inset and --tr-navbar-h); a theme nested in another, or inside a Shell with a header (which sets the measured
+ * value itself), inherits it.
+ */
+[data-truss-theme]:not([data-truss-theme] *, [data-chrome-clearance] *) {
 	--tr-chrome-clearance: calc(var(--tr-chrome-inset, 0px) + var(--tr-navbar-h));
 }
 

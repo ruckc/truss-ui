@@ -97,6 +97,7 @@ import ResponsivePanelHarness from './ResponsivePanelHarness.svelte';
 import TruncateHarness from './TruncateHarness.svelte';
 import MapControlsHarness from './MapControlsHarness.svelte';
 import MapRefHarness from './MapRefHarness.svelte';
+import ChromeOverMapHarness from './ChromeOverMapHarness.svelte';
 import ChatThreadHarness from './ChatThreadHarness.svelte';
 import ChatReasoningHarness from './ChatReasoningHarness.svelte';
 import ToolDrawerHarness from './ToolDrawerHarness.svelte';
@@ -957,6 +958,7 @@ export const builders: Record<string, Builder> = {
 	QuestionAnswers: { component: C.QuestionAnswers, props: (c) => clean({ labels: c.labels ? FR.QuestionAnswers : undefined, questions: questionSets[c.set], declined: c.declined }) },
 	/** The Map with its exported methods (fit, setView, getView, updateSize) reachable as window.__mapRef. */
 	MapRef: { component: MapRefHarness, props: () => ({ height: 320, basemap: 'none' }), settle: 500 },
+	ChromeOverMap: { component: ChromeOverMapHarness, props: () => ({}), settle: 500 },
 	/** #302: `layers` (simplestyle points, lines and a hidden layer) and a `basemaps` list with its switcher. Tiles come from a path that serves none, so nothing is fetched. */
 	MapLayers: {
 		component: OLMap,

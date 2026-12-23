@@ -1,73 +1,136 @@
 import { test, expect, type Harness } from './fixtures';
 
 /**
- * #404 (from wtgc.us): `--tr-chrome-clearance`, how far the top chrome reaches down from the top of the app: a floating bar's inset
- * (`--tr-chrome-inset`) plus its height, plus AppShell's nav row (and its inset) while AppShell shows one. In a theme without a floating
- * bar it is the bar's height. Checked against the bar's measured bottom edge, from the top of the shell (the harness box stands in for
- * the viewport).
+ * #404 (from wtgc.us): `--tr-chrome-clearance`, the distance from the top of the viewport (or of a Shell) to the bottom of the top chrome.
+ * Without a Shell: a floating bar's inset (`--tr-chrome-inset`) plus `--tr-navbar-h`, resolved on :root and the outermost theme element.
+ * Inside a Shell with a header: the header's measured height (AppShell's nav row and its inset included). A nested theme inherits it.
+ * Checked against the bar's measured bottom edge, from the top of the shell or of a box that stands in for the viewport.
  */
 
-/** The token's value resolved to px where it is read: a probe in `main` (inside the shell) or in the stage (outside any AppShell). */
-const clearance = (h: Harness, where: 'main' | 'stage' = 'main') =>
-	h.page.evaluate((where) => {
-		const host = where === 'main' ? document.querySelector('#stage main#tr-main')! : document.querySelector('#stage')!;
+/**
+ * The token's value resolved to px by a probe appended to `host` (inside `#stage`; `#stage` itself by default). With `theme`, the probe
+ * sits in a `data-truss-theme` subtree of that name.
+ */
+const clearance = (h: Harness, host = '', theme?: string) =>
+	h.page.evaluate(([host, theme]) => {
+		const at = document.querySelector(`#stage ${host}`.trim())!;
+		const wrap = document.createElement('div');
+		if (theme) wrap.setAttribute('data-truss-theme', theme);
 		const probe = document.createElement('div');
 		probe.style.setProperty('height', 'var(--tr-chrome-clearance)');
 		probe.style.setProperty('position', 'absolute');
-		host.append(probe);
+		wrap.append(probe);
+		at.append(wrap);
 		const px = probe.getBoundingClientRect().height;
-		probe.remove();
+		wrap.remove();
 		return px;
-	}, where);
-/** px from the top of the shell to the bottom edge of `sel` (the bar, or the nav row). */
-const bottomOf = (h: Harness, sel: string) =>
-	h.stage.locator('.shell').evaluate((shell, sel) => shell.querySelector(sel)!.getBoundingClientRect().bottom - shell.getBoundingClientRect().top, sel);
+	}, [host, theme] as const);
+/** px from the top of `from` to the bottom edge of `sel` inside it. */
+const bottomOf = (h: Harness, sel: string, from = '.shell') =>
+	h.stage.locator(from).first().evaluate((top, sel) => top.querySelector(sel)!.getBoundingClientRect().bottom - top.getBoundingClientRect().top, sel);
+const MAIN = 'main#tr-main';
 
-test.describe('#404 --tr-chrome-clearance', () => {
+test.describe('#404 --tr-chrome-clearance, AppShell', () => {
 	test('classic (no floating bar): the bar height, which is where the bar ends', async ({ h }) => {
 		await h.trussTheme('classic');
 		await h.mount('AppShell');
-		expect(await clearance(h)).toBe(48);
 		expect(await bottomOf(h, '.tr-app-bar')).toBeCloseTo(48, 1);
-		expect(await clearance(h, 'stage')).toBe(48);
+		await expect.poll(() => clearance(h, MAIN)).toBeCloseTo(48, 1);
+		expect(await clearance(h)).toBe(48);
 		// no theme at all is classic too
 		await h.trussTheme(null);
-		expect(await clearance(h)).toBe(48);
+		await expect.poll(() => clearance(h, MAIN)).toBeCloseTo(48, 1);
 	});
 
-	test('tactile (floating bar): the inset plus the bar height, the bar\'s bottom edge', async ({ h }) => {
+	test("tactile (floating bar): the inset plus the bar height, the bar's bottom edge", async ({ h }) => {
 		await h.trussTheme('tactile');
 		await h.mount('AppShell');
 		const bar = await bottomOf(h, '.tr-app-bar');
 		expect(bar).toBeCloseTo(58, 1); // 10px inset + 48px bar
-		expect(await clearance(h)).toBeCloseTo(bar, 1);
-		// outside any AppShell the token is the same (the bar is a theme matter, the nav row an AppShell one)
-		expect(await clearance(h, 'stage')).toBeCloseTo(bar, 1);
+		await expect.poll(() => clearance(h, MAIN)).toBeCloseTo(bar, 1);
+		// outside the shell: the token's own calc, the same here
+		expect(await clearance(h)).toBeCloseTo(58, 1);
 	});
 
 	for (const theme of ['tactile', 'classic'] as const) {
-		test(`${theme}: with the nav row shown it reaches the row's bottom edge, and drops back when the row goes`, async ({ h }) => {
+		test(`${theme}: with the nav row shown it reaches the row's bottom edge, follows it, and drops back when the row goes`, async ({ h }) => {
 			await h.trussTheme(theme);
 			await h.mount('AppShell', {}, { props: { navRow: true }, bind: ['navRow'] });
 			const bar = await bottomOf(h, '.tr-app-bar');
 			const row = await bottomOf(h, '.nav-row');
 			expect(row).toBeGreaterThan(bar + 20);
-			await expect.poll(() => clearance(h)).toBeCloseTo(row, 1);
-			// the row's measured height lives on Shell's root, and nowhere outside the shell
-			expect(await clearance(h, 'stage')).toBeCloseTo(bar, 1);
+			await expect.poll(() => clearance(h, MAIN)).toBeCloseTo(row, 1);
+			// Shell sets it on its own root: outside the shell the bar-only calc applies
+			expect(await clearance(h)).toBeCloseTo(theme === 'tactile' ? 58 : 48, 1);
 
 			// the row grows (the app's content in it wraps, say): the clearance follows
 			await h.stage.locator('.nav-row').evaluate((el) => (el as HTMLElement).style.setProperty('min-height', '100.5px'));
 			const taller = await bottomOf(h, '.nav-row');
 			expect(taller).toBeGreaterThan(row + 10);
-			await expect.poll(() => clearance(h)).toBeCloseTo(taller, 1);
+			await expect.poll(() => clearance(h, MAIN)).toBeCloseTo(taller, 1);
 
-			// the row goes away: back to the bar, and the measured height is cleared
+			// the row goes away: back to the bar
 			await h.set('navRow', false);
 			await expect(h.stage.locator('.nav-row')).toHaveCount(0);
-			expect(await clearance(h)).toBeCloseTo(await bottomOf(h, '.tr-app-bar'), 1);
-			expect(await h.stage.locator('.shell').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--tr-nav-row-h'))).toBe('');
+			await expect.poll(() => clearance(h, MAIN)).toBeCloseTo(await bottomOf(h, '.tr-app-bar'), 1);
 			expect(h.errors).toEqual([]);
 		});
 	}
+
+	test('a classic subtree inside a tactile AppShell with a nav row inherits the whole shell value', async ({ h }) => {
+		await h.trussTheme('tactile');
+		await h.mount('AppShell', {}, { props: { navRow: true } });
+		const row = await bottomOf(h, '.nav-row');
+		await expect.poll(() => clearance(h, MAIN)).toBeCloseTo(row, 1);
+		expect(await clearance(h, MAIN, 'classic')).toBeCloseTo(row, 1);
+		expect(await clearance(h, MAIN, 'tactile')).toBeCloseTo(row, 1);
+	});
+});
+
+test.describe('#404 --tr-chrome-clearance, no Shell', () => {
+	test('a classic subtree on a tactile page inherits the page value (58), not its own', async ({ h }) => {
+		await h.trussTheme('tactile');
+		await h.mount('ChromeOverMap', {}, { props: { map: false } });
+		expect(await clearance(h)).toBeCloseTo(58, 1);
+		expect(await clearance(h, '', 'classic')).toBeCloseTo(58, 1);
+		// classic page: 48, and a nested tactile subtree does not add its inset
+		await h.trussTheme('classic');
+		expect(await clearance(h)).toBeCloseTo(48, 1);
+		expect(await clearance(h, '', 'tactile')).toBeCloseTo(48, 1);
+	});
+
+	test('end to end: a full-bleed Map with --trm-inset-top: var(--tr-chrome-clearance) keeps its toolbar below a floating tactile bar', async ({ h }) => {
+		await h.trussTheme('tactile');
+		await h.page.evaluate(() => { delete (window as any).__api; });
+		await h.mount('ChromeOverMap', {}, { fns: { onready: '(ev) => (api) => { window.__api = api; }' } });
+		await h.page.waitForFunction(() => !!(window as any).__api);
+		await h.settle(300);
+		const vp = '[data-testid="viewport"]';
+		const bar = await bottomOf(h, '.bar > :first-child', vp);
+		expect(bar).toBeCloseTo(58, 1);
+		expect(await clearance(h, vp)).toBeCloseTo(bar, 1);
+		const toolbarTop = await h.stage.locator(vp).evaluate((v) => v.querySelector('.trm .controls')!.getBoundingClientRect().top - v.getBoundingClientRect().top);
+		expect(toolbarTop).toBeGreaterThanOrEqual(bar);
+		expect(toolbarTop).toBeCloseTo(bar + 8, 1); // the classic 8px gap, now from the bar's bottom edge
+		expect(h.errors).toEqual([]);
+	});
+
+	test('wtgc.us: --tr-navbar-h: 56px on the theme element makes the clearance 66px, the real Navbar\'s bottom edge', async ({ h }) => {
+		await h.trussTheme('tactile');
+		await h.page.evaluate(() => document.documentElement.style.setProperty('--tr-navbar-h', '56px'));
+		try {
+			await h.page.evaluate(() => { delete (window as any).__api; });
+			await h.mount('ChromeOverMap', {}, { fns: { onready: '(ev) => (api) => { window.__api = api; }' } });
+			await h.page.waitForFunction(() => !!(window as any).__api);
+			await h.settle(300);
+			const vp = '[data-testid="viewport"]';
+			const bar = await bottomOf(h, '.bar > :first-child', vp);
+			expect(bar).toBeCloseTo(66, 1);
+			expect(await clearance(h, vp)).toBeCloseTo(66, 1);
+			const toolbarTop = await h.stage.locator(vp).evaluate((v) => v.querySelector('.trm .controls')!.getBoundingClientRect().top - v.getBoundingClientRect().top);
+			expect(toolbarTop).toBeGreaterThanOrEqual(bar);
+		} finally {
+			await h.page.evaluate(() => document.documentElement.style.removeProperty('--tr-navbar-h'));
+		}
+	});
 });

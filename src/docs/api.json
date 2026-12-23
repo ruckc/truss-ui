@@ -10043,7 +10043,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "A second row under the app bar, for the app's main sections: `<NavList variant=\"tab\" label=\"Sections\" items={…} collapseLabelBelow={420} />`. Like the bar it stays in place while `main` scrolls. The links are a `nav` with `aria-current=\"page\"` (not a tab list), and the row scrolls sideways when they do not fit."
+				"doc": "A second row under the app bar, for the app's main sections: `<NavList variant=\"tab\" label=\"Sections\" items={…} collapseLabelBelow={420} />`. Like the bar it stays in place while `main` scrolls. The links are a `nav` with `aria-current=\"page\"` (not a tab list), and the row scrolls sideways when they do not fit. Like the bar, it counts in `--tr-chrome-clearance` (Shell measures its whole header)."
 			},
 			{
 				"name": "sidebarCollapsed",
@@ -12513,7 +12513,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Top bar; usually a `<Navbar>`. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`. `asideMaximized` as it applies now: true only at or above `breakpoint` with an open aside. Show a maximize toggle only while `!narrow`."
+				"doc": "Top bar; usually a `<Navbar>`. Its measured height, margins included (a floating bar's inset, AppShell's nav row), becomes `--tr-chrome-clearance` inside the shell once mounted. Narrow viewport: the sidebar lives in a drawer. Below `breakpoint`: opens or closes the drawer (`sidebarOpen`). At or above it: collapses or expands the docked sidebar (`sidebarCollapsed`). The `id` of the docked sidebar region (above `breakpoint`), for a toggle's `aria-controls`. `asideMaximized` as it applies now: true only at or above `breakpoint` with an open aside. Show a maximize toggle only while `!narrow`."
 			},
 			{
 				"name": "sidebar",
