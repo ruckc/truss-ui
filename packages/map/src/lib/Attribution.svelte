@@ -56,8 +56,8 @@
 
 <style>
 	.at { z-index: 3; display: flex; flex-wrap: wrap; gap: 2px 10px; width: max-content; max-width: 70%; padding: 2px 10px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); font: var(--tr-text-xs) var(--tr-font-sans); color: var(--tr-on-surface-variant); }
-	.at[data-pos='top-left'] { position: absolute; top: 8px; left: 8px; }
-	.at[data-pos='top-right'] { position: absolute; top: 8px; right: 8px; }
+	.at[data-pos='top-left'] { position: absolute; top: calc(8px + var(--trm-inset-top, 0px)); left: 8px; }
+	.at[data-pos='top-right'] { position: absolute; top: calc(8px + var(--trm-inset-top, 0px)); right: 8px; }
 	.at[data-pos='bottom-left'] { position: absolute; bottom: 8px; left: 8px; }
 	.at[data-pos='bottom-right'] { position: absolute; bottom: 8px; right: 8px; }
 	.at :global(a) { color: var(--tr-primary-text, var(--tr-primary)); }

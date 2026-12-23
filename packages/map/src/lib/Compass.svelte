@@ -119,8 +119,8 @@
 
 <style>
 	.cp { z-index: 3; display: flex; flex-direction: column; gap: 2px; padding: 2px; width: max-content; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); }
-	.cp[data-pos='top-left'] { position: absolute; top: 8px; left: 8px; }
-	.cp[data-pos='top-right'] { position: absolute; top: 8px; right: 8px; }
+	.cp[data-pos='top-left'] { position: absolute; top: calc(8px + var(--trm-inset-top, 0px)); left: 8px; }
+	.cp[data-pos='top-right'] { position: absolute; top: calc(8px + var(--trm-inset-top, 0px)); right: 8px; }
 	.cp[data-pos='bottom-left'] { position: absolute; bottom: 8px; left: 8px; }
 	.cp[data-pos='bottom-right'] { position: absolute; bottom: 8px; right: 8px; }
 	.b { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--tr-radius-sm); background: none; color: var(--tr-on-surface-variant); cursor: pointer; }

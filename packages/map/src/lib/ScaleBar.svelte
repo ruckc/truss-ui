@@ -94,8 +94,8 @@
 
 <style>
 	.sb { z-index: 3; display: flex; flex-direction: column; gap: 2px; width: max-content; padding: 4px 8px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); font: var(--tr-text-xs) var(--tr-font-sans); color: var(--tr-on-surface-variant); pointer-events: none; }
-	.sb[data-pos='top-left'] { position: absolute; top: 8px; left: 8px; }
-	.sb[data-pos='top-right'] { position: absolute; top: 8px; right: 8px; }
+	.sb[data-pos='top-left'] { position: absolute; top: calc(8px + var(--trm-inset-top, 0px)); left: 8px; }
+	.sb[data-pos='top-right'] { position: absolute; top: calc(8px + var(--trm-inset-top, 0px)); right: 8px; }
 	.sb[data-pos='bottom-left'] { position: absolute; bottom: 8px; left: 8px; }
 	.sb[data-pos='bottom-right'] { position: absolute; bottom: 8px; right: 8px; }
 	.sb.segmented { gap: 4px; padding-inline-end: 18px; }
