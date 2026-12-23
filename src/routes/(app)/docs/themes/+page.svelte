@@ -92,6 +92,8 @@
 	<li><strong>Without a Shell</strong> it is <code>calc(var(--tr-chrome-inset, 0px) + var(--tr-navbar-h))</code>: 58px in Tactile (<code>--tr-chrome-inset: 10px</code>), the bar's 48px in a theme without a floating bar. It is resolved on <code>:root</code> and on the outermost theme element, so an override of <code>--tr-navbar-h</code> or <code>--tr-chrome-inset</code> must be set there (on <code>:root</code>, or on the element that carries <code>data-truss-theme</code>) for the clearance to follow; one set on a descendant does not change it.</li>
 	<li><strong>Inside a Shell with a header</strong> (so in every <code>AppShell</code>) it is the header's measured height, margins included: the bar, its inset, and AppShell's <code>navRow</code> with its inset, following the row as it changes. The measurement runs once the page is hydrated: on the first server-rendered paint it is the calc above, without the nav row.</li>
 	<li><strong>Nested themes</strong> inherit it: it describes the page's chrome, so a Classic subtree on a Tactile page reads 58px, and any theme inside a Shell reads the Shell's value.</li>
+	<li><strong>Theme islands</strong>: outside a Shell, a themed subtree with no theme element above it (an island on an unthemed page) derives its own value from its own theme; one inside another theme element inherits that one's.</li>
+	<li><strong>Nested Shells</strong>: inside a Shell inside another, the nearest Shell's header wins.</li>
 </ul>
 <p>Read it, do not set it. With <code>@ruckc/truss-ol</code>, a full-bleed map under the bar keeps its toolbar clear of it in every theme:</p>
 <pre><code>.full-bleed-map &#123; position: fixed; inset: 0; --trm-inset-top: var(--tr-chrome-clearance); &#125;</code></pre>
