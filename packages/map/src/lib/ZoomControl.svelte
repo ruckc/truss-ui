@@ -123,8 +123,8 @@
 	.zc { z-index: 3; display: flex; flex-direction: column; gap: max(2px, calc(24px - var(--tr-control-h-sm))); padding: 2px; width: max-content; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); box-shadow: var(--tr-elevation-2); transition: opacity 0.15s; outline: none; }
 	.zc[hidden] { display: none; }
 	.zc.off { opacity: 0; pointer-events: none; }
-	.zc[data-pos='top-left'] { position: absolute; top: 8px; left: 8px; }
-	.zc[data-pos='top-right'] { position: absolute; top: 8px; right: 8px; }
+	.zc[data-pos='top-left'] { position: absolute; top: calc(8px + var(--trm-inset-top, 0px)); left: 8px; }
+	.zc[data-pos='top-right'] { position: absolute; top: calc(8px + var(--trm-inset-top, 0px)); right: 8px; }
 	.zc[data-pos='bottom-left'] { position: absolute; bottom: 8px; left: 8px; }
 	.zc[data-pos='bottom-right'] { position: absolute; bottom: 8px; right: 8px; }
 </style>
