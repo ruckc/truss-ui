@@ -1,3 +1,9 @@
+## [1.82.1](https://github.com/ruckc/truss-ui/compare/v1.82.0...v1.82.1) (2026-12-23)
+
+### Bug Fixes
+
+* **markdown:** headings, fences and bare URLs parse in linear time (CWE-1333) ([7e68a55](https://github.com/ruckc/truss-ui/commit/7e68a553342dadb8d58d948f7f8def10d8d51fe0))
+
 ## [1.82.0](https://github.com/ruckc/truss-ui/compare/v1.81.0...v1.82.0) (2026-12-18)
 
 ### Features
