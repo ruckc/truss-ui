@@ -322,7 +322,10 @@ test.describe('markdown parser · long lines stay fast (CWE-1333)', () => {
 		['fence of spaces', '```' + ' '.repeat(N) + '`'],
 		['fence info of letters', '```' + 'a'.repeat(N) + ' `'],
 		['bare URL of closing brackets', 'www.' + ')'.repeat(N)],
-		['bare URL of closers and punctuation', 'http://a' + '].'.repeat(N)]
+		['bare URL of closers and punctuation', 'http://a' + '].'.repeat(N)],
+		['unclosed ** openers', '**a '.repeat(N / 2)],
+		['unclosed ~~ openers', '~~a '.repeat(N / 2)],
+		['unclosed __ openers', '__a '.repeat(N / 2)]
 	];
 	for (const [name, src] of cases)
 		test(name, async ({ h }) => {

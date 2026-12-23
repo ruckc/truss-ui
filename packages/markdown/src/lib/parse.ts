@@ -100,6 +100,15 @@ const EM = /\*(?=[^\s*])([^*]*?[^\s*])\*(?!\*)/y;
 const DEL = /~~(?=[^\s~])([\s\S]*?[^\s~])~~(?!~)/y;
 const STRONG_U = /__(?=\S)([\s\S]*?\S)__(?!\w)/y;
 const EM_U = /_(?=[^\s_])([^_]*?[^\s_])_(?!\w)/y;
+/**
+ * Where each of these can close: `k` starts a closing marker that its expression accepts (the character before it ends the body). The
+ * body is at least one character, so an opener at `i` matches only if such a `k` is at `i + 3` or later.
+ */
+const CLOSERS = new Map<RegExp, (s: string, k: number) => boolean>([
+	[STRONG, (s, k) => s.startsWith('**', k) && /\S/.test(s[k - 1] ?? ' ')],
+	[DEL, (s, k) => s.startsWith('~~', k) && s[k + 2] !== '~' && /[^\s~]/.test(s[k - 1] ?? ' ')],
+	[STRONG_U, (s, k) => s.startsWith('__', k) && !/\w/.test(s[k + 2] ?? '') && /\S/.test(s[k - 1] ?? ' ')]
+]);
 const ANGLE = /<((?:https?:\/\/|mailto:)[^\s<>]+)>/iy;
 const BARE = /(?:https?:\/\/|www\.)[^\s<]+/iy;
 /** The same with math on: an address ends at a held math span (`https://a.b/$x y$` links `https://a.b/`). */
@@ -316,9 +325,21 @@ function inline(src: string, inLink: boolean, spans: Held[] | null, options: Par
 		text = '';
 	};
 	const at = (re: RegExp) => {
+		const closer = CLOSERS.get(re);
+		if (closer) {
+			// the lazy body scans to the end of `src` when no closer follows, so many openers without one were quadratic; the last
+			// place a closer could be is found once, and an opener after it is no match without running the expression
+			let last = lastClose.get(re);
+			if (last === undefined) {
+				for (last = src.length - 2; last >= 0 && !closer(src, last); last--);
+				lastClose.set(re, last);
+			}
+			if (last < i + 3) return null;
+		}
 		re.lastIndex = i;
 		return re.exec(src);
 	};
+	const lastClose = new Map<RegExp, number>();
 	/** Notes a span that starts at `i` (its markers `lead` long), and returns the trace for its content. */
 	const mark = (type: InlineSpan['type'], all: string, lead: number, body: string) => {
 		if (!trace) return undefined;
