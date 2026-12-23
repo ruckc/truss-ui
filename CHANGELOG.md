@@ -1,3 +1,9 @@
+## [1.82.2](https://github.com/ruckc/truss-ui/compare/v1.82.1...v1.82.2) (2026-12-23)
+
+### Bug Fixes
+
+* **markdown:** many unclosed **, ~~ or __ openers parse in linear time ([491ab4b](https://github.com/ruckc/truss-ui/commit/491ab4bb12ab7314e11363312b2794b1b650426b))
+
 ## [1.82.1](https://github.com/ruckc/truss-ui/compare/v1.82.0...v1.82.1) (2026-12-23)
 
 ### Bug Fixes

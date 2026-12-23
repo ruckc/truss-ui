@@ -106,7 +106,7 @@
   "svelte": "./dist/index.js",
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "1.82.1",
+  "version": "1.82.2",
   "workspaces": [
     "packages/*"
   ],
