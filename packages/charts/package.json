@@ -14,14 +14,14 @@
 	"sideEffects": [
 		"**/*.css"
 	],
-	"svelte": "./dist/index.js",
-	"types": "./dist/index.d.ts",
+	"svelte": "./dist/src/index.js",
+	"types": "./dist/types/index.d.ts",
 	"exports": {
 		".": {
-			"types": "./dist/index.d.ts",
-			"svelte": "./dist/index.js"
+			"types": "./dist/types/index.d.ts",
+			"svelte": "./dist/src/index.js"
 		},
-		"./charts.css": "./dist/charts.css"
+		"./charts.css": "./dist/src/charts.css"
 	},
 	"peerDependencies": {
 		"svelte": "^5.63.0"

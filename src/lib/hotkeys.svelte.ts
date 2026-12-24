@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { DEV } from 'esm-env';
 import { matches, parseSequence, type Combo } from './keys.js';
 
 export type HotkeyOptions = {
@@ -128,6 +129,6 @@ class HotkeyStore {
 	};
 }
 
-const isDev = () => !!(import.meta as any).env?.DEV;
+const isDev = () => DEV;
 
 export const hotkeys = new HotkeyStore();

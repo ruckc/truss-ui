@@ -73,7 +73,7 @@
 	import MenuButton from './MenuButton.svelte';
 	import Popover from './Popover.svelte';
 	import Spinner from './Spinner.svelte';
-	import type { WidgetAction } from '../dashboard';
+	import type { WidgetAction } from '../dashboard.js';
 	import type { IconSource, MenuEntry } from '../types.js';
 	import { useLabels } from '../labels.js';
 

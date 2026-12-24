@@ -14,23 +14,23 @@
 	"sideEffects": [
 		"**/*.css"
 	],
-	"svelte": "./dist/index.js",
-	"types": "./dist/index.d.ts",
+	"svelte": "./dist/src/index.js",
+	"types": "./dist/types/index.d.ts",
 	"exports": {
 		".": {
-			"types": "./dist/index.d.ts",
-			"svelte": "./dist/index.js",
-			"default": "./dist/index.js"
+			"types": "./dist/types/index.d.ts",
+			"svelte": "./dist/src/index.js",
+			"default": "./dist/src/index.js"
 		},
 		"./math": {
-			"types": "./dist/math.d.ts",
-			"svelte": "./dist/math.js",
-			"default": "./dist/math.js"
+			"types": "./dist/types/math.d.ts",
+			"svelte": "./dist/src/math.js",
+			"default": "./dist/src/math.js"
 		},
 		"./editor": {
-			"types": "./dist/editor.d.ts",
-			"svelte": "./dist/editor.js",
-			"default": "./dist/editor.js"
+			"types": "./dist/types/editor.d.ts",
+			"svelte": "./dist/src/editor.js",
+			"default": "./dist/src/editor.js"
 		}
 	},
 	"peerDependencies": {

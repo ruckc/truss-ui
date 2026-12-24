@@ -36,7 +36,7 @@ describe('rrule helper on the server', () => {
 		assert.doesNotMatch(src, /^\s*import\s/m);
 		assert.doesNotMatch(src, /\bwindow\b|\bdocument\b/);
 		const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-		assert.deepEqual(pkg.exports['./rrule'], { types: './dist/rrule.d.ts', default: './dist/rrule.js' });
+		assert.deepEqual(pkg.exports['./rrule'], { types: './dist/types/rrule.d.ts', default: './dist/src/rrule.js' });
 		// the main entry exports the component only; the helpers are on the subpath
 		const index = readFileSync('src/lib/index.ts', 'utf8');
 		assert.match(index, /RRuleInput/);

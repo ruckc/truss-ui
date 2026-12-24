@@ -68,11 +68,11 @@
 	import GridLayout from './GridLayout.svelte';
 	import MenuButton from './MenuButton.svelte';
 	import Widget from './Widget.svelte';
-	import { bottom, nearestSize, type GridItem } from '../grid-layout';
+	import { bottom, nearestSize, type GridItem } from '../grid-layout.js';
 	import {
 		DEFAULT_SHAPES, DEFAULT_SLOTS, firstFree, fromGrid, moveBy, nextId, parseLayout, parseShape, removeItem, shapeKey, shapeSizes, slotFor, toGridItem, unitCols,
 		type DashboardItem, type SlotConfig, type WidgetContext, type WidgetDef
-	} from '../dashboard';
+	} from '../dashboard.js';
 	import type { MenuEntry } from '../types.js';
 	import { useLabels } from '../labels.js';
 

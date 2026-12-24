@@ -2,9 +2,9 @@
  * Pure helpers behind Dashboard: the serialisable layout type, slot shapes, responsive grid sizing, first-free placement,
  * phone reordering and layout parsing. Nothing here touches the DOM and no function mutates its input.
  */
-import { collides, nearestSize, type GridItem, type Size } from './grid-layout';
+import { collides, nearestSize, type GridItem, type Size } from './grid-layout.js';
 import type { Snippet } from 'svelte';
-import type { IconSource } from './types';
+import type { IconSource } from './types.js';
 
 /** A custom action in a Widget header (an overflow menu item when the widget is narrow). */
 export type WidgetAction = { id: string; label: string; icon?: IconSource; disabled?: boolean; onselect: () => void };

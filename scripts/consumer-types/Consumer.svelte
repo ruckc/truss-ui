@@ -3,7 +3,7 @@
 	// too complex for TypeScript ("Expression produces a union type that is too complex to represent", #259).
 	// Note: the error only shows from the packaged .d.ts; from source it does not reproduce, so this is a smoke check for
 	// the props shapes and `scripts/check-consumer-types.mjs` type-checks the same file against `dist`.
-	import { CopyButton, MenuButton, SplitButton, ProviderButton, ConfirmPopover, Button, AppShell, createPwa, Textarea, SchemaFieldset, schemaToFields, type SchemaFields } from '../../dist/index.js';
+	import { CopyButton, MenuButton, SplitButton, ProviderButton, ConfirmPopover, Button, AppShell, createPwa, Textarea, SchemaFieldset, schemaToFields, type SchemaFields } from '../../dist/types/index.js';
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
 	// #343: the documented `installPrompt={pwa}` with `pwa = createPwa()` type-checks as is
 	const pwa = createPwa();

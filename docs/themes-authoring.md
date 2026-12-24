@@ -447,7 +447,7 @@ It `npm pack`s the package into a temp dir (nothing added to package.json, no ru
 | tactile | `@fontsource-variable/fraunces --axes full` (SOFT, WONK, opsz, wght), `@fontsource-variable/figtree`, `@fontsource/dm-mono --weights 400,500` (static) |
 | expressive | Bricolage Grotesque done (`--axes opsz`); `@fontsource-variable/instrument-sans` (try `--axes standard`); mono = core JetBrains Mono |
 
-The family names are fontsource's (`'Bricolage Grotesque Variable'`); list them first in the stack, then the plain name, then system fallbacks. `tests-ssr/themes.test.mjs` checks every `url()` resolves, every bundled woff2 is used and each family has its licence. `npm run package` ships `dist/themes/*.css` and `dist/fonts/*`; `npm run check:consumer` must still pass.
+The family names are fontsource's (`'Bricolage Grotesque Variable'`); list them first in the stack, then the plain name, then system fallbacks. `tests-ssr/themes.test.mjs` checks every `url()` resolves, every bundled woff2 is used and each family has its licence. `npm run package` ships `dist/src/themes/*.css` and `dist/src/fonts/*`; `npm run check:consumer` must still pass.
 
 ## Tests
 

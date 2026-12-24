@@ -67,7 +67,7 @@
 	import SsrStyle from './SsrStyle.svelte';
 	import { useLabels } from '../labels.js';
 	import { consumeEscape } from '../popover.js';
-	import { compact as settleLayout, moveItem, resizeItem, colsFor, sameLayout, bottom, nearestSize, cycleSize, type GridItem, type GridCompact, type Size } from '../grid-layout';
+	import { compact as settleLayout, moveItem, resizeItem, colsFor, sameLayout, bottom, nearestSize, cycleSize, type GridItem, type GridCompact, type Size } from '../grid-layout.js';
 
 	let {
 		items = $bindable([]),

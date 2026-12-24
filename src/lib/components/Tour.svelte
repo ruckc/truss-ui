@@ -61,7 +61,7 @@
 	import { csstext } from '../cssvars.js';
 	import { tick, untrack } from 'svelte';
 	import Button from './Button.svelte';
-	import { link as curve, orderEntries, overlaps, parseRadius, planLinks, ringRadius, straight, unionRect, type Rect, type Side } from '../tour-geometry';
+	import { link as curve, orderEntries, overlaps, parseRadius, planLinks, ringRadius, straight, unionRect, type Rect, type Side } from '../tour-geometry.js';
 
 	/**
 	 * A guided tour: a dimmed backdrop with spotlight cut-outs over the page and an anchored popover (`steps`) or one

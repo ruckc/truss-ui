@@ -3,6 +3,9 @@
   "bugs": {
     "url": "https://github.com/ruckc/truss-ui/issues"
   },
+  "dependencies": {
+    "esm-env": "^1.2.2"
+  },
   "description": "Svelte 5 / SvelteKit design system blending Material 3 surfaces with Blueprint density",
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -11,7 +14,7 @@
     "@semantic-release/git": "^12.0.0",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.7.0",
-    "@sveltejs/package": "^3.0.3",
+    "@sveltejs/package": "^4.0.1",
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@types/node": "^26.6.11",
@@ -34,22 +37,22 @@
   },
   "exports": {
     ".": {
-      "svelte": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "types": "./dist/types/index.d.ts",
+      "svelte": "./dist/src/index.js"
     },
-    "./base.css": "./dist/styles/base.css",
-    "./fonts.css": "./dist/styles/fonts.css",
-    "./styles.css": "./dist/styles/index.css",
-    "./themes/*.css": "./dist/themes/*.css",
+    "./base.css": "./dist/src/styles/base.css",
+    "./fonts.css": "./dist/src/styles/fonts.css",
+    "./styles.css": "./dist/src/styles/index.css",
+    "./themes/*.css": "./dist/src/themes/*.css",
     "./testing": {
-      "types": "./dist/testing.d.ts",
-      "default": "./dist/testing.js"
+      "types": "./dist/types/testing.d.ts",
+      "default": "./dist/src/testing.js"
     },
     "./rrule": {
-      "types": "./dist/rrule.d.ts",
-      "default": "./dist/rrule.js"
+      "types": "./dist/types/rrule.d.ts",
+      "default": "./dist/src/rrule.js"
     },
-    "./tokens.css": "./dist/styles/tokens.css"
+    "./tokens.css": "./dist/src/styles/tokens.css"
   },
   "files": [
     "dist",
@@ -103,11 +106,11 @@
   },
   "sideEffects": [
     "**/*.css",
-    "./dist/testing.js"
+    "./dist/src/testing.js"
   ],
-  "svelte": "./dist/index.js",
+  "svelte": "./dist/src/index.js",
   "type": "module",
-  "types": "./dist/index.d.ts",
+  "types": "./dist/types/index.d.ts",
   "version": "1.83.1",
   "workspaces": [
     "packages/*"

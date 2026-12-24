@@ -14,21 +14,21 @@
 	"sideEffects": [
 		"**/*.css"
 	],
-	"svelte": "./dist/index.js",
-	"types": "./dist/index.d.ts",
+	"svelte": "./dist/src/index.js",
+	"types": "./dist/types/index.d.ts",
 	"exports": {
 		".": {
-			"types": "./dist/index.d.ts",
-			"svelte": "./dist/index.js"
+			"types": "./dist/types/index.d.ts",
+			"svelte": "./dist/src/index.js"
 		},
 		"./lite": {
-			"types": "./dist/lite.d.ts",
-			"svelte": "./dist/lite.js"
+			"types": "./dist/types/lite.d.ts",
+			"svelte": "./dist/src/lite.js"
 		},
 		"./monaco": {
-			"types": "./dist/monaco-default.d.ts",
-			"svelte": "./dist/monaco-default.js",
-			"default": "./dist/monaco-default.js"
+			"types": "./dist/types/monaco-default.d.ts",
+			"svelte": "./dist/src/monaco-default.js",
+			"default": "./dist/src/monaco-default.js"
 		}
 	},
 	"peerDependencies": {

@@ -2,7 +2,7 @@
 	// Type-level check only (never mounted), see #398: every inline event handler must be contextually typed (no `(e: MouseEvent)` needed), with and
 	// without `href`, with a conditional `href`, and when other props are spread.
 	import type { MouseEventHandler } from 'svelte/elements';
-	import { Button, Card, ProviderButton, SplitButton, Link, NavLink } from '../../dist/index.js';
+	import { Button, Card, ProviderButton, SplitButton, Link, NavLink } from '../../dist/types/index.js';
 
 	const attrs: { id?: string } = { id: 'x' };
 	const named = { 'aria-label': 'Add', 'data-testid': 't' };

@@ -1,4 +1,5 @@
 import type { Attachment } from 'svelte/attachments';
+import { DEV } from 'esm-env';
 
 /**
  * #358: Shell's `<main>` scrolls, not the window, so a router's scroll handling (which moves the window) never reaches it. The app tells the shell
@@ -120,7 +121,7 @@ export function shellNavigated(n: ShellNavigation): void {
 	const t = n.type;
 	const kind = t === 'enter' || t === 'reload' ? 'enter' : t === 'popstate' || t === 'traverse' ? 'traverse' : t === 'replace' ? 'replace' : t === 'push' || t === 'link' || t === 'goto' || t === 'form' ? 'push' : undefined;
 	if (!kind) {
-		if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) console.warn(`shellNavigated: unknown navigation type "${t}", ignored`);
+		if (DEV) console.warn(`shellNavigated: unknown navigation type "${t}", ignored`);
 		return;
 	}
 	started = true;
