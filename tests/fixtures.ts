@@ -9,6 +9,8 @@ const VIEWPORT = { width: 1100, height: 900 };
 
 /** Console noise that is expected (intentionally broken image URLs, favicon, sandboxed network). */
 const IGNORE = [/willReadFrequently/, /Failed to load resource/, /favicon/, /ERR_CONNECTION/, /ERR_NAME_NOT_RESOLVED/, /ResizeObserver loop/, /net::ERR/, /GPU stall due to ReadPixels/,
+	// WebKit's refusal of a deliberately unreachable URL (the Avatar specs' broken src on port 1): Chromium reports it as net::ERR_UNSAFE_PORT
+	/Not allowed to use restricted network port/,
 	// Firefox's own performance advisory when a page moves things as it scrolls (virtual lists, popovers that follow their anchor): the browser's note, not the page's
 	/scroll-linked positioning effect/];
 
@@ -206,7 +208,12 @@ async function open(browser: Browser, origin = BASE): Promise<Shared> {
 	const page = await ctx.newPage();
 	const errors: string[] = [];
 	const warnings: string[] = [];
-	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+	// the ResizeObserver loop notice is the spec's report that a resize was deferred to the next frame, not a script failure: Chromium
+	// and Firefox log it to the console (ignored above), WebKit raises it as an error event. Every other page error still fails the test.
+	page.on('pageerror', (e) => {
+		if (/^ResizeObserver loop/.test(e.message)) return;
+		errors.push(`pageerror: ${e.message}`);
+	});
 	page.on('console', (m) => {
 		const t = m.text();
 		if (IGNORE.some((r) => r.test(t))) return;

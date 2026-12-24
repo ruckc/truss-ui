@@ -423,6 +423,11 @@ jobs:
       - name: Install ${{ matrix.browser }} (self-hosted, no OS packages)
         if: runner.environment != 'github-hosted'
         run: npx playwright install ${{ matrix.browser }}
+      # WebKit also needs OS libraries the enzarb image lacks (enzarb/enzarb#415): apt downloads them without root and the script
+      # unpacks them into the WebKit build's own library folder
+      - name: WebKit OS libraries (self-hosted, unpacked without root)
+        if: runner.environment != 'github-hosted' && matrix.browser == 'webkit'
+        run: bash scripts/webkit-libs.sh
       - name: Smoke tests in ${{ matrix.browser }}
         run: |
           PW_WORKERS=$(nproc); [ "$PW_WORKERS" -gt 2 ] && PW_WORKERS=2
