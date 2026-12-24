@@ -258,10 +258,10 @@
 				{...gridAttrs} handle="[data-widget-handle]" label={L.layout(name)} itemLabel={(g) => L.widget(titleOf(g.id))} labels={gridLabels} onchange={gridChange}
 			>
 				{#snippet tile({ item: g })}
-					{@const it = byId.get(g.id)!}
-					{@const def = defs.get(it.type)!}
-					{@const st = def.status?.(it)}
-					{@const ctx = { item: it, update: (s: unknown) => set(patch(it.id, (i) => ({ ...i, settings: s }))) } satisfies WidgetContext}
+					{const it = $derived(byId.get(g.id)!)}
+					{const def = $derived(defs.get(it.type)!)}
+					{const st = $derived(def.status?.(it))}
+					{const ctx = $derived({ item: it, update: (s: unknown) => set(patch(it.id, (i) => ({ ...i, settings: s }))) } satisfies WidgetContext)}
 					{#snippet body()}{@render def.render(ctx)}{/snippet}
 					{#snippet editor()}{@render def.settings!(ctx)}{/snippet}
 					<div class="cell" data-tr-rise {@attach cssvars(() => ({ '--_i': untrack(() => Math.min(order.indexOf(it.id), 11)) }))}>

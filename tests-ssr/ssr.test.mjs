@@ -1080,8 +1080,8 @@ describe('Page, PageHeader, IconTile and ItemList on the server (#203, #206)', (
 		assert.match(list, /<a[^>]*data-testid="link-r1"/);
 		assert.doesNotMatch(list, /row-r3/);
 		assert.match(mk('DesktopOnly', { gate: 'on', attrs: true }), /data-testid="gate"[\s\S]*data-testid="copy"[\s\S]*data-testid="share"/);
-		assert.match(ssr(K.Input, { mono: true, 'aria-label': 'x' }).body, /<input spellcheck="false"[^>]*class="[^"]*\bmono"/);
-		assert.doesNotMatch(ssr(K.Input, { 'aria-label': 'x' }).body, /class="[^"]*\bmono"/);
+		assert.match(ssr(K.Input, { mono: true, 'aria-label': 'x' }).body, /<input spellcheck="false"[^>]*class="[^"]*\bmono\b[^"]*"/);
+		assert.doesNotMatch(ssr(K.Input, { 'aria-label': 'x' }).body, /class="[^"]*\bmono\b[^"]*"/);
 	});
 	test('ItemList: button rows, static rows, undefined href and the empty states', () => {
 		assert.match(mk('ItemList', { href: false, onselect: true, count: 2, empty: 'none' }), /<button[^>]*class="main/);

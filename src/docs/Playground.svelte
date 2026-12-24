@@ -101,7 +101,7 @@
 
 		<div class="controls" role="group" aria-label="Options for {name}">
 			{#each entries as [key, vals] (key)}
-				{@const bool = vals.length === 2 && vals[0] === false && vals[1] === true}
+				{const bool = $derived(vals.length === 2 && vals[0] === false && vals[1] === true)}
 				<div class="ctl">
 					{#if bool}
 						<Switch bind:checked={() => !!combo[key], (v) => (combo[key] = v)}>{key}</Switch>

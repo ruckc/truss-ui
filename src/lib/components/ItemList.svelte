@@ -72,10 +72,10 @@
 {:else}
 	<ul {...rest} class="il {klass}" aria-label={label} data-bordered={bordered} data-dense={dense}>
 		{#each items as it, i (getKey(it))}
-			{@const key = getKey(it)}
-			{@const to = href?.(it, i)}
-			{@const ra = rowAttrs?.(it, i)}
-			{@const la = linkAttrs?.(it, i)}
+			{const key = $derived(getKey(it))}
+			{const to = $derived(href?.(it, i))}
+			{const ra = $derived(rowAttrs?.(it, i))}
+			{const la = $derived(linkAttrs?.(it, i))}
 			<li {...ra} data-interactive={!!to || !!onselect}>
 				{#if to}
 					<a {...la} class="main" href={to} onclick={() => onselect?.(key, it)}>{@render body(it, i)}</a>

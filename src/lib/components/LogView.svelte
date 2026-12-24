@@ -143,7 +143,7 @@
 </script>
 
 {#snippet line(i: number)}
-	{@const lv = levels[i]}
+	{const lv = $derived(levels[i])}
 	<div class="line" data-level={lv}>
 		{#if lineNumbers}<span class="num" aria-hidden="true">{i + 1}</span>{/if}<span class="txt"
 			>{#if lv}<span class="tr-visually-hidden pre">{`${prefix(lv)} `}</span>{/if}{#each lines[i].segments as s}{#if isStyled(s)}<span class={segClass(s)}>{s.text}</span>{:else}{s.text}{/if}{/each}</span

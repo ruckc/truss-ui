@@ -79,9 +79,9 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="acc" class:native data-truss-acc={uid} bind:this={root} onkeydown={onKey}>
+<div class={['acc', { native }]} data-truss-acc={uid} bind:this={root} onkeydown={onKey}>
 	{#each items as it (it.id)}
-		{@const isOpen = open.includes(it.id)}
+		{const isOpen = $derived(open.includes(it.id))}
 		{#if native}
 			<details class="item" data-open={isOpen} open={isOpen} name={group} ontoggle={(e) => set(it.id, e.currentTarget.open)}>
 				<summary class="hd" aria-disabled={it.disabled ? 'true' : undefined} tabindex={it.disabled ? -1 : undefined} onclick={(e) => { if (it.disabled) e.preventDefault(); }}>{@render head(it)}</summary>

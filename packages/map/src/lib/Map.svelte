@@ -1576,12 +1576,12 @@
 </script>
 
 <SsrStyle {uid} rules={{ '': `height:${cssHeight}` }} />
-<div class="trm" class:bare={variant === 'bare'} class:drawing={sketchMode} data-sv={uid} bind:this={root} {@attach cssvars(() => ({ 'height': cssHeight }))}>
+<div class={['trm', { bare: variant === 'bare', drawing: sketchMode }]} data-sv={uid} bind:this={root} {@attach cssvars(() => ({ 'height': cssHeight }))}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="map" bind:this={el} tabindex="0" role="application" aria-label={L.map}></div>
 	<div class="inset" aria-hidden="true" bind:this={insetEl}></div>
 
-	<div class="whint" class:on={hint} role="status"><span>{hint ? L.wheelHint(macKey() ? '⌘' : 'Ctrl') : ''}</span></div>
+	<div class={['whint', { on: hint }]} role="status"><span>{hint ? L.wheelHint(macKey() ? '⌘' : 'Ctrl') : ''}</span></div>
 
 	<div class="popup" bind:this={popupEl} hidden={!!app || hush || (!sel && !fsel) || noPopup}>
 		{#if sel}
@@ -1608,7 +1608,7 @@
 	<!-- #303: the popup openPopup() opens, in the selection popup's card -->
 	<div class="popup" bind:this={appEl} hidden={!app}>
 		{#if app}
-			<div class="card app" class:nox={app.closeButton === false} role="dialog" aria-label={app.label ?? L.details} tabindex="-1" {@attach cssvars(() => popupWidth(app?.maxWidth))}>
+			<div class={['card app', { nox: app.closeButton === false }]} role="dialog" aria-label={app.label ?? L.details} tabindex="-1" {@attach cssvars(() => popupWidth(app?.maxWidth))}>
 				{#if app.closeButton !== false}<button type="button" class="x" aria-label={L.close} onclick={() => x303?.close()}>×</button>{/if}
 				<div class="body">
 					{#if typeof app.content === 'function'}{@render app.content()}{:else}<div class="adopt" {@attach adopt(app.content)}></div>{/if}

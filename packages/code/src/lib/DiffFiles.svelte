@@ -223,7 +223,7 @@
 		{/if}
 		<div class="list">
 			{#each entries as f, i (f.path)}
-				{@const open = !collapsedSet.has(f.path)}
+				{const open = $derived(!collapsedSet.has(f.path))}
 				<section data-testid="diff-file-{f.path}" {...fileAttrs?.(f)} id="{uid}-{slug(f.path)}" class="file" data-path={f.path} data-status={f.status} data-viewed={viewedSet.has(f.path)} aria-label={f.path}>
 					<header class="fh">
 						<Button variant="minimal" intent="neutral" size="sm" aria-expanded={open} aria-controls="{uid}-{slug(f.path)}-body" aria-label={open ? L.collapse(f.path) : L.expand(f.path)} onclick={() => toggle(f.path)}>
@@ -272,7 +272,7 @@
 
 <!-- the status of a changed file in the tree: its letter, with the whole word in the tooltip and the accessible name -->
 {#snippet status(n: TreeNode)}
-	{@const e = byPath.get(n.id)}
+	{const e = $derived(byPath.get(n.id))}
 	{#if e}
 		<Tooltip text={L.fileSummary(L.status(e.status), e.additions, e.deletions)} placement="right">
 			<span class="st" data-status={e.status}><span aria-hidden="true">{statusLetter(e.status)}</span><span class="vh">{L.status(e.status)}</span></span>

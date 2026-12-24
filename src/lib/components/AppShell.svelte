@@ -293,7 +293,7 @@
 			{#snippet lead()}
 				{#if showToggle}
 					<!-- `'always'`: the same button in both layouts; Shell's toggleSidebar reads the layout when it is pressed (the drawer below the breakpoint, sidebarCollapsed above) -->
-					{@const docked = always && !api.narrow}
+					{const docked = $derived(always && !api.narrow)}
 					<span data-asn={uid} class={['nav-toggle', always && 'always']}>
 						<Button
 							variant="minimal" intent="neutral" icon="menu" data-testid="nav-toggle" onclick={api.toggleSidebar}

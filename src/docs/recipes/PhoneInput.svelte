@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PhoneInput, mask } from '@ruckc/truss-ui';
+	import { PhoneInput, maskInput } from '@ruckc/truss-ui';
 
 	let phone = $state('+15551234567');
 	let uk = $state('');
@@ -12,12 +12,12 @@
 	const remote = `<!-- SvelteKit remote form(): the spread and issues; a hidden input posts the E.164 value -->
 <PhoneInput label="Mobile" {...f.phone.as('tel')} issues={f.phone.issues()} />`;
 	const action = `<script lang="ts">
-  import { mask } from '@ruckc/truss-ui';
+  import { maskInput } from '@ruckc/truss-ui';
   let date = $state('');
 <\/script>
 
 <!-- 9 = digit, a = letter, * = letter or digit; anything else is a separator -->
-<input aria-label="Date" use:mask={{ pattern: '99/99/9999', onmask: (m) => (date = m.text) }} />`;
+<input aria-label="Date" {@attach maskInput(() => ({ pattern: '99/99/9999', onmask: (m) => (date = m.text) }))} />`;
 	const helpers = `import { applyMask, reformat } from '@ruckc/truss-ui';
 
 // pure and caret-safe: pass the edited text and where the caret is
@@ -59,11 +59,12 @@ reformat(text, caret, (sig) => sig.replace(/(..)(?=.)/g, '$1-'), (ch) => /\\d/.t
 
 <h2>Recipe: your own mask</h2>
 <p>
-	The <code>mask</code> action masks any text input (<code>9</code> digit, <code>a</code> letter, <code>*</code> either, other characters are separators), and
-	the pure <code>applyMask</code> and <code>reformat</code> helpers do the same for custom controls.
+	The <code>maskInput</code> attachment masks any text input (<code>9</code> digit, <code>a</code> letter, <code>*</code> either, other characters are separators), and
+	the pure <code>applyMask</code> and <code>reformat</code> helpers do the same for custom controls. The <code>mask</code> action
+	(<code>use:mask=&#123;&#123; pattern &#125;&#125;</code>) is still exported and behaves the same, but Svelte 5.63 deprecates actions in favour of attachments.
 </p>
 <div class="demo">
-	<input aria-label="Date" placeholder="dd/mm/yyyy" use:mask={{ pattern: '99/99/9999', onmask: (m) => (date = m.text) }} />
+	<input aria-label="Date" placeholder="dd/mm/yyyy" {@attach maskInput(() => ({ pattern: '99/99/9999', onmask: (m) => (date = m.text) }))} />
 	<p>Value: <code>{date}</code></p>
 </div>
 <pre><code>{action}</code></pre>

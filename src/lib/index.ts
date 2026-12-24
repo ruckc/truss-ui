@@ -289,7 +289,7 @@ export type { FormFieldsLabels } from './components/form-labels.js';
 export type { TransferListLabels } from './components/TransferList.svelte';
 export type { SchemaLabels } from './schema.js';
 export type { FieldIssue } from './field.js';
-export { mask, applyMask, compileMask, reformat, caretAfter, significant } from './mask.js';
+export { mask, maskInput, applyMask, compileMask, reformat, caretAfter, significant } from './mask.js';
 export type { Caret, EditDirection, Masked, MaskOptions, MaskPattern } from './mask.js';
 export { formatPhoneDigits, phoneText, phoneValue, formatCurrency, currencyInfo, parseCurrency, detectCardBrand, cardBrandLabel, cardValid, formatCard, luhn } from './formatted.js';
 export type { CardBrand, CurrencyInfo } from './formatted.js';

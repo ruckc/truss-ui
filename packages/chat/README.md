@@ -10,7 +10,7 @@ Docs: <https://truss.ruck.io/docs/packages>
 npm install @ruckc/truss-chat @ruckc/truss-ui @ruckc/truss-markdown
 ```
 
-`svelte` (^5.20) and `@ruckc/truss-ui` are peer dependencies; message text is rendered with `@ruckc/truss-markdown`.
+`svelte` (^5.63) and `@ruckc/truss-ui` are peer dependencies; message text is rendered with `@ruckc/truss-markdown`.
 
 ## Usage
 

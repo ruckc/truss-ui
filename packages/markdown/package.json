@@ -34,7 +34,7 @@
 		}
 	},
 	"peerDependencies": {
-		"svelte": "^5.20.0",
+		"svelte": "^5.63.0",
 		"@ruckc/truss-ui": "^1.83.1",
 		"temml": "^0.14.1"
 	},

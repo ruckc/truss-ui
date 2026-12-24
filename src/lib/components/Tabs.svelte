@@ -58,6 +58,7 @@
 	import MenuButton from './MenuButton.svelte';
 	import { rovingTarget } from '../roving.js';
 	import { attachTip } from '../tip.js';
+	import { fromAction } from 'svelte/attachments';
 	import { NARROW_BREAKPOINT } from '../breakpoints.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { MenuEntry, IconSource } from '../types.js';
@@ -383,7 +384,7 @@
 {#snippet tabBody(t: Tab)}
 	{#if t.icon}<Icon name={t.icon} />{/if}<span class={['lbl', iconOnly && t.icon && 'tr-visually-hidden']}>{t.label}</span>{#if t.dirty}<span class="dot" aria-hidden="true"></span><span class="tr-visually-hidden">{L.unsavedChanges}</span>{/if}
 	{#if doc && tabExtra}<span class="extra" aria-hidden="true" inert>{@render tabExtra(t)}</span>{/if}
-	{@const extra = tabExtraLabel?.(t)}{#if extra}<span class="tr-visually-hidden">{`, ${extra}`}</span>{/if}
+	{const extra = $derived(tabExtraLabel?.(t))}{#if extra}<span class="tr-visually-hidden">{`, ${extra}`}</span>{/if}
 {/snippet}
 
 {#snippet panelView()}
@@ -418,7 +419,7 @@
 								this={t.href && !t.disabled ? 'a' : 'button'} class="main" role="tab" id={tabId(t.id)} data-id={t.id}
 								type={t.href && !t.disabled ? undefined : 'button'} href={t.href && !t.disabled ? t.href : undefined} disabled={t.disabled || undefined}
 								aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1} data-icon={t.icon ? '' : undefined}
-								use:tabTip={{ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}`, label: t.label }}
+								{@attach fromAction(tabTip, () => ({ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}`, label: t.label }))}
 								onclick={(e: MouseEvent) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) pick(t.id); }}
 							>{@render tabBody(t)}</svelte:element>
 							{#if t.closable}
@@ -445,7 +446,7 @@
 					<button
 						type="button" role="tab" id={tabId(t.id)} data-id={t.id} disabled={t.disabled} data-icon={t.icon ? '' : undefined}
 						aria-selected={t.id === current} aria-controls={ctl(t.id)} tabindex={t.id === current ? 0 : -1}
-						use:tabTip={{ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}`, label: t.label }}
+						{@attach fromAction(tabTip, () => ({ on: labelsHidden && !!t.icon, id: `${uid}-tip-${t.id}`, label: t.label }))}
 						onclick={() => pick(t.id)}
 					>
 						{#if t.icon}<Icon name={t.icon} />{/if}<span class={['lbl', iconOnly && t.icon && 'tr-visually-hidden']}>{t.label}</span>

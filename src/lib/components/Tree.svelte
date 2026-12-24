@@ -461,9 +461,9 @@
 		 {@attach cssvars(() => ({ 'padding-block-end': virtual ? `${(rows.length - end) * rowH}px` : undefined }))}
 		>
 			{#each shown as r, k (r.node.id)}
-				{@const n = r.node}
-				{@const i = start + k}
-				{@const sel = selSet.has(n.id)}
+				{const n = $derived(r.node)}
+				{const i = $derived(start + k)}
+				{const sel = $derived(selSet.has(n.id))}
 				<!-- svelte-ignore a11y_click_events_have_key_events -->
 				<li
 					role="treeitem" data-id={n.id} aria-level={r.depth + 1} aria-setsize={r.size} aria-posinset={r.pos}

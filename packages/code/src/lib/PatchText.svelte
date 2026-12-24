@@ -49,7 +49,7 @@
 </script>
 
 <SsrStyle {uid} rules={{ '': style ?? '' }} />
-<pre {...rest} data-sv={uid} class="pt" class:wrap class:nums={lineNumbers} {@attach csstext(() => style)} {@attach scrollFocus(() => ({ label: label ?? L.patchText }))}><code>{#each lines as l, i (i)}<span class={"ln " + l.kind} data-kind={l.kind}>{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="sym">{#if l.mark}<span aria-hidden="true">{l.mark.sym}</span><span class="vh">{l.mark.sr + ": "}</span>{/if}</span><span class="tx">{l.body + '\n'}</span></span>{/each}</code></pre>
+<pre {...rest} data-sv={uid} class={['pt', { wrap, nums: lineNumbers }]} {@attach csstext(() => style)} {@attach scrollFocus(() => ({ label: label ?? L.patchText }))}><code>{#each lines as l, i (i)}<span class={"ln " + l.kind} data-kind={l.kind}>{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="sym">{#if l.mark}<span aria-hidden="true">{l.mark.sym}</span><span class="vh">{l.mark.sr + ": "}</span>{/if}</span><span class="tx">{l.body + '\n'}</span></span>{/each}</code></pre>
 
 <style>
 	.pt {

@@ -197,8 +197,8 @@
 	{#if line}<p class="line">{reason ? L.reason : L.result}: <strong>{line}</strong></p>{/if}
 	{#if custom}{@render custom()}{/if}
 	{#each sections as s (s.key)}
-		{@const c = cut(s.text, s.key)}
-		{@const folded = s.key === 'input' && !inputShown}
+		{const c = $derived(cut(s.text, s.key))}
+		{const folded = $derived(s.key === 'input' && !inputShown)}
 		<section class="sec" data-section={s.key}>
 			<div class="sec-head">
 				<span class="sec-title">{s.title}</span>

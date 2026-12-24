@@ -342,7 +342,7 @@
 	</div>
 
 	{#snippet chip(e: CalendarEvent, extra: string)}
-		{@const ev = shown(e)}
+		{const ev = $derived(shown(e))}
 		<button
 			type="button" class="ev {extra}" data-ev={ev.id} data-color={ev.color ?? 'primary'} data-allday={!!ev.allDay} data-dragging={dragId === ev.id}
 			tabindex={tabbable(ev) ? 0 : -1} aria-keyshortcuts={editable ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown' : undefined} onclick={() => onselect?.(ev)}
@@ -361,8 +361,8 @@
 				{#each weeks as week (week[0])}
 					<div class="row" role="row">
 						{#each week as d (d)}
-							{@const list = eventsOnDay(events, d)}
-							{@const extra = list.length - maxPerDay}
+							{const list = $derived(eventsOnDay(events, d))}
+							{const extra = $derived(list.length - maxPerDay)}
 							<div role="gridcell" class="cell" data-day={d} data-outside={d.slice(0, 7) !== iso.slice(0, 7)} data-today={d === todayIso} data-drop={!!over && spansDayOf(over.next, d)} aria-selected={d === iso}>
 								<button type="button" class="num" data-focus-day={d} tabindex={d === iso ? 0 : -1} aria-label={day(d)} aria-current={d === todayIso ? 'date' : undefined} onclick={() => go(d)}>{+d.slice(8)}</button>
 								<ul class="evs">

@@ -199,10 +199,10 @@
 </script>
 
 {#snippet field(f: WizardField)}
-	{@const dis = disabled(f)}
-	{@const value = values[f.name] as any}
-	{@const err = errors[f.name]}
-	{@const put = (v: any) => set(f.name, v)}
+	{const dis = $derived(disabled(f))}
+	{const value = $derived(values[f.name] as any)}
+	{const err = $derived(errors[f.name])}
+	{const put = $derived((v: any) => set(f.name, v))}
 	<div class="ff" data-field={f.name} data-type={f.type}>
 		{#if f.type === 'text'}
 			<Input type={f.inputType ?? 'text'} label={label(f)} hint={f.hint} error={err} placeholder={f.placeholder} disabled={dis} bind:value={() => value, put} />
@@ -233,7 +233,7 @@
 		{:else if f.type === 'tags'}
 			<TagInput label={label(f)} error={err} placeholder={f.placeholder} allowDuplicates={f.allowDuplicates} disabled={dis} bind:value={() => value, put} />
 		{:else if custom}
-			{@const cid = `${uid}-${f.name}`}
+			{const cid = $derived(`${uid}-${f.name}`)}
 			<div class="tr-field">
 				<label class="tr-label" for={cid}>{label(f)}</label>
 				{@render custom({

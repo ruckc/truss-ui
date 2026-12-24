@@ -113,8 +113,8 @@
 	);
 </script>
 
-<div class="host" class:auto={size === 'auto'}>
-<div class="tile" class:sm={size === 'sm'} class:featured role="group" aria-label={summary}>
+<div class={['host', { auto: size === 'auto' }]}>
+<div class={['tile', { sm: size === 'sm', featured }]} role="group" aria-label={summary}>
 	<div class="label" aria-hidden="true">{label}</div>
 	<div class="row" aria-hidden="true">
 		<div class="value" bind:this={valueEl}>{display}</div>

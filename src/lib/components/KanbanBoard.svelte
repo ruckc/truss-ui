@@ -263,8 +263,8 @@
 <div {...rest} class="kb {klass}" role="group" aria-label={label ?? L.board} bind:this={root} onkeydown={onKey} onpointerdown={onDown} data-dragging={dragKey != null}>
 	{#if draggable}<p id="{uid}-help" class="tr-visually-hidden">{L.hint}</p>{/if}
 	{#each columns as col, ci (col.id)}
-		{@const closed = folded.has(col.id)}
-		{@const n = col.items.length}
+		{const closed = $derived(folded.has(col.id))}
+		{const n = $derived(col.items.length)}
 		<section class="col" data-col={col.id} data-collapsed={closed} data-wip={wipState(n, col.limit)} data-drop={over?.col === col.id} aria-labelledby="{uid}-h{ci}">
 			<header>
 				<h3 id="{uid}-h{ci}">{#if column}{@render column(col)}{:else}{col.title}{/if}</h3>
@@ -280,7 +280,7 @@
 				{#if n}
 					<ul>
 						{#each col.items as it, i (getKey(it))}
-							{@const key = getKey(it)}
+							{const key = $derived(getKey(it))}
 							<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 							<li
 								data-key={key} tabindex={key === rovingKey ? 0 : -1} data-dragging={key === dragKey} data-cut={key === cutKey}

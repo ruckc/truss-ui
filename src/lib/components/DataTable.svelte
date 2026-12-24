@@ -1394,7 +1394,7 @@
 							{:else}<span class="head">{@render label(c)}</span>{/if}
 							{#if hlabel(c) && hicon(c)}<span id="{editId}-ic-{c.key}" hidden>{hlabel(c)}</span>{/if}
 							{#if (menuFilters && c.filter) || appEntries(c).length}
-								{@const funnel = menuFilters && !!c.filter}
+								{const funnel = $derived(menuFilters && !!c.filter)}
 								<button
 									type="button" class="hf" data-on={isActive(filters[c.key])} aria-haspopup="dialog" aria-expanded={headMenu?.key === c.key}
 									aria-label={L.columnMenu(c.header)} title={funnel ? L.filterAndSort : L.columnMenu(c.header)}
@@ -1447,9 +1447,9 @@
 				<tr class="spacer" aria-hidden="true" {@attach cssvars(() => ({ height: `${start * rowH}px` }))}><td colspan={ncols} {@attach cssvars(() => ({ height: `${start * rowH}px` }))}></td></tr>
 			{/if}
 			{#each shown as f, k (f.key)}
-				{@const id = f.key}
-				{@const index = start + k}
-				{@const lvl = f.depth + 1 + (grouped ? 1 : 0)}
+				{const id = $derived(f.key)}
+				{const index = $derived(start + k)}
+				{const lvl = $derived(f.depth + 1 + (grouped ? 1 : 0))}
 				{#if f.kind === 'group'}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events -->
 					<tr
@@ -1470,7 +1470,7 @@
 						<td colspan={ncols}><div class="cell">{@render detail!(f.row)}</div></td>
 					</tr>
 				{:else}
-				{@const highlight = lit.has(id)}
+				{const highlight = $derived(lit.has(id))}
 				<tr
 					tabindex="0"
 					data-index={index}
@@ -1494,9 +1494,9 @@
 						<td class="chk" onclick={(e) => e.stopPropagation()}><Checkbox checked={checked.includes(id)} aria-label={L.selectRow} onchange={() => toggleRow(id)} /></td>
 					{/if}
 					{#each cols as c, ci (c.key)}
-						{@const editingHere = edit?.id === id && edit.ci === ci}
-						{@const spanned = c.key === spanKey}
-						{@const spanFirst = spanned && (index === 0 || list[index - 1].gk !== f.gk || k === 0)}
+						{const editingHere = $derived(edit?.id === id && edit.ci === ci)}
+						{const spanned = $derived(c.key === spanKey)}
+						{const spanFirst = $derived(spanned && (index === 0 || list[index - 1].gk !== f.gk || k === 0))}
 						<td data-align={alignOf(c)} data-type={c.type} data-ci={ci} data-editing={editingHere || undefined} tabindex={editing ? -1 : undefined} data-gspan={spanned ? (spanFirst ? 'first' : 'rest') : undefined} data-gend={(spanned && list[index + 1]?.gk !== f.gk) || undefined}>
 							<div class="cell" title={cell || c.cell || editingHere ? undefined : titleValue(f.row, c)} {@attach cssvars(() => ({ 'padding-inline-start': ci === 0 && getChildren ? `${f.depth * 20}px` : undefined }))}>
 								{#if ci === 0 && f.detailable}

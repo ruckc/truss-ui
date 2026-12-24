@@ -8,13 +8,13 @@
 
 {#if bare}
 	<!-- the action without options: every focusable element is an item, horizontal, wrapping -->
-	<div data-testid="rv-bare" use:roving>
+	<div data-testid="rv-bare" {@attach roving()}>
 		<button type="button">One</button>
 		<button type="button">Two</button>
 		<button type="button">Three</button>
 	</div>
 {:else}
-<div data-testid="rv" dir={rtl ? 'rtl' : undefined} use:roving={() => ({ orientation, wrap, selector: selector ? '[data-r]' : undefined })}>
+<div data-testid="rv" dir={rtl ? 'rtl' : undefined} {@attach roving(() => ({ orientation, wrap, selector: selector ? '[data-r]' : undefined }))}>
 	<button type="button" data-r>One</button>
 	<button type="button" disabled>Two</button>
 	<button type="button" aria-disabled="true" data-r>Three</button>

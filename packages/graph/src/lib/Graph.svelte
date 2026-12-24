@@ -749,9 +749,9 @@
 		</svg>
 
 		{#each visible as n (n.id)}
-			{@const render = rendererOf(n)}
-			{@const bare = !!render && n.chrome !== true}
-			{@const ports = lod ? [] : portsOf(n)}
+			{const render = $derived(rendererOf(n))}
+			{const bare = $derived(!!render && n.chrome !== true)}
+			{const ports = $derived(lod ? [] : portsOf(n))}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 			<div
 				class="node" role="group" tabindex="0" aria-label="{n.label}{n.subtitle ? `, ${n.subtitle}` : ''}"
@@ -765,7 +765,7 @@
 				{#if lod}
 					<!-- tile only -->
 				{:else if render}
-					<div class="custom" class:fill={bare}>{@render render(ctxOf(n))}</div>
+					<div class={['custom', { fill: bare }]}>{@render render(ctxOf(n))}</div>
 				{:else}
 					<div class="content" {@attach content}>
 						<div class="label">{n.label}</div>
@@ -775,7 +775,7 @@
 				{/if}
 
 				{#each ports as p (p.id)}
-					{@const a = portAnchor(n, p, ports)}
+					{const a = $derived(portAnchor(n, p, ports))}
 					{#if p.kind === 'in'}
 						<span class="port" data-side={p.side} data-port-in={n.id} data-port-id={p.id} data-hot={link?.over?.node === n.id && link.over.port === p.id}
 						 {@attach cssvars(() => ({ 'left': `${a.x - n.x}px` }))} {@attach cssvars(() => ({ 'top': `${a.y - n.y}px` }))}></span>
@@ -786,7 +786,7 @@
 					{#if p.label}<span class="plabel" data-side={p.side} {@attach cssvars(() => ({ 'left': `${a.x - n.x}px` }))} {@attach cssvars(() => ({ 'top': `${a.y - n.y}px` }))}>{p.label}</span>{/if}
 				{/each}
 				{#if !lod && hiding.counts.has(n.id)}
-					{@const hidden = hiding.counts.get(n.id)!}
+					{const hidden = $derived(hiding.counts.get(n.id)!)}
 					<button type="button" class="expander nodrag" aria-label={L.expand(n.label, hidden)} onclick={(e) => { e.stopPropagation(); expand(n.id); }}>{`+${hidden}`}</button>
 				{/if}
 			</div>
@@ -799,7 +799,7 @@
 			<svg width={mm.w} height={mm.h} role="img" aria-label={L.minimap} onpointerdown={mmPan}>
 				{#each big ? [] : geo as g (g.e.id)}
 					<!-- `geo` only holds edges whose two ends are both in `byId` -->
-					{@const a = byId.get(g.e.from)!}{@const bn = byId.get(g.e.to)!}
+					{const a = $derived(byId.get(g.e.from)!)}{const bn = $derived(byId.get(g.e.to)!)}
 					<line class="mme" x1={(a.x + W(a) / 2 - mm.x0) * mm.sc} y1={(a.y + H(a) / 2 - mm.y0) * mm.sc} x2={(bn.x + W(bn) / 2 - mm.x0) * mm.sc} y2={(bn.y + H(bn) / 2 - mm.y0) * mm.sc} />
 				{/each}
 				{#each shown as n (n.id)}

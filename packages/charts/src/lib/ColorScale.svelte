@@ -70,7 +70,7 @@
 </script>
 
 <SsrStyle {uid} rules={{ '': `--size:${size}px`, ' .bar': `background:${bg}` }} />
-<figure class="cs" class:vertical role="img" aria-label={name} data-sv={uid} {@attach cssvars(() => ({ '--size': `${size}px` }))}>
+<figure class={['cs', { vertical }]} role="img" aria-label={name} data-sv={uid} {@attach cssvars(() => ({ '--size': `${size}px` }))}>
 	{#if caption}<figcaption>{caption}</figcaption>{/if}
 	<div class="body">
 		<div class="bar" {@attach cssvars(() => ({ background: bg }))}></div>

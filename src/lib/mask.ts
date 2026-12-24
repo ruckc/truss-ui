@@ -2,8 +2,11 @@
  * Caret-safe input masks. Every mask here is "format the significant characters": the characters the user typed that
  * count (digits, letters) are extracted from the edited text, formatted, and the caret is put back after the same
  * number of significant characters it followed before, so typing, pasting and deleting in the middle of a formatted
- * value never throws the caret to the end. Pure functions plus one Svelte action; nothing is logged or stored.
+ * value never throws the caret to the end. Pure functions plus an attachment (`maskInput`) and its action form (`mask`);
+ * nothing is logged or stored.
  */
+
+import { fromAction, type Attachment } from 'svelte/attachments';
 
 /** Formatted text and where the caret goes in it. */
 export type Caret = { text: string; caret: number };
@@ -94,7 +97,7 @@ export function applyMask(text: string, pattern: string | MaskPattern, caret = t
 	return { ...r, raw, complete: raw.length >= mask.size };
 }
 
-/** Options of the {@link mask} action. */
+/** Options of the {@link maskInput} attachment and the {@link mask} action. */
 export type MaskOptions = {
 	/** The pattern (`9` digit, `a` letter, `*` either; anything else is a separator). */
 	pattern: string;
@@ -103,8 +106,9 @@ export type MaskOptions = {
 };
 
 /**
- * A Svelte action that masks a text `<input>` as the user types, pastes or deletes, keeping the caret where they were typing
- * (`<input use:mask={{ pattern: '99/99/9999' }} />`). It also masks the initial value.
+ * The action form of {@link maskInput}: masks a text `<input>` as the user types, pastes or deletes, keeping the caret where
+ * they were typing (`<input use:mask={{ pattern: '99/99/9999' }} />`). It also masks the initial value. Svelte 5.63 deprecates
+ * actions in favour of attachments; this stays exported, unchanged, for apps that still use `use:mask`.
  */
 export function mask(node: HTMLInputElement, options: MaskOptions) {
 	let opts = options;
@@ -126,4 +130,13 @@ export function mask(node: HTMLInputElement, options: MaskOptions) {
 		update(next: MaskOptions) { opts = next; compiled = compileMask(next.pattern); run(); },
 		destroy() { node.removeEventListener('input', run); }
 	};
+}
+
+/**
+ * An attachment that masks a text `<input>` as the user types, pastes or deletes, keeping the caret where they were typing
+ * (`<input {@attach maskInput(() => ({ pattern: '99/99/9999' }))} />`). It also masks the initial value. `get` is read
+ * reactively: when the options it returns change, the pattern is recompiled and the value re-masked, without re-attaching.
+ */
+export function maskInput(get: () => MaskOptions): Attachment<HTMLInputElement> {
+	return fromAction(mask, get);
 }

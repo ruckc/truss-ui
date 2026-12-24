@@ -223,19 +223,19 @@
 {#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
-		{@const height = H}
-		{@const m0 = horizontal ? { top: refs.length ? 24 : 10, right: showValues ? 56 : 14, bottom: 26, left: labelWidth } : { top: showValues ? 22 : 12, right: 12, bottom: 28, left: 46 }}
-		{@const bandN = Math.max(categories.length, 1)}
-		{@const plotH = horizontal ? Math.max(height, bandN * (isStack ? 30 : Math.max(1, vis.length) * 16 + 14) + m0.top + m0.bottom) : height}
-		{@const band = horizontal ? (plotH - m0.top - m0.bottom) / bandN : (w - m0.left - m0.right) / bandN}
-		{@const ax = horizontal ? null : xAxis((c) => m0.left + band * c + band / 2, w)}
-		{@const m = { ...m0, bottom: Math.max(m0.bottom, ax?.extent ?? 0) }}
-		{@const V = horizontal ? linear(scale.min, scale.max, m.left, w - m.right) : linear(scale.min, scale.max, plotH - m.bottom, m.top)}
-		{@const groupT = band * (horizontal ? 0.72 : 0.7)}
-		{@const nb = Math.max(1, vis.length)}
-		{@const thick = isStack ? Math.min(groupT, horizontal ? 28 : 56) : Math.max(4, Math.min(horizontal ? 22 : 40, (groupT - 2 * (nb - 1)) / nb))}
-		{@const cluster = isStack ? thick : thick * nb + 2 * (nb - 1)}
-		{@const catPos = (c: number) => (horizontal ? m.top : m.left) + band * c + band / 2}
+		{const height = $derived(H)}
+		{const m0 = $derived(horizontal ? { top: refs.length ? 24 : 10, right: showValues ? 56 : 14, bottom: 26, left: labelWidth } : { top: showValues ? 22 : 12, right: 12, bottom: 28, left: 46 })}
+		{const bandN = $derived(Math.max(categories.length, 1))}
+		{const plotH = $derived(horizontal ? Math.max(height, bandN * (isStack ? 30 : Math.max(1, vis.length) * 16 + 14) + m0.top + m0.bottom) : height)}
+		{const band = $derived(horizontal ? (plotH - m0.top - m0.bottom) / bandN : (w - m0.left - m0.right) / bandN)}
+		{const ax = $derived(horizontal ? null : xAxis((c) => m0.left + band * c + band / 2, w))}
+		{const m = $derived({ ...m0, bottom: Math.max(m0.bottom, ax?.extent ?? 0) })}
+		{const V = $derived(horizontal ? linear(scale.min, scale.max, m.left, w - m.right) : linear(scale.min, scale.max, plotH - m.bottom, m.top))}
+		{const groupT = $derived(band * (horizontal ? 0.72 : 0.7))}
+		{const nb = $derived(Math.max(1, vis.length))}
+		{const thick = $derived(isStack ? Math.min(groupT, horizontal ? 28 : 56) : Math.max(4, Math.min(horizontal ? 22 : 40, (groupT - 2 * (nb - 1)) / nb)))}
+		{const cluster = $derived(isStack ? thick : thick * nb + 2 * (nb - 1))}
+		{const catPos = $derived((c: number) => (horizontal ? m.top : m.left) + band * c + band / 2)}
 
 		<svg data-plot width={w} height={plotH} role="img" aria-label={L.tableHint(title ?? L.name)} onpointerleave={() => (tip = null)} {@attach themeNumber('--tr-chart-bar-radius', (v) => (barRadius = v ?? 4))}>
 			{#each scale.ticks as t}
@@ -264,25 +264,25 @@
 			{/if}
 
 			{#each segs as s (`${s.c}:${s.k}`)}
-				{@const ser = vis[s.k]}
-				{@const off = isStack ? 0 : s.k * (thick + 2)}
-				{@const start = catPos(s.c) - cluster / 2 + off}
-				{@const p0 = V(s.lo)}
-				{@const p1 = V(s.hi)}
+				{const ser = $derived(vis[s.k])}
+				{const off = $derived(isStack ? 0 : s.k * (thick + 2))}
+				{const start = $derived(catPos(s.c) - cluster / 2 + off)}
+				{const p0 = $derived(V(s.lo))}
+				{const p1 = $derived(V(s.hi))}
 				<!-- neighbours: toward zero (inner) and away from zero (not the outermost) — each gives up 1px so the gap is 2px -->
-				{@const gapLo = isStack && (s.sign === 1 ? s.inner : !s.outer)}
-				{@const gapHi = isStack && (s.sign === 1 ? !s.outer : s.inner)}
-				{@const a = Math.min(p0, p1) + (horizontal ? (gapLo ? GAP : 0) : gapHi ? GAP : 0)}
-				{@const bEnd = Math.max(p0, p1) - (horizontal ? (gapHi ? GAP : 0) : gapLo ? GAP : 0)}
-				{@const d = horizontal
+				{const gapLo = $derived(isStack && (s.sign === 1 ? s.inner : !s.outer))}
+				{const gapHi = $derived(isStack && (s.sign === 1 ? !s.outer : s.inner))}
+				{const a = $derived(Math.min(p0, p1) + (horizontal ? (gapLo ? GAP : 0) : gapHi ? GAP : 0))}
+				{const bEnd = $derived(Math.max(p0, p1) - (horizontal ? (gapHi ? GAP : 0) : gapLo ? GAP : 0))}
+				{const d = $derived(horizontal
 					? rr(a, start, bEnd - a, thick, barRadius, s.outer ? (s.sign === 1 ? { tr: true, br: true } : { tl: true, bl: true }) : {})
-					: rr(start, a, thick, bEnd - a, barRadius, s.outer ? (s.sign === 1 ? { tl: true, tr: true } : { bl: true, br: true }) : {})}
-				{@const tx = horizontal ? (s.sign === 1 ? Math.max(p0, p1) : Math.min(p0, p1)) : start + thick / 2}
-				{@const ty = horizontal ? start + thick / 2 : s.sign === 1 ? Math.min(p0, p1) : Math.max(p0, p1)}
+					: rr(start, a, thick, bEnd - a, barRadius, s.outer ? (s.sign === 1 ? { tl: true, tr: true } : { bl: true, br: true }) : {}))}
+				{const tx = $derived(horizontal ? (s.sign === 1 ? Math.max(p0, p1) : Math.min(p0, p1)) : start + thick / 2)}
+				{const ty = $derived(horizontal ? start + thick / 2 : s.sign === 1 ? Math.min(p0, p1) : Math.max(p0, p1))}
 				{#if d}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
-						class="bar" class:act={!!onselect} fill={ser.color} role={onselect ? 'button' : 'img'} tabindex="0" data-cat={cats[s.c]} data-series={ser.name}
+						class={['bar', { act: !!onselect }]} fill={ser.color} role={onselect ? 'button' : 'img'} tabindex="0" data-cat={cats[s.c]} data-series={ser.name}
 						aria-label={barLabel(cats[s.c], ser.name, s.v, Math.abs(s.hi - s.lo))}
 						{d}
 						onpointermove={() => (tip = tipFor(s, ser, tx, ty))}
@@ -310,8 +310,8 @@
 				{#each cats as cat, c}
 					{#if isStack || vis.length}
 						{#each isStack ? [{ v: totals[c], k: 0 }] : vis.map((s, k) => ({ v: s.values[c] ?? 0, k })) as lab}
-							{@const end = isStack ? V(lab.v >= 0 ? Math.max(0, ...segs.filter((x) => x.c === c).map((x) => x.hi)) : Math.min(0, ...segs.filter((x) => x.c === c).map((x) => x.lo))) : V(lab.v)}
-							{@const pos = catPos(c) - cluster / 2 + (isStack ? 0 : lab.k * (thick + 2)) + thick / 2}
+							{const end = $derived(isStack ? V(lab.v >= 0 ? Math.max(0, ...segs.filter((x) => x.c === c).map((x) => x.hi)) : Math.min(0, ...segs.filter((x) => x.c === c).map((x) => x.lo))) : V(lab.v))}
+							{const pos = $derived(catPos(c) - cluster / 2 + (isStack ? 0 : lab.k * (thick + 2)) + thick / 2)}
 							{#if horizontal}
 								<text class="val" x={end + (lab.v >= 0 ? 6 : -6)} y={pos} text-anchor={lab.v >= 0 ? 'start' : 'end'} dominant-baseline="middle">{yFormat(lab.v)}</text>
 							{:else}

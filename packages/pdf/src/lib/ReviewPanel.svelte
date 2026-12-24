@@ -395,7 +395,7 @@
 				<h3 id="{uid}-g{g.page}">{g.page ? L.page(g.page) : L.document}</h3>
 				<ul aria-labelledby="{uid}-g{g.page}">
 					{#each g.list as it (it.id)}
-						{@const st = statusOf(it.status)}
+						{const st = $derived(statusOf(it.status))}
 						<li data-tone={it.tone ?? 'warning'} data-item-id={it.id}>
 							{#if bulk}
 								<Checkbox aria-label={L.check(isolate(it.title))} checked={checked.includes(it.id)} oncheckedchange={(on) => check(it.id, on)} />

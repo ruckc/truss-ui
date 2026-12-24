@@ -24,7 +24,7 @@
 		"./charts.css": "./dist/charts.css"
 	},
 	"peerDependencies": {
-		"svelte": "^5.20.0"
+		"svelte": "^5.63.0"
 	},
 	"author": "Curtis Ruck",
 	"homepage": "https://truss.ruck.io",

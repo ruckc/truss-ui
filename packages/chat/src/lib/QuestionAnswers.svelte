@@ -59,8 +59,8 @@
 	<p class="who" id="{uid}-h">{declined ? (declinedLabel ?? L.declined) : (label ?? L.answered)}</p>
 	<dl class="list">
 		{#each questions as item, i (i)}
-			{@const shown = parts(answers[i])}
-			{@const pq = parseQuestion(item.question)}
+			{const shown = $derived(parts(answers[i]))}
+			{const pq = $derived(parseQuestion(item.question))}
 			<div class="item">
 				<dt class="q">{#if item.header}<span class="header">{item.header}</span>{/if}{pq.title}<QuestionBody blocks={pq.body} /></dt>
 				{#if shown.length}

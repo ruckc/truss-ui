@@ -220,12 +220,12 @@
 {#snippet chart()}
 <ChartFrame {title} {subtitle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
-		{@const height = H}
-		{@const X = linear(grid.min, grid.max, 46, w - 12)}
-		{@const ax = xAxis(X, w)}
-		{@const m = { top: 12, right: 12, bottom: Math.max(28, ax.extent), left: 46 }}
-		{@const Y = linear(yScale.min, yScale.max, height - m.bottom, m.top)}
-		{@const toVal = (px: number) => grid.min + ((px - m.left) / (w - m.left - m.right)) * (grid.max - grid.min)}
+		{const height = $derived(H)}
+		{const X = $derived(linear(grid.min, grid.max, 46, w - 12))}
+		{const ax = $derived(xAxis(X, w))}
+		{const m = $derived({ top: 12, right: 12, bottom: Math.max(28, ax.extent), left: 46 })}
+		{const Y = $derived(linear(yScale.min, yScale.max, height - m.bottom, m.top))}
+		{const toVal = $derived((px: number) => grid.min + ((px - m.left) / (w - m.left - m.right)) * (grid.max - grid.min))}
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
@@ -258,8 +258,8 @@
 			<text class="xprobe" visibility="hidden" aria-hidden="true" {@attach axisProbe((v) => (measure = v))}></text>
 
 			{#each list as b, i}
-				{@const bw = X(b.x1) - X(b.x0)}
-				{@const inset = bw > 4 ? 1 : 0}
+				{const bw = $derived(X(b.x1) - X(b.x0))}
+				{const inset = $derived(bw > 4 ? 1 : 0)}
 				<path class="bar" d={barPath(X(b.x0) + inset, Y(0), Y(b.count), Math.max(1, bw - 2 * inset), barRadius)} fill={color} data-dim={!!sel && !(b.x1 > sel[0] && b.x0 < sel[1])} data-hover={hover === i} />
 			{/each}
 			<path class="axisline" d="M{m.left},{m.top}V{height - m.bottom}H{w - m.right}" />
@@ -273,7 +273,7 @@
 			<!-- hit layer: hover for tooltip, drag to brush -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<rect
-				class="hit" class:act={!!onselect} x={m.left} y={m.top} width={w - m.left - m.right} height={height - m.top - m.bottom}
+				class={['hit', { act: !!onselect }]} x={m.left} y={m.top} width={w - m.left - m.right} height={height - m.top - m.bottom}
 				onpointermove={(e) => {
 					const px = e.clientX - e.currentTarget.getBoundingClientRect().left + m.left;
 					const i = binAt(list, Math.min(grid.max - eps, Math.max(grid.min, toVal(px))));

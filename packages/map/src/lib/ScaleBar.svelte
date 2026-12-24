@@ -76,13 +76,13 @@
 </script>
 
 {#if segments.length}
-	<div class="sb" class:segmented={variant === 'segmented'} data-pos={position} role="img" aria-label={L.scale(text)}>
+	<div class={['sb', { segmented: variant === 'segmented' }]} data-pos={position} role="img" aria-label={L.scale(text)}>
 		{#if showRatio && ratio}<div class="ratio">{formatRatio(ratio)}</div>{/if}
 		{#each segments as s (s.unit)}
 			{#if variant === 'segmented'}
-				{@const t = scaleTicks(s)}
+				{const t = $derived(scaleTicks(s))}
 				<div class="seg" {@attach cssvars(() => ({ 'width': `${s.width}px` }))}>
-					<div class="track">{#each { length: t.count } as _, i}<span class:dark={i % 2 === 0}></span>{/each}</div>
+					<div class="track">{#each { length: t.count } as _, i}<span class={{ dark: i % 2 === 0 }}></span>{/each}</div>
 					<div class="ticks">{#each t.ticks as k (k.pos)}<span {@attach cssvars(() => ({ 'left': `${k.pos * 100}%` }))}>{k.label}</span>{/each}</div>
 				</div>
 			{:else}

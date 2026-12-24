@@ -117,7 +117,7 @@
 				<!-- the rail keeps the heading's box (its text hidden, a rule drawn over it), so the items below sit at the same y collapsed, expanded and in the peek -->
 				<li class="head"><span class="ht" aria-hidden={asRail || undefined}>{e.heading}</span>{#if asRail}<span class="rule"></span>{/if}</li>
 			{:else}
-				{@const open = expanded.includes(e.id) || holdsActive(e)}
+				{const open = $derived(expanded.includes(e.id) || holdsActive(e))}
 				<li>
 					{#snippet row()}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->

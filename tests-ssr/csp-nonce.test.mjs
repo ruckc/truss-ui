@@ -103,13 +103,13 @@ describe('CSP nonce on the server', () => {
 		const Map = (await vite.ssrLoadModule('/packages/map/src/lib/Map.svelte')).default;
 		csp.configureCsp({ nonce: 'm1' });
 		const bare = render(Map, { props: { variant: 'bare', initialView: { center: [10, 20], zoom: 6 }, controls: { fit: false } } }).body;
-		assert.match(bare, /class="trm [^"]*\bbare"/);
+		assert.match(bare, /class="trm [^"]*\bbare\b[^"]*"/);
 		assert.match(bare, /<style nonce="m1">\[data-sv="[^"]+"\]\{height:100%\}<\/style>/);
 		assert.match(bare, /aria-label="Zoom in"/);
 		assert.doesNotMatch(bare, /Fit to data/);
 		const framed = render(Map, { props: { height: 'calc(100dvh - 56px)', controls: { zoom: false, fit: false } } }).body;
 		assert.match(framed, /\{height:calc\(100dvh - 56px\)\}/);
-		assert.doesNotMatch(framed, /class="trm [^"]*\bbare"|class="controls/);
+		assert.doesNotMatch(framed, /class="trm [^"]*\bbare\b[^"]*"|class="controls/);
 		for (const html of [bare, framed]) assert.deepEqual(html.match(/<[a-z][^>]*\sstyle="/g) ?? [], []);
 		csp.resetCsp();
 	});
@@ -118,7 +118,7 @@ describe('CSP nonce on the server', () => {
 		const Map = (await vite.ssrLoadModule('/packages/map/src/lib/Map.svelte')).default;
 		const html = render(Map, { props: { controls: { locate: { follow: true } }, drawMode: 'Polygon', editLayer: 'places', oncontextmenu: () => {}, onlocate: () => {} } }).body;
 		assert.match(html, /aria-label="Show my location"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*aria-label="Show my location"/);
-		assert.match(html, /class="trm [^"]*\bdrawing"/);
+		assert.match(html, /class="trm [^"]*\bdrawing\b[^"]*"/);
 		assert.doesNotMatch(html, /class="card app|class="notice/);
 		assert.deepEqual(html.match(/<[a-z][^>]*\sstyle="/g) ?? [], []);
 		const locate = await vite.ssrLoadModule('/packages/map/src/lib/locate.ts');

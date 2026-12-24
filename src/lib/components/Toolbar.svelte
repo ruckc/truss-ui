@@ -105,7 +105,7 @@
 </script>
 
 <!-- One tab stop for the whole bar; arrow keys move between its controls (roving tabindex). -->
-<div bind:this={root} class="tb" role="toolbar" aria-label={label} aria-orientation={orientation} data-orientation={orientation} data-overflow={mode} use:roving={() => ({ orientation })}>
+<div bind:this={root} class="tb" role="toolbar" aria-label={label} aria-orientation={orientation} data-orientation={orientation} data-overflow={mode} {@attach roving(() => ({ orientation }))}>
 	{@render children()}
 	{#if mode === 'menu'}
 		<div class="more" bind:this={more} hidden><MenuButton label={moreLabel} tabindex={-1} iconOnly variant="minimal" align="end" items={entries} /></div>

@@ -827,7 +827,7 @@
 		</div>
 	{/if}
 	<div class="vh" role="status" aria-live="polite">{announce}</div>
-	<div class="copied" class:on={copied} role="status" aria-live="polite" data-testid="copied">{copied}</div>
+	<div class={['copied', { on: copied }]} role="status" aria-live="polite" data-testid="copied">{copied}</div>
 
 	{#if model.binary}
 		<p class="ph">{L.binaryNotShown}</p>
@@ -840,7 +840,7 @@
 		<p class="ph" role="status">{L.noDifferences}</p>
 	{:else}
 		<div class="view">
-			<div class="scroll" class:virt class:nowrap={!wrap} bind:this={scroller} bind:clientHeight={vh} {onscroll} {@attach cssvars(() => ({ 'max-height': maxH }))} data-virtual={virt}>
+			<div class={['scroll', { virt, nowrap: !wrap }]} bind:this={scroller} bind:clientHeight={vh} {onscroll} {@attach cssvars(() => ({ 'max-height': maxH }))} data-virtual={virt}>
 				<table class="tbl" data-layout={layout} {@attach cssvars(() => ({ '--dv-no': `${figures + 1}ch` }))} {@attach cssvars(() => ({ '--dv-code': wrap ? undefined : `calc(${longest + 1}ch + 2 * var(--tr-space-2))` }))} aria-label={name ? L.changesIn(name) : L.changes} aria-rowcount={rows.length}>
 					{#if layout === 'split'}
 						<colgroup>
@@ -902,8 +902,8 @@
 	{:else if e.k === 'note'}
 		<tr class="note-row" aria-rowindex={ri + 1} data-vk={e.key}><td colspan={cols}>{#if annotation}{@render annotation(e.a)}{/if}</td></tr>
 	{:else if e.k === 'u'}
-		{@const l = lines[e.i]}
-		<tr class="row {l.type}" class:moved={moveAt[e.i] >= 0} class:hit={hitCur >= 0 && matches[hitCur] === e.i} tabindex={kb === ri ? 0 : -1} onfocus={() => (kb = ri)} aria-rowindex={ri + 1} aria-selected={selection ? rowSel(e) : undefined} data-sel={rowSel(e)} data-vk={e.key} data-line="1" data-i={e.i} data-active={active(e.i)}>
+		{const l = $derived(lines[e.i])}
+		<tr class={['row', l.type, { moved: moveAt[e.i] >= 0, hit: hitCur >= 0 && matches[hitCur] === e.i }]} tabindex={kb === ri ? 0 : -1} onfocus={() => (kb = ri)} aria-rowindex={ri + 1} aria-selected={selection ? rowSel(e) : undefined} data-sel={rowSel(e)} data-vk={e.key} data-line="1" data-i={e.i} data-active={active(e.i)}>
 			<td class="no">{#if l.type !== 'add'}{@render ln('old', l.oldNo!)}{#if lineActions}<span class="act">{@render lineActions({ line: l, side: 'old', number: l.oldNo! })}</span>{/if}{/if}</td>
 			<td class="no">{#if l.type !== 'del'}{@render ln('new', l.newNo!)}{#if lineActions && l.type === 'add'}<span class="act">{@render lineActions({ line: l, side: 'new', number: l.newNo! })}</span>{/if}{/if}</td>
 			<td class="sym" aria-hidden={sr(e.i) ? undefined : 'true'}>{#if sr(e.i)}<span aria-hidden="true">{SYM[l.type]}</span><span class="vh">{L.mark(sr(e.i))}</span>{/if}</td>
@@ -911,7 +911,7 @@
 		</tr>
 	{:else if e.k === 'w'}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<tr class="row word" class:hit={hitCur >= 0 && (matches[hitCur] === e.i || matches[hitCur] === e.j)} tabindex={kb === ri ? 0 : -1} onfocus={() => (kb = ri)} aria-rowindex={ri + 1} aria-selected={selection ? rowSel(e) : undefined} data-sel={rowSel(e)} data-vk={e.key} data-line="1" data-i={e.i} data-active={active(e.i, e.j)}>
+		<tr class={['row word', { hit: hitCur >= 0 && (matches[hitCur] === e.i || matches[hitCur] === e.j) }]} tabindex={kb === ri ? 0 : -1} onfocus={() => (kb = ri)} aria-rowindex={ri + 1} aria-selected={selection ? rowSel(e) : undefined} data-sel={rowSel(e)} data-vk={e.key} data-line="1" data-i={e.i} data-active={active(e.i, e.j)}>
 			<td class="no">{@render ln('old', lines[e.i].oldNo!)}</td>
 			<td class="no">{@render ln('new', lines[e.j].newNo!)}</td>
 			<td class="sym"><span aria-hidden="true">±</span><span class="vh">{L.mark(L.changed)}</span></td>
@@ -919,7 +919,7 @@
 		</tr>
 	{:else}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<tr class="row split" class:hit={hitCur >= 0 && (matches[hitCur] === e.l || matches[hitCur] === e.r)} tabindex={kb === ri ? 0 : -1} onfocus={() => (kb = ri)} aria-rowindex={ri + 1} aria-selected={selection ? rowSel(e) : undefined} data-sel={rowSel(e)} data-vk={e.key} data-line="1" data-active={active(e.l, e.r)} data-i={e.l ?? e.r}>
+		<tr class={['row split', { hit: hitCur >= 0 && (matches[hitCur] === e.l || matches[hitCur] === e.r) }]} tabindex={kb === ri ? 0 : -1} onfocus={() => (kb = ri)} aria-rowindex={ri + 1} aria-selected={selection ? rowSel(e) : undefined} data-sel={rowSel(e)} data-vk={e.key} data-line="1" data-active={active(e.l, e.r)} data-i={e.l ?? e.r}>
 			{@render side(e.l, 'old', e.l !== null && lines[e.l].type === 'del' ? 'del' : 'ctx')}
 			{@render side(e.r, 'new', e.r !== null && lines[e.r].type === 'add' ? 'add' : 'ctx')}
 		</tr>
@@ -931,18 +931,18 @@
 {/snippet}
 
 {#snippet code(i: number)}
-	{#if heads.has(i)}{@const h = heads.get(i)!}<button type="button" class="mv" onclick={() => show(h.target, 'center')}><span aria-hidden="true">↪</span> {h.text}</button>{/if}{#each pieces(i) as p}{#if p.role || p.changed}<span class:chg={p.changed} class={p.role ? `s-${p.role}` : undefined}>{p.text}</span>{:else}{p.text}{/if}{/each}{#if lines[i].noEol}<span class="eof">&#8629; {L.noNewline}</span>{/if}
+	{#if heads.has(i)}{const h = $derived(heads.get(i)!)}<button type="button" class="mv" onclick={() => show(h.target, 'center')}><span aria-hidden="true">↪</span> {h.text}</button>{/if}{#each pieces(i) as p}{#if p.role || p.changed}<span class={[p.role ? `s-${p.role}` : undefined, { chg: p.changed }]}>{p.text}</span>{:else}{p.text}{/if}{/each}{#if lines[i].noEol}<span class="eof">&#8629; {L.noNewline}</span>{/if}
 {/snippet}
 
 {#snippet side(i: number | null, which: Side, kind: 'del' | 'add' | 'ctx')}
 	{#if i === null}
 		<td class="no filler"></td><td class="sym filler" aria-hidden="true"></td><td class="code filler" data-side={which}></td>
 	{:else}
-		{@const l = lines[i]}
-		{@const num = which === 'old' ? l.oldNo : l.newNo}
-		<td class="no {kind}" class:sel={inSel(i, which)} class:moved={moveAt[i] >= 0} data-side={which}>{@render ln(which, num!)}{#if lineActions}<span class="act">{@render lineActions({ line: l, side: which, number: num! })}</span>{/if}</td>
-		<td class="sym {kind}" class:sel={inSel(i, which)} class:moved={moveAt[i] >= 0}>{#if sr(i)}<span aria-hidden="true">{SYM[kind]}</span><span class="vh">{L.mark(sr(i))}</span>{/if}</td>
-		<td class="code {kind}" class:sel={inSel(i, which)} class:moved={moveAt[i] >= 0} data-side={which}>{@render code(i)}</td>
+		{const l = $derived(lines[i])}
+		{const num = $derived(which === 'old' ? l.oldNo : l.newNo)}
+		<td class={['no', kind, { sel: inSel(i, which), moved: moveAt[i] >= 0 }]} data-side={which}>{@render ln(which, num!)}{#if lineActions}<span class="act">{@render lineActions({ line: l, side: which, number: num! })}</span>{/if}</td>
+		<td class={['sym', kind, { sel: inSel(i, which), moved: moveAt[i] >= 0 }]}>{#if sr(i)}<span aria-hidden="true">{SYM[kind]}</span><span class="vh">{L.mark(sr(i))}</span>{/if}</td>
+		<td class={['code', kind, { sel: inSel(i, which), moved: moveAt[i] >= 0 }]} data-side={which}>{@render code(i)}</td>
 	{/if}
 {/snippet}
 

@@ -35,7 +35,7 @@
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="control" data-size={size} data-invalid={invalid} data-disabled={rest.disabled}>
 		{#if icon}<span class="slot left"><Icon name={icon} /></span>{/if}
-		<input {...(mono ? { spellcheck: false, autocorrect: 'off', autocapitalize: 'off' } as const : {})} {...rest} {id} class:mono bind:value aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], (err || hint) && msgId)} />
+		<input {...(mono ? { spellcheck: false, autocorrect: 'off', autocapitalize: 'off' } as const : {})} {...rest} {id} class={{ mono }} bind:value aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], (err || hint) && msgId)} />
 		{#if right}<span class="slot right">{@render right()}</span>{/if}
 	</div>
 	{#if err || hint}<div class="tr-hint" id={msgId} data-error={!!err}>{err ?? hint}</div>{/if}

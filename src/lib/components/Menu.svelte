@@ -161,7 +161,7 @@
 				{/snippet}
 				{#if it.tooltip}<Tooltip text={it.tooltip} block placement="right">{@render entry()}</Tooltip>{:else}{@render entry()}{/if}
 				{#if actionOf(it)}
-					{@const a = actionOf(it)!}
+					{const a = $derived(actionOf(it)!)}
 					<button type="button" class="act" role="menuitem" tabindex="-1" data-act={i} data-danger={a.danger} aria-label="{a.label}, {it.label}" onclick={() => runAction(a, i)}>
 						<Icon name={a.icon} />
 					</button>

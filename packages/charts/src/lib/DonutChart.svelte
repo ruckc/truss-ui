@@ -125,14 +125,14 @@
 {#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
-		{@const size = diameter(w)}
-		{@const arcs = arcsFor(size)}
+		{const size = $derived(diameter(w))}
+		{const arcs = $derived(arcsFor(size))}
 		<div class="wrap">
 			<svg data-plot width={size} height={size} role="img" aria-label={L.tableHint(title ?? L.name)}>
 				{#each arcs as a (a.name)}
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
-						role={onselect ? 'button' : 'img'} d={a.d} fill={a.color} fill-rule="evenodd" class="slice" class:act={!!onselect} data-dim={active != null && active !== a.name} tabindex="0"
+						role={onselect ? 'button' : 'img'} d={a.d} fill={a.color} fill-rule="evenodd" class={['slice', { act: !!onselect }]} data-dim={active != null && active !== a.name} tabindex="0"
 						aria-label={sliceLabel(a)}
 						onpointerenter={() => (active = a.name)} onpointerleave={() => (active = null)}
 						onfocus={() => (active = a.name)} onblur={() => (active = null)}

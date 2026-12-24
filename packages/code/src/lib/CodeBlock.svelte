@@ -165,7 +165,7 @@
 
 {#snippet block()}
 <SsrStyle {uid} rules={{ '': style }} />
-<pre {...rest} bind:this={el} data-sv={uid} class={['cb', klass]} class:wrap class:nums={lineNumbers} {@attach csstext(() => style)} {onscroll} {@attach scrollFocus(() => ({ label: label ?? L.code }))}><code>{#each lines as segs, i (i)}<span class="ln">{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="tx">{#each segs as s}<span class={s.role ? `s-${s.role}` : undefined}>{s.text}</span>{/each}{'\n'}</span></span>{/each}</code></pre>
+<pre {...rest} bind:this={el} data-sv={uid} class={['cb', klass, { wrap, nums: lineNumbers }]} {@attach csstext(() => style)} {onscroll} {@attach scrollFocus(() => ({ label: label ?? L.code }))}><code>{#each lines as segs, i (i)}<span class="ln">{#if lineNumbers}<span class="no" aria-hidden="true">{i + 1}</span>{/if}<span class="tx">{#each segs as s}<span class={s.role ? `s-${s.role}` : undefined}>{s.text}</span>{/each}{'\n'}</span></span>{/each}</code></pre>
 {/snippet}
 
 {#if copy}

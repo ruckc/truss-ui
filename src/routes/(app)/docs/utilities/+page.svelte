@@ -25,9 +25,8 @@
 // in a component: keep the variables for as long as it lives
 $effect(() => useVisualViewport());
 
-// or as an attachment / an action on any element
+// or as an attachment on any element (the deprecated use:useVisualViewport action form still works)
 &lt;div &#123;@attach useVisualViewport&#125;>...&lt;/div>
-&lt;div use:useVisualViewport>...&lt;/div>
 
 .composer &#123; bottom: var(--tr-keyboard-inset, 0px); max-height: var(--tr-vvh, 100dvh); &#125;</code></pre>
 <p>While at least one user is active the visual viewport is mirrored onto <code>:root</code>: <code>--tr-vvh</code> (its height), <code>--tr-vv-top</code> (its offset from the top of the layout viewport) and <code>--tr-keyboard-inset</code> (the px at the bottom hidden by the on-screen keyboard, <code>0px</code> without one). The tracking is ref-counted with Dialog, Drawer, FormDialog and BottomSheet, and the variables are removed when the last user releases. <code>useVisualViewport()</code> returns the release function (also available as <code>.destroy()</code>, so it works as an action). On the server, or without <code>visualViewport</code>, it does nothing, so read the variables with fallbacks.</p>

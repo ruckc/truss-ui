@@ -134,9 +134,9 @@
 		{#each weeks as week}
 			<div class="row" role="row">
 				{#each week as iso (iso)}
-					{@const inRange = !!bounds.lo && !!bounds.hi && iso >= bounds.lo && iso <= bounds.hi}
-					{@const edge = iso === bounds.lo || iso === bounds.hi}
-					{@const sel = mode === 'single' ? iso === value : edge}
+					{const inRange = $derived(!!bounds.lo && !!bounds.hi && iso >= bounds.lo && iso <= bounds.hi)}
+					{const edge = $derived(iso === bounds.lo || iso === bounds.hi)}
+					{const sel = $derived(mode === 'single' ? iso === value : edge)}
 					<div role="gridcell" aria-selected={sel}>
 						<button
 							type="button"

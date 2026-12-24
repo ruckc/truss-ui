@@ -47,7 +47,7 @@
 <div {...fieldAttrs} class={['tr-field', klass, fieldAttrs?.class]}>
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
 	<div class="tr-control" data-invalid={invalid} data-disabled={rest.disabled}>
-		<textarea {...monoAttrs} {...rest} {id} rows={minR} class:mono bind:this={el} bind:value aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], (err || hint) && msgId)} data-autosize={autosize || undefined}></textarea>
+		<textarea {...monoAttrs} {...rest} {id} rows={minR} class={{ mono }} bind:this={el} bind:value aria-invalid={invalid || undefined} aria-describedby={describe(rest['aria-describedby'], (err || hint) && msgId)} data-autosize={autosize || undefined}></textarea>
 	</div>
 	{#if err || hint}<div class="tr-hint" id={msgId} data-error={!!err}>{err ?? hint}</div>{/if}
 </div>

@@ -483,8 +483,8 @@
 >
 	<div class="probe" bind:this={probe} aria-hidden="true"></div>
 	{#each shown as item (item.id)}
-		{@const picked = kb?.id === item.id}
-		{@const active = drag?.id === item.id && drag.moved}
+		{const picked = $derived(kb?.id === item.id)}
+		{const active = $derived(drag?.id === item.id && drag.moved)}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
 			class="tile" role="group" aria-label={nameOf(item)} aria-describedby={canEdit && !item.static ? `${uid}-hint` : undefined}

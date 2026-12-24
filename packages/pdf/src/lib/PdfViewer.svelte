@@ -819,7 +819,7 @@
 						<div class="hl" data-kind={hl?.kind} data-status={hl?.status} aria-hidden="true" {@attach csstext(() => rectCss(r))}></div>
 					{/each}
 					{#each shown as { a, rects }, i (a.id)}
-						{@const name = a.label ? isolate(a.label) : L.annotation(i + 1)}
+						{const name = $derived(a.label ? isolate(a.label) : L.annotation(i + 1))}
 						<div class="ann" data-annotation-id={a.id} data-tone={a.tone ?? 'warning'} data-muted={a.muted || undefined} data-selected={a.id === selected || undefined}>
 							{#each rects as r, j (j)}
 								<div class="rect" {@attach csstext(() => rectCss(r))}>
@@ -840,7 +840,7 @@
 					{/each}
 					{#each pageLinks as l, i (i)}
 						{#if l.to}
-							{@const to = l.to}
+							{const to = $derived(l.to)}
 							<button type="button" class="link" aria-label={L.goToPage(to.page)} onclick={() => follow(to)} {@attach csstext(() => rectCss(l.rect))}></button>
 						{:else if onlink}
 							<button type="button" class="link" aria-label={isolate(L.link(l.url!))} onclick={() => onlink(l.url!)} {@attach csstext(() => rectCss(l.rect))}></button>

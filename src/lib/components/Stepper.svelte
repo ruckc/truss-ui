@@ -43,7 +43,7 @@
 <div class="st" data-orientation={orientation}>
 	<ol aria-label={L.progress}>
 		{#each steps as s, i (s.id)}
-			{@const state = s.error ? 'error' : i < current ? 'done' : i === current ? 'active' : 'todo'}
+			{const state = $derived(s.error ? 'error' : i < current ? 'done' : i === current ? 'active' : 'todo')}
 			<li data-state={state} aria-current={i === current ? 'step' : undefined}>
 				<button type="button" disabled={!(clickable && i < current)} onclick={() => (current = i)}>
 					<span class="dot">

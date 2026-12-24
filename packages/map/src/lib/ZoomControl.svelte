@@ -102,8 +102,7 @@
 </script>
 
 <div
-	class="zc"
-	class:off={!shown}
+	class={['zc', { off: !shown }]}
 	data-pos={position}
 	bind:this={root}
 	hidden={proximity && coarse}

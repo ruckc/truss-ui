@@ -98,10 +98,10 @@
 </script>
 
 {#snippet field(f: Exclude<FormField, RowsField> | RowField, c: Cell)}
-	{@const dis = c.off}
-	{@const value = c.scope[f.name]}
-	{@const hint = hintOf(f, c.patch)}
-	{@const err = errorOf(c.key)}
+	{const dis = $derived(c.off)}
+	{const value = $derived(c.scope[f.name])}
+	{const hint = $derived(hintOf(f, c.patch))}
+	{const err = $derived(errorOf(c.key))}
 	<div class="ff" data-field={c.key} data-type={f.type}>
 		{#if f.type === 'text'}
 			<Input type={f.inputType ?? 'text'} label={label(f)} {hint} error={err} placeholder={f.placeholder} disabled={dis} bind:value={() => value, c.put} />
@@ -149,7 +149,7 @@
 				bind:value={() => value, c.put} onparseerror={(m) => form.json(c.key, m)} editor={jsonEditor} labels={L.json}
 			/>{/key}
 		{:else if custom}
-			{@const cid = idOf(f.name)}
+			{const cid = $derived(idOf(f.name))}
 			<div class="tr-field">
 				<label class="tr-label" for={cid}>{label(f)}</label>
 				{@render custom({
@@ -176,12 +176,12 @@
 	{#if form.shown(f)}
 		{#if headings.has(f.name)}<svelte:element this={`h${headingLevel}`} class="sec" data-section={f.section}>{f.section}</svelte:element>{/if}
 		{#if f.type === 'rows'}
-			{@const rl = rowName(f)}
-			{@const tid = form.testidOf(f)}
+			{const rl = $derived(rowName(f))}
+			{const tid = $derived(form.testidOf(f))}
 			<div class="ff rows" data-field={f.name} data-type="rows" role="group" aria-labelledby="{idOf(f.name)}-lbl">
 				<div class="tr-label" id="{idOf(f.name)}-lbl">{label(f)}</div>
 				{#each form.rids[f.name] as rk, i (rk)}
-					{@const row = form.values[f.name][i]}
+					{const row = $derived(form.values[f.name][i])}
 					<div class="row" role="group" aria-label={L.row(rl, i + 1)} data-row={i}>
 						<div class="cells">
 							{#each f.fields as sub (sub.name)}

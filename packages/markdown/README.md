@@ -10,7 +10,7 @@ Docs: <https://truss.ruck.io/docs/packages>
 npm install @ruckc/truss-markdown @ruckc/truss-ui
 ```
 
-`svelte` (^5.20) and `@ruckc/truss-ui` are peer dependencies. `temml` (^0.14) is an optional one, for [math](#math).
+`svelte` (^5.63) and `@ruckc/truss-ui` are peer dependencies. `temml` (^0.14) is an optional one, for [math](#math).
 
 ## Usage
 

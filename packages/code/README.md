@@ -11,7 +11,7 @@ npm install @ruckc/truss-code @ruckc/truss-ui
 npm install monaco-editor   # only if you use the editors
 ```
 
-`svelte` (^5.20) and `@ruckc/truss-ui` are peer dependencies; `monaco-editor` is an optional peer, loaded lazily in the browser. Apps without it import from `@ruckc/truss-code/lite`.
+`svelte` (^5.63) and `@ruckc/truss-ui` are peer dependencies; `monaco-editor` is an optional peer, loaded lazily in the browser. Apps without it import from `@ruckc/truss-code/lite`.
 
 ## Usage
 

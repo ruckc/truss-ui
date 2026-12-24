@@ -225,7 +225,7 @@
 	const weekends = $derived(dayPx >= 3 ? weekendRuns(span.from, span.to) : []);
 	const x = (day: number) => (day - span.from) * dayPx;
 
-	// the two scrollers: actions hand over the elements and remove their listeners on teardown, so a scroll can never reach a gone element
+	// the two scrollers: attachments hand over the elements and remove their listeners on teardown, so a scroll can never reach a gone element
 	let tl: HTMLDivElement;
 	let tbl: HTMLDivElement;
 	let scrollTop = $state(0);
@@ -238,12 +238,12 @@
 		const ro = new ResizeObserver(fit);
 		ro.observe(el);
 		el.addEventListener('scroll', syncTl);
-		return { destroy: () => { ro.disconnect(); el.removeEventListener('scroll', syncTl); } };
+		return () => { ro.disconnect(); el.removeEventListener('scroll', syncTl); };
 	}
 	function table(el: HTMLDivElement) {
 		tbl = el;
 		el.addEventListener('scroll', syncTbl);
-		return { destroy: () => el.removeEventListener('scroll', syncTbl) };
+		return () => el.removeEventListener('scroll', syncTbl);
 	}
 
 	const virtual = $derived(rows.length > VIRTUAL_AT);
@@ -443,7 +443,7 @@
 	<div class="main">
 		<SplitPane bind:size minFirst={160} minSecond={200} label={L.resizeTable}>
 			{#snippet first()}
-				<div class="tbl" use:table>
+				<div class="tbl" {@attach table}>
 					<div class="grid" role="treegrid" aria-label={label ?? L.plan} aria-rowcount={rows.length + 1} aria-colcount={cols.length} {@attach cssvars(() => ({ '--cols': template }))} {@attach cssvars(() => ({ 'min-width': px(tableMin) }))}>
 						<div role="rowgroup" class="thead">
 							<div role="row" aria-rowindex="1" class="hrow">
@@ -479,7 +479,7 @@
 				</div>
 			{/snippet}
 			{#snippet second()}
-				<div class="tl" use:timeline>
+				<div class="tl" {@attach timeline}>
 					<div class="canvas" {@attach cssvars(() => ({ 'width': px(width) }))}>
 						<div class="head" aria-hidden="true">
 							<div class="tier">

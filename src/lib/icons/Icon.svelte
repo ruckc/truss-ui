@@ -54,12 +54,11 @@
 </script>
 
 {#if custom}
-	<span class="tr-icon tr-icon-custom" class:tr-spin={spin} {@attach cssvars(() => ({ 'width': sizePx }))} {@attach cssvars(() => ({ 'height': sizePx }))} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : 'true'}>{@render custom()}</span>
+	<span class={['tr-icon tr-icon-custom', { 'tr-spin': spin }]} {@attach cssvars(() => ({ 'width': sizePx }))} {@attach cssvars(() => ({ 'height': sizePx }))} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : 'true'}>{@render custom()}</span>
 {:else if def}
-	{@const vb = def.viewBox ?? '0 0 16 16'}
+	{const vb = $derived(def.viewBox ?? '0 0 16 16')}
 	<svg
-		class="tr-icon"
-		class:tr-spin={spin}
+		class={['tr-icon', { 'tr-spin': spin }]}
 		width={px}
 		height={px}
 		viewBox={vb}

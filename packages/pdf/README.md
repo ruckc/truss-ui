@@ -12,7 +12,7 @@ Docs: <https://truss.ruck.io/docs/packages>
 npm install @ruckc/truss-pdf @ruckc/truss-ui
 ```
 
-`svelte` (^5.20) and `@ruckc/truss-ui` are peer dependencies; `pdfjs-dist` (6.x) is a dependency, loaded lazily in the browser (never on the server, never in the main bundle).
+`svelte` (^5.63) and `@ruckc/truss-ui` are peer dependencies; `pdfjs-dist` (6.x) is a dependency, loaded lazily in the browser (never on the server, never in the main bundle).
 
 ## Usage
 

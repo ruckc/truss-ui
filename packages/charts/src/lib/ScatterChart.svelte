@@ -180,17 +180,17 @@
 {#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w)}
-		{@const height = H}
-		{@const left = yLabel ? 62 : 48}
-		{@const X = (xLog ? logLinear : linear)(xAx.min, xAx.max, left, w - 16)}
-		{@const ax = xAxis(X, w)}
-		{@const m = { top: 14, right: 16, bottom: Math.max(28, ax.extent) + (xLabel ? 16 : 0), left }}
-		{@const Y = (yLog ? logLinear : linear)(yAx.min, yAx.max, height - m.bottom, m.top)}
+		{const height = $derived(H)}
+		{const left = $derived(yLabel ? 62 : 48)}
+		{const X = $derived((xLog ? logLinear : linear)(xAx.min, xAx.max, left, w - 16))}
+		{const ax = $derived(xAxis(X, w))}
+		{const m = $derived({ top: 14, right: 16, bottom: Math.max(28, ax.extent) + (xLabel ? 16 : 0), left })}
+		{const Y = $derived((yLog ? logLinear : linear)(yAx.min, yAx.max, height - m.bottom, m.top))}
 
 		<GeneratedStyle css={fills} />
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
-			data-plot data-sv={uid} width={w} {height} role="group" tabindex="0" class:act={!!onselect}
+			data-plot data-sv={uid} width={w} {height} role="group" tabindex="0" class={{ act: !!onselect }}
 			aria-label={L.keys(title ?? L.name, vis.length)}
 			onpointermove={(e) => {
 				const r = e.currentTarget.getBoundingClientRect();
@@ -233,7 +233,7 @@
 			<path class="axisline" d="M{m.left},{m.top}V{height - m.bottom}H{w - m.right}" />
 
 			{#each vis as p, i (p.idx)}
-				<circle class="pt c{slotOf(p.group)}" class:on={i === active} cx={X(p.x)} cy={Y(p.y)} r={diameter(p.size) / 2} />
+				<circle class={['pt', `c${slotOf(p.group)}`, { on: i === active }]} cx={X(p.x)} cy={Y(p.y)} r={diameter(p.size) / 2} />
 			{/each}
 			{#if cur}
 				<circle class="focus" cx={X(cur.x)} cy={Y(cur.y)} r={diameter(cur.size) / 2 + 4} />

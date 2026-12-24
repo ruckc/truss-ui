@@ -310,7 +310,7 @@
 		<h3 class="title" tabindex="-1" bind:this={head}>{L.reviewTitle}</h3>
 		<ol class="review">
 			{#each qs as item, i (i)}
-				{@const pq = parseQuestion(item.question)}
+				{const pq = $derived(parseQuestion(item.question))}
 				<li>
 					<div class="ra">
 						<span class="rq">{pq.title}</span>

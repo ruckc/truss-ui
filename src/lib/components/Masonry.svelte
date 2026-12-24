@@ -79,7 +79,7 @@
 			}
 		});
 		ro.observe(node);
-		return { destroy: () => ro?.unobserve(node) };
+		return () => ro?.unobserve(node);
 	}
 </script>
 
@@ -96,14 +96,14 @@
  {@attach cssvars(() => ({ '--mw': columns ? undefined : `${minColumnWidth}px` }))}
 >
 	{#each items as it, i (itemKey ? itemKey(it, i) : i)}
-		{@const p = placed[i]}
+		{const p = $derived(placed[i])}
 		<li
 			class="m-item"
 			data-index={i}
 		 {@attach cssvars(() => ({ '--c': mode === 'grid' ? p.column + 1 : undefined }))}
 		 {@attach cssvars(() => ({ '--r': mode === 'grid' ? p.top + 1 : undefined }))}
 		 {@attach cssvars(() => ({ '--s': mode === 'grid' ? Math.max(1, p.height) : undefined }))}
-			use:measure
+			{@attach measure}
 		>
 			{@render item(it, i)}
 		</li>

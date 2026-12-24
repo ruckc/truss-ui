@@ -90,8 +90,8 @@
 	<div class="tr-control tr-chips ti" data-invalid={!!msg} data-disabled={disabled} onclick={() => input.focus()}>
 		<span class="chips" role={disabled ? 'group' : undefined} aria-disabled={disabled ? 'true' : undefined} aria-label={disabled && value.length ? (label ?? ariaLabel) : undefined}>
 		{#each value as t, i (`${i}:${t}`)}
-			{@const w = warn?.(t)}
-			{@const tip = [w, note?.(t)].filter(Boolean).join(' · ') || undefined}
+			{const w = $derived(warn?.(t))}
+			{const tip = $derived([w, note?.(t)].filter(Boolean).join(' · ') || undefined)}
 			<Tag intent={disabled ? 'neutral' : w ? 'warning' : 'primary'} icon={w ? 'warning' : undefined} title={tip} aria-describedby={tip ? `${id}-tip-${i}` : undefined} onremove={disabled ? undefined : () => change(value.filter((_, k) => k !== i))}>{t}</Tag>
 			{#if tip}<span hidden id="{id}-tip-{i}">{tip}</span>{/if}
 		{/each}

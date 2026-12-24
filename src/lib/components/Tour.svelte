@@ -484,7 +484,7 @@
 </script>
 
 {#snippet body(i: number)}
-	{@const s = steps[i]}
+	{const s = $derived(steps[i])}
 	{#if s.text}<p class="text" id={textId(i)}>{s.text}</p>{/if}
 	{#if s.content}<div class="extra" id={s.text ? undefined : textId(i)}>{@render s.content()}</div>{/if}
 {/snippet}
@@ -510,7 +510,7 @@
 		</svg>
 
 		{#if here || plain}
-			<div class="panel" class:plain role="dialog" aria-labelledby="{uid}-title" aria-describedby={plain && (steps[step].text || steps[step].content) ? textId(step) : undefined} tabindex="-1" data-side={place.side} {@attach csstext(() => panelStyle)} bind:this={surface} bind:offsetWidth={pw} bind:offsetHeight={ph}>
+			<div class={['panel', { plain }]} role="dialog" aria-labelledby="{uid}-title" aria-describedby={plain && (steps[step].text || steps[step].content) ? textId(step) : undefined} tabindex="-1" data-side={place.side} {@attach csstext(() => panelStyle)} bind:this={surface} bind:offsetWidth={pw} bind:offsetHeight={ph}>
 				{#if stepper || fromOverview || overview}
 					<div class="top">
 						{#if stepper}

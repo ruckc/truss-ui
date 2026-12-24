@@ -1,3 +1,6 @@
+import { untrack } from 'svelte';
+import type { Attachment } from 'svelte/attachments';
+
 /**
  * Roving tabindex over the focusable descendants of a container: exactly one item is in the tab order,
  * arrow keys / Home / End move between items, disabled and hidden items are skipped.
@@ -91,36 +94,40 @@ export function setRovingActive(root: HTMLElement, active: HTMLElement | undefin
 			for (const el of g.querySelectorAll<HTMLElement>(FOCUSABLE)) if (!els.includes(el)) el.tabIndex = -1;
 }
 
-/** Svelte action: roving focus for a container (keyboard, focus tracking, and re-sync when its content changes). */
-export function roving(node: HTMLElement, getOptions: () => RovingOptions = () => ({})) {
-	let active: HTMLElement | undefined;
-	const sync = () => setRovingActive(node, active && node.contains(active) ? active : undefined, getOptions());
-	const onKey = (e: KeyboardEvent) => {
-		const to = rovingTarget(e, node, getOptions());
-		if (!to) return;
-		e.preventDefault();
-		active = to;
-		sync();
-		to.focus();
-	};
-	const onFocusIn = (e: FocusEvent) => {
-		const t = e.target as HTMLElement;
-		const item = rovingItems(node, getOptions()).find((x) => x === t || x.contains(t));
-		if (!item) return;
-		active = item;
-		sync();
-		t.tabIndex = 0; // a nested composite's own focused member stays reachable
-	};
-	node.addEventListener('keydown', onKey);
-	node.addEventListener('focusin', onFocusIn);
-	const mo = new MutationObserver(sync);
-	mo.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'aria-disabled'] });
-	sync();
-	return {
-		destroy() {
+/**
+ * Svelte attachment: roving focus for a container (keyboard, focus tracking, and re-sync when its content changes).
+ * `getOptions` is read on each key press, focus change and content change, never while attaching, so an options change
+ * does not re-attach (and forget the active item).
+ */
+export function roving(getOptions: () => RovingOptions = () => ({})): Attachment<HTMLElement> {
+	return (node) => {
+		let active: HTMLElement | undefined;
+		const sync = () => setRovingActive(node, active && node.contains(active) ? active : undefined, getOptions());
+		const onKey = (e: KeyboardEvent) => {
+			const to = rovingTarget(e, node, getOptions());
+			if (!to) return;
+			e.preventDefault();
+			active = to;
+			sync();
+			to.focus();
+		};
+		const onFocusIn = (e: FocusEvent) => {
+			const t = e.target as HTMLElement;
+			const item = rovingItems(node, getOptions()).find((x) => x === t || x.contains(t));
+			if (!item) return;
+			active = item;
+			sync();
+			t.tabIndex = 0; // a nested composite's own focused member stays reachable
+		};
+		node.addEventListener('keydown', onKey);
+		node.addEventListener('focusin', onFocusIn);
+		const mo = new MutationObserver(sync);
+		mo.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'aria-disabled'] });
+		untrack(sync);
+		return () => {
 			node.removeEventListener('keydown', onKey);
 			node.removeEventListener('focusin', onFocusIn);
 			mo.disconnect();
-		}
+		};
 	};
 }

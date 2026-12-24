@@ -633,7 +633,7 @@
 				<tbody>
 					{#each view as e, n (n)}
 						{#if e.k === 'bar'}
-							{@const res = resolutions[e.c]}
+							{const res = $derived(resolutions[e.c])}
 							<tr class="hunk" data-bar data-conflict={e.c + 1} data-active={cur === e.c} data-resolved={!!res}>
 								<td colspan="9">
 									<div class="head">

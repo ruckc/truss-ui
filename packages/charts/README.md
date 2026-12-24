@@ -10,7 +10,7 @@ Docs: <https://truss.ruck.io/docs/packages>
 npm install @ruckc/truss-chart
 ```
 
-`svelte` (^5.20) is a peer dependency.
+`svelte` (^5.63) is a peer dependency.
 
 ## Usage
 

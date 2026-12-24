@@ -460,25 +460,25 @@
 {#snippet chart()}
 <ChartFrame {title} {subtitle} {items} ontoggle={toggle} labels={{ chart: L.chart, table: L.table, legend: L.legend }}>
 	{#snippet plot(w, uid)}
-		{@const height = H}
-		{@const endAt = vis.map((s, si) => ({ s, si, xi: s.values.findLastIndex((v) => v != null) })).filter((e) => e.xi >= 0)}
-		{@const lh = meas?.lh ?? 20}
-		{@const gap = labelGap(lh)}
-		{@const widest = Math.max(0, ...endAt.map((e) => meas?.w[e.s.name] ?? estimateLabelWidth(e.s.name)))}
-		{@const gutter = 24 + Math.ceil(widest) + 6}
-		{@const top = xRefs.some((r) => r.label) ? 28 : 12}
-		{@const left = yLabel ? Math.max(64, Math.ceil(Math.max(...yDom.ticks.map((t) => measure.width(str(yTick(t)))))) + 30) : 46}
-		{@const tb = xLabel ? 18 : 0}
-		{@const show = cand && (directLabels === true || (labelsFit(endAt.length, gap, top + lh / 2, height - 26 - tb - lh / 2) && gutter <= w * 0.4))}
-		{@const right = show ? gutter : 14}
-		{@const X = (xLog ? logLinear : linear)(xMin, xMax, left, w - right)}
-		{@const ax = xAxis(X, w)}
-		{@const m = { top, right, bottom: Math.max(26, ax.extent) + tb, left }}
-		{@const Y = (yLog ? logLinear : linear)(yDom.min, yDom.max, height - m.bottom, top)}
-		{@const ends = endAt.map((e) => ({ s: e.s, xi: e.xi, y: Y(bands[e.si][e.xi]!.hi) }))}
-		{@const labelLo = top + lh / 2}
-		{@const labelHi = height - m.bottom - lh / 2}
-		{@const labelY = spreadLabels(ends.map((e) => e.y), gap, labelLo, labelHi)}
+		{const height = $derived(H)}
+		{const endAt = $derived(vis.map((s, si) => ({ s, si, xi: s.values.findLastIndex((v) => v != null) })).filter((e) => e.xi >= 0))}
+		{const lh = $derived(meas?.lh ?? 20)}
+		{const gap = $derived(labelGap(lh))}
+		{const widest = $derived(Math.max(0, ...endAt.map((e) => meas?.w[e.s.name] ?? estimateLabelWidth(e.s.name))))}
+		{const gutter = $derived(24 + Math.ceil(widest) + 6)}
+		{const top = $derived(xRefs.some((r) => r.label) ? 28 : 12)}
+		{const left = $derived(yLabel ? Math.max(64, Math.ceil(Math.max(...yDom.ticks.map((t) => measure.width(str(yTick(t)))))) + 30) : 46)}
+		{const tb = $derived(xLabel ? 18 : 0)}
+		{const show = $derived(cand && (directLabels === true || (labelsFit(endAt.length, gap, top + lh / 2, height - 26 - tb - lh / 2) && gutter <= w * 0.4)))}
+		{const right = $derived(show ? gutter : 14)}
+		{const X = $derived((xLog ? logLinear : linear)(xMin, xMax, left, w - right))}
+		{const ax = $derived(xAxis(X, w))}
+		{const m = $derived({ top, right, bottom: Math.max(26, ax.extent) + tb, left })}
+		{const Y = $derived((yLog ? logLinear : linear)(yDom.min, yDom.max, height - m.bottom, top))}
+		{const ends = $derived(endAt.map((e) => ({ s: e.s, xi: e.xi, y: Y(bands[e.si][e.xi]!.hi) })))}
+		{const labelLo = $derived(top + lh / 2)}
+		{const labelHi = $derived(height - m.bottom - lh / 2)}
+		{const labelY = $derived(spreadLabels(ends.map((e) => e.y), gap, labelLo, labelHi))}
 
 		{#if cursorReadout}
 			<div class="readout" bind:this={readoutEl}>
@@ -493,7 +493,7 @@
 				{/if}
 			</div>
 		{/if}<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions --><svg
-			data-plot bind:this={svgEl} width={w} {height} role="group" tabindex="0" class:act={!!onselect} class:drag={cursorInteractive}
+			data-plot bind:this={svgEl} width={w} {height} role="group" tabindex="0" class={{ act: !!onselect, drag: cursorInteractive }}
 			aria-label={cursorInteractive ? L.keysCursor(title ?? L.name, refsText, !!onselect) : L.keys(title ?? L.name, refsText)}
 			aria-describedby={axesText && `${uid}-axes`}
 			onpointerdown={cursorInteractive && xs.length ? (e) => {
@@ -579,7 +579,7 @@
 			{#each vis as s, si (s.name)}
 				{#if area}
 					{#each segments(s.values) as seg}
-						<path class="area" class:stack={isStack} fill={s.color}
+						<path class={['area', { stack: isStack }]} fill={s.color}
 							d={areaPath(seg, X, Y, si)} />
 					{/each}
 				{/if}
@@ -594,7 +594,7 @@
 			{#each xRefs as r}
 				<line class="ref xref" x1={X(r.value)} x2={X(r.value)} y1={m.top} y2={height - m.bottom} />
 				<!-- centred on the line, but kept inside the svg at the edges (centred, so the same in RTL) -->
-				{#if r.label}{@const half = Math.min(w / 2, (measure.width(r.label) * REF_LABEL_WIDTH) / 2)}<text class="reflabel xreflabel" x={Math.min(Math.max(X(r.value), half), w - half)} y={m.top - 6} text-anchor="middle">{r.label}</text>{/if}
+				{#if r.label}{const half = $derived(Math.min(w / 2, (measure.width(r.label) * REF_LABEL_WIDTH) / 2))}<text class="reflabel xreflabel" x={Math.min(Math.max(X(r.value), half), w - half)} y={m.top - 6} text-anchor="middle">{r.label}</text>{/if}
 			{/each}
 
 			{#if cand}

@@ -149,13 +149,13 @@
 
 <ul {...rest} class="reorder {klass}" aria-label={label ?? L.items} bind:this={list} onkeydown={onKey}>
 	{#each items as it, i (getKey(it))}
-		{@const key = getKey(it)}
+		{const key = $derived(getKey(it))}
 		<li data-selected={key === selected} data-actions={actions ? actionsOn : undefined} data-dragging={drag?.from === i} data-drop={drag && drag.ins === i ? 'before' : drag && drag.ins === items.length && i === items.length - 1 ? 'after' : undefined}>
 			{#if reorderable && handles}<span class="grip" aria-hidden="true" onpointerdown={(e) => onHandleDown(e, i)}><Icon name="grip" /></span>{/if}
 			<button type="button" class="pick" data-pick={key} aria-current={key === selected ? 'true' : undefined} aria-keyshortcuts={reorderable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined} onclick={() => pick(it)}>
 				{#if row}{@render row(it, i)}{:else}
-					{@const desc = getDescription?.(it)}
-					{@const meta = getMeta?.(it)}
+					{const desc = $derived(getDescription?.(it))}
+					{const meta = $derived(getMeta?.(it))}
 					<span class="text"><span class="lbl">{getLabel(it)}</span>{#if desc}<span class="desc">{desc}</span>{/if}</span>
 					{#if meta}<span class="meta">{meta}</span>{/if}
 				{/if}

@@ -10,7 +10,7 @@ Docs: <https://truss.ruck.io/docs/packages>
 npm install @ruckc/truss-ol @ruckc/truss-ui ol
 ```
 
-`svelte` (^5.20), `@ruckc/truss-ui` and `ol` (^10) are peer dependencies. OpenLayers is loaded lazily in the browser. For the exact chart palettes used by `style` colour scales, import the charts stylesheet once (`import '@ruckc/truss-chart/charts.css'`); without it built-in light values are used.
+`svelte` (^5.63), `@ruckc/truss-ui` and `ol` (^10) are peer dependencies. OpenLayers is loaded lazily in the browser. For the exact chart palettes used by `style` colour scales, import the charts stylesheet once (`import '@ruckc/truss-chart/charts.css'`); without it built-in light values are used.
 
 ## Usage
 

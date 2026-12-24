@@ -10,7 +10,7 @@ Docs: <https://truss.ruck.io/docs/packages>
 npm install @ruckc/truss-graph @ruckc/truss-ui
 ```
 
-`svelte` (^5.20) and `@ruckc/truss-ui` are peer dependencies.
+`svelte` (^5.63) and `@ruckc/truss-ui` are peer dependencies.
 
 ## Usage
 

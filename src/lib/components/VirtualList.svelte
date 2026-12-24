@@ -120,11 +120,12 @@
 		if (target) scrollTop = scroller!.scrollTop = scrollTopFor(offsets, target.i, target.align, scroller!.scrollTop, scroller!.clientHeight || viewport);
 	}
 	const release = () => { target = undefined; clearTimeout(settle); };
+	// attachment: observe a rendered row (re-runs when `itemHeight` changes, so switching to fixed heights stops observing)
 	function measure(node: HTMLElement) {
 		if (itemHeight != null || typeof ResizeObserver === 'undefined') return;
 		ro ??= new ResizeObserver(onResize);
 		ro.observe(node);
-		return { destroy: () => ro?.unobserve(node) };
+		return () => ro?.unobserve(node);
 	}
 	$effect(() => () => { ro?.disconnect(); clearTimeout(settle); });
 
@@ -189,7 +190,7 @@
 >
 	<div class="spacer" role="presentation" {@attach cssvars(() => ({ 'height': `${total}px` }))}>
 		{#each rendered as i (keyOf(i))}
-			{@const item = items[i]}
+			{const item = $derived(items[i])}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div
 				class="tr-vrow"
@@ -199,7 +200,7 @@
 				tabindex={rr === 'none' ? undefined : -1}
 				data-vindex={i}
 				{@attach csstext(() => rowCss(i))}
-				use:measure
+				{@attach measure}
 			>
 				{@render row(item, i)}
 			</div>
