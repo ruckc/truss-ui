@@ -109,6 +109,7 @@ export type MaskOptions = {
  * The action form of {@link maskInput}: masks a text `<input>` as the user types, pastes or deletes, keeping the caret where
  * they were typing (`<input use:mask={{ pattern: '99/99/9999' }} />`). It also masks the initial value. Svelte 5.63 deprecates
  * actions in favour of attachments; this stays exported, unchanged, for apps that still use `use:mask`.
+ * @deprecated Use the {@link maskInput} attachment: `<input {@attach maskInput(() => ({ pattern: '99/99/9999' }))} />`.
  */
 export function mask(node: HTMLInputElement, options: MaskOptions) {
 	let opts = options;
