@@ -782,20 +782,48 @@
 				compile: () => { recompile(); for (const l of [geoLayer, ptLayer, labelGeoLayer, labelPtLayer]) l.changed(); }
 			});
 
-			/** #405: px the map's top-edge chrome reaches down (`--trm-inset-top`), read when a pan or fit happens. */
-			const insetTop = () => Math.max(0, insetEl?.getBoundingClientRect().height || 0);
-			/** #405: fit padding `[top, right, bottom, left]` with the inset added to the top, so fitted content stays below a floating bar. */
-			const padClear = (p: number[]) => [p[0] + insetTop(), p[1], p[2], p[3]];
+			/**
+			 * #405: px the map's top-edge chrome reaches down (`--trm-inset-top`, a non-negative length; a negative one is invalid for `height`
+			 * and reads 0), read when a pan or fit happens. `insetPx` is the probe's own CSS height (the map's px, as OpenLayers' fit padding is);
+			 * `insetRect` is its on-screen height (scaled by ancestor transforms), for the popup auto-pan, which works in screen space.
+			 */
+			const insetPx = () => (insetEl ? parseFloat(getComputedStyle(insetEl).height) || 0 : 0);
+			const insetRect = () => insetEl?.getBoundingClientRect().height || 0;
+			/** #405: the least height a fit keeps for the data between its padding, however large the inset: about one marker with its label. */
+			const FIT_MIN = 48;
+			/**
+			 * #405: fit padding `[top, right, bottom, left]` with the inset added to the top, so fitted content stays below a floating bar. On a
+			 * map too short for it the inset is cut down so FIT_MIN px stay between the paddings (the app's own padding is never cut).
+			 */
+			const padClear = (p: number[]) => {
+				const h = map.getSize()?.[1] ?? el.clientHeight;
+				return [p[0] + Math.min(insetPx(), Math.max(0, h - p[0] - p[2] - FIT_MIN)), p[1], p[2], p[3]];
+			};
+			/** #405: the view as a key, to tell whether it moved since the load-time fit. */
+			const viewKey = () => `${view.getCenter()}|${view.getResolution()}|${view.getRotation()}`;
+			/**
+			 * #405: the load-time fit (`fitOnLoad`, else the `initialView` extent), kept so an inset that resolves after it (a Shell measuring
+			 * its bar) can redo it, as long as the view is still where that fit left it (`loadKey`): a pan, zoom or `setView` ends that.
+			 */
+			let loadFit: (() => void) | undefined, loadKey: string | undefined;
+			const fitAtLoad = (f: () => void) => {
+				const before = viewKey();
+				f();
+				const after = viewKey();
+				if (after === before) return; // nothing was fitted: no fit to redo
+				loadFit = f; loadKey = after;
+			};
 			/**
 			 * #405: the overlay's `panIntoView` (24px margin), with the map's top edge taken as `--trm-inset-top` below its real one. OpenLayers'
 			 * own takes one margin for every side, so this mirrors it: pan only when the popup leaves that area, then by the overflow plus the margin.
+			 * A popup taller than the room below the inset is moved up only until its top is the margin below the inset (its top stays readable).
 			 */
 			const panClear = (ov: any) => {
 				const size = map.getSize(), e: HTMLElement | undefined = ov.getElement(), c = view.getCenter();
 				if (!size || !e || !c || !ov.getPosition()) return;
 				const m = el.getBoundingClientRect(), o = e.getBoundingClientRect(), M = 24;
-				const l = o.left - m.left, r = m.left + size[0] - o.right, t = o.top - (m.top + insetTop()), b = m.top + size[1] - o.bottom;
-				const dx = l < 0 ? l - M : r < 0 ? M - r : 0, dy = t < 0 ? t - M : b < 0 ? M - b : 0;
+				const l = o.left - m.left, r = m.left + size[0] - o.right, t = o.top - (m.top + insetRect()), b = m.top + size[1] - o.bottom;
+				const dx = l < 0 ? l - M : r < 0 ? M - r : 0, dy = t < 0 ? t - M : b < 0 ? Math.max(0, Math.min(M - b, t - M)) : 0;
 				if (!dx && !dy) return;
 				const px = map.getPixelFromCoordinate(c);
 				if (px) view.animate({ center: map.getCoordinateFromPixel([px[0] + dx, px[1] + dy]), duration: moveMs(250) });
@@ -849,7 +877,8 @@
 			const applyStart = () => {
 				if (!startExtent || !el.clientWidth || !el.clientHeight) return;
 				const pad = typeof iv!.padding === 'number' ? [iv!.padding, iv!.padding, iv!.padding, iv!.padding] : iv!.padding ?? [0, 0, 0, 0];
-				view.fit(transformExtent(startExtent, 'EPSG:4326', 'EPSG:3857'), { padding: padClear(pad), maxZoom: iv!.maxZoom ?? view.getMaxZoom(), duration: 0 });
+				const ext = transformExtent(startExtent, 'EPSG:4326', 'EPSG:3857');
+				fitAtLoad(() => view.fit(ext, { padding: padClear(pad), maxZoom: iv!.maxZoom ?? view.getMaxZoom(), duration: 0 }));
 				startExtent = undefined;
 				emitView(true);
 			};
@@ -1453,7 +1482,9 @@
 			for (const t of ['pointerdown', 'pointermove', 'pointerup'] as const) window.addEventListener(t, track, true);
 			/** A refit (`refitOnResize`) that a gesture held back: after its release. */
 			let refitHeld = false;
-			const refitAfter = () => setTimeout(() => { if (refitHeld && !gesture()) { refitHeld = false; ctl!.fit(undefined, { duration: 0 }); } });
+			/** A fit to the data now, with no animation (`fitOnLoad`, `refitOnResize`). */
+			const fitData = () => ctl!.fit(undefined, { duration: 0 });
+			const refitAfter = () => setTimeout(() => { if (refitHeld && !gesture()) { refitHeld = false; fitData(); } });
 			window.addEventListener('pointerup', refitAfter);
 			const ro = new ResizeObserver(() => {
 				map.updateSize();
@@ -1464,9 +1495,25 @@
 				applyStart();
 				// #339: a refit mid-gesture would move the view under the pointer: it waits for the release
 				if (refitOnResize && !fitPending && gesture()) refitHeld = true;
-				else if (fitPending || refitOnResize) { fitPending = false; ctl!.fit(undefined, { duration: 0 }); }
+				else if (fitPending) { fitPending = false; fitAtLoad(fitData); }
+				else if (refitOnResize) fitData();
 			});
 			ro.observe(el);
+			/**
+			 * #405: an inset that changes after load (`var(--tr-chrome-clearance)` resolving once a Shell has measured its bar) refits with
+			 * `refitOnResize`, and otherwise redoes the load-time fit if the view is still where that fit left it. Nothing else moves the view.
+			 */
+			let lastInset = insetPx();
+			const insetRo = new ResizeObserver(() => {
+				const v = insetPx();
+				if (v === lastInset) return;
+				lastInset = v;
+				if (!el.clientWidth || !el.clientHeight || fitPending) return;
+				if (refitOnResize) { if (gesture()) refitHeld = true; else fitData(); }
+				else if (loadFit && viewKey() === loadKey && !gesture()) { loadFit(); loadKey = viewKey(); }
+				else loadFit = undefined;
+			});
+			insetRo.observe(insetEl);
 			// the scale line stacks above the attribution, however many lines the credits wrap to (or none, when the source has none)
 			const attrRo = new ResizeObserver(() => root.style.setProperty('--trm-attribution-h', `${attrEl.offsetHeight}px`));
 			attrRo.observe(attrEl);
@@ -1474,13 +1521,13 @@
 			// set before the first sync and before onready runs: bad data that throws (the map then shows `loadFailed`) or an app callback
 			// that throws must not leave the observers behind (a theme change would reach an unmounted map)
 			dispose = () => {
-				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); for (const t of ['pointerdown', 'pointermove', 'pointerup'] as const) window.removeEventListener(t, track, true); window.removeEventListener('pointerup', refitAfter); attrRo.disconnect(); attrMo.disconnect(); clearTimeout(attrTimer); dispose303();
+				unwatch(); layerMgr?.destroy(); el.removeEventListener('keydown', onkey); el.removeEventListener('wheel', onwheel); clearTimeout(hintTimer); ro.disconnect(); insetRo.disconnect(); for (const t of ['pointerdown', 'pointermove', 'pointerup'] as const) window.removeEventListener(t, track, true); window.removeEventListener('pointerup', refitAfter); attrRo.disconnect(); attrMo.disconnect(); clearTimeout(attrTimer); dispose303();
 				map.setTarget(undefined);
 			};
 			sync.base(); sync.markers(); sync.order(); sync.geo(); sync.points(); sync.layers();
 			applyStart();
 			emitView(true); // the starting view: `bind:extent` gets it, `onviewchange` only hears of a move
-			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; ctl.fit(undefined, { duration: 0 }); }
+			if (fitPending && el.clientWidth && el.clientHeight) { fitPending = false; fitAtLoad(fitData); }
 			ready = true;
 			emitView();
 			x303.edit(); x303.ctx();

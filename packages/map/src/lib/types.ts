@@ -140,7 +140,7 @@ export type MapViewState = {
 };
 
 export type FitOptions = {
-	/** Pixels kept free around the fitted extent. A number applies to all four sides. Default 56. */
+	/** Pixels kept free around the fitted extent. A number applies to all four sides. Default 56. The map adds `--trm-inset-top` to the top value: do not also pad for a floating bar. */
 	padding?: number | [number, number, number, number];
 	/** Animation duration in ms; 0 jumps. Default 300. */
 	duration?: number;
@@ -192,7 +192,7 @@ export type MapInitialView = {
 	zoom?: number;
 	/** `[west, south, east, north]`: fitted instead of `center`/`zoom` once the map has a size. */
 	extent?: [number, number, number, number];
-	/** Pixels kept free around `extent` (a number for all four sides). Default 0. */
+	/** Pixels kept free around `extent` (a number for all four sides). Default 0. The map adds `--trm-inset-top` to the top value: do not also pad for a floating bar. */
 	padding?: number | [number, number, number, number];
 	/** Do not zoom closer than this when fitting `extent`. Default: the map's `maxZoom`. */
 	maxZoom?: number;
