@@ -1,3 +1,11 @@
+## [1.83.0](https://github.com/ruckc/truss-ui/compare/v1.82.2...v1.83.0) (2026-12-24)
+
+### Features
+
+* **ol:** --trm-inset-top moves the map's top-edge chrome below a floating bar ([653a2e5](https://github.com/ruckc/truss-ui/commit/653a2e59ac3be6bef817e5162f92a93b3ce2d2f9)), closes [#403](https://github.com/ruckc/truss-ui/issues/403)
+* **theme:** --tr-chrome-clearance, how far the top chrome reaches down ([58dad59](https://github.com/ruckc/truss-ui/commit/58dad59c23cccfc2d4f2d2777ee5956df57a3317)), closes [#404](https://github.com/ruckc/truss-ui/issues/404)
+* **theme:** Shell measures --tr-chrome-clearance; nested themes inherit it ([11193b3](https://github.com/ruckc/truss-ui/commit/11193b3efce15642e1d9be5760916ec887cee411)), references [#404](https://github.com/ruckc/truss-ui/issues/404)
+
 ## [1.82.2](https://github.com/ruckc/truss-ui/compare/v1.82.1...v1.82.2) (2026-12-23)
 
 ### Bug Fixes
