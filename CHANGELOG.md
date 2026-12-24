@@ -1,3 +1,10 @@
+## [1.83.1](https://github.com/ruckc/truss-ui/compare/v1.83.0...v1.83.1) (2026-12-24)
+
+### Bug Fixes
+
+* **ol:** --trm-inset-top fits clamp on short maps, follow a late inset, cap over-tall popup pans ([#405](https://github.com/ruckc/truss-ui/issues/405)) ([d2cfcf2](https://github.com/ruckc/truss-ui/commit/d2cfcf2009f049e3ec40dd039f0e86c86286dd86))
+* **ol:** popup auto-pan and fit keep clear of --trm-inset-top (Closes [#405](https://github.com/ruckc/truss-ui/issues/405)) ([316a9c7](https://github.com/ruckc/truss-ui/commit/316a9c73a4faffd4b844b3a01e15e0aee42cf378))
+
 ## [1.83.0](https://github.com/ruckc/truss-ui/compare/v1.82.2...v1.83.0) (2026-12-24)
 
 ### Features
