@@ -3,7 +3,8 @@ import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { Callout, Dialog, ProgressBar, Select, Popover } from '#lib';
 
 // #146: mounting and opening Select, Popover and Dialog must not throw in jsdom, which lacks showModal, the Popover
-// API, ResizeObserver, matchMedia and scrollIntoView. No stubs are installed here: the components feature-detect.
+// API, ResizeObserver and scrollIntoView. No stubs are installed here: the components feature-detect. (jsdom 31.3 added
+// matchMedia, so it is no longer a gap here; device.test.ts deletes it to cover the missing-matchMedia path.)
 
 const text = (s: string) => createRawSnippet(() => ({ render: () => `<p>${s}</p>` }));
 let inst: Record<string, unknown> | undefined;
@@ -22,7 +23,9 @@ describe('jsdom really lacks the APIs', () => {
 		expect(typeof (document.createElement('dialog') as any).showModal).toBe('undefined');
 		expect(typeof (document.createElement('div') as any).showPopover).toBe('undefined');
 		expect(typeof (globalThis as any).ResizeObserver).toBe('undefined');
-		expect(typeof (globalThis as any).matchMedia).toBe('undefined');
+	});
+	it('has matchMedia since jsdom 31.3 (if this fails, jsdom dropped it again: put it back in the list above)', () => {
+		expect(typeof (globalThis as any).matchMedia).toBe('function');
 	});
 });
 
