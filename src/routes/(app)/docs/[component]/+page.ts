@@ -11,7 +11,7 @@ const recipes = import.meta.glob<{ default: Component }>('../../../../docs/recip
 
 export const entries: EntryGenerator = () => api.map((c) => ({ component: slug(c.name) }));
 
-export const load: PageLoad = async ({ params }) => {
+export const load = (async ({ params }) => {
 	const i = api.findIndex((c) => slug(c.name) === params.component);
 	if (i < 0) error(404, 'Unknown component');
 	const c = api[i];
@@ -19,4 +19,4 @@ export const load: PageLoad = async ({ params }) => {
 	const k = same.findIndex((x) => x.name === c.name);
 	const recipe = await recipes[`../../../../docs/recipes/${c.name}.svelte`]?.();
 	return { c, Recipe: recipe?.default, prev: same[k - 1] ?? null, next: same[k + 1] ?? null };
-};
+}) satisfies PageLoad;

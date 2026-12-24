@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+// TS 7 ships no classic compiler API; this is the TS team's compatibility package
+import ts from '@typescript/typescript6';
 import { builderModule, lazyModule } from '../scripts/lazy-builders.mjs';
 
 const src = readFileSync('src/harness/components.ts', 'utf8');

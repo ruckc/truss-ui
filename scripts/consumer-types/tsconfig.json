@@ -1,1 +1,1 @@
-{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","target":"esnext","skipLibCheck":true,"verbatimModuleSyntax":true,"types":[]},"include":["."]}
+{"contentMappers":[{"package":"@sveltejs/ts-content-mapper","include":["**/*.svelte"]}],"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","target":"esnext","skipLibCheck":true,"verbatimModuleSyntax":true,"types":[]},"include":["."]}

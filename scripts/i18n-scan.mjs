@@ -15,7 +15,8 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'svelte/compiler';
-import ts from 'typescript';
+// TS 7 ships no classic compiler API; this is the TS team's compatibility package
+import ts from '@typescript/typescript6';
 
 const ROOTS = ['src/lib', ...readdirSync('packages').map((p) => `packages/${p}/src/lib`)];
 const BASELINE = 'scripts/i18n-baseline.json';

@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import ts from 'typescript';
+// TS 7 ships no classic compiler API; this is the TS team's compatibility package
+import ts from '@typescript/typescript6';
 import { build, createServer, optimizeDeps, resolveConfig } from 'vite';
 
 let root;
