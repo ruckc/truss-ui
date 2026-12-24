@@ -329,6 +329,16 @@ test.describe('mask action', () => {
 		await expect(el).toHaveValue('31-12');
 	});
 
+	test('a pattern edited in place on a $state options object re-masks too', async ({ h }) => {
+		await h.mount('Mask', { pattern: '99/99/9999', value: '', inPlace: true });
+		const el = h.stage.getByLabel('Masked');
+		await el.click();
+		await el.pressSequentially('31122026');
+		await expect(el).toHaveValue('31/12/2026');
+		await h.set('pattern', '99-99');
+		await expect(el).toHaveValue('31-12');
+	});
+
 	test('an input type without a selection (email) is masked too', async ({ h }) => {
 		await h.mount('Mask', { pattern: 'aa-99', value: '', type: 'email' });
 		const el = h.stage.getByLabel('Masked');

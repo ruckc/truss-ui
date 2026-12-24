@@ -781,7 +781,7 @@ export const builders: Record<string, Builder> = {
 	PinInput: { component: K.PinInput, props: (c) => bind(clean({ labels: c.labels ? FR.PinInput : undefined, length: c.length, type: c.type, mask: c.mask, label: c.label ? 'Verification code' : undefined, hint: c.hint ? 'Sent by SMS' : undefined, error: c.error ? 'Wrong code' : undefined, disabled: c.disabled, name: c.name ? 'code' : undefined, size: c.size, onchange: fn('change'), oncomplete: fn('complete') }), 'value', c.value) },
 	Rating: { component: K.Rating, props: (c) => bind(clean({ half: c.half, readonly: c.readonly, disabled: c.disabled, size: c.size, max: c.max, clearable: c.clearable, labels: c.labels ? FR.Rating : undefined, label: c.label ? 'Quality' : undefined, name: c.name ? 'stars' : undefined, onchange: fn('change') }), 'value', c.value) },
 	DialogHost: { component: DialogHostHarness, props: (c) => ({ kind: c.kind, intent: c.intent, multiline: c.multiline, queued: c.queued }), settle: 60 },
-	Mask: { component: MaskHarness, props: (c) => bind(clean({ value: c.value, type: c.type }), 'pattern', c.pattern ?? '(999) 999-9999') },
+	Mask: { component: MaskHarness, props: (c) => bind(clean({ value: c.value, type: c.type, inPlace: c.inPlace }), 'pattern', c.pattern ?? '(999) 999-9999') },
 	GanttChart: {
 		component: K.GanttChart,
 		props: (c) => ({ labels: c.labels ? FR.GanttChart : undefined, tasks: ganttSample(), today: '2026-11-18', zoom: c.zoom ?? 'week', collapsed: c.collapsed ? ['design'] : [], readonly: !!c.readonly, toolbar: c.toolbar !== false, height: '24rem', onchange: fn('change') }),

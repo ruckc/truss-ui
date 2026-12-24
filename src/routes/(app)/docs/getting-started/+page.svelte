@@ -11,7 +11,7 @@ npm install @ruckc/truss-graph   # node/edge editor      (no dependencies)
 npm install @ruckc/truss-ol ol   # OpenLayers map        (peer: ol)
 npm install @ruckc/truss-markdown # safe Markdown + code highlighting (no dependencies)
 npm install @ruckc/truss-chat    # chat thread, messages, composer (installs truss-markdown)</code></pre>
-<p><code>@ruckc/truss-graph</code> and <code>@ruckc/truss-ol</code> use the core's buttons and tokens, so they list <code>@ruckc/truss-ui</code> as a peer dependency. All packages require Svelte 5.20 or newer.</p>
+<p><code>@ruckc/truss-graph</code> and <code>@ruckc/truss-ol</code> use the core's buttons and tokens, so they list <code>@ruckc/truss-ui</code> as a peer dependency. All packages require Svelte 5.63 or newer.</p>
 
 <h2>Add the styles</h2>
 <p>Import the stylesheet once, in your root layout. It includes the design tokens, base styles and the bundled <strong>Inter</strong> and <strong>JetBrains Mono</strong> variable fonts (Latin subset). The font files are referenced by relative URL, so your app's own bundler hashes and serves them: nothing is fetched from a CDN.</p>

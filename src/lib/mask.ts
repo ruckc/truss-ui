@@ -136,8 +136,10 @@ export function mask(node: HTMLInputElement, options: MaskOptions) {
 /**
  * An attachment that masks a text `<input>` as the user types, pastes or deletes, keeping the caret where they were typing
  * (`<input {@attach maskInput(() => ({ pattern: '99/99/9999' }))} />`). It also masks the initial value. `get` is read
- * reactively: when the options it returns change, the pattern is recompiled and the value re-masked, without re-attaching.
+ * reactively: when the options it returns change (a new object, or a field of a `$state` object edited in place), the pattern is
+ * recompiled and the value re-masked, without re-attaching.
  */
 export function maskInput(get: () => MaskOptions): Attachment<HTMLInputElement> {
-	return fromAction(mask, get);
+	// Spreading reads every field, so an in-place edit of a $state options object is tracked and reaches `update`.
+	return fromAction(mask, () => ({ ...get() }));
 }
