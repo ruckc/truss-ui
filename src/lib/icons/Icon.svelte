@@ -46,6 +46,12 @@
 	const px = $derived(size > 0 ? size : 16);
 	const sizePx = $derived(`${px}px`);
 	const widthOf = (vb: string) => Number(vb.trim().split(/[\s,]+/)[2]);
+	// a viewBox must be four numbers with a positive width and height; anything else falls back to the 16-unit box rather
+	// than reaching the browser, which rejects it with a console error
+	const viewBoxOf = (vb: string | undefined) => {
+		const n = vb?.trim().split(/[\s,]+/).map(Number);
+		return n?.length === 4 && n.every(Number.isFinite) && n[2] > 0 && n[3] > 0 ? vb! : '0 0 16 16';
+	};
 	// screen px (the strokes are non-scaling): the default is clamped, a custom width scales with size / viewBox width
 	const strokeFor = (d: IconDef, vb: string) => {
 		const w = [strokeWidth, d.strokeWidth].find((v) => v === 'match' || (typeof v === 'number' && v > 0));
@@ -56,7 +62,7 @@
 {#if custom}
 	<span class={['tr-icon tr-icon-custom', { 'tr-spin': spin }]} {@attach cssvars(() => ({ 'width': sizePx }))} {@attach cssvars(() => ({ 'height': sizePx }))} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : 'true'}>{@render custom()}</span>
 {:else if def}
-	{const vb = $derived(def.viewBox ?? '0 0 16 16')}
+	{const vb = $derived(viewBoxOf(def.viewBox))}
 	<svg
 		class={['tr-icon', { 'tr-spin': spin }]}
 		width={px}

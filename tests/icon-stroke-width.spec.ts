@@ -49,6 +49,10 @@ if (wanted('Icon'))
 			// malformed viewBox falls back to a 16-unit width
 			await mount(h, def({ viewBox: 'bad', strokeWidth: 1 }), { size: 32 });
 			expect(await sw(h)).toBe(2);
+			// and the rendered box is the 16-unit one, so the browser never sees the malformed value
+			await expect(h.stage.locator('svg.tr-icon')).toHaveAttribute('viewBox', '0 0 16 16');
+			await mount(h, def({ viewBox: '0 0 0 16', strokeWidth: 1 }), { size: 32 });
+			await expect(h.stage.locator('svg.tr-icon')).toHaveAttribute('viewBox', '0 0 16 16');
 		});
 
 		test('snippet icons are unaffected', async ({ h }) => {
