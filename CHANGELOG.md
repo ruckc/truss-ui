@@ -1,3 +1,15 @@
+## [1.84.0](https://github.com/ruckc/truss-ui/compare/v1.83.1...v1.84.0) (2026-12-24)
+
+### Features
+
+* deprecate the mask action in favour of the maskInput attachment ([8c02792](https://github.com/ruckc/truss-ui/commit/8c02792a2697ca2b1a40430c8cc0eda87c4e87eb))
+* require svelte ^5.63.0 (raised from ^5.20.0) and add esm-env as a dependency ([8813b4c](https://github.com/ruckc/truss-ui/commit/8813b4cf0aec088ab2b6facd7870587812f1c390))
+* require Svelte 5.63 and use its declaration tags, class objects and attachments ([d55272b](https://github.com/ruckc/truss-ui/commit/d55272baf57529cc28631ad3e78ba6480f6193cf))
+
+### Bug Fixes
+
+* **icon:** a malformed viewBox renders the 16-unit box instead of reaching the browser ([c37bf6d](https://github.com/ruckc/truss-ui/commit/c37bf6db81ed21f655a90dffc08d728476e810d0))
+
 ## [1.83.1](https://github.com/ruckc/truss-ui/compare/v1.83.0...v1.83.1) (2026-12-24)
 
 ### Bug Fixes
