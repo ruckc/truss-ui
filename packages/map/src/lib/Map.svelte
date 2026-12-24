@@ -505,6 +505,8 @@
 	/** Narrower than this (map width, px), `attribution={{ collapsed: 'auto' }}` collapses the credits. */
 	const NARROW = 640;
 	let root: HTMLDivElement;
+	/** #405: a hidden probe as tall as `--trm-inset-top`, so the inset resolves to px (a calc() or var() chain included) by CSS itself. */
+	let insetEl: HTMLDivElement;
 
 	onMount(() => {
 		let dispose = () => {};
@@ -780,6 +782,24 @@
 				compile: () => { recompile(); for (const l of [geoLayer, ptLayer, labelGeoLayer, labelPtLayer]) l.changed(); }
 			});
 
+			/** #405: px the map's top-edge chrome reaches down (`--trm-inset-top`), read when a pan or fit happens. */
+			const insetTop = () => Math.max(0, insetEl?.getBoundingClientRect().height || 0);
+			/** #405: fit padding `[top, right, bottom, left]` with the inset added to the top, so fitted content stays below a floating bar. */
+			const padClear = (p: number[]) => [p[0] + insetTop(), p[1], p[2], p[3]];
+			/**
+			 * #405: the overlay's `panIntoView` (24px margin), with the map's top edge taken as `--trm-inset-top` below its real one. OpenLayers'
+			 * own takes one margin for every side, so this mirrors it: pan only when the popup leaves that area, then by the overflow plus the margin.
+			 */
+			const panClear = (ov: any) => {
+				const size = map.getSize(), e: HTMLElement | undefined = ov.getElement(), c = view.getCenter();
+				if (!size || !e || !c || !ov.getPosition()) return;
+				const m = el.getBoundingClientRect(), o = e.getBoundingClientRect(), M = 24;
+				const l = o.left - m.left, r = m.left + size[0] - o.right, t = o.top - (m.top + insetTop()), b = m.top + size[1] - o.bottom;
+				const dx = l < 0 ? l - M : r < 0 ? M - r : 0, dy = t < 0 ? t - M : b < 0 ? M - b : 0;
+				if (!dx && !dy) return;
+				const px = map.getPixelFromCoordinate(c);
+				if (px) view.animate({ center: map.getCoordinateFromPixel([px[0] + dx, px[1] + dy]), duration: moveMs(250) });
+			};
 			const overlay = new Overlay({ element: popupEl, positioning: 'bottom-center', offset: [0, -16], stopEvent: true });
 			map.addOverlay(overlay);
 			const tipOverlay = new Overlay({ element: tipEl, positioning: 'bottom-center', offset: [0, -14], stopEvent: false });
@@ -829,7 +849,7 @@
 			const applyStart = () => {
 				if (!startExtent || !el.clientWidth || !el.clientHeight) return;
 				const pad = typeof iv!.padding === 'number' ? [iv!.padding, iv!.padding, iv!.padding, iv!.padding] : iv!.padding ?? [0, 0, 0, 0];
-				view.fit(transformExtent(startExtent, 'EPSG:4326', 'EPSG:3857'), { padding: pad, maxZoom: iv!.maxZoom ?? view.getMaxZoom(), duration: 0 });
+				view.fit(transformExtent(startExtent, 'EPSG:4326', 'EPSG:3857'), { padding: padClear(pad), maxZoom: iv!.maxZoom ?? view.getMaxZoom(), duration: 0 });
 				startExtent = undefined;
 				emitView(true);
 			};
@@ -859,7 +879,7 @@
 			};
 			let panKey: string | undefined; // #305: the selection whose popup was last panned into view
 			/** #305/#331: pan the selection popup into view, once it has rendered, unless the selection changed, the popup is hidden or an edit drag is on. */
-			const panNow = (key: string) => void tick().then(() => { if (panKey === key && !popupEl.hidden && !selEdit.dragging) overlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 }); });
+			const panNow = (key: string) => void tick().then(() => { if (panKey === key && !popupEl.hidden && !selEdit.dragging) panClear(overlay); });
 			/**
 			 * #331: the auto-pan of an editable selection waits for the pointer: until a press is released (not during it, so the feature stays
 			 * under the finger that grabs it), else PAN_WAIT ms with no press. A drag in the meantime (an edit or a pan) skips it.
@@ -1042,7 +1062,7 @@
 					}
 					if (isEmpty(ext)) return;
 					const pad = typeof o.padding === 'number' ? [o.padding, o.padding, o.padding, o.padding] : o.padding ?? [56, 56, 56, 56];
-					view.fit(ext, { padding: pad, maxZoom: o.maxZoom ?? 12, duration: moveMs(o.duration ?? 300) });
+					view.fit(ext, { padding: padClear(pad), maxZoom: o.maxZoom ?? 12, duration: moveMs(o.duration ?? 300) });
 				},
 				setView: (v) => {
 					const to = { ...(v.center && { center: fromLonLat(v.center) }), ...(v.zoom !== undefined && { zoom: v.zoom }) };
@@ -1155,7 +1175,7 @@
 					// a cluster zooms in on its members (or two levels when they all sit on one spot)
 					const [x0, y0, x1, y1] = cl.bbox;
 					if (x1 - x0 < 1 && y1 - y0 < 1) view.animate({ center: [x0, y0], zoom: Math.min((view.getZoom() ?? 0) + 2, view.getMaxZoom()), duration: moveMs(300) });
-					else view.fit(cl.bbox, { padding: [60, 60, 60, 60], duration: moveMs(300), maxZoom: view.getMaxZoom() });
+					else view.fit(cl.bbox, { padding: padClear([60, 60, 60, 60]), duration: moveMs(300), maxZoom: view.getMaxZoom() });
 				} else if (hit) choose(hit.f, hit.l, e.coordinate);
 				else clear();
 			});
@@ -1214,7 +1234,7 @@
 				// #325: `focus: false` leaves focus where it is (the popup still opens and is announced)
 				if (o.focus !== false) (card.querySelector<HTMLElement>(`.body :is(${FOCUSABLE})`) ?? card).focus({ preventScroll: true });
 				if (o.autoPan !== false) {
-					const pan = () => { if (app === o && !selEdit.dragging) appOverlay.panIntoView({ animation: { duration: moveMs(250) }, margin: 24 }); };
+					const pan = () => { if (app === o && !selEdit.dragging) panClear(appOverlay); };
 					// #337: opened while a press is held or an edit drag is on (an app answering `onselect` on the press that selects an editable
 					// feature, #335), the pan waits for the release as the selection popup's does (#331); a drag in the meantime skips it
 					if (pressing || selEdit.dragging) panDefer('app', pan); else pan();
@@ -1512,6 +1532,7 @@
 <div class="trm" class:bare={variant === 'bare'} class:drawing={sketchMode} data-sv={uid} bind:this={root} {@attach cssvars(() => ({ 'height': cssHeight }))}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="map" bind:this={el} tabindex="0" role="application" aria-label={L.map}></div>
+	<div class="inset" aria-hidden="true" bind:this={insetEl}></div>
 
 	<div class="whint" class:on={hint} role="status"><span>{hint ? L.wheelHint(macKey() ? '⌘' : 'Ctrl') : ''}</span></div>
 
@@ -1598,6 +1619,8 @@
 	.trm { position: relative; overflow: hidden; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); }
 	.trm.bare { border: 0; border-radius: 0; }
 	.map { position: absolute; inset: 0; outline: none; }
+	/* #405: as tall as --trm-inset-top, so popup auto-pan and fit read it in px however it is written */
+	.inset { position: absolute; top: 0; left: 0; width: 0; height: var(--trm-inset-top, 0px); visibility: hidden; pointer-events: none; }
 	.whint { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: var(--tr-scrim); color: var(--tr-on-surface); pointer-events: none; opacity: 0; transition: opacity 200ms ease; }
 	.whint.on { opacity: 1; }
 	.whint span:not(:empty) { padding: 8px 14px; border-radius: var(--tr-radius-md); background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); font: var(--tr-text-md) var(--tr-font-sans); }
