@@ -8712,6 +8712,295 @@
 		"source": "src/lib/components/EventCalendar.svelte"
 	},
 	{
+		"name": "HistoricalDateInput",
+		"package": "@ruckc/truss-ui",
+		"category": "Date & time",
+		"summary": "Fuzzy historical dates typed as free text (12 March 1850, c. 1850, 1850?, spring 1921, 1850s, 19th century, 1850 to 1855, before 1900) and stored as EDTF (ISO 8601-2: 1850~, 1921-21, 185X, 1850/1855, ../1900), with a live readable preview, a list of the accepted forms and an inline error for text it cannot read. The Svelte-free helpers (parseHistoricalDate, parseEDTF, formatEDTF, formatHistoricalRange, formatDateRange, edtfRange, isEDTF, EdtfError) are exported from @ruckc/truss-ui/edtf only, for sorting and validating on the server.",
+		"notes": "A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): \"c. 1850\" is `1850~`, \"spring 1921\" `1921-21`, \"1850s\" `185X`, \"1850 to 1855\" `1850/1855` and \"before 1900\" `../1900`. A live preview under the field says how the text was read (\"Understood as: about 1850 (1845–1855)\", announced politely), a help button lists the accepted forms, and text that cannot be read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
+		"extends": [
+			"HTMLInputAttributes"
+		],
+		"props": [
+			{
+				"name": "value",
+				"type": "string",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The date as EDTF (`1850~`, `1921-21`, `185X`, `1850/1855`, `../1900`...), or `undefined` while the field is empty or cannot be read. Bindable."
+			},
+			{
+				"name": "label",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Visible label shown above the control."
+			},
+			{
+				"name": "ariaLabel",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Accessible name when no visible `label` is shown."
+			},
+			{
+				"name": "hint",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Help text under the field."
+			},
+			{
+				"name": "error",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Error message. Marks the control invalid, replaces the hint, and is announced to assistive technology."
+			},
+			{
+				"name": "issues",
+				"type": "FieldIssue[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Validation issues (SvelteKit remote `form()`: `issues={f.born.issues()}`). Shown as the error text; the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set."
+			},
+			{
+				"name": "name",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Form field name. A hidden `<input>` carries the EDTF string, so a native form post submits that rather than the typed text."
+			},
+			{
+				"name": "disabled",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Disables the control: it cannot be focused, changed or activated."
+			},
+			{
+				"name": "required",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Marks the field required (native `required` on the text input)."
+			},
+			{
+				"name": "size",
+				"type": "'sm' | 'md' | 'lg'",
+				"required": false,
+				"default": "'md'",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Control size: `sm` (24px), `md` (32px, default) or `lg` (40px)."
+			},
+			{
+				"name": "placeholder",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Hint shown while the field is empty."
+			},
+			{
+				"name": "locale",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Locale of the readable text and of month names accepted besides English (default: the browser's)."
+			},
+			{
+				"name": "numericOrder",
+				"type": "'dmy' | 'mdy'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How to read an all-numeric date such as 3/4/1850 (`dmy` or `mdy`). Without it such a date asks for the month as a word."
+			},
+			{
+				"name": "approximate",
+				"type": "EdtfApproximation",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision)."
+			},
+			{
+				"name": "onchange",
+				"type": "(value: string | undefined) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with the new EDTF value (or `undefined`) after each edit that changes it."
+			},
+			{
+				"name": "labels",
+				"type": "Partial<HistoricalDateInputLabels>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+			},
+			{
+				"name": "fieldClass",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Extra class for the outer `.tr-field` wrapper `<div>`."
+			},
+			{
+				"name": "fieldAttrs",
+				"type": "Omit<HTMLAttributes<HTMLDivElement>, 'children'>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Attributes for the outer `.tr-field` wrapper `<div>`."
+			},
+			{
+				"name": "type",
+				"type": "string",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored (a `.as('text')` spread may carry it)."
+			},
+			{
+				"name": "defaultValue",
+				"type": "unknown",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Ignored: a `.as()` spread carries it, but `value` is the source of truth."
+			},
+			{
+				"name": "aria-invalid",
+				"type": "boolean | 'true' | 'false'",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Marks the field invalid (a `.as()` spread sets it when the server reports issues)."
+			}
+		],
+		"labels": {
+			"type": "HistoricalDateInputLabels",
+			"component": "HistoricalDateInput",
+			"keys": [
+				{
+					"key": "understood",
+					"type": "(description: string, span?: string) => string",
+					"default": "(d, s) => (s ? `Understood as: ${d} (${s})` : `Understood as: ${d}`)",
+					"doc": "The preview of how the text was read: the description and, for a fuzzy date, the span it covers (\"Understood as: about 1850 (1845–1855)\")."
+				},
+				{
+					"key": "help",
+					"type": "string",
+					"default": "'Accepted forms'",
+					"doc": "Accessible name of the button that shows the accepted forms, and the heading of that list."
+				},
+				{
+					"key": "helpIntro",
+					"type": "string",
+					"default": "'Type the date as you would write it:'",
+					"doc": "First line of the list of accepted forms."
+				},
+				{
+					"key": "helpExact",
+					"type": "string",
+					"default": "'Exact: 12 March 1850, March 1850, 1850, 1850-03-12'",
+					"doc": "Accepted form: exact dates."
+				},
+				{
+					"key": "helpApproximate",
+					"type": "string",
+					"default": "'Approximate: c. 1850, circa 1850, about 1850, ca 1850'",
+					"doc": "Accepted form: approximate dates."
+				},
+				{
+					"key": "helpUncertain",
+					"type": "string",
+					"default": "'Uncertain: 1850?, probably 1850'",
+					"doc": "Accepted form: uncertain dates."
+				},
+				{
+					"key": "helpSeason",
+					"type": "string",
+					"default": "'Seasons: spring 1921, summer, autumn or fall, winter; Q1 1921'",
+					"doc": "Accepted form: seasons and quarters."
+				},
+				{
+					"key": "helpDecade",
+					"type": "string",
+					"default": "'Decades and centuries: 1850s, 19th century'",
+					"doc": "Accepted form: decades and centuries."
+				},
+				{
+					"key": "helpRange",
+					"type": "string",
+					"default": "'Ranges: 1850-1855, 1850 to 1855, between 1850 and 1855'",
+					"doc": "Accepted form: ranges."
+				},
+				{
+					"key": "helpOpen",
+					"type": "string",
+					"default": "'Open ranges: before 1900, after 1900'",
+					"doc": "Accepted form: open ranges."
+				},
+				{
+					"key": "helpEdtf",
+					"type": "string",
+					"default": "'EDTF: 1850~, 1921-21, 185X, 1850/1855, ../1900'",
+					"doc": "Accepted form: EDTF itself."
+				},
+				{
+					"key": "placeholder",
+					"type": "string",
+					"default": "'e.g. c. 1850, spring 1921 or 1850s'",
+					"doc": "Placeholder of the empty field (when no `placeholder` is given)."
+				},
+				{
+					"key": "text",
+					"type": "Partial<EdtfText>",
+					"default": "{}",
+					"doc": "Wording of the description and of the error messages (see `EdtfText` in `@ruckc/truss-ui/edtf`); missing keys keep the English."
+				}
+			]
+		},
+		"source": "src/lib/components/HistoricalDateInput.svelte"
+	},
+	{
 		"name": "RRuleInput",
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",

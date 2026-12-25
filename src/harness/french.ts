@@ -3,7 +3,7 @@
 import type { BreadcrumbsLabels, DialogLabels, PaginationLabels } from '@ruckc/truss-ui';
 import type { TimelineLabels, TextDiffLabels, ImageCompareLabels, ImageCropperLabels, MediaPlayerLabels, PlaybackControlsLabels, ReorderListLabels, WidgetLabels, DashboardLabels, GridLayoutLabels, KanbanBoardLabels, EventCalendarLabels, GanttChartLabels, DataTableLabels } from '@ruckc/truss-ui';
 import type { AvatarGroupLabels, BottomSheetLabels, ResponsivePanelLabels, CalloutLabels, CarouselLabels, CommandPaletteLabels, ContextMenuLabels, MenuLabels, DesktopOnlyLabels, DrawerLabels, GalleryLabels, HoverCardLabels, InfiniteScrollLabels, KbdLabels, LightboxLabels, LinkLabels, ProgressBarLabels, ProviderButtonLabels, ShellLabels, AppShellLabels, ShortcutSheetLabels, ShowMoreLabels, LogViewLabels, SidebarLabels, SkipLinkLabels, SplitButtonLabels, SplitPaneLabels, StepperLabels, TableOfContentsLabels, TabsLabels, ToasterLabels, TourLabels, TreeLabels, ClipboardLabels } from '@ruckc/truss-ui';
-import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, RRuleInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels, RatingLabels, WizardLabels, FloatingPanelLabels } from '@ruckc/truss-ui';
+import type { CalendarLabels, DatePickerLabels, DateRangePickerLabels, DateTimePickerLabels, DateTimeRangePickerLabels, TimePickerLabels, TimeRangePickerLabels, TimeListLabels, DurationInputLabels, RRuleInputLabels, HistoricalDateInputLabels, NumberInputLabels, ColorPickerLabels, ComboboxLabels, MultiSelectLabels, SelectLabels, OptionListLabels, SearchFieldLabels, TagInputLabels, TreeSelectLabels, PasswordInputLabels, PinInputLabels, SliderLabels, CardInputLabels, FileUploadLabels, EditableTextLabels, JsonControlLabels, FormDialogLabels, TransferListLabels, SchemaLabels, RatingLabels, WizardLabels, FloatingPanelLabels } from '@ruckc/truss-ui';
 import type { MergeViewLabels } from '@ruckc/truss-code';
 import type { ToolCallLabels, ToolCallsLabels, ChatMessageLabels, ChatThreadLabels, ChatSessionsLabels, ProposalCardLabels, QuestionAnswersLabels, QuestionFormLabels } from '@ruckc/truss-chat';
 import type { BarChartLabels, ColorScaleLabels, DensityChartLabels, DonutChartLabels, HistogramLabels, LineChartLabels, ScatterChartLabels, StatTileLabels } from '@ruckc/truss-chart';
@@ -570,6 +570,36 @@ export const FR = {
 			until: (d) => `jusqu’au ${d}`
 		}
 	} satisfies RRuleInputLabels,
+	HistoricalDateInput: {
+		understood: (d, s) => (s ? `Compris comme : ${d} (${s})` : `Compris comme : ${d}`),
+		help: 'Formes acceptées',
+		helpIntro: 'Saisissez la date comme vous l’écririez :',
+		helpExact: 'Exacte : 12 March 1850, March 1850, 1850, 1850-03-12',
+		helpApproximate: 'Approximative : c. 1850, circa 1850, about 1850',
+		helpUncertain: 'Incertaine : 1850?',
+		helpSeason: 'Saisons : spring 1921, summer, autumn, winter ; Q1 1921',
+		helpDecade: 'Décennies et siècles : 1850s, 19th century',
+		helpRange: 'Intervalles : 1850-1855, 1850 to 1855',
+		helpOpen: 'Intervalles ouverts : before 1900, after 1900',
+		helpEdtf: 'EDTF : 1850~, 1921-21, 185X, 1850/1855, ../1900',
+		placeholder: 'p. ex. c. 1850 ou 1850s',
+		text: {
+			approximate: (d) => `vers ${d}`,
+			uncertain: (d) => `${d} (incertain)`,
+			season: (c, y) => `${['printemps', 'été', 'automne', 'hiver'][(c - 21) % 4] ?? 'saison'} ${y}`,
+			decade: (y) => `années ${y}`,
+			century: (n) => `${n}e siècle`,
+			unspecified: (s) => `entre ${s}`,
+			interval: (a, b) => `de ${a} à ${b}`,
+			before: (b) => `avant ${b}`,
+			after: (a) => `après ${a}`,
+			unknown: 'inconnu',
+			unrecognized: (p) => `« ${p} » n’est pas une date reconnue.`,
+			invalidDate: (p) => `${p} n’existe pas.`,
+			ambiguous: (p) => `${p} est ambigu : écrivez le mois en lettres.`,
+			reversed: (p) => `${p} finit avant de commencer.`
+		}
+	} satisfies HistoricalDateInputLabels,
 	DurationInput: {
 		edit: 'Modifier la durée',
 		presets: 'Raccourcis',

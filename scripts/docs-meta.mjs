@@ -66,6 +66,7 @@ export const meta = {
 	DateTimeRangePicker: ['Date & time', 'A date-time range chosen in a single popover: presets, range calendar, two time lists and Apply/Cancel.'],
 	TimeRangePicker: ['Date & time', 'Start and end times, with overnight-range handling.'],
 	RRuleInput: ['Date & time', 'A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron): every N minutes or hours, daily, weekdays, weekly or monthly (a day or the nth weekday), in a chosen time zone, with a readable summary and a preview of the next runs. The Svelte-free helpers (parseRRule, formatRRule, describeRRule, occurrences, nextOccurrences, RRuleError) are exported from @ruckc/truss-ui/rrule only, for the server.'],
+	HistoricalDateInput: ['Date & time', 'Fuzzy historical dates typed as free text (12 March 1850, c. 1850, 1850?, spring 1921, 1850s, 19th century, 1850 to 1855, before 1900) and stored as EDTF (ISO 8601-2: 1850~, 1921-21, 185X, 1850/1855, ../1900), with a live readable preview, a list of the accepted forms and an inline error for text it cannot read. The Svelte-free helpers (parseHistoricalDate, parseEDTF, formatEDTF, formatHistoricalRange, formatDateRange, edtfRange, isEDTF, EdtfError) are exported from @ruckc/truss-ui/edtf only, for sorting and validating on the server.'],
 	DurationInput: ['Date & time', 'Durations as text (1h 30m, 1:30, PT1H30M) or a stepper popover with presets.'],
 
 	// Files
