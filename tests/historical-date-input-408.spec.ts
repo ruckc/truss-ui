@@ -97,6 +97,12 @@ if (wanted('HistoricalDateInput'))
 				['after 1900', '1901/..', 'Understood as: after 1900'],
 				['by 1900', '../1900', 'Understood as: until 1900'],
 				['since 1900', '1900/..', 'Understood as: from 1900'],
+				['since 1911', '1911/..', 'Understood as: from 1911'],
+				['after 1905', '1906/..', 'Understood as: after 1905'],
+				['before 1900?', '../1899?', 'Understood as: before 1900?'],
+				['c. 1850-55', '1850~/1855~', 'Understood as: about 1850 to about 1855 (1845–1860)'],
+				['1850-1850', '1850', 'Understood as: 1850'],
+				['the 2000s', '200X', 'Understood as: 2000s (2000–2009)'],
 				['1921-24', '1921/1924', 'Understood as: 1921 to 1924'],
 				['1850-55', '1850/1855', 'Understood as: 1850 to 1855'],
 				['April 12, 1921', '1921-04-12', 'Understood as: April 12, 1921'],
@@ -111,10 +117,72 @@ if (wanted('HistoricalDateInput'))
 				await expect(preview(h)).toHaveText(shown);
 				await expect(input).toHaveAttribute('aria-describedby', /-preview/);
 			}
-			const changes = await h.events('change');
-			expect(changes.at(-1)!.args[0]).toBe('185X');
-			// the same EDTF twice in a row is one change
-			expect(changes.length).toBeLessThan(forms.length);
+			// bind:value follows the typing; onchange waits for the commit
+			expect(await h.events('change')).toHaveLength(0);
+			await input.press('Enter');
+			expect((await h.events('change')).map((e) => e.args[0])).toEqual(['185X']);
+			// the same value again is not reported twice
+			await input.blur();
+			expect(await h.events('change')).toHaveLength(1);
+		});
+
+		test('typing reports no intermediate values: onchange once the edit is committed (#408)', async ({ h }) => {
+			await h.mount('HistoricalDateInput', { label: true, name: true });
+			const input = field(h);
+			await input.pressSequentially('1850');
+			// "185" read as the year 185 on the way is never reported
+			expect(await value(h)).toBe('1850');
+			expect(await h.events('change')).toHaveLength(0);
+			await input.press('Tab');
+			expect((await h.events('change')).map((e) => e.args[0])).toEqual(['1850']);
+			// an edit that comes back to the same value reports nothing; a cleared field reports undefined
+			await input.fill('c. 1850');
+			await input.fill('1850');
+			await input.blur();
+			expect(await h.events('change')).toHaveLength(1);
+			await input.fill('');
+			await input.blur();
+			expect((await h.events('change')).map((e) => e.args[0])).toEqual(['1850', 'undefined']); // (the harness records undefined as text)
+			// Escape undoes the edits since focus and reports nothing new
+			await input.fill('spring 1921');
+			await input.press('Escape');
+			expect(await value(h)).toBeUndefined();
+			expect(await h.events('change')).toHaveLength(2);
+		});
+
+		test('a stored value that is not EDTF is flagged, not rewritten, until the user confirms it (#408)', async ({ h }) => {
+			await h.mount('HistoricalDateInput', { label: true, name: true, value: 'abt 1850' });
+			const input = field(h);
+			const msg = h.stage.locator('.tr-hint');
+			const issue = '"abt 1850" is not saved as a standard date yet: check how it was understood, then press Enter to save it.';
+			// shown as stored, with how it reads and an issue; the app's value is left alone and a native submit is blocked
+			await expect(input).toHaveValue('abt 1850');
+			await expect(preview(h)).toHaveText('Understood as: about 1850 (1845–1855)');
+			await expect(msg).toHaveText(issue);
+			await expect(msg).toHaveAttribute('data-error', 'true');
+			await expect(input).toHaveAttribute('aria-invalid', 'true');
+			expect(await input.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe(issue);
+			expect(await value(h)).toBe('abt 1850');
+			expect(await post(h)).toBe('invalid');
+			// passing through the field does not confirm it
+			await input.focus();
+			await input.blur();
+			expect(await value(h)).toBe('abt 1850');
+			expect(await h.events('change')).toHaveLength(0);
+			// Enter confirms: the EDTF is written and reported, and the form submits
+			await input.press('Enter');
+			expect(await value(h)).toBe('1850~');
+			await expect(input).toHaveValue('about 1850');
+			await expect(msg).toHaveCount(0);
+			expect((await h.events('change')).map((e) => e.args[0])).toEqual(['1850~']);
+			expect(await post(h)).toBe('1850~');
+			// an edit confirms too
+			await h.set('value', 'circa 1900');
+			await expect(msg).toHaveText('"circa 1900" is not saved as a standard date yet: check how it was understood, then press Enter to save it.');
+			await input.fill('circa 1901');
+			await input.blur();
+			expect(await value(h)).toBe('1901~');
+			await expect(msg).toHaveCount(0);
 		});
 
 		test('leaving the field writes the value as readable text', async ({ h }) => {
@@ -304,6 +372,32 @@ if (wanted('HistoricalDateInput'))
 				expect(errs, formatAxe(errs)).toEqual([]);
 			});
 	});
+
+test('without a locale the server and the first browser render agree; the browser locale applies once mounted (#408)', async ({ browser }) => {
+	const base = `http://localhost:${process.env.PW_PORT ?? 5199}`;
+	// the server render, in a browser whose locale reads 12 March 1850 day first: the fixed en-US text, the same as hydration starts from
+	const off = await browser.newContext({ baseURL: base, javaScriptEnabled: false, locale: 'en-GB' });
+	try {
+		const page = await off.newPage();
+		await page.goto('/__ssr-hdate');
+		await expect(page.getByTestId('hdate')).toHaveValue('March 12, 1850');
+		await expect(page.locator('.preview')).toHaveText('Understood as: March 12, 1850');
+	} finally { await off.close(); }
+	for (const [locale, text] of [['en-GB', '12 March 1850'], ['en-US', 'March 12, 1850']] as const) {
+		const ctx = await browser.newContext({ baseURL: base, locale });
+		try {
+			const page = await ctx.newPage();
+			const warned: string[] = [];
+			page.on('console', (m) => { if (m.type() === 'warning' || m.type() === 'error') warned.push(m.text()); });
+			await page.goto('/__ssr-hdate');
+			await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+			// the input and the preview text both move to the browser's locale (a hydration mismatch would leave the server's text behind)
+			await expect(page.getByTestId('hdate')).toHaveValue(text);
+			await expect(page.locator('.preview')).toHaveText(`Understood as: ${text}`);
+			expect(warned.filter((w) => /hydrat/i.test(w))).toEqual([]);
+		} finally { await ctx.close(); }
+	}
+});
 
 // ───────────────────────────── the helper, in the browser (the same cases as tests-ssr/edtf.test.mjs)
 test.describe('HistoricalDateInput helper (edtf.ts) in the browser', () => {
