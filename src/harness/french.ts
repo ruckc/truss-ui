@@ -529,6 +529,7 @@ export const FR = {
 		weekdays: 'En semaine',
 		weekly: 'Chaque semaine',
 		monthly: 'Chaque mois',
+		yearly: 'Chaque année',
 		custom: 'Règle personnalisée',
 		everyMinutes: 'Minutes entre deux exécutions',
 		everyHours: 'Heures entre deux exécutions',
@@ -536,6 +537,7 @@ export const FR = {
 		at: 'À',
 		time: { chooseTime: 'Choisir l’heure', now: 'Maintenant', done: 'Terminé' },
 		days: 'Jours',
+		months: 'Mois',
 		monthlyBy: 'Répéter le',
 		byMonthDay: 'Jour du mois',
 		byWeekday: 'Jour de la semaine',
@@ -551,12 +553,13 @@ export const FR = {
 		invalid: 'Cette règle de récurrence n’est pas prise en charge.',
 		text: {
 			every: (n, unit) => {
-				const [one, many, all] = { minute: ['minute', 'minutes', 'Toutes'], hour: ['heure', 'heures', 'Toutes'], day: ['jour', 'jours', 'Tous'], week: ['semaine', 'semaines', 'Toutes'], month: ['mois', 'mois', 'Tous'] }[unit];
+				const [one, many, all] = { minute: ['minute', 'minutes', 'Toutes'], hour: ['heure', 'heures', 'Toutes'], day: ['jour', 'jours', 'Tous'], week: ['semaine', 'semaines', 'Toutes'], month: ['mois', 'mois', 'Tous'], year: ['année', 'ans', 'Tous'] }[unit];
 				return n === 1 ? `Chaque ${one}` : `${all} les ${n} ${many}`;
 			},
 			daily: 'Chaque jour',
 			weekly: 'Chaque semaine',
 			monthly: 'Chaque mois',
+			yearly: 'Chaque année',
 			weekdays: 'En semaine',
 			at: (t) => `à ${t}`,
 			from: (t) => `à partir de ${t}`,
@@ -566,6 +569,7 @@ export const FR = {
 			monthDay: (d) => (d > 0 ? `${d}` : d === -1 ? 'dernier jour' : `${-d}e jour avant la fin`),
 			nth: (n, wd) => `${n > 0 ? ['premier', 'deuxième', 'troisième', 'quatrième', 'cinquième'][n - 1] : 'dernier'} ${wd}`,
 			onThe: (w) => `le ${w}`,
+			inMonths: (m) => `en ${m}`,
 			count: (n) => (n === 1 ? 'une fois' : `${n} fois`),
 			until: (d) => `jusqu’au ${d}`
 		}

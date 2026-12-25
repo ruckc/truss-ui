@@ -1,1 +1,5 @@
-{}
+{
+	"src/lib/rrule.ts": [
+		"MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY or YEARLY"
+	]
+}

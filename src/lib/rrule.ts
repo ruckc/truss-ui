@@ -16,10 +16,11 @@
  * second format. {@link parseRRule} turns it into a typed {@link RRule} and {@link formatRRule} writes one back; every function
  * here takes either shape.
  *
- * Supported: `FREQ` MINUTELY, HOURLY, DAILY, WEEKLY and MONTHLY, with `INTERVAL`, `BYDAY` (ordinals such as `2TU` or `-1FR` with
- * MONTHLY only), `BYMONTHDAY` (not with WEEKLY), `BYHOUR`, `BYMINUTE`, `COUNT`, `UNTIL` and `WKST`. `DTSTART` carries a `TZID` or is
- * UTC (`Z`). Anything else (YEARLY, BYSETPOS, BYMONTH, EXDATE, a floating DTSTART...) throws an {@link RRuleError} that names it:
- * a rule is never half understood. So does a rule that can never occur (`FREQ=HOURLY;INTERVAL=2;BYHOUR=1` from midnight).
+ * Supported: `FREQ` MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY and YEARLY (#407), with `INTERVAL`, `BYMONTH`, `BYDAY` (ordinals such
+ * as `2TU` or `-1FR` with MONTHLY and YEARLY only), `BYMONTHDAY` (not with WEEKLY), `BYHOUR`, `BYMINUTE`, `COUNT`, `UNTIL` and `WKST`.
+ * `DTSTART` carries a `TZID` or is UTC (`Z`). Anything else (BYSETPOS, BYWEEKNO, BYYEARDAY, EXDATE, a floating DTSTART...) throws an
+ * {@link RRuleError} that names it: a rule is never half understood. So does a rule that can never occur
+ * (`FREQ=HOURLY;INTERVAL=2;BYHOUR=1` from midnight, `BYMONTH=2;BYMONTHDAY=30`).
  *
  * Reading the text:
  * - Names, parameters and values are case-insensitive, and spaces around `;` and `=` are ignored. A `TZID` may be quoted and is
@@ -40,29 +41,43 @@
  *   counted once.
  * - DTSTART anchors the rule and is the first occurrence only when it matches the rule (as in python-dateutil): a WEEKLY
  *   `BYDAY=MO` rule whose DTSTART is a Sunday starts on the Monday after. `COUNT` counts the occurrences from DTSTART on.
- * - `BYMONTHDAY=31` skips the months that have no 31st, and `BYDAY=5FR` the months with four Fridays, as RFC 5545 says.
+ * - `BYMONTHDAY=31` skips the months that have no 31st, and `BYDAY=5FR` the months with four Fridays, as RFC 5545 says: a date that
+ *   does not exist is ignored, never rolled over. So a YEARLY rule on February 29 (from DTSTART, or `BYMONTH=2;BYMONTHDAY=29`) occurs
+ *   in leap years only.
+ * - YEARLY, as RFC 5545 expands it: without `BYMONTH`, `BYMONTHDAY` or `BYDAY` it repeats the month and day of DTSTART. `BYMONTH`
+ *   picks the months (`BYMONTH=3,9` with the day of DTSTART: every March and September). `BYMONTHDAY` and `BYDAY` pick days in those
+ *   months, or in every month without `BYMONTH`. An ordinal `BYDAY` counts in the month with `BYMONTH` (`BYMONTH=11;BYDAY=4TH`, US
+ *   Thanksgiving) and in the whole year without it (`BYDAY=20MO`, from 1 to 53 or -1 to -53). With both `BYMONTHDAY` and `BYDAY`,
+ *   a day must match both.
+ * - `BYMONTH` on DAILY, WEEKLY, MONTHLY, HOURLY and MINUTELY rules is a limit: only the occurrences in those months
+ *   (`FREQ=WEEKLY;BYDAY=SA;BYMONTH=6,7,8` is every Saturday in summer).
  * - Expansion is cheap and bounded: MINUTELY and HOURLY are expanded a day at a time (never minute by minute), and a rule that
- *   finds no occurrence in a whole 400-year calendar cycle of periods throws an {@link RRuleError} instead of searching forever.
+ *   finds no occurrence in a whole 400-year calendar cycle of periods (400 years for YEARLY) throws an {@link RRuleError} instead of searching forever.
  *
  * @module
  */
 
 /** How often the rule repeats (`FREQ`). */
-export type RRuleFrequency = 'MINUTELY' | 'HOURLY' | 'DAILY' | 'WEEKLY' | 'MONTHLY';
+export type RRuleFrequency = 'MINUTELY' | 'HOURLY' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
 /** A day of the week, as RFC 5545 writes it. */
 export type RRuleWeekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU';
-/** One `BYDAY` entry: a weekday, and with MONTHLY an optional ordinal `n` (1 to 5 from the start of the month, -1 to -5 from its end). */
+/**
+ * One `BYDAY` entry: a weekday, and with MONTHLY or YEARLY an optional ordinal `n`: 1 to 5 from the start of the month, -1 to -5 from
+ * its end (MONTHLY, and YEARLY with `byMonth`), or 1 to 53 and -1 to -53 in the whole year (YEARLY without `byMonth`).
+ */
 export type RRuleByDay = { day: RRuleWeekday; n?: number };
 
 /** A parsed recurrence rule. {@link formatRRule} writes it as RFC 5545 text; {@link parseRRule} reads that text back into this shape. */
 export type RRule = {
-	/** Wall-clock start in `tzid`, `YYYY-MM-DDTHH:MM:SS` (no offset). It anchors the rule: its time is the default time of day, its weekday and day of the month the defaults of WEEKLY and MONTHLY. */
+	/** Wall-clock start in `tzid`, `YYYY-MM-DDTHH:MM:SS` (no offset). It anchors the rule: its time is the default time of day, its weekday and day of the month the defaults of WEEKLY and MONTHLY, its month and day those of YEARLY. */
 	dtstart: string;
 	/** IANA time zone of `dtstart` and of every occurrence, e.g. `America/New_York`. `UTC` is written as a `Z` DTSTART. */
 	tzid: string;
 	freq: RRuleFrequency;
 	/** Every `interval` periods (default 1), 1 to 2147483647. */
 	interval?: number;
+	/** Months, 1 (January) to 12 (not empty). With YEARLY the months of each year it occurs in; with any other frequency a limit (only the occurrences in these months). */
+	byMonth?: number[];
 	/** Weekdays (not empty: leave it out instead). */
 	byDay?: RRuleByDay[];
 	/** Days of the month, 1 to 31, or -1 (the last day) to -31 (not empty). */
@@ -86,8 +101,9 @@ export class RRuleError extends Error {
 
 /** The weekdays in RFC 5545 order, Monday first. */
 export const WEEKDAYS: readonly RRuleWeekday[] = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
-const FREQS: readonly RRuleFrequency[] = ['MINUTELY', 'HOURLY', 'DAILY', 'WEEKLY', 'MONTHLY'];
-const UNSUPPORTED = ['BYSECOND', 'BYYEARDAY', 'BYWEEKNO', 'BYMONTH', 'BYSETPOS', 'RSCALE', 'SKIP'];
+const FREQS: readonly RRuleFrequency[] = ['MINUTELY', 'HOURLY', 'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'];
+const FREQ_LIST = 'MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY or YEARLY';
+const UNSUPPORTED = ['BYSECOND', 'BYYEARDAY', 'BYWEEKNO', 'BYSETPOS', 'RSCALE', 'SKIP'];
 const DAY = 86_400_000;
 /** Largest COUNT and INTERVAL. */
 const MAX = 2_147_483_647;
@@ -95,6 +111,8 @@ const MAX = 2_147_483_647;
 const MAX_LIST = 10_000;
 /** Days in the 400-year Gregorian cycle: after that many, weekdays and month days repeat. */
 const CYCLE_DAYS = 146_097;
+/** Weeks in the 400-year Gregorian cycle (exactly 146097 / 7). */
+const CYCLE_WEEKS = 20_871;
 /** The last local day (days since 1970) whose neighbourhood a `Date` can still hold. */
 const LAST_DAY = 99_999_980;
 /** No zone is more than 14 hours ahead of UTC (or 12 behind). */
@@ -108,7 +126,7 @@ const utcOf = (f: Fields) => Date.UTC(f[0], f[1] - 1, f[2], f[3], f[4], f[5]);
 const dayNo = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) / DAY;
 const ymd = (n: number): Fields => { const d = new Date(n * DAY); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; };
 /** 0 = Monday ... 6 = Sunday */
-const weekdayOf = (n: number) => (new Date(n * DAY).getUTCDay() + 6) % 7;
+const weekdayOf = (n: number) => (((n + 3) % 7) + 7) % 7; // 1970-01-01 was a Thursday
 const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const p2 = (n: number) => String(n).padStart(2, '0');
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -272,7 +290,7 @@ export function parseRRule(text: string): RRule {
 	if (dtstart === undefined) throw new RRuleError('The text has no DTSTART line');
 	const rule = { dtstart, tzid } as RRule;
 	const seen = new Set<string>();
-	let until: string | undefined;
+	let until: string | undefined, byDay: string | undefined;
 	for (const part of rrule.split(';').map((p) => p.trim()).filter(Boolean)) {
 		const eq = part.indexOf('=');
 		const key = part.slice(0, eq).trim().toUpperCase(), v = part.slice(eq + 1).trim().toUpperCase();
@@ -280,7 +298,7 @@ export function parseRRule(text: string): RRule {
 		if (seen.has(key)) throw new RRuleError(`RRULE has ${key} twice`);
 		seen.add(key);
 		if (key === 'FREQ') {
-			if (!FREQS.includes(v as RRuleFrequency)) throw new RRuleError(`FREQ=${v} is not supported (MINUTELY, HOURLY, DAILY, WEEKLY or MONTHLY)`);
+			if (!FREQS.includes(v as RRuleFrequency)) throw new RRuleError(`FREQ=${v} is not supported (${FREQ_LIST})`);
 			rule.freq = v as RRuleFrequency;
 		} else if (key === 'INTERVAL') rule.interval = whole(key, v);
 		else if (key === 'COUNT') rule.count = whole(key, v);
@@ -289,17 +307,22 @@ export function parseRRule(text: string): RRule {
 		else if (key === 'BYHOUR') rule.byHour = intList(key, v, 0, 23);
 		else if (key === 'BYMINUTE') rule.byMinute = intList(key, v, 0, 59);
 		else if (key === 'BYMONTHDAY') rule.byMonthDay = intList(key, v, -31, 31, false);
-		else if (key === 'BYDAY')
-			rule.byDay = v.split(',').map((raw) => {
-				const b = /^([+-]?\d{1,2})?([A-Z]{2})$/.exec(raw.trim());
-				if (!b) throw new RRuleError(`BYDAY=${v}: "${raw.trim()}" is not a weekday like MO or 2TU`);
-				const day = weekday(key, b[2]);
-				return b[1] ? { day, n: intList(key, b[1], -5, 5, false)[0] } : { day };
-			});
-		else if (UNSUPPORTED.includes(key)) throw new RRuleError(`${key} is not supported (supported: FREQ=MINUTELY, HOURLY, DAILY, WEEKLY or MONTHLY with INTERVAL, BYDAY, BYMONTHDAY, BYHOUR, BYMINUTE, COUNT, UNTIL and WKST)`);
+		else if (key === 'BYMONTH') rule.byMonth = intList(key, v, 1, 12);
+		// read once FREQ and BYMONTH are known: they set the range of the ordinals
+		else if (key === 'BYDAY') byDay = v;
+		else if (UNSUPPORTED.includes(key)) throw new RRuleError(`${key} is not supported (supported: FREQ=${FREQ_LIST} with INTERVAL, BYMONTH, BYDAY, BYMONTHDAY, BYHOUR, BYMINUTE, COUNT, UNTIL and WKST)`);
 		else throw new RRuleError(`Unknown RRULE part ${key}`);
 	}
 	if (!rule.freq) throw new RRuleError('The RRULE has no FREQ');
+	if (byDay !== undefined) {
+		const most = ordinalRange(rule), v = byDay;
+		rule.byDay = v.split(',').map((raw) => {
+			const b = /^([+-]?\d{1,2})?([A-Z]{2})$/.exec(raw.trim());
+			if (!b) throw new RRuleError(`BYDAY=${v}: "${raw.trim()}" is not a weekday like MO or 2TU`);
+			const day = weekday('BYDAY', b[2]);
+			return b[1] ? { day, n: intList('BYDAY', b[1], -most, most, false)[0] } : { day };
+		});
+	}
 	if (until) {
 		const u = DT.exec(until);
 		// a UTC instant as RFC 5545 requires with a TZID; a local time or a whole date is read in the rule's zone (a date includes its whole day)
@@ -310,6 +333,9 @@ export function parseRRule(text: string): RRule {
 	return check(rule);
 }
 
+/** The largest ordinal of a `BYDAY` entry: 53 weeks in the whole year (YEARLY without BYMONTH), else 5 in a month. */
+const ordinalRange = (r: Pick<RRule, 'freq' | 'byMonth'>) => (r.freq === 'YEARLY' && !r.byMonth ? 53 : 5);
+
 function ints(k: string, a: number[] | undefined, lo: number, hi: number) {
 	if (a === undefined) return;
 	if (!Array.isArray(a) || !a.length) throw new RRuleError(`${k} is empty or not a list: leave it out instead`);
@@ -318,8 +344,8 @@ function ints(k: string, a: number[] | undefined, lo: number, hi: number) {
 
 /** Validates a rule (throws an {@link RRuleError}) and returns it. */
 function check(rule: RRule): RRule {
-	if (rule.freq === undefined) throw new RRuleError('freq is missing (MINUTELY, HOURLY, DAILY, WEEKLY or MONTHLY)');
-	if (!FREQS.includes(rule.freq)) throw new RRuleError(`freq "${rule.freq}" is not supported (MINUTELY, HOURLY, DAILY, WEEKLY or MONTHLY)`);
+	if (rule.freq === undefined) throw new RRuleError(`freq is missing (${FREQ_LIST})`);
+	if (!FREQS.includes(rule.freq)) throw new RRuleError(`freq "${rule.freq}" is not supported (${FREQ_LIST})`);
 	compact(rule.dtstart);
 	zone(rule.tzid);
 	if (rule.count !== undefined && rule.until !== undefined) throw new RRuleError('COUNT and UNTIL cannot both be set');
@@ -329,15 +355,16 @@ function check(rule: RRule): RRule {
 	ints('byHour', rule.byHour, 0, 23);
 	ints('byMinute', rule.byMinute, 0, 59);
 	ints('byMonthDay', rule.byMonthDay, -31, 31);
+	ints('byMonth', rule.byMonth, 1, 12);
 	if (rule.byDay !== undefined && !(Array.isArray(rule.byDay) && rule.byDay.length)) throw new RRuleError('byDay is empty or not a list: leave it out instead');
 	for (const b of rule.byDay ?? []) {
 		if (!WEEKDAYS.includes(b.day)) throw new RRuleError(`byDay "${b.day}" is not a weekday`);
-		if (b.n !== undefined && rule.freq !== 'MONTHLY') throw new RRuleError(`BYDAY with an ordinal (${b.n}${b.day}) needs FREQ=MONTHLY`);
-		ints('byDay ordinal', b.n === undefined ? undefined : [b.n], -5, 5);
+		if (b.n !== undefined && rule.freq !== 'MONTHLY' && rule.freq !== 'YEARLY') throw new RRuleError(`BYDAY with an ordinal (${b.n}${b.day}) needs FREQ=MONTHLY or FREQ=YEARLY`);
+		ints('byDay ordinal', b.n === undefined ? undefined : [b.n], -ordinalRange(rule), ordinalRange(rule));
 	}
 	if (rule.byMonthDay && rule.freq === 'WEEKLY') throw new RRuleError('BYMONTHDAY cannot be used with FREQ=WEEKLY');
 	if (rule.wkst && !WEEKDAYS.includes(rule.wkst)) throw new RRuleError(`wkst "${rule.wkst}" is not a weekday`);
-	if (!reachable(rule)) throw new RRuleError(`${line(rule)} from ${rule.dtstart} can never occur: its INTERVAL and its BYDAY, BYMONTHDAY, BYHOUR and BYMINUTE values never meet`);
+	if (!reachable(rule)) throw new RRuleError(`${line(rule)} from ${rule.dtstart} can never occur: its INTERVAL and its BYMONTH, BYDAY, BYMONTHDAY, BYHOUR and BYMINUTE values never meet`);
 	return rule;
 }
 
@@ -349,13 +376,24 @@ function check(rule: RRule): RRule {
  */
 function reachable(r: RRule): boolean {
 	const s = fieldsOf(r.dtstart), interval = r.interval ?? 1;
+	/** The lengths a month (1-12) can have. */
+	const lengths = (m: number) => (m === 2 ? [28, 29] : [daysIn(2001, m)]);
+	// BYMONTH and BYMONTHDAY must share a real date (BYMONTH=2;BYMONTHDAY=30 never does), whatever the frequency
+	if (r.byMonth && r.byMonthDay && !r.byMonth.some((m) => lengths(m).some((len) => r.byMonthDay!.some((d) => Math.abs(d) <= len)))) return false;
+	/** Whether a month (1-12) has a day of the rule, with month-scoped ordinals. */
+	const monthHas = (m: number) => lengths(m).some((len) => {
+		const days = r.byMonthDay?.map((d) => (d > 0 ? d : len + d + 1)) ?? (r.byDay ? range(len).map((d) => d + 1) : [s[2]]);
+		return days.some((d) => d >= 1 && d <= len && (!r.byDay || r.byDay.some(({ n }) => !n || (n > 0 ? d > 7 * n - 7 && d <= 7 * n : d > len + 7 * n && d <= len + 7 * n + 7))));
+	});
 	if (r.freq === 'WEEKLY') return true;
 	if (r.freq === 'MONTHLY') {
 		const step = gcd(12, interval);
-		return range(12).some((m) => mod(m - s[1] + 1, step) === 0 && (m === 1 ? [28, 29] : [daysIn(2001, m + 1)]).some((len) => {
-			const days = r.byMonthDay?.map((d) => (d > 0 ? d : len + d + 1)) ?? (r.byDay ? range(len).map((d) => d + 1) : [s[2]]);
-			return days.some((d) => d >= 1 && d <= len && (!r.byDay || r.byDay.some(({ n }) => !n || (n > 0 ? d > 7 * n - 7 && d <= 7 * n : d > len + 7 * n && d <= len + 7 * n + 7))));
-		}));
+		return range(12).some((m) => mod(m - s[1] + 1, step) === 0 && (!r.byMonth || r.byMonth.includes(m + 1)) && monthHas(m + 1));
+	}
+	if (r.freq === 'YEARLY') {
+		// ordinals counted in the whole year: left to the expansion's limit (BYDAY=53MO is in some years only)
+		if (!r.byMonth && r.byDay?.some((b) => b.n)) return true;
+		return (r.byMonth ?? (r.byMonthDay || r.byDay ? range(12).map((m) => m + 1) : [s[1]])).some(monthHas);
 	}
 	// positions in a week of units (days, hours or minutes), counted from Monday 00:00
 	const perDay = { DAILY: 1, HOURLY: 24, MINUTELY: 1440 }[r.freq];
@@ -374,6 +412,7 @@ const line = (rule: RRule) => {
 	if (rule.interval !== undefined) parts.push(`INTERVAL=${rule.interval}`);
 	if (rule.count !== undefined) parts.push(`COUNT=${rule.count}`);
 	if (rule.until) parts.push(`UNTIL=${zulu(rule.until)}`);
+	if (rule.byMonth) parts.push(`BYMONTH=${rule.byMonth.join(',')}`);
 	if (rule.byDay) parts.push(`BYDAY=${rule.byDay.map((b) => `${b.n ?? ''}${b.day}`).join(',')}`);
 	if (rule.byMonthDay) parts.push(`BYMONTHDAY=${rule.byMonthDay.join(',')}`);
 	if (rule.byHour) parts.push(`BYHOUR=${rule.byHour.join(',')}`);
@@ -404,11 +443,30 @@ type Period = [first: number, days: [day: number, minutes: number[]][]];
 function* periods(r: RRule, s: Fields, from: number): Generator<Period> {
 	const interval = r.interval ?? 1, startDay = dayNo(s[0], s[1], s[2]);
 	const days = r.byDay && new Set(r.byDay.map((b) => WEEKDAYS.indexOf(b.day)));
+	const months = r.byMonth && new Set(r.byMonth);
+	const monthDayOk = (d: number) => {
+		const [y, m, dd] = ymd(d), dim = daysIn(y, m);
+		return r.byMonthDay!.some((x) => x === dd || x === dd - dim - 1);
+	};
 	const dayOk = (d: number) => {
 		if (days && !days.has(weekdayOf(d))) return false;
-		if (!r.byMonthDay) return true;
-		const [y, m, dd] = ymd(d), dim = daysIn(y, m);
-		return r.byMonthDay.some((x) => x === dd || x === dd - dim - 1);
+		if (months && !months.has(ymd(d)[1])) return false;
+		return !r.byMonthDay || monthDayOk(d);
+	};
+	/** The days of the rule in month `m` (1-12) of year `y`, ascending: BYMONTHDAY and BYDAY (ordinals counted in the month), or the day of DTSTART. Dates that do not exist are left out. */
+	const inMonth = (y: number, m: number): number[] => {
+		const dim = daysIn(y, m), first = dayNo(y, m, 1);
+		let list = r.byMonthDay ? r.byMonthDay.map((d) => (d > 0 ? d : dim + d + 1)) : r.byDay ? [] : [s[2]];
+		if (r.byDay) {
+			const byDay = r.byDay.flatMap(({ day, n }) => {
+				const all: number[] = [];
+				for (let d = 1 + mod(WEEKDAYS.indexOf(day) - weekdayOf(first), 7); d <= dim; d += 7) all.push(d);
+				const i = n! > 0 ? n! - 1 : all.length + n!;
+				return !n ? all : i >= 0 && i < all.length ? [all[i]] : [];
+			});
+			list = r.byMonthDay ? list.filter((d) => byDay.includes(d)) : byDay;
+		}
+		return sortNum(list.filter((d) => d >= 1 && d <= dim)).map((d) => first + d - 1);
 	};
 	const hours = r.byHour ?? [s[3]], times = sortNum(hours.flatMap((h) => (r.byMinute ?? [s[4]]).map((m) => h * 60 + m)));
 	const skip = (step: number, origin: number) => Math.max(0, Math.floor((from - origin) / step));
@@ -438,22 +496,33 @@ function* periods(r: RRule, s: Fields, from: number): Generator<Period> {
 		const offsets = sortNum([...(days ?? [weekdayOf(startDay)])].map((wd) => mod(wd - wkst, 7)));
 		for (let k = skip(7 * interval, weekStart); ; k++) {
 			const w = weekStart + k * 7 * interval;
-			yield [w, offsets.map((o) => [w + o, times])];
+			yield [w, offsets.filter((o) => !months || months.has(ymd(w + o)[1])).map((o) => [w + o, times])];
 		}
-	} else {
+	} else if (r.freq === 'MONTHLY') {
 		const month0 = s[0] * 12 + s[1] - 1, f = from > startDay ? ymd(from) : s;
 		for (let k = Math.max(0, Math.floor((f[0] * 12 + f[1] - 1 - month0) / interval)); ; k++) {
-			const mi = month0 + k * interval, y = Math.floor(mi / 12), m = (mi % 12) + 1, dim = daysIn(y, m), first = dayNo(y, m, 1);
-			let list = r.byMonthDay ? r.byMonthDay.map((d) => (d > 0 ? d : dim + d + 1)) : r.byDay ? [] : [s[2]];
-			if (r.byDay) {
-				const byDay = r.byDay.flatMap(({ day, n }) => {
-					const all = range(dim).map((i) => i + 1).filter((d) => weekdayOf(first + d - 1) === WEEKDAYS.indexOf(day));
+			const mi = month0 + k * interval, y = Math.floor(mi / 12), m = (mi % 12) + 1;
+			yield [dayNo(y, m, 1), months && !months.has(m) ? [] : inMonth(y, m).map((d) => [d, times])];
+		}
+	} else {
+		// YEARLY: the months of BYMONTH (every month when only days are given, else DTSTART's), or ordinals counted in the whole year
+		const year0 = s[0], f = from > startDay ? ymd(from) : s;
+		const wide = !r.byMonth && !!r.byDay?.some((b) => b.n);
+		const inYear = r.byMonth ? sortNum(r.byMonth) : r.byMonthDay || r.byDay ? range(12).map((m) => m + 1) : [s[1]];
+		for (let k = Math.max(0, Math.floor((f[0] - year0) / interval)); ; k++) {
+			const y = year0 + k * interval, first = dayNo(y, 1, 1);
+			let list: number[];
+			if (wide) {
+				const end = dayNo(y + 1, 1, 1);
+				list = sortNum(r.byDay!.flatMap(({ day, n }) => {
+					const all: number[] = [];
+					for (let d = first + mod(WEEKDAYS.indexOf(day) - weekdayOf(first), 7); d < end; d += 7) all.push(d);
 					const i = n! > 0 ? n! - 1 : all.length + n!;
 					return !n ? all : i >= 0 && i < all.length ? [all[i]] : [];
-				});
-				list = r.byMonthDay ? list.filter((d) => byDay.includes(d)) : byDay;
-			}
-			yield [first, sortNum(list.filter((d) => d >= 1 && d <= dim)).map((d) => [first + d - 1, times])];
+				}));
+				if (r.byMonthDay) list = list.filter(monthDayOk);
+			} else list = inYear.flatMap((m) => inMonth(y, m));
+			yield [first, list.map((d) => [d, times])];
 		}
 	}
 }
@@ -467,10 +536,13 @@ function* expand(r: RRule, from: number, until: number): Generator<number> {
 	const end = Math.min(until, r.until ? +r.until : Infinity);
 	const near = wall(Math.max(from, start), tz);
 	// consecutive periods without an occurrence after which the calendar has come round again: there will never be one
-	const limit = r.freq === 'MONTHLY' ? 4800 / gcd(4800, interval) : r.freq === 'DAILY' ? CYCLE_DAYS / gcd(CYCLE_DAYS, interval) : CYCLE_DAYS;
+	// (the calendar repeats every 400 years, 4800 months, 20871 weeks or 146097 days; HOURLY and MINUTELY periods are days, but jump)
+	const limit = ({ YEARLY: 400, MONTHLY: 4800, WEEKLY: CYCLE_WEEKS, DAILY: CYCLE_DAYS } as Partial<Record<RRuleFrequency, number>>)[r.freq];
+	const cycle = limit ? limit / gcd(limit, interval) : CYCLE_DAYS;
 	let n = 0, last = -Infinity, empty = 0;
 	for (const [first, days] of periods(r, s, r.count ? -Infinity : dayNo(near[0], near[1], near[2]) - 1)) {
-		if (first > LAST_DAY || first * DAY - EARLY > end) return;
+		// (a year past what a Date holds is NaN)
+		if (!(first <= LAST_DAY) || first * DAY - EARLY > end) return;
 		if (days.length === 1) {
 			// a steady day wholly before `from` (counting toward COUNT): count it without listing its times
 			const [d, minutes] = days[0], o = converter(tz, d);
@@ -505,7 +577,7 @@ function* expand(r: RRule, from: number, until: number): Generator<number> {
 		}
 		empty = any ? 0 : empty + 1;
 		// (one more than the cycle: the period of DTSTART can be empty before DTSTART)
-		if (empty > limit) throw new RRuleError(`${line(r)} from ${r.dtstart} finds no occurrence in a whole 400-year calendar cycle of periods: it never occurs`);
+		if (empty > cycle) throw new RRuleError(`${line(r)} from ${r.dtstart} finds no occurrence in a whole 400-year calendar cycle of periods: it never occurs`);
 	}
 }
 
@@ -575,14 +647,16 @@ export function nextOccurrences(rule: RRule | string, options: NextOccurrencesOp
 
 /** The wording of {@link describeRRule}. Functions take the values already formatted for the locale. Pass a partial set to translate. */
 export type RRuleText = {
-	/** "Every 6 hours", "Every hour", "Every 2 weeks". */
-	every: (n: number, unit: 'minute' | 'hour' | 'day' | 'week' | 'month') => string;
+	/** "Every 6 hours", "Every hour", "Every 2 weeks", "Every 2 years". */
+	every: (n: number, unit: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year') => string;
 	/** "Daily" (FREQ=DAILY, interval 1). */
 	daily: string;
 	/** "Weekly" (FREQ=WEEKLY, interval 1). */
 	weekly: string;
 	/** "Monthly" (FREQ=MONTHLY, interval 1). */
 	monthly: string;
+	/** "Yearly" (FREQ=YEARLY, interval 1). */
+	yearly: string;
 	/** "Weekdays": Monday to Friday at interval 1, replacing "Weekly on Monday, ... and Friday". */
 	weekdays: string;
 	/** "at 7:00 AM and 1:00 PM". */
@@ -597,10 +671,12 @@ export type RRuleText = {
 	minutes: (minutes: string) => string;
 	/** A day of the month: `15` is "day 15", `-1` "the last day", `-2` "the 2nd-to-last day". Several are joined into a list. */
 	monthDay: (day: number) => string;
-	/** "the second Tuesday", "the last Friday" (`n` is 1 to 5 or -1 to -5). */
+	/** "the second Tuesday", "the last Friday" (`n` is 1 to 5 or -1 to -5; a YEARLY rule without BYMONTH counts up to 53 in the year: "the 20th Monday"). */
 	nth: (n: number, weekday: string) => string;
 	/** "on" before a list of {@link RRuleText.nth} or month days, e.g. "on the first Monday". */
 	onThe: (what: string) => string;
+	/** "in March and September": the months of BYMONTH (and DTSTART's month, for a YEARLY rule with no BYMONTH, BYMONTHDAY or BYDAY). */
+	inMonths: (months: string) => string;
 	/** "10 times" (COUNT). */
 	count: (n: number) => string;
 	/** "until Dec 31, 2026" (UNTIL). */
@@ -615,6 +691,7 @@ const DEFAULTS: RRuleText = {
 	daily: 'Daily',
 	weekly: 'Weekly',
 	monthly: 'Monthly',
+	yearly: 'Yearly',
 	weekdays: 'Weekdays',
 	at: (t) => `at ${t}`,
 	from: (t) => `from ${t}`,
@@ -622,11 +699,14 @@ const DEFAULTS: RRuleText = {
 	during: (h) => `during the ${h} hours`,
 	minutes: (m) => `at minutes ${m} past the hour`,
 	monthDay: (d) => (d > 0 ? `day ${d}` : d === -1 ? 'the last day' : `the ${ordinal(-d)}-to-last day`),
-	nth: (n, wd) => `the ${n > 0 ? ORD[n - 1] : n === -1 ? 'last' : `${ORD[-n - 1]}-to-last`} ${wd}`,
+	nth: (n, wd) => `the ${n > 0 ? (ORD[n - 1] ?? ordinal(n)) : n === -1 ? 'last' : `${ORD[-n - 1] ?? ordinal(-n)}-to-last`} ${wd}`,
 	onThe: (w) => `on ${w}`,
+	inMonths: (m) => `in ${m}`,
 	count: (n) => (n === 1 ? 'once' : `${n} times`),
 	until: (d) => `until ${d}`
 };
+/** The one-word names of the frequencies at interval 1. */
+const NAMED = { DAILY: 'daily', WEEKLY: 'weekly', MONTHLY: 'monthly', YEARLY: 'yearly' } as const;
 /** The English wording of {@link describeRRule}. */
 export const RRULE_TEXT: Readonly<RRuleText> = DEFAULTS;
 
@@ -661,14 +741,19 @@ export function describeRRule(rule: RRule | string, { locale, text = {} }: Descr
 	const dayName = (d: RRuleWeekday) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'long' }).format(Date.UTC(2024, 0, 1 + WEEKDAYS.indexOf(d)));
 	const plain = r.byDay?.filter((b) => !b.n).map((b) => b.day) ?? (r.freq === 'WEEKLY' ? [WEEKDAYS[weekdayOf(dayNo(s[0], s[1], s[2]))]] : []);
 	const weekdays = interval === 1 && plain.length === 5 && WEEKDAYS.slice(0, 5).every((d) => plain.includes(d));
-	const unit = ({ MINUTELY: 'minute', HOURLY: 'hour', DAILY: 'day', WEEKLY: 'week', MONTHLY: 'month' } as const)[r.freq];
+	const unit = ({ MINUTELY: 'minute', HOURLY: 'hour', DAILY: 'day', WEEKLY: 'week', MONTHLY: 'month', YEARLY: 'year' } as const)[r.freq];
+	const monthName = (m: number) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'long' }).format(Date.UTC(2000, m - 1, 1));
+	// a YEARLY rule without days takes the day of DTSTART (and without months, its month too)
+	const yearDay = r.freq === 'YEARLY' && !r.byMonthDay && !r.byDay;
 	const words: string[] = [];
 
 	if (weekdays && (r.freq === 'DAILY' || r.freq === 'WEEKLY')) words.push(T.weekdays);
-	else words.push(interval === 1 && r.freq !== 'MINUTELY' && r.freq !== 'HOURLY' ? T[unit === 'day' ? 'daily' : unit === 'week' ? 'weekly' : 'monthly'] : T.every(interval, unit));
-	const ords = [...(r.byMonthDay ?? (r.freq === 'MONTHLY' && !r.byDay ? [s[2]] : [])).map(T.monthDay), ...(r.byDay ?? []).filter((b) => b.n).map((b) => T.nth(b.n!, dayName(b.day)))];
+	else words.push(interval === 1 && r.freq !== 'MINUTELY' && r.freq !== 'HOURLY' ? T[NAMED[r.freq as keyof typeof NAMED]] : T.every(interval, unit));
+	const ords = [...(r.byMonthDay ?? ((r.freq === 'MONTHLY' && !r.byDay) || yearDay ? [s[2]] : [])).map(T.monthDay), ...(r.byDay ?? []).filter((b) => b.n).map((b) => T.nth(b.n!, dayName(b.day)))];
 	if (ords.length) words.push(T.onThe(list(ords)));
 	if (plain.length && !weekdays) words.push(T.on(list(WEEKDAYS.filter((d) => plain.includes(d)).map(dayName))));
+	const months = r.byMonth ?? (yearDay ? [s[1]] : undefined);
+	if (months) words.push(T.inMonths(list(sortNum(months).map(monthName))));
 	if (r.freq === 'MINUTELY' || r.freq === 'HOURLY') {
 		if (r.byHour) words.push(T.during(list(sortNum(r.byHour).map((h) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', hour: 'numeric' }).format(Date.UTC(2000, 0, 1, h))))));
 		if (r.byMinute) words.push(T.minutes(list(sortNum(r.byMinute).map(String))));
