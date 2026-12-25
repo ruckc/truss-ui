@@ -303,7 +303,7 @@ export { parseLog, stripAnsi, applySgr, lineLevel } from './log.js';
 export type { AnsiStyle, LogSegment, LogLine, LogLevel } from './log.js';
 export { columnCount, placeMasonry } from './masonry.js';
 export type { MasonryPlacement } from './masonry.js';
-export { parseHex, toHex, contrast } from './color.js';
+export { parseHex, toHex, contrast, safeColor, isSafeCssValue } from './color.js';
 export { ZOOMS as GANTT_ZOOMS, buildRows as ganttRows, reschedule as ganttReschedule } from './gantt.js';
 export type { GanttTask, GanttDependency, GanttDependencyType, GanttPatch, GanttZoom, GanttRow } from './gantt.js';
 // Translatable labels of the overlay, navigation and layout components (#274)

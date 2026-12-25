@@ -139,3 +139,57 @@ test.describe('#409 node categories with colours in the legend', () => {
 		expect(await h.axe()).toEqual([]);
 	});
 });
+
+test.describe('colours from app data are checked (safeColor)', () => {
+	const stripe = (h: Harness, id: string) => h.stage.locator(`.node[data-id="${id}"]`).evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
+	test('every accepted colour form still colours nodes, categories and edge kinds', async ({ h }) => {
+		await h.theme('light');
+		await h.page.evaluate(() => document.documentElement.style.setProperty('--my-accent', 'rgb(7, 8, 9)'));
+		const forms: [string, string][] = [
+			['#0a141e', 'rgb(10, 20, 30)'], ['#abc', 'rgb(170, 187, 204)'], ['#0a141e80', 'rgba(10, 20, 30, 0.5)'], ['rebeccapurple', 'rgb(102, 51, 153)'],
+			['rgb(1 2 3)', 'rgb(1, 2, 3)'], ['rgba(1, 2, 3, 0.5)', 'rgba(1, 2, 3, 0.5)'], ['hsl(0 100% 50%)', 'rgb(255, 0, 0)'], ['var(--my-accent)', 'rgb(7, 8, 9)'],
+			['var(--nope, #000)', 'rgb(0, 0, 0)']
+		];
+		const ns = forms.map(([c], i) => node(`n${i}`, (i % 5) * 200, Math.floor(i / 5) * 120, { color: c }));
+		await h.mount('Graph', {}, { props: { nodes: ns, edges: [], fitOnMount: false } });
+		for (const [i, [, want]] of forms.entries()) expect(await stripe(h, `n${i}`), forms[i][0]).toBe(want);
+		// oklch, color() and color-mix() keep their own notation in getComputedStyle: compare with the same colour resolved on a plain element
+		const modern = ['oklch(60% 0.2 30)', 'lab(50% 40 30)', 'color(display-p3 1 0 0)', 'color-mix(in srgb, #ff0000 50%, #0000ff)', 'light-dark(#ff0000, #0000ff)'];
+		await h.mount('Graph', {}, { props: { nodes: [...modern.map((c, i) => node(`m${i}`, i * 200, 0, { color: c })), node('p', 0, 200)], edges: [], fitOnMount: false } });
+		for (const [i, c] of modern.entries()) {
+			expect(await stripe(h, `m${i}`), c).toBe(await resolve(h, c));
+			expect(await stripe(h, `m${i}`), c).not.toBe(await stripe(h, 'p'));
+		}
+		// categories and edge kinds take the same forms
+		await h.mount('Graph', {}, {
+			props: {
+				nodes: [node('a', 0, 0, { category: 0 }), node('b', 260, 0)], edges: [{ id: 'e1', from: 'a', to: 'b', kind: 'owns' }],
+				categories: [{ label: 'Person', color: 'var(--my-accent)' }], edgeKinds: { owns: { color: 'hsl(0 100% 50%)' } }, fitOnMount: false, legend: true
+			}
+		});
+		expect(await stripe(h, 'a')).toBe('rgb(7, 8, 9)');
+		expect(await strokeOf(h, 'owns')).toBe('rgb(255, 0, 0)');
+		expect(await lineOf(h, 'Owns')).toBe('rgb(255, 0, 0)');
+	});
+	test('a hostile colour is ignored as if not given: nodes, categories and edge kinds take their default colours and the page is not restyled', async ({ h }) => {
+		await h.theme('light');
+		const evil = 'red}body{display:none}x{';
+		await h.mount('Graph', {}, {
+			props: {
+				nodes: [node('a', 0, 0, { color: evil }), node('b', 260, 0, { category: 0 }), node('c', 260, 120, { category: 1, color: 'url(https://example.invalid/x)' })],
+				edges: [{ id: 'e1', from: 'a', to: 'b', kind: 'owns' }, { id: 'e2', from: 'a', to: 'c', kind: 'parent_of' }],
+				edgeKinds: { owns: { color: evil }, parent_of: { color: 'rgb(1, 2, 3)' } },
+				categories: [{ label: 'Person', color: 'rgb(0,0,0);background:url(https://example.invalid/y)' }, 'Place'],
+				fitOnMount: false, legend: true
+			}
+		});
+		await expect(h.page.locator('body')).toBeVisible();
+		const plain = await h.stage.locator('.node[data-id="a"]').evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
+		expect(await stripe(h, 'b')).toBe(await resolve(h, 'var(--trg-s1)')); // category 0's slot, its colour refused
+		expect(await stripe(h, 'c')).toBe(S2); // category 1's slot, the node's own colour refused
+		expect(plain).not.toBe('rgb(255, 0, 0)');
+		expect(await strokeOf(h, 'owns')).toBe(await resolve(h, 'var(--trg-s1)')); // first listed kind of your own: slot 1
+		expect(await strokeOf(h, 'parent_of')).toBe('rgb(1, 2, 3)');
+		expect(await h.page.evaluate(() => [...document.querySelectorAll('style')].some((s) => /display:none|example\.invalid/.test(s.textContent ?? '')))).toBe(false);
+	});
+});

@@ -18,6 +18,7 @@
 	import { scrollFocus } from './scrollfocus.js';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
+	import { safeColor } from '@ruckc/truss-ui';
 	import type { LegendItem } from './types.js';
 
 	let {
@@ -58,7 +59,7 @@
 	</figcaption>
 
 	{#if items.length > 1}
-		<SsrStyle {uid} rules={Object.fromEntries(items.map((it, k) => [` li:nth-child(${k + 1}) .key`, `background:${it.color}`]))} />
+		<SsrStyle {uid} rules={Object.fromEntries(items.flatMap((it, k) => (safeColor(it.color) ? [[` li:nth-child(${k + 1}) .key`, `background:${it.color}`] as const] : [])))} />
 		<ul class="legend" data-sv={uid} aria-label={labels.legend}>
 			{#each items as it (it.name)}
 				<li>

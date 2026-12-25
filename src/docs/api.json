@@ -859,7 +859,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The stylesheet text, selectors and all (it is not scoped). Nothing renders while it is empty, and it may change. It is inserted as written: check any value that comes from a user or a server before you put it in (a colour against a pattern, for example), or it can restyle the whole page. It cannot end the `<style>` element."
+				"doc": "The stylesheet text, selectors and all (it is not scoped). Nothing renders while it is empty, and it may change. It is inserted as written: check any value that comes from a user or a server before you put it in (`safeColor` for a colour, `isSafeCssValue` for anything else), or it can restyle the whole page. It cannot end the `<style>` element."
 			}
 		],
 		"source": "src/lib/components/GeneratedStyle.svelte"
@@ -25889,7 +25889,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Any CSS gradient (e.g. `linear-gradient(to right, #fff, #06c)`), drawn exactly as given: write the direction yourself (`to top` for a `vertical` bar). Takes precedence over `stops` and `palette`."
+				"doc": "Any CSS gradient (e.g. `linear-gradient(to right, #fff, #06c)`), drawn exactly as given: write the direction yourself (`to top` for a `vertical` bar). Takes precedence over `stops` and `palette`. A value with `;`, braces, quotes, a backslash, `url(` or the like is ignored (`isSafeCssValue` from `@ruckc/truss-ui`)."
 			},
 			{
 				"name": "stops",
@@ -25898,7 +25898,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Colours from the low end to the high end, evenly spaced, e.g. `['#fff', '#06c', '#003']`. Built into a linear gradient that runs in the bar's direction (`vertical` runs bottom to top). Colours may be any CSS colour or `var(--token)`. Takes precedence over `palette`; ignored when `gradient` is set, or with fewer than two stops."
+				"doc": "Colours from the low end to the high end, evenly spaced, e.g. `['#fff', '#06c', '#003']`. Built into a linear gradient that runs in the bar's direction (`vertical` runs bottom to top). Colours may be any CSS colour or `var(--token)` that passes `safeColor` (from `@ruckc/truss-ui`; others are dropped). Takes precedence over `palette`; ignored when `gradient` is set, or with fewer than two valid stops."
 			},
 			{
 				"name": "vertical",
@@ -27760,7 +27760,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Label and colour per edge kind, `{ parent_of: { label: 'Parent of', color: '#6250d6' }, owns: { label: 'Owns' } }`. Any string is a kind (`edge.kind`); the five intents keep their theme colours unless you give them one here. A kind without a colour takes a slot of the chart categorical palette (`--trc-s1..8`, 8 slots that wrap): the kinds listed here in their order, then the others by name, so the order of the edges never changes a colour (list your kinds to pin theirs). With `legend`, kinds in use are listed in this order, then in order of appearance."
+				"doc": "Label and colour per edge kind, `{ parent_of: { label: 'Parent of', color: '#6250d6' }, owns: { label: 'Owns' } }`. Any string is a kind (`edge.kind`); the five intents keep their theme colours unless you give them one here. A kind without a colour takes a slot of the chart categorical palette (`--trc-s1..8`, 8 slots that wrap): the kinds listed here in their order, then the others by name, so the order of the edges never changes a colour (list your kinds to pin theirs). With `legend`, kinds in use are listed in this order, then in order of appearance. Colours here, in `categories` and on nodes must pass `safeColor` (from `@ruckc/truss-ui`); any other value is ignored, as if not given. Since 1.85.0 (edge kinds of your own: `GraphEdge.kind` and `hiddenEdgeKinds` take any string, see `EdgeKind`)."
 			},
 			{
 				"name": "connectable",

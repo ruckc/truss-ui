@@ -5,13 +5,19 @@ export type NodeKind = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
  * The kind of an edge: one of the five intents (coloured by the theme's intent tokens, as before), or any string of your own, such as
  * `'parent_of'` or `'owns'`. Give your kinds a label and a colour with the `edgeKinds` prop on <Graph>; a kind without a colour there takes one
  * from the chart categorical palette.
+ *
+ * Since 1.85.0: `GraphEdge.kind`, `hiddenEdgeKinds` and `GraphLegend.edges` were `NodeKind` (the five intents) before and now take any string;
+ * code that switches exhaustively over an edge's kind needs a default branch.
  */
 export type EdgeKind = NodeKind | (string & {});
 /** A label and a colour, for one edge kind (`edgeKinds` on <Graph>) or one node category (`categories`). */
 export type GraphKindStyle = {
 	/** The name in the legend (and in the tooltip of an edge kind's show/hide toggle). */
 	label?: string;
-	/** Any CSS colour, e.g. `#2a78d6` or `var(--my-colour)`. Lines and swatches need at least 3:1 contrast against `--tr-surface`, in light and dark. */
+	/**
+	 * A CSS colour, e.g. `#2a78d6` or `var(--my-colour)`. Lines and swatches need at least 3:1 contrast against `--tr-surface`, in light and dark.
+	 * It goes into the server-rendered stylesheet, so it must pass `safeColor` (from `@ruckc/truss-ui`): anything else is ignored, as if not given.
+	 */
 	color?: string;
 };
 export type Side = 'left' | 'right' | 'top' | 'bottom';
@@ -52,7 +58,10 @@ export type GraphNode = {
 	label: string;
 	subtitle?: string;
 	kind?: NodeKind;
-	/** Any CSS colour for the node's accent (card stripe, circle outline, diamond, minimap tile). Wins over `category` and `kind`. */
+	/**
+	 * A CSS colour for the node's accent (card stripe, circle outline, diamond, minimap tile). Wins over `category` and `kind`. It must pass
+	 * `safeColor` (from `@ruckc/truss-ui`: hex, names, colour functions, `var()`); anything else is ignored, as if not given.
+	 */
 	color?: string;
 	/**
 	 * Index (from 0) of the node's category. `categories[category]` on <Graph> names it and may give it a colour; without one, the category takes
@@ -85,7 +94,10 @@ export type GraphEdge = {
 	fromPort?: string;
 	toPort?: string;
 	label?: string;
-	/** One of the five intents or any string of your own (default `neutral`). `edgeKinds` on <Graph> labels and colours it; `hiddenEdgeKinds` filters by it. */
+	/**
+	 * One of the five intents or any string of your own (default `neutral`). `edgeKinds` on <Graph> labels and colours it; `hiddenEdgeKinds` filters by it.
+	 * Any string since 1.85.0 (the five intents only before; see `EdgeKind`).
+	 */
 	kind?: EdgeKind;
 	/** Overrides the graph-wide `edgeType` for this edge. */
 	type?: EdgeType;

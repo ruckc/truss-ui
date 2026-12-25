@@ -32,3 +32,70 @@ export function contrast(a: RGB, b: RGB) {
 	return (x + 0.05) / (y + 0.05);
 }
 export { clamp };
+
+// ---- colours that go into generated stylesheets
+const NAMED = new Set(
+	('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral ' +
+		'cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange ' +
+		'darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey ' +
+		'dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ' +
+		'ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink ' +
+		'lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine ' +
+		'mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose ' +
+		'moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru ' +
+		'pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue ' +
+		'slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen ' +
+		'currentcolor transparent accentcolor accentcolortext activetext buttonborder buttonface buttontext canvas canvastext field fieldtext graytext highlight ' +
+		'highlighttext linktext mark marktext selecteditem selecteditemtext visitedtext').split(' ')
+);
+const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const COLOR_FN = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\((.*)\)$/is;
+const VAR = /^var\(\s*--[\w-]+\s*(?:,(.*))?\)$/s;
+/** What can end a declaration, a rule or the `<style>` element, escape a character, start an at-rule or a comment, or load a resource. */
+const UNSAFE = /[;{}<>\\"'`@!]|\/\*|url\s*\(|expression\s*\(|image\s*\(|image-set\s*\(|src\s*\(|element\s*\(/i;
+
+/** Parentheses that open and close in order; with `whole`, the outermost pair closes at the very end (`rgb(1 2 3)`, not `rgb(1) x(2)`). */
+function balanced(s: string, whole: boolean): boolean {
+	let depth = 0;
+	for (let i = 0; i < s.length; i++) {
+		if (s[i] === '(') depth++;
+		else if (s[i] === ')') {
+			if (--depth < 0) return false;
+			if (whole && depth === 0 && i !== s.length - 1) return false;
+		}
+	}
+	return depth === 0;
+}
+
+/**
+ * Whether `value` is safe to write into a generated stylesheet as (part of) one declaration's value: it cannot end the declaration, the rule
+ * or the `<style>` element, escape a character, open a comment or an at-rule, or load anything (`url(`, `image-set(`, ...), and its
+ * parentheses balance. Says nothing about whether it is valid CSS. For values that come from app data (a gradient a user saved, for example).
+ * Since 1.85.0.
+ */
+export function isSafeCssValue(value: unknown): value is string {
+	return typeof value === 'string' && value.length <= 1000 && !UNSAFE.test(value) && balanced(value, false);
+}
+
+/**
+ * `value` as a CSS colour that is safe to write into a generated stylesheet (`GeneratedStyle`, the first-paint rules of a server-rendered page),
+ * or `undefined` for anything else. Accepts a hex colour (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`), a named colour (`rebeccapurple`, `transparent`,
+ * `currentColor`, the system colours), a colour function (`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`,
+ * `color()`, `color-mix()`, `light-dark()`) whose arguments hold only numbers, units, names and nested functions, and `var(--name)` with an optional
+ * fallback that passes this check itself. Anything that could end the rule or load a resource (`red}body{display:none}`, `url(...)`) is refused.
+ *
+ * The truss components that take colours from app data (`Graph`'s `edgeKinds`, `categories` and node `color`, chart series colours, ...) run them
+ * through this and treat a refused colour as no colour at all. Run your own values through it before you put them into a `GeneratedStyle`.
+ * Since 1.85.0.
+ */
+export function safeColor(value: unknown): string | undefined {
+	if (typeof value !== 'string') return undefined;
+	const v = value.trim();
+	if (!v || v.length > 200 || UNSAFE.test(v)) return undefined;
+	if (HEX_COLOR.test(v)) return v;
+	if (/^[a-z]+$/i.test(v)) return NAMED.has(v.toLowerCase()) ? v : undefined;
+	const vr = VAR.exec(v);
+	if (vr && balanced(v, true)) return vr[1] == null || safeColor(vr[1]) ? v : undefined;
+	const fn = COLOR_FN.exec(v);
+	return fn && balanced(v, true) && /^[\w\s.,%/+\-#()]*$/.test(fn[1]) ? v : undefined;
+}

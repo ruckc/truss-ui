@@ -9,6 +9,7 @@
 <script lang="ts">
 	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
+	import { isSafeCssValue, safeColor } from '@ruckc/truss-ui';
 	import SsrStyle from './SsrStyle.svelte';
 	const uid = $props.id();
 	import { gradientFrom, type ScaleKind } from './util.js';
@@ -40,13 +41,15 @@
 		palette?: ScaleKind;
 		/**
 		 * Any CSS gradient (e.g. `linear-gradient(to right, #fff, #06c)`), drawn exactly as given: write the
-		 * direction yourself (`to top` for a `vertical` bar). Takes precedence over `stops` and `palette`.
+		 * direction yourself (`to top` for a `vertical` bar). Takes precedence over `stops` and `palette`. A value with `;`, braces, quotes, a
+		 * backslash, `url(` or the like is ignored (`isSafeCssValue` from `@ruckc/truss-ui`).
 		 */
 		gradient?: string;
 		/**
 		 * Colours from the low end to the high end, evenly spaced, e.g. `['#fff', '#06c', '#003']`. Built into a
 		 * linear gradient that runs in the bar's direction (`vertical` runs bottom to top). Colours may be any CSS
-		 * colour or `var(--token)`. Takes precedence over `palette`; ignored when `gradient` is set, or with fewer than two stops.
+		 * colour or `var(--token)` that passes `safeColor` (from `@ruckc/truss-ui`; others are dropped). Takes precedence over `palette`; ignored
+		 * when `gradient` is set, or with fewer than two valid stops.
 		 */
 		stops?: string[];
 		/** Bar runs bottom (low) to top (high) instead of left to right. */
@@ -62,8 +65,11 @@
 	// precedence: gradient > stops (2 or more) > palette
 	const bg = $derived.by(() => {
 		const dir = vertical ? 'to top' : 'to right';
-		if (gradient) return gradient;
-		if (stops && stops.length > 1) return `linear-gradient(${dir}, ${stops.join(', ')})`;
+		// app data goes into the server-rendered stylesheet: a gradient that could end the rule or load a resource, or a stop that is not a
+		// colour (`safeColor`), is ignored as if not given
+		if (gradient && isSafeCssValue(gradient)) return gradient;
+		const ok = (stops ?? []).map(safeColor).filter((c) => c != null);
+		if (ok.length > 1) return `linear-gradient(${dir}, ${ok.join(', ')})`;
 		return gradientFrom(palette, dir);
 	});
 	const ends = $derived(vertical ? [high, low] : [low, high]);
