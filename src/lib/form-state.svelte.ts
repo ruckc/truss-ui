@@ -59,6 +59,12 @@ export class FormState {
 	painted = $state(0);
 	/** The element that holds the fields. */
 	root = $state<HTMLElement>();
+	/** Bumped, by key, each time a field's `dependsOn` values change (#411): its control starts over (a combobox forgets the options it loaded). */
+	gens = $state<Record<string, number>>({});
+	/** The JSON of each dependent field's `dependsOn` values as last seen, by the values (or row) object it lives in. */
+	#deps = new WeakMap<Scope, Record<string, string>>();
+	/** The latest revalidation of each key, so a slow async `validate` that a newer one overtook is dropped. */
+	#checks = new Map<string, number>();
 	#rid = 0;
 	#o: Options;
 
@@ -88,18 +94,67 @@ export class FormState {
 		for (const sub of f.fields) row[sub.name] = p?.[sub.name] !== undefined ? copy(p[sub.name]) : this.#initial(sub, row);
 		return row;
 	}
-	/** Recomputes every derived field that the user has not edited (in field order, so one may derive from an earlier one). */
-	sync() {
+	/**
+	 * Recomputes every derived field that the user has not edited (in field order, so one may derive from an earlier one), then applies
+	 * `dependsOn` (#411): a field whose dependencies changed is reset or revalidated, which may change what others derive or depend on, so
+	 * it repeats until nothing moves. `follow: false` only records the dependencies' values as the new baseline (values from `load`).
+	 */
+	sync(follow = true) {
 		const apply = (scope: Scope, f: Exclude<FormField, RowsField> | RowField, key: string) => {
 			if (!f.derive || this.touched[key]) return;
 			const d = f.derive(scope);
 			const next = d === undefined ? blank[f.type]() : copy(d);
 			if (!same(scope[f.name], next)) scope[f.name] = next;
 		};
-		for (const f of this.fields) {
-			if (f.type !== 'rows') apply(this.values, f, f.name);
-			else this.rows(f).forEach((row, i) => f.fields.forEach((sub) => apply(row, sub, this.rowKey(f, i, sub))));
+		for (let pass = 0; ; pass++) {
+			for (const f of this.fields) {
+				if (f.type !== 'rows') apply(this.values, f, f.name);
+				else this.rows(f).forEach((row, i) => f.fields.forEach((sub) => apply(row, sub, this.rowKey(f, i, sub))));
+			}
+			// (a cycle of dependencies cannot loop forever: after a few rounds the values are only recorded)
+			if (!this.#follow(follow && pass < 8)) break;
 		}
+	}
+	/** Compares each dependent field's `dependsOn` values with the last seen ones and resets or revalidates it when they differ. Returns whether a value was reset. */
+	#follow(apply: boolean): boolean {
+		let moved = false, remount = false;
+		const visit = (scope: Scope, f: FormField | RowField, key: string, live: boolean) => {
+			if (!f.dependsOn?.length) return;
+			let seen = this.#deps.get(scope);
+			if (!seen) this.#deps.set(scope, (seen = {}));
+			const now = JSON.stringify(f.dependsOn.map((n) => $state.snapshot(scope[n]) ?? null));
+			const was = seen[f.name];
+			seen[f.name] = now;
+			if (!apply || was === undefined || was === now) return;
+			this.gens[key] = (this.gens[key] ?? 0) + 1;
+			if (!remount) { remount = true; void tick().then(() => this.painted++); } // the new control gets its attributes
+			if (f.dependencyChange === 'revalidate') return this.#recheck(f, key, scope, live);
+			const next = this.#initial(f, scope);
+			delete this.touched[key];
+			delete this.uploads[key];
+			this.#forget((k) => k === key || k.startsWith(`${key}.`));
+			if (!same(scope[f.name], next)) { scope[f.name] = next; moved = true; }
+		};
+		for (const f of this.fields) {
+			const live = this.visible(f) && !this.disabled(f);
+			visit(this.values, f, f.name, live);
+			if (f.type === 'rows') this.rows(f).forEach((row, i) => f.fields.forEach((sub) => visit(row, sub, this.rowKey(f, i, sub), live && this.rowVisible(sub, row) && !this.rowDisabled(sub, row))));
+		}
+		return moved;
+	}
+	/** Validates a field again after a dependency changed, when it is on screen and was edited or already shows an error. */
+	#recheck(f: FormField | RowField, key: string, scope: Scope, live: boolean) {
+		if (!live || !(this.touched[key] || this.errors[key])) return;
+		const n = (this.#checks.get(key) ?? 0) + 1;
+		this.#checks.set(key, n);
+		const show = (m: unknown) => {
+			if (this.#checks.get(key) !== n) return;
+			if (m) this.errors[key] = String(m);
+			else delete this.errors[key];
+		};
+		const m = this.problem(f, key, scope);
+		if (typeof (m as PromiseLike<unknown> | undefined)?.then === 'function') Promise.resolve(m).then(show, () => {});
+		else show(m);
 	}
 	/** Every field back to its default, with nothing edited and no errors. */
 	reset() {
@@ -125,7 +180,7 @@ export class FormState {
 			this.values[f.name] = f.type === 'rows' ? this.#rowsOf(f, d as Scope[], true) : copy(d);
 			if (f.type !== 'rows' && f.derive) this.touched[f.name] = true;
 		}
-		this.sync();
+		this.sync(false);
 	}
 	/** The values as plain data, the rows marked with where they came from. */
 	flat(): Scope {
@@ -147,6 +202,7 @@ export class FormState {
 				this.#forget((k) => k === f.name || k.startsWith(`${f.name}.`));
 			} else if (rids) this.rids[f.name] = rids;
 		}
+		this.#follow(false);
 		// text that does not parse, in a field that is not JSON any more
 		const editors = new Set(this.entries(() => true).filter((e) => e.f.type === 'json').map((e) => e.key));
 		this.#forget((k) => k in this.jsonBad && !editors.has(k));

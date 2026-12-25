@@ -116,7 +116,13 @@
 		{:else if f.type === 'select'}
 			<Select label={label(f)} error={err} placeholder={unlisted(value, f, c.patch) ?? f.placeholder} options={clearable(f, value, c.patch)} disabled={dis} bind:value={() => value, (v) => c.put(v ?? undefined)} />
 		{:else if f.type === 'combobox'}
-			<Combobox label={label(f)} error={err} placeholder={f.placeholder} options={options(f, c.patch)} loadOptions={f.loadOptions} allowCustom={f.allowCustom} disabled={dis} bind:value={() => value, c.put} />
+			<!-- a change of a field it depends on starts it over, so options loaded for the old values are gone (#411) -->
+			{#key form.gens[c.key]}
+				<Combobox
+					label={label(f)} error={err} placeholder={f.placeholder} options={options(f, c.patch)} allowCustom={f.allowCustom} disabled={dis} bind:value={() => value, c.put}
+					loadOptions={f.loadOptions && ((q, signal, page) => f.loadOptions!(q, signal, page, $state.snapshot(c.scope)))}
+				/>
+			{/key}
 		{:else if f.type === 'multiselect'}
 			<MultiSelect label={label(f)} error={err} placeholder={f.placeholder} options={options(f, c.patch)} allowCreate={f.allowCreate} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'checkbox'}

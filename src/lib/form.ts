@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte';
 import type { HTMLButtonAttributes } from 'svelte/elements';
 import type { DialogIntent } from './dialogs.svelte.js';
+import type { LoadPage, LoadResult } from './option-groups.js';
 import type { OptionGroup } from './types.js';
 
 /** An option of a `select`, `combobox` or `multiselect` field. */
@@ -53,6 +54,18 @@ type Common<V> = {
 	 * button then appears and restores it. A value provided by `load` counts as an edit. Inside a `rows` field `values` are the row's.
 	 */
 	derive?: (all: FormAll) => V;
+	/**
+	 * The `name`s of the fields this one depends on (#411). When any of their values changes (an edit, a derived value following, a row
+	 * added or removed), this field goes back to its `default` (a function `default` runs again with the current values), loses its error,
+	 * and follows its `derive` again; with `dependencyChange: 'revalidate'` it keeps its value instead and is validated again if it was
+	 * edited or shows an error. Either way a `combobox` drops the options it loaded, so its `loadOptions` asks again, with the new values,
+	 * the next time the list opens. Values that `load` provides clear nothing (an edit form opens on a saved, consistent record).
+	 * Dependencies are compared by their JSON value; a chain (A clears B, B clears C) settles in one change. Inside a `rows` field the
+	 * names are the row's sub-fields. Used by `<FormDialog>`, `dialogs.form()` and `SchemaFieldset`; `Wizard` ignores it.
+	 */
+	dependsOn?: readonly string[];
+	/** What a change of a `dependsOn` field does: `'reset'` (default) puts this field back to its default, `'revalidate'` keeps the value and checks it again. */
+	dependencyChange?: 'reset' | 'revalidate';
 };
 
 /** A single-line text field. Value: `string`. */
@@ -67,8 +80,14 @@ export type SelectField = Common<string> & { type: 'select'; options: readonly (
 export type ComboboxField = Common<string> & {
 	type: 'combobox'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<string>; placeholder?: string;
 	/** Accept free text as the value. */ allowCustom?: boolean;
-	/** Async source (server search) instead of filtering `options`: receives the typed query and an `AbortSignal` for stale requests. */
-	loadOptions?: (query: string, signal: AbortSignal) => Promise<FormOption[]>;
+	/**
+	 * Async source (server search) instead of filtering `options`. Receives the typed query, an `AbortSignal` for stale requests, the page
+	 * to load (`LoadPage`; a loader may ignore it) and a snapshot of the form's current values (`all`; the row's inside a `rows` field), so
+	 * the options can depend on other fields (#411). It runs each time the list opens and as you type. List the fields it reads in
+	 * `dependsOn`: a change then clears a choice that may no longer be allowed and drops the options already loaded. Returns the options,
+	 * or `{ options, total, nextCursor }` to page them as `Combobox.loadOptions` does. A two-argument loader returning an array still works.
+	 */
+	loadOptions?: (query: string, signal: AbortSignal, page: LoadPage, all: FormAll) => Promise<LoadResult<FormOption | OptionGroup>>;
 };
 /** Several choices from `options`. Value: `string[]` of option values. */
 export type MultiselectField = Common<string[]> & { type: 'multiselect'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<readonly string[]>; placeholder?: string; /** Offer to create new values from typed text. */ allowCreate?: boolean };

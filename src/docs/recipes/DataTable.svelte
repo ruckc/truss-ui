@@ -108,6 +108,26 @@ await table.scrollToRow('parcel-42');`;
   highlighted={hovered ? [hovered] : []} />
 
 <ParcelMap {features} highlight={hovered} onhover={(id) => (hovered = id)} />`;
+	const remoteCode = `let page = $state(Number(url.searchParams.get('page') ?? 1));
+let pageSize = $state(25);
+let rows = $state<Entity[]>([]);
+let total = $state(0); // a number from the start (not undefined): the table pages on the server from the first render
+let stale = $state(true);
+let ctrl: AbortController | undefined;
+
+async function onquery({ filters, sort, search, page, pageSize }: DataTableQuery) {
+  ctrl?.abort();
+  ctrl = new AbortController();
+  stale = true;
+  const params = new URLSearchParams({ q: search, page: String(page), size: String(pageSize), filters: JSON.stringify(filters) });
+  if (sort) params.set('sort', \`\${sort.key}:\${sort.dir}\`);
+  const res = await fetch(\`/api/entities?\${params}\`, { signal: ctrl.signal });
+  ({ rows, total } = await res.json()); // rows: this page only; total: every match on the server
+  stale = false;
+}
+
+<DataTable caption="Entities" {columns} {rows} {rowKey} remote {total} {stale} {onquery}
+  bind:page bind:pageSize searchable filterable="menu" />`;
 	const searchCode = `let q = $state('');
 
 <!-- the built-in field in the bar -->
@@ -259,6 +279,23 @@ await table.scrollToRow('parcel-42');`;
 	<DataTable caption="Searchable" {columns} {rows} rowKey={(r) => String(r.id)} searchable pagination={false} />
 </div>
 <pre><code>{searchCode}</code></pre>
+
+<h2>Recipe: server paging (remote with a total)</h2>
+<p>
+	With <code>remote</code> the table never filters, sorts or slices on its own: it reports <code>filters</code>, <code>sort</code> and <code>search</code>
+	and shows <code>rows</code> as they are. Add <code>total</code>, the number of rows the server has for the current query, and the paging moves to the server too (#414):
+	<code>rows</code> is taken as the current page, the built-in pager counts its pages from <code>total</code> ("26–50 of 1,240") and its Previous / Next buttons set
+	<code>page</code>. <code>onquery</code> receives the whole query, <code>{'{ filters, sort, search, page, pageSize }'}</code>, once on mount and whenever a part of it
+	changes (typed filters and the search after their debounce); a filter, sort or search change returns to page 1 in the same call, so one change makes one request.
+	<code>page</code> (1-based) and <code>pageSize</code> are bindable, so the page can live in the URL; start <code>total</code> at a number (0) and set <code>stale</code> while a page loads, and a restored
+	<code>page</code> is not pulled back to 1 before the first answer arrives. The pager is the same accessible <code>Pagination</code> (a labelled navigation landmark,
+	the range as text, disabled buttons at the ends; its texts come from <code>paginationLabels</code>), and "Select all rows on this page" selects the server page.
+</p>
+<p>
+	A remote table without <code>total</code> behaves as before: it pages whatever <code>rows</code> it is given. A continuous or virtual remote list
+	(<code>pagination={'{false}'}</code> with <code>hasMore</code> / <code>onloadmore</code>) keeps loading as you scroll, can ignore <code>page</code>, and shows <code>total</code> as its row count.
+</p>
+<pre><code>{remoteCode}</code></pre>
 
 <h2>Recipe: displayValue</h2>
 <p>
