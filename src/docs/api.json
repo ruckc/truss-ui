@@ -27340,13 +27340,13 @@
 			},
 			{
 				"name": "hiddenEdgeKinds",
-				"type": "string[]",
+				"type": "EdgeKind[]",
 				"required": false,
 				"default": "[]",
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "Edge kinds currently filtered out (the legend toggles these). Edges without a kind count as `neutral`."
+				"doc": "Edge kinds currently filtered out (the legend toggles these): the intents and your own kinds alike. Edges without a kind count as `neutral`."
 			},
 			{
 				"name": "height",
@@ -27395,7 +27395,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Key for node and edge kinds. `true` derives it from the kinds in use; or pass labels per kind. Edge entries toggle `hiddenEdgeKinds`."
+				"doc": "Key for node and edge kinds and categories. `true` derives it from what is in use: a row per node kind (of nodes without a colour), per category, in the colour its nodes are drawn in, and per edge kind, labelled and coloured by `edgeKinds`. Or pass labels per kind (`GraphLegend`). Edge rows are buttons that toggle `hiddenEdgeKinds`. Nodes with their own `color` and no `category` have no row: give them a category to list them."
 			},
 			{
 				"name": "legendAttrs",
@@ -27408,12 +27408,21 @@
 			},
 			{
 				"name": "categories",
-				"type": "string[]",
+				"type": "(string | GraphKindStyle)[]",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Names for `node.category` (index = category), used by the legend. Missing names read \"Category N\"."
+				"doc": "Names, and optionally colours, of the node categories (index = `node.category`): `['Table', 'View']`, or `[{ label: 'Person', color: '#b5475a' }, ...]`. A category without a colour takes its slot of the chart categorical palette. A node's own `color` still wins on the canvas, and the legend row shows the category's colour unless every node in it has its own (then the first one's). Missing names read \"Category N\"."
+			},
+			{
+				"name": "edgeKinds",
+				"type": "Record<string, GraphKindStyle>",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Label and colour per edge kind, `{ parent_of: { label: 'Parent of', color: '#6250d6' }, owns: { label: 'Owns' } }`. Any string is a kind (`edge.kind`); the five intents keep their theme colours unless you give them one here. A kind without a colour takes a slot of the chart categorical palette (`--trc-s1..8`, 8 slots that wrap): the kinds listed here in their order, then the others by name, so the order of the edges never changes a colour (list your kinds to pin theirs). With `legend`, kinds in use are listed in this order, then in order of appearance."
 			},
 			{
 				"name": "connectable",
@@ -27652,7 +27661,7 @@
 					"key": "kind",
 					"type": "(kind: string) => string",
 					"default": "(kind) => kind.charAt(0).toUpperCase() + kind.slice(1)",
-					"doc": "Name of a node or edge kind in the legend when the `legend` prop does not name it; `kind` is the kind (`success`, `danger`, ...)."
+					"doc": "Name of a node or edge kind in the legend when neither the `legend` prop nor `edgeKinds` names it; `kind` is the kind (`success`, `danger`, `parent_of`, ...)."
 				},
 				{
 					"key": "legend",

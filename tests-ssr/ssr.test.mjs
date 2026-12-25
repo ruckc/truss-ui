@@ -680,6 +680,24 @@ describe('Graph static mode on the server', () => {
 		assert.equal(html, render1({ nodes: [nodes[0], { ...nodes[1], y: tall - 4 }] }), 'the same every time');
 		assert.equal(top(render1({ nodes: [nodes[0], { ...nodes[1], y: tall }] }), 1), tall); // touching, not covered
 	});
+	test('edge kinds of your own and coloured categories have their colours in the first paint (#409)', () => {
+		const html = render1({
+			nodes: [{ ...nodes[0], category: 0 }, { ...nodes[1], category: 1 }],
+			edges: [{ id: 'e', from: 'a', to: 'b', kind: 'parent_of' }, { id: 'f', from: 'b', to: 'a', kind: 'danger' }, { id: 'g', from: 'a', to: 'b', kind: 'zzz' }],
+			edgeKinds: { parent_of: { label: 'Parent of', color: 'rgb(1, 2, 3)' } },
+			categories: [{ label: 'Person', color: 'rgb(4, 5, 6)' }, 'Place'],
+			legend: true
+		});
+		assert.match(html, /\.edges > g\.edge:nth-of-type\(1\)\{--c:rgb\(1, 2, 3\)\}/);
+		assert.doesNotMatch(html, /\.edges > g\.edge:nth-of-type\(2\)\{/); // an intent is coloured by the stylesheet
+		assert.match(html, /\.edges > g\.edge:nth-of-type\(3\)\{--c:var\(--trg-s2\)\}/); // the next palette slot after the listed kind
+		assert.match(html, /\.node:nth-child\(2\)\{[^}]*--c:rgb\(4, 5, 6\)/);
+		// legend: no node-kind rows (every node is coloured), so Person and Place are rows 1 and 2, then the edge kinds
+		assert.match(html, /\.legend > \.lg-item:nth-child\(1\) > span\{--c:rgb\(4, 5, 6\)\}/);
+		assert.match(html, /\.legend > \.lg-item:nth-child\(2\) > span\{--c:var\(--trg-s2\)\}/);
+		assert.match(html, /\.legend > \.lg-item:nth-child\(3\) > span\{--c:rgb\(1, 2, 3\)\}/);
+		assert.match(html, />Parent of<\/button>|Parent of\s*<\/button>/);
+	});
 });
 
 describe('FormDialog with derive and rows on the server (#176)', () => {

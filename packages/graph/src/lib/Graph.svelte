@@ -10,7 +10,7 @@
 		edge: (from: string, to: string) => string;
 		/** Name of a category in the legend when `categories` does not name it; `n` counts from 1. */
 		category: (n: number) => string;
-		/** Name of a node or edge kind in the legend when the `legend` prop does not name it; `kind` is the kind (`success`, `danger`, ...). */
+		/** Name of a node or edge kind in the legend when neither the `legend` prop nor `edgeKinds` names it; `kind` is the kind (`success`, `danger`, `parent_of`, ...). */
 		kind: (kind: string) => string;
 		/** Accessible name of the legend. */
 		legend: string;
@@ -62,7 +62,7 @@
 	import { autoLayout, forceLayout, radialLayout } from './layout.js';
 	import { cardHeight, grownHeight, pushApart } from './card.js';
 	import { defaultPorts, opposite, portAnchor, routeEdge, spreadLabels, labelSize, type Anchor, type Rect } from './routing.js';
-	import { NODE_H, NODE_W, type EdgeType, type GraphEdge, type GraphLayout, type GraphLayoutOptions, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeKind, type NodeRenderer } from './types.js';
+	import { NODE_H, NODE_W, type EdgeKind, type EdgeType, type GraphEdge, type GraphKindStyle, type GraphLayout, type GraphLayoutOptions, type GraphLegend, type GraphNode, type GraphPort, type HighlightDirection, type NodeCtx, type NodeRenderer } from './types.js';
 
 	let {
 		nodes = $bindable([]),
@@ -78,6 +78,7 @@
 		legend,
 		legendAttrs,
 		categories,
+		edgeKinds,
 		connectable = true,
 		editable = true,
 		fitOnMount = true,
@@ -111,8 +112,8 @@
 		selectedEdge?: string;
 		/** Ids of collapsed nodes: everything downstream of them is hidden. Use `collapse(id)` / `expand(id)` or bind this. */
 		collapsed?: string[];
-		/** Edge kinds currently filtered out (the legend toggles these). Edges without a kind count as `neutral`. */
-		hiddenEdgeKinds?: string[];
+		/** Edge kinds currently filtered out (the legend toggles these): the intents and your own kinds alike. Edges without a kind count as `neutral`. */
+		hiddenEdgeKinds?: EdgeKind[];
 		height?: number | string;
 		/** Default routing for every edge (an edge's own `type` wins): bezier, straight, step, smoothstep, or avoid (steers around nodes; falls back to smoothstep on large graphs). */
 		edgeType?: EdgeType;
@@ -120,12 +121,29 @@
 		direction?: 'LR' | 'TB';
 		/** Algorithm used by `layout()` and the auto-layout button. `force` and `radial` also run once on mount. Default `layered` keeps your positions on mount. */
 		layout?: GraphLayout;
-		/** Key for node and edge kinds. `true` derives it from the kinds in use; or pass labels per kind. Edge entries toggle `hiddenEdgeKinds`. */
+		/**
+		 * Key for node and edge kinds and categories. `true` derives it from what is in use: a row per node kind (of nodes without a colour), per
+		 * category, in the colour its nodes are drawn in, and per edge kind, labelled and coloured by `edgeKinds`. Or pass labels per kind
+		 * (`GraphLegend`). Edge rows are buttons that toggle `hiddenEdgeKinds`. Nodes with their own `color` and no `category` have no row: give them
+		 * a category to list them.
+		 */
 		legend?: boolean | GraphLegend;
 		/** Attributes for the legend's `<div role="group">` (`data-*`, `aria-*`, `id`, `class`, ...), e.g. a `data-testid`. Only used when `legend` is set. */
 		legendAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
-		/** Names for `node.category` (index = category), used by the legend. Missing names read "Category N". */
-		categories?: string[];
+		/**
+		 * Names, and optionally colours, of the node categories (index = `node.category`): `['Table', 'View']`, or
+		 * `[{ label: 'Person', color: '#b5475a' }, ...]`. A category without a colour takes its slot of the chart categorical palette. A node's own
+		 * `color` still wins on the canvas, and the legend row shows the category's colour unless every node in it has its own (then the first one's).
+		 * Missing names read "Category N".
+		 */
+		categories?: (string | GraphKindStyle)[];
+		/**
+		 * Label and colour per edge kind, `{ parent_of: { label: 'Parent of', color: '#6250d6' }, owns: { label: 'Owns' } }`. Any string is a kind
+		 * (`edge.kind`); the five intents keep their theme colours unless you give them one here. A kind without a colour takes a slot of the chart
+		 * categorical palette (`--trc-s1..8`, 8 slots that wrap): the kinds listed here in their order, then the others by name, so the order of the
+		 * edges never changes a colour (list your kinds to pin theirs). With `legend`, kinds in use are listed in this order, then in order of appearance.
+		 */
+		edgeKinds?: Record<string, GraphKindStyle>;
 		/** Drag from an output port to an input port to create edges. */
 		connectable?: boolean;
 		/** Allow moving and deleting. */
@@ -624,15 +642,42 @@
 	// Graph-local copy of the chart palette: `--trc-s1..8` when the charts stylesheet is loaded, built-in values otherwise
 	const SLOTS = 8;
 	const slotVar = (c: number) => `var(--trg-s${((Math.trunc(c) % SLOTS) + SLOTS) % SLOTS + 1})`;
-	const colorOf = (n: GraphNode) => n.color ?? (n.category == null ? undefined : slotVar(n.category));
+	// kinds and keys are app data (csra's are user-defined): look them up as own properties only, so a kind named `constructor` is just a kind
+	const own = <T,>(o: Record<string, T> | undefined, k: string): T | undefined => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+	/** `categories[c]` as a style; a plain string is the label. */
+	const catStyle = (c: number): GraphKindStyle | undefined => { const v = categories?.[c]; return typeof v === 'string' ? { label: v } : v; };
+	const catColor = (c: number) => catStyle(c)?.color ?? slotVar(c);
+	const colorOf = (n: GraphNode) => n.color ?? (n.category == null ? undefined : catColor(n.category));
+	// ---- edge kinds: the five intents are coloured by the stylesheet (`data-kind`), any other kind by `edgeKinds` or the categorical palette
+	const INTENTS: readonly string[] = ['neutral', 'primary', 'success', 'warning', 'danger'];
+	const kindOf = (e: GraphEdge) => e.kind ?? 'neutral';
+	/** Palette slot per kind of your own: those `edgeKinds` lists, in its order, then the rest by name (the order of the edges does not matter). */
+	const edgeSlots = $derived.by(() => {
+		const listed = Object.keys(edgeKinds ?? {}).filter((k) => !INTENTS.includes(k));
+		const rest = [...new Set(edges.map(kindOf))].filter((k) => !INTENTS.includes(k) && !listed.includes(k)).sort();
+		return new Map([...listed, ...rest].map((k, i) => [k, i]));
+	});
+	/** The colour of an edge kind, or undefined for an intent left to the stylesheet. */
+	const edgeColor = (k: string) => own(edgeKinds, k)?.color ?? (INTENTS.includes(k) ? undefined : slotVar(edgeSlots.get(k) ?? 0));
+	const edgeName = (k: string) => (typeof legend === 'object' ? own(legend.edges, k) : undefined) ?? own(edgeKinds, k)?.label ?? L.kind(k);
+	type Row<K> = { key: K; label: string; color?: string };
+	/** A `SsrStyle` rule giving `sel` the colour `c`, if there is one. */
+	const ssrColor = (sel: string, c: string | undefined): [string, string][] => (c ? [[sel, `--c:${c}`]] : []);
 	const legendData = $derived.by(() => {
 		if (!legend) return null;
-		const kinds = (xs: { kind?: NodeKind }[]) => [...new Set(xs.map((x) => x.kind ?? 'neutral'))];
+		const derive = legend === true;
+		const kinds = (xs: { kind?: string }[]) => [...new Set(xs.map((x) => x.kind ?? 'neutral'))];
 		// coloured nodes are not described by their kind
-		const nodeRows = legend === true ? kinds(live.filter((n) => colorOf(n) == null)).map((x) => [x, L.kind(x)] as [string, string]) : Object.entries(legend.nodes ?? {}) as [string, string][];
-		const edgeRows = legend === true ? kinds(edges).map((x) => [x, L.kind(x)] as [string, string]) : Object.entries(legend.edges ?? {}) as [string, string][];
-		const used = legend === true || legend.categories !== false ? [...new Set(live.filter((n) => n.color == null && n.category != null).map((n) => n.category!))].sort((a, b) => a - b) : [];
-		const catRows = used.map((c) => [c, categories?.[c] ?? L.category(c + 1)] as [number, string]);
+		const nodeRows: Row<string>[] = derive ? kinds(live.filter((n) => colorOf(n) == null)).map((k) => ({ key: k, label: L.kind(k) })) : Object.entries(legend.nodes ?? {}).map(([k, label]) => ({ key: k, label: label! }));
+		let edgeKeys = derive ? kinds(edges) : Object.keys(legend.edges ?? {});
+		if (derive && edgeKinds) { const listed = Object.keys(edgeKinds).filter((k) => edgeKeys.includes(k)); edgeKeys = [...listed, ...edgeKeys.filter((k) => !listed.includes(k))]; }
+		const edgeRows: Row<string>[] = edgeKeys.map((k) => ({ key: k, label: edgeName(k), color: edgeColor(k) }));
+		// every category in use, in the colour its nodes show: the category's own, unless all of its nodes carry their own `color`
+		const byCat = new Map<number, GraphNode[]>();
+		if (derive || legend.categories !== false) for (const n of live) if (n.category != null) byCat.set(n.category, [...(byCat.get(n.category) ?? []), n]);
+		const catRows: Row<number>[] = [...byCat].sort((a, b) => a[0] - b[0]).map(([c, ns]) => ({
+			key: c, label: catStyle(c)?.label ?? L.category(c + 1), color: ns.some((n) => n.color == null) ? catColor(c) : ns[0].color
+		}));
 		return nodeRows.length || edgeRows.length || catRows.length ? { nodeRows, edgeRows, catRows } : null;
 	});
 	const toggleEdgeKind = (kind: string) => (hiddenEdgeKinds = hiddenEdgeKinds.includes(kind) ? hiddenEdgeKinds.filter((x) => x !== kind) : [...hiddenEdgeKinds, kind]);
@@ -706,7 +751,10 @@
 	rules={{
 		'': `height:${widthFit ? px(widthFit.h) : typeof height === 'number' ? `${height}px` : height};--tx:${px(view.tx)};--ty:${px(view.ty)};--k:${view.k};--trg-lines:${Math.max(1, labelLines)}`,
 		' .viewport': `transform:translate(${view.tx}px, ${view.ty}px) scale(${view.k})`,
-		...Object.fromEntries(visible.map((n, i) => [` .viewport > .node:nth-child(${i + 2})`, `left:${px(n.x)};top:${px(n.y)};width:${px(W(n))};height:${px(H(n))}${colorOf(n) ? `;--c:${colorOf(n)}` : ''}`]))
+		...Object.fromEntries(visible.map((n, i) => [` .viewport > .node:nth-child(${i + 2})`, `left:${px(n.x)};top:${px(n.y)};width:${px(W(n))};height:${px(H(n))}${colorOf(n) ? `;--c:${colorOf(n)}` : ''}`])),
+		// first-paint colours of your own edge kinds and of the legend's coloured swatches (the CSSOM values replace them after mount)
+		...Object.fromEntries(geo.flatMap((g, i) => ssrColor(` .edges > g.edge:nth-of-type(${i + 1})`, edgeColor(kindOf(g.e))))),
+		...Object.fromEntries((legendData ? [...legendData.catRows, ...legendData.edgeRows] : []).flatMap((r, i) => ssrColor(` .legend > .lg-item:nth-child(${legendData!.nodeRows.length + i + 1}) > span`, r.color)))
 	}}
 />
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -725,7 +773,7 @@
 				</marker>
 			</defs>
 			{#each geo as g (g.e.id)}
-				<g class="edge" data-kind={g.e.kind ?? 'neutral'} data-selected={selectedEdge === g.e.id} data-animated={g.e.animated} data-dim={hl ? !(hl.has(g.e.from) && hl.has(g.e.to)) : undefined}>
+				<g class="edge" data-kind={kindOf(g.e)} {@attach cssvars(() => ({ '--c': edgeColor(kindOf(g.e)) }))} data-selected={selectedEdge === g.e.id} data-animated={g.e.animated} data-dim={hl ? !(hl.has(g.e.from) && hl.has(g.e.to)) : undefined}>
 					<path class="line" d={g.d} marker-end="url(#trg-arrow)" />
 					{#if !lod}
 					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -812,15 +860,15 @@
 
 	{#if legendData}
 		<div class={['legend', legendCls]} role="group" aria-label={L.legend} {...legendRest}>
-			{#each legendData.nodeRows as [kind, label] (kind)}
-				<span class="lg-item"><span class="lg-node" data-kind={kind}></span>{label}</span>
+			{#each legendData.nodeRows as row (row.key)}
+				<span class="lg-item"><span class="lg-node" data-kind={row.key}></span>{row.label}</span>
 			{/each}
-			{#each legendData.catRows as [cat, label] (cat)}
-				<span class="lg-item"><span class="lg-node" {@attach cssvars(() => ({ '--c': slotVar(cat) }))}></span>{label}</span>
+			{#each legendData.catRows as row (row.key)}
+				<span class="lg-item" data-category={row.key}><span class="lg-node" {@attach cssvars(() => ({ '--c': row.color }))}></span>{row.label}</span>
 			{/each}
-			{#each legendData.edgeRows as [kind, label] (kind)}
-				<button type="button" class="lg-item lg-edge" data-kind={kind} aria-pressed={!hiddenEdgeKinds.includes(kind)} title={L.toggleEdges(label)} onclick={() => toggleEdgeKind(kind)}>
-					<span class="lg-line"></span>{label}
+			{#each legendData.edgeRows as row (row.key)}
+				<button type="button" class="lg-item lg-edge" data-kind={row.key} aria-pressed={!hiddenEdgeKinds.includes(row.key)} title={L.toggleEdges(row.label)} onclick={() => toggleEdgeKind(row.key)}>
+					<span class="lg-line" {@attach cssvars(() => ({ '--c': row.color }))}></span>{row.label}
 				</button>
 			{/each}
 		</div>
@@ -935,7 +983,9 @@
 	.lg-node { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
 	.lg-line { width: 18px; height: 0; border-top: 3px solid var(--c); border-radius: 2px; }
 	.lg-edge { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: var(--tr-radius-sm); }
-	.lg-edge[aria-pressed='false'] { opacity: 0.45; text-decoration: line-through; }
+	/* off: the text stays readable (4.5:1, not faded), struck through, and only the swatch fades */
+	.lg-edge[aria-pressed='false'] { color: var(--tr-on-surface-variant); text-decoration: line-through; }
+	.lg-edge[aria-pressed='false'] .lg-line { opacity: 0.35; }
 	.lg-edge:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.custom { width: 100%; min-width: 0; }
 	.custom.fill { height: 100%; }

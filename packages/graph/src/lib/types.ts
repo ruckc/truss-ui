@@ -1,6 +1,19 @@
 import type { Snippet } from 'svelte';
 
 export type NodeKind = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
+/**
+ * The kind of an edge: one of the five intents (coloured by the theme's intent tokens, as before), or any string of your own, such as
+ * `'parent_of'` or `'owns'`. Give your kinds a label and a colour with the `edgeKinds` prop on <Graph>; a kind without a colour there takes one
+ * from the chart categorical palette.
+ */
+export type EdgeKind = NodeKind | (string & {});
+/** A label and a colour, for one edge kind (`edgeKinds` on <Graph>) or one node category (`categories`). */
+export type GraphKindStyle = {
+	/** The name in the legend (and in the tooltip of an edge kind's show/hide toggle). */
+	label?: string;
+	/** Any CSS colour, e.g. `#2a78d6` or `var(--my-colour)`. Lines and swatches need at least 3:1 contrast against `--tr-surface`, in light and dark. */
+	color?: string;
+};
 export type Side = 'left' | 'right' | 'top' | 'bottom';
 export type NodeShape = 'rect' | 'circle' | 'diamond';
 export type GraphLayout = 'layered' | 'force' | 'radial';
@@ -8,8 +21,9 @@ export type HighlightDirection = 'up' | 'down' | 'both';
 /** Legend labels per node kind and edge kind. `legend` on <Graph> may also be `true` to derive them from the kinds in use. */
 export type GraphLegend = {
 	nodes?: Partial<Record<NodeKind, string>>;
-	edges?: Partial<Record<NodeKind, string>>;
-	/** Show a row per `category` in use (default true). Names come from the `categories` prop on <Graph>. */
+	/** A row, which shows and hides those edges, per edge kind listed here (any kind, not only the intents); the label wins over the one in `edgeKinds`. */
+	edges?: Partial<Record<EdgeKind, string>>;
+	/** Show a row per `category` in use (default true), in the colour its nodes are drawn in. Names and colours come from the `categories` prop on <Graph>. */
 	categories?: boolean;
 };
 /** Options of `layout()` on <Graph>. */
@@ -40,7 +54,10 @@ export type GraphNode = {
 	kind?: NodeKind;
 	/** Any CSS colour for the node's accent (card stripe, circle outline, diamond, minimap tile). Wins over `category` and `kind`. */
 	color?: string;
-	/** Index (from 0) into the chart categorical palette (8 slots, wrapping). Wins over `kind`; named by the `categories` prop and listed in the legend. */
+	/**
+	 * Index (from 0) of the node's category. `categories[category]` on <Graph> names it and may give it a colour; without one, the category takes
+	 * that slot of the chart categorical palette (8 slots, wrapping). Wins over `kind`; listed in the legend.
+	 */
 	category?: number;
 	/** Outline of the default card (default `rect`). Circle and diamond centre their text, so give them a fitting width and height. */
 	shape?: NodeShape;
@@ -68,7 +85,8 @@ export type GraphEdge = {
 	fromPort?: string;
 	toPort?: string;
 	label?: string;
-	kind?: NodeKind;
+	/** One of the five intents or any string of your own (default `neutral`). `edgeKinds` on <Graph> labels and colours it; `hiddenEdgeKinds` filters by it. */
+	kind?: EdgeKind;
 	/** Overrides the graph-wide `edgeType` for this edge. */
 	type?: EdgeType;
 	/** Flowing dashes, e.g. for live data. */
