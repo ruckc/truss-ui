@@ -874,12 +874,12 @@
 		"props": [
 			{
 				"name": "name",
-				"type": "IconName | (string & {}) | IconDef | Snippet",
+				"type": "IconName | (string & {}) | IconDef | IconText | Snippet",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "A built-in glyph name, a name added with `registerIcons`, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`, so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element."
+				"doc": "A built-in glyph name, a name added with `registerIcons`, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`, so sanitising untrusted strings is up to the caller), a text glyph such as an emoji (`{ text: '📜' }`: drawn centred in the icon's box and sized from it, in `currentColor` for letters; the text is escaped, so user-chosen glyphs are safe) or a snippet that renders your own icon element."
 			},
 			{
 				"name": "size",

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { cssvars } from '../cssvars.js';
 	import type { Snippet } from 'svelte';
-	import type { IconName, IconDef } from './paths.js';
+	import type { IconName, IconDef, IconText } from './paths.js';
 	import { resolveIcon } from './registry.svelte.js';
 
 	let {
@@ -14,9 +14,10 @@
 	}: {
 		/**
 		 * A built-in glyph name, a name added with `registerIcons`, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`,
-		 * so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element.
+		 * so sanitising untrusted strings is up to the caller), a text glyph such as an emoji (`{ text: '📜' }`: drawn centred in the icon's box and sized from it,
+		 * in `currentColor` for letters; the text is escaped, so user-chosen glyphs are safe) or a snippet that renders your own icon element.
 		 */
-		name?: IconName | (string & {}) | IconDef | Snippet;
+		name?: IconName | (string & {}) | IconDef | IconText | Snippet;
 		/**
 		 * Icon size in px: any positive number (16 and 20 are the usual sizes; 12, 14, 18, 24 and 32 work too). Zero,
 		 * negative or non-numeric values fall back to 16. Strokes stay a crisp 1.5px at 16px and grow gently with the
@@ -42,7 +43,8 @@
 	} = $props();
 
 	const custom = $derived(typeof name === 'function' ? name : name === undefined ? children : undefined);
-	const def = $derived(typeof name === 'string' ? resolveIcon(name) : typeof name === 'object' ? name : undefined);
+	const text = $derived(typeof name === 'object' && name !== null && 'text' in name && typeof name.text === 'string' ? name.text : undefined);
+	const def = $derived(typeof name === 'string' ? resolveIcon(name) : typeof name === 'object' && text === undefined ? (name as IconDef) : undefined);
 	const px = $derived(size > 0 ? size : 16);
 	const sizePx = $derived(`${px}px`);
 	const widthOf = (vb: string) => Number(vb.trim().split(/[\s,]+/)[2]);
@@ -61,6 +63,12 @@
 
 {#if custom}
 	<span class={['tr-icon tr-icon-custom', { 'tr-spin': spin }]} {@attach cssvars(() => ({ 'width': sizePx }))} {@attach cssvars(() => ({ 'height': sizePx }))} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : 'true'}>{@render custom()}</span>
+{:else if text !== undefined}
+	<!-- an SVG box like the drawn icons, so the size is right in the server render and the glyph lines up with them; the text is centred on the 16-unit grid -->
+	<svg class={['tr-icon tr-icon-text', { 'tr-spin': spin }]} width={px} height={px} viewBox="0 0 16 16" role={title ? 'img' : undefined} aria-hidden={title ? undefined : 'true'} focusable="false">
+		{#if title}<title>{title}</title>{/if}
+		<text x="8" y="8" text-anchor="middle" dominant-baseline="central" font-size="14" fill="currentColor" stroke="none">{text}</text>
+	</svg>
 {:else if def}
 	{const vb = $derived(viewBoxOf(def.viewBox))}
 	<svg
@@ -98,6 +106,10 @@
 		to {
 			transform: rotate(360deg);
 		}
+	}
+	.tr-icon-text {
+		-webkit-user-select: none;
+		user-select: none;
 	}
 	.tr-icon-custom {
 		display: inline-flex;

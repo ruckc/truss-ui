@@ -122,7 +122,7 @@ import { hs } from './state.svelte';
 /** An icon in one of the accepted forms: built-in name (default), `{ path }` definition or a snippet. Absent when `on` is falsy. */
 const CUSTOM_PATH = '<circle cx="8" cy="8" r="5"/>';
 const iconSrc = (on: unknown, kind: unknown, name: string): any =>
-	!on ? undefined : kind === 'def' ? { path: CUSTOM_PATH, viewBox: '0 0 16 16' } : kind === 'snippet' ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : name;
+	!on ? undefined : kind === 'text' ? { text: '📜' } : kind === 'def' ? { path: CUSTOM_PATH, viewBox: '0 0 16 16' } : kind === 'snippet' ? html('<svg data-testid="custom-icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5"/></svg>') : name;
 /** GridLayout pitch combos: the 12-column harness tiles scaled up k times, so they are big enough to grab on a 16px lattice. */
 const scaleTile = (i: Record<string, any>, k: number) => ({ ...i, ...Object.fromEntries(['x', 'y', 'w', 'h', 'minW', 'maxW', 'minH'].filter((p) => i[p] != null).map((p) => [p, i[p] * k])) });
 /** `n` labelled boxes for layout samples (a snippet needs one root, so they sit in a `display: contents` wrapper). */
@@ -373,7 +373,7 @@ export const builders: Record<string, Builder> = {
 	Menu: { component: K.Menu, props: (c) => ({ items: menuItems(c), label: 'Actions' }) },
 	ContextMenu: { component: K.ContextMenu, props: (c) => ({ labels: c.labels ? FR.ContextMenu : undefined, items: menuItems({ nested: c.nested, icons: c.icons, disabled: c.disabled, meta: c.meta, descriptions: c.descriptions, links: c.links }), children: html('<div data-testid="ctx-target" tabindex="0" style="padding:30px;border:1px dashed gray">Right-click me</div>') }) },
 
-	Icon: { component: K.Icon, props: (c) => clean({ name: c.kind === 'def' ? { path: CUSTOM_PATH, viewBox: c.viewBox as string | undefined } : c.kind === 'snippet' ? html('<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>') : c.kind === 'children' ? undefined : c.name, size: c.size, title: c.title ? 'Icon title' : undefined, children: c.kind === 'children' ? html('<svg data-testid="kids" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>') : undefined }) },
+	Icon: { component: K.Icon, props: (c) => clean({ name: c.kind === 'text' ? { text: (c.text as string | undefined) ?? '📜' } : c.kind === 'def' ? { path: CUSTOM_PATH, viewBox: c.viewBox as string | undefined } : c.kind === 'snippet' ? html('<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>') : c.kind === 'children' ? undefined : c.name, size: c.size, title: c.title ? 'Icon title' : undefined, children: c.kind === 'children' ? html('<svg data-testid="kids" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg>') : undefined }) },
 	Kbd: { component: K.Kbd, props: (c) => clean({ labels: c.labels ? FR.Kbd : undefined, keys: c.keys ?? 'mod+shift+p', class: c.klass ? 'x-kbd' : undefined, ...c.rest }) },
 
 	// ───────────── text & numbers
