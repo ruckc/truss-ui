@@ -8716,7 +8716,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",
 		"summary": "Fuzzy historical dates typed as free text (12 March 1850, 4/12/1921, c. 1850, 1850?, spring 1921, 1850s, 19th century, 1850 to 1855, 1850-55, before 1900, by 1900) and stored as EDTF (ISO 8601-2: 1850~, 1921-21, 185X, 1850/1855, ../1899, ../1900), with a live readable preview, a list of the accepted forms and an inline error for text it cannot read. The Svelte-free helpers (parseHistoricalDate, parseEDTF, formatEDTF, historicalRangeLabel, formatHistoricalRange, formatDateRange, edtfRange, isEDTF, EdtfError) are exported from @ruckc/truss-ui/edtf only, for sorting and validating on the server.",
-		"notes": "A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): \"c. 1850\" is `1850~`, \"spring 1921\" `1921-21`, \"1850s\" `185X`, \"1850 to 1855\" or \"1850-55\" `1850/1855`, \"before 1900\" `../1899` and \"by 1900\" `../1900`. A live preview under the field says how the text was read (\"Understood as: about 1850 (1845–1855)\", announced politely), a help button lists the accepted forms, and text that cannot be read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
+		"notes": "A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): \"c. 1850\" is `1850~`, \"spring 1921\" `1921-21`, \"1850s\" `185X`, \"1850 to 1855\" or \"1850-55\" `1850/1855`, \"before 1900\" `../1899` and \"by 1900\" `../1900`. A live preview under the field says how the text was read (\"Understood as: about 1850 (1845–1855)\", announced politely), a help button lists the accepted forms, and text that cannot be read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`. A `value` that is not EDTF is never rewritten on load: one that reads as a date (a legacy \"abt 1850\") shows as typed, with how it was understood and an issue asking to confirm it, and blocks a native submit until the user presses Enter or edits it (then the EDTF is written and `onchange` called); one that does not read shows its error. The qualifier and range words are English. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
 		"extends": [
 			"HTMLInputAttributes"
 		],
@@ -8830,7 +8830,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Locale of the readable text and of month names accepted besides English (default: the browser's)."
+				"doc": "Locale of the readable text and of month names accepted besides English. Default: the browser's, once mounted; the server and the first render in the browser use `en-US`, so hydration matches whatever the server's locale is. Give one for text that never changes."
 			},
 			{
 				"name": "numericOrder",
@@ -8857,7 +8857,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "Called with the new EDTF value (or `undefined`) after each edit that changes it."
+				"doc": "Called with the new EDTF value (or `undefined`) when an edit is committed (the field is left, Enter pressed, or Escape undoes the edits) and the value differs from the one last reported, not on every keystroke: \"1850\" is not reported as `0185` on its way. `bind:value` follows the typing (and the hidden input with it)."
 			},
 			{
 				"name": "labels",
@@ -8989,6 +8989,12 @@
 					"type": "string",
 					"default": "'e.g. c. 1850, spring 1921 or 1850s'",
 					"doc": "Placeholder of the empty field (when no `placeholder` is given)."
+				},
+				{
+					"key": "notStandard",
+					"type": "(text: string) => string",
+					"default": "(t) => `\"${t}\" is not saved as a standard date yet: check how it was understood, then press Enter to save it.`",
+					"doc": "The issue of a value given to the field that is not EDTF but reads as a date (a legacy \"abt 1850\"), from the text: the field asks the user to check how it was understood and confirm it (Enter, or an edit) before a form can be submitted."
 				},
 				{
 					"key": "text",
@@ -18635,7 +18641,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The page shown, 1-based. Bindable: bind it to keep the page in the URL, or (with `remote` and `total`) to fetch that page. Changing the filters, the sort or the search returns to page 1. Kept within the page count."
+				"doc": "The page shown, 1-based. Bindable: bind it to keep the page in the URL, or (with `remote` and `total`) to fetch that page. Changing the filters, the sort or the search returns to page 1, unless `page` changes in the same update (an app restoring a whole state, such as a back navigation that puts back the filters and page 3, keeps that page). Kept within the page count."
 			},
 			{
 				"name": "total",
@@ -18644,7 +18650,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "With `remote`: how many rows the server has for the current filters and search (#414). The table then takes `rows` as the current page (it does not slice them), the pager counts its pages from `total` (\"21–40 of 1,240\"), and Next / Previous set `page` (and call `onquery`) for you to fetch that page. While `stale` or `loading` is set, `page` is not pulled back within the page count, so a page restored from the URL survives until the first fetch answers (give `total` a number, such as 0, from the first render). Without `pagination` the row count in the bar shows `total`. Ignored without `remote`; a remote table without `total` pages its `rows` locally, as before."
+				"doc": "With `remote`: how many rows the server has for the current filters and search (#414). The table then takes `rows` as the current page (it does not slice them), the pager counts its pages from `total` (\"21–40 of 1,240\"), and Next / Previous set `page` (and call `onquery`) for you to fetch that page. `page` is not pulled back within the page count while `stale` or `loading` is set, nor (with `onquery`) before the server first answers after mount (`rows` or `total` change), so a page restored from the URL survives until the first fetch comes back, whatever placeholder `total` has meanwhile (give it a number, such as 0, from the first render). Without `pagination` the row count in the bar shows `total`. Ignored without `remote`; a remote table without `total` pages its `rows` locally, as before."
 			},
 			{
 				"name": "virtual",
