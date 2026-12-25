@@ -1,0 +1,145 @@
+// #408: the EDTF helper (src/lib/edtf.ts, published as @ruckc/truss-ui/edtf) on a server: no Svelte, no window, Intl only.
+// The cases live in src/harness/edtf-cases.ts, which tests/historical-date-input-408.spec.ts runs again in the browser.
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { startCoverage, stopCoverage } from './coverage.mjs';
+import { createServer } from 'vite';
+
+let vite, E, C;
+before(async () => {
+	await startCoverage();
+	vite = await createServer({ root: process.cwd(), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+	E = await vite.ssrLoadModule('/src/lib/edtf.ts');
+	C = await vite.ssrLoadModule('/src/harness/edtf-cases.ts');
+});
+after(async () => {
+	await vite?.close();
+	await stopCoverage();
+});
+
+describe('parseHistoricalDate', () => {
+	test('every accepted form gives its EDTF, range and description', () => {
+		assert.ok(C.PARSED.length > 100);
+		for (const c of C.PARSED) {
+			const r = E.parseHistoricalDate(c.text, { locale: 'en-US', ...c.options });
+			assert.deepEqual(r, { ok: true, edtf: c.edtf, range: { earliest: c.earliest, latest: c.latest }, description: c.description }, JSON.stringify(c.text));
+			// what it stores is EDTF the module reads back, to the same range
+			assert.ok(E.isEDTF(r.edtf), r.edtf);
+			assert.deepEqual(E.edtfRange(r.edtf, c.options?.approximate), r.range, r.edtf);
+		}
+	});
+	test('text it cannot read fails with a code, the part as written and a message', () => {
+		for (const c of C.PARSE_ERRORS) assert.deepEqual(E.parseHistoricalDate(c.text, c.options), { ok: false, code: c.code, part: c.part, message: c.message }, JSON.stringify(c.text));
+	});
+	test('the English description of each value reads back to the same value', () => {
+		for (const c of C.PARSED) {
+			if (/X/.test(c.edtf) && !/^\d{2,3}X+$/.test(c.edtf.replace(/[~?%]$/, ''))) continue; // "sometime in ..." is not an input form
+			if (/-(2[5-9]|3[0-2]|3[7-9]|4[01])/.test(c.edtf) || c.edtf.startsWith('/') || c.edtf.endsWith('/') || c.options?.locale || /^000/.test(c.edtf)) continue;
+			const back = E.parseHistoricalDate(c.description, { locale: 'en-US' });
+			assert.equal(back.ok && back.edtf, c.edtf, `${c.description} (${c.edtf})`);
+		}
+	});
+	test('translated messages', () => {
+		const r = E.parseHistoricalDate('zzz', { text: { unrecognized: (p) => `« ${p} » ?` } });
+		assert.equal(r.message, '« zzz » ?');
+		const ok = E.parseHistoricalDate('c. 1850', { text: { approximate: (d) => `vers ${d}` } });
+		assert.equal(ok.description, 'vers 1850');
+	});
+});
+
+describe('parseEDTF, isEDTF, edtfRange', () => {
+	test('rejects what it does not support, with an EdtfError', () => {
+		for (const s of C.EDTF_REJECTED) {
+			assert.throws(() => E.parseEDTF(s), (e) => e instanceof E.EdtfError && e.name === 'EdtfError', JSON.stringify(s));
+			assert.equal(E.isEDTF(s), false, s);
+			assert.throws(() => E.edtfRange(s), E.EdtfError);
+		}
+		assert.throws(() => E.parseEDTF(undefined), E.EdtfError);
+	});
+	test('the typed value', () => {
+		assert.deepEqual(E.parseEDTF('1850~/1855-03'), { type: 'interval', start: { year: '1850', approximate: true, uncertain: false }, end: { year: '1855', month: '03', approximate: false, uncertain: false } });
+		assert.deepEqual(E.parseEDTF(' 1850-03-12% '), { type: 'date', date: { year: '1850', month: '03', day: '12', approximate: true, uncertain: true } });
+		assert.deepEqual(E.parseEDTF('../1900'), { type: 'interval', start: 'open', end: { year: '1900', approximate: false, uncertain: false } });
+		assert.deepEqual(E.parseEDTF('/1900').start, 'unknown');
+	});
+	test('ranges, with approximation and leap years', () => {
+		for (const c of C.RANGES) assert.deepEqual(E.edtfRange(c.edtf, c.approximate), { earliest: c.earliest, latest: c.latest }, c.edtf);
+		// a typed value works too
+		assert.deepEqual(E.edtfRange(E.parseEDTF('1850')), { earliest: '1850-01-01', latest: '1850-12-31' });
+	});
+});
+
+describe('formatEDTF, formatHistoricalRange, formatDateRange', () => {
+	test('readable text', () => {
+		for (const c of C.FORMATS) assert.equal(E.formatEDTF(c.edtf, c.locale), c.expect, c.edtf);
+		assert.equal(E.formatEDTF(E.parseEDTF('1850?'), 'en-US'), '1850?');
+		assert.equal(E.formatEDTF(undefined), '');
+		assert.equal(E.formatEDTF('1921-21', 'en-US', { season: (c, y) => `saison ${c} ${y}` }), 'saison 21 1921');
+	});
+	test('two values as one string', () => {
+		for (const c of C.HISTORICAL_RANGES) assert.equal(E.formatHistoricalRange(c.start, c.end, 'en-US'), c.expect, `${c.start} ${c.end}`);
+		assert.equal(E.formatHistoricalRange('1850', '1855', 'en-US', { range: (a, b) => `${a}..${b}` }), '1850..1855');
+	});
+	test('a start and an end labelled for a span or a lifespan (historicalRangeLabel)', () => {
+		for (const c of C.RANGE_LABELS) assert.equal(E.historicalRangeLabel(c.start, c.end, { context: c.context, locale: 'en-US' }), c.expect, `${c.context} ${c.start} ${c.end}`);
+		assert.equal(E.historicalRangeLabel('1850', null), 'from 1850');
+		const fr = { born: (a) => `né en ${a}`, died: (b) => `mort en ${b}`, from: (a) => `depuis ${a}`, until: (b) => `jusqu’en ${b}`, range: (a, b) => `${a}-${b}` };
+		assert.equal(E.historicalRangeLabel('1850', null, { context: 'lifespan', text: fr }), 'né en 1850');
+		assert.equal(E.historicalRangeLabel(null, '1857', { context: 'lifespan', text: fr }), 'mort en 1857');
+		assert.equal(E.historicalRangeLabel(null, '1790', { text: fr }), 'jusqu’en 1790');
+		assert.equal(E.historicalRangeLabel('1768', '1790', { text: fr }), '1768-1790');
+	});
+	test('typed YYYY-NN is a range of years, a stored one an EDTF season', () => {
+		assert.equal(E.parseHistoricalDate('1921-24').edtf, '1921/1924');
+		assert.equal(E.parseHistoricalDate('1930-24').code, 'ambiguous');
+		assert.equal(E.formatEDTF('1921-24', 'en-US'), 'winter 1921');
+		assert.deepEqual(E.edtfRange('1921-24'), { earliest: '1921-12-01', latest: '1922-02-28' });
+		// the description of a stored season reads back as the same season
+		assert.equal(E.parseHistoricalDate(E.formatEDTF('1921-24', 'en-US')).edtf, '1921-24');
+	});
+	test('open ranges match their words: ../1899 and ../1900 read differently', () => {
+		const pairs = [['before 1900', '../1899'], ['after 1900', '1901/..'], ['by 1900', '../1900'], ['1900 or earlier', '../1900'], ['until 1900', '../1900'], ['since 1900', '1900/..'], ['1900 or later', '1900/..'], ['from 1900', '1900/..']];
+		for (const [t, edtf] of pairs) {
+			const r = E.parseHistoricalDate(t, { locale: 'en-US' });
+			assert.equal(r.edtf, edtf, t);
+			assert.equal(E.parseHistoricalDate(r.description, { locale: 'en-US' }).edtf, edtf, `${t} -> ${r.description}`);
+		}
+		assert.notEqual(E.formatEDTF('../1899', 'en-US'), E.formatEDTF('../1900', 'en-US'));
+	});
+	test('approximate: 0 means no widening, and the EDTF stays plain', () => {
+		const r = E.parseHistoricalDate('c. 1850', { approximate: { years: 0, months: 0, days: 0 } });
+		assert.equal(r.edtf, '1850~');
+		assert.deepEqual(r.range, { earliest: '1850-01-01', latest: '1850-12-31' });
+		assert.deepEqual(E.edtfRange('1850-03-12~', { days: 0 }), { earliest: '1850-03-12', latest: '1850-03-12' });
+		assert.deepEqual(E.edtfRange('1850~', { years: undefined }), { earliest: '1845-01-01', latest: '1855-12-31' });
+	});
+	test('a span of days', () => {
+		const norm = (s) => s.replace(/[\u2009\u202f]/g, ' ');
+		for (const c of C.DATE_RANGES) assert.equal(norm(E.formatDateRange(c.earliest, c.latest, 'en-US')), c.expect, `${c.earliest} ${c.latest}`);
+	});
+	test('EDTF_TEXT holds the English wording', () => {
+		assert.equal(E.EDTF_TEXT.approximate('1850'), 'about 1850');
+		assert.equal(E.EDTF_TEXT.season(24, '1921'), 'winter 1921');
+	});
+});
+
+test('runs in plain Node with no DOM (csra parses MCP input on its server)', () => {
+	assert.equal(typeof globalThis.window, 'undefined');
+	assert.equal(typeof globalThis.document, 'undefined');
+	for (const t of ['c. 1850', 'circa 1850', 'about 1850', 'spring 1921', '1850s', 'April 12, 1921', '12 Apr 1921', '1850/1855', 'before 1900', 'after 1900']) assert.equal(E.parseHistoricalDate(t).ok, true, t);
+	assert.equal(E.parseHistoricalDate('4/12/1921', { locale: 'en-US' }).edtf, '1921-04-12');
+	assert.equal(E.historicalRangeLabel('1850', null, { context: 'lifespan' }), 'born 1850');
+});
+
+test('the module imports nothing (it runs on any server)', () => {
+	const src = readFileSync('src/lib/edtf.ts', 'utf8');
+	assert.doesNotMatch(src, /^\s*import\s/m);
+	assert.doesNotMatch(src, /\b(window|document|navigator)\b/);
+	const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+	assert.deepEqual(pkg.exports['./edtf'], { types: './dist/types/edtf.d.ts', default: './dist/src/edtf.js' });
+	// the main entry exports the component only; the helpers are on the subpath
+	const index = readFileSync('src/lib/index.ts', 'utf8');
+	assert.match(index, /HistoricalDateInput/);
+	assert.doesNotMatch(index, /from '\.\/edtf\.js'/);
+});

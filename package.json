@@ -52,6 +52,10 @@
       "types": "./dist/types/rrule.d.ts",
       "default": "./dist/src/rrule.js"
     },
+    "./edtf": {
+      "types": "./dist/types/edtf.d.ts",
+      "default": "./dist/src/edtf.js"
+    },
     "./tokens.css": "./dist/src/styles/tokens.css"
   },
   "files": [

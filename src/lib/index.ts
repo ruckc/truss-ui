@@ -13,6 +13,7 @@ export { default as DateTimeRangePicker } from './components/DateTimeRangePicker
 export { default as TimeRangePicker } from './components/TimeRangePicker.svelte';
 export { default as DurationInput } from './components/DurationInput.svelte';
 export { default as RRuleInput } from './components/RRuleInput.svelte';
+export { default as HistoricalDateInput } from './components/HistoricalDateInput.svelte';
 export { default as Slider } from './components/Slider.svelte';
 export { default as Combobox } from './components/Combobox.svelte';
 export { default as MultiSelect } from './components/MultiSelect.svelte';
@@ -265,6 +266,7 @@ export type { TimeRangePickerLabels } from './components/TimeRangePicker.svelte'
 export type { TimeListLabels } from './components/TimeList.svelte';
 export type { DurationInputLabels } from './components/DurationInput.svelte';
 export type { RRuleInputLabels, RRuleInputPreset } from './components/RRuleInput.svelte';
+export type { HistoricalDateInputLabels } from './components/HistoricalDateInput.svelte';
 export type { NumberInputLabels } from './components/NumberInput.svelte';
 export type { ColorPickerLabels } from './components/ColorPicker.svelte';
 export type { ComboboxLabels } from './components/Combobox.svelte';

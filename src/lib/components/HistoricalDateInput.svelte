@@ -1,0 +1,254 @@
+<script module lang="ts">
+	import type { EdtfText } from '../edtf.js';
+	export type HistoricalDateInputLabels = {
+		/** The preview of how the text was read: the description and, for a fuzzy date, the span it covers ("Understood as: about 1850 (1845–1855)"). */
+		understood: (description: string, span?: string) => string;
+		/** Accessible name of the button that shows the accepted forms, and the heading of that list. */
+		help: string;
+		/** First line of the list of accepted forms. */
+		helpIntro: string;
+		/** Accepted form: exact dates. */
+		helpExact: string;
+		/** Accepted form: approximate dates. */
+		helpApproximate: string;
+		/** Accepted form: uncertain dates. */
+		helpUncertain: string;
+		/** Accepted form: seasons and quarters. */
+		helpSeason: string;
+		/** Accepted form: decades and centuries. */
+		helpDecade: string;
+		/** Accepted form: ranges. */
+		helpRange: string;
+		/** Accepted form: open ranges. */
+		helpOpen: string;
+		/** Accepted form: EDTF itself. */
+		helpEdtf: string;
+		/** Placeholder of the empty field (when no `placeholder` is given). */
+		placeholder: string;
+		/** Wording of the description and of the error messages (see `EdtfText` in `@ruckc/truss-ui/edtf`); missing keys keep the English. */
+		text: Partial<EdtfText>;
+	};
+	const DEFAULTS: HistoricalDateInputLabels = {
+		understood: (d, s) => (s ? `Understood as: ${d} (${s})` : `Understood as: ${d}`),
+		help: 'Accepted forms',
+		helpIntro: 'Type the date as you would write it:',
+		helpExact: 'Exact: 12 March 1850, March 1850, 1850, 1850-03-12',
+		helpApproximate: 'Approximate: c. 1850, circa 1850, about 1850, ca 1850',
+		helpUncertain: 'Uncertain: 1850?, probably 1850',
+		helpSeason: 'Seasons, as words: spring 1921, summer, autumn or fall, winter; Q1 1921',
+		helpDecade: 'Decades and centuries: 1850s, 19th century',
+		helpRange: 'Ranges: 1850-1855, 1850-55, 1850 to 1855, between 1850 and 1855',
+		helpOpen: 'Open ranges: before 1900, after 1900, by 1900, since 1900',
+		helpEdtf: 'EDTF: 1850~, 185X, 1850/1855, ../1900',
+		placeholder: 'e.g. c. 1850, spring 1921 or 1850s',
+		text: {}
+	};
+</script>
+
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
+	import { useLabels } from '../labels.js';
+	import Button from './Button.svelte';
+	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
+	import { edtfRange, formatDateRange, formatEDTF, isEDTF, parseHistoricalDate, type EdtfApproximation, type HistoricalDate, type HistoricalDateError } from '../edtf.js';
+
+	/**
+	 * A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): "c. 1850" is `1850~`, "spring 1921" `1921-21`,
+	 * "1850s" `185X`, "1850 to 1855" or "1850-55" `1850/1855`, "before 1900" `../1899` and "by 1900" `../1900`. A live preview under the field says how the text was
+	 * read ("Understood as: about 1850 (1845–1855)", announced politely), a help button lists the accepted forms, and text that cannot be
+	 * read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read
+	 * and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`.
+	 *
+	 * `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.
+	 */
+	let {
+		value = $bindable(),
+		label,
+		ariaLabel,
+		hint,
+		error,
+		issues,
+		name,
+		disabled = false,
+		required = false,
+		size = 'md',
+		placeholder,
+		locale,
+		numericOrder,
+		approximate,
+		onchange,
+		labels,
+		fieldClass,
+		fieldAttrs,
+		type: _t,
+		defaultValue: _dv,
+		'aria-invalid': ariaInv,
+		...rest
+	}: Omit<HTMLInputAttributes, 'value' | 'size' | 'children' | 'oninput' | 'onchange' | 'type' | 'defaultValue' | 'placeholder' | 'required' | 'disabled' | 'name'> & {
+		/** The date as EDTF (`1850~`, `1921-21`, `185X`, `1850/1855`, `../1900`...), or `undefined` while the field is empty or cannot be read. Bindable. */
+		value?: string;
+		label?: string;
+		/** Accessible name when no visible `label` is shown. */
+		ariaLabel?: string;
+		/** Help text under the field. */
+		hint?: string;
+		error?: string;
+		/** Validation issues (SvelteKit remote `form()`: `issues={f.born.issues()}`). Shown as the error text; the control gets `aria-invalid` and `aria-describedby`. `error` wins when both are set. */
+		issues?: FieldIssue[];
+		/** Form field name. A hidden `<input>` carries the EDTF string, so a native form post submits that rather than the typed text. */
+		name?: string;
+		disabled?: boolean;
+		/** Marks the field required (native `required` on the text input). */
+		required?: boolean;
+		size?: 'sm' | 'md' | 'lg';
+		placeholder?: string;
+		/** Locale of the readable text and of month names accepted besides English (default: the browser's). */
+		locale?: string;
+		/** How to read an all-numeric date such as 4/12/1921 (`dmy` or `mdy`). Default: the order of `locale` (month first in `en-US`). */
+		numericOrder?: 'dmy' | 'mdy';
+		/** How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`). */
+		approximate?: EdtfApproximation;
+		/** Called with the new EDTF value (or `undefined`) after each edit that changes it. */
+		onchange?: (value: string | undefined) => void;
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		labels?: Partial<HistoricalDateInputLabels>;
+		/** Extra class for the outer `.tr-field` wrapper `<div>`. */
+		fieldClass?: string;
+		/** Attributes for the outer `.tr-field` wrapper `<div>`. */
+		fieldAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
+		/** Ignored (a `.as('text')` spread may carry it). */
+		type?: string;
+		/** Ignored: a `.as()` spread carries it, but `value` is the source of truth. */
+		defaultValue?: unknown;
+		/** Marks the field invalid (a `.as()` spread sets it when the server reports issues). */
+		'aria-invalid'?: boolean | 'true' | 'false';
+	} = $props();
+	const L = useLabels('HistoricalDateInput', DEFAULTS, () => labels);
+	const uid = $props.id();
+	const id = $derived(rest.id ?? uid);
+
+	let input = $state<HTMLInputElement>();
+	let text = $state('');
+	/** The text shown for the value last loaded or normalised: it is not read again (a translated description may not parse back). */
+	let shown = '';
+	/** The value this component wrote last: a different `value` comes from outside and is shown as readable text. */
+	let written: string | undefined;
+	/** Errors show once the field was left or Enter pressed, not while the first characters are typed. */
+	let touched = $state(false);
+	let helpOpen = $state(false);
+	/** The value when the field took focus, for Escape. */
+	let focusValue: string | undefined;
+
+	const readable = (v: string) => formatEDTF(v, locale, L.text);
+	function load(v: string | undefined) {
+		written = v;
+		text = shown = v ? readable(v) : '';
+		touched = !!v && !isEDTF(v);
+	}
+	load(untrack(() => value));
+	$effect(() => { const v = value; untrack(() => v !== written && load(v)); });
+
+	const result = $derived.by((): HistoricalDate | HistoricalDateError | undefined => {
+		if (!text.trim()) return undefined;
+		if (text === shown && value && isEDTF(value)) return { ok: true, edtf: value, range: edtfRange(value, approximate), description: shown };
+		return parseHistoricalDate(text, { locale, text: L.text, numericOrder, approximate });
+	});
+	const good = $derived(result?.ok ? result : undefined);
+	/** A fuzzy value (approximate, unspecified digits, a season) also shows the span it covers. */
+	const span = $derived.by(() => {
+		if (!good?.range.earliest || !good.range.latest) return undefined;
+		const fuzzy = /[~%X]/.test(good.edtf) || good.edtf.split('/').some((p) => /^[\dX]{4}-(2[1-9]|3\d|4[01])\b/.test(p));
+		const s = fuzzy ? formatDateRange(good.range.earliest, good.range.latest, locale, L.text) : undefined;
+		return s && s !== good.description ? s : undefined;
+	});
+	const preview = $derived(good ? L.understood(good.description, span) : '');
+	const parseError = $derived(result && !result.ok ? result.message : undefined);
+	const err = $derived(error?.trim() || issueText(issues) || (touched ? parseError : undefined));
+	const invalid = $derived(!!err || ariaInvalid(ariaInv));
+
+	// a form cannot be submitted with text that was not understood: the browser shows the message
+	$effect(() => { input?.setCustomValidity(parseError ?? ''); });
+
+	// the screen-reader copy of the preview: only for what the user typed (not a value already there on load), after a pause in typing
+	let live = $state('');
+	let typed = $state(false);
+	$effect(() => {
+		const next = !typed ? '' : preview || (touched ? (parseError ?? '') : '');
+		const t = setTimeout(() => (live = next), 500);
+		return () => clearTimeout(t);
+	});
+
+	function set(v: string | undefined) {
+		written = v;
+		if (v === value) return;
+		value = v;
+		onchange?.(v);
+	}
+	function onInput(e: Event & { currentTarget: HTMLInputElement }) {
+		text = e.currentTarget.value;
+		typed = true;
+		set(result?.ok ? result.edtf : undefined);
+	}
+	/** Leaving the field (or Enter): show any error, and write a value that was understood as its readable text. */
+	function settle() {
+		touched = true;
+		if (good && text !== shown) text = shown = good.description;
+	}
+</script>
+
+<div {...fieldAttrs} class={['tr-field', 'hdate', fieldClass, fieldAttrs?.class]}>
+	{#if label}<label class="tr-label" for={id}>{label}{#if required}<span class="req" aria-hidden="true"> *</span>{/if}</label>{/if}
+	<div class="tr-control" data-trail="true" data-size={size} data-invalid={invalid} data-disabled={disabled}>
+		<input
+			autocomplete="off" spellcheck="false" {...rest} class={['tr-bare', rest.class]} {id} type="text" bind:this={input} value={text} {disabled} {required}
+			placeholder={placeholder ?? L.placeholder} aria-label={label ? undefined : ariaLabel} aria-invalid={invalid || undefined}
+			aria-describedby={describe(rest['aria-describedby'], good && `${id}-preview`, helpOpen && `${id}-help`, (err || hint) && `${id}-msg`)}
+			oninput={onInput}
+			onfocus={(e) => { focusValue = value; rest.onfocus?.(e); }}
+			onblur={(e) => { settle(); rest.onblur?.(e); }}
+			onkeydown={(e) => {
+				if (e.key === 'Enter') settle();
+				else if (e.key === 'Escape' && (value !== focusValue || text !== shown)) {
+					// undo the edits since the field took focus
+					e.preventDefault();
+					e.stopPropagation();
+					set(focusValue);
+					load(focusValue);
+				}
+				rest.onkeydown?.(e);
+			}}
+		/>
+		<Button variant="minimal" intent="neutral" size="sm" icon="help" aria-label={L.help} aria-expanded={helpOpen} aria-controls={helpOpen ? `${id}-help` : undefined} {disabled} onclick={() => (helpOpen = !helpOpen)} />
+	</div>
+	<div class="preview" id="{id}-preview" data-empty={!preview}>{preview}</div>
+	<div class="tr-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{live}</div>
+	{#if helpOpen}
+		<div class="help" id="{id}-help" role="region" aria-label={L.help}>
+			<p>{L.helpIntro}</p>
+			<ul>
+				<li>{L.helpExact}</li>
+				<li>{L.helpApproximate}</li>
+				<li>{L.helpUncertain}</li>
+				<li>{L.helpSeason}</li>
+				<li>{L.helpDecade}</li>
+				<li>{L.helpRange}</li>
+				<li>{L.helpOpen}</li>
+				<li>{L.helpEdtf}</li>
+			</ul>
+		</div>
+	{/if}
+	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}
+	{#if err || hint}<div class="tr-hint" id="{id}-msg" data-error={!!err}>{err ?? hint}</div>{/if}
+</div>
+
+<style>
+	.req { color: var(--tr-danger); }
+	.tr-control[data-size='sm'] { min-height: var(--tr-control-h-sm); font-size: var(--tr-text-sm); }
+	.tr-control[data-size='lg'] { min-height: var(--tr-control-h-lg); }
+	.preview { margin-top: 4px; font-size: var(--tr-text-sm); color: var(--tr-on-surface); }
+	.preview[data-empty='true'] { display: none; }
+	.help { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-low); font-size: var(--tr-text-sm); color: var(--tr-on-surface); }
+	.help p { margin: 0 0 4px; }
+	.help ul { margin: 0; padding-left: 1.25em; }
+</style>
