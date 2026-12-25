@@ -22263,7 +22263,7 @@
 		"props": [
 			{
 				"name": "items",
-				"type": "({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource })[]",
+				"type": "(TimelineItem)[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -22272,12 +22272,21 @@
 			},
 			{
 				"name": "body",
-				"type": "Snippet<[item: ({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource })]>",
+				"type": "Snippet<[item: (TimelineItem)]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
 				"doc": "Custom body under each title."
+			},
+			{
+				"name": "title",
+				"type": "Snippet<[item: (TimelineItem)]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom title content in place of the item's `title` text (a badge after it, a highlighted match). With an `href` it renders inside the link, so keep it free of other interactive elements."
 			},
 			{
 				"name": "timeWidth",

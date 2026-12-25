@@ -1,7 +1,19 @@
 <script module lang="ts">
+	import type { IconSource } from '../types.js';
 	export type TimelineLabels = {
 		/** Accessible name of the timeline list. */
 		timeline: string;
+	};
+	/** One entry of a `Timeline`. */
+	export type TimelineItem = {
+		id: string;
+		time: string;
+		title: string;
+		description?: string;
+		kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
+		icon?: IconSource;
+		/** Makes the title a link to this URL (the entry's record or note), with the focus ring of the theme. A plain anchor, so client-side routers intercept it. */
+		href?: string;
 	};
 	const DEFAULTS: TimelineLabels = { timeline: 'Timeline' };
 </script>
@@ -11,19 +23,24 @@
 	import Icon from '../icons/Icon.svelte';
 	import SsrStyle from './SsrStyle.svelte';
 	import { cssvars } from '../cssvars.js';
-	import type { IconSource } from '../types.js';
 	import { useLabels } from '../labels.js';
 
-	type Item = { id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource };
+	type Item = TimelineItem;
 	let {
 		items,
 		body,
+		title,
 		timeWidth,
 		labels
 	}: {
 		items: Item[];
 		/** Custom body under each title. */
 		body?: Snippet<[item: Item]>;
+		/**
+		 * Custom title content in place of the item's `title` text (a badge after it, a highlighted match). With an `href` it renders inside the link, so keep it
+		 * free of other interactive elements.
+		 */
+		title?: Snippet<[item: Item]>;
 		/**
 		 * Width of the time column: a CSS length (`'8rem'`), a number of px, or `'auto'` to size it to the widest timestamp (shared by every row, capped at half the width)
 		 * so long timestamps never wrap. Default `96px`; the `--tr-timeline-time-width` CSS variable sets the default for a whole app. The connector line follows the column.
@@ -44,13 +61,15 @@
 			<time class="when">{it.time}</time>
 			<span class="mk">{#if it.icon}<Icon name={it.icon} />{/if}</span>
 			<div class="what">
-				<div class="t">{it.title}</div>
+				<div class="t">{#if it.href}<a class="tl-link" href={it.href}>{@render titleOf(it)}</a>{:else}{@render titleOf(it)}{/if}</div>
 				{#if it.description}<div class="d">{it.description}</div>{/if}
 				{#if body}{@render body(it)}{/if}
 			</div>
 		</li>
 	{/each}
 </ol>
+
+{#snippet titleOf(it: Item)}{#if title}{@render title(it)}{:else}{it.title}{/if}{/snippet}
 
 <style>
 	.tl { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: var(--tl-time, var(--tr-timeline-time-width, 96px)) 20px minmax(0, 1fr); column-gap: 12px; }
@@ -66,6 +85,9 @@
 	.mk :global(svg) { width: 12px; height: 12px; stroke-width: 2; }
 	.what { grid-column: 3; grid-row: 1; min-width: 0; }
 	.t { font-weight: 600; }
+	.tl-link { color: var(--tr-primary-text, var(--tr-primary)); text-decoration: none; border-radius: var(--tr-radius-sm); }
+	.tl-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+	.tl-link:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
 	.d { color: var(--tr-on-surface-variant); font-size: var(--tr-text-sm); margin-top: 2px; }
 	@media (max-width: 520px) {
 		.tl { display: block; }

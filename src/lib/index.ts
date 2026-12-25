@@ -150,7 +150,7 @@ export { default as Rating } from './components/Rating.svelte';
 export { default as EditableText } from './components/EditableText.svelte';
 export { default as FileUpload } from './components/FileUpload.svelte';
 export { default as Timeline } from './components/Timeline.svelte';
-export type { TimelineLabels } from './components/Timeline.svelte';
+export type { TimelineLabels, TimelineItem } from './components/Timeline.svelte';
 export { default as RelativeTime } from './components/RelativeTime.svelte';
 export { default as TextDiff } from './components/TextDiff.svelte';
 export type { TextDiffLabels } from './components/TextDiff.svelte';

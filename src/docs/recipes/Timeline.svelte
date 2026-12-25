@@ -9,6 +9,13 @@
 	const code = `<Timeline {items} timeWidth="auto" />   <!-- as wide as the widest timestamp (at most half the width) -->
 <Timeline {items} timeWidth="8rem" />   <!-- any CSS length; a number is px -->
 <!-- or one default for the app: --tr-timeline-time-width: 8rem -->`;
+	const linked = items.map((it, i) => ({ ...it, href: i === 1 ? undefined : `#${it.id}` }));
+	const linkCode = `<Timeline items={events.map((e) => ({ ...e, href: \`/notes/\${e.id}\` }))} />
+
+<!-- custom title content (inside the link when the item has an href) -->
+<Timeline {items}>
+  {#snippet title(it)}{it.title} <Badge>{it.kind}</Badge>{/snippet}
+</Timeline>`;
 </script>
 
 <h2>Recipe: timestamps that do not wrap</h2>
@@ -18,6 +25,15 @@
 </p>
 <div class="demo"><Timeline {items} timeWidth="auto" /></div>
 <pre><code>{code}</code></pre>
+
+<h2>Recipe: titles that open the entry</h2>
+<p>
+	Give an item an <code>href</code> and its title becomes a link (a plain anchor, so a client-side router handles it), with the theme's focus ring. Items without
+	one keep a plain title. The <code>title</code> snippet replaces the title text, for a badge or a highlighted match; with an <code>href</code> it renders inside
+	the link, so keep other buttons and links out of it.
+</p>
+<div class="demo"><Timeline items={linked} timeWidth="auto" /></div>
+<pre><code>{linkCode}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
