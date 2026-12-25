@@ -18321,10 +18321,29 @@
 				"type": "number",
 				"required": false,
 				"default": "10",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Rows per page (when paginated). Bindable."
+			},
+			{
+				"name": "page",
+				"type": "number",
+				"required": false,
+				"default": "1",
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "The page shown, 1-based. Bindable: bind it to keep the page in the URL, or (with `remote` and `total`) to fetch that page. Changing the filters, the sort or the search returns to page 1. Kept within the page count."
+			},
+			{
+				"name": "total",
+				"type": "number",
+				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Rows per page (when paginated)."
+				"doc": "With `remote`: how many rows the server has for the current filters and search (#414). The table then takes `rows` as the current page (it does not slice them), the pager counts its pages from `total` (\"21–40 of 1,240\"), and Next / Previous set `page` (and call `onquery`) for you to fetch that page. While `stale` or `loading` is set, `page` is not pulled back within the page count, so a page restored from the URL survives until the first fetch answers (give `total` a number, such as 0, from the first render). Without `pagination` the row count in the bar shows `total`. Ignored without `remote`; a remote table without `total` pages its `rows` locally, as before."
 			},
 			{
 				"name": "virtual",
@@ -18406,12 +18425,12 @@
 			},
 			{
 				"name": "status",
-				"type": "Snippet<[info: { count: number; hasMore: boolean; loading: boolean }]>",
+				"type": "Snippet<[info: { count: number; hasMore: boolean; loading: boolean; total?: number }]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Status text in the bar (paged or continuous), e.g. \"1,240 rows · streaming…\". Replaces the default row count."
+				"doc": "Status text in the bar (paged or continuous), e.g. \"1,240 rows · streaming…\". Replaces the default row count. `info.total` is the server's `total` with `remote`."
 			},
 			{
 				"name": "oncancel",
@@ -18616,6 +18635,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Your data source filters and sorts: the table only reports `filters`/`sort` (bind them) and shows `rows` as-is."
+			},
+			{
+				"name": "onquery",
+				"type": "(query: DataTableQuery) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "With `remote`: called with the whole query (`filters`, `sort`, `search`, `page`, `pageSize`) once on mount and again whenever any part of it changes (typed filters and the search after their debounce): fetch that page, then set `rows` and `total`. A filter, sort or search change returns to page 1 in the same call, so one change makes one request. Not called without `remote`."
 			},
 			{
 				"name": "filterDelay",
