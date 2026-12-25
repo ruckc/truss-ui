@@ -25,6 +25,11 @@
 		helpEdtf: string;
 		/** Placeholder of the empty field (when no `placeholder` is given). */
 		placeholder: string;
+		/**
+		 * The issue of a value given to the field that is not EDTF but reads as a date (a legacy "abt 1850"), from the text: the field
+		 * asks the user to check how it was understood and confirm it (Enter, or an edit) before a form can be submitted.
+		 */
+		notStandard: (text: string) => string;
 		/** Wording of the description and of the error messages (see `EdtfText` in `@ruckc/truss-ui/edtf`); missing keys keep the English. */
 		text: Partial<EdtfText>;
 	};
@@ -41,6 +46,7 @@
 		helpOpen: 'Open ranges: before 1900, after 1900, by 1900, since 1900',
 		helpEdtf: 'EDTF: 1850~, 185X, 1850/1855, ../1900',
 		placeholder: 'e.g. c. 1850, spring 1921 or 1850s',
+		notStandard: (t) => `"${t}" is not saved as a standard date yet: check how it was understood, then press Enter to save it.`,
 		text: {}
 	};
 </script>
@@ -59,6 +65,10 @@
 	 * read ("Understood as: about 1850 (1845–1855)", announced politely), a help button lists the accepted forms, and text that cannot be
 	 * read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read
 	 * and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`.
+	 *
+	 * A `value` that is not EDTF is never rewritten on load: one that reads as a date (a legacy "abt 1850") shows as typed, with how it
+	 * was understood and an issue asking to confirm it, and blocks a native submit until the user presses Enter or edits it (then the EDTF
+	 * is written and `onchange` called); one that does not read shows its error. The qualifier and range words are English.
 	 *
 	 * `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.
 	 */
@@ -103,13 +113,20 @@
 		required?: boolean;
 		size?: 'sm' | 'md' | 'lg';
 		placeholder?: string;
-		/** Locale of the readable text and of month names accepted besides English (default: the browser's). */
+		/**
+		 * Locale of the readable text and of month names accepted besides English. Default: the browser's, once mounted; the server and the
+		 * first render in the browser use `en-US`, so hydration matches whatever the server's locale is. Give one for text that never changes.
+		 */
 		locale?: string;
 		/** How to read an all-numeric date such as 4/12/1921 (`dmy` or `mdy`). Default: the order of `locale` (month first in `en-US`). */
 		numericOrder?: 'dmy' | 'mdy';
 		/** How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`). */
 		approximate?: EdtfApproximation;
-		/** Called with the new EDTF value (or `undefined`) after each edit that changes it. */
+		/**
+		 * Called with the new EDTF value (or `undefined`) when an edit is committed (the field is left, Enter pressed, or Escape undoes the
+		 * edits) and the value differs from the one last reported, not on every keystroke: "1850" is not reported as `0185` on its way.
+		 * `bind:value` follows the typing (and the hidden input with it).
+		 */
 		onchange?: (value: string | undefined) => void;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<HistoricalDateInputLabels>;
@@ -129,9 +146,16 @@
 	const id = $derived(rest.id ?? uid);
 
 	let input = $state<HTMLInputElement>();
+	/** Mounted: the browser's locale applies from now on. Until then the server and the hydrating render agree on `en-US`. */
+	let mounted = $state(false);
+	$effect(() => { mounted = true; });
+	const loc = $derived(locale ?? (mounted ? undefined : 'en-US'));
 	let text = $state('');
 	/** The text shown for the value last loaded or normalised: it is not read again (a translated description may not parse back). */
 	let shown = '';
+	/** The value `shown` describes: typing back to the same text while the value is another one reads the text again. */
+	let shownFor: string | undefined;
+	const show = (t: string, v: string | undefined) => { text = shown = t; shownFor = v; };
 	/** The value this component wrote last: a different `value` comes from outside and is shown as readable text. */
 	let written: string | undefined;
 	/** Errors show once the field was left or Enter pressed, not while the first characters are typed. */
@@ -139,36 +163,47 @@
 	let helpOpen = $state(false);
 	/** The value when the field took focus, for Escape. */
 	let focusValue: string | undefined;
+	/** The value `onchange` last reported (or that came from outside): a commit reports a different one. */
+	let reported: string | undefined;
+	/** The value came from outside and is not EDTF: it is shown and flagged, never rewritten, until the user confirms or edits it. */
+	let unsaved = $state(false);
 
-	const readable = (v: string) => formatEDTF(v, locale, L.text);
+	const readable = (v: string) => formatEDTF(v, loc, L.text);
 	function load(v: string | undefined) {
-		written = v;
-		text = shown = v ? readable(v) : '';
-		touched = !!v && !isEDTF(v);
+		written = reported = v;
+		show(v ? readable(v) : '', v);
+		unsaved = touched = !!v && !isEDTF(v);
 	}
 	load(untrack(() => value));
 	$effect(() => { const v = value; untrack(() => v !== written && load(v)); });
+	// the locale changed (the browser's after mount, or the prop): the readable text follows unless the user is editing it
+	$effect(() => {
+		void loc;
+		untrack(() => { if (text === shown && value === shownFor && value && isEDTF(value)) show(readable(value), value); });
+	});
 
 	const result = $derived.by((): HistoricalDate | HistoricalDateError | undefined => {
 		if (!text.trim()) return undefined;
-		if (text === shown && value && isEDTF(value)) return { ok: true, edtf: value, range: edtfRange(value, approximate), description: shown };
-		return parseHistoricalDate(text, { locale, text: L.text, numericOrder, approximate });
+		if (text === shown && value === shownFor && value && isEDTF(value)) return { ok: true, edtf: value, range: edtfRange(value, approximate), description: shown };
+		return parseHistoricalDate(text, { locale: loc, text: L.text, numericOrder, approximate });
 	});
 	const good = $derived(result?.ok ? result : undefined);
 	/** A fuzzy value (approximate, unspecified digits, a season) also shows the span it covers. */
 	const span = $derived.by(() => {
 		if (!good?.range.earliest || !good.range.latest) return undefined;
 		const fuzzy = /[~%X]/.test(good.edtf) || good.edtf.split('/').some((p) => /^[\dX]{4}-(2[1-9]|3\d|4[01])\b/.test(p));
-		const s = fuzzy ? formatDateRange(good.range.earliest, good.range.latest, locale, L.text) : undefined;
+		const s = fuzzy ? formatDateRange(good.range.earliest, good.range.latest, loc, L.text) : undefined;
 		return s && s !== good.description ? s : undefined;
 	});
 	const preview = $derived(good ? L.understood(good.description, span) : '');
-	const parseError = $derived(result && !result.ok ? result.message : undefined);
+	/** What keeps a form from being submitted: text that was not understood, or a value from outside that is not EDTF yet. */
+	const parseError = $derived(result && !result.ok ? result.message : unsaved && good ? L.notStandard(text) : undefined);
 	const err = $derived(error?.trim() || issueText(issues) || (touched ? parseError : undefined));
 	const invalid = $derived(!!err || ariaInvalid(ariaInv));
 
 	// a form cannot be submitted with text that was not understood: the browser shows the message
-	$effect(() => { input?.setCustomValidity(parseError ?? ''); });
+	const validity = () => input?.setCustomValidity(parseError ?? '');
+	$effect(validity);
 
 	// the screen-reader copy of the preview: only for what the user typed (not a value already there on load), after a pause in typing
 	let live = $state('');
@@ -181,19 +216,32 @@
 
 	function set(v: string | undefined) {
 		written = v;
-		if (v === value) return;
-		value = v;
-		onchange?.(v);
+		if (v !== value) value = v;
+	}
+	/** Reports the value to `onchange` when it differs from the one last reported. */
+	function commit() {
+		if (value === reported) return;
+		reported = value;
+		onchange?.(value);
 	}
 	function onInput(e: Event & { currentTarget: HTMLInputElement }) {
 		text = e.currentTarget.value;
 		typed = true;
+		unsaved = false;
 		set(result?.ok ? result.edtf : undefined);
 	}
-	/** Leaving the field (or Enter): show any error, and write a value that was understood as its readable text. */
-	function settle() {
+	/** Leaving the field (or Enter): show any error, write a value that was understood as its readable text, and report it. */
+	function settle(confirm = false) {
 		touched = true;
-		if (good && text !== shown) text = shown = good.description;
+		// a value from outside that is not EDTF is saved only when the user confirms it (Enter), not by passing through the field
+		if (unsaved && confirm && good) {
+			const read = good;
+			unsaved = false;
+			set(read.edtf);
+			show(read.description, read.edtf);
+		} else if (!unsaved && good && (text !== shown || value !== shownFor)) show(good.description, good.edtf);
+		commit();
+		validity(); // now, so the Enter that confirms can also submit
 	}
 </script>
 
@@ -208,12 +256,13 @@
 			onfocus={(e) => { focusValue = value; rest.onfocus?.(e); }}
 			onblur={(e) => { settle(); rest.onblur?.(e); }}
 			onkeydown={(e) => {
-				if (e.key === 'Enter') settle();
+				if (e.key === 'Enter') settle(true);
 				else if (e.key === 'Escape' && (value !== focusValue || text !== shown)) {
 					// undo the edits since the field took focus
 					e.preventDefault();
 					e.stopPropagation();
 					set(focusValue);
+					commit();
 					load(focusValue);
 				}
 				rest.onkeydown?.(e);

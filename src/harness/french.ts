@@ -587,6 +587,7 @@ export const FR = {
 		helpOpen: 'Intervalles ouverts : before 1900, after 1900, by 1900',
 		helpEdtf: 'EDTF : 1850~, 185X, 1850/1855, ../1900',
 		placeholder: 'p. ex. c. 1850 ou 1850s',
+		notStandard: (t) => `« ${t} » n’est pas encore enregistrée comme date normalisée : vérifiez comment elle a été comprise, puis appuyez sur Entrée.`,
 		text: {
 			approximate: (d) => `vers ${d}`,
 			uncertain: (d) => `${d} (incertain)`,

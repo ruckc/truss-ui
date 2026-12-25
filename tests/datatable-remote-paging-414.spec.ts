@@ -74,6 +74,45 @@ if (wanted('DataTableRemotePaging')) {
 		await expect(h.stage.locator('tbody tr[data-index]')).toHaveCount(20);
 	});
 
+	test('a restored page survives a placeholder total of 0 when stale is only set inside onquery (#414)', async ({ h }) => {
+		// total = 0 and stale = false at mount: without waiting for the first answer the page would be pulled back to 1 before onquery ran
+		await h.mount('DataTableRemotePaging', { startPage: 5, startStale: false, delay: 120 });
+		await expect(info(h)).toContainText('total=95');
+		expect(await queries(h)).toEqual([{ filters: {}, sort: null, search: '', page: 5, pageSize: 10 }]);
+		await expect(info(h)).toContainText('page=5');
+		await expect(pager(h)).toContainText('41–50 of 95');
+		expect((await names(h))[0]).toBe('item-041');
+	});
+
+	test('once the server has answered, a page past the end is pulled back (#414)', async ({ h }) => {
+		await h.mount('DataTableRemotePaging', { startPage: 30, startStale: false, delay: 60 });
+		// page 30 is asked for (the server cannot know yet), the answer says there are 10 pages: page 10 is fetched
+		await expect(info(h)).toContainText('page=10');
+		await expect.poll(async () => (await queries(h)).map((q) => q.page)).toEqual([30, 10]);
+		await expect(pager(h)).toContainText('91–95 of 95');
+	});
+
+	test('restored filters and page arriving together keep the page (#414)', async ({ h }) => {
+		// at mount
+		await h.mount('DataTableRemotePaging', { startPage: 3, startFilters: { name: 'item-0' } });
+		await expect(info(h)).toContainText('total=95');
+		expect(await queries(h)).toEqual([{ filters: { name: 'item-0' }, sort: null, search: '', page: 3, pageSize: 10 }]);
+		await expect(info(h)).toContainText('page=3');
+
+		// in place (a back navigation within the same page): one query, for page 3 of the restored filter
+		await h.mount('DataTableRemotePaging', {});
+		await expect(info(h)).toContainText('total=95');
+		const before = (await queries(h)).length;
+		await h.stage.getByTestId('restore').click();
+		await expect(pager(h)).toContainText('21–30 of 95');
+		await expect(info(h)).toContainText('page=3');
+		expect((await queries(h)).slice(before)).toEqual([{ filters: { name: 'item-0' }, sort: null, search: '', page: 3, pageSize: 10 }]);
+		// a filter change on its own still returns to page 1
+		await h.stage.getByTestId('filter-item-00').click();
+		await expect(info(h)).toContainText('page=1');
+		await expect(info(h)).toContainText('total=9');
+	});
+
 	test('the pager is accessible and selection scope is the server page (#414)', async ({ h }) => {
 		await h.mount('DataTableRemotePaging', {});
 		await expect(info(h)).toContainText('total=95');
