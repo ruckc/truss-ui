@@ -4,9 +4,9 @@
 
 	const names = Object.keys(icons) as IconName[];
 	const types = [
-		{ label: 'Charters', href: '#charters', icon: { text: '📜' }, current: true },
-		{ label: 'People', href: '#people', icon: { text: '👤' } },
-		{ label: 'Places', href: '#places', icon: 'home' }
+		{ label: 'Charters', href: '?type=charters', icon: { text: '📜' }, current: true },
+		{ label: 'People', href: '?type=people', icon: { text: '👤' } },
+		{ label: 'Places', href: '?type=places', icon: 'home' }
 	];
 	const glyphCode = `<Icon name={{ text: '📜' }} />
 

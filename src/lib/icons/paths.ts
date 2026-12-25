@@ -153,5 +153,6 @@ export type IconDef = {
  * from that box so it lines up with the SVG icons around it. Like every icon it is decorative (`aria-hidden`) unless `Icon` gets a `title`; the
  * label next to it (a nav link's text, a menu item's label) stays the accessible name. Use it for icons chosen by users or stored as data, where a
  * snippet per item is awkward. Keep it to one or two characters: longer text is clipped to the box.
+ * Since 1.85.0.
  */
 export type IconText = { text: string };
