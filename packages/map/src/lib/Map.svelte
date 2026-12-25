@@ -127,6 +127,7 @@
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import { Button, MenuButton, readColorTokens, onThemeChange } from '@ruckc/truss-ui';
 	import 'ol/ol.css';
 	import type OLMap from 'ol/Map.js';
@@ -206,8 +207,20 @@
 		layers,
 		basemaps,
 		basemapId = $bindable(),
-		onbasemapchange
-	}: {
+		onbasemapchange,
+		class: klass,
+		'aria-label': ariaLabel,
+		'aria-labelledby': ariaLabelledby,
+		'aria-describedby': ariaDescribedby,
+		...rest
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style' | 'onselect' | 'oncontextmenu'> & {
+		/**
+		 * #413: other attributes (`data-testid`, `id`, `aria-*`, `hidden`, `title`, event handlers, ...) go to the root `.trm` `<div>`, as on the core components.
+		 * `aria-label`, `aria-labelledby` and `aria-describedby` name and describe the map itself, the focusable `role="application"` element inside
+		 * (`aria-label` replaces the built-in name and its keyboard hint). `style`, `onselect` and `oncontextmenu` are the map's own props, so they cannot be
+		 * set on the root; style it through `class`, which is added to `trm`.
+		 */
+		class?: HTMLAttributes<HTMLDivElement>['class'];
 		/** [lon, lat] */
 		center?: [number, number];
 		zoom?: number;
@@ -1576,9 +1589,9 @@
 </script>
 
 <SsrStyle {uid} rules={{ '': `height:${cssHeight}` }} />
-<div class={['trm', { bare: variant === 'bare', drawing: sketchMode }]} data-sv={uid} bind:this={root} {@attach cssvars(() => ({ 'height': cssHeight }))}>
+<div {...rest} class={['trm', { bare: variant === 'bare', drawing: sketchMode }, klass]} data-sv={uid} bind:this={root} {@attach cssvars(() => ({ 'height': cssHeight }))}>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="map" bind:this={el} tabindex="0" role="application" aria-label={L.map}></div>
+	<div class="map" bind:this={el} tabindex="0" role="application" aria-label={ariaLabel ?? (ariaLabelledby ? undefined : L.map)} aria-labelledby={ariaLabelledby} aria-describedby={ariaDescribedby}></div>
 	<div class="inset" aria-hidden="true" bind:this={insetEl}></div>
 
 	<div class={['whint', { on: hint }]} role="status"><span>{hint ? L.wheelHint(macKey() ? '⌘' : 'Ctrl') : ''}</span></div>

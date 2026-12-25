@@ -27874,6 +27874,15 @@
 		"extends": [],
 		"props": [
 			{
+				"name": "class",
+				"type": "HTMLAttributes<HTMLDivElement>['class']",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "#413: other attributes (`data-testid`, `id`, `aria-*`, `hidden`, `title`, event handlers, ...) go to the root `.trm` `<div>`, as on the core components. `aria-label`, `aria-labelledby` and `aria-describedby` name and describe the map itself, the focusable `role=\"application\"` element inside (`aria-label` replaces the built-in name and its keyboard hint). `style`, `onselect` and `oncontextmenu` are the map's own props, so they cannot be set on the root; style it through `class`, which is added to `trm`."
+			},
+			{
 				"name": "center",
 				"type": "[number, number]",
 				"required": false,
