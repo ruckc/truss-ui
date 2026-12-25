@@ -64,6 +64,27 @@
 		explorer?.layout({ pin });
 	}
 	const exCurrent = $derived(exSelected[0]);
+
+	// ---- relationships: edge kinds of your own (#409), labelled and coloured by `edgeKinds`, and categories with their own colours
+	const people = [{ label: 'Person', color: '#b5475a' }, { label: 'Place' }, { label: 'Business' }];
+	const relKinds = { parent_of: { label: 'Parent of' }, married_to: { label: 'Married to', color: 'var(--tr-danger)' }, lived_in: { label: 'Lived in' }, owned: { label: 'Owned' } };
+	const relRaw: GraphNode[] = [
+		{ id: 'ann', label: 'Ann Whitfield', subtitle: '1851–1923', category: 0, x: 0, y: 0 },
+		{ id: 'tom', label: 'Thomas Whitfield', subtitle: '1848–1910', category: 0, x: 0, y: 0 },
+		{ id: 'mary', label: 'Mary Whitfield', subtitle: '1875–1950', category: 0, x: 0, y: 0 },
+		{ id: 'mill', label: 'Lower Mill', subtitle: 'Dunsford', category: 1, x: 0, y: 0 },
+		{ id: 'shop', label: 'Whitfield & Sons', subtitle: 'drapers', category: 2, x: 0, y: 0 }
+	];
+	const relEdges: GraphEdge[] = [
+		{ id: 'r1', from: 'ann', to: 'tom', kind: 'married_to' },
+		{ id: 'r2', from: 'ann', to: 'mary', kind: 'parent_of' },
+		{ id: 'r3', from: 'tom', to: 'mary', kind: 'parent_of' },
+		{ id: 'r4', from: 'ann', to: 'mill', kind: 'lived_in' },
+		{ id: 'r5', from: 'tom', to: 'shop', kind: 'owned' },
+		{ id: 'r6', from: 'mary', to: 'shop', kind: 'worked_at' }
+	];
+	const relNodes = autoLayout(relRaw, relEdges, { labelLines: 2 });
+	let relHidden = $state<string[]>([]);
 </script>
 
 {#snippet decision(ctx: NodeCtx)}
@@ -132,6 +153,11 @@
 			onnodehover={(n) => (hovered = n?.label ?? null)} onnodedblclick={(n) => expandNeighbours(n)} onnodecontextmenu={(n) => (menuFor = n.label)} />
 	{/key}
 	<p class="muted">Hovering: {hovered ?? 'nothing'} · Last context menu: {menuFor ?? 'none'}</p>
+
+	<header class="ex"><h2 class="big">Relationship kinds</h2></header>
+	<p class="note">Edge kinds can be any string: <code>edgeKinds</code> names and colours them, and a kind it does not list (<em>worked_at</em> here) takes the next colour of the categorical palette. The legend lists the kinds in use; each entry shows or hides its edges through <code>hiddenEdgeKinds</code>. Categories can carry their own colour (<em>Person</em>), and the legend shows each category in the colour its nodes are drawn in.</p>
+	<Graph nodes={relNodes} edges={relEdges} bind:hiddenEdgeKinds={relHidden} edgeKinds={relKinds} categories={people} legend editable={false} height={360} />
+	<p class="muted">Hidden kinds: {relHidden.length ? relHidden.join(', ') : 'none'}</p>
 </div>
 
 <style>
