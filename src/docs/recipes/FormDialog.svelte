@@ -55,6 +55,31 @@ if (values) toast(\`Created \${values.name}\`); // values is null when cancelled
     // v.members: Array<{ user: string; level: 'read' | 'write' }>
   }}
 />`;
+	const dependent = `// what the far end of each relationship may be, outgoing / incoming
+const allowed = {
+  employs: { out: ['person'], in: ['org'] },
+  owns: { out: ['asset', 'org'], in: ['person', 'org'] }
+};
+
+<FormDialog
+  bind:open
+  title="New relationship"
+  fields={[
+    { name: 'relType', type: 'select', label: 'Relationship type', required: true, options: relTypes },
+    { name: 'direction', type: 'select', label: 'Direction', required: true, default: 'out',
+      options: [{ value: 'out', label: 'Outgoing' }, { value: 'in', label: 'Incoming' }] },
+    { name: 'other', type: 'combobox', label: 'Other entity', required: true, options: [],
+      // the 4th argument is a snapshot of the form's values
+      loadOptions: (query, signal, page, all) =>
+        searchEntities({ query, kinds: all.relType ? allowed[all.relType][all.direction] : [], offset: page.offset, signal }),
+      // a new type or direction clears a choice that may no longer be allowed, and the next open asks again
+      dependsOn: ['relType', 'direction'] },
+    { name: 'since', type: 'date', label: 'Since' },
+    { name: 'until', type: 'date', label: 'Until', dependsOn: ['since'], dependencyChange: 'revalidate',
+      validate: (v, all) => (v && all.since && v < all.since ? 'Must be on or after the start' : undefined) }
+  ]}
+  onsubmit={(v) => createRelationship(v)}
+/>`;
 	const derive = `{ name: 'name', type: 'text', label: 'Name' },
 { name: 'slug', type: 'text', label: 'Slug', derive: (all) => slugify(all.name) }
 // slug follows the name until the user edits it; "Reset to derived" then brings it back`;
@@ -153,6 +178,18 @@ const visibility = () => defineFields([
 	Test ids are <code>&lt;prefix&gt;-field-&lt;name&gt;-&lt;row&gt;-&lt;sub&gt;</code> (rows count from 0), plus <code>-add</code> and <code>-remove-&lt;row&gt;</code> on the buttons; an <code>onsubmit</code> <code>fieldErrors</code> key is <code>members.0.user</code>.
 </p>
 <pre><code>{rows}</code></pre>
+
+<h3>Fields that depend on other fields</h3>
+<p>
+	A <code>combobox</code>'s <code>loadOptions(query, signal, page, all)</code> receives, after the query, the abort signal and the page, a snapshot of the form's current values
+	(the row's, inside a <code>rows</code> field), so its options can follow other fields: here the entity types allowed for "Other entity" depend on the relationship
+	type and the direction. Name the fields it reads in <code>dependsOn</code>: when one of them changes, the field goes back to its <code>default</code> (a function default runs again
+	with the new values), its error is cleared, and the options it had loaded are dropped, so the next open asks again. With
+	<code>dependencyChange: 'revalidate'</code> the field keeps its value instead and is validated again (when it was edited or shows an error), as "Until" is when
+	"Since" moves. Values that <code>load</code> fills in clear nothing, so an edit dialog opens on the saved record intact. <code>dependsOn</code> works on any field type,
+	in <code>dialogs.form()</code> and in <code>SchemaFieldset</code>; a two-argument <code>loadOptions</code> keeps working.
+</p>
+<pre><code>{dependent}</code></pre>
 
 <h3>Derived fields</h3>
 <p>

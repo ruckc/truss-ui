@@ -217,7 +217,7 @@
 		{:else if f.type === 'select'}
 			<Select label={label(f)} error={err} placeholder={f.placeholder} options={!f.required && value !== undefined && value !== null ? [{ value: null, label: L.none }, ...f.options] : [...f.options]} disabled={dis} bind:value={() => value, (v) => put(v ?? undefined)} />
 		{:else if f.type === 'combobox'}
-			<Combobox label={label(f)} error={err} placeholder={f.placeholder} options={[...f.options]} loadOptions={f.loadOptions} allowCustom={f.allowCustom} disabled={dis} bind:value={() => value, put} />
+			<Combobox label={label(f)} error={err} placeholder={f.placeholder} options={[...f.options]} loadOptions={f.loadOptions && ((q, signal, page) => f.loadOptions!(q, signal, page, $state.snapshot(values)))} allowCustom={f.allowCustom} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'multiselect'}
 			<MultiSelect label={label(f)} error={err} placeholder={f.placeholder} options={[...f.options]} allowCreate={f.allowCreate} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'checkbox'}
