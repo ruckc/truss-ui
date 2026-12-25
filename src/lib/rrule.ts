@@ -645,18 +645,24 @@ export function nextOccurrences(rule: RRule | string, options: NextOccurrencesOp
 
 // ───────────────────────────── description
 
-/** The wording of {@link describeRRule}. Functions take the values already formatted for the locale. Pass a partial set to translate. */
+/**
+ * The wording of {@link describeRRule}. Functions take the values already formatted for the locale. Pass a partial set to translate.
+ * The keys added for YEARLY in 1.85.0 (`everyYears`, `yearly`, `inMonths`) are optional, so a complete set written for an earlier
+ * release still type-checks; left out, they keep the English wording.
+ */
 export type RRuleText = {
-	/** "Every 6 hours", "Every hour", "Every 2 weeks", "Every 2 years". */
-	every: (n: number, unit: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year') => string;
+	/** "Every 6 hours", "Every hour", "Every 2 weeks". Years have their own key, {@link RRuleText.everyYears}. */
+	every: (n: number, unit: 'minute' | 'hour' | 'day' | 'week' | 'month') => string;
+	/** "Every 2 years" (FREQ=YEARLY with an interval). Since 1.85.0; optional, English when left out. */
+	everyYears?: (n: number) => string;
 	/** "Daily" (FREQ=DAILY, interval 1). */
 	daily: string;
 	/** "Weekly" (FREQ=WEEKLY, interval 1). */
 	weekly: string;
 	/** "Monthly" (FREQ=MONTHLY, interval 1). */
 	monthly: string;
-	/** "Yearly" (FREQ=YEARLY, interval 1). */
-	yearly: string;
+	/** "Yearly" (FREQ=YEARLY, interval 1). Since 1.85.0; optional, English when left out. */
+	yearly?: string;
 	/** "Weekdays": Monday to Friday at interval 1, replacing "Weekly on Monday, ... and Friday". */
 	weekdays: string;
 	/** "at 7:00 AM and 1:00 PM". */
@@ -675,8 +681,8 @@ export type RRuleText = {
 	nth: (n: number, weekday: string) => string;
 	/** "on" before a list of {@link RRuleText.nth} or month days, e.g. "on the first Monday". */
 	onThe: (what: string) => string;
-	/** "in March and September": the months of BYMONTH (and DTSTART's month, for a YEARLY rule with no BYMONTH, BYMONTHDAY or BYDAY). */
-	inMonths: (months: string) => string;
+	/** "in March and September": the months of BYMONTH (and DTSTART's month, for a YEARLY rule with no BYMONTH, BYMONTHDAY or BYDAY). Since 1.85.0; optional, English when left out. */
+	inMonths?: (months: string) => string;
 	/** "10 times" (COUNT). */
 	count: (n: number) => string;
 	/** "until Dec 31, 2026" (UNTIL). */
@@ -686,8 +692,9 @@ export type RRuleText = {
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth'];
 /** 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 22nd, 23rd... */
 const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
-const DEFAULTS: RRuleText = {
+const DEFAULTS: Required<RRuleText> = {
 	every: (n, unit) => (n === 1 ? `Every ${unit}` : `Every ${n} ${unit}s`),
+	everyYears: (n) => (n === 1 ? 'Every year' : `Every ${n} years`),
 	daily: 'Daily',
 	weekly: 'Weekly',
 	monthly: 'Monthly',
@@ -708,7 +715,7 @@ const DEFAULTS: RRuleText = {
 /** The one-word names of the frequencies at interval 1. */
 const NAMED = { DAILY: 'daily', WEEKLY: 'weekly', MONTHLY: 'monthly', YEARLY: 'yearly' } as const;
 /** The English wording of {@link describeRRule}. */
-export const RRULE_TEXT: Readonly<RRuleText> = DEFAULTS;
+export const RRULE_TEXT: Readonly<Required<RRuleText>> = DEFAULTS;
 
 /** Short name of a zone for a summary ("ET", "UTC"), in `locale`, at `at`. */
 export function zoneName(tzid: string, locale?: string, at: Date = new Date()): string {
@@ -734,7 +741,8 @@ export type DescribeRRuleOptions = {
  */
 export function describeRRule(rule: RRule | string, { locale, text = {} }: DescribeRRuleOptions = {}): string {
 	const r = asRule(rule);
-	const T = { ...DEFAULTS, ...text };
+	// undefined keys (`{ yearly: undefined }`) keep the English wording too
+	const T: Required<RRuleText> = { ...DEFAULTS, ...Object.fromEntries(Object.entries(text).filter(([, v]) => v !== undefined)) };
 	const s = fieldsOf(r.dtstart), interval = r.interval ?? 1;
 	const list = (items: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(items);
 	const time = (h: number, m: number) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }).format(Date.UTC(2000, 0, 1, h, m));
@@ -742,13 +750,14 @@ export function describeRRule(rule: RRule | string, { locale, text = {} }: Descr
 	const plain = r.byDay?.filter((b) => !b.n).map((b) => b.day) ?? (r.freq === 'WEEKLY' ? [WEEKDAYS[weekdayOf(dayNo(s[0], s[1], s[2]))]] : []);
 	const weekdays = interval === 1 && plain.length === 5 && WEEKDAYS.slice(0, 5).every((d) => plain.includes(d));
 	const unit = ({ MINUTELY: 'minute', HOURLY: 'hour', DAILY: 'day', WEEKLY: 'week', MONTHLY: 'month', YEARLY: 'year' } as const)[r.freq];
+	const every = (n: number) => (unit === 'year' ? T.everyYears(n) : T.every(n, unit));
 	const monthName = (m: number) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'long' }).format(Date.UTC(2000, m - 1, 1));
 	// a YEARLY rule without days takes the day of DTSTART (and without months, its month too)
 	const yearDay = r.freq === 'YEARLY' && !r.byMonthDay && !r.byDay;
 	const words: string[] = [];
 
 	if (weekdays && (r.freq === 'DAILY' || r.freq === 'WEEKLY')) words.push(T.weekdays);
-	else words.push(interval === 1 && r.freq !== 'MINUTELY' && r.freq !== 'HOURLY' ? T[NAMED[r.freq as keyof typeof NAMED]] : T.every(interval, unit));
+	else words.push(interval === 1 && r.freq !== 'MINUTELY' && r.freq !== 'HOURLY' ? T[NAMED[r.freq as keyof typeof NAMED]] : every(interval));
 	const ords = [...(r.byMonthDay ?? ((r.freq === 'MONTHLY' && !r.byDay) || yearDay ? [s[2]] : [])).map(T.monthDay), ...(r.byDay ?? []).filter((b) => b.n).map((b) => T.nth(b.n!, dayName(b.day)))];
 	if (ords.length) words.push(T.onThe(list(ords)));
 	if (plain.length && !weekdays) words.push(T.on(list(WEEKDAYS.filter((d) => plain.includes(d)).map(dayName))));

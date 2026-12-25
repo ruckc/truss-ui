@@ -9005,7 +9005,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",
 		"summary": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron): every N minutes or hours, daily, weekdays, weekly, monthly (a day or the nth weekday) or yearly in chosen months, in a chosen time zone, with a readable summary and a preview of the next runs. The Svelte-free helpers (parseRRule, formatRRule, describeRRule, occurrences, nextOccurrences, RRuleError) are exported from @ruckc/truss-ui/rrule only, for the server.",
-		"notes": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron). The value is the RFC 5545 text, a `DTSTART` line with the time zone and an `RRULE` line, e.g. `DTSTART;TZID=America/New_York:20261209T070000\\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`: the string a form posts and a database stores. A server expands it with `nextOccurrences` from `@ruckc/truss-ui/rrule` (no Svelte needed). Presets cover every N minutes or hours, daily, weekdays, weekly on chosen days, monthly on a day or the nth weekday, and yearly in chosen months on a day or the nth weekday (`FREQ=YEARLY;BYMONTH=11;BYDAY=4TH`), each of the last five at one time of the day (a TimePicker), with a time zone select (the browser's zone by default), a readable summary and a preview of the next runs. A rule the presets cannot edit (such as a daily rule at several times, `BYHOUR=6,18`) is kept as is, summarised and previewed, and only its zone can be changed.",
+		"notes": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron). The value is the RFC 5545 text, a `DTSTART` line with the time zone and an `RRULE` line, e.g. `DTSTART;TZID=America/New_York:20261209T070000\\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`: the string a form posts and a database stores. A server expands it with `nextOccurrences` from `@ruckc/truss-ui/rrule` (no Svelte needed). Presets cover every N minutes or hours, daily, weekdays, weekly on chosen days, monthly on a day or the nth weekday, and yearly in chosen months on a day or the nth weekday (`FREQ=YEARLY;BYMONTH=11;BYDAY=4TH`, opt-in through `presets`), each of the last five at one time of the day (a TimePicker), with a time zone select (the browser's zone by default), a readable summary and a preview of the next runs. A rule the presets cannot edit (such as a daily rule at several times, `BYHOUR=6,18`) is kept as is, summarised and previewed, and only its zone can be changed.",
 		"extends": [],
 		"props": [
 			{
@@ -9116,7 +9116,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The presets offered, in order (default: all of them). A value of a preset left out here shows as a custom rule."
+				"doc": "The presets offered, in order. Default: every preset but `yearly`, which is opt-in (since 1.85.0): pass a list that includes it, e.g. `['daily', 'weekly', 'monthly', 'yearly']`. A value of a preset left out here (a YEARLY rule without `yearly`) shows as a custom rule: summarised and previewed, its zone editable, and kept as it is."
 			},
 			{
 				"name": "minMinutes",
@@ -9218,85 +9218,71 @@
 				{
 					"key": "repeat",
 					"type": "string",
-					"default": "'Repeat'",
 					"doc": "Label of the schedule kind select."
 				},
 				{
 					"key": "choose",
 					"type": "string",
-					"default": "'Choose a schedule'",
 					"doc": "Placeholder of the schedule kind select while there is no value."
 				},
 				{
 					"key": "minutes",
 					"type": "string",
-					"default": "'Every N minutes'",
 					"doc": "Option: every N minutes."
 				},
 				{
 					"key": "hours",
 					"type": "string",
-					"default": "'Every N hours'",
 					"doc": "Option: every N hours."
 				},
 				{
 					"key": "daily",
 					"type": "string",
-					"default": "'Daily'",
 					"doc": "Option: daily at a time."
 				},
 				{
 					"key": "weekdays",
 					"type": "string",
-					"default": "'Weekdays'",
 					"doc": "Option: Monday to Friday at a time."
 				},
 				{
 					"key": "weekly",
 					"type": "string",
-					"default": "'Weekly'",
 					"doc": "Option: weekly on chosen days."
 				},
 				{
 					"key": "monthly",
 					"type": "string",
-					"default": "'Monthly'",
 					"doc": "Option: monthly on a day or the nth weekday."
 				},
 				{
 					"key": "yearly",
 					"type": "string",
-					"default": "'Yearly'",
-					"doc": "Option: yearly in chosen months, on a day or the nth weekday (#407)."
+					"doc": "Option: yearly in chosen months, on a day or the nth weekday (#407). Since 1.85.0; optional, English when left out."
 				},
 				{
 					"key": "custom",
 					"type": "string",
-					"default": "'Custom rule'",
 					"doc": "Option shown for a rule the presets cannot edit."
 				},
 				{
 					"key": "everyMinutes",
 					"type": "string",
-					"default": "'Minutes between runs'",
 					"doc": "Label of the interval of the minutes preset."
 				},
 				{
 					"key": "everyHours",
 					"type": "string",
-					"default": "'Hours between runs'",
 					"doc": "Label of the interval of the hours preset."
 				},
 				{
 					"key": "from",
 					"type": "string",
-					"default": "'Starting at'",
 					"doc": "Label of the start time of the minutes and hours presets."
 				},
 				{
 					"key": "at",
 					"type": "string",
-					"default": "'At'",
 					"doc": "Label of the time of the day, week and month presets."
 				},
 				{
@@ -9314,103 +9300,86 @@
 				{
 					"key": "time",
 					"type": "Partial<TimePickerLabels>",
-					"default": "{}",
 					"doc": "Texts of the time fields (the TimePickers of every preset): their button, popup and columns."
 				},
 				{
 					"key": "days",
 					"type": "string",
-					"default": "'Days'",
 					"doc": "Name of the day chips of the weekly preset."
 				},
 				{
 					"key": "months",
 					"type": "string",
-					"default": "'Months'",
-					"doc": "Name of the month chips of the yearly preset."
+					"doc": "Name of the month chips of the yearly preset. Since 1.85.0; optional, English when left out."
 				},
 				{
 					"key": "monthlyBy",
 					"type": "string",
-					"default": "'Repeat on'",
 					"doc": "Name of the day-of-month / weekday switch of the monthly and yearly presets."
 				},
 				{
 					"key": "byMonthDay",
 					"type": "string",
-					"default": "'Day of the month'",
 					"doc": "Monthly or yearly by day of the month."
 				},
 				{
 					"key": "byWeekday",
 					"type": "string",
-					"default": "'Weekday'",
 					"doc": "Monthly or yearly by the nth weekday (of the month)."
 				},
 				{
 					"key": "day",
 					"type": "string",
-					"default": "'Day'",
 					"doc": "Label of the day-of-month select."
 				},
 				{
 					"key": "lastDay",
 					"type": "string",
-					"default": "'Last day'",
 					"doc": "The last day of the month in the day select."
 				},
 				{
 					"key": "which",
 					"type": "string",
-					"default": "'Which'",
 					"doc": "Label of the ordinal select (\"Second\" Tuesday)."
 				},
 				{
 					"key": "ordinal",
 					"type": "(n: number) => string",
-					"default": "(n) => ORDINALS[n - 1] ?? 'Last'",
 					"doc": "An ordinal in the select: 1 to 5, and -1 for the last."
 				},
 				{
 					"key": "weekday",
 					"type": "string",
-					"default": "'Weekday'",
 					"doc": "Label of the weekday select."
 				},
 				{
 					"key": "timeZone",
 					"type": "string",
-					"default": "'Time zone'",
 					"doc": "Label of the time zone select."
 				},
 				{
 					"key": "preview",
 					"type": "(n: number) => string",
-					"default": "(n) => (n === 1 ? 'Next run' : `Next ${n} runs`)",
 					"doc": "Name of the preview list."
 				},
 				{
 					"key": "noRuns",
 					"type": "string",
-					"default": "'No upcoming runs'",
 					"doc": "Shown when the rule has no further occurrence."
 				},
 				{
 					"key": "customNote",
 					"type": "string",
-					"default": "'This rule was written elsewhere. Pick a schedule above to replace it.'",
 					"doc": "Note under a rule that the presets cannot edit."
 				},
 				{
 					"key": "invalid",
 					"type": "string",
-					"default": "'This is not a supported recurrence rule.'",
 					"doc": "Error for a value that is not a supported RFC 5545 rule."
 				},
 				{
 					"key": "text",
 					"type": "Partial<RRuleText>",
-					"default": "{}",
 					"doc": "Wording of the summary (see `describeRRule`); missing keys keep the English."
 				}
 			]
@@ -12132,7 +12101,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow for everything (a phone with a `center` search), the `end` region keeps its content's width and the brand gives way: a logo (`svg`, `img`) keeps its size and the rest is clipped, so wrap a name in an element with `text-overflow: ellipsis` (AppShell's `name` does)."
+				"doc": "Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow for everything (a phone with a `center` search), the brand gives way first: a logo (`svg`, `img`, `picture`) and any control (a button, a link, an element with a `role`, a truss component) keep their size, and other elements, such as a name in a `<span>` or `<strong>`, truncate with an ellipsis; when even that is not enough they are hidden (still read out). Nothing else in the brand is clipped, so focus rings and badges show in full. Wrap a bare-text name in an element so it can truncate."
 			},
 			{
 				"name": "brandHref",
@@ -12177,7 +12146,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "End of the range."
+				"doc": "Actions at the end. While there is room the start and end regions are equally wide, so `center` is centred; when there is not, the end keeps its content's width and the brand gives way. When even that does not fit (a phone with a `center` search and a search field or a long user name here), the end shrinks to the room that is left: content that can shrink (a field, an input, an element with `min-width: 0` and `text-overflow: ellipsis`) does."
 			},
 			{
 				"name": "sticky",
