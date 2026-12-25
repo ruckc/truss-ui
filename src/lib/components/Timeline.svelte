@@ -12,7 +12,11 @@
 		description?: string;
 		kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 		icon?: IconSource;
-		/** Makes the title a link to this URL (the entry's record or note), with the focus ring of the theme. A plain anchor, so client-side routers intercept it. */
+		/**
+		 * Makes the title a link to this URL (the entry's record or note), with the focus ring of the theme. A plain anchor, so client-side routers intercept it.
+		 * The URL is used as given, `javascript:` included: check one that comes from user data (an archive record's link) and pass only
+		 * `http(s):` or same-site URLs.
+		 */
 		href?: string;
 	};
 	const DEFAULTS: TimelineLabels = { timeline: 'Timeline' };
