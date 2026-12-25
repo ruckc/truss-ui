@@ -387,14 +387,16 @@
 		pageSize?: number;
 		/**
 		 * The page shown, 1-based. Bindable: bind it to keep the page in the URL, or (with `remote` and `total`) to fetch that page.
-		 * Changing the filters, the sort or the search returns to page 1. Kept within the page count.
+		 * Changing the filters, the sort or the search returns to page 1, unless `page` changes in the same update (an app restoring a whole
+		 * state, such as a back navigation that puts back the filters and page 3, keeps that page). Kept within the page count.
 		 */
 		page?: number;
 		/**
 		 * With `remote`: how many rows the server has for the current filters and search (#414). The table then takes `rows` as the current
 		 * page (it does not slice them), the pager counts its pages from `total` ("21–40 of 1,240"), and Next / Previous set `page` (and call
-		 * `onquery`) for you to fetch that page. While `stale` or `loading` is set, `page` is not pulled back within the page count, so a page
-		 * restored from the URL survives until the first fetch answers (give `total` a number, such as 0, from the first render). Without `pagination` the row count in the bar shows `total`.
+		 * `onquery`) for you to fetch that page. `page` is not pulled back within the page count while `stale` or `loading` is set, nor (with
+		 * `onquery`) before the server first answers after mount (`rows` or `total` change), so a page restored from the URL survives until the
+		 * first fetch comes back, whatever placeholder `total` has meanwhile (give it a number, such as 0, from the first render). Without `pagination` the row count in the bar shows `total`.
 		 * Ignored without `remote`; a remote table without `total` pages its `rows` locally, as before.
 		 */
 		total?: number;
@@ -816,10 +818,30 @@
 	/** Rows in all: the server's, else the records in the grid. */
 	const count = $derived(serverPaged ? total! : flatRows.length);
 	const pages = $derived(Math.max(1, Math.ceil((serverPaged ? total! : flat.length) / pageSize)));
-	/** A server page is on its way: `page` is not pulled back within the page count meanwhile. */
-	const awaiting = $derived(serverPaged && (stale || loading));
+	/**
+	 * Whether the server has answered since mount (#414). Until it has, `total` is only a placeholder (often 0), so a page restored from
+	 * the URL would be pulled back to 1 before the first `onquery` even ran. The first answer is the first change of `rows` or `total`
+	 * after mount, or `stale` / `loading` going back to false after being set; an app whose `onquery` answers with the very same rows and
+	 * total keeps its page until the next answer.
+	 */
+	let answered = $state(false);
+	let renders = 0, busy = false;
+	$effect(() => { void rows; void total; if (renders++) answered = true; });
+	$effect(() => { if (stale || loading) busy = true; else if (busy) answered = true; });
+	/**
+	 * A server page is on its way, or the first one has not come back yet (with `onquery`): `page` is not pulled back within the page
+	 * count meanwhile, by the table or by its pager.
+	 */
+	const awaiting = $derived(serverPaged && (stale || loading || (!answered && !!onquery)));
 	const list = $derived(pagination && !serverPaged ? flat.slice((page - 1) * pageSize, page * pageSize) : flat);
-	$effect(() => { if (page > pages && !awaiting) page = pages; });
+	/**
+	 * `page` as of the last update. The table's own writes (clamping, the pager, returning to page 1) keep it in step at once; a write from
+	 * outside shows as a `page` that differs from it until the effect below catches up, which is how a filter change tells an app restoring
+	 * a whole state (filters and page together) from a filter change on its own.
+	 */
+	let settledPage = untrack(() => page);
+	const setPage = (p: number) => { page = settledPage = p; };
+	$effect(() => { if (page > pages && !awaiting) setPage(pages); });
 
 	// ---------- virtual window
 	let wrap = $state<HTMLDivElement>();
@@ -862,13 +884,20 @@
 		rows.length; hasMore; viewH; flat.length;
 		untrack(() => { if (wrap) tick().then(() => wrap && maybeLoad(wrap)); });
 	});
-	// filter/sort changes restart from the top (not on mount, so a bound `page` keeps its value)
+	// Filter/sort/search changes restart from the top. Not on mount, so a bound `page` keeps its value; and not when `page` changed in
+	// the same update, which is the app restoring a whole state at once (a back navigation that puts back the filters and page 3): only a
+	// filter, sort or search change on its own (the user's, or the app's) returns to page 1.
 	let mounted = false;
 	$effect(() => {
 		filters; sort; void search;
 		if (!mounted) { mounted = true; return; }
-		untrack(() => { edit = null; page = 1; calledAt = -1; if (wrap) { wrap.scrollTop = 0; scrollTop = 0; } });
+		untrack(() => {
+			edit = null; calledAt = -1;
+			if (page === settledPage) setPage(1);
+			if (wrap) { wrap.scrollTop = 0; scrollTop = 0; }
+		});
 	});
+	$effect(() => { settledPage = page; }); // declared after the reset, so the reset still sees the previous value
 	// remote: report the whole query. Declared after the reset above, so a filter change and its return to page 1 make one call.
 	$effect(() => {
 		if (!remote || !onquery) return;
@@ -1016,7 +1045,7 @@
 		let i = flat.findIndex((f) => f.kind === 'row' && f.key === key);
 		if (i < 0) return false;
 		if (pagination && !serverPaged) {
-			page = Math.floor(i / pageSize) + 1;
+			setPage(Math.floor(i / pageSize) + 1);
 			i -= (page - 1) * pageSize;
 		}
 		await tick();
@@ -1586,7 +1615,7 @@
 
 	<!-- Floating pagination (Material elevation) pinned to the scroll viewport -->
 	{#if pagination}
-		<Pagination compact class="pager" labels={paginationLabels} total={serverPaged ? total : flat.length} {pageSize} pageCount={awaiting ? Math.max(pages, page) : undefined} bind:page />
+		<Pagination compact class="pager" labels={paginationLabels} total={serverPaged ? total : flat.length} {pageSize} pageCount={awaiting ? Math.max(pages, page) : undefined} bind:page={() => page, setPage} />
 	{/if}
 </div>
 

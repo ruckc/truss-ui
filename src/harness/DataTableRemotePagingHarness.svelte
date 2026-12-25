@@ -5,10 +5,11 @@
 	/**
 	 * #414: a remote DataTable backed by a fake server of `count` rows. `onquery` "fetches" the page after `delay` ms (stale meanwhile) and
 	 * sets `rows` and `total`. `withTotal: false` passes no `total` (the old remote behaviour: every row handed over, paged locally).
-	 * `virtual` renders a continuous virtual list that appends pages (`onloadmore`).
+	 * `virtual` renders a continuous virtual list that appends pages (`onloadmore`). `startStale: false` starts with `stale` unset (the app
+	 * sets it inside `onquery`); `startFilters` seeds the filters; the restore button puts back a filter and page 3 at once (a back navigation).
 	 */
-	let { count = 95, withTotal = true, virtual = false, startPage = 1, delay = 40, pageSize: size = 10 }: {
-		count?: number; withTotal?: boolean; virtual?: boolean; startPage?: number; delay?: number; pageSize?: number;
+	let { count = 95, withTotal = true, virtual = false, startPage = 1, delay = 40, pageSize: size = 10, startStale = true, startFilters = {} }: {
+		count?: number; withTotal?: boolean; virtual?: boolean; startPage?: number; delay?: number; pageSize?: number; startStale?: boolean; startFilters?: ColumnFilters;
 	} = $props();
 
 	type Row = { id: number; name: string; team: string };
@@ -34,10 +35,12 @@
 	let rows = $state<Row[]>([]);
 	// svelte-ignore state_referenced_locally
 	let total = $state<number | undefined>(withTotal ? 0 : undefined);
-	let stale = $state(true);
+	// svelte-ignore state_referenced_locally
+	let stale = $state(startStale);
 	let loading = $state(false);
 	let hasMore = $state(false);
-	let filters = $state<ColumnFilters>({});
+	// svelte-ignore state_referenced_locally
+	let filters = $state<ColumnFilters>(startFilters);
 	let sort = $state<SortState>(null);
 	let search = $state('');
 	let calls = $state(0);
@@ -79,6 +82,7 @@
 <button type="button" data-testid="set-page-3" onclick={() => (page = 3)}>page 3</button>
 <button type="button" data-testid="size-25" onclick={() => (pageSize = 25)}>25 per page</button>
 <button type="button" data-testid="filter-item-00" onclick={() => (filters = { name: 'item-00' })}>filter</button>
+<button type="button" data-testid="restore" onclick={() => { filters = { name: 'item-0' }; page = 3; }}>restore</button>
 <DataTable
 	caption="Remote"
 	{columns}
