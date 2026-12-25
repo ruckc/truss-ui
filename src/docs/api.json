@@ -9218,71 +9218,85 @@
 				{
 					"key": "repeat",
 					"type": "string",
+					"default": "'Repeat'",
 					"doc": "Label of the schedule kind select."
 				},
 				{
 					"key": "choose",
 					"type": "string",
+					"default": "'Choose a schedule'",
 					"doc": "Placeholder of the schedule kind select while there is no value."
 				},
 				{
 					"key": "minutes",
 					"type": "string",
+					"default": "'Every N minutes'",
 					"doc": "Option: every N minutes."
 				},
 				{
 					"key": "hours",
 					"type": "string",
+					"default": "'Every N hours'",
 					"doc": "Option: every N hours."
 				},
 				{
 					"key": "daily",
 					"type": "string",
+					"default": "'Daily'",
 					"doc": "Option: daily at a time."
 				},
 				{
 					"key": "weekdays",
 					"type": "string",
+					"default": "'Weekdays'",
 					"doc": "Option: Monday to Friday at a time."
 				},
 				{
 					"key": "weekly",
 					"type": "string",
+					"default": "'Weekly'",
 					"doc": "Option: weekly on chosen days."
 				},
 				{
 					"key": "monthly",
 					"type": "string",
+					"default": "'Monthly'",
 					"doc": "Option: monthly on a day or the nth weekday."
 				},
 				{
 					"key": "yearly",
 					"type": "string",
+					"default": "'Yearly'",
 					"doc": "Option: yearly in chosen months, on a day or the nth weekday (#407). Since 1.85.0; optional, English when left out."
 				},
 				{
 					"key": "custom",
 					"type": "string",
+					"default": "'Custom rule'",
 					"doc": "Option shown for a rule the presets cannot edit."
 				},
 				{
 					"key": "everyMinutes",
 					"type": "string",
+					"default": "'Minutes between runs'",
 					"doc": "Label of the interval of the minutes preset."
 				},
 				{
 					"key": "everyHours",
 					"type": "string",
+					"default": "'Hours between runs'",
 					"doc": "Label of the interval of the hours preset."
 				},
 				{
 					"key": "from",
 					"type": "string",
+					"default": "'Starting at'",
 					"doc": "Label of the start time of the minutes and hours presets."
 				},
 				{
 					"key": "at",
 					"type": "string",
+					"default": "'At'",
 					"doc": "Label of the time of the day, week and month presets."
 				},
 				{
@@ -9300,86 +9314,103 @@
 				{
 					"key": "time",
 					"type": "Partial<TimePickerLabels>",
+					"default": "{}",
 					"doc": "Texts of the time fields (the TimePickers of every preset): their button, popup and columns."
 				},
 				{
 					"key": "days",
 					"type": "string",
+					"default": "'Days'",
 					"doc": "Name of the day chips of the weekly preset."
 				},
 				{
 					"key": "months",
 					"type": "string",
+					"default": "'Months'",
 					"doc": "Name of the month chips of the yearly preset. Since 1.85.0; optional, English when left out."
 				},
 				{
 					"key": "monthlyBy",
 					"type": "string",
+					"default": "'Repeat on'",
 					"doc": "Name of the day-of-month / weekday switch of the monthly and yearly presets."
 				},
 				{
 					"key": "byMonthDay",
 					"type": "string",
+					"default": "'Day of the month'",
 					"doc": "Monthly or yearly by day of the month."
 				},
 				{
 					"key": "byWeekday",
 					"type": "string",
+					"default": "'Weekday'",
 					"doc": "Monthly or yearly by the nth weekday (of the month)."
 				},
 				{
 					"key": "day",
 					"type": "string",
+					"default": "'Day'",
 					"doc": "Label of the day-of-month select."
 				},
 				{
 					"key": "lastDay",
 					"type": "string",
+					"default": "'Last day'",
 					"doc": "The last day of the month in the day select."
 				},
 				{
 					"key": "which",
 					"type": "string",
+					"default": "'Which'",
 					"doc": "Label of the ordinal select (\"Second\" Tuesday)."
 				},
 				{
 					"key": "ordinal",
 					"type": "(n: number) => string",
+					"default": "(n) => ORDINALS[n - 1] ?? 'Last'",
 					"doc": "An ordinal in the select: 1 to 5, and -1 for the last."
 				},
 				{
 					"key": "weekday",
 					"type": "string",
+					"default": "'Weekday'",
 					"doc": "Label of the weekday select."
 				},
 				{
 					"key": "timeZone",
 					"type": "string",
+					"default": "'Time zone'",
 					"doc": "Label of the time zone select."
 				},
 				{
 					"key": "preview",
 					"type": "(n: number) => string",
+					"default": "(n) => (n === 1 ? 'Next run' : `Next ${n} runs`)",
 					"doc": "Name of the preview list."
 				},
 				{
 					"key": "noRuns",
 					"type": "string",
+					"default": "'No upcoming runs'",
 					"doc": "Shown when the rule has no further occurrence."
 				},
 				{
 					"key": "customNote",
 					"type": "string",
+					"default": "'This rule was written elsewhere. Pick a schedule above to replace it.'",
 					"doc": "Note under a rule that the presets cannot edit."
 				},
 				{
 					"key": "invalid",
 					"type": "string",
+					"default": "'This is not a supported recurrence rule.'",
 					"doc": "Error for a value that is not a supported RFC 5545 rule."
 				},
 				{
 					"key": "text",
 					"type": "Partial<RRuleText>",
+					"default": "{}",
 					"doc": "Wording of the summary (see `describeRRule`); missing keys keep the English."
 				}
 			]

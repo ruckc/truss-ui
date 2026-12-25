@@ -72,7 +72,7 @@
 		text: Partial<RRuleText>;
 	};
 	const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
-	const DEFAULTS: RRuleInputLabels & Required<Pick<RRuleInputLabels, 'yearly' | 'months'>> = {
+	const DEFAULTS: RRuleInputLabels = {
 		repeat: 'Repeat',
 		choose: 'Choose a schedule',
 		minutes: 'Every N minutes',
@@ -198,7 +198,9 @@
 		/** Marks the field invalid (a `.as()` spread sets it when the server reports issues). */
 		'aria-invalid'?: boolean | 'true' | 'false';
 	} = $props();
-	const L = useLabels<typeof DEFAULTS>('RRuleInput', DEFAULTS, () => labels);
+	// DEFAULTS has every key, the 1.85.0 optional ones (yearly, months) included
+	type AllLabels = RRuleInputLabels & Required<Pick<RRuleInputLabels, 'yearly' | 'months'>>;
+	const L = useLabels<AllLabels>('RRuleInput', DEFAULTS as AllLabels, () => labels);
 	const id = $props.id();
 
 	const WORKDAYS: RRuleWeekday[] = ['MO', 'TU', 'WE', 'TH', 'FR'];
