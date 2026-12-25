@@ -76,8 +76,8 @@
 		menu?: boolean;
 		menuCollapseBelow?: number;
 		menuHiddenBelow?: number;
-		/** `dropdown`: with a list of the app's own hanging from the bar. */
-		center?: boolean | 'dropdown';
+		/** `dropdown`: with a list of the app's own hanging from the bar. `search`: a search button (#416). */
+		center?: boolean | 'dropdown' | 'search';
 		section?: string;
 		signedIn?: boolean;
 		avatar?: boolean;
@@ -222,5 +222,5 @@
 {/snippet}
 {#snippet navRowSnip()}<NavList label="Sections" variant="tab" collapseLabelBelow={420} items={SECTIONS.map(([id, icon]) => ({ label: id[0].toUpperCase() + id.slice(1), href: `#${id}`, icon, current: id === section }))} />{/snippet}
 {#snippet menuSnip()}<NavList label="Main" items={[{ label: 'Work', href: '#work', current: true }, { label: 'Team', href: '#team' }]} />{/snippet}
-{#snippet centerSnip()}<span data-testid="center-slot" style="position:relative">Search{#if center === 'dropdown'}<span data-testid="app-dropdown" style="position:absolute;inset-block-start:100%;inset-inline-start:0;width:120px;height:120px;background:var(--tr-surface)">Results</span>{/if}</span>{/snippet}
+{#snippet centerSnip()}{#if center === 'search'}<Button variant="outlined" size="sm" icon="search" data-testid="center-search">Search…</Button>{:else}<span data-testid="center-slot" style="position:relative">Search{#if center === 'dropdown'}<span data-testid="app-dropdown" style="position:absolute;inset-block-start:100%;inset-inline-start:0;width:120px;height:120px;background:var(--tr-surface)">Results</span>{/if}</span>{/if}{/snippet}
 {#snippet startSnip()}<span data-testid="start-slot">Crumb</span>{/snippet}

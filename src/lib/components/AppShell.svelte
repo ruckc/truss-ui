@@ -118,7 +118,7 @@
 		brandHref?: string;
 		/** The brand's mark (logo), before the name. Without a `name` the mark is the home link's only content, so it must carry the name itself (`role="img"` with an `aria-label`, or an `<img alt>`). */
 		mark?: Snippet;
-		/** The product name next to the mark, as text or a snippet. Without `mark` and `name` there is no brand link. */
+		/** The product name next to the mark, as text or a snippet. Without `mark` and `name` there is no brand link. On a narrow bar it truncates with an ellipsis (the link keeps the whole name as its accessible name). */
 		name?: string | Snippet;
 		/**
 		 * Where "Sign in" goes; `redirect=<path + search>` is appended so the visitor comes back to the same page. Without it (and without `signedOut`) nothing is shown signed out.
@@ -184,7 +184,7 @@
 		menuCollapseBelow?: string | number;
 		/** See Navbar: at or below this width `menu` and its button are hidden, for apps whose phones navigate with `bottomNav`. */
 		menuHiddenBelow?: boolean | string | number;
-		/** Content in the centre of the app bar, after `menu` (a search field). */
+		/** Content in the centre of the app bar, after `menu` (a search field). It is centred while there is room; on a phone the brand name truncates to make room for it, so it never overlaps the brand. */
 		center?: Snippet;
 		/**
 		 * A second row under the app bar, for the app's main sections: `<NavList variant="tab" label="Sections" items={…} collapseLabelBelow={420} />`. Like the bar it stays in place while `main`
@@ -341,7 +341,8 @@
 {/if}
 
 <style>
-	.name { font-weight: 500; white-space: nowrap; }
+	/* on a narrow bar the name gives way to the centre and end with an ellipsis (#416); the link keeps the whole name as its accessible name */
+	.name { font-weight: 500; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.nav-toggle { align-items: center; }
 	.nav-toggle.always { display: inline-flex; }
 	.av { display: inline-flex; }

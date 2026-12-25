@@ -1,12 +1,15 @@
 import type { Snippet } from 'svelte';
-import type { IconName, IconDef } from './icons/paths.js';
+import type { IconName, IconDef, IconText } from './icons/paths.js';
 import type { DataKind } from './datatypes.js';
 import type { TimeValue } from './relativetime.js';
 
 export type Intent = 'primary' | 'secondary' | 'accent' | 'neutral' | 'success' | 'warning' | 'danger';
 
-/** A built-in glyph name, a name registered with `registerIcons` (any string), a custom `{ path, viewBox? }` definition, or a snippet rendering your own icon. */
-export type IconSource = IconName | (string & {}) | IconDef | Snippet;
+/**
+ * A built-in glyph name, a name registered with `registerIcons` (any string), a custom `{ path, viewBox? }` definition, a text glyph such as an emoji
+ * (`{ text: '📜' }`, drawn at icon size, see `IconText`), or a snippet rendering your own icon.
+ */
+export type IconSource = IconName | (string & {}) | IconDef | IconText | Snippet;
 
 /**
  * A secondary action on a menu row (Archive, Remove): a small icon button at the trailing edge, after `meta` and `shortcut`. It is revealed on row hover and focus (and

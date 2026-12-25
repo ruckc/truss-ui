@@ -150,7 +150,7 @@ export { default as Rating } from './components/Rating.svelte';
 export { default as EditableText } from './components/EditableText.svelte';
 export { default as FileUpload } from './components/FileUpload.svelte';
 export { default as Timeline } from './components/Timeline.svelte';
-export type { TimelineLabels } from './components/Timeline.svelte';
+export type { TimelineLabels, TimelineItem } from './components/Timeline.svelte';
 export { default as RelativeTime } from './components/RelativeTime.svelte';
 export { default as TextDiff } from './components/TextDiff.svelte';
 export type { TextDiffLabels } from './components/TextDiff.svelte';
@@ -235,7 +235,7 @@ export { isInside, consumeEscape, escapeConsumed } from './popover.js';
 /** Touch long-press on an element (held 500ms, under 10px drift): the gesture the tooltips use, shared with the Map's context menu (#303). */
 export { longPress, LONG_PRESS_MS } from './tip.js';
 export { openModal, closeModal, showTopLayer, scrollIntoViewIfPossible, observeResize, mediaMatches, watchMedia, prefersReducedMotion, scrollBehavior } from './env.js';
-export type { IconName, IconDef } from './icons/paths.js';
+export type { IconName, IconDef, IconText } from './icons/paths.js';
 export type { ColumnFilters, SortState, DataTableQuery, TreeNode, UploadItem, UploadResult, MenuEntry, MenuHeader, Option, OptionGroup, DateRange, Column, ColumnType, MenuItem, Intent, IconSource } from './types.js';
 export { serializeRows, toCsv, toTsv, toJson, displayValue } from './table-export.js';
 export type { ExportFormat, ExportOptions, ExportSerializer } from './table-export.js';

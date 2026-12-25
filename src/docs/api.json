@@ -874,12 +874,12 @@
 		"props": [
 			{
 				"name": "name",
-				"type": "IconName | (string & {}) | IconDef | Snippet",
+				"type": "IconName | (string & {}) | IconDef | IconText | Snippet",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "A built-in glyph name, a name added with `registerIcons`, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`, so sanitising untrusted strings is up to the caller) or a snippet that renders your own icon element."
+				"doc": "A built-in glyph name, a name added with `registerIcons`, a custom `{ path, viewBox?, strokeWidth? }` definition (inner SVG markup; rendered with `{@html}`, so sanitising untrusted strings is up to the caller), a text glyph such as an emoji (`{ text: '📜' }`: drawn centred in the icon's box and sized from it, in `currentColor` for letters; the text is escaped, so user-chosen glyphs are safe) or a snippet that renders your own icon element."
 			},
 			{
 				"name": "size",
@@ -9814,7 +9814,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The product name next to the mark, as text or a snippet. Without `mark` and `name` there is no brand link."
+				"doc": "The product name next to the mark, as text or a snippet. Without `mark` and `name` there is no brand link. On a narrow bar it truncates with an ellipsis (the link keeps the whole name as its accessible name)."
 			},
 			{
 				"name": "signInHref",
@@ -10046,7 +10046,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Content in the centre of the app bar, after `menu` (a search field)."
+				"doc": "Content in the centre of the app bar, after `menu` (a search field). It is centred while there is room; on a phone the brand name truncates to make room for it, so it never overlaps the brand."
 			},
 			{
 				"name": "navRow",
@@ -11843,7 +11843,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link."
+				"doc": "Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow for everything (a phone with a `center` search), the `end` region keeps its content's width and the brand gives way: a logo (`svg`, `img`) keeps its size and the rest is clipped, so wrap a name in an element with `text-overflow: ellipsis` (AppShell's `name` does)."
 			},
 			{
 				"name": "brandHref",
@@ -22303,7 +22303,7 @@
 		"props": [
 			{
 				"name": "items",
-				"type": "({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource })[]",
+				"type": "(TimelineItem)[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
@@ -22312,12 +22312,21 @@
 			},
 			{
 				"name": "body",
-				"type": "Snippet<[item: ({ id: string; time: string; title: string; description?: string; kind?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger'; icon?: IconSource })]>",
+				"type": "Snippet<[item: (TimelineItem)]>",
 				"required": false,
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
 				"doc": "Custom body under each title."
+			},
+			{
+				"name": "title",
+				"type": "Snippet<[item: (TimelineItem)]>",
+				"required": false,
+				"bindable": false,
+				"snippet": true,
+				"callback": false,
+				"doc": "Custom title content in place of the item's `title` text (a badge after it, a highlighted match). With an `href` it renders inside the link, so keep it free of other interactive elements."
 			},
 			{
 				"name": "timeWidth",

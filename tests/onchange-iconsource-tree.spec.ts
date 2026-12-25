@@ -85,9 +85,10 @@ if (wanted('Checkbox'))
 	});
 
 // ───────────────────────────── #79: IconSource on every icon prop
-const KINDS = ['def', 'snippet'];
+const KINDS = ['def', 'snippet', 'text'];
 async function expectIcon(h: Harness, kind: string, root = h.stage) {
 	if (kind === 'snippet') await expect(root.getByTestId('custom-icon')).toHaveCount(1);
+	else if (kind === 'text') await expect(root.locator('svg.tr-icon-text text')).toHaveText('📜'); // #412
 	else await expect(root.locator('svg.tr-icon circle[cx="8"][r="5"]')).toHaveCount(1);
 }
 if (wanted('EmptyState') || wanted('MenuButton') || wanted('SplitButton'))

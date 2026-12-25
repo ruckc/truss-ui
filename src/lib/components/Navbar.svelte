@@ -29,7 +29,11 @@
 		class: klass,
 		...rest
 	}: {
-		/** Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. */
+		/**
+		 * Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow
+		 * for everything (a phone with a `center` search), the `end` region keeps its content's width and the brand gives way: a logo (`svg`, `img`) keeps its size and the
+		 * rest is clipped, so wrap a name in an element with `text-overflow: ellipsis` (AppShell's `name` does).
+		 */
 		brand?: Snippet;
 		/** Renders the brand inside `<a href>` (a home link). Ignored without `brand`. */
 		brandHref?: string;
@@ -189,7 +193,9 @@
 {/if}
 
 <style>
-	.nb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; height: var(--tr-navbar-h, 48px); padding: 0 12px; background: var(--tr-chrome-bg, var(--tr-surface-container-low)); -webkit-backdrop-filter: var(--tr-chrome-backdrop, none); backdrop-filter: var(--tr-chrome-backdrop, none); border-bottom: 1px solid var(--tr-chrome-border-color, var(--tr-outline-variant)); box-shadow: var(--tr-chrome-shadow, var(--tr-elevation-1)); z-index: 20; margin: var(--tr-chrome-inset, 0px) var(--tr-chrome-inset, 0px) 0; border-radius: var(--tr-chrome-radius, 0); }
+	/* the start and end columns are equal while there is room, so the centre is centred; when there is not, the end keeps its content's width and
+	   the start (the brand) gives way, truncating rather than running under the centre (#416). Pure CSS, so the server render is the final layout. */
+	.nb { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 12px; height: var(--tr-navbar-h, 48px); padding: 0 12px; background: var(--tr-chrome-bg, var(--tr-surface-container-low)); -webkit-backdrop-filter: var(--tr-chrome-backdrop, none); backdrop-filter: var(--tr-chrome-backdrop, none); border-bottom: 1px solid var(--tr-chrome-border-color, var(--tr-outline-variant)); box-shadow: var(--tr-chrome-shadow, var(--tr-elevation-1)); z-index: 20; margin: var(--tr-chrome-inset, 0px) var(--tr-chrome-inset, 0px) 0; border-radius: var(--tr-chrome-radius, 0); }
 	.nb[data-contained] { --_w: var(--tr-container-max); padding-inline: max(var(--tr-gutter), calc((100% - var(--_w)) / 2 + var(--tr-gutter))); }
 	.nb[data-contained='sm'] { --_w: 40rem; }
 	.nb[data-contained='md'] { --_w: 56rem; }
@@ -210,7 +216,9 @@
 	}
 	.s, .c, .e { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.e { justify-content: flex-end; }
-	.brand { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--tr-on-surface); font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-lg); font-weight: 700; letter-spacing: var(--tr-display-tracking, normal); text-transform: var(--tr-display-transform, none); text-decoration: none; white-space: nowrap; }
+	.brand { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--tr-on-surface); font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-lg); font-weight: 700; letter-spacing: var(--tr-display-tracking, normal); text-transform: var(--tr-display-transform, none); text-decoration: none; white-space: nowrap; }
+	/* the mark keeps its size while a name beside it truncates (AppShell's name has an ellipsis) */
+	.brand > :global(:is(svg, img, picture)) { flex: none; }
 	a.brand:hover { color: var(--tr-primary-text, var(--tr-primary)); }
 	a.brand:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
 	.tr-nb-xm { display: contents; }
