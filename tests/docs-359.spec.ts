@@ -106,6 +106,17 @@ test.describe('docs (#359)', () => {
 		await timePopup(page, recipe.getByRole('button', { name: 'Choose time' }), 'At');
 	});
 
+	test('RRuleInput page: the Yearly recipe (#407)', async ({ docPage: page }) => {
+		await openDoc(page, '/docs/rrule-input/');
+		const holiday = page.getByRole('group', { name: 'Holiday shutdown' });
+		await expect(holiday.getByRole('combobox', { name: 'Repeat' })).toContainText('Yearly');
+		await expect(holiday.getByRole('group', { name: 'Months' }).getByRole('button', { pressed: true })).toHaveText(['Nov']);
+		await expect(holiday.locator('.summary')).toHaveText(/^Yearly on the fourth Thursday in November at 12:00\sPM ET$/);
+		const service = page.getByRole('group', { name: 'Boiler service' });
+		await expect(service.getByRole('group', { name: 'Months' }).getByRole('button', { pressed: true })).toHaveText(['Mar', 'Sep']);
+		await expect(service.locator('.summary')).toHaveText(/^Yearly on day 1 in March and September at 8:00\sAM /);
+	});
+
 	test('a phone-width viewport: the popup stays on screen', async ({ docPage: page }) => {
 		await page.setViewportSize({ width: 375, height: 800 });
 		await openDoc(page, '/docs/time-picker/');
