@@ -81,6 +81,7 @@ import SplitFillHarness from './SplitFillHarness.svelte';
 import DataTableHeaderHarness from './DataTableHeaderHarness.svelte';
 import DataTableCellHarness from './DataTableCellHarness.svelte';
 import DataTableEditHarness from './DataTableEditHarness.svelte';
+import DataTableRemotePagingHarness from './DataTableRemotePagingHarness.svelte';
 import FormDialogDependentHarness from './FormDialogDependentHarness.svelte';
 import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
 import RovingHarness from './RovingHarness.svelte';
@@ -705,6 +706,7 @@ export const builders: Record<string, Builder> = {
 	EventCalendar: { component: EventCalendarHarness, props: (c) => clean({ labels: c.labels ? FR.EventCalendar : undefined, withToday: c.withToday, view: c.view, date: opt(c.date as any), weekStart: c.weekStart, locale: c.locale, editable: c.editable, hour12: opt(c.hour12 as any), custom: c.custom, veto: c.veto, crowded: c.crowded, hours: c.hours }), settle: 30 },
 	Dnd: { component: DndHarness, props: (c) => clean({ tableLabels: c.labels ? FR.DataTable : undefined, menu: c.menu, tree: c.tree, table: c.table, rowDrop: c.rowDrop, customPayload: c.customPayload }), settle: 30 },
 	DataTableGroup: { component: DataTableGroupHarness, props: (c) => clean({ labels: c.labels ? FR.DataTable : undefined, mode: c.mode, detail: c.detail, virtual: c.virtual, byFn: c.byFn, count: c.count, custom: c.custom, fill: c.fill }), settle: 30 },
+	DataTableRemotePaging: { component: DataTableRemotePagingHarness, props: (c) => clean({ count: c.count, withTotal: c.withTotal, virtual: c.virtual, startPage: c.startPage, delay: c.delay, pageSize: c.pageSize }), settle: 30 },
 	FormDialogDependent: { component: FormDialogDependentHarness, props: (c) => clean({ mode: c.mode, delay: c.delay }), settle: 80 },
 	DataTableOps: { component: DataTableOpsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, pagination: c.pagination, selectable: c.selectable, loading: c.loading, stale: c.stale, menu: c.menu, cancel: c.cancel, showStatus: c.showStatus }), settle: 30 },
 	Table: {

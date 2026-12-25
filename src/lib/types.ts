@@ -118,6 +118,11 @@ export type Column<R> = {
 
 export type ColumnFilters = Record<string, string | string[] | { min?: number; max?: number } | undefined>;
 export type SortState = { key: string; dir: 1 | -1 } | null;
+/**
+ * What a `remote` DataTable asks its data source for (`onquery`, #414): the committed filters, sort and quick search, and the page to show.
+ * `page` is 1-based; with `pagination={false}` (a continuous or virtual list) `page` and `pageSize` can be ignored.
+ */
+export type DataTableQuery = { filters: ColumnFilters; sort: SortState; search: string; page: number; pageSize: number };
 
 export type Option<V extends string | number = string> = {
 	value: V;

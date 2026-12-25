@@ -214,7 +214,7 @@
 	import { useLabels } from '../labels.js';
 	import { consumeEscape } from '../popover.js';
 	import { displayValue, titleValue, serializeRows, type ExportFormat, type ExportSerializer } from '../table-export.js';
-	import type { Column, ColumnFilters, MenuEntry, SortState } from '../types.js';
+	import type { Column, ColumnFilters, DataTableQuery, MenuEntry, SortState } from '../types.js';
 	import { startDrag } from '../drag.js';
 	import { startPayloadDrag, registerDropZone, cutPayload, peekCut, clearCut, announce, type DragPayload } from '../dnd.js';
 
@@ -245,7 +245,9 @@
 		width = 'auto',
 		// pagination vs. continuous
 		pagination = true,
-		pageSize = 10,
+		pageSize = $bindable(10),
+		page = $bindable(1),
+		total,
 		// virtual scrolling + infinite loading
 		virtual = false,
 		rowHeight,
@@ -283,6 +285,7 @@
 		searchable = false,
 		sort = $bindable(null),
 		remote = false,
+		onquery,
 		filterDelay,
 		empty,
 		labels,
@@ -380,7 +383,21 @@
 
 		/** Page the rows with a floating pager. Turn off for one continuous (optionally virtual) list. */
 		pagination?: boolean;
+		/** Rows per page (when paginated). Bindable. */
 		pageSize?: number;
+		/**
+		 * The page shown, 1-based. Bindable: bind it to keep the page in the URL, or (with `remote` and `total`) to fetch that page.
+		 * Changing the filters, the sort or the search returns to page 1. Kept within the page count.
+		 */
+		page?: number;
+		/**
+		 * With `remote`: how many rows the server has for the current filters and search (#414). The table then takes `rows` as the current
+		 * page (it does not slice them), the pager counts its pages from `total` ("21–40 of 1,240"), and Next / Previous set `page` (and call
+		 * `onquery`) for you to fetch that page. While `stale` or `loading` is set, `page` is not pulled back within the page count, so a page
+		 * restored from the URL survives until the first fetch answers (give `total` a number, such as 0, from the first render). Without `pagination` the row count in the bar shows `total`.
+		 * Ignored without `remote`; a remote table without `total` pages its `rows` locally, as before.
+		 */
+		total?: number;
 
 		/** Render only the rows in view (fixed `rowHeight`). Needs a bounded `maxHeight`. Use with `pagination={false}`. */
 		virtual?: boolean;
@@ -398,8 +415,8 @@
 		onloadmore?: () => void | Promise<void>;
 		/** The rows are out of date while a refresh loads: dims them but keeps them visible and interactive, and marks the table `aria-busy`. */
 		stale?: boolean;
-		/** Status text in the bar (paged or continuous), e.g. "1,240 rows · streaming…". Replaces the default row count. */
-		status?: Snippet<[info: { count: number; hasMore: boolean; loading: boolean }]>;
+		/** Status text in the bar (paged or continuous), e.g. "1,240 rows · streaming…". Replaces the default row count. `info.total` is the server's `total` with `remote`. */
+		status?: Snippet<[info: { count: number; hasMore: boolean; loading: boolean; total?: number }]>;
 		/** Shows a Cancel button in the loading row; call it to abort the in-flight fetch. */
 		oncancel?: () => void;
 		/** Enter or double-click on a row (Space only selects). */
@@ -478,6 +495,12 @@
 		sort?: SortState;
 		/** Your data source filters and sorts: the table only reports `filters`/`sort` (bind them) and shows `rows` as-is. */
 		remote?: boolean;
+		/**
+		 * With `remote`: called with the whole query (`filters`, `sort`, `search`, `page`, `pageSize`) once on mount and again whenever any part
+		 * of it changes (typed filters and the search after their debounce): fetch that page, then set `rows` and `total`. A filter, sort or
+		 * search change returns to page 1 in the same call, so one change makes one request. Not called without `remote`.
+		 */
+		onquery?: (query: DataTableQuery) => void;
 		/** ms to debounce typed filters (default 120 client, 300 remote). */
 		filterDelay?: number;
 		/** Text of a table without rows. Wins over `labels.empty`. */
@@ -556,7 +579,7 @@
 	});
 	const ew = (c: Column<T>) => eff[c.key] ?? w(c);
 	const colWidths = $derived([...(selectable ? [40] : []), ...cols.map((c) => ew(c))]);
-	const total = $derived(cols.reduce((a, c) => a + ew(c), selectable ? 40 : 0));
+	const tableW = $derived(cols.reduce((a, c) => a + ew(c), selectable ? 40 : 0));
 	function toggleCol(key: string) {
 		const was = hidden.includes(key);
 		choice.set(key, !was);
@@ -733,7 +756,6 @@
 	};
 
 	// ---------- sorting + flattening
-	let page = $state(0);
 	const expanded = new SvelteSet<string>();
 
 	function sorted(list: T[]): T[] {
@@ -789,9 +811,15 @@
 		return out;
 	});
 
-	const pages = $derived(Math.max(1, Math.ceil(flat.length / pageSize)));
-	const list = $derived(pagination ? flat.slice(page * pageSize, (page + 1) * pageSize) : flat);
-	$effect(() => { if (page >= pages) page = pages - 1; });
+	/** `remote` with a server `total` (#414): `rows` is the current page and the pager counts from `total`. */
+	const serverPaged = $derived(remote && total !== undefined);
+	/** Rows in all: the server's, else the records in the grid. */
+	const count = $derived(serverPaged ? total! : flatRows.length);
+	const pages = $derived(Math.max(1, Math.ceil((serverPaged ? total! : flat.length) / pageSize)));
+	/** A server page is on its way: `page` is not pulled back within the page count meanwhile. */
+	const awaiting = $derived(serverPaged && (stale || loading));
+	const list = $derived(pagination && !serverPaged ? flat.slice((page - 1) * pageSize, page * pageSize) : flat);
+	$effect(() => { if (page > pages && !awaiting) page = pages; });
 
 	// ---------- virtual window
 	let wrap = $state<HTMLDivElement>();
@@ -834,10 +862,18 @@
 		rows.length; hasMore; viewH; flat.length;
 		untrack(() => { if (wrap) tick().then(() => wrap && maybeLoad(wrap)); });
 	});
-	// filter/sort changes restart from the top
+	// filter/sort changes restart from the top (not on mount, so a bound `page` keeps its value)
+	let mounted = false;
 	$effect(() => {
 		filters; sort; void search;
-		untrack(() => { edit = null; page = 0; calledAt = -1; if (wrap) { wrap.scrollTop = 0; scrollTop = 0; } });
+		if (!mounted) { mounted = true; return; }
+		untrack(() => { edit = null; page = 1; calledAt = -1; if (wrap) { wrap.scrollTop = 0; scrollTop = 0; } });
+	});
+	// remote: report the whole query. Declared after the reset above, so a filter change and its return to page 1 make one call.
+	$effect(() => {
+		if (!remote || !onquery) return;
+		const q: DataTableQuery = { filters: $state.snapshot(filters) as ColumnFilters, sort: $state.snapshot(sort) as SortState, search, page, pageSize };
+		untrack(() => onquery(q));
 	});
 
 	// ---------- selection
@@ -979,9 +1015,9 @@
 		if (grouped && gk !== undefined) collapsedGroups.delete(gk);
 		let i = flat.findIndex((f) => f.kind === 'row' && f.key === key);
 		if (i < 0) return false;
-		if (pagination) {
-			page = Math.floor(i / pageSize);
-			i -= page * pageSize;
+		if (pagination && !serverPaged) {
+			page = Math.floor(i / pageSize) + 1;
+			i -= (page - 1) * pageSize;
 		}
 		await tick();
 		const el = wrap;
@@ -1316,7 +1352,7 @@
 
 <svelte:window onpointerdown={(e) => edit && !(e.target as Element).closest('td[data-editing]') && finishEdit(true)} />
 
-<SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined }, ' .tr-table-wrap': { 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }, ' table': { width: `${total}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])) }} />
+<SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined }, ' .tr-table-wrap': { 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])) }} />
 <div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined }))}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
@@ -1336,9 +1372,9 @@
 			<Button variant="minimal" intent="neutral" size="sm" icon="cross" onclick={clearFilters}>{activeCount === 1 ? L.clearFilter : L.clearFilters(activeCount)}</Button>
 		{/if}
 		{#if status}
-			<span class="rows" aria-live="polite">{@render status({ count: flatRows.length, hasMore, loading })}</span>
+			<span class="rows" aria-live="polite">{@render status({ count: flatRows.length, hasMore, loading, total: serverPaged ? total : undefined })}</span>
 		{:else if !pagination}
-			<span class="rows" aria-live="polite">{L.rowCount(flatRows.length, fmt(flatRows.length), hasMore)}</span>
+			<span class="rows" aria-live="polite">{L.rowCount(count, fmt(count), hasMore)}</span>
 		{/if}
 		<div class="tr-anchor">
 			<Button variant="minimal" intent="neutral" size="sm" icon="copy" aria-haspopup="menu" aria-expanded={copyOpen} onclick={() => (copyOpen = !copyOpen)}>{L.copyExport}</Button>
@@ -1362,7 +1398,7 @@
 {/if}
 
 <div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
-	<table {@attach cssvars(() => ({ width: `${total}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={treegrid ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
+	<table {@attach cssvars(() => ({ width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={treegrid ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
 			{#if selectable}<col {@attach cssvars(() => ({ width: '40px' }))} />{/if}
@@ -1550,7 +1586,7 @@
 
 	<!-- Floating pagination (Material elevation) pinned to the scroll viewport -->
 	{#if pagination}
-		<Pagination compact class="pager" labels={paginationLabels} total={flat.length} {pageSize} bind:page={() => page + 1, (v) => (page = v - 1)} />
+		<Pagination compact class="pager" labels={paginationLabels} total={serverPaged ? total : flat.length} {pageSize} pageCount={awaiting ? Math.max(pages, page) : undefined} bind:page />
 	{/if}
 </div>
 
