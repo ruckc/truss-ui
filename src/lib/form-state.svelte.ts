@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import { DEV } from 'esm-env';
 import type { FormField, FormFieldPatch, RowField, RowsField } from './form.js';
 import type { UploadItem } from './types.js';
 import { markRow, rowOrigin, type RowOrigin } from './row-origin.js';
@@ -37,8 +38,18 @@ type Options = {
  */
 export class FormState {
 	values = $state<Scope>({});
-	/** Messages set from outside (a submit, the server) or by a JSON field; an edit of the field clears its own. */
-	errors = $state<Record<string, string>>({});
+	#errors = $state<Record<string, string>>({});
+	/**
+	 * Messages set from outside (a submit, the server) or by a JSON field; an edit of the field clears its own. Replacing the whole record
+	 * (a submit's validation, a reset) also drops every async revalidation still on its way.
+	 */
+	get errors() {
+		return this.#errors;
+	}
+	set errors(v: Record<string, string>) {
+		this.#era++;
+		this.#errors = v;
+	}
 	/** Keys of `json` fields whose text does not parse (the field holds its last valid value meanwhile). */
 	jsonBad = $state<Record<string, string>>({});
 	/** Keys of edited fields: a derived field stops following once edited. */
@@ -63,8 +74,15 @@ export class FormState {
 	gens = $state<Record<string, number>>({});
 	/** The JSON of each dependent field's `dependsOn` values as last seen, by the values (or row) object it lives in. */
 	#deps = new WeakMap<Scope, Record<string, string>>();
-	/** The latest revalidation of each key, so a slow async `validate` that a newer one overtook is dropped. */
+	/**
+	 * A token per key, bumped by every revalidation and by everything else that decides the field's message (an edit, a restore, a JSON
+	 * parse error, a reset by a dependency), so the answer of a slow async `validate` started for an older value is dropped.
+	 */
 	#checks = new Map<string, number>();
+	/** Bumped when the messages are replaced wholesale or keys move (a row removed): every pending revalidation is dropped. */
+	#era = 0;
+	/** `dependsOn` names already warned about as matching no field (development builds only). */
+	#warned = new Set<string>();
 	#rid = 0;
 	#o: Options;
 
@@ -118,8 +136,9 @@ export class FormState {
 	/** Compares each dependent field's `dependsOn` values with the last seen ones and resets or revalidates it when they differ. Returns whether a value was reset. */
 	#follow(apply: boolean): boolean {
 		let moved = false, remount = false;
-		const visit = (scope: Scope, f: FormField | RowField, key: string, live: boolean) => {
+		const visit = (scope: Scope, f: FormField | RowField, key: string, live: boolean, names: readonly { name: string }[], inRow = false) => {
 			if (!f.dependsOn?.length) return;
+			if (DEV) this.#checkDeps(f, names, inRow);
 			let seen = this.#deps.get(scope);
 			if (!seen) this.#deps.set(scope, (seen = {}));
 			const now = JSON.stringify(f.dependsOn.map((n) => $state.snapshot(scope[n]) ?? null));
@@ -137,24 +156,38 @@ export class FormState {
 		};
 		for (const f of this.fields) {
 			const live = this.visible(f) && !this.disabled(f);
-			visit(this.values, f, f.name, live);
-			if (f.type === 'rows') this.rows(f).forEach((row, i) => f.fields.forEach((sub) => visit(row, sub, this.rowKey(f, i, sub), live && this.rowVisible(sub, row) && !this.rowDisabled(sub, row))));
+			visit(this.values, f, f.name, live, this.fields);
+			if (f.type === 'rows') this.rows(f).forEach((row, i) => f.fields.forEach((sub) => visit(row, sub, this.rowKey(f, i, sub), live && this.rowVisible(sub, row) && !this.rowDisabled(sub, row), f.fields, true)));
 		}
 		return moved;
 	}
 	/** Validates a field again after a dependency changed, when it is on screen and was edited or already shows an error. */
 	#recheck(f: FormField | RowField, key: string, scope: Scope, live: boolean) {
 		if (!live || !(this.touched[key] || this.errors[key])) return;
-		const n = (this.#checks.get(key) ?? 0) + 1;
-		this.#checks.set(key, n);
+		const n = this.#stamp(key), era = this.#era;
 		const show = (m: unknown) => {
-			if (this.#checks.get(key) !== n) return;
+			if (this.#checks.get(key) !== n || this.#era !== era) return;
 			if (m) this.errors[key] = String(m);
 			else delete this.errors[key];
 		};
 		const m = this.problem(f, key, scope);
 		if (typeof (m as PromiseLike<unknown> | undefined)?.then === 'function') Promise.resolve(m).then(show, () => {});
 		else show(m);
+	}
+	/** A new token for `key`: a revalidation of it still on its way is dropped. */
+	#stamp(key: string) {
+		const n = (this.#checks.get(key) ?? 0) + 1;
+		this.#checks.set(key, n);
+		return n;
+	}
+	/** Development builds: warns once about a `dependsOn` name that matches no field (a typo would otherwise never reset or revalidate anything). */
+	#checkDeps(f: FormField | RowField, names: readonly { name: string }[], inRow: boolean) {
+		for (const d of f.dependsOn!) {
+			const id = `${f.name}\0${d}`;
+			if (this.#warned.has(id) || names.some((x) => x.name === d)) continue;
+			this.#warned.add(id);
+			console.warn(`[truss] form field "${f.name}" has dependsOn "${d}", but there is no field named "${d}"${inRow ? ' in its row' : ''}; it is ignored.`);
+		}
 	}
 	/** Every field back to its default, with nothing edited and no errors. */
 	reset() {
@@ -208,6 +241,7 @@ export class FormState {
 		this.#forget((k) => k in this.jsonBad && !editors.has(k));
 	}
 	#forget(drop: (key: string) => boolean) {
+		for (const k of this.#checks.keys()) if (drop(k)) this.#stamp(k);
 		for (const rec of [this.errors, this.jsonBad] as Record<string, unknown>[]) for (const k of Object.keys(rec)) if (drop(k)) delete rec[k];
 	}
 
@@ -229,6 +263,7 @@ export class FormState {
 	edit(scope: Scope, name: string, key: string, v: unknown) {
 		if (same(scope[name], v)) return;
 		scope[name] = v;
+		this.#stamp(key);
 		delete this.errors[key];
 		this.touched[key] = true;
 		this.sync();
@@ -236,6 +271,7 @@ export class FormState {
 	}
 	/** A derived field follows the others again. */
 	restore(key: string) {
+		this.#stamp(key);
 		delete this.touched[key];
 		delete this.errors[key];
 		this.sync();
@@ -243,6 +279,7 @@ export class FormState {
 	}
 	/** The parse error of a `json` field, or none. */
 	json(key: string, message: string | undefined) {
+		this.#stamp(key);
 		if (message) this.jsonBad[key] = this.errors[key] = message;
 		else { delete this.jsonBad[key]; delete this.errors[key]; }
 	}
@@ -265,6 +302,7 @@ export class FormState {
 		this.rows(f).splice(i, 1);
 		this.rids[f.name].splice(i, 1);
 		this.origins[f.name].splice(i, 1);
+		this.#era++; // the keys of later rows move: a pending revalidation would land on the wrong row
 		delete this.errors[f.name];
 		for (const rec of [this.errors, this.touched, this.left, this.uploads, this.jsonBad] as Record<string, unknown>[]) {
 			const moved = Object.entries(rec).filter(([k]) => k.startsWith(`${f.name}.`));

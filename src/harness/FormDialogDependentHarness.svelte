@@ -5,9 +5,10 @@
 	/**
 	 * #411: a relationship form. The "Other entity" combobox loads entities of the types the chosen relationship type allows (and the
 	 * direction flips it), so it depends on `relType` and `direction`. `until` (a date) is revalidated, not cleared, when `since` changes.
-	 * A `rows` field shows the same inside a row. `mode: 'load'` opens on a saved record through `load`.
+	 * A `rows` field shows the same inside a row. `mode: 'load'` opens on a saved record through `load`. `slow` (ms) makes the
+	 * check of `until` async and that slow; `badDep` adds a field whose `dependsOn` names no field (a development warning).
 	 */
-	let { mode = 'new', delay = 20 }: { mode?: 'new' | 'load'; delay?: number } = $props();
+	let { mode = 'new', delay = 20, slow = 0, badDep = false }: { mode?: 'new' | 'load'; delay?: number; slow?: number; badDep?: boolean } = $props();
 
 	const types: FormOption[] = [
 		{ value: 'employs', label: 'Employs' },
@@ -37,7 +38,14 @@
 		const kinds = all.relType ? allowed[all.relType as string][all.direction === 'in' ? 'in' : 'out'] : [];
 		return entities.filter((e) => kinds.includes(e.kind) && e.name.toLowerCase().includes(query.toLowerCase())).map((e) => ({ value: e.id, label: e.name }));
 	}
-	const after = (v: string, all: FormAll): FormMessage => (v && all.since && v < all.since ? 'Must be on or after the start' : undefined);
+	const check = (v: string, all: FormAll): FormMessage => (v && all.since && v < all.since ? 'Must be on or after the start' : undefined);
+	const checks = fn('validate');
+	const after = (v: string, all: FormAll) => {
+		if (!slow) return check(v, all);
+		const m = check(v, all);
+		checks({ v, since: all.since, m });
+		return new Promise<FormMessage>((r) => setTimeout(() => r(m), slow));
+	};
 </script>
 
 <button type="button" data-testid="reopen" onclick={() => (open = true)}>Open</button>
@@ -52,6 +60,7 @@
 		{ name: 'note', type: 'text', label: 'Note', dependsOn: ['relType'], default: (all) => (all.relType ? `about ${all.relType}` : '') },
 		{ name: 'since', type: 'date', label: 'Since' },
 		{ name: 'until', type: 'date', label: 'Until', dependsOn: ['since'], dependencyChange: 'revalidate', validate: after },
+		...(badDep ? [{ name: 'extra', type: 'text' as const, label: 'Extra', dependsOn: ['sinse'] }] : []),
 		{
 			name: 'links', type: 'rows', label: 'Links', rowLabel: 'link', min: 1,
 			fields: [

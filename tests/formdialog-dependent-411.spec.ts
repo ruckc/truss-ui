@@ -110,4 +110,31 @@ if (wanted('FormDialogDependent')) {
 		const [r] = await h.events('result');
 		expect(r.args[0]).toMatchObject({ relType: 'member', direction: 'out', other: 'o1', note: 'about member' });
 	});
+
+	test('a slow revalidation started for an old value is dropped once the field is edited (#411)', async ({ h }) => {
+		await h.mount('FormDialogDependent', { slow: 600 });
+		const until = dlg(h).getByLabel('Until');
+		const since = dlg(h).getByLabel('Since');
+		const wrap = dlg(h).locator('[data-field="until"]');
+		await until.fill('2026-03-01');
+		await until.press('Tab');
+		// the start moves past the end: a revalidation of "until" starts, and answers with an error 600 ms later
+		await since.fill('2026-04-01');
+		await since.press('Tab');
+		await expect.poll(async () => (await h.events('validate')).length).toBe(1);
+		// before it answers, the user fixes the end date: the answer about 2026-03-01 must not land on 2026-05-01
+		await until.fill('2026-05-01');
+		await until.press('Tab');
+		await h.page.waitForTimeout(900);
+		await expect(wrap).not.toContainText('Must be on or after the start');
+		await expect(until).not.toHaveAttribute('aria-invalid');
+		expect(h.errors).toEqual([]);
+	});
+
+	test('a dependsOn that names no field warns in development (#411)', async ({ h }) => {
+		await h.mount('FormDialogDependent', { badDep: true });
+		await expect(dlg(h).getByLabel('Extra')).toBeVisible();
+		await expect.poll(() => h.warnings.filter((w) => w.includes('dependsOn "sinse"')).length).toBe(1);
+		h.warnings.length = 0; // expected
+	});
 }
