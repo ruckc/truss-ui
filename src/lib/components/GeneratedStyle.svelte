@@ -6,8 +6,8 @@
 	}: {
 		/**
 		 * The stylesheet text, selectors and all (it is not scoped). Nothing renders while it is empty, and it may change.
-		 * It is inserted as written: check any value that comes from a user or a server before you put it in (a colour against a pattern,
-		 * for example), or it can restyle the whole page. It cannot end the `<style>` element.
+		 * It is inserted as written: check any value that comes from a user or a server before you put it in (`safeColor` for a colour,
+		 * `isSafeCssValue` for anything else), or it can restyle the whole page. It cannot end the `<style>` element.
 		 */
 		css: string;
 	} = $props();

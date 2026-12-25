@@ -8,6 +8,9 @@ export type Intent = 'primary' | 'secondary' | 'accent' | 'neutral' | 'success' 
 /**
  * A built-in glyph name, a name registered with `registerIcons` (any string), a custom `{ path, viewBox? }` definition, a text glyph such as an emoji
  * (`{ text: '📜' }`, drawn at icon size, see `IconText`), or a snippet rendering your own icon.
+ *
+ * Since 1.85.0 the union includes `IconText` (`{ text }`). Code that narrows an `IconSource` by hand (`typeof icon === 'object' ? icon.path : ...`)
+ * should check for `'text' in icon` first.
  */
 export type IconSource = IconName | (string & {}) | IconDef | IconText | Snippet;
 

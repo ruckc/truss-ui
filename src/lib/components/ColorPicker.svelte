@@ -40,7 +40,7 @@
 	import { startDrag } from '../drag.js';
 	import Button from './Button.svelte';
 	import Popover from './Popover.svelte';
-	import { clamp, hsvToRgb, parseHex, rgbToHsv, toHex, type HSV } from '../color.js';
+	import { clamp, hsvToRgb, parseHex, rgbToHsv, safeColor, toHex, type HSV } from '../color.js';
 
 	let {
 		value = $bindable('#1f5fbf'),
@@ -141,7 +141,7 @@
 
 <div class="tr-field">
 	{#if label}<label class="tr-label" for={id}>{label}</label>{/if}
-	<SsrStyle uid={id} rules={{ ' .sw .col': { background: value } }} />
+	<SsrStyle uid={id} rules={{ ' .sw .col': { background: safeColor(value) } }} /><!-- a bound value from app data: only a colour reaches the stylesheet -->
 	<div class="tr-anchor" data-sv={id}>
 		<div class="tr-control" data-invalid={!!error || bad} data-disabled={disabled}>
 			<button type="button" class="sw" {disabled} aria-label={label ? L.openLabeled(label) : L.open} aria-haspopup="dialog" aria-expanded={open} onclick={() => (open = !open)}>

@@ -26,12 +26,12 @@
 <!-- DTSTART:20261209T000000Z
      RRULE:FREQ=HOURLY;INTERVAL=6
      HOURLY and MINUTELY step the wall clock: 00:00, 06:00, 12:00 and 18:00 in the zone, every day -->`;
-	const yearlyCode = `<RRuleInput label="Holiday shutdown" bind:value={schedule} />
+	const yearlyCode = `<RRuleInput label="Holiday shutdown" bind:value={schedule} presets={['daily', 'weekly', 'monthly', 'yearly']} />
 <!-- DTSTART;TZID=America/New_York:20261126T120000
      RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=4TH
      summary: "Yearly on the fourth Thursday in November at 12:00 PM ET" (US Thanksgiving) -->
 
-<RRuleInput label="Boiler service" bind:value={service} />
+<RRuleInput label="Boiler service" bind:value={service} presets={['monthly', 'yearly']} />
 <!-- DTSTART;TZID=Europe/London:20260301T080000
      RRULE:FREQ=YEARLY;BYMONTH=3,9;BYMONTHDAY=1
      every March 1 and September 1: not FREQ=MONTHLY;INTERVAL=6, which drifts when DTSTART moves -->`;
@@ -130,13 +130,15 @@ describeRRule(rule, { locale: 'en-US' }); // 'Monthly on the second Tuesday at 7
 	<code>FREQ=YEARLY</code> with <code>BYMONTH</code>: US Thanksgiving is <code>BYMONTH=11;BYDAY=4TH</code>, and a service every March and September
 	is <code>BYMONTH=3,9;BYMONTHDAY=1</code>, which keeps its months whatever the <code>DTSTART</code> (unlike <code>FREQ=MONTHLY;INTERVAL=6</code>). The
 	day select offers only days that exist in one of the chosen months: there is no February 30th, and February 29 means leap years only.
+	"Yearly" is opt-in: the default <code>presets</code> leave it out, so pass a list that includes <code>'yearly'</code>. Without it a YEARLY value still
+	loads, as a custom rule: summarised and previewed, its time zone editable, and kept as it is.
 </p>
 <div class="demo">
-	<RRuleInput label="Holiday shutdown" bind:value={thanksgiving} />
+	<RRuleInput label="Holiday shutdown" bind:value={thanksgiving} presets={['daily', 'weekly', 'monthly', 'yearly']} />
 	<pre><code>{thanksgiving}</code></pre>
 </div>
 <div class="demo">
-	<RRuleInput label="Boiler service" bind:value={service} />
+	<RRuleInput label="Boiler service" bind:value={service} presets={['monthly', 'yearly']} />
 	<pre><code>{service}</code></pre>
 </div>
 <pre><code>{yearlyCode}</code></pre>

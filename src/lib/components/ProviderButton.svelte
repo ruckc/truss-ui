@@ -161,6 +161,7 @@
 	import { csstext } from '../cssvars.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { SharedHandlers, WithoutHandlers } from '../element-events.js';
+	import { safeColor } from '../color.js';
 	import Icon from '../icons/Icon.svelte';
 
 	type Common = SharedHandlers<HTMLButtonElement & HTMLAnchorElement> & {
@@ -217,8 +218,12 @@
 	const layout = $derived(
 		`--pb-h:${h}px;--pb-r:${def.radius ?? 4}px;--pb-ps:${def.padding?.[0] ?? 12}px;--pb-pe:${def.padding?.[1] ?? 12}px;--pb-gap:${def.gap ?? 10}px;--pb-lw:${box[0]}px;--pb-lh:${box[1]}px;--pb-font:${def.font ?? "500 14px/20px var(--tr-font-sans)"}`
 	);
-	/** The palette per theme is set as custom properties so `auto` can switch them in CSS (no JS, no flash on the server). */
-	const colours = (p: ProviderPalette) => `--pb-fill:${p.bg};--pb-stroke:${p.border ?? 'transparent'};--pb-text:${p.fg};--pb-logo:${p.logo ?? p.fg};--pb-bw:${p.border ? '1px' : '0px'}`;
+	/** The palette per theme is set as custom properties so `auto` can switch them in CSS (no JS, no flash on the server). A custom provider's colours
+	 * may come from configuration and reach a stylesheet: one that `safeColor` refuses is not used (the fill and text fall back to the surface tokens). */
+	const colours = (p: ProviderPalette) => {
+		const fg = safeColor(p.fg) ?? 'var(--tr-on-surface)', border = safeColor(p.border);
+		return `--pb-fill:${safeColor(p.bg) ?? 'var(--tr-surface)'};--pb-stroke:${border ?? 'transparent'};--pb-text:${fg};--pb-logo:${safeColor(p.logo) ?? fg};--pb-bw:${border ? '1px' : '0px'}`;
+	};
 	const pick = (t: 'light' | 'dark' | 'neutral' | ProviderPalette) => (typeof t === 'string' ? (def.themes[t] ?? def.themes.light) : t);
 	const palette = (t: 'light' | 'dark' | 'neutral') => colours(pick(t));
 	const style = $derived(layout + ';' + (theme === 'auto' ? '' : palette(theme)));

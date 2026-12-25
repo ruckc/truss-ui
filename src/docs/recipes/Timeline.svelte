@@ -9,7 +9,7 @@
 	const code = `<Timeline {items} timeWidth="auto" />   <!-- as wide as the widest timestamp (at most half the width) -->
 <Timeline {items} timeWidth="8rem" />   <!-- any CSS length; a number is px -->
 <!-- or one default for the app: --tr-timeline-time-width: 8rem -->`;
-	const linked = items.map((it, i) => ({ ...it, href: i === 1 ? undefined : `#${it.id}` }));
+	const linked = items.map((it, i) => ({ ...it, href: i === 1 ? undefined : `?event=${it.id}` }));
 	const linkCode = `<Timeline items={events.map((e) => ({ ...e, href: \`/notes/\${e.id}\` }))} />
 
 <!-- custom title content (inside the link when the item has an href) -->

@@ -45,6 +45,7 @@
 	import { cssvars } from './cssvars.js';
 	import Tooltip from './Tooltip.svelte';
 	import { watchFill } from './fill.js';
+	import { safeColor } from '@ruckc/truss-ui';
 	import type { Series, Band, ReferenceLine, ChartSelection, CursorValue } from './types.js';
 	import { axisProbe, ESTIMATE, everyAxis, numberAxis, timeAxis, type AxisLayout, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
 	import { fmtAxis, fmtValue, fmtX, isPos, linear, logLinear, logTicks, niceTicks, seriesColor, str, spreadLabels, labelGap, labelsFit, isDisplaced, estimateLabelWidth, MAX_SERIES, bracket, lerp, extent, widestText, onFontsLoaded } from './util.js';
@@ -206,14 +207,14 @@
 	const ix = $derived(x.map((_, i) => i).filter((i) => !xLog || +x[i] > 0));
 	const clean = (v: number | null | undefined) => (v == null || (yLog && !isPos(v)) ? null : v);
 	const pick = (vals: (number | null)[]) => ix.map((i) => clean(vals[i]));
-	const all = $derived(series.slice(0, MAX_SERIES).map((s, i) => ({ ...s, i, color: s.color ?? seriesColor(i), values: pick(s.values) })));
+	const all = $derived(series.slice(0, MAX_SERIES).map((s, i) => ({ ...s, i, color: safeColor(s.color) ?? seriesColor(i), values: pick(s.values) })));
 	const vis = $derived(all.filter((s) => !hidden.includes(s.name)));
 	const xs = $derived(ix.map((i) => +x[i]));
 	const isStack = $derived(area && !!stacked && !yLog);
 	const percent = $derived(isStack && stacked === 'percent');
 	const bandData = $derived(band && !isStack ? { lo: pick(band.lo), hi: pick(band.hi) } : null);
 	const bandAt = (i: number) => { const lo = bandData?.lo[i], hi = bandData?.hi[i]; return lo != null && hi != null ? { lo, hi } : null; };
-	const bandColor = $derived(band?.color ?? all[0]?.color ?? 'var(--tr-outline)');
+	const bandColor = $derived(safeColor(band?.color) ?? all[0]?.color ?? 'var(--tr-outline)');
 	const bandLabel = $derived(band?.label ?? L.band);
 	/** Horizontal reference lines (`axis: 'y'`, the default). */
 	const refs = $derived(referenceLines.flatMap((r) => (r.axis !== 'x' && (!yLog || isPos(r.value)) ? [r] : [])));

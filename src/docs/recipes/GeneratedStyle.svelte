@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { ColorPicker, GeneratedStyle } from '@ruckc/truss-ui';
+	import { ColorPicker, GeneratedStyle, safeColor } from '@ruckc/truss-ui';
 
 	let picked = $state('#336699');
-	const color = $derived(/^#[0-9a-f]{6}$/i.test(picked) ? picked : '#336699');
+	const color = $derived(safeColor(picked) ?? '#336699');
 	const code = `<script lang="ts">
-  import { GeneratedStyle } from '@ruckc/truss-ui';
+  import { GeneratedStyle, safeColor } from '@ruckc/truss-ui';
 
   let { banner } = $props();                    // from the database
-  const color = $derived(/^#[0-9a-f]{6}$/i.test(banner.color) ? banner.color : '#336699');
+  const color = $derived(safeColor(banner.color) ?? '#336699'); // undefined unless it is only a colour
 <\/script>
 
 <GeneratedStyle css={\`.site-banner { border-inline-start: 8px solid \${color}; & a { text-decoration-color: \${color} } }\`} />
@@ -27,7 +27,7 @@
 </div>
 <pre><code>{code}</code></pre>
 <ul>
-	<li>Check every value you insert, as above. The text is CSS: an unchecked one can restyle or cover the whole page, or load a URL.</li>
+	<li>Check every value you insert, as above: <code>safeColor</code> returns a colour (hex, a name, a colour function, <code>var(--x)</code>) or <code>undefined</code>, and <code>isSafeCssValue</code> tells whether any other value (a gradient, a length) can be written into a rule. The text is CSS: an unchecked one can restyle or cover the whole page, or load a URL.</li>
 	<li>The rules are global, so use a class name of your own.</li>
 	<li>One element per rule set, not one per row of a list: many stylesheets make style recalculation slow. For values that only change in the browser use <code>el.style.setProperty(…)</code>, which a policy does not block.</li>
 </ul>

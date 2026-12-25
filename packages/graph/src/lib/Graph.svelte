@@ -57,7 +57,7 @@
 	const uid = $props.id();
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { Button, startDrag, type DragOptions } from '@ruckc/truss-ui';
+	import { Button, safeColor, startDrag, type DragOptions } from '@ruckc/truss-ui';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { autoLayout, forceLayout, radialLayout } from './layout.js';
 	import { cardHeight, grownHeight, pushApart } from './card.js';
@@ -142,6 +142,8 @@
 		 * (`edge.kind`); the five intents keep their theme colours unless you give them one here. A kind without a colour takes a slot of the chart
 		 * categorical palette (`--trc-s1..8`, 8 slots that wrap): the kinds listed here in their order, then the others by name, so the order of the
 		 * edges never changes a colour (list your kinds to pin theirs). With `legend`, kinds in use are listed in this order, then in order of appearance.
+		 * Colours here, in `categories` and on nodes must pass `safeColor` (from `@ruckc/truss-ui`); any other value is ignored, as if not given.
+		 * Since 1.85.0 (edge kinds of your own: `GraphEdge.kind` and `hiddenEdgeKinds` take any string, see `EdgeKind`).
 		 */
 		edgeKinds?: Record<string, GraphKindStyle>;
 		/** Drag from an output port to an input port to create edges. */
@@ -646,8 +648,10 @@
 	const own = <T,>(o: Record<string, T> | undefined, k: string): T | undefined => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 	/** `categories[c]` as a style; a plain string is the label. */
 	const catStyle = (c: number): GraphKindStyle | undefined => { const v = categories?.[c]; return typeof v === 'string' ? { label: v } : v; };
-	const catColor = (c: number) => catStyle(c)?.color ?? slotVar(c);
-	const colorOf = (n: GraphNode) => n.color ?? (n.category == null ? undefined : catColor(n.category));
+	// colours are app data and reach the server-rendered stylesheet: one that `safeColor` refuses (`red}body{...`, `url(...)`) counts as no colour
+	const catColor = (c: number) => safeColor(catStyle(c)?.color) ?? slotVar(c);
+	const nodeColor = (n: GraphNode) => safeColor(n.color);
+	const colorOf = (n: GraphNode) => nodeColor(n) ?? (n.category == null ? undefined : catColor(n.category));
 	// ---- edge kinds: the five intents are coloured by the stylesheet (`data-kind`), any other kind by `edgeKinds` or the categorical palette
 	const INTENTS: readonly string[] = ['neutral', 'primary', 'success', 'warning', 'danger'];
 	const kindOf = (e: GraphEdge) => e.kind ?? 'neutral';
@@ -658,7 +662,7 @@
 		return new Map([...listed, ...rest].map((k, i) => [k, i]));
 	});
 	/** The colour of an edge kind, or undefined for an intent left to the stylesheet. */
-	const edgeColor = (k: string) => own(edgeKinds, k)?.color ?? (INTENTS.includes(k) ? undefined : slotVar(edgeSlots.get(k) ?? 0));
+	const edgeColor = (k: string) => safeColor(own(edgeKinds, k)?.color) ?? (INTENTS.includes(k) ? undefined : slotVar(edgeSlots.get(k) ?? 0));
 	const edgeName = (k: string) => (typeof legend === 'object' ? own(legend.edges, k) : undefined) ?? own(edgeKinds, k)?.label ?? L.kind(k);
 	type Row<K> = { key: K; label: string; color?: string };
 	/** A `SsrStyle` rule giving `sel` the colour `c`, if there is one. */
@@ -676,7 +680,7 @@
 		const byCat = new Map<number, GraphNode[]>();
 		if (derive || legend.categories !== false) for (const n of live) if (n.category != null) byCat.set(n.category, [...(byCat.get(n.category) ?? []), n]);
 		const catRows: Row<number>[] = [...byCat].sort((a, b) => a[0] - b[0]).map(([c, ns]) => ({
-			key: c, label: catStyle(c)?.label ?? L.category(c + 1), color: ns.some((n) => n.color == null) ? catColor(c) : ns[0].color
+			key: c, label: catStyle(c)?.label ?? L.category(c + 1), color: ns.some((n) => nodeColor(n) == null) ? catColor(c) : nodeColor(ns[0])
 		}));
 		return nodeRows.length || edgeRows.length || catRows.length ? { nodeRows, edgeRows, catRows } : null;
 	});

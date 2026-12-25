@@ -20,8 +20,8 @@
 		weekly: string;
 		/** Option: monthly on a day or the nth weekday. */
 		monthly: string;
-		/** Option: yearly in chosen months, on a day or the nth weekday (#407). */
-		yearly: string;
+		/** Option: yearly in chosen months, on a day or the nth weekday (#407). Since 1.85.0; optional, English when left out. */
+		yearly?: string;
 		/** Option shown for a rule the presets cannot edit. */
 		custom: string;
 		/** Label of the interval of the minutes preset. */
@@ -40,8 +40,8 @@
 		time?: Partial<TimePickerLabels>;
 		/** Name of the day chips of the weekly preset. */
 		days: string;
-		/** Name of the month chips of the yearly preset. */
-		months: string;
+		/** Name of the month chips of the yearly preset. Since 1.85.0; optional, English when left out. */
+		months?: string;
 		/** Name of the day-of-month / weekday switch of the monthly and yearly presets. */
 		monthlyBy: string;
 		/** Monthly or yearly by day of the month. */
@@ -123,7 +123,7 @@
 	 * line with the time zone and an `RRULE` line, e.g. `DTSTART;TZID=America/New_York:20261209T070000\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`:
 	 * the string a form posts and a database stores. A server expands it with `nextOccurrences` from `@ruckc/truss-ui/rrule` (no Svelte needed).
 	 * Presets cover every N minutes or hours, daily, weekdays, weekly on chosen days, monthly on a day or the nth weekday, and yearly in chosen
-	 * months on a day or the nth weekday (`FREQ=YEARLY;BYMONTH=11;BYDAY=4TH`), each of the last five at one time of the day (a TimePicker), with
+	 * months on a day or the nth weekday (`FREQ=YEARLY;BYMONTH=11;BYDAY=4TH`, opt-in through `presets`), each of the last five at one time of the day (a TimePicker), with
 	 * a time zone select (the browser's zone by default), a readable summary and a preview of the next runs. A rule the presets cannot edit (such
 	 * as a daily rule at several times, `BYHOUR=6,18`) is kept as is, summarised and previewed, and only its zone can be changed.
 	 */
@@ -171,7 +171,11 @@
 		timeZone?: string;
 		/** The zones offered in the time zone select. Defaults to every zone the runtime knows (`Intl.supportedValuesOf('timeZone')`) plus UTC. */
 		timeZones?: string[];
-		/** The presets offered, in order (default: all of them). A value of a preset left out here shows as a custom rule. */
+		/**
+		 * The presets offered, in order. Default: every preset but `yearly`, which is opt-in (since 1.85.0): pass a list that includes it, e.g.
+		 * `['daily', 'weekly', 'monthly', 'yearly']`. A value of a preset left out here (a YEARLY rule without `yearly`) shows as a custom rule:
+		 * summarised and previewed, its zone editable, and kept as it is.
+		 */
 		presets?: Exclude<RRuleInputPreset, 'custom'>[];
 		/** Smallest interval of the minutes preset (default 5), so nothing polls every minute by accident. A value below it shows as a custom rule. */
 		minMinutes?: number;
@@ -194,11 +198,15 @@
 		/** Marks the field invalid (a `.as()` spread sets it when the server reports issues). */
 		'aria-invalid'?: boolean | 'true' | 'false';
 	} = $props();
-	const L = useLabels('RRuleInput', DEFAULTS, () => labels);
+	// DEFAULTS has every key, the 1.85.0 optional ones (yearly, months) included
+	type AllLabels = RRuleInputLabels & Required<Pick<RRuleInputLabels, 'yearly' | 'months'>>;
+	const L = useLabels<AllLabels>('RRuleInput', DEFAULTS as AllLabels, () => labels);
 	const id = $props.id();
 
 	const WORKDAYS: RRuleWeekday[] = ['MO', 'TU', 'WE', 'TH', 'FR'];
 	const PRESETS = ['minutes', 'hours', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly'] as const;
+	/** Offered without a `presets` prop: Yearly is opt-in (`presets` including 'yearly'), so existing apps offer what they did before 1.85.0. */
+	const DEFAULT_PRESETS = PRESETS.filter((p) => p !== 'yearly');
 	/** The days of the month the day select offers (and -1, the last day). */
 	const MONTH_DAYS = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), '-1'];
 	/** The ordinals the "Which" select offers. */
@@ -271,7 +279,7 @@
 			Object.assign(dayChoice.yearly, { by: 'weekday', nth: String(ord.n), nthDay: ord.day });
 		} else preset = 'custom';
 		// a shape the picker may not offer here (`presets`, `minMinutes` and the interval fields' ranges) is shown, not edited
-		const offered = preset === 'custom' || (allowed ?? PRESETS).includes(preset);
+		const offered = preset === 'custom' || (allowed ?? DEFAULT_PRESETS).includes(preset);
 		const inRange = preset === 'minutes' ? everyMinutes >= minMinutes && everyMinutes <= 1440 : preset !== 'hours' || everyHours <= 168;
 		if (!offered || !inRange) preset = 'custom';
 	}
@@ -321,7 +329,7 @@
 	const set = <T,>(apply: (v: T) => void) => (v: T) => { apply(v); commit(); };
 
 	// ───── options
-	const presetOptions = $derived([...(allowed ?? PRESETS), ...(preset === 'custom' ? (['custom'] as const) : [])].map((p) => ({ value: p, label: L[p] })));
+	const presetOptions = $derived([...(allowed ?? DEFAULT_PRESETS), ...(preset === 'custom' ? (['custom'] as const) : [])].map((p) => ({ value: p, label: L[p] })));
 	const zoneOptions = $derived.by(() => {
 		const list = timeZones ?? [...Intl.supportedValuesOf('timeZone'), 'UTC'];
 		return [...new Set([...list, tz])].map((z) => ({ value: z, label: z.replaceAll('_', ' ') }));

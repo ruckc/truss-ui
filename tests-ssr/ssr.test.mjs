@@ -700,6 +700,67 @@ describe('Graph static mode on the server', () => {
 	});
 });
 
+describe('colours from app data cannot restyle the page through the server-rendered stylesheet', () => {
+	const EVIL = ['red}body{display:none}x{', 'url(https://example.invalid/leak)', 'rgb(0,0,0);background:url(https://example.invalid/b)', 'var(--x, red}a{b)', 'expression(alert(1))', '#000</style><script>alert(1)</script>'];
+	/** the text of every <style> in the output */
+	const styles = (html) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+	const clean = (html, label) => {
+		const css = styles(html);
+		assert.doesNotMatch(css, /display:none|example\.invalid|expression|alert|\}body|\}a\{/, `${label}: ${css.slice(0, 400)}`);
+		assert.doesNotMatch(html, /<script>alert/, label);
+	};
+	test('safeColor accepts the colour forms and refuses everything that could end a rule or load a resource', () => {
+		for (const c of ['#abc', '#abcd', '#aabbcc', '#aabbcc80', 'rebeccapurple', 'currentColor', 'transparent', 'Canvas', 'rgb(1 2 3)', 'rgba(1, 2, 3, .5)', 'hsl(120deg 50% 50% / 0.4)', 'hsla(1,2%,3%,.4)', 'hwb(0 0% 0%)', 'lab(50% 20 30)', 'lch(50% 20 30)', 'oklab(0.5 0.1 0.1)', 'oklch(60% 0.1 200)', 'color(display-p3 1 0 0)', 'color-mix(in oklch, var(--a) 40%, white)', 'light-dark(#fff, #000)', 'var(--x)', 'var(--tr-primary, #06c)', 'var(--a, var(--b, red))'])
+			assert.equal(K.safeColor(c), c, c);
+		assert.equal(K.safeColor('  #abc '), '#abc');
+		for (const c of [...EVIL, '#ggg', 'notacolour', 'rgb(1) x(2)', 'rgb(1', 'rgb(1 2 3))', 'red !important', '"red"', "'red'", '@import x', 'image-set(a 1x)', 'rgb(\\75rl(x))', 'var(--x,)', 'var(x)', 'rgb(1/*x*/2 3)', '', '  ', null, 42, {}])
+			assert.equal(K.safeColor(c), undefined, String(c));
+		assert.equal(K.isSafeCssValue('linear-gradient(to right, #fff, #06c)'), true);
+		for (const v of ['linear-gradient(red, blue)}a{', 'url(x)', 'linear-gradient(red, blue', 'a;b']) assert.equal(K.isSafeCssValue(v), false, v);
+	});
+	test('Graph: node colours, category colours and edge-kind colours (#409)', () => {
+		for (const evil of EVIL) {
+			const html = ssr(builders.Graph.component, {
+				nodes: [{ id: 'a', label: 'A', x: 0, y: 0, color: evil }, { id: 'b', label: 'B', x: 0, y: 200, category: 0 }, { id: 'c', label: 'C', x: 200, y: 200, category: 1, color: evil }],
+				edges: [{ id: 'e', from: 'a', to: 'b', kind: 'parent_of' }, { id: 'f', from: 'b', to: 'c', kind: 'owns' }],
+				edgeKinds: { parent_of: { label: 'Parent of', color: evil }, owns: { color: 'rgb(1, 2, 3)' } },
+				categories: [{ label: 'Person', color: evil }, 'Place'],
+				legend: true
+			}).body;
+			clean(html, `Graph ${evil}`);
+			// refused colours count as none: the palette slots and the valid colour take their places
+			assert.match(html, /\.edges > g\.edge:nth-of-type\(1\)\{--c:var\(--trg-s1\)\}/);
+			assert.match(html, /\.edges > g\.edge:nth-of-type\(2\)\{--c:rgb\(1, 2, 3\)\}/);
+			assert.match(html, /\.node:nth-child\(3\)\{[^}]*--c:var\(--trg-s1\)/);
+			assert.match(html, /\.node:nth-child\(4\)\{[^}]*--c:var\(--trg-s2\)/);
+			assert.doesNotMatch(html, /\.node:nth-child\(2\)\{[^}]*--c:/);
+		}
+	});
+	test('charts: series colours, band colours, ColorScale stops and gradient', () => {
+		for (const evil of EVIL) {
+			const bar = ssr(builders.BarChart.component, { categories: ['a', 'b'], series: [{ name: 's', values: [1, 2], color: evil }, { name: 't', values: [2, 1], color: 'rgb(1, 2, 3)' }] }).body;
+			clean(bar, `BarChart ${evil}`);
+			assert.match(styles(bar), /li:nth-child\(1\) \.key\{background:var\(--trc-s1/);
+			assert.match(styles(bar), /li:nth-child\(2\) \.key\{background:rgb\(1, 2, 3\)\}/);
+			clean(ssr(builders.LineChart.component, { x: [1, 2], series: [{ name: 'a', values: [1, 2], color: evil }, { name: 'b', values: [2, 1] }], band: { lo: [0, 1], hi: [2, 3], color: evil } }).body, `LineChart ${evil}`);
+			clean(ssr(builders.ColorScale.component, { low: '0', high: '1', stops: ['#fff', evil, '#000'] }).body, `ColorScale stops ${evil}`);
+			clean(ssr(builders.ColorScale.component, { low: '0', high: '1', gradient: `linear-gradient(to right, #fff, ${evil})` }).body, `ColorScale gradient ${evil}`);
+		}
+		assert.match(ssr(builders.ColorScale.component, { low: '0', high: '1', stops: ['#fff', 'url(x)', '#000'] }).body, /background:linear-gradient\(to right, #fff, #000\)/);
+		assert.match(ssr(builders.ColorScale.component, { low: '0', high: '1', gradient: 'linear-gradient(to right, #fff, #06c)' }).body, /background:linear-gradient\(to right, #fff, #06c\)/);
+	});
+	test('ColorPicker value and a custom ProviderButton palette', () => {
+		for (const evil of EVIL) {
+			clean(ssr(K.ColorPicker, { value: evil, label: 'Colour' }).body, `ColorPicker ${evil}`);
+			const provider = { name: 'Acme', label: 'Sign in with Acme', themes: { light: { bg: evil, fg: evil, border: evil, logo: evil }, dark: { bg: '#000', fg: '#fff' } } };
+			for (const theme of ['light', 'auto']) { const r = ssr(K.ProviderButton, { provider, theme }); clean(r.head + r.body, `ProviderButton ${theme} ${evil}`); }
+		}
+		assert.match(styles(ssr(K.ColorPicker, { value: '#1f5fbf', label: 'Colour' }).body), /\.sw \.col\{background:#1f5fbf\}/);
+		const r = ssr(K.ProviderButton, { provider: { name: 'Acme', label: 'Acme', themes: { light: { bg: '#123456', fg: 'url(x)' }, dark: { bg: '#000', fg: '#fff' } } }, theme: 'light' });
+		assert.match(styles(r.head + r.body), /--pb-fill:#123456;--pb-stroke:transparent;--pb-text:var\(--tr-on-surface\)/);
+	});
+});
+
 describe('FormDialog with derive and rows on the server (#176)', () => {
 	const fields = [
 		{ name: 'name', type: 'text', label: 'Name' },

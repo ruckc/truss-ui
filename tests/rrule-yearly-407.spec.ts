@@ -8,6 +8,8 @@ import { FR } from '../src/harness/french';
 // and tests/rrule-input-357.spec.ts).
 
 const NY = 'America/New_York';
+/** Yearly is opt-in (not in the default presets): every preset, in the component's order, so the tests below can choose it. */
+const WITH_YEARLY = { props: { presets: ['minutes', 'hours', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly'] } };
 /** Today's date in a zone, as the component writes it into a new DTSTART. */
 const todayIn = (zone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replaceAll('-', '');
 
@@ -24,7 +26,7 @@ const previewTimes = (h: Harness) => h.stage.locator('ol.preview time').evaluate
 if (wanted('RRuleInput'))
 	test.describe('RRuleInput: the Yearly preset (#407)', () => {
 		test('choosing Yearly writes FREQ=YEARLY with a month and a day; months, days and nth weekdays edit it', async ({ h }) => {
-			await h.mount('RRuleInput', { label: true, name: true });
+			await h.mount('RRuleInput', { label: true, name: true }, WITH_YEARLY);
 			await pick(h, 'Repeat', 'Yearly');
 			expect(await value(h)).toBe(`DTSTART;TZID=${NY}:${todayIn(NY)}T090000\nRRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=1`);
 			expect(await h.stage.locator('input[type=hidden][name=schedule]').inputValue()).toBe(await value(h));
@@ -73,7 +75,7 @@ if (wanted('RRuleInput'))
 		});
 
 		test('the day select offers only days of the chosen months: February 29 is leap years only, and a 31st moves to the last day the months have', async ({ h }) => {
-			await h.mount('RRuleInput', { label: true });
+			await h.mount('RRuleInput', { label: true }, WITH_YEARLY);
 			await pick(h, 'Repeat', 'Yearly');
 			await pick(h, 'Day', '31');
 			expect(await rrule(h)).toBe('RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=31');
@@ -112,7 +114,7 @@ if (wanted('RRuleInput'))
 		});
 
 		test('a yearly value is loaded into the fields; YEARLY and BYMONTH rules the preset cannot edit are custom rules, kept as they are', async ({ h }) => {
-			await h.mount('RRuleInput', { label: true, value: 'yearly' });
+			await h.mount('RRuleInput', { label: true, value: 'yearly' }, WITH_YEARLY);
 			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Yearly');
 			await expect(h.stage.getByRole('group', { name: 'Months' }).getByRole('button', { pressed: true })).toHaveText(['Nov']);
 			await expect(h.stage.getByRole('radio', { name: 'Weekday' })).toHaveAttribute('aria-checked', 'true');
@@ -169,7 +171,7 @@ if (wanted('RRuleInput'))
 		});
 
 		test('keyboard: choose Yearly, toggle months, switch to the nth weekday and pick it without a mouse', async ({ h }) => {
-			await h.mount('RRuleInput', { label: true });
+			await h.mount('RRuleInput', { label: true }, WITH_YEARLY);
 			const kind = h.stage.getByRole('combobox', { name: 'Repeat' });
 			await kind.focus();
 			await kind.press('ArrowDown');
@@ -228,8 +230,32 @@ if (wanted('RRuleInput'))
 			expect(await value(h)).toBe(RRULE_SAMPLES.yearly);
 		});
 
+		test('Yearly is opt-in: the default presets leave it out, and a yearly value still loads as a custom rule, summarised, previewed and kept', async ({ h }) => {
+			await h.mount('RRuleInput', { label: true });
+			await h.stage.getByRole('combobox', { name: 'Repeat' }).click();
+			await expect(h.stage.getByRole('option')).toHaveText(['Every N minutes', 'Every N hours', 'Daily', 'Weekdays', 'Weekly', 'Monthly']);
+			await h.page.keyboard.press('Escape');
+
+			await h.mount('RRuleInput', { label: true, value: 'yearly' });
+			await expect(h.stage.getByRole('combobox', { name: 'Repeat' })).toContainText('Custom rule');
+			await expect(h.stage.getByRole('group', { name: 'Months' })).toHaveCount(0);
+			await expect(h.stage.locator('.summary')).toHaveText(/^Yearly on the fourth Thursday in November at 12:00\sPM ET$/);
+			expect(await previewTimes(h)).toEqual(['2027-11-25T17:00:00.000Z', '2028-11-23T17:00:00.000Z', '2029-11-22T17:00:00.000Z', '2030-11-28T17:00:00.000Z', '2031-11-27T17:00:00.000Z']);
+			expect(await value(h)).toBe(RRULE_SAMPLES.yearly);
+			expect(await h.events('change')).toHaveLength(0);
+			// the zone of the custom rule can still change; the rest is kept
+			await h.stage.getByRole('combobox', { name: 'Time zone' }).click();
+			await h.stage.getByRole('textbox', { name: 'Filter options' }).fill('Asia/Tokyo');
+			await h.stage.getByRole('option', { name: 'Asia/Tokyo' }).click();
+			expect(await value(h)).toBe(RRULE_SAMPLES.yearly.replace(`TZID=${NY}`, 'TZID=Asia/Tokyo'));
+			expect((await value(h))!.split('\n')[1]).toBe(RRULE_SAMPLES.yearly.split('\n')[1]);
+			// the options are still the default ones, plus the custom rule shown
+			await h.stage.getByRole('combobox', { name: 'Repeat' }).click();
+			await expect(h.stage.getByRole('option')).toHaveText(['Every N minutes', 'Every N hours', 'Daily', 'Weekdays', 'Weekly', 'Monthly', 'Custom rule']);
+		});
+
 		test('French labels', async ({ h }) => {
-			await h.mount('RRuleInput', { label: true, labels: true, value: 'yearly' });
+			await h.mount('RRuleInput', { label: true, labels: true, value: 'yearly' }, WITH_YEARLY);
 			const L = FR.RRuleInput;
 			await expect(h.stage.getByRole('combobox', { name: L.repeat })).toContainText(L.yearly);
 			await expect(h.stage.getByRole('group', { name: L.months })).toHaveCount(1);
@@ -244,10 +270,10 @@ if (wanted('RRuleInput'))
 		for (const scheme of ['light', 'dark'] as const)
 			test(`axe is clean in ${scheme} with the Yearly fields showing`, async ({ h }) => {
 				await h.theme(scheme);
-				await h.mount('RRuleInput', { label: true, value: 'yearly', name: true, required: true, hint: true });
+				await h.mount('RRuleInput', { label: true, value: 'yearly', name: true, required: true, hint: true }, WITH_YEARLY);
 				let found = await h.axe();
 				expect(found, `yearly (weekday):\n${formatAxe(found)}`).toEqual([]);
-				await h.mount('RRuleInput', { label: false });
+				await h.mount('RRuleInput', { label: false }, WITH_YEARLY);
 				await pick(h, 'Repeat', 'Yearly');
 				found = await h.axe();
 				expect(found, `yearly (day):\n${formatAxe(found)}`).toEqual([]);

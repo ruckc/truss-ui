@@ -2,7 +2,7 @@ export type Series = {
 	name: string;
 	values: (number | null)[];
 	/**
-	 * Overrides the series' palette slot. Any CSS colour or `var(--…)`, used for its line, area, bars,
+	 * Overrides the series' palette slot. A CSS colour or `var(--…)` that passes `safeColor` (from `@ruckc/truss-ui`; anything else is ignored), used for its line, area, bars,
 	 * legend swatch and tooltip swatch. Custom colours bypass the validated colour-blind-safe palette,
 	 * so you are responsible for contrast and for keeping series distinguishable from each other.
 	 */

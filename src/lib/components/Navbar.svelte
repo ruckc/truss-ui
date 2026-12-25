@@ -31,8 +31,9 @@
 	}: {
 		/**
 		 * Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow
-		 * for everything (a phone with a `center` search), the `end` region keeps its content's width and the brand gives way: a logo (`svg`, `img`) keeps its size and the
-		 * rest is clipped, so wrap a name in an element with `text-overflow: ellipsis` (AppShell's `name` does).
+		 * for everything (a phone with a `center` search), the brand gives way first: a logo (`svg`, `img`, `picture`) and any control (a button, a link, an element with a
+		 * `role`, a truss component) keep their size, and other elements, such as a name in a `<span>` or `<strong>`, truncate with an ellipsis; when even that is not enough they are
+		 * hidden (still read out). Nothing else in the brand is clipped, so focus rings and badges show in full. Wrap a bare-text name in an element so it can truncate.
 		 */
 		brand?: Snippet;
 		/** Renders the brand inside `<a href>` (a home link). Ignored without `brand`. */
@@ -41,6 +42,11 @@
 		/** @internal Content before everything else in the start region, before the menu button and the brand (AppShell's navigation toggle). */
 		lead?: Snippet;
 		center?: Snippet;
+		/**
+		 * Actions at the end. While there is room the start and end regions are equally wide, so `center` is centred; when there is not, the end keeps its content's
+		 * width and the brand gives way. When even that does not fit (a phone with a `center` search and a search field or a long user name here), the end shrinks
+		 * to the room that is left: content that can shrink (a field, an input, an element with `min-width: 0` and `text-overflow: ellipsis`) does.
+		 */
 		end?: Snippet;
 		sticky?: boolean;
 		/** `translucent` blends the surface with the content scrolling beneath it (blurred where supported; solid under reduced transparency). */
@@ -79,9 +85,13 @@
 	} & Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> = $props();
 
 	const uid = $props.id();
+	/** The width of an element's content as laid out, overflow included. */
+	const natural = (el: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
 	// `mqHit`: the viewport is at or below `collapseBelow`. `crowded`: the bar is wider than the space it has, so the nav yields to the drawer even above the breakpoint (#297).
 	let mqHit = $state(false);
 	let crowded = $state(false);
+	/** The end region's content and the centre do not fit beside the brand's mark at their natural widths: see the `tight` effect. */
+	let tight = $state(false);
 	const collapsed = $derived(mqHit || crowded);
 	let bar = $state<HTMLElement>();
 	let regS = $state<HTMLElement>();
@@ -126,13 +136,36 @@
 		if (!collapsible || !bar || !regS || !regC || !regE) { crowded = false; return; }
 		const [b, s, c, e] = [bar, regS, regC, regE];
 		let need = 0;
-		const natural = (el: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
 		const measure = () => {
 			if (mqHit) return;
 			const cs = getComputedStyle(b);
 			const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
 			if (!crowded) need = 2 * Math.max(natural(s), natural(e)) + natural(c) + 2 * (parseFloat(cs.columnGap) || 0);
 			crowded = need > room + 0.5;
+		};
+		const ro = new ResizeObserver(measure);
+		for (const el of [b, s, c, e]) ro.observe(el);
+		untrack(measure);
+		return () => ro.disconnect();
+	});
+	// Tight (#416 follow-up): by default the end column never shrinks below its content (so the brand gives way first, in pure CSS). When the end and the
+	// centre at their natural widths leave less than the brand's fixed part (its mark and controls), the bar switches to a layout where the brand keeps only
+	// that, the centre keeps its width and the end takes what is left (a field or a truncating name in it shrinks). The natural widths are remembered while
+	// not tight, so the bar leaves tight mode once there is room for them again.
+	$effect(() => {
+		if (!bar || !regS || !regC || !regE) { tight = false; return; }
+		const [b, s, c, e] = [bar, regS, regC, regE];
+		let need = 0;
+		const measure = () => {
+			const cs = getComputedStyle(b);
+			const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+			if (!tight) {
+				// the brand's parts that give way (the same selector as the CSS below): what is left of the start region is its fixed part
+				const yielding = [...s.querySelectorAll<HTMLElement>(':scope .brand > :not(svg, img, picture, button, a, input, select, [role], [class*="tr-"])')].reduce((t, el) => t + el.scrollWidth, 0);
+				const fixed = Math.max(0, natural(s) - yielding);
+				need = fixed + natural(c) + natural(e) + 2 * (parseFloat(cs.columnGap) || 0);
+			}
+			tight = need > room + 0.5;
 		};
 		const ro = new ResizeObserver(measure);
 		for (const el of [b, s, c, e]) ro.observe(el);
@@ -170,7 +203,7 @@
 {/snippet}
 
 {#if collapsible || hides}<GeneratedStyle css={rule} />{/if}
-<header {...rest} bind:this={bar} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-crowded={crowded || undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
+<header {...rest} bind:this={bar} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-crowded={crowded || undefined} data-tight={tight || undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
 	<div {...startAttrs} bind:this={regS} class="s">
 		{#if lead}{@render lead()}{/if}
 		{#if collapsible && menuPosition === 'left'}{@render menuBtn()}{/if}
@@ -216,9 +249,16 @@
 	}
 	.s, .c, .e { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.e { justify-content: flex-end; }
-	.brand { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--tr-on-surface); font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-lg); font-weight: 700; letter-spacing: var(--tr-display-tracking, normal); text-transform: var(--tr-display-transform, none); text-decoration: none; white-space: nowrap; }
-	/* the mark keeps its size while a name beside it truncates (AppShell's name has an ellipsis) */
-	.brand > :global(:is(svg, img, picture)) { flex: none; }
+	.brand { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; color: var(--tr-on-surface); font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-lg); font-weight: 700; letter-spacing: var(--tr-display-tracking, normal); text-transform: var(--tr-display-transform, none); text-decoration: none; white-space: nowrap; }
+	/* the mark and any control keep their size while a name beside it truncates: only the name is clipped, so focus rings and badges are not
+	   (the selector is repeated in the `tight` effect) */
+	.brand > :global(:is(svg, img, picture, button, a, input, select, [role], [class*='tr-'])) { flex: none; }
+	.brand > :global(:where(:not(svg, img, picture, button, a, input, select, [role], [class*='tr-']))) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	/* tight: the brand keeps only its fixed part (the name is hidden but still read out), the centre its width, and the end takes what is left;
+	   a field in the end may then shrink below its natural width */
+	.nb[data-tight] { grid-template-columns: max-content auto minmax(0, 1fr); }
+	.nb[data-tight] .brand > :global(:not(svg, img, picture, button, a, input, select, [role], [class*='tr-'])) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.e > :global(:is(.tr-field, input)) { min-width: 0; }
 	a.brand:hover { color: var(--tr-primary-text, var(--tr-primary)); }
 	a.brand:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
 	.tr-nb-xm { display: contents; }

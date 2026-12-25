@@ -859,7 +859,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The stylesheet text, selectors and all (it is not scoped). Nothing renders while it is empty, and it may change. It is inserted as written: check any value that comes from a user or a server before you put it in (a colour against a pattern, for example), or it can restyle the whole page. It cannot end the `<style>` element."
+				"doc": "The stylesheet text, selectors and all (it is not scoped). Nothing renders while it is empty, and it may change. It is inserted as written: check any value that comes from a user or a server before you put it in (`safeColor` for a colour, `isSafeCssValue` for anything else), or it can restyle the whole page. It cannot end the `<style>` element."
 			}
 		],
 		"source": "src/lib/components/GeneratedStyle.svelte"
@@ -9011,7 +9011,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",
 		"summary": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron): every N minutes or hours, daily, weekdays, weekly, monthly (a day or the nth weekday) or yearly in chosen months, in a chosen time zone, with a readable summary and a preview of the next runs. The Svelte-free helpers (parseRRule, formatRRule, describeRRule, occurrences, nextOccurrences, RRuleError) are exported from @ruckc/truss-ui/rrule only, for the server.",
-		"notes": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron). The value is the RFC 5545 text, a `DTSTART` line with the time zone and an `RRULE` line, e.g. `DTSTART;TZID=America/New_York:20261209T070000\\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`: the string a form posts and a database stores. A server expands it with `nextOccurrences` from `@ruckc/truss-ui/rrule` (no Svelte needed). Presets cover every N minutes or hours, daily, weekdays, weekly on chosen days, monthly on a day or the nth weekday, and yearly in chosen months on a day or the nth weekday (`FREQ=YEARLY;BYMONTH=11;BYDAY=4TH`), each of the last five at one time of the day (a TimePicker), with a time zone select (the browser's zone by default), a readable summary and a preview of the next runs. A rule the presets cannot edit (such as a daily rule at several times, `BYHOUR=6,18`) is kept as is, summarised and previewed, and only its zone can be changed.",
+		"notes": "A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron). The value is the RFC 5545 text, a `DTSTART` line with the time zone and an `RRULE` line, e.g. `DTSTART;TZID=America/New_York:20261209T070000\\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`: the string a form posts and a database stores. A server expands it with `nextOccurrences` from `@ruckc/truss-ui/rrule` (no Svelte needed). Presets cover every N minutes or hours, daily, weekdays, weekly on chosen days, monthly on a day or the nth weekday, and yearly in chosen months on a day or the nth weekday (`FREQ=YEARLY;BYMONTH=11;BYDAY=4TH`, opt-in through `presets`), each of the last five at one time of the day (a TimePicker), with a time zone select (the browser's zone by default), a readable summary and a preview of the next runs. A rule the presets cannot edit (such as a daily rule at several times, `BYHOUR=6,18`) is kept as is, summarised and previewed, and only its zone can be changed.",
 		"extends": [],
 		"props": [
 			{
@@ -9122,7 +9122,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The presets offered, in order (default: all of them). A value of a preset left out here shows as a custom rule."
+				"doc": "The presets offered, in order. Default: every preset but `yearly`, which is opt-in (since 1.85.0): pass a list that includes it, e.g. `['daily', 'weekly', 'monthly', 'yearly']`. A value of a preset left out here (a YEARLY rule without `yearly`) shows as a custom rule: summarised and previewed, its zone editable, and kept as it is."
 			},
 			{
 				"name": "minMinutes",
@@ -9273,7 +9273,7 @@
 					"key": "yearly",
 					"type": "string",
 					"default": "'Yearly'",
-					"doc": "Option: yearly in chosen months, on a day or the nth weekday (#407)."
+					"doc": "Option: yearly in chosen months, on a day or the nth weekday (#407). Since 1.85.0; optional, English when left out."
 				},
 				{
 					"key": "custom",
@@ -9333,7 +9333,7 @@
 					"key": "months",
 					"type": "string",
 					"default": "'Months'",
-					"doc": "Name of the month chips of the yearly preset."
+					"doc": "Name of the month chips of the yearly preset. Since 1.85.0; optional, English when left out."
 				},
 				{
 					"key": "monthlyBy",
@@ -12138,7 +12138,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow for everything (a phone with a `center` search), the `end` region keeps its content's width and the brand gives way: a logo (`svg`, `img`) keeps its size and the rest is clipped, so wrap a name in an element with `text-overflow: ellipsis` (AppShell's `name` does)."
+				"doc": "Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow for everything (a phone with a `center` search), the brand gives way first: a logo (`svg`, `img`, `picture`) and any control (a button, a link, an element with a `role`, a truss component) keep their size, and other elements, such as a name in a `<span>` or `<strong>`, truncate with an ellipsis; when even that is not enough they are hidden (still read out). Nothing else in the brand is clipped, so focus rings and badges show in full. Wrap a bare-text name in an element so it can truncate."
 			},
 			{
 				"name": "brandHref",
@@ -12183,7 +12183,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "End of the range."
+				"doc": "Actions at the end. While there is room the start and end regions are equally wide, so `center` is centred; when there is not, the end keeps its content's width and the brand gives way. When even that does not fit (a phone with a `center` search and a search field or a long user name here), the end shrinks to the room that is left: content that can shrink (a field, an input, an element with `min-width: 0` and `text-overflow: ellipsis`) does."
 			},
 			{
 				"name": "sticky",
@@ -25895,7 +25895,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Any CSS gradient (e.g. `linear-gradient(to right, #fff, #06c)`), drawn exactly as given: write the direction yourself (`to top` for a `vertical` bar). Takes precedence over `stops` and `palette`."
+				"doc": "Any CSS gradient (e.g. `linear-gradient(to right, #fff, #06c)`), drawn exactly as given: write the direction yourself (`to top` for a `vertical` bar). Takes precedence over `stops` and `palette`. A value with `;`, braces, quotes, a backslash, `url(` or the like is ignored (`isSafeCssValue` from `@ruckc/truss-ui`)."
 			},
 			{
 				"name": "stops",
@@ -25904,7 +25904,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Colours from the low end to the high end, evenly spaced, e.g. `['#fff', '#06c', '#003']`. Built into a linear gradient that runs in the bar's direction (`vertical` runs bottom to top). Colours may be any CSS colour or `var(--token)`. Takes precedence over `palette`; ignored when `gradient` is set, or with fewer than two stops."
+				"doc": "Colours from the low end to the high end, evenly spaced, e.g. `['#fff', '#06c', '#003']`. Built into a linear gradient that runs in the bar's direction (`vertical` runs bottom to top). Colours may be any CSS colour or `var(--token)` that passes `safeColor` (from `@ruckc/truss-ui`; others are dropped). Takes precedence over `palette`; ignored when `gradient` is set, or with fewer than two valid stops."
 			},
 			{
 				"name": "vertical",
@@ -27766,7 +27766,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Label and colour per edge kind, `{ parent_of: { label: 'Parent of', color: '#6250d6' }, owns: { label: 'Owns' } }`. Any string is a kind (`edge.kind`); the five intents keep their theme colours unless you give them one here. A kind without a colour takes a slot of the chart categorical palette (`--trc-s1..8`, 8 slots that wrap): the kinds listed here in their order, then the others by name, so the order of the edges never changes a colour (list your kinds to pin theirs). With `legend`, kinds in use are listed in this order, then in order of appearance."
+				"doc": "Label and colour per edge kind, `{ parent_of: { label: 'Parent of', color: '#6250d6' }, owns: { label: 'Owns' } }`. Any string is a kind (`edge.kind`); the five intents keep their theme colours unless you give them one here. A kind without a colour takes a slot of the chart categorical palette (`--trc-s1..8`, 8 slots that wrap): the kinds listed here in their order, then the others by name, so the order of the edges never changes a colour (list your kinds to pin theirs). With `legend`, kinds in use are listed in this order, then in order of appearance. Colours here, in `categories` and on nodes must pass `safeColor` (from `@ruckc/truss-ui`); any other value is ignored, as if not given. Since 1.85.0 (edge kinds of your own: `GraphEdge.kind` and `hiddenEdgeKinds` take any string, see `EdgeKind`)."
 			},
 			{
 				"name": "connectable",

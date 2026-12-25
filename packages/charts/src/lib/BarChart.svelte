@@ -30,6 +30,7 @@
 	import { themeNumber } from './themevar.js';
 	import { watchFill } from './fill.js';
 	import Tooltip from './Tooltip.svelte';
+	import { safeColor } from '@ruckc/truss-ui';
 	import type { ChartSelection, Series } from './types.js';
 	import { axisProbe, ESTIMATE, everyAxis, formatDateFull, hasTimeOfDay, piecewise, timeAxis, type AxisLayout, type Measure, type RotateOption, type TickContext } from './axis-ticks.js';
 	import { activate, fmtAxis, fmtValue, linear, str, niceTicks, seriesColor, MAX_SERIES } from './util.js';
@@ -136,7 +137,7 @@
 	type Tip = { x: number; y: number; cat: string; name: string; value: number; color: string; share?: number; detail?: string };
 	let tip = $state<Tip | null>(null);
 
-	const all = $derived(series.slice(0, MAX_SERIES).map((s, i) => ({ ...s, i, color: s.color ?? seriesColor(i) })));
+	const all = $derived(series.slice(0, MAX_SERIES).map((s, i) => ({ ...s, i, color: safeColor(s.color) ?? seriesColor(i) })));
 	const vis = $derived(all.filter((s) => !hidden.includes(s.name)));
 	const items = $derived(all.map((s) => ({ name: s.name, color: s.color, hidden: hidden.includes(s.name) })));
 	const toggle = (n: string) => (hidden = hidden.includes(n) ? hidden.filter((h) => h !== n) : [...hidden, n]);

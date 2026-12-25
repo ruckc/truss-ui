@@ -553,9 +553,10 @@ export const FR = {
 		invalid: 'Cette règle de récurrence n’est pas prise en charge.',
 		text: {
 			every: (n, unit) => {
-				const [one, many, all] = { minute: ['minute', 'minutes', 'Toutes'], hour: ['heure', 'heures', 'Toutes'], day: ['jour', 'jours', 'Tous'], week: ['semaine', 'semaines', 'Toutes'], month: ['mois', 'mois', 'Tous'], year: ['année', 'ans', 'Tous'] }[unit];
+				const [one, many, all] = { minute: ['minute', 'minutes', 'Toutes'], hour: ['heure', 'heures', 'Toutes'], day: ['jour', 'jours', 'Tous'], week: ['semaine', 'semaines', 'Toutes'], month: ['mois', 'mois', 'Tous'] }[unit];
 				return n === 1 ? `Chaque ${one}` : `${all} les ${n} ${many}`;
 			},
+			everyYears: (n) => (n === 1 ? 'Chaque année' : `Tous les ${n} ans`),
 			daily: 'Chaque jour',
 			weekly: 'Chaque semaine',
 			monthly: 'Chaque mois',
