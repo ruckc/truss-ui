@@ -579,9 +579,9 @@ export const FR = {
 		helpUncertain: 'Incertaine : 1850?',
 		helpSeason: 'Saisons : spring 1921, summer, autumn, winter ; Q1 1921',
 		helpDecade: 'Décennies et siècles : 1850s, 19th century',
-		helpRange: 'Intervalles : 1850-1855, 1850 to 1855',
-		helpOpen: 'Intervalles ouverts : before 1900, after 1900',
-		helpEdtf: 'EDTF : 1850~, 1921-21, 185X, 1850/1855, ../1900',
+		helpRange: 'Intervalles : 1850-1855, 1850-55, 1850 to 1855',
+		helpOpen: 'Intervalles ouverts : before 1900, after 1900, by 1900',
+		helpEdtf: 'EDTF : 1850~, 185X, 1850/1855, ../1900',
 		placeholder: 'p. ex. c. 1850 ou 1850s',
 		text: {
 			approximate: (d) => `vers ${d}`,
@@ -593,10 +593,14 @@ export const FR = {
 			interval: (a, b) => `de ${a} à ${b}`,
 			before: (b) => `avant ${b}`,
 			after: (a) => `après ${a}`,
+			from: (a) => `à partir de ${a}`,
+			until: (b) => `jusqu’en ${b}`,
+			born: (a) => `né en ${a}`,
+			died: (b) => `mort en ${b}`,
 			unknown: 'inconnu',
 			unrecognized: (p) => `« ${p} » n’est pas une date reconnue.`,
 			invalidDate: (p) => `${p} n’existe pas.`,
-			ambiguous: (p) => `${p} est ambigu : écrivez le mois en lettres.`,
+			ambiguous: (p) => `${p} est ambigu : écrivez la saison en lettres (winter 1921) ou les années en entier (1921 to 1924).`,
 			reversed: (p) => `${p} finit avant de commencer.`
 		}
 	} satisfies HistoricalDateInputLabels,

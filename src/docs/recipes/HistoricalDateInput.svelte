@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { HistoricalDateInput } from '@ruckc/truss-ui';
-	import { edtfRange, formatHistoricalRange } from '@ruckc/truss-ui/edtf';
+	import { edtfRange, historicalRangeLabel } from '@ruckc/truss-ui/edtf';
 
 	let born = $state<string | undefined>('1850~');
 	let died = $state<string | undefined>('1921-21');
 	const range = $derived(born ? edtfRange(born) : undefined);
-	const lifespan = $derived(formatHistoricalRange(born, died, 'en-US'));
+	const lifespan = $derived(historicalRangeLabel(born, died, { context: 'lifespan', locale: 'en-US' }));
 
 	const basicCode = `<script lang="ts">
   import { HistoricalDateInput } from '@ruckc/truss-ui';
@@ -18,7 +18,7 @@
 	const remoteCode = `<!-- SvelteKit remote form(): a hidden input posts the EDTF string under the field name -->
 <HistoricalDateInput label="Born" {...f.born.as('text')} issues={f.born.issues()} />`;
 	const serverCode = `// on the server: plain TypeScript, no Svelte, no dependency
-import { parseEDTF, isEDTF, edtfRange, formatEDTF, formatHistoricalRange, EdtfError } from '@ruckc/truss-ui/edtf';
+import { isEDTF, edtfRange, formatEDTF, historicalRangeLabel } from '@ruckc/truss-ui/edtf';
 
 // validate what was posted (the component only posts EDTF it understood, but a server never trusts a form)
 if (born && !isEDTF(born)) return fail(400, { born: 'Not a date' });
@@ -30,14 +30,23 @@ await db.person.update({ where: { id }, data: { born, bornEarliest: earliest, bo
 // readable text for a list or a card
 formatEDTF('1850~', 'en-US');                       // "about 1850"
 formatEDTF('1921-21', 'en-US');                     // "spring 1921"
-formatHistoricalRange('1850~', '1921-21', 'en-US'); // "about 1850 – spring 1921"`;
+historicalRangeLabel('1850~', '1921-21', { locale: 'en-US' }); // "about 1850 – spring 1921"
+// a label that fits what the two dates are
+historicalRangeLabel('1850', null, { context: 'lifespan' });   // "born 1850"
+historicalRangeLabel(null, '1857', { context: 'lifespan' });   // "died 1857"
+historicalRangeLabel('1768', null, { context: 'span' });       // "from 1768"
+historicalRangeLabel(null, '1790');                            // "until 1790"`;
 	const parseCode = `import { parseHistoricalDate } from '@ruckc/truss-ui/edtf';
 
 parseHistoricalDate('between 1850 and 1855');
 // { ok: true, edtf: '1850/1855', range: { earliest: '1850-01-01', latest: '1855-12-31' }, description: '1850 to 1855' }
 parseHistoricalDate('30 February 1850');
 // { ok: false, code: 'invalid-date', part: '30 February 1850', message: '30 February 1850 is not a real date.' }
-parseHistoricalDate('3/4/1850', { numericOrder: 'dmy' }); // 3 April 1850: '1850-04-03'`;
+parseHistoricalDate('4/12/1921', { locale: 'en-US' }); // month first: '1921-04-12'
+parseHistoricalDate('4/12/1921', { locale: 'en-GB' }); // day first: '1921-12-04'
+parseHistoricalDate('1930-24'); // { ok: false, code: 'ambiguous', ... }: a season code, or a typo for a range?
+// approximate: 0 keeps the range of the date itself; the EDTF is '1850~' either way
+parseHistoricalDate('c. 1850', { approximate: { years: 0 } }).range; // { earliest: '1850-01-01', latest: '1850-12-31' }`;
 </script>
 
 <h2>Recipe: a birth and a death in a genealogy record</h2>
@@ -53,7 +62,7 @@ parseHistoricalDate('3/4/1850', { numericOrder: 'dmy' }); // 3 April 1850: '1850
 	<pre><code>born = {JSON.stringify(born)}
 died = {JSON.stringify(died)}
 edtfRange(born) = {JSON.stringify(range)}
-formatHistoricalRange(born, died) = {JSON.stringify(lifespan)}</code></pre>
+historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></pre>
 </div>
 <pre><code>{basicCode}</code></pre>
 <pre><code>{remoteCode}</code></pre>
@@ -66,12 +75,16 @@ formatHistoricalRange(born, died) = {JSON.stringify(lifespan)}</code></pre>
 		<tr><td>March 1850</td><td><code>1850-03</code></td><td>1850-03-01 – 1850-03-31</td></tr>
 		<tr><td>c. 1850, circa 1850, about 1850</td><td><code>1850~</code></td><td>1845-01-01 – 1855-12-31</td></tr>
 		<tr><td>1850?</td><td><code>1850?</code></td><td>1850-01-01 – 1850-12-31</td></tr>
-		<tr><td>spring 1921</td><td><code>1921-21</code></td><td>1921-03-01 – 1921-05-31</td></tr>
+		<tr><td>spring 1921 (type seasons as words)</td><td><code>1921-21</code></td><td>1921-03-01 – 1921-05-31</td></tr>
 		<tr><td>1850s</td><td><code>185X</code></td><td>1850-01-01 – 1859-12-31</td></tr>
 		<tr><td>19th century</td><td><code>18XX</code></td><td>1800-01-01 – 1899-12-31</td></tr>
 		<tr><td>1850-1855, between 1850 and 1855</td><td><code>1850/1855</code></td><td>1850-01-01 – 1855-12-31</td></tr>
-		<tr><td>before 1900</td><td><code>../1900</code></td><td>open – 1900-12-31</td></tr>
-		<tr><td>after 1900</td><td><code>1900/..</code></td><td>1900-01-01 – open</td></tr>
+		<tr><td>1921-24, 1850-55 (typed)</td><td><code>1921/1924</code>, <code>1850/1855</code></td><td>1921-01-01 – 1924-12-31</td></tr>
+		<tr><td>before 1900</td><td><code>../1899</code></td><td>open – 1899-12-31</td></tr>
+		<tr><td>by 1900, until 1900, 1900 or earlier</td><td><code>../1900</code></td><td>open – 1900-12-31</td></tr>
+		<tr><td>after 1900</td><td><code>1901/..</code></td><td>1901-01-01 – open</td></tr>
+		<tr><td>since 1900, from 1900, 1900 or later</td><td><code>1900/..</code></td><td>1900-01-01 – open</td></tr>
+		<tr><td>4/12/1921</td><td><code>1921-04-12</code> (en-US), <code>1921-12-04</code> (en-GB)</td><td>one day</td></tr>
 	</tbody>
 </table>
 <p>

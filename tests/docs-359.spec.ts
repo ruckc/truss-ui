@@ -135,7 +135,7 @@ test.describe('docs (#359)', () => {
 		await expect(born).toHaveValue('about 1850');
 		await expect(demo.getByText('Understood as: about 1850 (1845–1855)')).toBeVisible();
 		const out = demo.locator('pre');
-		await expect(out).toContainText('formatHistoricalRange(born, died) = "about 1850 – spring 1921"');
+		await expect(out).toContainText('historicalRangeLabel(born, died, lifespan) = "about 1850 – spring 1921"');
 		await born.fill('between 1850 and 1855');
 		await expect(out).toContainText('born = "1850/1855"');
 		await expect(out).toContainText('edtfRange(born) = {"earliest":"1850-01-01","latest":"1855-12-31"}');

@@ -1,17 +1,17 @@
 import { test, expect, formatAxe, type Harness } from './fixtures';
 import { sample, title, wanted } from './helpers';
-import { PARSED, PARSE_ERRORS, EDTF_REJECTED, RANGES, FORMATS, HISTORICAL_RANGES, DATE_RANGES } from '../src/harness/edtf-cases';
+import { PARSED, PARSE_ERRORS, EDTF_REJECTED, RANGES, FORMATS, HISTORICAL_RANGES, DATE_RANGES, RANGE_LABELS } from '../src/harness/edtf-cases';
 import { FR } from '../src/harness/french';
 
 // #408: HistoricalDateInput, fuzzy historical dates typed as free text and stored as EDTF, and its Svelte-free helper (src/lib/edtf.ts).
 
-const READABLE: Record<string, string> = { '1850~': 'about 1850', '1921-21': 'spring 1921', '185X': '1850s', '1850/1855': '1850 to 1855', '../1900': 'before 1900', '1850-03-12': 'March 12, 1850', bogus: 'bogus' };
+const READABLE: Record<string, string> = { '1850~': 'about 1850', '1921-21': 'spring 1921', '185X': '1850s', '1850/1855': '1850 to 1855', '../1900': 'until 1900', '1850-03-12': 'March 12, 1850', bogus: 'bogus' };
 const PREVIEW: Record<string, string> = {
 	'1850~': 'Understood as: about 1850 (1845–1855)',
 	'1921-21': 'Understood as: spring 1921 (March – May 1921)',
 	'185X': 'Understood as: 1850s (1850–1859)',
 	'1850/1855': 'Understood as: 1850 to 1855',
-	'../1900': 'Understood as: before 1900',
+	'../1900': 'Understood as: until 1900',
 	'1850-03-12': 'Understood as: March 12, 1850'
 };
 const field = (h: Harness) => h.stage.getByTestId('hdate');
@@ -93,8 +93,15 @@ if (wanted('HistoricalDateInput'))
 				['1850-1855', '1850/1855', 'Understood as: 1850 to 1855'],
 				['1850 to 1855', '1850/1855', 'Understood as: 1850 to 1855'],
 				['between 1850 and 1855', '1850/1855', 'Understood as: 1850 to 1855'],
-				['before 1900', '../1900', 'Understood as: before 1900'],
-				['after 1900', '1900/..', 'Understood as: after 1900'],
+				['before 1900', '../1899', 'Understood as: before 1900'],
+				['after 1900', '1901/..', 'Understood as: after 1900'],
+				['by 1900', '../1900', 'Understood as: until 1900'],
+				['since 1900', '1900/..', 'Understood as: from 1900'],
+				['1921-24', '1921/1924', 'Understood as: 1921 to 1924'],
+				['1850-55', '1850/1855', 'Understood as: 1850 to 1855'],
+				['April 12, 1921', '1921-04-12', 'Understood as: April 12, 1921'],
+				['12 Apr 1921', '1921-04-12', 'Understood as: April 12, 1921'],
+				['4/12/1921', '1921-04-12', 'Understood as: April 12, 1921'],
 				['185X', '185X', 'Understood as: 1850s (1850–1859)']
 			];
 			for (const [typed, edtf, shown] of forms) {
@@ -143,8 +150,8 @@ if (wanted('HistoricalDateInput'))
 			// once shown, the error follows the text
 			await input.fill('30 February 1850');
 			await expect(msg).toHaveText('30 February 1850 is not a real date.');
-			await input.fill('3/4/1850');
-			await expect(msg).toHaveText('3/4/1850 could be day/month or month/day: write the month as a word.');
+			await input.fill('1930-24');
+			await expect(msg).toHaveText('1930-24 could be a season or a range of years: write the season as a word (winter 1921) or the years in full (1921 to 1924).');
 			await input.fill('1855 to 1850');
 			await expect(msg).toHaveText('1855 to 1850 ends before it starts.');
 			await input.fill('1850s');
@@ -201,7 +208,7 @@ if (wanted('HistoricalDateInput'))
 			const help = h.stage.getByRole('region', { name: 'Accepted forms' });
 			await expect(help.getByRole('listitem')).toHaveCount(8);
 			await expect(help).toContainText('Approximate: c. 1850, circa 1850, about 1850, ca 1850');
-			await expect(help).toContainText('Open ranges: before 1900, after 1900');
+			await expect(help).toContainText('Open ranges: before 1900, after 1900, by 1900, since 1900');
 			const id = await help.getAttribute('id');
 			await expect(btn).toHaveAttribute('aria-controls', id!);
 			await expect(field(h)).toHaveAttribute('aria-describedby', new RegExp(id!));
@@ -241,6 +248,25 @@ if (wanted('HistoricalDateInput'))
 			await input.fill('zzz');
 			await input.blur();
 			await expect(h.stage.locator('.tr-hint')).toHaveText('« zzz » n’est pas une date reconnue.');
+		});
+
+		test('a stored 1921-24 stays winter 1921; typed, 1921-24 is a range of years', async ({ h }) => {
+			await h.mount('HistoricalDateInput', { label: true, name: true, value: '1921-21' });
+			const input = field(h);
+			await h.set('value', '1921-24');
+			await expect(input).toHaveValue('winter 1921');
+			await expect(preview(h)).toHaveText('Understood as: winter 1921 (December 1921 – February 1922)');
+			// an edit re-reads the box text (the description), never the stored code
+			await input.focus();
+			await input.press('End');
+			await input.pressSequentially(' ');
+			await input.blur();
+			expect(await value(h)).toBe('1921-24');
+			await expect(input).toHaveValue('winter 1921');
+			await input.fill('1921-24');
+			expect(await value(h)).toBe('1921/1924');
+			await input.blur();
+			await expect(input).toHaveValue('1921 to 1924');
 		});
 
 		test('a remote form() spread: issues and aria-invalid', async ({ h }) => {
@@ -283,7 +309,7 @@ if (wanted('HistoricalDateInput'))
 test.describe('HistoricalDateInput helper (edtf.ts) in the browser', () => {
 	test('parsing, errors, ranges and formatting', async ({ h }) => {
 		const out = await h.page.evaluate(
-			({ PARSED, PARSE_ERRORS, EDTF_REJECTED, RANGES, FORMATS, HISTORICAL_RANGES, DATE_RANGES }) => {
+			({ PARSED, PARSE_ERRORS, EDTF_REJECTED, RANGES, FORMATS, HISTORICAL_RANGES, DATE_RANGES, RANGE_LABELS }) => {
 				const E = (window as any).__h.lib.edtf;
 				const bad: string[] = [];
 				const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -306,10 +332,12 @@ test.describe('HistoricalDateInput helper (edtf.ts) in the browser', () => {
 				if (E.formatEDTF(undefined) !== '') bad.push('format undefined');
 				for (const c of HISTORICAL_RANGES) if (E.formatHistoricalRange(c.start, c.end, 'en-US') !== c.expect) bad.push(`historical ${c.start} ${c.end}`);
 				for (const c of DATE_RANGES) if (E.formatDateRange(c.earliest, c.latest, 'en-US') !== c.expect) bad.push(`dates ${c.earliest} ${c.latest}: ${E.formatDateRange(c.earliest, c.latest, 'en-US')}`);
+				for (const c of RANGE_LABELS) if (E.historicalRangeLabel(c.start, c.end, { context: c.context, locale: 'en-US' }) !== c.expect) bad.push(`label ${c.context} ${c.start} ${c.end}`);
+				if (E.parseHistoricalDate(undefined).code !== 'empty') bad.push('undefined text');
 				if (E.EDTF_TEXT.approximate('1850') !== 'about 1850') bad.push('EDTF_TEXT');
 				return bad;
 			},
-			{ PARSED, PARSE_ERRORS, EDTF_REJECTED, RANGES, FORMATS, HISTORICAL_RANGES, DATE_RANGES }
+			{ PARSED, PARSE_ERRORS, EDTF_REJECTED, RANGES, FORMATS, HISTORICAL_RANGES, DATE_RANGES, RANGE_LABELS }
 		);
 		expect(out).toEqual([]);
 	});

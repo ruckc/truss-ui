@@ -81,6 +81,39 @@ describe('formatEDTF, formatHistoricalRange, formatDateRange', () => {
 		for (const c of C.HISTORICAL_RANGES) assert.equal(E.formatHistoricalRange(c.start, c.end, 'en-US'), c.expect, `${c.start} ${c.end}`);
 		assert.equal(E.formatHistoricalRange('1850', '1855', 'en-US', { range: (a, b) => `${a}..${b}` }), '1850..1855');
 	});
+	test('a start and an end labelled for a span or a lifespan (historicalRangeLabel)', () => {
+		for (const c of C.RANGE_LABELS) assert.equal(E.historicalRangeLabel(c.start, c.end, { context: c.context, locale: 'en-US' }), c.expect, `${c.context} ${c.start} ${c.end}`);
+		assert.equal(E.historicalRangeLabel('1850', null), 'from 1850');
+		const fr = { born: (a) => `né en ${a}`, died: (b) => `mort en ${b}`, from: (a) => `depuis ${a}`, until: (b) => `jusqu’en ${b}`, range: (a, b) => `${a}-${b}` };
+		assert.equal(E.historicalRangeLabel('1850', null, { context: 'lifespan', text: fr }), 'né en 1850');
+		assert.equal(E.historicalRangeLabel(null, '1857', { context: 'lifespan', text: fr }), 'mort en 1857');
+		assert.equal(E.historicalRangeLabel(null, '1790', { text: fr }), 'jusqu’en 1790');
+		assert.equal(E.historicalRangeLabel('1768', '1790', { text: fr }), '1768-1790');
+	});
+	test('typed YYYY-NN is a range of years, a stored one an EDTF season', () => {
+		assert.equal(E.parseHistoricalDate('1921-24').edtf, '1921/1924');
+		assert.equal(E.parseHistoricalDate('1930-24').code, 'ambiguous');
+		assert.equal(E.formatEDTF('1921-24', 'en-US'), 'winter 1921');
+		assert.deepEqual(E.edtfRange('1921-24'), { earliest: '1921-12-01', latest: '1922-02-28' });
+		// the description of a stored season reads back as the same season
+		assert.equal(E.parseHistoricalDate(E.formatEDTF('1921-24', 'en-US')).edtf, '1921-24');
+	});
+	test('open ranges match their words: ../1899 and ../1900 read differently', () => {
+		const pairs = [['before 1900', '../1899'], ['after 1900', '1901/..'], ['by 1900', '../1900'], ['1900 or earlier', '../1900'], ['until 1900', '../1900'], ['since 1900', '1900/..'], ['1900 or later', '1900/..'], ['from 1900', '1900/..']];
+		for (const [t, edtf] of pairs) {
+			const r = E.parseHistoricalDate(t, { locale: 'en-US' });
+			assert.equal(r.edtf, edtf, t);
+			assert.equal(E.parseHistoricalDate(r.description, { locale: 'en-US' }).edtf, edtf, `${t} -> ${r.description}`);
+		}
+		assert.notEqual(E.formatEDTF('../1899', 'en-US'), E.formatEDTF('../1900', 'en-US'));
+	});
+	test('approximate: 0 means no widening, and the EDTF stays plain', () => {
+		const r = E.parseHistoricalDate('c. 1850', { approximate: { years: 0, months: 0, days: 0 } });
+		assert.equal(r.edtf, '1850~');
+		assert.deepEqual(r.range, { earliest: '1850-01-01', latest: '1850-12-31' });
+		assert.deepEqual(E.edtfRange('1850-03-12~', { days: 0 }), { earliest: '1850-03-12', latest: '1850-03-12' });
+		assert.deepEqual(E.edtfRange('1850~', { years: undefined }), { earliest: '1845-01-01', latest: '1855-12-31' });
+	});
 	test('a span of days', () => {
 		const norm = (s) => s.replace(/[\u2009\u202f]/g, ' ');
 		for (const c of C.DATE_RANGES) assert.equal(norm(E.formatDateRange(c.earliest, c.latest, 'en-US')), c.expect, `${c.earliest} ${c.latest}`);
@@ -89,6 +122,14 @@ describe('formatEDTF, formatHistoricalRange, formatDateRange', () => {
 		assert.equal(E.EDTF_TEXT.approximate('1850'), 'about 1850');
 		assert.equal(E.EDTF_TEXT.season(24, '1921'), 'winter 1921');
 	});
+});
+
+test('runs in plain Node with no DOM (csra parses MCP input on its server)', () => {
+	assert.equal(typeof globalThis.window, 'undefined');
+	assert.equal(typeof globalThis.document, 'undefined');
+	for (const t of ['c. 1850', 'circa 1850', 'about 1850', 'spring 1921', '1850s', 'April 12, 1921', '12 Apr 1921', '1850/1855', 'before 1900', 'after 1900']) assert.equal(E.parseHistoricalDate(t).ok, true, t);
+	assert.equal(E.parseHistoricalDate('4/12/1921', { locale: 'en-US' }).edtf, '1921-04-12');
+	assert.equal(E.historicalRangeLabel('1850', null, { context: 'lifespan' }), 'born 1850');
 });
 
 test('the module imports nothing (it runs on any server)', () => {

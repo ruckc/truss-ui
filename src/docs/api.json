@@ -8715,8 +8715,8 @@
 		"name": "HistoricalDateInput",
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",
-		"summary": "Fuzzy historical dates typed as free text (12 March 1850, c. 1850, 1850?, spring 1921, 1850s, 19th century, 1850 to 1855, before 1900) and stored as EDTF (ISO 8601-2: 1850~, 1921-21, 185X, 1850/1855, ../1900), with a live readable preview, a list of the accepted forms and an inline error for text it cannot read. The Svelte-free helpers (parseHistoricalDate, parseEDTF, formatEDTF, formatHistoricalRange, formatDateRange, edtfRange, isEDTF, EdtfError) are exported from @ruckc/truss-ui/edtf only, for sorting and validating on the server.",
-		"notes": "A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): \"c. 1850\" is `1850~`, \"spring 1921\" `1921-21`, \"1850s\" `185X`, \"1850 to 1855\" `1850/1855` and \"before 1900\" `../1900`. A live preview under the field says how the text was read (\"Understood as: about 1850 (1845–1855)\", announced politely), a help button lists the accepted forms, and text that cannot be read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
+		"summary": "Fuzzy historical dates typed as free text (12 March 1850, 4/12/1921, c. 1850, 1850?, spring 1921, 1850s, 19th century, 1850 to 1855, 1850-55, before 1900, by 1900) and stored as EDTF (ISO 8601-2: 1850~, 1921-21, 185X, 1850/1855, ../1899, ../1900), with a live readable preview, a list of the accepted forms and an inline error for text it cannot read. The Svelte-free helpers (parseHistoricalDate, parseEDTF, formatEDTF, historicalRangeLabel, formatHistoricalRange, formatDateRange, edtfRange, isEDTF, EdtfError) are exported from @ruckc/truss-ui/edtf only, for sorting and validating on the server.",
+		"notes": "A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): \"c. 1850\" is `1850~`, \"spring 1921\" `1921-21`, \"1850s\" `185X`, \"1850 to 1855\" or \"1850-55\" `1850/1855`, \"before 1900\" `../1899` and \"by 1900\" `../1900`. A live preview under the field says how the text was read (\"Understood as: about 1850 (1845–1855)\", announced politely), a help button lists the accepted forms, and text that cannot be read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
 		"extends": [
 			"HTMLInputAttributes"
 		],
@@ -8839,7 +8839,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "How to read an all-numeric date such as 3/4/1850 (`dmy` or `mdy`). Without it such a date asks for the month as a word."
+				"doc": "How to read an all-numeric date such as 4/12/1921 (`dmy` or `mdy`). Default: the order of `locale` (month first in `en-US`)."
 			},
 			{
 				"name": "approximate",
@@ -8848,7 +8848,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision)."
+				"doc": "How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`)."
 			},
 			{
 				"name": "onchange",
@@ -8957,7 +8957,7 @@
 				{
 					"key": "helpSeason",
 					"type": "string",
-					"default": "'Seasons: spring 1921, summer, autumn or fall, winter; Q1 1921'",
+					"default": "'Seasons, as words: spring 1921, summer, autumn or fall, winter; Q1 1921'",
 					"doc": "Accepted form: seasons and quarters."
 				},
 				{
@@ -8969,19 +8969,19 @@
 				{
 					"key": "helpRange",
 					"type": "string",
-					"default": "'Ranges: 1850-1855, 1850 to 1855, between 1850 and 1855'",
+					"default": "'Ranges: 1850-1855, 1850-55, 1850 to 1855, between 1850 and 1855'",
 					"doc": "Accepted form: ranges."
 				},
 				{
 					"key": "helpOpen",
 					"type": "string",
-					"default": "'Open ranges: before 1900, after 1900'",
+					"default": "'Open ranges: before 1900, after 1900, by 1900, since 1900'",
 					"doc": "Accepted form: open ranges."
 				},
 				{
 					"key": "helpEdtf",
 					"type": "string",
-					"default": "'EDTF: 1850~, 1921-21, 185X, 1850/1855, ../1900'",
+					"default": "'EDTF: 1850~, 185X, 1850/1855, ../1900'",
 					"doc": "Accepted form: EDTF itself."
 				},
 				{

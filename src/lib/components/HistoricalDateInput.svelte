@@ -35,11 +35,11 @@
 		helpExact: 'Exact: 12 March 1850, March 1850, 1850, 1850-03-12',
 		helpApproximate: 'Approximate: c. 1850, circa 1850, about 1850, ca 1850',
 		helpUncertain: 'Uncertain: 1850?, probably 1850',
-		helpSeason: 'Seasons: spring 1921, summer, autumn or fall, winter; Q1 1921',
+		helpSeason: 'Seasons, as words: spring 1921, summer, autumn or fall, winter; Q1 1921',
 		helpDecade: 'Decades and centuries: 1850s, 19th century',
-		helpRange: 'Ranges: 1850-1855, 1850 to 1855, between 1850 and 1855',
-		helpOpen: 'Open ranges: before 1900, after 1900',
-		helpEdtf: 'EDTF: 1850~, 1921-21, 185X, 1850/1855, ../1900',
+		helpRange: 'Ranges: 1850-1855, 1850-55, 1850 to 1855, between 1850 and 1855',
+		helpOpen: 'Open ranges: before 1900, after 1900, by 1900, since 1900',
+		helpEdtf: 'EDTF: 1850~, 185X, 1850/1855, ../1900',
 		placeholder: 'e.g. c. 1850, spring 1921 or 1850s',
 		text: {}
 	};
@@ -55,7 +55,7 @@
 
 	/**
 	 * A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): "c. 1850" is `1850~`, "spring 1921" `1921-21`,
-	 * "1850s" `185X`, "1850 to 1855" `1850/1855` and "before 1900" `../1900`. A live preview under the field says how the text was
+	 * "1850s" `185X`, "1850 to 1855" or "1850-55" `1850/1855`, "before 1900" `../1899` and "by 1900" `../1900`. A live preview under the field says how the text was
 	 * read ("Understood as: about 1850 (1845–1855)", announced politely), a help button lists the accepted forms, and text that cannot be
 	 * read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read
 	 * and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`.
@@ -105,9 +105,9 @@
 		placeholder?: string;
 		/** Locale of the readable text and of month names accepted besides English (default: the browser's). */
 		locale?: string;
-		/** How to read an all-numeric date such as 3/4/1850 (`dmy` or `mdy`). Without it such a date asks for the month as a word. */
+		/** How to read an all-numeric date such as 4/12/1921 (`dmy` or `mdy`). Default: the order of `locale` (month first in `en-US`). */
 		numericOrder?: 'dmy' | 'mdy';
-		/** How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision). */
+		/** How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`). */
 		approximate?: EdtfApproximation;
 		/** Called with the new EDTF value (or `undefined`) after each edit that changes it. */
 		onchange?: (value: string | undefined) => void;
