@@ -5,6 +5,8 @@ const NY = (local: string, rule: string) => `DTSTART;TZID=America/New_York:${loc
 const LDN = (local: string, rule: string) => `DTSTART;TZID=Europe/London:${local}\nRRULE:${rule}`;
 const Z = (utc: string, rule: string) => `DTSTART:${utc}Z\nRRULE:${rule}`;
 const IN = (zone: string, local: string, rule: string) => `DTSTART;TZID=${zone}:${local}\nRRULE:${rule}`;
+/** Every day of January in `year` at 09:00 New York time (14:00 UTC): the RFC 5545 "every day in January, for 3 years" example. */
+const january = (year: number) => Array.from({ length: 31 }, (_, i) => `${year}-01-${String(i + 1).padStart(2, '0')}T14:00:00Z`);
 
 /** With `count`: `nextOccurrences(rule, { after, count, until })`. Without: every item of `occurrences(rule, { after, until })` (the rule must end). */
 export type OccurrenceCase = { name: string; rule: string; after?: string; count?: number; until?: string; expect: string[] };
@@ -90,15 +92,65 @@ export const OCCURRENCES: OccurrenceCase[] = [
 	{ name: 'WEEKLY in the year 9999', rule: NY('20260101T070000', 'FREQ=WEEKLY;BYDAY=MO'), after: '9999-01-01T00:00:00Z', count: 2, expect: ['9999-01-04T12:00:00Z', '9999-01-11T12:00:00Z'] },
 	{ name: 'an `after` before DTSTART starts at DTSTART', rule: Z('20300101T090000', 'FREQ=WEEKLY;BYDAY=MO'), after: '2026-01-01T00:00:00Z', count: 2, expect: ['2030-01-07T09:00:00Z', '2030-01-14T09:00:00Z'] },
 	{ name: 'MONTHLY INTERVAL=5 from the 31st skips the short months far from DTSTART', rule: Z('20200131T090000', 'FREQ=MONTHLY;INTERVAL=5'), after: '2026-12-09T00:00:00Z', count: 3, expect: ['2027-07-31T09:00:00Z', '2027-12-31T09:00:00Z', '2028-05-31T09:00:00Z'] },
-	{ name: 'MONTHLY every 12 months on the fifth Monday of February (leap years starting on a Monday)', rule: Z('20260201T090000', 'FREQ=MONTHLY;INTERVAL=12;BYDAY=5MO'), after: '2026-01-01T00:00:00Z', count: 2, expect: ['2044-02-29T09:00:00Z', '2072-02-29T09:00:00Z'] }
+	{ name: 'MONTHLY every 12 months on the fifth Monday of February (leap years starting on a Monday)', rule: Z('20260201T090000', 'FREQ=MONTHLY;INTERVAL=12;BYDAY=5MO'), after: '2026-01-01T00:00:00Z', count: 2, expect: ['2044-02-29T09:00:00Z', '2072-02-29T09:00:00Z'] },
+	// ───── YEARLY (#407): the RFC 5545 §3.8.5.3 examples first
+	{ name: 'YEARLY in June and July for 10 occurrences (RFC 5545)', rule: NY('19970610T090000', 'FREQ=YEARLY;COUNT=10;BYMONTH=6,7'), expect: ['1997-06-10T13:00:00Z', '1997-07-10T13:00:00Z', '1998-06-10T13:00:00Z', '1998-07-10T13:00:00Z', '1999-06-10T13:00:00Z', '1999-07-10T13:00:00Z', '2000-06-10T13:00:00Z', '2000-07-10T13:00:00Z', '2001-06-10T13:00:00Z', '2001-07-10T13:00:00Z'] },
+	{ name: 'every other year in January, February and March for 10 occurrences (RFC 5545)', rule: NY('19970310T090000', 'FREQ=YEARLY;INTERVAL=2;COUNT=10;BYMONTH=1,2,3'), expect: ['1997-03-10T14:00:00Z', '1999-01-10T14:00:00Z', '1999-02-10T14:00:00Z', '1999-03-10T14:00:00Z', '2001-01-10T14:00:00Z', '2001-02-10T14:00:00Z', '2001-03-10T14:00:00Z', '2003-01-10T14:00:00Z', '2003-02-10T14:00:00Z', '2003-03-10T14:00:00Z'] },
+	{ name: 'every Thursday in March (RFC 5545)', rule: NY('19970313T090000', 'FREQ=YEARLY;BYMONTH=3;BYDAY=TH'), after: '1997-01-01T00:00:00Z', count: 11, expect: ['1997-03-13T14:00:00Z', '1997-03-20T14:00:00Z', '1997-03-27T14:00:00Z', '1998-03-05T14:00:00Z', '1998-03-12T14:00:00Z', '1998-03-19T14:00:00Z', '1998-03-26T14:00:00Z', '1999-03-04T14:00:00Z', '1999-03-11T14:00:00Z', '1999-03-18T14:00:00Z', '1999-03-25T14:00:00Z'] },
+	{ name: 'every Thursday, but only in June, July and August (RFC 5545)', rule: NY('19970605T090000', 'FREQ=YEARLY;BYDAY=TH;BYMONTH=6,7,8'), after: '1997-01-01T00:00:00Z', count: 14, expect: ['1997-06-05T13:00:00Z', '1997-06-12T13:00:00Z', '1997-06-19T13:00:00Z', '1997-06-26T13:00:00Z', '1997-07-03T13:00:00Z', '1997-07-10T13:00:00Z', '1997-07-17T13:00:00Z', '1997-07-24T13:00:00Z', '1997-07-31T13:00:00Z', '1997-08-07T13:00:00Z', '1997-08-14T13:00:00Z', '1997-08-21T13:00:00Z', '1997-08-28T13:00:00Z', '1998-06-04T13:00:00Z'] },
+	{ name: 'every 20th Monday of the year (RFC 5545)', rule: NY('19970519T090000', 'FREQ=YEARLY;BYDAY=20MO'), after: '1997-01-01T00:00:00Z', count: 3, expect: ['1997-05-19T13:00:00Z', '1998-05-18T13:00:00Z', '1999-05-17T13:00:00Z'] },
+	{ name: 'US election day: every 4 years, the first Tuesday after a Monday in November (RFC 5545)', rule: NY('19961105T090000', 'FREQ=YEARLY;INTERVAL=4;BYMONTH=11;BYDAY=TU;BYMONTHDAY=2,3,4,5,6,7,8'), after: '1990-01-01T00:00:00Z', count: 3, expect: ['1996-11-05T14:00:00Z', '2000-11-07T14:00:00Z', '2004-11-02T14:00:00Z'] },
+	{ name: 'every day in January for 3 years, as YEARLY (RFC 5545)', rule: NY('19980101T090000', 'FREQ=YEARLY;UNTIL=20000131T140000Z;BYMONTH=1;BYDAY=SU,MO,TU,WE,TH,FR,SA'), expect: [...january(1998), ...january(1999), ...january(2000)] },
+	{ name: 'every day in January for 3 years, as DAILY limited by BYMONTH (RFC 5545)', rule: NY('19980101T090000', 'FREQ=DAILY;UNTIL=20000131T140000Z;BYMONTH=1'), expect: [...january(1998), ...january(1999), ...january(2000)] },
+	// ───── YEARLY: nth weekdays, month ends and February 29
+	{ name: 'US Thanksgiving: the fourth Thursday of November at noon in New York', rule: NY('20261126T120000', 'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH'), after: '2026-01-01T00:00:00Z', count: 5, expect: ['2026-11-26T17:00:00Z', '2027-11-25T17:00:00Z', '2028-11-23T17:00:00Z', '2029-11-22T17:00:00Z', '2030-11-28T17:00:00Z'] },
+	{ name: 'the last Monday of May (BYDAY=-1MO with BYMONTH counts in the month)', rule: Z('20260101T140000', 'FREQ=YEARLY;BYMONTH=5;BYDAY=-1MO'), after: '2026-01-01T00:00:00Z', count: 3, expect: ['2026-05-25T14:00:00Z', '2027-05-31T14:00:00Z', '2028-05-29T14:00:00Z'] },
+	{ name: 'the last Monday of the year (BYDAY=-1MO without BYMONTH counts in the year)', rule: Z('20260101T090000', 'FREQ=YEARLY;BYDAY=-1MO'), after: '2026-01-01T00:00:00Z', count: 3, expect: ['2026-12-28T09:00:00Z', '2027-12-27T09:00:00Z', '2028-12-25T09:00:00Z'] },
+	{ name: 'BYDAY=53TH: only the years with 53 Thursdays', rule: Z('20260101T090000', 'FREQ=YEARLY;BYDAY=53TH'), after: '2026-01-01T00:00:00Z', count: 3, expect: ['2026-12-31T09:00:00Z', '2032-12-30T09:00:00Z', '2037-12-31T09:00:00Z'] },
+	{ name: 'the first Monday and the last Friday of each year, in time order', rule: Z('20260101T090000', 'FREQ=YEARLY;BYDAY=1MO,-1FR'), after: '2026-01-01T00:00:00Z', count: 4, expect: ['2026-01-05T09:00:00Z', '2026-12-25T09:00:00Z', '2027-01-04T09:00:00Z', '2027-12-31T09:00:00Z'] },
+	{ name: 'every Monday of February', rule: Z('20260101T090000', 'FREQ=YEARLY;BYMONTH=2;BYDAY=MO'), after: '2026-01-01T00:00:00Z', count: 5, expect: ['2026-02-02T09:00:00Z', '2026-02-09T09:00:00Z', '2026-02-16T09:00:00Z', '2026-02-23T09:00:00Z', '2027-02-01T09:00:00Z'] },
+	{ name: 'YEARLY BYMONTHDAY=13;BYDAY=FR (no BYMONTH) is every Friday the 13th', rule: Z('20260101T090000', 'FREQ=YEARLY;BYMONTHDAY=13;BYDAY=FR'), after: '2026-01-01T00:00:00Z', count: 3, expect: ['2026-02-13T09:00:00Z', '2026-03-13T09:00:00Z', '2026-11-13T09:00:00Z'] },
+	{ name: 'March and September on the day of DTSTART, across London summer time', rule: LDN('20260315T090000', 'FREQ=YEARLY;BYMONTH=3,9'), after: '2026-01-01T00:00:00Z', count: 5, expect: ['2026-03-15T09:00:00Z', '2026-09-15T08:00:00Z', '2027-03-15T09:00:00Z', '2027-09-15T08:00:00Z', '2028-03-15T09:00:00Z'] },
+	{ name: 'YEARLY BYMONTHDAY=31 with BYMONTH skips April and June', rule: Z('20260131T090000', 'FREQ=YEARLY;BYMONTH=1,4,6,8;BYMONTHDAY=31'), after: '2026-01-01T00:00:00Z', count: 4, expect: ['2026-01-31T09:00:00Z', '2026-08-31T09:00:00Z', '2027-01-31T09:00:00Z', '2027-08-31T09:00:00Z'] },
+	{ name: 'YEARLY BYMONTHDAY=31 without BYMONTH is every 31st', rule: Z('20260131T090000', 'FREQ=YEARLY;BYMONTHDAY=31'), after: '2026-01-01T00:00:00Z', count: 8, expect: ['2026-01-31T09:00:00Z', '2026-03-31T09:00:00Z', '2026-05-31T09:00:00Z', '2026-07-31T09:00:00Z', '2026-08-31T09:00:00Z', '2026-10-31T09:00:00Z', '2026-12-31T09:00:00Z', '2027-01-31T09:00:00Z'] },
+	{ name: 'YEARLY from the 31st with BYMONTH: the months without one are skipped, not rolled over', rule: Z('20260331T090000', 'FREQ=YEARLY;BYMONTH=2,3,4'), after: '2026-01-01T00:00:00Z', count: 3, expect: ['2026-03-31T09:00:00Z', '2027-03-31T09:00:00Z', '2028-03-31T09:00:00Z'] },
+	{ name: 'YEARLY from February 29 occurs in leap years only', rule: Z('20240229T090000', 'FREQ=YEARLY'), after: '2024-01-01T00:00:00Z', count: 4, expect: ['2024-02-29T09:00:00Z', '2028-02-29T09:00:00Z', '2032-02-29T09:00:00Z', '2036-02-29T09:00:00Z'] },
+	{ name: 'YEARLY BYMONTH=2;BYMONTHDAY=29 occurs in leap years only', rule: Z('20240101T090000', 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29'), after: '2024-01-01T00:00:00Z', count: 4, expect: ['2024-02-29T09:00:00Z', '2028-02-29T09:00:00Z', '2032-02-29T09:00:00Z', '2036-02-29T09:00:00Z'] },
+	{ name: 'February 29 with COUNT: the skipped years do not count', rule: Z('20240229T090000', 'FREQ=YEARLY;COUNT=3'), after: '2000-01-01T00:00:00Z', count: 10, expect: ['2024-02-29T09:00:00Z', '2028-02-29T09:00:00Z', '2032-02-29T09:00:00Z'] },
+	{ name: 'February 29 skips 1900 (eight years from 1896 to 1904)', rule: Z('18960229T120000', 'FREQ=YEARLY'), after: '1890-01-01T00:00:00Z', count: 3, expect: ['1896-02-29T12:00:00Z', '1904-02-29T12:00:00Z', '1908-02-29T12:00:00Z'] },
+	{ name: 'February 29 skips 2100', rule: Z('20960229T120000', 'FREQ=YEARLY'), after: '2090-01-01T00:00:00Z', count: 3, expect: ['2096-02-29T12:00:00Z', '2104-02-29T12:00:00Z', '2108-02-29T12:00:00Z'] },
+	{ name: 'YEARLY INTERVAL=2 with two months and two days of the month', rule: Z('20260601T090000', 'FREQ=YEARLY;INTERVAL=2;BYMONTH=6,12;BYMONTHDAY=1,-1'), after: '2026-01-01T00:00:00Z', count: 5, expect: ['2026-06-01T09:00:00Z', '2026-06-30T09:00:00Z', '2026-12-01T09:00:00Z', '2026-12-31T09:00:00Z', '2028-06-01T09:00:00Z'] },
+	{ name: 'YEARLY INTERVAL=3 far from DTSTART', rule: Z('20000704T090000', 'FREQ=YEARLY;INTERVAL=3'), after: '2026-12-25T00:00:00Z', count: 2, expect: ['2027-07-04T09:00:00Z', '2030-07-04T09:00:00Z'] },
+	{ name: 'YEARLY with UNTIL', rule: Z('20260704T090000', 'FREQ=YEARLY;UNTIL=20280704T090000Z'), after: '2020-01-01T00:00:00Z', count: 10, expect: ['2026-07-04T09:00:00Z', '2027-07-04T09:00:00Z', '2028-07-04T09:00:00Z'] },
+	{ name: 'YEARLY on the second Sunday of March at 02:30 moves out of the New York gap', rule: NY('20260308T023000', 'FREQ=YEARLY;BYMONTH=3;BYDAY=2SU'), after: '2026-01-01T00:00:00Z', count: 3, expect: ['2026-03-08T07:30:00Z', '2027-03-14T07:30:00Z', '2028-03-12T07:30:00Z'] },
+	{ name: 'YEARLY with an interval past the last Date ends after DTSTART', rule: Z('20260101T090000', 'FREQ=YEARLY;INTERVAL=1000000'), after: '2025-01-01T00:00:00Z', count: 3, expect: ['2026-01-01T09:00:00Z'] },
+	// ───── BYMONTH as a limit on the other frequencies
+	{ name: 'DAILY INTERVAL=10 limited to March', rule: Z('20260101T080000', 'FREQ=DAILY;INTERVAL=10;BYMONTH=3'), after: '2026-01-01T00:00:00Z', count: 4, expect: ['2026-03-02T08:00:00Z', '2026-03-12T08:00:00Z', '2026-03-22T08:00:00Z', '2027-03-07T08:00:00Z'] },
+	{ name: 'DAILY limited to February and April jumps from Feb 28 to Apr 1', rule: Z('20260226T080000', 'FREQ=DAILY;BYMONTH=2,4'), after: '2026-01-01T00:00:00Z', count: 4, expect: ['2026-02-26T08:00:00Z', '2026-02-27T08:00:00Z', '2026-02-28T08:00:00Z', '2026-04-01T08:00:00Z'] },
+	{ name: 'WEEKLY on Saturday in June, July and August', rule: Z('20260101T080000', 'FREQ=WEEKLY;BYDAY=SA;BYMONTH=6,7,8'), after: '2026-01-01T00:00:00Z', count: 6, expect: ['2026-06-06T08:00:00Z', '2026-06-13T08:00:00Z', '2026-06-20T08:00:00Z', '2026-06-27T08:00:00Z', '2026-07-04T08:00:00Z', '2026-07-11T08:00:00Z'] },
+	{ name: 'WEEKLY limited to June drops the May days of a week that straddles the months', rule: Z('20260525T080000', 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;BYMONTH=6'), after: '2026-01-01T00:00:00Z', count: 3, expect: ['2026-06-01T08:00:00Z', '2026-06-02T08:00:00Z', '2026-06-03T08:00:00Z'] },
+	{ name: 'MONTHLY limited to January and July', rule: Z('20260115T080000', 'FREQ=MONTHLY;BYMONTH=1,7'), after: '2026-01-01T00:00:00Z', count: 4, expect: ['2026-01-15T08:00:00Z', '2026-07-15T08:00:00Z', '2027-01-15T08:00:00Z', '2027-07-15T08:00:00Z'] },
+	{ name: 'MONTHLY last Friday limited to the quarter ends', rule: Z('20260101T080000', 'FREQ=MONTHLY;BYDAY=-1FR;BYMONTH=3,6,9,12'), after: '2026-01-01T00:00:00Z', count: 4, expect: ['2026-03-27T08:00:00Z', '2026-06-26T08:00:00Z', '2026-09-25T08:00:00Z', '2026-12-25T08:00:00Z'] },
+	{ name: 'MONTHLY INTERVAL=2 limited to the first half of the year', rule: Z('20260101T080000', 'FREQ=MONTHLY;INTERVAL=2;BYMONTH=1,2,3,4,5,6'), after: '2026-01-01T00:00:00Z', count: 4, expect: ['2026-01-01T08:00:00Z', '2026-03-01T08:00:00Z', '2026-05-01T08:00:00Z', '2027-01-01T08:00:00Z'] },
+	{ name: 'HOURLY limited to January starts at the new year', rule: Z('20261231T220000', 'FREQ=HOURLY;INTERVAL=6;BYMONTH=1'), after: '2026-12-31T00:00:00Z', count: 3, expect: ['2027-01-01T04:00:00Z', '2027-01-01T10:00:00Z', '2027-01-01T16:00:00Z'] },
+	{ name: 'MINUTELY limited to March starts on March 1', rule: Z('20260228T235000', 'FREQ=MINUTELY;INTERVAL=5;BYMONTH=3'), after: '2026-02-28T00:00:00Z', count: 3, expect: ['2026-03-01T00:00:00Z', '2026-03-01T00:05:00Z', '2026-03-01T00:10:00Z'] }
 ];
 
 /** Texts that must be rejected, with a fragment of the message (which names the part). */
 export const REJECTED: [text: string, message: string][] = [
-	[Z('20260101T000000', 'FREQ=YEARLY'), 'FREQ=YEARLY is not supported'],
-	[Z('20260101T000000', 'FREQ=SECONDLY'), 'FREQ=SECONDLY is not supported'],
+	[Z('20260101T000000', 'FREQ=SECONDLY'), 'FREQ=SECONDLY is not supported (MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY or YEARLY)'],
 	[Z('20260101T000000', 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU'), 'BYSETPOS is not supported'],
-	[Z('20260101T000000', 'FREQ=DAILY;BYMONTH=1'), 'BYMONTH is not supported'],
+	[Z('20260101T000000', 'FREQ=YEARLY;BYWEEKNO=20;BYDAY=MO'), 'BYWEEKNO is not supported (supported: FREQ=MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY or YEARLY with INTERVAL, BYMONTH, BYDAY'],
+	[Z('20260101T000000', 'FREQ=YEARLY;BYYEARDAY=1,100,200'), 'BYYEARDAY is not supported'],
+	// BYMONTH (#407): months 1 to 12
+	[Z('20260101T000000', 'FREQ=YEARLY;BYMONTH=13'), 'BYMONTH=13: "13" is not a whole number from 1 to 12'],
+	[Z('20260101T000000', 'FREQ=DAILY;BYMONTH=0'), 'BYMONTH=0: "0" is not a whole number from 1 to 12'],
+	[Z('20260101T000000', 'FREQ=YEARLY;BYMONTH=MAR'), '"MAR" is not a whole number from 1 to 12'],
+	// YEARLY ordinals: up to 53 in the whole year, up to 5 in a month (with BYMONTH, wherever it is written)
+	[Z('20260101T000000', 'FREQ=YEARLY;BYDAY=54MO'), '"54" is not a whole number from -53 to 53'],
+	[Z('20260101T000000', 'FREQ=YEARLY;BYMONTH=11;BYDAY=6TH'), '"6" is not a whole number from -5 to 5'],
+	[Z('20260101T000000', 'FREQ=YEARLY;BYDAY=20MO;BYMONTH=1'), '"20" is not a whole number from -5 to 5'],
+	[Z('20260101T000000', 'FREQ=DAILY;BYDAY=1MO'), 'needs FREQ=MONTHLY or FREQ=YEARLY'],
 	[Z('20260101T000000', 'FREQ=DAILY;BYWEEKNO=1'), 'BYWEEKNO is not supported'],
 	[Z('20260101T000000', 'FREQ=DAILY;BYYEARDAY=1'), 'BYYEARDAY is not supported'],
 	[Z('20260101T000000', 'FREQ=DAILY;BYSECOND=1'), 'BYSECOND is not supported'],
@@ -151,12 +203,25 @@ export const REJECTED: [text: string, message: string][] = [
 	[Z('20260101T000000', 'FREQ=MINUTELY;INTERVAL=2;BYMINUTE=1'), 'can never occur'],
 	[Z('20260101T000000', 'FREQ=DAILY;INTERVAL=14;BYDAY=MO'), 'can never occur'],
 	[Z('20260105T000000', 'FREQ=HOURLY;INTERVAL=168;BYDAY=TU'), 'can never occur'],
-	[Z('20260201T000000', 'FREQ=MONTHLY;INTERVAL=12;BYMONTHDAY=30'), 'can never occur']
+	[Z('20260201T000000', 'FREQ=MONTHLY;INTERVAL=12;BYMONTHDAY=30'), 'can never occur'],
+	// a month and a day that never meet, whatever the frequency, and BYMONTH months an INTERVAL never reaches
+	[Z('20260101T000000', 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30'), 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30 from 2026-01-01T00:00:00 can never occur'],
+	[Z('20260101T000000', 'FREQ=YEARLY;BYMONTH=4,6,9,11;BYMONTHDAY=31'), 'can never occur'],
+	[Z('20260101T000000', 'FREQ=DAILY;BYMONTH=2;BYMONTHDAY=-30'), 'can never occur'],
+	[Z('20260101T000000', 'FREQ=MONTHLY;INTERVAL=12;BYMONTH=2'), 'can never occur'],
+	[Z('20260131T000000', 'FREQ=YEARLY;BYMONTH=4'), 'can never occur']
 ];
 
 /** Objects that formatRRule must reject (the same checks guard nextOccurrences and describeRRule). */
 export const REJECTED_OBJECTS: [rule: Record<string, unknown>, message: string][] = [
-	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'YEARLY' }, 'freq "YEARLY" is not supported'],
+	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'SECONDLY' }, 'freq "SECONDLY" is not supported (MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY or YEARLY)'],
+	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'YEARLY', byMonth: [] }, 'byMonth is empty'],
+	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'YEARLY', byMonth: [13] }, 'byMonth 13 is out of range (1 to 12'],
+	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'DAILY', byMonth: [0] }, 'byMonth 0 is out of range'],
+	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'YEARLY', byMonth: [11], byDay: [{ day: 'TH', n: 6 }] }, 'byDay ordinal 6 is out of range (-5 to 5'],
+	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'YEARLY', byDay: [{ day: 'MO', n: -54 }] }, 'byDay ordinal -54 is out of range (-53 to 53'],
+	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'WEEKLY', byDay: [{ day: 'MO', n: 1 }] }, 'needs FREQ=MONTHLY or FREQ=YEARLY'],
+	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'YEARLY', byMonth: [2], byMonthDay: [31] }, 'can never occur'],
 	[{ dtstart: '2026-13-01T00:00:00', tzid: 'UTC', freq: 'DAILY' }, 'not a local date-time'],
 	[{ dtstart: 'tomorrow', tzid: 'UTC', freq: 'DAILY' }, 'not a local date-time'],
 	[{ dtstart: '2026-01-01T00:00:00', tzid: 'UTC', freq: 'DAILY', interval: 1.5 }, 'interval 1.5 is out of range'],
@@ -186,7 +251,14 @@ export const ROUND_TRIPS: string[] = [
 	Z('20260101T090000', 'FREQ=MONTHLY;INTERVAL=2;COUNT=12;BYDAY=2TU,-1FR'),
 	NY('20260101T090000', 'FREQ=DAILY;UNTIL=20261231T235959Z;BYHOUR=6,18;BYMINUTE=0,30'),
 	NY('19970805T090000', 'FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=SU'),
-	Z('20260101T000000', 'FREQ=MINUTELY;INTERVAL=15')
+	Z('20260101T000000', 'FREQ=MINUTELY;INTERVAL=15'),
+	// YEARLY and BYMONTH (#407)
+	NY('20261126T120000', 'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH'),
+	Z('20240229T090000', 'FREQ=YEARLY'),
+	LDN('20260315T090000', 'FREQ=YEARLY;INTERVAL=2;COUNT=10;BYMONTH=3,9;BYMONTHDAY=1,-1'),
+	Z('20260101T090000', 'FREQ=YEARLY;BYDAY=20MO,-1FR'),
+	NY('20260101T070000', 'FREQ=WEEKLY;BYMONTH=6,7,8;BYDAY=SA,SU'),
+	Z('20260101T070000', 'FREQ=DAILY;UNTIL=20301231T000000Z;BYMONTH=12;BYHOUR=7,19')
 ];
 
 /** Texts that parse to the canonical text on the right: separators, case, parameters and UNTIL forms. */
@@ -201,7 +273,11 @@ export const NORMALISED: [text: string, canonical: string][] = [
 	// COUNT=10000 and above
 	[Z('20260101T000000', 'FREQ=MINUTELY;COUNT=100000000'), Z('20260101T000000', 'FREQ=MINUTELY;COUNT=100000000')],
 	['DTSTART;VALUE=DATE-TIME;TZID=Europe/London:20260601T080000\nRRULE:FREQ=DAILY;UNTIL=20260610T080000', LDN('20260601T080000', 'FREQ=DAILY;UNTIL=20260610T070000Z')],
-	['RRULE:FREQ=MONTHLY;BYDAY=+2TU\nDTSTART:20260101T090000Z', Z('20260101T090000', 'FREQ=MONTHLY;BYDAY=2TU')]
+	['RRULE:FREQ=MONTHLY;BYDAY=+2TU\nDTSTART:20260101T090000Z', Z('20260101T090000', 'FREQ=MONTHLY;BYDAY=2TU')],
+	// YEARLY: any order and case, 03 is 3, and BYMONTH is written before BYDAY
+	['DTSTART;TZID=America/New_York:20261126T120000\nRRULE:byday=4th;bymonth=11;freq=yearly', NY('20261126T120000', 'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH')],
+	[Z('20260101T090000', 'freq=yearly;bymonthday=1;bymonth=03, 9'), Z('20260101T090000', 'FREQ=YEARLY;BYMONTH=3,9;BYMONTHDAY=1')],
+	[Z('20260101T090000', 'FREQ=YEARLY;BYDAY=+53TH,-53TH'), Z('20260101T090000', 'FREQ=YEARLY;BYDAY=53TH,-53TH')]
 ];
 
 /** `describeRRule(rule, locale)`; whitespace is compared loosely (Intl puts a narrow no-break space before AM/PM). */
@@ -230,13 +306,33 @@ export const DESCRIPTIONS: [rule: string, locale: string, text: string][] = [
 	[Z('20261215T090000', 'FREQ=DAILY;COUNT=1'), 'en-US', 'Daily at 9:00 AM UTC, once'],
 	[Z('20261215T090000', 'FREQ=DAILY;COUNT=10'), 'en-US', 'Daily at 9:00 AM UTC, 10 times'],
 	[NY('20261215T090000', 'FREQ=DAILY;UNTIL=20261231T235959Z'), 'en-US', 'Daily at 9:00 AM ET, until Dec 31, 2026'],
-	[Z('20261209T090000', 'FREQ=WEEKLY;BYDAY=WE,MO'), 'fr-FR', 'Weekly on lundi et mercredi at 9:00 UTC']
+	[Z('20261209T090000', 'FREQ=WEEKLY;BYDAY=WE,MO'), 'fr-FR', 'Weekly on lundi et mercredi at 9:00 UTC'],
+	// YEARLY and BYMONTH (#407)
+	[NY('20261126T120000', 'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH'), 'en-US', 'Yearly on the fourth Thursday in November at 12:00 PM ET'],
+	[Z('20240229T090000', 'FREQ=YEARLY'), 'en-US', 'Yearly on day 29 in February at 9:00 AM UTC'],
+	[Z('20260315T090000', 'FREQ=YEARLY;BYMONTH=9,3'), 'en-US', 'Yearly on day 15 in March and September at 9:00 AM UTC'],
+	[Z('20260315T090000', 'FREQ=YEARLY;INTERVAL=2;BYMONTH=6;BYMONTHDAY=-1'), 'en-US', 'Every 2 years on the last day in June at 9:00 AM UTC'],
+	[Z('20260101T090000', 'FREQ=YEARLY;BYMONTH=5;BYDAY=-1MO'), 'en-US', 'Yearly on the last Monday in May at 9:00 AM UTC'],
+	[Z('20260101T090000', 'FREQ=YEARLY;BYDAY=20MO,-12FR'), 'en-US', 'Yearly on the 20th Monday and the 12th-to-last Friday at 9:00 AM UTC'],
+	[Z('20260101T090000', 'FREQ=YEARLY;BYMONTH=3;BYDAY=TH'), 'en-US', 'Yearly on Thursday in March at 9:00 AM UTC'],
+	[Z('20260101T090000', 'FREQ=YEARLY;COUNT=5'), 'en-US', 'Yearly on day 1 in January at 9:00 AM UTC, 5 times'],
+	[Z('20260101T090000', 'FREQ=DAILY;BYMONTH=12,1'), 'en-US', 'Daily in January and December at 9:00 AM UTC'],
+	[Z('20260101T090000', 'FREQ=WEEKLY;BYDAY=SA;BYMONTH=6,7,8'), 'en-US', 'Weekly on Saturday in June, July, and August at 9:00 AM UTC'],
+	[Z('20260101T090000', 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYMONTH=7'), 'en-US', 'Weekdays in July at 9:00 AM UTC'],
+	[Z('20260101T090000', 'FREQ=MONTHLY;BYDAY=-1FR;BYMONTH=3,6,9,12'), 'en-US', 'Monthly on the last Friday in March, June, September, and December at 9:00 AM UTC'],
+	[Z('20260101T000000', 'FREQ=HOURLY;INTERVAL=6;BYMONTH=1'), 'en-US', 'Every 6 hours in January from 12:00 AM UTC'],
+	[Z('20261126T120000', 'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH'), 'fr-FR', 'Yearly on the fourth jeudi in novembre at 12:00 UTC']
 ];
 
 /** Rules that parse but find no occurrence in a whole 400-year calendar cycle: expanding them throws, naming the rule. */
 export const NEVER: [rule: string, message: string][] = [
 	[Z('20260101T000000', 'FREQ=DAILY;INTERVAL=146097;BYMONTHDAY=31'), 'FREQ=DAILY;INTERVAL=146097;BYMONTHDAY=31 from 2026-01-01T00:00:00 finds no occurrence'],
-	[Z('20260101T000000', 'FREQ=MONTHLY;INTERVAL=4800;BYMONTHDAY=31;BYDAY=MO'), 'FREQ=MONTHLY;INTERVAL=4800;BYDAY=MO;BYMONTHDAY=31 from 2026-01-01T00:00:00 finds no occurrence']
+	[Z('20260101T000000', 'FREQ=MONTHLY;INTERVAL=4800;BYMONTHDAY=31;BYDAY=MO'), 'FREQ=MONTHLY;INTERVAL=4800;BYDAY=MO;BYMONTHDAY=31 from 2026-01-01T00:00:00 finds no occurrence'],
+	// YEARLY (#407): February 29 every 4 years from a year that is not a leap year, a first Monday that is never the 31st
+	[Z('20250301T090000', 'FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29'), 'FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29 from 2025-03-01T09:00:00 finds no occurrence'],
+	[Z('20260101T090000', 'FREQ=YEARLY;BYDAY=1MO;BYMONTHDAY=31'), 'FREQ=YEARLY;BYDAY=1MO;BYMONTHDAY=31 from 2026-01-01T09:00:00 finds no occurrence'],
+	// a WEEKLY interval of a whole 400-year cycle of weeks lands on the same January week each time: never June
+	[Z('20260101T090000', 'FREQ=WEEKLY;INTERVAL=20871;BYMONTH=6'), 'FREQ=WEEKLY;INTERVAL=20871;BYMONTH=6 from 2026-01-01T09:00:00 finds no occurrence']
 ];
 
 /** Options `nextOccurrences` refuses (`after`/`until` 'invalid' is `new Date('x')`; `untilText` is passed as a string; `none` passes no options). */
@@ -263,5 +359,10 @@ export const TIMED: { name: string; rule: string; after: string; count: number; 
 	{ name: 'MONTHLY;BYMONTHDAY=31;BYDAY=2TU (never)', rule: Z('20260101T090000', 'FREQ=MONTHLY;BYMONTHDAY=31;BYDAY=2TU'), after: '2026-01-01T00:00:00Z', count: 1, throws: 'can never occur' },
 	{ name: 'DAILY;INTERVAL=146097;BYMONTHDAY=31 (never, found by the cycle limit)', rule: NEVER[0][0], after: '2026-01-01T00:00:00Z', count: 1, throws: 'finds no occurrence' },
 	{ name: 'MINUTELY;COUNT=100000000 from 2020, the next after 2026-12-09', rule: Z('20200101T000000', 'FREQ=MINUTELY;COUNT=100000000'), after: '2026-12-09T00:00:00Z', count: 1, expect: ['2026-12-09T00:01:00Z'] },
-	{ name: '10000 MINUTELY occurrences', rule: Z('20260101T000000', 'FREQ=MINUTELY'), after: '2026-01-01T00:00:00Z', count: 10000 }
+	{ name: '10000 MINUTELY occurrences', rule: Z('20260101T000000', 'FREQ=MINUTELY'), after: '2026-01-01T00:00:00Z', count: 10000 },
+	// YEARLY (#407)
+	{ name: 'YEARLY;BYDAY=1MO;BYMONTHDAY=31 (never, found by the 400-year limit)', rule: NEVER[3][0], after: '2026-01-01T00:00:00Z', count: 1, throws: 'finds no occurrence' },
+	{ name: 'WEEKLY;INTERVAL=1;BYMONTH=6 far from DTSTART is found without walking every week since', rule: Z('19000101T090000', 'FREQ=WEEKLY;BYDAY=MO;BYMONTH=6'), after: '2026-07-01T00:00:00Z', count: 1, expect: ['2027-06-07T09:00:00Z'] },
+	{ name: 'YEARLY February 29 with COUNT=100 from 1904 (2100, 2200 and 2300 skipped): its last three runs', rule: Z('19040229T120000', 'FREQ=YEARLY;COUNT=100'), after: '2300-01-01T00:00:00Z', count: 5, expect: ['2304-02-29T12:00:00Z', '2308-02-29T12:00:00Z', '2312-02-29T12:00:00Z'] },
+	{ name: '2000 YEARLY occurrences (every Monday of every year, 38 years)', rule: Z('20260101T000000', 'FREQ=YEARLY;BYDAY=MO'), after: '2026-01-01T00:00:00Z', count: 2000 }
 ];

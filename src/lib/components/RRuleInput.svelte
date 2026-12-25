@@ -2,7 +2,7 @@
 	import type { RRuleText } from '../rrule.js';
 	import type { TimePickerLabels } from './TimePicker.svelte';
 	/** The schedule shapes the picker offers. `custom` is a rule it can show but not edit (an interval of 2 weeks, a COUNT with BYSETPOS-like days...). */
-	export type RRuleInputPreset = 'minutes' | 'hours' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
+	export type RRuleInputPreset = 'minutes' | 'hours' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'yearly' | 'custom';
 	export type RRuleInputLabels = {
 		/** Label of the schedule kind select. */
 		repeat: string;
@@ -20,6 +20,8 @@
 		weekly: string;
 		/** Option: monthly on a day or the nth weekday. */
 		monthly: string;
+		/** Option: yearly in chosen months, on a day or the nth weekday (#407). */
+		yearly: string;
 		/** Option shown for a rule the presets cannot edit. */
 		custom: string;
 		/** Label of the interval of the minutes preset. */
@@ -38,11 +40,13 @@
 		time?: Partial<TimePickerLabels>;
 		/** Name of the day chips of the weekly preset. */
 		days: string;
-		/** Name of the day-of-month / weekday switch of the monthly preset. */
+		/** Name of the month chips of the yearly preset. */
+		months: string;
+		/** Name of the day-of-month / weekday switch of the monthly and yearly presets. */
 		monthlyBy: string;
-		/** Monthly by day of the month. */
+		/** Monthly or yearly by day of the month. */
 		byMonthDay: string;
-		/** Monthly by the nth weekday. */
+		/** Monthly or yearly by the nth weekday (of the month). */
 		byWeekday: string;
 		/** Label of the day-of-month select. */
 		day: string;
@@ -77,6 +81,7 @@
 		weekdays: 'Weekdays',
 		weekly: 'Weekly',
 		monthly: 'Monthly',
+		yearly: 'Yearly',
 		custom: 'Custom rule',
 		everyMinutes: 'Minutes between runs',
 		everyHours: 'Hours between runs',
@@ -84,6 +89,7 @@
 		at: 'At',
 		time: {},
 		days: 'Days',
+		months: 'Months',
 		monthlyBy: 'Repeat on',
 		byMonthDay: 'Day of the month',
 		byWeekday: 'Weekday',
@@ -116,10 +122,10 @@
 	 * A schedule picker for recurring jobs that writes RFC 5545 recurrence rules (never cron). The value is the RFC 5545 text, a `DTSTART`
 	 * line with the time zone and an `RRULE` line, e.g. `DTSTART;TZID=America/New_York:20261209T070000\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`:
 	 * the string a form posts and a database stores. A server expands it with `nextOccurrences` from `@ruckc/truss-ui/rrule` (no Svelte needed).
-	 * Presets cover every N minutes or hours, daily, weekdays, weekly on chosen days and monthly on a day or the nth weekday, each of the last
-	 * four at one time of the day (a TimePicker), with a time zone select (the browser's zone by default), a readable summary and a preview of
-	 * the next runs. A rule the presets cannot edit (such as a daily rule at several times, `BYHOUR=6,18`) is kept as is, summarised and
-	 * previewed, and only its zone can be changed.
+	 * Presets cover every N minutes or hours, daily, weekdays, weekly on chosen days, monthly on a day or the nth weekday, and yearly in chosen
+	 * months on a day or the nth weekday (`FREQ=YEARLY;BYMONTH=11;BYDAY=4TH`), each of the last five at one time of the day (a TimePicker), with
+	 * a time zone select (the browser's zone by default), a readable summary and a preview of the next runs. A rule the presets cannot edit (such
+	 * as a daily rule at several times, `BYHOUR=6,18`) is kept as is, summarised and previewed, and only its zone can be changed.
 	 */
 	let {
 		value = $bindable(),
@@ -192,7 +198,13 @@
 	const id = $props.id();
 
 	const WORKDAYS: RRuleWeekday[] = ['MO', 'TU', 'WE', 'TH', 'FR'];
-	const PRESETS = ['minutes', 'hours', 'daily', 'weekdays', 'weekly', 'monthly'] as const;
+	const PRESETS = ['minutes', 'hours', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly'] as const;
+	/** The days of the month the day select offers (and -1, the last day). */
+	const MONTH_DAYS = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), '-1'];
+	/** The ordinals the "Which" select offers. */
+	const ORDINAL_VALUES = ['1', '2', '3', '4', '5', '-1'];
+	/** The longest a month (1-12) can be: February has a 29th in leap years. */
+	const longest = (m: number) => new Date(Date.UTC(2000, m, 0)).getUTCDate();
 	const p2 = (n: number) => String(n).padStart(2, '0');
 	const browserZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
 	const h12 = $derived(hour12 ?? /h1[12]/.test(String(new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle)));
@@ -206,10 +218,12 @@
 	let everyHours = $state(6);
 	let time = $state('09:00');
 	let days = $state<string[]>(['MO']);
-	let monthBy = $state('day');
-	let monthDay = $state('1');
-	let nth = $state('1');
-	let nthDay = $state('MO');
+	/** The day of the monthly and the yearly preset, each kept apart: a day of the month, or the nth weekday. */
+	type DayChoice = { by: string; day: string; nth: string; nthDay: string };
+	const dayChoice = $state<{ monthly: DayChoice; yearly: DayChoice }>({ monthly: { by: 'day', day: '1', nth: '1', nthDay: 'MO' }, yearly: { by: 'day', day: '1', nth: '1', nthDay: 'MO' } });
+	/** The months of the yearly preset (1-12, as strings for the chips). */
+	let months = $state<string[]>(['1']);
+	const dc = $derived(dayChoice[preset === 'yearly' ? 'yearly' : 'monthly']);
 	/** The text this component wrote last: a different `value` comes from outside and is loaded into the fields. */
 	let written: string | undefined;
 
@@ -234,15 +248,28 @@
 		const single = one(r.byHour) && one(r.byMinute), plain = !r.byDay && !r.byMonthDay && !r.byHour && !r.byMinute;
 		const ones = (r.interval ?? 1) === 1, dayList = r.byDay?.filter((b) => !b.n).map((b) => b.day);
 		const ord = r.byDay?.find((b) => b.n);
-		if (plain && r.freq === 'MINUTELY') { preset = 'minutes'; everyMinutes = r.interval ?? 1; }
+		// BYMONTH limits a rule to some months (#407): only the yearly preset has a month picker
+		if (r.byMonth && r.freq !== 'YEARLY') preset = 'custom';
+		else if (plain && r.freq === 'MINUTELY') { preset = 'minutes'; everyMinutes = r.interval ?? 1; }
 		else if (plain && r.freq === 'HOURLY') { preset = 'hours'; everyHours = r.interval ?? 1; }
 		// daily is one time a day: several hours or minutes (BYHOUR=6,18) are a custom rule, kept and editable by zone (#359)
 		else if (ones && single && r.freq === 'DAILY' && !r.byDay && !r.byMonthDay) preset = 'daily';
 		else if (ones && single && !r.byMonthDay && !ord && (r.freq === 'WEEKLY' || r.freq === 'DAILY') && dayList?.length === 5 && WORKDAYS.every((d) => dayList.includes(d))) preset = 'weekdays';
 		else if (ones && single && r.freq === 'WEEKLY' && dayList && !ord) { preset = 'weekly'; days = dayList; }
-		else if (ones && single && r.freq === 'MONTHLY' && !r.byDay && one(r.byMonthDay)) { preset = 'monthly'; monthBy = 'day'; monthDay = String(r.byMonthDay?.[0] ?? +r.dtstart.slice(8, 10)); }
-		else if (ones && single && r.freq === 'MONTHLY' && !r.byMonthDay && ord && r.byDay!.length === 1) { preset = 'monthly'; monthBy = 'weekday'; nth = String(ord.n); nthDay = ord.day; }
-		else preset = 'custom';
+		else if (ones && single && r.freq === 'MONTHLY' && !r.byDay && one(r.byMonthDay)) { preset = 'monthly'; Object.assign(dayChoice.monthly, { by: 'day', day: String(r.byMonthDay?.[0] ?? +r.dtstart.slice(8, 10)) }); }
+		else if (ones && single && r.freq === 'MONTHLY' && !r.byMonthDay && ord && r.byDay!.length === 1) { preset = 'monthly'; Object.assign(dayChoice.monthly, { by: 'weekday', nth: String(ord.n), nthDay: ord.day }); }
+		// yearly: chosen months (or DTSTART's), on one day of the month (or DTSTART's) or one nth weekday counted in the month; an
+		// ordinal counted in the whole year (no BYMONTH), days in every month (BYMONTHDAY without BYMONTH) or a day or ordinal the selects
+		// do not offer are custom rules
+		else if (ones && single && r.freq === 'YEARLY' && !r.byDay && one(r.byMonthDay) && (r.byMonth || !r.byMonthDay) && MONTH_DAYS.includes(String(r.byMonthDay?.[0] ?? 1))) {
+			preset = 'yearly';
+			months = (r.byMonth ?? [+r.dtstart.slice(5, 7)]).map(String);
+			Object.assign(dayChoice.yearly, { by: 'day', day: String(r.byMonthDay?.[0] ?? +r.dtstart.slice(8, 10)) });
+		} else if (ones && single && r.freq === 'YEARLY' && r.byMonth && !r.byMonthDay && ord && r.byDay!.length === 1 && ORDINAL_VALUES.includes(String(ord.n))) {
+			preset = 'yearly';
+			months = r.byMonth.map(String);
+			Object.assign(dayChoice.yearly, { by: 'weekday', nth: String(ord.n), nthDay: ord.day });
+		} else preset = 'custom';
 		// a shape the picker may not offer here (`presets`, `minMinutes` and the interval fields' ranges) is shown, not edited
 		const offered = preset === 'custom' || (allowed ?? PRESETS).includes(preset);
 		const inRange = preset === 'minutes' ? everyMinutes >= minMinutes && everyMinutes <= 1440 : preset !== 'hours' || everyHours <= 168;
@@ -262,7 +289,11 @@
 		if (preset === 'daily') return { ...base, freq: 'DAILY' };
 		if (preset === 'weekdays') return { ...base, freq: 'WEEKLY', byDay: WORKDAYS.map((day) => ({ day })) };
 		if (preset === 'weekly') return { ...base, freq: 'WEEKLY', byDay: WEEKDAYS.filter((d) => days.includes(d)).map((day) => ({ day })) };
-		if (preset === 'monthly') return monthBy === 'day' ? { ...base, freq: 'MONTHLY', byMonthDay: [+monthDay] } : { ...base, freq: 'MONTHLY', byDay: [{ day: nthDay as RRuleWeekday, n: +nth }] };
+		if (preset === 'monthly' || preset === 'yearly') {
+			const c = dayChoice[preset], freq = preset === 'monthly' ? 'MONTHLY' : 'YEARLY';
+			const byMonth = preset === 'yearly' ? [...new Set(months.map(Number))].sort((a, b) => a - b) : undefined;
+			return c.by === 'day' ? { ...base, freq, byMonth, byMonthDay: [+c.day] } : { ...base, freq, byMonth, byDay: [{ day: c.nthDay as RRuleWeekday, n: +c.nth }] };
+		}
 		// a custom rule keeps everything but the zone, which the select can change
 		return parsed ? { ...parsed, tzid: tz } : undefined;
 	}
@@ -271,7 +302,9 @@
 	function commit() {
 		const r = build();
 		if (!r) return;
-		const text = formatRRule(r);
+		let text: string;
+		// the fields cannot write a rule that never occurs (the day select offers only days of the chosen months), but never throw from an input
+		try { text = formatRRule(r); } catch { return; }
 		if (text === value) return;
 		written = value = text;
 		onchange?.(text);
@@ -296,8 +329,17 @@
 	const dayName = (d: string, width: 'short' | 'long') => new Intl.DateTimeFormat(locale, { weekday: width, timeZone: 'UTC' }).format(Date.UTC(2024, 0, 1 + WEEKDAYS.indexOf(d as RRuleWeekday)));
 	const dayChips = $derived(WEEKDAYS.map((d) => ({ value: d, label: dayName(d, 'short') })));
 	const weekdayOptions = $derived(WEEKDAYS.map((d) => ({ value: d, label: dayName(d, 'long') })));
-	const monthDayOptions = $derived([...Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })), { value: '-1', label: L.lastDay }]);
-	const ordinalOptions = $derived(['1', '2', '3', '4', '5', '-1'].map((v) => ({ value: v, label: L.ordinal(+v) })));
+	const monthChips = $derived(Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(Date.UTC(2000, i, 1)) })));
+	/** The longest of the chosen months: the yearly day select offers only days that exist in one of them (no February 30th). */
+	const longestOf = (list: string[]) => Math.max(...list.map((m) => longest(+m)));
+	const monthDayOptions = $derived(MONTH_DAYS.filter((d) => preset !== 'yearly' || +d <= longestOf(months)).map((d) => ({ value: d, label: d === '-1' ? L.lastDay : d })));
+	const ordinalOptions = $derived(ORDINAL_VALUES.map((v) => ({ value: v, label: L.ordinal(+v) })));
+	/** Sets the months of the yearly preset; a day of the month none of them has becomes the last day they can have (31 in April is 30). */
+	function setMonths(v: string[]) {
+		months = v;
+		const most = longestOf(v);
+		if (+dayChoice.yearly.day > most) dayChoice.yearly.day = String(most);
+	}
 
 	// ───── summary and preview
 	const summary = $derived(parsed ? describeRRule(parsed, { locale, text: L.text }) : '');
@@ -332,20 +374,24 @@
 			{/if}
 			<TimePicker label={L.from} labels={L.time} hour12={h12} {disabled} bind:value={() => time, set((t: string | number | undefined) => (time = t ? String(t) : time))} />
 		</div>
-	{:else if preset === 'daily' || preset === 'weekdays' || preset === 'weekly' || preset === 'monthly'}
+	{:else if preset === 'daily' || preset === 'weekdays' || preset === 'weekly' || preset === 'monthly' || preset === 'yearly'}
 		{#if preset === 'weekly'}
 			<div class="tr-label sub" aria-hidden="true">{L.days}</div>
 			<ChipGroup label={L.days} options={dayChips} multiple allowEmpty={false} size="sm" bind:value={() => days, set((v: string | string[] | undefined) => (days = v as string[]))} />
-		{:else if preset === 'monthly'}
+		{:else if preset === 'monthly' || preset === 'yearly'}
+			{#if preset === 'yearly'}
+				<div class="tr-label sub" aria-hidden="true">{L.months}</div>
+				<ChipGroup label={L.months} options={monthChips} multiple allowEmpty={false} size="sm" bind:value={() => months, set((v: string | string[] | undefined) => setMonths(v as string[]))} />
+			{/if}
 			<div class="tr-label sub" aria-hidden="true">{L.monthlyBy}</div>
-			<SegmentedControl label={L.monthlyBy} size="sm" options={[{ value: 'day', label: L.byMonthDay }, { value: 'weekday', label: L.byWeekday }]} bind:value={() => monthBy, set((v: string | undefined) => (monthBy = v!))} />
+			<SegmentedControl label={L.monthlyBy} size="sm" options={[{ value: 'day', label: L.byMonthDay }, { value: 'weekday', label: L.byWeekday }]} bind:value={() => dc.by, set((v: string | undefined) => (dc.by = v!))} />
 		{/if}
 		<div class="row">
-			{#if preset === 'monthly' && monthBy === 'day'}
-				<Select label={L.day} options={monthDayOptions} searchable={false} {disabled} bind:value={() => monthDay, set((v: string | null | undefined) => (monthDay = v!))} fieldClass="narrow" />
-			{:else if preset === 'monthly'}
-				<Select label={L.which} options={ordinalOptions} searchable={false} {disabled} bind:value={() => nth, set((v: string | null | undefined) => (nth = v!))} fieldClass="narrow" />
-				<Select label={L.weekday} options={weekdayOptions} searchable={false} {disabled} bind:value={() => nthDay, set((v: string | null | undefined) => (nthDay = v!))} fieldClass="narrow" />
+			{#if (preset === 'monthly' || preset === 'yearly') && dc.by === 'day'}
+				<Select label={L.day} options={monthDayOptions} searchable={false} {disabled} bind:value={() => dc.day, set((v: string | null | undefined) => (dc.day = v!))} fieldClass="narrow" />
+			{:else if preset === 'monthly' || preset === 'yearly'}
+				<Select label={L.which} options={ordinalOptions} searchable={false} {disabled} bind:value={() => dc.nth, set((v: string | null | undefined) => (dc.nth = v!))} fieldClass="narrow" />
+				<Select label={L.weekday} options={weekdayOptions} searchable={false} {disabled} bind:value={() => dc.nthDay, set((v: string | null | undefined) => (dc.nthDay = v!))} fieldClass="narrow" />
 			{/if}
 			<TimePicker label={L.at} labels={L.time} hour12={h12} {disabled} bind:value={() => time, set((t: string | number | undefined) => (time = t ? String(t) : time))} />
 		</div>

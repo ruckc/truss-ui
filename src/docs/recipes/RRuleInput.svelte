@@ -6,6 +6,8 @@
 	let daily = $state('DTSTART;TZID=America/New_York:20261209T063000\nRRULE:FREQ=DAILY');
 	let twice = $state('DTSTART;TZID=America/New_York:20261209T060000\nRRULE:FREQ=DAILY;BYHOUR=6,18;BYMINUTE=0');
 	let sixHours = $state('DTSTART:20261209T000000Z\nRRULE:FREQ=HOURLY;INTERVAL=6');
+	let thanksgiving = $state('DTSTART;TZID=America/New_York:20261126T120000\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=4TH');
+	let service = $state('DTSTART;TZID=Europe/London:20260301T080000\nRRULE:FREQ=YEARLY;BYMONTH=3,9;BYMONTHDAY=1');
 	const parsed = $derived.by(() => { try { return JSON.stringify(parseRRule(weekdays), null, 2); } catch (e) { return String(e); } });
 
 	const weekdaysCode = `<script lang="ts">
@@ -24,6 +26,23 @@
 <!-- DTSTART:20261209T000000Z
      RRULE:FREQ=HOURLY;INTERVAL=6
      HOURLY and MINUTELY step the wall clock: 00:00, 06:00, 12:00 and 18:00 in the zone, every day -->`;
+	const yearlyCode = `<RRuleInput label="Holiday shutdown" bind:value={schedule} />
+<!-- DTSTART;TZID=America/New_York:20261126T120000
+     RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=4TH
+     summary: "Yearly on the fourth Thursday in November at 12:00 PM ET" (US Thanksgiving) -->
+
+<RRuleInput label="Boiler service" bind:value={service} />
+<!-- DTSTART;TZID=Europe/London:20260301T080000
+     RRULE:FREQ=YEARLY;BYMONTH=3,9;BYMONTHDAY=1
+     every March 1 and September 1: not FREQ=MONTHLY;INTERVAL=6, which drifts when DTSTART moves -->`;
+	const yearlyServerCode = `import { nextOccurrences } from '@ruckc/truss-ui/rrule';
+
+// February 29 occurs in leap years only (RFC 5545 ignores a date that does not exist, it never rolls it over to March 1)
+nextOccurrences('DTSTART:20240229T090000Z\\nRRULE:FREQ=YEARLY', { count: 3, after: new Date('2024-01-01') });
+// [2024-02-29T09:00Z, 2028-02-29T09:00Z, 2032-02-29T09:00Z]
+
+// BYMONTH also limits the other frequencies: every Saturday in summer
+nextOccurrences('DTSTART;TZID=Europe/London:20260101T080000\\nRRULE:FREQ=WEEKLY;BYDAY=SA;BYMONTH=6,7,8', { count: 5 });`;
 	const remoteCode = `<!-- SvelteKit remote form(): a hidden input posts the RFC 5545 text under the field name -->
 <RRuleInput label="Fetch schedule" {...f.schedule.as('text')} issues={f.schedule.issues()} />`;
 	const serverCode = `// a job scheduler (pg-boss, a cron-free worker loop, ...): plain Node, no Svelte, no time zone database
@@ -31,7 +50,7 @@ import { nextOccurrences, occurrences, parseRRule, RRuleError } from '@ruckc/tru
 
 export function validateSchedule(text: string) {
   try {
-    parseRRule(text); // throws RRuleError naming any part outside the supported subset (YEARLY, BYSETPOS, EXDATE, ...) or a rule that never occurs
+    parseRRule(text); // throws RRuleError naming any part outside the supported subset (BYSETPOS, BYWEEKNO, EXDATE, ...) or a rule that never occurs
     return null;
   } catch (e) {
     if (e instanceof RRuleError) return e.message;
@@ -104,6 +123,30 @@ describeRRule(rule, { locale: 'en-US' }); // 'Monthly on the second Tuesday at 7
 </div>
 <pre><code>{sixHoursCode}</code></pre>
 <pre><code>{remoteCode}</code></pre>
+
+<h2>Recipe: yearly, in chosen months</h2>
+<p>
+	"Yearly" picks one or more months (the month chips) and, like "Monthly", a day of the month or the nth weekday of the month. It writes
+	<code>FREQ=YEARLY</code> with <code>BYMONTH</code>: US Thanksgiving is <code>BYMONTH=11;BYDAY=4TH</code>, and a service every March and September
+	is <code>BYMONTH=3,9;BYMONTHDAY=1</code>, which keeps its months whatever the <code>DTSTART</code> (unlike <code>FREQ=MONTHLY;INTERVAL=6</code>). The
+	day select offers only days that exist in one of the chosen months: there is no February 30th, and February 29 means leap years only.
+</p>
+<div class="demo">
+	<RRuleInput label="Holiday shutdown" bind:value={thanksgiving} />
+	<pre><code>{thanksgiving}</code></pre>
+</div>
+<div class="demo">
+	<RRuleInput label="Boiler service" bind:value={service} />
+	<pre><code>{service}</code></pre>
+</div>
+<pre><code>{yearlyCode}</code></pre>
+<p>
+	The helpers expand any YEARLY rule RFC 5545 describes with <code>BYMONTH</code>, <code>BYMONTHDAY</code> and <code>BYDAY</code>, including ordinals counted in the
+	whole year (<code>BYDAY=20MO</code>, the 20th Monday) when there is no <code>BYMONTH</code>; the picker shows such a rule as "Custom rule". A date that
+	does not exist is skipped, never moved: a yearly rule from February 29 runs in leap years only, and <code>BYMONTHDAY=31</code> skips the months without a
+	31st. <code>BYMONTH</code> on a daily, weekly or monthly rule keeps only the runs in those months.
+</p>
+<pre><code>{yearlyServerCode}</code></pre>
 
 <h2>Recipe: the next runs on the server, for a job scheduler</h2>
 <p>

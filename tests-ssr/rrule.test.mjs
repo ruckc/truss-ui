@@ -147,6 +147,16 @@ describe('rrule helper on the server', () => {
 		assert.equal(R.parseRRule('DTSTART;TZID=UTC:20261209T070000\nRRULE:FREQ=DAILY').tzid, 'UTC');
 		assert.equal(R.parseRRule('DTSTART;TZID="america/new_york":20261209T070000\nRRULE:FREQ=DAILY').tzid, 'America/New_York');
 		assert.equal(R.parseRRule('DTSTART:20261209T070000Z\nRRULE:FREQ=DAILY;COUNT=10000').count, 10_000);
+		// YEARLY with BYMONTH (#407): months are numbers 1 to 12, and an ordinal counts in the month
+		assert.deepEqual(R.parseRRule('DTSTART;TZID=America/New_York:20261126T120000\nRRULE:FREQ=YEARLY;BYDAY=4TH;BYMONTH=11'), {
+			dtstart: '2026-11-26T12:00:00',
+			tzid: 'America/New_York',
+			freq: 'YEARLY',
+			byMonth: [11],
+			byDay: [{ day: 'TH', n: 4 }]
+		});
+		assert.equal(R.formatRRule({ dtstart: '2026-03-01T09:00', tzid: 'UTC', freq: 'YEARLY', byMonth: [3, 9], byMonthDay: [1] }), 'DTSTART:20260301T090000Z\nRRULE:FREQ=YEARLY;BYMONTH=3,9;BYMONTHDAY=1');
+		assert.deepEqual(R.parseRRule('DTSTART:20260101T090000Z\nRRULE:FREQ=YEARLY;BYDAY=-53FR').byDay, [{ day: 'FR', n: -53 }]);
 		// a dtstart without seconds is accepted when formatting
 		assert.equal(R.formatRRule({ dtstart: '2026-12-09T07:00', tzid: 'Europe/London', freq: 'DAILY' }), 'DTSTART;TZID=Europe/London:20261209T070000\nRRULE:FREQ=DAILY');
 	});
