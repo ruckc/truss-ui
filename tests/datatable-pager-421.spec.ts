@@ -41,3 +41,46 @@ if (wanted('DataTableRemotePaging')) {
 		expect(await layout(h)).toMatchObject({ inScroller: false, below: true, covered: 0 });
 	});
 }
+
+if (wanted('DataTable')) {
+	/** The table's own height and how its parts fit inside it, with how many shown rows the pager covers. */
+	const measure = (h: Harness) =>
+		h.stage.evaluate((st) => {
+			const root = st.querySelector<HTMLElement>('.tr-table')!, wrap = root.querySelector('.tr-table-wrap')!, pager = root.querySelector('nav.pager')!;
+			const t = root.getBoundingClientRect(), v = wrap.getBoundingClientRect(), p = pager.getBoundingClientRect();
+			const shown = [...wrap.querySelectorAll('tbody tr[data-index]')].map((tr) => tr.getBoundingClientRect()).filter((r) => r.bottom > v.top && r.top < v.bottom);
+			const hit = (r: DOMRect) => { const top = Math.max(r.top, v.top), bottom = Math.min(r.bottom, v.bottom); return top < p.bottom && p.top < bottom && r.left < p.right && p.left < r.right; };
+			return { total: t.height, pagerInside: p.bottom <= t.bottom + 0.5, below: p.top >= v.bottom - 0.5, scrolls: wrap.scrollHeight > wrap.clientHeight, covered: shown.filter(hit).length, shown: shown.length };
+		});
+
+	test('maxHeight caps the whole paginated table, pager included, and the pager covers no row (review of #421)', async ({ h }) => {
+		await h.mount('DataTable', { rows: 120 }, { props: { pagination: true, pageSize: 50, maxHeight: '420px' } });
+		const m = await measure(h);
+		expect(m.total).toBeLessThanOrEqual(420.5);
+		expect(m.total).toBeGreaterThan(400); // 50 rows are far taller: the cap is what limits it
+		expect(m).toMatchObject({ pagerInside: true, below: true, scrolls: true, covered: 0 });
+		expect(m.shown).toBeGreaterThan(5);
+		// with a toolbar the scroller gives up the toolbar's room too
+		await h.mount('DataTable', { rows: 120, toolbar: true }, { props: { pagination: true, pageSize: 50, maxHeight: '420px' } });
+		expect((await measure(h)).total).toBeLessThanOrEqual(420.5);
+		// a short page is as tall as its rows
+		await h.mount('DataTable', { rows: 3 }, { props: { pagination: true, pageSize: 50, maxHeight: '420px' } });
+		const short = await measure(h);
+		expect(short.total).toBeLessThan(300);
+		expect(short).toMatchObject({ pagerInside: true, below: true, scrolls: false, covered: 0 });
+		expect(await h.axe()).toEqual([]);
+	});
+}
+
+if (wanted('DataTableEdit')) {
+	test('height="fill" with a pager still fills its parent and keeps the pager inside it (review of #421)', async ({ h }) => {
+		await h.mount('DataTableEdit', { host: 'fixed', fill: 'height', virtual: false, pagination: true, count: 200, hostH: 500 });
+		const m = await h.stage.evaluate((st) => {
+			const root = st.querySelector<HTMLElement>('.tr-table')!, host = root.parentElement!, pager = root.querySelector('nav.pager')!, wrap = root.querySelector('.tr-table-wrap')!;
+			return { root: root.getBoundingClientRect().height, host: host.getBoundingClientRect().height, pagerBottom: pager.getBoundingClientRect().bottom, rootBottom: root.getBoundingClientRect().bottom, below: pager.getBoundingClientRect().top >= wrap.getBoundingClientRect().bottom - 0.5 };
+		});
+		expect(Math.abs(m.root - m.host)).toBeLessThan(1);
+		expect(m.pagerBottom).toBeLessThanOrEqual(m.rootBottom + 0.5);
+		expect(m.below).toBe(true);
+	});
+}

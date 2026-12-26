@@ -1395,8 +1395,8 @@
 
 <svelte:window onpointerdown={(e) => edit && !(e.target as Element).closest('td[data-editing]') && finishEdit(true)} />
 
-<SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined }, ' .tr-table-wrap': { 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])) }} />
-<div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined }))}>
+<SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': height === 'fill' ? undefined : maxHeight }, ' .tr-table-wrap': { '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])) }} />
+<div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': height === 'fill' ? undefined : maxHeight }))}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
 	<div class="bar">
@@ -1440,7 +1440,7 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': height === 'fill' ? undefined : maxHeight, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined}>
+<div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined} data-paged={pagination || undefined}>
 	<table {@attach cssvars(() => ({ width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={treegrid ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
@@ -1715,6 +1715,13 @@
 	.tr-table[data-fill] { display: flex; flex-direction: column; flex: 1 1 auto; height: 100%; min-height: 0; }
 	.tr-table[data-fill] .tr-table-wrap { flex: 1 1 0; min-height: 0; }
 	.tr-table[data-fill] .bar { flex: none; }
+	/*
+	 * height="auto": the whole table (toolbar, scroller and pager) is capped at maxHeight, set on the root. The scroller gives up the room the
+	 * toolbar and the pager take (#421: the pager is under the scroller, so it must not push the table past the cap).
+	 */
+	.tr-table:not([data-fill]) { display: flex; flex-direction: column; }
+	.tr-table:not([data-fill]) .tr-table-wrap { flex: 1 1 auto; min-height: 0; }
+	.tr-table:not([data-fill]) .bar { flex: none; }
 	.probe { position: absolute; width: 0; height: var(--rh); visibility: hidden; pointer-events: none; }
 	.ctxpt { position: fixed; width: 0; height: 0; pointer-events: none; }
 	thead th {
@@ -1824,9 +1831,14 @@
 	tbody tr:not(.group, .detail, .more, .spacer):is(:hover, [data-highlighted], [data-active='true'], [data-checked], [data-drop='inside']) > td:last-child { border-start-end-radius: var(--tr-row-radius, 0); border-end-end-radius: var(--tr-row-radius, 0); }
 	tbody tr[data-active='true'] td:first-child { box-shadow: var(--tr-row-selected-edge, inset 3px 0 0 var(--tr-primary)); }
 
-	/* under the scroller, at its end (#421: it used to float over the scroller and cover the last visible rows) */
+	/*
+	 * The pager is the table's footer (#421: it used to float over the scroller and cover the last visible rows): joined to the scroller's
+	 * bottom edge, in the same outline, on the header's surface, with the page buttons at its end.
+	 */
+	.tr-table-wrap[data-paged] { border-end-start-radius: 0; border-end-end-radius: 0; }
 	.tr-table > :global(.pager) {
-		justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; padding: 0 2px;
+		flex: none; justify-content: flex-end; flex-wrap: wrap; min-height: 36px; padding: 2px 6px;
+		border: 1px solid var(--tr-outline-variant); border-top: 0; border-radius: 0 0 var(--tr-radius-md) var(--tr-radius-md);
+		background: var(--tr-surface-container);
 	}
-	.tr-table[data-fill] > :global(.pager) { flex: none; }
 </style>
