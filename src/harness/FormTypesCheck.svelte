@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Type-level check only (never mounted): `npm run check` fails here when the value shape inferred from `fields` regresses.
-	import { FormDialog, dialogs, defineField, defineFields, type FormField, type FormValues } from '#lib';
+	import { FormDialog, dialogs, defineField, defineFields, type FormField, type FormItem, type FormValues } from '#lib';
 
 	type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 	const assert = <T extends true>(): T | void => {};
@@ -151,6 +151,42 @@
 		if (r) takeString(r.env);
 	}
 	void askLoaded;
+
+	// #419: a `columns` group's fields are at the top level, `content` has no key, and a field with `when` (or in a group with `when`) is optional
+	async function askRich() {
+		const r = await dialogs.form({
+			title: 'Relationship',
+			fields: [
+				{ name: 'kind', type: 'select', label: 'Kind', required: true, searchable: false, options: [{ value: 'owns', label: 'Owns' }, { value: 'employs', label: 'Employs' }] },
+				{ name: 'intro', type: 'content', text: (all) => `About ${all.kind ?? 'nothing'}` },
+				{ name: 'who', type: 'combobox', label: (all) => `Owner of ${all.kind ?? '…'}`, placeholder: (all) => String(all.kind ?? ''), options: [],
+					resolveLabels: async (vals, all) => vals.map((v) => ({ value: v, label: `${v} ${all.kind}` })), showDetail: true, unknownText: 'Not listed' },
+				{ name: 'period', type: 'columns', label: 'Period', fields: [
+					{ name: 'since', type: 'date', label: 'Since' },
+					{ name: 'until', type: 'date', label: 'Until', required: true, when: (all) => !!all.since },
+					{ name: 'note', type: 'content', text: 'Dates are local' }
+				] },
+				{ name: 'extra', type: 'columns', when: (all) => all.kind === 'owns', fields: [{ name: 'share', type: 'number', label: 'Share', required: true }] },
+				{ name: 'pick', type: 'custom', label: 'Pick', hideLabel: true },
+				{ name: 'attrs', type: 'rows', label: 'Attributes', fields: [{ name: 'k', type: 'text', label: 'Key' }, { name: 'v', type: 'text', label: 'Value', when: (row) => !!row.k }] }
+			],
+			onsubmit: (v) => { assert<Equal<typeof v.until, string | undefined>>(); }
+		});
+		assert<Equal<typeof r, {
+			kind: 'owns' | 'employs'; who: string; since: string; until?: string; share?: number; pick: unknown; attrs: Array<{ k: string; v?: string }>;
+		} | null>>();
+	}
+	void askRich;
+	const richList = defineFields([
+		{ name: 'a', type: 'text', label: 'A' },
+		{ name: 'gap', type: 'content', text: 'Between' },
+		{ name: 'pair', type: 'columns', fields: [{ name: 'b', type: 'switch', label: 'B' }, { name: 'c', type: 'number', label: 'C', when: (all: Record<string, any>) => all.b }] }
+	]);
+	assert<Equal<FormValues<typeof richList>, { a: string; b: boolean; c?: number | null }>>();
+	// every field definition written before #419 is still a FormField; FormItem takes them too
+	const legacy: FormField[] = [{ name: 'x', type: 'text', label: 'X', placeholder: 'x' }];
+	const items: readonly FormItem[] = legacy;
+	void items;
 </script>
 
 <FormDialog

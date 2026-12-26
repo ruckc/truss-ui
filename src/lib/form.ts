@@ -10,8 +10,21 @@ export type FormOption = { value: string; label: string; description?: string; d
 /** What a `validate` callback may return: an error message to block the submit, or nothing when the value is fine. */
 export type FormMessage = string | null | undefined | false | void;
 
-/** The current value of every field, keyed by `name`. Passed to `validate`, `disabled` and `visible`. */
+/** The current value of every field, keyed by `name`. Passed to `validate`, `disabled`, `visible` and `when`. */
 export type FormAll = Record<string, any>;
+
+/**
+ * A text that may follow the other values (#419): a fixed string, or a function of the current values (the row's inside a `rows` field)
+ * that runs again whenever a value changes, e.g. `label: (all) => 'Owner of ' + (all.asset || '…')`.
+ */
+export type FormText = string | ((all: FormAll) => string);
+
+/** Reads a `FormText` with the given values. */
+export function formText(text: FormText, all: FormAll): string;
+export function formText(text: FormText | undefined, all: FormAll): string | undefined;
+export function formText(text: FormText | undefined, all: FormAll): string | undefined {
+	return typeof text === 'function' ? text(all) : text;
+}
 
 /**
  * A fixed default value, or a function that returns one. The function runs every time the dialog opens and receives the
@@ -26,8 +39,8 @@ export type FormButtonAttrs = Omit<HTMLButtonAttributes, 'children' | 'type' | '
 type Common<V> = {
 	/** Key of this field in the result values. Must be unique within `fields`. */
 	name: string;
-	/** Visible label. A required field shows `*` after it and gets `aria-required`. */
-	label: string;
+	/** Visible label. A required field shows `*` after it and gets `aria-required`. A function of the current values makes it follow them (#419). */
+	label: FormText;
 	/** The field must have a value (non-blank text, a chosen option, a number, at least one tag, a checked box); it is skipped while hidden or disabled. */
 	required?: boolean;
 	/** Help text under the field (the description of a `checkbox`/`switch`), linked to the control with `aria-describedby`. */
@@ -49,6 +62,13 @@ type Common<V> = {
 	/** Return false to hide the field (it keeps its value, and is not validated). Re-evaluated whenever any value changes. */
 	visible?: (all: FormAll) => boolean;
 	/**
+	 * Return false to take the field out of the form (#419): it is not rendered, not validated and not submitted (its key is missing from
+	 * the values, so its type is optional), and a validation of it still on its way is dropped. `visible` only hides a field that is still
+	 * submitted. The value is kept while the field is out, and is back when `when` returns true again (add `dependsOn` to reset it).
+	 * Re-evaluated whenever any value changes; inside a `rows` field `values` are the row's. `Wizard` ignores it.
+	 */
+	when?: (all: FormAll) => boolean;
+	/**
 	 * Makes the field follow other values: while the user has not edited it, its value is `derive(values)`, recomputed
 	 * whenever any value changes (a slug from the name). The first edit by the user (touched) stops this; a small "Reset to derived"
 	 * button then appears and restores it. A value provided by `load` counts as an edit. Inside a `rows` field `values` are the row's.
@@ -69,16 +89,20 @@ type Common<V> = {
 };
 
 /** A single-line text field. Value: `string`. */
-export type TextField = Common<string> & { type: 'text'; default?: FormDefault<string>; placeholder?: string; /** Native input type, e.g. `email` or `password`. */ inputType?: 'text' | 'email' | 'password' | 'url' | 'tel' };
+export type TextField = Common<string> & { type: 'text'; default?: FormDefault<string>; placeholder?: FormText; /** Native input type, e.g. `email` or `password`. */ inputType?: 'text' | 'email' | 'password' | 'url' | 'tel' };
 /** A multi-line text field (Enter adds a line; Ctrl/Cmd+Enter submits). Value: `string`. */
-export type TextareaField = Common<string> & { type: 'textarea'; default?: FormDefault<string>; placeholder?: string };
+export type TextareaField = Common<string> & { type: 'textarea'; default?: FormDefault<string>; placeholder?: FormText };
 /** A number field. Value: `number | null` (`null` when empty), or `number` when `required: true`. The value is rounded to the decimals of `step`, so to whole numbers by default; `step: 'any'` keeps what was typed. */
-export type NumberField = Common<number | null> & { type: 'number'; default?: FormDefault<number | null>; placeholder?: string; min?: number; max?: number; step?: number | 'any' };
+export type NumberField = Common<number | null> & { type: 'number'; default?: FormDefault<number | null>; placeholder?: FormText; min?: number; max?: number; step?: number | 'any' };
 /** A single choice from `options`. Value: the chosen option's `value`, or `undefined` while nothing is chosen (the placeholder shows; with `required` it must be chosen before submit). So `default` may be `undefined` (or omitted) even on a `required` select; the submitted value is then always an option's `value`. `''` is an ordinary option value. While an optional select holds a value its list starts with a "None" choice (the `none` label) that empties it. */
-export type SelectField = Common<string> & { type: 'select'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<string>; placeholder?: string };
+export type SelectField = Common<string> & {
+	type: 'select'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<string>; placeholder?: FormText;
+	/** Show a filter box above the options, as on `Select` (#419). Default `true`, as on `Select`; `false` for a short list. */
+	searchable?: boolean;
+};
 /** A searchable text field with suggestions from `options`. Value: `string`. */
 export type ComboboxField = Common<string> & {
-	type: 'combobox'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<string>; placeholder?: string;
+	type: 'combobox'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<string>; placeholder?: FormText;
 	/** Accept free text as the value. */ allowCustom?: boolean;
 	/**
 	 * Async source (server search) instead of filtering `options`. Receives the typed query, an `AbortSignal` for stale requests, the page
@@ -88,26 +112,43 @@ export type ComboboxField = Common<string> & {
 	 * or `{ options, total, nextCursor }` to page them as `Combobox.loadOptions` does. A two-argument loader returning an array still works.
 	 */
 	loadOptions?: (query: string, signal: AbortSignal, page: LoadPage, all: FormAll) => Promise<LoadResult<FormOption | OptionGroup>>;
+	/**
+	 * Labels for a value that is not among the options loaded so far (a saved record opened through `load`), as on `Combobox` (#419): called
+	 * with the unknown values and a snapshot of the form's values, cached by value. The input then shows the label, not the raw value.
+	 */
+	resolveLabels?: (values: string[], all: FormAll) => Promise<FormOption[]>;
+	/** Show the chosen option's `description` under the field (and, with `allowCustom`, flag a value that is not an option), as on `Combobox` (#419). */
+	showDetail?: boolean;
+	/** Wording of that flag (`showDetail` with `allowCustom`). */
+	unknownText?: string;
 };
 /** Several choices from `options`. Value: `string[]` of option values. */
-export type MultiselectField = Common<string[]> & { type: 'multiselect'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<readonly string[]>; placeholder?: string; /** Offer to create new values from typed text. */ allowCreate?: boolean };
+export type MultiselectField = Common<string[]> & { type: 'multiselect'; options: readonly (FormOption | OptionGroup)[]; default?: FormDefault<readonly string[]>; placeholder?: FormText; /** Offer to create new values from typed text. */ allowCreate?: boolean };
 /** A checkbox. Value: `boolean`. With `required` it must be checked. */
 export type CheckboxField = Common<boolean> & { type: 'checkbox'; default?: boolean };
 /** A switch. Value: `boolean`. With `required` it must be on. */
 export type SwitchField = Common<boolean> & { type: 'switch'; default?: boolean };
 /** A date picker. Value: `YYYY-MM-DD`, or `''` when empty. */
-export type DateField = Common<string> & { type: 'date'; default?: FormDefault<string>; min?: string; max?: string; placeholder?: string };
+export type DateField = Common<string> & { type: 'date'; default?: FormDefault<string>; min?: string; max?: string; placeholder?: FormText };
 /** A date and time picker. Value: local `YYYY-MM-DDTHH:MM`, or `''` when empty. */
 export type DateTimeField = Common<string> & { type: 'datetime'; default?: FormDefault<string>; min?: string; max?: string };
 /** A duration input. Value: seconds, `number | null` (`number` when `required: true`). */
-export type DurationField = Common<number | null> & { type: 'duration'; default?: FormDefault<number | null>; min?: number; max?: number; placeholder?: string };
+export type DurationField = Common<number | null> & { type: 'duration'; default?: FormDefault<number | null>; min?: number; max?: number; placeholder?: FormText };
 /** A tag list. Value: `string[]`. */
-export type TagsField = Common<string[]> & { type: 'tags'; default?: FormDefault<readonly string[]>; placeholder?: string; allowDuplicates?: boolean };
+export type TagsField = Common<string[]> & { type: 'tags'; default?: FormDefault<readonly string[]>; placeholder?: FormText; allowDuplicates?: boolean };
 /**
  * A field whose control you render with the `custom` snippet of `<FormDialog>` / `dialogs.form()`.
  * Value: `unknown` (whatever the snippet passes to `set`); starts at `default`.
  */
-export type CustomField = Common<unknown> & { type: 'custom'; default?: FormDefault<unknown> };
+export type CustomField = Common<unknown> & {
+	type: 'custom'; default?: FormDefault<unknown>;
+	/**
+	 * Leave out the dialog's own label (#419), for a control that shows a label of its own (otherwise there are two). The snippet then names
+	 * the control: pass it the context's `label` (e.g. `<Combobox label={label} …>`), so the accessible name stays the field's label.
+	 * The hint and the error are still shown and linked through `attrs`.
+	 */
+	hideLabel?: boolean;
+};
 
 /**
  * A JSON value edited as text: the editor from the `jsonEditor` snippet of `<FormDialog>` on desktop, else a monospace textarea (a phone, or when no editor is given).
@@ -116,7 +157,7 @@ export type CustomField = Common<unknown> & { type: 'custom'; default?: FormDefa
 export type JsonField = Common<unknown> & {
 	type: 'json';
 	default?: FormDefault<unknown>;
-	placeholder?: string;
+	placeholder?: FormText;
 	/** Passed to the `jsonEditor` snippet (a JSON Schema for diagnostics and completion in the editor). */
 	schema?: object;
 };
@@ -188,16 +229,69 @@ export type RowsField<S extends readonly RowField[] = readonly RowField[]> = Omi
 };
 
 /**
+ * Free content between the fields (#419): a sentence, a `Callout`, a link. It has no value (it is not in the result) and takes no focus.
+ * `text` is shown as a paragraph and `snippet` renders anything (it receives the current values); both may be given. Use it at the top level of
+ * `fields` or inside a `columns` group. `name` identifies it (`data-content="<name>"` on its wrapper) and must be unique within `fields`.
+ */
+export type ContentField = {
+	type: 'content';
+	name: string;
+	/** A paragraph of text; a function of the values follows them. */
+	text?: FormText;
+	/** Renders the content and receives the current values (outside a component, e.g. for `dialogs.form()`, make one with `createRawSnippet`). */
+	snippet?: Snippet<[FormAll]>;
+	/** Return false to leave the content out. */
+	when?: (all: FormAll) => boolean;
+	/** Group heading, as on a field. */
+	section?: string;
+};
+
+/** What a `columns` group may hold: any field but `rows`, and `content`. */
+export type ColumnsItem = Exclude<FormField, RowsField> | ContentField;
+
+/**
+ * Fields side by side (#419): its `fields` share one line in equal columns, and stack in one column on a narrow dialog (below 24rem: a phone,
+ * or `size: 'sm'`). Layout only: the fields' values are at the top level of the result, as if listed directly in `fields`. A field left out
+ * by `when` gives its space to the others. With a `label` the group is a `role="group"` named by it.
+ */
+export type ColumnsField<S extends readonly ColumnsItem[] = readonly ColumnsItem[]> = {
+	type: 'columns';
+	/** Identifies the group (`data-columns="<name>"`; a `steps` entry may list it). Must be unique within `fields`. */
+	name: string;
+	/** The fields, left to right. */
+	fields: S;
+	/** A caption above the group, which then names it as a `role="group"`. */
+	label?: FormText;
+	/** Return false to leave out the whole group: its fields are then out of the form, as with a `when` of their own. */
+	when?: (all: FormAll) => boolean;
+	/** Group heading, as on a field. */
+	section?: string;
+};
+
+/** An entry of `fields`: a field, free `content` or a `columns` group (#419). */
+export type FormItem = FormField | ContentField | ColumnsField;
+
+/** @internal The fields that hold values, in order: `columns` groups opened, `content` left out. */
+export function formLeaves(items: readonly FormItem[]): FormField[] {
+	const out: FormField[] = [];
+	for (const it of items) {
+		if (it.type === 'columns') { for (const sub of it.fields) if (sub.type !== 'content') out.push(sub); }
+		else if (it.type !== 'content') out.push(it);
+	}
+	return out;
+}
+
+/**
  * Identity helper that keeps a field's literal `name`, `type` and option values, for fields built in shared helper functions:
  * `const nameField = () => defineField({ name: 'name', type: 'text', label: 'Name', required: true })`.
  * Without it (or `as const`) a returned object literal widens `name` to `string` and the inferred values lose their keys.
  */
-export function defineField<const T extends FormField>(field: T): T {
+export function defineField<const T extends FormItem>(field: T): T {
 	return field;
 }
 
 /** `defineField` for a list: keeps the literal names and types, so `FormValues<typeof list>` is exact. Spread it into `fields`. */
-export function defineFields<const F extends readonly FormField[]>(fields: F): F {
+export function defineFields<const F extends readonly FormItem[]>(fields: F): F {
 	return fields;
 }
 
@@ -217,7 +311,7 @@ type EntryValue<E> = E extends { options: readonly { value: infer V }[] } ? V : 
 type Needed<E, V, Empty> = E extends { required: true } ? V : V | Empty;
 
 /** The value type a single field produces. */
-export type FieldValue<E extends FormField> =
+export type FieldValue<E> =
 	E extends { type: 'text' | 'textarea' | 'combobox' | 'date' | 'datetime' } ? string
 	: E extends { type: 'number' | 'duration' } ? Needed<E, number, null>
 	: E extends { type: 'select'; options: infer O extends readonly (FormOption | OptionGroup)[] } ? Needed<E, OptionValue<O>, undefined>
@@ -231,14 +325,30 @@ export type FieldValue<E extends FormField> =
 
 type Flat<T> = { [K in keyof T]: T[K] } & {};
 
+type WhenFn = { when: (all: FormAll) => boolean };
+/** A field that may be out of the form: by a `when` of its own, or of its `columns` group. */
+type Conditional<E> = E extends unknown ? E & WhenFn : never;
+/** The fields of an entry that hold values: the entry itself, the fields of a `columns` group, nothing for `content`. */
+type Leaves<E> =
+	E extends { type: 'content' } ? never
+	: E extends { type: 'columns'; fields: infer S extends readonly unknown[] } ? (E extends WhenFn ? Conditional<Leaves<S[number]>> : Leaves<S[number]>)
+	: E;
+type Always<E> = E extends WhenFn ? never : E;
+type Sometimes<E> = E extends WhenFn ? E : never;
+type Named = { name: string };
+type NameOf<E> = E extends Named ? E['name'] : never;
+
 /**
  * The result of a form: an object keyed by each field's `name`, with a value type per field `type`
- * (see the field types). Infers literal names and option values from `fields` declared in place.
+ * (see the field types). Infers literal names and option values from `fields` declared in place. The fields of a `columns` group are
+ * at the top level, `content` has no key, and a field with `when` (or in a group with `when`) is optional: it is left out while it is out of the form.
  */
-export type FormValues<F extends readonly FormField[]> = Flat<{ [E in F[number] as E['name']]: FieldValue<E> }>;
+export type FormValues<F extends readonly FormItem[]> = Flat<
+	{ [E in Always<Leaves<F[number]>> as NameOf<E>]: FieldValue<E> } & { [E in Sometimes<Leaves<F[number]>> as NameOf<E>]?: FieldValue<E> }
+>;
 
 /** Values `load` may provide: like `FormValues`, but a `rows` field takes partial rows (missing keys keep the sub-field's default). */
-export type FormLoadValues<F extends readonly FormField[]> = Flat<{ [E in F[number] as E['name']]?: E extends { type: 'rows'; fields: infer S extends readonly RowField[] } ? Array<Partial<FormValues<S>>> : FieldValue<E> }>;
+export type FormLoadValues<F extends readonly FormItem[]> = Flat<{ [E in Leaves<F[number]> as NameOf<E>]?: E extends { type: 'rows'; fields: infer S extends readonly RowField[] } ? Array<Partial<FormValues<S>>> : FieldValue<E> }>;
 
 /** What `onsubmit` may return to keep the dialog open and show errors inline. Anything else (including nothing) closes it. */
 export type FormSubmitResult = { /** Messages by field `name`. */ fieldErrors?: Record<string, string>; /** A message for the form as a whole, shown above the footer. */ error?: string } | void | undefined | null;
@@ -246,6 +356,8 @@ export type FormSubmitResult = { /** Messages by field `name`. */ fieldErrors?: 
 /** Context passed to the `custom` snippet for each `type: 'custom'` field. */
 export type FormCustomContext = {
 	field: CustomField;
+	/** The field's label as the dialog shows it (a function label read with the current values, then `*` when required): name the control with it under `hideLabel`. */
+	label: string;
 	/** Current value. */
 	value: unknown;
 	/** Current value of every field, keyed by `name`. */
@@ -275,9 +387,9 @@ export type FormFieldPatch = {
  * The structured result of `load`: `values` replace the defaults, `fields` patches fields by `name`. A plain `{ [name]: value }` object
  * is still accepted; it is read as structured only when it has a `values` or `fields` key and no field is named like that.
  */
-export type FormLoadResult<F extends readonly FormField[] = readonly FormField[]> = {
+export type FormLoadResult<F extends readonly FormItem[] = readonly FormItem[]> = {
 	values?: FormLoadValues<F>;
-	fields?: { [K in F[number]['name']]?: FormFieldPatch };
+	fields?: { [K in NameOf<Leaves<F[number]>>]?: FormFieldPatch };
 };
 
 /** One page of a multi-step form: the title shown in the step indicator and the `name`s of the fields on it. */
@@ -285,12 +397,12 @@ export type FormStep = {
 	title: string;
 	/** Shown under the title in the step indicator. */
 	description?: string;
-	/** Field `name`s on this step, in the order the `fields` array gives. A field named in no step appears on the last one. */
+	/** Field `name`s on this step, in the order the `fields` array gives. A field named in no step appears on the last one. A `columns` group is on the first step that names it or one of its fields (its fields go with it); `content` goes by its own `name`. */
 	fields: readonly string[];
 };
 
 /** Options shared by `<FormDialog>` and `dialogs.form()`. */
-export type FormOptions<F extends readonly FormField[] = readonly FormField[]> = {
+export type FormOptions<F extends readonly FormItem[] = readonly FormItem[]> = {
 	/** Heading of the dialog. */
 	title: string;
 	/** Text above the fields, linked to the dialog with `aria-describedby`. */

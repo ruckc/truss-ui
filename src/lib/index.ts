@@ -248,7 +248,8 @@ export type { Toast, ToastIntent, ToastAction, UndoableOptions } from './toast.s
 export type { AlertOptions, ConfirmOptions, PromptOptions, DialogIntent, DialogKind } from './dialogs.svelte.js';
 export type {
 	FormField, RowField, RowsField, FormFieldType, FormFieldPatch, FormLoadResult, FormLoadValues, FormOption, FormOptions, FormStep, FormValues, FieldValue, FormAll, FormMessage, FormSubmitResult, FormCustomContext,
-	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, FileField, CustomField, JsonField, JsonEditorContext
+	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, FileField, CustomField, JsonField, JsonEditorContext,
+	FormItem, FormText, ContentField, ColumnsField, ColumnsItem
 } from './form.js';
 export { defineField, defineFields } from './form.js';
 export type { WizardField } from './wizard.js';

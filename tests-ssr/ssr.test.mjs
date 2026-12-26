@@ -1996,6 +1996,36 @@ describe('FormDialog and Wizard with grouped options on the server (#255)', () =
 	});
 });
 
+describe('FormDialog content, columns, when and function labels on the server (#419)', () => {
+	const fields = [
+		{ name: 'kind', type: 'select', label: 'Kind', searchable: false, options: [{ value: 'a', label: 'A' }] },
+		{ name: 'intro', type: 'content', text: (all) => `Intro ${all.kind ?? 'none'}` },
+		{ name: 'who', type: 'combobox', label: (all) => `Owner of ${all.kind ?? 'nothing'}`, placeholder: () => 'Search people', options: [], showDetail: true, resolveLabels: async () => [] },
+		{ name: 'period', type: 'columns', label: 'Period', fields: [{ name: 'since', type: 'date', label: 'Since' }, { name: 'gap', type: 'content', text: 'to' }, { name: 'until', type: 'date', label: 'Until' }] },
+		{ name: 'gone', type: 'text', label: 'Job title', when: () => false },
+		{ name: 'off', type: 'columns', when: () => false, fields: [{ name: 'share', type: 'number', label: 'Share' }] },
+		{ name: 'pick', type: 'custom', label: 'Pick', hideLabel: true }
+	];
+	test('renders the content, the labelled group and the read labels; leaves out what `when` takes out', async () => {
+		const { createRawSnippet } = await vite.ssrLoadModule('svelte');
+		const custom = createRawSnippet((ctx) => ({ render: () => `<input data-custom aria-label="${ctx().label}">` }));
+		const html = ssr(K.FormDialog, { open: true, title: 'Rich', fields, custom }).body.replace(/<!--.*?-->/g, '');
+		assert.match(html, /data-content="intro"[^>]*>\s*<p[^>]*>Intro none<\/p>/);
+		assert.match(html, /<div[^>]*data-columns="period"[^>]*role="group"[^>]*aria-labelledby="([^"]+)"/);
+		assert.match(html, /Owner of nothing/);
+		assert.match(html, /placeholder="Search people"/);
+		for (const n of ['since', 'until']) assert.match(html, new RegExp(`data-field="${n}"`));
+		assert.match(html, /data-content="gap"/);
+		assert.doesNotMatch(html, /Job title|data-field="gone"|data-columns="off"|data-field="share"/);
+		// hideLabel: no label of the dialog's own, the snippet names the control with the context's label
+		assert.match(html, /<input data-custom aria-label="Pick">/);
+		assert.doesNotMatch(html, />Pick<\/label>/);
+	});
+	test('closed, it renders without throwing', () => {
+		assert.equal(typeof ssr(K.FormDialog, { open: false, title: 'Rich', fields }).body, 'string');
+	});
+});
+
 describe("tooltip long-press (#264) and tooltip naming (#263) on the server", () => {
 	test("a Tooltip and an icon-only Button server-render no tip and no long-press state", () => {
 		for (const html of [mk("Tooltip", { delay: 0 }), mk("Button", { icon: true, label: false, count: "none" })]) assert.doesNotMatch(html, /role="tooltip"|data-tr-pressing/);

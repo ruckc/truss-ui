@@ -83,6 +83,7 @@ import DataTableCellHarness from './DataTableCellHarness.svelte';
 import DataTableEditHarness from './DataTableEditHarness.svelte';
 import DataTableRemotePagingHarness from './DataTableRemotePagingHarness.svelte';
 import FormDialogDependentHarness from './FormDialogDependentHarness.svelte';
+import FormDialogRichHarness from './FormDialogRichHarness.svelte';
 import TreeAdvancedHarness from './TreeAdvancedHarness.svelte';
 import RovingHarness from './RovingHarness.svelte';
 import GraphOverlayHarness from './GraphOverlayHarness.svelte';
@@ -713,6 +714,7 @@ export const builders: Record<string, Builder> = {
 	DataTableGroup: { component: DataTableGroupHarness, props: (c) => clean({ labels: c.labels ? FR.DataTable : undefined, mode: c.mode, detail: c.detail, virtual: c.virtual, byFn: c.byFn, count: c.count, custom: c.custom, fill: c.fill }), settle: 30 },
 	DataTableRemotePaging: { component: DataTableRemotePagingHarness, props: (c) => clean({ count: c.count, withTotal: c.withTotal, virtual: c.virtual, startPage: c.startPage, delay: c.delay, pageSize: c.pageSize, startStale: c.startStale, startFilters: c.startFilters, preload: c.preload, clearRows: c.clearRows, noStale: c.noStale, filterRow: c.filterRow }), settle: 30 },
 	FormDialogDependent: { component: FormDialogDependentHarness, props: (c) => clean({ mode: c.mode, delay: c.delay, slow: c.slow, badDep: c.badDep }), settle: 80 },
+	FormDialogRich: { component: FormDialogRichHarness, props: (c) => clean({ mode: c.mode, slow: c.slow, size: c.size }), settle: 80 },
 	DataTableOps: { component: DataTableOpsHarness, props: (c) => clean({ count: c.count, virtual: c.virtual, pagination: c.pagination, selectable: c.selectable, loading: c.loading, stale: c.stale, menu: c.menu, cancel: c.cancel, showStatus: c.showStatus }), settle: 30 },
 	Table: {
 		component: TableHarness,
@@ -808,7 +810,7 @@ export const builders: Record<string, Builder> = {
 		component: SchemaFieldsetHarness,
 		props: (c) => bind(clean({ json: true, label: c.label === false ? undefined : 'Payload', ariaLabel: c.label === false ? 'Payload' : undefined, hint: c.hint ? 'Raw JSON' : undefined, error: c.error ? 'Rejected' : undefined, required: c.required, disabled: c.disabled, editor: c.editor, labels: c.labels ? FR.JsonControl : undefined, onchange: fn('change'), onparseerror: fn('parseerror') }), 'value', c.value === 'object' ? { a: 1 } : opt(c.value))
 	},
-	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, size: c.size, labels: c.labels ? FR.FormDialog : undefined }), settle: 80 },
+	FormDialog: { component: FormDialogHarness, props: (c) => ({ mode: c.mode, theme: c.theme, density: c.density, description: c.description, required: c.required, hint: c.hint, withCustom: c.withCustom, layout: c.layout, size: c.size, labels: c.labels ? FR.FormDialog : undefined }), settle: 80 },
 	DesktopOnly: { component: DesktopOnlyHarness, props: (c) => clean({ labels: c.labels ? FR.DesktopOnly : undefined, gate: c.gate, what: opt(c.what), title: c.title, description: c.description, summary: c.summary, flags: c.flags, attrs: c.attrs }) },
 	Toaster: { component: ToasterHarness, props: (c) => ({ labels: c.labels ? FR.Toaster : undefined, intent: c.intent, timeout: c.timeout, count: c.count, nav: c.nav, dialog: c.dialog }), settle: 30 },
 
