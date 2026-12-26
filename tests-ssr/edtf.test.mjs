@@ -40,6 +40,20 @@ describe('parseHistoricalDate', () => {
 			assert.equal(back.ok && back.edtf, c.edtf, `${c.description} (${c.edtf})`);
 		}
 	});
+	test('text over 200 characters is refused at once, without running the reader', () => {
+		assert.ok(C.PARSED.every((c) => c.text.length <= 200));
+		for (const text of ['~ '.repeat(50000) + '1850', 'x'.repeat(100000), `${'between '.repeat(12500)}1850 and 1855`]) {
+			const t = performance.now();
+			const r = E.parseHistoricalDate(text);
+			assert.ok(performance.now() - t < 50, `${text.length} characters took ${performance.now() - t} ms`);
+			assert.equal(r.ok, false);
+			assert.equal(r.code, 'unrecognized');
+			assert.equal(r.part, `${text.slice(0, 32)}…`);
+			assert.ok(r.message.length < 100);
+		}
+		// 200 characters (padding included) are still read
+		assert.equal(E.parseHistoricalDate(`${' '.repeat(100)}c. 1850${' '.repeat(100)}`).edtf, '1850~');
+	});
 	test('translated messages', () => {
 		const r = E.parseHistoricalDate('zzz', { text: { unrecognized: (p) => `« ${p} » ?` } });
 		assert.equal(r.message, '« zzz » ?');

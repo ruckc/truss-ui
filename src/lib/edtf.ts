@@ -679,6 +679,8 @@ function freeText(input: string, months: Map<string, number>, order: 'dmy' | 'md
 	return one(t);
 }
 
+/** The longest text `parseHistoricalDate` reads. */
+const MAX_INPUT = 200;
 /**
  * Reads a date as people write it and returns its EDTF string, its range and a readable description, or an error that names what
  * was not understood. Accepts (case-insensitive, English words; month names also in `locale`):
@@ -703,6 +705,9 @@ function freeText(input: string, months: Map<string, number>, order: 'dmy' | 'md
  *   that is a range of years when it can be one (`1921-24` is 1921 to 1924) and an `ambiguous` error when NN is a season code that
  *   cannot end a range (`1930-24`). Type seasons as words (`winter 1921`). `1921-04` stays April 1921.
  *
+ * Text longer than 200 characters (after trimming) is an `unrecognized` error at once, its `part` the first 32 characters and an ellipsis: no date
+ * form is that long, and the reader is not run over pasted pages.
+ *
  * ```ts
  * parseHistoricalDate('c. 1850', { locale: 'en-US' });
  * // { ok: true, edtf: '1850~', range: { earliest: '1845-01-01', latest: '1855-12-31' }, description: 'about 1850' }
@@ -721,6 +726,8 @@ export function parseHistoricalDate(text: string, options: ParseHistoricalDateOp
 		return { ok: false, code: f.code, part: f.part, message };
 	};
 	if (!input) return fail({ code: 'empty', part: '' });
+	// no date is this long: refused before any pattern runs (the free-text reader is not linear on long input)
+	if (input.length > MAX_INPUT) return fail({ code: 'unrecognized', part: `${input.slice(0, 32)}…` });
 	const done = (edtf: Edtf, s: string, description?: string): HistoricalDate => ({ ok: true, edtf: s, range: edtfRange(edtf, options.approximate), description: description ?? formatEDTF(edtf, options.locale, options.text) });
 
 	// EDTF as is (x for X is fine)
