@@ -8716,7 +8716,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",
 		"summary": "Fuzzy historical dates typed as free text (12 March 1850, 4/12/1921, c. 1850, 1850?, spring 1921, 1850s, 19th century, 1850 to 1855, 1850-55, before 1900, by 1900) and stored as EDTF (ISO 8601-2: 1850~, 1921-21, 185X, 1850/1855, ../1899, ../1900), with a live readable preview, a list of the accepted forms and an inline error for text it cannot read. The Svelte-free helpers (parseHistoricalDate, parseEDTF, formatEDTF, historicalRangeLabel, formatHistoricalRange, formatDateRange, edtfRange, isEDTF, EdtfError) are exported from @ruckc/truss-ui/edtf only, for sorting and validating on the server.",
-		"notes": "A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): \"c. 1850\" is `1850~`, \"spring 1921\" `1921-21`, \"1850s\" `185X`, \"1850 to 1855\" or \"1850-55\" `1850/1855`, \"before 1900\" `../1899` and \"by 1900\" `../1900`. A live preview under the field says how the text was read (\"Understood as: about 1850 (1845–1855)\", announced politely), a help button lists the accepted forms, and text that cannot be read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`. A `value` that is not EDTF is never rewritten on load: one that reads as a date (a legacy \"abt 1850\") shows as typed, with how it was understood and an issue asking to confirm it, and blocks a native submit until the user presses Enter or edits it (then the EDTF is written and `onchange` called); one that does not read shows its error. The qualifier and range words are English. `value` is `undefined` both for an empty field and for text that cannot be read: `bind:valid` (or `onvalidity`) tells them apart, for a form that submits from script with `novalidate` and so never sees the browser's validation. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
+		"notes": "A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): \"c. 1850\" is `1850~`, \"spring 1921\" `1921-21`, \"1850s\" `185X`, \"1850 to 1855\" or \"1850-55\" `1850/1855`, \"before 1900\" `../1899` and \"by 1900\" `../1900`. A live preview under the field says how the text was read (\"Understood as: about 1850 (1845–1855)\", announced politely), a help button lists the accepted forms, and text that cannot be read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`. A `value` that is not EDTF is never rewritten on load: one that reads as a date (a legacy \"abt 1850\") shows as typed, with how it was understood and an issue asking to confirm it, and blocks a native submit until the user presses Enter or edits it (then the EDTF is written and `onchange` called); one that does not read shows its error. The qualifier and range words are English. `value` is `undefined` (or `emptyValue`) both for an empty field and for text that cannot be read: `bind:valid` (or `onvalidity`) tells them apart, for a form that submits from script with `novalidate` and so never sees the browser's validation. `setHistoricalDateDefaults({ locale, approximate, labels, minYear, emptyValue, ... })` in a parent component sets defaults for every field below it; a prop on the field wins. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
 		"extends": [
 			"HTMLInputAttributes"
 		],
@@ -8728,7 +8728,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The date as EDTF (`1850~`, `1921-21`, `185X`, `1850/1855`, `../1900`...), or `undefined` while the field is empty or cannot be read. Bindable."
+				"doc": "The date as EDTF (`1850~`, `1921-21`, `185X`, `1850/1855`, `../1900`...), or `emptyValue` (`undefined` by default) while the field is empty or cannot be read. Bindable."
 			},
 			{
 				"name": "valid",
@@ -8839,7 +8839,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Locale of the readable text and of month names accepted besides English. Default: the browser's, once mounted; the server and the first render in the browser use `en-US`, so hydration matches whatever the server's locale is. Give one for text that never changes."
+				"doc": "Locale of the readable text and of month names accepted besides English. Default: that of `setHistoricalDateDefaults`, else the browser's, once mounted; the server and the first render in the browser use `en-US`, so hydration matches whatever the server's locale is. Give one for text that never changes."
 			},
 			{
 				"name": "numericOrder",
@@ -8848,7 +8848,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "How to read an all-numeric date such as 4/12/1921 (`dmy` or `mdy`). Default: the order of `locale` (month first in `en-US`)."
+				"doc": "How to read an all-numeric date such as 4/12/1921 (`dmy` or `mdy`). Default: that of `setHistoricalDateDefaults`, else the order of `locale` (month first in `en-US`)."
 			},
 			{
 				"name": "approximate",
@@ -8857,7 +8857,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`)."
+				"doc": "How far an approximate date reaches in the preview's span (default: that of `setHistoricalDateDefaults`, else 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`)."
 			},
 			{
 				"name": "minYear",
@@ -8866,7 +8866,25 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The earliest year accepted: text whose range starts earlier is an error (see `minYear` of `parseHistoricalDate`). `1` refuses year 0. Default: none."
+				"doc": "The earliest year accepted: text whose range starts earlier is an error (see `minYear` of `parseHistoricalDate`). `1` refuses year 0. Default: that of `setHistoricalDateDefaults`, else none."
+			},
+			{
+				"name": "clampMinYear",
+				"type": "boolean",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "With `minYear`, keep a date that straddles it (`1st century`, `000X` with `minYear: 1`) instead of refusing it: its range starts on 1 January of `minYear`; a date wholly before it is still an error (see `clampMinYear` of `parseHistoricalDate`). Default: that of `setHistoricalDateDefaults`, else `false`."
+			},
+			{
+				"name": "emptyValue",
+				"type": "'' | undefined",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What `value` (and `onchange`) holds when there is no date (an empty field, or text that cannot be read): `undefined` or `''`, for a form model that keeps \"no date\" as an empty string. A `value` of `''` or `undefined` from outside is an empty field either way. Default: that of `setHistoricalDateDefaults`, else `undefined`."
 			},
 			{
 				"name": "onchange",
@@ -8893,7 +8911,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults."
+				"doc": "Replaces the built-in texts (translation). Missing keys keep the defaults (and the `labels` of `setHistoricalDateDefaults`, merged key by key, `text` too)."
 			},
 			{
 				"name": "fieldClass",

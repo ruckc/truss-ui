@@ -14,6 +14,8 @@ export { default as TimeRangePicker } from './components/TimeRangePicker.svelte'
 export { default as DurationInput } from './components/DurationInput.svelte';
 export { default as RRuleInput } from './components/RRuleInput.svelte';
 export { default as HistoricalDateInput } from './components/HistoricalDateInput.svelte';
+export { setHistoricalDateDefaults } from './historical-date-defaults.js';
+export type { HistoricalDateDefaults } from './historical-date-defaults.js';
 export { default as Slider } from './components/Slider.svelte';
 export { default as Combobox } from './components/Combobox.svelte';
 export { default as MultiSelect } from './components/MultiSelect.svelte';

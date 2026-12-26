@@ -20,6 +20,7 @@ import FooterLinksHarness from './FooterLinksHarness.svelte';
 import ContainedChromeHarness from './ContainedChromeHarness.svelte';
 import ButtonGroupHarness from './ButtonGroupHarness.svelte';
 import SoftButtonHarness from './SoftButtonHarness.svelte';
+import HistoricalDateFormHarness from './HistoricalDateFormHarness.svelte';
 import DescriptionListHarness from './DescriptionListHarness.svelte';
 import StepperHarness from './StepperHarness.svelte';
 import TocHarness from './TocHarness.svelte';
@@ -367,6 +368,7 @@ export const builders: Record<string, Builder> = {
 	Button: { component: K.Button, props: (c) => clean({ variant: c.variant, intent: c.intent, size: c.size, icon: iconSrc(c.icon, c.iconKind, 'plus'), rightIcon: iconSrc(c.rightIcon, c.iconKind, 'chevron-down'), loading: c.loading, disabled: c.disabled, disabledReason: c.reason as string | undefined, focusableWhenDisabled: c.focusable as boolean | undefined, href: c.href ? '#go' : undefined, target: c.anchor === 'blank' ? '_blank' : undefined, rel: c.rel === 'none' ? undefined : (c.rel as string | undefined), download: c.anchor === 'download' ? 'file.txt' : undefined, class: c.klass ? 'x-extra' : undefined, 'aria-label': c.label ? undefined : 'Action', shortcut: c.shortcut as string | undefined, collapseLabelBelow: c.collapse as number | true | undefined, count: opt(c.count), 'aria-describedby': c.describedby as string | undefined, pressed: c.pressed && !c.href ? true : undefined, tooltip: c.tooltip as string | false | undefined, children: c.label ? text('Label') : undefined, onclick: fn('click') }) },
 	ProviderButton: { component: K.ProviderButton, props: (c) => clean({ labels: c.labels ? FR.ProviderButton : undefined, provider: providerFor(c.provider as string), theme: c.theme as string, shape: c.shape as string, text: c.text as string, iconOnly: c.iconOnly, loading: c.loading, disabled: c.disabled, href: c.href ? '#go' : undefined, class: c.klass ? 'x-extra' : undefined, onclick: fn('click') }) },
 	SoftButton: { component: SoftButtonHarness, props: (c) => ({ mode: c.mode }) },
+	HistoricalDateForm: { component: HistoricalDateFormHarness, props: (c) => clean({ novalidate: c.novalidate, hint: c.hint, defaults: c.defaults }) },
 	ButtonGroup: { component: ButtonGroupHarness, props: (c) => ({ vertical: c.vertical, fill: c.fill, count: c.count, variant: c.variant }) },
 	SegmentedControl: {
 		component: K.SegmentedControl,

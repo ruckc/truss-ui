@@ -61,6 +61,7 @@
 	import Button from './Button.svelte';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 	import { edtfRange, formatDateRange, formatEDTF, isEDTF, parseHistoricalDate, type EdtfApproximation, type HistoricalDate, type HistoricalDateError } from '../edtf.js';
+	import { mergeHistoricalDateLabels, useHistoricalDateDefaults } from '../historical-date-defaults.js';
 
 	/**
 	 * A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): "c. 1850" is `1850~`, "spring 1921" `1921-21`,
@@ -73,8 +74,11 @@
 	 * was understood and an issue asking to confirm it, and blocks a native submit until the user presses Enter or edits it (then the EDTF
 	 * is written and `onchange` called); one that does not read shows its error. The qualifier and range words are English.
 	 *
-	 * `value` is `undefined` both for an empty field and for text that cannot be read: `bind:valid` (or `onvalidity`) tells them apart, for
-	 * a form that submits from script with `novalidate` and so never sees the browser's validation.
+	 * `value` is `undefined` (or `emptyValue`) both for an empty field and for text that cannot be read: `bind:valid` (or `onvalidity`)
+	 * tells them apart, for a form that submits from script with `novalidate` and so never sees the browser's validation.
+	 *
+	 * `setHistoricalDateDefaults({ locale, approximate, labels, minYear, emptyValue, ... })` in a parent component sets defaults for every field
+	 * below it; a prop on the field wins.
 	 *
 	 * `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.
 	 */
@@ -95,6 +99,8 @@
 		numericOrder,
 		approximate,
 		minYear,
+		clampMinYear,
+		emptyValue,
 		onchange,
 		onvalidity,
 		labels,
@@ -105,7 +111,7 @@
 		'aria-invalid': ariaInv,
 		...rest
 	}: Omit<HTMLInputAttributes, 'value' | 'size' | 'children' | 'oninput' | 'onchange' | 'type' | 'defaultValue' | 'placeholder' | 'required' | 'disabled' | 'name'> & {
-		/** The date as EDTF (`1850~`, `1921-21`, `185X`, `1850/1855`, `../1900`...), or `undefined` while the field is empty or cannot be read. Bindable. */
+		/** The date as EDTF (`1850~`, `1921-21`, `185X`, `1850/1855`, `../1900`...), or `emptyValue` (`undefined` by default) while the field is empty or cannot be read. Bindable. */
 		value?: string;
 		/**
 		 * Whether the text can be saved, kept up to date as the user types (bindable, read-only: what you pass is replaced): `true` when the
@@ -131,16 +137,29 @@
 		size?: 'sm' | 'md' | 'lg';
 		placeholder?: string;
 		/**
-		 * Locale of the readable text and of month names accepted besides English. Default: the browser's, once mounted; the server and the
-		 * first render in the browser use `en-US`, so hydration matches whatever the server's locale is. Give one for text that never changes.
+		 * Locale of the readable text and of month names accepted besides English. Default: that of `setHistoricalDateDefaults`, else the
+		 * browser's, once mounted; the server and the first render in the browser use `en-US`, so hydration matches whatever the server's
+		 * locale is. Give one for text that never changes.
 		 */
 		locale?: string;
-		/** How to read an all-numeric date such as 4/12/1921 (`dmy` or `mdy`). Default: the order of `locale` (month first in `en-US`). */
+		/** How to read an all-numeric date such as 4/12/1921 (`dmy` or `mdy`). Default: that of `setHistoricalDateDefaults`, else the order of `locale` (month first in `en-US`). */
 		numericOrder?: 'dmy' | 'mdy';
-		/** How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`). */
+		/** How far an approximate date reaches in the preview's span (default: that of `setHistoricalDateDefaults`, else 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`). */
 		approximate?: EdtfApproximation;
-		/** The earliest year accepted: text whose range starts earlier is an error (see `minYear` of `parseHistoricalDate`). `1` refuses year 0. Default: none. */
+		/** The earliest year accepted: text whose range starts earlier is an error (see `minYear` of `parseHistoricalDate`). `1` refuses year 0. Default: that of `setHistoricalDateDefaults`, else none. */
 		minYear?: number;
+		/**
+		 * With `minYear`, keep a date that straddles it (`1st century`, `000X` with `minYear: 1`) instead of refusing it: its range starts
+		 * on 1 January of `minYear`; a date wholly before it is still an error (see `clampMinYear` of `parseHistoricalDate`). Default: that of
+		 * `setHistoricalDateDefaults`, else `false`.
+		 */
+		clampMinYear?: boolean;
+		/**
+		 * What `value` (and `onchange`) holds when there is no date (an empty field, or text that cannot be read): `undefined` or `''`, for a
+		 * form model that keeps "no date" as an empty string. A `value` of `''` or `undefined` from outside is an empty field either way.
+		 * Default: that of `setHistoricalDateDefaults`, else `undefined`.
+		 */
+		emptyValue?: '' | undefined;
 		/**
 		 * Called with the new EDTF value (or `undefined`) when an edit is committed (the field is left, Enter pressed, or Escape undoes the
 		 * edits) and the value differs from the one last reported, not on every keystroke: "1850" is not reported as `0185` on its way.
@@ -149,7 +168,7 @@
 		onchange?: (value: string | undefined) => void;
 		/** Called with `valid` (see there) once mounted and then each time it changes, as the user types. */
 		onvalidity?: (valid: boolean) => void;
-		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
+		/** Replaces the built-in texts (translation). Missing keys keep the defaults (and the `labels` of `setHistoricalDateDefaults`, merged key by key, `text` too). */
 		labels?: Partial<HistoricalDateInputLabels>;
 		/** Extra class for the outer `.tr-field` wrapper `<div>`. */
 		fieldClass?: string;
@@ -162,7 +181,14 @@
 		/** Marks the field invalid (a `.as()` spread sets it when the server reports issues). */
 		'aria-invalid'?: boolean | 'true' | 'false';
 	} = $props();
-	const L = useLabels('HistoricalDateInput', DEFAULTS, () => labels);
+	/** What `setHistoricalDateDefaults` set above this field: each prop wins over it. */
+	const D = useHistoricalDateDefaults();
+	const L = useLabels('HistoricalDateInput', DEFAULTS, () => mergeHistoricalDateLabels(D().labels, labels));
+	const numeric = $derived(numericOrder ?? D().numericOrder);
+	const approx = $derived(approximate ?? D().approximate);
+	const min = $derived(minYear ?? D().minYear);
+	const clamp = $derived(clampMinYear ?? D().clampMinYear);
+	const empty = $derived(emptyValue ?? D().emptyValue);
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
 
@@ -170,7 +196,7 @@
 	/** Mounted: the browser's locale applies from now on. Until then the server and the hydrating render agree on `en-US`. */
 	let mounted = $state(false);
 	$effect(() => { mounted = true; });
-	const loc = $derived(locale ?? (mounted ? undefined : 'en-US'));
+	const loc = $derived(locale ?? D().locale ?? (mounted ? undefined : 'en-US'));
 	let text = $state('');
 	/** The text shown for the value last loaded or normalised: it is not read again (a translated description may not parse back). */
 	let shown = '';
@@ -205,13 +231,15 @@
 
 	const result = $derived.by((): HistoricalDate | HistoricalDateError | undefined => {
 		if (!text.trim()) return undefined;
-		const options = { locale: loc, text: L.text, numericOrder, approximate, minYear };
+		const options = { locale: loc, text: L.text, numericOrder: numeric, approximate: approx, minYear: min, clampMinYear: clamp };
 		if (text === shown && value === shownFor && value && isEDTF(value)) {
-			// a stored value too early for minYear (by the year it names, not widened for approximation, as parseHistoricalDate checks it): its
-			// error (read from the value, as the shown text may be a translation)
-			const named = edtfRange(value, { years: 0, months: 0, days: 0 }), first = named.earliest ?? named.latest;
-			if (minYear !== undefined && first && +first.slice(0, 4) < minYear) return parseHistoricalDate(value, options);
-			return { ok: true, edtf: value, range: edtfRange(value, approximate), description: shown };
+			try {
+				return { ok: true, edtf: value, range: edtfRange(value, approx, options), description: shown };
+			} catch {
+				// a stored value too early for minYear (by the year it names, not widened for approximation, as parseHistoricalDate checks it): its
+				// error (read from the value, as the shown text may be a translation)
+				return parseHistoricalDate(value, options);
+			}
 		}
 		return parseHistoricalDate(text, options);
 	});
@@ -223,7 +251,7 @@
 	const span = $derived.by(() => {
 		if (!good?.range.earliest || !good.range.latest) return undefined;
 		const { earliest, latest } = good.range;
-		const widened = () => { const r = edtfRange(good.edtf, { years: 0, months: 0, days: 0 }); return r.earliest !== earliest || r.latest !== latest; };
+		const widened = () => { const r = edtfRange(good.edtf, { years: 0, months: 0, days: 0 }, { minYear: min, clampMinYear: clamp }); return r.earliest !== earliest || r.latest !== latest; };
 		const fuzzy = /X/.test(good.edtf) || good.edtf.split('/').some((p) => /^[\dX]{4}-(2[1-9]|3\d|4[01])\b/.test(p)) || (/[~%]/.test(good.edtf) && widened());
 		const s = fuzzy ? formatDateRange(earliest, latest, loc, L.text) : undefined;
 		return s && !good.description.includes(s) ? s : undefined;
@@ -271,7 +299,7 @@
 		text = e.currentTarget.value;
 		typed = true;
 		unsaved = false;
-		set(result?.ok ? result.edtf : undefined);
+		set(result?.ok ? result.edtf : empty);
 	}
 	/** Leaving the field (or Enter): show any error, write a value that was understood as its readable text, and report it. */
 	function settle(confirm = false) {

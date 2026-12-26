@@ -87,6 +87,7 @@ export const specs: Record<string, Spec> = {
 	Accordion: { options: { multiple: B, open: [[], ['a'], ['a', 'b']], disabledItem: B }, mode: 'pairwise' },
 	SplitPane: { options: { labels: B, orientation: ['horizontal', 'vertical'], size: [30, 50, 80], minFirst: [0, 120], nested: B, defaultSize: [50, 25] }, mode: 'pairwise' },
 	Divider: { options: { vertical: B, label: B }, mode: 'pairwise' },
+	HistoricalDateForm: { options: { novalidate: B, hint: B, defaults: B }, mode: 'pairwise' },
 	SoftButton: { options: { mode: ['form', 'tooltip', 'link', 'loading-link', 'loading-form'] }, mode: 'pairwise' },
 	Heading: { options: { level: [1, 2, 3, 4, 5, 6], size: [N, 'sm', '2xl', '4xl'] }, mode: 'pairwise' },
 	Text: { options: { size: ['xs', 'md', 'xl'], tone: ['default', 'muted', 'primary', 'danger'], as: ['p', 'span'], mono: B, numeric: B, wrap: ['normal', 'anywhere'], token: B }, mode: 'pairwise' },
