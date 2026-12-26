@@ -596,6 +596,8 @@ export const FR = {
 			decade: (y) => `années ${y}`,
 			century: (n) => `${n}e siècle`,
 			unspecified: (s) => `entre ${s}`,
+			unknownMonth: (y) => `${y} (mois inconnu)`,
+			unknownDay: (m) => `${m} (jour inconnu)`,
 			interval: (a, b) => `de ${a} à ${b}`,
 			before: (b) => `avant ${b}`,
 			after: (a) => `après ${a}`,
@@ -607,7 +609,8 @@ export const FR = {
 			unrecognized: (p) => `« ${p} » n’est pas une date reconnue.`,
 			invalidDate: (p) => `${p} n’existe pas.`,
 			ambiguous: (p) => `${p} est ambigu : écrivez la saison en lettres (winter 1921) ou les années en entier (1921 to 1924).`,
-			reversed: (p) => `${p} finit avant de commencer.`
+			reversed: (p) => `${p} finit avant de commencer.`,
+			tooEarly: (p, y) => `${p} est trop ancien : l’année la plus ancienne acceptée est ${y}.`
 		}
 	} satisfies HistoricalDateInputLabels,
 	DurationInput: {

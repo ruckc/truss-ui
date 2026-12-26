@@ -426,7 +426,10 @@ test.describe('HistoricalDateInput helper (edtf.ts) in the browser', () => {
 				if (E.formatEDTF(undefined) !== '') bad.push('format undefined');
 				for (const c of HISTORICAL_RANGES) if (E.formatHistoricalRange(c.start, c.end, 'en-US') !== c.expect) bad.push(`historical ${c.start} ${c.end}`);
 				for (const c of DATE_RANGES) if (E.formatDateRange(c.earliest, c.latest, 'en-US') !== c.expect) bad.push(`dates ${c.earliest} ${c.latest}: ${E.formatDateRange(c.earliest, c.latest, 'en-US')}`);
-				for (const c of RANGE_LABELS) if (E.historicalRangeLabel(c.start, c.end, { context: c.context, locale: 'en-US' }) !== c.expect) bad.push(`label ${c.context} ${c.start} ${c.end}`);
+				for (const c of RANGE_LABELS) if (E.historicalRangeLabel(c.start, c.end, { context: c.context, spaced: c.spaced, locale: 'en-US' }) !== c.expect) bad.push(`label ${c.context} ${c.spaced} ${c.start} ${c.end}`);
+				// #418: the optional wording of an unspecified month or day
+				const unknown = { unknownMonth: (y: string) => `${y} (month unknown)`, unknownDay: (m: string) => `${m} (day unknown)` };
+				if (E.formatEDTF('1850-XX', 'en-US', unknown) !== '1850 (month unknown)' || E.formatEDTF('1850-04-XX', 'en-US', unknown) !== 'April 1850 (day unknown)' || E.formatEDTF('1850-XX', 'en-US') !== '1850') bad.push('unknown month or day');
 				if (E.parseHistoricalDate(undefined).code !== 'empty') bad.push('undefined text');
 				if (E.EDTF_TEXT.approximate('1850') !== 'about 1850') bad.push('EDTF_TEXT');
 				return bad;

@@ -14,17 +14,19 @@
  * | March 1850                      | `1850-03`     | 1850-03-01 – 1850-03-31     |
  * | 1850                            | `1850`        | 1850-01-01 – 1850-12-31     |
  * | c. 1850, circa / about / ca 1850 | `1850~`       | 1845-01-01 – 1855-12-31     |
- * | 1850?                           | `1850?`       | 1850-01-01 – 1850-12-31     |
+ * | roughly 1850, around 1850       | `1850~`       | 1845-01-01 – 1855-12-31     |
+ * | 1850?, probably / likely 1850   | `1850?`       | 1850-01-01 – 1850-12-31     |
  * | spring 1921                     | `1921-21`     | 1921-03-01 – 1921-05-31     |
  * | 1850s                           | `185X`        | 1850-01-01 – 1859-12-31     |
  * | 19th century, the 1800s         | `18XX`        | 1800-01-01 – 1899-12-31     |
  * | the 2000s                       | `200X`        | 2000-01-01 – 2009-12-31     |
  * | 1850-1855, 1850-55, 1850 to 1855 | `1850/1855`   | 1850-01-01 – 1855-12-31     |
  * | c. 1850-55                      | `1850~/1855~` | 1845-01-01 – 1860-12-31     |
- * | before 1900                     | `../1899`     | (open) – 1899-12-31         |
+ * | before 1900, prior to 1900      | `../1899`     | (open) – 1899-12-31         |
  * | by 1900, until 1900             | `../1900`     | (open) – 1900-12-31         |
  * | after 1900                      | `1901/..`     | 1901-01-01 – (open)         |
  * | since 1900, from 1900           | `1900/..`     | 1900-01-01 – (open)         |
+ * | 1900 onwards, 1900 onward       | `1900/..`     | 1900-01-01 – (open)         |
  *
  * EDTF understood (level 0, level 1 and a few cheap level 2 parts): `YYYY`, `YYYY-MM`, `YYYY-MM-DD`; a trailing `?` (uncertain),
  * `~` (approximate) or `%` (both); unspecified digits `X` (`185X`, `18XX`, `1985-XX`, `1985-04-XX`, and anywhere at level 2);
@@ -50,6 +52,14 @@
  * rounder of the two years beside it: `../1899` is "before 1900" and `1906/..` "after 1905", but `../1900` is "until 1900" and
  * `1900/..` "from 1900". Either text reads back to the same value. Years run from 0000 to 9999, so `before 0000` and `after 9999`
  * are `invalid-date` errors (there are no BCE years).
+ *
+ * **Approximate or uncertain.** Words that say a date is near ("c.", "about", "around", "roughly") make it approximate (`~`: its
+ * range widens); words that say it may be wrong ("probably", "possibly", "likely") make it uncertain (`?`: its range stays). "prior to"
+ * is "before" (`../1899`); "onwards" or "onward" after a date is "since" (`1900/..`), the date itself included, like "from" and "or
+ * later".
+ *
+ * **Earliest year.** {@link ParseHistoricalDateOptions.minYear} refuses text whose range starts before a year (a `too-early` error),
+ * for a store whose sort columns cannot hold year 0 or other early years.
  *
  * **English words only.** The qualifier and range words (`c.`, `circa`, `about`, `probably`, `before`, `after`, `between`, `to`,
  * season names, `century`...) are English whatever the locale; only month names are also read in `locale`. The descriptions and
@@ -84,8 +94,12 @@ export type EdtfRange = { earliest: string | null; latest: string | null };
 /** How far an approximate date (`~` or `%`) reaches on each side, by its precision. Defaults: 5 years, 1 month, 7 days; 0 for no widening. */
 export type EdtfApproximation = { years?: number; months?: number; days?: number };
 
-/** What went wrong in {@link parseHistoricalDate}: the text is empty, not understood, a date that does not exist, a numeric date that could be day/month or month/day, or a range that ends before it starts. */
-export type HistoricalDateErrorCode = 'empty' | 'unrecognized' | 'invalid-date' | 'ambiguous' | 'reversed';
+/**
+ * What went wrong in {@link parseHistoricalDate}: the text is empty, not understood, a date that does not exist, a numeric date that
+ * could be day/month or month/day, a range that ends before it starts, or (only with {@link ParseHistoricalDateOptions.minYear}) a
+ * date earlier than the earliest year accepted.
+ */
+export type HistoricalDateErrorCode = 'empty' | 'unrecognized' | 'invalid-date' | 'ambiguous' | 'reversed' | 'too-early';
 
 /** A text {@link parseHistoricalDate} understood. */
 export type HistoricalDate = {
@@ -122,6 +136,16 @@ export type EdtfText = {
 	century: (n: number) => string;
 	/** A date with other unspecified digits (`198X-04`), as the span it can fall in: "sometime in April 1980 – April 1989". */
 	unspecified: (span: string) => string;
+	/**
+	 * A year whose month (and day) is unspecified (`1850-XX`, `1850-XX-XX`), from the year: "1850 (month unknown)". Optional: without
+	 * it the year is written alone ("1850"), as in 1.85.
+	 */
+	unknownMonth?: (year: string) => string;
+	/**
+	 * A month whose day is unspecified (`1850-04-XX`), from the month and year: "April 1850 (day unknown)". Optional: without it the
+	 * month is written alone ("April 1850"), as in 1.85.
+	 */
+	unknownDay?: (month: string) => string;
 	/** An interval with both ends: "1850 to 1855". */
 	interval: (start: string, end: string) => string;
 	/** An open start by the date after the end: typed "before 1857" (`../1856`), and a stored `../1899` read by the rounder year: "before 1900". Other stored open starts (`../1900`) use {@link EdtfText.until}. */
@@ -150,6 +174,8 @@ export type EdtfText = {
 	ambiguous: (part: string) => string;
 	/** Error: a range whose end comes before its start. */
 	reversed: (part: string) => string;
+	/** Error: a date earlier than {@link ParseHistoricalDateOptions.minYear}, from the text and that year. Optional: missing, the English message is used. */
+	tooEarly?: (part: string, minYear: string) => string;
 };
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -182,7 +208,8 @@ const DEFAULTS: EdtfText = {
 	unrecognized: (p) => `"${p}" is not a date this field understands.`,
 	invalidDate: (p) => `${p} is not a real date.`,
 	ambiguous: (p) => `${p} could be a season or a range of years: write the season as a word (winter 1921) or the years in full (1921 to 1924).`,
-	reversed: (p) => `${p} ends before it starts.`
+	reversed: (p) => `${p} ends before it starts.`,
+	tooEarly: (p, y) => `${p} is too early: the earliest year accepted is ${y}.`
 };
 /** The English wording of {@link formatEDTF} and the messages of {@link parseHistoricalDate}. */
 export const EDTF_TEXT: Readonly<EdtfText> = DEFAULTS;
@@ -360,11 +387,14 @@ function dateText(d: EdtfDate, locale: string | undefined, T: EdtfText): string 
 	let s: string;
 	const plainYear = !d.year.includes('X');
 	const allX = (p?: string) => p === undefined || p === 'XX';
+	const monthText = () => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }).format(utc([+d.year, +d.month!, 1]));
 	if (isSeason(d) && plainYear) s = T.season(+d.month!, yearText(+d.year));
+	// an unspecified month or day has its own wording only when the labels give one: else the year or the month alone, as in 1.85
+	else if (plainYear && d.month === 'XX' && allX(d.day) && T.unknownMonth) s = T.unknownMonth(yearText(+d.year));
+	else if (plainYear && d.month && !d.month.includes('X') && d.day === 'XX' && T.unknownDay) s = T.unknownDay(monthText());
 	else if (plainYear && d.month && !d.month.includes('X') && d.day && !d.day.includes('X'))
 		s = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' }).format(utc([+d.year, +d.month, +d.day]));
-	else if (plainYear && d.month && !d.month.includes('X') && allX(d.day))
-		s = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }).format(utc([+d.year, +d.month, 1]));
+	else if (plainYear && d.month && !d.month.includes('X') && allX(d.day)) s = monthText();
 	else if (plainYear && allX(d.month) && allX(d.day)) s = yearText(+d.year);
 	else if (/^\d{3}X$/.test(d.year) && allX(d.month) && allX(d.day)) s = T.decade(yearText(+d.year.replace('X', '0')));
 	else if (/^\d{2}XX$/.test(d.year) && allX(d.month) && allX(d.day)) s = T.century(+d.year.slice(0, 2) + 1);
@@ -434,8 +464,12 @@ export function formatHistoricalRange(start: string | null | undefined, end: str
 	return historicalRangeLabel(start, end, { locale, text });
 }
 
-/** What a pair of values means, for {@link historicalRangeLabel}: a `span` (an event, an office, a building: "from 1768", "until 1790") or a `lifespan` (a birth and a death: "born 1850", "died 1857"). */
-export type HistoricalRangeContext = 'span' | 'lifespan';
+/**
+ * What a pair of values means, for {@link historicalRangeLabel}: a `span` (an event, an office, a building: "from 1768", "until 1790"),
+ * a `lifespan` (a birth and a death: "born 1850", "died 1857") or a `point` (one date, such as the day of an event, that may be given
+ * as either value: written bare, "1850").
+ */
+export type HistoricalRangeContext = 'span' | 'lifespan' | 'point';
 
 /** Options of {@link historicalRangeLabel}. */
 export type HistoricalRangeLabelOptions = {
@@ -445,26 +479,49 @@ export type HistoricalRangeLabelOptions = {
 	locale?: string;
 	/** Replaces the English wording (see {@link EdtfText}: `range`, `from`, `until`, `born`, `died` and the date wording). */
 	text?: Partial<EdtfText>;
+	/**
+	 * Spaces around the dash between two values, always: "1850 – 1857" rather than "1850–1857" (two values with spaces in them always
+	 * have them: "about 1850 – spring 1921"). Default `false`. A `text.range` of your own is used as given.
+	 */
+	spaced?: boolean;
+};
+
+/** An EDTF interval with an open end (`../1900`, `1900/..`): its own text already says "until", "before", "from" or "after". */
+const isOpen = (edtf: string): boolean => {
+	try {
+		const v = parseEDTF(edtf);
+		return v.type === 'interval' && (v.start === 'open' || v.end === 'open');
+	} catch {
+		return false;
+	}
 };
 
 /**
  * A start and an end (EDTF; either may be empty) as one label that fits what they are. Both: "1850–1857", "about 1850 – spring 1921"
- * (the same value twice is written once). A start only: "from 1768" for a `span`, "born 1850" for a `lifespan`. An end only: "until
- * 1790", "died 1857". Neither: `''`. Pure: runs on a server with no DOM.
+ * (the same value twice is written once; `spaced` gives "1850 – 1857"). A start only: "from 1768" for a `span`, "born 1850" for a
+ * `lifespan`, the bare date for a `point` ("1850"). An end only: "until 1790", "died 1857", or the bare date for a `point`. Neither:
+ * `''`. In a `span`, a lone value that is itself an open range (`1850/..` reads "from 1850", `../1900` "until 1900") is written as it
+ * reads, not "from from 1850". Pure: runs on a server with no DOM.
  *
  * ```ts
  * historicalRangeLabel('1850', '1857', { context: 'lifespan' }); // "1850–1857"
  * historicalRangeLabel('1850', null, { context: 'lifespan' });   // "born 1850"
  * historicalRangeLabel(null, '1790', { context: 'span' });       // "until 1790"
+ * historicalRangeLabel('1850~', null, { context: 'point' });     // "about 1850"
+ * historicalRangeLabel('1850', '1857', { spaced: true });        // "1850 – 1857"
+ * historicalRangeLabel('1850/..', null);                         // "from 1850"
  * ```
  */
-export function historicalRangeLabel(start: string | null | undefined, end: string | null | undefined, { context = 'span', locale, text = {} }: HistoricalRangeLabelOptions = {}): string {
-	const T = { ...DEFAULTS, ...text };
-	const a = start?.trim() ? formatEDTF(start.trim(), locale, text) : '';
-	const b = end?.trim() ? formatEDTF(end.trim(), locale, text) : '';
-	if (a && b) return start!.trim() === end!.trim() ? a : T.range(a, b);
-	if (a) return context === 'lifespan' ? T.born(a) : T.from(a);
-	return b ? (context === 'lifespan' ? T.died(b) : T.until(b)) : '';
+export function historicalRangeLabel(start: string | null | undefined, end: string | null | undefined, { context = 'span', locale, text = {}, spaced = false }: HistoricalRangeLabelOptions = {}): string {
+	const T = { ...DEFAULTS, ...(spaced ? { range: (x: string, y: string) => `${x} – ${y}` } : {}), ...text };
+	const s = start?.trim() ?? '', e = end?.trim() ?? '';
+	const a = s ? formatEDTF(s, locale, text) : '';
+	const b = e ? formatEDTF(e, locale, text) : '';
+	if (a && b) return s === e ? a : T.range(a, b);
+	// a lone open range already reads "from 1850", "until 1900", "after 1900": a span writes it as it reads, not "from from 1850"
+	if (a) return context === 'point' || (context === 'span' && isOpen(s)) ? a : context === 'lifespan' ? T.born(a) : T.from(a);
+	if (!b) return '';
+	return context === 'point' || (context === 'span' && isOpen(e)) ? b : context === 'lifespan' ? T.died(b) : T.until(b);
 }
 
 /**
@@ -508,6 +565,13 @@ export type ParseHistoricalDateOptions = {
 	numericOrder?: 'dmy' | 'mdy';
 	/** How far an approximate date reaches in `range` (see {@link edtfRange}). */
 	approximate?: EdtfApproximation;
+	/**
+	 * The earliest year accepted: text whose `range` starts in an earlier year is a `too-early` error. The range is the one returned, so
+	 * an approximate date counts as widened (`c. 1` reaches back to year 0 with the default widening). An open start (`before 1900`) is
+	 * accepted when its end is not earlier. `minYear: 1` refuses year 0, for a store whose sort columns are SQL dates. Default: none (0000
+	 * is accepted).
+	 */
+	minYear?: number;
 };
 
 const EN_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -544,9 +608,9 @@ function single(raw: string, months: Map<string, number>, order: 'dmy' | 'mdy'):
 	let approximate = false, uncertain = false;
 	for (let changed = true; changed; ) {
 		changed = false;
-		const q = /^(circa|about|around|approximately|approx|abt|ca|c)(?:\.\s*|\s+|(?=\d))/.exec(t);
+		const q = /^(circa|about|around|roughly|approximately|approx|abt|ca|c)(?:\.\s*|\s+|(?=\d))/.exec(t);
 		if (q) { approximate = true; t = t.slice(q[0].length); changed = true; }
-		const u = /^(probably|possibly|perhaps|maybe)\s+/.exec(t);
+		const u = /^(probably|possibly|perhaps|maybe|likely)\s+/.exec(t);
 		if (u) { uncertain = true; t = t.slice(u[0].length); changed = true; }
 		const s = /\s*([?~%])$/.exec(t);
 		if (s) { if (s[1] !== '?') approximate = true; if (s[1] !== '~') uncertain = true; t = t.slice(0, -s[0].length); changed = true; }
@@ -624,7 +688,7 @@ const qualified = (s: Single) => s.date + (s.approximate && s.uncertain ? '%' : 
 const failed = <X extends object>(x: X | Fail): x is Fail => 'code' in x;
 
 /** Words that qualify a whole date when written before it ("c.", "about", "probably", "~"), as `single` reads them. */
-const LEADING = /^(?:(?:circa|about|around|approximately|approx|abt|ca|c)(?:\.\s*|\s+)?|(?:probably|possibly|perhaps|maybe)\s+|~\s*)+$/;
+const LEADING = /^(?:(?:circa|about|around|roughly|approximately|approx|abt|ca|c)(?:\.\s*|\s+)?|(?:probably|possibly|perhaps|maybe|likely)\s+|~\s*)+$/;
 /** An open range in the words it was typed with: the kind of word and the date as written (EDTF, qualified), for the description. */
 type Open = { kind: 'before' | 'after' | 'until' | 'from'; date: string };
 type Read = { edtf: string; open?: Open };
@@ -649,8 +713,8 @@ function freeText(input: string, months: Map<string, number>, order: 'dmy' | 'md
 	let m: RegExpExecArray | null;
 	if ((m = /^between (.+?) and (.+)$/.exec(t))) return pair(m[1], m[2]);
 	if ((m = /^from (.+?) (?:to|until|till|through|thru|-|–) (.+)$/.exec(t))) return pair(m[1], m[2]);
-	// "before 1900" ends with 1899 and "after 1900" starts with 1901; "by", "until", "since", "from" and "or earlier/later" include the
-	// date. Before 0000 or after 9999 is outside the years EDTF can hold here (no BCE years, no five-digit years): an invalid date.
+	// "before 1900" (and "prior to 1900") ends with 1899 and "after 1900" starts with 1901; "by", "until", "since", "from", "onwards" and
+	// "or earlier/later" include the date. Before 0000 or after 9999 is outside the years EDTF can hold here (no BCE years, no five-digit years): an invalid date.
 	const open = (s: string, kind: Open['kind']): Read | Fail => {
 		const r = single(s, months, order);
 		if (failed(r)) return r;
@@ -660,7 +724,8 @@ function freeText(input: string, months: Map<string, number>, order: 'dmy' | 'md
 		const q = qualified({ ...r, date });
 		return { edtf: dir < 0 || kind === 'until' ? `../${q}` : `${q}/..`, open: { kind, date: qualified(r) } };
 	};
-	if ((m = /^before (.+)$/.exec(t))) return open(m[1], 'before');
+	if ((m = /^(?:(?:since|from) )?(.+?) onwards?$/.exec(t))) return open(m[1], 'from');
+	if ((m = /^(?:before|prior to) (.+)$/.exec(t))) return open(m[1], 'before');
 	if ((m = /^after (.+)$/.exec(t))) return open(m[1], 'after');
 	if ((m = /^(?:by|until|till|up to|no later than|not after) (.+)$/.exec(t))) return open(m[1], 'until');
 	if ((m = /^(?:since|from|no earlier than|not before) (.+)$/.exec(t))) return open(m[1], 'from');
@@ -688,16 +753,17 @@ const MAX_INPUT = 200;
  * - exact dates: `1850-03-12`, `12 March 1850`, `April 12, 1921`, `12 Apr 1921`, `12th of Mar. 1850`, `March 1850`, `1850`;
  *   numeric `4/12/1921` in the order of `locale` (month first in `en-US`, day first in `en-GB`) unless `numericOrder` says otherwise,
  *   and always day first when the first number is over 12
- * - approximate: `c. 1850`, `circa 1850`, `ca 1850`, `about 1850`, `around 1850`, `approx. 1850`, `1850~` (EDTF `1850~`)
- * - uncertain: `1850?`, `probably 1850`, `possibly 1850` (`1850?`); both: `c. 1850?` (`1850%`)
+ * - approximate (near the date): `c. 1850`, `circa 1850`, `ca 1850`, `about 1850`, `around 1850`, `roughly 1850`, `approx. 1850`,
+ *   `1850~` (EDTF `1850~`)
+ * - uncertain (may be wrong): `1850?`, `probably 1850`, `possibly 1850`, `likely 1850` (`1850?`); both: `c. 1850?` (`1850%`)
  * - seasons and quarters: `spring 1921`, `summer`, `autumn` / `fall`, `winter 1921` (`1921-21` to `1921-24`), `Q1 1921` (`1921-33`)
  * - decades and centuries: `1850s`, `the 1850's` (`185X`), `19th century`, `nineteenth century`, `the 1800s` (`18XX`)
  * - ranges: `1850-1855`, `1850-55`, `1921-24`, `1850–55`, `1850 to 1855`, `from 1850 until 1855`, `between 1850 and 1855` (`1850/1855`); each end may be
  *   any form above (`c. 1850 to spring 1855`). An abbreviated end takes the start's century and qualifier (`c. 1850-55` is `1850~/1855~`);
  *   the same date at both ends is that date (`1850-1850` is `1850`); a range that ends before it starts is a `reversed` error
  *   (`1855-1850`)
- * - open ranges, as the words say: `before 1900` (`../1899`), `by 1900`, `until 1900`, `1900 or earlier` (`../1900`); `after 1900`
- *   (`1901/..`), `since 1900`, `from 1900`, `1900 or later` (`1900/..`). "before" and "after" step a month, a day, a season, a decade or
+ * - open ranges, as the words say: `before 1900`, `prior to 1900` (`../1899`), `by 1900`, `until 1900`, `1900 or earlier` (`../1900`);
+ *   `after 1900` (`1901/..`), `since 1900`, `from 1900`, `1900 or later`, `1900 onwards`, `1900 onward` (`1900/..`). "before" and "after" step a month, a day, a season, a decade or
  *   a century the same way (`before March 1900` is `../1900-02`). The description keeps the words typed ("since 1911" is "from 1911",
  *   "before 1900?" stays). Not before 0000 or after 9999 (`invalid-date`).
  * - the 2000s is the decade (`200X`); `the 1800s` and `the 1900s` are centuries (`18XX`, `19XX`)
@@ -707,6 +773,8 @@ const MAX_INPUT = 200;
  *
  * Text longer than 200 characters (after trimming) is an `unrecognized` error at once, its `part` the first 32 characters and an ellipsis: no date
  * form is that long, and the reader is not run over pasted pages.
+ *
+ * With `minYear`, a date whose range starts before that year is a `too-early` error (`parseHistoricalDate('0000', { minYear: 1 })`).
  *
  * ```ts
  * parseHistoricalDate('c. 1850', { locale: 'en-US' });
@@ -722,13 +790,26 @@ export function parseHistoricalDate(text: string, options: ParseHistoricalDateOp
 		// the free-text reader works in lowercase: name the part as the user wrote it
 		const at = input.toLowerCase().indexOf(f.part);
 		if (f.part && at >= 0) f = { ...f, part: input.slice(at, at + f.part.length) };
-		const message = f.code === 'empty' ? T.empty : f.code === 'unrecognized' ? T.unrecognized(f.part) : f.code === 'invalid-date' ? T.invalidDate(f.part) : f.code === 'ambiguous' ? T.ambiguous(f.part) : T.reversed(f.part);
+		const message =
+			f.code === 'empty' ? T.empty
+			: f.code === 'unrecognized' ? T.unrecognized(f.part)
+			: f.code === 'invalid-date' ? T.invalidDate(f.part)
+			: f.code === 'ambiguous' ? T.ambiguous(f.part)
+			: f.code === 'too-early' ? (T.tooEarly ?? DEFAULTS.tooEarly!)(f.part, String(options.minYear))
+			: T.reversed(f.part);
 		return { ok: false, code: f.code, part: f.part, message };
 	};
 	if (!input) return fail({ code: 'empty', part: '' });
 	// no date is this long: refused before any pattern runs (the free-text reader is not linear on long input)
 	if (input.length > MAX_INPUT) return fail({ code: 'unrecognized', part: `${input.slice(0, 32)}…` });
-	const done = (edtf: Edtf, s: string, description?: string): HistoricalDate => ({ ok: true, edtf: s, range: edtfRange(edtf, options.approximate), description: description ?? formatEDTF(edtf, options.locale, options.text) });
+	const min = options.minYear;
+	const done = (edtf: Edtf, s: string, description?: string): HistoricalDate | HistoricalDateError => {
+		const range = edtfRange(edtf, options.approximate);
+		// the first day it can mean (the end, for an open start) is before the earliest year accepted
+		const first = range.earliest ?? range.latest;
+		if (min !== undefined && first && +first.slice(0, 4) < min) return fail({ code: 'too-early', part: input });
+		return { ok: true, edtf: s, range, description: description ?? formatEDTF(edtf, options.locale, options.text) };
+	};
 
 	// EDTF as is (x for X is fine)
 	const raw = input.replace(/x/g, 'X');

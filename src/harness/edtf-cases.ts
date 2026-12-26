@@ -2,7 +2,7 @@
 // runs it again in the browser (the browser run is what the per-file coverage floor counts). Descriptions are in en-US unless a case says.
 
 /** `parseHistoricalDate(text, { locale: 'en-US', ...options })` succeeds with this EDTF, range and description. */
-export type ParseCase = { text: string; edtf: string; earliest: string | null; latest: string | null; description: string; options?: { numericOrder?: 'dmy' | 'mdy'; locale?: string; approximate?: { years?: number; months?: number; days?: number } } };
+export type ParseCase = { text: string; edtf: string; earliest: string | null; latest: string | null; description: string; options?: { numericOrder?: 'dmy' | 'mdy'; locale?: string; approximate?: { years?: number; months?: number; days?: number }; minYear?: number } };
 
 export const PARSED: ParseCase[] = [
 	// ───── exact dates
@@ -48,6 +48,13 @@ export const PARSED: ParseCase[] = [
 	{ text: 'around 1850', edtf: '1850~', earliest: '1845-01-01', latest: '1855-12-31', description: 'about 1850' },
 	{ text: 'approx. 1850', edtf: '1850~', earliest: '1845-01-01', latest: '1855-12-31', description: 'about 1850' },
 	{ text: 'abt 1850', edtf: '1850~', earliest: '1845-01-01', latest: '1855-12-31', description: 'about 1850' },
+	// #418: "roughly" says near (approximate, ~); "likely" says it may be wrong (uncertain, ?), like "probably"
+	{ text: 'roughly 1850', edtf: '1850~', earliest: '1845-01-01', latest: '1855-12-31', description: 'about 1850' },
+	{ text: 'Roughly March 1850', edtf: '1850-03~', earliest: '1850-02-01', latest: '1850-04-30', description: 'about March 1850' },
+	{ text: 'roughly 1850-55', edtf: '1850~/1855~', earliest: '1845-01-01', latest: '1860-12-31', description: 'about 1850 to about 1855' },
+	{ text: 'likely 1850', edtf: '1850?', earliest: '1850-01-01', latest: '1850-12-31', description: '1850?' },
+	{ text: 'Likely spring 1921', edtf: '1921-21?', earliest: '1921-03-01', latest: '1921-05-31', description: 'spring 1921?' },
+	{ text: 'likely roughly 1850', edtf: '1850%', earliest: '1845-01-01', latest: '1855-12-31', description: 'about 1850?' },
 	{ text: '~1850', edtf: '1850~', earliest: '1845-01-01', latest: '1855-12-31', description: 'about 1850' },
 	{ text: '1850 ~', edtf: '1850~', earliest: '1845-01-01', latest: '1855-12-31', description: 'about 1850' },
 	{ text: 'c. 1850', edtf: '1850~', earliest: '1848-01-01', latest: '1852-12-31', description: 'about 1850', options: { approximate: { years: 2 } } },
@@ -122,6 +129,14 @@ export const PARSED: ParseCase[] = [
 	{ text: 'since 1900', edtf: '1900/..', earliest: '1900-01-01', latest: null, description: 'from 1900' },
 	{ text: 'from 1900', edtf: '1900/..', earliest: '1900-01-01', latest: null, description: 'from 1900' },
 	{ text: '1900 or later', edtf: '1900/..', earliest: '1900-01-01', latest: null, description: 'from 1900' },
+	// #418: "prior to" is "before"; "onwards" / "onward" include the date, like "since", "from" and "or later"
+	{ text: 'prior to 1900', edtf: '../1899', earliest: null, latest: '1899-12-31', description: 'before 1900' },
+	{ text: 'Prior to March 1900', edtf: '../1900-02', earliest: null, latest: '1900-02-28', description: 'before March 1900' },
+	{ text: '1900 onwards', edtf: '1900/..', earliest: '1900-01-01', latest: null, description: 'from 1900' },
+	{ text: '1900 onward', edtf: '1900/..', earliest: '1900-01-01', latest: null, description: 'from 1900' },
+	{ text: 'from 1900 onwards', edtf: '1900/..', earliest: '1900-01-01', latest: null, description: 'from 1900' },
+	{ text: 'since spring 1921 onward', edtf: '1921-21/..', earliest: '1921-03-01', latest: null, description: 'from spring 1921' },
+	{ text: 'c. 1900 onwards', edtf: '1900~/..', earliest: '1895-01-01', latest: null, description: 'from about 1900' },
 	// "before" and "after" step the unit of the date
 	{ text: 'before 1857', edtf: '../1856', earliest: null, latest: '1856-12-31', description: 'before 1857' },
 	{ text: 'after 1910', edtf: '1911/..', earliest: '1911-01-01', latest: null, description: 'after 1910' },
@@ -166,13 +181,19 @@ export const PARSED: ParseCase[] = [
 	{ text: '0000', edtf: '0000', earliest: '0000-01-01', latest: '0000-12-31', description: '0' },
 	{ text: '0001~', edtf: '0001~', earliest: '0000-01-01', latest: '0006-12-31', description: 'about 1' },
 	{ text: '9999~', edtf: '9999~', earliest: '9994-01-01', latest: '9999-12-31', description: 'about 9999' },
+	// #418 minYear: what starts in or after that year passes; an open start passes when its end does
+	{ text: '0001', edtf: '0001', earliest: '0001-01-01', latest: '0001-12-31', description: '1', options: { minYear: 1 } },
+	{ text: 'before 1900', edtf: '../1899', earliest: null, latest: '1899-12-31', description: 'before 1900', options: { minYear: 1 } },
+	{ text: '/1900', edtf: '/1900', earliest: null, latest: '1900-12-31', description: 'unknown to 1900', options: { minYear: 1900 } },
+	{ text: 'c. 1850', edtf: '1850~', earliest: '1850-01-01', latest: '1850-12-31', description: 'about 1850', options: { minYear: 1850, approximate: { years: 0 } } },
+	{ text: '1900 onwards', edtf: '1900/..', earliest: '1900-01-01', latest: null, description: 'from 1900', options: { minYear: 1900 } },
 	// ───── month names of the locale, besides English
 	{ text: '12 mars 1850', edtf: '1850-03-12', earliest: '1850-03-12', latest: '1850-03-12', description: '12 mars 1850', options: { locale: 'fr-FR' } },
 	{ text: 'févr. 1850', edtf: '1850-02', earliest: '1850-02-01', latest: '1850-02-28', description: 'février 1850', options: { locale: 'fr-FR' } }
 ];
 
 /** `parseHistoricalDate(text, options)` fails with this code, naming this part (as written). */
-export type ParseErrorCase = { text: string; code: 'empty' | 'unrecognized' | 'invalid-date' | 'ambiguous' | 'reversed'; part: string; message: string; options?: { numericOrder?: 'dmy' | 'mdy'; locale?: string } };
+export type ParseErrorCase = { text: string; code: 'empty' | 'unrecognized' | 'invalid-date' | 'ambiguous' | 'reversed' | 'too-early'; part: string; message: string; options?: { numericOrder?: 'dmy' | 'mdy'; locale?: string; minYear?: number; approximate?: { years?: number; months?: number; days?: number } } };
 
 export const PARSE_ERRORS: ParseErrorCase[] = [
 	{ text: '', code: 'empty', part: '', message: 'Enter a date.' },
@@ -235,7 +256,18 @@ export const PARSE_ERRORS: ParseErrorCase[] = [
 	{ text: '1858-55', code: 'invalid-date', part: '1858-55', message: '1858-55 is not a real date.' },
 	{ text: '1855-1850', code: 'reversed', part: '1855-1850', message: '1855-1850 ends before it starts.' },
 	{ text: 'c. 1858-55', code: 'invalid-date', part: 'c. 1858-55', message: 'c. 1858-55 is not a real date.' },
-	{ text: 'Between 1855 and 1850', code: 'reversed', part: 'Between 1855 and 1850', message: 'Between 1855 and 1850 ends before it starts.' }
+	{ text: 'Between 1855 and 1850', code: 'reversed', part: 'Between 1855 and 1850', message: 'Between 1855 and 1850 ends before it starts.' },
+	// #418 minYear: a range that starts before the earliest year accepted (approximate dates widened, as in their range)
+	{ text: '0000', code: 'too-early', part: '0000', message: '0000 is too early: the earliest year accepted is 1.', options: { minYear: 1 } },
+	{ text: '0001~', code: 'too-early', part: '0001~', message: '0001~ is too early: the earliest year accepted is 1.', options: { minYear: 1 } },
+	{ text: '1st century', code: 'too-early', part: '1st century', message: '1st century is too early: the earliest year accepted is 1.', options: { minYear: 1 } },
+	{ text: 'before 0001', code: 'too-early', part: 'before 0001', message: 'before 0001 is too early: the earliest year accepted is 1.', options: { minYear: 1 } },
+	{ text: 'Circa 1850', code: 'too-early', part: 'Circa 1850', message: 'Circa 1850 is too early: the earliest year accepted is 1850.', options: { minYear: 1850 } },
+	{ text: '1850 to 1950', code: 'too-early', part: '1850 to 1950', message: '1850 to 1950 is too early: the earliest year accepted is 1900.', options: { minYear: 1900 } },
+	{ text: '1899-12-31', code: 'too-early', part: '1899-12-31', message: '1899-12-31 is too early: the earliest year accepted is 1900.', options: { minYear: 1900 } },
+	// other errors keep their code under minYear
+	{ text: 'Foo', code: 'unrecognized', part: 'Foo', message: '"Foo" is not a date this field understands.', options: { minYear: 1 } },
+	{ text: '30 February 1850', code: 'invalid-date', part: '30 February 1850', message: '30 February 1850 is not a real date.', options: { minYear: 1 } }
 ];
 
 /** Strings `parseEDTF` rejects (and `isEDTF` says false to). */
@@ -340,8 +372,8 @@ export const DATE_RANGES: { earliest: string | null; latest: string | null; expe
 	{ earliest: null, latest: null, expect: '' }
 ];
 
-/** `historicalRangeLabel(start, end, { context, locale: 'en-US' })`. */
-export const RANGE_LABELS: { start: string | null; end: string | null; context?: 'span' | 'lifespan'; expect: string }[] = [
+/** `historicalRangeLabel(start, end, { context, spaced, locale: 'en-US' })`. */
+export const RANGE_LABELS: { start: string | null; end: string | null; context?: 'span' | 'lifespan' | 'point'; spaced?: boolean; expect: string }[] = [
 	{ start: '1850', end: '1857', context: 'lifespan', expect: '1850–1857' },
 	{ start: '1850', end: null, context: 'lifespan', expect: 'born 1850' },
 	{ start: null, end: '1857', context: 'lifespan', expect: 'died 1857' },
@@ -351,5 +383,27 @@ export const RANGE_LABELS: { start: string | null; end: string | null; context?:
 	{ start: '1768', end: null, context: 'span', expect: 'from 1768' },
 	{ start: null, end: '1790', context: 'span', expect: 'until 1790' },
 	{ start: '1768', end: null, expect: 'from 1768' },
-	{ start: null, end: null, context: 'span', expect: '' }
+	{ start: null, end: null, context: 'span', expect: '' },
+	// #418: a point is one date, written bare whichever value holds it
+	{ start: '1850', end: null, context: 'point', expect: '1850' },
+	{ start: null, end: '1850~', context: 'point', expect: 'about 1850' },
+	{ start: '1850-03-12', end: '', context: 'point', expect: 'March 12, 1850' },
+	{ start: '1850', end: '1850', context: 'point', expect: '1850' },
+	{ start: '1850', end: '1852', context: 'point', expect: '1850–1852' },
+	{ start: null, end: null, context: 'point', expect: '' },
+	// #418: spaced puts spaces around the dash every time
+	{ start: '1850', end: '1857', spaced: true, expect: '1850 – 1857' },
+	{ start: '1850', end: '1857', context: 'lifespan', spaced: true, expect: '1850 – 1857' },
+	{ start: '1850~', end: '1857-21', spaced: true, expect: 'about 1850 – spring 1857' },
+	{ start: '1850', end: '1857', spaced: false, expect: '1850–1857' },
+	{ start: '1850', end: null, spaced: true, expect: 'from 1850' },
+	// #418: a lone open range already says "from" / "until" (not "from from 1850")
+	{ start: '1850/..', end: null, context: 'span', expect: 'from 1850' },
+	{ start: '1901/..', end: null, expect: 'after 1900' },
+	{ start: null, end: '../1900', context: 'span', expect: 'until 1900' },
+	{ start: null, end: '../1899', expect: 'before 1900' },
+	{ start: '../1900', end: null, expect: 'until 1900' },
+	{ start: '1850/1855', end: null, expect: 'from 1850 to 1855' },
+	{ start: '1850/..', end: null, context: 'point', expect: 'from 1850' },
+	{ start: '1901/..', end: null, context: 'lifespan', expect: 'born after 1900' }
 ];

@@ -57,6 +57,10 @@ describe('parseHistoricalDate', () => {
 	test('translated messages', () => {
 		const r = E.parseHistoricalDate('zzz', { text: { unrecognized: (p) => `« ${p} » ?` } });
 		assert.equal(r.message, '« zzz » ?');
+		const early = E.parseHistoricalDate('0000', { minYear: 1, text: { tooEarly: (p, y) => `${p} : pas avant l’an ${y}` } });
+		assert.equal(early.message, '0000 : pas avant l’an 1');
+		// a label set without tooEarly (as in 1.85) keeps the English message
+		assert.equal(E.parseHistoricalDate('0000', { minYear: 1, text: { tooEarly: undefined } }).message, '0000 is too early: the earliest year accepted is 1.');
 		const ok = E.parseHistoricalDate('c. 1850', { text: { approximate: (d) => `vers ${d}` } });
 		assert.equal(ok.description, 'vers 1850');
 	});
@@ -96,13 +100,45 @@ describe('formatEDTF, formatHistoricalRange, formatDateRange', () => {
 		assert.equal(E.formatHistoricalRange('1850', '1855', 'en-US', { range: (a, b) => `${a}..${b}` }), '1850..1855');
 	});
 	test('a start and an end labelled for a span or a lifespan (historicalRangeLabel)', () => {
-		for (const c of C.RANGE_LABELS) assert.equal(E.historicalRangeLabel(c.start, c.end, { context: c.context, locale: 'en-US' }), c.expect, `${c.context} ${c.start} ${c.end}`);
+		for (const c of C.RANGE_LABELS) assert.equal(E.historicalRangeLabel(c.start, c.end, { context: c.context, spaced: c.spaced, locale: 'en-US' }), c.expect, `${c.context} ${c.spaced} ${c.start} ${c.end}`);
 		assert.equal(E.historicalRangeLabel('1850', null), 'from 1850');
 		const fr = { born: (a) => `né en ${a}`, died: (b) => `mort en ${b}`, from: (a) => `depuis ${a}`, until: (b) => `jusqu’en ${b}`, range: (a, b) => `${a}-${b}` };
 		assert.equal(E.historicalRangeLabel('1850', null, { context: 'lifespan', text: fr }), 'né en 1850');
 		assert.equal(E.historicalRangeLabel(null, '1857', { context: 'lifespan', text: fr }), 'mort en 1857');
 		assert.equal(E.historicalRangeLabel(null, '1790', { text: fr }), 'jusqu’en 1790');
 		assert.equal(E.historicalRangeLabel('1768', '1790', { text: fr }), '1768-1790');
+		// #418: a range wording of your own wins over spaced; a point uses no from / until / born / died wording
+		assert.equal(E.historicalRangeLabel('1768', '1790', { text: fr, spaced: true }), '1768-1790');
+		assert.equal(E.historicalRangeLabel(null, '1790', { context: 'point', text: fr }), '1790');
+		// a lone open range reads in the wording given, once: not "depuis depuis 1850"
+		assert.equal(E.historicalRangeLabel('1850/..', null, { text: fr }), 'depuis 1850');
+		assert.equal(E.historicalRangeLabel(null, '../1900', { text: fr }), 'jusqu’en 1900');
+	});
+	test('an unspecified month or day has its own wording when the labels give one (#418)', () => {
+		const text = { unknownMonth: (y) => `${y} (month unknown)`, unknownDay: (m) => `${m} (day unknown)` };
+		const cases = [
+			['1850-XX', '1850 (month unknown)', '1850'],
+			['1850-XX-XX', '1850 (month unknown)', '1850'],
+			['1850-04-XX', 'April 1850 (day unknown)', 'April 1850'],
+			['1850-XX~', 'about 1850 (month unknown)', 'about 1850'],
+			['1850-04-XX?', 'April 1850 (day unknown)?', 'April 1850?'],
+			['1850-XX/1860', '1850 (month unknown) to 1860', '1850 to 1860'],
+			// other unspecified digits keep their wording
+			['1850-1X', 'sometime in October – December 1850', 'sometime in October – December 1850'],
+			['185X', '1850s', '1850s'],
+			['1850-XX-12', 'sometime in Jan 12 – Dec 12, 1850', 'sometime in Jan 12 – Dec 12, 1850']
+		];
+		for (const [edtf, worded, plain] of cases) {
+			assert.equal(E.formatEDTF(edtf, 'en-US', text), worded, edtf);
+			// without the keys, as in 1.85
+			assert.equal(E.formatEDTF(edtf, 'en-US'), plain, edtf);
+		}
+		assert.equal(E.EDTF_TEXT.unknownMonth, undefined);
+		assert.equal(E.EDTF_TEXT.unknownDay, undefined);
+		// the wording follows through parseHistoricalDate and historicalRangeLabel
+		assert.equal(E.parseHistoricalDate('1850-XX', { locale: 'en-US', text }).description, '1850 (month unknown)');
+		assert.equal(E.historicalRangeLabel('1850-XX', null, { context: 'lifespan', locale: 'en-US', text }), 'born 1850 (month unknown)');
+		assert.equal(E.formatEDTF('1850-04-XX', 'fr-FR', { unknownDay: (m) => `${m} (jour inconnu)` }), 'avril 1850 (jour inconnu)');
 	});
 	test('typed YYYY-NN is a range of years, a stored one an EDTF season', () => {
 		assert.equal(E.parseHistoricalDate('1921-24').edtf, '1921/1924');
@@ -120,6 +156,17 @@ describe('formatEDTF, formatHistoricalRange, formatDateRange', () => {
 			assert.equal(E.parseHistoricalDate(r.description, { locale: 'en-US' }).edtf, edtf, `${t} -> ${r.description}`);
 		}
 		assert.notEqual(E.formatEDTF('../1899', 'en-US'), E.formatEDTF('../1900', 'en-US'));
+	});
+	test('minYear refuses year 0 and earlier years, wherever the date comes from (#418)', () => {
+		// without minYear, year 0 is accepted as before
+		assert.equal(E.parseHistoricalDate('0000').edtf, '0000');
+		for (const t of ['0000', '0000-03', '0000-03-12', '0000~', '00XX', '000X', '1st century', 'spring 0000', '0000/0005', 'before 0001', 'since 0000'])
+			assert.equal(E.parseHistoricalDate(t, { minYear: 1 }).code, 'too-early', t);
+		for (const t of ['0001', 'after 0000', '0001/0005', 'since 1900', 'before 1900', '2nd century'])
+			assert.equal(E.parseHistoricalDate(t, { minYear: 1 }).ok, true, t);
+		// the widened range counts: what goes into a sort column
+		assert.equal(E.parseHistoricalDate('c. 1850', { minYear: 1848 }).code, 'too-early');
+		assert.equal(E.parseHistoricalDate('c. 1850', { minYear: 1848, approximate: { years: 2 } }).ok, true);
 	});
 	test('approximate: 0 means no widening, and the EDTF stays plain', () => {
 		const r = E.parseHistoricalDate('c. 1850', { approximate: { years: 0, months: 0, days: 0 } });
