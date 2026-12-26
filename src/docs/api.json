@@ -8716,7 +8716,7 @@
 		"package": "@ruckc/truss-ui",
 		"category": "Date & time",
 		"summary": "Fuzzy historical dates typed as free text (12 March 1850, 4/12/1921, c. 1850, 1850?, spring 1921, 1850s, 19th century, 1850 to 1855, 1850-55, before 1900, by 1900) and stored as EDTF (ISO 8601-2: 1850~, 1921-21, 185X, 1850/1855, ../1899, ../1900), with a live readable preview, a list of the accepted forms and an inline error for text it cannot read. The Svelte-free helpers (parseHistoricalDate, parseEDTF, formatEDTF, historicalRangeLabel, formatHistoricalRange, formatDateRange, edtfRange, isEDTF, EdtfError) are exported from @ruckc/truss-ui/edtf only, for sorting and validating on the server.",
-		"notes": "A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): \"c. 1850\" is `1850~`, \"spring 1921\" `1921-21`, \"1850s\" `185X`, \"1850 to 1855\" or \"1850-55\" `1850/1855`, \"before 1900\" `../1899` and \"by 1900\" `../1900`. A live preview under the field says how the text was read (\"Understood as: about 1850 (1845–1855)\", announced politely), a help button lists the accepted forms, and text that cannot be read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`. A `value` that is not EDTF is never rewritten on load: one that reads as a date (a legacy \"abt 1850\") shows as typed, with how it was understood and an issue asking to confirm it, and blocks a native submit until the user presses Enter or edits it (then the EDTF is written and `onchange` called); one that does not read shows its error. The qualifier and range words are English. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
+		"notes": "A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): \"c. 1850\" is `1850~`, \"spring 1921\" `1921-21`, \"1850s\" `185X`, \"1850 to 1855\" or \"1850-55\" `1850/1855`, \"before 1900\" `../1899` and \"by 1900\" `../1900`. A live preview under the field says how the text was read (\"Understood as: about 1850 (1845–1855)\", announced politely), a help button lists the accepted forms, and text that cannot be read shows an inline error once the field is left. The bound `value` is the EDTF string; the field shows it as readable text. Read and sort values on a server with `parseHistoricalDate`, `formatEDTF` and `edtfRange` from `@ruckc/truss-ui/edtf`. A `value` that is not EDTF is never rewritten on load: one that reads as a date (a legacy \"abt 1850\") shows as typed, with how it was understood and an issue asking to confirm it, and blocks a native submit until the user presses Enter or edits it (then the EDTF is written and `onchange` called); one that does not read shows its error. The qualifier and range words are English. `value` is `undefined` both for an empty field and for text that cannot be read: `bind:valid` (or `onvalidity`) tells them apart, for a form that submits from script with `novalidate` and so never sees the browser's validation. `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.",
 		"extends": [
 			"HTMLInputAttributes"
 		],
@@ -8729,6 +8729,15 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "The date as EDTF (`1850~`, `1921-21`, `185X`, `1850/1855`, `../1900`...), or `undefined` while the field is empty or cannot be read. Bindable."
+			},
+			{
+				"name": "valid",
+				"type": "boolean",
+				"required": false,
+				"bindable": true,
+				"snippet": false,
+				"callback": false,
+				"doc": "Whether the text can be saved, kept up to date as the user types (bindable, read-only: what you pass is replaced): `true` when the field is empty (and not `required`) or its text was understood, `false` when there is text that was not understood (unreadable, ambiguous, a date that does not exist, too early for `minYear`), a value from outside that is not EDTF yet and awaits confirmation, or a `required` field is empty. `value` is `undefined` both for an empty field and for unreadable text: check `valid` before saving a form that submits from script (`novalidate`), where the browser does not block the submit. `error` and `issues` do not change it."
 			},
 			{
 				"name": "label",
@@ -8851,6 +8860,15 @@
 				"doc": "How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`)."
 			},
 			{
+				"name": "minYear",
+				"type": "number",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "The earliest year accepted: text whose range starts earlier is an error (see `minYear` of `parseHistoricalDate`). `1` refuses year 0. Default: none."
+			},
+			{
 				"name": "onchange",
 				"type": "(value: string | undefined) => void",
 				"required": false,
@@ -8858,6 +8876,15 @@
 				"snippet": false,
 				"callback": true,
 				"doc": "Called with the new EDTF value (or `undefined`) when an edit is committed (the field is left, Enter pressed, or Escape undoes the edits) and the value differs from the one last reported, not on every keystroke: \"1850\" is not reported as `0185` on its way. `bind:value` follows the typing (and the hidden input with it)."
+			},
+			{
+				"name": "onvalidity",
+				"type": "(valid: boolean) => void",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": true,
+				"doc": "Called with `valid` (see there) once mounted and then each time it changes, as the user types."
 			},
 			{
 				"name": "labels",
@@ -8922,7 +8949,7 @@
 					"key": "understood",
 					"type": "(description: string, span?: string) => string",
 					"default": "(d, s) => (s ? `Understood as: ${d} (${s})` : `Understood as: ${d}`)",
-					"doc": "The preview of how the text was read: the description and, for a fuzzy date, the span it covers (\"Understood as: about 1850 (1845–1855)\")."
+					"doc": "The preview of how the text was read: the description and, for a fuzzy date, the span it covers when it adds something (\"Understood as: about 1850 (1845–1855)\", but \"Understood as: about 1990\" when `approximate` does not widen it)."
 				},
 				{
 					"key": "help",
@@ -8945,13 +8972,13 @@
 				{
 					"key": "helpApproximate",
 					"type": "string",
-					"default": "'Approximate: c. 1850, circa 1850, about 1850, ca 1850'",
+					"default": "'Approximate: c. 1850, circa 1850, about 1850, ca 1850, roughly 1850'",
 					"doc": "Accepted form: approximate dates."
 				},
 				{
 					"key": "helpUncertain",
 					"type": "string",
-					"default": "'Uncertain: 1850?, probably 1850'",
+					"default": "'Uncertain: 1850?, probably 1850, likely 1850'",
 					"doc": "Accepted form: uncertain dates."
 				},
 				{
@@ -8975,7 +9002,7 @@
 				{
 					"key": "helpOpen",
 					"type": "string",
-					"default": "'Open ranges: before 1900, after 1900, by 1900, since 1900'",
+					"default": "'Open ranges: before 1900, after 1900, by 1900, since 1900, 1900 onwards'",
 					"doc": "Accepted form: open ranges."
 				},
 				{

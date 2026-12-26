@@ -150,6 +150,12 @@ test.describe('docs (#359)', () => {
 		await born.fill('between 1850 and 1855');
 		await expect(out).toContainText('born = "1850/1855"');
 		await expect(out).toContainText('edtfRange(born) = {"earliest":"1850-01-01","latest":"1855-12-31"}');
+		// #417: bind:valid tells text it cannot read from an empty field
+		await expect(out).toContainText('valid (born) = true');
+		await born.fill('sometime');
+		await expect(out).toContainText('valid (born) = false');
+		await born.fill('');
+		await expect(out).toContainText('valid (born) = true');
 	});
 
 	test('the Pagination playground opens in English, and its labels switch turns French on', async ({ docPage: page }) => {

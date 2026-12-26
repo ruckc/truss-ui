@@ -4,6 +4,7 @@
 
 	let born = $state<string | undefined>('1850~');
 	let died = $state<string | undefined>('1921-21');
+	let bornValid = $state(true);
 	const range = $derived(born ? edtfRange(born) : undefined);
 	const lifespan = $derived(historicalRangeLabel(born, died, { context: 'lifespan', locale: 'en-US' }));
 
@@ -15,6 +16,23 @@
 
 <HistoricalDateInput label="Born" name="born" bind:value={born} />
 <!-- the field shows "about 1850" and, under it, "Understood as: about 1850 (1845–1855)" -->`;
+	const validCode = `<script lang="ts">
+  import { HistoricalDateInput } from '@ruckc/truss-ui';
+  let born = $state<string | undefined>();
+  // value is undefined both for an empty field and for text that cannot be read: valid tells them apart
+  let bornValid = $state(true);
+  async function save(e: SubmitEvent) {
+    e.preventDefault();
+    if (!bornValid) return; // "sometime" typed: do not save it as "no date"
+    await fetch('/api/person', { method: 'POST', body: JSON.stringify({ born: born ?? null }) });
+  }
+<\/script>
+
+<form novalidate onsubmit={save}>
+  <HistoricalDateInput label="Born" bind:value={born} bind:valid={bornValid} />
+  <!-- or: onvalidity={(ok) => (bornValid = ok)} -->
+  <button>Save</button>
+</form>`;
 	const remoteCode = `<!-- SvelteKit remote form(): a hidden input posts the EDTF string under the field name -->
 <HistoricalDateInput label="Born" {...f.born.as('text')} issues={f.born.issues()} />`;
 	const serverCode = `// on the server: plain TypeScript, no Svelte, no dependency
@@ -35,7 +53,13 @@ historicalRangeLabel('1850~', '1921-21', { locale: 'en-US' }); // "about 1850 �
 historicalRangeLabel('1850', null, { context: 'lifespan' });   // "born 1850"
 historicalRangeLabel(null, '1857', { context: 'lifespan' });   // "died 1857"
 historicalRangeLabel('1768', null, { context: 'span' });       // "from 1768"
-historicalRangeLabel(null, '1790');                            // "until 1790"`;
+historicalRangeLabel(null, '1790');                            // "until 1790"
+historicalRangeLabel('1850~', null, { context: 'point' });     // "about 1850": one date, no from / until
+historicalRangeLabel('1850', '1857', { spaced: true });        // "1850 – 1857"
+historicalRangeLabel('1850/..', null);                         // "from 1850" (an open start already says it)
+// an unspecified month or day: optional wording (without it, "1850" and "April 1850")
+formatEDTF('1850-XX', 'en-US', { unknownMonth: (y) => \`\${y} (month unknown)\` });   // "1850 (month unknown)"
+formatEDTF('1850-04-XX', 'en-US', { unknownDay: (m) => \`\${m} (day unknown)\` });  // "April 1850 (day unknown)"`;
 	const parseCode = `import { parseHistoricalDate } from '@ruckc/truss-ui/edtf';
 
 parseHistoricalDate('between 1850 and 1855');
@@ -46,7 +70,10 @@ parseHistoricalDate('4/12/1921', { locale: 'en-US' }); // month first: '1921-04-
 parseHistoricalDate('4/12/1921', { locale: 'en-GB' }); // day first: '1921-12-04'
 parseHistoricalDate('1930-24'); // { ok: false, code: 'ambiguous', ... }: a season code, or a typo for a range?
 // approximate: 0 keeps the range of the date itself; the EDTF is '1850~' either way
-parseHistoricalDate('c. 1850', { approximate: { years: 0 } }).range; // { earliest: '1850-01-01', latest: '1850-12-31' }`;
+parseHistoricalDate('c. 1850', { approximate: { years: 0 } }).range; // { earliest: '1850-01-01', latest: '1850-12-31' }
+// a store whose sort columns are SQL dates cannot hold year 0: refuse it (and anything earlier than the year given)
+parseHistoricalDate('0000', { minYear: 1 });
+// { ok: false, code: 'too-early', part: '0000', message: '0000 is too early: the earliest year accepted is 1.' }`;
 </script>
 
 <h2>Recipe: a birth and a death in a genealogy record</h2>
@@ -57,10 +84,11 @@ parseHistoricalDate('c. 1850', { approximate: { years: 0 } }).range; // { earlie
 	help button lists every accepted form.
 </p>
 <div class="demo">
-	<HistoricalDateInput label="Born" name="born" bind:value={born} locale="en-US" />
+	<HistoricalDateInput label="Born" name="born" bind:value={born} bind:valid={bornValid} locale="en-US" />
 	<HistoricalDateInput label="Died" name="died" bind:value={died} locale="en-US" />
 	<pre><code>born = {JSON.stringify(born)}
 died = {JSON.stringify(died)}
+valid (born) = {JSON.stringify(bornValid)}
 edtfRange(born) = {JSON.stringify(range)}
 historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></pre>
 </div>
@@ -73,8 +101,8 @@ historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></
 	<tbody>
 		<tr><td>12 March 1850, 1850-03-12</td><td><code>1850-03-12</code></td><td>1850-03-12 – 1850-03-12</td></tr>
 		<tr><td>March 1850</td><td><code>1850-03</code></td><td>1850-03-01 – 1850-03-31</td></tr>
-		<tr><td>c. 1850, circa 1850, about 1850</td><td><code>1850~</code></td><td>1845-01-01 – 1855-12-31</td></tr>
-		<tr><td>1850?</td><td><code>1850?</code></td><td>1850-01-01 – 1850-12-31</td></tr>
+		<tr><td>c. 1850, circa 1850, about 1850, roughly 1850</td><td><code>1850~</code></td><td>1845-01-01 – 1855-12-31</td></tr>
+		<tr><td>1850?, probably 1850, likely 1850</td><td><code>1850?</code></td><td>1850-01-01 – 1850-12-31</td></tr>
 		<tr><td>spring 1921 (type seasons as words)</td><td><code>1921-21</code></td><td>1921-03-01 – 1921-05-31</td></tr>
 		<tr><td>1850s</td><td><code>185X</code></td><td>1850-01-01 – 1859-12-31</td></tr>
 		<tr><td>19th century, the 1800s</td><td><code>18XX</code></td><td>1800-01-01 – 1899-12-31</td></tr>
@@ -83,22 +111,25 @@ historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></
 		<tr><td>1921-24, 1850-55 (typed)</td><td><code>1921/1924</code>, <code>1850/1855</code></td><td>1921-01-01 – 1924-12-31</td></tr>
 		<tr><td>c. 1850-55</td><td><code>1850~/1855~</code></td><td>1845-01-01 – 1860-12-31</td></tr>
 		<tr><td>1850-1850</td><td><code>1850</code></td><td>1850-01-01 – 1850-12-31</td></tr>
-		<tr><td>before 1900</td><td><code>../1899</code></td><td>open – 1899-12-31</td></tr>
+		<tr><td>before 1900, prior to 1900</td><td><code>../1899</code></td><td>open – 1899-12-31</td></tr>
 		<tr><td>by 1900, until 1900, 1900 or earlier</td><td><code>../1900</code></td><td>open – 1900-12-31</td></tr>
 		<tr><td>after 1900</td><td><code>1901/..</code></td><td>1901-01-01 – open</td></tr>
-		<tr><td>since 1900, from 1900, 1900 or later</td><td><code>1900/..</code></td><td>1900-01-01 – open</td></tr>
+		<tr><td>since 1900, from 1900, 1900 or later, 1900 onwards</td><td><code>1900/..</code></td><td>1900-01-01 – open</td></tr>
 		<tr><td>4/12/1921</td><td><code>1921-04-12</code> (en-US), <code>1921-12-04</code> (en-GB)</td><td>one day</td></tr>
 	</tbody>
 </table>
 <p>
 	An approximate date reaches 5 years, 1 month or 7 days either side, by its precision (<code>approximate</code> changes that); an uncertain one does not
-	widen. Seasons follow the Northern Hemisphere's meteorological seasons, so winter 1921 runs from December 1921 to February 1922. Where text is both EDTF
+	widen: words that say a date is near (<code>roughly</code>, <code>around</code>) make it approximate, words that say it may be wrong (<code>likely</code>,
+	<code>probably</code>) uncertain. When <code>approximate</code> does not widen a date, the preview does not repeat it in brackets ("about 1990", not "about 1990
+	(1990)"). Seasons follow the Northern Hemisphere's meteorological seasons, so winter 1921 runs from December 1921 to February 1922. Where text is both EDTF
 	and a range of years, EDTF wins: <code>1921-04</code> is April 1921; write <code>1921 to 1924</code> or <code>1921–24</code> for the years.
 </p>
 <p>
 	<code>NN00s</code> is the century, as archives use it (<code>the 1800s</code>, <code>the 1900s</code>), except <code>the 2000s</code>, which is the decade people
 	mean by it; write the 21st century as such. An abbreviated end takes the start's century and qualifier (<code>c. 1850-55</code> is about 1850 to about 1855).
-	Years run from 0000 to 9999: <code>before 0000</code> and <code>after 9999</code> are errors, as there are no BCE years.
+	Years run from 0000 to 9999: <code>before 0000</code> and <code>after 9999</code> are errors, as there are no BCE years. <code>minYear</code> (on the field and on
+	<code>parseHistoricalDate</code>) refuses anything whose range starts earlier, such as year 0 for a store whose sort columns are SQL dates.
 </p>
 <p>
 	Open ranges keep their words in the preview: <code>since 1911</code> reads "from 1911" and <code>after 1905</code> "after 1905". A stored value has no words, so
@@ -123,6 +154,15 @@ historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></
 	edits) with a value that differs from the one last reported, so typing "1850" never reports the year 185 on its way. Without a <code>locale</code> the server
 	and the first browser render use <code>en-US</code> (so hydration matches), and the browser's locale applies once the field is mounted.
 </p>
+
+<h2>Recipe: a form that submits from script</h2>
+<p>
+	A form with <code>novalidate</code>, or one saved from a click handler, never sees the browser's validation, and <code>value</code> is <code>undefined</code>
+	both for an empty field and for text that cannot be read. <code>bind:valid</code> (or <code>onvalidity</code>) says which: <code>true</code> when the field is
+	empty (and not <code>required</code>) or its text was understood, <code>false</code> for unreadable, ambiguous or too-early text, for a value that is not EDTF
+	yet and awaits confirmation, and for an empty <code>required</code> field. It follows the typing, before the field is left.
+</p>
+<pre><code>{validCode}</code></pre>
 
 <h2>Recipe: sorting and showing dates on the server</h2>
 <p>
