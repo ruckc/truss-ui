@@ -1,3 +1,37 @@
+## [1.85.0](https://github.com/ruckc/truss-ui/compare/v1.84.0...v1.85.0) (2026-12-26)
+
+### Features
+
+* **datatable:** server paging for remote tables (total, bindable page and pageSize, onquery) ([b090b1a](https://github.com/ruckc/truss-ui/commit/b090b1ab2abf96a940266830764d533badb0d547)), closes [#414](https://github.com/ruckc/truss-ui/issues/414)
+* **form-dialog:** fields that depend on other fields (dependsOn, values in loadOptions) ([c18b730](https://github.com/ruckc/truss-ui/commit/c18b730eba418d953efb8469edd5bbdf464ccb5b)), closes [#411](https://github.com/ruckc/truss-ui/issues/411)
+* **graph:** edge kinds of your own with labels and colours; coloured categories in the legend ([#409](https://github.com/ruckc/truss-ui/issues/409)) ([300bb7a](https://github.com/ruckc/truss-ui/commit/300bb7ae85c9831d48f99a11c441d28dc65cd602))
+* **historical-date:** @ruckc/truss-ui/edtf, a Svelte-free reader and formatter for fuzzy historical dates ([#408](https://github.com/ruckc/truss-ui/issues/408)) ([cb96a03](https://github.com/ruckc/truss-ui/commit/cb96a03ce0e6ebbe0f772f3bed0b226b553f4803))
+* **historical-date:** HistoricalDateInput, a free-text field for fuzzy historical dates stored as EDTF ([#408](https://github.com/ruckc/truss-ui/issues/408)) ([d983b40](https://github.com/ruckc/truss-ui/commit/d983b408f5d791ed5acb496dd0baf937fb9b24e1))
+* **historical-date:** typed year ranges, open ranges that match their words, lifespan labels ([#408](https://github.com/ruckc/truss-ui/issues/408)) ([7832fed](https://github.com/ruckc/truss-ui/commit/7832fed7cdd421585cbcde59a8897ebb4a54d1b3))
+* **icon:** text glyphs as icons, { text: '📜' }, anywhere an IconSource is accepted ([#412](https://github.com/ruckc/truss-ui/issues/412)) ([156986c](https://github.com/ruckc/truss-ui/commit/156986c30ed230b850366ba2f34605ed7bf0b8df))
+* **map:** pass rest attributes to the Map's root element ([#413](https://github.com/ruckc/truss-ui/issues/413)) ([34e875b](https://github.com/ruckc/truss-ui/commit/34e875b148accee736efb93c85d9d935dea926d7))
+* **rrule:** FREQ=YEARLY and BYMONTH in the rrule helpers and RRuleInput ([#407](https://github.com/ruckc/truss-ui/issues/407)) ([c309a68](https://github.com/ruckc/truss-ui/commit/c309a6811ac1f54d4cf2fbc6360a84561660f03d))
+* **timeline:** title links (href per item) and a title snippet ([#415](https://github.com/ruckc/truss-ui/issues/415)) ([d26cf11](https://github.com/ruckc/truss-ui/commit/d26cf11dbe4694c43c560a8374c9e5f55a748d80))
+
+### Bug Fixes
+
+* **app-shell:** the brand truncates instead of overlapping center content at phone widths ([#416](https://github.com/ruckc/truss-ui/issues/416)) ([28d84bd](https://github.com/ruckc/truss-ui/commit/28d84bd59c2c913d3ff682554336dc6ee6a5f3db))
+* **color:** brackets balance, calc arithmetic and an empty var() fallback pass, and DonutChart slice colours go through safeColor ([188ddce](https://github.com/ruckc/truss-ui/commit/188ddce2e0abb63c7b44501379187820d5d2e2be))
+* **datatable:** a page restored from the URL survives until the server answers, and alongside restored filters ([030b3c6](https://github.com/ruckc/truss-ui/commit/030b3c612fcbbcb1eb591069c947aba4e4b20937))
+* **datatable:** server-paged, only the table's own filter, sort and search changes return to page 1 ([b56d168](https://github.com/ruckc/truss-ui/commit/b56d168ffc601f3eb4418233b9b5eb77959250fd))
+* **docs:** the Icon and Timeline recipes link to pages that prerender, and 1.85.0 notes on IconSource ([2c973f1](https://github.com/ruckc/truss-ui/commit/2c973f1711581cecadd9e2d999cc449d85ff8433)), references [#412](https://github.com/ruckc/truss-ui/issues/412) [#415](https://github.com/ruckc/truss-ui/issues/415)
+* **form-dialog:** a slow revalidation started for an old value no longer overwrites a newer one ([1f65fe5](https://github.com/ruckc/truss-ui/commit/1f65fe57c19c4b91a52232a695a5d0cee481bcc9))
+* **form-state:** removing a row drops only that rows field's pending revalidations ([cfe9999](https://github.com/ruckc/truss-ui/commit/cfe9999dc66bf043dcbec01b48958dd7e031802f))
+* **graph:** a large graph mounts as fast as before the edge kinds ([8d3d160](https://github.com/ruckc/truss-ui/commit/8d3d160b172636daabc34797071f08592624f7e4))
+* **graph:** colours from app data cannot restyle the page through the server-rendered stylesheet ([b9ddde4](https://github.com/ruckc/truss-ui/commit/b9ddde4d7664236362eed32434823915e11d52b3))
+* **historical-date:** flag stored values that are not EDTF, hydrate without a locale, report commits only, and parser fixes ([cef4bb7](https://github.com/ruckc/truss-ui/commit/cef4bb7e66c87e190295cb93242cd2e7c022bc3b))
+* **historical-date:** text over 200 characters is refused before the reader runs ([42f9aa2](https://github.com/ruckc/truss-ui/commit/42f9aa2b037ca62dabdd88ca0113de4bf5c8c1e8))
+* **navbar:** end content shrinks when the bar is too narrow, and only the brand name is clipped ([af8a082](https://github.com/ruckc/truss-ui/commit/af8a082e22604f473f18cb85840c211bcb4d3606)), references [#416](https://github.com/ruckc/truss-ui/issues/416)
+* **navbar:** tight mode follows content changes, and a bare-text brand is clipped ([dc97cdf](https://github.com/ruckc/truss-ui/commit/dc97cdf71e9fc24bab9a2865b0086d4c5c18513c))
+* **provider-button:** a custom provider's font and metrics are checked before they reach the stylesheet ([a9317ca](https://github.com/ruckc/truss-ui/commit/a9317cac5a3aff636aa3ba972a7b5383f4c3abee))
+* **rrule-input:** keep the label defaults in the API reference ([fa2daa4](https://github.com/ruckc/truss-ui/commit/fa2daa44c95388f273ba266fcd96603c65e4b5e8))
+* **rrule-input:** Yearly is opt-in, and the label keys added for it are optional ([2028d80](https://github.com/ruckc/truss-ui/commit/2028d80db67f99fcdf214581742bc84d53e0a2d3))
+
 ## [1.84.0](https://github.com/ruckc/truss-ui/compare/v1.83.1...v1.84.0) (2026-12-24)
 
 ### Features
