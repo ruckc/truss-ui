@@ -8,7 +8,7 @@
 		/** Inject a stand-in code editor (a textarea) through `jsonEditor`. */
 		editor?: boolean;
 		onsubmit?: (v: unknown) => unknown;
-		options?: { omit?: string[] };
+		options?: { omit?: string[]; listSeparators?: string[] };
 		listSeparators?: string[];
 	} = $props();
 

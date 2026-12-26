@@ -208,7 +208,7 @@
 	const legacy: FormField[] = [{ name: 'x', type: 'text', label: 'X', placeholder: 'x' }];
 	const items: readonly FormItem[] = legacy;
 	void items;
-	// #428: a tags field takes `separators` (also a readonly tuple), SchemaFieldset / SchemaForm take `listSeparators`, and `options` does not repeat it
+	// #428: a tags field takes `separators` (also a readonly tuple); SchemaFieldset / SchemaForm take `listSeparators` as a prop and in `options`
 	const enterOnly = ['Enter'] as const;
 	const tagsSep: FormField = { name: 't', type: 'tags', label: 'T', separators: enterOnly };
 	void tagsSep;
@@ -217,7 +217,6 @@
 	void badSep;
 	const schemaOpts: SchemaFieldsOptions = { listSeparators: enterOnly };
 	void schemaOpts;
-	// @ts-expect-error `listSeparators` is a prop of SchemaFieldset, not one of its `options`
 	const fieldsetOpts: ComponentProps<typeof SchemaFieldset>['options'] = { listSeparators: ['Enter'] };
 	void fieldsetOpts;
 	assert<Equal<ComponentProps<typeof SchemaFieldset>['listSeparators'], readonly string[] | undefined>>();

@@ -57,10 +57,10 @@
 		/** Called with the new value after every edit by the user, once `value` is updated. Not called while a JSON field does not parse, nor for changes to `value` from outside. */
 		onchange?: (value: any) => void;
 		/** Options of `schemaToFields`: `omit` leaves fields out, `alternatives: 'json'` edits every `anyOf` / `oneOf` as JSON. */
-		options?: Omit<SchemaFieldsOptions, 'value' | 'listSeparators'>;
+		options?: Omit<SchemaFieldsOptions, 'value'>;
 		/**
 		 * What ends a value in every list field (an `array` of strings, a `TagInput`), nested ones too: keys and characters, as `TagInput`'s `separators`. E.g.
-		 * `['Enter']`, so that "Augusta, Georgia" is one value, typed or pasted. A property's own `x-truss-separators` in the schema wins. Default: `[',', 'Enter']`.
+		 * `['Enter']`, so that "Augusta, Georgia" is one value, typed or pasted. A property's own `x-truss-separators` in the schema wins; the prop wins over `options.listSeparators`. Default: `[',', 'Enter']`.
 		 */
 		listSeparators?: readonly string[];
 		/** Disables every field. */
@@ -79,7 +79,7 @@
 	const L = useLabels('FormDialog', FIELDS_DEFAULTS, () => labels);
 	const uid = $props.id();
 
-	const build = (was?: ReadonlyMap<string, number>) => buildFields(schema, { alternatives: 'first', ...options, listSeparators, value: $state.snapshot(value) }, was);
+	const build = (was?: ReadonlyMap<string, number>) => buildFields(schema, { alternatives: 'first', ...options, listSeparators: listSeparators ?? options?.listSeparators, value: $state.snapshot(value) }, was);
 	// written out again only when `schema`, `options` or `listSeparators` change, not on every edit
 	const signature = $derived(JSON.stringify([schema, options, listSeparators]));
 	const form = new FormState({ fields: () => built.fields, testid: () => testid, required: (l) => L.required(l), edited: push });

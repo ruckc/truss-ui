@@ -43,7 +43,7 @@
 		/** The current value: it fills the form each time the dialog opens, and keys the schema does not describe are kept in the result. */
 		value?: unknown;
 		/** Options of `schemaToFields` (e.g. `omit`). */
-		options?: Omit<SchemaFieldsOptions, 'value' | 'listSeparators'>;
+		options?: Omit<SchemaFieldsOptions, 'value'>;
 		/** What ends a value in every list field (an `array` of strings), as in `SchemaFieldset`. A property's own `x-truss-separators` wins. Default: `[',', 'Enter']`. */
 		listSeparators?: readonly string[];
 		/** Text above the fields. */
@@ -67,7 +67,7 @@
 		jsonEditor?: Snippet<[JsonEditorContext]>;
 	} = $props();
 
-	const built = $derived(buildFields(schema, { ...options, listSeparators, value }));
+	const built = $derived(buildFields(schema, { ...options, listSeparators: listSeparators ?? options?.listSeparators, value }));
 
 	/** What was submitted: `onsubmit` may already have made it the new `value` when the dialog closes. */
 	let sent: unknown = null;

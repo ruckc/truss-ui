@@ -48,17 +48,62 @@ test.describe('TagInput separators (#428)', () => {
 		expect(await h.val('value')).toEqual([PLACE, 'Savannah, Georgia', 'Aiken, South Carolina', 'Edgefield, SC']);
 	});
 
-	test('a paste follows custom separators: one-character ones split it, key names like Tab do not', async ({ h }) => {
+	test('a paste follows custom separators: one-character ones split it, key names like Tab do not; line breaks always do', async ({ h }) => {
 		await h.mount('TagInput', {}, { props: { separators: [';', 'Tab'], ariaLabel: 'Labels', value: [] } });
 		const box = h.stage.getByRole('textbox');
 		expect(await paste(box, 'a,b;c')).toBe(true);
 		expect(await h.val('value')).toEqual(['a,b', 'c']);
-		// no `Enter`: a line break does not split
-		expect(await paste(box, 'x\ny')).toBe(false);
+		// no `Enter` among the separators: a line break still splits, rather than being glued into one tag
+		expect(await paste(box, 'Augusta\nSavannah\r\nAiken')).toBe(true);
+		expect(await h.val('value')).toEqual(['a,b', 'c', 'Augusta', 'Savannah', 'Aiken']);
 		expect(await paste(box, 'Tab')).toBe(false);
 		await box.fill('d');
 		await box.press('Tab');
-		expect(await h.val('value')).toEqual(['a,b', 'c', 'd']);
+		expect(await h.val('value')).toEqual(['a,b', 'c', 'Augusta', 'Savannah', 'Aiken', 'd']);
+	});
+
+	test('Enter commits typed text, prevented, also when it is not a separator; on empty text it is left alone', async ({ h }) => {
+		await h.mount('TagInput', {}, { props: { separators: [';'], ariaLabel: 'Labels', value: [] } });
+		const box = h.stage.getByRole('textbox');
+		const enter = () => box.evaluate((el) => { const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }); el.dispatchEvent(e); return e.defaultPrevented; });
+		await box.fill('a, b');
+		expect(await enter()).toBe(true);
+		expect(await h.val('value')).toEqual(['a, b']);
+		await expect(box).toHaveValue('');
+		expect(await enter()).toBe(false);
+	});
+
+	test("an IME's Enter while composing does not commit", async ({ h }) => {
+		await h.mount('TagInput', {}, { props: { ariaLabel: 'Labels', value: [] } });
+		const box = h.stage.getByRole('textbox');
+		await box.fill('とう');
+		const prevented = await box.evaluate((el) => { const e = new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }); el.dispatchEvent(e); return e.defaultPrevented; });
+		expect(prevented).toBe(false);
+		await expect(box).toHaveValue('とう');
+		expect(await h.val('value')).toEqual([]);
+		await box.press('Enter');
+		expect(await h.val('value')).toEqual(['とう']);
+	});
+
+	test('a paste keeps the text typed so far, put in at the caret', async ({ h }) => {
+		await h.mount('TagInput', {}, { props: { separators: ['Enter'], ariaLabel: 'Places', value: [] } });
+		const box = h.stage.getByRole('textbox');
+		await box.fill('Aug');
+		expect(await paste(box, 'usta, Georgia\nSavannah')).toBe(true);
+		expect(await h.val('value')).toEqual(['Augusta, Georgia', 'Savannah']);
+		// in the middle of the text, over a selection
+		await box.fill('AxC');
+		await box.evaluate((el: HTMLInputElement) => el.setSelectionRange(1, 2));
+		expect(await paste(box, 'B\nD')).toBe(true);
+		expect(await h.val('value')).toEqual(['Augusta, Georgia', 'Savannah', 'AB', 'DC']);
+		await expect(box).toHaveValue('');
+	});
+
+	test('a suggestion is added whole, not split on the separators', async ({ h }) => {
+		await h.mount('TagInput', {}, { props: { separators: [' ', 'Enter'], suggestions: ['Augusta, Georgia', 'North Augusta'], ariaLabel: 'Places', value: [] } });
+		await h.stage.getByRole('button', { name: '+ North Augusta' }).click();
+		await h.stage.getByRole('button', { name: '+ Augusta, Georgia' }).click();
+		expect(await h.val('value')).toEqual(['North Augusta', 'Augusta, Georgia']);
 	});
 
 	test('the default still splits on commas and line breaks', async ({ h }) => {
@@ -90,10 +135,21 @@ test.describe('SchemaFieldset listSeparators (#428)', () => {
 		await input(h, 'tags').pressSequentially('a,b,');
 		expect(await paste(input(h, 'tags'), 'c, d')).toBe(true);
 		await expect.poll(() => h.val('value')).toEqual({ tags: ['a', 'b', 'c', 'd'] });
-		// Enter is not one of its separators: the text stays until blur
+		// Enter is not one of its separators, but still commits
 		await input(h, 'tags').fill('e');
 		await input(h, 'tags').press('Enter');
-		await expect(input(h, 'tags')).toHaveValue('e');
+		await expect.poll(() => h.val('value')).toEqual({ tags: ['a', 'b', 'c', 'd', 'e'] });
+	});
+
+	test('options.listSeparators applies when the prop is unset; the prop wins over it', async ({ h }) => {
+		await fieldset(h, { options: { listSeparators: ['Enter'] } });
+		await input(h, 'places').pressSequentially('a, b');
+		await input(h, 'places').press('Enter');
+		await expect.poll(() => h.val('value')).toEqual({ places: ['a, b'] });
+		await fieldset(h, { options: { listSeparators: ['Enter'] }, listSeparators: [','] });
+		await input(h, 'places').pressSequentially('c, d');
+		await input(h, 'places').press('Enter');
+		await expect.poll(() => h.val('value')).toEqual({ places: ['c', 'd'] });
 	});
 
 	test('without the prop the default is unchanged; a hint still applies (also on a nullable list)', async ({ h }) => {
@@ -131,6 +187,22 @@ test.describe('SchemaForm separators (#428)', () => {
 		await expect(d.locator('[data-field="tags"]')).toContainText('y');
 		await expect(d.locator('[data-field="tags"]')).not.toContainText('x,y');
 	});
+
+	test("Enter in a list whose x-truss-separators leave it out commits the text and does not submit the form; options.listSeparators is read", async ({ h }) => {
+		await h.mount('SchemaForm', {}, { props: { schema: SCHEMA, options: { listSeparators: ['Enter'] } }, fns: { onsubmit: `(ev) => (v) => ev('submit', v)` } });
+		const d = h.stage.getByRole('dialog');
+		await d.getByTestId('sf-field-tags').fill('Augusta');
+		await d.getByTestId('sf-field-tags').press('Enter');
+		await expect(d).toBeVisible();
+		await expect(d.locator('[data-field="tags"]')).toContainText('Augusta');
+		await expect(d.getByTestId('sf-field-tags')).toHaveValue('');
+		await d.getByTestId('sf-field-places').fill('a, b');
+		await d.getByTestId('sf-field-places').press('Enter');
+		await expect(d.locator('[data-field="places"]')).toContainText('a, b');
+		expect(await h.events('submit')).toEqual([]);
+		await d.getByTestId('sf-submit').click();
+		await expect.poll(async () => (await h.events('submit')).map((e) => e.args[0])).toEqual([{ tags: ['Augusta'], places: ['a, b'] }]);
+	});
 });
 
 const run = <T>(h: Harness, body: string, arg?: unknown): Promise<T> =>
@@ -144,13 +216,14 @@ test.describe('schemaToFields separators (#428)', () => {
 				plain: { type: 'array', items: { type: 'string' } },
 				own: { type: 'array', items: { type: 'string' }, 'x-truss-separators': [';'] },
 				bad: { type: 'array', items: { type: 'string' }, 'x-truss-separators': [1] },
+				empty: { type: 'array', items: { type: 'string' }, 'x-truss-separators': [] },
 				odd: { type: 'array', items: { type: 'string' }, 'x-truss-separators': 'Enter' },
 				nest: { type: 'object', properties: { deep: { type: 'array', items: { type: 'string' } } } },
 				picks: { type: 'array', items: { enum: ['a', 'b'] }, 'x-truss-separators': [';'] }
 			}
 		};
 		const seps = (options?: unknown) => run<Record<string, unknown>>(h, 'return Object.fromEntries(s.schemaToFields(arg.schema, arg.options).fields.map(f => [f.name, f.separators ?? null]));', { schema, options });
-		expect(await seps()).toEqual({ plain: null, own: [';'], bad: null, odd: null, 'nest.deep': null, picks: null });
-		expect(await seps({ listSeparators: ['Enter'] })).toEqual({ plain: ['Enter'], own: [';'], bad: ['Enter'], odd: ['Enter'], 'nest.deep': ['Enter'], picks: null });
+		expect(await seps()).toEqual({ plain: null, own: [';'], bad: null, empty: null, odd: null, 'nest.deep': null, picks: null });
+		expect(await seps({ listSeparators: ['Enter'] })).toEqual({ plain: ['Enter'], own: [';'], bad: ['Enter'], empty: ['Enter'], odd: ['Enter'], 'nest.deep': ['Enter'], picks: null });
 	});
 });

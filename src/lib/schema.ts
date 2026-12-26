@@ -207,7 +207,7 @@ export type SchemaFieldsOptions = {
 	alternatives?: 'json' | 'first';
 	/**
 	 * The `separators` of every tags field (an `array` of strings, nested ones too), e.g. `['Enter']` so that a comma can be part of a value. A property's own
-	 * `x-truss-separators` wins. Default: `TagInput`'s, `[',', 'Enter']`.
+	 * `x-truss-separators` (a non-empty list of strings) wins. Default: `TagInput`'s, `[',', 'Enter']`.
 	 */
 	listSeparators?: readonly string[];
 };
@@ -509,7 +509,7 @@ function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean
 	}
 	if (humanType(unwrapped) === 'string' && !('$ref' in unwrapped) && !Array.isArray(unwrapped.anyOf)) {
 		const own = s['x-truss-separators'];
-		const separators: readonly string[] | undefined = Array.isArray(own) && own.every((x) => typeof x === 'string') ? own : ctx.separators;
+		const separators: readonly string[] | undefined = Array.isArray(own) && own.length && own.every((x) => typeof x === 'string') ? own : ctx.separators;
 		return {
 			field: { ...base, type: 'tags', label: base.label as string, name: base.name as string, required: need, allowDuplicates: s.uniqueItems !== true, ...(separators ? { separators: [...separators] } : {}) },
 			conv: { from: (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined), to: (v, orig) => listOut((v as string[]) ?? [], orig, minItems), holds: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string') }
