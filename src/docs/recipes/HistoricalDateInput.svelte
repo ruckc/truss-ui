@@ -129,7 +129,8 @@ historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></
 	<code>NN00s</code> is the century, as archives use it (<code>the 1800s</code>, <code>the 1900s</code>), except <code>the 2000s</code>, which is the decade people
 	mean by it; write the 21st century as such. An abbreviated end takes the start's century and qualifier (<code>c. 1850-55</code> is about 1850 to about 1855).
 	Years run from 0000 to 9999: <code>before 0000</code> and <code>after 9999</code> are errors, as there are no BCE years. <code>minYear</code> (on the field and on
-	<code>parseHistoricalDate</code>) refuses anything whose range starts earlier, such as year 0 for a store whose sort columns are SQL dates.
+	<code>parseHistoricalDate</code>) refuses anything whose range starts earlier, such as year 0 for a store whose sort columns are SQL dates. An approximate date counts by the year it
+	names, not by its widened range: with <code>minYear: 1850</code>, <code>c. 1852</code> is accepted (its range, 1847 to 1857, still reaches back past 1850).
 </p>
 <p>
 	Open ranges keep their words in the preview: <code>since 1911</code> reads "from 1911" and <code>after 1905</code> "after 1905". A stored value has no words, so

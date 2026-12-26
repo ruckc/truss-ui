@@ -173,6 +173,23 @@ test.describe('HistoricalDateInput minYear and new phrasings (#418)', () => {
 		expect(await field(h).evaluate((el: HTMLInputElement) => el.validationMessage)).toBe('0000 is too early: the earliest year accepted is 1.');
 	});
 
+	test('minYear counts an approximate date by the year it names, not its widened range (review of #418)', async ({ h }) => {
+		await h.mount('HistoricalDateInput', { label: true, name: true }, { props: { minYear: 1850 } });
+		const input = field(h);
+		await input.fill('c. 1852');
+		expect(await value(h)).toBe('1852~');
+		expect(await valid(h)).toBe(true);
+		await input.fill('c. 1849');
+		expect(await value(h)).toBeUndefined();
+		expect(await valid(h)).toBe(false);
+		// a stored approximate value the same way
+		await h.mount('HistoricalDateInput', { label: true, value: '1852~' }, { props: { minYear: 1850 } });
+		expect(await valid(h)).toBe(true);
+		await h.mount('HistoricalDateInput', { label: true, value: '1849~' }, { props: { minYear: 1850 } });
+		expect(await valid(h)).toBe(false);
+		expect(await value(h)).toBe('1849~');
+	});
+
 	test('roughly, likely, prior to and onwards', async ({ h }) => {
 		await h.mount('HistoricalDateInput', { label: true });
 		const input = field(h);

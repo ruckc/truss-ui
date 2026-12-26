@@ -207,10 +207,11 @@
 		if (!text.trim()) return undefined;
 		const options = { locale: loc, text: L.text, numericOrder, approximate, minYear };
 		if (text === shown && value === shownFor && value && isEDTF(value)) {
-			const range = edtfRange(value, approximate), first = range.earliest ?? range.latest;
-			// a stored value too early for minYear: its error (read from the value, as the shown text may be a translation)
+			// a stored value too early for minYear (by the year it names, not widened for approximation, as parseHistoricalDate checks it): its
+			// error (read from the value, as the shown text may be a translation)
+			const named = edtfRange(value, { years: 0, months: 0, days: 0 }), first = named.earliest ?? named.latest;
 			if (minYear !== undefined && first && +first.slice(0, 4) < minYear) return parseHistoricalDate(value, options);
-			return { ok: true, edtf: value, range, description: shown };
+			return { ok: true, edtf: value, range: edtfRange(value, approximate), description: shown };
 		}
 		return parseHistoricalDate(text, options);
 	});
