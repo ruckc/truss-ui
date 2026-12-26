@@ -29,12 +29,12 @@ test.describe('edtf.ts #423 in the browser', () => {
 			for (const c of MIN_YEAR_RANGES) {
 				const o = { minYear: c.minYear, clampMinYear: c.clampMinYear };
 				let got: unknown;
-				try { got = E.edtfRange(c.edtf, undefined, o); } catch (e) { got = e instanceof E.EdtfError && (e as any).code; }
+				try { got = E.edtfRange(c.edtf, o); } catch (e) { got = e instanceof E.EdtfError && (e as any).code; }
 				let parsed: unknown;
 				try { parsed = E.parseEDTF(c.edtf, o) && 'ok'; } catch (e) { parsed = (e as any).code; }
 				if (JSON.stringify(got) !== JSON.stringify(c.expect) || parsed !== (c.expect === 'too-early' ? 'too-early' : 'ok')) bad.push(`min ${c.edtf} ${JSON.stringify(o)}: ${JSON.stringify(got)} ${parsed}`);
 			}
-			try { E.edtfRange(E.parseEDTF('0000'), undefined, { minYear: 1 }); bad.push('typed too early'); } catch (e) { if (!/the value/.test((e as Error).message)) bad.push('typed message'); }
+			try { E.edtfRange(E.parseEDTF('0000'), { minYear: 1 }); bad.push('typed too early'); } catch (e) { if (!/the value/.test((e as Error).message)) bad.push('typed message'); }
 			return bad;
 		}, MIN_YEAR_RANGES);
 		expect(out).toEqual([]);

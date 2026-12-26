@@ -237,7 +237,7 @@
 		const options = { locale: loc, text: L.text, numericOrder: numeric, approximate: approx, minYear: min, clampMinYear: clamp };
 		if (text === shown && value === shownFor && value && isEDTF(value)) {
 			try {
-				return { ok: true, edtf: value, range: edtfRange(value, approx, options), description: shown };
+				return { ok: true, edtf: value, range: edtfRange(value, options), description: shown };
 			} catch {
 				// a stored value too early for minYear (by the year it names, not widened for approximation, as parseHistoricalDate checks it): its
 				// error (read from the value, as the shown text may be a translation)
@@ -254,7 +254,7 @@
 	const span = $derived.by(() => {
 		if (!good?.range.earliest || !good.range.latest) return undefined;
 		const { earliest, latest } = good.range;
-		const widened = () => { const r = edtfRange(good.edtf, { years: 0, months: 0, days: 0 }, { minYear: min, clampMinYear: clamp }); return r.earliest !== earliest || r.latest !== latest; };
+		const widened = () => { const r = edtfRange(good.edtf, { approximate: { years: 0, months: 0, days: 0 }, minYear: min, clampMinYear: clamp }); return r.earliest !== earliest || r.latest !== latest; };
 		const fuzzy = /X/.test(good.edtf) || good.edtf.split('/').some((p) => /^[\dX]{4}-(2[1-9]|3\d|4[01])\b/.test(p)) || (/[~%]/.test(good.edtf) && widened());
 		const s = fuzzy ? formatDateRange(earliest, latest, loc, L.text) : undefined;
 		return s && !good.description.includes(s) ? s : undefined;

@@ -333,7 +333,7 @@ export const RANGES: RangeCase[] = [
 ];
 
 /**
- * #423: `edtfRange(edtf, undefined, { minYear, clampMinYear })` and `parseEDTF(edtf, { minYear, clampMinYear })` for stored values: the
+ * #423: `edtfRange(edtf, { minYear, clampMinYear })` and `parseEDTF(edtf, { minYear, clampMinYear })` for stored values: the
  * range, or `too-early` when both refuse it (an EdtfError whose `code` is `too-early`).
  */
 export const MIN_YEAR_RANGES: { edtf: string; minYear?: number; clampMinYear?: boolean; expect: { earliest: string | null; latest: string | null } | 'too-early' }[] = [
@@ -351,6 +351,8 @@ export const MIN_YEAR_RANGES: { edtf: string; minYear?: number; clampMinYear?: b
 	{ edtf: '1850/..', minYear: 1900, clampMinYear: true, expect: { earliest: '1900-01-01', latest: null } },
 	{ edtf: '../1899', minYear: 1, expect: { earliest: null, latest: '1899-12-31' } },
 	{ edtf: '../0000', minYear: 1, clampMinYear: true, expect: 'too-early' },
+	// an open start has no earliest day to clamp: it stays null
+	{ edtf: '../0150', minYear: 100, clampMinYear: true, expect: { earliest: null, latest: '0150-12-31' } },
 	{ edtf: ' 1850 ', expect: { earliest: '1850-01-01', latest: '1850-12-31' } },
 	{ edtf: '0000', clampMinYear: true, expect: { earliest: '0000-01-01', latest: '0000-12-31' } }
 ];

@@ -26,7 +26,7 @@ describe('parseHistoricalDate', () => {
 			assert.deepEqual(r, { ok: true, edtf: c.edtf, range: { earliest: c.earliest, latest: c.latest }, description: c.description }, JSON.stringify(c.text));
 			// what it stores is EDTF the module reads back, to the same range (with the same minYear and clampMinYear, #423)
 			assert.ok(E.isEDTF(r.edtf), r.edtf);
-			assert.deepEqual(E.edtfRange(r.edtf, c.options?.approximate, c.options), r.range, r.edtf);
+			assert.deepEqual(E.edtfRange(r.edtf, { approximate: c.options?.approximate, minYear: c.options?.minYear, clampMinYear: c.options?.clampMinYear }), r.range, r.edtf);
 			assert.deepEqual(E.parseEDTF(r.edtf, c.options), E.parseEDTF(r.edtf), r.edtf);
 		}
 	});
@@ -221,21 +221,38 @@ describe('formatEDTF, formatHistoricalRange, formatDateRange', () => {
 			const o = { minYear: c.minYear, clampMinYear: c.clampMinYear };
 			if (c.expect === 'too-early') {
 				const tooEarly = (e) => e instanceof E.EdtfError && e.code === 'too-early' && e.message.includes(String(c.minYear));
-				assert.throws(() => E.edtfRange(c.edtf, undefined, o), tooEarly, c.edtf);
+				assert.throws(() => E.edtfRange(c.edtf, o), tooEarly, c.edtf);
 				assert.throws(() => E.parseEDTF(c.edtf, o), tooEarly, c.edtf);
 				// a typed value is refused the same way
-				assert.throws(() => E.edtfRange(E.parseEDTF(c.edtf), undefined, o), tooEarly, c.edtf);
+				assert.throws(() => E.edtfRange(E.parseEDTF(c.edtf), o), tooEarly, c.edtf);
 			} else {
-				assert.deepEqual(E.edtfRange(c.edtf, undefined, o), c.expect, c.edtf);
-				assert.deepEqual(E.edtfRange(E.parseEDTF(c.edtf), undefined, o), c.expect, c.edtf);
+				assert.deepEqual(E.edtfRange(c.edtf, o), c.expect, c.edtf);
+				assert.deepEqual(E.edtfRange(E.parseEDTF(c.edtf), o), c.expect, c.edtf);
 				assert.deepEqual(E.parseEDTF(c.edtf, o), E.parseEDTF(c.edtf), c.edtf);
 			}
 		}
 		// an EdtfError for a string that is not EDTF has no code
 		assert.throws(() => E.parseEDTF('abc', { minYear: 1 }), (e) => e instanceof E.EdtfError && e.code === undefined);
 		// the approximation still applies, and its widened start is clamped too
-		assert.deepEqual(E.edtfRange('0001~', { years: 2 }, { minYear: 1, clampMinYear: true }), { earliest: '0001-01-01', latest: '0003-12-31' });
-		assert.deepEqual(E.edtfRange('0001~', { years: 2 }, { minYear: 1 }), { earliest: '0000-01-01', latest: '0003-12-31' });
+		assert.deepEqual(E.edtfRange('0001~', { approximate: { years: 2 }, minYear: 1, clampMinYear: true }), { earliest: '0001-01-01', latest: '0003-12-31' });
+		assert.deepEqual(E.edtfRange('0001~', { approximate: { years: 2 }, minYear: 1 }), { earliest: '0000-01-01', latest: '0003-12-31' });
+	});
+	test('edtfRange takes an approximation (as in 1.86) or an options object; no third argument (#423)', () => {
+		// the 1.86 form: the approximation itself, or nothing
+		assert.deepEqual(E.edtfRange('1850~', { years: 2 }), { earliest: '1848-01-01', latest: '1852-12-31' });
+		assert.deepEqual(E.edtfRange('1850~', undefined), { earliest: '1845-01-01', latest: '1855-12-31' });
+		assert.deepEqual(E.edtfRange('1850~', {}), { earliest: '1845-01-01', latest: '1855-12-31' });
+		// the options form, by any one of its keys
+		assert.deepEqual(E.edtfRange('1850~', { approximate: { years: 2 } }), { earliest: '1848-01-01', latest: '1852-12-31' });
+		assert.deepEqual(E.edtfRange('1850~', { approximate: undefined }), { earliest: '1845-01-01', latest: '1855-12-31' });
+		assert.deepEqual(E.edtfRange('1852~', { minYear: 1850 }), { earliest: '1847-01-01', latest: '1857-12-31' });
+		assert.deepEqual(E.edtfRange('1852~', { clampMinYear: true }), { earliest: '1847-01-01', latest: '1857-12-31' });
+		assert.deepEqual(E.edtfRange('1852~', { minYear: 1850, clampMinYear: true }), { earliest: '1850-01-01', latest: '1857-12-31' });
+		// a third argument is not read: the signature takes two
+		assert.equal(E.edtfRange.length, 2);
+		assert.deepEqual(E.edtfRange('0000', undefined, { minYear: 1 }), { earliest: '0000-01-01', latest: '0000-12-31' });
+		// clampMinYear has no earliest day to clamp on an open start
+		assert.deepEqual(E.edtfRange('../0150', { minYear: 100, clampMinYear: true }), { earliest: null, latest: '0150-12-31' });
 	});
 	test('approximate: 0 means no widening, and the EDTF stays plain', () => {
 		const r = E.parseHistoricalDate('c. 1850', { approximate: { years: 0, months: 0, days: 0 } });

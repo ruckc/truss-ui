@@ -270,9 +270,16 @@ export type EdtfMinYearOptions = {
 	/**
 	 * Keep a value that straddles `minYear` (starts before it and ends in or after it: `00XX`, `000X`, `0000/0010` with `minYear: 1`):
 	 * its range starts on 1 January of `minYear` instead (the EDTF itself is not changed). A value wholly before `minYear` is still
-	 * refused. The earliest day of any range, widened for approximation too, is then never before 1 January of `minYear`. Default `false`.
+	 * refused. The earliest day of any range, widened for approximation too, is then never before 1 January of `minYear`. An open start
+	 * (`../0150`) has no earliest day to clamp: it keeps `earliest: null`. Default `false`.
 	 */
 	clampMinYear?: boolean;
+};
+
+/** The options of {@link edtfRange}: how far an approximate date reaches, and the earliest year accepted. */
+export type EdtfRangeOptions = EdtfMinYearOptions & {
+	/** How far an approximate date widens (default 5 years, 1 month or 7 days, by its precision). */
+	approximate?: EdtfApproximation;
 };
 
 // ───────────────────────────── calendar arithmetic
@@ -448,21 +455,29 @@ function limited(v: Edtf, text: string, ap: Required<EdtfApproximation>, { minYe
 /**
  * The earliest and latest day an EDTF value can mean, as `YYYY-MM-DD`, for sorting and filtering. An open or unknown end is `null`
  * (sort those first or last as suits the list). An approximate date widens by `approximate` (default 5 years, 1 month or 7 days,
- * by its precision). Throws an {@link EdtfError} for a string that is not supported EDTF.
+ * by its precision), given on its own (`edtfRange(v, { years: 10 })`) or in the options (`edtfRange(v, { approximate: { years: 10 } })`).
+ * Throws an {@link EdtfError} for a string that is not supported EDTF.
  *
- * With `minYear` (see {@link EdtfMinYearOptions}) a value earlier than that year throws an {@link EdtfError} whose `code` is
- * `too-early`; with `clampMinYear` too, a value that straddles it is kept and its range starts on 1 January of `minYear`.
+ * With `minYear` (see {@link EdtfRangeOptions}) a value earlier than that year throws an {@link EdtfError} whose `code` is
+ * `too-early`; with `clampMinYear` too, a value that straddles it is kept and its range starts on 1 January of `minYear` (an open
+ * start such as `../0150` keeps `earliest: null`).
  *
  * ```ts
- * edtfRange('1850~');   // { earliest: '1845-01-01', latest: '1855-12-31' }
- * edtfRange('1921-21'); // { earliest: '1921-03-01', latest: '1921-05-31' }
- * edtfRange('../1900'); // { earliest: null, latest: '1900-12-31' }
- * edtfRange('00XX', undefined, { minYear: 1, clampMinYear: true }); // { earliest: '0001-01-01', latest: '0099-12-31' }
+ * edtfRange('1850~');                    // { earliest: '1845-01-01', latest: '1855-12-31' }
+ * edtfRange('1850~', { years: 2 });      // { earliest: '1848-01-01', latest: '1852-12-31' }
+ * edtfRange('1921-21');                  // { earliest: '1921-03-01', latest: '1921-05-31' }
+ * edtfRange('../1900');                  // { earliest: null, latest: '1900-12-31' }
+ * edtfRange('00XX', { minYear: 1, clampMinYear: true });              // { earliest: '0001-01-01', latest: '0099-12-31' }
+ * edtfRange('0001~', { approximate: { years: 2 }, minYear: 1, clampMinYear: true }); // { earliest: '0001-01-01', latest: '0003-12-31' }
  * ```
  */
-export function edtfRange(edtf: string | Edtf, approximate?: EdtfApproximation, options: EdtfMinYearOptions = {}): EdtfRange {
+export function edtfRange(edtf: string | Edtf, approximate?: EdtfApproximation): EdtfRange;
+export function edtfRange(edtf: string | Edtf, options: EdtfRangeOptions): EdtfRange;
+export function edtfRange(edtf: string | Edtf, arg?: EdtfApproximation | EdtfRangeOptions): EdtfRange {
 	const v = edtf && typeof edtf === 'object' ? edtf : parseValue(edtf as string);
-	return limited(v, typeof edtf === 'string' ? edtf.trim() : 'the value', approx(approximate), options);
+	// the options form names `approximate`, `minYear` or `clampMinYear`; an approximation names `years`, `months` or `days` (`{}` is both, alike)
+	const o: EdtfRangeOptions = arg && ('approximate' in arg || 'minYear' in arg || 'clampMinYear' in arg) ? arg : { approximate: arg as EdtfApproximation | undefined };
+	return limited(v, typeof edtf === 'string' ? edtf.trim() : 'the value', approx(o.approximate), o);
 }
 
 // ───────────────────────────── readable text
