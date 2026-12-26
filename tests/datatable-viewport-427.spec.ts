@@ -94,6 +94,72 @@ if (wanted('DataTable')) {
 			await h.page.evaluate(() => scrollTo(0, 0));
 		});
 
+		test('a sibling inserted before the table after mount, inside a fixed-height parent, moves the top', async ({ h }) => {
+			await mountPage(h);
+			// the stage (the table's parent) gets a fixed height, so inserting into it resizes nothing that is observed
+			await h.stage.evaluate((st) => { st.style.height = '3000px'; });
+			const g = await fitted(h);
+			await h.stage.evaluate((st) => { const d = document.createElement('div'); d.id = 'inserted-427'; d.style.height = '90px'; st.prepend(d); });
+			expect((await fitted(h)).top).toBeCloseTo(g.top + 90, 0);
+			// and the inserted element is watched from then on
+			await h.stage.evaluate((st) => { st.querySelector<HTMLElement>('#inserted-427')!.style.height = '40px'; });
+			expect((await fitted(h)).top).toBeCloseTo(g.top + 40, 0);
+			// and removing it moves the top back
+			await h.stage.evaluate((st) => { st.querySelector('#inserted-427')!.remove(); });
+			expect((await fitted(h)).top).toBeCloseTo(g.top, 0);
+		});
+
+		test('an animation or transition that ends on an ancestor re-measures; one inside the table does not', async ({ h }) => {
+			await mountPage(h);
+			const g = await fitted(h);
+			const vt = () => h.stage.locator('.tr-table').evaluate((el) => parseFloat(el.style.getPropertyValue('--vt')));
+			expect(await vt()).toBeCloseTo(g.top, 0);
+			// a transform moves the table without resizing anything, so only the end of the animation tells the table to look again
+			await h.stage.evaluate((st) => { st.style.transform = 'translateY(50px)'; });
+			await h.stage.evaluate((st) => { st.querySelector('td')!.dispatchEvent(new Event('transitionend', { bubbles: true })); });
+			await h.page.waitForTimeout(100);
+			expect(await vt()).toBeCloseTo(g.top, 0);
+			await h.stage.evaluate((st) => { st.dispatchEvent(new Event('transitionend', { bubbles: true })); });
+			await expect.poll(vt).toBeCloseTo(g.top + 50, 0);
+			await h.stage.evaluate((st) => { st.style.transform = ''; st.dispatchEvent(new Event('animationend', { bubbles: true })); });
+			await expect.poll(vt).toBeCloseTo(g.top, 0);
+		});
+
+		/** The table's measured --vt, its top and bottom in the viewport, and the viewport height. */
+		const inLayer = (h: Harness, sel: string) =>
+			h.page.evaluate((s) => {
+				const t = document.querySelector<HTMLElement>(`${s} .tr-table`)!, r = t.getBoundingClientRect();
+				const running = document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity).length;
+				return { vt: parseFloat(t.style.getPropertyValue('--vt')), top: r.top, bottom: r.bottom, vh: innerHeight, running };
+			}, sel);
+
+		test('in a modal Dialog on a scrolled page, the top is where the table sits in the viewport, read again after the pop-in', async ({ h }) => {
+			await h.mount('DataTableViewport', { mode: 'dialog' }, { props: { open: false }, bind: ['open'] });
+			await h.page.evaluate(() => scrollTo(0, 600));
+			expect(await h.page.evaluate(() => scrollY)).toBe(600);
+			await h.set('open', true);
+			// the harness's pop-in starts 150px low and lasts 500ms, and only moves a transform: a read during it is off until the animation ends
+			await expect.poll(async () => { const r = await inLayer(h, 'dialog'); return r.running === 0 && Math.abs(r.vt - Math.round(r.top)) <= 1; }, { timeout: 4000 }).toBe(true);
+			const r = await inLayer(h, 'dialog');
+			expect(r.vt).toBeLessThan(r.vh); // the page's 600px scroll is not added in
+			expect(r.bottom).toBeLessThanOrEqual(r.vh - 15);
+			expect(await h.axe({ include: 'dialog' })).toEqual([]);
+			await h.page.evaluate(() => scrollTo(0, 0));
+		});
+
+		test('in a position: fixed panel on a scrolled page, the page scroll is not added to the top', async ({ h }) => {
+			await h.mount('DataTableViewport', { mode: 'fixed' });
+			await h.page.evaluate(() => scrollTo(0, 600));
+			// a resize while scrolled measures again
+			await h.page.setViewportSize({ width: 1100, height: 850 });
+			await expect.poll(async () => { const r = await inLayer(h, '.fixed-427'); return Math.abs(r.vt - Math.round(r.top)); }).toBeLessThanOrEqual(1);
+			const r = await inLayer(h, '.fixed-427');
+			expect(r.top).toBeLessThan(300);
+			expect(r.bottom).toBeCloseTo(r.vh - 16, 0);
+			await h.page.setViewportSize({ width: 1100, height: 900 });
+			await h.page.evaluate(() => scrollTo(0, 0));
+		});
+
 		test('the default stays 420px; height="fill" ignores "viewport"; switching to a length drops the measurement', async ({ h }) => {
 			await h.mount('DataTable', { rows: 120 }, { props: { pagination: true, pageSize: 50, maxHeight: undefined } }); // the harness sets its own; undefined leaves the default
 			await expect(h.stage.locator('.tr-table')).not.toHaveAttribute('data-viewport');

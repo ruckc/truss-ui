@@ -188,9 +188,11 @@ async function onquery({ filters, sort, search, page, pageSize }: DataTableQuery
 	The default <code>maxHeight</code> of 420px holds the toolbar, the rows and the pager, so a 25-row page shows about eleven rows at a time.
 	For a table that is the main content of a page, <code>maxHeight="viewport"</code> lets it reach down to 16px above the bottom of the
 	viewport from where its top sits in the page, and never below 240px. It uses <code>100dvh</code>, so it follows window resizes and a phone's
-	collapsing browser toolbar, and it measures its top again when content above it grows or shrinks (a banner, a filter panel). Scrolling the
-	page does not change it. Like any value but a percentage, it caps the whole table: a short page stays short. Without a DOM (on the server) the
-	cap starts at the full viewport height and is refined after mount. It is set through the stylesheet and the CSSOM, so it works under a strict
+	collapsing browser toolbar, and it measures its top again when content above it grows, shrinks, appears or goes (a banner, a filter panel).
+	Scrolling the page does not change it. Inside a modal <code>Dialog</code>, a popover or a <code>position: fixed</code> panel, which stay put
+	when the page scrolls, the top is measured in that container, and measured again once its opening animation ends. Like any value but a
+	percentage, it caps the whole table: a short page stays short. Without a DOM (on the server) the cap assumes the top sits 17rem down, so the
+	first paint is a little short rather than past the fold, and it is refined after mount. It is set through the stylesheet and the CSSOM, so it works under a strict
 	Content Security Policy.
 </p>
 <pre><code>{'<DataTable caption="Orders" {columns} {rows} rowKey={(r) => r.id} pageSize={25} maxHeight="viewport" />'}</code></pre>

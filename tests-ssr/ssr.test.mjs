@@ -257,6 +257,15 @@ describe('server output shape', () => {
 		assert.match(ssr(builders.DataTable.component, props({ maxHeight: '300px' })).body + ssr(builders.DataTable.component, props({ maxHeight: '300px' })).head, /max-height:300px/);
 		assert.doesNotMatch(ssr(builders.DataTable.component, props({ maxHeight: 'viewport', height: 'fill' })).body, /data-viewport/);
 	});
+	test('DataTable maxHeight="viewport" paints short before it measures its top: the unmeasured fallback is 17rem, not 0 (#427)', async () => {
+		const { compile } = await import('svelte/compiler');
+		const { readFileSync } = await import('node:fs');
+		const { css } = compile(readFileSync('src/lib/components/DataTable.svelte', 'utf8'), { generate: 'server', css: 'external', filename: 'DataTable.svelte' });
+		const rule = /\.tr-table[^{,]*\[data-viewport\][^{]*\{([^}]*)\}/.exec(css.code)?.[1] ?? '';
+		assert.match(rule, /max-height:\s*max\(240px,\s*calc\(100vh - var\(--vt,\s*17rem\) - 16px\)\)/);
+		assert.match(rule, /max-height:\s*max\(240px,\s*calc\(100dvh - var\(--vt,\s*17rem\) - 16px\)\)/);
+		assert.doesNotMatch(rule, /var\(--vt,\s*0(px)?\)/);
+	});
 	test('DataTable renders group headers and detail rows on the server', () => {
 		const html = mk('DataTableGroup', { mode: 'header', detail: 'always', virtual: false, byFn: false, custom: false, count: 12 });
 		assert.match(html, /class="group[^"]*"/);

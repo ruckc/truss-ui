@@ -366,7 +366,10 @@
 		 * A percentage caps the scrolling area and only resolves when the table itself has a height, so to fill a parent use `height="fill"` instead.
 		 * `'viewport'` fits a page-level table to the viewport: the table reaches down to 16px above the bottom of the viewport, measured from
 		 * where its top sits in the page (as if the page, and every scroller around the table, were scrolled to the top), and never below 240px.
-		 * It follows window resizes (`100dvh`, so a phone's collapsing toolbar too) and content above it that grows or shrinks.
+		 * Inside a modal dialog, a popover or a `position: fixed` container, which do not scroll with the page, the top is measured in that container
+		 * instead (as if it, and the scrollers inside it, were scrolled to the top). It follows window resizes (`100dvh`, so a phone's collapsing
+		 * toolbar too), content above it that grows, shrinks, appears or goes, and the end of a container's opening animation. Before it is measured
+		 * (the server-rendered first paint) the top is taken to be 17rem down, so the table paints short and grows on hydration.
 		 */
 		maxHeight?: 'viewport' | (string & {});
 		/**
@@ -1388,26 +1391,51 @@
 	let viewTop = $state<number>();
 	/**
 	 * Measures where the table's top sits in the page: its top in the viewport plus how far every ancestor is scrolled, so scrolling changes
-	 * nothing. Read again (once a frame at most) when the window resizes or an ancestor, or an element before the table, changes size, since
-	 * that is what moves the top. Only mounted with maxHeight="viewport".
+	 * nothing. The sum stops at an ancestor laid out against the viewport rather than the page (position: fixed, a modal dialog or a popover,
+	 * which sit in the top layer): scrolling the page does not move those, so the scroll offsets above them must not count.
+	 * Read again (once a frame at most) when the window resizes; when an ancestor, or an element before the table, changes size; when an
+	 * element is added to or removed from an ancestor (a sibling inserted before the table moves it even when the parent keeps its height);
+	 * and when an animation or transition ends on an ancestor (a Dialog's pop-in animates a transform, which no ResizeObserver sees).
+	 * Only mounted with maxHeight="viewport".
 	 */
 	function fitViewport(el: HTMLElement) {
 		let frame = 0;
 		const read = () => {
 			frame = 0;
 			let top = el.getBoundingClientRect().top;
-			for (let a = el.parentElement; a; a = a.parentElement) top += a.scrollTop;
+			for (let a = el.parentElement; a; a = a.parentElement) {
+				top += a.scrollTop;
+				if (a.matches('dialog:modal, [popover]') || getComputedStyle(a).position === 'fixed') break;
+			}
 			viewTop = Math.max(0, Math.round(top));
 		};
 		const queue = () => { frame ||= requestAnimationFrame(read); };
 		const sizes = new ResizeObserver(queue);
-		for (let a: Element | null = el; a; a = a.parentElement) {
-			if (a !== el) sizes.observe(a);
-			for (let b = a.previousElementSibling; b; b = b.previousElementSibling) sizes.observe(b);
-		}
+		const children = new MutationObserver(() => { watch(); queue(); });
+		/** Observes every ancestor and every element before the table or before an ancestor; again after an ancestor's children change. */
+		const watch = () => {
+			sizes.disconnect();
+			for (let a: Element | null = el; a; a = a.parentElement) {
+				if (a !== el) { sizes.observe(a); children.observe(a, { childList: true }); }
+				for (let b = a.previousElementSibling; b; b = b.previousElementSibling) sizes.observe(b);
+			}
+		};
+		/** An animation or transition that ended on the table or an ancestor; not one inside the table (a row's hover fade moves nothing). */
+		const settled = (e: Event) => { if ((e.target as Node).contains(el)) queue(); };
+		watch();
 		addEventListener('resize', queue);
+		document.addEventListener('animationend', settled, true);
+		document.addEventListener('transitionend', settled, true);
 		read();
-		return () => { cancelAnimationFrame(frame); sizes.disconnect(); removeEventListener('resize', queue); viewTop = undefined; };
+		return () => {
+			cancelAnimationFrame(frame);
+			sizes.disconnect();
+			children.disconnect();
+			removeEventListener('resize', queue);
+			document.removeEventListener('animationend', settled, true);
+			document.removeEventListener('transitionend', settled, true);
+			viewTop = undefined;
+		};
 	}
 	const showBar = $derived(selectable || searchable || columnMenu || !!toolbar || !!status || activeCount > 0 || !pagination);
 	const fmt = (n: number) => n.toLocaleString();
@@ -1758,8 +1786,10 @@
 	.tr-table:not([data-fill]) { display: flex; flex-direction: column; }
 	.tr-table:not([data-fill]) .tr-table-wrap { flex: 1 1 auto; min-height: 0; }
 	.tr-table:not([data-fill]) .bar { flex: none; }
-	/* maxHeight="viewport": down to 16px above the bottom of the viewport from the table's top in the page (--vt, measured; 0 until then), at least 240px */
-	.tr-table[data-viewport] { max-height: max(240px, calc(100vh - var(--vt, 0px) - 16px)); max-height: max(240px, calc(100dvh - var(--vt, 0px) - 16px)); }
+	/* maxHeight="viewport": down to 16px above the bottom of the viewport from the table's top in the page (--vt, measured), at least 240px.
+	   Until it is measured (the server's first paint) the top is taken to sit 17rem down, below a page header and a toolbar: the table paints
+	   short and grows on hydration rather than painting past the fold and shrinking. */
+	.tr-table[data-viewport] { max-height: max(240px, calc(100vh - var(--vt, 17rem) - 16px)); max-height: max(240px, calc(100dvh - var(--vt, 17rem) - 16px)); }
 	.probe { position: absolute; width: 0; height: var(--rh); visibility: hidden; pointer-events: none; }
 	.ctxpt { position: fixed; width: 0; height: 0; pointer-events: none; }
 	thead th {
