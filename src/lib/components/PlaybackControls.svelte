@@ -355,7 +355,12 @@
 </div>
 
 <style>
-	.pc { position: relative; display: flex; align-items: center; gap: var(--tr-space-1); min-width: 0; padding: var(--tr-space-1) var(--tr-space-2); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); color: var(--tr-on-surface); }
+	/*
+	 * The row wraps rather than overflow (#422): on a narrow container (a phone, where touch makes every control 44px) the slider takes a full row of
+	 * its own under the buttons. A container query on the controls' own width, so a narrow column on a wide screen gets it too; the fallback intrinsic
+	 * width keeps a shrink-to-fit parent (a flex row) from collapsing the controls, as inline-size containment would.
+	 */
+	.pc { container-type: inline-size; contain-intrinsic-inline-size: 360px; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--tr-space-1); min-width: 0; padding: var(--tr-space-1) var(--tr-space-2); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); color: var(--tr-on-surface); }
 	/* touch: 44px targets for the buttons, the slider and the speed menu, whatever the density */
 	@media (pointer: coarse) { .pc { --tr-control-h: 44px; } }
 	/* previous/next point the way the slider runs; play keeps its shape (it is a symbol, not a direction) */
@@ -370,10 +375,16 @@
 	.count { flex: none; unicode-bidi: plaintext; }
 	.name { overflow: hidden; text-overflow: ellipsis; color: var(--tr-on-surface); }
 	/* --_thumb is the slider's thumb size (TransportRange reads it): the ticks are inset by half of it */
-	.scrub { --_thumb: 14px; flex: 1; min-width: 80px; display: flex; flex-direction: column; justify-content: center; }
+	.scrub { --_thumb: 14px; flex: 1 1 80px; min-width: 80px; display: flex; flex-direction: column; justify-content: center; }
 	.scrub :global(.seek) { width: 100%; height: var(--tr-control-h); }
 	.scrub[data-ticks] :global(.seek) { height: calc(var(--tr-control-h) - 8px); }
 	.pc :global(.speed) { height: var(--tr-control-h); flex: none; }
+	@container (max-width: 440px) {
+		/* the slider on its own full row, under the buttons, readouts and speed menu */
+		.scrub { order: 1; flex: 1 1 100%; min-width: 0; }
+		/* the speed menu at the far end of the first row */
+		.pc :global(.speed) { margin-inline-start: auto; }
+	}
 	/* zero-width ticks spread from the first to the last thumb position: the row is inset by half the thumb */
 	.ticks { display: flex; justify-content: space-between; padding-inline: calc(var(--_thumb) / 2); height: 8px; margin-top: -6px; }
 	.tick { position: relative; width: 0; }
