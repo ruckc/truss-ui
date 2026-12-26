@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Button, DialogHost, FormDialog, dialogs, type FormCustomContext, type FormDialogLabels, type FormField } from '#lib';
+	import { Button, DialogHost, FormDialog, dialogs, type FormCustomContext, type FormDialogLabels, type FormField, type FormItem } from '#lib';
 	import { fn } from './kit';
 
 	let {
@@ -11,6 +11,7 @@
 		required = false,
 		hint = false,
 		withCustom = true,
+		layout = false,
 		size = 'md',
 		submitAttrs = undefined,
 		cancelAttrs = undefined,
@@ -32,6 +33,8 @@
 		required?: boolean;
 		hint?: boolean;
 		withCustom?: boolean;
+		/** #419: a sentence between the fields, and the two dates side by side in a labelled `columns` group. */
+		layout?: boolean;
 		size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
 		submitAttrs?: Record<string, string>;
 		cancelAttrs?: Record<string, string>;
@@ -55,7 +58,7 @@
 
 	const opts = [{ value: 'viewer', label: 'Viewer' }, { value: 'editor', label: 'Editor', description: 'Can change things' }, { value: 'admin', label: 'Admin' }];
 	const h = (s: string) => (hint ? s : undefined);
-	const all: FormField[] = $derived([
+	const flat: FormField[] = $derived([
 		{ name: 'name', type: 'text', label: 'Name', placeholder: 'My project', hint: h('Shown in lists'), required },
 		{ name: 'notes', type: 'textarea', label: 'Notes', hint: h('Markdown is fine'), required },
 		{ name: 'count', type: 'number', label: 'Count', hint: h('How many'), min: 0, max: 10, default: 1, required },
@@ -70,6 +73,12 @@
 		{ name: 'labels', type: 'tags', label: 'Labels', hint: h('Free text'), required },
 		{ name: 'extra', type: 'custom', label: 'Extra', hint: h('Custom control'), required }
 	]);
+	const all: FormItem[] = $derived(layout ? [
+		...flat.slice(0, 2),
+		{ name: 'intro', type: 'content', text: 'The fields below set up the token.' },
+		...flat.filter((f) => !['name', 'notes', 'due', 'starts'].includes(f.name)),
+		{ name: 'when', type: 'columns', label: 'Schedule', fields: flat.filter((f) => f.name === 'due' || f.name === 'starts') as Exclude<FormField, { type: 'rows' }>[] }
+	] : flat);
 	const list = $derived(fields ?? all);
 
 	onMount(() => {

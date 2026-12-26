@@ -182,7 +182,7 @@ export const specs: Record<string, Spec> = {
 	DesktopOnly: { options: { labels: B, gate: ['on', 'off'], what: [N, 'The SQL workbench'], summary: B }, mode: 'pairwise' },
 	EmptyState: { options: { icon: [N, 'search'], intent: ['neutral', 'danger'], description: B, actions: B }, mode: 'pairwise' },
 	GanttChart: { options: { zoom: ['day', 'week', 'month', 'quarter'], collapsed: B, readonly: B, toolbar: B, labels: B }, mode: 'pairwise' },
-	FormDialog: { options: { mode: ['declarative', 'imperative'], theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], description: B, required: B, hint: B, withCustom: B, size: sizes3, labels: B }, mode: 'pairwise' },
+	FormDialog: { options: { mode: ['declarative', 'imperative'], theme: ['light', 'dark'], density: ['compact', 'default', 'comfortable'], description: B, required: B, hint: B, withCustom: B, layout: B, size: sizes3, labels: B }, mode: 'pairwise' },
 	SchemaFieldset: { options: { value: [N, 'filled'], disabled: B, errors: B, editor: B, labels: B }, mode: 'pairwise' },
 	JsonControl: { options: { label: B, hint: B, error: B, required: B, disabled: B, editor: B, value: [N, 'object'], labels: B }, mode: 'pairwise' },
 	Toaster: { options: { labels: B, intent: ['primary', ...intents4.slice(1)], timeout: [0, 5000], count: [1, 3] }, mode: 'pairwise' },
