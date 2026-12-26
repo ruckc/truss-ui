@@ -16760,7 +16760,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Prefix for the test ids, so several dialogs on one page (closed ones stay in the DOM) can be told apart: `testid=\"new-branch\"` gives `new-branch-submit`, `new-branch-cancel` and `new-branch-field-<name>`. A field's own `testid`, and a `data-testid` in `submitAttrs` / `cancelAttrs`, win over the prefix. Without it the ids are `form-field-<name>`, and the buttons get none."
+				"doc": "Prefix for the test ids, so several dialogs on one page (closed ones stay in the DOM) can be told apart: `testid=\"new-branch\"` gives `new-branch-submit`, `new-branch-cancel`, `new-branch-error` (the form-level error) and `new-branch-field-<name>`. A field's own `testid`, and a `data-testid` in `submitAttrs` / `cancelAttrs`, win over the prefix. Without it the ids are `form-field-<name>`, and the buttons get none."
 			},
 			{
 				"name": "load",
@@ -18612,13 +18612,13 @@
 			},
 			{
 				"name": "maxHeight",
-				"type": "string",
+				"type": "'viewport' | (string & {})",
 				"required": false,
 				"default": "'420px'",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Height cap of the table: the toolbar, the scrolling area and the pager together (the rows scroll in what the toolbar and the pager leave); any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded. A percentage caps the scrolling area and only resolves when the table itself has a height, so to fill a parent use `height=\"fill\"` instead."
+				"doc": "Height cap of the table: the toolbar, the scrolling area and the pager together (the rows scroll in what the toolbar and the pager leave); any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded. A percentage caps the scrolling area and only resolves when the table itself has a height, so to fill a parent use `height=\"fill\"` instead. `'viewport'` fits a page-level table to the viewport: the table reaches down to 16px above the bottom of the viewport, measured from where its top sits in the page (as if the page, and every scroller around the table, were scrolled to the top), and never below 240px. It follows window resizes (`100dvh`, so a phone's collapsing toolbar too) and content above it that grows or shrinks."
 			},
 			{
 				"name": "height",
@@ -27834,6 +27834,16 @@
 				"snippet": false,
 				"callback": false,
 				"doc": "Fit the whole graph into view when it first appears."
+			},
+			{
+				"name": "autoFit",
+				"type": "boolean",
+				"required": false,
+				"default": "false",
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "Refit (`fit()`) when the app changes what is drawn: `nodes` or `edges` (new arrays: positions it computed again), the `layout` or `direction`, `hiddenCategories` or `hiddenEdgeKinds` (also the legend's toggles), so no node ends up off-screen. At most one fit per frame. The graph's own edits (a drag, a keyboard move, a connection, a delete, `update` from a custom node, `layout({ pin })`) and collapsing leave the view alone. Off by default. Since 1.87.0."
 			},
 			{
 				"name": "fit",
