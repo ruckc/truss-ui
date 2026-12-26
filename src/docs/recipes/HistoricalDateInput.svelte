@@ -57,6 +57,26 @@ historicalRangeLabel(null, '1790');                            // "until 1790"
 historicalRangeLabel('1850~', null, { context: 'point' });     // "about 1850": one date, no from / until
 historicalRangeLabel('1850', '1857', { spaced: true });        // "1850 – 1857"
 historicalRangeLabel('1850/..', null);                         // "from 1850" (an open start already says it)
+// wording of your own (#423): optional keys of EdtfText replace each phrase of the label (defaults unchanged without them)
+const text = {
+  range: (a, b) => \`\${a} – \${b}\`, interval: (a, b) => \`\${a} – \${b}\`, from: (d) => \`\${d} or later\`,
+  same: (d) => \`\${d} – \${d}\`,                              // one value given twice: written twice
+  pairOpen: (reading) => reading,                           // an open range in a pair: as it reads, not its closed end
+  spanStart: (d, v) => (v.open ? d : \`from \${d}\`),           // a start alone in a span
+  lifespanStart: (d, v) => (v.open ? d : \`born \${d}\`),       // a birth alone (v: { edtf, interval, open? })
+  lifespanEnd: (d, v) => (v.interval ? d : \`died \${d}\`),     // a death alone
+  pointEnd: (d) => \`until \${d}\`                               // also spanEnd, pointStart
+};
+historicalRangeLabel('1850', null, { text });                         // "from 1850"
+historicalRangeLabel('1850', '1850', { text });                       // "1850 – 1850"
+historicalRangeLabel('1850/..', '1860', { text });                    // "1850 or later – 1860"
+historicalRangeLabel('../1899', null, { context: 'lifespan', text }); // "before 1900"
+historicalRangeLabel(null, '1850/1855', { context: 'lifespan', text }); // "1850 – 1855"
+historicalRangeLabel(null, '1857', { context: 'point', text });       // "until 1857"
+// sort keys under a store's earliest year (#423): a stored value that straddles it starts on 1 January of it
+edtfRange('00XX', undefined, { minYear: 1, clampMinYear: true });    // { earliest: '0001-01-01', latest: '0099-12-31' }
+edtfRange('0000', undefined, { minYear: 1, clampMinYear: true });    // throws EdtfError, code 'too-early'
+parseEDTF('00XX', { minYear: 1 });                                     // throws EdtfError, code 'too-early'
 // an unspecified month or day: optional wording (without it, "1850" and "April 1850")
 formatEDTF('1850-XX', 'en-US', { unknownMonth: (y) => \`\${y} (month unknown)\` });   // "1850 (month unknown)"
 formatEDTF('1850-04-XX', 'en-US', { unknownDay: (m) => \`\${m} (day unknown)\` });  // "April 1850 (day unknown)"`;
@@ -73,7 +93,23 @@ parseHistoricalDate('1930-24'); // { ok: false, code: 'ambiguous', ... }: a seas
 parseHistoricalDate('c. 1850', { approximate: { years: 0 } }).range; // { earliest: '1850-01-01', latest: '1850-12-31' }
 // a store whose sort columns are SQL dates cannot hold year 0: refuse it (and anything earlier than the year given)
 parseHistoricalDate('0000', { minYear: 1 });
-// { ok: false, code: 'too-early', part: '0000', message: '0000 is too early: the earliest year accepted is 1.' }`;
+// { ok: false, code: 'too-early', part: '0000', message: '0000 is too early: the earliest year accepted is 1.' }
+// clampMinYear keeps a date that only reaches back before minYear, its range starting on 1 January of it; one wholly before is still refused
+parseHistoricalDate('1st century', { minYear: 1, clampMinYear: true });
+// { ok: true, edtf: '00XX', range: { earliest: '0001-01-01', latest: '0099-12-31' }, description: '1st century' }`;
+	const defaultsCode = `<!-- a layout or a form component: every HistoricalDateInput below takes these, a prop on a field wins -->
+<script lang="ts">
+  import { setHistoricalDateDefaults } from '@ruckc/truss-ui';
+  setHistoricalDateDefaults({
+    locale: 'en-GB',
+    approximate: { years: 10 },
+    minYear: 1,
+    clampMinYear: true,
+    emptyValue: '',  // the form model keeps "no date" as ''
+    labels: { text: { approximate: (d) => \`circa \${d}\` } }
+  });
+  // or a function, to follow reactive state: setHistoricalDateDefaults(() => ({ locale: lang }))
+<\/script>`;
 </script>
 
 <h2>Recipe: a birth and a death in a genealogy record</h2>
@@ -131,6 +167,9 @@ historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></
 	Years run from 0000 to 9999: <code>before 0000</code> and <code>after 9999</code> are errors, as there are no BCE years. <code>minYear</code> (on the field and on
 	<code>parseHistoricalDate</code>) refuses anything whose range starts earlier, such as year 0 for a store whose sort columns are SQL dates. An approximate date counts by the year it
 	names, not by its widened range: with <code>minYear: 1850</code>, <code>c. 1852</code> is accepted (its range, 1847 to 1857, still reaches back past 1850).
+	With <code>clampMinYear</code> a date that straddles <code>minYear</code> (<code>1st century</code>, <code>000X</code> with <code>minYear: 1</code>) is kept and
+	its range starts on 1 January of <code>minYear</code>, as does any widened range; one wholly before it is still refused. <code>parseEDTF</code> and
+	<code>edtfRange</code> take <code>minYear</code> and <code>clampMinYear</code> for stored values.
 </p>
 <p>
 	Open ranges keep their words in the preview: <code>since 1911</code> reads "from 1911" and <code>after 1905</code> "after 1905". A stored value has no words, so
@@ -154,6 +193,21 @@ historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></
 	<code>bind:value</code> follows the typing; <code>onchange</code> is called when the edit is committed (the field is left, Enter pressed, or Escape undoes the
 	edits) with a value that differs from the one last reported, so typing "1850" never reports the year 185 on its way. Without a <code>locale</code> the server
 	and the first browser render use <code>en-US</code> (so hydration matches), and the browser's locale applies once the field is mounted.
+</p>
+
+<h2>Recipe: the same settings on every field, and "no date" as an empty string</h2>
+<p>
+	<code>setHistoricalDateDefaults</code>, called while a parent component initialises, gives every <code>HistoricalDateInput</code> below it a locale, numeric
+	order, approximation, <code>minYear</code>, <code>clampMinYear</code>, empty value and labels. A nested call merges over its parent's; a prop on a field wins,
+	and <code>labels</code> merge key by key (their <code>text</code> too) with the field's own. <code>emptyValue: ''</code> makes <code>value</code> and
+	<code>onchange</code> hold <code>''</code> instead of <code>undefined</code> for an empty field or unreadable text, for a form model that keeps "no date" as an
+	empty string.
+</p>
+<pre><code>{defaultsCode}</code></pre>
+<p>
+	An error shows once the field is left. The line it takes is kept free (invisibly) while the field holds text it cannot read, so nothing below the field moves
+	when the error appears: clicking Save straight from the field lands on the button the first time, and the browser then reports the error (or a
+	<code>novalidate</code> form submits and checks <code>valid</code>).
 </p>
 
 <h2>Recipe: a form that submits from script</h2>
