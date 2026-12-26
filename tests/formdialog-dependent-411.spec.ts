@@ -131,6 +131,26 @@ if (wanted('FormDialogDependent')) {
 		expect(h.errors).toEqual([]);
 	});
 
+	test('removing a row keeps a slow revalidation of a field outside the rows (#411)', async ({ h }) => {
+		await h.mount('FormDialogDependent', { slow: 600 });
+		const until = dlg(h).getByLabel('Until');
+		const since = dlg(h).getByLabel('Since');
+		const wrap = dlg(h).locator('[data-field="until"]');
+		await dlg(h).getByRole('button', { name: 'Add link' }).click();
+		await expect(dlg(h).getByTestId('rel-field-links-1-target')).toBeVisible();
+		await until.fill('2026-03-01');
+		await until.press('Tab');
+		await since.fill('2026-04-01');
+		await since.press('Tab');
+		await expect.poll(async () => (await h.events('validate')).length).toBe(1);
+		// a row is removed while the check of "until" is on its way: its answer still lands
+		await dlg(h).getByTestId('rel-field-links-remove-1').click();
+		await expect(dlg(h).getByTestId('rel-field-links-1-target')).toHaveCount(0);
+		await expect(wrap).toContainText('Must be on or after the start', { timeout: 3000 });
+		await expect(until).toHaveAttribute('aria-invalid', 'true');
+		expect(h.errors).toEqual([]);
+	});
+
 	test('a dependsOn that names no field warns in development (#411)', async ({ h }) => {
 		await h.mount('FormDialogDependent', { badDep: true });
 		await expect(dlg(h).getByLabel('Extra')).toBeVisible();

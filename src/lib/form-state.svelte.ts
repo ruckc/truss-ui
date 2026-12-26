@@ -79,7 +79,7 @@ export class FormState {
 	 * parse error, a reset by a dependency), so the answer of a slow async `validate` started for an older value is dropped.
 	 */
 	#checks = new Map<string, number>();
-	/** Bumped when the messages are replaced wholesale or keys move (a row removed): every pending revalidation is dropped. */
+	/** Bumped when the messages are replaced wholesale: every pending revalidation is dropped. */
 	#era = 0;
 	/** `dependsOn` names already warned about as matching no field (development builds only). */
 	#warned = new Set<string>();
@@ -173,6 +173,10 @@ export class FormState {
 		const m = this.problem(f, key, scope);
 		if (typeof (m as PromiseLike<unknown> | undefined)?.then === 'function') Promise.resolve(m).then(show, () => {});
 		else show(m);
+	}
+	/** Drops the pending revalidations inside the rows of the rows field `name` (`name.<row>.<field>`), whose keys move when a row is removed. */
+	#forgetChecks(name: string) {
+		for (const k of this.#checks.keys()) if (k.startsWith(`${name}.`)) this.#stamp(k);
 	}
 	/** A new token for `key`: a revalidation of it still on its way is dropped. */
 	#stamp(key: string) {
@@ -302,7 +306,8 @@ export class FormState {
 		this.rows(f).splice(i, 1);
 		this.rids[f.name].splice(i, 1);
 		this.origins[f.name].splice(i, 1);
-		this.#era++; // the keys of later rows move: a pending revalidation would land on the wrong row
+		// the keys of later rows move: a pending revalidation of this field's rows would land on the wrong row (other fields' are kept)
+		this.#forgetChecks(f.name);
 		delete this.errors[f.name];
 		for (const rec of [this.errors, this.touched, this.left, this.uploads, this.jsonBad] as Record<string, unknown>[]) {
 			const moved = Object.entries(rec).filter(([k]) => k.startsWith(`${f.name}.`));
