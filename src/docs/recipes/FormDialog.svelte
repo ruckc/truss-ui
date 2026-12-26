@@ -119,6 +119,52 @@ const visibility = () => defineFields([
     <input {id} type="color" value={value ?? '#000000'} oninput={(e) => set(e.currentTarget.value)} {...attrs} />
   {/snippet}
 </FormDialog>`;
+	const rich = `<script lang="ts">
+  import { Callout, Combobox, FormDialog } from '@ruckc/truss-ui';
+  let open = $state(false);
+<\/script>
+
+{#snippet tip()}
+  <Callout intent="primary" title="Ownership">The share is the owner's part of the asset.</Callout>
+{/snippet}
+
+{#snippet custom({ label, value, set, attrs })}
+  <!-- hideLabel: the control's own label is the only one, and names it -->
+  <Combobox {label} options={people} bind:value={() => value as string, set} {...attrs} />
+{/snippet}
+
+<FormDialog
+  bind:open
+  title="New relationship"
+  {custom}
+  fields={[
+    { name: 'relType', type: 'select', label: 'Relationship type', required: true, options: relTypes },
+    { name: 'direction', type: 'select', label: 'Direction', searchable: false, default: 'out', options: directions },
+    // free content: a sentence that follows the values, and a snippet that comes with "owns"
+    { name: 'intro', type: 'content', text: (all) => (all.relType ? \`Records who \${all.relType} what.\` : 'Pick a type first.') },
+    { name: 'tip', type: 'content', snippet: tip, when: (all) => all.relType === 'owns' },
+    // a label and a placeholder that follow the values; a saved id shown by its label, and the choice's description under it
+    { name: 'other', type: 'combobox', label: (all) => (all.relType === 'owns' ? 'Owned' : 'Other entity'),
+      placeholder: (all) => \`Search \${all.relType === 'owns' ? 'assets' : 'people'}\`, options: [], showDetail: true,
+      loadOptions: (q, signal, page, all) => searchEntities(q, all.relType, signal),
+      resolveLabels: (ids, all) => entitiesById(ids) },
+    // side by side, one column on a narrow dialog
+    { name: 'period', type: 'columns', label: 'Period', fields: [
+      { name: 'since', type: 'date', label: 'Since' },
+      { name: 'until', type: 'date', label: 'Until' }
+    ] },
+    { name: 'owner', type: 'custom', label: 'Owner', hideLabel: true, required: true },
+    // the attribute fields of the chosen type: out of the form (not shown, checked or submitted) for any other type
+    { name: 'role', type: 'text', label: 'Job title', required: true, when: (all) => all.relType === 'employs' },
+    { name: 'asset', type: 'columns', when: (all) => all.relType === 'owns', fields: [
+      { name: 'share', type: 'number', label: 'Share (%)', required: true },
+      { name: 'licence', type: 'text', label: 'Licence' }
+    ] }
+  ]}
+  onsubmit={(v) => {
+    // v: { relType; direction; other; since; until; owner; role?: string; share?: number; licence?: string }
+  }}
+/>`;
 	const types = `// the result type is inferred from \`fields\` written in place
 //   text, textarea, combobox, date, datetime  string
 //   number, duration                          number | null   (number with required: true)
@@ -127,7 +173,9 @@ const visibility = () => defineFields([
 //   checkbox, switch                          boolean
 //   file                                      File | null   (File with required: true; File[] with multiple: true)
 //   rows                                      Array<{ ...sub-field values }>
-//   custom                                    unknown`;
+//   custom                                    unknown
+// a field with \`when\` (or in a \`columns\` group with \`when\`) is optional: its key is missing while it is out of the form
+// the fields of a \`columns\` group are at the top level; \`content\` has no key`;
 </script>
 
 <h2>Recipe: multi-field form dialogs</h2>
@@ -158,6 +206,33 @@ const visibility = () => defineFields([
 	<code>visible(all)</code> and <code>disabled(all)</code> receive every value and are re-evaluated as you type. A hidden or disabled field keeps its value
 	(it is still in the result) but is not validated.
 </p>
+<p>
+	<code>when(all)</code> takes a field out of the form instead: while it returns false the field is not rendered, not validated and not submitted (its key is missing from the
+	values, and its type is optional), and an async validation of it still on its way is dropped. Use it for fields that only make sense for some values, such as the
+	attributes of the chosen type. The value is kept meanwhile and is back when the field returns (add <code>dependsOn</code> to reset it instead). In a <code>rows</code> field
+	<code>when</code> receives the row's values and leaves the key out of that row; on a <code>columns</code> group or <code>content</code> it takes out the whole entry. <code>Wizard</code> ignores it.
+</p>
+
+<h3>Richer fields, free content and side-by-side layout</h3>
+<p>
+	A field's <code>label</code> and <code>placeholder</code> may be a function of the current values (the row's inside <code>rows</code>), read again whenever a value changes:
+	the label of "Other entity" says what the chosen type relates to. A <code>select</code> takes <code>searchable</code> (default <code>true</code>, as on <code>Select</code>;
+	<code>false</code> for a short list). A <code>combobox</code> passes <code>resolveLabels(values, all)</code> to <code>Combobox</code>, so a saved id that <code>load</code> fills in
+	shows its label, and <code>showDetail</code> (with <code>unknownText</code>) shows the chosen option's <code>description</code> under the field.
+</p>
+<p>
+	<code>{`{ type: 'content', name, text?, snippet? }`}</code> puts free content between the fields: <code>text</code> (a string or a function of the values) as a paragraph, and
+	<code>snippet</code> (it receives the values) for anything else, such as a <code>Callout</code>. It has no value and takes no focus. <code>{`{ type: 'columns', name, label?, fields }`}</code>
+	puts its fields side by side in equal columns and stacks them in one column on a narrow dialog (below 24rem: a phone, or <code>size: 'sm'</code>); a field taken out
+	by <code>when</code> gives its space to the others. It is layout only: the values of its fields are at the top level of the result, and with a <code>label</code> the group is a
+	<code>role="group"</code> named by it. A group may hold any field but <code>rows</code>, and <code>content</code>; with <code>steps</code> it is on the first step that names it or one of its fields.
+</p>
+<p>
+	A <code>custom</code> field with <code>hideLabel: true</code> leaves out the dialog's own label, for a control that shows a label of its own (otherwise there are two). Name the control
+	with the context's <code>label</code> (the field's label as the dialog would show it), so its accessible name stays the same; the hint and the error are still shown and linked through <code>attrs</code>.
+	All of this works the same in <code>dialogs.form()</code> (make a snippet outside a component with <code>createRawSnippet</code>).
+</p>
+<pre><code>{rich}</code></pre>
 
 <h3>Defaults</h3>
 <p>
@@ -229,7 +304,7 @@ const visibility = () => defineFields([
 </p>
 
 <h3>Custom fields</h3>
-<p>The <code>custom</code> snippet renders every <code>type: 'custom'</code> field. Put <code>id</code> on the control (the label points at it) and spread <code>attrs</code> for <code>data-testid</code>, <code>aria-invalid</code>, <code>aria-describedby</code> and <code>aria-required</code>. <code>all</code> holds every field's current value.</p>
+<p>The <code>custom</code> snippet renders every <code>type: 'custom'</code> field. Put <code>id</code> on the control (the label points at it) and spread <code>attrs</code> for <code>data-testid</code>, <code>aria-invalid</code>, <code>aria-describedby</code> and <code>aria-required</code>. <code>all</code> holds every field's current value, and <code>label</code> the field's label as shown (for a control that names itself under <code>hideLabel</code>, see above).</p>
 <pre><code>{custom}</code></pre>
 
 <h3>Accessibility and tests</h3>
