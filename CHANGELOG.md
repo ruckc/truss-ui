@@ -1,3 +1,25 @@
+## [1.86.0](https://github.com/ruckc/truss-ui/compare/v1.85.0...v1.86.0) (2026-12-26)
+
+### Features
+
+* **edtf:** point and spaced range labels, unknown month/day wording, more phrasings, minYear ([#418](https://github.com/ruckc/truss-ui/issues/418)) ([a7b22a7](https://github.com/ruckc/truss-ui/commit/a7b22a7e4442c0e8d76a5142c00496de9e8be927))
+* **form-dialog:** richer fields: function labels, searchable select, Combobox options, content, columns and when ([#419](https://github.com/ruckc/truss-ui/issues/419)) ([aba5cc3](https://github.com/ruckc/truss-ui/commit/aba5cc3ad8706b061d33652563a67533e3e6718e))
+* **graph:** the legend hides node categories, the primary node keeps its accent, and a narrow graph folds the legend ([82905d4](https://github.com/ruckc/truss-ui/commit/82905d40923698c68b4b5d5950294f63855a4e63)), closes [#420](https://github.com/ruckc/truss-ui/issues/420)
+* **historical-date:** bind:valid and onvalidity, minYear, and no repeated date in the preview ([#417](https://github.com/ruckc/truss-ui/issues/417)) ([8707410](https://github.com/ruckc/truss-ui/commit/87074108d10b07d8784eaa4259a4a7e29474fcd6))
+
+### Bug Fixes
+
+* **datatable:** a percentage maxHeight stays on the scroller, as documented ([a492ac6](https://github.com/ruckc/truss-ui/commit/a492ac660c76a7055b0725236c82b21232259408))
+* **datatable:** maxHeight caps the whole table with the pager under it, and the pager is a footer joined to the table ([7955fd4](https://github.com/ruckc/truss-ui/commit/7955fd4a5606a98aa24825fa60ee1aa8126ad1b7))
+* **datatable:** the pager has its own space under the table instead of floating over the last visible rows ([a3a072b](https://github.com/ruckc/truss-ui/commit/a3a072b15ec781f1ff3079ca2f823dc266ea257c)), closes [#421](https://github.com/ruckc/truss-ui/issues/421)
+* **edtf:** open ranges in historicalRangeLabel, and minYear by the year a date names ([1dd69e1](https://github.com/ruckc/truss-ui/commit/1dd69e108b6e3f798ae30245dcc75ce6f771e475)), references [#418](https://github.com/ruckc/truss-ui/issues/418)
+* **form-dialog:** review of [#419](https://github.com/ruckc/truss-ui/issues/419): formText export, optional ctx.label, when typing, attrs aria-describedby, step of content, sections in columns ([e8ff997](https://github.com/ruckc/truss-ui/commit/e8ff99715a9612f20e6658774a004ea18775839a))
+* **graph:** review of [#420](https://github.com/ruckc/truss-ui/issues/420): the primary node stays, a hidden edge is unselected, legendAttrs id, Escape and outside press close the folded legend ([874608b](https://github.com/ruckc/truss-ui/commit/874608bbd58e3b13af762180a934675c264c1043))
+* **historical-date-input:** minYear counts a stored approximate value by the year it names ([109d12f](https://github.com/ruckc/truss-ui/commit/109d12fe9b4b0433696af4cb4d483b30e6f8cd75))
+* **playback-controls:** keep the 440px wrap width in the stylesheet, not a style directive (CSP) ([ffe9d7e](https://github.com/ruckc/truss-ui/commit/ffe9d7e8a0f29887d6310cf4e4bcd9ff07857236))
+* **playback-controls:** the controls wrap on a narrow container instead of overflowing a touch phone ([3304c38](https://github.com/ruckc/truss-ui/commit/3304c3801847a67a2cb3b40e3eb1d7f3f9b7e529)), closes [#422](https://github.com/ruckc/truss-ui/issues/422)
+* **playback-controls:** wrap without inline-size containment, so a shrink-to-fit parent gets one row at content width ([c3d2a64](https://github.com/ruckc/truss-ui/commit/c3d2a6430d379a55b51483a59f75431c36561245))
+
 ## [1.85.0](https://github.com/ruckc/truss-ui/compare/v1.84.0...v1.85.0) (2026-12-26)
 
 ### Features
