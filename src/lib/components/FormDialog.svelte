@@ -13,7 +13,7 @@
 	const DEFAULTS: FormDialogLabels = { next: 'Next', back: 'Back', submit: 'Save', cancel: 'Cancel', ...FIELDS_DEFAULTS };
 </script>
 
-<script lang="ts" generics="const F extends readonly FormField[]">
+<script lang="ts" generics="const F extends readonly FormItem[]">
 	import { useLabels } from '../labels.js';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import Button from './Button.svelte';
@@ -22,12 +22,14 @@
 	import Stepper from './Stepper.svelte';
 	import type { DialogIntent } from '../dialogs.svelte.js';
 	import { FormState } from '../form-state.svelte.js';
-	import type { FormButtonAttrs, FormCustomContext, JsonEditorContext, FormField, FormLoadResult, FormLoadValues, FormStep, FormSubmitResult, FormValues } from '../form.js';
+	import type { FormButtonAttrs, FormCustomContext, JsonEditorContext, FormField, FormItem, FormLoadResult, FormLoadValues, FormStep, FormSubmitResult, FormValues } from '../form.js';
 
 	/**
 	 * A modal form built from the library's inputs, declared by `fields`. Each field renders the matching control
 	 * (`text`, `textarea`, `number`, `select`, `combobox`, `multiselect`, `checkbox`, `switch`, `date`, `datetime`, `duration`,
 	 * `tags`, `file`, `rows` (repeatable rows of any of these), or `custom` through the `custom` snippet) with its label, hint and error.
+	 * Free `content` (a sentence, a snippet) can sit between the fields, and a `columns` group puts fields side by side (one column on a
+	 * narrow dialog). A field whose `when(values)` is false is out of the form: not rendered, not validated and not submitted.
 	 *
 	 * Submitting (the button, or Enter in a single-line field; Ctrl/Cmd+Enter in a textarea) validates visible, enabled fields
 	 * (`required`, then `validate`, sync or async) and focuses the first invalid one. Then `onsubmit(values)` runs: while it is pending the
@@ -74,7 +76,10 @@
 		title: string;
 		/** Text above the fields, linked to the dialog with `aria-describedby`. */
 		description?: string;
-		/** The fields, in order. Declare the array in place (or `as const`) so the value type is inferred from it. */
+		/**
+		 * The fields, in order. Declare the array in place (or `as const`) so the value type is inferred from it. Besides fields it may hold
+		 * free `content` and `columns` groups of fields shown side by side (#419).
+		 */
 		fields: F;
 		/** Split the fields over steps with a step indicator and Back / Next. A field named in no step appears on the last one. Values and their types are unchanged. */
 		steps?: readonly FormStep[];
@@ -142,15 +147,19 @@
 	// multi-step: the shown step; a field not named in any step belongs to the last one
 	let step = $state(0);
 	const last = $derived(steps ? steps.length - 1 : 0);
-	const stepOf = (name: string) => {
-		const i = steps?.findIndex((s) => s.fields.includes(name)) ?? -1;
+	/** The step of an entry: a `columns` group is on the first step that names it or one of its fields, and its fields go with it. */
+	const stepOf = (it: FormItem | string): number => {
+		const name = typeof it === 'string' ? it : it.name;
+		const g = typeof it !== 'string' && it.type === 'columns' ? it : form.groupOf(name);
+		const names = g ? [g.name, ...g.fields.map((f) => f.name)] : [name];
+		const i = steps?.findIndex((s) => names.some((n) => s.fields.includes(n))) ?? -1;
 		return i < 0 ? last : i;
 	};
-	const onStep = (f: FormField) => !steps || stepOf(f.name) === step;
+	const onStep = (f: FormItem): boolean => !steps || stepOf(f) === step;
 	/** The field an error key belongs to (a name can contain dots itself, and `name.0.sub` is a cell of a rows field). */
-	const ownerOf = (key: string) => fields.find((f) => f.name === key) ?? fields.find((f) => key.startsWith(`${f.name}.`));
-	const stepErrors = (i: number) => Object.keys(form.errors).some((k) => stepOf(ownerOf(k)?.name ?? k) === i);
-	const form = new FormState({ fields: () => fields, shown: onStep, testid: () => testid ?? 'form', required: (l) => L.required(l) });
+	const ownerOf = (key: string) => form.fields.find((f) => f.name === key) ?? form.fields.find((f) => key.startsWith(`${f.name}.`));
+	const stepErrors = (i: number) => Object.keys(form.errors).some((k) => stepOf(ownerOf(k) ?? k) === i);
+	const form: FormState = new FormState({ fields: () => fields, shown: onStep, testid: () => testid ?? 'form', required: (l) => L.required(l) });
 
 	function reset() {
 		if (step) void tick().then(() => form.painted++);
@@ -165,7 +174,7 @@
 			load().then(
 				(res) => {
 					if (mine !== gen) return;
-					const structured = !!res && ('values' in res || 'fields' in res) && !fields.some((f) => f.name === 'values' || f.name === 'fields');
+					const structured = !!res && ('values' in res || 'fields' in res) && !form.fields.some((f) => f.name === 'values' || f.name === 'fields');
 					const got = (structured ? (res as FormLoadResult<F>).values : res) as Record<string, unknown> | null | undefined;
 					if (structured) form.patches = { ...(res as FormLoadResult<F>).fields };
 					form.load(got);
@@ -214,7 +223,9 @@
 		const found: Record<string, string> = {};
 		const list = form.entries(which).filter((e) => !e.off);
 		const messages = await Promise.all(list.map(async (e) => form.problem(e.f, e.key, e.scope)));
-		messages.forEach((m, i) => { if (m) found[list[i].key] = String(m); });
+		// a field that left the form (`when`) while its check was on its way keeps no message
+		const still = new Set(form.entries(which).map((e) => e.key));
+		messages.forEach((m, i) => { if (m && still.has(list[i].key)) found[list[i].key] = String(m); });
 		return found;
 	}
 
@@ -249,8 +260,8 @@
 		busy = false;
 		if (Object.keys(found).length || formError) {
 			// an error on an earlier step: go back to it
-			const bad = fields.find((f) => Object.keys(found).some((k) => ownerOf(k) === f));
-			if (bad && steps) step = stepOf(bad.name);
+			const bad = form.fields.find((f) => Object.keys(found).some((k) => ownerOf(k) === f));
+			if (bad && steps) step = stepOf(bad);
 			await tick();
 			focusInvalid();
 			return;

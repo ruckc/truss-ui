@@ -40,7 +40,7 @@
 	import Switch from './Switch.svelte';
 	import TagInput from './TagInput.svelte';
 	import Textarea from './Textarea.svelte';
-	import type { FormCustomContext, FormStep, FormSubmitResult, FormValues } from '../form.js';
+	import { formText, type FormCustomContext, type FormStep, type FormSubmitResult, type FormValues } from '../form.js';
 	import { firstErrorStep, initialValues, stepOf, validateFields, type WizardField } from '../wizard.js';
 
 	/**
@@ -114,7 +114,7 @@
 	const onStep = (f: WizardField) => stepOf(steps, f.name) === at;
 	const visible = (f: WizardField) => f.visible?.(values) !== false;
 	const disabled = (f: WizardField) => f.disabled?.(values) === true;
-	const label = (f: WizardField) => (f.required ? `${f.label} *` : f.label);
+	const label = (f: WizardField) => (f.required ? `${formText(f.label, values)} *` : formText(f.label, values));
 	const tidOf = (f: WizardField) => f.testid ?? `${testid}-field-${f.name}`;
 	const shown = $derived(fields.filter((f) => onStep(f) && visible(f)));
 	const bad = (i: number) => Object.keys(errors).some((k) => stepOf(steps, k) === i);
@@ -205,39 +205,39 @@
 	{const put = $derived((v: any) => set(f.name, v))}
 	<div class="ff" data-field={f.name} data-type={f.type}>
 		{#if f.type === 'text'}
-			<Input type={f.inputType ?? 'text'} label={label(f)} hint={f.hint} error={err} placeholder={f.placeholder} disabled={dis} bind:value={() => value, put} />
+			<Input type={f.inputType ?? 'text'} label={label(f)} hint={f.hint} error={err} placeholder={formText(f.placeholder, values)} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'textarea'}
 			<Textarea
-				label={label(f)} hint={f.hint} error={err} placeholder={f.placeholder} disabled={dis}
+				label={label(f)} hint={f.hint} error={err} placeholder={formText(f.placeholder, values)} disabled={dis}
 				bind:value={() => value, put}
 				onkeydown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e); }}
 			/>
 		{:else if f.type === 'number'}
-			<NumberInput label={label(f)} hint={f.hint} error={err} placeholder={f.placeholder} min={f.min} max={f.max} step={f.step} disabled={dis} bind:value={() => value, put} />
+			<NumberInput label={label(f)} hint={f.hint} error={err} placeholder={formText(f.placeholder, values)} min={f.min} max={f.max} step={f.step} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'select'}
-			<Select label={label(f)} error={err} placeholder={f.placeholder} options={!f.required && value !== undefined && value !== null ? [{ value: null, label: L.none }, ...f.options] : [...f.options]} disabled={dis} bind:value={() => value, (v) => put(v ?? undefined)} />
+			<Select label={label(f)} error={err} placeholder={formText(f.placeholder, values)} options={!f.required && value !== undefined && value !== null ? [{ value: null, label: L.none }, ...f.options] : [...f.options]} searchable={f.searchable} disabled={dis} bind:value={() => value, (v) => put(v ?? undefined)} />
 		{:else if f.type === 'combobox'}
-			<Combobox label={label(f)} error={err} placeholder={f.placeholder} options={[...f.options]} loadOptions={f.loadOptions && ((q, signal, page) => f.loadOptions!(q, signal, page, $state.snapshot(values)))} allowCustom={f.allowCustom} disabled={dis} bind:value={() => value, put} />
+			<Combobox label={label(f)} error={err} placeholder={formText(f.placeholder, values)} options={[...f.options]} loadOptions={f.loadOptions && ((q, signal, page) => f.loadOptions!(q, signal, page, $state.snapshot(values)))} allowCustom={f.allowCustom} resolveLabels={f.resolveLabels && ((vals) => f.resolveLabels!(vals, $state.snapshot(values)))} showDetail={f.showDetail} unknownText={f.unknownText} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'multiselect'}
-			<MultiSelect label={label(f)} error={err} placeholder={f.placeholder} options={[...f.options]} allowCreate={f.allowCreate} disabled={dis} bind:value={() => value, put} />
+			<MultiSelect label={label(f)} error={err} placeholder={formText(f.placeholder, values)} options={[...f.options]} allowCreate={f.allowCreate} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'checkbox'}
 			<Checkbox label={label(f)} description={f.hint} disabled={dis} bind:checked={() => value, put} />
 		{:else if f.type === 'switch'}
 			<Switch label={label(f)} description={f.hint} disabled={dis} bind:checked={() => value, put} />
 		{:else if f.type === 'date'}
-			<DatePicker label={label(f)} error={err} placeholder={f.placeholder} min={f.min} max={f.max} disabled={dis} bind:value={() => value, put} />
+			<DatePicker label={label(f)} error={err} placeholder={formText(f.placeholder, values)} min={f.min} max={f.max} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'datetime'}
 			<DateTimePicker label={label(f)} error={err} min={f.min} max={f.max} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'duration'}
-			<DurationInput label={label(f)} error={err} placeholder={f.placeholder} min={f.min} max={f.max} disabled={dis} bind:value={() => value, put} />
+			<DurationInput label={label(f)} error={err} placeholder={formText(f.placeholder, values)} min={f.min} max={f.max} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'tags'}
-			<TagInput label={label(f)} error={err} placeholder={f.placeholder} allowDuplicates={f.allowDuplicates} disabled={dis} bind:value={() => value, put} />
+			<TagInput label={label(f)} error={err} placeholder={formText(f.placeholder, values)} allowDuplicates={f.allowDuplicates} disabled={dis} bind:value={() => value, put} />
 		{:else if custom}
 			{const cid = $derived(`${uid}-${f.name}`)}
 			<div class="tr-field">
-				<label class="tr-label" for={cid}>{label(f)}</label>
+				{#if !f.hideLabel}<label class="tr-label" for={cid}>{label(f)}</label>{/if}
 				{@render custom({
-					field: f, value, set: put, error: err, id: cid, all: values, disabled: dis,
+					field: f, label: label(f), value, set: put, error: err, id: cid, all: values, disabled: dis,
 					attrs: { 'data-testid': tidOf(f), 'aria-invalid': err ? true : undefined, 'aria-required': f.required ? true : undefined, disabled: dis ? true : undefined }
 				})}
 			</div>

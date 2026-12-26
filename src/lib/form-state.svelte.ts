@@ -1,6 +1,6 @@
 import { tick } from 'svelte';
 import { DEV } from 'esm-env';
-import type { FormField, FormFieldPatch, RowField, RowsField } from './form.js';
+import { formLeaves, formText, type ColumnsField, type FormField, type FormFieldPatch, type FormItem, type RowField, type RowsField } from './form.js';
 import type { UploadItem } from './types.js';
 import { markRow, rowOrigin, type RowOrigin } from './row-origin.js';
 
@@ -21,9 +21,10 @@ const empty = (v: unknown) => v == null || v === false || (typeof v === 'string'
 const unset = (f: FormField | RowField, v: unknown) => (f.type === 'select' || f.type === 'json' ? v === undefined : empty(v));
 
 type Options = {
-	fields: () => readonly FormField[];
-	/** Whether a field is on screen at all (the current step), on top of its own `visible`. */
-	shown?: (f: FormField) => boolean;
+	/** The entries of `fields`: fields, and (#419) `content` and `columns` groups. */
+	fields: () => readonly FormItem[];
+	/** Whether an entry is on screen at all (the current step), on top of its own `visible` and `when`. A field in a `columns` group is asked about through its group. */
+	shown?: (f: FormItem) => boolean;
 	/** Prefix of the test ids. */
 	testid: () => string;
 	/** The error of a required field left empty, from its label. */
@@ -85,14 +86,28 @@ export class FormState {
 	#warned = new Set<string>();
 	#rid = 0;
 	#o: Options;
+	/** The entries, the fields that hold values (`columns` opened, `content` left out), and the `columns` group of each name inside one. */
+	#tree = $derived.by(() => {
+		const items = this.#o.fields();
+		const group = new Map<string, ColumnsField>();
+		for (const it of items) if (it.type === 'columns') for (const sub of it.fields) group.set(sub.name, it);
+		return { items, leaves: formLeaves(items), group };
+	});
 
 	constructor(o: Options) {
 		this.#o = o;
 	}
 
-	get fields() {
-		return this.#o.fields();
+	/** The fields that hold values, in order (the fields of `columns` groups included). */
+	get fields(): FormField[] {
+		return this.#tree.leaves;
 	}
+	/** The entries as given: fields, `content` and `columns` groups. */
+	get items(): readonly FormItem[] {
+		return this.#tree.items;
+	}
+	/** The `columns` group a field or `content` sits in. */
+	groupOf = (name: string) => this.#tree.group.get(name);
 	#initial(f: FormField | RowField, v: Scope): unknown {
 		const d: unknown = typeof f.default === 'function' ? (f.default as (all: Scope) => unknown)(v) : f.default;
 		if (f.type === 'rows') return this.#rowsOf(f, (d as Scope[] | undefined) ?? [], false);
@@ -131,6 +146,16 @@ export class FormState {
 			}
 			// (a cycle of dependencies cannot loop forever: after a few rounds the values are only recorded)
 			if (!this.#follow(follow && pass < 8)) break;
+		}
+		this.#dropAbsent();
+	}
+	/** A field that `when` takes out of the form loses its message, and a validation of it still on its way is dropped (#419). */
+	#dropAbsent() {
+		for (const f of this.fields) {
+			if (!this.present(f)) this.#forget((k) => k === f.name || k.startsWith(`${f.name}.`));
+			else if (f.type === 'rows') this.rows(f).forEach((row, i) => f.fields.forEach((sub) => {
+				if (sub.when?.(row) === false) { const key = this.rowKey(f, i, sub); this.#forget((k) => k === key); }
+			}));
 		}
 	}
 	/** Compares each dependent field's `dependsOn` values with the last seen ones and resets or revalidates it when they differ. Returns whether a value was reset. */
@@ -219,13 +244,18 @@ export class FormState {
 		}
 		this.sync(false);
 	}
-	/** The values as plain data, the rows marked with where they came from. */
+	/** The values as plain data, the rows marked with where they came from. A field that `when` takes out of the form is left out (#419). */
 	flat(): Scope {
 		const v = $state.snapshot(this.values) as Scope;
-		for (const f of this.fields) if (f.type === 'rows') (v[f.name] as Scope[] | undefined)?.forEach((row, i) => {
-			const from = this.origins[f.name]?.[i];
-			if (from !== undefined) markRow(row, from);
-		});
+		for (const f of this.fields) {
+			if (!this.present(f)) { delete v[f.name]; continue; }
+			if (f.type === 'rows') (v[f.name] as Scope[] | undefined)?.forEach((row, i) => {
+				const live = this.rows(f)[i];
+				for (const sub of f.fields) if (live && sub.when?.(live) === false) delete row[sub.name];
+				const from = this.origins[f.name]?.[i];
+				if (from !== undefined) markRow(row, from);
+			});
+		}
 		return v;
 	}
 	/** Takes the fields' defaults (JSON values) where they differ from what is shown, and leaves everything else alone, errors and text being typed included. */
@@ -251,11 +281,23 @@ export class FormState {
 
 	// (before the first open, e.g. while a dialog renders on the server, the rows are not built yet)
 	rows = (f: RowsField) => (this.values[f.name] as Scope[] | undefined) ?? [];
-	visible = (f: FormField) => f.visible?.(this.values) !== false;
+	/** In the form: neither its own `when` nor its `columns` group's says otherwise (#419). */
+	present = (f: FormField) => f.when?.(this.values) !== false && this.groupOf(f.name)?.when?.(this.values) !== false;
+	/** In the form, and not hidden by `visible`. */
+	visible = (f: FormField) => this.present(f) && f.visible?.(this.values) !== false;
 	/** Visible, and on the current step. */
-	shown = (f: FormField) => this.visible(f) && this.#o.shown?.(f) !== false;
+	shown = (f: FormField) => this.visible(f) && this.#o.shown?.(this.groupOf(f.name) ?? f) !== false;
+	/** Whether an entry is on screen: a field as `shown`; `content` by its `when`; a `columns` group by its `when` and while one of its entries is. */
+	itemShown = (it: FormItem): boolean => {
+		if (it.type === 'columns') return it.when?.(this.values) !== false && this.#o.shown?.(it) !== false && it.fields.some((sub) => this.itemShown(sub));
+		if (it.type !== 'content') return this.shown(it);
+		const g = this.groupOf(it.name);
+		return it.when?.(this.values) !== false && g?.when?.(this.values) !== false && this.#o.shown?.(g ?? it) !== false;
+	};
 	disabled = (f: FormField) => f.disabled?.(this.values) === true;
-	rowVisible = (f: RowField, row: Scope) => f.visible?.(row) !== false;
+	/** A field's label, read with the values it lives in (a function label, #419). */
+	labelOf = (f: FormField | RowField, scope: Scope = this.values) => formText(f.label, scope);
+	rowVisible = (f: RowField, row: Scope) => f.when?.(row) !== false && f.visible?.(row) !== false;
 	rowDisabled = (f: RowField, row: Scope) => f.disabled?.(row) === true;
 	rowKey = (f: RowsField, i: number, sub: RowField) => `${f.name}.${i}.${sub.name}`;
 	testidOf = (f: FormField) => f.testid ?? `${this.#o.testid()}-field-${f.name}`;
@@ -350,7 +392,7 @@ export class FormState {
 	problem(f: FormField | RowField, key: string, scope: Scope): unknown {
 		const v = scope[f.name];
 		if (this.jsonBad[key]) return this.jsonBad[key];
-		if (f.required && unset(f, v)) return this.#o.required(f.label);
+		if (f.required && unset(f, v)) return this.#o.required(this.labelOf(f, scope));
 		return (f.validate as ((v: unknown, all: Scope) => unknown) | undefined)?.(v, scope);
 	}
 

@@ -1,5 +1,5 @@
 import { labelFor } from './labels.js';
-import type { FormField, FormOptions, FormValues } from './form.js';
+import type { FormItem, FormOptions, FormValues } from './form.js';
 
 export type DialogIntent = 'primary' | 'warning' | 'danger';
 export type DialogKind = 'alert' | 'confirm' | 'prompt' | 'form';
@@ -112,7 +112,7 @@ class DialogStore {
 	 * and `null` on Cancel, Escape or backdrop click. With an async `onsubmit` the dialog stays open and busy until it settles;
 	 * an error or `{ fieldErrors, error }` is shown inline (see `FormOptions`). Render the same form declaratively with `<FormDialog>`.
 	 */
-	form<const F extends readonly FormField[]>(opts: FormOptions<F>): Promise<FormValues<F> | null> {
+	form<const F extends readonly FormItem[]>(opts: FormOptions<F>): Promise<FormValues<F> | null> {
 		return new Promise((resolve) => {
 			this.queue.push({
 				id: this.#next++,

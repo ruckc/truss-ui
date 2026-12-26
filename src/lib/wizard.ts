@@ -1,4 +1,4 @@
-import type { FileField, FormField, FormStep, JsonField, RowsField } from './form.js';
+import { formText, type FileField, type FormField, type FormStep, type JsonField, type RowsField } from './form.js';
 import { labelFor } from './labels.js';
 
 const WIZARD_DEFAULTS = { required: (label: string): string => `${label} is required` };
@@ -51,7 +51,7 @@ export async function validateFields(
 	const found: Record<string, string> = {};
 	await Promise.all(fields.map(async (f) => {
 		if (!which(f) || f.visible?.(values) === false || f.disabled?.(values) === true) return;
-		if (f.required && isEmpty(f, values[f.name])) { found[f.name] = required(f.label); return; }
+		if (f.required && isEmpty(f, values[f.name])) { found[f.name] = required(formText(f.label, values)); return; }
 		const m = await (f.validate as ((v: unknown, all: Record<string, unknown>) => unknown) | undefined)?.(values[f.name], values);
 		if (m) found[f.name] = String(m);
 	}));
