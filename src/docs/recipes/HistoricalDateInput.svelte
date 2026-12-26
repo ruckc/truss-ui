@@ -74,8 +74,9 @@ historicalRangeLabel('../1899', null, { context: 'lifespan', text }); // "before
 historicalRangeLabel(null, '1850/1855', { context: 'lifespan', text }); // "1850 – 1855"
 historicalRangeLabel(null, '1857', { context: 'point', text });       // "until 1857"
 // sort keys under a store's earliest year (#423): a stored value that straddles it starts on 1 January of it
-edtfRange('00XX', undefined, { minYear: 1, clampMinYear: true });    // { earliest: '0001-01-01', latest: '0099-12-31' }
-edtfRange('0000', undefined, { minYear: 1, clampMinYear: true });    // throws EdtfError, code 'too-early'
+edtfRange('00XX', { minYear: 1, clampMinYear: true });    // { earliest: '0001-01-01', latest: '0099-12-31' }
+edtfRange('0000', { minYear: 1, clampMinYear: true });    // throws EdtfError, code 'too-early'
+edtfRange('../0150', { minYear: 100, clampMinYear: true }); // { earliest: null, latest: '0150-12-31' }: an open start stays open
 parseEDTF('00XX', { minYear: 1 });                                     // throws EdtfError, code 'too-early'
 // an unspecified month or day: optional wording (without it, "1850" and "April 1850")
 formatEDTF('1850-XX', 'en-US', { unknownMonth: (y) => \`\${y} (month unknown)\` });   // "1850 (month unknown)"
@@ -168,8 +169,10 @@ historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></
 	<code>parseHistoricalDate</code>) refuses anything whose range starts earlier, such as year 0 for a store whose sort columns are SQL dates. An approximate date counts by the year it
 	names, not by its widened range: with <code>minYear: 1850</code>, <code>c. 1852</code> is accepted (its range, 1847 to 1857, still reaches back past 1850).
 	With <code>clampMinYear</code> a date that straddles <code>minYear</code> (<code>1st century</code>, <code>000X</code> with <code>minYear: 1</code>) is kept and
-	its range starts on 1 January of <code>minYear</code>, as does any widened range; one wholly before it is still refused. <code>parseEDTF</code> and
-	<code>edtfRange</code> take <code>minYear</code> and <code>clampMinYear</code> for stored values.
+	its range starts on 1 January of <code>minYear</code>, as does any widened range; one wholly before it is still refused. An open start
+	(<code>../0150</code>) has no first day to move, so its <code>earliest</code> stays <code>null</code>. <code>parseEDTF</code> and <code>edtfRange</code> take
+	<code>minYear</code> and <code>clampMinYear</code> for stored values: <code>edtfRange(v, {'{'} approximate, minYear, clampMinYear {'}'})</code>, besides the
+	<code>edtfRange(v, approximate)</code> of earlier releases.
 </p>
 <p>
 	Open ranges keep their words in the preview: <code>since 1911</code> reads "from 1911" and <code>after 1905</code> "after 1905". A stored value has no words, so
@@ -199,9 +202,12 @@ historicalRangeLabel(born, died, lifespan) = {JSON.stringify(lifespan)}</code></
 <p>
 	<code>setHistoricalDateDefaults</code>, called while a parent component initialises, gives every <code>HistoricalDateInput</code> below it a locale, numeric
 	order, approximation, <code>minYear</code>, <code>clampMinYear</code>, empty value and labels. A nested call merges over its parent's; a prop on a field wins,
-	and <code>labels</code> merge key by key (their <code>text</code> too) with the field's own. <code>emptyValue: ''</code> makes <code>value</code> and
-	<code>onchange</code> hold <code>''</code> instead of <code>undefined</code> for an empty field or unreadable text, for a form model that keeps "no date" as an
-	empty string.
+	also when it is <code>undefined</code> (<code>minYear={'{'}undefined{'}'}</code> lifts the shared limit on one field, <code>emptyValue={'{'}undefined{'}'}</code>
+	undoes a shared <code>''</code>). <code>labels</code> merge key by key: the field's own over these, over <code>setLabels</code>, over
+	<code>configureLabels</code>; their <code>text</code> merges key by key through the same layers, so rewording one phrase here keeps the app's other wording.
+	<code>emptyValue: ''</code> makes <code>value</code> and <code>onchange</code> hold <code>''</code> instead of <code>undefined</code> for an empty field or
+	unreadable text, for a form model that keeps "no date" as an empty string; <code>''</code> and <code>undefined</code> are both "no date", so going from one to
+	the other is not reported as a change.
 </p>
 <pre><code>{defaultsCode}</code></pre>
 <p>
