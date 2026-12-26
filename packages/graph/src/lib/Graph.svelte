@@ -54,6 +54,7 @@
 	import { useLabels } from './labels.js';
 	import { cssvars } from './cssvars.js';
 	import SsrStyle from './SsrStyle.svelte';
+	import GeneratedStyle from './GeneratedStyle.svelte';
 	const uid = $props.id();
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -662,7 +663,24 @@
 		return new Map([...listed, ...rest].map((k, i) => [k, i]));
 	});
 	/** The colour of an edge kind, or undefined for an intent left to the stylesheet. */
-	const edgeColor = (k: string) => safeColor(own(edgeKinds, k)?.color) ?? (INTENTS.includes(k) ? undefined : slotVar(edgeSlots.get(k) ?? 0));
+	const kindColor = (k: string) => safeColor(own(edgeKinds, k)?.color) ?? (INTENTS.includes(k) ? undefined : slotVar(edgeSlots.get(k) ?? 0));
+	/** The colour of each kind in use, worked out once per kind (not per edge: a large graph has thousands). */
+	const kindColors = $derived.by(() => {
+		const m = new Map<string, string | undefined>();
+		for (const e of edges) { const k = kindOf(e); if (!m.has(k)) m.set(k, kindColor(k)); }
+		return m;
+	});
+	const edgeColor = (k: string) => (kindColors.has(k) ? kindColors.get(k) : kindColor(k));
+	/** The coloured kinds in use, numbered: an edge carries its kind's number (`data-kc`) and one rule per kind colours it, so the edges need no per-element style. */
+	const kindNo = $derived(new Map([...kindColors].filter(([, c]) => c).map(([k], i) => [k, i])));
+	/**
+	 * First-paint colour rules per edge, built on the server only: `SsrStyle` renders its rules there alone, and reading `geo` while the rules are built
+	 * in the browser (outside any effect) left it to be checked against every edge's dependencies on each later read (a 1000-node graph mounted
+	 * several times slower). The kind colours are read once, not per edge.
+	 */
+	const SERVER = typeof window === 'undefined';
+	const edgeRules = () => { const kc = kindColors; return Object.fromEntries(geo.flatMap((g, i) => ssrColor(` .edges > g.edge:nth-of-type(${i + 1})`, kc.get(kindOf(g.e))))); };
+	const kindCss = $derived([...kindNo].map(([k, i]) => `[data-sv="${uid}"] .edges > g.edge[data-kc="${i}"]{--c:${kindColors.get(k)}}`).join(''));
 	const edgeName = (k: string) => (typeof legend === 'object' ? own(legend.edges, k) : undefined) ?? own(edgeKinds, k)?.label ?? L.kind(k);
 	type Row<K> = { key: K; label: string; color?: string };
 	/** A `SsrStyle` rule giving `sel` the colour `c`, if there is one. */
@@ -750,6 +768,7 @@
 	}
 </script>
 
+<GeneratedStyle css={kindCss} />
 <SsrStyle
 	{uid}
 	rules={{
@@ -757,7 +776,7 @@
 		' .viewport': `transform:translate(${view.tx}px, ${view.ty}px) scale(${view.k})`,
 		...Object.fromEntries(visible.map((n, i) => [` .viewport > .node:nth-child(${i + 2})`, `left:${px(n.x)};top:${px(n.y)};width:${px(W(n))};height:${px(H(n))}${colorOf(n) ? `;--c:${colorOf(n)}` : ''}`])),
 		// first-paint colours of your own edge kinds and of the legend's coloured swatches (the CSSOM values replace them after mount)
-		...Object.fromEntries(geo.flatMap((g, i) => ssrColor(` .edges > g.edge:nth-of-type(${i + 1})`, edgeColor(kindOf(g.e))))),
+		...(SERVER ? edgeRules() : {}),
 		...Object.fromEntries((legendData ? [...legendData.catRows, ...legendData.edgeRows] : []).flatMap((r, i) => ssrColor(` .legend > .lg-item:nth-child(${legendData!.nodeRows.length + i + 1}) > span`, r.color)))
 	}}
 />
@@ -777,7 +796,7 @@
 				</marker>
 			</defs>
 			{#each geo as g (g.e.id)}
-				<g class="edge" data-kind={kindOf(g.e)} {@attach cssvars(() => ({ '--c': edgeColor(kindOf(g.e)) }))} data-selected={selectedEdge === g.e.id} data-animated={g.e.animated} data-dim={hl ? !(hl.has(g.e.from) && hl.has(g.e.to)) : undefined}>
+				<g class="edge" data-kind={kindOf(g.e)} data-kc={kindNo.get(kindOf(g.e))} data-selected={selectedEdge === g.e.id} data-animated={g.e.animated} data-dim={hl ? !(hl.has(g.e.from) && hl.has(g.e.to)) : undefined}>
 					<path class="line" d={g.d} marker-end="url(#trg-arrow)" />
 					{#if !lod}
 					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
