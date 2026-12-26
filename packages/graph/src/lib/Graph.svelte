@@ -87,6 +87,7 @@
 		connectable = true,
 		editable = true,
 		fitOnMount = true,
+		autoFit = false,
 		fit: fitMode = 'both',
 		interactive = true,
 		labelLines = 2,
@@ -167,6 +168,13 @@
 		/** Allow moving and deleting. */
 		editable?: boolean;
 		fitOnMount?: boolean;
+		/**
+		 * Refit (`fit()`) when the app changes what is drawn: `nodes` or `edges` (new arrays: positions it computed again), the `layout` or
+		 * `direction`, `hiddenCategories` or `hiddenEdgeKinds` (also the legend's toggles), so no node ends up off-screen. At most one fit per
+		 * frame. The graph's own edits (a drag, a keyboard move, a connection, a delete, `update` from a custom node, `layout({ pin })`) and
+		 * collapsing leave the view alone. Off by default. Since 1.87.0.
+		 */
+		autoFit?: boolean;
 		/** What `fit()` and `fitOnMount` fit. `both` (default) fits the whole graph into the box. `width` fits it to the container's width (never enlarging past 100%) and sizes the box's height to the content at that scale, ignoring `height`, so the page scrolls rather than the graph. Re-fits when the container is resized. */
 		fit?: 'both' | 'width';
 		/** Set false for a static, scroll-through graph: no pan, zoom, drag or connect, no controls or minimap, and `touch-action` is left to the browser, so touches and wheels scroll the page. Node clicks (`onnodeclick`), keyboard focus and Enter still work. Pair with `fit="width"` on touch screens. */
@@ -355,16 +363,64 @@
 		for (const n of live) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + W(n)); y1 = Math.max(y1, n.y + H(n)); }
 		return { x0, y0, x1, y1 };
 	};
-	/** Zoom and pan so every visible node is in view. */
+	/** The space an overlay keeps free around itself in `fit()`. */
+	const OVERLAY_GAP = 8;
+	/**
+	 * The box `fit()` fits into: `padding` in from each side, and clear of the overlays that are shown, the legend (on a narrow graph only
+	 * its fold button: the open legend is a popover that a press outside closes) and the minimap. Each sits in a corner, so the nodes go
+	 * either beside it or above or below it: of those ways, the one that zooms out the least. Measured on each fit, nothing per node.
+	 */
+	function fitBox(r: DOMRect, padding: number, w: number, h: number) {
+		const folded = !!legendToggle?.offsetWidth;
+		const overlays = [folded ? legendToggle : legendEl, minimapEl];
+		const boxes = overlays
+			.filter((el) => !!el?.offsetWidth)
+			.map((el) => el!.getBoundingClientRect());
+		let best = { l: padding, t: padding, r: padding, b: padding, s: -Infinity };
+		for (let way = 0; way < 1 << boxes.length; way++) {
+			const box = { l: padding, t: padding, r: padding, b: padding };
+			boxes.forEach((o, i) => {
+				if ((way >> i) & 1) {
+					if (o.left + o.right < r.left + r.right) box.l = Math.max(box.l, o.right - r.left + OVERLAY_GAP);
+					else box.r = Math.max(box.r, r.right - o.left + OVERLAY_GAP);
+				} else if (o.top + o.bottom < r.top + r.bottom) box.t = Math.max(box.t, o.bottom - r.top + OVERLAY_GAP);
+				else box.b = Math.max(box.b, r.bottom - o.top + OVERLAY_GAP);
+			});
+			const s = Math.min((r.width - box.l - box.r) / w, (r.height - box.t - box.b) / h);
+			if (s > best.s) best = { ...box, s };
+		}
+		return best;
+	}
+	/** Zoom and pan so every visible node is in view, clear of the legend and the minimap when they are shown. */
 	export function fit(padding = 48) {
 		if (!live.length || !root) return;
 		if (widthFit) { ({ k, tx, ty } = widthFit); return; }
 		const { x0, y0, x1, y1 } = bounds();
-		const { width, height: hh } = root.getBoundingClientRect();
-		k = Math.min(1.5, Math.max(minK, Math.min((width - padding * 2) / (x1 - x0), (hh - padding * 2) / (y1 - y0))));
-		tx = (width - (x1 - x0) * k) / 2 - x0 * k;
-		ty = (hh - (y1 - y0) * k) / 2 - y0 * k;
+		const r = root.getBoundingClientRect();
+		const box = fitBox(r, padding, x1 - x0, y1 - y0);
+		k = Math.min(1.5, Math.max(minK, box.s));
+		tx = box.l + (r.width - box.l - box.r - (x1 - x0) * k) / 2 - x0 * k;
+		ty = box.t + (r.height - box.t - box.b - (y1 - y0) * k) / 2 - y0 * k;
 	}
+	/** One fit on the next frame, however many changes ask for it; not if the graph is gone by then (navigating away). */
+	let fitFrame = 0;
+	function queueFit() {
+		if (fitFrame) return;
+		fitFrame = requestAnimationFrame(() => { fitFrame = 0; if (root?.isConnected) fit(); });
+	}
+	/** Set by the graph's own edits of `nodes` and `edges`, which `autoFit` leaves alone. */
+	let ownEdit = false;
+	const markOwn = () => { ownEdit = autoFit; };
+	/** Whether `autoFit` has seen the values it started with (the mount fit, or the app, placed the view for those). */
+	let autoArmed = false;
+	$effect(() => {
+		if (!autoFit) { autoArmed = false; return; }
+		void nodes; void edges; void layoutMode; void direction; void hiddenCategories.join(); void hiddenEdgeKinds.join();
+		const skip = !autoArmed || ownEdit;
+		autoArmed = true;
+		ownEdit = false;
+		if (!skip) queueFit();
+	});
 	// `fit="width"`: scale to the container's width and size the box to the content, so the page scrolls instead of the graph
 	const WIDTH_PAD = 16;
 	// the zoom controls float over the top-right corner (8px in, about 32px tall): an interactive width fit starts the content
@@ -421,11 +477,11 @@
 	 * after adding nodes ("expand neighbours"): `g.layout({ pin: existingIds })`.
 	 */
 	export function layout(opts: GraphLayoutOptions = {}) {
+		markOwn();
 		nodes = computeLayout(opts);
 		settled();
 		onchange?.();
-		// the graph may be gone by the next frame (navigating away right after pressing the button)
-		if (!opts.pin?.length) requestAnimationFrame(() => { if (root?.isConnected) fit(); });
+		if (!opts.pin?.length) queueFit();
 	}
 	function computeLayout({ pin, gapX, gapY }: GraphLayoutOptions = {}): GraphNode[] {
 		// the layout spaces nodes by their size: hand it the heights drawn (wrapped labels, measured cards), then keep only the positions
@@ -475,7 +531,7 @@
 		const mo = new MutationObserver(lift);
 		mo.observe(viewport, { childList: true, subtree: true });
 		lift();
-		return () => { root.removeEventListener('wheel', wheel); mo.disconnect(); sizes.disconnect(); };
+		return () => { root.removeEventListener('wheel', wheel); mo.disconnect(); sizes.disconnect(); cancelAnimationFrame(fitFrame); };
 	});
 
 	// ---- measured cards. A card's content is as tall as its text at the card's width, whatever the card's height, so measuring settles
@@ -576,6 +632,7 @@
 				if (!d || cancelled) { if (late) makeRoom(); return; }
 				suppressClick = true; // the click that ends a drag is not a node click
 				setTimeout(() => (suppressClick = false));
+				markOwn();
 				nodes = nodes.map((m) => (d.ids.includes(m.id) ? { ...m, x: Math.round(m.x + d.dx), y: Math.round(m.y + d.dy) } : m));
 				dropped(d.ids);
 				onchange?.();
@@ -598,6 +655,7 @@
 		if (performance.now() - keyMenuAt > 300) onnodecontextmenu(n, e);
 	}
 	function updateNode(id: string, patch: Partial<GraphNode>) {
+		markOwn();
 		nodes = nodes.map((n) => (n.id === id ? { ...n, ...patch } : n));
 		onchange?.();
 	}
@@ -631,6 +689,7 @@
 				const to = cancelled ? undefined : link?.over;
 				if (to && !edges.some((x) => x.from === n.id && x.to === to.node && (x.fromPort ?? p.id) === p.id && (x.toPort ?? to.port) === to.port)) {
 					const edge: GraphEdge = { id: `${n.id}.${p.id}->${to.node}.${to.port}`, from: n.id, to: to.node, fromPort: p.id, toPort: to.port };
+					markOwn();
 					edges = [...edges, edge];
 					onconnect?.(edge);
 					onchange?.();
@@ -653,8 +712,9 @@
 
 	function remove() {
 		if (!edit) return;
-		if (selectedEdge) edges = edges.filter((e) => e.id !== selectedEdge);
+		if (selectedEdge) { markOwn(); edges = edges.filter((e) => e.id !== selectedEdge); }
 		if (selected.length) {
+			markOwn();
 			edges = edges.filter((e) => !selected.includes(e.from) && !selected.includes(e.to));
 			nodes = nodes.filter((n) => !selected.includes(n.id));
 		}
@@ -746,6 +806,7 @@
 	let legendOpen = $state(false);
 	let legendToggle = $state<HTMLButtonElement>();
 	let legendEl = $state<HTMLElement>();
+	let minimapEl = $state<HTMLElement>();
 	/** The legend's id: the one given in `legendAttrs`, else a generated one; the fold button's `aria-controls` names it. */
 	const legendId = $derived(legendIdAttr ?? `${uid}-legend`);
 	/** Closes the open legend; with `refocus`, focus goes back to its button (Escape), not when the click went elsewhere. */
@@ -817,6 +878,7 @@
 			else if (childrenOf.get(id)?.length) collapse(id);
 			else return;
 		} else if (mv && selected.length && edit) {
+			markOwn();
 			nodes = nodes.map((n) => (selected.includes(n.id) ? { ...n, x: n.x + mv[0], y: n.y + mv[1] } : n));
 			dropped(selected);
 		} else if (e.key === 'Delete' || e.key === 'Backspace') remove();
@@ -927,7 +989,7 @@
 	</div>
 
 	{#if mm}
-		<div class="minimap" data-pos={minimapPosition} {@attach cssvars(() => ({ 'width': `${MW}px` }))} {@attach cssvars(() => ({ 'height': `${MH}px` }))}>
+		<div class="minimap" bind:this={minimapEl} data-pos={minimapPosition} {@attach cssvars(() => ({ 'width': `${MW}px` }))} {@attach cssvars(() => ({ 'height': `${MH}px` }))}>
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<svg width={mm.w} height={mm.h} role="img" aria-label={L.minimap} onpointerdown={mmPan}>
 				{#each big ? [] : geo as g (g.e.id)}

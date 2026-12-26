@@ -364,8 +364,11 @@
 		 * Height cap of the table: the toolbar, the scrolling area and the pager together (the rows scroll in what the toolbar and the pager leave);
 		 * any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded.
 		 * A percentage caps the scrolling area and only resolves when the table itself has a height, so to fill a parent use `height="fill"` instead.
+		 * `'viewport'` fits a page-level table to the viewport: the table reaches down to 16px above the bottom of the viewport, measured from
+		 * where its top sits in the page (as if the page, and every scroller around the table, were scrolled to the top), and never below 240px.
+		 * It follows window resizes (`100dvh`, so a phone's collapsing toolbar too) and content above it that grows or shrinks.
 		 */
-		maxHeight?: string;
+		maxHeight?: 'viewport' | (string & {});
 		/**
 		 * `'auto'` (default): as tall as the rows, up to `maxHeight`. `'fill'`: the table takes the full height of its parent
 		 * (`maxHeight` is ignored) and the rows scroll inside it, also when the content is shorter. The parent needs a definite
@@ -1379,7 +1382,33 @@
 	 * table must stay within the cap). A percentage stays on the scroller, as before: it is taken against the table's own height, so it only
 	 * bounds a table that has one (else use height="fill"), and the flex column still keeps the pager inside such a table.
 	 */
-	const cap = $derived(height === 'fill' ? { root: undefined, wrap: undefined } : maxHeight.includes('%') ? { root: undefined, wrap: maxHeight } : { root: maxHeight, wrap: undefined });
+	const cap = $derived(height === 'fill' || maxHeight === 'viewport' ? { root: undefined, wrap: undefined } : maxHeight.includes('%') ? { root: undefined, wrap: maxHeight } : { root: maxHeight, wrap: undefined });
+	/** maxHeight="viewport" (not with height="fill"): the stylesheet caps the table at the viewport height below `--vt`, its top in the page. */
+	const toViewport = $derived(maxHeight === 'viewport' && height !== 'fill');
+	let viewTop = $state<number>();
+	/**
+	 * Measures where the table's top sits in the page: its top in the viewport plus how far every ancestor is scrolled, so scrolling changes
+	 * nothing. Read again (once a frame at most) when the window resizes or an ancestor, or an element before the table, changes size, since
+	 * that is what moves the top. Only mounted with maxHeight="viewport".
+	 */
+	function fitViewport(el: HTMLElement) {
+		let frame = 0;
+		const read = () => {
+			frame = 0;
+			let top = el.getBoundingClientRect().top;
+			for (let a = el.parentElement; a; a = a.parentElement) top += a.scrollTop;
+			viewTop = Math.max(0, Math.round(top));
+		};
+		const queue = () => { frame ||= requestAnimationFrame(read); };
+		const sizes = new ResizeObserver(queue);
+		for (let a: Element | null = el; a; a = a.parentElement) {
+			if (a !== el) sizes.observe(a);
+			for (let b = a.previousElementSibling; b; b = b.previousElementSibling) sizes.observe(b);
+		}
+		addEventListener('resize', queue);
+		read();
+		return () => { cancelAnimationFrame(frame); sizes.disconnect(); removeEventListener('resize', queue); viewTop = undefined; };
+	}
 	const showBar = $derived(selectable || searchable || columnMenu || !!toolbar || !!status || activeCount > 0 || !pagination);
 	const fmt = (n: number) => n.toLocaleString();
 </script>
@@ -1403,7 +1432,7 @@
 <svelte:window onpointerdown={(e) => edit && !(e.target as Element).closest('td[data-editing]') && finishEdit(true)} />
 
 <SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root }, ' .tr-table-wrap': { 'max-height': cap.wrap, '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])) }} />
-<div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root }))}>
+<div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} data-viewport={toViewport || undefined} {@attach toViewport && fitViewport} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root, '--vt': viewTop == null ? undefined : `${viewTop}px` }))}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
 	<div class="bar">
@@ -1729,6 +1758,8 @@
 	.tr-table:not([data-fill]) { display: flex; flex-direction: column; }
 	.tr-table:not([data-fill]) .tr-table-wrap { flex: 1 1 auto; min-height: 0; }
 	.tr-table:not([data-fill]) .bar { flex: none; }
+	/* maxHeight="viewport": down to 16px above the bottom of the viewport from the table's top in the page (--vt, measured; 0 until then), at least 240px */
+	.tr-table[data-viewport] { max-height: max(240px, calc(100vh - var(--vt, 0px) - 16px)); max-height: max(240px, calc(100dvh - var(--vt, 0px) - 16px)); }
 	.probe { position: absolute; width: 0; height: var(--rh); visibility: hidden; pointer-events: none; }
 	.ctxpt { position: fixed; width: 0; height: 0; pointer-events: none; }
 	thead th {

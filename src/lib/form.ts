@@ -91,7 +91,7 @@ type Common<V> = {
 /** A single-line text field. Value: `string`. */
 export type TextField = Common<string> & { type: 'text'; default?: FormDefault<string>; placeholder?: FormText; /** Native input type, e.g. `email` or `password`. */ inputType?: 'text' | 'email' | 'password' | 'url' | 'tel' };
 /** A multi-line text field (Enter adds a line; Ctrl/Cmd+Enter submits). Value: `string`. */
-export type TextareaField = Common<string> & { type: 'textarea'; default?: FormDefault<string>; placeholder?: FormText };
+export type TextareaField = Common<string> & { type: 'textarea'; default?: FormDefault<string>; placeholder?: FormText; /** Number of visible text rows: the textarea's height (default 3). */ rows?: number };
 /** A number field. Value: `number | null` (`null` when empty), or `number` when `required: true`. The value is rounded to the decimals of `step`, so to whole numbers by default; `step: 'any'` keeps what was typed. */
 export type NumberField = Common<number | null> & { type: 'number'; default?: FormDefault<number | null>; placeholder?: FormText; min?: number; max?: number; step?: number | 'any' };
 /** A single choice from `options`. Value: the chosen option's `value`, or `undefined` while nothing is chosen (the placeholder shows; with `required` it must be chosen before submit). So `default` may be `undefined` (or omitted) even on a `required` select; the submitted value is then always an option's `value`. `''` is an ordinary option value. While an optional select holds a value its list starts with a "None" choice (the `none` label) that empties it. */

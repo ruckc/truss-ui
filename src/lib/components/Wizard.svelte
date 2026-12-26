@@ -212,7 +212,7 @@
 			<Input type={f.inputType ?? 'text'} label={label(f)} hint={f.hint} error={err} placeholder={formText(f.placeholder, values)} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'textarea'}
 			<Textarea
-				label={label(f)} hint={f.hint} error={err} placeholder={formText(f.placeholder, values)} disabled={dis}
+				label={label(f)} hint={f.hint} error={err} placeholder={formText(f.placeholder, values)} disabled={dis} rows={f.rows}
 				bind:value={() => value, put}
 				onkeydown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e); }}
 			/>
