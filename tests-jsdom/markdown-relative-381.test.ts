@@ -67,5 +67,6 @@ describe('markdown: links within the site (#381)', () => {
 			}
 		}
 		expect(accepted).toBeGreaterThan(1000);
-	});
+		// 60,000 fixed-seed URLs: about 2s alone, but past vitest's 5s default beside the other files on the shared CI cores
+	}, 30_000);
 });
