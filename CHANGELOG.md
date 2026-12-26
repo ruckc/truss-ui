@@ -1,3 +1,15 @@
+## [1.88.0](https://github.com/ruckc/truss-ui/compare/v1.87.0...v1.88.0) (2026-12-26)
+
+### Features
+
+* **schema-fieldset:** listSeparators and x-truss-separators for list fields ([#428](https://github.com/ruckc/truss-ui/issues/428)) ([4336436](https://github.com/ruckc/truss-ui/commit/4336436bb6ac14c648ae6e3283e934df35e747fe))
+
+### Bug Fixes
+
+* **schema-fieldset:** read options.listSeparators when the prop is unset, ignore an empty x-truss-separators ([#428](https://github.com/ruckc/truss-ui/issues/428)) ([2082a9e](https://github.com/ruckc/truss-ui/commit/2082a9e005455899c8df64be383c3eab7bc73016))
+* **tag-input:** line breaks always split a paste, Enter always commits, suggestions stay whole ([#428](https://github.com/ruckc/truss-ui/issues/428)) ([cc4e016](https://github.com/ruckc/truss-ui/commit/cc4e01616c4f31b92a08f28e0e721c5b9a145cf7))
+* **tag-input:** split pasted and committed text on the separators, not always on commas ([#428](https://github.com/ruckc/truss-ui/issues/428)) ([2b1e197](https://github.com/ruckc/truss-ui/commit/2b1e197e1b6bf360a0e0db0de9c06184805ca6ab))
+
 ## [1.87.0](https://github.com/ruckc/truss-ui/compare/v1.86.0...v1.87.0) (2026-12-26)
 
 ### Features
