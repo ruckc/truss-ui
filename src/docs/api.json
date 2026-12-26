@@ -12138,7 +12138,7 @@
 				"bindable": false,
 				"snippet": true,
 				"callback": false,
-				"doc": "Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow for everything (a phone with a `center` search), the brand gives way first: a logo (`svg`, `img`, `picture`) and any control (a button, a link, an element with a `role`, a truss component) keep their size, and other elements, such as a name in a `<span>` or `<strong>`, truncate with an ellipsis; when even that is not enough they are hidden (still read out). Nothing else in the brand is clipped, so focus rings and badges show in full. Wrap a bare-text name in an element so it can truncate."
+				"doc": "Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow for everything (a phone with a `center` search), the brand gives way first: a logo (`svg`, `img`, `picture`) and any control (a button, a link, an element with a `role`, a truss component, an element wrapping a logo) keep their size, and other elements, such as a name in a `<span>` or `<strong>`, truncate with an ellipsis; when even that is not enough they are hidden (still read out). A brand with a control or a badge in it is not clipped, so focus rings and badges show in full. A bare-text name (`{#snippet brand()}Acme{/snippet}`) is clipped, without an ellipsis, by the brand itself when the brand holds no control or badge; wrap it in an element for an ellipsis, and always when the brand also holds a control."
 			},
 			{
 				"name": "brandHref",
@@ -18641,7 +18641,7 @@
 				"bindable": true,
 				"snippet": false,
 				"callback": false,
-				"doc": "The page shown, 1-based. Bindable: bind it to keep the page in the URL, or (with `remote` and `total`) to fetch that page. Changing the filters, the sort or the search returns to page 1, unless `page` changes in the same update (an app restoring a whole state, such as a back navigation that puts back the filters and page 3, keeps that page). Kept within the page count."
+				"doc": "The page shown, 1-based. Bindable: bind it to keep the page in the URL, or (with `remote` and `total`) to fetch that page. Changing the filters, the sort or the search returns to page 1, unless `page` changes in the same update (an app restoring a whole state, such as a back navigation that puts back the filters and page 3, keeps that page). Server-paged (`remote` with `total`), only a change made in the table itself (the filter row, the column menu, a header sort, the search field) returns to page 1: filters, sort or search the app sets through their bindings leave `page` as the app has it, so a restore of filter A and page 3 while already on page 3 keeps page 3 (set `page = 1` yourself when an app-side filter change should start over). Kept within the page count."
 			},
 			{
 				"name": "total",
@@ -18950,7 +18950,7 @@
 				"bindable": false,
 				"snippet": false,
 				"callback": true,
-				"doc": "With `remote`: called with the whole query (`filters`, `sort`, `search`, `page`, `pageSize`) once on mount and again whenever any part of it changes (typed filters and the search after their debounce): fetch that page, then set `rows` and `total`. A filter, sort or search change returns to page 1 in the same call, so one change makes one request. Not called without `remote`."
+				"doc": "With `remote`: called with the whole query (`filters`, `sort`, `search`, `page`, `pageSize`) once on mount and again whenever any part of it changes (typed filters and the search after their debounce): fetch that page, then set `rows` and `total`. A filter, sort or search change made in the table returns to page 1 in the same call, so one change makes one request (see `page`). Not called without `remote`."
 			},
 			{
 				"name": "filterDelay",
@@ -26359,12 +26359,12 @@
 		"props": [
 			{
 				"name": "slices",
-				"type": "{ name: string; value: number }[]",
+				"type": "{ name: string; value: number; color?: string }[]",
 				"required": true,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "The slices: `{ name, value }[]`."
+				"doc": "The slices. `color` overrides a slice's palette slot: a CSS colour or `var(--…)` that passes `safeColor` (from `@ruckc/truss-ui`; anything else is ignored), used for the slice and its legend swatch. Custom colours bypass the validated palette, so contrast is yours to keep."
 			},
 			{
 				"name": "title",
