@@ -103,7 +103,7 @@ const issues = validateSchema(proposal, edited); // [{ path: 'config.url', messa
 		<tr><td><code>boolean</code></td><td>switch (<code>x-truss-control: "checkbox"</code> for a checkbox); left out while off unless it is required, has a default, or the original had it</td></tr>
 		<tr><td><code>enum</code>, <code>const</code>, <code>oneOf</code> of <code>const</code>s</td><td>select (the <code>title</code> of a <code>oneOf</code> branch is the option label)</td></tr>
 		<tr><td><code>array</code> of <code>enum</code></td><td>multiselect</td></tr>
-		<tr><td><code>array</code> of <code>string</code></td><td>tag input</td></tr>
+		<tr><td><code>array</code> of <code>string</code></td><td>tag input; a comma or Enter ends a value. <code>x-truss-separators: ["Enter"]</code> on the property, or the <code>listSeparators</code> prop for every list, chooses the keys and characters that do (see <a href="/docs/schema-fieldset/">SchemaFieldset</a>)</td></tr>
 		<tr><td><code>array</code> of <code>object</code> with <code>properties</code></td><td>rows, one sub-field per property (<code>minItems</code> and <code>maxItems</code> bound the rows); a property that is not a simple value is a JSON sub-field</td></tr>
 		<tr><td><code>object</code> with <code>properties</code></td><td>its fields under a section heading, named by dotted path (<code>config.url</code>); simple fields come before nested objects at each level</td></tr>
 		<tr><td><code>anyOf</code> / <code>oneOf</code> of <code>[X, null]</code>, <code>type: [X, "null"]</code></td><td>an optional X</td></tr>

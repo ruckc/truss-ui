@@ -5,6 +5,9 @@
 	const code = `<TagInput bind:value suggestions={['src/*', 'docs/**', 'README.md']}
   note={(t) => \`Matches \${t.length} characters\`}
   warn={(t) => (t === '*' ? 'Matches everything' : undefined)} />`;
+	let places = $state<string[]>(['Augusta, Georgia 1806-1821']);
+	const placesCode = `<!-- only Enter ends a tag; a paste is split into lines -->
+<TagInput label="Places lived" bind:value={places} separators={['Enter']} />`;
 	const changeCode = `<TagInput label="Globs" bind:value={globs} onchange={(globs) => preview(globs)} />
 <MultiSelect label="Teams" {options} bind:value={teams} onchange={(teams) => loadMembers(teams)} />`;
 </script>
@@ -16,6 +19,15 @@
 </p>
 <div class="demo"><TagInput ariaLabel="Globs" bind:value suggestions={['src/*', 'docs/**', 'README.md']} note={(t) => `Matches ${t.length} characters`} warn={(t) => (t === '*' ? 'Matches everything' : undefined)} /></div>
 <pre><code>{code}</code></pre>
+
+<h2>Recipe: tags that contain commas</h2>
+<p>
+	<code>separators</code> are the keys and typed characters that end a tag: <code>[',', 'Enter']</code> by default. A pasted text, and the text left in the field when it loses the focus,
+	is split on the same characters: each one-character separator, and line breaks when <code>'Enter'</code> is one. With <code>{"separators={['Enter']}"}</code> a comma is part of the tag,
+	so "Augusta, Georgia 1806-1821" stays one, typed or pasted, while a pasted list of lines still becomes one tag per line.
+</p>
+<div class="demo"><TagInput ariaLabel="Places lived" bind:value={places} separators={['Enter']} /></div>
+<pre><code>{placesCode}</code></pre>
 
 <h2>Recipe: react to a change</h2>
 <p>

@@ -3893,12 +3893,21 @@
 			},
 			{
 				"name": "options",
-				"type": "Omit<SchemaFieldsOptions, 'value'>",
+				"type": "Omit<SchemaFieldsOptions, 'value' | 'listSeparators'>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "Options of `schemaToFields`: `omit` leaves fields out, `alternatives: 'json'` edits every `anyOf` / `oneOf` as JSON."
+			},
+			{
+				"name": "listSeparators",
+				"type": "readonly string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What ends a value in every list field (an `array` of strings, a `TagInput`), nested ones too: keys and characters, as `TagInput`'s `separators`. E.g. `['Enter']`, so that \"Augusta, Georgia\" is one value, typed or pasted. A property's own `x-truss-separators` in the schema wins. Default: `[',', 'Enter']`."
 			},
 			{
 				"name": "disabled",
@@ -6447,13 +6456,13 @@
 			},
 			{
 				"name": "separators",
-				"type": "string[]",
+				"type": "readonly string[]",
 				"required": false,
 				"default": "[',', 'Enter']",
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
-				"doc": "Keys (or typed characters) that commit the current text. Pasted text is also split on commas/newlines."
+				"doc": "Keys (or typed characters) that commit the current text. Text that is pasted, or committed with a key or by leaving the field, is split on the same characters: on each one-character separator, and on line breaks when `'Enter'` is one. So with `['Enter']` a comma stays part of the tag."
 			},
 			{
 				"name": "allowDuplicates",
@@ -17466,12 +17475,21 @@
 			},
 			{
 				"name": "options",
-				"type": "Omit<SchemaFieldsOptions, 'value'>",
+				"type": "Omit<SchemaFieldsOptions, 'value' | 'listSeparators'>",
 				"required": false,
 				"bindable": false,
 				"snippet": false,
 				"callback": false,
 				"doc": "Options of `schemaToFields` (e.g. `omit`)."
+			},
+			{
+				"name": "listSeparators",
+				"type": "readonly string[]",
+				"required": false,
+				"bindable": false,
+				"snippet": false,
+				"callback": false,
+				"doc": "What ends a value in every list field (an `array` of strings), as in `SchemaFieldset`. A property's own `x-truss-separators` wins. Default: `[',', 'Enter']`."
 			},
 			{
 				"name": "description",

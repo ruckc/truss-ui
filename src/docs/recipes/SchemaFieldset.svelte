@@ -49,6 +49,27 @@
 
 <!-- one form for many records: start over for each -->
 {#key connector.id}<SchemaFieldset schema={connector.schema} bind:value={connector.settings} />{/key}`;
+	const person = {
+		type: 'object',
+		properties: {
+			places: { type: 'array', title: 'Places lived', items: { type: 'string' } },
+			tags: { type: 'array', title: 'Tags', items: { type: 'string' }, 'x-truss-separators': [',', 'Enter'] }
+		}
+	};
+	let personValue = $state<Record<string, any>>({ places: ['Augusta, Georgia 1806-1821'] });
+	const listCode = `<script lang="ts">
+  const person = {
+    type: 'object',
+    properties: {
+      places: { type: 'array', title: 'Places lived', items: { type: 'string' } },
+      // this list keeps the comma: its own separators win over the prop
+      tags: { type: 'array', title: 'Tags', items: { type: 'string' }, 'x-truss-separators': [',', 'Enter'] }
+    }
+  };
+<\/script>
+
+<!-- "Augusta, Georgia 1806-1821" stays one value, typed or pasted -->
+<SchemaFieldset schema={person} bind:value listSeparators={['Enter']} />`;
 </script>
 
 <h2>Recipe: settings described by a schema, inside your own page</h2>
@@ -80,6 +101,16 @@
 	To let the user change the alternative, offer the choice yourself and set <code>value</code>, for example to <code>{"{ kind: 'pg' }"}</code>.
 	<code>{"options={{ alternatives: 'json' }}"}</code> turns that off, and <code>{"options={{ alternatives: 'first' }}"}</code> turns it on for <code>SchemaForm</code> and <code>schemaToFields</code>.
 </p>
+
+<h2>Recipe: list values that contain commas</h2>
+<p>
+	A list of strings (<code>type: 'array', items: &#123; type: 'string' &#125;</code>) is a <a href="/docs/tag-input/">TagInput</a>, where a comma or Enter ends a value. For values that contain
+	commas, such as places, set <code>{"listSeparators={['Enter']}"}</code>: in every list field, nested ones too, only Enter ends a value, and a pasted text is split into lines only.
+	A property can choose its own with <code>x-truss-separators</code> in the schema, which wins over the prop. <code>SchemaForm</code> takes the same prop, and <code>schemaToFields</code> the
+	option <code>listSeparators</code>.
+</p>
+<div class="demo"><SchemaFieldset schema={person} bind:value={personValue} listSeparators={['Enter']} testid="person" /></div>
+<pre><code>{listCode}</code></pre>
 
 <style>
 	.demo { margin: 12px 0 16px; padding: 16px; border: 1px dashed var(--tr-outline-variant); border-radius: var(--tr-radius-md); }
