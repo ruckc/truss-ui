@@ -35,8 +35,11 @@
 		placeholder?: string;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<TagInputLabels>;
-		/** Keys (or typed characters) that commit the current text. Pasted text is also split on commas/newlines. */
-		separators?: string[];
+		/**
+		 * Keys (or typed characters) that commit the current text. Text that is pasted, or committed with a key or by leaving the field, is split on the same
+		 * characters: on each one-character separator, and on line breaks when `'Enter'` is one. So with `['Enter']` a comma stays part of the tag.
+		 */
+		separators?: readonly string[];
 		allowDuplicates?: boolean;
 		/** Return an error string to reject a tag. */
 		validate?: (tag: string) => string | undefined;
@@ -59,6 +62,9 @@
 	let input: HTMLInputElement;
 	const open = $derived(suggestions.filter((s) => (allowDuplicates || !value.includes(s)) && s.toLowerCase().includes(text.trim().toLowerCase())));
 	const msg = $derived(error ?? local);
+	/** The characters text is split on: the one-character separators, and a line break for `Enter`. */
+	const splitters = $derived(separators.flatMap((s) => (s === 'Enter' ? ['\n'] : s.length === 1 ? [s] : [])));
+	const split = (raw: string) => splitters.reduce((parts, c) => parts.flatMap((p) => p.split(c)), [raw]);
 
 	/** Every change the user makes goes through here. */
 	function change(next: string[]) {
@@ -66,7 +72,7 @@
 		onchange?.(next);
 	}
 	function add(raw: string) {
-		const parts = raw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+		const parts = split(raw).map((s) => s.trim()).filter(Boolean);
 		let next = [...value];
 		for (const t of parts) {
 			const bad = validate?.(t);
@@ -100,7 +106,7 @@
 			class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} placeholder={value.length ? '' : (placeholder ?? L.placeholder)} autocomplete="off"
 			oninput={() => { local = undefined; if (separators.includes(text.slice(-1)) && text.trim().length > 1) add(text.slice(0, -1)); }}
 			onkeydown={onKey} onblur={() => text.trim() && add(text)}
-			onpaste={(e) => { const t = e.clipboardData?.getData('text'); if (t && /[,\n]/.test(t)) { e.preventDefault(); add(t); } }}
+			onpaste={(e) => { const t = e.clipboardData?.getData('text'); if (t && splitters.some((c) => t.includes(c))) { e.preventDefault(); add(t); } }}
 		/>
 	</div>
 	{#if open.length && !disabled}
