@@ -121,7 +121,8 @@
 		hiddenEdgeKinds?: EdgeKind[];
 		/**
 		 * Node categories currently filtered out (`node.category` values; the legend's category rows toggle these). Their nodes, and every edge
-		 * that touches one, are not drawn; the legend keeps their rows so they can be shown again. Since 1.86.0.
+		 * that touches one, are not drawn (a selected one is unselected, a selected edge that touches one too); the legend keeps their rows so they can
+		 * be shown again. The `primary` node, the centre of the graph, is never hidden by its category. Since 1.86.0.
 		 */
 		hiddenCategories?: number[];
 		height?: number | string;
@@ -136,10 +137,14 @@
 		 * category, in the colour its nodes are drawn in, and per edge kind, labelled and coloured by `edgeKinds`. Or pass labels per kind
 		 * (`GraphLegend`). Edge rows are buttons that toggle `hiddenEdgeKinds`, category rows buttons that toggle `hiddenCategories`. Nodes with their
 		 * own `color` and no `category` have no row: give them a category to list them. On a graph narrower than 480px the legend folds behind a
-		 * "Legend" button in the top-left corner, which opens it, so it does not cover the nodes.
+		 * "Legend" button in the top-left corner, which opens it, so it does not cover the nodes; Escape (focus goes back to the button) or a press
+		 * outside closes it.
 		 */
 		legend?: boolean | GraphLegend;
-		/** Attributes for the legend's `<div role="group">` (`data-*`, `aria-*`, `id`, `class`, ...), e.g. a `data-testid`. Only used when `legend` is set. */
+		/**
+		 * Attributes for the legend's `<div role="group">` (`data-*`, `aria-*`, `id`, `class`, ...), e.g. a `data-testid`. Only used when `legend` is set.
+		 * An `id` given here replaces the generated one, and the fold button of a narrow graph points at it (`aria-controls`).
+		 */
 		legendAttrs?: Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
 		/**
 		 * Names, and optionally colours, of the node categories (index = `node.category`): `['Table', 'View']`, or
@@ -294,7 +299,7 @@
 	const live = $derived.by(() => {
 		if (!hiddenCategories.length) return unfolded;
 		const off = new Set(hiddenCategories);
-		return unfolded.filter((n) => n.category == null || !off.has(n.category));
+		return unfolded.filter((n) => !hidesNode(n, off));
 	});
 	const liveEdges = $derived(hiddenEdgeKinds.length ? edges.filter((e) => !hiddenEdgeKinds.includes(e.kind ?? 'neutral')) : edges);
 	let hl = $state<Set<string> | null>(null);
@@ -658,7 +663,7 @@
 	}
 
 	// ---- legend
-	const { class: legendCls, ...legendRest } = $derived(legendAttrs ?? {});
+	const { class: legendCls, id: legendIdAttr, ...legendRest } = $derived(legendAttrs ?? {});
 	// Graph-local copy of the chart palette: `--trc-s1..8` when the charts stylesheet is loaded, built-in values otherwise
 	const SLOTS = 8;
 	const slotVar = (c: number) => `var(--trg-s${((Math.trunc(c) % SLOTS) + SLOTS) % SLOTS + 1})`;
@@ -722,16 +727,37 @@
 		}));
 		return nodeRows.length || edgeRows.length || catRows.length ? { nodeRows, edgeRows, catRows } : null;
 	});
+	/** Hidden by its category: the `primary` node (the centre of the graph, e.g. GraphExplorer's focus) never is, so the graph keeps its anchor. */
+	function hidesNode(n: GraphNode, off: ReadonlySet<number>) {
+		return n.category != null && n.kind !== 'primary' && off.has(n.category);
+	}
 	const toggleEdgeKind = (kind: string) => (hiddenEdgeKinds = hiddenEdgeKinds.includes(kind) ? hiddenEdgeKinds.filter((x) => x !== kind) : [...hiddenEdgeKinds, kind]);
 	function toggleCategory(c: number) {
 		if (hiddenCategories.includes(c)) { hiddenCategories = hiddenCategories.filter((x) => x !== c); return; }
 		hiddenCategories = [...hiddenCategories, c];
-		// a hidden node is no longer selected, as with a collapse
-		const gone = new Set(nodes.filter((n) => n.category === c).map((n) => n.id));
+		// a hidden node is no longer selected, nor an edge that touches one, as with a collapse
+		const off = new Set([c]);
+		const gone = new Set(nodes.filter((n) => hidesNode(n, off)).map((n) => n.id));
 		if (selected.some((s) => gone.has(s))) selected = selected.filter((s) => !gone.has(s));
+		const sel = selectedEdge === undefined ? undefined : edges.find((e) => e.id === selectedEdge);
+		if (sel && (gone.has(sel.from) || gone.has(sel.to))) selectedEdge = undefined;
 	}
 	/** Whether the legend is open on a narrow graph, where it folds behind its button (a container query). */
 	let legendOpen = $state(false);
+	let legendToggle = $state<HTMLButtonElement>();
+	let legendEl = $state<HTMLElement>();
+	/** The legend's id: the one given in `legendAttrs`, else a generated one; the fold button's `aria-controls` names it. */
+	const legendId = $derived(legendIdAttr ?? `${uid}-legend`);
+	/** Closes the open legend; with `refocus`, focus goes back to its button (Escape), not when the click went elsewhere. */
+	function closeLegend(refocus: boolean) {
+		legendOpen = false;
+		if (refocus) legendToggle?.focus();
+	}
+	/** A press outside the open legend and its button closes it. */
+	function outside(e: PointerEvent) {
+		const t = e.target as Node;
+		if (legendOpen && !legendEl?.contains(t) && !legendToggle?.contains(t)) closeLegend(false);
+	}
 
 	// ---- read-only keyboard traversal: arrows hop to the nearest node in that direction
 	const DIRS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -761,6 +787,12 @@
 		if (sy < pad) ty += pad - sy; else if (sy + sh > rh - pad) ty -= sy + sh - (rh - pad);
 	}
 	function onKey(e: KeyboardEvent) {
+		// Escape in the open legend, or on its button, closes it first and returns focus to the button
+		if (e.key === 'Escape' && legendOpen && (e.target as HTMLElement).closest('.legend, .lg-toggle')) {
+			closeLegend(true);
+			e.preventDefault();
+			return;
+		}
 		if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"], .trg-overlay')) return; // typing inside a node, or a card lifted out of one
 		const on = e.target as HTMLElement;
 		const focused = on.classList.contains('node') ? byId.get(on.dataset.id!)! : undefined;
@@ -797,6 +829,7 @@
 	}
 </script>
 
+<svelte:window onpointerdown={legendOpen ? outside : undefined} />
 <GeneratedStyle css={kindCss} />
 <SsrStyle
 	{uid}
@@ -912,8 +945,8 @@
 
 	{#if legendData}
 		<!-- shown only on a narrow graph (container query), where the legend would cover the nodes: it opens and closes the legend -->
-		<button type="button" class="lg-toggle" aria-expanded={legendOpen} aria-controls="{uid}-legend" onclick={() => (legendOpen = !legendOpen)}>{L.legend}</button>
-		<div id="{uid}-legend" class={['legend', legendCls]} data-open={legendOpen} role="group" aria-label={L.legend} {...legendRest}>
+		<button type="button" class="lg-toggle" bind:this={legendToggle} aria-expanded={legendOpen} aria-controls={legendId} onclick={() => (legendOpen = !legendOpen)}>{L.legend}</button>
+		<div id={legendId} bind:this={legendEl} class={['legend', legendCls]} data-open={legendOpen} role="group" aria-label={L.legend} {...legendRest}>
 			{#each legendData.nodeRows as row (row.key)}
 				<span class="lg-item"><span class="lg-node" data-kind={row.key}></span>{row.label}</span>
 			{/each}

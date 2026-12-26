@@ -47,10 +47,10 @@ test.describe('#420 hiding node categories', () => {
 		expect(await ids(h)).toHaveLength(5);
 		await expect(h.stage.locator('.edge')).toHaveCount(5);
 
-		// the app filters through the bound prop too; nodes without a category always stay
+		// the app filters through the bound prop too; nodes without a category always stay, and so does the primary (centre) node
 		await h.set('hiddenCategories', [0, 2]);
-		expect(await ids(h)).toEqual(['free', 'home']);
-		await expect(h.stage.locator('.edge')).toHaveCount(1);
+		expect(await ids(h)).toEqual(['free', 'home', 'me']);
+		await expect(h.stage.locator('.edge')).toHaveCount(2); // me -> home, home -> free
 		await expect(L.getByRole('button', { name: 'Person' })).toHaveAttribute('aria-pressed', 'false');
 		await expect(L.getByRole('button', { name: 'Event' })).toHaveAttribute('aria-pressed', 'false');
 		expect(await h.axe()).toEqual([]);
@@ -61,7 +61,29 @@ test.describe('#420 hiding node categories', () => {
 		await expect(h.stage.locator('.edge')).toHaveCount(4);
 		await h.stage.locator('.legend').getByRole('button', { name: 'Person' }).click();
 		expect(await h.val('selected')).toEqual(['home']);
-		await expect(h.stage.locator('.edge')).toHaveCount(1); // home -> free
+		await expect(h.stage.locator('.edge')).toHaveCount(2); // me -> home (me is primary, so it stays), home -> free
+	});
+
+	test('the primary node is never hidden by its category (review of #420)', async ({ h }) => {
+		await mount(h, { selected: ['me'] });
+		await h.stage.locator('.legend').getByRole('button', { name: 'Person' }).click();
+		expect(await ids(h)).toEqual(['free', 'home', 'me', 'war']);
+		expect(await h.val('selected')).toEqual(['me']);
+	});
+
+	test('hiding a category clears a selected edge that touches one of its nodes, and keeps one that does not (review of #420)', async ({ h }) => {
+		const withEdge = (selectedEdge: string) => h.mount('Graph', {}, { props: { nodes, edges, categories, fitOnMount: false, editable: false, legend: true, hiddenCategories: [], selected: [], selectedEdge }, bind: ['hiddenCategories', 'selected', 'selectedEdge'] });
+		await withEdge('e3'); // mum -> war
+		await h.stage.locator('.legend').getByRole('button', { name: 'Event' }).click();
+		expect(await h.val('selectedEdge')).toBeUndefined();
+		await withEdge('e2'); // me -> home: me is primary and stays, home is a Place
+		await h.stage.locator('.legend').getByRole('button', { name: 'Person' }).click();
+		expect(await h.val('selectedEdge')).toBe('e2');
+		// showing a category again clears nothing
+		await h.stage.locator('.legend').getByRole('button', { name: 'Person' }).click();
+		expect(await h.val('selectedEdge')).toBe('e2');
+		await h.stage.locator('.legend').getByRole('button', { name: 'Place' }).click();
+		expect(await h.val('selectedEdge')).toBeUndefined();
 	});
 });
 
@@ -109,5 +131,47 @@ test.describe('#420 a narrow graph folds the legend', () => {
 		await mount(h, {}, 800);
 		await expect(h.stage.locator('.lg-toggle')).toBeHidden();
 		await expect(h.stage.locator('.legend')).toBeVisible();
+	});
+
+	test('the folded legend closes on Escape, focus back on its button, and on a press outside (review of #420)', async ({ h }) => {
+		await mount(h, {}, 400);
+		const toggle = h.stage.locator('.lg-toggle'), legend = h.stage.locator('.legend');
+		await toggle.click();
+		await expect(legend).toBeVisible();
+		await legend.getByRole('button', { name: 'Place' }).focus();
+		await h.page.keyboard.press('Escape');
+		await expect(legend).toBeHidden();
+		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(toggle).toBeFocused();
+		// Escape on the button itself closes it too; with the legend closed, Escape is the graph's again (clears the selection)
+		await toggle.click();
+		await expect(legend).toBeVisible();
+		await toggle.focus();
+		await h.page.keyboard.press('Escape');
+		await expect(legend).toBeHidden();
+		// a press on the canvas, outside the legend, closes it; one inside does not
+		await toggle.click();
+		await legend.getByRole('button', { name: 'Event' }).click();
+		await expect(legend).toBeVisible();
+		const gb = (await h.stage.locator('.trg').boundingBox())!;
+		await h.page.mouse.click(gb.x + gb.width - 20, gb.y + gb.height - 20);
+		await expect(legend).toBeHidden();
+		// and a press outside the graph altogether
+		await toggle.click();
+		await expect(legend).toBeVisible();
+		await h.page.mouse.click(5, 5);
+		await expect(legend).toBeHidden();
+	});
+
+	test('an id in legendAttrs is the legend\'s id, and the fold button points at it (review of #420)', async ({ h }) => {
+		await mount(h, { legendAttrs: { id: 'my-legend', 'data-testid': 'lg' } }, 400);
+		await expect(h.stage.getByTestId('lg')).toHaveAttribute('id', 'my-legend');
+		await expect(h.stage.locator('.lg-toggle')).toHaveAttribute('aria-controls', 'my-legend');
+		await expect(h.page.locator('#my-legend')).toHaveCount(1);
+		// without one, the generated id
+		await mount(h, {}, 400);
+		const id = await h.stage.locator('.legend').getAttribute('id');
+		expect(id).toBeTruthy();
+		await expect(h.stage.locator('.lg-toggle')).toHaveAttribute('aria-controls', id!);
 	});
 });
