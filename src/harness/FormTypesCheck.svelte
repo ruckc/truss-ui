@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Type-level check only (never mounted): `npm run check` fails here when the value shape inferred from `fields` regresses.
-	import { FormDialog, dialogs, defineField, defineFields, type FormField, type FormItem, type FormValues } from '#lib';
+	import { FormDialog, dialogs, defineField, defineFields, formText, type ColumnsField, type FormCustomContext, type FormField, type FormItem, type FormText, type FormValues, type TextField, type WizardField } from '#lib';
 
 	type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 	const assert = <T extends true>(): T | void => {};
@@ -183,6 +183,26 @@
 		{ name: 'pair', type: 'columns', fields: [{ name: 'b', type: 'switch', label: 'B' }, { name: 'c', type: 'number', label: 'C', when: (all: Record<string, any>) => all.b }] }
 	]);
 	assert<Equal<FormValues<typeof richList>, { a: string; b: boolean; c?: number | null }>>();
+	// a field typed with the optional `when` key (a variable of a field type) may be out of the form, so its value is optional; so are the fields
+	// of a group typed that way. A literal without `when` stays required.
+	const typedText: TextField & { name: 'nick' } = { name: 'nick', type: 'text', label: 'Nick', when: Math.random() > 0.5 ? () => true : undefined };
+	const typedGroup: ColumnsField<readonly [{ name: 'g'; type: 'switch'; label: 'G' }]> = { name: 'grp', type: 'columns', fields: [{ name: 'g', type: 'switch', label: 'G' }] };
+	const typedList = [typedText, typedGroup, { name: 'plain', type: 'text', label: 'P' }] as const;
+	assert<Equal<FormValues<typeof typedList>, { nick?: string; g?: boolean; plain: string }>>();
+	// a Wizard has no `when`: the key does not type-check instead of being ignored
+	// @ts-expect-error `when` is not a Wizard field key
+	const wizardWhen: WizardField = { name: 'a', type: 'text', label: 'A', when: () => true };
+	void wizardWhen;
+	const wizardPlain: WizardField = { name: 'a', type: 'text', label: (all) => String(all.b) };
+	void wizardPlain;
+	// `formText` and `FormText` are public, for code that reads a (now possibly function) label or placeholder
+	const lbl: FormText = (all) => `Owner of ${all.asset}`;
+	takeString(formText(lbl, { asset: 'x' }));
+	const read = formText(lbl, {});
+	assert<Equal<typeof read, string>>();
+	// a FormCustomContext built by hand (a test, a wrapper) without `label` still compiles
+	const handCtx: FormCustomContext = { field: { name: 'c', type: 'custom', label: 'C' }, value: 1, all: {}, set: () => {}, error: undefined, id: 'c', attrs: { 'data-testid': 'c' }, disabled: false };
+	void handCtx;
 	// every field definition written before #419 is still a FormField; FormItem takes them too
 	const legacy: FormField[] = [{ name: 'x', type: 'text', label: 'X', placeholder: 'x' }];
 	const items: readonly FormItem[] = legacy;

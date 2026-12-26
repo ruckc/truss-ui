@@ -57,6 +57,8 @@
 			]
 		},
 		{ name: 'owner', type: 'custom', label: 'Owner', hideLabel: true, hint: 'Who answers for it', required: true },
+		// a control the dialog cannot find (no input or button): only `attrs` link its hint and error
+		{ name: 'mood', type: 'custom', label: 'Mood', hideLabel: true, hint: 'One word', validate: (v) => (v === 'bad' ? 'Keep it civil' : undefined) },
 		// the attribute fields of the chosen type: out of the form (not shown, checked or submitted) for the other type
 		{ name: 'role', type: 'text', label: 'Job title', required: true, when: (all) => all.relType === 'employs' },
 		{
@@ -87,9 +89,13 @@
 	<Callout intent="primary" title="Ownership">The share is the owner's part of the asset.</Callout>
 {/snippet}
 
-{#snippet owner({ label, value, set, attrs }: FormCustomContext)}
-	<!-- a control with a label of its own: the dialog leaves its label out, and shows the hint and the error under it -->
-	<Input {label} value={(value as string) ?? ''} oninput={(e) => set(e.currentTarget.value)} {...attrs} />
+{#snippet owner({ field, label, value, set, attrs }: FormCustomContext)}
+	{#if field.name === 'mood'}
+		<div role="textbox" tabindex="0" contenteditable="true" aria-label={label} oninput={(e) => set(e.currentTarget.textContent)} {...attrs}>{(value as string) ?? ''}</div>
+	{:else}
+		<!-- a control with a label of its own: the dialog leaves its label out, and shows the hint and the error under it -->
+		<Input {label} value={(value as string) ?? ''} oninput={(e) => set(e.currentTarget.value)} {...attrs} />
+	{/if}
 {/snippet}
 
 <button type="button" data-testid="reopen" onclick={() => (open = true)}>Open</button>

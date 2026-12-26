@@ -5,8 +5,11 @@ const WIZARD_DEFAULTS = { required: (label: string): string => `${label} is requ
 /** The default text of the error of an empty required field (`Wizard`'s `labels.required`). */
 export const defaultRequiredText = WIZARD_DEFAULTS.required;
 
-/** The field kinds a `Wizard` renders: every `FormDialog` field kind except `rows`, `file` and `json`. */
-export type WizardField = Exclude<FormField, RowsField | FileField | JsonField>;
+/**
+ * The field kinds a `Wizard` renders: every `FormDialog` field kind except `rows`, `file` and `json`. A `Wizard` has no `when` (a step's
+ * fields are fixed), so the key is typed out rather than silently ignored.
+ */
+export type WizardField = Exclude<FormField, RowsField | FileField | JsonField> extends infer F ? (F extends unknown ? Omit<F, 'when'> & { when?: never } : never) : never;
 
 const BLANK: Record<WizardField['type'], () => unknown> = {
 	text: () => '', textarea: () => '', number: () => null, select: () => undefined, combobox: () => '', multiselect: () => [],

@@ -45,7 +45,7 @@ type Common<V> = {
 	required?: boolean;
 	/** Help text under the field (the description of a `checkbox`/`switch`), linked to the control with `aria-describedby`. */
 	hint?: string;
-	/** Group heading: a heading with this text is shown above the first of a run of top-level fields that share it (nested objects of a JSON Schema). Ignored in a `rows` sub-field. */
+	/** Group heading: a heading with this text is shown above the first of a run of top-level fields that share it (nested objects of a JSON Schema). On a field inside a `columns` group it heads that field's column instead. Ignored in a `rows` sub-field. */
 	section?: string;
 	/** The keys that lead to this field's value in a nested object (set by `schemaToFields`). The form does not use it: `fieldKeyFor` does, to find the field an issue belongs to. Ignored in a `rows` sub-field. */
 	path?: readonly string[];
@@ -65,7 +65,7 @@ type Common<V> = {
 	 * Return false to take the field out of the form (#419): it is not rendered, not validated and not submitted (its key is missing from
 	 * the values, so its type is optional), and a validation of it still on its way is dropped. `visible` only hides a field that is still
 	 * submitted. The value is kept while the field is out, and is back when `when` returns true again (add `dependsOn` to reset it).
-	 * Re-evaluated whenever any value changes; inside a `rows` field `values` are the row's. `Wizard` ignores it.
+	 * Re-evaluated whenever any value changes; inside a `rows` field `values` are the row's. `Wizard` does not take it (its `WizardField` type rejects the key).
 	 */
 	when?: (all: FormAll) => boolean;
 	/**
@@ -246,7 +246,10 @@ export type ContentField = {
 	section?: string;
 };
 
-/** What a `columns` group may hold: any field but `rows`, and `content`. */
+/**
+ * What a `columns` group may hold: any field but `rows`, and `content`. A `section` on one of them is a heading at the top of its own column
+ * (the group's own `section` is the heading above the whole group).
+ */
 export type ColumnsItem = Exclude<FormField, RowsField> | ContentField;
 
 /**
@@ -326,15 +329,17 @@ export type FieldValue<E> =
 type Flat<T> = { [K in keyof T]: T[K] } & {};
 
 type WhenFn = { when: (all: FormAll) => boolean };
+/** An entry that may carry a `when`: a literal with one, or one typed with the optional key (`const f: TextField = …`). */
+type HasWhen<E> = 'when' extends keyof E ? true : false;
 /** A field that may be out of the form: by a `when` of its own, or of its `columns` group. */
 type Conditional<E> = E extends unknown ? E & WhenFn : never;
 /** The fields of an entry that hold values: the entry itself, the fields of a `columns` group, nothing for `content`. */
 type Leaves<E> =
 	E extends { type: 'content' } ? never
-	: E extends { type: 'columns'; fields: infer S extends readonly unknown[] } ? (E extends WhenFn ? Conditional<Leaves<S[number]>> : Leaves<S[number]>)
+	: E extends { type: 'columns'; fields: infer S extends readonly unknown[] } ? (HasWhen<E> extends true ? Conditional<Leaves<S[number]>> : Leaves<S[number]>)
 	: E;
-type Always<E> = E extends WhenFn ? never : E;
-type Sometimes<E> = E extends WhenFn ? E : never;
+type Always<E> = E extends unknown ? (HasWhen<E> extends true ? never : E) : never;
+type Sometimes<E> = E extends unknown ? (HasWhen<E> extends true ? E : never) : never;
 type Named = { name: string };
 type NameOf<E> = E extends Named ? E['name'] : never;
 
@@ -356,8 +361,11 @@ export type FormSubmitResult = { /** Messages by field `name`. */ fieldErrors?: 
 /** Context passed to the `custom` snippet for each `type: 'custom'` field. */
 export type FormCustomContext = {
 	field: CustomField;
-	/** The field's label as the dialog shows it (a function label read with the current values, then `*` when required): name the control with it under `hideLabel`. */
-	label: string;
+	/**
+	 * The field's label as the dialog shows it (a function label read with the current values, then `*` when required): name the control with it
+	 * under `hideLabel`. The dialog always sets it; it is optional so that a context built by hand (a test, a wrapper) still type-checks.
+	 */
+	label?: string;
 	/** Current value. */
 	value: unknown;
 	/** Current value of every field, keyed by `name`. */
@@ -397,7 +405,7 @@ export type FormStep = {
 	title: string;
 	/** Shown under the title in the step indicator. */
 	description?: string;
-	/** Field `name`s on this step, in the order the `fields` array gives. A field named in no step appears on the last one. A `columns` group is on the first step that names it or one of its fields (its fields go with it); `content` goes by its own `name`. */
+	/** Field `name`s on this step, in the order the `fields` array gives. A field named in no step appears on the last one. A `columns` group is on the first step that names it or one of its fields (its fields go with it). `content` goes by its own `name`; named in no step, it goes with the entry before it (the entry after it when it comes first), so it stays beside the fields it explains. */
 	fields: readonly string[];
 };
 

@@ -210,7 +210,7 @@ const visibility = () => defineFields([
 	<code>when(all)</code> takes a field out of the form instead: while it returns false the field is not rendered, not validated and not submitted (its key is missing from the
 	values, and its type is optional), and an async validation of it still on its way is dropped. Use it for fields that only make sense for some values, such as the
 	attributes of the chosen type. The value is kept meanwhile and is back when the field returns (add <code>dependsOn</code> to reset it instead). In a <code>rows</code> field
-	<code>when</code> receives the row's values and leaves the key out of that row; on a <code>columns</code> group or <code>content</code> it takes out the whole entry. <code>Wizard</code> ignores it.
+	<code>when</code> receives the row's values and leaves the key out of that row; on a <code>columns</code> group or <code>content</code> it takes out the whole entry. <code>Wizard</code> does not take it: its <code>WizardField</code> type rejects the key.
 </p>
 
 <h3>Richer fields, free content and side-by-side layout</h3>
@@ -225,7 +225,7 @@ const visibility = () => defineFields([
 	<code>snippet</code> (it receives the values) for anything else, such as a <code>Callout</code>. It has no value and takes no focus. <code>{`{ type: 'columns', name, label?, fields }`}</code>
 	puts its fields side by side in equal columns and stacks them in one column on a narrow dialog (below 24rem: a phone, or <code>size: 'sm'</code>); a field taken out
 	by <code>when</code> gives its space to the others. It is layout only: the values of its fields are at the top level of the result, and with a <code>label</code> the group is a
-	<code>role="group"</code> named by it. A group may hold any field but <code>rows</code>, and <code>content</code>; with <code>steps</code> it is on the first step that names it or one of its fields.
+	<code>role="group"</code> named by it. A group may hold any field but <code>rows</code>, and <code>content</code>; a <code>section</code> on one of them heads its own column. With <code>steps</code> a group is on the first step that names it or one of its fields.
 </p>
 <p>
 	A <code>custom</code> field with <code>hideLabel: true</code> leaves out the dialog's own label, for a control that shows a label of its own (otherwise there are two). Name the control
@@ -282,7 +282,7 @@ const visibility = () => defineFields([
 
 <h3>Multi-step forms</h3>
 <p>
-	<code>steps: {`{ title, description?, fields: string[] }[]`}</code> splits the fields over pages, with a step indicator (the core <code>Stepper</code>) above them. A field named in no step appears on the last one.
+	<code>steps: {`{ title, description?, fields: string[] }[]`}</code> splits the fields over pages, with a step indicator (the core <code>Stepper</code>) above them. A field named in no step appears on the last one; <code>content</code> named in no step goes with the entry before it (the one after it when it comes first), so an explanation stays beside the fields it explains.
 	Next (or Enter in a single-line field) validates only the visible, enabled fields of the current step, focuses the first invalid one, and otherwise moves on and focuses the first field of the next step.
 	Back keeps every value; a finished step can also be clicked in the indicator. The last step shows the submit button, which validates every step, goes back to the first step with an error (marked in the indicator) and then runs <code>onsubmit</code>.
 	<code>nextLabel</code> and <code>backLabel</code> rename the buttons; with <code>testid</code> they get <code>-next</code> and <code>-back</code> suffixes. <code>derive</code>, <code>rows</code>, <code>file</code> and <code>load</code> work as in a single-step form, the value type is unchanged, and reopening starts at step 1.

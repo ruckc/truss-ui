@@ -153,7 +153,15 @@
 		const g = typeof it !== 'string' && it.type === 'columns' ? it : form.groupOf(name);
 		const names = g ? [g.name, ...g.fields.map((f) => f.name)] : [name];
 		const i = steps?.findIndex((s) => names.some((n) => s.fields.includes(n))) ?? -1;
-		return i < 0 ? last : i;
+		if (i >= 0) return i;
+		// unnamed top-level content stays beside what it explains: the step of the entry before it, or of the first field after it when it leads
+		if (typeof it !== 'string' && it.type === 'content' && !g) {
+			const at = form.items.indexOf(it);
+			if (at > 0) return stepOf(form.items[at - 1]);
+			const next = form.items.find((x) => x.type !== 'content');
+			if (next) return stepOf(next);
+		}
+		return last;
 	};
 	const onStep = (f: FormItem): boolean => !steps || stepOf(f) === step;
 	/** The field an error key belongs to (a name can contain dots itself, and `name.0.sub` is a cell of a rows field). */

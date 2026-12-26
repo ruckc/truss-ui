@@ -251,7 +251,7 @@ export type {
 	TextField, TextareaField, NumberField, SelectField, ComboboxField, MultiselectField, CheckboxField, SwitchField, DateField, DateTimeField, DurationField, TagsField, FileField, CustomField, JsonField, JsonEditorContext,
 	FormItem, FormText, ContentField, ColumnsField, ColumnsItem
 } from './form.js';
-export { defineField, defineFields } from './form.js';
+export { defineField, defineFields, formText } from './form.js';
 export type { WizardField } from './wizard.js';
 export type { TocItem } from './toc.js';
 export type { PinType } from './pin.js';

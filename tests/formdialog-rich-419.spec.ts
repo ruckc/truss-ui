@@ -81,7 +81,7 @@ if (wanted('FormDialogRich')) {
 		await expect.poll(() => layout(h)).toBe('beside');
 		// the document order (reading and Tab order) is the order of `fields`
 		const order = await dlg(h).locator('[data-field], [data-content]').evaluateAll((els) => els.map((el) => el.getAttribute('data-field') ?? el.getAttribute('data-content')));
-		expect(order).toEqual(['relType', 'direction', 'intro', 'tip', 'other', 'since', 'until', 'owner', 'share', 'licence', 'attrs', 'attrs.0.key']);
+		expect(order).toEqual(['relType', 'direction', 'intro', 'tip', 'other', 'since', 'until', 'owner', 'mood', 'share', 'licence', 'attrs', 'attrs.0.key']);
 		expect(await h.axe()).toEqual([]);
 	});
 
@@ -109,6 +109,25 @@ if (wanted('FormDialogRich')) {
 		await save(h);
 		await expect(owner).toHaveAttribute('aria-invalid', 'true');
 		await expect.poll(() => described(h, 'rel-field-owner')).toEqual(['Who answers for it', 'Owner is required']);
+		expect(await h.axe()).toEqual([]);
+	});
+
+	test('a custom control the dialog cannot find gets its hint and error ids through attrs (#419 e, review)', async ({ h }) => {
+		await h.mount('FormDialogRich', {});
+		const mood = dlg(h).getByTestId('rel-field-mood');
+		await expect(mood).toHaveAccessibleName('Mood');
+		// the hint alone while there is no error
+		await expect.poll(() => described(h, 'rel-field-mood')).toEqual(['One word']);
+		await mood.fill('bad');
+		await pick(h, 'Relationship type *', 'Employs');
+		await dlg(h).getByTestId('rel-field-owner').fill('Ada');
+		await dlg(h).getByLabel('Job title *').fill('Chef');
+		await save(h);
+		await expect(mood).toHaveAttribute('aria-invalid', 'true');
+		const err = dlg(h).locator('[data-field="mood"] [data-error="true"]');
+		await expect(err).toHaveText('Keep it civil');
+		await expect(err).toHaveAttribute('id', /-mood-err$/);
+		await expect.poll(() => described(h, 'rel-field-mood')).toEqual(['One word', 'Keep it civil']);
 		expect(await h.axe()).toEqual([]);
 	});
 
@@ -243,6 +262,50 @@ if (wanted('FormDialog')) {
 		await expect.poll(async () => (await h.events('close')).length).toBe(1);
 		const [r] = await h.events('close');
 		expect(r.args[0]).toEqual({ name: 'n', from: 'a', to: 'b' });
+	});
+
+	test('with steps, content named in no step goes with the entry before it, or the first field when it leads (review of #419)', async ({ h }) => {
+		const base = { mode: 'declarative', theme: 'light', density: 'default', description: false, required: false, hint: false, withCustom: false, size: 'md' };
+		const fields = `() => [
+			{ name: 'lead', type: 'content', text: 'Lead text' },
+			{ name: 'name', type: 'text', label: 'Name' },
+			{ name: 'help', type: 'content', text: 'About the name' },
+			{ name: 'more', type: 'content', text: 'More about the name' },
+			{ name: 'city', type: 'text', label: 'City' },
+			{ name: 'after', type: 'content', text: 'About the city' }
+		]`;
+		const steps = [{ title: 'One', fields: ['name'] }, { title: 'Two', fields: ['city'] }];
+		await h.mount('FormDialog', base, { props: { steps }, fns: { fields } });
+		const d = h.stage.getByRole('dialog', { name: 'Create token' });
+		const shown = () => d.locator('[data-content]').evaluateAll((els) => els.map((e) => e.getAttribute('data-content')));
+		await expect.poll(shown).toEqual(['lead', 'help', 'more']);
+		await d.getByRole('button', { name: 'Next' }).click();
+		await expect(d.getByLabel('City')).toBeVisible();
+		await expect.poll(shown).toEqual(['after']);
+	});
+
+	test('a section on a field inside a columns group heads its own column (review of #419)', async ({ h }) => {
+		const base = { mode: 'declarative', theme: 'light', density: 'default', description: false, required: false, hint: false, withCustom: false, size: 'lg' };
+		const fields = `() => [
+			{ name: 'pair', type: 'columns', section: 'Ends', fields: [
+				{ name: 'from', type: 'text', label: 'From', section: 'Start' },
+				{ name: 'to', type: 'text', label: 'To', section: 'Finish' },
+				{ name: 'note', type: 'content', text: 'Plain' }
+			] }
+		]`;
+		await h.mount('FormDialog', base, { fns: { fields } });
+		const d = h.stage.getByRole('dialog', { name: 'Create token' });
+		await expect(d.getByRole('heading', { level: 3 })).toHaveText(['Ends', 'Start', 'Finish']);
+		// each heading sits at the top of its own column, over its field
+		for (const [sec, field] of [['Start', 'from'], ['Finish', 'to']]) {
+			const hb = (await d.locator(`[data-section="${sec}"]`).boundingBox())!, fb = (await d.locator(`[data-field="${field}"]`).boundingBox())!;
+			expect(Math.abs(hb.x - fb.x)).toBeLessThan(2);
+			expect(hb.y + hb.height).toBeLessThanOrEqual(fb.y + 1);
+		}
+		const start = (await d.locator('[data-section="Start"]').boundingBox())!, finish = (await d.locator('[data-section="Finish"]').boundingBox())!;
+		expect(Math.abs(start.y - finish.y)).toBeLessThan(2);
+		expect(finish.x).toBeGreaterThan(start.x + 20);
+		expect(await h.axe()).toEqual([]);
 	});
 
 	test('the layout option of the FormDialog spec renders content and a columns group without axe findings (#419 d)', async ({ h }) => {

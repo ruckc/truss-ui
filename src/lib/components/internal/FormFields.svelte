@@ -166,6 +166,8 @@
 		{:else if custom}
 			{const cid = $derived(idOf(f.name))}
 			{const lbl = $derived(label(f, c.scope))}
+			<!-- the hint and the error, as the attrs promise (the control is yours, so the ids go to it here rather than by the effect above) -->
+			{const described = $derived([hint && `${idOf(c.key)}-hint`, err && `${idOf(c.key)}-err`].filter(Boolean).join(' ') || undefined)}
 			<div class="tr-field">
 				<!-- hideLabel: the control shows (and is named by) a label of its own, from `label` (#419) -->
 				{#if !f.hideLabel}<label class="tr-label" for={cid}>{lbl}</label>{/if}
@@ -178,12 +180,12 @@
 					id: cid,
 					all: form.values,
 					disabled: dis,
-					attrs: { 'data-testid': c.tid, 'aria-invalid': err ? true : undefined, 'aria-required': f.required ? true : undefined, disabled: dis ? true : undefined }
+					attrs: { 'data-testid': c.tid, 'aria-invalid': err ? true : undefined, 'aria-describedby': described, 'aria-required': f.required ? true : undefined, disabled: dis ? true : undefined }
 				})}
 			</div>
 		{/if}
 		{#if hint && !['text', 'textarea', 'number', 'checkbox', 'switch', 'file', 'json'].includes(f.type)}<div class="tr-hint" id="{idOf(c.key)}-hint">{hint}</div>{/if}
-		{#if err && ['checkbox', 'switch', 'file', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true">{err}</div>{/if}
+		{#if err && ['checkbox', 'switch', 'file', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true" id="{idOf(c.key)}-err">{err}</div>{/if}
 		{#if f.derive && form.touched[c.key]}
 			<button type="button" class="reset" aria-label={L.resetField(form.labelOf(f, c.scope))} data-testid="{c.tid}-reset" disabled={dis} onclick={c.reset}>{L.resetToDerived}</button>
 		{/if}
@@ -249,7 +251,13 @@
 				<div class="cols">
 					{#each it.fields as sub (sub.name)}
 						{#if form.itemShown(sub)}
-							{#if sub.type === 'content'}{@render content(sub)}{:else}{@render top(sub)}{/if}
+							{#if sub.section}
+								<!-- a section inside a group heads its own column -->
+								<div class="ff-cell">
+									<svelte:element this={`h${headingLevel}`} class="sec" data-section={sub.section}>{sub.section}</svelte:element>
+									{#if sub.type === 'content'}{@render content(sub)}{:else}{@render top(sub)}{/if}
+								</div>
+							{:else if sub.type === 'content'}{@render content(sub)}{:else}{@render top(sub)}{/if}
 						{/if}
 					{/each}
 				</div>
@@ -267,6 +275,8 @@
 	.ff-content { min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
 	.ff-content > p { margin: 0; }
 	.ff-cols { container-type: inline-size; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+	.ff-cell { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+	.ff-cell > .sec { margin: 0; }
 	.cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 	@container (max-width: 24rem) { .cols { grid-auto-flow: row; } }
 	.rows { display: flex; flex-direction: column; gap: 8px; }
