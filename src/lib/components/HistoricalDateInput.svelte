@@ -1,7 +1,10 @@
 <script module lang="ts">
 	import type { EdtfText } from '../edtf.js';
 	export type HistoricalDateInputLabels = {
-		/** The preview of how the text was read: the description and, for a fuzzy date, the span it covers ("Understood as: about 1850 (1845–1855)"). */
+		/**
+		 * The preview of how the text was read: the description and, for a fuzzy date, the span it covers when it adds something ("Understood
+		 * as: about 1850 (1845–1855)", but "Understood as: about 1990" when `approximate` does not widen it).
+		 */
 		understood: (description: string, span?: string) => string;
 		/** Accessible name of the button that shows the accepted forms, and the heading of that list. */
 		help: string;
@@ -38,12 +41,12 @@
 		help: 'Accepted forms',
 		helpIntro: 'Type the date as you would write it:',
 		helpExact: 'Exact: 12 March 1850, March 1850, 1850, 1850-03-12',
-		helpApproximate: 'Approximate: c. 1850, circa 1850, about 1850, ca 1850',
-		helpUncertain: 'Uncertain: 1850?, probably 1850',
+		helpApproximate: 'Approximate: c. 1850, circa 1850, about 1850, ca 1850, roughly 1850',
+		helpUncertain: 'Uncertain: 1850?, probably 1850, likely 1850',
 		helpSeason: 'Seasons, as words: spring 1921, summer, autumn or fall, winter; Q1 1921',
 		helpDecade: 'Decades and centuries: 1850s, 19th century',
 		helpRange: 'Ranges: 1850-1855, 1850-55, 1850 to 1855, between 1850 and 1855',
-		helpOpen: 'Open ranges: before 1900, after 1900, by 1900, since 1900',
+		helpOpen: 'Open ranges: before 1900, after 1900, by 1900, since 1900, 1900 onwards',
 		helpEdtf: 'EDTF: 1850~, 185X, 1850/1855, ../1900',
 		placeholder: 'e.g. c. 1850, spring 1921 or 1850s',
 		notStandard: (t) => `"${t}" is not saved as a standard date yet: check how it was understood, then press Enter to save it.`,
@@ -70,10 +73,14 @@
 	 * was understood and an issue asking to confirm it, and blocks a native submit until the user presses Enter or edits it (then the EDTF
 	 * is written and `onchange` called); one that does not read shows its error. The qualifier and range words are English.
 	 *
+	 * `value` is `undefined` both for an empty field and for text that cannot be read: `bind:valid` (or `onvalidity`) tells them apart, for
+	 * a form that submits from script with `novalidate` and so never sees the browser's validation.
+	 *
 	 * `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.
 	 */
 	let {
 		value = $bindable(),
+		valid = $bindable(),
 		label,
 		ariaLabel,
 		hint,
@@ -87,7 +94,9 @@
 		locale,
 		numericOrder,
 		approximate,
+		minYear,
 		onchange,
+		onvalidity,
 		labels,
 		fieldClass,
 		fieldAttrs,
@@ -98,6 +107,14 @@
 	}: Omit<HTMLInputAttributes, 'value' | 'size' | 'children' | 'oninput' | 'onchange' | 'type' | 'defaultValue' | 'placeholder' | 'required' | 'disabled' | 'name'> & {
 		/** The date as EDTF (`1850~`, `1921-21`, `185X`, `1850/1855`, `../1900`...), or `undefined` while the field is empty or cannot be read. Bindable. */
 		value?: string;
+		/**
+		 * Whether the text can be saved, kept up to date as the user types (bindable, read-only: what you pass is replaced): `true` when the
+		 * field is empty (and not `required`) or its text was understood, `false` when there is text that was not understood (unreadable,
+		 * ambiguous, a date that does not exist, too early for `minYear`), a value from outside that is not EDTF yet and awaits confirmation,
+		 * or a `required` field is empty. `value` is `undefined` both for an empty field and for unreadable text: check `valid` before saving
+		 * a form that submits from script (`novalidate`), where the browser does not block the submit. `error` and `issues` do not change it.
+		 */
+		valid?: boolean;
 		label?: string;
 		/** Accessible name when no visible `label` is shown. */
 		ariaLabel?: string;
@@ -122,12 +139,16 @@
 		numericOrder?: 'dmy' | 'mdy';
 		/** How far an approximate date reaches in the preview's span (default 5 years, 1 month or 7 days, by its precision; 0 for none). The value stays plain EDTF (`1850~`). */
 		approximate?: EdtfApproximation;
+		/** The earliest year accepted: text whose range starts earlier is an error (see `minYear` of `parseHistoricalDate`). `1` refuses year 0. Default: none. */
+		minYear?: number;
 		/**
 		 * Called with the new EDTF value (or `undefined`) when an edit is committed (the field is left, Enter pressed, or Escape undoes the
 		 * edits) and the value differs from the one last reported, not on every keystroke: "1850" is not reported as `0185` on its way.
 		 * `bind:value` follows the typing (and the hidden input with it).
 		 */
 		onchange?: (value: string | undefined) => void;
+		/** Called with `valid` (see there) once mounted and then each time it changes, as the user types. */
+		onvalidity?: (valid: boolean) => void;
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<HistoricalDateInputLabels>;
 		/** Extra class for the outer `.tr-field` wrapper `<div>`. */
@@ -184,22 +205,43 @@
 
 	const result = $derived.by((): HistoricalDate | HistoricalDateError | undefined => {
 		if (!text.trim()) return undefined;
-		if (text === shown && value === shownFor && value && isEDTF(value)) return { ok: true, edtf: value, range: edtfRange(value, approximate), description: shown };
-		return parseHistoricalDate(text, { locale: loc, text: L.text, numericOrder, approximate });
+		const options = { locale: loc, text: L.text, numericOrder, approximate, minYear };
+		if (text === shown && value === shownFor && value && isEDTF(value)) {
+			const range = edtfRange(value, approximate), first = range.earliest ?? range.latest;
+			// a stored value too early for minYear: its error (read from the value, as the shown text may be a translation)
+			if (minYear !== undefined && first && +first.slice(0, 4) < minYear) return parseHistoricalDate(value, options);
+			return { ok: true, edtf: value, range, description: shown };
+		}
+		return parseHistoricalDate(text, options);
 	});
 	const good = $derived(result?.ok ? result : undefined);
-	/** A fuzzy value (approximate, unspecified digits, a season) also shows the span it covers. */
+	/**
+	 * A fuzzy value (unspecified digits, a season, an approximate date that `approximate` widens) also shows the span it covers, when that
+	 * adds something: not "about 1990 (1990)" with no widening, nor "1850 (1850)" for `1850-XX`.
+	 */
 	const span = $derived.by(() => {
 		if (!good?.range.earliest || !good.range.latest) return undefined;
-		const fuzzy = /[~%X]/.test(good.edtf) || good.edtf.split('/').some((p) => /^[\dX]{4}-(2[1-9]|3\d|4[01])\b/.test(p));
-		const s = fuzzy ? formatDateRange(good.range.earliest, good.range.latest, loc, L.text) : undefined;
-		return s && s !== good.description ? s : undefined;
+		const { earliest, latest } = good.range;
+		const widened = () => { const r = edtfRange(good.edtf, { years: 0, months: 0, days: 0 }); return r.earliest !== earliest || r.latest !== latest; };
+		const fuzzy = /X/.test(good.edtf) || good.edtf.split('/').some((p) => /^[\dX]{4}-(2[1-9]|3\d|4[01])\b/.test(p)) || (/[~%]/.test(good.edtf) && widened());
+		const s = fuzzy ? formatDateRange(earliest, latest, loc, L.text) : undefined;
+		return s && !good.description.includes(s) ? s : undefined;
 	});
 	const preview = $derived(good ? L.understood(good.description, span) : '');
 	/** What keeps a form from being submitted: text that was not understood, or a value from outside that is not EDTF yet. */
 	const parseError = $derived(result && !result.ok ? result.message : unsaved && good ? L.notStandard(text) : undefined);
 	const err = $derived(error?.trim() || issueText(issues) || (touched ? parseError : undefined));
 	const invalid = $derived(!!err || ariaInvalid(ariaInv));
+
+	// `valid` and `onvalidity`: whether the text can be saved, also when no browser validation runs (a form submitted from script)
+	const isValid = $derived(!parseError && !(required && !text.trim()));
+	valid = untrack(() => isValid);
+	let validReported: boolean | undefined;
+	$effect.pre(() => {
+		const v = isValid;
+		if (valid !== v) valid = v;
+		untrack(() => { if (validReported !== v) { validReported = v; onvalidity?.(v); } });
+	});
 
 	// a form cannot be submitted with text that was not understood: the browser shows the message
 	const validity = () => input?.setCustomValidity(parseError ?? '');
