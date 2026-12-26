@@ -36,8 +36,9 @@
 		/** Replaces the built-in texts (translation). Missing keys keep the defaults. */
 		labels?: Partial<TagInputLabels>;
 		/**
-		 * Keys (or typed characters) that commit the current text. Text that is pasted, or committed with a key or by leaving the field, is split on the same
-		 * characters: on each one-character separator, and on line breaks when `'Enter'` is one. So with `['Enter']` a comma stays part of the tag.
+		 * Keys (or typed characters) that commit the current text; Enter always does. Text that is pasted, or committed with a key or by leaving the field, is
+		 * split on each one-character separator and on line breaks, and on nothing else: a comma only when `','` is a separator. So with `['Enter']` a comma
+		 * stays part of the tag. A suggestion is added whole.
 		 */
 		separators?: readonly string[];
 		allowDuplicates?: boolean;
@@ -62,8 +63,8 @@
 	let input: HTMLInputElement;
 	const open = $derived(suggestions.filter((s) => (allowDuplicates || !value.includes(s)) && s.toLowerCase().includes(text.trim().toLowerCase())));
 	const msg = $derived(error ?? local);
-	/** The characters text is split on: the one-character separators, and a line break for `Enter`. */
-	const splitters = $derived(separators.flatMap((s) => (s === 'Enter' ? ['\n'] : s.length === 1 ? [s] : [])));
+	/** The characters text is split on: the one-character separators, and always line breaks. */
+	const splitters = $derived(['\n', '\r', ...separators.filter((s) => s.length === 1)]);
 	const split = (raw: string) => splitters.reduce((parts, c) => parts.flatMap((p) => p.split(c)), [raw]);
 
 	/** Every change the user makes goes through here. */
@@ -71,8 +72,9 @@
 		value = next;
 		onchange?.(next);
 	}
-	function add(raw: string) {
-		const parts = split(raw).map((s) => s.trim()).filter(Boolean);
+	/** Adds the tags in `raw`, split on the separators; `whole` (a suggestion) adds it as one. */
+	function add(raw: string, whole = false) {
+		const parts = (whole ? [raw] : split(raw)).map((s) => s.trim()).filter(Boolean);
 		let next = [...value];
 		for (const t of parts) {
 			const bad = validate?.(t);
@@ -85,8 +87,20 @@
 		if (next.length !== value.length) change(next);
 	}
 	function onKey(e: KeyboardEvent) {
-		if (separators.includes(e.key) && text.trim()) { e.preventDefault(); add(text); }
+		// an IME's Enter confirms the composition, it does not commit a tag
+		if (e.isComposing) return;
+		// Enter always commits typed text, also when it is not a separator: it must not submit the form around and lose the text
+		if ((separators.includes(e.key) || e.key === 'Enter') && text.trim()) { e.preventDefault(); add(text); }
 		else if (e.key === 'Backspace' && !text && value.length) change(value.slice(0, -1));
+	}
+	/** A paste with a line break or a separator: the tags of the text typed so far with the paste put in at the caret. */
+	function onPaste(e: ClipboardEvent & { currentTarget: HTMLInputElement }) {
+		const t = e.clipboardData?.getData('text');
+		if (!t || !splitters.some((c) => t.includes(c))) return;
+		e.preventDefault();
+		// a text input always has a selection
+		const el = e.currentTarget, from = el.selectionStart!, to = el.selectionEnd!;
+		add(text.slice(0, from) + t + text.slice(to));
 	}
 </script>
 
@@ -106,12 +120,12 @@
 			class="tr-bare" {id} aria-label={label ? undefined : ariaLabel} bind:this={input} bind:value={text} {disabled} placeholder={value.length ? '' : (placeholder ?? L.placeholder)} autocomplete="off"
 			oninput={() => { local = undefined; if (separators.includes(text.slice(-1)) && text.trim().length > 1) add(text.slice(0, -1)); }}
 			onkeydown={onKey} onblur={() => text.trim() && add(text)}
-			onpaste={(e) => { const t = e.clipboardData?.getData('text'); if (t && splitters.some((c) => t.includes(c))) { e.preventDefault(); add(t); } }}
+			onpaste={onPaste}
 		/>
 	</div>
 	{#if open.length && !disabled}
 		<div class="sug" role="group" aria-label={L.suggestions}>
-			{#each open as s (s)}<Tag size="sm" variant="outlined" onmousedown={(e) => e.preventDefault()} onclick={() => add(s)}>+ {s}</Tag>{/each}
+			{#each open as s (s)}<Tag size="sm" variant="outlined" onmousedown={(e) => e.preventDefault()} onclick={() => add(s, true)}>+ {s}</Tag>{/each}
 		</div>
 	{/if}
 	{#if msg}<div class="tr-hint" data-error="true">{msg}</div>{/if}
