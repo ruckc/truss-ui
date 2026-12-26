@@ -86,6 +86,12 @@ test.describe('#409 edge kinds of your own', () => {
 		await expect(h.stage.locator('.legend .lg-edge').first()).toHaveText('Owner of');
 		await mount(h, { legend: { edges: { owns: 'Owner of', parent_of: undefined } }, edgeKinds });
 		await expect(h.stage.locator('.legend .lg-edge').nth(1)).toHaveText('Parent of');
+		// a kind the legend lists but no edge uses still gets its colour: its own from edgeKinds, else a palette slot
+		await h.theme('light');
+		await mount(h, { legend: { edges: { owns: 'Owns', sibling_of: 'Sibling of', cousin_of: 'Cousin of' } }, edgeKinds: { ...edgeKinds, sibling_of: { color: 'rgb(4, 5, 6)' } } });
+		await expect(h.stage.locator('.edge[data-kind="sibling_of"]')).toHaveCount(0);
+		expect(await lineOf(h, 'Sibling of')).toBe('rgb(4, 5, 6)');
+		expect(await lineOf(h, 'Cousin of')).toBe(await resolve(h, 'var(--trg-s1)'));
 		// a kind called like an Object.prototype member is a plain kind
 		await mount(h, { edges: [{ id: 'k', from: 'a', to: 'b', kind: 'constructor' }, { id: 'k2', from: 'a', to: 'c', kind: 'toString' }], legend: true, edgeKinds: {} });
 		await expect(h.stage.locator('.legend').getByRole('button')).toHaveText(['Constructor', 'ToString']);

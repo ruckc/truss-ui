@@ -90,6 +90,8 @@ import TourHarness from './TourHarness.svelte';
 import NavbarMenuEndHarness from './NavbarMenuEndHarness.svelte';
 import NavbarOverlapHarness from './NavbarOverlapHarness.svelte';
 import NavbarShrinkHarness from './NavbarShrinkHarness.svelte';
+// internal: every chart validates its legend colours before they reach the frame, so only a direct mount reaches the frame's own check
+import ChartFrameInternal from '../../packages/charts/src/lib/ChartFrame.svelte';
 import MenuButtonTriggerHarness from './MenuButtonTriggerHarness.svelte';
 import MenuLayersHarness from './MenuLayersHarness.svelte';
 import MenuActionHarness from './MenuActionHarness.svelte';
@@ -818,6 +820,16 @@ export const builders: Record<string, Builder> = {
 		cursor: c.cursor && c.cursor !== 'none' ? (c.dates ? new Date(Date.UTC(2026, 0, 5, 12)) : 4.5) : undefined,
 		cursorReadout: c.cursor && c.cursor !== 'none' ? true : undefined, cursorInteractive: c.cursor === 'interactive' || undefined }) },
 	BarChart: { component: BarChart, props: (c) => clean({ labels: c.labels ? FR.BarChart : undefined, categories: c.hourly ? hourly(c.hourly) : c.hourNames ? hourly(c.hourNames).map(hourName) : Array.from({ length: c.cats }, (_, i) => `Cat ${i + 1}`), series: seriesN(c.series, c.hourly || c.hourNames || c.cats, { negatives: c.negatives }), stacked: c.stacked, horizontal: c.horizontal, showValues: c.showValues, title: c.title ? 'Revenue' : undefined }) },
+	ChartFrame: {
+		component: ChartFrameInternal,
+		props: () => ({
+			items: [{ name: 'Hostile', color: 'red}body{display:none}x{' }, { name: 'Valid', color: 'rgb(1, 2, 3)' }, { name: 'Loader', color: 'url(https://example.invalid/x)' }],
+			labels: { chart: 'Chart', table: 'Table', legend: 'Legend' },
+			plot: html('<div data-testid="plot">plot</div>'),
+			table: html('<table><tbody><tr><td>1</td></tr></tbody></table>'),
+			ontoggle: fn('toggle')
+		})
+	},
 	DonutChart: { component: DonutChart, props: (c) => clean({ labels: c.labels ? FR.DonutChart : undefined, slices: Array.from({ length: c.slices }, (_, i) => ({ name: `Slice ${i + 1}`, value: 10 + i * 7 })), centerLabel: c.centerLabel ? 'Total' : undefined, format: c.format ? (n: number) => `${n} u` : undefined, title: c.title ? 'Share' : undefined, size: c.size }) },
 	Histogram: { component: Histogram, props: (c) => bind(clean({ labels: c.labels ? FR.Histogram : undefined, values: c.data === 'empty' ? [] : c.data === 'few' ? [1, 2, 2, 3, 5, 8, 9] : lorem, bins: c.bins, domain: c.domain ? [0, 100] : undefined, title: c.title ? 'Latency' : undefined }), 'range', c.range ? [20, 60] : null) },
 	Sparkline: { component: Sparkline, props: (c) => ({ values: ({ flat: [5, 5, 5, 5], trend: [1, 3, 2, 5, 8], nulls: [1, null, 3, null, 2], single: [4], allnull: [null, null, null] } as Record<string, (number | null)[]>)[c.values], width: c.width, height: c.height, color: c.color ? 'var(--tr-primary)' : undefined, label: c.label === null ? null : c.label ? 'Revenue' : undefined }) },
