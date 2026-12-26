@@ -4,8 +4,10 @@ import type { HistoricalDateInputLabels } from './components/HistoricalDateInput
 
 /**
  * Defaults for every `HistoricalDateInput` below a component, set with {@link setHistoricalDateDefaults} (#424). Each key is the prop of
- * the same name; a prop given to a field wins over it. `labels` merge key by key with the field's own `labels` (and their `text` with
- * its `text`), and both win over `setLabels` and `configureLabels`.
+ * the same name; a prop given to a field wins over it, also when it is `undefined` (`minYear={undefined}` lifts a default `minYear`,
+ * `emptyValue={undefined}` undoes a default `''`), just as a key set to `undefined` in a nested call wins over its parent's.
+ * `labels` merge key by key: the field's own `labels` over these, over `setLabels`, over `configureLabels`. Their `text` (the
+ * wording of descriptions and errors) merges key by key across all four the same way, so rewording one phrase keeps the others.
  */
 export type HistoricalDateDefaults = {
 	/** Locale of the readable text and of month names accepted besides English (the `locale` prop). */
@@ -20,7 +22,7 @@ export type HistoricalDateDefaults = {
 	clampMinYear?: boolean;
 	/** What `value` holds when there is no date: `undefined` or `''` (the `emptyValue` prop). */
 	emptyValue?: '' | undefined;
-	/** Texts (the `labels` prop): merged under the field's own `labels`, key by key, and `text` key by key. */
+	/** Texts (the `labels` prop): merged under the field's own `labels` and over `setLabels` and `configureLabels`, key by key, `text` too. */
 	labels?: Partial<HistoricalDateInputLabels>;
 };
 
@@ -37,7 +39,7 @@ export function mergeHistoricalDateLabels(under?: Partial<HistoricalDateInputLab
 /**
  * Sets defaults for every `HistoricalDateInput` below the calling component (call it during initialisation, e.g. in a layout or a form
  * component), so locale, approximation, labels, `minYear` and the empty value need not be passed to each field. A nested call merges over
- * its parent's; a prop on a field wins over both. Pass a function to follow reactive state: `setHistoricalDateDefaults(() => ({ locale }))`.
+ * its parent's (a key it sets to `undefined` wins too); a prop on a field wins over both, also an explicit `undefined`. Pass a function to follow reactive state: `setHistoricalDateDefaults(() => ({ locale }))`.
  *
  * ```svelte
  * <script>

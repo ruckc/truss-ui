@@ -74,6 +74,30 @@ test.describe('HistoricalDateInput emptyValue (#424)', () => {
 		expect((await h.events('change')).map((e) => e.args[0])).toEqual(['1850', '']);
 	});
 
+	test("emptyValue '' on a field loaded with undefined: no date to no date is not a change", async ({ h }) => {
+		await h.mount('HistoricalDateInput', { label: true }, { props: { emptyValue: '' } });
+		const input = field(h);
+		expect(await value(h)).toBeUndefined();
+		// text it cannot read: value is '' now, but it was "no date" before too
+		await input.fill('sometime');
+		await input.blur();
+		expect(await value(h)).toBe('');
+		// emptied, and left: still no date
+		await input.fill('');
+		await input.blur();
+		// Escape back to the value at focus (undefined) is no change either
+		await input.fill('zzz');
+		await input.press('Escape');
+		await input.blur();
+		expect(await h.events('change')).toEqual([]);
+		// a real date is reported, and going back to no date too
+		await input.fill('1850');
+		await input.blur();
+		await input.fill('');
+		await input.blur();
+		expect((await h.events('change')).map((e) => e.args[0])).toEqual(['1850', '']);
+	});
+
 	test("by default no date is undefined, and a value of '' from outside is an empty field", async ({ h }) => {
 		await h.mount('HistoricalDateInput', { label: true, value: '' });
 		const input = field(h);
@@ -127,6 +151,41 @@ test.describe('setHistoricalDateDefaults (#424)', () => {
 		await expect(out(h, 'b')).toHaveText('""');
 		await b.fill('1900 to 1950');
 		await expect(out(h, 'b')).toHaveText('"1900/1950"');
+	});
+
+	test('a prop given as undefined wins over the default: minYear, emptyValue and approximate', async ({ h }) => {
+		await h.mount('HistoricalDateForm', { defaults: true });
+		const d = h.stage.getByTestId('d');
+		// the props the defaults can give are not passed on to the <input> as attributes
+		for (const a of ['minyear', 'emptyvalue', 'approximate']) expect(await d.getAttribute(a)).toBeNull();
+		// no minYear: year 0 is accepted (the defaults' minYear 1 refuses it)
+		await d.fill('0000');
+		await expect(out(h, 'd')).toHaveText('"0000"');
+		// "no date" is undefined, not the defaults' ''
+		await d.fill('zzz');
+		await expect(out(h, 'd')).toHaveText('(none)');
+		// the built-in approximation (5 years), not the defaults' 10; the defaults' wording still applies
+		await d.fill('c. 1850');
+		await expect(previewOf(h, 'd')).toHaveText('Understood as: circa 1850 (1845–1855)');
+		await d.blur();
+		expect((await h.events('change-d')).map((e) => e.args[0])).toEqual(['1850~']);
+	});
+
+	test("the defaults' labels.text merges key by key over configureLabels' text, and a field's own text over both", async ({ h }) => {
+		await h.page.evaluate(() => (window as any).__h.lib.labelsMod.configureLabels({ HistoricalDateInput: { help: 'App help', text: { uncertain: (d: string) => `${d} [maybe]`, approximate: (d: string) => `app-approx ${d}` } } }));
+		try {
+			await h.mount('HistoricalDateForm', { defaults: true });
+			// the defaults reword "approximate" and keep the app's "uncertain"
+			await h.stage.getByTestId('a').fill('c. 1850?');
+			await expect(previewOf(h, 'a')).toHaveText('Understood as: circa 1850 [maybe] (1840–1860)');
+			// the field's own "uncertain" wins over the app's
+			await h.stage.getByTestId('b').fill('c. 1950?');
+			await expect(previewOf(h, 'b')).toHaveText('Understood as: circa 1950 (?)');
+			// the other labels still come from configureLabels
+			await expect(h.stage.getByRole('button', { name: 'App help' })).toHaveCount(3);
+		} finally {
+			await h.page.evaluate(() => (window as any).__h.lib.labelsMod.resetLabels());
+		}
 	});
 
 	test('a nested setHistoricalDateDefaults merges over its parent', async ({ h }) => {

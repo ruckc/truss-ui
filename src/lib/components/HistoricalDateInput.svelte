@@ -57,11 +57,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { HTMLAttributes, HTMLInputAttributes } from 'svelte/elements';
-	import { useLabels } from '../labels.js';
+	import { resolveLabels, useLabels } from '../labels.js';
 	import Button from './Button.svelte';
 	import { ariaInvalid, describe, issueText, type FieldIssue } from '../field.js';
 	import { edtfRange, formatDateRange, formatEDTF, isEDTF, parseHistoricalDate, type EdtfApproximation, type HistoricalDate, type HistoricalDateError } from '../edtf.js';
-	import { mergeHistoricalDateLabels, useHistoricalDateDefaults } from '../historical-date-defaults.js';
+	import { mergeHistoricalDateLabels, useHistoricalDateDefaults, type HistoricalDateDefaults } from '../historical-date-defaults.js';
 
 	/**
 	 * A free-text field for fuzzy historical dates that stores EDTF (ISO 8601-2): "c. 1850" is `1850~`, "spring 1921" `1921-21`,
@@ -78,7 +78,7 @@
 	 * tells them apart, for a form that submits from script with `novalidate` and so never sees the browser's validation.
 	 *
 	 * `setHistoricalDateDefaults({ locale, approximate, labels, minYear, emptyValue, ... })` in a parent component sets defaults for every field
-	 * below it; a prop on the field wins.
+	 * below it; a prop on the field wins, also an explicit `undefined` (`minYear={undefined}` for no limit, `emptyValue={undefined}`).
 	 *
 	 * An error shows once the field is left, without moving what follows the field: while there is text that cannot be read, the line the
 	 * error will take is kept free (invisible), so a click on a button below the field (Save) lands on it on the first press.
@@ -98,12 +98,8 @@
 		required = false,
 		size = 'md',
 		placeholder,
-		locale,
-		numericOrder,
-		approximate,
-		minYear,
-		clampMinYear,
-		emptyValue,
+		// locale, numericOrder, approximate, minYear, clampMinYear and emptyValue stay in `rest`: whether the field was given one, even
+		// `undefined`, decides whether it wins over setHistoricalDateDefaults (see `own`), and a destructured prop cannot tell
 		onchange,
 		onvalidity,
 		labels,
@@ -171,7 +167,10 @@
 		onchange?: (value: string | undefined) => void;
 		/** Called with `valid` (see there) once mounted and then each time it changes, as the user types. */
 		onvalidity?: (valid: boolean) => void;
-		/** Replaces the built-in texts (translation). Missing keys keep the defaults (and the `labels` of `setHistoricalDateDefaults`, merged key by key, `text` too). */
+		/**
+		 * Replaces the built-in texts (translation). Missing keys keep those of `setHistoricalDateDefaults`, `setLabels` and `configureLabels`
+		 * (in that order) and then the built-in ones; `text` merges key by key through the same layers.
+		 */
 		labels?: Partial<HistoricalDateInputLabels>;
 		/** Extra class for the outer `.tr-field` wrapper `<div>`. */
 		fieldClass?: string;
@@ -186,12 +185,29 @@
 	} = $props();
 	/** What `setHistoricalDateDefaults` set above this field: each prop wins over it. */
 	const D = useHistoricalDateDefaults();
-	const L = useLabels('HistoricalDateInput', DEFAULTS, () => mergeHistoricalDateLabels(D().labels, labels));
-	const numeric = $derived(numericOrder ?? D().numericOrder);
-	const approx = $derived(approximate ?? D().approximate);
-	const min = $derived(minYear ?? D().minYear);
-	const clamp = $derived(clampMinYear ?? D().clampMinYear);
-	const empty = $derived(emptyValue ?? D().emptyValue);
+	/** The props a field can take from `setHistoricalDateDefaults`; they are not passed on to the `<input>`. */
+	const OWN = ['locale', 'numericOrder', 'approximate', 'minYear', 'clampMinYear', 'emptyValue'] as const;
+	/**
+	 * A prop the field was given wins over the defaults, also when it is `undefined` (`minYear={undefined}` lifts a default `minYear`,
+	 * `emptyValue={undefined}` undoes a default `''`), as a key set to `undefined` in a nested `setHistoricalDateDefaults` does.
+	 */
+	const own = <K extends (typeof OWN)[number]>(k: K): HistoricalDateDefaults[K] => (k in rest ? (rest as HistoricalDateDefaults)[k] : D()[k]);
+	/** The attributes for the `<input>`: `rest` without the props above. */
+	const attrs = $derived(Object.fromEntries(Object.entries(rest).filter(([k]) => !(OWN as readonly string[]).includes(k))) as typeof rest);
+	const ownLabels = () => mergeHistoricalDateLabels(D().labels, labels);
+	const L = useLabels('HistoricalDateInput', DEFAULTS, ownLabels);
+	/** `setLabels` over `configureLabels`, without this field's labels and the defaults' (whose `text` would replace theirs whole). */
+	const app = useLabels('HistoricalDateInput', { text: {} as Partial<EdtfText> }, () => undefined);
+	/**
+	 * The wording of descriptions and errors, merged key by key across every layer: the field's `labels.text` over the defaults'
+	 * (`setHistoricalDateDefaults`) over `setLabels`' over `configureLabels`', so a context that rewords one phrase keeps the app's others.
+	 */
+	const words = $derived<Partial<EdtfText>>({ ...resolveLabels('HistoricalDateInput', { text: {} as Partial<EdtfText> }).text, ...app.text, ...ownLabels()?.text });
+	const numeric = $derived(own('numericOrder'));
+	const approx = $derived(own('approximate'));
+	const min = $derived(own('minYear'));
+	const clamp = $derived(own('clampMinYear'));
+	const empty = $derived(own('emptyValue'));
 	const uid = $props.id();
 	const id = $derived(rest.id ?? uid);
 
@@ -199,7 +215,7 @@
 	/** Mounted: the browser's locale applies from now on. Until then the server and the hydrating render agree on `en-US`. */
 	let mounted = $state(false);
 	$effect(() => { mounted = true; });
-	const loc = $derived(locale ?? D().locale ?? (mounted ? undefined : 'en-US'));
+	const loc = $derived(own('locale') ?? (mounted ? undefined : 'en-US'));
 	let text = $state('');
 	/** The text shown for the value last loaded or normalised: it is not read again (a translated description may not parse back). */
 	let shown = '';
@@ -218,7 +234,7 @@
 	/** The value came from outside and is not EDTF: it is shown and flagged, never rewritten, until the user confirms or edits it. */
 	let unsaved = $state(false);
 
-	const readable = (v: string) => formatEDTF(v, loc, L.text);
+	const readable = (v: string) => formatEDTF(v, loc, words);
 	function load(v: string | undefined) {
 		written = reported = v;
 		show(v ? readable(v) : '', v);
@@ -234,7 +250,7 @@
 
 	const result = $derived.by((): HistoricalDate | HistoricalDateError | undefined => {
 		if (!text.trim()) return undefined;
-		const options = { locale: loc, text: L.text, numericOrder: numeric, approximate: approx, minYear: min, clampMinYear: clamp };
+		const options = { locale: loc, text: words, numericOrder: numeric, approximate: approx, minYear: min, clampMinYear: clamp };
 		if (text === shown && value === shownFor && value && isEDTF(value)) {
 			try {
 				return { ok: true, edtf: value, range: edtfRange(value, options), description: shown };
@@ -256,7 +272,7 @@
 		const { earliest, latest } = good.range;
 		const widened = () => { const r = edtfRange(good.edtf, { approximate: { years: 0, months: 0, days: 0 }, minYear: min, clampMinYear: clamp }); return r.earliest !== earliest || r.latest !== latest; };
 		const fuzzy = /X/.test(good.edtf) || good.edtf.split('/').some((p) => /^[\dX]{4}-(2[1-9]|3\d|4[01])\b/.test(p)) || (/[~%]/.test(good.edtf) && widened());
-		const s = fuzzy ? formatDateRange(earliest, latest, loc, L.text) : undefined;
+		const s = fuzzy ? formatDateRange(earliest, latest, loc, words) : undefined;
 		return s && !good.description.includes(s) ? s : undefined;
 	});
 	const preview = $derived(good ? L.understood(good.description, span) : '');
@@ -297,9 +313,12 @@
 		written = v;
 		if (v !== value) value = v;
 	}
-	/** Reports the value to `onchange` when it differs from the one last reported. */
+	/**
+	 * Reports the value to `onchange` when it differs from the one last reported. `''` and `undefined` are both "no date": a field loaded
+	 * with `undefined` whose `emptyValue` is `''` reports nothing when it is left empty, or with text that cannot be read.
+	 */
 	function commit() {
-		if (value === reported) return;
+		if (value === reported || (!value && !reported)) return;
 		reported = value;
 		onchange?.(value);
 	}
@@ -328,7 +347,7 @@
 	{#if label}<label class="tr-label" for={id}>{label}{#if required}<span class="req" aria-hidden="true"> *</span>{/if}</label>{/if}
 	<div class="tr-control" data-trail="true" data-size={size} data-invalid={invalid} data-disabled={disabled}>
 		<input
-			autocomplete="off" spellcheck="false" {...rest} class={['tr-bare', rest.class]} {id} type="text" bind:this={input} value={text} {disabled} {required}
+			autocomplete="off" spellcheck="false" {...attrs} class={['tr-bare', rest.class]} {id} type="text" bind:this={input} value={text} {disabled} {required}
 			placeholder={placeholder ?? L.placeholder} aria-label={label ? undefined : ariaLabel} aria-invalid={invalid || undefined}
 			aria-describedby={describe(rest['aria-describedby'], good && `${id}-preview`, helpOpen && `${id}-help`, (err || hint) && `${id}-msg`)}
 			oninput={onInput}

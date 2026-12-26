@@ -22,7 +22,7 @@
 			emptyValue: '',
 			labels: { placeholder: 'A date, as written', text: { approximate: (d) => `circa ${d}` } }
 		}));
-	let a = $state<string | undefined>('1850~'), b = $state<string | undefined>();
+	let a = $state<string | undefined>('1850~'), b = $state<string | undefined>(), d = $state<string | undefined>();
 	const show = (v: string | undefined) => (v === undefined ? '(none)' : JSON.stringify(v));
 </script>
 
@@ -36,6 +36,9 @@
 		labels={{ text: { uncertain: (d) => `${d} (?)` } }} onchange={fn('change-b')}
 	/>
 	<output data-testid="value-b">{show(b)}</output>
+	<!-- an explicit undefined wins over the default too: no minYear, "no date" as undefined, the built-in approximation -->
+	<HistoricalDateInput label="Undefined" bind:value={d} data-testid="d" minYear={undefined} emptyValue={undefined} approximate={undefined} onchange={fn('change-d')} />
+	<output data-testid="value-d">{show(d)}</output>
 	<Inner />
 {:else}
 	<form class="narrow" {novalidate} onsubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget).get('born')); }} oninvalidcapture={() => invalid()}>
