@@ -247,6 +247,16 @@ describe('server output shape', () => {
 		assert.match(html, /row-1/);
 		assert.match(html, /row-7/);
 	});
+	test('DataTable maxHeight="viewport" renders a data attribute and no style, and no max-height rule (#427)', () => {
+		const props = (over) => ({ ...builders.DataTable.props(first('DataTable', { rows: 7, pagination: false, virtual: false, infinite: false, remote: false })), ...over });
+		const { body, head } = ssr(builders.DataTable.component, props({ maxHeight: 'viewport' }));
+		assert.match(body, /class="tr-table[^"]*"[^>]*data-viewport/);
+		assert.doesNotMatch(body + head, /max-height:viewport/);
+		assert.doesNotMatch(body, /<div[^>]*class="tr-table[^"]*"[^>]*style=/);
+		// a length still caps the root through the nonced first-paint rule; height="fill" ignores "viewport"
+		assert.match(ssr(builders.DataTable.component, props({ maxHeight: '300px' })).body + ssr(builders.DataTable.component, props({ maxHeight: '300px' })).head, /max-height:300px/);
+		assert.doesNotMatch(ssr(builders.DataTable.component, props({ maxHeight: 'viewport', height: 'fill' })).body, /data-viewport/);
+	});
 	test('DataTable renders group headers and detail rows on the server', () => {
 		const html = mk('DataTableGroup', { mode: 'header', detail: 'always', virtual: false, byFn: false, custom: false, count: 12 });
 		assert.match(html, /class="group[^"]*"/);
