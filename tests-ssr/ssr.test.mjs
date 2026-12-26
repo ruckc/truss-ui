@@ -710,13 +710,14 @@ describe('colours from app data cannot restyle the page through the server-rende
 		assert.doesNotMatch(html, /<script>alert/, label);
 	};
 	test('safeColor accepts the colour forms and refuses everything that could end a rule or load a resource', () => {
-		for (const c of ['#abc', '#abcd', '#aabbcc', '#aabbcc80', 'rebeccapurple', 'currentColor', 'transparent', 'Canvas', 'rgb(1 2 3)', 'rgba(1, 2, 3, .5)', 'hsl(120deg 50% 50% / 0.4)', 'hsla(1,2%,3%,.4)', 'hwb(0 0% 0%)', 'lab(50% 20 30)', 'lch(50% 20 30)', 'oklab(0.5 0.1 0.1)', 'oklch(60% 0.1 200)', 'color(display-p3 1 0 0)', 'color-mix(in oklch, var(--a) 40%, white)', 'light-dark(#fff, #000)', 'var(--x)', 'var(--tr-primary, #06c)', 'var(--a, var(--b, red))'])
+		for (const c of ['#abc', '#abcd', '#aabbcc', '#aabbcc80', 'rebeccapurple', 'currentColor', 'transparent', 'Canvas', 'rgb(1 2 3)', 'rgba(1, 2, 3, .5)', 'hsl(120deg 50% 50% / 0.4)', 'hsla(1,2%,3%,.4)', 'hwb(0 0% 0%)', 'lab(50% 20 30)', 'lch(50% 20 30)', 'oklab(0.5 0.1 0.1)', 'oklch(60% 0.1 200)', 'color(display-p3 1 0 0)', 'color-mix(in oklch, var(--a) 40%, white)', 'light-dark(#fff, #000)', 'var(--x)', 'var(--tr-primary, #06c)', 'var(--a, var(--b, red))', 'var(--x,)', 'var(--x, )', 'rgb(calc(255 * .5) 0 0)', 'oklch(calc(60% * 1.1) 0.1 200)'])
 			assert.equal(K.safeColor(c), c, c);
 		assert.equal(K.safeColor('  #abc '), '#abc');
-		for (const c of [...EVIL, '#ggg', 'notacolour', 'rgb(1) x(2)', 'rgb(1', 'rgb(1 2 3))', 'red !important', '"red"', "'red'", '@import x', 'image-set(a 1x)', 'rgb(\\75rl(x))', 'var(--x,)', 'var(x)', 'rgb(1/*x*/2 3)', '', '  ', null, 42, {}])
+		for (const c of [...EVIL, '#ggg', 'notacolour', 'rgb(1) x(2)', 'rgb(1', 'rgb(1 2 3))', 'red !important', '"red"', "'red'", '@import x', 'image-set(a 1x)', 'rgb(\\75rl(x))', 'var(x)', 'var(--x, red}', 'rgb(1 2 3]', 'rgb([1 2 3)]', 'var(--x, rgb(1 2 3]))', 'rgb(1/*x*/2 3)', '', '  ', null, 42, {}])
 			assert.equal(K.safeColor(c), undefined, String(c));
 		assert.equal(K.isSafeCssValue('linear-gradient(to right, #fff, #06c)'), true);
-		for (const v of ['linear-gradient(red, blue)}a{', 'url(x)', 'linear-gradient(red, blue', 'a;b']) assert.equal(K.isSafeCssValue(v), false, v);
+		for (const v of ['linear-gradient(red, blue)}a{', 'url(x)', 'linear-gradient(red, blue', 'a;b', 'repeat([a', 'repeat(2, [a b)]', 'a]', '[a)']) assert.equal(K.isSafeCssValue(v), false, v);
+		for (const v of ['repeat(2, [a] 1fr [b])', '[full-start] minmax(0, 1fr) [full-end]', 'calc(100% * 2 / 3)']) assert.equal(K.isSafeCssValue(v), true, v);
 	});
 	test('Graph: node colours, category colours and edge-kind colours (#409)', () => {
 		for (const evil of EVIL) {
@@ -743,6 +744,10 @@ describe('colours from app data cannot restyle the page through the server-rende
 			assert.match(styles(bar), /li:nth-child\(1\) \.key\{background:var\(--trc-s1/);
 			assert.match(styles(bar), /li:nth-child\(2\) \.key\{background:rgb\(1, 2, 3\)\}/);
 			clean(ssr(builders.LineChart.component, { x: [1, 2], series: [{ name: 'a', values: [1, 2], color: evil }, { name: 'b', values: [2, 1] }], band: { lo: [0, 1], hi: [2, 3], color: evil } }).body, `LineChart ${evil}`);
+			const donut = ssr(builders.DonutChart.component, { slices: [{ name: 'a', value: 1, color: evil }, { name: 'b', value: 2, color: 'rgb(1, 2, 3)' }] }).body;
+			clean(donut, `DonutChart ${evil}`);
+			assert.match(donut, /rgb\(1, 2, 3\)/);
+			assert.match(donut, /var\(--trc-s1/);
 			clean(ssr(builders.ColorScale.component, { low: '0', high: '1', stops: ['#fff', evil, '#000'] }).body, `ColorScale stops ${evil}`);
 			clean(ssr(builders.ColorScale.component, { low: '0', high: '1', gradient: `linear-gradient(to right, #fff, ${evil})` }).body, `ColorScale gradient ${evil}`);
 		}

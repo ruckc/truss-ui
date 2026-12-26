@@ -30,6 +30,7 @@
 </script>
 
 <script lang="ts">
+	import { safeColor } from '@ruckc/truss-ui';
 	import ChartFrame from './ChartFrame.svelte';
 	import { useLabels } from './labels.js';
 	import { watchFill } from './fill.js';
@@ -47,7 +48,11 @@
 		onselect,
 		labels
 	}: {
-		slices: { name: string; value: number }[];
+		/**
+		 * The slices. `color` overrides a slice's palette slot: a CSS colour or `var(--…)` that passes `safeColor` (from `@ruckc/truss-ui`; anything else
+		 * is ignored), used for the slice and its legend swatch. Custom colours bypass the validated palette, so contrast is yours to keep.
+		 */
+		slices: { name: string; value: number; color?: string }[];
 		title?: string;
 		subtitle?: string;
 		/** Donut diameter in px (default 200). Capped to the available width when `height` is `'fill'`. */
@@ -76,8 +81,9 @@
 	// Past 8 slices, the tail folds into a muted "Other" — never a generated hue.
 	const base = $derived.by(() => {
 		const sorted = slices.map((s, i) => ({ ...s, i }));
-		if (sorted.length <= MAX_SERIES) return sorted.map((s) => ({ ...s, color: seriesColor(s.i) }));
-		const head = sorted.slice(0, MAX_SERIES - 1).map((s) => ({ ...s, color: seriesColor(s.i) }));
+		const colour = (s: { color?: string; i: number }) => safeColor(s.color) ?? seriesColor(s.i);
+		if (sorted.length <= MAX_SERIES) return sorted.map((s) => ({ ...s, color: colour(s) }));
+		const head = sorted.slice(0, MAX_SERIES - 1).map((s) => ({ ...s, color: colour(s) }));
 		const rest = sorted.slice(MAX_SERIES - 1).reduce((a, s) => a + s.value, 0);
 		return [...head, { name: L.other, value: rest, i: MAX_SERIES - 1, color: 'var(--tr-outline)' }];
 	});

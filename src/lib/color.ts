@@ -54,17 +54,21 @@ const VAR = /^var\(\s*--[\w-]+\s*(?:,(.*))?\)$/s;
 /** What can end a declaration, a rule or the `<style>` element, escape a character, start an at-rule or a comment, or load a resource. */
 const UNSAFE = /[;{}<>\\"'`@!]|\/\*|url\s*\(|expression\s*\(|image\s*\(|image-set\s*\(|src\s*\(|element\s*\(/i;
 
-/** Parentheses that open and close in order; with `whole`, the outermost pair closes at the very end (`rgb(1 2 3)`, not `rgb(1) x(2)`). */
+/**
+ * Parentheses and square brackets that open and close in order, each closed by its own kind (`(]` is refused); with `whole`, the outermost
+ * pair closes at the very end (`rgb(1 2 3)`, not `rgb(1) x(2)`).
+ */
 function balanced(s: string, whole: boolean): boolean {
-	let depth = 0;
+	const open: string[] = [];
 	for (let i = 0; i < s.length; i++) {
-		if (s[i] === '(') depth++;
-		else if (s[i] === ')') {
-			if (--depth < 0) return false;
-			if (whole && depth === 0 && i !== s.length - 1) return false;
+		const c = s[i];
+		if (c === '(' || c === '[') open.push(c);
+		else if (c === ')' || c === ']') {
+			if (open.pop() !== (c === ')' ? '(' : '[')) return false;
+			if (whole && !open.length && i !== s.length - 1) return false;
 		}
 	}
-	return depth === 0;
+	return !open.length;
 }
 
 /**
@@ -81,8 +85,8 @@ export function isSafeCssValue(value: unknown): value is string {
  * `value` as a CSS colour that is safe to write into a generated stylesheet (`GeneratedStyle`, the first-paint rules of a server-rendered page),
  * or `undefined` for anything else. Accepts a hex colour (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`), a named colour (`rebeccapurple`, `transparent`,
  * `currentColor`, the system colours), a colour function (`rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`,
- * `color()`, `color-mix()`, `light-dark()`) whose arguments hold only numbers, units, names and nested functions, and `var(--name)` with an optional
- * fallback that passes this check itself. Anything that could end the rule or load a resource (`red}body{display:none}`, `url(...)`) is refused.
+ * `color()`, `color-mix()`, `light-dark()`) whose arguments hold only numbers, units, names, arithmetic (`calc(255 * .5)`) and nested functions,
+ * and `var(--name)` with an optional fallback that is empty or passes this check itself. Anything that could end the rule or load a resource (`red}body{display:none}`, `url(...)`) is refused.
  *
  * The truss components that take colours from app data (`Graph`'s `edgeKinds`, `categories` and node `color`, chart series colours, ...) run them
  * through this and treat a refused colour as no colour at all. Run your own values through it before you put them into a `GeneratedStyle`.
@@ -95,7 +99,8 @@ export function safeColor(value: unknown): string | undefined {
 	if (HEX_COLOR.test(v)) return v;
 	if (/^[a-z]+$/i.test(v)) return NAMED.has(v.toLowerCase()) ? v : undefined;
 	const vr = VAR.exec(v);
-	if (vr && balanced(v, true)) return vr[1] == null || safeColor(vr[1]) ? v : undefined;
+	// an empty fallback (`var(--x,)`) is valid CSS: the property is empty when the variable is not set
+	if (vr && balanced(v, true)) return vr[1] == null || !vr[1].trim() || safeColor(vr[1]) ? v : undefined;
 	const fn = COLOR_FN.exec(v);
-	return fn && balanced(v, true) && /^[\w\s.,%/+\-#()]*$/.test(fn[1]) ? v : undefined;
+	return fn && balanced(v, true) && /^[\w\s.,%/*+\-#()]*$/.test(fn[1]) ? v : undefined;
 }
