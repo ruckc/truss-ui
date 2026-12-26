@@ -100,7 +100,7 @@
 		cancelAttrs?: FormButtonAttrs;
 		/**
 		 * Prefix for the test ids, so several dialogs on one page (closed ones stay in the DOM) can be told apart:
-		 * `testid="new-branch"` gives `new-branch-submit`, `new-branch-cancel` and `new-branch-field-<name>`.
+		 * `testid="new-branch"` gives `new-branch-submit`, `new-branch-cancel`, `new-branch-error` (the form-level error) and `new-branch-field-<name>`.
 		 * A field's own `testid`, and a `data-testid` in `submitAttrs` / `cancelAttrs`, win over the prefix.
 		 * Without it the ids are `form-field-<name>`, and the buttons get none.
 		 */
@@ -315,7 +315,7 @@
 			<fieldset disabled={busy || loading}>
 				<FormFields {form} labels={L} {uid} errorOf={(key) => form.errors[key]} onsubmit={submit} {custom} {jsonEditor} />
 			</fieldset>
-			{#if formError}<p class="fail" role="alert">{formError}</p>{/if}
+			{#if formError}<p class="fail" role="alert" data-testid={testid ? `${testid}-error` : undefined}>{formError}</p>{/if}
 		</form>
 		<div class="sr" role="status" aria-live="polite">{announcement}</div>
 	</div>

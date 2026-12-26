@@ -116,7 +116,7 @@
 			<Input type={f.inputType ?? 'text'} label={label(f, c.scope)} {hint} error={err} placeholder={ph(f, c.scope)} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'textarea'}
 			<Textarea
-				label={label(f, c.scope)} {hint} error={err} placeholder={ph(f, c.scope)} disabled={dis}
+				label={label(f, c.scope)} {hint} error={err} placeholder={ph(f, c.scope)} disabled={dis} rows={f.rows}
 				bind:value={() => value, c.put}
 				onkeydown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onsubmit?.(e); }}
 			/>
