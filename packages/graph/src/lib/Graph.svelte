@@ -171,11 +171,18 @@
 		/**
 		 * Refit (`fit()`) when the app changes what is drawn: `nodes` or `edges` (new arrays: positions it computed again), the `layout` or
 		 * `direction`, `hiddenCategories` or `hiddenEdgeKinds` (also the legend's toggles), so no node ends up off-screen. At most one fit per
-		 * frame. The graph's own edits (a drag, a keyboard move, a connection, a delete, `update` from a custom node, `layout({ pin })`) and
-		 * collapsing leave the view alone. Off by default. Since 1.87.0.
+		 * frame. The graph's own edits (a drag, a keyboard move, a connection, a delete, `update` from a custom node, `layout({ pin })`, room
+		 * made for a card that grew) and collapsing leave the view alone, and so does a copy of the graph's edit that the app stores and hands
+		 * back (a new array with the same ids, positions and sizes, in the same order). Off by default. Since 1.87.0.
 		 */
 		autoFit?: boolean;
-		/** What `fit()` and `fitOnMount` fit. `both` (default) fits the whole graph into the box. `width` fits it to the container's width (never enlarging past 100%) and sizes the box's height to the content at that scale, ignoring `height`, so the page scrolls rather than the graph. Re-fits when the container is resized. */
+		/**
+		 * What `fit()` and `fitOnMount` fit. `both` (default) fits the whole graph into the box, clear of the legend and the minimap. `width` fits it to
+		 * the container's width (never enlarging past 100%) and sizes the box's height to the content at that scale, ignoring `height`, so the page
+		 * scrolls rather than the graph. Re-fits when the container is resized. A width fit is worked out without measuring anything (so the server
+		 * renders it), and so does not keep clear of the legend or the minimap: it spans the full width, 16px in, below a 48px band for the zoom
+		 * controls when `interactive`. A legend (top left) or minimap (`minimapPosition`) shown with it floats over the content.
+		 */
 		fit?: 'both' | 'width';
 		/** Set false for a static, scroll-through graph: no pan, zoom, drag or connect, no controls or minimap, and `touch-action` is left to the browser, so touches and wheels scroll the page. Node clicks (`onnodeclick`), keyboard focus and Enter still work. Pair with `fit="width"` on touch screens. */
 		interactive?: boolean;
@@ -369,13 +376,16 @@
 	 * The box `fit()` fits into: `padding` in from each side, and clear of the overlays that are shown, the legend (on a narrow graph only
 	 * its fold button: the open legend is a popover that a press outside closes) and the minimap. Each sits in a corner, so the nodes go
 	 * either beside it or above or below it: of those ways, the one that zooms out the least. Measured on each fit, nothing per node.
+	 * The minimap counts only while it is drawn for the current width (`mm`: an element still in the DOM for a width just measured as too
+	 * narrow does not), and an overlay that does not overlap the graph (moved out of it by the app's CSS) is ignored.
 	 */
 	function fitBox(r: DOMRect, padding: number, w: number, h: number) {
 		const folded = !!legendToggle?.offsetWidth;
-		const overlays = [folded ? legendToggle : legendEl, minimapEl];
+		const overlays = [folded ? legendToggle : legendEl, mm ? minimapEl : undefined];
 		const boxes = overlays
 			.filter((el) => !!el?.offsetWidth)
-			.map((el) => el!.getBoundingClientRect());
+			.map((el) => el!.getBoundingClientRect())
+			.filter((o) => o.right > r.left && o.left < r.right && o.bottom > r.top && o.top < r.bottom);
 		let best = { l: padding, t: padding, r: padding, b: padding, s: -Infinity };
 		for (let way = 0; way < 1 << boxes.length; way++) {
 			const box = { l: padding, t: padding, r: padding, b: padding };
@@ -386,12 +396,17 @@
 				} else if (o.top + o.bottom < r.top + r.bottom) box.t = Math.max(box.t, o.bottom - r.top + OVERLAY_GAP);
 				else box.b = Math.max(box.b, r.bottom - o.top + OVERLAY_GAP);
 			});
-			const s = Math.min((r.width - box.l - box.r) / w, (r.height - box.t - box.b) / h);
+			const s = Math.min(Math.max(1, r.width - box.l - box.r) / w, Math.max(1, r.height - box.t - box.b) / h);
 			if (s > best.s) best = { ...box, s };
 		}
 		return best;
 	}
-	/** Zoom and pan so every visible node is in view, clear of the legend and the minimap when they are shown. */
+	/**
+	 * Zoom and pan so every visible node is in view, clear of the legend and the minimap when they are shown. With `fit="width"` it
+	 * applies the width fit instead, which does not avoid them (see `fit`). On a graph too small for the padding and the overlays, the
+	 * room to fit into counts as at least 1px each way, so no way round the overlays scores a zero or negative zoom (the zoom is then the
+	 * smallest, and the nodes stay centred where the room would be).
+	 */
 	export function fit(padding = 48) {
 		if (!live.length || !root) return;
 		if (widthFit) { ({ k, tx, ty } = widthFit); return; }
@@ -408,18 +423,31 @@
 		if (fitFrame) return;
 		fitFrame = requestAnimationFrame(() => { fitFrame = 0; if (root?.isConnected) fit(); });
 	}
-	/** Set by the graph's own edits of `nodes` and `edges`, which `autoFit` leaves alone. */
-	let ownEdit = false;
-	const markOwn = () => { ownEdit = autoFit; };
-	/** Whether `autoFit` has seen the values it started with (the mount fit, or the app, placed the view for those). */
-	let autoArmed = false;
+	/**
+	 * The arrays the graph itself last wrote to `nodes` and `edges` (its edits, its layout, making room for a card that grew), as the props
+	 * read them back (a parent's `$state` hands back its own proxy of what was written): `autoFit` leaves those alone.
+	 */
+	let ownNodes: GraphNode[] | undefined, ownEdges: GraphEdge[] | undefined;
+	function setNodes(v: GraphNode[]) { nodes = v; if (autoFit) ownNodes = untrack(() => nodes); }
+	function setEdges(v: GraphEdge[]) { edges = v; if (autoFit) ownEdges = untrack(() => edges); }
+	/** Same ids, positions and sizes in the same order: a copy (the graph's edit stored by the app and handed back) changes nothing drawn. */
+	const sameNodes = (a: GraphNode[], b: GraphNode[] | undefined) =>
+		!!b && a.length === b.length && a.every((n, i) => n.id === b[i].id && n.x === b[i].x && n.y === b[i].y && n.width === b[i].width && n.height === b[i].height);
+	const sameEdges = (a: GraphEdge[], b: GraphEdge[] | undefined) => !!b && a.length === b.length && a.every((e, i) => e.id === b[i].id && e.from === b[i].from && e.to === b[i].to);
+	/** What `autoFit` saw last; unset until it has seen the values it started with (the mount fit, or the app, placed the view for those). */
+	let seen: { nodes: GraphNode[]; edges: GraphEdge[]; view: string } | undefined;
 	$effect(() => {
-		if (!autoFit) { autoArmed = false; return; }
-		void nodes; void edges; void layoutMode; void direction; void hiddenCategories.join(); void hiddenEdgeKinds.join();
-		const skip = !autoArmed || ownEdit;
-		autoArmed = true;
-		ownEdit = false;
-		if (!skip) queueFit();
+		if (!autoFit) { seen = undefined; return; }
+		const n = nodes, e = edges, view = `${layoutMode}|${direction}|${hiddenCategories.join()}|${hiddenEdgeKinds.join()}`;
+		untrack(() => {
+			const was = seen;
+			seen = { nodes: n, edges: e, view };
+			if (!was) return;
+			// a new array from the app: not the one the graph wrote, nor a copy of it or of what was there (one pass each, only on a change)
+			const nodesChanged = n !== was.nodes && n !== ownNodes && !sameNodes(n, ownNodes) && !sameNodes(n, was.nodes);
+			const edgesChanged = e !== was.edges && e !== ownEdges && !sameEdges(e, ownEdges) && !sameEdges(e, was.edges);
+			if (view !== was.view || nodesChanged || edgesChanged) queueFit();
+		});
 	});
 	// `fit="width"`: scale to the container's width and size the box to the content, so the page scrolls instead of the graph
 	const WIDTH_PAD = 16;
@@ -477,8 +505,7 @@
 	 * after adding nodes ("expand neighbours"): `g.layout({ pin: existingIds })`.
 	 */
 	export function layout(opts: GraphLayoutOptions = {}) {
-		markOwn();
-		nodes = computeLayout(opts);
+		setNodes(computeLayout(opts));
 		settled();
 		onchange?.();
 		if (!opts.pin?.length) queueFit();
@@ -516,7 +543,9 @@
 		for (const el of contents) sizes.observe(el);
 		measure(layoutMode === 'layered');
 		if (interactive) root.addEventListener('wheel', wheel, { passive: false });
-		if (layoutMode !== 'layered' && nodes.length) { nodes = computeLayout(); settled(); }
+		if (layoutMode !== 'layered' && nodes.length) { setNodes(computeLayout()); settled(); }
+		// the width bound below follows a ResizeObserver, a frame late: measure now, so the mount fit sees whether the minimap is drawn
+		rw = root.clientWidth; rh = root.clientHeight;
 		if (fitOnMount) fit();
 		// Popovers a node opens in `fixed` mode would sit inside the transformed canvas, which makes the canvas (not
 		// the page) their containing block and scales them. Move them to a layer outside it, then re-place them.
@@ -586,7 +615,7 @@
 			keep: (n) => at(placed.get(n.id), n),
 			ranks: layoutMode === 'layered' && direction === 'TB'
 		});
-		if (moved.size) nodes = nodes.map((n) => (moved.has(n.id) ? { ...n, y: moved.get(n.id)! } : n));
+		if (moved.size) setNodes(nodes.map((n) => (moved.has(n.id) ? { ...n, y: moved.get(n.id)! } : n)));
 		settled();
 	}
 	let late = false;
@@ -632,8 +661,7 @@
 				if (!d || cancelled) { if (late) makeRoom(); return; }
 				suppressClick = true; // the click that ends a drag is not a node click
 				setTimeout(() => (suppressClick = false));
-				markOwn();
-				nodes = nodes.map((m) => (d.ids.includes(m.id) ? { ...m, x: Math.round(m.x + d.dx), y: Math.round(m.y + d.dy) } : m));
+				setNodes(nodes.map((m) => (d.ids.includes(m.id) ? { ...m, x: Math.round(m.x + d.dx), y: Math.round(m.y + d.dy) } : m)));
 				dropped(d.ids);
 				onchange?.();
 			}
@@ -655,8 +683,7 @@
 		if (performance.now() - keyMenuAt > 300) onnodecontextmenu(n, e);
 	}
 	function updateNode(id: string, patch: Partial<GraphNode>) {
-		markOwn();
-		nodes = nodes.map((n) => (n.id === id ? { ...n, ...patch } : n));
+		setNodes(nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)));
 		onchange?.();
 	}
 	const ctxOf = (n: GraphNode): NodeCtx => ({
@@ -689,8 +716,7 @@
 				const to = cancelled ? undefined : link?.over;
 				if (to && !edges.some((x) => x.from === n.id && x.to === to.node && (x.fromPort ?? p.id) === p.id && (x.toPort ?? to.port) === to.port)) {
 					const edge: GraphEdge = { id: `${n.id}.${p.id}->${to.node}.${to.port}`, from: n.id, to: to.node, fromPort: p.id, toPort: to.port };
-					markOwn();
-					edges = [...edges, edge];
+					setEdges([...edges, edge]);
 					onconnect?.(edge);
 					onchange?.();
 				}
@@ -712,11 +738,10 @@
 
 	function remove() {
 		if (!edit) return;
-		if (selectedEdge) { markOwn(); edges = edges.filter((e) => e.id !== selectedEdge); }
+		if (selectedEdge) setEdges(edges.filter((e) => e.id !== selectedEdge));
 		if (selected.length) {
-			markOwn();
-			edges = edges.filter((e) => !selected.includes(e.from) && !selected.includes(e.to));
-			nodes = nodes.filter((n) => !selected.includes(n.id));
+			setEdges(edges.filter((e) => !selected.includes(e.from) && !selected.includes(e.to)));
+			setNodes(nodes.filter((n) => !selected.includes(n.id)));
 		}
 		selected = []; selectedEdge = undefined;
 		onchange?.();
@@ -878,8 +903,7 @@
 			else if (childrenOf.get(id)?.length) collapse(id);
 			else return;
 		} else if (mv && selected.length && edit) {
-			markOwn();
-			nodes = nodes.map((n) => (selected.includes(n.id) ? { ...n, x: n.x + mv[0], y: n.y + mv[1] } : n));
+			setNodes(nodes.map((n) => (selected.includes(n.id) ? { ...n, x: n.x + mv[0], y: n.y + mv[1] } : n)));
 			dropped(selected);
 		} else if (e.key === 'Delete' || e.key === 'Backspace') remove();
 		else if (interactive && (e.key === '+' || e.key === '=')) zoomCenter(1.2);

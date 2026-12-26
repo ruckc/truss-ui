@@ -241,3 +241,132 @@ test.describe('#426 autoFit', () => {
 		expect(h.errors).toEqual([]);
 	});
 });
+
+test.describe('#426 review: what autoFit counts as the app changing the data, and fit() edge cases', () => {
+	const far = () => [node('a', 4000, 3000, 0), node('b', 4300, 3000, 1), node('c', 4600, 3200, 2)];
+	const zoomIn = (h: Harness) => h.stage.getByRole('button', { name: 'Zoom in' }).click();
+
+	test('a card that grows and pushes the one below leaves a zoom the user chose alone', async ({ h }) => {
+		// a column of cards 80px apart: one that grows taller than that covers the next, and the graph makes room
+		const ns = [node('a', 0, 0), node('b', 0, 80), node('c', 0, 160)];
+		await mount(h, 800, { nodes: ns, edges: [], height: 420, autoFit: true, fitOnMount: true, legend: false }, ['nodes']);
+		await zoomIn(h);
+		const zoomed = await view(h);
+		await h.page.evaluate(() => { const s = document.createElement('style'); s.id = 'grow-426'; s.textContent = '#stage .trg .node .content { min-height: 180px !important; }'; document.head.append(s); });
+		try {
+			await expect.poll(async () => (await h.val('nodes')).find((n: { id: string }) => n.id === 'b').y).toBeGreaterThan(80);
+			await frames(h);
+			expect(await view(h)).toBe(zoomed);
+		} finally {
+			await h.page.evaluate(() => document.getElementById('grow-426')?.remove());
+		}
+	});
+
+	test('fitOnMount={false}: a mount that lays out (force) or makes room for a card that grew does not fit either', async ({ h }) => {
+		// force: the mount lays the nodes out
+		await mount(h, 800, { nodes: row(4), edges: chain(row(4)), height: 360, autoFit: true, fitOnMount: false, legend: false, layout: 'force' }, ['nodes']);
+		await frames(h);
+		await frames(h);
+		expect(await view(h)).toBe('0px 0px 1');
+		// layered, with cards that come out taller than their 56px estimate: the mount pushes the lower ones down
+		await h.page.evaluate(() => { const s = document.createElement('style'); s.id = 'grow-426'; s.textContent = '#stage .trg .node .content { min-height: 180px !important; }'; document.head.append(s); });
+		try {
+			await mount(h, 800, { nodes: [node('a', 0, 0), node('b', 0, 80)], edges: [], height: 360, autoFit: true, fitOnMount: false, legend: false }, ['nodes']);
+			await expect.poll(async () => (await h.val('nodes')).find((n: { id: string }) => n.id === 'b').y).toBeGreaterThan(80);
+			await frames(h);
+			expect(await view(h)).toBe('0px 0px 1');
+		} finally {
+			await h.page.evaluate(() => document.getElementById('grow-426')?.remove());
+		}
+	});
+
+	test('an app change in the same tick as an own edit still refits', async ({ h }) => {
+		const ns = [node('a', 0, 0), node('b', 300, 0)];
+		await mount(h, 800, { nodes: ns, edges: [], height: 360, autoFit: true, fitOnMount: true, legend: false, selected: ['b'] }, ['nodes', 'selected']);
+		await zoomIn(h);
+		const zoomed = await view(h);
+		await h.page.evaluate((next) => {
+			const g = document.querySelector('#stage .trg')!;
+			// a keyboard move (the graph's own edit), then the app's new data, before anything flushes
+			g.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+			(window as any).__h.set('nodes', next);
+		}, far());
+		await frames(h);
+		expect(await view(h)).not.toBe(zoomed);
+		await clear(h, []);
+	});
+
+	test('an app that stores the edit and hands back a copy (same ids, positions and sizes) does not refit; a real change does', async ({ h }) => {
+		const ns = [node('a', 0, 0), node('b', 300, 0)];
+		await mount(h, 800, { nodes: ns, edges: [{ id: 'ab', from: 'a', to: 'b' }], height: 360, autoFit: true, fitOnMount: true, legend: false, selected: ['b'] }, ['nodes', 'edges', 'selected']);
+		await zoomIn(h);
+		const zoomed = await view(h);
+		await h.stage.locator('.trg').focus();
+		await h.page.keyboard.press('ArrowDown');
+		await expect.poll(async () => (await h.val('nodes')).find((n: { id: string }) => n.id === 'b').y).toBe(8);
+		// the round trip through a store: new arrays (new objects too) with the same content
+		await h.page.evaluate(() => {
+			const w = window as any, v = w.__h.state().vals;
+			w.__h.set('nodes', v.nodes.map((n: object) => ({ ...n })));
+			w.__h.set('edges', v.edges.map((e: object) => ({ ...e })));
+		});
+		await frames(h);
+		expect(await view(h)).toBe(zoomed);
+		// a copy of what was there before any edit is no change either
+		await h.page.evaluate(() => { const w = window as any; w.__h.set('nodes', w.__h.state().vals.nodes.map((n: object) => ({ ...n }))); });
+		await frames(h);
+		expect(await view(h)).toBe(zoomed);
+		// the same ids at new positions, and new edges, are
+		await h.set('nodes', [node('a', 2000, 2000), node('b', 2600, 2400)]);
+		await frames(h);
+		expect(await view(h)).not.toBe(zoomed);
+		await zoomIn(h);
+		const again = await view(h);
+		await h.set('edges', [{ id: 'ba', from: 'b', to: 'a' }]);
+		await frames(h);
+		expect(await view(h)).not.toBe(again);
+	});
+
+	test('fitOnMount on a graph narrower than minimapMinWidth: no room is kept for a minimap that is not drawn', async ({ h }) => {
+		const ns = grid(2, 3, 150, (i) => i);
+		await mount(h, 400, { nodes: ns, edges: chain(ns), height: 360, legend: false, minimap: true, fitOnMount: true });
+		await expect(h.stage.locator('.minimap')).toHaveCount(0);
+		const mounted = await view(h);
+		await fit(h);
+		expect(await view(h)).toBe(mounted);
+		// and a wide one keeps clear of it from the mount fit on
+		await mount(h, 900, { nodes: ns, edges: chain(ns), height: 360, legend: false, minimap: true, fitOnMount: true });
+		await expect(h.stage.locator('.minimap')).toHaveCount(1);
+		await clear(h, ['.minimap']);
+	});
+
+	test('an overlay moved out of the graph is not avoided, also within its gap of the edge', async ({ h }) => {
+		// no padding, so only the overlays' 8px gap would keep the nodes from the edge
+		const fit0 = () => h.page.evaluate(() => (window as any).__h.call('fit', 0));
+		const ns = grid(3, 3, 150, (i) => i);
+		await mount(h, 760, { nodes: ns, edges: chain(ns), height: 420, legend: false });
+		await fit0();
+		const plain = await view(h);
+		await mount(h, 760, { nodes: ns, edges: chain(ns), height: 420, legendAttrs: { class: 'away-426' } });
+		// the legend sits 2px above the graph: outside it, but nearer than the gap an overlay keeps
+		await h.page.evaluate(() => { const s = document.createElement('style'); s.id = 'away-426'; s.textContent = '#stage .trg .legend.away-426 { top: auto !important; bottom: calc(100% + 2px) !important; }'; document.head.append(s); });
+		try {
+			const [g, l] = [await box(h, '.trg'), await box(h, '.legend')];
+			expect(l.y + l.height).toBeLessThan(g.y);
+			await fit0();
+			expect(await view(h)).toBe(plain);
+		} finally {
+			await h.page.evaluate(() => document.getElementById('away-426')?.remove());
+		}
+	});
+
+	test('a graph smaller than the padding and the overlays: the zoom is the smallest, positive, and the nodes stay centred', async ({ h }) => {
+		const ns = grid(3, 3, 150, (i) => i);
+		await mount(h, 260, { nodes: ns, edges: chain(ns), height: 70, minimap: true, minimapMinWidth: 0 });
+		await fit(h);
+		const [tx, ty, k] = (await view(h)).split(' ').map(parseFloat);
+		expect(k).toBe(0.2);
+		expect(Number.isFinite(tx) && Number.isFinite(ty)).toBe(true);
+		expect(h.errors).toEqual([]);
+	});
+});
