@@ -363,7 +363,7 @@
 		/**
 		 * Height cap of the table: the toolbar, the scrolling area and the pager together (the rows scroll in what the toolbar and the pager leave);
 		 * any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded.
-		 * A percentage only resolves when the table itself has a height, so to fill a parent use `height="fill"` instead.
+		 * A percentage caps the scrolling area and only resolves when the table itself has a height, so to fill a parent use `height="fill"` instead.
 		 */
 		maxHeight?: string;
 		/**
@@ -1374,6 +1374,12 @@
 		{ label: L.download('JSON'), icon: 'download', onselect: () => download('json') }
 	]);
 
+	/**
+	 * Where maxHeight goes. A length caps the whole table (toolbar, scroller and pager: the pager sits under the scroller since #421, and the
+	 * table must stay within the cap). A percentage stays on the scroller, as before: it is taken against the table's own height, so it only
+	 * bounds a table that has one (else use height="fill"), and the flex column still keeps the pager inside such a table.
+	 */
+	const cap = $derived(height === 'fill' ? { root: undefined, wrap: undefined } : maxHeight.includes('%') ? { root: undefined, wrap: maxHeight } : { root: maxHeight, wrap: undefined });
 	const showBar = $derived(selectable || searchable || columnMenu || !!toolbar || !!status || activeCount > 0 || !pagination);
 	const fmt = (n: number) => n.toLocaleString();
 </script>
@@ -1396,8 +1402,8 @@
 
 <svelte:window onpointerdown={(e) => edit && !(e.target as Element).closest('td[data-editing]') && finishEdit(true)} />
 
-<SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': height === 'fill' ? undefined : maxHeight }, ' .tr-table-wrap': { '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])) }} />
-<div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': height === 'fill' ? undefined : maxHeight }))}>
+<SsrStyle uid={editId} rules={{ '': { '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root }, ' .tr-table-wrap': { 'max-height': cap.wrap, '--hh': `${headRowH}px` }, ' table': { width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }, ...Object.fromEntries(colWidths.map((w, i) => [` col:nth-child(${i + 1})`, { width: `${w}px` }])) }} />
+<div class={['tr-table', cls]} {...rest} data-sv={editId} data-fill={height === 'fill' || undefined} {@attach cssvars(() => ({ '--rh': rowHeight != null ? `${rowHeight}px` : undefined, 'max-height': cap.root }))}>
 <span class="probe" bind:this={probe} aria-hidden="true"></span>
 {#if showBar}
 	<div class="bar">
@@ -1441,7 +1447,7 @@
 	</div>
 {/if}
 
-<div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined} data-paged={pagination || undefined}>
+<div class="tr-table-wrap" {@attach scrollFocus(() => ({ label: caption }))} {@attach cssvars(() => ({ 'max-height': cap.wrap, '--hh': `${headRowH}px` }))} bind:this={wrap} bind:clientHeight={viewH} bind:clientWidth={avail} bind:contentRect={box} onscroll={onScroll} data-virtual={virtual} data-resizing={resizing || undefined} data-paged={pagination || undefined}>
 	<table {@attach cssvars(() => ({ width: `${tableW}px`, 'min-width': width === 'fill' ? '100%' : undefined }))} data-fill={width === 'fill' || undefined} role={treegrid ? 'treegrid' : 'grid'} aria-rowcount={virtual ? list.length + 1 : undefined} aria-busy={loading || stale || undefined} aria-describedby={editing ? `${editId}-hint` : undefined} data-stale={stale || undefined}>
 		<caption class="tr-visually-hidden">{caption}</caption>
 		<colgroup>
@@ -1717,7 +1723,7 @@
 	.tr-table[data-fill] .tr-table-wrap { flex: 1 1 0; min-height: 0; }
 	.tr-table[data-fill] .bar { flex: none; }
 	/*
-	 * height="auto": the whole table (toolbar, scroller and pager) is capped at maxHeight, set on the root. The scroller gives up the room the
+	 * height="auto": the whole table (toolbar, scroller and pager) is capped at maxHeight, set on the root (a percentage is set on the scroller, see `cap`). The scroller gives up the room the
 	 * toolbar and the pager take (#421: the pager is under the scroller, so it must not push the table past the cap).
 	 */
 	.tr-table:not([data-fill]) { display: flex; flex-direction: column; }
