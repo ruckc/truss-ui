@@ -80,6 +80,9 @@
 	 * `setHistoricalDateDefaults({ locale, approximate, labels, minYear, emptyValue, ... })` in a parent component sets defaults for every field
 	 * below it; a prop on the field wins.
 	 *
+	 * An error shows once the field is left, without moving what follows the field: while there is text that cannot be read, the line the
+	 * error will take is kept free (invisible), so a click on a button below the field (Save) lands on it on the first press.
+	 *
 	 * `class` and any other attribute (`data-testid`, `id`, `aria-*`, ...) go to the `<input>`; `fieldClass` and `fieldAttrs` go to the outer `.tr-field` `<div>`.
 	 */
 	let {
@@ -260,6 +263,11 @@
 	/** What keeps a form from being submitted: text that was not understood, or a value from outside that is not EDTF yet. */
 	const parseError = $derived(result && !result.ok ? result.message : unsaved && good ? L.notStandard(text) : undefined);
 	const err = $derived(error?.trim() || issueText(issues) || (touched ? parseError : undefined));
+	/**
+	 * The messages the line under the field may show and is not showing (the parse error before the field is left, the hint while an error
+	 * shows): kept there invisible, so the line is as tall as any of them and the content below does not move when the error appears (#424).
+	 */
+	const reserved = $derived([hint, parseError].filter((t) => t && t !== (err ?? hint)));
 	const invalid = $derived(!!err || ariaInvalid(ariaInv));
 
 	// `valid` and `onvalidity`: whether the text can be saved, also when no browser validation runs (a form submitted from script)
@@ -359,7 +367,12 @@
 		</div>
 	{/if}
 	{#if name}<input type="hidden" {name} value={value ?? ''} {disabled} />{/if}
-	{#if err || hint}<div class="tr-hint" id="{id}-msg" data-error={!!err}>{err ?? hint}</div>{/if}
+	{#if err || hint || reserved.length}
+		<div class="msg">
+			{#if err || hint}<div class="tr-hint" id="{id}-msg" data-error={!!err}>{err ?? hint}</div>{/if}
+			{#each reserved as t}<div class="reserve" aria-hidden="true">{t}</div>{/each}
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -371,4 +384,8 @@
 	.help { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-sm); background: var(--tr-surface-container-low); font-size: var(--tr-text-sm); color: var(--tr-on-surface); }
 	.help p { margin: 0 0 4px; }
 	.help ul { margin: 0; padding-left: 1.25em; }
+	/* the shown message and the reserved ones share one cell: the line is as tall as the tallest, shown or not */
+	.msg { display: grid; }
+	.msg > * { grid-area: 1 / 1; min-width: 0; }
+	.reserve { visibility: hidden; margin-top: 4px; font-size: var(--tr-text-sm); }
 </style>

@@ -38,9 +38,14 @@
 	<output data-testid="value-b">{show(b)}</output>
 	<Inner />
 {:else}
-	<form {novalidate} onsubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget).get('born')); }} oninvalidcapture={() => invalid()}>
+	<form class="narrow" {novalidate} onsubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget).get('born')); }} oninvalidcapture={() => invalid()}>
 		<HistoricalDateInput label="Born" name="born" locale="en-US" hint={hint ? 'As the record gives it' : undefined} data-testid="hdate" />
 		<Button type="submit" data-testid="save" onclick={() => click()}>Save</Button>
 		<p data-testid="after">Content after the button</p>
 	</form>
 {/if}
+
+<style>
+	/* narrow, so a long error wraps over more lines than the hint */
+	.narrow { max-width: 320px; }
+</style>

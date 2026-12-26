@@ -1,8 +1,58 @@
 import { test, expect, type Harness } from './fixtures';
 
-// #424: HistoricalDateInput's empty value, and shared defaults (setHistoricalDateDefaults).
+// #424: HistoricalDateInput's first click on Save from a focused field with text it cannot read (the error that appears on blur must
+// not move the button away from under the pointer), the empty value, and shared defaults (setHistoricalDateDefaults).
 
 const field = (h: Harness) => h.stage.getByTestId('hdate');
+
+test.describe('HistoricalDateInput: Save from a focused invalid field (#424)', () => {
+	for (const hint of [false, true])
+		for (const novalidate of [false, true])
+			test(`the first real click on Save reaches the button${hint ? ', with a hint' : ''}${novalidate ? ', novalidate' : ''}`, async ({ h }) => {
+				await h.mount('HistoricalDateForm', { hint, novalidate });
+				const input = field(h);
+				const save = h.stage.getByTestId('save');
+				const after = h.stage.getByTestId('after');
+				// with a hint, text whose error wraps over more lines than the hint takes
+				const typed = hint ? 'sometime in the reign of the third king when the river flooded the lower town' : 'sometime';
+				const error = `"${typed}" is not a date this field understands.`;
+				await input.click();
+				await input.pressSequentially(typed);
+				await expect(input).toBeFocused();
+				// no error yet: it shows once the field is left
+				await expect(h.stage.locator('.tr-hint[data-error=true]')).toHaveCount(0);
+				// ...but its line is kept, invisible and hidden from assistive technology
+				const reserve = h.stage.locator('.reserve');
+				await expect(reserve).toHaveText(error);
+				await expect(reserve).toHaveAttribute('aria-hidden', 'true');
+				await expect(reserve).toHaveCSS('visibility', 'hidden');
+				const before = (await save.boundingBox())!;
+				const afterBefore = (await after.boundingBox())!;
+				// a real pointer press at the button's centre: the press blurs the field, which shows its error, before the release
+				await h.page.mouse.click(before.x + before.width / 2, before.y + before.height / 2);
+				// the click landed on the button
+				expect(await h.events('click')).toHaveLength(1);
+				if (novalidate) expect((await h.events('submit')).map((e) => e.args[0])).toEqual(['']);
+				else {
+					// the browser blocks the submit and reports the field as invalid (its bubble names the error)
+					expect(await h.events('invalid')).toHaveLength(1);
+					expect(await h.events('submit')).toHaveLength(0);
+				}
+				// the error is shown, described and announced as before...
+				const msg = h.stage.locator('.tr-hint[data-error=true]');
+				await expect(msg).toHaveText(error);
+				await expect(input).toHaveAttribute('aria-invalid', 'true');
+				const id = await msg.getAttribute('id');
+				await expect(input).toHaveAttribute('aria-describedby', new RegExp(id!));
+				await expect(h.stage.getByRole('status')).toHaveText(error);
+				// the hint keeps its place in turn, invisible
+				if (hint) await expect(reserve).toHaveText('As the record gives it');
+				else await expect(reserve).toHaveCount(0);
+				// ...and nothing below the field moved when it appeared
+				expect(await save.boundingBox()).toEqual(before);
+				expect(await after.boundingBox()).toEqual(afterBefore);
+			});
+});
 
 test.describe('HistoricalDateInput emptyValue (#424)', () => {
 	const value = (h: Harness) => h.val('value') as Promise<string | undefined>;
