@@ -116,6 +116,10 @@
 	const disabled = (f: WizardField) => f.disabled?.(values) === true;
 	const label = (f: WizardField) => (f.required ? `${formText(f.label, values)} *` : formText(f.label, values));
 	const tidOf = (f: WizardField) => f.testid ?? `${testid}-field-${f.name}`;
+	/** Ids of a custom field's control, hint and error (built here: interpolated in markup they would add unreachable `?? ''` branches). */
+	const ids = (f: WizardField) => ({ control: `${uid}-${f.name}`, hint: `${uid}-${f.name}-hint`, error: `${uid}-${f.name}-err` });
+	/** A custom field's `aria-describedby` for its `attrs`: its hint and its error, the ones shown. */
+	const describedBy = (f: WizardField, err: string | undefined) => [f.hint && ids(f).hint, err && ids(f).error].filter(Boolean).join(' ') || undefined;
 	const shown = $derived(fields.filter((f) => onStep(f) && visible(f)));
 	const bad = (i: number) => Object.keys(errors).some((k) => stepOf(steps, k) === i);
 	const announcement = $derived.by(() => {
@@ -233,17 +237,17 @@
 		{:else if f.type === 'tags'}
 			<TagInput label={label(f)} error={err} placeholder={formText(f.placeholder, values)} allowDuplicates={f.allowDuplicates} disabled={dis} bind:value={() => value, put} />
 		{:else if custom}
-			{const cid = $derived(`${uid}-${f.name}`)}
+			{const cid = $derived(ids(f).control)}
 			<div class="tr-field">
 				{#if !f.hideLabel}<label class="tr-label" for={cid}>{label(f)}</label>{/if}
 				{@render custom({
 					field: f, label: label(f), value, set: put, error: err, id: cid, all: values, disabled: dis,
-					attrs: { 'data-testid': tidOf(f), 'aria-invalid': err ? true : undefined, 'aria-required': f.required ? true : undefined, disabled: dis ? true : undefined }
+					attrs: { 'data-testid': tidOf(f), 'aria-invalid': err ? true : undefined, 'aria-describedby': describedBy(f, err), 'aria-required': f.required ? true : undefined, disabled: dis ? true : undefined }
 				})}
 			</div>
 		{/if}
-		{#if f.hint && !['text', 'textarea', 'number', 'checkbox', 'switch'].includes(f.type)}<div class="tr-hint">{f.hint}</div>{/if}
-		{#if err && ['checkbox', 'switch', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true">{err}</div>{/if}
+		{#if f.hint && !['text', 'textarea', 'number', 'checkbox', 'switch'].includes(f.type)}<div class="tr-hint" id={f.type === 'custom' ? ids(f).hint : undefined}>{f.hint}</div>{/if}
+		{#if err && ['checkbox', 'switch', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true" id={f.type === 'custom' ? ids(f).error : undefined}>{err}</div>{/if}
 	</div>
 {/snippet}
 

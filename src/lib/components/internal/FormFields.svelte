@@ -61,6 +61,10 @@
 	/** A field's element id: a key can hold spaces (a JSON Schema property), an id in an `aria-*` id list cannot. */
 	const idOf = (key: string) => `${uid}-${key.replace(/\s+/g, '_')}`;
 	const rowName = (f: RowsField) => f.rowLabel ?? L.rowName;
+	// ids derived from a key, built here: interpolated in markup ("{idOf(k)}-hint") they would add unreachable `?? ''` branches
+	const hintId = (key: string) => `${idOf(key)}-hint`;
+	const errId = (key: string) => `${idOf(key)}-err`;
+	const lblId = (key: string) => `${idOf(key)}-lbl`;
 
 	// the entries that open a new `section` (a heading is shown above them); `content` without one leaves the current section open
 	const headings = $derived.by(() => {
@@ -129,7 +133,7 @@
 					loadOptions={f.loadOptions && ((q, signal, page) => f.loadOptions!(q, signal, page, $state.snapshot(c.scope)))}
 					resolveLabels={f.resolveLabels && ((vals) => f.resolveLabels!(vals, $state.snapshot(c.scope)))}
 					showDetail={f.showDetail} unknownText={f.unknownText}
-					aria-describedby={hint ? `${idOf(c.key)}-hint` : undefined}
+					aria-describedby={hint ? hintId(c.key) : undefined}
 				/>
 			{/key}
 		{:else if f.type === 'multiselect'}
@@ -167,7 +171,7 @@
 			{const cid = $derived(idOf(f.name))}
 			{const lbl = $derived(label(f, c.scope))}
 			<!-- the hint and the error, as the attrs promise (the control is yours, so the ids go to it here rather than by the effect above) -->
-			{const described = $derived([hint && `${idOf(c.key)}-hint`, err && `${idOf(c.key)}-err`].filter(Boolean).join(' ') || undefined)}
+			{const described = $derived([hint && hintId(c.key), err && errId(c.key)].filter(Boolean).join(' ') || undefined)}
 			<div class="tr-field">
 				<!-- hideLabel: the control shows (and is named by) a label of its own, from `label` (#419) -->
 				{#if !f.hideLabel}<label class="tr-label" for={cid}>{lbl}</label>{/if}
@@ -184,10 +188,10 @@
 				})}
 			</div>
 		{/if}
-		{#if hint && !['text', 'textarea', 'number', 'checkbox', 'switch', 'file', 'json'].includes(f.type)}<div class="tr-hint" id="{idOf(c.key)}-hint">{hint}</div>{/if}
-		{#if err && ['checkbox', 'switch', 'file', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true" id="{idOf(c.key)}-err">{err}</div>{/if}
+		{#if hint && !['text', 'textarea', 'number', 'checkbox', 'switch', 'file', 'json'].includes(f.type)}<div class="tr-hint" id={hintId(c.key)}>{hint}</div>{/if}
+		{#if err && ['checkbox', 'switch', 'file', 'custom'].includes(f.type)}<div class="tr-hint" data-error="true" id={errId(c.key)}>{err}</div>{/if}
 		{#if f.derive && form.touched[c.key]}
-			<button type="button" class="reset" aria-label={L.resetField(form.labelOf(f, c.scope))} data-testid="{c.tid}-reset" disabled={dis} onclick={c.reset}>{L.resetToDerived}</button>
+			<button type="button" class="reset" aria-label={L.resetField(form.labelOf(f, c.scope))} data-testid={`${c.tid}-reset`} disabled={dis} onclick={c.reset}>{L.resetToDerived}</button>
 		{/if}
 	</div>
 {/snippet}
@@ -203,8 +207,8 @@
 	{#if f.type === 'rows'}
 		{const rl = $derived(rowName(f))}
 		{const tid = $derived(form.testidOf(f))}
-		<div class="ff rows" data-field={f.name} data-type="rows" role="group" aria-labelledby="{idOf(f.name)}-lbl">
-			<div class="tr-label" id="{idOf(f.name)}-lbl">{label(f)}</div>
+		<div class="ff rows" data-field={f.name} data-type="rows" role="group" aria-labelledby={lblId(f.name)}>
+			<div class="tr-label" id={lblId(f.name)}>{label(f)}</div>
 			{#each form.rids[f.name] as rk, i (rk)}
 				{const row = $derived(form.values[f.name][i])}
 				<div class="row" role="group" aria-label={L.row(rl, i + 1)} data-row={i}>
@@ -246,8 +250,8 @@
 		{#if it.type === 'columns'}
 			<!-- side by side, one column when narrow (#419); a field left out gives its space to the others -->
 			{const caption = $derived(formText(it.label, form.values))}
-			<div class="ff-cols" data-columns={it.name} role={caption ? 'group' : undefined} aria-labelledby={caption ? `${idOf(it.name)}-lbl` : undefined}>
-				{#if caption}<div class="tr-label" id="{idOf(it.name)}-lbl">{caption}</div>{/if}
+			<div class="ff-cols" data-columns={it.name} role={caption ? 'group' : undefined} aria-labelledby={caption ? lblId(it.name) : undefined}>
+				{#if caption}<div class="tr-label" id={lblId(it.name)}>{caption}</div>{/if}
 				<div class="cols">
 					{#each it.fields as sub (sub.name)}
 						{#if form.itemShown(sub)}

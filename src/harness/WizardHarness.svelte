@@ -67,7 +67,8 @@
 </script>
 
 {#snippet pick(c: FormCustomContext)}
-	<select id={c.id} {...c.attrs} value={String(c.value ?? '')} onchange={(e) => c.set(e.currentTarget.value)}>
+	<!-- under hideLabel the dialog's label is left out: the control is named by the context's label -->
+	<select id={c.id} aria-label={c.field.hideLabel ? c.label : undefined} {...c.attrs} value={String(c.value ?? '')} onchange={(e) => c.set(e.currentTarget.value)}>
 		<option value="">-</option><option value="red">Red</option><option value="blue">Blue</option>
 	</select>
 {/snippet}

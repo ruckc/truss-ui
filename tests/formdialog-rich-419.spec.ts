@@ -282,6 +282,12 @@ if (wanted('FormDialog')) {
 		await d.getByRole('button', { name: 'Next' }).click();
 		await expect(d.getByLabel('City')).toBeVisible();
 		await expect.poll(shown).toEqual(['after']);
+		// content with no field anywhere to go with goes to the last step, as an unnamed field would
+		await h.mount('FormDialog', base, { props: { steps: [{ title: 'One', fields: [] }, { title: 'Two', fields: [] }] }, fns: { fields: `() => [{ name: 'only', type: 'content', text: 'Only text' }]` } });
+		const d2 = h.stage.getByRole('dialog', { name: 'Create token' });
+		await expect(d2.locator('[data-content="only"]')).toHaveCount(0);
+		await d2.getByRole('button', { name: 'Next' }).click();
+		await expect(d2.locator('[data-content="only"]')).toHaveText('Only text');
 	});
 
 	test('a section on a field inside a columns group heads its own column (review of #419)', async ({ h }) => {
@@ -290,22 +296,41 @@ if (wanted('FormDialog')) {
 			{ name: 'pair', type: 'columns', section: 'Ends', fields: [
 				{ name: 'from', type: 'text', label: 'From', section: 'Start' },
 				{ name: 'to', type: 'text', label: 'To', section: 'Finish' },
-				{ name: 'note', type: 'content', text: 'Plain' }
+				{ name: 'note', type: 'content', text: 'Plain', section: 'Notes' }
 			] }
 		]`;
 		await h.mount('FormDialog', base, { fns: { fields } });
 		const d = h.stage.getByRole('dialog', { name: 'Create token' });
-		await expect(d.getByRole('heading', { level: 3 })).toHaveText(['Ends', 'Start', 'Finish']);
-		// each heading sits at the top of its own column, over its field
-		for (const [sec, field] of [['Start', 'from'], ['Finish', 'to']]) {
-			const hb = (await d.locator(`[data-section="${sec}"]`).boundingBox())!, fb = (await d.locator(`[data-field="${field}"]`).boundingBox())!;
-			expect(Math.abs(hb.x - fb.x)).toBeLessThan(2);
-			expect(hb.y + hb.height).toBeLessThanOrEqual(fb.y + 1);
-		}
-		const start = (await d.locator('[data-section="Start"]').boundingBox())!, finish = (await d.locator('[data-section="Finish"]').boundingBox())!;
-		expect(Math.abs(start.y - finish.y)).toBeLessThan(2);
-		expect(finish.x).toBeGreaterThan(start.x + 20);
+		await expect(d.getByRole('heading', { level: 3 })).toHaveText(['Ends', 'Start', 'Finish', 'Notes']);
+		await expect(d.locator('.ff-cell [data-content="note"]')).toHaveText('Plain');
+		// each heading sits at the top of its own column, over its field (polled: the dialog scales in as it opens)
+		const place = () => d.evaluate((dl) => {
+			const r = (sel: string) => dl.querySelector(sel)!.getBoundingClientRect();
+			const s = r('[data-section="Start"]'), f = r('[data-section="Finish"]'), a = r('[data-field="from"]'), b = r('[data-field="to"]');
+			return { startOverFrom: Math.abs(s.x - a.x) < 2 && s.bottom <= a.top + 1, finishOverTo: Math.abs(f.x - b.x) < 2 && f.bottom <= b.top + 1, sameLine: Math.abs(s.y - f.y) < 2, apart: f.x > s.x + 20 };
+		});
+		await expect.poll(place).toEqual({ startOverFrom: true, finishOverTo: true, sameLine: true, apart: true });
 		expect(await h.axe()).toEqual([]);
+	});
+
+	test('a select shows a loaded value that sits in an option group by its label, and a function label in a rows sub-field reads the row (#419 b)', async ({ h }) => {
+		const base = { mode: 'declarative', theme: 'light', density: 'default', description: false, required: false, hint: false, withCustom: false, size: 'md' };
+		const fields = `() => [
+			{ name: 'g', type: 'select', label: 'Grouped', options: [{ label: 'Fruit', options: [{ value: 'a', label: 'Apple' }] }, { value: 'b', label: 'Bean' }] },
+			{ name: 'r', type: 'rows', label: 'Rows', min: 1, fields: [
+				{ name: 'k', type: 'text', label: 'Key' },
+				{ name: 'v', type: 'text', label: (row) => 'Value of ' + (row.k || '…'), placeholder: (row) => (row.k ? 'for ' + row.k : 'a value') }
+			] }
+		]`;
+		await h.mount('FormDialog', base, { fns: { fields, load: `() => async () => ({ g: 'a' })` } });
+		const d = h.stage.getByRole('dialog', { name: 'Create token' });
+		await expect(d.getByRole('combobox', { name: 'Grouped' })).toContainText('Apple');
+		const v = d.getByTestId('form-field-r-0-v');
+		await expect(v).toHaveAccessibleName('Value of …');
+		await expect(v).toHaveAttribute('placeholder', 'a value');
+		await d.getByTestId('form-field-r-0-k').fill('size');
+		await expect(v).toHaveAccessibleName('Value of size');
+		await expect(v).toHaveAttribute('placeholder', 'for size');
 	});
 
 	test('the layout option of the FormDialog spec renders content and a columns group without axe findings (#419 d)', async ({ h }) => {
