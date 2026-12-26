@@ -16,6 +16,8 @@
 		legend: string;
 		/** Tooltip of a legend entry that shows or hides the edges of one kind. */
 		toggleEdges: (kind: string) => string;
+		/** Tooltip of a legend entry that shows or hides the nodes of one category. */
+		toggleCategory: (category: string) => string;
 		/** Accessible name of the badge that expands a collapsed node: its label and how many nodes it hides. */
 		expand: (label: string, hidden: number) => string;
 		/** Accessible name of the minimap. */
@@ -40,6 +42,7 @@
 		kind: (kind) => kind.charAt(0).toUpperCase() + kind.slice(1),
 		legend: 'Legend',
 		toggleEdges: (kind) => `Show or hide ${kind} edges`,
+		toggleCategory: (category) => `Show or hide ${category} nodes`,
 		expand: (label, hidden) => `Expand ${label}, ${hidden} hidden`,
 		minimap: 'Minimap: drag to pan the view',
 		controls: 'Graph controls',
@@ -72,6 +75,7 @@
 		selectedEdge = $bindable(),
 		collapsed = $bindable([]),
 		hiddenEdgeKinds = $bindable([]),
+		hiddenCategories = $bindable([]),
 		height = 480,
 		edgeType = 'bezier',
 		direction = 'LR',
@@ -115,6 +119,11 @@
 		collapsed?: string[];
 		/** Edge kinds currently filtered out (the legend toggles these): the intents and your own kinds alike. Edges without a kind count as `neutral`. */
 		hiddenEdgeKinds?: EdgeKind[];
+		/**
+		 * Node categories currently filtered out (`node.category` values; the legend's category rows toggle these). Their nodes, and every edge
+		 * that touches one, are not drawn; the legend keeps their rows so they can be shown again. Since 1.86.0.
+		 */
+		hiddenCategories?: number[];
 		height?: number | string;
 		/** Default routing for every edge (an edge's own `type` wins): bezier, straight, step, smoothstep, or avoid (steers around nodes; falls back to smoothstep on large graphs). */
 		edgeType?: EdgeType;
@@ -125,8 +134,9 @@
 		/**
 		 * Key for node and edge kinds and categories. `true` derives it from what is in use: a row per node kind (of nodes without a colour), per
 		 * category, in the colour its nodes are drawn in, and per edge kind, labelled and coloured by `edgeKinds`. Or pass labels per kind
-		 * (`GraphLegend`). Edge rows are buttons that toggle `hiddenEdgeKinds`. Nodes with their own `color` and no `category` have no row: give them
-		 * a category to list them.
+		 * (`GraphLegend`). Edge rows are buttons that toggle `hiddenEdgeKinds`, category rows buttons that toggle `hiddenCategories`. Nodes with their
+		 * own `color` and no `category` have no row: give them a category to list them. On a graph narrower than 480px the legend folds behind a
+		 * "Legend" button in the top-left corner, which opens it, so it does not cover the nodes.
 		 */
 		legend?: boolean | GraphLegend;
 		/** Attributes for the legend's `<div role="group">` (`data-*`, `aria-*`, `id`, `class`, ...), e.g. a `data-testid`. Only used when `legend` is set. */
@@ -278,7 +288,14 @@
 		}
 		return { hidden, counts };
 	});
-	const live = $derived(hiding.hidden.size ? nodes.filter((n) => !hiding.hidden.has(n.id)) : nodes);
+	/** The nodes a collapse leaves; the legend lists their categories, shown or not. */
+	const unfolded = $derived(hiding.hidden.size ? nodes.filter((n) => !hiding.hidden.has(n.id)) : nodes);
+	// one Set of the hidden categories (not an array lookup per node), and no pass at all while none is hidden
+	const live = $derived.by(() => {
+		if (!hiddenCategories.length) return unfolded;
+		const off = new Set(hiddenCategories);
+		return unfolded.filter((n) => n.category == null || !off.has(n.category));
+	});
 	const liveEdges = $derived(hiddenEdgeKinds.length ? edges.filter((e) => !hiddenEdgeKinds.includes(e.kind ?? 'neutral')) : edges);
 	let hl = $state<Set<string> | null>(null);
 
@@ -524,7 +541,7 @@
 
 	// ---- background: pan + clear selection
 	function bgDown(e: PointerEvent) {
-		if ((e.target as HTMLElement).closest('.node, .controls, .edge-hit, .elabel, .minimap, .legend, .trg-overlay')) return;
+		if ((e.target as HTMLElement).closest('.node, .controls, .edge-hit, .elabel, .minimap, .legend, .lg-toggle, .trg-overlay')) return;
 		selected = []; selectedEdge = undefined;
 		root.focus({ preventScroll: !interactive || !!widthFit }); // a tall static or width-fitted graph must not jump the page when tapped
 		if (!interactive) return; // no pan: the browser scrolls the page
@@ -652,7 +669,9 @@
 	// colours are app data and reach the server-rendered stylesheet: one that `safeColor` refuses (`red}body{...`, `url(...)`) counts as no colour
 	const catColor = (c: number) => safeColor(catStyle(c)?.color) ?? slotVar(c);
 	const nodeColor = (n: GraphNode) => safeColor(n.color);
-	const colorOf = (n: GraphNode) => nodeColor(n) ?? (n.category == null ? undefined : catColor(n.category));
+	/** Drawn in its category's colour: has a category, no colour of its own, and is not the `primary` node, whose accent wins over its category's (#420). */
+	const inCatColor = (n: GraphNode) => n.category != null && nodeColor(n) == null && n.kind !== 'primary';
+	const colorOf = (n: GraphNode) => nodeColor(n) ?? (inCatColor(n) ? catColor(n.category!) : undefined);
 	// ---- edge kinds: the five intents are coloured by the stylesheet (`data-kind`), any other kind by `edgeKinds` or the categorical palette
 	const INTENTS: readonly string[] = ['neutral', 'primary', 'success', 'warning', 'danger'];
 	const kindOf = (e: GraphEdge) => e.kind ?? 'neutral';
@@ -696,13 +715,23 @@
 		const edgeRows: Row<string>[] = edgeKeys.map((k) => ({ key: k, label: edgeName(k), color: edgeColor(k) }));
 		// every category in use, in the colour its nodes show: the category's own, unless all of its nodes carry their own `color`
 		const byCat = new Map<number, GraphNode[]>();
-		if (derive || legend.categories !== false) for (const n of live) if (n.category != null) byCat.set(n.category, [...(byCat.get(n.category) ?? []), n]);
+		// hidden categories keep their rows (from `unfolded`, not `live`), so they can be shown again
+		if (derive || legend.categories !== false) for (const n of unfolded) if (n.category != null) { const l = byCat.get(n.category); if (l) l.push(n); else byCat.set(n.category, [n]); }
 		const catRows: Row<number>[] = [...byCat].sort((a, b) => a[0] - b[0]).map(([c, ns]) => ({
-			key: c, label: catStyle(c)?.label ?? L.category(c + 1), color: ns.some((n) => nodeColor(n) == null) ? catColor(c) : nodeColor(ns[0])
+			key: c, label: catStyle(c)?.label ?? L.category(c + 1), color: ns.some(inCatColor) ? catColor(c) : (nodeColor(ns[0]) ?? catColor(c))
 		}));
 		return nodeRows.length || edgeRows.length || catRows.length ? { nodeRows, edgeRows, catRows } : null;
 	});
 	const toggleEdgeKind = (kind: string) => (hiddenEdgeKinds = hiddenEdgeKinds.includes(kind) ? hiddenEdgeKinds.filter((x) => x !== kind) : [...hiddenEdgeKinds, kind]);
+	function toggleCategory(c: number) {
+		if (hiddenCategories.includes(c)) { hiddenCategories = hiddenCategories.filter((x) => x !== c); return; }
+		hiddenCategories = [...hiddenCategories, c];
+		// a hidden node is no longer selected, as with a collapse
+		const gone = new Set(nodes.filter((n) => n.category === c).map((n) => n.id));
+		if (selected.some((s) => gone.has(s))) selected = selected.filter((s) => !gone.has(s));
+	}
+	/** Whether the legend is open on a narrow graph, where it folds behind its button (a container query). */
+	let legendOpen = $state(false);
 
 	// ---- read-only keyboard traversal: arrows hop to the nearest node in that direction
 	const DIRS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -882,12 +911,16 @@
 	{/if}
 
 	{#if legendData}
-		<div class={['legend', legendCls]} role="group" aria-label={L.legend} {...legendRest}>
+		<!-- shown only on a narrow graph (container query), where the legend would cover the nodes: it opens and closes the legend -->
+		<button type="button" class="lg-toggle" aria-expanded={legendOpen} aria-controls="{uid}-legend" onclick={() => (legendOpen = !legendOpen)}>{L.legend}</button>
+		<div id="{uid}-legend" class={['legend', legendCls]} data-open={legendOpen} role="group" aria-label={L.legend} {...legendRest}>
 			{#each legendData.nodeRows as row (row.key)}
 				<span class="lg-item"><span class="lg-node" data-kind={row.key}></span>{row.label}</span>
 			{/each}
 			{#each legendData.catRows as row (row.key)}
-				<span class="lg-item" data-category={row.key}><span class="lg-node" {@attach cssvars(() => ({ '--c': row.color }))}></span>{row.label}</span>
+				<button type="button" class="lg-item lg-cat" data-category={row.key} aria-pressed={!hiddenCategories.includes(row.key)} title={L.toggleCategory(row.label)} onclick={() => toggleCategory(row.key)}>
+					<span class="lg-node" {@attach cssvars(() => ({ '--c': row.color }))}></span>{row.label}
+				</button>
 			{/each}
 			{#each legendData.edgeRows as row (row.key)}
 				<button type="button" class="lg-item lg-edge" data-kind={row.key} aria-pressed={!hiddenEdgeKinds.includes(row.key)} title={L.toggleEdges(row.label)} onclick={() => toggleEdgeKind(row.key)}>
@@ -914,6 +947,10 @@
 	.trg {
 		--grid: 24px;
 		position: relative; overflow: hidden; outline: none; cursor: grab; user-select: none; touch-action: none;
+		/* the legend folds on a narrow graph: a container query on the graph's own width, not the viewport's (#420) */
+		container: trg / inline-size;
+		/* height of the folded legend's button, which the open legend sits below */
+		--trg-lg-h: 28px;
 		background-color: var(--tr-surface);
 		background-image: radial-gradient(circle, var(--tr-outline-variant) 1px, transparent 1.4px);
 		background-size: calc(var(--grid) * var(--k)) calc(var(--grid) * var(--k));
@@ -932,6 +969,7 @@
 		--trg-s1: var(--trc-s1, #3987e5); --trg-s2: var(--trc-s2, #d95926); --trg-s3: var(--trc-s3, #199e70); --trg-s4: var(--trc-s4, #c98500);
 		--trg-s5: var(--trc-s5, #d55181); --trg-s6: var(--trc-s6, #008300); --trg-s7: var(--trc-s7, #9085e9); --trg-s8: var(--trc-s8, #e66767);
 	}
+	@media (pointer: coarse) { .trg { --trg-lg-h: 44px; } }
 	.trg-overlay { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 	.trg[data-panning='true'] { cursor: grabbing; }
 	/* static: touches and wheels belong to the page, which scrolls through the graph */
@@ -1005,11 +1043,19 @@
 	[data-kind='danger'] { --c: var(--tr-danger); }
 	.lg-node { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
 	.lg-line { width: 18px; height: 0; border-top: 3px solid var(--c); border-radius: 2px; }
-	.lg-edge { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: var(--tr-radius-sm); }
+	/* 24px tall: rows that wrap onto several lines (a narrow graph, many categories) keep the WCAG 2.5.8 target size */
+	.lg-edge, .lg-cat { min-height: 24px; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: var(--tr-radius-sm); }
 	/* off: the text stays readable (4.5:1, not faded), struck through, and only the swatch fades */
-	.lg-edge[aria-pressed='false'] { color: var(--tr-on-surface-variant); text-decoration: line-through; }
-	.lg-edge[aria-pressed='false'] .lg-line { opacity: 0.35; }
-	.lg-edge:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	.lg-edge[aria-pressed='false'], .lg-cat[aria-pressed='false'] { color: var(--tr-on-surface-variant); text-decoration: line-through; }
+	.lg-edge[aria-pressed='false'] .lg-line, .lg-cat[aria-pressed='false'] .lg-node { opacity: 0.35; }
+	.lg-edge:focus-visible, .lg-cat:focus-visible, .lg-toggle:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); }
+	/* shown only on a narrow graph (#420): there the legend would cover the top-left of the canvas, so it folds behind this button and opens below it */
+	.lg-toggle { display: none; position: absolute; left: 8px; top: 8px; z-index: 4; height: var(--trg-lg-h); padding: 0 12px; background: var(--tr-surface-container-highest); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-pill); box-shadow: var(--tr-elevation-2); cursor: pointer; font: 500 var(--tr-text-sm) var(--tr-font-sans); color: var(--tr-on-surface); }
+	@container trg (max-width: 479.98px) {
+		.lg-toggle { display: block; }
+		.legend { display: none; top: calc(16px + var(--trg-lg-h)); max-width: calc(100% - 16px); box-sizing: border-box; }
+		.legend[data-open='true'] { display: flex; }
+	}
 	.custom { width: 100%; min-width: 0; }
 	.custom.fill { height: 100%; }
 	.content { flex: 1; min-width: 0; padding: 0 12px 0 16px; line-height: 1.25; }
