@@ -361,7 +361,8 @@
 		toolbar?: Snippet;
 		caption: string;
 		/**
-		 * Height cap of the scrolling area; any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded.
+		 * Height cap of the table: the toolbar, the scrolling area and the pager together (the rows scroll in what the toolbar and the pager leave);
+		 * any CSS length (`'420px'`, `'60vh'`). Virtual mode needs it bounded.
 		 * A percentage only resolves when the table itself has a height, so to fill a parent use `height="fill"` instead.
 		 */
 		maxHeight?: string;
