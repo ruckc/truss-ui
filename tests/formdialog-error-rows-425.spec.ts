@@ -16,6 +16,7 @@ test.describe('FormDialog: the form-level error test id (#425)', () => {
 		await d.getByRole('button', { name: 'Save' }).click();
 		await expect(d.getByTestId('relationship-error')).toHaveText('Could not save');
 		await expect(d.getByTestId('relationship-error')).toHaveAttribute('role', 'alert');
+		expect(await h.axe()).toEqual([]);
 	});
 
 	test('without a prefix the error has no test id', async ({ h }) => {
@@ -35,6 +36,7 @@ test.describe('textarea rows (#425)', () => {
 		await expect(d.getByLabel('Plain', { exact: true })).toHaveAttribute('rows', '3');
 		const [tall, short] = await Promise.all([d.getByLabel('Note', { exact: true }), d.getByLabel('Plain', { exact: true })].map((l) => l.evaluate((el) => el.getBoundingClientRect().height)));
 		expect(tall).toBeGreaterThan(short * 1.8);
+		expect(await h.axe()).toEqual([]);
 	});
 
 	test('dialogs.form() passes rows too', async ({ h }) => {
@@ -49,5 +51,6 @@ test.describe('textarea rows (#425)', () => {
 		});
 		await expect(h.stage.getByTestId('wizard-field-note')).toHaveAttribute('rows', '6');
 		await expect(h.stage.getByTestId('wizard-field-plain')).toHaveAttribute('rows', '3');
+		expect(await h.axe()).toEqual([]);
 	});
 });

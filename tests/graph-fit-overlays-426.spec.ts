@@ -49,6 +49,7 @@ test.describe('#426 fit() clears the legend and the minimap', () => {
 			expect((await box(h, '.legend')).height).toBeGreaterThan(60);
 			await fit(h);
 			await clear(h, ['.legend', '.minimap']);
+			expect(await h.axe()).toEqual([]);
 		});
 
 		test(`a tall graph: the nodes go beside the legend and the minimap (${pos})`, async ({ h }) => {
@@ -68,6 +69,7 @@ test.describe('#426 fit() clears the legend and the minimap', () => {
 		await expect(h.stage.locator('.legend')).toBeHidden();
 		await fit(h);
 		await clear(h, ['.lg-toggle', '.minimap']);
+		expect(await h.axe()).toEqual([]);
 	});
 
 	test('the fit button and the 0 key use the same room; with no overlays the fit is as before (centred, 48px in)', async ({ h }) => {
@@ -214,6 +216,19 @@ test.describe('#426 autoFit', () => {
 		await h.set('nodes', row(2));
 		await frames(h);
 		expect(await view(h)).not.toBe(before);
+
+		// taken out of the page (not unmounted) before the frame: the queued fit is skipped, and the view stays
+		const kept = await view(h);
+		await h.page.evaluate(async (next) => {
+			const w = window as any;
+			const g = document.querySelector('#stage .trg')!, at = g.parentElement!;
+			w.__h.set('nodes', next);
+			await Promise.resolve();
+			g.remove();
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+			at.append(g);
+		}, row(3));
+		expect(await view(h)).toBe(kept);
 
 		// unmounted in the same frame as the change: the queued fit is dropped, without an error
 		await h.page.evaluate(async (next) => {

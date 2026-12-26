@@ -372,7 +372,10 @@
 	 */
 	function fitBox(r: DOMRect, padding: number, w: number, h: number) {
 		const folded = !!legendToggle?.offsetWidth;
-		const boxes = [folded ? legendToggle : legendEl, minimapEl].filter((el) => !!el?.offsetWidth).map((el) => el!.getBoundingClientRect());
+		const overlays = [folded ? legendToggle : legendEl, minimapEl];
+		const boxes = overlays
+			.filter((el) => !!el?.offsetWidth)
+			.map((el) => el!.getBoundingClientRect());
 		let best = { l: padding, t: padding, r: padding, b: padding, s: -Infinity };
 		for (let way = 0; way < 1 << boxes.length; way++) {
 			const box = { l: padding, t: padding, r: padding, b: padding };
