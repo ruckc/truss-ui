@@ -759,6 +759,26 @@ describe('colours from app data cannot restyle the page through the server-rende
 		const r = ssr(K.ProviderButton, { provider: { name: 'Acme', label: 'Acme', themes: { light: { bg: '#123456', fg: 'url(x)' }, dark: { bg: '#000', fg: '#fff' } } }, theme: 'light' });
 		assert.match(styles(r.head + r.body), /--pb-fill:#123456;--pb-stroke:transparent;--pb-text:var\(--tr-on-surface\)/);
 	});
+	test('a custom ProviderButton font and metrics from configuration: hostile values fall back to the defaults', () => {
+		const themes = { light: { bg: '#fff', fg: '#000' }, dark: { bg: '#000', fg: '#fff' } };
+		for (const evil of [...EVIL, '1px}body{display:none']) {
+			const provider = { name: 'Acme', label: 'Acme', themes, font: evil, radius: evil, gap: evil, padding: [evil, evil], height: evil, logoSize: [evil, evil], iconLogoSize: evil };
+			for (const iconOnly of [false, true]) {
+				const r = ssr(K.ProviderButton, { provider, iconOnly });
+				clean(r.head + r.body, `ProviderButton metrics ${evil}`);
+				assert.match(styles(r.head + r.body), /--pb-h:40px;--pb-r:4px;--pb-ps:12px;--pb-pe:12px;--pb-gap:10px;--pb-lw:20px;--pb-lh:20px;--pb-font:500 14px\/20px var\(--tr-font-sans\)/);
+			}
+		}
+		// numbers given as strings (JSON) are not numbers
+		assert.match(styles(ssr(K.ProviderButton, { provider: { name: 'Acme', label: 'Acme', themes, height: '44', radius: 'NaN', gap: '8' } }).body), /--pb-h:40px;--pb-r:4px;[^}]*--pb-gap:10px;/);
+		for (const n of [Infinity, NaN]) assert.match(styles(ssr(K.ProviderButton, { provider: { name: 'Acme', label: 'Acme', themes, height: n } }).body), /--pb-h:40px;/);
+		// valid values, quoted family names included, are kept
+		const ok = ssr(K.ProviderButton, { provider: { name: 'Acme', label: 'Acme', themes, font: "600 15px/20px 'Segoe UI Web (West European)', sans-serif", height: 44, radius: 6, gap: 8, padding: [10, 14], logoSize: [24, 30] } });
+		assert.match(styles(ok.head + ok.body), /--pb-h:44px;--pb-r:6px;--pb-ps:10px;--pb-pe:14px;--pb-gap:8px;--pb-lw:24px;--pb-lh:30px;--pb-font:600 15px\/20px 'Segoe UI Web \(West European\)', sans-serif/);
+		// the built-in providers keep their fonts
+		assert.match(styles(ssr(K.ProviderButton, { provider: 'microsoft' }).body), /--pb-font:600 15px\/20px 'Segoe UI', 'Segoe UI Web \(West European\)'/);
+		assert.match(styles(ssr(K.ProviderButton, { provider: 'google' }).body), /--pb-font:500 14px\/20px Roboto, 'Helvetica Neue', Arial, var\(--tr-font-sans\)/);
+	});
 });
 
 describe('FormDialog with derive and rows on the server (#176)', () => {

@@ -161,7 +161,7 @@
 	import { csstext } from '../cssvars.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import type { SharedHandlers, WithoutHandlers } from '../element-events.js';
-	import { safeColor } from '../color.js';
+	import { isSafeCssValue, safeColor } from '../color.js';
 	import Icon from '../icons/Icon.svelte';
 
 	type Common = SharedHandlers<HTMLButtonElement & HTMLAnchorElement> & {
@@ -211,12 +211,18 @@
 	const buttonRest = $derived(href ? Object.fromEntries(Object.entries(rest).filter(([k]) => !anchorOnly.includes(k))) : rest) as HTMLButtonAttributes;
 	const anchorRest = $derived(rest as HTMLAnchorAttributes);
 	const rel = $derived(anchorRest.rel ?? (anchorRest.target === '_blank' ? 'noopener noreferrer' : undefined));
-	const px = (n: number | readonly [number, number]) => (typeof n === 'number' ? [n, n] : n);
-	const h = $derived(def.height ?? 40);
-	const box = $derived(px((iconOnly ? def.iconLogoSize : undefined) ?? def.logoSize ?? 20));
+	// A custom provider's metrics and font may come from configuration (JSON can hold strings where numbers are expected) and reach a
+	// stylesheet: a metric that is not a finite number, or a font `isSafeCssValue` refuses, is replaced by the default.
+	const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+	const pair = (v: unknown, d: number): [number, number] => (Array.isArray(v) ? [num(v[0], d), num(v[1], d)] : [num(v, d), num(v, d)]);
+	const FONT = '500 14px/20px var(--tr-font-sans)';
+	// quoted family names ('Helvetica Neue', 'Segoe UI Web (West European)') are fine as long as they hold nothing that could leave the string
+	const safeFont = (f: unknown) => (typeof f === 'string' && isSafeCssValue(f.replace(/'[\w .()-]*'|"[\w .()-]*"/g, 'x')) ? f : FONT);
+	const h = $derived(num(def.height, 40));
+	const box = $derived(pair((iconOnly ? def.iconLogoSize : undefined) ?? def.logoSize, 20));
 	/** The metrics as custom properties; the padding includes the 1px border, so the logo keeps its distance from the edge. */
 	const layout = $derived(
-		`--pb-h:${h}px;--pb-r:${def.radius ?? 4}px;--pb-ps:${def.padding?.[0] ?? 12}px;--pb-pe:${def.padding?.[1] ?? 12}px;--pb-gap:${def.gap ?? 10}px;--pb-lw:${box[0]}px;--pb-lh:${box[1]}px;--pb-font:${def.font ?? "500 14px/20px var(--tr-font-sans)"}`
+		`--pb-h:${h}px;--pb-r:${num(def.radius, 4)}px;--pb-ps:${num(def.padding?.[0], 12)}px;--pb-pe:${num(def.padding?.[1], 12)}px;--pb-gap:${num(def.gap, 10)}px;--pb-lw:${box[0]}px;--pb-lh:${box[1]}px;--pb-font:${safeFont(def.font)}`
 	);
 	/** The palette per theme is set as custom properties so `auto` can switch them in CSS (no JS, no flash on the server). A custom provider's colours
 	 * may come from configuration and reach a stylesheet: one that `safeColor` refuses is not used (the fill and text fall back to the surface tokens). */
