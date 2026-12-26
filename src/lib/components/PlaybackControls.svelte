@@ -79,7 +79,8 @@
 	 * The controls are a `group`, not a `toolbar` (as the issue proposed): a toolbar promises one tab stop with arrow keys moving focus between its
 	 * controls, and here the arrows move the playback instead, so each control is its own tab stop, as in MediaPlayer.
 	 * The slider and the previous/next icons run right to left in an RTL layout, detected from the `dir` attribute (on the component or an ancestor), as
-	 * elsewhere in the library. On a touch screen the controls are 44px tall.
+	 * elsewhere in the library. On a touch screen the controls are 44px tall. Under 440px of its own width (a container query) the slider takes a full
+	 * row of its own under the buttons, so the controls fit a phone instead of overflowing it.
 	 */
 	let {
 		playing = $bindable(false),

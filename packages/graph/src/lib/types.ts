@@ -29,7 +29,10 @@ export type GraphLegend = {
 	nodes?: Partial<Record<NodeKind, string>>;
 	/** A row, which shows and hides those edges, per edge kind listed here (any kind, not only the intents); the label wins over the one in `edgeKinds`. */
 	edges?: Partial<Record<EdgeKind, string>>;
-	/** Show a row per `category` in use (default true), in the colour its nodes are drawn in. Names and colours come from the `categories` prop on <Graph>. */
+	/**
+	 * Show a row per `category` in use (default true), in the colour its nodes are drawn in. Names and colours come from the `categories` prop on <Graph>.
+	 * Each row is a toggle button that hides and shows the category's nodes (`hiddenCategories`).
+	 */
 	categories?: boolean;
 };
 /** Options of `layout()` on <Graph>. */
@@ -65,7 +68,8 @@ export type GraphNode = {
 	color?: string;
 	/**
 	 * Index (from 0) of the node's category. `categories[category]` on <Graph> names it and may give it a colour; without one, the category takes
-	 * that slot of the chart categorical palette (8 slots, wrapping). Wins over `kind`; listed in the legend.
+	 * that slot of the chart categorical palette (8 slots, wrapping). Wins over `kind`, except `primary`, whose accent wins (since 1.86.0); listed in
+	 * the legend, where the row hides and shows the category (`hiddenCategories` on <Graph>).
 	 */
 	category?: number;
 	/** Outline of the default card (default `rect`). Circle and diamond centre their text, so give them a fitting width and height. */
