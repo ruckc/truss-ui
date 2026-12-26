@@ -1550,6 +1550,14 @@ describe('SchemaForm on the server (#229)', () => {
 		assert.doesNotMatch(html, /<form|<dialog/);
 		assert.match(ssr(K.JsonControl, { label: 'Doc', value: { b: 2 } }).body, /"b": 2/);
 	});
+	test('SchemaFieldset with listSeparators and x-truss-separators renders the list values whole (#428)', () => {
+		const lists = { type: 'object', properties: { places: { type: 'array', items: { type: 'string' } }, tags: { type: 'array', items: { type: 'string' }, 'x-truss-separators': [','] } } };
+		const html = ssr(K.SchemaFieldset, { schema: lists, listSeparators: ['Enter'], value: { places: ['Augusta, Georgia 1806-1821'], tags: ['a'] } }).body;
+		assertSane(html, 'SchemaFieldset listSeparators');
+		assert.match(html, /Augusta, Georgia 1806-1821/);
+		assert.equal(ssr(K.TagInput, { separators: [';'], ariaLabel: 'Tags', value: ['a,b'] }).body.includes('a,b'), true);
+		assert.deepEqual(K.schemaToFields(lists, { listSeparators: ['Enter'] }).fields.map((f) => f.separators), [['Enter'], [',']]);
+	});
 	test('schemaToFields runs without a DOM', () => {
 		const { fields, toValue } = K.schemaToFields(schema);
 		assert.deepEqual(fields.map((f) => f.name), ['name', 'kind', 'steps', 'payload', 'config.url']);

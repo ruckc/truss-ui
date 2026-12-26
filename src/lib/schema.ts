@@ -205,6 +205,11 @@ export type SchemaFieldsOptions = {
 	 * still validated against all of them.
 	 */
 	alternatives?: 'json' | 'first';
+	/**
+	 * The `separators` of every tags field (an `array` of strings, nested ones too), e.g. `['Enter']` so that a comma can be part of a value. A property's own
+	 * `x-truss-separators` wins. Default: `TagInput`'s, `[',', 'Enter']`.
+	 */
+	listSeparators?: readonly string[];
 };
 
 /** The result of `schemaToFields`. */
@@ -342,7 +347,7 @@ const listOut = (list: unknown[], orig: unknown, min: number) => (list.length ||
  * or -1 for none), and that a value no control can hold made it a JSON field. A decision stays while the value is edited, so controls do not change under the
  * user's hands.
  */
-type Ctx = { root: JsonSchema; first: boolean; was?: ReadonlyMap<string, number>; now: Map<string, number> };
+type Ctx = { root: JsonSchema; first: boolean; was?: ReadonlyMap<string, number>; now: Map<string, number>; separators?: readonly string[] };
 
 /** A schema taken out of `root`, with the definitions its local `$ref`s point to. */
 const alone = (s: JsonSchema, root: JsonSchema): JsonSchema => ({ ...s, $defs: root.$defs, definitions: root.definitions });
@@ -503,8 +508,10 @@ function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean
 		};
 	}
 	if (humanType(unwrapped) === 'string' && !('$ref' in unwrapped) && !Array.isArray(unwrapped.anyOf)) {
+		const own = s['x-truss-separators'];
+		const separators: readonly string[] | undefined = Array.isArray(own) && own.every((x) => typeof x === 'string') ? own : ctx.separators;
 		return {
-			field: { ...base, type: 'tags', label: base.label as string, name: base.name as string, required: need, allowDuplicates: s.uniqueItems !== true },
+			field: { ...base, type: 'tags', label: base.label as string, name: base.name as string, required: need, allowDuplicates: s.uniqueItems !== true, ...(separators ? { separators: [...separators] } : {}) },
 			conv: { from: (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined), to: (v, orig) => listOut((v as string[]) ?? [], orig, minItems), holds: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string') }
 		};
 	}
@@ -616,7 +623,7 @@ function arrayOf(s: JsonSchema, base: Record<string, unknown>, required: boolean
  *
  * - `string` -> text (`format: email` / `uri` set the input type, `password`; `date` -> date, `date-time` -> datetime; `format: textarea`, `x-truss-control: "textarea"` or `maxLength > 200` -> textarea)
  * - `number` / `integer` -> number (`minimum`, `maximum`, `multipleOf` as the step; integers step by 1, other numbers are not rounded); `boolean` -> switch (`x-truss-control: "checkbox"` -> checkbox)
- * - `enum`, `const`, `oneOf` of `const`s (with `title`) -> select; `array` of those -> multiselect; `array` of strings -> tags
+ * - `enum`, `const`, `oneOf` of `const`s (with `title`) -> select; `array` of those -> multiselect; `array` of strings -> tags (`x-truss-separators: ["Enter"]`, or the option `listSeparators`, chooses what ends a tag)
  * - `array` of objects with `properties` -> rows (`minItems`, `maxItems`); sub-properties that are not simple values become JSON sub-fields
  * - `object` with `properties` -> its fields with dotted names (`config.url`) under a `section` heading; scalars come before nested objects at each level
  * - `anyOf` / `oneOf` of `[X, null]` and `type: [X, "null"]` -> X, optional; `required`, `title`, `description`, `default` and `readOnly` (disabled) are carried over
@@ -646,7 +653,7 @@ type BuiltFields = Omit<SchemaFields, 'toValue'> & {
  */
 export function buildFields(schema: JsonSchema, options: SchemaFieldsOptions, was?: ReadonlyMap<string, number>): BuiltFields {
 	const root = schema;
-	const ctx: Ctx = { root, first: options.alternatives === 'first', was, now: new Map() };
+	const ctx: Ctx = { root, first: options.alternatives === 'first', was, now: new Map(), separators: options.listSeparators };
 	const omit = new Set(options.omit);
 	const leaves: Leaf[] = [];
 	const spots: Spot[] = [];

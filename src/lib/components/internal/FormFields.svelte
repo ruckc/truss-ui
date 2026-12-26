@@ -149,7 +149,7 @@
 		{:else if f.type === 'duration'}
 			<DurationInput label={label(f, c.scope)} error={err} placeholder={ph(f, c.scope)} min={f.min} max={f.max} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'tags'}
-			<TagInput label={label(f, c.scope)} error={err} placeholder={ph(f, c.scope)} allowDuplicates={f.allowDuplicates} disabled={dis} bind:value={() => value, c.put} />
+			<TagInput label={label(f, c.scope)} error={err} placeholder={ph(f, c.scope)} allowDuplicates={f.allowDuplicates} separators={f.separators} disabled={dis} bind:value={() => value, c.put} />
 		{:else if f.type === 'file'}
 			<div class="tr-field">
 				<div class="tr-label">{label(f, c.scope)}</div>

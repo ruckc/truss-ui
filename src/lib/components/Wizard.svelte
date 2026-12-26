@@ -235,7 +235,7 @@
 		{:else if f.type === 'duration'}
 			<DurationInput label={label(f)} error={err} placeholder={formText(f.placeholder, values)} min={f.min} max={f.max} disabled={dis} bind:value={() => value, put} />
 		{:else if f.type === 'tags'}
-			<TagInput label={label(f)} error={err} placeholder={formText(f.placeholder, values)} allowDuplicates={f.allowDuplicates} disabled={dis} bind:value={() => value, put} />
+			<TagInput label={label(f)} error={err} placeholder={formText(f.placeholder, values)} allowDuplicates={f.allowDuplicates} separators={f.separators} disabled={dis} bind:value={() => value, put} />
 		{:else if custom}
 			{const cid = $derived(ids(f).control)}
 			<div class="tr-field">

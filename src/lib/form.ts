@@ -135,7 +135,11 @@ export type DateTimeField = Common<string> & { type: 'datetime'; default?: FormD
 /** A duration input. Value: seconds, `number | null` (`number` when `required: true`). */
 export type DurationField = Common<number | null> & { type: 'duration'; default?: FormDefault<number | null>; min?: number; max?: number; placeholder?: FormText };
 /** A tag list. Value: `string[]`. */
-export type TagsField = Common<string[]> & { type: 'tags'; default?: FormDefault<readonly string[]>; placeholder?: FormText; allowDuplicates?: boolean };
+export type TagsField = Common<string[]> & {
+	type: 'tags'; default?: FormDefault<readonly string[]>; placeholder?: FormText; allowDuplicates?: boolean;
+	/** The keys and characters that end a tag (see `TagInput`'s `separators`). Default: `[',', 'Enter']`. */
+	separators?: readonly string[];
+};
 /**
  * A field whose control you render with the `custom` snippet of `<FormDialog>` / `dialogs.form()`.
  * Value: `unknown` (whatever the snippet passes to `set`); starts at `default`.

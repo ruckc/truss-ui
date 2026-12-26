@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Type-level check only (never mounted): `npm run check` fails here when the value shape inferred from `fields` regresses.
-	import { FormDialog, dialogs, defineField, defineFields, formText, type ColumnsField, type FormCustomContext, type FormField, type FormItem, type FormText, type FormValues, type TextField, type WizardField } from '#lib';
+	import type { ComponentProps } from 'svelte';
+	import { FormDialog, SchemaFieldset, SchemaForm, TagInput, dialogs, defineField, defineFields, formText, type ColumnsField, type FormCustomContext, type FormField, type FormItem, type FormText, type FormValues, type SchemaFieldsOptions, type TextField, type WizardField } from '#lib';
 
 	type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 	const assert = <T extends true>(): T | void => {};
@@ -207,6 +208,21 @@
 	const legacy: FormField[] = [{ name: 'x', type: 'text', label: 'X', placeholder: 'x' }];
 	const items: readonly FormItem[] = legacy;
 	void items;
+	// #428: a tags field takes `separators` (also a readonly tuple), SchemaFieldset / SchemaForm take `listSeparators`, and `options` does not repeat it
+	const enterOnly = ['Enter'] as const;
+	const tagsSep: FormField = { name: 't', type: 'tags', label: 'T', separators: enterOnly };
+	void tagsSep;
+	// @ts-expect-error separators are strings
+	const badSep: FormField = { name: 't', type: 'tags', label: 'T', separators: [1] };
+	void badSep;
+	const schemaOpts: SchemaFieldsOptions = { listSeparators: enterOnly };
+	void schemaOpts;
+	// @ts-expect-error `listSeparators` is a prop of SchemaFieldset, not one of its `options`
+	const fieldsetOpts: ComponentProps<typeof SchemaFieldset>['options'] = { listSeparators: ['Enter'] };
+	void fieldsetOpts;
+	assert<Equal<ComponentProps<typeof SchemaFieldset>['listSeparators'], readonly string[] | undefined>>();
+	assert<Equal<ComponentProps<typeof SchemaForm>['listSeparators'], readonly string[] | undefined>>();
+	assert<Equal<ComponentProps<typeof TagInput>['separators'], readonly string[] | undefined>>();
 </script>
 
 <FormDialog
