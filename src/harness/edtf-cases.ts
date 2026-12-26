@@ -257,12 +257,12 @@ export const PARSE_ERRORS: ParseErrorCase[] = [
 	{ text: '1855-1850', code: 'reversed', part: '1855-1850', message: '1855-1850 ends before it starts.' },
 	{ text: 'c. 1858-55', code: 'invalid-date', part: 'c. 1858-55', message: 'c. 1858-55 is not a real date.' },
 	{ text: 'Between 1855 and 1850', code: 'reversed', part: 'Between 1855 and 1850', message: 'Between 1855 and 1850 ends before it starts.' },
-	// #418 minYear: a range that starts before the earliest year accepted (approximate dates widened, as in their range)
+	// #418 minYear: a range that starts before the earliest year accepted (approximate dates by the year they name, not widened: review of #418)
 	{ text: '0000', code: 'too-early', part: '0000', message: '0000 is too early: the earliest year accepted is 1.', options: { minYear: 1 } },
-	{ text: '0001~', code: 'too-early', part: '0001~', message: '0001~ is too early: the earliest year accepted is 1.', options: { minYear: 1 } },
+	{ text: '0000~', code: 'too-early', part: '0000~', message: '0000~ is too early: the earliest year accepted is 1.', options: { minYear: 1 } },
 	{ text: '1st century', code: 'too-early', part: '1st century', message: '1st century is too early: the earliest year accepted is 1.', options: { minYear: 1 } },
 	{ text: 'before 0001', code: 'too-early', part: 'before 0001', message: 'before 0001 is too early: the earliest year accepted is 1.', options: { minYear: 1 } },
-	{ text: 'Circa 1850', code: 'too-early', part: 'Circa 1850', message: 'Circa 1850 is too early: the earliest year accepted is 1850.', options: { minYear: 1850 } },
+	{ text: 'Circa 1849', code: 'too-early', part: 'Circa 1849', message: 'Circa 1849 is too early: the earliest year accepted is 1850.', options: { minYear: 1850 } },
 	{ text: '1850 to 1950', code: 'too-early', part: '1850 to 1950', message: '1850 to 1950 is too early: the earliest year accepted is 1900.', options: { minYear: 1900 } },
 	{ text: '1899-12-31', code: 'too-early', part: '1899-12-31', message: '1899-12-31 is too early: the earliest year accepted is 1900.', options: { minYear: 1900 } },
 	// other errors keep their code under minYear
@@ -405,5 +405,22 @@ export const RANGE_LABELS: { start: string | null; end: string | null; context?:
 	{ start: '../1900', end: null, expect: 'until 1900' },
 	{ start: '1850/1855', end: null, expect: 'from 1850 to 1855' },
 	{ start: '1850/..', end: null, context: 'point', expect: 'from 1850' },
-	{ start: '1901/..', end: null, context: 'lifespan', expect: 'born after 1900' }
+	{ start: '1901/..', end: null, context: 'lifespan', expect: 'born after 1900' },
+	// review of #418: a lone open range in a lifespan keeps "born" / "died" only before "before" and "after"; "from" / "until" are written bare
+	{ start: '1850/..', end: null, context: 'lifespan', expect: 'from 1850' },
+	{ start: '../1900', end: null, context: 'lifespan', expect: 'until 1900' },
+	{ start: '../1899', end: null, context: 'lifespan', expect: 'born before 1900' },
+	{ start: null, end: '../1900', context: 'lifespan', expect: 'until 1900' },
+	{ start: null, end: '1900/..', context: 'lifespan', expect: 'from 1900' },
+	{ start: null, end: '../1899', context: 'lifespan', expect: 'died before 1900' },
+	{ start: null, end: '1906/..', context: 'lifespan', expect: 'died after 1905' },
+	{ start: null, end: '1906/..', context: 'point', expect: 'after 1905' },
+	{ start: null, end: '1906/..', context: 'span', expect: 'after 1905' },
+	// with both values an open range gives its closed end: not "from 1850 – 1860"
+	{ start: '1850/..', end: '1860', expect: '1850–1860' },
+	{ start: '1850/..', end: '1860', context: 'lifespan', expect: '1850–1860' },
+	{ start: '1850~', end: '../1860', spaced: true, expect: 'about 1850 – 1860' },
+	{ start: '1850/..', end: '../1900', expect: '1850–1900' },
+	{ start: '1850/..', end: '1850', expect: '1850' },
+	{ start: '1850-03/..', end: '1851', context: 'point', expect: 'March 1850 – 1851' }
 ];

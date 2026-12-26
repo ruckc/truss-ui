@@ -362,6 +362,15 @@ const approx = (o?: EdtfApproximation): Required<EdtfApproximation> => ({ years:
  * edtfRange('../1900'); // { earliest: null, latest: '1900-12-31' }
  * ```
  */
+/** No widening for approximation: what a value names, for `minYear`. */
+const UNWIDENED: EdtfApproximation = { years: 0, months: 0, days: 0 };
+
+/** Whether the first day a value names (the end, for an open start), not widened for approximation, is in a year before `minYear`. */
+function tooEarly(edtf: string | Edtf, minYear: number): boolean {
+	const r = edtfRange(edtf, UNWIDENED), first = r.earliest ?? r.latest;
+	return !!first && +first.slice(0, 4) < minYear;
+}
+
 export function edtfRange(edtf: string | Edtf, approximate?: EdtfApproximation): EdtfRange {
 	const v = edtf && typeof edtf === 'object' ? edtf : parseEDTF(edtf as string);
 	const ap = approx(approximate);
@@ -435,20 +444,28 @@ export function formatEDTF(edtf: string | Edtf, locale?: string, text: Partial<E
 	}
 	const T = { ...DEFAULTS, ...text };
 	if (v.type === 'date') return dateText(v.date, locale, T);
-	const end = (e: EdtfEnd) => (e === 'unknown' ? T.unknown : e === 'open' ? '' : dateText(e, locale, T));
-	// An open end on a whole year reads by the rounder of the two years beside it: ../1899 is "before 1900" and 1906/.. "after 1905", but
-	// ../1900 is "until 1900" and 1900/.. "from 1900". Typed text keeps its own words (see parseHistoricalDate); this is for stored values.
+	const open = openReading(v, locale, T);
+	if (open) return T[open.word](open.date);
+	return T.interval(endText(v.start, locale, T), endText(v.end, locale, T));
+}
+
+const endText = (e: EdtfEnd, locale: string | undefined, T: EdtfText) => (e === 'unknown' ? T.unknown : e === 'open' ? '' : dateText(e, locale, T));
+
+/**
+ * The reading of an interval with an open end, or `undefined` for any other value: the word and the date it goes with. An open end on a whole
+ * year reads by the rounder of the two years beside it: ../1899 is "before 1900" and 1906/.. "after 1905", but ../1900 is "until 1900" and
+ * 1900/.. "from 1900". Typed text keeps its own words (see parseHistoricalDate); this is for stored values.
+ */
+function openReading(v: Edtf, locale: string | undefined, T: EdtfText): { word: 'before' | 'until' | 'after' | 'from'; date: string } | undefined {
+	if (v.type !== 'interval' || (v.start !== 'open' && v.end !== 'open')) return undefined;
 	const yearOf = (e: EdtfEnd) => (typeof e !== 'string' && !e.month && /^\d{4}$/.test(e.year) ? e : undefined);
 	const beside = (e: EdtfDate, y: number) => dateText({ ...e, year: String(y).padStart(4, '0') }, locale, T);
 	if (v.start === 'open') {
 		const e = yearOf(v.end), y = e && +e.year;
-		return e && y! < 9999 && roundness(y! + 1) > roundness(y!) ? T.before(beside(e, y! + 1)) : T.until(end(v.end));
+		return e && y! < 9999 && roundness(y! + 1) > roundness(y!) ? { word: 'before', date: beside(e, y! + 1) } : { word: 'until', date: endText(v.end, locale, T) };
 	}
-	if (v.end === 'open') {
-		const e = yearOf(v.start), y = e && +e.year;
-		return e && y! > 1 && roundness(y! - 1) > roundness(y!) ? T.after(beside(e, y! - 1)) : T.from(end(v.start));
-	}
-	return T.interval(end(v.start), end(v.end));
+	const e = yearOf(v.start), y = e && +e.year;
+	return e && y! > 1 && roundness(y! - 1) > roundness(y!) ? { word: 'after', date: beside(e, y! - 1) } : { word: 'from', date: endText(v.start, locale, T) };
 }
 
 /**
@@ -486,13 +503,12 @@ export type HistoricalRangeLabelOptions = {
 	spaced?: boolean;
 };
 
-/** An EDTF interval with an open end (`../1900`, `1900/..`): its own text already says "until", "before", "from" or "after". */
-const isOpen = (edtf: string): boolean => {
+/** The parsed value, or `undefined` for text that is not EDTF (it is then written as it is). */
+const tryParse = (edtf: string): Edtf | undefined => {
 	try {
-		const v = parseEDTF(edtf);
-		return v.type === 'interval' && (v.start === 'open' || v.end === 'open');
+		return parseEDTF(edtf);
 	} catch {
-		return false;
+		return undefined;
 	}
 };
 
@@ -501,7 +517,11 @@ const isOpen = (edtf: string): boolean => {
  * (the same value twice is written once; `spaced` gives "1850 – 1857"). A start only: "from 1768" for a `span`, "born 1850" for a
  * `lifespan`, the bare date for a `point` ("1850"). An end only: "until 1790", "died 1857", or the bare date for a `point`. Neither:
  * `''`. In a `span`, a lone value that is itself an open range (`1850/..` reads "from 1850", `../1900` "until 1900") is written as it
- * reads, not "from from 1850". Pure: runs on a server with no DOM.
+ * reads, not "from from 1850". In a `lifespan` it keeps "born" and "died" when it reads "before" or "after" ("born after 1900"), and is
+ * written bare when it reads "from" or "until" ("from 1850", not "born from 1850" or "died until 1900").
+ *
+ * With both values, an open range among them gives its closed end (EDTF has no range open at both ends): `'1850/..'` and `'1860'` are
+ * "1850–1860", not "from 1850 – 1860", and `'1850/..'` with `'1850'` is "1850". Pure: runs on a server with no DOM.
  *
  * ```ts
  * historicalRangeLabel('1850', '1857', { context: 'lifespan' }); // "1850–1857"
@@ -515,13 +535,27 @@ const isOpen = (edtf: string): boolean => {
 export function historicalRangeLabel(start: string | null | undefined, end: string | null | undefined, { context = 'span', locale, text = {}, spaced = false }: HistoricalRangeLabelOptions = {}): string {
 	const T = { ...DEFAULTS, ...(spaced ? { range: (x: string, y: string) => `${x} – ${y}` } : {}), ...text };
 	const s = start?.trim() ?? '', e = end?.trim() ?? '';
+	const vs = s ? tryParse(s) : undefined, ve = e ? tryParse(e) : undefined;
+	const os = vs && openReading(vs, locale, T), oe = ve && openReading(ve, locale, T);
+	/** The closed end of an open range (`1850/..` → 1850): EDTF has no range open at both ends, so there always is one. */
+	const closed = (v: Extract<Edtf, { type: 'interval' }>) => dateText((v.start === 'open' ? v.end : v.start) as EdtfDate, locale, T);
+	if (s && e && s !== e && (os || oe)) {
+		// one end is an open range: its closed end stands for it in a pair ("1850–1860", not "from 1850 – 1860")
+		const a = os ? closed(vs as Extract<Edtf, { type: 'interval' }>) : formatEDTF(s, locale, text), b = oe ? closed(ve as Extract<Edtf, { type: 'interval' }>) : formatEDTF(e, locale, text);
+		return a === b ? a : T.range(a, b);
+	}
 	const a = s ? formatEDTF(s, locale, text) : '';
 	const b = e ? formatEDTF(e, locale, text) : '';
 	if (a && b) return s === e ? a : T.range(a, b);
-	// a lone open range already reads "from 1850", "until 1900", "after 1900": a span writes it as it reads, not "from from 1850"
-	if (a) return context === 'point' || (context === 'span' && isOpen(s)) ? a : context === 'lifespan' ? T.born(a) : T.from(a);
-	if (!b) return '';
-	return context === 'point' || (context === 'span' && isOpen(e)) ? b : context === 'lifespan' ? T.died(b) : T.until(b);
+	if (a) return lone(a, os, true);
+	return b ? lone(b, oe, false) : '';
+
+	/** One value alone: bare for a `point`; an open range as it reads in a `span`, and with "born" / "died" in a `lifespan` only after "before" / "after". */
+	function lone(text: string, open: ReturnType<typeof openReading>, isStart: boolean): string {
+		if (context === 'point') return text;
+		if (open) return context === 'lifespan' && (open.word === 'before' || open.word === 'after') ? (isStart ? T.born(text) : T.died(text)) : text;
+		return context === 'lifespan' ? (isStart ? T.born(text) : T.died(text)) : isStart ? T.from(text) : T.until(text);
+	}
 }
 
 /**
@@ -566,8 +600,9 @@ export type ParseHistoricalDateOptions = {
 	/** How far an approximate date reaches in `range` (see {@link edtfRange}). */
 	approximate?: EdtfApproximation;
 	/**
-	 * The earliest year accepted: text whose `range` starts in an earlier year is a `too-early` error. The range is the one returned, so
-	 * an approximate date counts as widened (`c. 1` reaches back to year 0 with the default widening). An open start (`before 1900`) is
+	 * The earliest year accepted: text whose range starts in an earlier year is a `too-early` error. The range is read without the
+	 * widening of `approximate`: an approximate date counts by what it names, so `c. 1852` is accepted with `minYear: 1850` although its
+	 * `range` reaches back to 1847 (and `c. 1` with `minYear: 1`, its range starting in year 0). An open start (`before 1900`) is
 	 * accepted when its end is not earlier. `minYear: 1` refuses year 0, for a store whose sort columns are SQL dates. Default: none (0000
 	 * is accepted).
 	 */
@@ -774,7 +809,8 @@ const MAX_INPUT = 200;
  * Text longer than 200 characters (after trimming) is an `unrecognized` error at once, its `part` the first 32 characters and an ellipsis: no date
  * form is that long, and the reader is not run over pasted pages.
  *
- * With `minYear`, a date whose range starts before that year is a `too-early` error (`parseHistoricalDate('0000', { minYear: 1 })`).
+ * With `minYear`, a date whose range (not widened for approximation) starts before that year is a `too-early` error
+ * (`parseHistoricalDate('0000', { minYear: 1 })`); `c. 1852` passes `minYear: 1850`.
  *
  * ```ts
  * parseHistoricalDate('c. 1850', { locale: 'en-US' });
@@ -805,9 +841,7 @@ export function parseHistoricalDate(text: string, options: ParseHistoricalDateOp
 	const min = options.minYear;
 	const done = (edtf: Edtf, s: string, description?: string): HistoricalDate | HistoricalDateError => {
 		const range = edtfRange(edtf, options.approximate);
-		// the first day it can mean (the end, for an open start) is before the earliest year accepted
-		const first = range.earliest ?? range.latest;
-		if (min !== undefined && first && +first.slice(0, 4) < min) return fail({ code: 'too-early', part: input });
+		if (min !== undefined && tooEarly(edtf, min)) return fail({ code: 'too-early', part: input });
 		return { ok: true, edtf: s, range, description: description ?? formatEDTF(edtf, options.locale, options.text) };
 	};
 

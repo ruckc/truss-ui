@@ -164,9 +164,13 @@ describe('formatEDTF, formatHistoricalRange, formatDateRange', () => {
 			assert.equal(E.parseHistoricalDate(t, { minYear: 1 }).code, 'too-early', t);
 		for (const t of ['0001', 'after 0000', '0001/0005', 'since 1900', 'before 1900', '2nd century'])
 			assert.equal(E.parseHistoricalDate(t, { minYear: 1 }).ok, true, t);
-		// the widened range counts: what goes into a sort column
-		assert.equal(E.parseHistoricalDate('c. 1850', { minYear: 1848 }).code, 'too-early');
-		assert.equal(E.parseHistoricalDate('c. 1850', { minYear: 1848, approximate: { years: 2 } }).ok, true);
+		// an approximate date counts by the year it names, not by its widened range (review of #418)
+		const c = E.parseHistoricalDate('c. 1852', { minYear: 1850 });
+		assert.equal(c.ok, true);
+		assert.deepEqual(c.range, { earliest: '1847-01-01', latest: '1857-12-31' });
+		assert.equal(E.parseHistoricalDate('c. 1850', { minYear: 1848 }).ok, true);
+		assert.equal(E.parseHistoricalDate('c. 1849', { minYear: 1850 }).code, 'too-early');
+		assert.equal(E.parseHistoricalDate('0001~', { minYear: 1 }).ok, true);
 	});
 	test('approximate: 0 means no widening, and the EDTF stays plain', () => {
 		const r = E.parseHistoricalDate('c. 1850', { approximate: { years: 0, months: 0, days: 0 } });
