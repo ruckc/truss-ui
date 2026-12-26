@@ -50,6 +50,8 @@
 	const SAY_DELAY = 250;
 	/** More steps than this get no tick marks: they would merge into a solid bar. */
 	const MAX_TICKS = 100;
+	/** Below this width of its row (px, inside the padding) the slider takes a row of its own (#422). The CSS reads it as `--_wrap`. */
+	const WRAP = 440;
 </script>
 
 <script lang="ts">
@@ -79,8 +81,9 @@
 	 * The controls are a `group`, not a `toolbar` (as the issue proposed): a toolbar promises one tab stop with arrow keys moving focus between its
 	 * controls, and here the arrows move the playback instead, so each control is its own tab stop, as in MediaPlayer.
 	 * The slider and the previous/next icons run right to left in an RTL layout, detected from the `dir` attribute (on the component or an ancestor), as
-	 * elsewhere in the library. On a touch screen the controls are 44px tall. Under 440px of its own width (a container query) the slider takes a full
-	 * row of its own under the buttons, so the controls fit a phone instead of overflowing it.
+	 * elsewhere in the library. On a touch screen the controls are 44px tall. When the row is under 440px wide the slider takes a full row of its own under the
+	 * buttons, so the controls fit a phone instead of overflowing it. That is decided by the row's own width without a container query, so in
+	 * a shrink-to-fit parent (a flex row, `inline-block`, `fit-content`, an overlay) the controls take the width of their content, on one row.
 	 */
 	let {
 		playing = $bindable(false),
@@ -144,6 +147,9 @@
 	const cls = $derived('pc ' + klass);
 	const L = useLabels('PlaybackControls', DEFAULTS, () => labels);
 	let root = $state<HTMLElement>();
+	let scrubEl = $state<HTMLElement>();
+	/** The slider is on a row of its own (the row is under `WRAP` wide): it then goes after the speed menu, so the rest share the first row. */
+	let wrapped = $state(false);
 
 	const names = $derived(Array.isArray(steps) ? steps : undefined);
 	const discrete = $derived(steps != null);
@@ -271,6 +277,20 @@
 		was = now;
 	});
 
+	// The CSS wraps the slider by itself (flex-basis 100% under `WRAP`, see the styles), with or without script; this only moves it after the
+	// readouts and the speed menu once it is alone, which CSS cannot do without a container query. It watches the slider, whose size changes
+	// whenever the decision does, rather than the controls, whose height changes with the move (a ResizeObserver loop otherwise).
+	$effect(() => {
+		const el = scrubEl, box = root;
+		if (!el || !box) return;
+		const ro = new ResizeObserver(() => {
+			const cs = getComputedStyle(box);
+			wrapped = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) < WRAP;
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+
 	onMount(() => {
 		if (autoplay && usable && !prefersReducedMotion()) playing = true;
 		return () => {
@@ -323,7 +343,7 @@
 <!-- a group, not a toolbar: every control is its own tab stop, and the arrows step the playback (see the component's notes) -->
 <div
 	bind:this={root} class={cls} role="group" aria-label={label ?? L.controls} aria-keyshortcuts={KEYS} data-mode={discrete ? 'steps' : 'time'} data-playing={playing}
-	{...rest} onkeydown={keydown}
+	data-wrapped={wrapped || undefined} style:--_wrap="{WRAP}px" {...rest} onkeydown={keydown}
 >
 	<Button
 		class="step" variant="minimal" intent="neutral" icon="skip-back" aria-label={discrete ? L.previous : L.back}
@@ -337,7 +357,7 @@
 	<span class="readout" aria-hidden="true">
 		{#if !discrete}{fmt(pos * span)}{:else if count}<span class="count">{L.counter(shown, count)}</span>{#if names?.[pos]}<span class="name" title={names[pos]}>{names[pos]}</span>{/if}{/if}
 	</span>
-	<div class="scrub" data-ticks={tickList.length ? ticks : undefined}>
+	<div class="scrub" bind:this={scrubEl} data-ticks={tickList.length ? ticks : undefined}>
 		<TransportRange
 			class="seek" aria-label={L.position} min="0" max={discrete ? last : 1} step={discrete ? 1 : 'any'} value={pos} disabled={!usable}
 			aria-valuetext={valueText} fill={discrete ? (last ? pos / last : 0) : pos} oninput={scrub} onpointerdown={grab} onlostpointercapture={release}
@@ -357,11 +377,11 @@
 
 <style>
 	/*
-	 * The row wraps rather than overflow (#422): on a narrow container (a phone, where touch makes every control 44px) the slider takes a full row of
-	 * its own under the buttons. A container query on the controls' own width, so a narrow column on a wide screen gets it too; the fallback intrinsic
-	 * width keeps a shrink-to-fit parent (a flex row) from collapsing the controls, as inline-size containment would.
+	 * The row wraps rather than overflow (#422): on a narrow row (a phone, where touch makes every control 44px, or a narrow column) the slider takes a
+	 * full row of its own under the buttons. No container query: inline-size containment would pin the controls' intrinsic width, so in a
+	 * shrink-to-fit parent they would always take that width, on two rows. The slider's flex-basis decides instead (see .scrub).
 	 */
-	.pc { container-type: inline-size; contain-intrinsic-inline-size: 360px; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--tr-space-1); min-width: 0; padding: var(--tr-space-1) var(--tr-space-2); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); color: var(--tr-on-surface); }
+	.pc { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--tr-space-1); min-width: 0; padding: var(--tr-space-1) var(--tr-space-2); border: 1px solid var(--tr-outline-variant); border-radius: var(--tr-radius-md); background: var(--tr-surface-container); color: var(--tr-on-surface); }
 	/* touch: 44px targets for the buttons, the slider and the speed menu, whatever the density */
 	@media (pointer: coarse) { .pc { --tr-control-h: 44px; } }
 	/* previous/next point the way the slider runs; play keeps its shape (it is a symbol, not a direction) */
@@ -376,16 +396,23 @@
 	.count { flex: none; unicode-bidi: plaintext; }
 	.name { overflow: hidden; text-overflow: ellipsis; color: var(--tr-on-surface); }
 	/* --_thumb is the slider's thumb size (TransportRange reads it): the ticks are inset by half of it */
-	.scrub { --_thumb: 14px; flex: 1 1 80px; min-width: 80px; display: flex; flex-direction: column; justify-content: center; }
-	.scrub :global(.seek) { width: 100%; height: var(--tr-control-h); }
+	/*
+	 * The "albatross" flex-basis: 100% is the row's width inside the padding. From --_wrap up, (--_wrap - 100%) * 999 is negative and the basis is
+	 * 80px, so the slider shares the row and grows into what is left; below it the basis is 100% and the slider is alone on its row (the gaps and
+	 * the tick-label margins make it overflow that row, so it shrinks back into it). The script then moves it last (data-wrapped), under the
+	 * buttons, readouts and speed menu; without script they are on a third row.
+	 */
+	.scrub { --_thumb: 14px; flex: 1 1 clamp(80px, (var(--_wrap) - 100%) * 999, 100%); min-width: 80px; display: flex; flex-direction: column; justify-content: center; }
+	.pc[data-wrapped] .scrub { order: 1; }
+	/*
+	 * The slider fills its column (min-width), and asks for 300px in a shrink-to-fit parent (width, for its max-content contribution): with that the
+	 * content of one row is wider than --_wrap, so the controls are on one row there. An input is a compressible box, so the percentages bring its
+	 * min-content contribution to 0 and the controls still shrink in a narrow parent.
+	 */
+	.scrub :global(.seek) { width: 300px; max-width: 100%; min-width: 100%; height: var(--tr-control-h); }
 	.scrub[data-ticks] :global(.seek) { height: calc(var(--tr-control-h) - 8px); }
-	.pc :global(.speed) { height: var(--tr-control-h); flex: none; }
-	@container (max-width: 440px) {
-		/* the slider on its own full row, under the buttons, readouts and speed menu */
-		.scrub { order: 1; flex: 1 1 100%; min-width: 0; }
-		/* the speed menu at the far end of the first row */
-		.pc :global(.speed) { margin-inline-start: auto; }
-	}
+	/* the speed menu at the far end of its row once the slider is on a row of its own (the slider takes up the free space otherwise) */
+	.pc :global(.speed) { height: var(--tr-control-h); flex: none; margin-inline-start: auto; }
 	/* zero-width ticks spread from the first to the last thumb position: the row is inset by half the thumb */
 	.ticks { display: flex; justify-content: space-between; padding-inline: calc(var(--_thumb) / 2); height: 8px; margin-top: -6px; }
 	.tick { position: relative; width: 0; }

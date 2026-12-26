@@ -59,4 +59,48 @@ test.describe('PlaybackControls on a narrow touch phone (#422)', () => {
 		});
 		expect(m).toBeLessThan(2);
 	});
+
+	/** The spread of the children's vertical centres (under 2px: one row), and the controls' width against their parent's. */
+	const rowsIn = (page: Page) =>
+		page.evaluate(() => {
+			const pc = document.querySelector<HTMLElement>('[data-testid="pc"]')!;
+			const mids = [...pc.children].filter((k) => getComputedStyle(k).position !== 'absolute').map((k) => { const r = k.getBoundingClientRect(); return r.top + r.height / 2; });
+			return { spread: Math.max(...mids) - Math.min(...mids), width: pc.getBoundingClientRect().width, parent: pc.parentElement!.getBoundingClientRect().width, scrub: pc.querySelector('.scrub')!.getBoundingClientRect().width };
+		});
+
+	// review of #422: inline-size containment pinned the intrinsic width, so a shrink-to-fit parent always got ~378px on two rows
+	for (const [name, parent] of [['a flex row (no flex: 1)', 'display:flex'], ['inline-block', 'display:inline-block'], ['an absolutely positioned overlay', 'position:absolute']] as const)
+		test(`in ${name} on a wide page: one row, as wide as its content`, async ({ h }) => {
+			for (const combo of Object.values(COMBOS)) {
+				await h.mount('PlaybackControls', { named: true, speeds: 'default', ...combo }, { width: 1000 });
+				await h.page.evaluate((css) => {
+					const pc = document.querySelector('[data-testid="pc"]')!, w = document.createElement('div');
+					w.style.cssText = css;
+					pc.before(w);
+					w.append(pc);
+				}, parent);
+				await expect.poll(() => rowsIn(h.page).then((m) => m.spread)).toBeLessThan(2);
+				const m = await rowsIn(h.page);
+				// content width: well short of the 1000px stage, wider than the old pinned 378px, with the slider at its asked-for 300px
+				expect(m.width).toBeGreaterThan(440);
+				expect(m.width).toBeLessThan(800);
+				expect(m.scrub).toBeGreaterThanOrEqual(299);
+				await expect(h.stage.getByTestId('pc')).not.toHaveAttribute('data-wrapped');
+			}
+		});
+
+	test('wrapped in a narrow column: the slider goes last, the speed menu stays on the first row', async ({ h }) => {
+		await h.mount('PlaybackControls', { mode: 'labelled', ticks: 'marks', named: true, speeds: 'default' }, { width: 340 });
+		await expect(h.stage.getByTestId('pc')).toHaveAttribute('data-wrapped', 'true');
+		const m = await h.page.evaluate(() => {
+			const pc = document.querySelector('[data-testid="pc"]')!, mid = (e: Element) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+			return { play: mid(pc.querySelector('button')!), speed: mid(pc.querySelector('.speed')!), scrub: mid(pc.querySelector('.scrub')!) };
+		});
+		expect(Math.abs(m.speed - m.play)).toBeLessThan(2);
+		expect(m.scrub).toBeGreaterThan(m.play + 10);
+		// widened, it goes back to one row
+		await h.page.evaluate(() => { document.getElementById('stage')!.style.width = '900px'; });
+		await expect(h.stage.getByTestId('pc')).not.toHaveAttribute('data-wrapped');
+		await expect.poll(() => rowsIn(h.page).then((r) => r.spread)).toBeLessThan(2);
+	});
 });
