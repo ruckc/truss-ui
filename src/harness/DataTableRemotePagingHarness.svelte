@@ -7,9 +7,13 @@
 	 * sets `rows` and `total`. `withTotal: false` passes no `total` (the old remote behaviour: every row handed over, paged locally).
 	 * `virtual` renders a continuous virtual list that appends pages (`onloadmore`). `startStale: false` starts with `stale` unset (the app
 	 * sets it inside `onquery`); `startFilters` seeds the filters; the restore button puts back a filter and page 3 at once (a back navigation).
+	 * `preload`: rows and the total are already there at mount (from a `load` function), and `onquery` skips its first call when it asks for
+	 * `startPage` (the data the app already has). `filterRow` turns on the table's filter row.
+	 * `clearRows`: `onquery` empties `rows` at once, before fetching; `noStale`: `onquery` never sets `stale`.
 	 */
-	let { count = 95, withTotal = true, virtual = false, startPage = 1, delay = 40, pageSize: size = 10, startStale = true, startFilters = {} }: {
+	let { count = 95, withTotal = true, virtual = false, startPage = 1, delay = 40, pageSize: size = 10, startStale = true, startFilters = {}, preload = false, clearRows = false, noStale = false, filterRow = false }: {
 		count?: number; withTotal?: boolean; virtual?: boolean; startPage?: number; delay?: number; pageSize?: number; startStale?: boolean; startFilters?: ColumnFilters;
+		preload?: boolean; clearRows?: boolean; noStale?: boolean; filterRow?: boolean;
 	} = $props();
 
 	type Row = { id: number; name: string; team: string };
@@ -32,9 +36,12 @@
 	let page = $state(startPage);
 	// svelte-ignore state_referenced_locally
 	let pageSize = $state(size);
-	let rows = $state<Row[]>([]);
 	// svelte-ignore state_referenced_locally
-	let total = $state<number | undefined>(withTotal ? 0 : undefined);
+	let rows = $state<Row[]>(preload ? all.slice(0, size) : []);
+	// svelte-ignore state_referenced_locally
+	let total = $state<number | undefined>(withTotal ? (preload ? count : 0) : undefined);
+	// svelte-ignore state_referenced_locally
+	let skip = preload;
 	// svelte-ignore state_referenced_locally
 	let stale = $state(startStale);
 	let loading = $state(false);
@@ -52,7 +59,9 @@
 		calls++;
 		last = q;
 		record(q);
-		stale = true;
+		if (skip) { skip = false; if (q.page === startPage) return; }
+		if (clearRows) rows = [];
+		if (!noStale) stale = true;
 		clearTimeout(timer);
 		timer = setTimeout(() => {
 			const hit = serve(q.filters, q.sort, q.search);
@@ -96,6 +105,7 @@
 	bind:sort
 	bind:search
 	searchable
+	filterable={filterRow}
 	{stale}
 	{onquery}
 	pagination={!virtual}

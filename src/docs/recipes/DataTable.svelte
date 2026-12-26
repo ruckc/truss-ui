@@ -286,9 +286,13 @@ async function onquery({ filters, sort, search, page, pageSize }: DataTableQuery
 	and shows <code>rows</code> as they are. Add <code>total</code>, the number of rows the server has for the current query, and the paging moves to the server too (#414):
 	<code>rows</code> is taken as the current page, the built-in pager counts its pages from <code>total</code> ("26–50 of 1,240") and its Previous / Next buttons set
 	<code>page</code>. <code>onquery</code> receives the whole query, <code>{'{ filters, sort, search, page, pageSize }'}</code>, once on mount and whenever a part of it
-	changes (typed filters and the search after their debounce); a filter, sort or search change returns to page 1 in the same call, so one change makes one request.
+	changes (typed filters and the search after their debounce); a filter, sort or search change made in the table (the filter row, the column menu, a header sort,
+	the search field) returns to page 1 in the same call, so one change makes one request. Filters, sort or search the app sets through their bindings (a back
+	navigation restoring them from the URL) leave <code>page</code> as the app sets it, even when it is the page already shown; set <code>page = 1</code> yourself
+	when an app-side change should start over.
 	<code>page</code> (1-based) and <code>pageSize</code> are bindable, so the page can live in the URL; start <code>total</code> at a number (0) and set <code>stale</code> while a page loads, and a restored
-	<code>page</code> is not pulled back to 1 before the first answer arrives. The pager is the same accessible <code>Pagination</code> (a labelled navigation landmark,
+	<code>page</code> is not pulled back to 1 before the first answer arrives (rows and a positive <code>total</code> already there at mount, from a
+	<code>load</code> function, count as that answer, so a page past the end is still pulled back when <code>onquery</code> skips its first call). The pager is the same accessible <code>Pagination</code> (a labelled navigation landmark,
 	the range as text, disabled buttons at the ends; its texts come from <code>paginationLabels</code>), and "Select all rows on this page" selects the server page.
 </p>
 <p>

@@ -388,7 +388,10 @@
 		/**
 		 * The page shown, 1-based. Bindable: bind it to keep the page in the URL, or (with `remote` and `total`) to fetch that page.
 		 * Changing the filters, the sort or the search returns to page 1, unless `page` changes in the same update (an app restoring a whole
-		 * state, such as a back navigation that puts back the filters and page 3, keeps that page). Kept within the page count.
+		 * state, such as a back navigation that puts back the filters and page 3, keeps that page). Server-paged (`remote` with `total`), only a
+		 * change made in the table itself (the filter row, the column menu, a header sort, the search field) returns to page 1: filters, sort or
+		 * search the app sets through their bindings leave `page` as the app has it, so a restore of filter A and page 3 while already on page 3
+		 * keeps page 3 (set `page = 1` yourself when an app-side filter change should start over). Kept within the page count.
 		 */
 		page?: number;
 		/**
@@ -500,7 +503,7 @@
 		/**
 		 * With `remote`: called with the whole query (`filters`, `sort`, `search`, `page`, `pageSize`) once on mount and again whenever any part
 		 * of it changes (typed filters and the search after their debounce): fetch that page, then set `rows` and `total`. A filter, sort or
-		 * search change returns to page 1 in the same call, so one change makes one request. Not called without `remote`.
+		 * search change made in the table returns to page 1 in the same call, so one change makes one request (see `page`). Not called without `remote`.
 		 */
 		onquery?: (query: DataTableQuery) => void;
 		/** ms to debounce typed filters (default 120 client, 300 remote). */
@@ -667,8 +670,10 @@
 	});
 	const optionsFor = (c: Column<T>) => c.filterOptions ?? distinct[c.key] ?? [];
 
-	const setFilter = (key: string, v: ColumnFilters[string]) => (filters = { ...filters, [key]: v });
-	const clearFilters = () => { filters = {}; drafts = {}; };
+	/** A filter, sort or search change was made in the table itself (not through a binding): server-paged, only those return to page 1. */
+	let own = false;
+	const setFilter = (key: string, v: ColumnFilters[string]) => { own = true; filters = { ...filters, [key]: v }; };
+	const clearFilters = () => { own = true; filters = {}; drafts = {}; };
 
 	// typed filters keep a local draft and commit after a short debounce
 	let drafts = $state<Record<string, string>>({});
@@ -686,11 +691,12 @@
 		const q = search;
 		untrack(() => (searchDraft = q));
 	});
-	const commitSearch = (v: string) => { clearTimeout(timers['\0search']); search = v; };
+	const setSearch = (v: string) => { if (v !== search) { own = true; search = v; } };
+	const commitSearch = (v: string) => { clearTimeout(timers['\0search']); setSearch(v); };
 	function typedSearch(v: string) {
 		searchDraft = v;
 		clearTimeout(timers['\0search']);
-		timers['\0search'] = setTimeout(() => (search = v), delay);
+		timers['\0search'] = setTimeout(() => setSearch(v), delay);
 	}
 	$effect(() => {
 		// keep drafts in step when filters change from outside (e.g. cleared)
@@ -745,7 +751,7 @@
 		if (!hasHeadMenu(c)) return;
 		if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); openHeadMenu(c, e.currentTarget as HTMLElement, e.target as HTMLElement); }
 	}
-	const setSort = (c: Column<T>, dir: 1 | -1 | null) => (sort = dir ? { key: c.key, dir } : null);
+	const setSort = (c: Column<T>, dir: 1 | -1 | null) => { own = true; sort = dir ? { key: c.key, dir } : null; };
 	$effect(() => { if (headMenu && headMenuEl) tick().then(() => headMenuEl?.querySelector<HTMLElement>('input, button:not(:disabled)')?.focus()); });
 	function togglePick(key: string, opt: string) {
 		const cur = (filters[key] as string[] | undefined) ?? [];
@@ -820,13 +826,18 @@
 	const pages = $derived(Math.max(1, Math.ceil((serverPaged ? total! : flat.length) / pageSize)));
 	/**
 	 * Whether the server has answered since mount (#414). Until it has, `total` is only a placeholder (often 0), so a page restored from
-	 * the URL would be pulled back to 1 before the first `onquery` even ran. The first answer is the first change of `rows` or `total`
-	 * after mount, or `stale` / `loading` going back to false after being set; an app whose `onquery` answers with the very same rows and
-	 * total keeps its page until the next answer.
+	 * the URL would be pulled back to 1 before the first `onquery` even ran. Rows and a positive `total` already there at mount (data from a
+	 * `load` function) count as an answer. Otherwise the first answer is the first change of `total`, or of `rows` to a non-empty list, after
+	 * mount, or `stale` / `loading` going back to false after being set; an `onquery` that clears `rows` before it fetches is not an
+	 * answer, and an app whose `onquery` answers with the very same total and no rows keeps its page until the next answer.
 	 */
-	let answered = $state(false);
-	let renders = 0, busy = false;
-	$effect(() => { void rows; void total; if (renders++) answered = true; });
+	let answered = $state(untrack(() => rows.length > 0 && (total ?? 0) > 0));
+	let renders = 0, busy = false, lastTotal = untrack(() => total);
+	$effect(() => {
+		const r = rows, t = total;
+		if (renders++ && (t !== lastTotal || r.length > 0)) answered = true;
+		lastTotal = t;
+	});
 	$effect(() => { if (stale || loading) busy = true; else if (busy) answered = true; });
 	/**
 	 * A server page is on its way, or the first one has not come back yet (with `onquery`): `page` is not pulled back within the page
@@ -884,16 +895,18 @@
 		rows.length; hasMore; viewH; flat.length;
 		untrack(() => { if (wrap) tick().then(() => wrap && maybeLoad(wrap)); });
 	});
-	// Filter/sort/search changes restart from the top. Not on mount, so a bound `page` keeps its value; and not when `page` changed in
-	// the same update, which is the app restoring a whole state at once (a back navigation that puts back the filters and page 3): only a
-	// filter, sort or search change on its own (the user's, or the app's) returns to page 1.
+	// Filter/sort/search changes restart from the top. Not on mount, so a bound `page` keeps its value. Server-paged, only a change made in
+	// the table's own UI does (`own`): what the app sets through the bindings leaves `page` as the app set it, so restoring filter A and page 3
+	// while already on page 3 keeps page 3. Otherwise (local data) not when `page` changed in the same update, which is the app restoring a
+	// whole state at once: a filter, sort or search change on its own (the user's, or the app's) returns to page 1.
 	let mounted = false;
 	$effect(() => {
 		filters; sort; void search;
 		if (!mounted) { mounted = true; return; }
 		untrack(() => {
 			edit = null; calledAt = -1;
-			if (page === settledPage) setPage(1);
+			if (serverPaged ? own : page === settledPage) setPage(1);
+			own = false;
 			if (wrap) { wrap.scrollTop = 0; scrollTop = 0; }
 		});
 	});
@@ -915,6 +928,7 @@
 	const toggleRow = (id: string) => (checked = checked.includes(id) ? checked.filter((x) => x !== id) : [...checked, id]);
 
 	function toggleSort(c: Column<T>) {
+		own = true;
 		sort = sort?.key !== c.key ? { key: c.key, dir: 1 } : sort.dir === 1 ? { key: c.key, dir: -1 } : null;
 	}
 	const flip = (set: SvelteSet<string>, id: string) => (set.has(id) ? set.delete(id) : set.add(id));
