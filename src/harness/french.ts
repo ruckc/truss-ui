@@ -1013,6 +1013,7 @@ export const FR = {
 		kind: (kind) => ({ neutral: 'Neutre', primary: 'Principal', success: 'Succès', warning: 'Avertissement', danger: 'Danger', info: 'Information' } as Record<string, string>)[kind] ?? kind,
 		legend: 'Légende',
 		toggleEdges: (kind) => `Afficher ou masquer les liens « ${kind} »`,
+		toggleCategory: (category) => `Afficher ou masquer les nœuds « ${category} »`,
 		expand: (label, hidden) => `Déplier ${label}, ${hidden} masqués`,
 		minimap: 'Mini-carte : glissez pour déplacer la vue',
 		controls: 'Commandes du graphe',
