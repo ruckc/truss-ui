@@ -111,3 +111,98 @@ test.describe('Navbar: only the brand name is clipped', () => {
 			expect(await h.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 		});
 });
+
+test.describe('Navbar: tight mode follows content changes', () => {
+	const nameWidth = (h: any) => h.stage.getByTestId('name').evaluate((e: HTMLElement) => e.getBoundingClientRect().width);
+
+	test('a long user name replaced by a small sign-in button (sign-out): the brand name comes back without a resize', async ({ h }) => {
+		await h.page.setViewportSize({ width: 390, height: 600 });
+		await h.mount('NavbarShrink', { end: 'name' }, { width: 390, bind: ['content'] });
+		await h.settle(100);
+		await expect(h.stage.locator('header')).toHaveAttribute('data-tight');
+		await h.set('content', 'signin');
+		await expect(h.stage.getByTestId('end-signin')).toBeVisible();
+		await expect(h.stage.locator('header')).not.toHaveAttribute('data-tight');
+		await expect.poll(() => nameWidth(h)).toBeGreaterThan(40);
+		await expectFits(h, ['end-signin']);
+		// and back again: a long name makes it tight once more
+		await h.set('content', 'name');
+		await expect(h.stage.locator('header')).toHaveAttribute('data-tight');
+		await expectFits(h, ['end-user']);
+	});
+
+	test('a route dropping `center`: the brand name comes back without a resize', async ({ h }) => {
+		await h.page.setViewportSize({ width: 390, height: 600 });
+		await h.mount('NavbarShrink', { end: 'name', center: true }, { width: 390, bind: ['content', 'centered'] });
+		await h.settle(100);
+		await expect(h.stage.locator('header')).toHaveAttribute('data-tight');
+		await h.set('content', 'signin');
+		// still tight with the centre search
+		await expectFits(h, ['center-search', 'end-signin']);
+		await h.set('centered', false);
+		await expect(h.stage.getByTestId('center-search')).toHaveCount(0);
+		await expect(h.stage.locator('header')).not.toHaveAttribute('data-tight');
+		await expect.poll(() => nameWidth(h)).toBeGreaterThan(40);
+		await expectFits(h, ['end-signin']);
+	});
+});
+
+/** No horizontal scroll, and the brand box, the centre and the end do not overlap and stay in the bar. */
+async function expectBrandClear(page: any, root: any, ids: string[]) {
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+	const header = await box(root.locator('header'));
+	const brand = root.locator('header .brand');
+	// a bare-text name is clipped by the brand, so nothing of it is painted outside the brand's box
+	expect(await brand.evaluate((e: HTMLElement) => getComputedStyle(e).overflowX)).toBe('clip');
+	const boxes: Record<string, Box> = { brand: await box(brand) };
+	for (const id of ids) boxes[id] = await box(root.getByTestId(id));
+	for (const [id, b] of Object.entries(boxes)) {
+		expect(b.x, id).toBeGreaterThanOrEqual(header.x - 0.5);
+		expect(b.x + b.width, id).toBeLessThanOrEqual(header.x + header.width + 0.5);
+	}
+	const keys = Object.keys(boxes);
+	for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) expect(overlaps(boxes[keys[i]], boxes[keys[j]]), `${keys[i]} / ${keys[j]}`).toBe(false);
+	return boxes;
+}
+
+test.describe('Navbar: a bare-text brand', () => {
+	for (const width of [390, 320]) {
+		test(`${width}px: a long bare-text name with a centre search and an icon button at the end is clipped, not run under the centre`, async ({ h }) => {
+			await mountAt(h, width, { brandKind: 'bare', end: 'icon', center: true });
+			const b = await expectBrandClear(h.page, h.stage, ['center-search', 'end-icon']);
+			expect(b['center-search'].width).toBeGreaterThan(60);
+			await expect(h.stage.locator('header a.brand')).toHaveAccessibleName('Konstantinopoulou Logistics Workspace');
+		});
+		test(`${width}px: tight, with a long name at the end, the bare-text name gives way instead of the end running over it`, async ({ h }) => {
+			await mountAt(h, width, { brandKind: 'bare', end: 'name', center: true });
+			await expect(h.stage.locator('header')).toHaveAttribute('data-tight');
+			await expectBrandClear(h.page, h.stage, ['center-search', 'end-user']);
+			expect(await h.stage.locator('header .e').evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth + 0.5)).toBe(true);
+			await expect(h.stage.locator('header a.brand')).toHaveAccessibleName('Konstantinopoulou Logistics Workspace');
+		});
+
+		for (const js of [false, true])
+			test(`${width}px, server-rendered, ${js ? 'after hydration' : 'without JavaScript'}: the bare-text name does not overlap the centre or the end`, async ({ browser }) => {
+				const ctx = await browser.newContext({ baseURL: `http://localhost:${process.env.PW_PORT ?? 5199}`, viewport: { width, height: 800 }, javaScriptEnabled: js });
+				try {
+					const page = await ctx.newPage();
+					await page.goto('/__ssr-navbar-bare');
+					if (js) { await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' }); await page.waitForTimeout(100); }
+					await expectBrandClear(page, page.locator('body'), ['center-search', 'end-icon']);
+				} finally { await ctx.close(); }
+			});
+	}
+});
+
+test.describe('Navbar: a logo wrapped in an element', () => {
+	for (const width of [390, 320])
+		test(`${width}px: tight, the wrapped logo keeps its size and stays visible while the name is hidden`, async ({ h }) => {
+			await mountAt(h, width, { brandKind: 'wrapped', end: 'both', center: true });
+			await expect(h.stage.locator('header')).toHaveAttribute('data-tight');
+			await expectFits(h, ['center-search', 'end-search', 'end-user']);
+			const logo = await box(h.stage.getByTestId('logo'));
+			expect(logo.width).toBeGreaterThanOrEqual(20);
+			await expect(h.stage.getByTestId('mark')).toBeVisible();
+			await expect(h.stage.locator('header a.brand')).toHaveAccessibleName('Ruck Tasks');
+		});
+});

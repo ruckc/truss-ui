@@ -3,6 +3,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import Button from './Button.svelte';
+	import { cssvars } from '../cssvars.js';
 	import { narrowBreakpoint } from '../breakpoints.js';
 
 	let {
@@ -32,8 +33,10 @@
 		/**
 		 * Identity (logo, product name) at the very start, before `start`, in the display font. With `brandHref` it is wrapped in a home link. When the bar is too narrow
 		 * for everything (a phone with a `center` search), the brand gives way first: a logo (`svg`, `img`, `picture`) and any control (a button, a link, an element with a
-		 * `role`, a truss component) keep their size, and other elements, such as a name in a `<span>` or `<strong>`, truncate with an ellipsis; when even that is not enough they are
-		 * hidden (still read out). Nothing else in the brand is clipped, so focus rings and badges show in full. Wrap a bare-text name in an element so it can truncate.
+		 * `role`, a truss component, an element wrapping a logo) keep their size, and other elements, such as a name in a `<span>` or `<strong>`, truncate with an ellipsis; when
+		 * even that is not enough they are hidden (still read out). A brand with a control or a badge in it is not clipped, so focus rings and badges show in full. A bare-text
+		 * name (`{#snippet brand()}Acme{/snippet}`) is clipped, without an ellipsis, by the brand itself when the brand holds no control or badge; wrap it in an element for an
+		 * ellipsis, and always when the brand also holds a control.
 		 */
 		brand?: Snippet;
 		/** Renders the brand inside `<a href>` (a home link). Ignored without `brand`. */
@@ -86,12 +89,18 @@
 
 	const uid = $props.id();
 	/** The width of an element's content as laid out, overflow included. */
+	/** The brand's parts that keep their size (a logo, a control, a truss component, an element wrapping a logo); the same list is in the CSS below. */
+	const FIXED = 'svg, img, picture, button, a, input, select, [role], [class*="tr-"], :has(svg, img, picture)';
+	/** A brand that holds no control and no badge, which the brand itself clips (so a bare-text name cannot run under the centre); the same selector is in the CSS. */
+	const CLIPS = ':not(:has(button, a, input, select, textarea, [tabindex], [role]:not(svg, img), .tr-badge, > [class*="tr-"]:not(svg, img, picture, .tr-icon)))';
 	const natural = (el: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
 	// `mqHit`: the viewport is at or below `collapseBelow`. `crowded`: the bar is wider than the space it has, so the nav yields to the drawer even above the breakpoint (#297).
 	let mqHit = $state(false);
 	let crowded = $state(false);
 	/** The end region's content and the centre do not fit beside the brand's mark at their natural widths: see the `tight` effect. */
 	let tight = $state(false);
+	/** In tight mode, the width a brand with a bare-text name keeps (its fixed parts), as a CSS length; `undefined` when the brand has no bare text. */
+	let brandFixed = $state<string>();
 	const collapsed = $derived(mqHit || crowded);
 	let bar = $state<HTMLElement>();
 	let regS = $state<HTMLElement>();
@@ -150,27 +159,46 @@
 	});
 	// Tight (#416 follow-up): by default the end column never shrinks below its content (so the brand gives way first, in pure CSS). When the end and the
 	// centre at their natural widths leave less than the brand's fixed part (its mark and controls), the bar switches to a layout where the brand keeps only
-	// that, the centre keeps its width and the end takes what is left (a field or a truncating name in it shrinks). The natural widths are remembered while
-	// not tight, so the bar leaves tight mode once there is room for them again.
+	// that, the centre keeps its width and the end takes what is left (a field or a truncating name in it shrinks). The natural widths are always measured in
+	// the normal layout (tight mode is lifted for the measurement, within the same task, so nothing is painted), and again whenever the regions' content
+	// changes (a sign-out swapping a long name for a small button, a route dropping `center`), so the bar leaves tight mode as soon as everything fits again.
+	// The result depends only on the content and the room, not on the current mode, so it cannot oscillate.
 	$effect(() => {
-		if (!bar || !regS || !regC || !regE) { tight = false; return; }
+		if (!bar || !regS || !regC || !regE) { tight = false; brandFixed = undefined; return; }
 		const [b, s, c, e] = [bar, regS, regC, regE];
-		let need = 0;
 		const measure = () => {
+			const was = b.getAttribute('data-tight');
+			if (was !== null) b.removeAttribute('data-tight');
 			const cs = getComputedStyle(b);
 			const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-			if (!tight) {
-				// the brand's parts that give way (the same selector as the CSS below): what is left of the start region is its fixed part
-				const yielding = [...s.querySelectorAll<HTMLElement>(':scope .brand > :not(svg, img, picture, button, a, input, select, [role], [class*="tr-"])')].reduce((t, el) => t + el.scrollWidth, 0);
-				const fixed = Math.max(0, natural(s) - yielding);
-				need = fixed + natural(c) + natural(e) + 2 * (parseFloat(cs.columnGap) || 0);
+			const br = s.querySelector<HTMLElement>(':scope .brand');
+			let yielding = 0;
+			let bf: string | undefined;
+			if (br) {
+				// the brand's parts that give way: what is left of the start region is its fixed part
+				for (const el of br.querySelectorAll<HTMLElement>(`:scope > :not(${FIXED})`)) yielding += el.scrollWidth;
+				let bare = 0;
+				for (const n of br.childNodes) if (n.nodeType === 3 && n.textContent!.trim()) { const r = document.createRange(); r.selectNodeContents(n); bare += r.getBoundingClientRect().width; }
+				yielding += bare;
+				// a bare-text name cannot be hidden on its own: the brand (which clips it, see the CSS) is narrowed to its fixed parts instead
+				if (bare && br.matches(CLIPS)) {
+					const fixed = [...br.querySelectorAll<HTMLElement>(`:scope > :is(${FIXED})`)];
+					const gap = parseFloat(getComputedStyle(br).columnGap) || 0;
+					bf = `${Math.ceil(fixed.reduce((t, el) => t + el.getBoundingClientRect().width, 0) + gap * Math.max(0, fixed.length - 1))}px`;
+				}
 			}
+			const need = Math.max(0, natural(s) - yielding) + natural(c) + natural(e) + 2 * (parseFloat(cs.columnGap) || 0);
+			if (was !== null) b.setAttribute('data-tight', was);
+			brandFixed = bf;
 			tight = need > room + 0.5;
 		};
 		const ro = new ResizeObserver(measure);
 		for (const el of [b, s, c, e]) ro.observe(el);
+		// content swapped inside a region does not always resize it (in tight mode the end column is as wide as the room, whatever it holds)
+		const mo = new MutationObserver(measure);
+		for (const el of [s, c, e]) mo.observe(el, { childList: true, subtree: true, characterData: true });
 		untrack(measure);
-		return () => ro.disconnect();
+		return () => { ro.disconnect(); mo.disconnect(); };
 	});
 	$effect(() => { if (open && trigger) rtl = getComputedStyle(trigger).direction === 'rtl'; });
 	$effect(() => {
@@ -203,7 +231,7 @@
 {/snippet}
 
 {#if collapsible || hides}<GeneratedStyle css={rule} />{/if}
-<header {...rest} bind:this={bar} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-crowded={crowded || undefined} data-tight={tight || undefined} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
+<header {...rest} bind:this={bar} class={['nb', klass]} data-nb={collapsible || hides ? uid : undefined} data-crowded={crowded || undefined} data-tight={tight || undefined} {@attach cssvars(() => ({ '--tr-nb-bf': brandFixed }))} data-sticky={sticky} data-variant={variant} data-elevated={elevated} data-contained={contained === true ? 'lg' : contained || undefined}>
 	<div {...startAttrs} bind:this={regS} class="s">
 		{#if lead}{@render lead()}{/if}
 		{#if collapsible && menuPosition === 'left'}{@render menuBtn()}{/if}
@@ -251,13 +279,18 @@
 	.e { justify-content: flex-end; }
 	.brand { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; color: var(--tr-on-surface); font-family: var(--tr-font-display, var(--tr-font-sans)); font-size: var(--tr-text-lg); font-weight: 700; letter-spacing: var(--tr-display-tracking, normal); text-transform: var(--tr-display-transform, none); text-decoration: none; white-space: nowrap; }
 	/* the mark and any control keep their size while a name beside it truncates: only the name is clipped, so focus rings and badges are not
-	   (the selector is repeated in the `tight` effect) */
-	.brand > :global(:is(svg, img, picture, button, a, input, select, [role], [class*='tr-'])) { flex: none; }
-	.brand > :global(:where(:not(svg, img, picture, button, a, input, select, [role], [class*='tr-']))) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	   (the selectors are repeated as FIXED and CLIPS in the script) */
+	.brand > :global(:is(svg, img, picture, button, a, input, select, [role], [class*='tr-'], :has(svg, img, picture))) { flex: none; }
+	.brand > :global(:where(:not(svg, img, picture, button, a, input, select, [role], [class*='tr-'], :has(svg, img, picture)))) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	/* a bare-text name is an anonymous box no selector reaches: a brand with no control and no badge in it clips its own content, so the name cannot run under
+	   the centre (before hydration too). The clip margin keeps a logo's outline or shadow; in tight mode the brand is narrowed to its fixed parts (see
+	   `brandFixed`) and the margin dropped, so no sliver of the name shows. */
+	.brand:global(:not(:has(button, a, input, select, textarea, [tabindex], [role]:not(svg, img), .tr-badge, > [class*='tr-']:not(svg, img, picture, .tr-icon)))) { overflow: clip; overflow-clip-margin: 4px; }
 	/* tight: the brand keeps only its fixed part (the name is hidden but still read out), the centre its width, and the end takes what is left;
 	   a field in the end may then shrink below its natural width */
 	.nb[data-tight] { grid-template-columns: max-content auto minmax(0, 1fr); }
-	.nb[data-tight] .brand > :global(:not(svg, img, picture, button, a, input, select, [role], [class*='tr-'])) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.nb[data-tight] .brand { max-width: var(--tr-nb-bf, none); overflow-clip-margin: 0px; }
+	.nb[data-tight] .brand > :global(:not(svg, img, picture, button, a, input, select, [role], [class*='tr-'], :has(svg, img, picture))) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.e > :global(:is(.tr-field, input)) { min-width: 0; }
 	a.brand:hover { color: var(--tr-primary-text, var(--tr-primary)); }
 	a.brand:focus-visible { outline: none; box-shadow: var(--tr-focus-ring); border-radius: var(--tr-radius-sm); }
